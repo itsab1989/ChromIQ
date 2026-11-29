@@ -2537,6 +2537,16 @@ class TiffPreview(QWidget):
                 y0 = min(r.y() for r in cells)
                 x1 = max(r.x() + r.width() for r in cells)
                 y1 = max(r.y() + r.height() for r in cells)
+                if self._hex_zigzag:
+                    # item 80d: a honeycomb's points reach a sixth of the slot past it
+                    # (across the strip when turned, along it when not); the frame goes
+                    # round the hexagons, not over their points
+                    if self._hex_flat_top:
+                        t6 = max(r.width() for r in cells) / 6.0
+                        x0, x1 = x0 - t6, x1 + t6
+                    else:
+                        t6 = max(r.height() for r in cells) / 6.0
+                        y0, y1 = y0 - t6, y1 + t6
                 pad = 3.0
                 rect = QRectF(x0 * s + ox - pad, y0 * sy + oy - pad,
                               (x1 - x0) * s + 2 * pad, (y1 - y0) * sy + 2 * pad)
