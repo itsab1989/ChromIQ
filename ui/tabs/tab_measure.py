@@ -12108,8 +12108,17 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
         if choice is None:
             log.info("quit cancelled: the user chose to keep measuring")
             return False
+        # 4.3.72 (safety review, open point 7): while an i1Pro 2 dual strip
+        # waits for its press the engine keeps the ending until that press,
+        # for up to DUAL_END_PRESS_S, and then ends by itself: the quit waits
+        # that long too instead of killing it with the ruler stream open
+        dual_wait = bool(self._manager._engine_active
+                         and getattr(self._manager, "_dual_pass_due", ""))
         self._end_session(choice)
-        self.wait_for_the_reader_to_finish()
+        from workflow.measure_manager import DUAL_END_PRESS_S
+        self.wait_for_the_reader_to_finish(
+            timeout_s=20.0 + (DUAL_END_PRESS_S if dual_wait else 0.0))
+        self._dual_replug_window_before_quit()
         return True
 
     def wait_for_the_reader_to_finish(self, timeout_s: float = 20.0) -> bool:
@@ -12964,7 +12973,7 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
 
         # Show the friendly message first, with the technical detail as a smaller line.
         msg = QLabel(
-            tr("<b>{friendly}</b><br><span style='color:#888;'>({technical})</span><br><br>&nbsp;&nbsp;<b>{retry}</b> — try the operation again.<br><br>&nbsp;&nbsp;<b>{give_up}</b> — stop the measurement without saving.").format(friendly=friendly, technical=technical,
+            tr("<b>{friendly}</b><br><span style='color:#888;'>({technical})</span><br><br>&nbsp;&nbsp;<b>{retry}</b>: try the operation again.<br><br>&nbsp;&nbsp;<b>{give_up}</b>: end the measurement. If anything was measured, ChromIQ then asks whether to keep it.").format(friendly=friendly, technical=technical,
                     retry=tr("Retry"), give_up=tr("Give Up")),
             dlg,
         )
@@ -14407,14 +14416,44 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
         self._log.ensureCursorVisible()
 
     def _on_dual_end_without_press(self, ev: dict) -> None:
-        """4.3.72: that wait ended without the press: the instrument is still
-        in the middle of the strip and needs a replug (M-DUAL-REPLUG)."""
+        """4.3.72: that wait ended without the press: the engine has ended the
+        session (as Save and stop does) and the instrument is still in the
+        middle of the strip, so it needs a replug before the next START
+        (M-DUAL-REPLUG). In the status line, the log AND a window (safety
+        review, open point 6). The window is opened, not run: the engine's
+        ending goes on behind it; a quit of the app waits for its OK
+        (`_dual_replug_window_before_quit`)."""
+        from PyQt6.QtWidgets import QMessageBox
         from workflow import measurement_messages as M
+        from ui.widgets import (fit_message_box_buttons,
+                                keep_message_box_inside_the_work_area)
         name = self._strip_name(str(ev.get("strip") or "")) or str(ev.get("strip") or "")
         title, body = M.M_DUAL_REPLUG.render(strip=name)
         self._dual_status(title, body)
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
+        box = QMessageBox(self)
+        box.setObjectName("dual_replug")
+        box.setIcon(QMessageBox.Icon.NoIcon)
+        box.setWindowTitle(title)
+        box.setText(title)
+        box.setInformativeText(body)
+        ok = box.addButton(tr("OK"), QMessageBox.ButtonRole.AcceptRole)
+        box.setDefaultButton(ok)
+        box.setEscapeButton(ok)
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        fit_message_box_buttons(box)
+        self._dual_replug_box = box
+        box.open()
+
+    def _dual_replug_window_before_quit(self) -> None:
+        """A quit of the app: an M-DUAL-REPLUG window still open is answered
+        before the app closes, so the replug reaches the person."""
+        box = getattr(self, "_dual_replug_box", None)
+        self._dual_replug_box = None
+        if box is not None and box.isVisible():
+            box.hide()
+            box.exec()
 
     def _on_dual_pass_result(self, ev: dict) -> None:
         """A pass's verdict. A refused second pass makes the strip a misread

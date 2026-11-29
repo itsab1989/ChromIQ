@@ -604,6 +604,13 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	/* 4.3.72: the bound ran out without the press: the ruler stream is still
 	 * open (nothing closes it but that press); said after the strip's result */
 	left_open = cq_dd_end_key != 0 && (rv2 & inst_mask) == inst_user_abort;
+	if (left_open) {
+		/* safety review, open point 6: whatever was kept (End measurement, a
+		 * hold), the session ends now: Esc, and the strip loop ends without
+		 * its prompt (cq_dd_must_end) */
+		cq_dd_end_key = 0x1b;
+		cq_dd_must_end = 1;
+	}
 
 	/* 4.3.72: a Stop or any other key that left the wait comes FIRST, also
 	 * after a refused first pass (before, "lamp" was checked first there and

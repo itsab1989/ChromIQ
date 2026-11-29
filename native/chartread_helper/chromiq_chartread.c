@@ -762,6 +762,12 @@ static int cq_dd_end_press_ms(void);
 static int cq_dd_end_key = 0;		/* the kept key, 0 = none */
 static double cq_dd_end_by = 0.0;	/* cq_now_ms() the kept key leaves the wait anyway; 0 = off */
 #define CQ_DD_END_PRESS_MS 60000	/* how long the press is waited for after a Stop */
+/* 4.3.72 (safety review, open point 6): that bound ran out, so the ruler
+ * stream is still open. The session then ENDS at once, the way Save and stop
+ * ends it (readings written, "aborted", the instrument closed): no prompt,
+ * no keep measuring, no hold, so no lamp pass can follow over the open
+ * stream (the wedge a tester's i1Pro 2 showed). */
+static int cq_dd_must_end = 0;
 static const char *cq_dual_source = "standard";	/* --dual-scale-source */
 static const char *cq_dual_white = "instrument";	/* --dual-white */
 static const char *cq_dual_chosen = "M0";	/* --dual-chosen: the Measure tab's choice */
@@ -5139,6 +5145,20 @@ a1log *log			/* verb, debug & error log */
 
 						/* Deal with a user abort */
 						} else if (keyc & DUIH_ABORT) {
+							if (cq_dd_must_end) {
+								/* CHROMIQ_EXT (4.3.72): the press never came and
+								 * the ruler stream is open: end here, as the
+								 * second 'q' of Save and stop would */
+								printf("\n\nStrip read stopped: the instrument needs a replug\n");
+								cq_write_ti3_atomic();	/* CHROMIQ_EXT: never lose readings */
+								cq_emit_simple("aborted");
+								if (nn != NULL) free(nn);
+								free(vals);
+								it->del(it);
+								if (pfname != NULL)
+									free(pfname);
+								return -1;
+							}
 							if (!cq_json)
 								empty_con_chars();
 							printf("\n\nStrip read stopped at user request!\n");

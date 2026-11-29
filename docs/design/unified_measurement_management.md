@@ -10579,19 +10579,19 @@ alone.
 
 ### M-DUAL-PRESS-TO-END · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-29
 
-*New 2026-11-29 for 4.3.72 (helper 2026-11-29a; a tester's i1Pro 2 lost its connection twice when a measurement was stopped during this wait, never when the press came first): Stop or End measurement while a strip waits for its press (after a refused first pass, M-DUAL-PASS-ONE-REFUSED) or for its second pass (M-DUAL-PASS-TWO). The first pass opened the instrument's ruler stream and only that press closes it, so the engine keeps the request until the press and acts on it right after (event dual_press_to_end; docs/design/i1pro2_dual_scan.md section 21). {seconds} is how long it waits (60). Same place as M-DUAL-PASS-TWO (the status line headline, the whole sentence on hover and in the log). Shown in the beta while awaiting approval.*
+*New 2026-11-29 for 4.3.72 (helper 2026-11-29a; a tester's i1Pro 2 lost its connection twice when a measurement was stopped during this wait, never when the press came first): Stop or End measurement while a strip waits for its press (after a refused first pass, M-DUAL-PASS-ONE-REFUSED) or for its second pass (M-DUAL-PASS-TWO). The first pass opened the instrument's ruler stream and only that press closes it, so the engine keeps the request until the press and acts on it right after (event dual_press_to_end; docs/design/i1pro2_dual_scan.md section 21). {seconds} is how long it waits (60); after it the measurement ends (M-DUAL-REPLUG). Revised 2026-11-29 (safety review): the headline says "goes on as you asked", true for a Stop, an End measurement and a kept hold alike. Same place as M-DUAL-PASS-TWO (the status line headline, the whole sentence on hover and in the log). Shown in the beta while awaiting approval.*
 
-> **Strip {strip}: press the instrument's button once, then ChromIQ stops**
+> **Strip {strip}: press the instrument's button once, then ChromIQ goes on as you asked**
 >
-> The instrument is still in the middle of strip {strip}, and only one press of its button finishes it. Leave the instrument where it is and press its button once, briefly. ChromIQ uses nothing from that press, and then stops or ends the measurement as you asked. If there is no press within {seconds} seconds, ChromIQ stops anyway, and the instrument then has to be unplugged and plugged in again before it can measure again.
+> The instrument is still in the middle of strip {strip}, and only one press of its button finishes it. Leave the instrument where it is and press its button once, briefly. ChromIQ uses nothing from that press, and then does what you asked. If there is no press within {seconds} seconds, ChromIQ ends the measurement anyway, and the instrument then has to be unplugged and plugged in again before it can measure again.
 
 ### M-DUAL-REPLUG · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-29
 
-*New 2026-11-29 for 4.3.72: the wait of M-DUAL-PRESS-TO-END ended without the press (event dual_end_without_press): the instrument's ruler stream is still open, and on the tester's i1Pro 2 such an instrument answered nothing more until it was unplugged. In the status line and the log, and as a warning in the app log. Shown in the beta while awaiting approval.*
+*New 2026-11-29 for 4.3.72: the wait of M-DUAL-PRESS-TO-END ended without the press (event dual_end_without_press): the instrument's ruler stream is still open, and on the tester's i1Pro 2 such an instrument answered nothing more until it was unplugged. The engine has then ended the session as Save and stop does (safety review, 2026-11-29). In a window (OK), the status line and the log, and as a warning in the app log; a quit of the app waits for the window's OK. Revised 2026-11-29: the measurement has ended. Shown in the beta while awaiting approval.*
 
 > **Unplug the i1Pro 2 and plug it in again before you measure again**
 >
-> ChromIQ stopped without the button press that finishes strip {strip}, so the instrument is still in the middle of that strip and may not answer any more. Before you measure again, unplug the i1Pro 2 from the computer, wait a few seconds, and plug it in again.
+> ChromIQ waited for the button press that finishes strip {strip}, but none came, so the measurement has ended. The instrument is still in the middle of that strip and may not answer any more. Before you measure again, unplug the i1Pro 2 from the computer, wait a few seconds, and plug it in again.
 
 ### M-DUAL-PASS-FAILED · PROPOSED · the X-Rite i1Pro 2 dual scan (Preferences > Beta), Measure, 2026-11-18
 

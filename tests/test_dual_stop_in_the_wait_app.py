@@ -54,16 +54,70 @@ def test_the_tab_asks_for_the_press_and_then_for_a_replug(qapp, tmp_path, monkey
     tab._on_dual_press_to_end({"strip": "A", "cmd": "quit", "lamp_ok": False,
                                "within_s": 60})
     assert tab._status_bar_lbl.text() == (
-        "Strip A: press the instrument's button once, then ChromIQ stops")
+        "Strip A: press the instrument's button once, then ChromIQ goes on as you asked")
     log = tab._log.toPlainText()
     assert "only one press of its button finishes it" in log and "60 seconds" in log
+    assert "ends the measurement anyway" in log
     tab._on_dual_pass_result({"what": "strip", "strip": "A", "ok": False, "why": "lamp"})
     tab._on_dual_end_without_press({"strip": "A"})
     assert tab._status_bar_lbl.text() == (
         "Unplug the i1Pro 2 and plug it in again before you measure again")
     assert "unplug the i1Pro 2 from the computer" in tab._log.toPlainText()
-    assert windows == [] and keys.sent == []       # nothing is answered for the person
+    assert "the measurement has ended" in tab._log.toPlainText()
+    # ...and in a window (safety review, open point 6), opened, not run
+    box = tab._dual_replug_box
+    assert box is not None and box.isVisible()
+    assert box.text() == "Unplug the i1Pro 2 and plug it in again before you measure again"
+    assert "the measurement has ended" in box.informativeText()
+    assert keys.sent == []                         # nothing is answered for the person
+    box.close()
     tab.close()
+
+
+def test_a_quit_waits_for_the_press_and_shows_the_replug_first(qapp, tmp_path, monkeypatch):
+    """Safety review, open point 7: an app quit used to wait 20 s and then
+    kill the engine, which the text's 60 s did not say. In the press wait it
+    waits for the engine's bound too, and an open replug window is answered
+    before the app closes."""
+    from workflow.measure_manager import DUAL_END_PRESS_S
+    tab, keys, windows = _live_tab(tmp_path, monkeypatch)
+    m = tab._manager
+    m._engine_active = True
+    waited, shown = [], []
+    monkeypatch.setattr(tab, "a_measurement_is_running", lambda: True)
+    monkeypatch.setattr(tab, "_confirm_end_of_session", lambda _w: "save")
+    monkeypatch.setattr(m, "send_save_partial_and_quit", lambda: None)
+    monkeypatch.setattr(tab, "wait_for_the_reader_to_finish",
+                        lambda timeout_s=20.0: waited.append(timeout_s) or True)
+    assert tab.confirm_quit_during_measurement() is True
+    m._handle_engine_line(json.dumps({"event": "dual_pass", "strip": "A", "pass": "uv",
+                                      "of": 2, "lamp_ok": False}), lambda _l: None)
+    tab._on_dual_end_without_press({"strip": "A"})
+    box = tab._dual_replug_box
+    monkeypatch.setattr(box, "exec", lambda: shown.append(box.text()) or 0)
+    assert tab.confirm_quit_during_measurement() is True
+    assert waited == [20.0, 20.0 + DUAL_END_PRESS_S]
+    assert shown == ["Unplug the i1Pro 2 and plug it in again before you measure again"]
+    tab.close()
+
+
+def test_the_app_and_the_helper_wait_equally_long():
+    import re
+    from workflow.measure_manager import DUAL_END_PRESS_S
+    c = (ROOT / "native" / "chartread_helper" / "chromiq_chartread.c").read_text(encoding="utf-8")
+    ms = int(re.search(r"#define CQ_DD_END_PRESS_MS (\d+)", c).group(1))
+    assert ms == DUAL_END_PRESS_S * 1000
+
+
+def test_the_instrument_error_window_says_what_give_up_does():
+    """Safety review, open point 7: the helper now saves the readings before
+    that prompt and Give Up opens the ending question, so "stop the
+    measurement without saving" was no longer true."""
+    import inspect
+    from ui.tabs.tab_measure import TabMeasure
+    src = inspect.getsource(TabMeasure._on_generic_instrument_error)
+    assert "without saving" not in src
+    assert "If anything was measured, ChromIQ then asks whether to keep it." in src
 
 
 
@@ -127,6 +181,7 @@ def test_the_simulation_keeps_a_stop_until_the_press(tmp_path, monkeypatch):
         s.send(cmd="quit")
         s.finish()
     assert (ask["cmd"], ask["lamp_ok"]) == ("quit", False)
+    assert ask["within_s"] == 60
     assert (res["ok"], res["why"]) == (False, "lamp")
     assert not [e for e in s.events if e.get("event") == "error"
                 and e.get("kind") == "misread"]
@@ -149,3 +204,32 @@ def test_the_texts_are_proposed_translated_and_carry_no_em_dash():
         encoding="utf-8")
     assert "### M-DUAL-PRESS-TO-END · PROPOSED ·" in spec
     assert "### M-DUAL-REPLUG · PROPOSED ·" in spec
+
+
+@needs_helper
+def test_the_simulation_ends_the_session_when_no_press_comes(tmp_path, monkeypatch):
+    """As the real helper since the safety review: End measurement, no press,
+    the bound runs out: the session ends (no unread question, no give-up
+    prompt), so no "keep measuring" can lead to another lamp pass."""
+    import tests.helpers.replay_tools as rt
+    from tests.test_i1pro2_dual_scan_engine import _chart, _dual_args
+    monkeypatch.setenv("CHROMIQ_REPLAY_INSTRUMENT", "i1pro2")
+    monkeypatch.setenv("CHROMIQ_DUAL_SIM_TILE_S", "0.2")
+    monkeypatch.setenv("CHROMIQ_DUAL_SIM_PASS_S", "0.05")
+    monkeypatch.setenv("CHROMIQ_DUAL_SIM_END_PRESS_S", "1")
+    monkeypatch.setattr(rt, "HELPER", SIM)
+    base, rp, truth, steps = _chart(tmp_path)
+    cdir = tmp_path / "conditions"
+    cdir.mkdir()
+    with rt.ReplaySession(base, rp, extra_args=_dual_args(cdir) + ["--dual-chosen", "M2"]) as s:
+        s.wait_event("strip_ready", timeout=10)
+        i = s.event_index()
+        s.send(cmd="swipe", lamp_fault="misread", reason="Too many patches")
+        s.wait_event("dual_pass", after=i)
+        s.send(cmd="done")
+        s.wait_event("dual_press_to_end", after=i)
+        s.wait_event("dual_end_without_press", after=i, timeout=10)
+        s.wait_event("aborted", after=i, timeout=10)
+        s.finish()
+    kinds = [e.get("event") for e in s.events[i:]]
+    assert "unread_confirm" not in kinds and "strip_interrupted" not in kinds

@@ -13458,12 +13458,12 @@ M_DUAL_PASS_ONE_REFUSED = _m(
 #: acts on it then (chromiq_dualdev.c cq_dd_strip). {seconds}: how long it waits.
 M_DUAL_PRESS_TO_END = _m(
     "M-DUAL-PRESS-TO-END",
-    "Strip {strip}: press the instrument's button once, then ChromIQ stops",
+    "Strip {strip}: press the instrument's button once, then ChromIQ goes on as you asked",
     "The instrument is still in the middle of strip {strip}, and only one press "
     "of its button finishes it. Leave the instrument where it is and press its "
-    "button once, briefly. ChromIQ uses nothing from that press, and then stops "
-    "or ends the measurement as you asked. If there is no press within "
-    "{seconds} seconds, ChromIQ stops anyway, and the instrument then has to be "
+    "button once, briefly. ChromIQ uses nothing from that press, and then does "
+    "what you asked. If there is no press within {seconds} seconds, ChromIQ "
+    "ends the measurement anyway, and the instrument then has to be "
     "unplugged and plugged in again before it can measure again.",
     approved=False)
 
@@ -13473,8 +13473,9 @@ M_DUAL_PRESS_TO_END = _m(
 M_DUAL_REPLUG = _m(
     "M-DUAL-REPLUG",
     "Unplug the i1Pro 2 and plug it in again before you measure again",
-    "ChromIQ stopped without the button press that finishes strip {strip}, so "
-    "the instrument is still in the middle of that strip and may not answer any "
+    "ChromIQ waited for the button press that finishes strip {strip}, but none "
+    "came, so the measurement has ended. The instrument is still in the middle "
+    "of that strip and may not answer any "
     "more. Before you measure again, unplug the i1Pro 2 from the computer, wait a few seconds, and plug "
     "it in again.",
     approved=False)

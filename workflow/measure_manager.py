@@ -18,6 +18,10 @@ from core.i18n import decimal_text, tr
 if TYPE_CHECKING:
     from core.argyll_runner import ArgyllRunner
 
+#: 4.3.72: how long the engine waits for the press of an i1Pro 2 dual strip
+#: after a Stop before it ends anyway (chromiq_chartread.c CQ_DD_END_PRESS_MS)
+DUAL_END_PRESS_S = 60.0
+
 log = get_logger(__name__)
 
 from core.i1pro2_lights_quiet import (  # noqa: E402  (4.3.52)

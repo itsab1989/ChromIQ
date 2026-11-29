@@ -116,7 +116,8 @@ class Run:
         return [w for w in self.wire if w.split()[0] in ("CTL", "WR", "RD")]
 
 
-def run(exe: Path, chart: Path, work: Path, script, env=None, timeout: float = 45.0) -> Run:
+def run(exe: Path, chart: Path, work: Path, script, env=None, timeout: float = 45.0,
+        unread_answer: str = "yes") -> Run:
     """One life of the helper in strip mode with the dual scan. The person
     presses for pass 1 at every strip prompt while *script* has steps left,
     and at every second-pass wait does the next step of *script*:
@@ -205,6 +206,10 @@ def run(exe: Path, chart: Path, work: Path, script, env=None, timeout: float = 4
                     later.append((t, press))
                 elif act == "stop":
                     later.append((t, lambda: send(cmd="quit")))
+                elif act == "done":                  # End measurement, no press
+                    later.append((t, lambda: send(cmd="done")))
+                elif act == "hold":                  # the finishing window's hold, no press
+                    later.append((t, lambda: send(cmd="hold")))
                 elif act == "stop+press":
                     later.append((t, lambda: send(cmd="quit")))
                     later.append((t + 1.0, press))
@@ -221,7 +226,9 @@ def run(exe: Path, chart: Path, work: Path, script, env=None, timeout: float = 4
             elif k == "strip_interrupted":
                 send(cmd="quit")
             elif k == "unread_confirm":
-                send(cmd="yes")
+                send(cmd=unread_answer)
+            elif k == "held":
+                later.append((time.monotonic() + 0.3, press))   # resume: pass 1 again
         time.sleep(0.02)
     if p.poll() is None:
         p.kill()
@@ -306,17 +313,45 @@ def test_d_a_stop_changes_nothing_on_the_wire(exe, chart, tmp_path):
     assert a.requests == b.requests
 
 
-def test_e_without_the_press_the_wait_is_bounded_and_says_replug(exe, chart, tmp_path):
-    r = run(exe, chart, tmp_path, ["stop"], env={"CQ_DD_END_PRESS_MS": "1500"})
+def _ended_without_the_press(r: Run) -> None:
+    """The bound ran out: the session ENDED there (safety review, open point
+    6), as Save and stop ends it, with no prompt that could lead to another
+    lamp pass over the open stream."""
     assert r.code == 0, r.events[-6:]
-    assert [e["within_s"] for e in r.kinds("dual_press_to_end")] == [1]
     assert len(r.kinds("dual_end_without_press")) == 1
-    assert r.kinds("strip_interrupted")
+    kinds = [e.get("event") for e in r.events]
+    assert kinds[-2:] == ["saved", "aborted"], kinds[-6:]     # readings written, then the end
+    assert kinds.index("dual_end_without_press") < kinds.index("saved")
+    for never in ("strip_interrupted", "unread_confirm", "held"):
+        assert never not in kinds[kinds.index("dual_end_without_press"):], never
     # nothing at all was sent after the first pass: no lamp pass over the
     # open stream, no UV pass that nobody pressed for
     assert [w for w in _after_first_lamp_pass(r) if not w.startswith("RD")] == []
     assert "WEDGED" not in r.wire
     assert r.wire[-2:] == ["STATE uv_en 0 lit 0 stream open", "CLOSE"]
+
+
+def test_e_without_the_press_the_wait_is_bounded_and_the_session_ends(exe, chart, tmp_path):
+    r = run(exe, chart, tmp_path, ["stop"], env={"CQ_DD_END_PRESS_MS": "1500"})
+    assert [e["within_s"] for e in r.kinds("dual_press_to_end")] == [1]
+    _ended_without_the_press(r)
+
+
+def test_e2_end_measurement_then_keep_measuring_cannot_follow_without_the_press(
+        exe, chart, tmp_path):
+    """The reviewer's reproduction: End measurement, no press, then "keep
+    measuring" (no at the unread question) sent the next lamp pass over the
+    open stream. Now no question comes: the session has ended."""
+    r = run(exe, chart, tmp_path, ["done", "press"], env={"CQ_DD_END_PRESS_MS": "1500"},
+            unread_answer="no")
+    assert [e["cmd"] for e in r.kinds("dual_press_to_end")] == ["done"]
+    _ended_without_the_press(r)
+
+
+def test_e3_a_kept_hold_without_the_press_ends_too(exe, chart, tmp_path):
+    r = run(exe, chart, tmp_path, ["hold", "press"], env={"CQ_DD_END_PRESS_MS": "1500"})
+    assert [e["cmd"] for e in r.kinds("dual_press_to_end")] == ["hold"]
+    _ended_without_the_press(r)
 
 
 def test_f_a_jump_in_that_wait_is_still_held_and_forgotten(exe, chart, tmp_path):

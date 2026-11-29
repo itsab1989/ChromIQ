@@ -34,7 +34,8 @@ the events the device path emits, with the same names, fields and order:
   2026-11-29a): the helper KEEPS it until the next swipe (the press), then
   says the strip's result and passes the kept command to the replay; with no
   swipe within ``CHROMIQ_DUAL_SIM_END_PRESS_S`` (60) it says
-  ``{"event":"dual_end_without_press","strip":S}`` and passes it on anyway;
+  ``{"event":"dual_end_without_press","strip":S}`` and ENDS the session as
+  Save and stop does, with no give-up prompt (cq_dd_must_end);
 * ``{"event":"conditions","active":false,"why":"dual_dual_needs_ruler",
   "kept":true}`` when the ruler cannot be used (cq_cond_lose; "kept" since
   helper 2026-11-19d: the record of the strips already read is kept).
@@ -256,6 +257,9 @@ def main(argv: "list[str]") -> int:
                       "signals": True, "during_reading": "off", "firmware": 634,
                       "quiet_ms": quiet_ms, "blue_quiet_ms": blue_quiet_ms})
                 continue
+            if kind == "strip_interrupted" and st.get("must_end"):
+                to_child({"cmd": "quit"})      # the real helper asks nothing here
+                continue
             if kind == "scan_ready":
                 ready.set()
             if kind == "conditions" and ev.get("active") and ev.get("dual"):
@@ -342,8 +346,10 @@ def main(argv: "list[str]") -> int:
                                     "lamp" if st["lamp_fault"] else "uv_pass_missing"))
                         emit({"event": "dual_end_without_press", "strip": strip})
                         st["lamp_fault"] = ""
-                        kept, st["kept"] = st["kept"], None
-                        to_child(kept)
+                        # the session ENDS here, without its give-up prompt
+                        # (cq_dd_must_end): quit, and quit again at the prompt
+                        st["kept"], st["must_end"] = None, True
+                        to_child({"cmd": "quit"})
                 threading.Thread(target=_bound, daemon=True).start()
             st["kept"] = cmd
             continue
