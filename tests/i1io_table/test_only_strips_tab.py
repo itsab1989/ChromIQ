@@ -434,3 +434,27 @@ def test_a_verification_that_cannot_be_staged_is_refused_never_replaced(
     [a2] = run.verifications()
     assert a2.measurement_ti3.read_bytes() == before
     assert not (a.dir / "old").exists() or not list((a.dir / "old").rglob("*.ti3"))
+
+
+@pytest.mark.parametrize("profile", [False, True], ids=["no_profile", "profile"])
+def test_the_re_read_window_says_updated_only_with_a_profile(
+        tab, beta, tmp_path, monkeypatch, qtbot, profile):
+    """Safety review N-1: "your updated ICC profile" only when the run has a profile; and with
+    one, M-REFINE-REBUILD is said as for a Refine."""
+    seen = _answer_windows(monkeypatch)
+    run, sheet = table_run(tmp_path, SHEET)
+    _measure_whole_chart(tab, run, monkeypatch, qtbot)
+    if profile:
+        run.profile_icc.write_bytes(b"not really a profile")
+    tab.set_ti1_path(run.artefact(".ti1"))
+    _tick(tab, "B")
+    sim = start(tab, run, monkeypatch)
+    p = _person(tab._table_window, sim, qtbot)
+    _save(p)
+    p.press("Close")
+    qtbot.waitUntil(lambda: any(t == "Re-measurement Complete" for t, _b, _x in seen),
+                    timeout=10000)
+    body = [x for t, _b, x in seen if t == "Re-measurement Complete"][-1]
+    assert ("updated ICC profile" in body) is profile
+    rebuild = M.M_REFINE_REBUILD.render(build_tab="x", check_tab="y")[0]
+    assert (f"[{rebuild}]" in tab._log.toPlainText()) is profile

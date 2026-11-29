@@ -120,6 +120,11 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-I1IO-DRIVE-PREPARE-ONE-PAGE",               # 2026-11-29, safety review of Only these strips
+    "M-I1IO-DRIVE-PREPARE-SOME-PAGES",             # 2026-11-29, safety review of Only these strips
+    "M-I1IO-DRIVE-PREPARE-ONE-PIECE",              # 2026-11-29, safety review of Only these strips
+    "M-I1IO-DRIVE-PREPARE-SOME-PIECES",            # 2026-11-29, safety review of Only these strips
+    "M-I1IO-DRIVE-REFINE-DONE-NEXT-NO-PROFILE",    # 2026-11-29, safety review of Only these strips
     "M-I1IO-DRIVE-STRIPS-REFUSED",             # 2026-11-29, Only these strips (i1iO table, wish A)
     "M-I1IO-DRIVE-STRIPS-START",               # 2026-11-29, Only these strips (i1iO table, wish A)
     "M-I1IO-DRIVE-STRIPS-START-NEW",           # 2026-11-29, Only these strips (i1iO table, wish A)

@@ -7893,6 +7893,10 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
         self._preview.set_table_ring(True)
         self._table_expected = self._table_chart_expected(chart)
         self._begin_live_expected()
+        # safety review S-4 (2026-11-29): a session that reads only some pages shows the first
+        # page it reads (the one the person lays), not page 1
+        self._table_show_first_page_read(
+            sheet, strips_locs if strips_choice is not None else only_locs)
         # the preview's "Progress" counts the table's readings as a hand
         # measurement's (a resume or refinement starts from the run's file)
         self._reset_progress(from_files=bool(only_locs) or "-r" in args or strips_builds_on)
@@ -8068,6 +8072,23 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
                 return None
             locs = [l for l in all_locs if self._strip_of(l).upper() in strips]
         return set(locs) or None
+
+    def _table_show_first_page_read(self, sheet, locs) -> None:
+        """Turn the preview to the first page with a patch this session reads (None: every
+        page, nothing changes). Display only; never raises."""
+        if not locs:
+            return
+        try:
+            from workflow.i1io.strip_choice import page_of_sheet
+            where = page_of_sheet(sheet)
+            pages = [where[q] for q in locs if q in where]
+            if not pages:
+                return
+            first = min(pages) - 1
+            if first != self._preview.current_page():
+                self._preview.show_page(first)
+        except Exception:      # noqa: BLE001 - a picture, never a blocker
+            log.debug("the table's first page was not shown", exc_info=True)
 
     def _strips_reread(self, locs, builds_on: bool, resume: bool) -> bool:
         """ONLY THESE STRIPS: whether this session replaces readings that existed before (a
@@ -17806,7 +17827,9 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
             from workflow import measurement_messages as _MMn
             # the table has let go: no "Continue Measuring Manually" (no reader
             # is waiting for keys); its own proposed text (round A)
-            _nt, _nb = (_MMn.M_I1IO_DRIVE_REFINE_DONE_NEXT if table
+            _nt, _nb = ((_MMn.M_I1IO_DRIVE_REFINE_DONE_NEXT
+                         if getattr(self, "_table_had_profile", True)
+                         else _MMn.M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE) if table
                         else _MMn.M_REFINE_DONE_NEXT_PATCHES if _pl
                         else _MMn.M_REFINE_DONE_NEXT).render(
                 build=tr("Go to {tab} Tab →").format(tab=self._profile_tab_name()),

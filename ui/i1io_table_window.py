@@ -3725,6 +3725,44 @@ class TableMeasureWindow(QFrame):
             self._options_note = body
         self._show_prepare()
 
+    def _prepare_body_for_the_pages_read(self, body: str, pages: int) -> str:
+        """Safety review S-4 (2026-11-29): when this session reads only some of the chart's pages
+        (Only these strips, a refinement, a resume), the first page says which page or piece is
+        laid, in place of "This chart has N pages; ChromIQ reads them one after the other",
+        which is then untrue. The paragraph replaced is the one of the shown template that names
+        {pages}; nothing changes when every page is read."""
+        try:
+            read = list(self.job.pages_to_read())
+        except Exception:      # noqa: BLE001 - the words only
+            return body
+        if pages <= 1 or not read or len(read) >= pages:
+            return body
+        from workflow import measurement_messages as M
+        pieces = in_pieces(self._sheet)
+        msg = (M.M_I1IO_DRIVE_PREPARE_PIECES if pieces else M.M_I1IO_DRIVE_PREPARE)
+        kw = dict(page=self.job.page + 1, pages=pages, corner=self._corner_text())
+        template = tr(msg.body)
+        paras = template.split("\n\n")
+        at = [k for k, p in enumerate(paras) if "{pages}" in p]
+        if len(at) != 1:
+            return body
+        if len(read) == 1:
+            own = (M.M_I1IO_DRIVE_PREPARE_ONE_PIECE if pieces
+                   else M.M_I1IO_DRIVE_PREPARE_ONE_PAGE).render(page=read[0], pages=pages)[1]
+        else:
+            names = [str(p) for p in read]
+            listed = tr("{first} and {last}").format(first=", ".join(names[:-1]),
+                                                     last=names[-1])
+            own = (M.M_I1IO_DRIVE_PREPARE_SOME_PIECES if pieces
+                   else M.M_I1IO_DRIVE_PREPARE_SOME_PAGES).render(read=listed, pages=pages)[1]
+        try:
+            kept = [p.format(**kw) if p.strip() else p for k, p in enumerate(paras)
+                    if k != at[0]]
+        except (KeyError, IndexError, ValueError):
+            return body
+        kept.insert(at[0], own)
+        return "\n\n".join(kept)
+
     def _measure_the_rest_that_way(self) -> None:
         """Review 10, M-4: the field options are taken from the readings being completed; the
         resume, its base, the patches to read and every other option stay as asked, so only
@@ -3772,6 +3810,7 @@ class TableMeasureWindow(QFrame):
             if in_pieces(self._sheet) else
             M.M_I1IO_DRIVE_PREPARE.render(page=self.job.page + 1, pages=pages,
                                           corner=self._corner_text()))
+        body = self._prepare_body_for_the_pages_read(body, pages)
         notes = [n for n in (getattr(self, "_reads_note", ""), self._options_note) if n]
         if self._row_speed_said():
             notes.append(self._row_speed_note)
