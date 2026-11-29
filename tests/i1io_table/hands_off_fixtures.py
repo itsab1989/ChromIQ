@@ -3,19 +3,43 @@ guard refuses a movement line while a hands-off confirmation is owed after an an
 (``job.HANDS_OFF_BREACHES``); a test in which that ever happened fails here, whatever it asserted
 itself. A test that plants the breach on purpose clears the list itself.
 
-The job module is never imported here (some tests check what is imported): only looked up."""
+The job module is never imported here (some tests check what is imported): only looked up.
+
+WHY THIS IS NOT ``tests/i1io_table/conftest.py`` ANY MORE (2026-11-29, item 80d's review).
+pytest 9 attaches a directory conftest's fixtures to the Package node made for that directory
+when it is first collected. When this directory's files are named on the command line in two
+groups with another directory between them (``pytest a/x.py tests/y.py a/z.py``, which is also
+what an xdist worker collects for such a list), the second group gets a new Package node, and
+none of the conftest's autouse fixtures applied to it: the hands-off hold stayed at 0.6 s and
+"The page is laid ..." was pressed while still held (34 of 152 tests red, 70 in a mixed list of
+twelve files, 4 on the base; reproduced with ``-n 0`` and three files). Defined here and
+imported by the ROOT conftest, whose Package is never collected twice, they apply to every
+test of this directory however it is named on the command line; each one checks that the test
+lies in this directory first, so no other test is touched."""
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import pytest
 
 _JOB = "workflow.i1io.table.job"
 _WIN = "ui.i1io_table_window"
+_HERE = Path(__file__).resolve().parent
+
+
+def _in_this_directory(request) -> bool:
+    try:
+        return _HERE in Path(str(request.node.path)).resolve().parents
+    except (AttributeError, OSError, TypeError):
+        return False
 
 
 @pytest.fixture(autouse=True)
-def _no_move_without_the_hands_off_confirmation():
+def _no_move_without_the_hands_off_confirmation(request):
+    if not _in_this_directory(request):
+        yield
+        return
     mod = sys.modules.get(_JOB)
     if mod is not None:
         mod.HANDS_OFF_BREACHES.clear()
@@ -36,7 +60,7 @@ def _hands_off_answers_pressable_at_once(request):
     presses the moment a page is there, which stands for a person who waited: the walks check
     WHICH answers lead to a move, not how fast a person clicks. A test about the hold itself
     asks for ``hands_off_hold`` and gets the shipped 0.6 s. (Looked up, never imported here.)"""
-    if "hands_off_hold" in request.fixturenames:
+    if "hands_off_hold" in request.fixturenames or not _in_this_directory(request):
         yield
         return
     mod = sys.modules.get(_WIN)

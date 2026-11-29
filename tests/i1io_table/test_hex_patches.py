@@ -495,3 +495,50 @@ def test_the_preview_rings_each_bracket_corner_as_a_mark(tab, beta, monkeypatch,
     TiffPreview.highlight_patch(pv, 0, QRect(0, 0, 10, 10))
     assert pv._active_is_mark is False
     TiffPreview.highlight_patch(pv, -1, None)
+
+
+# ---- 8. the flagged (refused / mismatch) box follows the hexagon, both turns -------------------
+
+@pytest.mark.parametrize("turned", [True, False], ids=["straight", "zigzag"])
+def test_a_flagged_patch_is_ringed_as_its_hexagon(tmp_path, qapp, turned):
+    """The red ring of a flagged patch (a refused reading, a colour far from the expected one)
+    is drawn on the hexagon in the chart's own turn, not on the slot's box: the slot's corner,
+    which lies outside the hexagon, stays paper; the same item on a square chart rings the box."""
+    from PIL import Image
+    from PyQt6.QtCore import QRect
+    from PyQt6.QtGui import QColor
+    from ui.tiff_preview import TiffPreview
+    tif = tmp_path / "flat.tif"
+    Image.new("RGB", (500, 640), (240, 240, 240)).save(tif)
+    item = (QRect(160, 160, 120, 120), QColor("#3050ff"), QColor("#3050ff"), True)
+
+    def render(hexed):
+        p = TiffPreview()
+        p.resize(520, 640)
+        p.load_tiff([tif])
+        p.set_hex_zigzag(hexed, flat_top=turned)
+        p.set_patch_overlay(0, [item], replace_page=True)
+        p.show()
+        qapp.processEvents()
+        img = p.grab().toImage()
+        p.close()
+        return img, p
+
+    def red(c):
+        return c.red() > 200 and c.green() < 100 and c.blue() < 100
+
+    img, p = render(True)
+    ring = sum(1 for y in range(img.height()) for x in range(img.width())
+               if red(img.pixelColor(x, y)))
+    assert ring > 100, "nothing was drawn"
+    sq, _ = render(False)
+    corner_hits = [(x, y) for y in range(img.height()) for x in range(img.width())
+                   if red(sq.pixelColor(x, y)) and not red(img.pixelColor(x, y))]
+    # the square's ring runs round the box corners, where no hexagon is: those pixels differ
+    assert len(corner_hits) > 20, len(corner_hits)
+    # and none of the hexagon's ring pixels lies in a box corner that a hexagon does not reach
+    xs = [x for y in range(img.height()) for x in range(img.width()) if red(img.pixelColor(x, y))]
+    ys = [y for y in range(img.height()) for x in range(img.width()) if red(img.pixelColor(x, y))]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    for cx, cy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+        assert not red(img.pixelColor(cx, cy)), (cx, cy)   # a hexagon has no square corner

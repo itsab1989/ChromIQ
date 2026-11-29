@@ -2795,3 +2795,12 @@ def demo_project(demo_projects_root, tmp_path):
 # temp-folder isolation, which is the one thing they must not get wrong.
 from tests.conftest_calibration import (      # noqa: E402,F401
     CalSettings, cal_home, cal_settings, cal_project)
+
+
+# ---- the i1iO table tests' own guards (item 80d's review, 2026-11-29) ----
+# Imported HERE, not kept in tests/i1io_table/conftest.py: a directory conftest's fixtures do not
+# reach that directory's files when they are named in two command-line groups (pytest 9). Each
+# one acts only on a test in tests/i1io_table (see the module's docstring).
+from tests.i1io_table.hands_off_fixtures import (      # noqa: E402,F401
+    _hands_off_answers_pressable_at_once, _no_move_without_the_hands_off_confirmation,
+    hands_off_hold)
