@@ -395,6 +395,14 @@ class FakePressProc:
                 return ev
         return None
 
+    def last_event(self, name, timeout=0.0):
+        """2026-11-29: as the real _Proc's: the newest event *name* in the list (the queue is
+        left as it is); the simulated helper has said everything it will say at once"""
+        for ev in reversed(self.events):
+            if ev.get("event") == name:
+                return ev
+        return None
+
     def stop(self, quit_cmd) -> None:
         if self._alive:
             try:
@@ -469,6 +477,23 @@ class FakeHelperProc:
         if fault != "no_model":
             self._emit({"event": "instrument", "model": "X-Rite i1 Pro" if fault ==
                         "wrong_model" else "X-Rite i1 Pro 2", "chart_model": "X-Rite i1 Pro 2"})
+            # 2026-11-29: the helper's "wavelength" event right after it (an i1Pro 2): the scale
+            # the calibration saved, restored from the file, as on the owner's real rows.
+            # Faults: "wl_spot_source" ("factory", or None: not said), for the readers of
+            # "wl_spot_at" (indexes; default every row's reader, -N)
+            if fault != "wrong_model":
+                at = h.faults.get("wl_spot_at")
+                src = "file"
+                if self.no_cal and (at is None or self.index in at):
+                    src = h.faults.get("wl_spot_source", "file")
+                if src is not None:
+                    factory = src == "factory"
+                    self._emit({"event": "wavelength", "when": "open", "source": src,
+                                "offset_nm": 0.0 if factory else 1.125,
+                                "offset_raw": 0.0 if factory else -0.362,
+                                "restore": "identification" if factory else "read",
+                                "modes_restored": 0 if factory else 9, "modes_skipped": 0,
+                                "age_s": 7})
         self._cal_fault = fault
         if self.dual and self.no_cal:
             # a row's reader takes up the dual tile kept for this white (or has none)
@@ -476,9 +501,20 @@ class FakeHelperProc:
             # session: a tile kept under "table" was not found for "instrument")
             ok = (bool(h.spot_dual_kept) and h.spot_dual_kept_white ==
                   self.dual_args.get("--dual-white") and not h.faults.get("dual_not_kept"))
-            self._emit({"event": "dual_calibration", "ok": ok,
-                        "why": "" if ok else "no_dual_calibration", "mode": "spot",
-                        "lamp_clocks": 515, "uv_clocks": 515, "volts": [-1, -1], "driver": 0})
+            # 2026-11-29 (item 49): the kept tile refused for its wavelength offset (the
+            # helper's restore word), for the readers of "dual_restore_at" (default every one)
+            restore = h.faults.get("dual_restore")
+            rat = h.faults.get("dual_restore_at")
+            if restore and (rat is None or self.index in rat):
+                ok = False
+            else:
+                restore = None
+            ev = {"event": "dual_calibration", "ok": ok,
+                  "why": "" if ok else "no_dual_calibration", "mode": "spot",
+                  "lamp_clocks": 515, "uv_clocks": 515, "volts": [-1, -1], "driver": 0}
+            if restore:
+                ev.update(restore=restore, restore_detail=h.faults.get("dual_restore_detail", ""))
+            self._emit(ev)
         if not self.no_cal or not h.calibrated:
             self.state = "cal"
             self._emit({"event": "cal_required", "cond": "man_trans_white" if fault ==
@@ -784,6 +820,14 @@ class FakeHelperProc:
         while self.q:
             ev = self.q.popleft()
             if ev.get("event") in (name, "helper_gone"):
+                return ev
+        return None
+
+    def last_event(self, name, timeout=0.0):
+        """2026-11-29: as the real _Proc's: the newest event *name* in the list (the queue is
+        left as it is); the simulated helper has said everything it will say at once"""
+        for ev in reversed(self.events):
+            if ev.get("event") == name:
                 return ev
         return None
 

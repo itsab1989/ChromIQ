@@ -1289,3 +1289,22 @@ stream and a button (`native/chartread_helper/tests/dual_strip_wire_test.c`,
   the bound running out. Why the tester's instrument also refused a light request while the stream
   was open after the Stop (light requests during the normal wait work, the blue of section 14) is
   not known; the fix does not depend on it, because nothing is sent before the press.
+
+### 22. ⏳ Awaiting confirmation: the kept dual tile on the i1iO table keeps its wavelength offset (2026-11-29, helper 2026-11-29b)
+
+**Confirmed by:** *nobody yet.* Item 49; the table side is in `docs/design/i1io_table_support.md`,
+section "4.3.73, the wavelength offset is kept consistent on the table".
+
+* The dual tile kept for a table row's reader (`.i1p_<serial>.cqdual<mode>`, the table only: the
+  hand dual scan never keeps or takes up a tile) now holds, as version 2 of its file, the wavelength
+  offset in nm of the filters its UV reading T was made through (the 4.3.59 report's own rule,
+  `cq_i1pro2_wlreport.h`). A reader takes it up only when its own filters lie within 0.20 nm of that
+  offset (`other_wavelength` otherwise, with both values; `wavelength_not_recorded` for a version 1
+  file). Before, a wavelength calibration between the tile and a row (Read single patches, spotread),
+  which ArgyllCMS copies to every mode without changing the strip white's date, paired T with filters
+  of another offset (review D1 of 2026-11-24).
+* M0, M1 and M2 keep reading through the same filters as before; nothing sent to the instrument
+  changes (files only). Proved on the real driver code on the fake USB layer
+  (`native/chartread_helper/tests/i1io_table_dual_test.c`, `tests/i1io_table/test_dual_helper_wire.py`):
+  +0.15 nm taken up with the recorded row bytes, +0.25 / -0.25 nm, the factory filters and a version 1
+  file refused with nothing on the wire.

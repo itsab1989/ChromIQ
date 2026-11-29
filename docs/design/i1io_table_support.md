@@ -2304,6 +2304,51 @@ the calibration rules are untouched.
   ended it. On macOS the assertion ends with ChromIQ's process in any case.
 
 
+### ⏳ Awaiting confirmation: 4.3.73, the wavelength offset is kept consistent on the table (2026-11-29)
+
+**Confirmed by:** *nobody yet.* Options A and C of the wavelength study
+(`ChromIQ-work/2026-11-29_wavelength_study/STUDY.md`). Tested against the simulated table and helper
+and, for the kept tile, the real driver code on a fake USB layer; not yet on a real table. Nothing new
+is sent to the table or the instrument: no line, form, speed or order; the homing, the aiming, the
+hands-off rules and the calibration rules are untouched.
+
+* **The correction stays as it is.** The i1Pro 2 corrects its own wavelength scale at a calibration
+  with its reference LED (X-Rite's design; ArgyllCMS's code, unchanged). i1Profiler does so by hand
+  but took no LED reading in either recording of it on the table, so ChromIQ's table readings agree
+  with i1Profiler's handheld ones and differ from its table ones (about 0.3 ΔE00 on average on the
+  owner's instrument, about 1.1 nm). Said in the (i) of the calibration place (M-I1IO-WAVELENGTH-HELP).
+* **A row on the factory scale is refused** (C1). Every row's reader reports the scale its filters
+  use (4.3.59's "wavelength" event, right after it opened the i1Pro 2). Source "factory" (ArgyllCMS's
+  calibration file could not be restored, or not for mode 0) refuses the row before anything moves
+  (`row_wavelength_factory`, the row's page that moved nothing) and makes a calibration due: the
+  existing calibration at home, a new white and LED fit. A reader that reports nothing is not refused
+  (the log says "not reported"). Patch by patch, strips and dual rows alike.
+* **The kept dual tile keeps its offset** (C2, item 49). The tile file (version 2) holds the offset,
+  in nm, of the filters the tile's UV reading was made through; a row's reader takes it up only within
+  **0.20 nm** of its own (helper 2026-11-29b; `other_wavelength`, or `wavelength_not_recorded` for a
+  version 1 file of an earlier ChromIQ, refused once). The row is refused before anything moves
+  (`dual_calibration_other_wavelength`) and a calibration is due, which keeps a tile at the scale the
+  rows then use. This replaces "none is added" of the 4.3.67 section above.
+* **Why 0.20 nm.** Measured on the owner's real sittings (numbers only): every row reader of a sitting
+  takes exactly the offset its calibration saved (4 rows of 28 Nov at +1.125 nm; the 25 Nov sittings
+  alike); the kept strip tile is made at that offset, the patch-by-patch tile 0.02 to 0.03 nm before
+  it (the strip white's own LED fit comes after it); successive LED fits move it by 0.01 to 0.03 nm,
+  two fits of another tester's instrument lay 0.07 nm apart, and a calibration file 5 hours old lay
+  0.62 nm from a fresh fit. 0.20 nm is about seven times the normal gap; about 0.08 ΔE00 on average
+  (0.42 ΔE00 per nm), below what two readings a day apart differ by. ArgyllCMS's own bound
+  (`wl_err_max`, from the EEPROM) limits a single fit, not the gap between two.
+* **No loop.** When a row is refused for its scale (either reason) right after the calibration made
+  for it, no calibration is asked for again: `row_wavelength_again` says that calibrating once more
+  will not help and to send the app log. The guard is cleared once a row passes every scale check.
+* **The logs.** Every row's decision is one line in the session log ("wavelength scale") and one in
+  the app log ("table wavelength": decision ok / not_reported / refused_calibrate_again /
+  refused_again, source, offset, and for a tile its restore word and both offsets), beside the
+  reader's own "i1pro2 wavelength" and "i1pro2 dual tile" lines.
+
+Tests: `tests/i1io_table/test_wavelength_consistency.py`, `tests/i1io_table/test_dual_helper_wire.py`
+(`native/chartread_helper/tests/i1io_table_dual_test.c`).
+
+
 ## ⏳ Awaiting confirmation: a short last strip in an imported measurement (item 66, 4.3.67)
 
 **Confirmed by:** *nobody yet.*

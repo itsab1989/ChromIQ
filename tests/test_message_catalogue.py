@@ -369,6 +369,9 @@ AWAITING_APPROVAL: "set[str]" = {
     # 4.3.72 (helper 2026-11-29a): a Stop while that press is due waits for it
     "M-DUAL-PRESS-TO-END",
     "M-DUAL-REPLUG",
+    # 2026-11-29 (option A of the wavelength study): why table readings can differ a little
+    # from i1Profiler's (the (i) of the table's calibration place)
+    "M-I1IO-WAVELENGTH-HELP",
     "M-DUAL-PASS-FAILED",
     "M-DUAL-SPOT-FAILED",
     "M-DUAL-ENDED",

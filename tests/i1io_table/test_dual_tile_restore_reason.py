@@ -104,7 +104,10 @@ def test_reading_again_not_possible_names_the_real_reason():
     """M-I1IO-DRIVE-ROW-NOT-AGAIN: for dual_calibration_not_kept its own sentence, not the
     calibration_due one, in both the strip and the patch-by-patch page"""
     src = (ROOT / "ui" / "i1io_table_window.py").read_text(encoding="utf-8")
-    block = ('why = (self._reason("dual_calibration_not_found_again")\n'
-             '                       if d.get("why") == "dual_calibration_not_kept"\n'
-             '                       else self._reason("calibration_due") if d.get("calibration_due")')
-    assert src.count(block) == 2
+    # 2026-11-29: one method for both pages (the wavelength reasons joined it)
+    assert src.count("why = self._not_again_why(d)") == 2
+    body = src[src.index("    def _not_again_why(self, d: dict) -> str:"):]
+    body = body[:body.index("\n    def ")]
+    assert body.index('if why == "dual_calibration_not_kept":') \
+        < body.index('return self._reason("dual_calibration_not_found_again")') \
+        < body.index('if d.get("calibration_due"):')

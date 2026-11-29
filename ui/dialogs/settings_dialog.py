@@ -11348,7 +11348,10 @@ def i1io_support_help() -> str:
 
 
 def i1io_cal_place_help() -> str:
-    """The tooltip of Preferences > Beta > "Calibrate the i1Pro 2 of a table measurement"."""
+    """The tooltip of Preferences > Beta > "Calibrate the i1Pro 2 of a table measurement".
+    2026-11-29 (option A of the wavelength study): its second paragraph, M-I1IO-WAVELENGTH-HELP,
+    says why ChromIQ's table readings can differ a little from i1Profiler's."""
+    from workflow.measurement_messages import M_I1IO_WAVELENGTH_HELP
     return tr(
         "Before it reads, the table's i1Pro 2 measures a white tile to calibrate itself. On "
         "the table's white tile it stays in the arm, the way i1Profiler does it, and this is "
@@ -11357,7 +11360,8 @@ def i1io_cal_place_help() -> str:
         "0.13 ΔE00 on average (at most 0.22), a difference nobody can see, so you do not "
         "need to change this. Either way, ChromIQ makes the white only with the arm at its "
         "resting place over the table's tile, and after a white on the instrument's own tile "
-        "it reads the table's tile once to check that the white is right.")
+        "it reads the table's tile once to check that the white is right.") + "\n\n" + \
+        M_I1IO_WAVELENGTH_HELP.render()[1]
 
 
 def i1io_row_speed_help() -> str:
