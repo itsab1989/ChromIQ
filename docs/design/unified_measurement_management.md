@@ -4346,8 +4346,8 @@ jobs, which is allowed and should be.*
 
 > **Printing and cutting a sheet of i1iSis pieces**
 >
-> Cut the sheet along the thin grey lines into its pieces, not more than 2 mm off, and feed each piece by itself, bar end first.
-> Cut the sheet along the thin grey lines into its pieces, then cut each piece along its dashed outline before feeding it: as it is cut from the sheet, a piece would not sit where the i1iSis looks for it.
+> Cut the sheet along the thin grey lines into its pieces, not more than 2 mm off, and feed the pieces one by one in page order, bar end first, against the left guide.
+> Cut the sheet along the thin grey lines into its pieces, then cut each piece along its dashed outline before feeding it: as it is cut from the sheet, a piece would not sit where the i1iSis looks for it. Then feed the pieces one by one in page order, bar end first, against the left guide.
 > This sheet holds {n} pieces of the chart. Print it at 100 %, without scaling, then cut along the thin grey lines, not more than 2 mm off. Every piece is a page of its own, with its page number on it, for example {example}: feed the pieces into the i1iSis one after the other, bar end first, against the left guide.
 > This sheet holds one piece of the chart. Print it at 100 %, without scaling, cut along the thin grey line, not more than 2 mm off, and feed the piece into the i1iSis bar end first, against the left guide.
 > This sheet is cut into pieces, and the margins are each piece's own: what falls into the printer's edge lies on the pieces at the sheet's outer sides, and larger margins move it inward on every piece. The grey cut lines may be left off at the edge; they are not needed there.

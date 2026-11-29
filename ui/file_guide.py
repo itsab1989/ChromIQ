@@ -758,7 +758,7 @@ def _rows(turned: "bool | None" = None):
                 "or longer than the chosen model takes. Print these, then cut "
                 "them along the thin grey lines: the pieces you get are the "
                 "pages of the chart, fed into the i1iSis one after the other. "
-                "ChromIQ puts them together again whenever they are missing "
+                "ChromIQ makes these files again whenever they are missing "
                 "or do not fit the pieces."),
              tr("Create Chart, Print Chart (beta option)")),
         ]

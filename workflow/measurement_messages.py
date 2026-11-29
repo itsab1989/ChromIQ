@@ -2166,11 +2166,13 @@ _ISIS_PIECES_NEW_LAYOUT = "Make a new chart on today's layout"
 #: {cut_or_not} of a chart in pieces (`workflow.isis.chart.cut_instruction`).
 _ISIS_CUT_PIECES = (
     "Cut the sheet along the thin grey lines into its pieces, not more than "
-    "2 mm off, and feed each piece by itself, bar end first.")
+    "2 mm off, and feed the pieces one by one in page order, bar end first, "
+    "against the left guide.")
 _ISIS_CUT_PIECES_OUTLINE = (
     "Cut the sheet along the thin grey lines into its pieces, then cut each "
     "piece along its dashed outline before feeding it: as it is cut from the "
-    "sheet, a piece would not sit where the i1iSis looks for it.")
+    "sheet, a piece would not sit where the i1iSis looks for it. Then feed the "
+    "pieces one by one in page order, bar end first, against the left guide.")
 #: The Print tab's note for a sheet of pieces: {n} pieces on the sheet shown,
 #: {example} a page number as printed on a piece ("2/4").
 _ISIS_PRINT_PIECES = (
