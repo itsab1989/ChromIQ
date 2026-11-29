@@ -6998,6 +6998,46 @@ class TableJob:
                     out.append(f"p{pg + 1}_row{k + 1}")
         return out
 
+    def _keep_conditions_in_old(self, dest: Path, archive: "Path | None") -> "list[str]":
+        """Before a dual Save changes the run's measurement *dest*: its condition files (the
+        complete and the partial M1 / M2, by the run's own names) and its dual scan pass record
+        are copied into the dated old/ folder that ``MeasurementSession.begin`` copied the main
+        file into (*archive* is that copy): ``old/<when>/conditions/`` and
+        ``old/<when>/dual_scan/``, under their own names. Copied, never moved (the run keeps its
+        files until the filing replaces them). A copy that fails is logged and never blocks the
+        Save, the rule of ``begin()``. Returns the names copied."""
+        import shutil
+        import workflow.i1pro3_conditions as ic
+        from core.file_manager import Run
+        if archive is None:
+            return []
+        done: "list[str]" = []
+        srcs: "list[tuple[Path, Path]]" = []
+        try:
+            for cond in dl.CONDITIONS:
+                for f in (ic.sibling_path(dest, cond), ic.partial_sibling_path(dest, cond)):
+                    if f is not None and f.is_file():
+                        srcs.append((f, Path(archive).parent / ic.CONDITION_DIRNAME / f.name))
+            rec = Run.dual_pass_record(dest)
+            if rec.is_file():
+                srcs.append((rec, Path(archive).parent / rec.parent.name / rec.name))
+        except Exception as exc:      # noqa: BLE001 - a safety net, never a blocker
+            self.diag.log("INFO", f"the M1 / M2 files could not be listed for old/ "
+                                  f"({type(exc).__name__})")
+            return done
+        for src, to in srcs:
+            try:
+                to.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(str(src), str(to))
+                done.append(f"{to.parent.name}/{to.name}")
+            except OSError as exc:
+                self.diag.log("INFO", f"{src.name} could not be copied into old/ "
+                                      f"({type(exc).__name__}); the Save goes on")
+        if done:
+            self.diag.log("DATA", "kept in old/ before this Save: " + json.dumps(
+                {"folder": Path(archive).parent.name, "files": done}))
+        return done
+
     def _file_dual_conditions(self, dest: Path) -> dict:
         """After the person's Save: M1 / M2 into the run beside its measurement (named by the
         same readings: the complete pair, or 4.3.50 the partial pair, exactly as the hand path
@@ -7320,6 +7360,10 @@ class TableJob:
             for sdir in self._session_dirs():
                 se.write_json_now(Path(sdir) / ms.FILING, note)
             guard.begin()
+            if self.dual is not None:
+                # DESIGN.md v2 §6 (S-5): the M1 / M2 files and the pass record of the measurement
+                # this Save replaces go into the same dated old/ folder as its main file
+                self._keep_conditions_in_old(dest, guard.archive)
             why = ms.file_into_run(self._assembly, self.run, may_replace=self._base())
         except OSError as exc:
             # review 8, S-5: a disk error never closes the table for sending: nothing reached
