@@ -570,3 +570,44 @@ def test_start_takes_the_way_for_the_sitting_and_the_app_log_records_it(
     assert any(x.startswith("table session:") and f"aim_at={way}" in x for x in m), m
     said = M.M_I1IO_DRIVE_AIM_AT_CORNERS_START.render()[1] in tab._log.toPlainText()
     assert said is (way == "corners")
+
+
+# ---- 8. every page of the sitting keeps the way (safety review of 2026-11-29, item 6) -------
+
+@pytest.fixture(scope="module")
+def two_pages(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("aim_at_two_pages")
+    sheet = _build_chart(folder, 1104)                 # two full A4 pages, no crosses
+    assert [[a["target"] for a in p["aim_points"]] for p in sheet["pages"]] == \
+        [["patch"] * 3] * 2
+    return sheet
+
+
+def test_page_two_of_a_sitting_is_aimed_at_its_corners_too(two_pages, tmp_path):
+    """A two-page chart without crosses, Outer patch corners: page 1 and then page 2 are each
+    asked at their corner points (the aiming question carries aim_at and the corner's page
+    mm), and page 2's alignment is fitted to page 2's corner points, never its centres."""
+    sheet = two_pages
+    job, sim, _h, _r = RS.make_reading_job(tmp_path, sheet=sheet,
+                                           aims=_aims(sheet, "corners"),
+                                           ask_after_each_step=False)
+    assert job.set_options([], aim_at="corners").ok
+    p = H.Person(job, sim, {J.Confirm.FRONT_CHOICE: "go on"})
+    for s in ("open", "calibrate", "align"):
+        assert p.drive(getattr(job, s)()).ok, s
+    assert p.drive(job.home()).ok and job.next_page().ok and job.page == 1
+    sim.aims = list(H.demo_aims(sheet, page=1, at="corners"))   # page 2 laid as page 1 was
+    n = len(p.asked)
+    assert p.drive(job.align()).ok
+    asked = [d for _s, c, d, _n, _m in p.asked[n:] if c == J.Confirm.AIMED]
+    corners = sc.aims_of(sheet, 1, "corners")
+    assert [(d.get("aim_at"), d.get("page_mm")) for d in asked] == \
+        [("corners", list(a["page_mm"])) for a in corners]
+    want = [tuple(sc.sheet_table_mm(sheet, a["page_mm"])) for a in corners]
+    assert [tuple(u) for u in job.alignment.aims_mm] == pytest.approx(want)
+    centres = [tuple(sc.sheet_table_mm(sheet, a["page_mm"])) for a in sc.aims_of(sheet, 1)]
+    assert [tuple(u) for u in job.alignment.aims_mm] != pytest.approx(centres)
+    assert job.aimed_ways == {0: "corners", 1: "corners"} and job.aim_at == "corners"
+    log = job.diag.log_path.read_text(encoding="utf-8")
+    assert "page 2: aimed at the outer corner of each of its three corner patches" in log
+    job.close()
