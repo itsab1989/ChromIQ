@@ -53,6 +53,12 @@ INFO_BODY = (
     "A strip read without a neighbour strip cannot be checked for a sheet that lies a little "
     "off where it was aimed; add a neighbour strip to have it checked.")
 
+NOT_STAGED = (
+    "ChromIQ could not copy the readings of this dated verification beside the chart, so the "
+    "strips you named cannot be added to them, and Only these strips never replaces a "
+    "measurement. Nothing was sent to the table, and your measurement is unchanged. Please "
+    "check that the project's folder can be written to, and press START MEASUREMENT again.")
+
 _BAD_EDGE = "QLineEdit { border: 1px solid #e05555; }"
 
 
@@ -227,6 +233,20 @@ class OnlyStripsMixin:
             from core.app_log import line
             line("table only these strips refused", text=self._only_strips_text()[:200],
                  why=why)
+        except Exception:      # noqa: BLE001
+            pass
+
+    def _say_only_strips_not_staged(self) -> None:
+        """The dated verification could not be copied beside the chart: the strips cannot be
+        added to it, and Only these strips never replaces it (safety review S-2)."""
+        from workflow import measurement_messages as M
+        title = M.M_I1IO_DRIVE_STRIPS_REFUSED.render(reason="")[0]
+        body = tr(NOT_STAGED)
+        self._log.appendPlainText(f"\n[{title}]\n{body}")
+        self._log.ensureCursorVisible()
+        try:
+            from core.app_log import line
+            line("table only these strips refused", why="verification_not_staged")
         except Exception:      # noqa: BLE001
             pass
 

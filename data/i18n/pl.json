@@ -11188,5 +11188,6 @@
  "{strips}: {counts}": "{strips}: {counts}",
  "{word} could name more than one strip of this chart: {strips}. Write it as it is printed beside the strip.": "{word} może oznaczać więcej niż jeden pasek tego wzorca: {strips}. Wpisz go tak, jak jest wydrukowany obok paska.",
  "{word} is a patch. Name its strip instead: {strip}. Only whole strips can be read.": "{word} to pole. Zamiast tego wskaż jego pasek: {strip}. Można odczytywać tylko całe paski.",
- "{word} runs backwards. Did you mean {fixed}?": "{word} biegnie wstecz. Czy chodziło o {fixed}?"
+ "{word} runs backwards. Did you mean {fixed}?": "{word} biegnie wstecz. Czy chodziło o {fixed}?",
+ "ChromIQ could not copy the readings of this dated verification beside the chart, so the strips you named cannot be added to them, and Only these strips never replaces a measurement. Nothing was sent to the table, and your measurement is unchanged. Please check that the project's folder can be written to, and press START MEASUREMENT again.": "ChromIQ nie mógł skopiować odczytów tej datowanej weryfikacji obok wzorca, więc wskazanych pasków nie można do nich dodać, a Tylko te paski nigdy nie zastępuje pomiaru. Nic nie zostało wysłane do stołu, a pomiar się nie zmienił. Sprawdź, czy do folderu projektu można zapisywać, i ponownie naciśnij ROZPOCZNIJ POMIAR."
 }

@@ -11182,5 +11182,6 @@
  "{strips}: {counts}": "{strips}: {counts}",
  "{word} could name more than one strip of this chart: {strips}. Write it as it is printed beside the strip.": "{word} может обозначать больше одной полосы этой мишени: {strips}. Напишите так, как напечатано рядом с полосой.",
  "{word} is a patch. Name its strip instead: {strip}. Only whole strips can be read.": "{word} является патчем. Укажите вместо него его полосу: {strip}. Измерять можно только целые полосы.",
- "{word} runs backwards. Did you mean {fixed}?": "{word} идёт в обратном порядке. Вы имели в виду {fixed}?"
+ "{word} runs backwards. Did you mean {fixed}?": "{word} идёт в обратном порядке. Вы имели в виду {fixed}?",
+ "ChromIQ could not copy the readings of this dated verification beside the chart, so the strips you named cannot be added to them, and Only these strips never replaces a measurement. Nothing was sent to the table, and your measurement is unchanged. Please check that the project's folder can be written to, and press START MEASUREMENT again.": "ChromIQ не удалось скопировать значения этой датированной проверки рядом с мишенью, поэтому указанные полосы нельзя к ним добавить, а «Только эти полосы» никогда не заменяет измерение. На стол ничего не отправлено, и ваше измерение не изменилось. Проверьте, что в папку проекта можно записывать, и снова нажмите «Начать измерение»."
 }

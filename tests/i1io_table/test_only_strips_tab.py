@@ -406,3 +406,31 @@ def test_averaging_comes_as_after_a_whole_chart_read_and_never_after_a_re_read(
         assert averaged == [run.measurement_ti3] and done == []
     else:
         assert averaged == [] and done == [True]
+
+
+def test_a_verification_that_cannot_be_staged_is_refused_never_replaced(
+        tab, beta, tmp_path, monkeypatch, qtbot):
+    """Safety review S-2: copying the dated verification beside the chart fails. Without it the
+    job would see nothing to build on and save the strips in the date's place; the tick refuses
+    with words instead, and nothing is opened, moved or written."""
+    from tests.i1io_table.test_fix12_review12 import _partial_date, _target
+    from tests.i1io_table.test_roundA_review11 import _start_on
+    proj, run, vc, sheet = _partial_date(tab, beta, tmp_path, monkeypatch, qtbot)
+    [a] = run.verifications()
+    before = a.measurement_ti3.read_bytes()
+    _target(tab, run, a.id)
+    monkeypatch.setattr(tab, "_measurement_at_risk", lambda: a.measurement_ti3)
+    monkeypatch.setattr(tab, "_selected_measurement_ti3", lambda: a.measurement_ti3)
+
+    def stage_fails():
+        tab._staged_verification_ti3 = None
+        return None
+    monkeypatch.setattr(tab, "_stage_verification_for_resume", stage_fails)
+    tab.set_ti1_path(run.verify_chart_ti1)
+    _tick(tab, "A")
+    sim = _start_on(tab, run.verify_chart_ti1, monkeypatch)
+    assert tab._table_window is None and sim.jobs == []
+    assert "could not copy the readings of this dated verification" in tab._log.toPlainText()
+    [a2] = run.verifications()
+    assert a2.measurement_ti3.read_bytes() == before
+    assert not (a.dir / "old").exists() or not list((a.dir / "old").rglob("*.ti3"))

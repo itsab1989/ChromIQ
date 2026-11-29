@@ -7769,6 +7769,13 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
                 and (strips_choice is None or self._resume_ticked()):
             # (Only these strips without -r: staged to build on, read whole, never -r)
             params.resume = self._resume_has_anything_to_resume(True)
+        if run.run_type == "verification" and strips_builds_on \
+                and getattr(self, "_staged_verification_ti3", None) is None:
+            # SAFETY REVIEW S-2 (2026-11-29): the dated readings could not be put beside the
+            # chart, so the job would see nothing to build on and the strips would stand in
+            # their place. Refused with words; nothing is opened, moved or written
+            self._say_only_strips_not_staged()
+            return True
         if run.run_type == "verification":
             # review 12, M-3 / S-1: the session belongs to the dated
             # verification the bar selects ("New verification": none yet),

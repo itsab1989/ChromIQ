@@ -10154,5 +10154,6 @@
  "{strips}: {counts}": "{strips}: {counts}",
  "{word} could name more than one strip of this chart: {strips}. Write it as it is printed beside the strip.": "{word} はこのチャートの複数のストリップを指す可能性があります: {strips}。ストリップの横に印刷されているとおりに書いてください。",
  "{word} is a patch. Name its strip instead: {strip}. Only whole strips can be read.": "{word} はパッチです。代わりにそのストリップを指定してください: {strip}。読み取れるのはストリップ全体だけです。",
- "{word} runs backwards. Did you mean {fixed}?": "{word} は逆向きです。{fixed} のことですか?"
+ "{word} runs backwards. Did you mean {fixed}?": "{word} は逆向きです。{fixed} のことですか?",
+ "ChromIQ could not copy the readings of this dated verification beside the chart, so the strips you named cannot be added to them, and Only these strips never replaces a measurement. Nothing was sent to the table, and your measurement is unchanged. Please check that the project's folder can be written to, and press START MEASUREMENT again.": "ChromIQ はこの日付の検証の測定値をチャートの横にコピーできなかったため、指定したストリップをそれに追加できません。「これらのストリップのみ」が測定を置き換えることはありません。テーブルには何も送っておらず、測定は変更されていません。プロジェクトのフォルダーに書き込めるか確認して、もう一度「測定を開始」を押してください。"
 }

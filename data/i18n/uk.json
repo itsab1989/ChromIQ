@@ -11218,5 +11218,6 @@
  "{strips}: {counts}": "{strips}: {counts}",
  "{word} could name more than one strip of this chart: {strips}. Write it as it is printed beside the strip.": "{word} може позначати більше ніж одну смугу цієї діаграми: {strips}. Напишіть так, як надруковано біля смуги.",
  "{word} is a patch. Name its strip instead: {strip}. Only whole strips can be read.": "{word} є патчем. Укажіть замість нього його смугу: {strip}. Вимірювати можна лише цілі смуги.",
- "{word} runs backwards. Did you mean {fixed}?": "{word} іде у зворотному порядку. Ви мали на увазі {fixed}?"
+ "{word} runs backwards. Did you mean {fixed}?": "{word} іде у зворотному порядку. Ви мали на увазі {fixed}?",
+ "ChromIQ could not copy the readings of this dated verification beside the chart, so the strips you named cannot be added to them, and Only these strips never replaces a measurement. Nothing was sent to the table, and your measurement is unchanged. Please check that the project's folder can be written to, and press START MEASUREMENT again.": "ChromIQ не вдалося скопіювати значення цієї датованої перевірки поруч із діаграмою, тож указані смуги не можна до них додати, а «Лише ці смуги» ніколи не замінює вимірювання. На стіл нічого не надіслано, і ваше вимірювання не змінилося. Перевірте, що в папку проєкту можна записувати, і знову натисніть «Почати вимірювання»."
 }

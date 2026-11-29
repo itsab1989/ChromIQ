@@ -10154,5 +10154,6 @@
  "{strips}: {counts}": "{strips}：{counts}",
  "{word} could name more than one strip of this chart: {strips}. Write it as it is printed beside the strip.": "{word} 可能指这张色卡的多条色带：{strips}。请按照色带旁印刷的样子书写。",
  "{word} is a patch. Name its strip instead: {strip}. Only whole strips can be read.": "{word} 是一个色块。请改为指定它所在的色带：{strip}。只能读取完整的色带。",
- "{word} runs backwards. Did you mean {fixed}?": "{word} 的顺序反了。你是想写 {fixed} 吗？"
+ "{word} runs backwards. Did you mean {fixed}?": "{word} 的顺序反了。你是想写 {fixed} 吗？",
+ "ChromIQ could not copy the readings of this dated verification beside the chart, so the strips you named cannot be added to them, and Only these strips never replaces a measurement. Nothing was sent to the table, and your measurement is unchanged. Please check that the project's folder can be written to, and press START MEASUREMENT again.": "ChromIQ 无法把这次带日期的验证的读数复制到色卡旁边，所以无法把你指定的色带加到其中，而「仅这些色带」从不替换测量。没有向扫描台发送任何内容，你的测量也没有改变。请检查项目文件夹是否可以写入，然后再按一次「开始测量」。"
 }

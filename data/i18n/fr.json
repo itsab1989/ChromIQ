@@ -10154,5 +10154,6 @@
  "{strips}: {counts}": "{strips} : {counts}",
  "{word} could name more than one strip of this chart: {strips}. Write it as it is printed beside the strip.": "{word} pourrait désigner plus d'une bande de cette mire : {strips}. Écris-la comme elle est imprimée à côté de la bande.",
  "{word} is a patch. Name its strip instead: {strip}. Only whole strips can be read.": "{word} est une plage. Indique plutôt sa bande : {strip}. Seules des bandes entières peuvent être lues.",
- "{word} runs backwards. Did you mean {fixed}?": "{word} va à l'envers. Voulais-tu dire {fixed} ?"
+ "{word} runs backwards. Did you mean {fixed}?": "{word} va à l'envers. Voulais-tu dire {fixed} ?",
+ "ChromIQ could not copy the readings of this dated verification beside the chart, so the strips you named cannot be added to them, and Only these strips never replaces a measurement. Nothing was sent to the table, and your measurement is unchanged. Please check that the project's folder can be written to, and press START MEASUREMENT again.": "ChromIQ n'a pas pu copier les lectures de cette vérification datée à côté de la mire, les bandes que tu as indiquées ne peuvent donc pas y être ajoutées, et Seulement ces bandes ne remplace jamais une mesure. Rien n'a été envoyé à la table, et ta mesure n'a pas changé. Vérifie que le dossier du projet est accessible en écriture, et appuie de nouveau sur DÉMARRER LA MESURE."
 }

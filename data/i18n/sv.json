@@ -10154,5 +10154,6 @@
  "{strips}: {counts}": "{strips}: {counts}",
  "{word} could name more than one strip of this chart: {strips}. Write it as it is printed beside the strip.": "{word} kan syfta på mer än en remsa i det här diagrammet: {strips}. Skriv den så som den är tryckt bredvid remsan.",
  "{word} is a patch. Name its strip instead: {strip}. Only whole strips can be read.": "{word} är ett fält. Ange dess remsa i stället: {strip}. Bara hela remsor kan läsas.",
- "{word} runs backwards. Did you mean {fixed}?": "{word} går baklänges. Menade du {fixed}?"
+ "{word} runs backwards. Did you mean {fixed}?": "{word} går baklänges. Menade du {fixed}?",
+ "ChromIQ could not copy the readings of this dated verification beside the chart, so the strips you named cannot be added to them, and Only these strips never replaces a measurement. Nothing was sent to the table, and your measurement is unchanged. Please check that the project's folder can be written to, and press START MEASUREMENT again.": "ChromIQ kunde inte kopiera mätvärdena för den här daterade verifieringen bredvid diagrammet, så remsorna du angav kan inte läggas till dem, och Bara dessa remsor ersätter aldrig en mätning. Inget skickades till bordet, och din mätning är oförändrad. Kontrollera att det går att skriva i projektets mapp, och tryck på STARTA MÄTNING igen."
 }

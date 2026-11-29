@@ -10154,5 +10154,6 @@
  "{strips}: {counts}": "{strips}: {counts}",
  "{word} could name more than one strip of this chart: {strips}. Write it as it is printed beside the strip.": "{word} kan meer dan één strook van deze kaart aanduiden: {strips}. Schrijf hem zoals hij naast de strook gedrukt staat.",
  "{word} is a patch. Name its strip instead: {strip}. Only whole strips can be read.": "{word} is een meetveld. Noem in plaats daarvan zijn strook: {strip}. Alleen hele stroken kunnen gemeten worden.",
- "{word} runs backwards. Did you mean {fixed}?": "{word} loopt achterstevoren. Bedoelde je {fixed}?"
+ "{word} runs backwards. Did you mean {fixed}?": "{word} loopt achterstevoren. Bedoelde je {fixed}?",
+ "ChromIQ could not copy the readings of this dated verification beside the chart, so the strips you named cannot be added to them, and Only these strips never replaces a measurement. Nothing was sent to the table, and your measurement is unchanged. Please check that the project's folder can be written to, and press START MEASUREMENT again.": "ChromIQ kon de meetwaarden van deze gedateerde verificatie niet naast de kaart kopiëren, dus de stroken die je noemde kunnen er niet aan toegevoegd worden, en Alleen deze stroken vervangt nooit een meting. Er is niets naar de tafel gestuurd, en je meting is ongewijzigd. Controleer of er in de map van het project geschreven kan worden, en druk opnieuw op METING STARTEN."
 }
