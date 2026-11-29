@@ -274,12 +274,21 @@ def test_during_a_quit_the_replug_window_closes_by_itself(qapp, tmp_path, monkey
     rescued = []
 
     def rescue():                       # the test's own net: a box that never closes
-        if box.isVisible():
-            rescued.append(True)
-            box.reject()
-    QTimer.singleShot(5000, rescue)
+        try:
+            if box.isVisible():
+                rescued.append(True)
+                box.reject()
+        except RuntimeError:            # the box is gone already
+            pass
+    net = QTimer()                      # stopped below: it never outlives this test
+    net.setSingleShot(True)
+    net.timeout.connect(rescue)
+    net.start(5000)
     t0 = time.monotonic()
-    tab._dual_replug_window_before_quit()
+    try:
+        tab._dual_replug_window_before_quit()
+    finally:
+        net.stop()
     took = time.monotonic() - t0
     assert rescued == [] and took < 4.0, took
     assert not box.isVisible()
