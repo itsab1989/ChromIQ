@@ -120,6 +120,13 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-I1IO-DRIVE-STRIPS-REFUSED",             # 2026-11-29, Only these strips (i1iO table, wish A)
+    "M-I1IO-DRIVE-STRIPS-START",               # 2026-11-29, Only these strips (i1iO table, wish A)
+    "M-I1IO-DRIVE-STRIPS-START-NEW",           # 2026-11-29, Only these strips (i1iO table, wish A)
+    "M-I1IO-DRIVE-STRIPS-LONE",                # 2026-11-29, Only these strips (i1iO table, wish A)
+    "M-I1IO-DRIVE-STRIPS-UNCHECKED",           # 2026-11-29, Only these strips (i1iO table, wish A)
+    "M-I1IO-DRIVE-STRIPS-SAVED",               # 2026-11-29, Only these strips (i1iO table, wish A)
+    "M-I1IO-DRIVE-STRIPS-AVERAGED",            # 2026-11-29, Only these strips (i1iO table, wish A)
     "M-I1IO-DRIVE-ROW-NOT-IN-PLACE-SPOT-PIECE",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-DRIVE-ROW-NOT-IN-PLACE-PIECE",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-DRIVE-END-CHOICES-AIM-AGAIN",                 # the new i1iO chart layout, 2026-11-25

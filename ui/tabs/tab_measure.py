@@ -1769,6 +1769,7 @@ def _scroll_the_preflight_text(box) -> bool:
 
 
 from ui.fd9_measurement import FD9MeasureMixin
+from ui.i1io_only_strips import OnlyStripsMixin
 
 
 def _fd9_ask(tab, name: str) -> bool:
@@ -1911,7 +1912,16 @@ def _dual_cal_unusable(tab) -> bool:
     return ev is not None and not ev.get("ok")
 
 
-class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
+def _only_strips(tab, name: str, *args, default=False):
+    """Call the Only these strips mixin's *name* (ui/i1io_only_strips.py) when *tab* has it; the
+    stand-in tabs of older tests borrow this tab's methods without the mixin."""
+    f = getattr(tab, "_only_strips_" + name, None)
+    if not callable(f):
+        return default
+    return f(*args)
+
+
+class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
     """Step 3: interactive chart measurement with chartread."""
     #: The hue of this tab's step header, its accent: file-drop frames
     #: (4.3.33) are drawn in it (`ui.file_drop.context_accent`).
@@ -2458,9 +2468,11 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
             meta = store.load_meta()
             # FD-9 (Beta) off: its stored keys pass through unchanged, so no
             # meta.json is rewritten for them (review r1 F6).
-            from workflow.measure_settings import carry_fd9_keys
+            from workflow.measure_settings import carry_fd9_keys, carry_only_strips_key
             wanted = carry_fd9_keys(self, wanted,
                                     getattr(meta, "measure_settings", None))
+            wanted = carry_only_strips_key(self, wanted,
+                                           getattr(meta, "measure_settings", None))
             if getattr(meta, "measure_settings", None) == wanted:
                 self._measure_written_cache()[fingerprint] = wanted
                 return False
@@ -2506,6 +2518,7 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
             # a second idea of what a default is.
             self._loading_measure_settings = True
             self._note_target_pbp(None)
+            _only_strips(self, "from_record", None)
             try:
                 self._restore_defaults()
             except Exception:      # noqa: BLE001
@@ -2529,6 +2542,7 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
                          len(unknown), ", ".join(sorted(unknown)[:8]))
             self._pbp_stored_into_snapshot(stored)
             self._note_target_pbp(stored)
+            _only_strips(self, "from_record", stored)
             self._reassert_guided_refinement()
             self._apply_cr30_pbp_lock()
             self._apply_cr30_dead_options()
@@ -3090,6 +3104,8 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
         table = not cr30 and self._table_chart_loaded()
         self._pbp_table_note_table = bool(table)
         self._pbp_table_note_follow()
+        # ONLY THESE STRIPS (i1iO table, Beta): its row exists from the first table chart on
+        _only_strips(self, "follow", bool(table))
         if table and not cr30:
             # round B (i1iO table, Beta; STEP4_PROPOSAL 2): for a table chart the box CHOOSES
             # how the table reads: ticked (the default for a table chart) patch by patch, not
@@ -7709,6 +7725,16 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
             if block:
                 self._show_verification_guard(block)
                 return True
+        # ONLY THESE STRIPS (i1iO table, Beta; DESIGN.md v2 §1.1): the field is read BEFORE
+        # anything is written, so a refusal writes nothing (no chart snapshot, no staging, no
+        # stored settings, no table window): the reason in the log, and START does nothing
+        strips_choice = None
+        if _only_strips(self, "ticked"):
+            strips_choice, why = self._only_strips_parse(chart=chart, sheet=sheet)
+            if strips_choice is None:
+                self._say_only_strips_refused(why)
+                return True
+        strips_builds_on = strips_choice is not None and self._only_strips_builds_on()
         # the run keeps a copy of the chart it is measured with (#130, Knut
         # 2026-07-27: runs/runN/chart/, what Restore Used Chart puts back),
         # taken where the hand path takes it, before anything is written
@@ -7725,8 +7751,13 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
                    and not self._read_builds_on_existing())
         if not self._confirm_replacing_measurement():
             return True
+        strips_locs = None
+        if strips_choice is not None:
+            strips_locs = (set(strips_choice.locs) & set(only_locs) if only_locs
+                           else set(strips_choice.locs))
         if table_dual is not None and not self._confirm_dual_patch_by_patch(
-                sheet, only_locs, self._manager._build_args(params)):
+                sheet, strips_locs if strips_choice is not None else only_locs,
+                self._manager._build_args(params)):
             return True
         # A VERIFICATION THAT RESUMES continues its dated readings, which the
         # hand path stages beside the chart first (Knut, #182 5951427228);
@@ -7734,7 +7765,9 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
         # still cancel the start, as there.
         self._staged_verification_ti3 = None
         if run.run_type == "verification" \
-                and self._stage_verification_for_resume() is not None:
+                and self._stage_verification_for_resume() is not None \
+                and (strips_choice is None or self._resume_ticked()):
+            # (Only these strips without -r: staged to build on, read whole, never -r)
             params.resume = self._resume_has_anything_to_resume(True)
         if run.run_type == "verification":
             # review 12, M-3 / S-1: the session belongs to the dated
@@ -7785,16 +7818,31 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
             self._archive_measurement_before_replacing()
         self._table_saved = False
         self._table_complete_ti3 = None
-        self._table_refining = bool(only_locs)
-        self._table_refine_locs = sorted(only_locs or [])
+        # ONLY THESE STRIPS (DESIGN.md v2 §5, S-2): "a re-read" (readings that existed before
+        # are replaced: a refinement's ending, no averaging) is its own flag beside "the tick
+        # was on"; without the tick both are as they always were
+        self._table_chosen_strips = strips_choice
+        self._table_strips_unchecked = ""
+        self._table_had_profile = self._run_has_a_profile(run)
+        if strips_choice is None:
+            self._table_refining = bool(only_locs)
+            self._table_refine_locs = sorted(only_locs or [])
+        else:
+            self._table_refining = self._strips_reread(strips_locs, strips_builds_on,
+                                                       "-r" in args)
+            self._table_refine_locs = sorted(strips_locs)
         self._table_verify_ti3 = None
         from ui.i1io_table_window import PRESENTATION_POPUPS, presentation_for
         presentation = presentation_for(self._settings)
+        strips_note = (self._only_strips_start_lines(strips_choice, sheet, strips_builds_on)
+                       if strips_choice is not None else "")
         win = TableMeasureWindow(self._stack, self._settings, sheet, run, args,
                                  only_locs=only_locs,
                                  mode=self._current_mode(), replace_agreed=at_risk,
                                  archive=self._archive_measurement_before_replacing,
-                                 presentation=presentation, dual=table_dual)
+                                 presentation=presentation, dual=table_dual,
+                                 chosen=strips_choice, chosen_note=strips_note,
+                                 strip_of=self._strip_of)
         win.saved.connect(self._on_table_measurement_saved)
         win.finished_with.connect(self._on_table_window_finished)
         win.progress.connect(self._on_table_progress)
@@ -7840,7 +7888,7 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
         self._begin_live_expected()
         # the preview's "Progress" counts the table's readings as a hand
         # measurement's (a resume or refinement starts from the run's file)
-        self._reset_progress(from_files=bool(only_locs) or "-r" in args)
+        self._reset_progress(from_files=bool(only_locs) or "-r" in args or strips_builds_on)
         if self._table_quiet:
             self._log.appendPlainText(tr(
                 "Measuring with the i1iO table (beta): when the table needs an "
@@ -7850,6 +7898,16 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
             self._log.appendPlainText(tr(
                 "Measuring with the i1iO table (beta): the table's questions and "
                 "buttons are on the left, the chart on the right shows what it reads."))
+        if strips_note:
+            self._log.appendPlainText(strips_note)
+            try:
+                from core.app_log import line
+                line("table only these strips", strips=strips_choice.text(),
+                     strips_n=len(strips_choice.strips), patches=len(strips_locs or ()),
+                     pages=",".join(str(p) for p in strips_choice.pages),
+                     builds_on=bool(strips_builds_on), rereading=bool(self._table_refining))
+            except Exception:      # noqa: BLE001
+                pass
         win.start()
         return True
 
@@ -8003,6 +8061,36 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
                 return None
             locs = [l for l in all_locs if self._strip_of(l).upper() in strips]
         return set(locs) or None
+
+    def _strips_reread(self, locs, builds_on: bool, resume: bool) -> bool:
+        """ONLY THESE STRIPS: whether this session replaces readings that existed before (a
+        base, and a named patch that had a reading). With -r on a partial base only missing
+        patches are read: not a re-read."""
+        if not builds_on or not locs:
+            return False
+        try:
+            from workflow.measurement_pairing import measurement_locations
+            from workflow.measurement_state import Ti3State, classify
+            ti3 = self._measurement_at_risk()
+            if ti3 is None:
+                return False
+            chart = self._chart_file_for(self._ti1_path)
+            if resume and classify(Path(ti3), Path(chart)).state is Ti3State.PARTIAL:
+                return False
+            return bool(set(locs) & set(measurement_locations(ti3)))
+        except Exception:      # noqa: BLE001 - not known: the ordinary ending
+            return False
+
+    @staticmethod
+    def _run_has_a_profile(place) -> bool:
+        """A profile built in this run already (Only these strips: the "profile does not
+        update by itself" line is true only then)."""
+        try:
+            run = getattr(place, "run", place)
+            f = getattr(run, "built_profile_icc", None)
+            return bool(callable(f) and Path(f()).is_file())
+        except Exception:      # noqa: BLE001
+            return False
 
     def _table_refine_list_ticked(self) -> bool:
         mode = self._current_mode()
@@ -8361,6 +8449,15 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
         self._displaced_measurement = None
         self._say_row_speed_at_end(ti3)          # 4.3.54 (review M2)
         rtype = getattr(self, "_table_run_type", "profile")
+        choice = getattr(self, "_table_chosen_strips", None)
+        if choice is not None:
+            # ONLY THESE STRIPS (DESIGN.md v2 §4, §8): the strips no page check judged are
+            # named (here and in the completion window); the tick is cleared, the text stays
+            self._table_strips_unchecked = self._only_strips_unchecked_text(
+                detail.get("read_without_the_page_check"), choice)
+            self._only_strips_after_save()
+            if self._table_strips_unchecked and rtype == "verification":
+                self._log.appendPlainText("\n" + self._table_strips_unchecked)
         if rtype == "verification":
             # A VERIFICATION IS FILED ON ITS DATE BY THE HAND PATH'S OWN CODE
             # (`_finalize_verification`: "-verify" name, tag, dated folder,
@@ -8376,11 +8473,23 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
             if cb.isVisible():
                 cb.setChecked(True)
             self._adopt_overlay_after_first_measurement()
-            self._log.appendPlainText(
-                "\n" + tr("[INFO] Measurement was interrupted — partial readings saved.")
-                + f"\nSaved: {ti3}\n\n"
-                + tr("→ Press Continue Measurement to resume where you left off, "
-                     "or untick 'Refine / resume existing measurement (-r)' to start over."))
+            if choice is not None and not detail.get("chosen_unread"):
+                # every named strip is read: never "interrupted" (DESIGN.md v2 §5, S-3)
+                from workflow import measurement_messages as M
+                left = {self._strip_of(q) for q in
+                        (detail.get("measurement") or {}).get("unread") or []}
+                left.discard("")
+                _t, body = M.M_I1IO_DRIVE_STRIPS_SAVED.render(strips=choice.text(),
+                                                              n=len(left))
+                self._log.appendPlainText("\n" + body + f"\nSaved: {ti3}")
+            else:
+                self._log.appendPlainText(
+                    "\n" + tr("[INFO] Measurement was interrupted — partial readings saved.")
+                    + f"\nSaved: {ti3}\n\n"
+                    + tr("→ Press Continue Measurement to resume where you left off, "
+                         "or untick 'Refine / resume existing measurement (-r)' to start over."))
+            if getattr(self, "_table_strips_unchecked", ""):
+                self._log.appendPlainText(self._table_strips_unchecked)
         elif self._settings.get("averaging_enabled", False) \
                 and not getattr(self, "_table_refining", False) and not is_cal:
             # averaging on (docs/dev_averaging.md): the hand path's completion
@@ -8398,9 +8507,11 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
             # THE USUAL WINDOW, a refinement's and a calibration's too (review
             # 11, opinion ii; round A): after the table has let go
             self._table_complete_ti3 = ti3
-        if getattr(self, "_table_refining", False):
+        if getattr(self, "_table_refining", False) and (
+                choice is None or getattr(self, "_table_had_profile", False)):
             # open point a: a refinement's ending says the profile does not
-            # update by itself, as the hand path's (M-REFINE-REBUILD)
+            # update by itself, as the hand path's (M-REFINE-REBUILD); with Only these
+            # strips only when the run has a profile already (DESIGN.md v2 §5)
             title, body = self._refine_rebuild_texts()
             self._log.appendPlainText(f"\n[{title}]\n{body}")
         self._log.ensureCursorVisible()
@@ -9541,7 +9652,9 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
             # decision and asks this method in turn)
             _m = self._current_mode()
             _cb = self._resume_cb if _m == "guided" else self._m_resume_cb
-            if _cb is None or _cb.isHidden() or not _cb.isChecked():
+            if (_cb is None or _cb.isHidden() or not _cb.isChecked()) \
+                    and not _only_strips(self, "ticked"):
+                # (Only these strips, i1iO table Beta: staged as for -r, DESIGN.md v2 §1.4)
                 return None
             dated = self._selected_measurement_ti3()
             if dated is None or not dated.is_file() \
@@ -9896,6 +10009,8 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
             # A ticked box over a measurement filed for another layout is refused here with
             # M-RESUME-LAYOUT-DIFFERS, which says why, before the replace window is reached
             resumes = self._resume_ticked()
+        # Only these strips (i1iO table, Beta) builds on the file as a resume does
+        resumes = resumes or _only_strips(self, "ticked")
         ti3 = Path(ti1).with_suffix(".ti3")
         staged = self._verification_to_stage()
         if staged is not None:
@@ -17673,6 +17788,9 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
             _rt, _rb = self._refine_rebuild_texts()
             _rebuild = ("<br><br><b>" + _html.escape(_rt) + "</b><br>"
                         + _html.escape(_rb).replace("\n", "<br>"))
+            if table and getattr(self, "_table_chosen_strips", None) is not None \
+                    and not getattr(self, "_table_had_profile", False):
+                _rebuild = ""        # Only these strips: no profile yet, nothing to update
             # THE NEXT STEPS NAME THE THREE BUTTONS AS THEY READ (4.3.11):
             # the old text named a "Build Profile" button the window does not
             # have, said it would build the profile (it opens the tab), and
@@ -17736,6 +17854,10 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
                 dlg,
             )
 
+        _strips_note = getattr(self, "_table_strips_unchecked", "") if table else ""
+        if _strips_note:
+            # Only these strips (i1iO table, Beta): the strips read without the page check
+            msg.setText(msg.text() + "<br><br>" + html.escape(_strips_note))
         if not refining:
             # CLOSE IS EXPLAINED TOO (4.3.11): the window has three buttons
             # and its text named two. Before the grey line about the log.
@@ -24600,6 +24722,10 @@ class TabMeasure(FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
         separate jobs, and in the move it lost the condition the question
         applies. One test now asserts both call this.
         """
+        if _only_strips(self, "builds_on"):
+            # ONLY THESE STRIPS (i1iO table, Beta; DESIGN.md v2 §1.3): with the tick on, a
+            # measurement with readings is built on, never replaced, whatever -r says
+            return True
         if _fd9_ask(self, "_is_fd9_target"):           # FD-9 (Beta): its own Resume box
             return self._fd9_resumes()
         # 4.3.54 (the review's S5, the root of issue 217's case): ONE decision. Whether the

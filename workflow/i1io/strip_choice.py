@@ -84,10 +84,15 @@ class StripChoice:
         return tr("{strips}: {counts}").format(strips=self.text(), counts=self.counts())
 
     def counts(self) -> str:
-        n, k = len(self.strips), len(self.locs)
+        """"9 strips, 216 patches, pages 1 and 2"."""
+        n = len(self.strips)
         strips = (tr("1 strip") if n == 1 else tr("{n} strips").format(n=n))
-        patches = (tr("1 patch") if k == 1 else tr("{n} patches").format(n=k))
-        out = f"{strips}, {patches}"
+        return f"{strips}, {self.rest()}"
+
+    def rest(self) -> str:
+        """"216 patches, pages 1 and 2" (the pages only when known)."""
+        k = len(self.locs)
+        out = tr("1 patch") if k == 1 else tr("{n} patches").format(n=k)
         if self.pages:
             out += ", " + pages_text(self.pages)
         return out

@@ -7406,6 +7406,11 @@ class TableJob:
                                   and can_resume(dest, self._chart_ti2))}
         if outcome is None:
             detail["verdict_not_judged"] = True
+        if self.chosen_strips is not None:
+            # ONLY THESE STRIPS (DESIGN.md v2 §4, §5): what the tab's words after Save need
+            detail["chosen_unread"] = sorted(q for q in self._assembly.unread
+                                             if q in self.chosen_strips)
+            detail["read_without_the_page_check"] = self.rows_read_without_the_page_check()
         if dual_filed is not None:
             detail["dual"] = dual_filed
         # review 8, NOTE: "filed" is true only when the run keeps this measurement (a §3b

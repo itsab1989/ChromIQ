@@ -1257,6 +1257,21 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
             "reference than the one set in Preferences > Beta."),
         "nothing_to_resume": tr("There is nothing to resume: the run has no partial "
                                 "measurement of this chart."),
+        # ONLY THESE STRIPS (Beta, 2026-11-29, DESIGN.md v2 §1, §5)
+        "chosen_strips_without_base": tr(
+            "The run's measurement holds readings that Only these strips cannot build on, and "
+            "Only these strips never replaces a measurement. Nothing was sent to the table, and "
+            "your measurement is unchanged. To measure the whole chart again, untick Only these "
+            "strips."),
+        "chosen_strips_read_already": tr(
+            "Every patch of the strips you named has a reading already, so there is nothing to "
+            "resume in them. To read these strips again, untick “Refine / resume existing "
+            "measurement (-r)” and keep Only these strips ticked."),
+        "chosen_strips_outside_the_refine_list": tr(
+            "None of the strips you named is on the list of strips to refine, so there is "
+            "nothing to read. Name strips from the list, or untick “Use refinement strips file "
+            "for guided re-measurement”."),
+        "averaged_base": M.M_I1IO_DRIVE_STRIPS_AVERAGED.render(n=d.get("reads", 2))[1],
         "i1profiler_running": tr("i1Profiler is open on this computer."),
         "table_not_open": tr("ChromIQ is not connected to the table."),
         "sending_closed": tr("ChromIQ sends nothing more to the table in this measurement."),
@@ -1953,7 +1968,7 @@ class TableMeasureWindow(QFrame):
     def __init__(self, parent, settings, sheet: dict, run, chart_args, *, only_locs=None,
                  mode: str = "manual", replace_agreed: bool = False, archive=None,
                  stamp: "str | None" = None, presentation: "str | None" = None,
-                 dual=None) -> None:
+                 dual=None, chosen=None, chosen_note: str = "", strip_of=None) -> None:
         super().__init__(parent)
         self.setObjectName("i1io_table_window")
         self._settings = settings
@@ -1971,6 +1986,11 @@ class TableMeasureWindow(QFrame):
         self._run = run
         self._chart_args = list(chart_args or [])
         self._only_locs = only_locs
+        #: ONLY THESE STRIPS (Beta, 2026-11-29): the tab's StripChoice (None: off), the START
+        #: line for the first page, and the tab's location -> strip label rule
+        self._chosen = chosen
+        self._chosen_note = str(chosen_note or "")
+        self._strip_of = strip_of
         self._mode = mode
         self._replace_agreed = bool(replace_agreed)
         self._archive = archive
@@ -3660,8 +3680,12 @@ class TableMeasureWindow(QFrame):
         elif d.get("resume_unread"):
             self._reads_note = M.M_I1IO_DRIVE_RESUME.render(n=int(d["resume_unread"]))[1]
 
+    def _chosen_locs(self) -> "set[str] | None":
+        return set(self._chosen.locs) if self._chosen is not None else None
+
     def _set_options(self) -> None:
-        res = self.job.set_options(self._chart_args, only_locs=self._only_locs)
+        res = self.job.set_options(self._chart_args, only_locs=self._only_locs,
+                                   chosen_strips=self._chosen_locs())
         self._options_note = ""
         self._reads_note_from(res)
         if res.reason == "option_refused":
@@ -3706,7 +3730,7 @@ class TableMeasureWindow(QFrame):
         resume, its base, the patches to read and every other option stay as asked, so only
         the rest is measured, as M-I1IO-DRIVE-OPTIONS-FIELDS says."""
         res = self.job.set_options(self._chart_args, only_locs=self._only_locs,
-                                   fields_as_built_on=True)
+                                   fields_as_built_on=True, chosen_strips=self._chosen_locs())
         if not res.ok:
             self._show_refusal(res, after=self._finish_not_started)
             return
@@ -3754,6 +3778,8 @@ class TableMeasureWindow(QFrame):
             body = self._row_speed_note + "\n\n" + body
         if getattr(self, "_reads_note", ""):
             body = self._reads_note + "\n\n" + body
+        if self._chosen_note:
+            body = self._chosen_note + "\n\n" + body
         if self._options_note:
             body += "\n\n" + self._options_note
         if self.job.row_kind == "strip":
@@ -4620,7 +4646,8 @@ class TableMeasureWindow(QFrame):
             self._ask_report(getattr(self, "_report_res", res))
             return
         if reason == "run_has_a_measurement_already" and res.step in ("save", "end") \
-                and self._replace_agreed and self._archive is not None:
+                and self._replace_agreed and self._archive is not None \
+                and not self._strips_would_replace_readings():
             # the person agreed at START to replace the run's measurement (the hand path's
             # M-REPLACE window): it is moved to old/ now, at the moment the new one is
             # written, through the tab's own archive (review 10, S-2)
@@ -4641,6 +4668,19 @@ class TableMeasureWindow(QFrame):
             self._show_refusal(res, after=self._finish_not_started)
             return
         self._show_refusal(res)
+
+    def _strips_would_replace_readings(self) -> bool:
+        """ONLY THESE STRIPS (DESIGN.md v2 §1, B-1), the window's own net: a strips session
+        never archives and replaces a run's measurement that holds readings, whatever was
+        agreed at START (the job's Save refused it, so the subset would stand alone)."""
+        if self._chosen is None or self._run is None:
+            return False
+        try:
+            from workflow.measurement_state import classify
+            return bool(classify(Path(self._run.measurement_ti3),
+                                 Path(self._run.chart_ti2)).has_readings)
+        except Exception:      # noqa: BLE001 - not known: never replaced
+            return True
 
     def _show_open_refused(self, res) -> None:
         from workflow import measurement_messages as M
@@ -5396,6 +5436,11 @@ class TableMeasureWindow(QFrame):
                  what="; ".join(f"page {r['page']} strip {r['strip']}: {r['read']} read, "
                                 f"{r['why'] or 'not judged'}" for r in rows),
                  _level=logging.WARNING)
+        if self._chosen is not None:
+            # ONLY THESE STRIPS (DESIGN.md v2 §4): the strips no page check judged, named here
+            unchecked = self._strips_unchecked_text(st.get("read_without_the_page_check"))
+            if unchecked:
+                body = unchecked + "\n\n" + body
         if not self._switch_off_needed():
             # (review 14, M-1: while a move may still wait, the switch-off line is first and
             # nothing here says ChromIQ brings the arm home)
@@ -5407,6 +5452,25 @@ class TableMeasureWindow(QFrame):
                     (choice_label("end_of_session", "discard"), self._answer_slot("discard")),
                     (choice_label("end_of_session", "keep measuring"),
                      self._answer_slot("keep measuring"))])
+
+    def _strips_unchecked_text(self, rows) -> str:
+        """"These strips were read without the page check: A, C, E." ("" for none)."""
+        if not rows or self._chosen is None:
+            return ""
+        from workflow import measurement_messages as M
+        strip_of = self._strip_of or (lambda loc: str(loc))
+        pos = {s: i for i, s in enumerate(self._chosen.order)}
+        names: "list[str]" = []
+        for r in rows:
+            s = str(strip_of(str(r.get("loc", ""))) or "")
+            if s and s not in names:
+                names.append(s)
+        if not names:
+            return ""
+        names.sort(key=lambda s: pos.get(s, len(pos)))
+        text = names[0] if len(names) == 1 else tr("{first} and {last}").format(
+            first=", ".join(names[:-1]), last=names[-1])
+        return M.M_I1IO_DRIVE_STRIPS_UNCHECKED.render(strips=text, n=len(names))[1]
 
     def _after_end(self, res) -> None:
         self._ending_open = False
