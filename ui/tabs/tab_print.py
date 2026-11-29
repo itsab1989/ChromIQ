@@ -2808,12 +2808,12 @@ class TabPrint(QWidget):
                 if chart_names_isis(ti2) is True:
                     side = read_side_file(ti2) or {}
                     from workflow import measurement_messages as M
-                    from workflow.isis.chart import cut_instruction
+                    from workflow.isis.chart import cut_instruction_of
                     self._isis_fed_as_printed = bool(
-                        side.get("fed_as_printed", True))
+                        side.get("fed_as_printed", True)) and not \
+                        isinstance(side.get("sheet"), dict)
                     return tr(M.M_ISIS_PRINT_NOTE).format(
-                        cut_or_not=cut_instruction(
-                            self._isis_fed_as_printed))
+                        cut_or_not=cut_instruction_of(side))
         except Exception:      # noqa: BLE001 - a note, never a blocker
             log.debug("i1iSis feed note not worked out", exc_info=True)
         return ""

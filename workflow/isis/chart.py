@@ -94,13 +94,40 @@ GUIDED_PAPERS = ("A4", "Letter", "148x210", "127x178", "203x254")
 GUIDED_PAPERS_XL = GUIDED_PAPERS + ("A3", "279x432", "329x483")
 
 
-def guided_margins(paper: str) -> "tuple | None":
+def page_of(kw: dict) -> "tuple[float, float, bool]":
+    """``(width, height, divided)`` of the page an i1iSis chart of build
+    kwargs *kw* is laid out on: the piece of a sheet the model cannot take
+    (`workflow.isis.pieces`), else the sheet upright. A build hands the page
+    it resolved on (`pieces.PIECE_MM_KEY`); without it the division is worked
+    out here, and one that cannot be trusted stands back for today's rule
+    (an estimate; the build itself refuses it in words)."""
+    from . import pieces
+    got = kw.get(pieces.PIECE_MM_KEY)
+    if got:
+        return float(got[0]), float(got[1]), bool(kw.get(DIVIDED_KEY))
+    from workflow.layout_engine import papers
+    sheet = papers.dimensions_mm(kw.get("paper") or "A4")
+    model = model_of(kw.get(MODEL_KEY))
+    try:
+        plan = pieces.plan_for(sheet, model, kw.get(pieces.PIECES_KEY) or "")
+    except pieces.PieceRecordError:
+        plan = pieces.rule_plan(sheet, model)
+    if plan is not None:
+        return plan.piece_mm[0], plan.piece_mm[1], True
+    w, h = pieces.page_mm(sheet, model)
+    return w, h, False
+
+
+#: The build-kwargs key saying that the page handed on is a piece.
+DIVIDED_KEY = "_isis_divided"
+
+
+def guided_margins(paper: str, model: str = "") -> "tuple | None":
     """Guided's page margins (top, right, bottom, left) for *paper* when the
     usual 5 mm would leave less than the 171 mm an i1iSis chart needs along
     the feed; None otherwise (the usual margins)."""
-    from workflow.layout_engine import papers
     try:
-        _w, h = papers.dimensions_mm(paper)
+        _w, h, _d = page_of({"paper": paper, MODEL_KEY: model})
     except Exception:  # noqa: BLE001 - an unknown paper: the usual margins
         return None
     need = F.CHART_MIN_LENGTH_MM.value
@@ -182,6 +209,10 @@ class Options:
     trailer_lines: tuple = ()
     #: How the patch size was chosen ("patch_first" or "area_first").
     layout_mode: str = "patch_first"
+    #: On a piece of a divided sheet (`workflow.isis.pieces`): what a hand
+    #: cut may stray outward into the white beyond its grey line, which the
+    #: instrument's reach then counts less (0 on a sheet fed as printed).
+    piece_room: float = 0.0
 
     @property
     def xl(self) -> bool:
@@ -237,7 +268,9 @@ class Options:
 
     @property
     def cap(self) -> float:
-        return F.CAP_MM.value[self.model]
+        """The right marker's right edge may lie this far from the edge that
+        guides the sheet: the model's reach, less `piece_room` on a piece."""
+        return F.CAP_MM.value[self.model] - self.piece_room
 
 
 def clamp_patch_mm(value) -> float:
@@ -277,7 +310,13 @@ def options_from(kw: dict) -> Options:
     ms = _num(kw.get("max_strip"), 0.0)
     if ms > 0:
         max_rows = max(1, int(math.floor(ms / ph + 1e-9)))
+    try:
+        divided = page_of(kw)[2]
+    except Exception:  # noqa: BLE001 - an unknown paper is no piece
+        divided = False
+    from .pieces import CUT_ROOM_MM
     opts = Options(
+        piece_room=CUT_ROOM_MM if divided else 0.0,
         model=model_of(kw.get(MODEL_KEY)),
         pw=clamp_patch_mm(kw.get("patch_w")),
         ph=ph,
@@ -351,9 +390,8 @@ def _area_first(opts: Options, kw: dict) -> Options:
     chart's patches fit on one page; with no patch count known, the
     minimum. Any size it picks is clamped to 6 .. 20 mm."""
     from dataclasses import replace as _rep
-    from workflow.layout_engine import papers
     try:
-        w, h = papers.dimensions_mm(kw.get("paper") or "A4")
+        w, h, _d = page_of(kw)
     except (ValueError, TypeError):
         return opts
     step = F.BARCODE_STEP_MM.value
@@ -923,11 +961,9 @@ def fixed_build_kwargs(kw: dict) -> dict:
 
     Used by the capacity estimate and by the build alike, so the two
     cannot disagree. Raises IsisSheetRefused for an unreadable layout."""
-    from workflow.layout_engine import papers
     out = dict(kw)
     opts = options_from(kw)
-    paper = kw.get("paper") or "A4"
-    w, h = papers.dimensions_mm(paper)
+    w, h, _d = page_of(kw)
     try:
         n = int(kw.get(COUNT_KEY) or 0)
     except (TypeError, ValueError):
@@ -977,10 +1013,11 @@ def with_guided_values(recipe):
 
 
 def capacity(kw: dict) -> int:
-    """Patches one page of the chart *kw* holds (Guided's count)."""
-    from workflow.layout_engine import papers
+    """Patches one page of the chart *kw* holds (Guided's count): one piece
+    of a divided sheet (`workflow.isis.pieces.patches_on_a_sheet` counts a
+    sheet)."""
     try:
-        w, h = papers.dimensions_mm(kw.get("paper") or "A4")
+        w, h, _d = page_of(kw)
     except (ValueError, TypeError):
         return 0
     return page_capacity(w, h, options_from(kw))
@@ -2175,11 +2212,23 @@ def draw_furniture(render, sheet: Sheet, dpi: int, *, name: str,
 # the side file
 # ---------------------------------------------------------------------------
 
+def cut_instruction_of(side: "dict | None") -> str:
+    """`cut_instruction` for a chart's side file (a chart in pieces has a
+    ``sheet`` block)."""
+    side = side or {}
+    return cut_instruction(bool(side.get("fed_as_printed", True)),
+                           pieces=isinstance(side.get("sheet"), dict))
+
+
 def side_doc(sheet: Sheet, *, paper: str, name: str, title: str,
-             patterns: "tuple | None" = None, designed: int = 0) -> dict:
+             patterns: "tuple | None" = None, designed: int = 0,
+             plan=None) -> dict:
     """The side file's content (PROPOSAL §8): page, margins, offsets,
     placement, every element in mm, the grid, the barcode text of every
-    page, the model width and whether the sheet may be fed as printed."""
+    page, the model width and whether the sheet may be fed as printed.
+    *plan* (`workflow.isis.pieces`): the pieces the sheet is cut into; the
+    file then has schema 2, a ``sheet`` block and every page's piece, and
+    its page (``paper_mm``) is the piece."""
     o, g = sheet.opts, sheet.grid
 
     def r(v):
@@ -2203,8 +2252,18 @@ def side_doc(sheet: Sheet, *, paper: str, name: str, title: str,
                                           patterns),
             },
         })
+        if plan is not None:
+            at, place = plan.sheet_of(p)
+            pages[-1]["piece"] = {
+                "sheet": at + 1, "place": place + 1, "turn": plan.turn,
+                "place_mm": [r(v) for v in plan.places[place]]}
+    block = {}
+    if plan is not None:
+        from .pieces import SCHEMA_PIECES, token_of
+        block = {"sheet": {**plan.as_record(),
+                           "token": token_of(plan, o.model)}}
     return {
-        "schema": SCHEMA,
+        "schema": SCHEMA_PIECES if plan is not None else SCHEMA,
         "what": "ChromIQ i1iSis chart: every element in mm on the page "
                 "(x from the paper's left edge, y from its leading edge)",
         "name": name, "title": title,
@@ -2240,6 +2299,7 @@ def side_doc(sheet: Sheet, *, paper: str, name: str, title: str,
         # M-ISIS-ROW-NUMBERS-NO-ROOM); absent while it is off
         **({"row_numbers": ("printed" if not _plan_numbers(sheet, patterns)[1]
                             else "left_off")} if o.row_numbers else {}),
+        **block,
     }
 
 
@@ -2267,9 +2327,15 @@ def placement_order(ti2_path, grid: "Grid | dict", patterns=None
             for s in range(min(N, C * R * P))]
 
 
-def cut_instruction(fed_as_printed: bool) -> str:
-    """{cut_or_not} of M-ISIS-NOT-YET and the Print tab note."""
+def cut_instruction(fed_as_printed: bool, pieces: bool = False) -> str:
+    """{cut_or_not} of M-ISIS-NOT-YET and the Print tab note. *pieces*: the
+    sheet is cut into pieces (`workflow.isis.pieces`): a divided chart never
+    says "feed the sheet as printed"; *fed_as_printed* is then the piece's."""
     from core.i18n import tr
+    if pieces:
+        from workflow import measurement_messages as mm
+        return tr(mm._ISIS_CUT_PIECES if fed_as_printed
+                  else mm._ISIS_CUT_PIECES_OUTLINE)
     if fed_as_printed:
         return tr("Feed the sheet as printed (cutting it along the dashed "
                   "outline also works).")

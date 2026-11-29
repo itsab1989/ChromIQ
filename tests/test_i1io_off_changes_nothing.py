@@ -295,6 +295,10 @@ HOOKED_FILES = {
     # the i1iO's "what to aim at" paragraph (M-I1IO-AIM-*), rendered from
     # the chart's record; reached only from the i1iO's own Start notices
     "workflow/measurement_messages.py",
+    # the i1iSis charts in pieces share the i1iO's `Plan` and compose their
+    # sheets through `i1io.sheets` (its ``record`` keyword); reached only for
+    # an i1iSis chart with that Beta on, nothing of the i1iO's is changed
+    "workflow/isis/pieces.py",
     # an i1iO chart of several pages (2026-11-16): Build Profile's refusal
     # while pages are missing reads the switch first; Create Chart's warning
     # counts the run's pages/ folder, which only that import makes (a stat

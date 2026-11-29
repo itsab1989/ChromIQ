@@ -1811,7 +1811,8 @@ class ChartCreator:
             # shrink to what the paper leaves (3.4 mm there), the sides
             # keep 5 mm. Only Guided: Manual's margins are the person's.
             from workflow.isis.chart import guided_margins
-            m = guided_margins(params.paper)
+            m = guided_margins(params.paper,
+                               str(getattr(params, "isis_model", "") or ""))
             if m is not None:
                 kw["margins"] = m
             if getattr(params, "isis_notes_band", False):
@@ -2097,6 +2098,12 @@ class ChartCreator:
                     # layout no i1iSis can read (M-ISIS-SHEET-CHECK).
                     if not isis_enabled():
                         reason = tr(M._ISIS_SUPPORT_OFF_TEXT)
+                    elif type(exc).__name__ == "IsisSheetRefused" and \
+                            getattr(exc, "kind", "") in ("record", "pixels"):
+                        # the chart's own record, or a size typed in pixels:
+                        # its own words (M-ISIS-PIECES-REFUSED), no advice
+                        # about the layout
+                        reason = str(exc)
                     elif type(exc).__name__ == "IsisSheetRefused":
                         reason = M.isis_sheet_check_text(
                             str(exc), getattr(params, "layout_recipe", None))
@@ -2148,10 +2155,16 @@ class ChartCreator:
             # Feed as printed, or cut along the outline (M-ISIS-CUT)
             try:
                 from workflow.isis.support import read_side_file
-                from workflow.isis.chart import cut_instruction
+                from workflow.isis.chart import cut_instruction_of
                 _side = read_side_file(result.ti2_path) or {}
-                on_line(cut_instruction(bool(_side.get("fed_as_printed",
-                                                       True))))
+                if isinstance(_side.get("sheet"), dict):
+                    # the pieces, said as plain numbers (the (i) explains)
+                    from workflow.isis import pieces as _ip
+                    _got = _ip.from_token(_side["sheet"].get("token"))
+                    if _got is not None:
+                        on_line(_ip.summary_line(_got[1],
+                                                 int(_side.get("pages") or 1)))
+                on_line(cut_instruction_of(_side))
             except Exception:  # noqa: BLE001 - a line, never a failure
                 log.debug("i1iSis cut line unavailable", exc_info=True)
         # Explain a total that grew past the designed count: a partial last

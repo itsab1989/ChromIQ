@@ -3,413 +3,505 @@
   "core/curated_presets.py": {
    "named_paper_of_size: parse_custom": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_is_size_of: parse_custom": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_is_size_of: dimensions_mm": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "named_paper_of_size: dimensions_mm": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    }
   },
   "ui/dialogs/barbieri_panel.py": {
    "_sync_barbieri_widgets: dimensions_mm": {
     "calls": 1,
-    "is": "never divided"
+    "is": "never divided",
+    "XRISIS": "not an i1iSis reader"
    }
   },
   "ui/dialogs/layout_options_panel.py": {
    "_clip_geom_and_height: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_i1io_plan: dimensions_mm": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_show_i1io_pieces: patches_on_a_sheet": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    },
    "_set_recipe_impl: parse_custom": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_instrument_margins_now: dimensions_mm": {
     "calls": 1,
-    "is": "never divided"
+    "is": "never divided",
+    "XRISIS": "not an i1iSis reader"
    }
   },
   "ui/dialogs/page_output_panel.py": {
    "describe_page: dimensions_mm": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "describe_paper_for_readout: parse_custom": {
     "calls": 2,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_other_units_text: dimensions_mm": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "page_pixels: dimensions_mm": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "load_recipe: parse_custom": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    }
   },
   "ui/dialogs/settings_dialog.py": {
    "_update_layout_calc: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_update_layout_calc: patches_on_a_sheet": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    }
   },
   "ui/dialogs/ti2_relayout_dialog.py": {
    "_engine_geom_from_recipe: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_engine_cap_per_page: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_engine_cap_per_page: patches_on_a_sheet": {
     "calls": 2,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    },
    "_do_engine_preview: sheets_of": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    },
    "_on_pt_paper_changed: _NAMED_PAPERS": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    }
   },
   "ui/tabs/tab_chart.py": {
    "_fraction_of_the_same_custom_paper: parse_custom": {
     "calls": 2,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_carry_exact_guided_paper: parse_custom": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_rebuild_paper_combo: PAPER_SIZES": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_helper_marker_lines_frac: piece_mm_of": {
     "calls": 2,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_paper_area_mm2: _PAPER_MM": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_combo_thresholds: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_engine_capacity: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_engine_capacity: patches_on_a_sheet": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    },
    "_recipe_capacity: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_calibration_ramp_total: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_predict_layout_info: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_last_page_capacity: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_partial_last_page_blank: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_manual_i1io_context: pieces_on": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    },
    "_suggest_target_name: sheets_of": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    },
    "_recipe_capacity: patches_on_a_sheet": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    },
    "current_margin_combo: _PAPER_MM": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_guided_i1io_crosses_source: pieces_on": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    },
    "_update_patch_count: sheets_of": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    },
    "_predict_layout_info: patches_on_a_sheet": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    },
    "_engine_text_notes: piece_mm_of": {
     "calls": 4,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_restore_defaults_impl: _PAPER_MM": {
     "calls": 2,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_shared_set: _PAPER_MM": {
     "calls": 2,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    }
   },
   "workflow/chart_creator.py": {
    "_engine_total_patches: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_engine_total_patches: patches_on_a_sheet": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    }
   },
   "workflow/i1io/chart.py": {
    "capacity: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "not an i1iSis reader"
    },
    "sheet_size: dimensions_mm": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "not an i1iSis reader"
    },
    "crosses_off_effects: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "not an i1iSis reader"
    },
    "_sheet_counts: dimensions_mm": {
     "calls": 1,
-    "is": "never divided"
+    "is": "never divided",
+    "XRISIS": "not an i1iSis reader"
    },
    "i1io_paper_label: dimensions_mm": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "not an i1iSis reader"
    },
    "page_height_of: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "not an i1iSis reader"
    },
    "preview_checks: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "not an i1iSis reader"
    }
   },
   "workflow/i1io/pieces.py": {
    "piece_mm_of: dimensions_mm": {
     "calls": 1,
-    "is": "the rule itself"
+    "is": "the rule itself",
+    "XRISIS": "not an i1iSis reader"
    },
    "sheets_of: pieces_on": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "not an i1iSis reader"
    },
    "plan_of: dimensions_mm": {
     "calls": 1,
-    "is": "the rule itself"
+    "is": "the rule itself",
+    "XRISIS": "not an i1iSis reader"
    },
    "patches_on_a_sheet: pieces_on": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "not an i1iSis reader"
    },
    "refuse_bad_record: dimensions_mm": {
     "calls": 1,
-    "is": "the rule itself"
+    "is": "the rule itself",
+    "XRISIS": "not an i1iSis reader"
    }
   },
   "workflow/layout_engine/area_fit.py": {
    "_derive_area_patch_size: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "pinned_grid_shortfall: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    }
   },
   "workflow/layout_engine/chart.py": {
    "build_ti2_from_ti1: dimensions_mm": {
     "calls": 1,
-    "is": "never divided"
+    "is": "never divided",
+    "XRISIS": "not an i1iSis reader"
    },
    "build_chart: dimensions_mm": {
-    "calls": 1,
-    "is": "sheet"
+    "calls": 2,
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "_i1io_paper_name: dimensions_mm": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    }
   },
   "workflow/layout_engine/geometry.py": {
    "recipe_no_room_kind: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    }
   },
   "workflow/layout_engine/instruments.py": {
    "_per_page: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    }
   },
   "workflow/layout_engine/papers.py": {
    "dimensions_mm: parse_custom": {
     "calls": 1,
-    "is": "the rule itself"
+    "is": "the rule itself",
+    "XRISIS": "the rule itself"
    },
    "code_of: PAPER_SIZES": {
     "calls": 1,
-    "is": "the rule itself"
+    "is": "the rule itself",
+    "XRISIS": "the rule itself"
    },
    "piece_mm_of: dimensions_mm": {
     "calls": 1,
-    "is": "the rule itself"
+    "is": "the rule itself",
+    "XRISIS": "the rule itself"
    },
    "pieces_on: patches_on_a_sheet": {
     "calls": 1,
-    "is": "count"
+    "is": "count",
+    "XRISIS": "count"
    },
    "list_papers: PAPER_SIZES": {
     "calls": 1,
-    "is": "the rule itself"
+    "is": "the rule itself",
+    "XRISIS": "the rule itself"
    },
    "dimensions_mm: _NAMED_MM": {
     "calls": 2,
-    "is": "the rule itself"
+    "is": "the rule itself",
+    "XRISIS": "the rule itself"
    },
    "code_of: dimensions_mm": {
     "calls": 1,
-    "is": "the rule itself"
+    "is": "the rule itself",
+    "XRISIS": "the rule itself"
    },
    "piece_mm_of: piece_mm_of": {
-    "calls": 1,
-    "is": "piece"
+    "calls": 2,
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "patches_on_a_sheet: patches_on_a_sheet": {
-    "calls": 1,
-    "is": "count"
+    "calls": 2,
+    "is": "count",
+    "XRISIS": "count"
    },
    "sheets_of: sheets_of": {
-    "calls": 1,
-    "is": "count"
+    "calls": 2,
+    "is": "count",
+    "XRISIS": "count"
    },
    "list_papers: dimensions_mm": {
     "calls": 3,
-    "is": "the rule itself"
+    "is": "the rule itself",
+    "XRISIS": "the rule itself"
    }
   },
   "workflow/layout_engine/presets.py": {
    "default_recipe: dimensions_mm": {
     "calls": 1,
-    "is": "never divided"
+    "is": "never divided",
+    "XRISIS": "not an i1iSis reader"
    }
   },
   "workflow/layout_engine/raster.py": {
    "strip_label_x_shift: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "strip_letters_against_markers: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "clip_lines_cut_across: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_provisional_strip_count: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "clip_content_reach_mm: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_clear_the_side_stamp: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_rows_that_fit: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    },
    "_furniture_reserves_mm: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    }
   },
   "workflow/margin_inspector.py": {
    "engine_patch_bottom_mm: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    }
   },
   "workflow/page_coverage.py": {
    "predicted_page_coverage: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    }
   },
   "workflow/page_output/support.py": {
    "is_whole_mm_code: parse_custom": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    }
   },
   "workflow/preset_eligibility.py": {
    "predicted_strips: piece_mm_of": {
     "calls": 1,
-    "is": "piece"
+    "is": "piece",
+    "XRISIS": "piece"
    }
   },
   "workflow/ti2_relayout.py": {
    "paper_to_flag: _NAMED_PAPERS": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    },
    "new: _NAMED_PAPERS": {
     "calls": 1,
-    "is": "sheet"
+    "is": "sheet",
+    "XRISIS": "sheet"
    }
   }
  },

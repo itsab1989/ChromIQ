@@ -254,6 +254,9 @@ HOOKED_FILES = {
     "workflow/layout_engine/chart.py",
     "workflow/layout_engine/instruments.py",
     "workflow/layout_engine/presets.py",
+    # the paper doors: an i1iSis page is the piece of a sheet its model
+    # cannot take, or the sheet upright; switch-gated, nothing read while off
+    "workflow/layout_engine/papers.py",
 }
 
 

@@ -87,6 +87,9 @@ def stored_recipe(recipe, result) -> dict:
     token = getattr(result, "i1io_pieces", "")
     if token:
         d["i1io_pieces"] = token
+    token = getattr(result, "isis_pieces", "")
+    if token and getattr(recipe, "instrument", "") == "XRISIS":
+        d["isis_pieces"] = token
     return d
 
 
@@ -110,7 +113,8 @@ def guided_margins_mm(recipe: dict) -> "tuple[float, ...] | None":
         if not isis_enabled():
             return None
         from workflow.isis.chart import guided_margins
-        return guided_margins(str(recipe.get("paper") or ""))
+        return guided_margins(str(recipe.get("paper") or ""),
+                              str(recipe.get("isis_model") or ""))
     if inst == "IO2":
         from workflow.i1io.support import i1io_enabled
         if not i1io_enabled():
@@ -383,6 +387,13 @@ class LayoutRecipe:
     isis_notes_place: str = "header"
     isis_notes_height_mm: float = 24.0
     isis_align: str = ""
+    #: i1iSis: the pieces a sheet its model cannot take is cut into, ONLY
+    #: as the record of a stored chart (`workflow.isis.pieces`): "" = today's
+    #: rule; the token a chart was made with, or "not-trusted" (`judge`).
+    #: Never written by `to_dict` (presets, defaults and the per-target
+    #: settings never hold a division); `stored_recipe` adds a made chart's,
+    #: and only `from_stored` reads it back.
+    isis_pieces: str = ""
     #: THE BARBIERI SPECTRO 100xy CHART'S OWN OPTIONS (a Beta,
     #: `workflow.barbieri.chart`): the measuring opening (its aperture and
     #: reflection / transmission, which also gives the patch size a new
@@ -672,6 +683,8 @@ class LayoutRecipe:
         for _f, _dflt in ISIS_FIELD_DEFAULTS.items():
             if self.instrument != "XRISIS" or d.get(_f) == _dflt:
                 d.pop(_f, None)
+        # only the chart's own record holds a division (`stored_recipe`)
+        d.pop("isis_pieces", None)
         for _f, _dflt in BARBIERI_FIELD_DEFAULTS.items():
             if self.instrument != "B100XY" or d.get(_f) == _dflt:
                 d.pop(_f, None)
@@ -718,6 +731,9 @@ class LayoutRecipe:
             kw["i1io_limits"] = _limits_of(kw["i1io_limits"])
         if "i1io_pieces" in kw:
             kw["i1io_pieces"] = str(kw["i1io_pieces"] or "")
+        # a division is read back only from a chart's record (`from_stored`),
+        # never from a preset, the defaults or the per-target settings
+        kw.pop("isis_pieces", None)
         # The page-output Beta's fields, read safely (absent = not used).
         if "page_size" in kw or "tiff_res_unit" in kw:
             from workflow.page_output.support import clean_page_size, RES_UNITS
@@ -888,6 +904,15 @@ class LayoutRecipe:
                 r.i1io_pieces = recipe_token(r.i1io_pieces, chart)
             else:
                 r.i1io_pieces = r.i1io_pieces or "one"
+        if r.instrument == "XRISIS":
+            from workflow.isis.support import isis_enabled
+            if isis_enabled():
+                # THE ONE CHECK against the chart's own record
+                # (`workflow.isis.pieces.judge`)
+                from workflow.isis.pieces import recipe_token
+                r.isis_pieces = recipe_token(
+                    d.get("isis_pieces") if isinstance(d, dict) else "",
+                    chart, paper=r.paper, model=r.isis_model)
         return r
 
     @classmethod
@@ -1124,6 +1149,8 @@ class LayoutRecipe:
                 _v = getattr(self, _f)
                 if _v != _dflt:
                     kw[_f] = _v
+        if self.instrument == "XRISIS" and self.isis_pieces:
+            kw["isis_pieces"] = str(self.isis_pieces)
         # The Barbieri chart's own options, likewise.
         if self.instrument == "B100XY":
             for _f, _dflt in BARBIERI_FIELD_DEFAULTS.items():

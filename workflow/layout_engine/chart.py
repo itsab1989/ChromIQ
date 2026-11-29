@@ -60,6 +60,9 @@ class ChartResult:
     #: An i1iO chart on a sheet larger than its table: the division it was
     #: made with (`workflow.i1io.pieces.Plan.token`), recorded with the chart.
     i1io_pieces: str = ""
+    #: An i1iSis chart on a sheet its model cannot take: the division it was
+    #: made with (`workflow.isis.pieces.token_of`), recorded with the chart.
+    isis_pieces: str = ""
 
 
 def build_ti2_from_ti1(
@@ -485,6 +488,9 @@ def build_chart(
     isis_notes_place: str = "",
     isis_notes_height_mm: "float | None" = None,
     isis_align: str = "",
+    #: i1iSis only: the pieces a sheet its model cannot take is cut into
+    #: (`workflow.isis.pieces`; "" = today's rule, a token = as recorded)
+    isis_pieces: str = "",
     #: i1iSis only: the run's chart-note lines (and the settings line),
     #: printed in the trailer when no notes band holds them. No other
     #: instrument reads it.
@@ -676,8 +682,33 @@ def build_chart(
     # the engine refuses "XRISIS" as an unknown instrument.
     from workflow.isis.support import isis_enabled, is_isis_code
     _isis = is_isis_code(instrument) and isis_enabled()
+    _isis_plan = None
     if _isis:
         from workflow.isis import chart as _isis_chart
+        from workflow.isis import pieces as _isis_pc
+        # A SHEET THE MODEL CANNOT TAKE IS CUT INTO PIECES: they are the
+        # pages laid out here, decided once from the paper and the model (or
+        # as the chart's own record says), and handed on as decided
+        _isis_model = _isis_chart.model_of(isis_model)
+        _isis_sheet_mm = papers.dimensions_mm(paper)
+        try:
+            _isis_plan = _isis_pc.plan_for(_isis_sheet_mm, _isis_model,
+                                           isis_pieces)
+        except _isis_pc.PieceRecordError as exc:
+            _isis_pc.log.warning("i1iSis: the recorded division is refused: "
+                                 "%s", exc)
+            raise _isis_chart.IsisSheetRefused(
+                "record", _isis_pc.refusal_text(exc.reason)) from exc
+        _isis_page = (_isis_plan.piece_mm if _isis_plan is not None
+                      else _isis_pc.page_mm(_isis_sheet_mm, _isis_model))
+        if _isis_plan is not None and page_size is not None:
+            if "px" in (page_size["w"][1], page_size["h"][1]):
+                from core.i18n import tr as _tr
+                from workflow import measurement_messages as _mm
+                raise _isis_chart.IsisSheetRefused(
+                    "pixels", _tr(_mm._ISIS_PIECES_PIXELS))
+            # inches: the paper code holds the size, which is what is divided
+            page_size = _page_px = None
         _isis_kw = {
             "paper": paper, "patch_w": patch_w, "patch_h": patch_h,
             "margins": margins, "offset_x": offset_x, "offset_y": offset_y,
@@ -714,7 +745,12 @@ def build_chart(
             "layout_mode": layout_mode, "area_method": area_method,
             "area_cols": area_cols, "area_rows": area_rows,
             "area_ratio": area_ratio, "area_min_patch": area_min_patch,
-            _isis_chart.NOTES_LINES_KEY: tuple(isis_trailer_lines or ())}
+            _isis_chart.NOTES_LINES_KEY: tuple(isis_trailer_lines or ()),
+            # the page resolved above, and whether it is a piece
+            _isis_pc.PIECES_KEY: (_isis_pc.token_of(_isis_plan, _isis_model)
+                                  if _isis_plan is not None else _isis_pc.ONE),
+            _isis_pc.PIECE_MM_KEY: _isis_page,
+            _isis_chart.DIVIDED_KEY: _isis_plan is not None}
         # Refused before anything is read or written when no page of this
         # size can carry an i1iSis chart at all.
         _f = _isis_chart.fixed_build_kwargs(_isis_kw)
@@ -929,6 +965,8 @@ def build_chart(
     w_mm, h_mm = papers.dimensions_mm(paper)
     if _i1io and _i1io_plan is not None:
         w_mm, h_mm = _i1io_plan.piece_mm
+    if _isis:
+        w_mm, h_mm = _isis_page
     if _page_px is not None:
         # A side typed in pixels IS its pixel count: the page in millimetres
         # is that count at this resolution, unrounded, so every position on
@@ -1113,6 +1151,8 @@ def build_chart(
     # says: until its pages were pieces no chart on such a sheet was drawn,
     # and its printed sheets are as large as the paper.
     _divided = _i1io and _i1io_plan is not None
+    _sheet_plan = (_i1io_plan if _divided else _isis_plan if _isis else None)
+    _divided = _sheet_plan is not None
     if _divided or page_output_enabled() and _po.needs_budget(
             page_size=page_size, dpi=dpi, paper=paper):
         _bw, _bh = (_page_px if _page_px is not None else
@@ -1127,7 +1167,7 @@ def build_chart(
             _why = _po.budget_problem(_bw, _bh, layout.pages, **_kind)
         if not _why and _divided:
             _why = _sheets.budget_problem(
-                _i1io_plan, dpi, inks=target.n_channels, device=_device,
+                _sheet_plan, dpi, inks=target.n_channels, device=_device,
                 bit16=bool(bit16))
         if _why:
             raise _po.PageBudgetError(_why)
@@ -1185,7 +1225,9 @@ def build_chart(
     if _isis:
         from dataclasses import replace as _replace
         _ti2_geom = _replace(geom, extra_keywords=tuple(geom.extra_keywords) + (
-            (_isis_chart.MODEL_KEYWORD, _isis_sheet.opts.model),))
+            (_isis_chart.MODEL_KEYWORD, _isis_sheet.opts.model),
+            *(((_isis_pc.KEYWORD, _isis_pc.token_of(_isis_plan, _isis_model)),)
+              if _isis_plan is not None else ())))
     # A Barbieri chart: its grid per page, the check patches moved into their
     # places (only positions move, `barbieri.chart.check_order`), and the
     # opening recorded in the .ti2. Not on a calibration chart whose ramps
@@ -1513,7 +1555,8 @@ def build_chart(
             name=project or Path(out_base).name,
             title=Path(out_base).name,
             patterns=(strip_pattern, patch_pattern, label_rule),
-            designed=len(target.patches))
+            designed=len(target.patches),
+            plan=_isis_plan)
 
     if _barb:
         _b_patterns = (strip_pattern, patch_pattern, label_rule)
@@ -1577,6 +1620,8 @@ def build_chart(
         patch_size_mm=_patch_size,
         i1io_pieces=(_i1io_plan.token if _i1io and _i1io_plan is not None
                      else ""),
+        isis_pieces=(_isis_pc.token_of(_isis_plan, _isis_model)
+                     if _isis and _isis_plan is not None else ""),
     )
 
 
