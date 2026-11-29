@@ -2218,10 +2218,25 @@ _PHOTO_PAPER_TIP = (
 )
 
 
-def _paper_source(instr: str, paper: str) -> dict:
+def _paper_source(instr: str, paper: str, model: str = "") -> dict:
     """What `layout_engine.papers` asks a sheet's page (or pieces) of, for an
-    instrument and a paper chosen on screen: a layout made now."""
-    return {"instrument": instr, "paper": paper, "i1io_limits": 2}
+    instrument and a paper chosen on screen: a layout made now. *model*: the
+    i1iSis model width on screen (`TabChart._isis_model_on_screen`), which
+    decides whether its sheet is cut into pieces."""
+    out = {"instrument": instr, "paper": paper, "i1io_limits": 2}
+    if instr == "XRISIS" and model:
+        out["isis_model"] = model
+    return out
+
+
+def _screen_model(tab, instr) -> str:
+    """The i1iSis model width on screen for *instr* ("" for every other
+    instrument, and for a stand-in tab without the method): asked only for
+    an i1iSis."""
+    if str(instr or "") != "XRISIS":
+        return ""
+    ask = getattr(tab, "_isis_model_on_screen", None)
+    return ask() if callable(ask) else ""
 
 
 def _paper_area_mm2(paper: str) -> float:
@@ -10128,9 +10143,10 @@ class TabChart(QWidget):
             self._estimated_layout = self._predict_layout_info(
                 geom, r.paper, pages_req, npat=_npat,
                 dpi=getattr(r, "dpi", None),
-                # (how an i1iO sheet is cut into pieces stands in its recipe)
-                **({"source": r} if getattr(r, "instrument", "") == "IO2"
-                   else {}))
+                # (how an i1iO or i1iSis sheet is cut into pieces stands in
+                # its recipe)
+                **({"source": r} if getattr(r, "instrument", "") in (
+                    "IO2", "XRISIS") else {}))
         except Exception:
             self._layout_info_panel.clear_estimate()
 
@@ -13405,6 +13421,20 @@ class TabChart(QWidget):
             log.warning("Could not capture parent run for preconditioning: %s", exc)
             self._precond_parent_run_id = None
 
+    def _isis_model_on_screen(self) -> str:
+        """The i1iSis model width the mode on screen uses: Manual's panel's
+        own in Manual, Guided's box in Guided ("" when there is none). A
+        stand-in tab without either answers ""."""
+        try:
+            if self._current_mode() == "manual":
+                box = getattr(getattr(self, "_manual_layout_panel", None),
+                              "isis_model", None)
+            else:
+                box = getattr(self, "_isis_model_combo", None)
+            return str(box.currentData() or "") if box is not None else ""
+        except Exception:      # noqa: BLE001 - no box, the standard model
+            return ""
+
     def _current_mode(self) -> str:
         """"guided" or "manual" — the two parameter-owning modes. The gamut
         module deliberately reads as "manual" here: it IS the Manual page with
@@ -16371,8 +16401,8 @@ class TabChart(QWidget):
                 # the preview's pages are an i1iO sheet's pieces: the name
                 # counts sheets, as the Pages control does
                 from workflow.layout_engine import papers as _pap
-                pages = _pap.sheets_of(actual, _paper_source(str(instr),
-                                                             str(paper)))
+                pages = _pap.sheets_of(actual, _paper_source(
+                    str(instr), str(paper), _screen_model(self, instr)))
         base_paper, orient = self._paper_name_and_orientation(str(paper))
         parts = [instr_lbl.get(str(instr), str(instr)), base_paper]
         if patches:
@@ -20217,7 +20247,8 @@ class TabChart(QWidget):
         try:
             from core.settings import thresholds_for_combo
             from workflow.layout_engine import papers
-            w_mm, h_mm = papers.piece_mm_of(_paper_source(instr, paper))
+            w_mm, h_mm = papers.piece_mm_of(_paper_source(
+                instr, paper, _screen_model(self, instr)))
             return thresholds_for_combo(
                 self._settings.get_margin_thresholds(), instr, w_mm, h_mm)
         except Exception:
@@ -20360,7 +20391,7 @@ class TabChart(QWidget):
             geom = self._engine_geom(instr, paper, dd=dd, td=td, eff_lb=eff_lb,
                                      nsl=nsl, pscale=pscale, margin=margin,
                                      guided=guided)
-            src = _paper_source(instr, paper)
+            src = _paper_source(instr, paper, _screen_model(self, instr))
             w_mm, h_mm = papers.piece_mm_of(src)
             return papers.patches_on_a_sheet(
                 geometry.patches_per_sheet(geom, w_mm, h_mm), src)
@@ -20642,6 +20673,11 @@ class TabChart(QWidget):
         if guided_active and instr == "IO2":
             from workflow.i1io import pieces as _pieces
             divided = _pieces.plan_of(_paper_source(str(instr), paper))
+        elif guided_active and instr == "XRISIS" and _isis_on():
+            # an i1iSis sheet its model cannot take (Beta): the same counts
+            from workflow.isis import pieces as _pieces
+            divided = _pieces.plan_of(_paper_source(
+                str(instr), paper, _screen_model(self, instr)))
         self._show_guided_pieces(divided)
         if per_sheet is not None:
             if fixed and lay is not None:
@@ -20653,7 +20689,8 @@ class TabChart(QWidget):
                 # of the layout's pages)
                 from workflow.layout_engine import papers as _pap
                 total, shown_pages = lay.total_patches, _pap.sheets_of(
-                    lay.pages, _paper_source(str(instr), paper))
+                    lay.pages, _paper_source(str(instr), paper,
+                                             _screen_model(self, instr)))
             elif fixed:
                 # No engine layout to read (printtarg, or Manual with the panel
                 # away). The count is still the file's, and the sheets still
@@ -20921,13 +20958,17 @@ class TabChart(QWidget):
                     _item.setEnabled(False)
                     _item.setToolTip(_bwhy())
             sizes = []
+        _show = paper_display_label
         if instr == "IO2":
             # shown as the sheet is used: landscape, on the table
             from workflow.i1io.chart import i1io_paper_label as _label_code
+        elif instr == "XRISIS":
+            # the inch sheets by their names (a Beta)
+            from workflow.isis.chart import isis_paper_label as _show
         for size in sizes:
             if size not in excluded:
                 self._paper_combo.addItem(
-                    paper_display_label(_label_code(size)), size)
+                    _show(_label_code(size)), size)
         self._paper_combo.blockSignals(False)
 
         target = current if current not in excluded else PAPER_FALLBACK.get(current, "A4")
@@ -21558,6 +21599,8 @@ class TabChart(QWidget):
             if self._refuse_for_unreadable_patterns():
                 return
             if self._refuse_page_over_budget():             # #215 (Beta)
+                return
+            if self._refuse_isis_record():                  # i1iSis (Beta)
                 return
             self._log_chart_build("Generate Chart", "targen")
             self._cancel_pending_auto_preview()
@@ -24745,6 +24788,11 @@ class TabChart(QWidget):
         there is something to move. A run with no results yet — the ordinary case
         while you are still settling on chart options — never sees it.
         """
+        # AN i1iSis CHART'S STORED DIVISION THAT CANNOT BE BUILT is refused
+        # before anything is moved aside (the patch-set loads come here too;
+        # Generate asked already, and a second ask finds nothing to refuse)
+        if self._refuse_isis_record():
+            return False
         # ASKING MUST NOT CREATE ANYTHING. The run lookup below goes through
         # `FileManager.project()`, which resolves the working folder with the
         # mutating `get_target_name()` — so with nothing open, merely asking
@@ -27710,8 +27758,9 @@ class TabChart(QWidget):
             from workflow.layout_engine import geometry, instruments, papers
             # (an i1iO sheet larger than the table: the pages laid out are its
             # pieces, *pages_req* counts sheets)
+            _key = str(getattr(geom, "key", "") or "")
             src = source if source is not None else _paper_source(
-                str(getattr(geom, "key", "") or ""), paper)
+                _key, paper, _screen_model(self, _key))
             w_mm, h_mm = papers.piece_mm_of(src)
             per_sheet = geometry.patches_per_sheet(geom, w_mm, h_mm)
             if not per_sheet:
@@ -32508,6 +32557,56 @@ class TabChart(QWidget):
         if panel is not None and getattr(panel, "_page_beta", False):
             from ui.dialogs import page_output_panel as _pop
             _pop.refresh_readout(panel)
+
+    def _refuse_isis_record(self) -> bool:
+        """True, with M-ISIS-PIECES-REFUSED shown, when Manual's recipe is an
+        i1iSis chart's stored division that cannot be built (its own record
+        contradicts it, is damaged or a newer version's, or the chart is an
+        earlier version's on a paper that is cut into pieces or turned today):
+        said BEFORE anything is drawn and before a measured run's results are
+        moved aside. Its way out, "Make a new chart on today's layout", lets
+        the panel forget the stored division and goes on (the run's results
+        are then asked about as for any new chart). Only with the Beta on,
+        only in Manual, only for such a recipe; nothing runs otherwise."""
+        if not _isis_on() or self._mode_name() != "manual":
+            return False
+        panel = getattr(self, "_manual_layout_panel", None)
+        if panel is None:
+            return False
+        try:
+            r = panel.get_recipe()
+            if getattr(r, "instrument", "") != "XRISIS" or not r.isis_pieces:
+                return False
+            from workflow.isis import pieces
+            from workflow.layout_engine.papers import dimensions_mm
+            pieces.plan_for(dimensions_mm(r.paper), r.isis_model,
+                            r.isis_pieces)
+            return False
+        except Exception as exc:      # noqa: BLE001 - refused below, or not ours
+            from workflow.isis import pieces
+            if not isinstance(exc, pieces.PieceRecordError):
+                return False
+            reason = exc.reason
+        from workflow import measurement_messages as M
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle(tr(M._ISIS_PIECES_REFUSED_TITLE))
+        box.setText(tr(M._ISIS_PIECES_REFUSED_TITLE))
+        box.setInformativeText(pieces.refusal_text(reason))
+        new = box.addButton(tr(M._ISIS_PIECES_NEW_LAYOUT),
+                            QMessageBox.ButtonRole.AcceptRole)
+        cancel = box.addButton(QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(cancel)
+        from ui.widgets import widen_message_box
+        widen_message_box(box)
+        log.warning("i1iSis: Generate refused: the chart's record (%s)",
+                    reason)
+        box.exec()
+        if box.clickedButton() is not new:
+            return True
+        # the stored division is forgotten; today's rule lays the chart out
+        panel._isis_kept_pieces = None
+        return False
 
     def _refuse_page_over_budget(self) -> bool:
         """True, with the refusal in the log, when the page-output Beta's

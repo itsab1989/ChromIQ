@@ -54,6 +54,11 @@
     "calls": 1,
     "is": "never divided",
     "XRISIS": "not an i1iSis reader"
+   },
+   "_show_isis_pieces: patches_on_a_sheet": {
+    "calls": 1,
+    "is": "count",
+    "XRISIS": "count"
    }
   },
   "ui/dialogs/page_output_panel.py": {
@@ -235,6 +240,11 @@
    },
    "_shared_set: _PAPER_MM": {
     "calls": 2,
+    "is": "sheet",
+    "XRISIS": "sheet"
+   },
+   "_refuse_isis_record: dimensions_mm": {
+    "calls": 1,
     "is": "sheet",
     "XRISIS": "sheet"
    }

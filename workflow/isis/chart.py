@@ -90,8 +90,32 @@ TRAILER_LINE_MM = 4.5
 
 #: The papers Guided offers (PROPOSAL §6): A4, Letter, A5, 5 x 7 in,
 #: 8 x 10 in; with the XL models also A3, 11 x 17 in and A3+ (329 x 483).
-GUIDED_PAPERS = ("A4", "Letter", "148x210", "127x178", "203x254")
-GUIDED_PAPERS_XL = GUIDED_PAPERS + ("A3", "279x432", "329x483")
+#: After them the sheets a model cannot take, cut into pieces
+#: (`workflow.isis.pieces`): A3, 11 x 17 in, B4, 12 x 18 in, A2, 17 x 22 in
+#: and 18 x 24 in; on the XL models 13 x 19 in, A2, 17 x 22 in and
+#: 18 x 24 in. 11 x 17 in is the same code in both lists, so it stays chosen
+#: when the model changes.
+_ONE_SHEET = ("A4", "Letter", "148x210", "127x178", "203x254")
+GUIDED_PAPERS = _ONE_SHEET + ("A3", "279x432", "250x353", "304.8x457.2",
+                              "A2", "431.8x558.8", "457.2x609.6")
+GUIDED_PAPERS_XL = _ONE_SHEET + ("A3", "279x432", "329x483", "330.2x482.6",
+                                 "A2", "431.8x558.8", "457.2x609.6")
+#: How Guided names the sheets the paper table has no name for.
+_PAPER_NAMES = {
+    "279x432": "Tabloid / 11 × 17\" (279 × 432 mm)",
+    "250x353": "B4 (250 × 353 mm)",
+    "304.8x457.2": "12 × 18\" (305 × 457 mm)",
+    "330.2x482.6": "13 × 19\" (330 × 483 mm)",
+    "431.8x558.8": "17 × 22\" (432 × 559 mm)",
+    "457.2x609.6": "18 × 24\" (457 × 610 mm)",
+}
+
+
+def isis_paper_label(code: str) -> str:
+    """Guided's label of an i1iSis sheet: the paper table's, or a name for
+    the sizes it does not name (a paper size, not translated)."""
+    from data.patch_db import paper_display_label
+    return _PAPER_NAMES.get(code) or paper_display_label(code)
 
 
 def page_of(kw: dict) -> "tuple[float, float, bool]":

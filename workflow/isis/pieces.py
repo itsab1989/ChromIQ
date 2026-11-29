@@ -58,8 +58,22 @@ PIECES_KEY = "isis_pieces"
 ONE = "one"
 #: What a stored recipe carries when the chart's own record contradicts it,
 #: is damaged, or is an earlier version's on a sheet that now divides: never
-#: a division, refused wherever a chart is built from it.
+#: a division, refused wherever a chart is built from it. Written with the
+#: reason after it (``not-trusted;earlier``), so the refusal can say why.
 NOT_TRUSTED = "not-trusted"
+
+
+def is_not_trusted(token) -> bool:
+    """Whether *token* is `NOT_TRUSTED`, with or without its reason."""
+    t = str(token or "")
+    return t == NOT_TRUSTED or t.startswith(NOT_TRUSTED + ";")
+
+
+def reason_of(token) -> str:
+    """The reason a `NOT_TRUSTED` token carries ("damaged" without one)."""
+    t = str(token or "")
+    return t.split(";", 1)[1] if t.startswith(NOT_TRUSTED + ";") else \
+        "damaged"
 #: The build-kwargs key under which a build hands on the page it resolved.
 PIECE_MM_KEY = "_isis_piece_mm"
 #: The ``.ti2`` keyword of a chart in pieces (the token).
@@ -301,9 +315,9 @@ def plan_for(sheet_mm, model, choice: str = "") -> "Plan | None":
         return rule_plan(sheet_mm, model)
     if text == ONE:
         return None
-    if text == NOT_TRUSTED:
+    if is_not_trusted(text):
         raise PieceRecordError("the chart's record is not trusted",
-                               "contradiction")
+                               reason_of(text))
     return stored_plan(text, sheet_mm, model)
 
 
@@ -466,9 +480,17 @@ def _record_of(ti2: Path, read_side_file, side_file_for):
 @dataclass(frozen=True)
 class Verdict:
     """What a stored recipe may be built as: *token* (ONE, a division, or
-    NOT_TRUSTED), and why not (*reason*, "" when it may)."""
+    NOT_TRUSTED with the reason), and why not (*reason*, "" when it may)."""
     token: str
     reason: str = ""
+
+    @property
+    def trusted(self) -> bool:
+        return not self.reason
+
+
+def _refused(reason: str) -> Verdict:
+    return Verdict(f"{NOT_TRUSTED};{reason}", reason)
 
 
 def judge(stored, chart_ti2, *, paper=None, model=None) -> Verdict:
@@ -485,7 +507,7 @@ def judge(stored, chart_ti2, *, paper=None, model=None) -> Verdict:
     except PieceRecordError as exc:
         log.warning("i1iSis: %s: the pieces' record is not trusted: %s",
                     Path(chart_ti2).name, exc)
-        return Verdict(NOT_TRUSTED, exc.reason)
+        return _refused(exc.reason)
     if got is None:
         return Verdict(stored or ONE)
     rec_model, plan = got
@@ -494,27 +516,27 @@ def judge(stored, chart_ti2, *, paper=None, model=None) -> Verdict:
                                    and model_of(model) != rec_model):
         log.warning("i1iSis: %s: the stored recipe and the chart's record "
                     "disagree", Path(chart_ti2).name)
-        return Verdict(NOT_TRUSTED, "contradiction")
+        return _refused("contradiction")
     if paper is not None:
         from workflow.layout_engine.papers import dimensions_mm
         try:
             sheet = dimensions_mm(str(paper))
         except (ValueError, TypeError):
-            return Verdict(NOT_TRUSTED, "damaged")
+            return _refused("damaged")
         if plan is not None:
             if not all(abs(a - b) < 0.02 for a, b in zip(plan.sheet_mm, sheet)):
-                return Verdict(NOT_TRUSTED, "contradiction")
+                return _refused("contradiction")
         else:
             from .support import read_side_file
             side = read_side_file(chart_ti2) or {}
             try:
                 made = tuple(float(v) for v in side["paper_mm"])
             except (KeyError, TypeError, ValueError):
-                return Verdict(NOT_TRUSTED, "damaged")
+                return _refused("damaged")
             if rule_plan(sheet, rec_model) is not None or any(
                     abs(a - b) > 0.05
                     for a, b in zip(made, page_mm(sheet, rec_model))):
-                return Verdict(NOT_TRUSTED, "earlier")
+                return _refused("earlier")
     return Verdict(own)
 
 

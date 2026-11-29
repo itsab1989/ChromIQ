@@ -48,10 +48,10 @@ def test_a_recipe_that_contradicts_the_record_is_not_trusted(tmp_path):
     ti2, res = _chart(tmp_path)
     other = P.token_of(P.rule_plan((420.0, 594.0), "standard"), "standard")
     v = P.judge(other, ti2, paper="A3")
-    assert (v.token, v.reason) == (P.NOT_TRUSTED, "contradiction")
-    assert P.judge(res.isis_pieces, ti2, paper="A3",
-                   model="xl").token == P.NOT_TRUSTED
-    assert P.judge(res.isis_pieces, ti2, paper="A2").token == P.NOT_TRUSTED
+    assert P.is_not_trusted(v.token) and v.reason == "contradiction"
+    assert P.is_not_trusted(P.judge(res.isis_pieces, ti2, paper="A3",
+                                    model="xl").token)
+    assert P.is_not_trusted(P.judge(res.isis_pieces, ti2, paper="A2").token)
 
 
 @pytest.mark.parametrize("damage", ["side_gone", "keyword_gone",
@@ -83,8 +83,11 @@ def test_a_damaged_record_is_not_trusted(tmp_path, damage):
         doc["paper_mm"] = [297.0, 420.0]
         side.write_text(json.dumps(doc))
     v = P.judge(res.isis_pieces, ti2, paper="A3")
-    assert v.token == P.NOT_TRUSTED
-    assert v.reason == ("newer" if damage == "schema_newer" else v.reason)
+    assert P.is_not_trusted(v.token) and not v.trusted
+    assert (v.reason == "newer") == (damage == "schema_newer")
+    with pytest.raises(P.PieceRecordError) as err:
+        P.plan_for((297.0, 420.0), "standard", v.token)
+    assert err.value.reason == v.reason
 
 
 def test_an_earlier_versions_chart_on_a_paper_that_now_divides(tmp_path):
@@ -102,7 +105,7 @@ def test_an_earlier_versions_chart_on_a_paper_that_now_divides(tmp_path):
     ti2.write_text("\n".join(ln for ln in ti2.read_text().splitlines()
                              if P.KEYWORD not in ln))
     v = P.judge("", ti2, paper="A3")
-    assert (v.token, v.reason) == (P.NOT_TRUSTED, "earlier")
+    assert P.is_not_trusted(v.token) and v.reason == "earlier"
     assert "earlier version" in P.refusal_text(v.reason)
 
 
@@ -149,8 +152,8 @@ def test_the_record_kept_with_a_chart_holds_it_and_is_read_back(tmp_path):
     assert back.build_kwargs()["isis_pieces"] == res.isis_pieces
     # contradicted by the chart: not trusted, and the build refuses it
     other = P.token_of(P.rule_plan((420.0, 594.0), "standard"), "standard")
-    assert LayoutRecipe.from_stored({**d, "isis_pieces": other},
-                                    ti2).isis_pieces == P.NOT_TRUSTED
+    assert P.is_not_trusted(LayoutRecipe.from_stored(
+        {**d, "isis_pieces": other}, ti2).isis_pieces)
 
 
 def test_with_the_beta_off_the_record_is_not_read(tmp_path):
