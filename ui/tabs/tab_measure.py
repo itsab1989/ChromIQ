@@ -1770,6 +1770,7 @@ def _scroll_the_preflight_text(box) -> bool:
 
 from ui.fd9_measurement import FD9MeasureMixin
 from ui.i1io_only_strips import OnlyStripsMixin
+from ui.i1io_aim_at import AimAtMixin
 
 
 def _fd9_ask(tab, name: str) -> bool:
@@ -1921,7 +1922,15 @@ def _only_strips(tab, name: str, *args, default=False):
     return f(*args)
 
 
-class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
+def _aim_at(tab, name: str, *args, default=None):
+    """Call the Aim at mixin's *name* (ui/i1io_aim_at.py) when *tab* has it (see _only_strips)."""
+    f = getattr(tab, "_aim_at_" + name, None)
+    if not callable(f):
+        return default
+    return f(*args)
+
+
+class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
     """Step 3: interactive chart measurement with chartread."""
     #: The hue of this tab's step header, its accent: file-drop frames
     #: (4.3.33) are drawn in it (`ui.file_drop.context_accent`).
@@ -2468,11 +2477,13 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
             meta = store.load_meta()
             # FD-9 (Beta) off: its stored keys pass through unchanged, so no
             # meta.json is rewritten for them (review r1 F6).
-            from workflow.measure_settings import carry_fd9_keys, carry_only_strips_key
+            from workflow.measure_settings import (carry_aim_at_key, carry_fd9_keys,
+                                                   carry_only_strips_key)
             wanted = carry_fd9_keys(self, wanted,
                                     getattr(meta, "measure_settings", None))
             wanted = carry_only_strips_key(self, wanted,
                                            getattr(meta, "measure_settings", None))
+            wanted = carry_aim_at_key(self, wanted, getattr(meta, "measure_settings", None))
             if getattr(meta, "measure_settings", None) == wanted:
                 self._measure_written_cache()[fingerprint] = wanted
                 return False
@@ -2519,6 +2530,7 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
             self._loading_measure_settings = True
             self._note_target_pbp(None)
             _only_strips(self, "from_record", None)
+            _aim_at(self, "from_record", None)
             try:
                 self._restore_defaults()
             except Exception:      # noqa: BLE001
@@ -2543,6 +2555,7 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
             self._pbp_stored_into_snapshot(stored)
             self._note_target_pbp(stored)
             _only_strips(self, "from_record", stored)
+            _aim_at(self, "from_record", stored)
             self._reassert_guided_refinement()
             self._apply_cr30_pbp_lock()
             self._apply_cr30_dead_options()
@@ -3106,6 +3119,8 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
         self._pbp_table_note_follow()
         # ONLY THESE STRIPS (i1iO table, Beta): its row exists from the first table chart on
         _only_strips(self, "follow", bool(table))
+        # AIM AT (i1iO table, Beta): beside it, greyed for a chart with crosses on every page
+        _aim_at(self, "follow", bool(table))
         if table and not cr30:
             # round B (i1iO table, Beta; STEP4_PROPOSAL 2): for a table chart the box CHOOSES
             # how the table reads: ticked (the default for a table chart) patch by patch, not
@@ -7843,13 +7858,15 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
         presentation = presentation_for(self._settings)
         strips_note = (self._only_strips_start_lines(strips_choice, sheet, strips_builds_on)
                        if strips_choice is not None else "")
+        # AIM AT (Beta, 2026-11-29): read at START, kept for the whole sitting
+        aim_at = _aim_at(self, "value", default="centres") or "centres"
         win = TableMeasureWindow(self._stack, self._settings, sheet, run, args,
                                  only_locs=only_locs,
                                  mode=self._current_mode(), replace_agreed=at_risk,
                                  archive=self._archive_measurement_before_replacing,
                                  presentation=presentation, dual=table_dual,
                                  chosen=strips_choice, chosen_note=strips_note,
-                                 strip_of=self._strip_of)
+                                 strip_of=self._strip_of, aim_at=aim_at)
         win.saved.connect(self._on_table_measurement_saved)
         win.finished_with.connect(self._on_table_window_finished)
         win.progress.connect(self._on_table_progress)
@@ -7909,6 +7926,7 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
             self._log.appendPlainText(tr(
                 "Measuring with the i1iO table (beta): the table's questions and "
                 "buttons are on the left, the chart on the right shows what it reads."))
+        self._say_aim_at_at_start(aim_at, sheet)
         if strips_note:
             self._log.appendPlainText(strips_note)
             try:
@@ -8072,6 +8090,23 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
                 return None
             locs = [l for l in all_locs if self._strip_of(l).upper() in strips]
         return set(locs) or None
+
+    def _say_aim_at_at_start(self, aim_at: str, sheet) -> None:
+        """AIM AT (Beta): the way used, in the app log at every table START, and with Outer
+        patch corners on a chart with a page without crosses one line in the Measure log
+        (M-I1IO-DRIVE-AIM-AT-CORNERS-START). Never raises."""
+        try:
+            pages = [pg for pg in (sheet or {}).get("pages") or []
+                     if all(a.get("target") == "patch" for a in pg.get("aim_points") or [{}])]
+            if aim_at == "corners" and pages:
+                from workflow import measurement_messages as M
+                title, body = M.M_I1IO_DRIVE_AIM_AT_CORNERS_START.render()
+                self._log.appendPlainText(f"[{title}]\n{body}")
+            from core.app_log import line
+            line("table aim at", way=aim_at, pages_without_crosses=len(pages),
+                 pages=len((sheet or {}).get("pages") or []))
+        except Exception:      # noqa: BLE001 - a record, never a blocker
+            log.debug("the Aim at line was not written", exc_info=True)
 
     def _table_show_first_page_read(self, sheet, locs) -> None:
         """Turn the preview to the first page with a patch this session reads (None: every
@@ -8398,6 +8433,11 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
         page = int(ev.get("page") or 1) - 1
         patch = ev.get("patch")
         box = None
+        if ev.get("point_mm"):
+            # AIM AT: Outer patch corners (Beta, 2026-11-29): a small ring on the corner point
+            # itself (the crosses' 5 mm frame), never the whole patch
+            box = self._table_point_box(page, ev["point_mm"])
+            patch = None
         if patch:
             pg, box = self._locate_patch(str(patch))
             if pg >= 0:
@@ -8426,9 +8466,20 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
         try:
             pg = sheet["pages"][page]
             aim = next(a for a in pg["aim_points"] if a.get("number") == mark)
-            dpi = float((sheet.get("generation") or {}).get("dpi") or 0)
-            cx, cy = (float(v) for v in aim["page_mm"])
         except (KeyError, IndexError, TypeError, StopIteration, ValueError):
+            return None
+        return self._table_point_box(page, aim.get("page_mm"))
+
+    def _table_point_box(self, page: int, point_mm) -> "QRect | None":
+        """The 5 mm ring (MARK_FRAME_MM) centred on the page point *point_mm*, in the page
+        image's pixels, by the chart raster's own rounding (see :meth:`_table_mark_box`)."""
+        sheet = getattr(self, "_table_sheet", None) or {}
+        try:
+            if not 0 <= int(page) < len(sheet["pages"]):
+                return None
+            dpi = float((sheet.get("generation") or {}).get("dpi") or 0)
+            cx, cy = (float(v) for v in point_mm)
+        except (KeyError, IndexError, TypeError, ValueError):
             return None
         if dpi <= 0:
             return None
@@ -8811,7 +8862,9 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
         # on where to aim the table on THIS sheet is left out: it would
         # describe a table measurement that cannot happen.
         if self._i1io_side_file_readable():
-            body += "\n\n" + M.i1io_aim_text(self._i1io_aim_details())
+            body += "\n\n" + M.i1io_aim_text(self._i1io_aim_details(),
+                                               _aim_at(self, "value") if
+                                               _aim_at(self, "widgets") else None)
         self._i1io_window(title, body)
 
     def _i1io_side_file_readable(self) -> bool:
@@ -27347,6 +27400,8 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
             # person's value kept aside while the table chart is loaded, unchanged)
             cb = self._pbp_cb if self._current_mode() == "guided" else self._m_pbp_cb
             s.set(self.TABLE_PBP_KEY, bool(cb.isChecked()))
+            # AIM AT (Beta): the table's own default, as its "-p"
+            _aim_at(self, "save_default")
         if self._current_mode() == "guided":
             s.set("measure_bidir_mode",        self._bidir_combo.currentData())
             s.set("measure_bidir_auto",        self._bidir_auto_cb.isChecked())

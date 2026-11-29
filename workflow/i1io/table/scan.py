@@ -334,11 +334,55 @@ def sheet_table_mm(i1io: dict, page_mm) -> "tuple[float, float]":
     return (h - float(page_mm[1]), float(page_mm[0]))
 
 
-def aims_of(i1io: dict, page: int):
+#: AIM AT (the Measure tab's "Aim at (charts without crosses)", i1iO table Beta, 2026-11-29):
+#: where the person puts the cross hairs on a corner patch of a page without crosses
+AIM_CENTRES = "centres"
+AIM_CORNERS = "corners"
+AIM_WAYS = (AIM_CENTRES, AIM_CORNERS)
+
+#: the outer corner of each aimed corner patch, as signs on the page's (x, y) in units of half
+#: the patch (page x across the strips = patch_mm[0], page y along them = patch_mm[1]). On the
+#: table (the sheet a quarter turn clockwise) mark 1 is strip A's patch 1 (top left), mark 2 the
+#: last strip's patch 1 (bottom left), mark 3 the last strip's last patch (bottom right); the
+#: outer corner faces away from the block on both sides
+_OUTER_CORNER_SIGNS = {"top-left": (-1, +1), "bottom-left": (+1, +1), "bottom-right": (+1, -1)}
+
+
+def outer_corner_mm(i1io: dict, aim: dict) -> "tuple[float, float]":
+    """The page point (mm) of the outer corner of the corner patch *aim* names: its centre plus
+    or minus half the side file's patch size on each axis, away from the block."""
+    sx, sy = _OUTER_CORNER_SIGNS[str(aim["corner_on_table"])]
+    across, along = (float(v) for v in i1io["patch_mm"])
+    cx, cy = (float(v) for v in aim["page_mm"])
+    return (round(cx + sx * across / 2.0, 4), round(cy + sy * along / 2.0, 4))
+
+
+def aims_of(i1io: dict, page: int, at: str = AIM_CENTRES):
+    """The three aim points of *page* in aiming order. *at* = "corners" (Aim at: Outer patch
+    corners): a corner patch's ``page_mm`` is its OUTER CORNER (its centre kept as
+    ``centre_mm``, and ``aim_at`` = "corners"); crosses are never changed. Only the aimed points
+    change: every patch and run-end target still comes from the side file through the fit."""
     pts = sorted(i1io["pages"][page]["aim_points"], key=lambda a: a["number"])
     if len(pts) != 3:
         raise PlanRefused(f"page {page + 1} of this sheet has {len(pts)} aim points, not three")
-    return pts
+    if at not in AIM_WAYS:
+        raise PlanRefused(f"unknown way to aim: {at!r}")
+    if at == AIM_CENTRES:
+        return pts
+    out = []
+    for a in pts:
+        if a.get("target") != "patch":
+            out.append(a)
+            continue
+        if a.get("corner_on_table") not in _OUTER_CORNER_SIGNS:
+            raise PlanRefused(f"page {page + 1}: aim point {a.get('number')} names no corner "
+                              "of the table to aim at")
+        b = dict(a)
+        b["centre_mm"] = list(a["page_mm"])
+        b["page_mm"] = list(outer_corner_mm(i1io, a))
+        b["aim_at"] = AIM_CORNERS
+        out.append(b)
+    return out
 
 
 def sheet_rows(i1io: dict, page: int, al: geo.Alignment, speed: int = DEFAULT_SPEED,

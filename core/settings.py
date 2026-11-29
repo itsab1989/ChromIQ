@@ -483,6 +483,10 @@ DEFAULTS: dict[str, Any] = {
     #: Separate from the hand instruments' -p defaults and the CR30's lock; a target's own
     #: stored -p still comes first (per_target_settings.md).
     "i1io_table_patch_by_patch": True,
+    #: AIM AT (the Measure tab's "Aim at (charts without crosses)", 2026-11-29): the table's own
+    #: default, kept by Save as Defaults with a table chart loaded; "centres" (as i1Profiler) or
+    #: "corners" (the outer corner of each corner patch). A target's own stored value comes first
+    "i1io_table_aim_at": "centres",
     #: 4.3.54 ("Row speed", Preferences > Beta, under the i1iO option; the owner, 2026-11-21): a
     #: factor on the speed of a row read as a strip, 0.50 to 2.00 in steps of 0.05. 1.00 = the
     #: speed ChromIQ chooses itself (4.3.53, line for line). The result is kept inside the

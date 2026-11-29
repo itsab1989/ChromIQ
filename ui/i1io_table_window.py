@@ -950,7 +950,10 @@ def aims_text(rid: str, d: dict) -> str:
     """4.3.49 (the volunteer's run of 19 Nov 2026): the refused aims, saying WHICH check did
     not fit, by how much, and what to do. "" for the ids that keep the general sentence."""
     patch = d.get("aim_target") == "patch"
-    again = (tr("Then press “Next step” and aim again at the centre of each corner patch, in the "
+    corners = patch and d.get("aim_at") == "corners"
+    again = (tr("Then press “Next step” and aim again at the outer corner of each corner patch, "
+                "where its two outer edges meet, in the order shown.") if corners else
+             tr("Then press “Next step” and aim again at the centre of each corner patch, in the "
                 "order shown.") if patch else
              tr("Then press “Next step” and aim again at the centre of each cross, in the order "
                 "1, 2, 3."))
@@ -980,6 +983,12 @@ def aims_text(rid: str, d: dict) -> str:
                                         allowed=f"{float(ln['allowed_mm']):.1f}")
         except (KeyError, TypeError, ValueError):
             return ""
+        if d.get("aimed_at") in ("patch_centres", "patch_corners"):
+            # AIM AT (Beta, 2026-11-29): the other way was aimed at; refused, the cause named
+            from workflow import measurement_messages as M
+            msg = (M.M_I1IO_DRIVE_AIMS_WERE_CENTRES if d["aimed_at"] == "patch_centres"
+                   else M.M_I1IO_DRIVE_AIMS_WERE_CORNERS)
+            return first + " " + msg.render()[1]
         if d.get("scaled_percent") and d.get("aimed_at") != "corner_patches":
             # item 71 c: words only, the aims stay refused
             from workflow import measurement_messages as M
@@ -1196,6 +1205,11 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
             "After a problem was reported, only bringing the arm home is possible."),
         "report_due": tr("Please first answer the question about the last step."),
         "option_refused": tr("An option on the Measure tab cannot be used with the table."),
+        # AIM AT (Beta, 2026-11-29): a caller's fault only; nothing was sent
+        "aim_at_unknown": tr("ChromIQ does not know the way to aim that was asked for. Nothing "
+                             "was sent to the table. Please choose Patch centres or Outer "
+                             "patch corners under Aim at, on the Measure tab, and press START "
+                             "MEASUREMENT again."),
         "options_change_the_fields": tr(
             "These options would not match the readings this measurement completes."),
         "needs_calibration": tr("The instrument has to be calibrated first."),
@@ -1492,6 +1506,10 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         return aims_text(rid, d)
     if (rid.startswith("aims_") or rid in ("sheet_marks_on_one_line", "sheet_turned",
                                            "alignment_refused")) and d.get("aim_target") == "patch":
+        if d.get("aim_at") == "corners":
+            return tr("The three corner patches you aimed at do not fit this sheet. Nothing has "
+                      "moved over your sheet; please aim again, at the outer corner of each "
+                      "patch, in the order shown.")
         return tr("The three corner patches you aimed at do not fit this sheet. Nothing has "
                   "moved over your sheet; please aim again, at the centre of each patch, in the "
                   "order shown.")
@@ -1969,7 +1987,8 @@ class TableMeasureWindow(QFrame):
     def __init__(self, parent, settings, sheet: dict, run, chart_args, *, only_locs=None,
                  mode: str = "manual", replace_agreed: bool = False, archive=None,
                  stamp: "str | None" = None, presentation: "str | None" = None,
-                 dual=None, chosen=None, chosen_note: str = "", strip_of=None) -> None:
+                 dual=None, chosen=None, chosen_note: str = "", strip_of=None,
+                 aim_at: "str | None" = None) -> None:
         super().__init__(parent)
         self.setObjectName("i1io_table_window")
         self._settings = settings
@@ -1992,6 +2011,9 @@ class TableMeasureWindow(QFrame):
         self._chosen = chosen
         self._chosen_note = str(chosen_note or "")
         self._strip_of = strip_of
+        #: AIM AT (Beta, 2026-11-29): "centres" or "corners", the Measure tab's choice at
+        #: START, kept for the whole sitting (the job's set_options)
+        self._aim_at = aim_at if aim_at in ("centres", "corners") else "centres"
         self._mode = mode
         self._replace_agreed = bool(replace_agreed)
         self._archive = archive
@@ -3686,7 +3708,7 @@ class TableMeasureWindow(QFrame):
 
     def _set_options(self) -> None:
         res = self.job.set_options(self._chart_args, only_locs=self._only_locs,
-                                   chosen_strips=self._chosen_locs())
+                                   chosen_strips=self._chosen_locs(), aim_at=self._aim_at)
         self._options_note = ""
         self._reads_note_from(res)
         if res.reason == "option_refused":
@@ -3769,7 +3791,8 @@ class TableMeasureWindow(QFrame):
         resume, its base, the patches to read and every other option stay as asked, so only
         the rest is measured, as M-I1IO-DRIVE-OPTIONS-FIELDS says."""
         res = self.job.set_options(self._chart_args, only_locs=self._only_locs,
-                                   fields_as_built_on=True, chosen_strips=self._chosen_locs())
+                                   fields_as_built_on=True, chosen_strips=self._chosen_locs(),
+                                   aim_at=self._aim_at)
         if not res.ok:
             self._show_refusal(res, after=self._finish_not_started)
             return
@@ -4345,7 +4368,12 @@ class TableMeasureWindow(QFrame):
                     page=page, corner=self._corner_text()))
         elif kind == "aimed":
             patch = d.get("patch") if d.get("target") == "patch" else None
-            if patch:
+            corner_aim = bool(patch) and d.get("aim_at") == "corners"
+            if corner_aim:
+                # AIM AT (Beta, 2026-11-29): the outer corner of the corner patch, named
+                title, body = M.M_I1IO_DRIVE_AIM_CORNER.render(
+                    patch=patch, corner=M.i1io_outer_corner_text(d.get("corner", "")))
+            elif patch:
                 # final fix round (the owner): a chart without crosses: the corner PATCH
                 title, body = M.M_I1IO_DRIVE_AIM_PATCH.render(
                     patch=patch, corner=corner_text(d.get("corner", "")))
@@ -4368,7 +4396,11 @@ class TableMeasureWindow(QFrame):
                         "then asks you to aim at its corner patches, as i1Profiler does.")
             if d.get("button") and d.get("button_token"):
                 # round B (proposed text): the instrument's own button answers too
-                body += "\n\n" + (M.M_I1IO_DRIVE_AIM_BUTTON_PATCH.render(patch=patch)[1]
+                body += "\n\n" + (M.M_I1IO_DRIVE_AIM_BUTTON_CORNER.render(
+                                       patch=patch,
+                                       corner=M.i1io_outer_corner_text(d.get("corner", "")))[1]
+                                   if corner_aim else
+                                   M.M_I1IO_DRIVE_AIM_BUTTON_PATCH.render(patch=patch)[1]
                                    if patch else
                                    M.M_I1IO_DRIVE_AIM_BUTTON.render(mark=d.get("mark", "?"))[1])
             elif d.get("button_unavailable") in _BUTTON_MEANT_BUT_NOT_NOW:
@@ -4376,7 +4408,7 @@ class TableMeasureWindow(QFrame):
                 # for this mark: said plainly, the panel's Aimed is the way
                 body += "\n\n" + M.M_I1IO_DRIVE_AIM_BUTTON_NOT_NOW.render()[1]
             self._aim_event(d.get("mark"), d.get("patch") if d.get("target") == "patch"
-                            else None)
+                            else None, d.get("page_mm") if corner_aim else None)
         elif kind == "front_choice":
             title, body = M.M_I1IO_DRIVE_FRONT.render(back_mm=d.get("back_mm", "?"))
         elif kind == "reader_consent":
@@ -4836,6 +4868,7 @@ class TableMeasureWindow(QFrame):
         detail = dict(res.detail or {})
         if self._aim_patches():
             detail["aim_target"] = "patch"
+            detail.setdefault("aim_at", self._aim_at)
         why = self._reason(res.reason, detail)
         if res.reason == "measurement_not_written" and getattr(self, "_archived", False):
             why += " " + tr("Your previous measurement was moved to the run's old folder for "
@@ -5972,11 +6005,15 @@ class TableMeasureWindow(QFrame):
         except Exception:      # noqa: BLE001
             pass
 
-    def _aim_event(self, mark, patch=None) -> None:
+    def _aim_event(self, mark, patch=None, point_mm=None) -> None:
         """Where the arm should point now (display only): mark *mark* of the job's page, or
-        the corner patch the chart names for it."""
+        the corner patch the chart names for it; with Aim at: Outer patch corners, *point_mm*
+        is that patch's outer corner (page mm) and the preview rings that point."""
         page = (self.job.page + 1) if self.job is not None else 1
-        self.progress.emit({"event": "aim", "mark": mark, "patch": patch, "page": page})
+        ev = {"event": "aim", "mark": mark, "patch": patch, "page": page}
+        if point_mm is not None:
+            ev["point_mm"] = [float(v) for v in point_mm]
+        self.progress.emit(ev)
 
     def reject(self) -> None:          # Esc
         # review 11, NOTE: Esc in the note field (or any text field, the log) is the field's
@@ -6187,6 +6224,7 @@ def _applog_table_opened(win) -> None:
              stored_tile_white=bool(getattr(job, "stored_tile_white", False)),
              row_placement_check=_row_placement_check(),
              row_identity_check=_row_identity_check(),
+             aim_at=getattr(job, "aim_at", None) or getattr(win, "_aim_at", None),
              popups=bool(getattr(win, "_popups", False)))
     except Exception:      # noqa: BLE001
         pass
@@ -6258,6 +6296,11 @@ def _applog_table_result(win, res) -> None:
             try:
                 extra["aims"] = ";".join(f"{int(p[0])},{int(p[1])}"
                                          for p in job.alignment.readings)
+                # AIM AT (Beta): the way this page was aimed and the sheet points it was fitted
+                # to (sheet mm as it lies), so the log tells centres from corners
+                extra["aimed"] = (getattr(job, "aimed_ways", None) or {}).get(job.page)
+                extra["aimed_sheet_mm"] = ";".join(f"{float(u[0]):.2f},{float(u[1]):.2f}"
+                                                   for u in job.alignment.aims_mm)
             except Exception:      # noqa: BLE001
                 pass
         level = logging.INFO if res.kind in ("ok", "needs", "needs_confirmation") else logging.WARNING

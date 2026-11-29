@@ -830,30 +830,42 @@ M_I1IO_AIM_PAGE_PARTS = _m(
     approved=False)
 
 
-def i1io_aim_text(details: dict) -> str:
+def i1io_aim_text(details: dict, aim_at: "str | None" = None) -> str:
     """The paragraph of M-I1IO-AIM-* for a chart's aiming record
-    (`workflow.i1io.chart.aim_details`), rendered and translated."""
+    (`workflow.i1io.chart.aim_details`), rendered and translated. *aim_at* (the Measure tab's
+    "Aim at", the i1iO table Beta; None: no such choice on screen): "corners" gives the outer
+    corner wording, "centres" adds the sentence about the other way."""
     aim = details.get("aim")
     if aim == "crosses":
         return M_I1IO_AIM_CROSSES.render()[1]
     if aim == "corner patches":
-        if not details.get("labels", True):
-            return M_I1IO_AIM_CORNERS_UNLABELLED.render()[1]
-        lines = []
-        for page in details.get("pages") or []:
-            names = list(page.get("patches") or [])
-            if page.get("aim") == "crosses" or len(names) < 3:
-                lines.append(tr(_I1IO_AIM_PAGE_CROSSES).format(
-                    page=page.get("page")))
-            else:
-                lines.append(tr(_I1IO_AIM_PAGE_PATCHES).format(
-                    page=page.get("page"), first=names[0], second=names[1],
-                    third=names[2]))
-        if not lines:
-            return M_I1IO_AIM_CORNERS_UNLABELLED.render()[1]
-        return M_I1IO_AIM_CORNERS.render(
-            pages="\n".join("  \u2022  " + ln for ln in lines))[1]
+        text = _i1io_corner_aim_text(details, aim_at == "corners")
+        if aim_at == "centres":
+            text += "\n\n" + M_I1IO_AIM_CORNERS_CHOICE.render()[1]
+        return text
     return M_I1IO_AIM_UNKNOWN.render()[1]
+
+
+def _i1io_corner_aim_text(details: dict, outer: bool) -> str:
+    """M-I1IO-AIM-CORNERS (-UNLABELLED), or its outer-corner twin."""
+    if not details.get("labels", True):
+        return (M_I1IO_AIM_CORNERS_OUTER_UNLABELLED if outer
+                else M_I1IO_AIM_CORNERS_UNLABELLED).render()[1]
+    lines = []
+    for page in details.get("pages") or []:
+        names = list(page.get("patches") or [])
+        if page.get("aim") == "crosses" or len(names) < 3:
+            lines.append(tr(_I1IO_AIM_PAGE_CROSSES).format(
+                page=page.get("page")))
+        else:
+            lines.append(tr(_I1IO_AIM_PAGE_PATCHES).format(
+                page=page.get("page"), first=names[0], second=names[1],
+                third=names[2]))
+    if not lines:
+        return (M_I1IO_AIM_CORNERS_OUTER_UNLABELLED if outer
+                else M_I1IO_AIM_CORNERS_UNLABELLED).render()[1]
+    return (M_I1IO_AIM_CORNERS_OUTER if outer else M_I1IO_AIM_CORNERS).render(
+        pages="\n".join("  \u2022  " + ln for ln in lines))[1]
 
 
 #: Start pressed on an X-Rite i1iO table chart while i1iO support is off.
@@ -16082,6 +16094,132 @@ ONLY_STRIPS_MESSAGES = (
 )
 
 
+# ---- AIM AT (the i1iO table Beta, 2026-11-29; the table owner, issue 129) ------------------------
+#: The Measure tab's "Aim at (charts without crosses)": Patch centres (the default, as i1Profiler)
+#: or Outer patch corners. Only the three points the person aims at change; every patch is read
+#: where it was read before.
+
+#: the {corner} of M-I1IO-DRIVE-AIM-CORNER (a whole phrase, so that a language can make the
+#: words agree with "corner")
+_I1IO_OUTER_CORNER = {"top-left": "the top-left corner",
+                      "bottom-left": "the bottom-left corner",
+                      "bottom-right": "the bottom-right corner"}
+
+
+def i1io_outer_corner_text(corner: str) -> str:
+    """"the top-left corner" (translated) for a corner of the table's aim points."""
+    text = _I1IO_OUTER_CORNER.get(str(corner))
+    return tr(text) if text else tr("the outer corner")
+
+
+M_I1IO_DRIVE_AIM_CORNER = _m(
+    "M-I1IO-DRIVE-AIM-CORNER",
+    "Aim at {corner} of patch {patch}",
+    "Push the arm gently by hand until the cross hairs of the sight sit exactly on "
+    "{corner} of patch {patch}, as it is printed on your sheet: the point where its two outer "
+    "edges meet. Lay one hair along each edge. The preview shows that point ringed. Then press "
+    "Aimed.\n\n"
+    "Aim at the corner of the coloured patch itself. If a thin coloured bar is printed beside "
+    "it, its corner is not the one. On a light patch the edge is faint, so look closely.\n\n"
+    "This chart has no aiming crosses, and you chose to aim at the outer corners of its corner "
+    "patches (Aim at, on the Measure tab). ChromIQ works out where every other patch lies from "
+    "your three aims.\n\n"
+    "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
+    "ChromIQ only reads where the arm is; it does not move it while you aim.",
+    approved=False)
+
+M_I1IO_DRIVE_AIM_BUTTON_CORNER = _m(
+    "M-I1IO-DRIVE-AIM-BUTTON-CORNER",
+    "You can also use the button on the instrument",
+    "Instead of pressing Aimed here, you can press the button on the i1Pro 2 itself, once, "
+    "while the cross hairs sit on {corner} of patch {patch}. ChromIQ then takes that press as "
+    "Aimed for this point, so your hand can stay on the arm.\n\n"
+    "The button never starts a move. Before the arm moves again, ChromIQ tells you on screen to "
+    "take your hands away from the table.\n\n"
+    "i1Profiler uses the button the same way on the table. ChromIQ's own way of listening for "
+    "the press has been tried on one real table so far. If nothing happens when you press it, "
+    "simply press Aimed here: nothing is lost.",
+    approved=False)
+
+#: the refused aims fit the corner patches' CENTRES, while the corners were chosen
+M_I1IO_DRIVE_AIMS_WERE_CENTRES = _m(
+    "M-I1IO-DRIVE-AIMS-WERE-CENTRES",
+    "You aimed at the centres of the patches",
+    "Your three aims fit the centres of the corner patches exactly. This measurement is set to "
+    "aim at their outer corners (Aim at, on the Measure tab: Outer patch corners), and ChromIQ "
+    "never changes that by itself. Please aim again, at the outer corner of each patch, where "
+    "its two outer edges meet. To aim at the centres instead, end this measurement, choose "
+    "Patch centres under Aim at, and press START MEASUREMENT again.",
+    approved=False)
+
+#: the refused aims fit the corner patches' OUTER CORNERS, while the centres were chosen
+M_I1IO_DRIVE_AIMS_WERE_CORNERS = _m(
+    "M-I1IO-DRIVE-AIMS-WERE-CORNERS",
+    "You aimed at the corners of the patches",
+    "Your three aims fit the outer corners of the corner patches exactly. This measurement is "
+    "set to aim at their centres (Aim at, on the Measure tab: Patch centres), and ChromIQ never "
+    "changes that by itself. Please aim again, at the centre of each patch. To aim at the outer "
+    "corners instead, end this measurement, choose Outer patch corners under Aim at, and press "
+    "START MEASUREMENT again.",
+    approved=False)
+
+#: the Measure tab's log at START, when Outer patch corners is chosen and the chart has a page
+#: without crosses
+M_I1IO_DRIVE_AIM_AT_CORNERS_START = _m(
+    "M-I1IO-DRIVE-AIM-AT-CORNERS-START",
+    "Aim at: outer patch corners",
+    "On the pages without aiming crosses you aim at the outer corner of each corner patch this "
+    "time, not at its centre (Aim at, on the Measure tab). Pages with crosses are aimed at "
+    "their crosses, as always.",
+    approved=False)
+
+#: What to aim at (the "Good to know" paragraph) when Outer patch corners is chosen; {pages} as
+#: in M-I1IO-AIM-CORNERS
+M_I1IO_AIM_CORNERS_OUTER = _m(
+    "M-I1IO-AIM-CORNERS-OUTER",
+    "What to aim at on this i1iO chart: the outer corners of the corner patches",
+    "Good to know for later: this chart was made without aiming crosses, so that more patches "
+    "fit on it. When the table measures it, you lay each sheet on the table as the preview "
+    "shows it, a quarter turn clockwise from how it was printed, and show the table where it "
+    "lies by aiming at three corner patches instead. You chose to aim at their outer corners "
+    "(Aim at, on the Measure tab): push the arm until the cross hairs of its sight sit on the "
+    "top-left corner of the top-left patch, then on the bottom-left corner of the bottom-left "
+    "patch, then on the bottom-right corner of the bottom-right patch, one hair along each "
+    "edge. Every sheet is laid down by hand, so every page is aimed at on its own. On this "
+    "chart that means:\n{pages}\n"
+    "From these three points the table works out where every patch is.",
+    approved=False)
+
+M_I1IO_AIM_CORNERS_OUTER_UNLABELLED = _m(
+    "M-I1IO-AIM-CORNERS-OUTER-UNLABELLED",
+    "What to aim at on this i1iO chart: the outer corners, unlabelled",
+    "Good to know for later: this chart was made without aiming crosses, so that more patches "
+    "fit on it. When the table measures it, you lay each sheet on the table as the preview "
+    "shows it, a quarter turn clockwise from how it was printed, and show the table where it "
+    "lies by aiming at three corner patches instead. You chose to aim at their outer corners "
+    "(Aim at, on the Measure tab): push the arm until the cross hairs of its sight sit on the "
+    "top-left corner of the block of patches, then on its bottom-left corner, then on its "
+    "bottom-right corner, one hair along each edge. The strip letters and patch numbers are not "
+    "printed on this chart, so go by the corners. Every sheet is laid down by hand, so every "
+    "page is aimed at on its own, at its own three corners.",
+    approved=False)
+
+#: added to M-I1IO-AIM-CORNERS (-UNLABELLED) while Patch centres is chosen and the choice is on
+#: screen (the i1iO table Beta)
+M_I1IO_AIM_CORNERS_CHOICE = _m(
+    "M-I1IO-AIM-CORNERS-CHOICE",
+    "What to aim at on this i1iO chart: the other way",
+    "You can also aim at the outer corner of each of these patches instead, where its two outer "
+    "edges meet: choose Outer patch corners under Aim at, on the Measure tab.",
+    approved=False)
+
+AIM_AT_MESSAGES = (
+    M_I1IO_DRIVE_AIM_CORNER, M_I1IO_DRIVE_AIM_BUTTON_CORNER, M_I1IO_DRIVE_AIMS_WERE_CENTRES,
+    M_I1IO_DRIVE_AIMS_WERE_CORNERS, M_I1IO_DRIVE_AIM_AT_CORNERS_START, M_I1IO_AIM_CORNERS_OUTER,
+    M_I1IO_AIM_CORNERS_OUTER_UNLABELLED, M_I1IO_AIM_CORNERS_CHOICE,
+)
+
+
 PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
     M_I1IO_DRIVE_ROW_FAILED, M_I1IO_DRIVE_ROW_FAILED_BESIDE, M_I1IO_DRIVE_ROW_FAILED_STRIP,
     M_I1IO_DRIVE_ROW_M0_ONLY,
@@ -16092,6 +16230,7 @@ PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
 CATALOGUE = {m.id: m for m in (
     *PIECE_MESSAGES.values(),
     *ONLY_STRIPS_MESSAGES,
+    *AIM_AT_MESSAGES,
     M_I1IO_SMALL_PATCH, M_I1IO_PIECES_INFO, M_I1IO_NOTE_CUT, M_I1IO_PRINT_PIECES,
     M_I1IO_EDGE_MARKS_OF_PIECES,
     M_I1IO_PIECES_REBUILD, M_I1IO_COMPACT_INFO, M_I1IO_ROW_SPEED_NOT_USED,

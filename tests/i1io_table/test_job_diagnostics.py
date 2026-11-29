@@ -63,7 +63,9 @@ def test_the_log_has_the_testers_content(tmp_path):
     assert [b["stage"] for b in summary] == ["d1", "dz", "d2", "f"]
     al = json.loads((run.i1io_table_session_dir(STAMP) / "d1-1" / "alignment.json")
                     .read_text(encoding="utf-8"))
-    assert set(al) == {"aims_mm", "readings", "M", "checks"}
+    # 2026-11-29 (Aim at, Beta): the way the page was aimed (its corner patches, at the default)
+    assert set(al) == {"aims_mm", "readings", "M", "checks", "aim_at"}
+    assert al["aim_at"] == "centres"
 
 
 def test_nothing_private_is_written(tmp_path, monkeypatch):

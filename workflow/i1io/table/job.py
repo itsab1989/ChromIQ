@@ -1277,6 +1277,14 @@ class TableJob:
         #: ONLY THESE STRIPS (Beta, 2026-11-29, DESIGN.md v2 §1): the patches of the strips the
         #: person named, read whole on the run's measurement (never in its place); None: off
         self.chosen_strips: "set[str] | None" = None
+        #: AIM AT (the Measure tab's "Aim at (charts without crosses)", Beta, 2026-11-29):
+        #: "centres" (the default, as i1Profiler) or "corners" (the outer corner of each corner
+        #: patch). Set by set_options before open() and kept for the whole sitting; pages with
+        #: crosses are aimed at their crosses either way. Nothing sent changes with it: only
+        #: the sheet points the three readings are fitted to (scan.aims_of)
+        self.aim_at: str = sc.AIM_CENTRES
+        #: what each page's last aims were put on: "crosses", "centres" or "corners"
+        self.aimed_ways: "dict[int, str]" = {}
         #: the rows (page, row), 0-based, a PASSING page blend check judged in this sitting, on
         #: any aims (``_aim_vouched`` is emptied at every alignment): the ending names the strips
         #: read without it (DESIGN.md v2 §4)
@@ -3641,7 +3649,10 @@ class TableJob:
     def _align(self):
         d = self._table
         sheet = self.sheet
-        aims = sc.aims_of(sheet, self.page)
+        # AIM AT (Beta, 2026-11-29): on a page without crosses, the centres or the outer corners
+        # of its corner patches; only these three sheet points change (never a target or a byte)
+        aims = sc.aims_of(sheet, self.page, self.aim_at)
+        aimed_way = self._aimed_way(aims)
         if not (d.arm_free is True and d.mode_on):
             ans = yield Ask(Confirm.SHEET_LAID, {"orientation": sheet.get("orientation", ""),
                                                  "hands_off": True})
@@ -3672,6 +3683,13 @@ class TableJob:
             if felt != "free":
                 raise StageFailed("arm_did_not_give_way_at_the_alignment_start", felt=felt)
         self._step("d1_aims", *D1_CAPS)
+        self.diag.log("DATA", f"page {self.page + 1}: aimed at " + {
+            "crosses": "its three crosses",
+            "corners": "the outer corner of each of its three corner patches",
+            "centres": "the centre of each of its three corner patches"}[aimed_way]
+            + f" (aim at: {self.aim_at})")
+        self._block["data"]["aim_at"] = aimed_way
+        self.aimed_ways[self.page] = aimed_way
         readings = []
         self._soft_stop()
         # round B: the instrument's button may answer each aiming question (never a GO: the
@@ -3681,13 +3699,14 @@ class TableJob:
             for a in aims:
                 token = self._press_arm(a["number"])
                 self._by_button = False
-                ans = yield Ask(Confirm.AIMED, {"mark": a["number"],
-                                                "corner": a.get("corner_on_table", ""),
-                                                "target": a.get("target"),
-                                                "patch": a.get("patch"),
-                                                "button": token is not None,
-                                                "button_token": token,
-                                                "button_unavailable": self.button_unavailable})
+                ask = {"mark": a["number"], "corner": a.get("corner_on_table", ""),
+                       "target": a.get("target"), "patch": a.get("patch"),
+                       "button": token is not None, "button_token": token,
+                       "button_unavailable": self.button_unavailable}
+                if a.get("aim_at") == sc.AIM_CORNERS:
+                    # the page names the corner; the preview rings this point (page mm)
+                    ask.update(aim_at=sc.AIM_CORNERS, page_mm=list(a["page_mm"]))
+                ans = yield Ask(Confirm.AIMED, ask)
                 by_button, self._by_button = self._by_button, False
                 self._press_disarm()
                 if ans != "aimed":
@@ -3695,7 +3714,10 @@ class TableJob:
                 rep = d.c_exchange(cl.C_FIXED["aim"], cl.C_DATA_LEN["aim"])
                 p = rep.xy()
                 d.log("DATA", f"aim {a['number']}: p1 reports {p}"
-                              + (f" (the centre of corner patch {a.get('patch')})"
+                              + (f" (the outer {a.get('corner_on_table')} corner of corner "
+                                 f"patch {a.get('patch')}, sheet mm {a['page_mm']})"
+                                 if a.get("aim_at") == sc.AIM_CORNERS
+                                 else f" (the centre of corner patch {a.get('patch')})"
                                  if a.get("target") == "patch" else "")
                               + (" (aimed by the instrument's button)" if by_button else ""))
                 if by_button:
@@ -3728,13 +3750,13 @@ class TableJob:
             raise StageFailed(alignment_id(str(exc)), log_reason=str(exc),
                               **_rows_beyond(sheet, self.page, aims_mm, readings),
                               **_aims_detail(sheet, self.page, aims, aims_mm, readings,
-                                             str(exc)),
+                                             str(exc), self.aim_at),
                               refusals_in_a_row=self.align_refusals_in_a_row) from None
         self.align_refusals_in_a_row = 0
         self._block["data"]["checks"] = al.checks
         self.diag.write_json(f"{self._block['folder']}/alignment.json",
                              {"aims_mm": al.aims_mm, "readings": al.readings, "M": al.M,
-                              "checks": al.checks})
+                              "checks": al.checks, "aim_at": aimed_way})
         self.alignment = al
         self.aims_void = False
         self._aim_readings = {}
@@ -3780,6 +3802,14 @@ class TableJob:
             raise PersonStopped("sheet_to_be_laid_further_back",
                                 back_mm=int((need - geo.MEASURING_AREA.ymax) / 10.0) + 1)
         return out
+
+    @staticmethod
+    def _aimed_way(aims) -> str:
+        """"crosses", "corners" or "centres": what this page's three aims are put on."""
+        if any(a.get("target") != "patch" for a in aims):
+            return "crosses"
+        return sc.AIM_CORNERS if any(a.get("aim_at") == sc.AIM_CORNERS for a in aims) \
+            else sc.AIM_CENTRES
 
     # ---- creep: part C's DZ ---------------------------------------------------------------------
     def _creep(self):
@@ -4226,7 +4256,7 @@ class TableJob:
     # ---- options, resume ---------------------------------------------------------------------
     def set_options(self, chartread_args=None, options: "sp.ReadOptions | None" = None,
                     only_locs=None, fields_as_built_on: bool = False,
-                    chosen_strips=None) -> StepResult:
+                    chosen_strips=None, aim_at: "str | None" = None) -> StepResult:
         """The Measure tab's options for this session (its chartread arguments, or a ReadOptions),
         and optionally the patches to read (a refinement strips file's patches). Sends nothing.
         An option the table cannot honour without changing what is measured is REFUSED (the
@@ -4254,7 +4284,10 @@ class TableJob:
         (the run holds readings and nothing is built on them: a caller's bug, never a replace),
         ``chosen_strips_read_already`` (-r, and every named patch has a reading),
         ``chosen_strips_outside_the_refine_list``. Any session that would build on an AVERAGE of
-        two or more reads is refused ``averaged_base`` (-r, the refine list and the strips)."""
+        two or more reads is refused ``averaged_base`` (-r, the refine list and the strips).
+
+        AIM AT (Beta, 2026-11-29): *aim_at* "centres" or "corners" (None: unchanged), kept for
+        the sitting; anything else is refused ``aim_at_unknown``."""
         if self._gen is not None:
             return self._result("options", Kind.REFUSED, "another_step_waits_for_a_confirmation")
         if self.ended is not None:
@@ -4265,6 +4298,15 @@ class TableJob:
             # review 8, S-3: the caps are derived at open() from what is to be read; what is to
             # be read cannot change after it
             return self._result("options", Kind.REFUSED, "already_opened")
+        if aim_at is not None:
+            if aim_at not in sc.AIM_WAYS:
+                return self._result("options", Kind.REFUSED, "aim_at_unknown", aim_at=str(aim_at))
+            if aim_at != self.aim_at:
+                self.diag.log("INFO", f"aim at: {aim_at} (charts without crosses: "
+                                      + ("the outer corner of each corner patch)"
+                                         if aim_at == sc.AIM_CORNERS
+                                         else "the centre of each corner patch)"))
+            self.aim_at = aim_at
         before = (self.options_report, self._requested)
         if chartread_args is not None:
             rep = sp.options_from_chartread_args(chartread_args)
@@ -7848,7 +7890,8 @@ def _corner_patches_mm(sheet: dict, page: int, aims_mm) -> "list[tuple[float, fl
     return [min(cells, key=lambda c: math.dist(c, m)) for m in aims_mm]
 
 
-def _aims_detail(sheet: dict, page: int, aims, aims_mm, readings, reason: str) -> dict:
+def _aims_detail(sheet: dict, page: int, aims, aims_mm, readings, reason: str,
+                 aim_at: str = sc.AIM_CENTRES) -> dict:
     """4.3.49 (the volunteer's run of 19 Nov 2026): what the refusal page needs to say WHY and
     WHAT TO DO, as numbers and ids only: the mark that lay outside and by how much, the two
     lengths that did not match, how far the sheet would have to lie elsewhere, and whether the
@@ -7884,6 +7927,21 @@ def _aims_detail(sheet: dict, page: int, aims, aims_mm, readings, reason: str) -
                     and geo.lengths_fit(corners, readings)):
                 out["aimed_at"] = "corner_patches"
         except (KeyError, IndexError, TypeError, ValueError):
+            pass
+    elif aims and all(a.get("target") == "patch" for a in aims):
+        # AIM AT (Beta, 2026-11-29): the mix-up of the two ways. Centres aimed while the
+        # corners were expected (or the reverse) put every mark half a patch off on both
+        # axes: the sides are a whole patch long or short, so this is always refused. The
+        # refusal names it; it never switches the way by itself
+        out["aim_at"] = aim_at
+        try:
+            other = sc.AIM_CENTRES if aim_at == sc.AIM_CORNERS else sc.AIM_CORNERS
+            other_mm = [tuple(sc.sheet_table_mm(sheet, a["page_mm"]))
+                        for a in sc.aims_of(sheet, page, other)]
+            if not geo.lengths_fit(aims_mm, readings) and geo.lengths_fit(other_mm, readings):
+                out["aimed_at"] = ("patch_centres" if other == sc.AIM_CENTRES
+                                   else "patch_corners")
+        except (KeyError, IndexError, TypeError, ValueError, sc.PlanRefused):
             pass
     return out
 

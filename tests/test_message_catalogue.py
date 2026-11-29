@@ -120,6 +120,14 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-I1IO-DRIVE-AIM-CORNER",                 # 2026-11-29, Aim at: outer patch corners (i1iO table)
+    "M-I1IO-DRIVE-AIM-BUTTON-CORNER",          # 2026-11-29, Aim at: outer patch corners (i1iO table)
+    "M-I1IO-DRIVE-AIMS-WERE-CENTRES",          # 2026-11-29, Aim at: outer patch corners (i1iO table)
+    "M-I1IO-DRIVE-AIMS-WERE-CORNERS",          # 2026-11-29, Aim at: outer patch corners (i1iO table)
+    "M-I1IO-DRIVE-AIM-AT-CORNERS-START",       # 2026-11-29, Aim at: outer patch corners (i1iO table)
+    "M-I1IO-AIM-CORNERS-OUTER",                # 2026-11-29, Aim at: outer patch corners (i1iO table)
+    "M-I1IO-AIM-CORNERS-OUTER-UNLABELLED",     # 2026-11-29, Aim at: outer patch corners (i1iO table)
+    "M-I1IO-AIM-CORNERS-CHOICE",               # 2026-11-29, Aim at: outer patch corners (i1iO table)
     "M-I1IO-DRIVE-PREPARE-ONE-PAGE",               # 2026-11-29, safety review of Only these strips
     "M-I1IO-DRIVE-PREPARE-SOME-PAGES",             # 2026-11-29, safety review of Only these strips
     "M-I1IO-DRIVE-PREPARE-ONE-PIECE",              # 2026-11-29, safety review of Only these strips

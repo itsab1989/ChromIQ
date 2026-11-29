@@ -209,6 +209,25 @@ def carry_only_strips_key(tab: Any, wanted: "dict[str, dict]",
     return {**wanted, ONLY_STRIPS_KEY: stored[ONLY_STRIPS_KEY]}
 
 
+#: Aim at (the i1iO table, a Beta, 2026-11-29): "centres" or "corners", stored per target only
+#: while the box exists (a table chart was loaded with the Beta on); without it the target's
+#: record is carried through unchanged, as the Only these strips key
+AIM_AT_KEY = "i1io_table_aim_at"
+
+
+def carry_aim_at_key(tab: Any, wanted: "dict[str, dict]",
+                     stored: "dict[str, dict] | None") -> "dict[str, dict]":
+    """*wanted* with the stored Aim at record carried through while the tab has no such box."""
+    has = getattr(tab, "_aim_at_widgets", None)
+    try:
+        exists = bool(callable(has) and has())
+    except Exception:  # noqa: BLE001
+        exists = False
+    if exists or not stored or AIM_AT_KEY not in stored:
+        return wanted
+    return {**wanted, AIM_AT_KEY: stored[AIM_AT_KEY]}
+
+
 def snapshot(tab: Any) -> "dict[str, dict]":
     """What the Measure tab would store for the selected target, right now."""
     out: "dict[str, dict]" = {}
@@ -229,6 +248,14 @@ def snapshot(tab: Any) -> "dict[str, dict]":
             rec = None
         if rec:
             out[ONLY_STRIPS_KEY] = rec
+    aim = getattr(tab, "_aim_at_for_store", None)
+    if callable(aim):
+        try:
+            rec = aim()
+        except Exception:  # noqa: BLE001 - a Beta's record, never the store
+            rec = None
+        if rec:
+            out[AIM_AT_KEY] = rec
     # …and every chartread option of BOTH modules, which the tab already
     # keeps as lists — enumerable, so they cannot be forgotten. Guided and
     # Manual are separate rows on screen, so each set is stored under its
@@ -278,6 +305,8 @@ def apply(tab: Any, stored: "dict[str, dict]") -> "list[str]":
     stored.pop("fd9_research", None)
     # Only these strips: put on screen by the tab itself (`_only_strips_from_record`)
     stored.pop(ONLY_STRIPS_KEY, None)
+    # Aim at: put on screen by the tab itself (`_aim_at_from_record`)
+    stored.pop(AIM_AT_KEY, None)
     for key, attr in FD9_CONTROLS.items():
         rec = stored.pop(key, None)
         if isinstance(rec, dict) and getattr(tab, attr, None) is not None:

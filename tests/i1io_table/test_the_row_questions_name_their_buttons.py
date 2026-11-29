@@ -83,7 +83,8 @@ def test_the_table_never_says_carry_on():
     assert "Next step" in texts
     assert [t for t in texts if "Carry on" in t] == []
     quoting = [t for t in texts if "Next step" in t and t != "Next step"]
-    assert len(quoting) == 10
+    # 11 since 2026-11-29: the "aim again" line of Aim at: Outer patch corners
+    assert len(quoting) == 11
     for text in quoting:
         assert text.count("“Next step”") == text.count("Next step") == 1, text
 

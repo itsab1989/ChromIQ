@@ -307,6 +307,9 @@ HOOKED_FILES = {
     # Only these strips (2026-11-29, wish A): the Measure tab's row, built only when a table
     # chart is loaded with the Beta on; workflow.i1io imported inside its methods only
     "ui/i1io_only_strips.py",
+    # Aim at (2026-11-29, the table owner on issue 129): the Measure tab's combo box, built only
+    # when a table chart is loaded with the Beta on; workflow.i1io imported inside its methods
+    "ui/i1io_aim_at.py",
 }
 
 
