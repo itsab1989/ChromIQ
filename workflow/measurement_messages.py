@@ -15972,6 +15972,116 @@ I1IO_DRIVE_USB_MESSAGE["M-I1IO-DRIVE-TABLE-DRIVER-NOT-INSTALLED"] = M_I1IO_DRIVE
 
 #: The messages that speak of a page, as they are on a chart in pieces: the same words, but for
 #: the piece (`of_pieces`).
+# ---- ONLY THESE STRIPS on the i1iO table (Beta; wish A, DESIGN.md v2 of 2026-11-29) ----------
+M_I1IO_DRIVE_STRIPS_REFUSED = _m(
+    "M-I1IO-DRIVE-STRIPS-REFUSED",
+    "Measurement not started: Only these strips",
+    "{reason}\n\nPlease correct the strips in Only these strips, or untick it to measure the "
+    "whole chart, and press START MEASUREMENT again. Nothing was sent to the table, and your "
+    "measurement is unchanged.",
+    approved=False)
+
+M_I1IO_DRIVE_STRIPS_START = _m(
+    "M-I1IO-DRIVE-STRIPS-START",
+    "Only these strips",
+    "Only these strips: {strips} ({counts}), building on the run's measurement.",
+    approved=False)
+
+M_I1IO_DRIVE_STRIPS_START_NEW = _m(
+    "M-I1IO-DRIVE-STRIPS-START-NEW",
+    "Only these strips, no measurement yet",
+    "Only these strips: {strips} ({counts}). The run has no measurement yet, so these strips "
+    "are saved as a part measurement.",
+    approved=False)
+
+M_I1IO_DRIVE_STRIPS_LONE = _m(
+    "M-I1IO-DRIVE-STRIPS-LONE",
+    "Strips the page check cannot judge",
+    "Strips {strips} have no neighbour in your choice, so the page check cannot tell whether "
+    "the sheet lies where it was aimed. Add a neighbour strip (for example {example}) if you "
+    "want them checked.",
+    approved=False, count_key="n",
+    body_one="Strip {strips} has no neighbour in your choice, so the page check cannot tell "
+             "whether the sheet lies where it was aimed. Add a neighbour strip (for example "
+             "{example}) if you want it checked.")
+
+M_I1IO_DRIVE_STRIPS_UNCHECKED = _m(
+    "M-I1IO-DRIVE-STRIPS-UNCHECKED",
+    "Read without the page check",
+    "These strips were read without the page check: {strips}.",
+    approved=False, count_key="n",
+    body_one="This strip was read without the page check: {strips}.")
+
+M_I1IO_DRIVE_STRIPS_SAVED = _m(
+    "M-I1IO-DRIVE-STRIPS-SAVED",
+    "The strips you chose are saved",
+    "Saved the strips you chose ({strips}). {n} strips of this chart are not measured yet. "
+    "To measure them later, press Continue Measurement, or name them in Only these strips.",
+    approved=False, count_key="n",
+    body_one="Saved the strips you chose ({strips}). 1 strip of this chart is not measured "
+             "yet. To measure it later, press Continue Measurement, or name it in Only these "
+             "strips.")
+
+M_I1IO_DRIVE_STRIPS_AVERAGED = _m(
+    "M-I1IO-DRIVE-STRIPS-AVERAGED",
+    "The measurement is an average",
+    "This measurement is the average of {n} reads. Re-reading strips would put one read into "
+    "the average. Measure the chart again to average, or start a new measurement.",
+    approved=False)
+
+M_I1IO_DRIVE_PREPARE_ONE_PAGE = _m(
+    "M-I1IO-DRIVE-PREPARE-ONE-PAGE",
+    "Only one page is read",
+    "Only page {page} of this chart's {pages} pages has something to read this time, so you lay "
+    "only page {page}. The other pages stay off the table.",
+    approved=False)
+
+M_I1IO_DRIVE_PREPARE_SOME_PAGES = _m(
+    "M-I1IO-DRIVE-PREPARE-SOME-PAGES",
+    "Only some pages are read",
+    "Pages {read} (of {pages}) have something to read this time; ChromIQ reads "
+    "them one after the other and asks you to lay the next one when a page is done. The other "
+    "pages stay off the table.",
+    approved=False)
+
+M_I1IO_DRIVE_PREPARE_ONE_PIECE = _m(
+    "M-I1IO-DRIVE-PREPARE-ONE-PIECE",
+    "Only one piece is read",
+    "Only piece {page} of this chart's {pages} pieces has something to read this time, so you lay "
+    "only piece {page}; the number printed on it, {page}/{pages}, says which one it is. The other "
+    "pieces stay off the table.",
+    approved=False)
+
+M_I1IO_DRIVE_PREPARE_SOME_PIECES = _m(
+    "M-I1IO-DRIVE-PREPARE-SOME-PIECES",
+    "Only some pieces are read",
+    "Pieces {read} (of {pages}) have something to read this time; ChromIQ reads "
+    "them one after the other and asks you to lay the next one when a piece is done. The number "
+    "printed on each piece says which one it is. The other pieces stay off the table.",
+    approved=False)
+
+M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE = _m(
+    "M-I1IO-DRIVE-REFINE-DONE-NEXT-NO-PROFILE",
+    "What would you like to do next?",
+    "{build}: takes you to the {tab} tab. Your measurement is saved already, with the new "
+    "readings in it. The profile is not built yet: press \u201c{build_profile}\u201d there when "
+    "your settings are how you want them, and your ICC profile is made from these readings.\n"
+    "{close}: keeps the measurement and stays on this tab. Go to the {tab} tab yourself whenever "
+    "you are ready to build the profile.\nTo read more patches with the table, press START "
+    "MEASUREMENT again: ChromIQ asks you to take your hands away from the table before the arm "
+    "moves.",
+    approved=False)
+
+ONLY_STRIPS_MESSAGES = (
+    M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE,
+    M_I1IO_DRIVE_PREPARE_ONE_PAGE, M_I1IO_DRIVE_PREPARE_SOME_PAGES,
+    M_I1IO_DRIVE_PREPARE_ONE_PIECE, M_I1IO_DRIVE_PREPARE_SOME_PIECES,
+    M_I1IO_DRIVE_STRIPS_REFUSED, M_I1IO_DRIVE_STRIPS_START, M_I1IO_DRIVE_STRIPS_START_NEW,
+    M_I1IO_DRIVE_STRIPS_LONE, M_I1IO_DRIVE_STRIPS_UNCHECKED, M_I1IO_DRIVE_STRIPS_SAVED,
+    M_I1IO_DRIVE_STRIPS_AVERAGED,
+)
+
+
 PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
     M_I1IO_DRIVE_ROW_FAILED, M_I1IO_DRIVE_ROW_FAILED_BESIDE, M_I1IO_DRIVE_ROW_FAILED_STRIP,
     M_I1IO_DRIVE_ROW_M0_ONLY,
@@ -15981,6 +16091,7 @@ PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
 
 CATALOGUE = {m.id: m for m in (
     *PIECE_MESSAGES.values(),
+    *ONLY_STRIPS_MESSAGES,
     M_I1IO_SMALL_PATCH, M_I1IO_PIECES_INFO, M_I1IO_NOTE_CUT, M_I1IO_PRINT_PIECES,
     M_I1IO_EDGE_MARKS_OF_PIECES,
     M_I1IO_PIECES_REBUILD, M_I1IO_COMPACT_INFO, M_I1IO_ROW_SPEED_NOT_USED,

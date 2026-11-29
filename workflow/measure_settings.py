@@ -188,6 +188,27 @@ def carry_fd9_keys(tab: Any, wanted: "dict[str, dict]",
     return {**wanted, **carried}
 
 
+#: Only these strips (the i1iO table, a Beta, 2026-11-29): the field's TEXT, stored per target
+#: only while the field exists (a table chart was loaded with the Beta on) and holds a line;
+#: never the tick, never in the defaults or presets. Without the field the target's record is
+#: carried through unchanged (as the FD-9's keys), so no meta.json is rewritten because of it.
+ONLY_STRIPS_KEY = "i1io_only_strips"
+
+
+def carry_only_strips_key(tab: Any, wanted: "dict[str, dict]",
+                          stored: "dict[str, dict] | None") -> "dict[str, dict]":
+    """*wanted* with the stored Only these strips record carried through while the tab has no
+    such field (the Beta off, or no table chart loaded in this session yet)."""
+    has = getattr(tab, "_only_strips_widgets", None)
+    try:
+        exists = bool(callable(has) and has())
+    except Exception:  # noqa: BLE001
+        exists = False
+    if exists or not stored or ONLY_STRIPS_KEY not in stored:
+        return wanted
+    return {**wanted, ONLY_STRIPS_KEY: stored[ONLY_STRIPS_KEY]}
+
+
 def snapshot(tab: Any) -> "dict[str, dict]":
     """What the Measure tab would store for the selected target, right now."""
     out: "dict[str, dict]" = {}
@@ -200,6 +221,14 @@ def snapshot(tab: Any) -> "dict[str, dict]":
             got = _read(getattr(tab, attr, None))
             if got is not None:
                 out[key] = {"enabled": got[0], "value": got[1]}
+    strips = getattr(tab, "_only_strips_for_store", None)
+    if callable(strips):
+        try:
+            rec = strips()
+        except Exception:  # noqa: BLE001 - a Beta's record, never the store
+            rec = None
+        if rec:
+            out[ONLY_STRIPS_KEY] = rec
     # …and every chartread option of BOTH modules, which the tab already
     # keeps as lists — enumerable, so they cannot be forgotten. Guided and
     # Manual are separate rows on screen, so each set is stored under its
@@ -247,6 +276,8 @@ def apply(tab: Any, stored: "dict[str, dict]") -> "list[str]":
     # "fd9_research" key of the contributor's early builds is dropped: the
     # FD-9 chart itself selects the driver.
     stored.pop("fd9_research", None)
+    # Only these strips: put on screen by the tab itself (`_only_strips_from_record`)
+    stored.pop(ONLY_STRIPS_KEY, None)
     for key, attr in FD9_CONTROLS.items():
         rec = stored.pop(key, None)
         if isinstance(rec, dict) and getattr(tab, attr, None) is not None:

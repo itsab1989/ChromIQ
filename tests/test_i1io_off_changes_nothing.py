@@ -304,6 +304,9 @@ HOOKED_FILES = {
     # the i1iO table drive (build step 9, 2026-11-17): the Measure tab's table
     # window, built only by START on an i1iO 2 chart with the Beta on
     "ui/i1io_table_window.py",
+    # Only these strips (2026-11-29, wish A): the Measure tab's row, built only when a table
+    # chart is loaded with the Beta on; workflow.i1io imported inside its methods only
+    "ui/i1io_only_strips.py",
 }
 
 
