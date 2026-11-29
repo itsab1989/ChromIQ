@@ -16,7 +16,8 @@
  * now prints one "wavelength" event with what this function returns.
  *
  * READS ONLY. It reads the driver's state and the i1pro_cq_wl_* variables the
- * 4.3.59 patches write (scripts/vendor_instlib.py, I1PRO_IMP_C_WL_459). It
+ * 4.3.59 patches write (since 2026-11-29 also for i1pro2_cq_wl_nm, the offset
+ * a kept dual tile of the i1iO table is matched with) (scripts/vendor_instlib.py, I1PRO_IMP_C_WL_459). It
  * sends no USB request, reads or writes no EEPROM, changes no driver state
  * and no file. AGPL-3.0 / GPLv2+ like the rest of the library. */
 
@@ -36,6 +37,34 @@ static int cq_wl_count_bits(int v) {
 	for (; v != 0; v &= v - 1)
 		n++;
 	return n;
+}
+
+/* The offset the standard-resolution reflective filters use, in nm against
+ * the factory scale, and in raw sensor bins: 0 for the factory filters. One
+ * rule for the "wavelength" event and the kept dual tile (2026-11-29). */
+static void cq_wl_offsets(i1pro *p, i1proimp *m, double *nm, double *raw) {
+	*nm = *raw = 0.0;
+	if ((i1pro_cq_wl_fresh || m->ms[0].wl_valid) && i1pro_cq_wl_filters) {
+		*raw = i1pro_cq_wl_filters_off - m->wl_led_ref_off;
+		*nm = i1pro_raw2wav_uncal(p, i1pro_cq_wl_filters_off)
+		    - i1pro_raw2wav_uncal(p, m->wl_led_ref_off);
+	}
+}
+
+/* 2026-11-29 (item 49, the wavelength study's option C): for an i1Pro 2, 0 and
+ * in *nm the offset its filters use now (as "offset_nm" of the event below);
+ * the helper keeps it with a dual tile and compares it when a row's reader
+ * takes the tile up (cq_i1pro2_dual.h). Anything else: -1, *nm = 0. READS
+ * ONLY, like the report. */
+int i1pro2_cq_wl_nm(void *pp, double *nm) {
+	i1pro *p = (i1pro *)pp;
+	double raw;
+	if (nm != NULL)
+		*nm = 0.0;
+	if (p == NULL || nm == NULL || p->dtype != instI1Pro2 || p->m == NULL)
+		return -1;
+	cq_wl_offsets(p, (i1proimp *)p->m, nm, &raw);
+	return 0;
 }
 
 /* For an i1Pro 2: 0, and in *buf a JSON fragment (no braces):
@@ -67,11 +96,7 @@ int i1pro2_cq_wl_report(void *pp, char *buf, int len) {
 		src = "file";
 	else
 		src = "factory";
-	if ((i1pro_cq_wl_fresh || m->ms[0].wl_valid) && i1pro_cq_wl_filters) {
-		raw = i1pro_cq_wl_filters_off - m->wl_led_ref_off;
-		nm = i1pro_raw2wav_uncal(p, i1pro_cq_wl_filters_off)
-		   - i1pro_raw2wav_uncal(p, m->wl_led_ref_off);
-	}
+	cq_wl_offsets(p, m, &nm, &raw);
 	if (m->ms[0].wl_valid && m->ms[0].wldate != 0)
 		age = (long)(time(NULL) - m->ms[0].wldate);
 	snprintf(buf, len, "\"source\":\"%s\",\"offset_nm\":%.3f,\"offset_raw\":%.3f,"

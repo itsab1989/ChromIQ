@@ -95,7 +95,9 @@ def test_a_fresh_reader_takes_up_the_tile_the_calibration_kept(trace):
     assert "SAVED 1" in keep and "END" in keep
     lines = _scn(trace, "fresh_same")
     assert "RESTORE 1 uv_clocks=139" in lines
-    assert "WHY kept | lamp 139 / uv 139 clocks" in lines
+    # 2026-11-29 (item 49): and the wavelength offset it was kept with, against this reader's
+    assert ("WHY kept | lamp 139 / uv 139 clocks, wavelength offset +1.125 nm kept, "
+            "+1.125 nm now") in lines
     assert not [ln for ln in trace.splitlines() if "FRESH-PROCESS-FAILED" in ln]
 
 
@@ -116,6 +118,18 @@ def test_the_fresh_reader_then_reads_the_recorded_dual_row(trace):
     ("fresh_white", "other_white", "white checksum kept "),
     ("fresh_scan", "other_scan", "kept scan=1, now scan=0"),
     ("fresh_none", "no_file", "no dual calibration was kept for this mode"),
+    # 2026-11-29 (item 49): the filters of this row's reader lie more than 0.20 nm from the
+    # offset the tile was read with, either way, or are the factory filters
+    ("fresh_wl_far", "other_wavelength",
+     "kept at wavelength offset +1.125 nm, now +1.375 nm, 0.250 nm apart (limit 0.20)"),
+    ("fresh_wl_below", "other_wavelength",
+     "kept at wavelength offset +1.125 nm, now +0.875 nm, 0.250 nm apart (limit 0.20)"),
+    ("fresh_wl_factory", "other_wavelength",
+     "kept at wavelength offset +1.125 nm, now +0.000 nm, 1.125 nm apart (limit 0.20)"),
+    # a file an earlier ChromIQ kept says nothing about the offset: refused once, the next
+    # calibration keeps one that does
+    ("fresh_v1", "wavelength_not_recorded",
+     "kept without its wavelength offset (an earlier ChromIQ), now +1.125 nm"),
 ])
 def test_a_fresh_reader_still_refuses_a_tile_of_another_white(trace, scn, why, detail):
     """as strict as before: another integration, white date, white reading or mode, or no
@@ -296,3 +310,43 @@ def test_the_helper_fires_only_an_armed_pass_and_keeps_only_a_checked_tile():
     k = cal.index("if ((why = cq_dual_check(&ts_dd.cal)) == NULL) {")
     block = cal[k:cal.index("}", k)]
     assert "i1pro2_cq_dual_tile_save(" in block
+
+
+# ---- 2026-11-29 (item 49, option C of the wavelength study): the offset the tile was kept with
+
+def test_a_reader_within_the_limit_takes_the_tile_up_and_reads_the_recorded_row(trace):
+    """0.15 nm off the kept offset (more than the 0.03 nm the owner's sittings ever showed
+    between a kept tile and its rows): taken up, and the row's bytes are the recorded ones"""
+    lines = _scn(trace, "fresh_wl_near")
+    assert "RESTORE 1 uv_clocks=139" in lines
+    assert ("WHY kept | lamp 139 / uv 139 clocks, wavelength offset +1.125 nm kept, "
+            "+1.275 nm now") in lines
+    assert _wire(lines) == _wire(_scn(trace, "row"))
+
+
+def test_the_limit_and_the_file_layout():
+    src = (ROOT / "native" / "instlib" / "cq_i1pro2_dual.h").read_text(encoding="utf-8")
+    assert "#define CQ_TDUAL_WL_LIMIT_NM 0.20\n" in src
+    assert "#define CQ_TDUAL_FILE_VERSION 2\n" in src
+    save = src[src.index("int i1pro2_cq_dual_tile_save(void *pp"):]
+    save = save[:save.index("\n}\n")]
+    # the offset is the LAST field (a version 1 reader of the same file stops before it)
+    assert save.index("fwrite(t->T, sizeof(double), CQ_DUAL_BANDS, fp)") \
+        < save.index("fwrite(&wl, sizeof(double), 1, fp)")
+    body = src[src.index("int i1pro2_cq_dual_tile_restore(void *pp"):]
+    body = body[:body.index("\n}\n")]
+    assert "(v == 1 || v == 2)" in body
+    # checked after everything else that decides the white, right before the tile is used
+    assert body.index("uc != clk || lc != clk") < body.index("wl_now = wl_nm;") \
+        < body.index("memcpy(out->T, T, sizeof(T));")
+    # the offset is the one the helper's "wavelength" event reports (one rule, in
+    # cq_i1pro2_wlreport.h), passed in by the helper at both places, for save and restore
+    rep = (ROOT / "native" / "instlib" / "cq_i1pro2_wlreport.h").read_text(encoding="utf-8")
+    fn = rep[rep.index("static void cq_wl_offsets("):]
+    fn = fn[:fn.index("\n}\n")]
+    assert "(i1pro_cq_wl_fresh || m->ms[0].wl_valid) && i1pro_cq_wl_filters" in fn
+    assert rep.count("cq_wl_offsets(p, ") == 2      # the event and i1pro2_cq_wl_nm
+    for name in ("chromiq_tablescan.c", "chromiq_dualdev.c"):
+        src = (ROOT / "native" / "chartread_helper" / name).read_text(encoding="utf-8")
+        assert src.count("i1pro2_cq_wl_nm(") == 2, name
+        assert "i1pro2_cq_dual_tile_restore(" in src and ", wl)" in src, name
