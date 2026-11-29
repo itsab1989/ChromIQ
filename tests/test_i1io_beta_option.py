@@ -226,6 +226,8 @@ def test_manual_offers_the_i1io_and_greys_what_it_does_not_read(chart_tab):
             continue
         if c in (panel.underline_thickness, panel.underline_gap):
             continue           # live, enabled by an underline
+        if c is getattr(panel, "i1io_hex_turned_cb", None):
+            continue           # live, enabled by Patch shape: Hexagonal (item 80d)
         if c in (panel.helper_marker_edge, panel.helper_marker_len,
                  panel.helper_marker_per_patch,
                  panel.helper_markers_top_bottom,

@@ -153,8 +153,16 @@ PIECE_MAX_LARGE_MM = Fact((242.0, 331.0), "ours: half of A3+ / 13 x 19 in, "
 #: table package; a test holds them equal and works them out again from the
 #: layout engine: 5.5 mm patches, no spacers, no crosses, no labels, on the
 #: largest piece, the run held inside the reach).
-LAYOUT_MAXIMA_SMALL = {"per_row": 49, "rows": 37, "per_page": 1813}
-LAYOUT_MAXIMA_LARGE = {"per_row": 54, "rows": 42, "per_page": 2268}
+#: ITEM 80d (hexagonal patches, 29 Nov 2026) raised them to what a honeycomb
+#: of 5.5 mm holds, and no further: square pages stay at 49 / 37 / 1813 (the
+#: deriving test shows both). A honeycomb packs MORE patches on the same page,
+#: it does not reach further: every patch centre still lies on a page no
+#: larger than the piece, and START refuses a page, aim, patch or run end off
+#: it (`pieces.check_places`) and any target outside the recorded area
+#: (`table.geometry.Alignment.target`). These numbers stop a runaway count
+#: of lines, never a place.
+LAYOUT_MAXIMA_SMALL = {"per_row": 56, "rows": 42, "per_page": 2058}
+LAYOUT_MAXIMA_LARGE = {"per_row": 62, "rows": 48, "per_page": 2592}
 MAX_PAGES = 667
 
 

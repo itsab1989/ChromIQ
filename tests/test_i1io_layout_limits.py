@@ -105,15 +105,17 @@ def test_the_refusal_comes_before_anything_is_written(tmp_path):
     kw = _kw("230x320", 5.5, 5.5, "none", False, False)
     _g, lay, _w, _h = _layout(kw)
     assert lay.patches_per_page > F.layout_maxima()["per_page"]
+    # (item 80d raised the strips to 42: this page is now refused for its patches)
     with pytest.raises(C.I1ioSheetRefused,
-                       match="strips on one sheet.*wider across"):
+                       match="patches on one sheet.*at most"):
         chart.build_chart(_ti1(tmp_path / "c.ti1", lay.patches_per_page),
                           tmp_path / "c", instrument="IO2", dpi=100, seed=1,
                           chart_date="x", **kw)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["c.ti1"]
     # …and the panel says it before Generate is pressed
     _s, notes = C.preview_checks({"instrument": "IO2", "dpi": 100,
-                                  "area_target_count": 2000, **kw})
+                                  "area_target_count": lay.patches_per_page,
+                                  **kw})
     assert any("at most" in n for n in notes)
 
 
@@ -125,8 +127,8 @@ class _Layout:
 
 
 @pytest.mark.parametrize("layout,words", [
-    (_Layout(50, 50, 50), ("50 patches in one strip", "at most 49", "longer")),
-    (_Layout(1, 38, 38), ("38 strips on one sheet", "at most 37", "wider")),
+    (_Layout(57, 57, 57), ("57 patches in one strip", "at most 56", "longer")),
+    (_Layout(1, 43, 43), ("43 strips on one sheet", "at most 42", "wider")),
     (_Layout(10, 10, 6680), ("needs 668 sheets", "at most 667", "fewer"))])
 def test_each_refusal_names_its_own_number(layout, words):
     with pytest.raises(C.I1ioSheetRefused) as e:
@@ -134,7 +136,7 @@ def test_each_refusal_names_its_own_number(layout, words):
     assert all(w in str(e.value) for w in words), str(e.value)
     assert _start_takes(layout) is not None
     # one less is taken by both
-    smaller = {50: _Layout(49, 49, 49), 38: _Layout(1, 37, 37),
+    smaller = {57: _Layout(56, 56, 56), 43: _Layout(1, 42, 42),
                6680: _Layout(10, 10, 6670)}[layout.total_patches]
     C.check_maxima(smaller)
     assert _start_takes(smaller) is None
@@ -145,23 +147,30 @@ def test_a_part_strip_is_a_strip():
     lay = _Layout(24, 528, 553)
     assert C.page_shapes(lay) == [(24, 22, 528), (24, 2, 25)]
     assert C.page_shapes(_Layout(24, 528, 5)) == [(5, 1, 5)]
-    # a page of 37 whole strips and a part of one more is refused
-    with pytest.raises(C.I1ioSheetRefused, match="38 strips"):
-        C.check_maxima(_Layout(2, 80, 75))
-    assert _start_takes(_Layout(2, 80, 75)) == "rows"
+    # a page of 42 whole strips and a part of one more is refused
+    with pytest.raises(C.I1ioSheetRefused, match="43 strips"):
+        C.check_maxima(_Layout(2, 90, 85))
+    assert _start_takes(_Layout(2, 90, 85)) == "rows"
 
 
-def _maxima(sheets, spacer=0.5):
+#: item 80d: the honeycomb in both turns (None: square)
+SHAPES = (None, "straight", "zigzag")
+
+
+def _maxima(sheets, spacer=0.5, shapes=SHAPES):
     """The most any layout of *sheets* holds: the smallest patches, with and
-    without spacers, crosses and labels, the run held inside the reach."""
+    without spacers, crosses and labels, square and (item 80d) hexagonal in
+    both turns, the run held inside the reach."""
     most = {"per_row": 0, "rows": 0, "per_page": 0}
-    for (w, h), mode, crosses, labels in itertools.product(
-            sheets, ("none", "colored"), (True, False), (True, False)):
-        g, lay, _w, _h = _layout(_kw(f"{w:g}x{h:g}", 5.5, 5.5, mode, crosses,
-                                     labels, spacer))
-        sp = 0.0 if mode == "none" else spacer
+    for (w, h), mode, crosses, labels, shape in itertools.product(
+            sheets, ("none", "colored"), (True, False), (True, False), shapes):
+        kw = _kw(f"{w:g}x{h:g}", 5.5, 5.5, mode, crosses, labels, spacer)
+        if shape:
+            kw.update({C.HEX_KEY: True, C.HEX_TURNED_KEY: shape == "straight"})
+        g, lay, _w, _h = _layout(kw)
+        sp = 0.0 if (mode == "none" or shape) else spacer
         block = F.REACH_MM.value[0] - 2 * F.RUN_MM.value
-        n = min(lay.steps_in_pass, int((block + sp) // (5.5 + sp) + 1e-9))
+        n = min(lay.steps_in_pass, int((block + sp) // (g.plen + sp) + 1e-9))
         rows = lay.patches_per_page // lay.steps_in_pass
         for k, v in (("per_row", n), ("rows", rows), ("per_page", n * rows)):
             most[k] = max(most[k], v)
@@ -174,6 +183,17 @@ def test_the_maxima_are_the_layouts_own():
         F.LAYOUT_MAXIMA_SMALL
     lw, lh = F.PIECE_MAX_LARGE_MM.value
     assert _maxima(((w, h), (lw, lh), (241.5, 329.0))) == F.LAYOUT_MAXIMA_LARGE
+
+
+def test_square_pages_alone_stay_at_the_old_maxima():
+    """Item 80d raised the maxima only as far as a 5.5 mm honeycomb needs: square pages
+    alone hold what they held before (49 / 37 / 1813; 54 / 42 / 2268)."""
+    w, h = F.PIECE_MAX_MM.value
+    assert _maxima(((w, h), (210.0, 297.0), (215.9, 279.4)), shapes=(None,)) == \
+        {"per_row": 49, "rows": 37, "per_page": 1813}
+    lw, lh = F.PIECE_MAX_LARGE_MM.value
+    assert _maxima(((w, h), (lw, lh), (241.5, 329.0)), shapes=(None,)) == \
+        {"per_row": 54, "rows": 42, "per_page": 2268}
 
 
 def test_the_chart_side_and_the_table_package_hold_the_same_maxima():

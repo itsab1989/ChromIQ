@@ -202,6 +202,25 @@ class RowRefused(Exception):
         self.reason, self.detail = reason, detail
 
 
+#: ITEM 80d: a chart of HEXAGONAL patches is read PATCH BY PATCH ONLY. The reader cuts a row by
+#: position along it and never looks sideways, and no honeycomb row has ever been read on a
+#: table: every strip and dual row of such a chart is refused before anything is sent, and the
+#: caller does not read it patch by patch instead (this id is not in STRIP_FALLBACK_REASONS).
+HEX_ROWS_REFUSED = "hexagon_chart_patch_by_patch_only"
+
+
+def sheet_is_hexagonal(sheet) -> bool:
+    """Whether the side file *sheet* is a chart of hexagonal patches (its ``patch_shape``; the
+    same rule as ``workflow.i1io.chart.side_file_is_hex``, which this package does not import)."""
+    return isinstance(sheet, dict) and sheet.get("patch_shape") == "hexagon"
+
+
+def refuse_rows_of_hexagons(sheet, page: int = 0, index: int = 0) -> None:
+    """Raise RowRefused(HEX_ROWS_REFUSED) for a strip or dual row of a hexagonal chart."""
+    if sheet_is_hexagonal(sheet):
+        raise RowRefused(HEX_ROWS_REFUSED, page=page + 1, row=index + 1)
+
+
 @dataclass(frozen=True)
 class PatchTarget:
     sample_id: str
@@ -246,6 +265,7 @@ def plan_row(sheet: dict, page: int, index: int, alignment, front_y=None, kind: 
     if kind not in ROW_KINDS:
         raise RowRefused("row_kind_unknown", row_kind=kind)
     if kind == "strip":
+        refuse_rows_of_hexagons(sheet, page, index)
         if dual:
             return plan_dual_row(sheet, page, index, alignment, front_y, only_locs, cap_y=cap_y)
         return plan_strip_row(sheet, page, index, alignment, front_y, only_locs, cap_y=cap_y,
@@ -325,6 +345,7 @@ def plan_strip_row(sheet: dict, page: int, index: int, alignment, front_y=None,
     * 4.3.53: ``strip_row_outside_area`` (the run-up or run-out leaves the target area: the
       same area every patch-by-patch target is judged by), ``strip_row_too_short``,
       ``strip_row_not_on_a_line`` (:func:`strip_refusal_id`)."""
+    refuse_rows_of_hexagons(sheet, page, index)          # item 80d
     try:
         st = sheet["pages"][page]["strips"][index]
     except (KeyError, IndexError, TypeError):
@@ -527,6 +548,7 @@ def plan_dual_row(sheet: dict, page: int, index: int, alignment, front_y=None,
       a dual row may ask for (``scan.DUAL_N_MAX``, 1150, below the recorded UV-LED passes);
     * ``dual_row_patches_too_short``: a patch gets fewer than ``scan.DUAL_MIN_READINGS``
       readings in one of the two passes with the dual row's clean edge."""
+    refuse_rows_of_hexagons(sheet, page, index)          # item 80d
     try:
         st = sheet["pages"][page]["strips"][index]
     except (KeyError, IndexError, TypeError):

@@ -40,10 +40,13 @@ from . import session_table as tbl
 #: the layout engine). This package's OWN COPY of ``workflow.i1io.table_facts.layout_maxima()``
 #: (the chart code never imports the table package): a test holds the two equal. LARGE_PIECES is
 #: the copy of ``table_facts.LARGE_PIECES``: False until the larger pieces have their own safety
-#: sign-off; the two constants change together.
+#: sign-off; the two constants change together. Item 80d (29 Nov 2026): raised from 49 / 37 / 1813
+#: to what a 5.5 mm honeycomb (both turns) holds on the same pieces. More patches on the same page,
+#: never a place further out: every target still goes through ``Alignment.target`` (the recorded
+#: area) and START's ``pieces.check_places`` keeps every patch centre on its page.
 LARGE_PIECES = False
-_MAXIMA_SMALL = {"per_row": 49, "rows": 37, "per_page": 1813, "pages": 667}
-_MAXIMA_LARGE = {"per_row": 54, "rows": 42, "per_page": 2268, "pages": 667}
+_MAXIMA_SMALL = {"per_row": 56, "rows": 42, "per_page": 2058, "pages": 667}
+_MAXIMA_LARGE = {"per_row": 62, "rows": 48, "per_page": 2592, "pages": 667}
 LAYOUT_MAXIMA = dict(_MAXIMA_LARGE if LARGE_PIECES else _MAXIMA_SMALL)
 
 #: How often a creep (the feel-forward step) may run per page, and its own lines / movements

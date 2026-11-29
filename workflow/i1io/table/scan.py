@@ -389,6 +389,9 @@ def sheet_rows(i1io: dict, page: int, al: geo.Alignment, speed: int = DEFAULT_SP
                front_y=None, cap_y=None):
     """Every strip of one page as a RowPlan, serpentine, the first from the right end (as
     recorded: the arm comes from the third mark, bottom right)."""
+    if isinstance(i1io, dict) and i1io.get("patch_shape") == "hexagon":
+        # item 80d: a chart of hexagonal patches is read patch by patch only
+        raise PlanRefused("a chart of hexagonal patches is read patch by patch only")
     along = float(i1io["patch_mm"][1])
     plans = []
     for k, st in enumerate(i1io["pages"][page]["strips"]):

@@ -145,7 +145,7 @@ CHART_RECIPE_KEYS = ("instrument", "paper", "border", "margin_top",
                      "layout_mode", "i1io_crosses", "i1io_clip_border",
                      "i1io_text_bold",
                      "i1io_numbers_edge_mm", "i1io_text_align",
-                     "i1io_limits")
+                     "i1io_limits", "i1io_hex", "i1io_hex_turned")
 
 
 def target_names_i1io(stored_params: "dict | None",

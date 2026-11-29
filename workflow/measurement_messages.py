@@ -838,6 +838,9 @@ def i1io_aim_text(details: dict, aim_at: "str | None" = None) -> str:
     aim = details.get("aim")
     if aim == "crosses":
         return M_I1IO_AIM_CROSSES.render()[1]
+    if aim == "corner brackets":
+        # item 80d: a chart of hexagonal patches without crosses (no Aim at choice there)
+        return M_I1IO_AIM_BRACKETS.render()[1]
     if aim == "corner patches":
         text = _i1io_corner_aim_text(details, aim_at == "corners")
         if aim_at == "centres":
@@ -16396,10 +16399,53 @@ M_I1IO_AIM_CORNERS_CHOICE = _m(
     "edges meet: choose Outer patch corners under Aim at, on the Measure tab.",
     approved=False)
 
+# ---- item 80d: hexagonal patches on an i1iO chart (Beta), read patch by patch only -------------
+
+#: Create Chart's log at Generate and the Measure tab's log when such a chart is loaded
+M_I1IO_HEX_PATCH_BY_PATCH = _m(
+    "M-I1IO-HEX-PATCH-BY-PATCH",
+    "Hexagonal patches: measured patch by patch",
+    "This chart has hexagonal patches. The table reads them one patch at a time, never as "
+    "strips, so ChromIQ always measures this chart patch by patch: on the Measure tab "
+    "“Patch-by-patch mode” stays ticked for it. This takes a little longer than strips, "
+    "but nothing else changes.",
+    approved=False)
+
+#: the aiming page of a page aimed at its corner brackets (a chart of hexagonal patches without
+#: crosses). {corner} "the top-left corner" (i1io_outer_corner_text)
+M_I1IO_DRIVE_AIM_BRACKET = _m(
+    "M-I1IO-DRIVE-AIM-BRACKET",
+    "Aim at the bracket at {corner}",
+    "Push the arm gently by hand until the cross hairs of the sight sit exactly on the corner of "
+    "the thin bracket at {corner} of the patches: the point where its two short lines meet. Lay "
+    "one hair along each line. The preview shows that point ringed. Then press Aimed.\n\n"
+    "This chart has hexagonal patches and no aiming crosses. Instead, a thin bracket is printed "
+    "just outside three corners of the patches, and those are the three points you aim at. "
+    "ChromIQ works out where every patch lies from your three aims.\n\n"
+    "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
+    "ChromIQ only reads where the arm is; it does not move it while you aim.",
+    approved=False)
+
+#: M-I1IO-AIM-*'s paragraph for a chart of hexagonal patches aimed at its corner brackets
+M_I1IO_AIM_BRACKETS = _m(
+    "M-I1IO-AIM-BRACKETS",
+    "What to aim at on this i1iO chart: the corner brackets",
+    "Good to know for later: this chart has hexagonal patches and no aiming crosses. Instead, a "
+    "thin bracket, two short lines at a right angle, is printed just outside three corners of "
+    "the patches. When the table measures it, you lay each sheet on the table as the preview "
+    "shows it, a quarter turn clockwise from how it was printed, and show the table where it "
+    "lies: push the arm until the cross hairs of its sight sit exactly on the corner of the "
+    "bracket at the top left, then at the bottom left, then at the bottom right, one hair along "
+    "each line. Every sheet is laid down by hand, so every page is aimed at on its own.",
+    approved=False)
+
+HEX_MESSAGES = (M_I1IO_HEX_PATCH_BY_PATCH, M_I1IO_DRIVE_AIM_BRACKET, M_I1IO_AIM_BRACKETS)
+
 AIM_AT_MESSAGES = (
     M_I1IO_DRIVE_AIM_CORNER, M_I1IO_DRIVE_AIM_BUTTON_CORNER, M_I1IO_DRIVE_AIMS_WERE_CENTRES,
     M_I1IO_DRIVE_AIMS_WERE_CORNERS, M_I1IO_DRIVE_AIM_AT_CORNERS_START, M_I1IO_AIM_CORNERS_OUTER,
     M_I1IO_AIM_CORNERS_OUTER_UNLABELLED, M_I1IO_AIM_CORNERS_CHOICE,
+    *HEX_MESSAGES,
 )
 
 
