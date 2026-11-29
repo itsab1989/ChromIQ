@@ -2441,9 +2441,10 @@ Tested against the simulated table only; never printed, never run on a real tabl
   angle). A page whose brackets lie too close together to align on (the corner patches' rule, with
   a cross's 0.7 mm aim) keeps its crosses. The aiming page is M-I1IO-DRIVE-AIM-BRACKET; the Measure
   tab's preview rings the bracket's corner point with the crosses' 5 mm frame (the mark path, from
-  the side file's point); "what to aim at" is M-I1IO-AIM-BRACKETS; the Print tab says where to aim.
+  the side file's point; a square frame as for crosses, while the patch being read, the split and
+  the measured marks follow the hexagon in both turns); "what to aim at" is M-I1IO-AIM-BRACKETS; the Print tab says where to aim.
 * **Patch by patch only, in three places.** Create Chart: the (i) says so and the chart is marked
-  (above); Generate's log says M-I1IO-HEX-PATCH-BY-PATCH. The Measure tab: "Patch-by-patch mode"
+  (above); Generate's log says M-I1IO-HEX-PATCH-BY-PATCH as a note, not as a warning. The Measure tab: "Patch-by-patch mode"
   ticked and greyed for a hexagonal table chart (side file or `.ti2`), with its reason in the
   tooltip, as for a CR30; the START log repeats M-I1IO-HEX-PATCH-BY-PATCH. The table job:
   `set_options` refuses strips (`hexagon_chart_patch_by_patch_only`) before anything opens, `open`

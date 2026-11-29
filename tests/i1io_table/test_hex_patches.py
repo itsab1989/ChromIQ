@@ -465,3 +465,33 @@ def test_a_ti2_that_claims_hexagons_is_greyed_too(tab, beta, tmp_path, charts):
     tab.set_ti1_path(run.artefact(".ti1"))
     assert tab._table_chart_is_hex()
     assert tab._m_pbp_cb.isChecked() and not tab._m_pbp_cb.isEnabled()
+
+
+@pytest.mark.parametrize("name", list(TURNS))
+def test_the_preview_rings_each_bracket_corner_as_a_mark(tab, beta, monkeypatch, charts, name):
+    """The aiming highlight (Basti, 29 Nov): for each aimed corner the bracket's corner point is
+    ringed with the crosses' 5 mm frame, centred on the side file's point, and drawn as a SQUARE
+    frame (a mark), never as a hexagon, while a patch being read is ringed as its hexagon."""
+    sheet = _hex_sheet(charts, name)
+    tab._table_sheet = sheet
+    calls = []
+    monkeypatch.setattr(tab._preview, "highlight_patch",
+                        lambda page, box, **k: calls.append((page, box, k)))
+    monkeypatch.setattr(tab._preview, "show_page", lambda *_a: None)
+    k = float(sheet["generation"]["dpi"]) / 25.4
+    for a in sheet["pages"][0]["aim_points"]:
+        calls.clear()
+        tab._table_aim_on_preview({"event": "aim", "mark": a["number"], "patch": None, "page": 1})
+        (page, box, kw), = calls
+        assert page == 0 and kw == {"mark": True}
+        cx, cy = (box.x() + box.width() / 2) / k, (box.y() + box.height() / 2) / k
+        assert abs(cx - a["page_mm"][0]) < 0.2 and abs(cy - a["page_mm"][1]) < 0.2
+    # the preview: a mark's frame is square, a patch's ring is the hexagon
+    from PyQt6.QtCore import QRect
+    from ui.tiff_preview import TiffPreview
+    pv = tab._preview
+    TiffPreview.highlight_patch(pv, 0, QRect(0, 0, 10, 10), mark=True)
+    assert pv._active_is_mark is True
+    TiffPreview.highlight_patch(pv, 0, QRect(0, 0, 10, 10))
+    assert pv._active_is_mark is False
+    TiffPreview.highlight_patch(pv, -1, None)

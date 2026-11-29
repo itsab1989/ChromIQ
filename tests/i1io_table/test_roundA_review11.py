@@ -235,7 +235,7 @@ def test_s5_the_ring_goes_at_a_rows_end(tab, beta, tmp_path, monkeypatch, qtbot)
     calls = []
     real = tab._preview.highlight_patch
     monkeypatch.setattr(tab._preview, "highlight_patch",
-                        lambda page, box: calls.append(box) or real(page, box))
+                        lambda page, box, **k: calls.append(box) or real(page, box, **k))
     tab._on_table_progress({"event": "patch_next", "loc": "A1", "page": 1, "row": 1})
     tab._on_table_progress({"event": "row_end", "page": 1, "row": 1, "status": "read"})
     assert calls and calls[-1] is None

@@ -8484,24 +8484,31 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
         page = int(ev.get("page") or 1) - 1
         patch = ev.get("patch")
         box = None
+        point = False          # a ring on a printed point (a cross, a corner, a bracket)
         if ev.get("point_mm"):
             # AIM AT: Outer patch corners (Beta, 2026-11-29): a small ring on the corner point
             # itself (the crosses' 5 mm frame), never the whole patch
             box = self._table_point_box(page, ev["point_mm"])
             patch = None
+            point = box is not None
         if patch:
             pg, box = self._locate_patch(str(patch))
             if pg >= 0:
                 page = pg
         if box is None:
             box = self._table_mark_box(page, ev.get("mark"))
+            point = box is not None
         if box is None:
             self._preview.highlight_patch(-1, None)
             return
         if page != self._preview.current_page():
             self._preview.show_page(page)
         self._preview.highlight_stripe(-1)
-        self._preview.highlight_patch(page, box)
+        # item 80d: a point's frame stays square on a hexagonal chart (the crosses' style)
+        if point:
+            self._preview.highlight_patch(page, box, mark=True)
+        else:
+            self._preview.highlight_patch(page, box)
 
     def _table_mark_box(self, page: int, mark) -> "QRect | None":
         """The box the ring is drawn on for mark *mark* (the owner, on screen:

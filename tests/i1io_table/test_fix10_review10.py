@@ -899,7 +899,7 @@ def test_m3_the_ring_visits_every_patch_of_a_row_in_order(tab, beta, tmp_path, m
     ringed, announced = [], []
     monkeypatch.setattr(tab, "_locate_patch", lambda loc: (0, loc))
     monkeypatch.setattr(tab._preview, "highlight_patch",
-                        lambda page, box: ringed.append(box) if box is not None else None)
+                        lambda page, box, **_k: ringed.append(box) if box is not None else None)
     sim = start(tab, run, monkeypatch)
     win = tab._table_window
     win.progress.connect(lambda ev: announced.append(ev["loc"])

@@ -1323,8 +1323,6 @@ def size_notes(kw: dict) -> "list[str]":
         if s < F.SMALL_PATCH_NOTE_MM.value - 1e-9 and share >= 0.05:
             out.append(tr(_mm._I1IO_SMALL_PATCH).format(
                 share=d(share, 1), size=d(F.SMALL_PATCH_NOTE_MM.value)))
-        title, body = _mm.M_I1IO_HEX_PATCH_BY_PATCH.render()
-        out.append(body)
         return out
     share = 100.0 * F.neighbour_share(small)
     if small < F.SMALL_PATCH_NOTE_MM.value - 1e-9 and share >= 0.05:
@@ -1342,6 +1340,17 @@ def size_notes(kw: dict) -> "list[str]":
         out.append(tr(_mm._I1IO_THIN_SPACER).format(
             size=d(F.SPACER_MM.value)))
     return out
+
+
+def hex_notes(kw: dict) -> "list[str]":
+    """Item 80d: for a honeycomb (*kw* after `fixed_build_kwargs`), the note
+    that it is measured patch by patch only (M-I1IO-HEX-PATCH-BY-PATCH),
+    translated, for Create Chart's log as a note (never a warning about the
+    layout); nothing for a square chart."""
+    if not hex_of(kw):
+        return []
+    from workflow import measurement_messages as _mm
+    return [_mm.M_I1IO_HEX_PATCH_BY_PATCH.render()[1]]
 
 
 def option_warnings(kw: dict) -> "list[str]":

@@ -3449,10 +3449,14 @@ class TiffPreview(QWidget):
         self._schedule_refresh()
 
     # ---- spot (patch-by-patch) mode --------------------------------------
-    def highlight_patch(self, page: int, box: "QRect | None") -> None:
+    def highlight_patch(self, page: int, box: "QRect | None",
+                        mark: bool = False) -> None:
         """Highlight the single patch to be read next (engine spot mode). The
         highlight shows only while `page` is the visible page; pass box=None to
-        clear it."""
+        clear it. *mark*: the box is an aiming mark's frame (a cross, a corner
+        point, an i1iO honeycomb's corner bracket, item 80d), not a patch, so
+        it is ringed as a square frame even on a hexagonal chart."""
+        self._active_is_mark = bool(mark and box is not None)
         self._active_patch_box = box
         self._active_patch_page = page if box is not None else -1
         self._schedule_refresh()
@@ -6872,7 +6876,9 @@ class TiffPreview(QWidget):
             # already draws the true shape (Knut); this is the same rule for the
             # patch being read next. (Sebastian, on screen: "i saw a square
             # overlay over the hex patch".)
-            _hex = self._patch_hexagon(r, s, ox, oy, self._hex_flat_top, sy) if self._hex_zigzag else None
+            _hex = (self._patch_hexagon(r, s, ox, oy, self._hex_flat_top, sy)
+                    if self._hex_zigzag and not getattr(self, "_active_is_mark", False)
+                    else None)
             # A WHOLE NUMBER OF DEVICE PIXELS EACH SIDE.
             #
             # The white is (halo - ring)/2 wide on each side. At 5.0 over 2.5

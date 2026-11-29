@@ -1213,6 +1213,9 @@ def build_chart(
         _i1io_warnings += _i1io_chart.corner_warnings(geom, layout, w_mm, h_mm,
                                                       _i1io_pages)
         _i1io_warnings += _i1io_chart.option_warnings(_f)
+        # item 80d: a honeycomb is measured patch by patch only: said as a
+        # note (M-I1IO-HEX-PATCH-BY-PATCH), not as a warning about the layout
+        _i1io_narrow = [*_i1io_narrow, *_i1io_chart.hex_notes(_f)]
         # "Label offset" X held as on every chart, and the letters and the
         # numbers where the options put them: said, or refused when wholly
         # off the sheet (review 3, items 2 and 5)
