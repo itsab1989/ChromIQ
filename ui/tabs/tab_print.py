@@ -1212,7 +1212,6 @@ class TabPrint(QWidget):
             if not paths or not (i1io_enabled() or isis_enabled()):
                 return paths
             from workflow.i1io import sheets
-            from workflow.isis import sheets as _isis_sheets
             from core.stem_paths import without_ext
             charts = {}
             for p in paths:
@@ -1225,9 +1224,18 @@ class TabPrint(QWidget):
             # WHAT THE CHART IS decides whose record is read (its .ti2 names
             # the i1iO or the i1iSis, and that Beta is on), never a side file
             # that lies beside it
-            if opened is None or _isis_sheets.record_for(opened) is None:
+            if opened is None:
                 return paths
-            self._sheet_kw = _isis_sheets.sheet_keyword(opened)
+            if isis_enabled():
+                # (nothing of the i1iSis is loaded while its Beta is off)
+                from workflow.isis import sheets as _isis_sheets
+                if _isis_sheets.record_for(opened) is None:
+                    return paths
+                self._sheet_kw = _isis_sheets.sheet_keyword(opened)
+            else:
+                from workflow.i1io.support import chart_names_i1io
+                if chart_names_i1io(opened) is not True:
+                    return paths
         except Exception:      # noqa: BLE001 - every other chart as ever
             log.debug("i1iO sheets not asked about", exc_info=True)
             return paths

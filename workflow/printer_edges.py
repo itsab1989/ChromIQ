@@ -564,7 +564,8 @@ def losses(tiff_path, frame: int, edges: Edges, paper_mm,
     # ink here, `overhang._without_cut_lines`): said in the note's own words
     try:
         from core.file_manager import sheet_of_chart
-        _on = sheet_of_chart(tiff_path)
+        from workflow.isis.support import isis_enabled
+        _on = sheet_of_chart(tiff_path) if isis_enabled() else None
         if _on is not None:
             from workflow.isis import pieces as _ip
             from workflow.isis import sheets as _isheets

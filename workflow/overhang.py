@@ -406,9 +406,13 @@ def _without_cut_lines(ink, mm: float, tiff_path) -> None:
     try:
         # an i1iSis chart in pieces (its Beta on, its .ti2 names it): its
         # own record; every other chart as before, the i1iO's
-        from workflow.isis import sheets as _isis_sheets
-        from workflow.isis import pieces as _isis_pieces
-        if _isis_sheets.record_for(on[0]) is _isis_pieces:
+        from workflow.isis.support import isis_enabled
+        _isis_sheets = _isis_pieces = None
+        if isis_enabled():
+            from workflow.isis import sheets as _isis_sheets
+            from workflow.isis import pieces as _isis_pieces
+        if _isis_sheets is not None and \
+                _isis_sheets.record_for(on[0]) is _isis_pieces:
             plan = _isis_pieces.record_of(on[0])[1]
         else:
             from workflow.i1io.pieces import record_of
