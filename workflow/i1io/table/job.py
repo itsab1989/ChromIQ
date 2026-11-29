@@ -406,6 +406,15 @@ def _strip_of(loc: str) -> str:
     return head or loc.rstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") or loc
 
 
+def _xyz_by_loc(path) -> "dict[str, tuple[float, float, float]]":
+    """{location: (X, Y, Z)} of a measurement file ({} when it has no XYZ)."""
+    fields, rows, _t = ms._rows_by_loc(Path(path))
+    if not all(k in fields for k in ("XYZ_X", "XYZ_Y", "XYZ_Z")):
+        return {}
+    ix = [fields.index(k) for k in ("XYZ_X", "XYZ_Y", "XYZ_Z")]
+    return {loc: tuple(float(row[i]) for i in ix) for loc, row in rows.items()}
+
+
 def clean_note(note) -> str:
     """A person's free text, made safe for the log and the JSON: control characters (newlines,
     tabs, escapes) become spaces, runs of spaces one, at most NOTE_MAX_CHARS kept. The scrub of
@@ -4426,19 +4435,39 @@ class TableJob:
             return False
 
     def _averaged_reads(self, base: "Path | None") -> int:
-        """How many reads the measurement *base* is the average of (``Run.reads()``, the test of
-        ``i1pro3_conditions.average_missing_reason``); 0 when it is not the run's own averaged
-        measurement."""
+        """How many reads the measurement *base* is the average of; 0 when it is not an average.
+
+        Judged from the FILE ITSELF (safety review S-1, 2026-11-29), never from the count of
+        ``reads/`` alone: "Use last read only" keeps the reads and puts a copy of one of them in
+        place, and in the middle of an averaging set the run's file is a new single read (often
+        a partial one) beside two or more earlier reads. Argyll's ``average`` writes no mark of
+        its own, so an average is recognised as what it is: a file that holds exactly the
+        patches of every read, is byte for byte none of them, and whose XYZ is their mean."""
         if base is None or self.run is None:
             return 0
         try:
-            if Path(base).resolve() != Path(self.run.measurement_ti3).resolve():
+            base = Path(base)
+            if base.resolve() != Path(self.run.measurement_ti3).resolve():
                 return 0
-            reads = getattr(self.run, "reads", None)
-            n = len(reads()) if callable(reads) else 0
+            reads_of = getattr(self.run, "reads", None)
+            reads = list(reads_of()) if callable(reads_of) else []
+            if len(reads) < 2:
+                return 0
+            data = base.read_bytes()
+            if any(Path(r).read_bytes() == data for r in reads):
+                return 0                              # "Use last read only": one read
+            mine = _xyz_by_loc(base)
+            theirs = [_xyz_by_loc(r) for r in reads]
+            if not mine or any(set(t) != set(mine) for t in theirs):
+                return 0                              # not the same patches: a single read
+            for loc, xyz in mine.items():
+                for i in range(3):
+                    mean = sum(t[loc][i] for t in theirs) / len(theirs)
+                    if abs(xyz[i] - mean) > 1e-3 + 1e-4 * abs(mean):
+                        return 0
+            return len(reads)
         except Exception:      # noqa: BLE001 - not known: not refused for it
             return 0
-        return n if n >= 2 else 0
 
     def _dual_refusal(self, opts: "sp.ReadOptions") -> "str | None":
         """The dual scan on the table (2026-11-18): an option or a measurement it cannot go on

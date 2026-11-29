@@ -34,7 +34,7 @@ def _data(path) -> "dict[str, str]":
     return {loc: " ".join(str(v) for v in row) for loc, row in rows.items()}
 
 
-def _mark(path, locs=None) -> None:
+def _mark(path, locs=None, delta=1.2345) -> None:
     """Every reading of *path* (or those of *locs*) given XYZ_X + 1.2345, so a reading that is
     replaced by a new one (the simulator reads the same values again) can be told from one that
     stayed."""
@@ -58,7 +58,7 @@ def _mark(path, locs=None) -> None:
             loc = parts[fields.index("SAMPLE_LOC")].strip('"')
             if locs is None or loc in locs:
                 i = fields.index("XYZ_X")
-                parts[i] = f"{float(parts[i]) + 1.2345:.6f}"
+                parts[i] = f"{float(parts[i]) + delta:.6f}"
                 ln = " ".join(parts) + "\n"
         out.append(ln)
     path.write_text("".join(out), encoding="ascii")
@@ -256,10 +256,19 @@ def test_a_file_whose_readings_cannot_be_built_on_is_never_replaced(tmp_path):
     assert run.measurement_ti3.read_bytes() == before
 
 
+def _shifted(src, dst, delta) -> None:
+    """A copy of measurement *src* whose every XYZ_X is moved by *delta*: another read."""
+    shutil.copyfile(src, dst)
+    _mark(dst, delta=delta)
+
+
 def _averaged(run, n):
+    """reads/read1..n that really differ, and the run's file their mean (what Argyll's
+    ``average`` leaves: no mark of its own)."""
     run.reads_dir.mkdir(parents=True, exist_ok=True)
-    for k in range(1, n + 1):
-        shutil.copyfile(run.measurement_ti3, run.reads_dir / f"read{k}.ti3")
+    deltas = [0.5 * (k - (n - 1) / 2) for k in range(n)]      # they sum to 0
+    for k, dlt in enumerate(deltas, start=1):
+        _shifted(run.measurement_ti3, run.reads_dir / f"read{k}.ti3", dlt)
 
 
 @pytest.mark.parametrize("path", ["refine_list", "strips_r_off", "strips_r_on"])
@@ -279,10 +288,41 @@ def test_an_averaged_measurement_is_never_a_base(tmp_path, path):
 def test_a_single_read_is_a_base(tmp_path):
     _proj, run = project(tmp_path)
     _complete(run, tmp_path, SHEET)
-    _averaged(run, 1)
+    run.reads_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(run.measurement_ti3, run.reads_dir / "read1.ti3")
     job, *_rest, r = _session(run, tmp_path / "b", SHEET, ["-p"], SECOND,
                               chosen=_row_locs(SHEET, 0))
     assert r.ok and job._resume_base == run.measurement_ti3
+
+
+def test_use_last_read_only_is_not_an_average(tmp_path):
+    """Safety review P1b: after "Use last read only" the reads stay and the run's file is a copy
+    of the last one. A quality-check Refine and the strips both build on it."""
+    _proj, run = project(tmp_path)
+    _complete(run, tmp_path, SHEET)
+    run.reads_dir.mkdir(parents=True, exist_ok=True)
+    _shifted(run.measurement_ti3, run.reads_dir / "read1.ti3", 0.7)
+    shutil.copyfile(run.measurement_ti3, run.reads_dir / "read2.ti3")
+    for name, stamp, kw in (("refine", SECOND, dict(args=["-p", "-r"], only=_row_locs(SHEET, 0))),
+                            ("strips", THIRD, dict(args=["-p"], chosen=_row_locs(SHEET, 0)))):
+        job, *_rest, r = _session(run, tmp_path / name, SHEET, stamp=stamp, **kw)
+        assert r.ok, (name, r.reason, r.detail)
+        assert job._resume_base == run.measurement_ti3
+
+
+def test_a_partial_read_in_the_middle_of_an_averaging_set_is_continued(tmp_path):
+    """Safety review P1: two reads in reads/, the run's file a PARTIAL new read. Continue
+    Measurement (-r, no tick) resumes it, as in 4.3.69."""
+    _proj, run = project(tmp_path)
+    _complete(run, tmp_path, SHEET)
+    run.reads_dir.mkdir(parents=True, exist_ok=True)
+    _shifted(run.measurement_ti3, run.reads_dir / "read1.ti3", 0.4)
+    _shifted(run.measurement_ti3, run.reads_dir / "read2.ti3", -0.4)
+    run.measurement_ti3.unlink()
+    _partial(run, tmp_path, SHEET)
+    job, *_rest, r = _session(run, tmp_path / "b", SHEET, ["-p", "-r"], SECOND)
+    assert r.ok, (r.reason, r.detail)
+    assert r.detail["resume_unread"] >= 1 and job._resume_base == run.measurement_ti3
 
 
 # ---- the arm gets nothing new ----------------------------------------------------------------
