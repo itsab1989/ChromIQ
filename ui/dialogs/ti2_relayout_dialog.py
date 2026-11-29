@@ -8199,6 +8199,12 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                 # The panel's box is already red; say why where the preview
                 # status is read, instead of leaving the old picture unexplained.
                 self._status.setText(str(exc))
+            elif type(exc).__name__ == "IsisSheetRefused" and getattr(
+                    exc, "kind", "") in ("record", "pixels"):
+                # AN i1iSis CHART'S RECORD REFUSED (a Beta): its own words
+                # where the preview status is read, not only in the log
+                # (M-ISIS-PIECES-REFUSED); nothing was drawn
+                self._status.setText(str(exc))
 
     def _show_image(self, path: Path) -> None:
         pm = QPixmap(str(path))

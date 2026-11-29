@@ -84,7 +84,7 @@ def test_a_pdf_of_a_chart_in_pieces_has_a_page_per_piece(tmp_path):
     pytest.importorskip("PyQt6.QtPdf")
     r = _build(tmp_path, n=1100, export_pdf=True)
     from PyQt6.QtPdf import QPdfDocument
-    doc = QPdfDocument()
+    doc = QPdfDocument(None)
     doc.load(str(r.pdf_path))
     assert doc.pageCount() == r.layout.pages == 2
 
@@ -135,3 +135,33 @@ def test_the_editor_and_restore_read_the_recipe_through_the_one_check(
                           **k)
     assert err.value.kind == "record"
     assert not list(tmp_path.glob("x*.tif"))
+
+
+def test_the_editors_preview_says_when_a_record_is_refused(qtbot, tmp_path,
+                                                             monkeypatch):
+    """The patch set editor's live preview of an i1iSis chart whose stored
+    division cannot be built draws nothing and SAYS why in its status line
+    (not only in the log)."""
+    from dataclasses import replace
+
+    from PyQt6.QtCore import QSettings
+
+    from core.argyll_runner import ArgyllRunner
+    from core.settings import AppSettings
+    from tests._i1io_baseline import write_ti1
+    from ui.dialogs.ti2_relayout_dialog import Ti2RelayoutDialog
+    from workflow.layout_engine.presets import default_recipe
+    from workflow import measurement_messages as M
+    s = AppSettings()
+    s._qs = QSettings(str(tmp_path / "t.ini"), QSettings.Format.IniFormat)
+    dlg = Ti2RelayoutDialog(ArgyllRunner(s), s, None)
+    qtbot.addWidget(dlg)
+    rec = replace(default_recipe("XRISIS", "A3"),
+                  isis_pieces=P.NOT_TRUSTED + ";earlier", dpi=60)
+    monkeypatch.setattr(dlg, "_engine_active", lambda: True)
+    monkeypatch.setattr(dlg._engine_panel, "get_recipe", lambda: rec)
+    monkeypatch.setattr(dlg, "_engine_grid_ti1",
+                        lambda path: write_ti1(path, 60))
+    dlg._do_engine_preview()
+    from core.i18n import tr
+    assert dlg._status.text() == tr(M._ISIS_PIECES_EARLIER)

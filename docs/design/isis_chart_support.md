@@ -140,7 +140,11 @@ compatibility with earlier i1iSis charts; no extra choice):
   width at full length. Candidates: equal shares, the same trimmed to the
   largest piece, A4 / Letter (XL also A3 / Tabloid); score = patches less
   100 a piece and 50 a cut. On a piece the instrument's reach counts 5 mm
-  less (a hand cut may stray into the white beyond its line).
+  less: the whole white beyond its line, the most a hand cut can stray
+  outward without cutting into the next piece. Conservative, not measured:
+  it only costs columns (226 mm piece: 30 instead of 31) and never moves a
+  marker out of reach; the texts ask for "not more than 2 mm off", and a
+  2 mm allowance alone would allow 31 columns with no room to spare.
 * Pinned (the app's own layout code, `tests/test_isis_pieces.py`): standard
   A3 2 x A4 = 2016, A2 4 x A4 = 4032, B4 one piece = 1350, 12 x 18 in =
   2220, 18 x 24 in = 4440, 17 x 22 in 4 x Letter = 3828; XL 13 x 19 in =

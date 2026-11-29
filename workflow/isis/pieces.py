@@ -85,7 +85,15 @@ SCHEMA_PIECES = 2
 #: The largest piece, across and along the feed.
 WIDEST_MM = {MODEL_STANDARD: 226.0, MODEL_XL: 326.0}
 LONGEST_MM = {MODEL_STANDARD: 356.0, MODEL_XL: 483.5}
-#: The white beside a cut line, and what a cut may stray into it.
+#: The white beside a cut line, and what a cut may stray into it. WHY 5 mm:
+#: it is the WHOLE white on the far side of the line (the neighbour's 5 mm
+#: margin), the most a cut can take outward without cutting into the next
+#: piece; nothing measured says a person strays that far. It is the
+#: conservative choice: it only costs columns (a 226 mm piece gets 30, not
+#: 31), it never lets a marker leave the reach. The texts ask for a cut
+#: "not more than 2 mm off"; a 2 mm allowance alone would allow 31 columns
+#: there (the marker would end exactly at 218 mm), with no room for a cut
+#: that strays a little more. The design's pinned table rests on 5 mm.
 CUT_ROOM_MM = 5.0
 #: About what one more piece fed, and one more cut, costs, in patches.
 LAYING_COSTS = 100

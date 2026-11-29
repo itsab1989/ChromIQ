@@ -151,3 +151,40 @@ def test_the_panel_says_the_pieces_behind_the_papers_i_only(tab):
     panel.paper.setCurrentIndex(panel.paper.findData("A4"))
     panel.changed.emit()
     assert panel._pages_lbl.text().startswith("Pages")
+
+
+class _Archived(Exception):
+    pass
+
+
+@pytest.mark.parametrize("dest", ["into_replace", "into_chart"])
+def test_a_patch_set_load_refuses_before_the_run_is_archived(
+        tab, tmp_path, monkeypatch, dest):
+    """Load patch set into a run with an i1iSis recipe whose division cannot
+    be built: the refusal comes BEFORE the run's chart and measurement are
+    moved to old/ (the results question and the archive come after it), and
+    Cancel loads nothing."""
+    from PyQt6.QtWidgets import QMessageBox
+
+    from tests._i1io_baseline import write_ti1
+    from ui.tabs import tab_chart as T
+    panel = _manual(tab, "A3")
+    panel.set_recipe(replace(presets.default_recipe("XRISIS", "A3"),
+                             isis_pieces=P.NOT_TRUSTED + ";earlier", dpi=72))
+    monkeypatch.setattr(tab, "_mode_name", lambda: "manual")
+    ti1 = write_ti1(tmp_path / "set.ti1", 60)
+    monkeypatch.setattr(T, "open_file_dialog", lambda *a, **k: str(ti1))
+    monkeypatch.setattr(tab, "_ti1_load_destination", lambda src: dest)
+    monkeypatch.setattr(tab, "_align_current_run_to_target", lambda: None)
+    archived, titles = [], []
+
+    def archive():
+        archived.append(True)
+        raise _Archived()
+    monkeypatch.setattr(tab, "_archive_run_for_replace", archive)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda box: titles.append(box.windowTitle() or box.text()[:80]) or 0)
+    tab._on_load_ti1()
+    assert titles and titles[0] == "This chart cannot be drawn again as it is", titles
+    assert not archived
+    assert tab._preset_ti1_path is None          # nothing was loaded
