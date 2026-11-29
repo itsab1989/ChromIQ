@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.73-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.74-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue">
@@ -740,6 +740,8 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.74: on the i1iO table (Beta), a new option, off by default, reads
+>   a row patch by patch by itself when its strip readings could not be used.
 > - New in 4.3.73: on the i1iO table (Beta), a row that would be read on the
 >   instrument's factory wavelength scale is refused before anything moves; the
 >   Print tab's buttons no longer touch in German and other long languages.
