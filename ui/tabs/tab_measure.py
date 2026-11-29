@@ -14312,6 +14312,14 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             self._dual_prompt(title, body)
             self._log.appendPlainText(f"[{title}]\n{body}")
             return
+        if getattr(getattr(self, "_manager", None), "_completion_shown", False):
+            # EVERY STRIP IS READ ("All Strips Read" has been shown): the
+            # engine offering the last strip again is not a request to read
+            # it, so no "Strip V, pass 1 of 2 (lamp)" under that window or
+            # after it (Nelson's 4.3.72 log, 2026-11-29). Display only; a
+            # strip read again still gets its pass 2 line as always.
+            self._drop_dual_pass_one_prompt()
+            return
         if not _dual_cal_unusable(self):
             msg = M.M_DUAL_PASS_ONE
         elif getattr(self, "_dual_cal_asked", False):
@@ -14320,7 +14328,17 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             msg = M.M_DUAL_PASS_ONE_NO_CAL
         title, body = msg.render(strip=name)
         self._dual_prompt(title, body)
+        self._dual_pass_one_shown = title
         self._log.appendPlainText(f"[{title}]\n{body}")
+
+    def _drop_dual_pass_one_prompt(self) -> None:
+        """Take the "pass 1 of 2" line off the status line once every strip
+        is read; any other dual line (a pass 2, a press, a refusal) stays."""
+        shown = getattr(self, "_dual_pass_one_shown", None)
+        text = getattr(self, "_dual_status_text", "")
+        if text and text == shown:
+            self._dual_status("")
+        self._dual_pass_one_shown = None
 
     def _on_dual_pass(self, ev: dict) -> None:
         """Pass 2 of 2 is due (the engine waits for the UV pass)."""
@@ -17586,6 +17604,10 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             # A strip is being read again, so the chart is not finished.
             self._skip_next_all_done = False
             return
+        # Every strip is read: the engine's offer of the last strip again put
+        # "Strip V, pass 1 of 2 (lamp)" on the status line just before this
+        # (Nelson's 4.3.72 log, 2026-11-29). Display only.
+        self._drop_dual_pass_one_prompt()
         if self._all_done_shown:
             return
         if (getattr(self, "_session_live", False)
