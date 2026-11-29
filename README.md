@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.69-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.70-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue">
@@ -740,6 +740,10 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.70: on the i1iO table (Beta), "Only these strips" reads only the
+>   strips you name (for example A-G, K, Z) and builds on the run's measurement;
+>   an i1iSis chart (Beta) larger than the model can feed is printed as pieces on
+>   one sheet, cut along grey lines and fed one by one.
 > - New in 4.3.69: the i1iO table (Beta) checks after every row whether the
 >   sheet lies a few millimetres off across the rows, and has you aim again; a
 >   dual scan row whose two passes do not fit keeps nothing.
