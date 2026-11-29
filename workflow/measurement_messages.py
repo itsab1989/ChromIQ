@@ -13441,14 +13441,17 @@ M_DUAL_PASS_TWO_UNREAD = _m(
 #: press in place closes the instrument's ruler stream (the only recorded
 #: form, chromiq_dualdev.c), then pass 1 of the same strip again, with no
 #: "Strip Read Failed" window.
+#: Reworded 2026-11-29 (Nelson's 4.3.72 log): says plainly that the
+#: instrument is WAITING, not stuck, and that one press lets it go on.
 M_DUAL_PASS_ONE_REFUSED = _m(
     "M-DUAL-PASS-ONE-REFUSED",
-    "Strip {strip}: pass 1 did not read. Press the button once, then read pass 1 again",
+    "Strip {strip}: pass 1 did not read. The instrument is waiting: press its button once, then read pass 1 again",
     "The first pass of strip {strip} did not read, so ChromIQ does not ask for "
-    "its second pass. Do not read the second pass. Leave the instrument where "
-    "it is and press its button once, briefly: the instrument needs that press "
-    "to finish the strip, and ChromIQ uses nothing from it. Then read pass 1 of "
-    "strip {strip} again, as usual. Its second pass follows as always.",
+    "its second pass. Do not read the second pass. The instrument is not stuck: "
+    "it is waiting for one press of its button, and that press lets it go on. "
+    "Leave it where it is and press the button once, briefly. ChromIQ uses "
+    "nothing from that press. Then read pass 1 of strip {strip} again, as usual. "
+    "Its second pass follows as always.",
     approved=False)
 
 #: 4.3.72 (helper 2026-11-29a; a tester's i1Pro 2 lost its connection twice when

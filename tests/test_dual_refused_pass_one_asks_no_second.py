@@ -83,7 +83,7 @@ def test_a_refused_first_pass_is_refused_at_once_and_asks_no_second_pass(
     tab._on_dual_pass({"strip": "A", "pass": "uv", "of": 2, "lamp_ok": False})
     head = tab._status_bar_lbl.text()
     assert head == ("Strip A: pass 1 did not read. "
-                    "Press the button once, then read pass 1 again")
+                    "The instrument is waiting: press its button once, then read pass 1 again")
     assert "pass 2" not in head and "Read pass 2" not in tab._log.toPlainText()
     assert "does not ask for its second pass" in tab._log.toPlainText()
     assert tab._sound.played == [snd.STRIP_FAIL]
