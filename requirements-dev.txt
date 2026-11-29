@@ -10,7 +10,8 @@
 #
 # Run the suite:  QT_QPA_PLATFORM=offscreen pytest   (see CLAUDE.md)
 
-pytest>=8.0
+pytest>=8.0,<9.2   # 9.2.0 was the version of the failing fresh install (2026-11-29);
+                   # the cap is precaution until the tier is green on it
 pytest-qt>=4.4      # provides the `qapp` fixture used across the UI tests
 pytest-xdist>=3.8   # parallel runs: -n 8 --dist loadfile. loadfile keeps a
                     # file's tests in one worker — order within a file is
@@ -21,3 +22,7 @@ pytest-timeout>=2.3  # pytest.ini's `timeout`: a test that never ends ends the r
                     # without it). Already in the dev venv, declared 2026-11-22.
 pypdf>=4.0          # test-only: parses the vector-PDF export for fidelity checks
 pymupdf                # scripts/make_workflow_diagram.py (diagram generation only)
+pypdfium2>=4.30      # test-only: tests/test_i1io_notes_and_logo.py renders the exported PDF
+pyobjc-framework-Quartz>=10.0 ; sys_platform == "darwin"  # the on-screen proof drivers
+                    # (screenshots, window capture) import Quartz; not in requirements.txt
+                    # because the app itself does not need it
