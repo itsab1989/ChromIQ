@@ -6591,9 +6591,12 @@ class TableJob:
             self._aims_refused.add(plan.page)
             return "beside"
         if v["judged"]:
-            # safety review 81c, F2: every row this passing check judged is vouched for
-            self._aim_vouched |= {(plan.page, r) for r in rows}
-            self._blend_vouched_sitting |= {(plan.page, r) for r in rows}
+            # safety review 81c, F2: every row this passing check judged is vouched for. Only the
+            # rows it really fitted (``judged_rows``): a row read on its own on the same page (the
+            # strip K of "A-G,K") was never judged, and was vouched for until 4.3.71's fix
+            judged = {(plan.page, r) for r in v.get("judged_rows") or ()}
+            self._aim_vouched |= judged
+            self._blend_vouched_sitting |= judged
         return None
 
     def _ask_row_identity(self, plan, rec: dict):

@@ -489,6 +489,32 @@ def _quad(E: np.ndarray) -> np.ndarray:
                       100 * L ** 3])
 
 
+def blend_groups(rows: "dict[int, list]") -> "list[list[int]]":
+    """The groups of rows the page blend check fits together (``table/page_blend.judge``), from
+    *rows* (``{row index on a page: locations}`` of the rows it may use): each run of neighbouring
+    rows, cut to the rows as long as its first, when two or more are left. A row in no group is
+    never judged (a lone strip, or the only one of its length). The one rule for the check and
+    for what START predicts (``strip_choice.lone_strips``), so the two cannot disagree."""
+    out: "list[list[int]]" = []
+    run: "list[int]" = []
+    for r in sorted(set(rows)):
+        if run and r != run[-1] + 1:
+            out.append(run)
+            run = []
+        run.append(r)
+    if run:
+        out.append(run)
+    groups: "list[list[int]]" = []
+    for run in out:
+        if len(run) < 2:
+            continue
+        n = len(rows[run[0]])
+        run = [r for r in run if len(rows[r]) == n]
+        if len(run) >= 2:
+            groups.append(run)
+    return groups
+
+
 def blend_share(E, M, rows: int, cols: int) -> "tuple[float, int | None]":
     """M4 of the challenge, as the review of 2026-11-15 corrected it (M1,
     M2). The largest share of a neighbouring strip's fitted colour in a
