@@ -1,5 +1,26 @@
 # Changelog
 
+## v4.3.73
+
+**i1iO table (Beta): a row read on the instrument's factory wavelength scale is refused before anything moves. The Print tab's buttons no longer touch in German and other long languages.**
+
+### Fixed
+
+- **Print tab: the four buttons no longer touch** in German, Italian, Dutch and Ukrainian. The row stays one row: the buttons' side padding comes down first, and only if that is not enough the labels wrap inside their buttons. No word is cut, and English stays as it was.
+- **i1iO table (Beta): the page check counts only the rows it really compared.** Rows whose neighbours are too similar to tell apart, and a short first row, are no longer counted as checked.
+- **i1iO table (Beta): a row that would be read on the instrument's factory wavelength scale is refused before anything moves**, and a calibration at home follows before the row is read.
+- **i1iO table (Beta), dual scan: the kept dual calibration remembers its wavelength offset** and is reused only while the offset stays within 0.2 nm.
+- **i1Pro 2 dual scan (Beta): a clearer message when pass 1 was not read** ("the instrument is waiting: press its button once"), and no stray "pass 1" line after All Strips Read.
+
+### Documentation
+
+- Why ChromIQ's i1iO table readings and i1Profiler's can differ slightly: a help text behind the (i).
+
+### Known issues
+
+- All of these fixes are tested on the simulated table and a simulated USB connection only; none has run on a real instrument yet.
+- The new texts of this version are shown as proposed texts and may still be reworded.
+
 ## v4.3.72
 
 **i1Pro 2 dual scan: stopping or ending a measurement while ChromIQ waits for the button press no longer leaves the instrument stuck. Only these strips: START and the ending name the same strips.**
