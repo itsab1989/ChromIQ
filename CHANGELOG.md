@@ -10,6 +10,7 @@
 - It tries this only once for each row: if the row read patch by patch cannot be used either, ChromIQ asks you as before.
 - ChromIQ still always asks you when the reason points at a hand, the sheet, the table or the instrument: when the colours say the sheet may have moved, when anything went wrong before or during the move, and after you pressed Stop or reported a problem.
 - With the option off, everything works exactly as in 4.3.73.
+- PLACEHOLDER (release coordinator: replace before tagging): the i1iO hexagonal patch chart entry from wip/i1io-hex-patch goes here, and the headline above gets its half too.
 
 ### Known issues
 
