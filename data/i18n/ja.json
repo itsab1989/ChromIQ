@@ -10209,5 +10209,9 @@
  "the bottom-right corner": "右下の角",
  "the outer corner": "外側の角",
  "the top-left corner": "左上の角",
- "ChromIQ does not know the way to aim that was asked for. Nothing was sent to the table. Please choose Patch centres or Outer patch corners under Aim at, on the Measure tab, and press START MEASUREMENT again.": "指定された照準の合わせ方を ChromIQ は認識できません。テーブルには何も送っていません。「測定」タブの「照準を合わせる位置」で「パッチの中心」か「パッチの外側の角」を選び、もう一度「測定を開始」を押してください。"
+ "ChromIQ does not know the way to aim that was asked for. Nothing was sent to the table. Please choose Patch centres or Outer patch corners under Aim at, on the Measure tab, and press START MEASUREMENT again.": "指定された照準の合わせ方を ChromIQ は認識できません。テーブルには何も送っていません。「測定」タブの「照準を合わせる位置」で「パッチの中心」か「パッチの外側の角」を選び、もう一度「測定を開始」を押してください。",
+ "Strip {strip}: press the instrument's button once, then ChromIQ stops": "ストリップ {strip}: 測定器のボタンを一度押すと、ChromIQ は停止します",
+ "The instrument is still in the middle of strip {strip}, and only one press of its button finishes it. Leave the instrument where it is and press its button once, briefly. ChromIQ uses nothing from that press, and then stops or ends the measurement as you asked. If there is no press within {seconds} seconds, ChromIQ stops anyway, and the instrument then has to be unplugged and plugged in again before it can measure again.": "測定器はまだストリップ {strip} の途中にあり、ボタンを一度押すことでだけ終わります。測定器をその場に置いたまま、ボタンを一度だけ短く押してください。ChromIQ はその押下から何も使わず、そのあと指定どおりに停止するか測定を終了します。{seconds} 秒以内に押されなかった場合も ChromIQ は停止しますが、その場合は測定器を一度抜いて差し直さないと、再び測定できません。",
+ "Unplug the i1Pro 2 and plug it in again before you measure again": "再び測定する前に、i1Pro 2 を一度抜いて差し直してください",
+ "ChromIQ stopped without the button press that finishes strip {strip}, so the instrument is still in the middle of that strip and may not answer any more. Before you measure again, unplug the i1Pro 2 from the computer, wait a few seconds, and plug it in again.": "ストリップ {strip} を終えるボタンの押下がないまま ChromIQ が停止したため、測定器はまだそのストリップの途中にあり、応答しなくなっている可能性があります。再び測定する前に、i1Pro 2 をコンピューターから抜き、数秒待ってから差し直してください。"
 }

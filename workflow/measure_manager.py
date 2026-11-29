@@ -645,6 +645,10 @@ class MeasureManager(QObject):
     dual_pass_result           = pyqtSignal(dict)   # a pass's verdict
     dual_start_refused         = pyqtSignal(str)    # mixed_scan_kind / mixed_factor
     dual_pass_held             = pyqtSignal(str)    # a move held while pass 2 is due (strip)
+    # 4.3.72 (helper 2026-11-29a): a Stop or an End measurement during that
+    # wait is kept until the press that closes the instrument's ruler stream
+    dual_press_to_end          = pyqtSignal(dict)   # the press is wanted first
+    dual_end_without_press     = pyqtSignal(dict)   # none came: unplug and plug in again
 
     # B-status. Non-blocking informational messages
     info_message               = pyqtSignal(str, str)  # (category, text)
@@ -2159,6 +2163,20 @@ class MeasureManager(QObject):
             return
         self._at_unread_prompt = False       # see send_command
         self._runner.write_stdin(key)
+
+    def dual_press_pending(self) -> bool:
+        """True while the engine waits for the press of a hand dual strip
+        (its second pass, or the one press after a refused first pass): the
+        instrument's ruler stream is open and only that press closes it, so
+        the session should not be ended by killing the engine (4.3.72).
+        Once only per wait: a second Discard and stop kills as before, so an
+        engine that no longer answers can always be ended."""
+        if not (self._engine_active and getattr(self, "_dual_pass_due", "")):
+            return False
+        if getattr(self, "_dual_end_asked", "") == self._dual_pass_due:
+            return False
+        self._dual_end_asked = self._dual_pass_due
+        return True
 
     #: what moves the reader or changes a strip: held while a dual strip's
     #: second pass is due (4.3.49)
@@ -4793,6 +4811,7 @@ class MeasureManager(QObject):
             log.info("engine: dual scan, second pass of strip %s due "
                      "(first pass read: %s)", ev.get("strip"), ev.get("lamp_ok"))
             self._dual_pass_due = str(ev.get("strip") or "") or "?"
+            self._dual_end_asked = ""     # 4.3.72: a new wait (dual_press_pending)
             self.dual_pass.emit(dict(ev))
             early, self._dual_held_early = (
                 getattr(self, "_dual_held_early", ""), "")
@@ -4808,6 +4827,25 @@ class MeasureManager(QObject):
                      "strip %s", ev.get("cmd"), ev.get("strip"))
             self.dual_pass_held.emit(str(ev.get("strip") or
                                          getattr(self, "_dual_pass_due", "")))
+
+        elif kind == "dual_press_to_end":
+            # 4.3.72: a Stop / End measurement reached the engine while pass 2
+            # was due. The first pass opened the instrument's ruler stream and
+            # only the press closes it, so the engine keeps the key until the
+            # press and acts on it then (chromiq_dualdev.c cq_dd_strip). The
+            # ending the person chose goes on as always after that.
+            log.info("engine: dual scan, %s kept until the button is pressed once "
+                     "(strip %s, at most %s s)", ev.get("cmd"), ev.get("strip"),
+                     ev.get("within_s"))
+            self.dual_press_to_end.emit(dict(ev))
+
+        elif kind == "dual_end_without_press":
+            # 4.3.72: no press came within the engine's bound: it ended
+            # anyway, and the instrument's ruler stream is still open
+            log.warning("engine: dual scan, strip %s ended without the press "
+                        "that finishes it; the instrument needs a replug",
+                        ev.get("strip"))
+            self.dual_end_without_press.emit(dict(ev))
 
         elif kind == "dual_pass_result":
             self._dual_pass_due = ""

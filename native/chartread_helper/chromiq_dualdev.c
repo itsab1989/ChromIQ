@@ -467,7 +467,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	double *lp = NULL, *up = NULL, *cutv = NULL;
 	int *counts = NULL;
 	inst_code rv2;
-	int lamp_ok, got_r = 0, calibrate = 0;
+	int lamp_ok, got_r = 0, calibrate = 0, left_open = 0;
 	double flat_c = -1.0, flat_w = -1.0;	/* -1: not measured / not judged */
 	double align_off = 0.0, align_rise = -1.0;	/* the UV pass's measured offset */
 	const char *align_state = "not_reached";
@@ -601,11 +601,9 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	free(v2);
 	(void)i1pro2_cq_dual_take_uv(it, &u);
 	got_r = i1pro2_cq_ruler_take(it, &r);
-	if (cq_dd_end_key != 0 && (rv2 & inst_mask) == inst_user_abort) {
-		/* 4.3.72: the bound ran out without the press: the ruler stream is
-		 * still open (nothing closes it but that press) */
-		cq_emit_raw("{\"event\":\"dual_end_without_press\",\"strip\":\"%s\"}", sb);
-	}
+	/* 4.3.72: the bound ran out without the press: the ruler stream is still
+	 * open (nothing closes it but that press); said after the strip's result */
+	left_open = cq_dd_end_key != 0 && (rv2 & inst_mask) == inst_user_abort;
 
 	/* 4.3.72: a Stop or any other key that left the wait comes FIRST, also
 	 * after a refused first pass (before, "lamp" was checked first there and
@@ -716,6 +714,8 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	free(cutv);
 	free(counts);
 	cq_ruler_rec_clear(&r);
+	if (left_open)
+		cq_emit_raw("{\"event\":\"dual_end_without_press\",\"strip\":\"%s\"}", sb);
 	if (cq_dd_end_key != 0) {
 		cq_dd_end_give_back(cq_dd_end_key);	/* the strip loop acts on it */
 		cq_dd_end_key = 0;

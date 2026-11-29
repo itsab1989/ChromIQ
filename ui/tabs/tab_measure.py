@@ -2234,6 +2234,8 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
                             ("dual_pass", self._on_dual_pass),
                             ("dual_pass_result", self._on_dual_pass_result),
                             ("dual_pass_held", self._on_dual_pass_held),
+                            ("dual_press_to_end", self._on_dual_press_to_end),
+                            ("dual_end_without_press", self._on_dual_end_without_press),
                             ("dual_start_refused", self._on_dual_start_refused)):
             if hasattr(self._manager, _sig):
                 getattr(self._manager, _sig).connect(_slot)
@@ -11964,7 +11966,17 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             # (MeasurementSession.finish, M-END).
             self._discard_chosen = True
             self._ended_by_discard = True
-            self._manager.abort()
+            if self._manager.dual_press_pending():
+                # 4.3.72: an i1Pro 2 dual strip waits for its press. Killing
+                # the engine now would leave the instrument's ruler stream
+                # open (a tester's i1Pro 2 then answered nothing until it was
+                # unplugged), so the engine is asked to end the way Save and
+                # stop does: it keeps the request until the press closes the
+                # stream (M-DUAL-PRESS-TO-END), then ends. Nothing is kept all
+                # the same: _discard_chosen decides what the session keeps.
+                self._manager.send_save_partial_and_quit()
+            else:
+                self._manager.abort()
 
     def _on_stop(self) -> None:
         """Stop the measurement — through the one ending window (§S2.4/S2.5).
@@ -14376,6 +14388,32 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             self._dual_held_said = True
             self._log.appendPlainText(f"[{title}]\n{body}")
             self._log.ensureCursorVisible()
+
+    def _on_dual_press_to_end(self, ev: dict) -> None:
+        """4.3.72: a Stop or an End measurement reached the engine while a
+        dual strip waits for its press. The engine keeps it until the press
+        (only that press closes the instrument's ruler stream) and then acts
+        on it: the status line asks for the press (M-DUAL-PRESS-TO-END)."""
+        from workflow import measurement_messages as M
+        name = self._strip_name(str(ev.get("strip") or "")) or str(ev.get("strip") or "")
+        try:
+            seconds = int(ev.get("within_s") or 60)
+        except (TypeError, ValueError):
+            seconds = 60
+        title, body = M.M_DUAL_PRESS_TO_END.render(strip=name, seconds=seconds)
+        self._dual_prompt(title, body)
+        self._log.appendPlainText(f"[{title}]\n{body}")
+        self._log.ensureCursorVisible()
+
+    def _on_dual_end_without_press(self, ev: dict) -> None:
+        """4.3.72: that wait ended without the press: the instrument is still
+        in the middle of the strip and needs a replug (M-DUAL-REPLUG)."""
+        from workflow import measurement_messages as M
+        name = self._strip_name(str(ev.get("strip") or "")) or str(ev.get("strip") or "")
+        title, body = M.M_DUAL_REPLUG.render(strip=name)
+        self._dual_status(title, body)
+        self._log.appendPlainText(f"[{title}]\n{body}")
+        self._log.ensureCursorVisible()
 
     def _on_dual_pass_result(self, ev: dict) -> None:
         """A pass's verdict. A refused second pass makes the strip a misread

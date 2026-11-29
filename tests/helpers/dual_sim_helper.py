@@ -29,6 +29,12 @@ the events the device path emits, with the same names, fields and order:
   file_as, turn) arrives during it: the helper holds it and goes on waiting
   (4.3.49, cq_dd_strip / cq_dd_held_command); the command never reaches the
   replay;
+* ``{"event":"dual_press_to_end","strip":S,"cmd":C,"lamp_ok":b,"within_s":n}``
+  when quit / done / hold arrives during that wait (4.3.72, helper
+  2026-11-29a): the helper KEEPS it until the next swipe (the press), then
+  says the strip's result and passes the kept command to the replay; with no
+  swipe within ``CHROMIQ_DUAL_SIM_END_PRESS_S`` (60) it says
+  ``{"event":"dual_end_without_press","strip":S}`` and passes it on anyway;
 * ``{"event":"conditions","active":false,"why":"dual_dual_needs_ruler",
   "kept":true}`` when the ruler cannot be used (cq_cond_lose; "kept" since
   helper 2026-11-19d: the record of the strips already read is kept).
@@ -118,6 +124,10 @@ BLUE_AFTER_MS = 550
 #: runs on its own, so it holds a copy, pinned by tests/test_lights_quiet_default_is_written_once.py
 QUIET_DEFAULT_MS = 2100
 HELD = ("goto", "forward", "back", "next_unread", "file_as", "turn")
+#: 4.3.72 (helper 2026-11-29a): what is KEPT until the press while the second
+#: pass is due (cq_dd_end_take), and how long the press is waited for
+KEPT = ("quit", "done", "save", "hold")
+END_PRESS_S = float(os.environ.get("CHROMIQ_DUAL_SIM_END_PRESS_S", "60"))
 
 
 def main(argv: "list[str]") -> int:
@@ -162,7 +172,9 @@ def main(argv: "list[str]") -> int:
           "asked": False,
           "mode": "spot" if "-p" in argv else "scan",
           # 4.3.52: the blue before the second pass (see THE LIGHTS above)
-          "blue_due": None, "blue_at": None}
+          "blue_due": None, "blue_at": None,
+          # 4.3.72: a Stop / End measurement kept until the press
+          "kept": None, "kept_token": None}
 
     def emit(obj) -> None:
         line = (json.dumps(obj) if isinstance(obj, dict) else obj) + "\n"
@@ -307,6 +319,48 @@ def main(argv: "list[str]") -> int:
             # on waiting (cq_dd_held_command); the replay never sees it
             emit({"event": "dual_pass_held", "strip": st["strip"],
                   "cmd": cmd.get("cmd")})
+            continue
+        if (cmd and st["dual"] and not st["spot"] and st["phase"] == "uv"
+                and cmd.get("cmd") in KEPT):
+            # 4.3.72: kept until the press closes the ruler stream
+            # (cq_dd_strip); the first one asks for the press, a later one
+            # replaces it; with no press the wait ends after END_PRESS_S
+            if st["kept"] is None:
+                emit({"event": "dual_press_to_end", "strip": st["strip"],
+                      "cmd": "done" if cmd.get("cmd") in ("done", "save")
+                      else cmd.get("cmd"), "lamp_ok": not st["lamp_fault"],
+                      "within_s": int(END_PRESS_S)})
+                token = object()
+                st["kept_token"] = token
+
+                def _bound(tok=token, strip=st["strip"]):
+                    time.sleep(END_PRESS_S)
+                    if st["kept_token"] is tok and st["phase"] == "uv":
+                        st["kept_token"] = None
+                        st["phase"] = "lamp"
+                        emit(result("strip", strip, False,
+                                    "lamp" if st["lamp_fault"] else "uv_pass_missing"))
+                        emit({"event": "dual_end_without_press", "strip": strip})
+                        st["lamp_fault"] = ""
+                        kept, st["kept"] = st["kept"], None
+                        to_child(kept)
+                threading.Thread(target=_bound, daemon=True).start()
+            st["kept"] = cmd
+            continue
+        if (cmd and cmd.get("cmd") == "swipe" and st["dual"] and not st["spot"]
+                and st["phase"] == "uv" and st["kept"] is not None):
+            # the press after a kept Stop: the recorded second pass closes the
+            # stream, nothing of it is used, then the kept key is acted on
+            st["kept_token"] = None
+            st["phase"] = "lamp"
+            emit({"event": "scan_started"})
+            emit({"event": "scan_ready"})
+            time.sleep(PASS_S)
+            emit(result("strip", st["strip"], False,
+                        "lamp" if st["lamp_fault"] else "uv_pass_missing"))
+            st["lamp_fault"] = ""
+            kept, st["kept"] = st["kept"], None
+            to_child(kept)
             continue
         if not (cmd and cmd.get("cmd") == "swipe" and st["dual"]):
             if cmd is not None:
