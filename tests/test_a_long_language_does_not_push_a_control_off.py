@@ -443,7 +443,8 @@ def test_an_eliding_widget_still_answers_with_the_whole_name(qapp):
 
 @pytest.mark.parametrize("code", ("uk", "en", "de"))
 def test_the_print_chart_buttons_are_never_squeezed(qapp, code, tmp_path):
-    """All four, in every language, at least as wide as they say they need.
+    """All four, in every language, on ONE row, at least as wide as they say
+    they need, with the row's spacing between them.
 
     Sebastian photographed this row in Ukrainian and every one of the four was
     cut at BOTH ends. Measured in a real window the same day, this pane being
@@ -452,20 +453,30 @@ def test_the_print_chart_buttons_are_never_squeezed(qapp, code, tmp_path):
     all four were short, by 19, 19, 7 and 19 px. So the row was sized for
     English metrics and a language that needs more had nowhere to go.
 
+    THE ROW STAYS ONE ROW (Basti's rule, item 78, 2026-11-29). This test used
+    to accept a split into two rows as the cure; since 4.3.73 the tab instead
+    brings the buttons' side padding down and, only if that is not enough,
+    re-flows the labels inside their buttons (`TabPrint._fit_button_row`). So
+    what is guarded is the same thing the split guarded, asked differently: no
+    button gets less than its `minimumSizeHint`, no two touch, no word is cut.
+
     `minimumSizeHint` is the number that decides, not `minimumWidth`: the
     fitter's own floor was 110 px on all four and it is the STYLE's figure
-    (154, 153, 117, 158 in Ukrainian) that says what the label needs. A sweep
-    that asked about `minimumWidth` found nothing wrong with any of them.
+    (154, 153, 117, 158 in Ukrainian) that says what the label needs.
 
-    ASKED OF THE LAYOUT DECISION, NOT OF THE PAINTED WIDTHS, and that is not
-    a detail. The first version of this compared each button's width with its
-    `minimumSizeHint` and passed happily with the fault put back: offscreen,
-    a widget is simply given the room it asks for, so nothing is ever squeezed
-    and the guard could not see the thing it was written for. Which ROW each
-    button is on is decided by font metrics, which are real offscreen.
+    ASKED OF THE LAYOUT DECISION, NOT ONLY OF THE PAINTED WIDTHS: offscreen, a
+    widget is simply given the room it asks for, so nothing is ever squeezed
+    on its own. `_row_needs()` is the tab's own sum (the buttons' needs plus
+    the spacing) against the pane's room, measured with the real font after
+    the fit; it must say "fits". The widened-font case, where the fit has real
+    work to do in every language, is `tests/test_item78_print_buttons_keep_
+    their_spacing.py`.
 
-    MUTATION: force the one-row branch in `ui/tabs/tab_print.py` (change the
-    `need <= 580` test to `True`) and this goes red for uk and de.
+    The second half widens the buttons' font (17 px, as the screen's real
+    font made German too wide) so the fit has work to do on any host.
+
+    MUTATION: make `_fit_button_row` return at once and the second half goes
+    red: `_row_needs` says need > room.
     """
     i18n.set_language(code)
     from ui.tabs.tab_print import TabPrint
@@ -476,29 +487,42 @@ def test_the_print_chart_buttons_are_never_squeezed(qapp, code, tmp_path):
     tab.resize(1360, 900)
     tab.show()
     qapp.processEvents()
-
-    tops, hints = {}, {}
-    for attr in ("_print_page_btn", "_print_all_btn",
-                 "_clear_queue_btn", "_save_defaults_btn"):
-        b = getattr(tab, attr, None)
-        if b is None:
-            continue
-        tops[attr] = b.mapTo(tab, b.rect().topLeft()).y()
-        hints[attr] = b.sizeHint().width()
+    tab._fit_button_row()
+    qapp.processEvents()
+    _print_row_holds(tab, code)
+    from ui.widgets import ButtonFontFilter
+    for b in tab._row_btns:
+        f = b.font()
+        f.setPixelSize(17)
+        b.setFont(f)
+        ButtonFontFilter.fit(b)
+    tab._fit_button_row()
+    qapp.processEvents()
+    _print_row_holds(tab, code + ", 17 px")
     tab.hide()
 
-    need = sum(hints.values())
-    one_row = len(set(tops.values())) == 1
-    if need + 24 <= 580:
-        assert one_row, (
-            f"[{code}] the four buttons need {need} px and fit the 580 px "
-            "pane, but they have been split over two rows for nothing")
-    else:
-        assert not one_row, (
-            f"[{code}] the four buttons want {need} px of a 580 px pane and "
-            "are all on ONE row, so the layout is handing each of them less "
-            "than it asked for and the labels are cut at both ends. "
-            f"Widths asked for: {hints}")
+
+def _print_row_holds(tab, code):
+    btns = [b for b in tab._row_btns if b is not None]
+    assert len(btns) == 4
+    tops = {b.mapTo(tab, b.rect().center()).y() for b in btns}
+    assert max(tops) - min(tops) <= 1, f"[{code}] the four buttons are not on one row"
+    need, room = tab._row_needs()
+    assert need <= room, (
+        f"[{code}] the four buttons need {need} px with their spacing and the "
+        f"pane gives {room}: the layout is handing them less than they ask for")
+    sp = tab._btn_row.spacing()
+    if sp < 0:
+        sp = tab._left_panel.layout().spacing()
+    xs = sorted((b.mapTo(tab, b.rect().topLeft()).x(), b.width(), b) for b in btns)
+    for (x0, w0, b0), (x1, _w1, b1) in zip(xs, xs[1:]):
+        assert x1 - (x0 + w0) >= sp, (
+            f"[{code}] {b0.text()!r} and {b1.text()!r} are {x1 - (x0 + w0)} px "
+            f"apart; the row's spacing is {sp}")
+    for b, label in zip(tab._row_btns, tab._row_labels):
+        assert b.width() >= b.minimumSizeHint().width(), f"[{code}] {b.text()!r} cut"
+        assert b.text().replace("\n", " ").split() == label.replace("\n", " ").split(), \
+            f"[{code}] a word of {label!r} changed"
 
 
 def test_the_row_rule_itself_says_no_when_the_buttons_do_not_fit():
