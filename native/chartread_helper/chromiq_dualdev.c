@@ -29,6 +29,11 @@
  *     again (on the instrument a UV pass can only be lined up with the lamp
  *     pass of the same ruler stream: the recorded wire has no other form;
  *     provisional for the first Beta, docs/design/i1pro2_dual_scan.md).
+ *     While the UV pass is due nothing leaves its wait but the press, since
+ *     4.3.72: a Stop, an End measurement or any other such key is KEPT until
+ *     the press has closed the ruler stream (event dual_press_to_end) and is
+ *     acted on after it; with no press within CQ_DD_END_PRESS_MS the wait is
+ *     left anyway (event dual_end_without_press: the app asks for a replug).
  * M1 / M2 go through the driver's own output conversion, exactly as M0.
  *
  * AGPL-3.0 - see ../instlib/License.txt. */
@@ -541,32 +546,79 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	 * strip prompt (never over the open ruler stream), and a command that
 	 * would leave the wait (a jump, a move) is held: the wait goes on */
 	cq_cal_gate_set(0);
+	cq_dd_end_key = 0;
+	cq_dd_end_by = 0.0;
 	if ((v2 = (ipatch *)calloc((size_t)npatch, sizeof(ipatch))) == NULL)
 		rv2 = inst_internal_error;
 	else for (;;) {
-		int held;
+		int held, ek;
 		i1pro2_cq_dual_arm(it, CQ_DUAL_PHASE_UV);
 		rv2 = it->read_strip(it, "STRIP", npatch, (char *)strip, sguide, pwid, gwid, twid, v2);
-		if ((rv2 & inst_mask) != inst_user_abort || (held = cq_dd_held_command()) == 0)
+		if ((rv2 & inst_mask) != inst_user_abort)
+			break;			/* the press (its trigger closed the stream), or an error */
+		if ((held = cq_dd_held_command()) != 0) {
+			i1pro2_cq_dual_arm(it, CQ_DUAL_PHASE_OFF);
+			cq_emit_raw("{\"event\":\"dual_pass_held\",\"strip\":\"%s\",\"cmd\":\"%s\"}", sb,
+			            held == 'g' || held == 'G' ? "goto" : held == 'm' ? "file_as"
+			            : held == 'u' ? "turn" : held == 'n' || held == 'N' ? "next_unread"
+			            : held == 'b' || held == 'B' ? "back" : "forward");
+			continue;
+		}
+		/* 4.3.72 (helper 2026-11-29a): a Stop, an End measurement or any other
+		 * key that would leave the wait. Leaving it now would leave the ruler
+		 * stream open, and a tester's i1Pro 2 then answered nothing more
+		 * until it was unplugged (USB time-outs, "Read less bytes for
+		 * measurement read than expected"; twice in one morning, only when
+		 * the Stop came before the press). So the key is KEPT, the person is
+		 * asked for the press (event dual_press_to_end), and the wait goes on
+		 * exactly as for a held move: nothing is sent while it waits. After
+		 * the press the key is acted on (below). If no press comes within
+		 * CQ_DD_END_PRESS_MS the wait is left with the key anyway
+		 * (cq_uicallback) and the app is told the stream is still open
+		 * (dual_end_without_press: unplug and plug in again). */
+		if (cq_dd_end_key != 0 && cq_dd_end_by > 0.0 && cq_now_ms() > cq_dd_end_by) {
+			(void)cq_dd_end_take();		/* the kept key, which cq_uicallback put there */
 			break;
+		}
+		if ((ek = cq_dd_end_take()) == 0)
+			break;			/* left some other way: as before */
 		i1pro2_cq_dual_arm(it, CQ_DUAL_PHASE_OFF);
-		cq_emit_raw("{\"event\":\"dual_pass_held\",\"strip\":\"%s\",\"cmd\":\"%s\"}", sb,
-		            held == 'g' || held == 'G' ? "goto" : held == 'm' ? "file_as"
-		            : held == 'u' ? "turn" : held == 'n' || held == 'N' ? "next_unread"
-		            : held == 'b' || held == 'B' ? "back" : "forward");
+		if (cq_dd_end_key != 0)
+			cq_dd_end_key = ek;		/* a later choice replaces it; the bound stays */
+		else {
+			int ms = cq_dd_end_press_ms();
+			cq_dd_end_key = ek;
+			cq_dd_end_by = cq_now_ms() + (double)ms;
+			cq_emit_raw("{\"event\":\"dual_press_to_end\",\"strip\":\"%s\",\"cmd\":\"%s\","
+			            "\"lamp_ok\":%s,\"within_s\":%d}", sb,
+			            ek == 'd' || ek == 'D' ? "done" : ek == 'h' ? "hold"
+			            : (ek == 0x1b || ek == 0x03 || ek == 'q' || ek == 'Q') ? "quit" : "other",
+			            lamp_ok ? "true" : "false", ms / 1000);
+		}
 	}
 	i1pro2_cq_dual_arm(it, CQ_DUAL_PHASE_OFF);	/* the UV switch off on every way out */
 	cq_lights_second_pass_over();	/* 4.3.52: a blue not sent by now is skipped */
 	free(v2);
 	(void)i1pro2_cq_dual_take_uv(it, &u);
 	got_r = i1pro2_cq_ruler_take(it, &r);
+	if (cq_dd_end_key != 0 && (rv2 & inst_mask) == inst_user_abort) {
+		/* 4.3.72: the bound ran out without the press: the ruler stream is
+		 * still open (nothing closes it but that press) */
+		cq_emit_raw("{\"event\":\"dual_end_without_press\",\"strip\":\"%s\"}", sb);
+	}
 
-	if (!lamp_ok)
+	/* 4.3.72: a Stop or any other key that left the wait comes FIRST, also
+	 * after a refused first pass (before, "lamp" was checked first there and
+	 * the Stop was dropped: the strip became a misread, the app sent Retry
+	 * and the next lamp pass went out over the open stream). A kept key
+	 * (cq_dd_end_key) is acted on now that the press has closed the stream:
+	 * this strip is not filed, as for a Stop at the wait before. */
+	if (cq_dd_end_key != 0 || (rv2 & inst_mask) == inst_user_abort) {
+		*rv = inst_user_abort;	/* the loop handles the key or command */
+		why = lamp_ok ? "uv_pass_missing" : "lamp";
+	} else if (!lamp_ok)
 		why = "lamp";
-	else if ((rv2 & inst_mask) == inst_user_abort) {
-		*rv = rv2;				/* the loop handles the key or command */
-		why = "uv_pass_missing";
-	} else if (u.nread > CQ_DUAL_MAX_UV_READINGS)
+	else if (u.nread > CQ_DUAL_MAX_UV_READINGS)
 		why = "uv_pass_too_long";	/* refused whole (S3): move a little faster */
 	else if (rv2 != inst_ok || u.n <= 0)
 		why = "uv_pass_missing";
@@ -664,6 +716,11 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	free(cutv);
 	free(counts);
 	cq_ruler_rec_clear(&r);
+	if (cq_dd_end_key != 0) {
+		cq_dd_end_give_back(cq_dd_end_key);	/* the strip loop acts on it */
+		cq_dd_end_key = 0;
+		cq_dd_end_by = 0.0;
+	}
 	cq_dd.why = why;
 	if (why != NULL) {
 		cq_dd.n = 0;
