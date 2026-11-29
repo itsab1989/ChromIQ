@@ -49,7 +49,7 @@ def test_a_bad_first_pass_has_its_own_headline_and_the_failure_sound(qapp, tmp_p
     # 4.3.58 (item 17): the headline is M-DUAL-PASS-ONE-REFUSED now (no
     # second pass is asked for; tests/test_dual_refused_pass_one_asks_no_second.py)
     assert tab._status_bar_lbl.text() == (
-        "Strip A: pass 1 did not read. Press the button once, then read pass 1 again")
+        "Strip A: pass 1 did not read. The instrument is waiting: press its button once, then read pass 1 again")
     assert "does not ask for its second pass" in tab._log.toPlainText()
     tab.close()
 

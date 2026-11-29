@@ -1032,6 +1032,9 @@ class TabPrint(QWidget):
         # which fits perfectly well, onto three lines. So the labels are left
         # exactly as the translator broke them whenever the four fit as they
         # are, and re-flowed only when they do not.
+        # The labels as the translator broke them: `_fit_button_row` starts
+        # from these again once the real font is known (item 78).
+        _translated = [b.text() for b in _btns]
         if not buttons_fit_one_row([b.sizeHint().width() for b in _btns],
                                    max(btn_row.spacing(), 0)):
             _room = max((PANE_W - _gaps) // len(_btns) - _chrome, 40)
@@ -1044,6 +1047,11 @@ class TabPrint(QWidget):
         btn_row.addWidget(self._clear_queue_btn)
         btn_row.addWidget(self._save_defaults_btn)
         ll.addLayout(btn_row)
+        # Measured again once the buttons wear their real font (item 78,
+        # `_fit_button_row`), from the translator's own labels.
+        self._btn_row = btn_row
+        self._row_btns = _btns
+        self._row_labels = _translated
 
         # Status — hidden when empty so it doesn't add gap below buttons
         self._status_lbl = QLabel("", left)
@@ -1131,6 +1139,7 @@ class TabPrint(QWidget):
         depends on files on disk (the chart's colorimetric-reference marker,
         the run's profile) which can change while this tab is hidden."""
         super().showEvent(event)
+        self._fit_button_row()
         self._i1io_build_waiting_sheets()
         self._recheck_default_printer()
         if not getattr(self, "_printers_loaded", False):
@@ -1147,6 +1156,89 @@ class TabPrint(QWidget):
             self._update_cmyk_route_note()
         except Exception:      # noqa: BLE001 — never break tab switching
             log.warning("CMYK route note refresh on show failed", exc_info=True)
+
+    #: The side padding the Print row's buttons may come down to, in turn,
+    #: when the row does not fit (None: the app's own, 18 px).
+    _ROW_PADDINGS = (None, 12, 8)
+    _fitting_row = False
+
+    def changeEvent(self, event) -> None:       # noqa: N802 — Qt's name
+        super().changeEvent(event)
+        from PyQt6.QtCore import QEvent
+        if (event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange)
+                and self.isVisible() and not self._fitting_row):
+            # A theme switch restyles the buttons: measure the row again, on
+            # the next turn, outside the style change's own delivery.
+            QTimer.singleShot(0, self._fit_button_row)
+
+    def _row_needs(self) -> "tuple[int, int]":
+        """What the four Print buttons need side by side, with the row's own
+        spacing between them, and what the pane gives them."""
+        sp = self._btn_row.spacing()
+        if sp < 0:
+            sp = max(self._left_panel.layout().spacing(), 0)
+        need = sum(max(b.minimumWidth(), b.minimumSizeHint().width())
+                   for b in self._row_btns) + sp * (len(self._row_btns) - 1)
+        m = self._left_panel.layout().contentsMargins()
+        room = (self._left_panel.width() or PANE_W) - m.left() - m.right()
+        return need, room
+
+    def _refit_row_buttons(self, padding) -> None:
+        from ui.widgets import ButtonFontFilter
+        for b in self._row_btns:
+            b.setStyleSheet("" if padding is None else (
+                "QPushButton {{ padding-left: {p}px; padding-right: {p}px; }}"
+                .format(p=padding)))
+            b.setMinimumWidth(0)
+            ButtonFontFilter.fit(b)
+
+    def _fit_button_row(self) -> None:
+        """THE FOUR PRINT BUTTONS KEEP THEIR SPACING (item 78, 2026-11-29).
+
+        Photographed on screen in German: "WARTESCHLANGE LEEREN" and "ALS
+        STANDARD SICHERN" lay 5 px over each other, while English had its
+        10 px. The one-row decision above is taken while the tab is built,
+        before the buttons wear the font they are painted in (capitals,
+        `ButtonFontFilter`), so it said "fits" for 533 px of buttons in a
+        516 px row; the layout then squeezed them onto each other.
+
+        Measured here, with the real font: when the labels as they stand do
+        not fit, the buttons' side padding comes down (18, then 12, then
+        8 px); only if that is not enough are the labels re-flowed inside
+        their buttons. The row stays one row, no word is cut, and a row that
+        fits (English) is left exactly as it was."""
+        if self._fitting_row or not getattr(self, "_row_btns", None):
+            return
+        self._fitting_row = True
+        try:
+            for b, text in zip(self._row_btns, self._row_labels):
+                if b.text() != text:
+                    b.setText(text)
+            for padding in self._ROW_PADDINGS:
+                self._refit_row_buttons(padding)
+                need, room = self._row_needs()
+                if need <= room:
+                    break
+            else:
+                from PyQt6.QtGui import QFontMetrics
+                n = len(self._row_btns)
+                sp = need - sum(max(b.minimumWidth(),
+                                    b.minimumSizeHint().width())
+                                for b in self._row_btns)
+                for b in self._row_btns:
+                    chrome = b.minimumSizeHint().width() - max(
+                        QFontMetrics(b.font()).horizontalAdvance(x.upper())
+                        for x in (b.text() or " ").split("\n"))
+                    rewrap_button_label(b, max((room - sp) // n - chrome, 40))
+                self._refit_row_buttons(self._ROW_PADDINGS[-1])
+            lay = self._left_panel.layout()
+            self._btn_row.invalidate()
+            lay.invalidate()
+            lay.activate()
+        except Exception:      # noqa: BLE001 — sizing must never raise
+            log.debug("Print button row not fitted", exc_info=True)
+        finally:
+            self._fitting_row = False
 
     def reload_printers(self) -> None:
         """Ask CUPS again — for callers that need the list refreshed on demand."""
