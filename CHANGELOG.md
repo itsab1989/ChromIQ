@@ -1,5 +1,31 @@
 # Changelog
 
+## v4.3.71
+
+**i1iO table (Beta): on a chart without aiming crosses you can aim at the outer corners of the corner patches instead of their centres.**
+
+### New
+
+- **i1iO table (Beta): "Aim at (charts without crosses): Patch centres / Outer patch corners"** in the Measure tab, beside "Only these strips", in Guided and Manual, for a table chart. With Outer patch corners you put the cross hairs on the outer corner of each of the three corner patches, where its two outer edges meet, with one hair along each edge, instead of guessing the middle of a plain patch. The aiming pages name the corner and its patch ("Aim at the top-left corner of patch A1") and the preview rings that point. Aims that fit the other way are refused, and the refusal says so; ChromIQ never switches by itself. Patch centres stays the default. The choice is stored with the target and kept by Save as Defaults; for a chart with crosses on every page it is greyed, and pages with crosses are always aimed at their crosses. The explanation is behind the (i).
+
+### Changed
+
+- **i1iO table (Beta): only the three aimed points change.** Every patch and every row is read where it is read with the centres, and nothing new is sent to the table. The one line that follows an aim directly, the first careful step towards the front of the table, starts half a patch further out along the row, at the corner the arm was pushed to by hand. A sheet laid at the very left edge is refused a few millimetres earlier, with the usual advice.
+- **The logs say which way was used:** the app log at START and with every page's aims, the session log for every aim.
+
+### Documentation
+
+- The specifications have a new section awaiting confirmation: Aim at, the outer patch corners, with its texts.
+
+### Internal
+
+- i1iO table: with Patch centres every line sent is the line 4.3.70 sends (compared on the simulated table). With the Beta off nothing changes for any instrument.
+
+### Known issues
+
+- Aiming at the outer corners has not been tried on a real table yet. Whether a corner is aimed more exactly than a centre is not measured yet: the app log of one page aimed both ways would show it.
+- The new texts of this version are shown as proposed texts and may still be reworded.
+
 ## v4.3.70
 
 **i1iO table (Beta): measure only the strips you name. i1iSis (Beta): a chart larger than the model can feed is printed as pieces on one sheet.**
