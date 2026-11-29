@@ -175,7 +175,7 @@ def run(exe: Path, chart: Path, work: Path, script, env=None, timeout: float = 4
             pass
 
     def press():
-        (cache / "press").write_text("1")
+        (cache / "press").write_text("1", encoding="utf-8")
 
     later: list = []           # (when, action)
     seen = step = 0

@@ -11966,7 +11966,8 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             # (MeasurementSession.finish, M-END).
             self._discard_chosen = True
             self._ended_by_discard = True
-            if self._manager.dual_press_pending():
+            pending = getattr(self._manager, "dual_press_pending", None)
+            if pending is not None and pending():
                 # 4.3.72: an i1Pro 2 dual strip waits for its press. Killing
                 # the engine now would leave the instrument's ruler stream
                 # open (a tester's i1Pro 2 then answered nothing until it was
