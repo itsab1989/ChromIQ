@@ -6224,7 +6224,7 @@ def _applog_table_opened(win) -> None:
              stored_tile_white=bool(getattr(job, "stored_tile_white", False)),
              row_placement_check=_row_placement_check(),
              row_identity_check=_row_identity_check(),
-             aim_at=getattr(job, "aim_at", None) or getattr(win, "_aim_at", None),
+             aim_at=getattr(win, "_aim_at", None) or getattr(job, "aim_at", None),
              popups=bool(getattr(win, "_popups", False)))
     except Exception:      # noqa: BLE001
         pass

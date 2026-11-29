@@ -28,10 +28,11 @@ def demo_sheet() -> dict:
     return json.loads(DEMO_SHEET.read_text(encoding="utf-8"))
 
 
-def demo_aims(sheet=None, origin=DEMO_ORIGIN, page=0):
+def demo_aims(sheet=None, origin=DEMO_ORIGIN, page=0, at=sc.AIM_CENTRES):
+    """Where the person puts the sight, as p1 readings (*at*: Aim at, "centres" or "corners")."""
     sheet = sheet or demo_sheet()
     out = []
-    for a in sc.aims_of(sheet, page):
+    for a in sc.aims_of(sheet, page, at):
         u = sc.sheet_table_mm(sheet, a["page_mm"])
         out.append((int(round(origin[0] - 10 * u[0])), int(round(origin[1] + 10 * u[1]))))
     return out
