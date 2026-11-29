@@ -224,6 +224,7 @@ static unsigned int msec_time(void) { return now_ms; }
 static int cq_lights_gen = 2;
 static int cq_lights_signals_on(void) { return 1; }
 static int i1pro2_cq_lights_second_pass(void *pp) { (void)pp; printf("SEND %u\n", now_ms); return 1; }
+static void cq_lights_say(int good) { printf("SAY %d\n", good); }	/* helper 2026-11-29c */
 static void *cq_lights_it = (void *)1;
 static void cq_emit_raw(const char *fmt, ...) {
 	va_list a; va_start(a, fmt); vprintf(fmt, a); va_end(a); printf("\n");
@@ -293,7 +294,7 @@ def test_the_bundled_helper_takes_the_waits():
     if not exe.is_file():
         pytest.skip("no bundled helper in this checkout")
     data = exe.read_bytes()
-    assert b"chromiq-chartread 2026-11-29b " in data and b"+instrument-waits" in data
+    assert b"chromiq-chartread 2026-11-29c " in data and b"+instrument-waits" in data
     for s in (b"--lamp-off-ms", b"--lights-blue-quiet-ms", b"--lights-blue-after-ms",
               b"instrument_waits"):
         assert s in data, s

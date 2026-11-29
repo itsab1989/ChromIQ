@@ -891,6 +891,7 @@ static int cq_dd_nocal = 0;		/* -N was given */
 static void cq_lights_second_pass_due(int lamp_ok);
 static void cq_lights_second_pass_over(void);
 static void cq_lights_second_pass_poll(void);
+static void cq_lights_say(int good);	/* helper 2026-11-29c: red2 at a refused pass 1 */
 #include "chromiq_dualcal.h"
 #include "chromiq_dualdev.c"
 
@@ -2756,6 +2757,19 @@ static void cq_lights_second_pass_due(int lamp_ok) {
 	 * not sent: one write fewer, nothing new on the wire. */
 	if (!lamp_ok) {
 		cq_emit_raw("{\"event\":\"lights\",\"second_pass\":\"skipped\",\"why\":\"lamp_refused\"}");
+		/* helper 2026-11-29c (Basti, 29 Nov 2026: "the red light actually
+		 * sounds like a good idea"): in place of the skipped blue, the red
+		 * twice the strip gets anyway after the press, sent NOW, so the
+		 * instrument does not look dead while it waits for that press (a
+		 * tester's i1Pro 2 showed no light there). The same request as every
+		 * red2 (the driver's result call: the recorded 0xD6 + 2990-byte program
+		 * on 0x03, its checks, RULE B's clock), at the blue's own place: pass
+		 * 1's read_strip has returned, no trigger is pending, the button
+		 * read and the ruler stream run, as for every recorded blue. The red2
+		 * after the press is sent as before (i1Profiler's red after the return
+		 * pass of a refused first pass is recorded there); the press's
+		 * trigger waits the quiet time after this write, as after any light. */
+		cq_lights_say(0);
 		return;
 	}
 	if ((cq_lights_blue_due = msec_time() + (unsigned int)cq_lights_blue_after_now()) == 0)

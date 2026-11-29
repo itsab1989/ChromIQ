@@ -271,15 +271,19 @@ def test_the_helper_sends_no_blue_after_a_refused_first_pass():
     refused = fn.index("if (!lamp_ok)")
     assert refused < fn.index("cq_lights_blue_due = msec_time()")
     assert '\\"why\\":\\"lamp_refused\\"' in fn[refused:]
+    # helper 2026-11-29c: the red twice in the blue's place, through the one
+    # result call (the driver's red2), and the function returns there
+    tail = fn[refused:fn.index("cq_lights_blue_due = msec_time()")]
+    assert tail.count("cq_lights_say(0);") == 1 and tail.index("cq_lights_say(0);") < tail.index("return;")
     # the wire is unchanged: the UV pass is still waited for after a refused pass 1
     assert "it->read_strip(it, \"STRIP\", npatch, (char *)strip" in dd
     ext = (ROOT / "native" / "chartread_helper" / "chromiq_ext.h").read_text(
         encoding="utf-8")
-    assert '"chromiq-chartread 2026-11-29b ' in ext and "+lamp-refused-no-blue" in ext
+    assert '"chromiq-chartread 2026-11-29c ' in ext and "+lamp-refused-no-blue" in ext
     binary = ROOT / "native" / "chromiq-chartread"
     if binary.exists():
         data = binary.read_bytes()
-        assert b"chromiq-chartread 2026-11-29b " in data and b"lamp_refused" in data
+        assert b"chromiq-chartread 2026-11-29c " in data and b"lamp_refused" in data
 
 
 SIM = ROOT / "tests" / "helpers" / "dual_sim_helper.py"
@@ -327,6 +331,10 @@ def test_the_simulation_says_no_blue_after_a_refused_first_pass(tmp_path, monkey
         s.finish()
     lights = [e for e in refused if e.get("event") == "lights"]
     assert {"event": "lights", "second_pass": "skipped", "why": "lamp_refused"} in lights
+    # helper 2026-11-29c: the red at once, then the red after the strip
+    k = lights.index({"event": "lights", "second_pass": "skipped", "why": "lamp_refused"})
+    assert lights[k + 1] == {"event": "lights", "sent": "red2"}
+    assert [e.get("sent") for e in lights].count("red2") == 2
     assert not any(str(e.get("sent", "")).startswith("blue") for e in lights)
     assert [e["lamp_ok"] for e in refused if e.get("event") == "dual_pass"] == [False]
     assert any(str(e.get("sent", "")).startswith("blue") for e in good

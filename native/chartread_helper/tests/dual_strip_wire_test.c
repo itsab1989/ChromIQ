@@ -25,6 +25,10 @@
  * have n patches ArgyllCMS can cut (paper, 40 readings a patch, paper).
  * CQ_WIRE_SHORT_AT=<k>: the dark read of the k-th press comes back short, as
  * an instrument's "Read less bytes for measurement read than expected".
+ * CQ_WIRE_LIGHTS=1 (helper 2026-11-29b): the instrument reports its indicator
+ * LEDs (I1PRO_CAP2_IND_LED), so the lights Beta (--i1pro2-lights) can use
+ * them; each light request is printed as every other ("WIRE CTL d6 <size>",
+ * "WIRE WR 03 <program>"). Without it the fake has no indicator LEDs, as before.
  * And ONE planted fault, modelled on a tester's i1Pro 2 (two lost connections
  * on 29 Nov 2026): a LIT trigger that does not carry "ruler end" sent while
  * the stream is open (a dark one before the UV pass is what i1Profiler sends
@@ -79,6 +83,7 @@ static volatile int scan_total = 0;		/* readings of the pass under way */
 static int lamp_patches = 0;			/* CQ_WIRE_LAMP_PATCHES: a lamp pass with this many patches */
 static int lamp_ok_left = 0;			/* CQ_WIRE_LAMP_OK: how many lamp passes are cut into patches */
 static int short_at = 0;				/* CQ_WIRE_SHORT_AT: this press's dark read comes back short */
+static int with_lights = 0;				/* CQ_WIRE_LIGHTS: the indicator LEDs are there */
 static volatile int presses = 0;
 static volatile int scanning = 0;
 static volatile int stream_open = 0;	/* the ruler stream runs */
@@ -367,6 +372,8 @@ static inst_code fake_init_inst(inst *pp) {
 
 	usb_init_cancel(&m->rd_sync);
 	m->capabilities2 = I1PRO_CAP2_WL_LED | I1PRO_CAP2_UV_LED | I1PRO_CAP2_ZEB_RUL;
+	if (with_lights)
+		m->capabilities2 |= I1PRO_CAP2_IND_LED;
 	m->serno = 987655;
 	m->fwrev = 634;
 	m->msec = msec_time();
@@ -525,6 +532,8 @@ int main(int argc, char *argv[]) {
 		short_at = atoi(getenv("CQ_WIRE_SHORT_AT"));
 	if (getenv("CQ_WIRE_LAMP_OK") != NULL)
 		lamp_ok_left = atoi(getenv("CQ_WIRE_LAMP_OK"));
+	if (getenv("CQ_WIRE_LIGHTS") != NULL)
+		with_lights = atoi(getenv("CQ_WIRE_LIGHTS")) != 0;
 #ifdef NT
 	_putenv_s("XDG_CACHE_HOME", argv[1]);
 #else

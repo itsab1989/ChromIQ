@@ -37,6 +37,11 @@ review:
   source with this same fake);
 * a hardware error in strip mode is answered from the command channel: a quit
   ends the helper.
+
+Helper 2026-11-29c adds one thing, tested at the end of this file with the
+lights Beta on (``CQ_WIRE_LIGHTS``): the red twice goes out at once after a
+refused first pass, in the blue's place; everything else is the 2026-11-29b
+helper's (4.3.72 + the table's kept-tile wavelength), request for request (``tests/data/dual_strip_wire_lights_29b.json``).
 """
 from __future__ import annotations
 
@@ -117,11 +122,12 @@ class Run:
 
 
 def run(exe: Path, chart: Path, work: Path, script, env=None, timeout: float = 45.0,
-        unread_answer: str = "yes") -> Run:
+        unread_answer: str = "yes", extra_args=()) -> Run:
     """One life of the helper in strip mode with the dual scan. The person
     presses for pass 1 at every strip prompt while *script* has steps left,
     and at every second-pass wait does the next step of *script*:
-    ``press``; ``stop+press`` (Stop, then the press a second later);
+    ``press``; ``slowpress`` (the press 1.5 s after the wait began, once
+    the blue was due); ``stop+press`` (Stop, then the press a second later);
     ``done+press`` (End measurement, then the press); ``goto+press`` (a jump,
     then the press); ``stop`` (Stop and no press at all). The app's answers
     are scripted as the Measure tab gives them: Retry after a refused first
@@ -135,10 +141,11 @@ def run(exe: Path, chart: Path, work: Path, script, env=None, timeout: float = 4
         shutil.copy(chart.with_suffix(suf), rdir / ("chart" + suf))
     cdir = rdir / "cond"
     cdir.mkdir()
-    args = [str(exe), str(cache), "--", "--json", "--ruler", "--condition-dir", str(cdir),
-            *DUAL, "-v", str(rdir / "chart")]
+    args = [str(exe), str(cache), "--", "--json", "--ruler", *extra_args,
+            "--condition-dir", str(cdir), *DUAL, "-v", str(rdir / "chart")]
     e = dict(os.environ)
-    for k in ("CQ_WIRE_LAMP_PATCHES", "CQ_WIRE_LAMP_OK", "CQ_WIRE_SHORT_AT", "CQ_DD_END_PRESS_MS"):
+    for k in ("CQ_WIRE_LAMP_PATCHES", "CQ_WIRE_LAMP_OK", "CQ_WIRE_SHORT_AT", "CQ_DD_END_PRESS_MS",
+              "CQ_WIRE_LIGHTS"):
         e.pop(k, None)
     e.update(env or {})
     t0 = time.monotonic()
@@ -204,6 +211,8 @@ def run(exe: Path, chart: Path, work: Path, script, env=None, timeout: float = 4
                 t = time.monotonic() + 0.3
                 if act == "press":
                     later.append((t, press))
+                elif act == "slowpress":             # after the blue was due (550 ms)
+                    later.append((t + 1.2, press))
                 elif act == "stop":
                     later.append((t, lambda: send(cmd="quit")))
                 elif act == "done":                  # End measurement, no press
@@ -401,6 +410,179 @@ def test_h_the_paths_without_a_stop_send_what_4370_sent(exe, chart, tmp_path):
 
 def test_i_the_build_string_names_the_change():
     ext = (HELPER_SRC / "chromiq_ext.h").read_text(encoding="utf-8")
-    assert '"chromiq-chartread 2026-11-29b ' in ext and "+dual-stop-waits-for-press" in ext
+    assert '"chromiq-chartread 2026-11-29c ' in ext and "+dual-stop-waits-for-press" in ext
     data = (ROOT / "native" / "chromiq-chartread").read_bytes()
-    assert b"chromiq-chartread 2026-11-29b " in data and b"dual_press_to_end" in data
+    assert b"chromiq-chartread 2026-11-29c " in data and b"dual_press_to_end" in data
+    assert "+dual-tile-wavelength+red-at-refused-pass\"" in ext       # 29c
+    assert b"+red-at-refused-pass" in data
+
+
+# ------------------------------------- the red at a refused first pass (29c)
+#
+# Helper 2026-11-29c (Basti, 29 Nov 2026: "the red light actually sounds like a
+# good idea to me if it does not cause other regressions"). With the lights Beta
+# and its result signals on, a first pass ArgyllCMS refused showed NO light
+# while the helper waited for the one press that closes the ruler stream (the
+# blue is skipped there since 4.3.58), so the instrument looked dead. Now the
+# red twice goes out at once, in the blue's place: the same 0xD6 + 2990-byte
+# program on 0x03 as every red2 (cq_lights_seq_red2), at the moment the blue is
+# sent from (pass 1 returned, no trigger pending, the ruler stream and the button
+# read running: i1Profiler sent all 16 checked blues there). Nothing else moves:
+# the press's recorded second pass, the stream close and the red after it are
+# helper 2026-11-29b's (tests/data/dual_strip_wire_lights_29b.json, recorded
+# from the 2026-11-29b source, wip/wavelength-consistency 997174f1b, with this
+# fake and CQ_WIRE_LIGHTS=1; the same requests as from the 4.3.72 source).
+
+LIGHTS_BASELINE = ROOT / "tests" / "data" / "dual_strip_wire_lights_29b.json"
+PROGRAMS_H = ROOT / "native" / "instlib" / "cq_i1pro2_programs.h"
+LIT = ["--i1pro2-lights", "--lights-signals", "--lights-quiet-ms", "300"]
+LIT_ENV = {"CQ_WIRE_LIGHTS": "1"}
+LIGHTS_RUNS = {
+    # the refused first pass: these get the red at the refusal
+    "lit_refused_then_press": (["press"], {}, LIT),
+    "lit_refused_stop_then_press": (["stop+press"], {}, LIT),
+    "lit_refused_done_then_press": (["done+press"], {}, LIT),
+    "lit_refused_jump_held_then_press": (["goto+press"], {}, LIT),
+    "lit_refused_no_press": (["stop"], {"CQ_DD_END_PRESS_MS": "1500"}, LIT),
+    # everything else: 29b's requests, request for request
+    "lit_accepted_then_press": (["press"], LAMP_OK, LIT),
+    "lit_accepted_blue_then_press": (["slowpress"], LAMP_OK, LIT),
+    "lit_accepted_stop_then_press": (["stop+press"], LAMP_OK, LIT),
+    "lit_accepted_no_press": (["stop"], {**LAMP_OK, "CQ_DD_END_PRESS_MS": "2500"}, LIT),
+    "ready_light_only_refused_then_press": (["press"], {},
+                                            ["--i1pro2-lights", "--lights-quiet-ms", "300"]),
+}
+REFUSED = {n for n in LIGHTS_RUNS if n.startswith("lit_refused_")}
+RED2_CTL = "CTL d6 00000bae"          # 2990 bytes follow on 0x03
+OFF_NOW_CTL = "CTL d6 0000000f"
+
+
+def _norm(req: "list[str]") -> "list[str]":
+    """A light program as its size and hash (the baseline stays small)."""
+    import hashlib
+    out = []
+    for w in req:
+        if w.startswith("WR 03 "):
+            b = bytes.fromhex(w[6:])
+            w = f"WR 03 {len(b)} sha256:{hashlib.sha256(b).hexdigest()[:16]}"
+        out.append(w)
+    return out
+
+
+def _red2_program() -> bytes:
+    """cq_lights_seq_red2 as the driver holds it (the recorded program)."""
+    import re
+    src = PROGRAMS_H.read_text(encoding="utf-8")
+    body = src[src.index("cq_lights_seq_red2[2990] = {"):]
+    body = body[body.index("{") + 1:body.index("};")]
+    body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+    return bytes(int(x, 16) for x in re.findall(r"0x([0-9a-fA-F]{2})", body))
+
+
+def lights_traces(exe: Path, chart: Path, tmp: Path) -> dict:
+    return {name: run(exe, chart, tmp / name, script, env={**LIT_ENV, **env}, extra_args=extra)
+            for name, (script, env, extra) in LIGHTS_RUNS.items()}
+
+
+@pytest.fixture(scope="module")
+def lit(exe, chart, tmp_path_factory) -> dict:
+    return lights_traces(exe, chart, tmp_path_factory.mktemp("lit"))
+
+
+def _lamp_pass_end(req: "list[str]") -> int:
+    """The index just after the strip's first pass (0x0105) and its reads."""
+    i = next(i for i, w in enumerate(req) if _flags(w) == 0x0105) + 1
+    while i < len(req) and req[i].startswith("RD"):
+        i += 1
+    return i
+
+
+def test_j_a_refused_first_pass_gets_the_red_at_once(lit):
+    red = _red2_program()
+    assert len(red) == 2990
+    for name in sorted(REFUSED):
+        r = lit[name]
+        assert r.code == 0 and "WEDGED" not in r.wire, (name, r.code)
+        req = r.requests
+        i = _lamp_pass_end(req)
+        # the very next requests: the red2, exactly the driver's program
+        assert req[i] == RED2_CTL, (name, req[i - 1:i + 2])
+        assert req[i + 1] == "WR 03 " + red.hex(), name
+        # sent before the press and before any trigger of the return pass
+        presses = [j for j, x in enumerate(r.wire) if x == "PRESS"]
+        red_at = r.wire.index(RED2_CTL)
+        assert presses[0] < red_at, name                 # after pass 1's press...
+        assert len(presses) == 1 or red_at < presses[1], name   # ...before the closing one
+        ev = [e for e in r.events if e.get("event") in ("lights", "dual_pass", "dual_pass_result")]
+        k = next(j for j, e in enumerate(ev) if e.get("event") == "dual_pass")
+        assert ev[k]["lamp_ok"] is False
+        assert ev[k + 1] == {"event": "lights", "second_pass": "skipped", "why": "lamp_refused"}
+        assert ev[k + 2] == {"event": "lights", "sent": "red2"}, (name, ev[k:k + 4])
+
+
+def test_k_nothing_else_moves_after_a_refused_first_pass(lit):
+    """Take the one red2 out and what is left is 29b's, request for
+    request: the press's dark and UV-with-ruler-end triggers, the volts, the
+    red after the press (Retry), the close. With no press at all, the close's
+    own lights off (which 29b sends after a blue there too) is the other
+    difference."""
+    want = json.loads(LIGHTS_BASELINE.read_text(encoding="utf-8"))["runs"]
+    for name in sorted(REFUSED):
+        got = _norm(lit[name].requests)
+        i = _lamp_pass_end(got)
+        assert got[i] == RED2_CTL
+        rest = got[:i] + got[i + 2:]
+        if name == "lit_refused_no_press":
+            assert rest[-2:] == [OFF_NOW_CTL, _norm([lit[name].wire[-1]])[0]], rest[-3:]
+            assert lit[name].wire[-4:-2] == ["STATE uv_en 0 lit 0 stream open", "CLOSE"]
+            rest = rest[:-2]
+        assert rest == want[name], name
+
+
+def test_l_the_red_after_the_press_is_still_sent(lit):
+    """The red twice after the press (the strip is read again) stays where
+    29b and i1Profiler send it: the same program, after the stream close."""
+    r = lit["lit_refused_then_press"]
+    req = r.requests
+    reds = [i for i, w in enumerate(req) if w == RED2_CTL]
+    assert len(reds) == 2, reds
+    assert req[reds[0] + 1] == req[reds[1] + 1]
+    close = r.wire.index("RULER END short")
+    assert r.wire.index("CTL d6 00000bae", close) > close
+    assert [e.get("sent") for e in r.events if e.get("event") == "lights"
+            and e.get("sent") == "red2"] == ["red2", "red2"]
+    assert any(e.get("event") == "error" and e.get("kind") == "misread" for e in r.events)
+
+
+def test_m_every_other_lit_path_is_29bs(lit):
+    want = json.loads(LIGHTS_BASELINE.read_text(encoding="utf-8"))
+    assert set(want["runs"]) == set(LIGHTS_RUNS)
+    for name in sorted(set(LIGHTS_RUNS) - REFUSED):
+        assert lit[name].code == 0, name
+        assert _norm(lit[name].requests) == want["runs"][name], name
+    # the blue still goes out after an accepted first pass, and no red with it
+    blue = lit["lit_accepted_blue_then_press"]
+    sent = [e.get("sent") for e in blue.events if e.get("event") == "lights" and e.get("sent")]
+    assert "blue" in sent or "blue_right" in sent, sent
+    k = next(i for i, e in enumerate(blue.events) if e.get("event") == "dual_pass")
+    res = next(i for i, e in enumerate(blue.events) if e.get("event") == "dual_pass_result")
+    assert not [e for e in blue.events[k:res] if e.get("sent") == "red2"]
+    # without result signals (the ready light only) no red, as before
+    assert not [e for e in lit["ready_light_only_refused_then_press"].events
+                if e.get("sent") == "red2"]
+
+
+def test_n_the_press_waits_the_quiet_time_after_that_red(exe, chart, tmp_path):
+    """RULE B as for every light write: with the default 2.1 s a quick press's
+    trigger waits (held_ms), the bytes do not change."""
+    r = run(exe, chart, tmp_path, ["press"], env=LIT_ENV,
+            extra_args=["--i1pro2-lights", "--lights-signals"])
+    assert r.code == 0
+    ev = [e for e in r.events if e.get("event") in ("lights", "dual_pass_result")]
+    k = ev.index({"event": "lights", "sent": "red2"})
+    assert "held_ms" in ev[k + 1] and 0 < ev[k + 1]["held_ms"] <= 2100 + 200, ev[k:k + 3]
+    assert ev[k + 2].get("event") == "dual_pass_result"
+    want = json.loads(LIGHTS_BASELINE.read_text(encoding="utf-8"))["runs"]
+    got = _norm(r.requests)
+    i = _lamp_pass_end(got)
+    assert got[:i] + got[i + 2:] == want["lit_refused_then_press"]

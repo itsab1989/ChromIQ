@@ -350,7 +350,10 @@ def test_the_helper_sends_the_blue_550_ms_after_pass_1_from_the_armed_wait():
     assert "#define CQ_LIGHTS_BLUE_AFTER_MS 550" in h
     due = _body(h, "static void cq_lights_second_pass_due(int lamp_ok) {")
     assert "cq_lights_signals_on()" in due and "cq_lights_gen != 2" in due
-    assert "i1pro2_cq_" not in due                  # only a time, nothing sent
+    assert "i1pro2_cq_" not in due                  # only a time, nothing sent...
+    # ...but after a refused first pass (helper 2026-11-29c): the red twice at
+    # once, through the one result call every red2 takes
+    assert due.count("cq_lights_say(") == 1 and "cq_lights_say(0);" in due
     poll = _body(h, "static void cq_lights_second_pass_poll(void) {")
     assert "i1pro2_cq_lights_second_pass(cq_lights_it)" in poll
     assert poll.index("cq_lights_blue_due = 0;") < poll.index("i1pro2_cq_lights_second_pass(")
@@ -374,6 +377,7 @@ static int cq_lights_gen = 2;
 static int sig_on = 1;
 static int cq_lights_signals_on(void) { return sig_on; }
 static int i1pro2_cq_lights_second_pass(void *pp) { (void)pp; printf("SEND\n"); return 1; }
+static void cq_lights_say(int good) { printf("SAY %d\n", good); }
 static void cq_emit_raw(const char *fmt, ...) {
 	va_list a; va_start(a, fmt); vprintf(fmt, a); va_end(a); printf("\n");
 }
@@ -396,7 +400,8 @@ int main(void) {
 	now_ms += 1000; cq_lights_second_pass_poll(); cq_lights_second_pass_over();
 	step("gen3"); cq_lights_gen = 3; cq_lights_second_pass_due(1); cq_lights_gen = 2;
 	now_ms += 1000; cq_lights_second_pass_poll(); cq_lights_second_pass_over();
-	/* 4.3.58 (item 17): after a refused first pass, never due, and said */
+	/* 4.3.58 (item 17): after a refused first pass, never due, and said;
+	 * since helper 2026-11-29c the red twice at once (SAY 0), once */
 	step("refused"); cq_lights_second_pass_due(0);
 	now_ms += 1000; cq_lights_second_pass_poll(); cq_lights_second_pass_over();
 	printf("END\n");
@@ -432,6 +437,7 @@ def test_the_helpers_due_poll_over_run_as_written(tmp_path):
         "STEP nosig",
         "STEP gen3",
         "STEP refused", '{"event":"lights","second_pass":"skipped","why":"lamp_refused"}',
+        "SAY 0",
         "END"], out
 
 
@@ -463,7 +469,7 @@ def test_the_helper_names_the_new_abilities_and_build():
     assert '\\"lights_quiet\\",\\"i1pro2_dual_blue\\"' in h
     ext = (HELPER_SRC / "chromiq_ext.h").read_text(encoding="utf-8")
     # 4.3.53: 2026-11-20d = 20c + the waits as values (tests/test_instrument_waits.py)
-    assert '"chromiq-chartread 2026-11-29b ' in ext
+    assert '"chromiq-chartread 2026-11-29c ' in ext
     assert "+conditions-kept+lights-quiet+i1pro2-dual-blue+blue-own-quiet+blue-quiet-return-only" in ext
 
 
@@ -483,7 +489,7 @@ def test_the_bundled_helper_is_this_build():
     if not exe.is_file():
         pytest.skip("no bundled helper in this checkout")
     data = exe.read_bytes()
-    assert b"chromiq-chartread 2026-11-29b " in data
+    assert b"chromiq-chartread 2026-11-29c " in data
     assert b'"why\\":\\"early\\"' in data or b'"why":"early"' in data
     assert b"blue_quiet_ms" in data and b'"after":"blue"' in data
 

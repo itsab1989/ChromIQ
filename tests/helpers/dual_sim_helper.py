@@ -85,7 +85,9 @@ QUIET_MS, helper 2026-11-20b: ``{"event":"lights","held_ms":n,"after":"blue",
 swipe, helper 2026-11-20c: after an Esc the next strip's first swipe is not
 held by the blue); and ``"sent": "green2"`` /
 ``"red2"`` after the strip. After a refused first pass (4.3.58, helper 2026-11-23a) no blue:
-``{"event":"lights","second_pass":"skipped","why":"lamp_refused"}`` at once.
+``{"event":"lights","second_pass":"skipped","why":"lamp_refused"}`` at once,
+and since helper 2026-11-29c ``{"event":"lights","sent":"red2"}`` right after it
+(the red twice in the blue's place; the red after the strip as before).
 
 LIMITS (said, not hidden): without that suffix the replay instrument
 computes M1 / M2 for every strip it reads, so after ``needs_ruler`` the files
@@ -442,6 +444,9 @@ def main(argv: "list[str]") -> int:
                 st["blue_due"], st["blue_at"] = None, None
                 emit({"event": "lights", "second_pass": "skipped",
                       "why": "lamp_refused"})
+                # helper 2026-11-29c: in the blue's place, the red twice at
+                # once (the red after the strip follows as before)
+                emit({"event": "lights", "sent": "red2"})
             elif lights_sim:
                 token = object()
                 st["blue_due"], st["blue_at"] = token, None
