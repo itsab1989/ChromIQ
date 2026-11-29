@@ -54,7 +54,7 @@ def test_the_tab_asks_for_the_press_and_then_for_a_replug(qapp, tmp_path, monkey
     tab._on_dual_press_to_end({"strip": "A", "cmd": "quit", "lamp_ok": False,
                                "within_s": 60})
     assert tab._status_bar_lbl.text() == (
-        "Strip A: press the instrument's button once, then ChromIQ goes on as you asked")
+        "Strip A: press the instrument's button once, then ChromIQ does what you asked")
     log = tab._log.toPlainText()
     assert "only one press of its button finishes it" in log and "60 seconds" in log
     assert "ends the measurement anyway" in log
@@ -233,3 +233,65 @@ def test_the_simulation_ends_the_session_when_no_press_comes(tmp_path, monkeypat
         s.finish()
     kinds = [e.get("event") for e in s.events[i:]]
     assert "unread_confirm" not in kinds and "strip_interrupted" not in kinds
+
+
+# ---- the re-check of the fix round (2026-11-29) -----------------------------
+
+def test_the_headline_says_what_the_body_says():
+    """The headline after a Stop used to say "goes on as you asked", which read as
+    "keeps measuring" in most languages; it now uses the body's own words, and in
+    every catalogue the headline reuses the body's translation of them."""
+    from workflow import measurement_messages as M
+    m = M.M_DUAL_PRESS_TO_END
+    assert m.title.endswith("then ChromIQ does what you asked")
+    assert "then does what you asked" in m.body
+    reuse = {"de": "tut", "fr": "fait ce que tu as demandé", "es": "hace lo que pediste",
+             "it": "fa ciò che hai chiesto", "pt": "faz o que pediu", "nl": "doet",
+             "no": "gjør", "sv": "gör", "pl": "robi to, co wybrano",
+             "ru": "делает то, что вы выбрали", "uk": "робить те, що ви обрали",
+             "ja": "指定どおりに動作します", "zh_CN": "按你的选择执行"}
+    for code in LANGS:
+        cat = json.loads((ROOT / "data" / "i18n" / f"{code}.json").read_text(encoding="utf-8"))
+        title, body = cat[m.title], cat[m.body]
+        assert reuse[code] in title and reuse[code] in body, code
+
+
+def _replug_box(tab):
+    tab._on_dual_end_without_press({"strip": "A"})
+    box = tab._dual_replug_box
+    assert box is not None and box.isVisible()
+    return box
+
+
+def test_during_a_quit_the_replug_window_closes_by_itself(qapp, tmp_path, monkeypatch):
+    """An unattended logout or shutdown is not held by the window: during a quit it
+    closes by itself after DUAL_REPLUG_QUIT_CLOSE_S (30 s; its text is in the log)."""
+    from PyQt6.QtCore import QTimer
+    tab, keys, windows = _live_tab(tmp_path, monkeypatch)
+    assert type(tab).DUAL_REPLUG_QUIT_CLOSE_S == 30
+    monkeypatch.setattr(type(tab), "DUAL_REPLUG_QUIT_CLOSE_S", 0.3)
+    box = _replug_box(tab)
+    rescued = []
+
+    def rescue():                       # the test's own net: a box that never closes
+        if box.isVisible():
+            rescued.append(True)
+            box.reject()
+    QTimer.singleShot(5000, rescue)
+    t0 = time.monotonic()
+    tab._dual_replug_window_before_quit()
+    took = time.monotonic() - t0
+    assert rescued == [] and took < 4.0, took
+    assert not box.isVisible()
+    assert "unplug the i1Pro 2 from the computer" in tab._log.toPlainText()
+    tab.close()
+
+
+def test_outside_a_quit_the_replug_window_stays(qapp, tmp_path, monkeypatch, qtbot):
+    tab, keys, windows = _live_tab(tmp_path, monkeypatch)
+    monkeypatch.setattr(type(tab), "DUAL_REPLUG_QUIT_CLOSE_S", 0.2)
+    box = _replug_box(tab)
+    qtbot.wait(700)
+    assert box.isVisible()               # waits for the person's OK
+    box.close()
+    tab.close()

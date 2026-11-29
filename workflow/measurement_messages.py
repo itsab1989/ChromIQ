@@ -13458,7 +13458,7 @@ M_DUAL_PASS_ONE_REFUSED = _m(
 #: acts on it then (chromiq_dualdev.c cq_dd_strip). {seconds}: how long it waits.
 M_DUAL_PRESS_TO_END = _m(
     "M-DUAL-PRESS-TO-END",
-    "Strip {strip}: press the instrument's button once, then ChromIQ goes on as you asked",
+    "Strip {strip}: press the instrument's button once, then ChromIQ does what you asked",
     "The instrument is still in the middle of strip {strip}, and only one press "
     "of its button finishes it. Leave the instrument where it is and press its "
     "button once, briefly. ChromIQ uses nothing from that press, and then does "

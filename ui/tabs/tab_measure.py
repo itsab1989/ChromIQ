@@ -14446,14 +14446,27 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
         self._dual_replug_box = box
         box.open()
 
+    #: 4.3.72 (re-check of the fix round): during a QUIT the M-DUAL-REPLUG window
+    #: closes by itself after this many seconds (its text is in the log already),
+    #: so an unattended logout or shutdown is not held; outside a quit it stays
+    DUAL_REPLUG_QUIT_CLOSE_S = 30
+
     def _dual_replug_window_before_quit(self) -> None:
         """A quit of the app: an M-DUAL-REPLUG window still open is answered
-        before the app closes, so the replug reaches the person."""
+        before the app closes, so the replug reaches the person; nobody there,
+        it closes by itself after DUAL_REPLUG_QUIT_CLOSE_S."""
         box = getattr(self, "_dual_replug_box", None)
         self._dual_replug_box = None
         if box is not None and box.isVisible():
+            from PyQt6.QtCore import QTimer
             box.hide()
+            timer = QTimer(box)
+            timer.setSingleShot(True)
+            timer.setInterval(int(float(self.DUAL_REPLUG_QUIT_CLOSE_S) * 1000))
+            timer.timeout.connect(box.accept)
+            timer.start()
             box.exec()
+            timer.stop()
 
     def _on_dual_pass_result(self, ev: dict) -> None:
         """A pass's verdict. A refused second pass makes the strip a misread

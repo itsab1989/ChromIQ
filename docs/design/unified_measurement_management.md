@@ -10581,7 +10581,7 @@ alone.
 
 *New 2026-11-29 for 4.3.72 (helper 2026-11-29a; a tester's i1Pro 2 lost its connection twice when a measurement was stopped during this wait, never when the press came first): Stop or End measurement while a strip waits for its press (after a refused first pass, M-DUAL-PASS-ONE-REFUSED) or for its second pass (M-DUAL-PASS-TWO). The first pass opened the instrument's ruler stream and only that press closes it, so the engine keeps the request until the press and acts on it right after (event dual_press_to_end; docs/design/i1pro2_dual_scan.md section 21). {seconds} is how long it waits (60); after it the measurement ends (M-DUAL-REPLUG). Revised 2026-11-29 (safety review): the headline says "goes on as you asked", true for a Stop, an End measurement and a kept hold alike. Same place as M-DUAL-PASS-TWO (the status line headline, the whole sentence on hover and in the log). Shown in the beta while awaiting approval.*
 
-> **Strip {strip}: press the instrument's button once, then ChromIQ goes on as you asked**
+> **Strip {strip}: press the instrument's button once, then ChromIQ does what you asked**
 >
 > The instrument is still in the middle of strip {strip}, and only one press of its button finishes it. Leave the instrument where it is and press its button once, briefly. ChromIQ uses nothing from that press, and then does what you asked. If there is no press within {seconds} seconds, ChromIQ ends the measurement anyway, and the instrument then has to be unplugged and plugged in again before it can measure again.
 
