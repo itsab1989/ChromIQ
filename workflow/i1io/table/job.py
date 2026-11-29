@@ -1265,6 +1265,13 @@ class TableJob:
         #: (locations or None, base)); only_locs and the base are made from both
         self._requested: "tuple[set[str] | None, Path | None]" = (None, None)
         self._adopted: "tuple[set[str], Path | None]" = (set(), None)
+        #: ONLY THESE STRIPS (Beta, 2026-11-29, DESIGN.md v2 §1): the patches of the strips the
+        #: person named, read whole on the run's measurement (never in its place); None: off
+        self.chosen_strips: "set[str] | None" = None
+        #: the rows (page, row), 0-based, a PASSING page blend check judged in this sitting, on
+        #: any aims (``_aim_vouched`` is emptied at every alignment): the ending names the strips
+        #: read without it (DESIGN.md v2 §4)
+        self._blend_vouched_sitting: "set[tuple[int, int]]" = set()
         #: rows per page: {page: {row index: status}} (read, failed, skipped, stopped, ...)
         self.row_status: "dict[int, dict[int, str]]" = {}
         #: per page, how many rows were read again (NEXT_STEPS 4d)
@@ -4209,7 +4216,8 @@ class TableJob:
     # ==== step 7: READING ========================================================================
     # ---- options, resume ---------------------------------------------------------------------
     def set_options(self, chartread_args=None, options: "sp.ReadOptions | None" = None,
-                    only_locs=None, fields_as_built_on: bool = False) -> StepResult:
+                    only_locs=None, fields_as_built_on: bool = False,
+                    chosen_strips=None) -> StepResult:
         """The Measure tab's options for this session (its chartread arguments, or a ReadOptions),
         and optionally the patches to read (a refinement strips file's patches). Sends nothing.
         An option the table cannot honour without changing what is measured is REFUSED (the
@@ -4224,7 +4232,20 @@ class TableJob:
 
         Fix round 10 (open point a): with -r and *only_locs* on a COMPLETE run measurement this
         is a REFINEMENT: only those patches are read again, and the Save replaces exactly their
-        readings in the run's measurement (the hand path's guided re-measurement)."""
+        readings in the run's measurement (the hand path's guided re-measurement).
+
+        ONLY THESE STRIPS (Beta, 2026-11-29, DESIGN.md v2 §1, §2): *chosen_strips* is the set of
+        patch locations of the strips the person named. The session then ALWAYS builds on the
+        run's measurement when it holds readings (``Run.measurement_ti3``; for a verification the
+        staged file), whatever -r says, and never replaces it: without -r the named strips are
+        read whole; with -r on a partial measurement only their missing patches, on a complete
+        one the whole strips (the refinement rule). The refine list, when given too, narrows the
+        set; the dual top-up is cut to it. With no readings to build on, the named strips become
+        a partial measurement. Refused before anything opens: ``chosen_strips_without_base``
+        (the run holds readings and nothing is built on them: a caller's bug, never a replace),
+        ``chosen_strips_read_already`` (-r, and every named patch has a reading),
+        ``chosen_strips_outside_the_refine_list``. Any session that would build on an AVERAGE of
+        two or more reads is refused ``averaged_base`` (-r, the refine list and the strips)."""
         if self._gen is not None:
             return self._result("options", Kind.REFUSED, "another_step_waits_for_a_confirmation")
         if self.ended is not None:
@@ -4247,17 +4268,35 @@ class TableJob:
                 self._apply_locs()
                 return self._result("options", Kind.REFUSED, "options_change_the_fields",
                                     field_options=list(FIELD_OPTIONS), as_built_on=False)
+        chosen = set(chosen_strips) if chosen_strips is not None else None
+        before_chosen = self.chosen_strips
         self.options_report = rep
-        self._requested = (set(only_locs) if only_locs is not None else None, None)
+        self.chosen_strips = chosen
+        asked0 = set(only_locs) if only_locs is not None else None
+        if chosen is not None:
+            # the refine list, when it is also ticked, narrows the named strips further
+            asked0 = set(chosen) if asked0 is None else (asked0 & chosen)
+        self._requested = (asked0, None)
         self._apply_locs()
         detail = {"used": list(rep.used), "no_meaning": dict(rep.no_meaning),
                   "refused": dict(rep.refused)}
+        if chosen is not None:
+            detail["chosen_strips"] = len(chosen)
         self.diag.log("INFO", "reading options: " + json.dumps(detail))
+
+        def refuse(reason, **more):
+            self.options_report, self._requested = before
+            self.chosen_strips = before_chosen
+            self._apply_locs()
+            return self._result("options", Kind.REFUSED, reason, **{**detail, **more})
+        if chosen is not None and not asked0:
+            return refuse("chosen_strips_outside_the_refine_list")
         if rep.options.resume and self._earlier_dirs:
             # review 8, S-3: an adoption already reads only what the run's partial measurement
             # and the adopted readings lack (and keeps the partial as its base)
             detail["resume_by_adoption"] = True
-        elif rep.options.resume:
+        elif rep.options.resume and not (chosen is not None
+                                         and self._chosen_base_state() is None):
             from workflow.measurement_state import Ti3State, classify, unread_locations
             base = Path(self.run.measurement_ti3) if self.run is not None else None
             if base is None or self._chart_ti2 is None or not base.is_file():
@@ -4266,6 +4305,9 @@ class TableJob:
             unread = unread_locations(base, self._chart_ti2)
             asked = self._requested[0]
             fill = self._m0_only_to_fill(base)
+            if chosen is not None:
+                # the dual top-up is cut to the named strips (DESIGN.md v2 §1)
+                fill &= chosen
             if fill:
                 # 4.3.50 (Basti's rule of 19 Nov 2026, as by hand): Continue Measurement with the
                 # dual scan also reads again the patches of the run's dual measurement that are
@@ -4282,10 +4324,28 @@ class TableJob:
                 return self._result("options", Kind.REFUSED, "nothing_to_resume",
                                     state=facts.state.value, **detail)
             else:
-                self._requested = ((set(unread) if asked is None else asked & set(unread))
-                                   | fill, base)
+                want = (set(unread) if asked is None else asked & set(unread)) | fill
+                if chosen is not None and not want:
+                    return refuse("chosen_strips_read_already")
+                self._requested = (want, base)
                 self._apply_locs()
                 detail["resume_unread"] = len(self.only_locs)
+        elif chosen is not None and not self._earlier_dirs:
+            # ONLY THESE STRIPS without -r: the named strips read whole, on the run's
+            # measurement when it holds readings (partial or complete), else a partial of them
+            state = self._chosen_base_state()
+            base = Path(self.run.measurement_ti3) if state is not None else None
+            self._requested = (self._requested[0], base)
+            self._apply_locs()
+            detail["chosen_base"] = state or "none"
+        if chosen is not None and self._resume_base is None and self._run_holds_readings():
+            # DESIGN.md v2 §1 (B-1), the job's own net: the named strips are never saved in the
+            # place of a measurement that holds readings, whatever the caller did
+            return refuse("chosen_strips_without_base")
+        averaged = self._averaged_reads(self._resume_base)
+        if averaged >= 2:
+            # DESIGN.md v2 §5 (S-4): re-reading patches of an average would put one read into it
+            return refuse("averaged_base", reads=averaged)
         clash = self._fields_clash(rep.options)
         if clash is not None:
             # review 9, S-2: the readings this session builds on (adopted ones, or the run's
@@ -4334,6 +4394,51 @@ class TableJob:
             return set(ic.m0_only_locs(base))
         except Exception:      # noqa: BLE001 - unreadable: nothing promised, nothing added
             return set()
+
+    def _chosen_base_state(self) -> "str | None":
+        """"partial" or "complete" when the run's measurement (for a verification: the staged
+        file) holds readings a session can build on, else None (no file, a header only, an
+        empty or unreadable file: counted as none, DESIGN.md v2 §1.5)."""
+        from workflow.measurement_state import Ti3State, classify
+        if self.run is None or self._chart_ti2 is None:
+            return None
+        base = Path(self.run.measurement_ti3)
+        if not base.is_file():
+            return None
+        try:
+            st = classify(base, self._chart_ti2).state
+        except Exception:      # noqa: BLE001 - unreadable: nothing to build on
+            return None
+        return st.value if st in (Ti3State.PARTIAL, Ti3State.COMPLETE) else None
+
+    def _run_holds_readings(self) -> bool:
+        """Whether the run's measurement file holds any reading at all (a file whose header and
+        body disagree included): what Only these strips may never take the place of."""
+        from workflow.measurement_state import classify
+        if self.run is None or self._chart_ti2 is None:
+            return False
+        base = Path(self.run.measurement_ti3)
+        if not base.is_file():
+            return False
+        try:
+            return bool(classify(base, self._chart_ti2).has_readings)
+        except Exception:      # noqa: BLE001 - a file nobody can read holds nothing usable
+            return False
+
+    def _averaged_reads(self, base: "Path | None") -> int:
+        """How many reads the measurement *base* is the average of (``Run.reads()``, the test of
+        ``i1pro3_conditions.average_missing_reason``); 0 when it is not the run's own averaged
+        measurement."""
+        if base is None or self.run is None:
+            return 0
+        try:
+            if Path(base).resolve() != Path(self.run.measurement_ti3).resolve():
+                return 0
+            reads = getattr(self.run, "reads", None)
+            n = len(reads()) if callable(reads) else 0
+        except Exception:      # noqa: BLE001 - not known: not refused for it
+            return 0
+        return n if n >= 2 else 0
 
     def _dual_refusal(self, opts: "sp.ReadOptions") -> "str | None":
         """The dual scan on the table (2026-11-18): an option or a measurement it cannot go on
@@ -4417,7 +4522,10 @@ class TableJob:
         locs, base = self._requested
         if self._earlier_dirs:
             alocs, abase = self._adopted
-            locs = set(alocs) if locs is None else locs & set(alocs)
+            if self.chosen_strips is None or self.options_report.options.resume:
+                locs = set(alocs) if locs is None else locs & set(alocs)
+            # ONLY THESE STRIPS without -r: the named strips are read whole on top of the
+            # adopted readings (this sitting's readings are the newest, so they win)
             base = abase
         self.only_locs, self._resume_base = locs, base
 
@@ -6414,6 +6522,7 @@ class TableJob:
         if v["judged"]:
             # safety review 81c, F2: every row this passing check judged is vouched for
             self._aim_vouched |= {(plan.page, r) for r in rows}
+            self._blend_vouched_sitting |= {(plan.page, r) for r in rows}
         return None
 
     def _ask_row_identity(self, plan, rec: dict):
@@ -7037,10 +7146,37 @@ class TableJob:
         if not res.ok or a is None:
             out.update(state="refused", reason=res.reason)
             return out
+        unread = list(a.unread)
+        if self.chosen_strips is not None:
+            # ONLY THESE STRIPS (DESIGN.md v2, step 2): "missing" is what the person named and
+            # is not read yet (what Keep measuring reads); the patches of the strips not named
+            # are counted apart, never called missing from this session
+            outside = [q for q in unread if q not in self.chosen_strips]
+            unread = [q for q in unread if q in self.chosen_strips]
+            out["not_chosen"] = {"patches": len(outside),
+                                 "missing": se.missing_by_page(self.sheet, outside)}
+            out["read_without_the_page_check"] = self.rows_read_without_the_page_check()
         out.update(state=a.state, read=a.read, expected=a.expected,
-                   missing=se.missing_by_page(self.sheet, a.unread),
+                   missing=se.missing_by_page(self.sheet, unread),
                    rejected=[list(r) for r in a.rejected])
         return out
+
+    def rows_read_without_the_page_check(self) -> "list[dict]":
+        """The rows of this sitting that hold accepted readings and that no PASSING page blend
+        check judged (a strip without a neighbour row read on the same aims, the first of a run
+        whose neighbour was not read, a chart without expected colours): ``[{page, row, loc}]``,
+        1-based, in reading order; ``loc`` is a patch of the row (the caller names its strip).
+        DESIGN.md v2 §4: the ending names these strips."""
+        folder = getattr(self.diag, "folder", None)
+        rows: "dict[tuple[int, int], str]" = {}
+        for _f, rec in (ms.row_records([folder]) if folder is not None else ()):
+            acc = rec.get("accepted") or []
+            if not acc:
+                continue
+            key = (int(rec.get("page") or 0), int(rec.get("row") or 0))
+            rows[key] = str(acc[0].get("loc", ""))
+        return [{"page": k[0], "row": k[1], "loc": rows[k]} for k in sorted(rows)
+                if (k[0] - 1, k[1] - 1) not in self._blend_vouched_sitting]
 
     def _before_state(self) -> str:
         from workflow.measurement_state import classify
