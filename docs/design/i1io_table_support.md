@@ -2314,9 +2314,11 @@ hands-off rules and the calibration rules are untouched.
 
 * **The correction stays as it is.** The i1Pro 2 corrects its own wavelength scale at a calibration
   with its reference LED (X-Rite's design; ArgyllCMS's code, unchanged). i1Profiler does so by hand
-  but took no LED reading in either recording of it on the table, so ChromIQ's table readings agree
-  with i1Profiler's handheld ones and differ from its table ones (about 0.3 ΔE00 on average on the
-  owner's instrument, about 1.1 nm). Said in the (i) of the calibration place (M-I1IO-WAVELENGTH-HELP).
+  but took no LED reading in either recording of it on the table, and its table readings behave as if
+  the LED is not used (how it works inside is not known). ChromIQ's table readings can differ from
+  i1Profiler's table readings (about 0.3 ΔE00 on average, about half on greys, about 1 on strong reds,
+  on the owner's instrument at about 1.1 nm); whether they agree with i1Profiler's handheld ones on
+  the table is not yet checked. Said in the (i) of the calibration place (M-I1IO-WAVELENGTH-HELP).
 * **A row on the factory scale is refused** (C1). Every row's reader reports the scale its filters
   use (4.3.59's "wavelength" event, right after it opened the i1Pro 2). Source "factory" (ArgyllCMS's
   calibration file could not be restored, or not for mode 0) refuses the row before anything moves

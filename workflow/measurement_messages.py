@@ -15096,23 +15096,23 @@ M_I1IO_DRIVE_CAL_PLACE = _m(
 #: the i1Pro 2 of a table measurement", its second paragraph. The i1Pro 2 corrects its own
 #: wavelength scale at every calibration with a built-in reference light (X-Rite's design,
 #: which ArgyllCMS follows); i1Profiler does so by hand, but took no such reading in either
-#: recording of it on the i1iO table. So ChromIQ's table readings agree with i1Profiler's
-#: handheld ones and differ from its table ones by about 0.3 dE00 on average (the owner's
-#: instrument at about 1.1 nm). The headline is not shown.
+#: recording of it on the i1iO table, and its table readings behave as if the light is not
+#: used. Said as seen, not as how i1Profiler works (safety review 2026-11-29); the sizes are the
+#: owner's instrument at about 1.1 nm. The headline is not shown.
 M_I1IO_WAVELENGTH_HELP = _m(
     "M-I1IO-WAVELENGTH-HELP",
     "Why ChromIQ's table readings can differ a little from i1Profiler's",
     "Why ChromIQ's readings on the table can differ a little from i1Profiler's: at every "
     "calibration the i1Pro 2 measures a small reference light built into it and corrects its "
-    "own wavelength scale with it. This is X-Rite's own design, and ChromIQ uses it as "
-    "ArgyllCMS does. i1Profiler makes the same correction when you measure by hand, but in "
-    "the recordings we have of i1Profiler on the i1iO table it took no such reading, so there "
-    "it reads with the instrument's uncorrected factory scale. ChromIQ's table readings "
-    "therefore agree with i1Profiler's handheld readings, and can differ from i1Profiler's "
-    "table readings by a small, even amount, about 0.3 ΔE00 on average and a little more on "
-    "greys and strong reds. That difference comes from the instrument's scale, not from your "
-    "print. ChromIQ reads every row of a table measurement with the scale of its "
-    "calibration, and calibrates again when a row could not take it up.",
+    "own wavelength scale with it. This is X-Rite's own design. i1Profiler makes this "
+    "correction when you measure by hand, and ChromIQ makes it the same way, as ArgyllCMS "
+    "does. In the recordings we have of i1Profiler on the i1iO table, it took no reading of "
+    "this light, and its table readings behave as if the light is not used (we cannot see "
+    "how i1Profiler works inside). So ChromIQ's table readings can differ from i1Profiler's "
+    "table readings by a small, even amount: about 0.3 ΔE00 on average, about half a ΔE00 on "
+    "greys and about 1 ΔE00 on strong reds. That difference comes from the instrument's "
+    "scale, not from your print. ChromIQ reads every row of a table measurement with the "
+    "scale of its calibration, and calibrates again when a row could not take it up.",
     approved=False)
 
 M_I1IO_DRIVE_STORED_WHITE_REFUSED = _m(

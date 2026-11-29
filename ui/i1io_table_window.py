@@ -1462,7 +1462,7 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
             "before it reads any further, and that makes both match again"),
         "row_wavelength_again": tr(
             "the reading program for this row could not use the i1Pro 2's wavelength "
-            "calibration again, also after a new calibration. Nothing was moved. Calibrating "
+            "calibration again, even after a new calibration. Nothing was moved. Calibrating "
             "once more will not help: please end this step and send the app log, which names "
             "the reason"),
         "wavelength_calibrated_again": tr(
