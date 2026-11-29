@@ -112,11 +112,10 @@ _PAPER_NAMES = {
 }
 
 
-def isis_paper_label(code: str) -> str:
-    """Guided's label of an i1iSis sheet: the paper table's, or a name for
-    the sizes it does not name (a paper size, not translated)."""
-    from data.patch_db import paper_display_label
-    return _PAPER_NAMES.get(code) or paper_display_label(code)
+def isis_paper_names() -> dict:
+    """Guided's names of the i1iSis sheets the paper table does not name
+    (a paper size, not translated): ``{code: label}``."""
+    return dict(_PAPER_NAMES)
 
 
 def page_of(kw: dict) -> "tuple[float, float, bool]":

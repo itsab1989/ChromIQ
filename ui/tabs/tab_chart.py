@@ -20958,17 +20958,19 @@ class TabChart(QWidget):
                     _item.setEnabled(False)
                     _item.setToolTip(_bwhy())
             sizes = []
-        _show = paper_display_label
+        _isis_names = {}
         if instr == "IO2":
             # shown as the sheet is used: landscape, on the table
             from workflow.i1io.chart import i1io_paper_label as _label_code
         elif instr == "XRISIS":
             # the inch sheets by their names (a Beta)
-            from workflow.isis.chart import isis_paper_label as _show
+            from workflow.isis.chart import isis_paper_names
+            _isis_names = isis_paper_names()
         for size in sizes:
             if size not in excluded:
                 self._paper_combo.addItem(
-                    _show(_label_code(size)), size)
+                    _isis_names.get(size)
+                    or paper_display_label(_label_code(size)), size)
         self._paper_combo.blockSignals(False)
 
         target = current if current not in excluded else PAPER_FALLBACK.get(current, "A4")
@@ -24791,7 +24793,8 @@ class TabChart(QWidget):
         # AN i1iSis CHART'S STORED DIVISION THAT CANNOT BE BUILT is refused
         # before anything is moved aside (the patch-set loads come here too;
         # Generate asked already, and a second ask finds nothing to refuse)
-        if self._refuse_isis_record():
+        _refuse = getattr(self, "_refuse_isis_record", None)
+        if callable(_refuse) and _refuse():
             return False
         # ASKING MUST NOT CREATE ANYTHING. The run lookup below goes through
         # `FileManager.project()`, which resolves the working folder with the
@@ -32589,7 +32592,8 @@ class TabChart(QWidget):
             reason = exc.reason
         from workflow import measurement_messages as M
         box = QMessageBox(self)
-        box.setIcon(QMessageBox.Icon.Warning)
+        from ui.warning_sign import set_warning_icon
+        set_warning_icon(box)
         box.setWindowTitle(tr(M._ISIS_PIECES_REFUSED_TITLE))
         box.setText(tr(M._ISIS_PIECES_REFUSED_TITLE))
         box.setInformativeText(pieces.refusal_text(reason))
@@ -32597,8 +32601,10 @@ class TabChart(QWidget):
                             QMessageBox.ButtonRole.AcceptRole)
         cancel = box.addButton(QMessageBox.StandardButton.Cancel)
         box.setDefaultButton(cancel)
-        from ui.widgets import widen_message_box
+        from ui.widgets import (keep_message_box_inside_the_work_area,
+                                widen_message_box)
         widen_message_box(box)
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
         log.warning("i1iSis: Generate refused: the chart's record (%s)",
                     reason)
         box.exec()
