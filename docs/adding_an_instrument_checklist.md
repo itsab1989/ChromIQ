@@ -443,7 +443,9 @@ filed on the right patches, and every refusal of 6.7 has a test.
       only for such a chart are built when one is first loaded and say nothing in the
       panel (the words behind the (i)), as the i1iO table's "Only these strips":
       `ui/i1io_only_strips.py`; a choice of strips must build on the run's measurement,
-      never replace it (the tab and the job each enforce it).
+      never replace it (the tab and the job each enforce it). A choice of WHERE the person
+      aims (the i1iO table's "Aim at (charts without crosses)": `ui/i1io_aim_at.py`) changes
+      only the points the aims are fitted to, never a target the device is sent to.
 - [ ] **7.1** Routing at `ui/tabs/tab_measure.py::_on_start`: either the
       chartread route (for a driver that returns one reading per patch,
       chartread with external values, `-xx`,

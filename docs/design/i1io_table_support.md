@@ -2027,6 +2027,38 @@ review.
   4.6 dE76 median) is not found. Patch by patch, a sheet off ALONG the row is not covered (the
   opening sees mostly the spacer there): a study item.
 
+### ⏳ Awaiting confirmation: Aim at, the outer patch corners (2026-11-29, Beta, after 4.3.70)
+
+**Confirmed by:** *nobody yet.*
+
+* **Why.** The table owner (issue 129): a patch has no fine centre; its corner is a sharp point,
+  aimed as a cross is (one hair along each edge). A study (Monte-Carlo, an assumed 1.5 mm two-sigma
+  error on a centre, 0.7 mm on a corner) puts the top-right patch's error across the rows from
+  2.6 mm to 1.2 mm (p95, A4). Not measured: the owner is asked to aim one page both ways and
+  compare `checks.lengths_units` in the app log.
+* **What.** The Measure tab's "Aim at (charts without crosses)": Patch centres (the default, as
+  i1Profiler) or Outer patch corners, beside "Only these strips" (`ui/i1io_aim_at.py`), stored per
+  target, kept by Save as Defaults (`i1io_table_aim_at`), greyed for a chart with crosses on every
+  page, read at START and kept for the sitting (`TableJob.set_options(aim_at=...)`). On a page
+  without crosses `scan.aims_of(..., "corners")` gives each corner patch's OUTER corner (its centre
+  plus or minus half the side file's `patch_mm`, away from the block) as the sheet point its p1
+  reading is fitted to. The side file, every patch and run-end target, the B2 rule and every check
+  after the fit are unchanged. A page with crosses is aimed at its crosses either way.
+* **The aiming page** (M-I1IO-DRIVE-AIM-CORNER) names the corner and its patch ("Aim at the top-left
+  corner of patch A1"); the preview rings that point with the crosses' 5 mm frame.
+* **The mix-up** (centres aimed while corners are expected, or the reverse) makes both sides a whole
+  patch long or short, so the length check always refuses it; the refusal names it
+  (M-I1IO-DRIVE-AIMS-WERE-CENTRES / -CORNERS) and never switches the way by itself.
+* **Arm.** Nothing new is sent. On the simulated table the wire is 4.3.69's with the centres; with
+  the corners every line is the same except the front creep's m0 X, which follows the frontmost aim:
+  half a patch further out along the row (5 mm on 10 mm patches, 4 mm on 8 mm), never across, still
+  clamped to the target area's sides. The aimed front grows by half a strip (4 mm), a place the
+  person reached with the sight. A sheet at the very left edge is refused a few millimetres earlier,
+  with the usual advice. For the independent safety review.
+* **Logs.** The session log names the way per page and each aim's corner and sheet point;
+  `alignment.json` carries `aim_at`; the app log has "table aim at" at START, `aim_at` in "table
+  session", and `aimed` and `aimed_sheet_mm` in the align result.
+
 ### ⏳ Awaiting confirmation: a dual row's timing without the place along the row (4.3.69)
 
 **Confirmed by:** *nobody yet.*
