@@ -396,7 +396,7 @@ def _read_ink_mm(tiff_path: "str | Path", frame: int = 0):
 
 
 def _without_cut_lines(ink, mm: float, tiff_path) -> None:
-    """Take the cut lines of a printed sheet of i1iO pieces out of its ink
+    """Take the cut lines of a printed sheet of i1iO or i1iSis pieces out of its ink
     mask: they run over the whole paper on purpose, are nobody's text, and a
     printer that leaves them off at the paper's edge takes nothing away."""
     from core.file_manager import sheet_of_chart
@@ -404,8 +404,15 @@ def _without_cut_lines(ink, mm: float, tiff_path) -> None:
     if on is None:
         return
     try:
-        from workflow.i1io.pieces import record_of
-        plan = record_of(on[0])
+        # an i1iSis chart in pieces (its Beta on, its .ti2 names it): its
+        # own record; every other chart as before, the i1iO's
+        from workflow.isis import sheets as _isis_sheets
+        from workflow.isis import pieces as _isis_pieces
+        if _isis_sheets.record_for(on[0]) is _isis_pieces:
+            plan = _isis_pieces.record_of(on[0])[1]
+        else:
+            from workflow.i1io.pieces import record_of
+            plan = record_of(on[0])
     except Exception:      # noqa: BLE001 - then they stay ink
         return
     for at, axis in ((plan.cut_x, 1), (plan.cut_y, 0)) if plan else ():

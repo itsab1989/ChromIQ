@@ -257,6 +257,16 @@ HOOKED_FILES = {
     # the paper doors: an i1iSis page is the piece of a sheet its model
     # cannot take, or the sheet upright; switch-gated, nothing read while off
     "workflow/layout_engine/papers.py",
+    # the printed sheets of an i1iSis chart in pieces (a Beta): composed by
+    # the i1iO's composer through its ``record`` keyword (nothing of the
+    # i1iO's changes); named "Sheet n of N" in the preview; their grey cut
+    # lines no ink for the edge check, and the edge note's words for a cut
+    # sheet; listed in the file guide. Each asks `isis_enabled` first.
+    "workflow/i1io/sheets.py",
+    "ui/tiff_preview.py",
+    "workflow/overhang.py",
+    "workflow/printer_edges.py",
+    "ui/file_guide.py",
 }
 
 

@@ -2183,6 +2183,13 @@ _ISIS_PRINT_PIECES_ONE = (
     "This sheet holds one piece of the chart. Print it at 100 %, without "
     "scaling, cut along the thin grey line, not more than 2 mm off, and feed "
     "the piece into the i1iSis bar end first, against the left guide.")
+#: The printer-edge note on a printed sheet of i1iSis pieces, after its
+#: advice: what the margins are on such a sheet.
+_ISIS_EDGE_PIECES = (
+    "This sheet is cut into pieces, and the margins are each piece's own: "
+    "what falls into the printer's edge lies on the pieces at the sheet's "
+    "outer sides, and larger margins move it inward on every piece. The grey "
+    "cut lines may be left off at the edge; they are not needed there.")
 M_ISIS_PIECES_INFO = _m(
     "M-ISIS-PIECES-INFO", "A sheet that is cut into pieces",
     _ISIS_PIECES_INFO, approved=False)
@@ -2194,7 +2201,7 @@ M_ISIS_PIECES_REFUSED = _m(
 M_ISIS_PRINT_PIECES = _m(
     "M-ISIS-PRINT-PIECES", "Printing and cutting a sheet of i1iSis pieces",
     "\n".join((_ISIS_CUT_PIECES, _ISIS_CUT_PIECES_OUTLINE, _ISIS_PRINT_PIECES,
-               _ISIS_PRINT_PIECES_ONE)), approved=False)
+               _ISIS_PRINT_PIECES_ONE, _ISIS_EDGE_PIECES)), approved=False)
 
 
 # ---- Barbieri Spectro 100xy charts (a Beta, `workflow.barbieri`) ----------
@@ -16466,6 +16473,9 @@ def edge_note(printer: str, edges, loss) -> "str | None":
     fixes.extend(fd9_fixes)
     lost.extend(io_lost)
     fixes.extend(io_fixes)
+    if getattr(loss, "isis_pieces", False):
+        # a sheet of i1iSis pieces: the margins are each piece's own
+        fixes.append(tr(_ISIS_EDGE_PIECES))
     _t, body = M_EDGE_NOT_PRINTED.render(
         printer=printer, edges=edge_txt, source=source, lost="; ".join(lost),
         safe=tr(_EDGE_SAFE_NOT if patches else _EDGE_SAFE),

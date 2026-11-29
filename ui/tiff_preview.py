@@ -2338,6 +2338,10 @@ class TiffPreview(QWidget):
         # other chart's none, and with i1iO support off nothing is read
         from workflow.i1io.support import page_names_for
         self._page_names = page_names_for(paths)
+        if not self._page_names:
+            # an i1iSis chart's printed sheets (a Beta): "Sheet 1 of 2"
+            from workflow.isis.sheets import page_names_for as _isis_names
+            self._page_names = _isis_names(paths)
         self._current = 0
         self._active_stripe = -1
         self._stripe_rects = []

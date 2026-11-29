@@ -299,6 +299,9 @@ HOOKED_FILES = {
     # sheets through `i1io.sheets` (its ``record`` keyword); reached only for
     # an i1iSis chart with that Beta on, nothing of the i1iO's is changed
     "workflow/isis/pieces.py",
+    # ...and their printed sheets: `workflow.isis.sheets` decides by what the
+    # chart is whose record is read (an i1iO chart's stays the i1iO's)
+    "workflow/isis/sheets.py",
     # an i1iO chart of several pages (2026-11-16): Build Profile's refusal
     # while pages are missing reads the switch first; Create Chart's warning
     # counts the run's pages/ folder, which only that import makes (a stat

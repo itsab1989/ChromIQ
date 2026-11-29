@@ -2223,6 +2223,26 @@ class ChartCreator:
         """The printed sheets of an i1iO chart whose pages are pieces, from
         the pages just written. Derived files: what goes wrong here is logged
         and built (or said) when the chart is printed, never a failed chart."""
+        from workflow.isis.support import is_isis_code
+        if is_isis_code(params.instrument):
+            # an i1iSis chart (a Beta): in pieces, the same composer with that
+            # Beta's record (`workflow.isis.sheets`); else no sheets of an
+            # earlier build of this name are left
+            try:
+                from workflow.isis import sheets as _isis_sheets
+                if getattr(result, "isis_pieces", "") and \
+                        params.compose_sheets:
+                    from core.i18n import tr
+                    from workflow import measurement_messages as _mm
+                    if on_line is not None:
+                        on_line(tr(_mm._I1IO_PIECES_BUILDING))
+                    _isis_sheets.ensure(result.ti2_path)
+                else:
+                    _isis_sheets.forget_of(result.ti2_path)
+            except Exception:  # noqa: BLE001 - derived files, built at Print
+                log.warning("i1iSis: the printed sheets were not built",
+                            exc_info=True)
+            return
         try:
             from workflow.i1io.support import i1io_enabled
             if not i1io_enabled():
