@@ -1260,7 +1260,8 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         # ONLY THESE STRIPS (Beta, 2026-11-29, DESIGN.md v2 §1, §5)
         "chosen_strips_without_base": tr(
             "The run's measurement holds readings that Only these strips cannot build on, and "
-            "Only these strips never replaces a measurement. Nothing was sent to the table, and "
+            "Only these strips never replaces the whole measurement. Nothing was sent to the "
+            "table, and "
             "your measurement is unchanged. To measure the whole chart again, untick Only these "
             "strips."),
         "chosen_strips_read_already": tr(

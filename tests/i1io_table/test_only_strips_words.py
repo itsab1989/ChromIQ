@@ -45,7 +45,7 @@ def test_one_page_of_two_says_only_that_page():
 def test_some_pages_of_three_names_them():
     out = TableMeasureWindow._prepare_body_for_the_pages_read(_win([1, 3], 1, pages=3),
                                                               _body(1, 3), 3)
-    assert "Pages 1 and 3 of this chart's 3 pages have something to read this time" in out
+    assert "Pages 1 and 3 (of 3) have something to read this time" in out
     assert "This chart has 3 pages" not in out
 
 

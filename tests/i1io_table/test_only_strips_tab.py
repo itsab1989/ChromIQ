@@ -378,7 +378,7 @@ def test_with_the_jobs_half_wrong_the_tab_and_window_still_keep_the_measurement(
     p.drive_until(("refused", "error", "done", "prepare"))
     assert sim.jobs and sim.jobs[0].phase == "new" and sim.jobs[0].chosen_strips is None
     assert run.measurement_ti3.read_bytes() == before
-    assert "never replaces a measurement" in win._text.text()
+    assert "never replaces the whole measurement" in win._text.text()
 
 
 # ---- averaging (DESIGN.md v2 §5) -------------------------------------------------------------

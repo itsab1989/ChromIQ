@@ -12644,7 +12644,7 @@ For one (n = 1):
 
 > **Only some pages are read**
 >
-> Pages {read} of this chart's {pages} pages have something to read this time; ChromIQ reads them one after the other and asks you to lay the next one when a page is done. The other pages stay off the table.
+> Pages {read} (of {pages}) have something to read this time; ChromIQ reads them one after the other and asks you to lay the next one when a page is done. The other pages stay off the table.
 
 ### M-I1IO-DRIVE-PREPARE-ONE-PIECE · PROPOSED · the same on a chart in pieces, one piece
 
@@ -12660,7 +12660,7 @@ For one (n = 1):
 
 > **Only some pieces are read**
 >
-> Pieces {read} of this chart's {pages} pieces have something to read this time; ChromIQ reads them one after the other and asks you to lay the next one when a piece is done. The number printed on each piece says which one it is. The other pieces stay off the table.
+> Pieces {read} (of {pages}) have something to read this time; ChromIQ reads them one after the other and asks you to lay the next one when a piece is done. The number printed on each piece says which one it is. The other pieces stay off the table.
 
 ### M-I1IO-DRIVE-REFINE-DONE-NEXT-NO-PROFILE · PROPOSED · the Re-measurement Complete window after a table re-read in a run that has no profile yet, in place of M-I1IO-DRIVE-REFINE-DONE-NEXT
 
@@ -12732,13 +12732,13 @@ For one (n = 1):
 
 > **The strips you chose are saved**
 >
-> Saved the strips you chose ({strips}). {n} strips of this chart are not measured yet: Continue Measurement reads them, or name them in Only these strips.
+> Saved the strips you chose ({strips}). {n} strips of this chart are not measured yet. To measure them later, press Continue Measurement, or name them in Only these strips.
 
 *One (n = 1):*
 
 > **The strips you chose are saved**
 >
-> Saved the strips you chose ({strips}). 1 strip of this chart is not measured yet: Continue Measurement reads it, or name it in Only these strips.
+> Saved the strips you chose ({strips}). 1 strip of this chart is not measured yet. To measure it later, press Continue Measurement, or name it in Only these strips.
 
 ### M-I1IO-DRIVE-STRIPS-AVERAGED · PROPOSED · the table's refusal before anything opens: a session would build on an average of several reads (Only these strips, Continue Measurement with a refinement list)
 

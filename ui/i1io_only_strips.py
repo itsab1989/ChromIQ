@@ -44,8 +44,8 @@ INFO_BODY = (
     "beside the strips, in capital or small letters: single strips with commas or + (A, C, K "
     "or A+C+K), ranges with a dash (A-G, or V-AB across pages), or both (A-G, K, Z). Each strip "
     "is read whole, in one move or patch by patch as “Patch-by-patch mode (-p)” says. "
-    "Pages with none of your strips are skipped: you lay and aim only the pages you need, at "
-    "that page's own three marks.\n\n"
+    "Pages with none of your strips are skipped: you lay only the pages you need and aim at "
+    "each one's own three marks.\n\n"
     "If the project has a measurement already, your strips' new readings replace their old "
     "ones and everything else stays; the old files are kept in old/. If it has none, a part "
     "measurement is saved, and Continue Measurement or this field reads the rest later. To "
@@ -55,7 +55,7 @@ INFO_BODY = (
 
 NOT_STAGED = (
     "ChromIQ could not copy the readings of this dated verification beside the chart, so the "
-    "strips you named cannot be added to them, and Only these strips never replaces a "
+    "strips you named cannot be added to them, and Only these strips never replaces the whole "
     "measurement. Nothing was sent to the table, and your measurement is unchanged. Please "
     "check that the project's folder can be written to, and press START MEASUREMENT again.")
 

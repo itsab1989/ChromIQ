@@ -16015,11 +16015,12 @@ M_I1IO_DRIVE_STRIPS_UNCHECKED = _m(
 M_I1IO_DRIVE_STRIPS_SAVED = _m(
     "M-I1IO-DRIVE-STRIPS-SAVED",
     "The strips you chose are saved",
-    "Saved the strips you chose ({strips}). {n} strips of this chart are not measured yet: "
-    "Continue Measurement reads them, or name them in Only these strips.",
+    "Saved the strips you chose ({strips}). {n} strips of this chart are not measured yet. "
+    "To measure them later, press Continue Measurement, or name them in Only these strips.",
     approved=False, count_key="n",
     body_one="Saved the strips you chose ({strips}). 1 strip of this chart is not measured "
-             "yet: Continue Measurement reads it, or name it in Only these strips.")
+             "yet. To measure it later, press Continue Measurement, or name it in Only these "
+             "strips.")
 
 M_I1IO_DRIVE_STRIPS_AVERAGED = _m(
     "M-I1IO-DRIVE-STRIPS-AVERAGED",
@@ -16038,7 +16039,7 @@ M_I1IO_DRIVE_PREPARE_ONE_PAGE = _m(
 M_I1IO_DRIVE_PREPARE_SOME_PAGES = _m(
     "M-I1IO-DRIVE-PREPARE-SOME-PAGES",
     "Only some pages are read",
-    "Pages {read} of this chart's {pages} pages have something to read this time; ChromIQ reads "
+    "Pages {read} (of {pages}) have something to read this time; ChromIQ reads "
     "them one after the other and asks you to lay the next one when a page is done. The other "
     "pages stay off the table.",
     approved=False)
@@ -16054,7 +16055,7 @@ M_I1IO_DRIVE_PREPARE_ONE_PIECE = _m(
 M_I1IO_DRIVE_PREPARE_SOME_PIECES = _m(
     "M-I1IO-DRIVE-PREPARE-SOME-PIECES",
     "Only some pieces are read",
-    "Pieces {read} of this chart's {pages} pieces have something to read this time; ChromIQ reads "
+    "Pieces {read} (of {pages}) have something to read this time; ChromIQ reads "
     "them one after the other and asks you to lay the next one when a piece is done. The number "
     "printed on each piece says which one it is. The other pieces stay off the table.",
     approved=False)
