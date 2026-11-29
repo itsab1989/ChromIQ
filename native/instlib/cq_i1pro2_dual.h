@@ -647,7 +647,18 @@ int i1pro2_cq_dual_conv(void *pp, void *vals, int n, const double *spec, int cla
  * integration and the white calibration's date and a checksum of its white
  * reading; it is used again ONLY for the white calibration it was made with
  * (the same date, the same white), so a new white makes a new dual tile
- * necessary. kA / kD (the factory tables) are never written anywhere. */
+ * necessary. kA / kD (the factory tables) are never written anywhere.
+ *
+ * 2026-11-29 (item 49, option C of the wavelength study): since version 2
+ * the file also holds the wavelength offset of the filters T was read
+ * through, and a reader whose filters lie more than CQ_TDUAL_WL_LIMIT_NM
+ * from it does not take the tile up (restore word "other_wavelength"; a
+ * version 1 file, which holds no offset: "wavelength_not_recorded"). A
+ * wavelength calibration is copied to every mode and saved without changing
+ * the strip white's date (i1pro_imp.c, "Save the calib to all modes"), so
+ * without this a wavelength calibration between the tile and a row (Read
+ * single patches, spotread) paired T with filters of another offset. Files
+ * only: nothing is sent to the instrument for it. */
 
 /* CQ_TDUAL_PASS_LAMP / _UV and CQ_TDUAL_NMAX (1150 readings, 5.8 s: the most a
  * dual row of the table may ask for; the recordings hold longer UV-LED passes,
@@ -655,6 +666,20 @@ int i1pro2_cq_dual_conv(void *pp, void *vals, int n, const double *spec, int cla
  * cq_dual.h. */
 #define CQ_TDUAL_UV_FLAGS CQ_DUAL_FORM_UV_TILE	/* 0x0200: the recorded UV pass on the table (no scan bit) */
 #define CQ_TDUAL_FILE_MAGIC "CQDUAL01"
+/* the file's layout: 1 until 2026-11-29, 2 adds the wavelength offset (nm) */
+#define CQ_TDUAL_FILE_VERSION 2
+/* 2026-11-29 (item 49): how far the filters of a row's reader may lie from
+ * the offset a kept tile was read with, in nm. Measured on the table owner's
+ * real sittings (docs/design/i1io_table_support.md, section "4.3.73: the
+ * wavelength offset is kept consistent on the table"): every row reader of a
+ * sitting takes exactly the offset its calibration saved; the kept strip tile
+ * is read at that offset; the kept patch-by-patch tile 0.02 to 0.03 nm before
+ * it (the strip white's own LED fit comes after it); two LED fits of one
+ * instrument a short time apart differed by at most 0.07 nm; a calibration
+ * file 5 hours old lay 0.62 nm from a fresh fit. 0.2 nm is about seven times
+ * the normal gap and about 0.08 dE00 on average (0.42 dE00 per nm), below
+ * what two readings a day apart differ by. */
+#define CQ_TDUAL_WL_LIMIT_NM 0.20
 
 /* the recorded UV pass must be a form the dual scan's gate allows */
 typedef char cq_tdual_form_check[(CQ_TDUAL_UV_FLAGS == CQ_DUAL_FORM_UV_TILE
@@ -728,15 +753,20 @@ static int cq_tdual_path(i1proimp *m, char **out, char ***paths, int *np, int wr
 	return 1;
 }
 
-/* Keep this tile reading for the next reader of the same white calibration. */
-int i1pro2_cq_dual_tile_save(void *pp, const cq_dual_tile *t) {
+/* Keep this tile reading for the next reader of the same white calibration.
+ * 2026-11-29 (item 49): *wl_nm* is the wavelength offset of the filters T was
+ * just read through (i1pro2_cq_wl_nm, cq_i1pro2_wlreport.h), kept with it. The
+ * helper passes it: the variables behind it are defined only in a current
+ * i1pro_imp.c, and the old-driver test builds include this file too. */
+int i1pro2_cq_dual_tile_save(void *pp, const cq_dual_tile *t, double wl_nm) {
 	i1pro *p = (i1pro *)pp;
 	i1proimp *m;
 	i1pro_state *s;
 	char *path = NULL, **paths = NULL;
-	int np = 0, ok = 0, v = 1;
+	int np = 0, ok = 0, v = CQ_TDUAL_FILE_VERSION;
 	long long cf;
 	unsigned int sum;
+	double wl;
 	FILE *fp;
 	if (cq_dual_s(pp) == NULL || t == NULL || !t->ok)
 		return 0;
@@ -751,6 +781,7 @@ int i1pro2_cq_dual_tile_save(void *pp, const cq_dual_tile *t) {
 	if ((fp = fopen(path, "wb")) != NULL) {
 		cf = (long long)s->cfdate;
 		sum = cq_tdual_white_sum(m, s);
+		wl = wl_nm;	/* the filters T was just read through */
 		ok = fwrite(CQ_TDUAL_FILE_MAGIC, 1, 8, fp) == 8
 		  && fwrite(&v, sizeof(int), 1, fp) == 1
 		  && fwrite(&m->mmode, sizeof(int), 1, fp) == 1
@@ -759,7 +790,8 @@ int i1pro2_cq_dual_tile_save(void *pp, const cq_dual_tile *t) {
 		  && fwrite(&t->lamp_clocks, sizeof(int), 1, fp) == 1
 		  && fwrite(&t->uv_clocks, sizeof(int), 1, fp) == 1
 		  && fwrite(&t->mode_scan, sizeof(int), 1, fp) == 1
-		  && fwrite(t->T, sizeof(double), CQ_DUAL_BANDS, fp) == CQ_DUAL_BANDS;
+		  && fwrite(t->T, sizeof(double), CQ_DUAL_BANDS, fp) == CQ_DUAL_BANDS
+		  && fwrite(&wl, sizeof(double), 1, fp) == 1;
 		if (fclose(fp) != 0)
 			ok = 0;
 	}
@@ -823,8 +855,11 @@ const char *i1pro2_cq_dual_tile_restore_why(const char **detail) {
  * other) and the very value every i1Pro 2 trigger copies into m->intclkp,
  * so it is the clock the kept clocks were counted in. Nothing else is
  * loosened: the mode, the white's date and checksum, the scan flag and the
- * integration in clocks must all still match. */
-int i1pro2_cq_dual_tile_restore(void *pp, cq_dual_tile *out) {
+ * integration in clocks must all still match.
+ * 2026-11-29 (item 49): and the wavelength offset, within CQ_TDUAL_WL_LIMIT_NM
+ * of *wl_nm*, the offset of the filters this reader uses now (passed by the
+ * helper, i1pro2_cq_wl_nm). */
+int i1pro2_cq_dual_tile_restore(void *pp, cq_dual_tile *out, double wl_nm) {
 	i1pro *p = (i1pro *)pp;
 	i1proimp *m;
 	i1pro_state *s;
@@ -832,7 +867,7 @@ int i1pro2_cq_dual_tile_restore(void *pp, cq_dual_tile *out) {
 	int np = 0, ok = 0, v = 0, mode = -1, lc = 0, uc = 0, ms = 0, clk, got = 0;
 	long long cf = 0;
 	unsigned int sum = 0, now_sum;
-	double T[CQ_DUAL_BANDS], clkp;
+	double T[CQ_DUAL_BANDS], clkp, wl_kept = 0.0, wl_now;
 	FILE *fp;
 	cq_tdual_restore_no("", "");
 	if (out == NULL)
@@ -854,14 +889,15 @@ int i1pro2_cq_dual_tile_restore(void *pp, cq_dual_tile *out) {
 	if ((fp = fopen(path, "rb")) != NULL) {
 		got = 1;
 		ok = fread(magic, 1, 8, fp) == 8 && memcmp(magic, CQ_TDUAL_FILE_MAGIC, 8) == 0
-		  && fread(&v, sizeof(int), 1, fp) == 1 && v == 1
+		  && fread(&v, sizeof(int), 1, fp) == 1 && (v == 1 || v == 2)
 		  && fread(&mode, sizeof(int), 1, fp) == 1
 		  && fread(&cf, sizeof(cf), 1, fp) == 1
 		  && fread(&sum, sizeof(sum), 1, fp) == 1
 		  && fread(&lc, sizeof(int), 1, fp) == 1
 		  && fread(&uc, sizeof(int), 1, fp) == 1
 		  && fread(&ms, sizeof(int), 1, fp) == 1
-		  && fread(T, sizeof(double), CQ_DUAL_BANDS, fp) == CQ_DUAL_BANDS;
+		  && fread(T, sizeof(double), CQ_DUAL_BANDS, fp) == CQ_DUAL_BANDS
+		  && (v == 1 || fread(&wl_kept, sizeof(double), 1, fp) == 1);
 		fclose(fp);
 	}
 	if (paths != NULL)
@@ -898,13 +934,29 @@ int i1pro2_cq_dual_tile_restore(void *pp, cq_dual_tile *out) {
 		snprintf(d, sizeof(d), "kept lamp %d / uv %d clocks, now %d", lc, uc, clk);
 		return cq_tdual_restore_no("other_integration", d);
 	}
+	/* 2026-11-29 (item 49): only through filters of the offset T was read
+	 * with. A file of an earlier ChromIQ says nothing about it: refused, the
+	 * next calibration keeps one that does (once; nothing is sent for it) */
+	wl_now = wl_nm;		/* the filters this reader uses now (i1pro2_cq_wl_nm) */
+	if (v == 1) {
+		snprintf(d, sizeof(d), "kept without its wavelength offset (an earlier ChromIQ), "
+		         "now %+.3f nm", wl_now);
+		return cq_tdual_restore_no("wavelength_not_recorded", d);
+	}
+	if (fabs(wl_now - wl_kept) > CQ_TDUAL_WL_LIMIT_NM) {
+		snprintf(d, sizeof(d), "kept at wavelength offset %+.3f nm, now %+.3f nm, "
+		         "%.3f nm apart (limit %.2f)", wl_kept, wl_now, fabs(wl_now - wl_kept),
+		         CQ_TDUAL_WL_LIMIT_NM);
+		return cq_tdual_restore_no("other_wavelength", d);
+	}
 	memcpy(out->T, T, sizeof(T));
 	cq_tdual_we(p, m, s, out);
 	out->lamp_clocks = lc;
 	out->uv_clocks = uc;
 	out->mode_scan = ms;
 	out->ok = 1;
-	snprintf(d, sizeof(d), "lamp %d / uv %d clocks", lc, uc);
+	snprintf(d, sizeof(d), "lamp %d / uv %d clocks, wavelength offset %+.3f nm kept, %+.3f nm now",
+	         lc, uc, wl_kept, wl_now);
 	cq_tdual_restore_no("kept", d);
 	return 1;
 }

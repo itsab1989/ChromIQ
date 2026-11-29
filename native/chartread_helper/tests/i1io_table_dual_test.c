@@ -39,6 +39,7 @@
 #include "cq_dual.h"
 
 extern int i1pro2_cq_dual_noproc_for_test;
+int i1pro2_cq_wl_nm(void *pp, double *nm);	/* cq_i1pro2_wlreport.h */
 
 static const char *scn = "?";
 static unsigned int t0 = 0;
@@ -225,6 +226,50 @@ static i1pro *make(devType dtype, int caps2) {
 	return p;
 }
 
+/* 2026-11-29 (item 49): the wavelength offset the filters use, as the driver
+ * leaves it after a calibration (or a restored file): the helper's own
+ * i1pro_cq_wl_* variables and mode 0's flag, with an INVENTED polynomial of
+ * 3.1 nm per raw bin (the other harnesses' numbers). NO_WL: the factory
+ * filters (no calibration restored, none made). */
+#define NO_WL -999.0
+static double wlpoly1[4] = { 350.0, 3.1, 0.0, 0.0 };
+static void set_wl(i1pro *p, double nm) {
+	i1proimp *m = (i1proimp *)p->m;
+	m->wlpoly1 = wlpoly1;
+	m->wl_led_ref_off = 40.0;
+	i1pro_cq_wl_fresh = 0;
+	if (nm == NO_WL) {
+		m->ms[0].wl_valid = 0;
+		i1pro_cq_wl_filters = 0;
+		i1pro_cq_wl_filters_off = 0.0;
+		return;
+	}
+	m->ms[0].wl_valid = 1;
+	i1pro_cq_wl_filters = 1;
+	i1pro_cq_wl_filters_off = m->wl_led_ref_off - nm / 3.1;
+}
+
+/* the kept file as an EARLIER ChromIQ wrote it (version 1: no offset): the
+ * version word set to 1 and the offset at the end cut off */
+static void make_v1(const char *path) {
+	unsigned char buf[4096];
+	size_t n;
+	int v = 1;
+	FILE *fp = fopen(path, "rb");
+	if (fp == NULL)
+		return;
+	n = fread(buf, 1, sizeof(buf), fp);
+	fclose(fp);
+	if (n < 8 + sizeof(int) + sizeof(double))
+		return;
+	memcpy(buf + 8, &v, sizeof(int));
+	n -= sizeof(double);
+	if ((fp = fopen(path, "wb")) != NULL) {
+		fwrite(buf, 1, n, fp);
+		fclose(fp);
+	}
+}
+
 static void on(i1pro *p) {
 	double kA[36], kD[36];
 	int r = i1pro2_cq_tdual_on(p, kA, kD);
@@ -268,15 +313,21 @@ static void tile(i1pro *p, int save) {
 	ev = i1pro2_cq_dual_tile(p, &t);
 	printf("%s TILE ev=%d ok=%d uv_clocks=%d lamp_clocks=%d scan=%d\n", scn, ev, t.ok,
 	       t.uv_clocks, t.lamp_clocks, t.mode_scan);
-	if (save)
-		printf("%s SAVED %d\n", scn, i1pro2_cq_dual_tile_save(p, &t));
+	if (save) {
+		double wl = 0.0;
+		(void)i1pro2_cq_wl_nm(p, &wl);	/* as the helper does (2026-11-29) */
+		printf("%s SAVED %d\n", scn, i1pro2_cq_dual_tile_save(p, &t, wl));
+	}
 	fflush(stdout);
 }
 
 static int restore(i1pro *p) {
 	cq_dual_tile t;
 	const char *det = NULL, *why;
-	int r = i1pro2_cq_dual_tile_restore(p, &t);
+	double wl = 0.0;
+	int r;
+	(void)i1pro2_cq_wl_nm(p, &wl);	/* as the helper does (2026-11-29) */
+	r = i1pro2_cq_dual_tile_restore(p, &t, wl);
 	why = i1pro2_cq_dual_tile_restore_why(&det);
 	printf("%s RESTORE %d uv_clocks=%d\n", scn, r, r ? t.uv_clocks : -1);
 	printf("%s WHY %s | %s\n", scn, why, det != NULL ? det : "");
@@ -317,6 +368,18 @@ static int fresh(const char *variant, long long cfdate) {
 		m->ms[0].white_data[5] += 0.5;	/* another white of the same date */
 	else if (strcmp(variant, "fresh_scan") == 0)
 		m->ms[0].scan = 0;		/* the spot mode's white, not the strip's */
+	/* 2026-11-29 (item 49): the offset this row's reader restored. The tile
+	 * was kept at +1.125 nm (the table owner's instrument on 28 Nov) */
+	if (strcmp(variant, "fresh_wl_near") == 0)
+		set_wl(p, 1.125 + 0.15);	/* inside the limit: taken up */
+	else if (strcmp(variant, "fresh_wl_far") == 0)
+		set_wl(p, 1.125 + 0.25);	/* beyond it: refused */
+	else if (strcmp(variant, "fresh_wl_below") == 0)
+		set_wl(p, 1.125 - 0.25);	/* beyond it the other way: refused */
+	else if (strcmp(variant, "fresh_wl_factory") == 0)
+		set_wl(p, NO_WL);		/* the factory filters: refused */
+	else
+		set_wl(p, 1.125);		/* the offset the calibration saved */
 	on(p);
 	have = restore(p);
 	lights(p); msec_sleep(10);
@@ -394,6 +457,7 @@ int main(int argc, char **argv) {
 	scn = "keep";
 	remove(path);
 	p = make(instI1Pro2, I1PRO_CAP2_UV_LED | I1PRO_CAP2_ZEB_RUL);
+	set_wl(p, 1.125);	/* 2026-11-29: the tile read through filters at +1.125 nm */
 	on(p);
 	tile(p, 1);
 	{
@@ -404,6 +468,13 @@ int main(int argc, char **argv) {
 		run_fresh(argv[0], path, cf, "fresh_date");
 		run_fresh(argv[0], path, cf, "fresh_white");
 		run_fresh(argv[0], path, cf, "fresh_scan");
+		/* 2026-11-29 (item 49): the filters' offset of the row's reader */
+		run_fresh(argv[0], path, cf, "fresh_wl_near");
+		run_fresh(argv[0], path, cf, "fresh_wl_far");
+		run_fresh(argv[0], path, cf, "fresh_wl_below");
+		run_fresh(argv[0], path, cf, "fresh_wl_factory");
+		make_v1(path);	/* the same tile as an earlier ChromIQ kept it */
+		run_fresh(argv[0], path, cf, "fresh_v1");
 	}
 	remove(path);
 	scn = "fresh_none";		/* nothing kept at all */

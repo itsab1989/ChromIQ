@@ -668,6 +668,15 @@ class FakeSpotReader:
     def close(self):
         self.closed = True
 
+    def wavelength(self, timeout=0.0):
+        """2026-11-29: the helper's "wavelength" event: the scale the calibration saved,
+        restored from the file (faults "wl_source": "factory", or None for no event)"""
+        src = self.faults.get("wl_source", "file")
+        if src is None:
+            return None
+        return {"event": "wavelength", "when": "open", "source": src,
+                "offset_nm": 0.0 if src == "factory" else 1.125}
+
 
 class FakeScanReader:
     """Answers like the helper in its table-scan mode, on the simulator's clock; the lamp
@@ -719,12 +728,32 @@ class FakeScanReader:
                                      "volts": [660, 655], "kept": ok}
             self.dual_kept = ok
 
+    def wavelength(self, timeout=0.0):
+        """2026-11-29: the helper's "wavelength" event, said right after tscan_instrument: the
+        scale this reader's filters use. As on the table owner's real rows (28 Nov): the offset
+        the calibration saved, +1.125 nm, restored from the file. Faults: "wl_source"
+        ("factory": the restore failed; None: the event is not said at all)."""
+        src = self.faults.get("wl_source", "file")
+        if src is None:
+            return None
+        factory = src == "factory"
+        return {"event": "wavelength", "when": "open", "source": src,
+                "offset_nm": 0.0 if factory else 1.125, "offset_raw": 0.0 if factory else -0.362,
+                "restore": self.faults.get("wl_restore", "identification" if factory else "read"),
+                "modes_restored": 0 if factory else 9, "modes_skipped": 0, "age_s": 7}
+
     def dual_state(self, timeout=5.0):
         if not self.dual:
             return {"event": "timeout"}
         if self.faults.get("no_uv_led"):
             return {"event": "tdual_state", "on": False, "tile": "none",
                     "why": "dual_no_uv_tables"}
+        # 2026-11-29 (item 49): a kept tile the reader did not take up, with the helper's word
+        restore = self.faults.get("dual_restore")
+        if restore:
+            return {"event": "tdual_state", "on": True, "tile": "none", "why": "",
+                    "restore": restore,
+                    "restore_detail": self.faults.get("dual_restore_detail", "")}
         return {"event": "tdual_state", "on": True,
                 "tile": "kept" if self.dual_kept else "none", "why": ""}
 

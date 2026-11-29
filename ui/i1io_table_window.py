@@ -1446,6 +1446,28 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
         "dual_calibration_not_found_again": tr(
             "The reading program could not find the calibration with the UV light again, so "
             "the instrument is calibrated again first, with the arm at home."),
+        # 2026-11-29 (option C of the wavelength study): one wavelength scale on the table. The
+        # row is refused before anything moves; ChromIQ calibrates again by itself, once
+        "row_wavelength_factory": tr(
+            "the reading program for this row could not take up the i1Pro 2's saved "
+            "calibration, so it would have read with the instrument's factory wavelength "
+            "scale, which is a little different from the scale the instrument measured at its "
+            "calibration. Nothing was moved. ChromIQ calibrates again before it reads any "
+            "further"),
+        "dual_calibration_other_wavelength": tr(
+            "the calibration with the UV light was made while the i1Pro 2's wavelength scale "
+            "was set a little differently from now (the instrument sets its scale again at "
+            "every calibration, also in Read single patches), or by an earlier version of "
+            "ChromIQ that did not note the scale. Nothing was moved. ChromIQ calibrates again "
+            "before it reads any further, and that makes both match again"),
+        "row_wavelength_again": tr(
+            "the reading program for this row could not use the i1Pro 2's wavelength "
+            "calibration again, even after a new calibration. Nothing was moved. Calibrating "
+            "once more will not help: please end this step and send the app log, which names "
+            "the reason"),
+        "wavelength_calibrated_again": tr(
+            "The i1Pro 2's wavelength calibration does not match this row's reading program, "
+            "so the instrument is calibrated again first, with the arm at home."),
         "dual_calibration_failed": tr(
             "The calibration on the white tile worked, but its second part, the reading of the "
             "tile with the UV light that M1 and M2 need, did not. Nothing has been read with "
@@ -4174,6 +4196,19 @@ class TableMeasureWindow(QFrame):
             return (_PageDone(self, home=False).fire, None, None)
         return (None, None, None)
 
+    def _not_again_why(self, d: dict) -> str:
+        """M-I1IO-DRIVE-ROW-NOT-AGAIN's {why}: the real reason reading the row again is not
+        possible now (the row's own reason first, then a calibration due, then the limit)."""
+        why = d.get("why")
+        if why == "dual_calibration_not_kept":
+            return self._reason("dual_calibration_not_found_again")
+        if why in ("row_wavelength_factory", "dual_calibration_other_wavelength"):
+            # 2026-11-29: a calibration is due because of the wavelength scale, not its age
+            return self._reason("wavelength_calibrated_again")
+        if d.get("calibration_due"):
+            return self._reason("calibration_due")
+        return self._reason("rows_read_again_limit")
+
     def _reason(self, rid: str, detail: "dict | None" = None) -> str:
         """`reason_text` in this chart's words."""
         return reason_text(rid, detail, in_pieces(self._sheet))
@@ -4434,10 +4469,7 @@ class TableMeasureWindow(QFrame):
                 row=d.get("row", "?"), page=d.get("page", page),
                 why=as_clause(self._reason(d.get("why", ""))))
             if not d.get("again_allowed", True):
-                why = (self._reason("dual_calibration_not_found_again")
-                       if d.get("why") == "dual_calibration_not_kept"
-                       else self._reason("calibration_due") if d.get("calibration_due")
-                       else self._reason("rows_read_again_limit"))
+                why = self._not_again_why(d)
                 body += "\n\n" + M.M_I1IO_DRIVE_ROW_NOT_AGAIN.render(why=why)[1]
         elif kind == "row_failed":
             # the reading program cannot write M1 / M2: reading the row again ends the same way,
@@ -4452,10 +4484,7 @@ class TableMeasureWindow(QFrame):
                 row=d.get("row", "?"), page=d.get("page", page),
                 why=as_clause(self._reason(d.get("why", ""))))
             if not d.get("again_allowed", True) and not not_written:
-                why = (self._reason("dual_calibration_not_found_again")
-                       if d.get("why") == "dual_calibration_not_kept"
-                       else self._reason("calibration_due") if d.get("calibration_due")
-                       else self._reason("rows_read_again_limit"))
+                why = self._not_again_why(d)
                 body += "\n\n" + M.M_I1IO_DRIVE_ROW_NOT_AGAIN.render(why=why)[1]
         elif kind == "row_identity":
             title, body = row_identity_page(d, in_pieces(self._sheet))
@@ -6407,6 +6436,14 @@ def _applog_table_row(win, ev) -> None:
             line("table speed answer", page=(win.job.page + 1) if win.job is not None
                  else None, row=ev.get("row"), a3=ev.get("a3"), sent=ev.get("sent"),
                  verdict=str(ev.get("note") or "").split("): ", 1)[-1] or None)
+            return
+        if kind == "wavelength_check":
+            # 2026-11-29 (option C of the wavelength study): every row's wavelength decision
+            from core.app_log import line
+            line("table wavelength", page=(win.job.page + 1) if win.job is not None else None,
+                 row=ev.get("row"), decision=ev.get("decision"), source=ev.get("source"),
+                 offset_nm=ev.get("offset_nm"), reason=ev.get("reason"),
+                 tile=ev.get("tile"), tile_detail=ev.get("tile_detail"))
             return
         if kind == "c4_answer":
             # an answer outside the range ChromIQ knew until 4.3.66, once per session and value

@@ -15092,6 +15092,29 @@ M_I1IO_DRIVE_CAL_PLACE = _m(
     "choice.",
     approved=False)
 
+#: 2026-11-29 (option A of the wavelength study): the (i) of Preferences > Beta > "Calibrate
+#: the i1Pro 2 of a table measurement", its second paragraph. The i1Pro 2 corrects its own
+#: wavelength scale at every calibration with a built-in reference light (X-Rite's design,
+#: which ArgyllCMS follows); i1Profiler does so by hand, but took no such reading in either
+#: recording of it on the i1iO table, and its table readings behave as if the light is not
+#: used. Said as seen, not as how i1Profiler works (safety review 2026-11-29); the sizes are the
+#: owner's instrument at about 1.1 nm. The headline is not shown.
+M_I1IO_WAVELENGTH_HELP = _m(
+    "M-I1IO-WAVELENGTH-HELP",
+    "Why ChromIQ's table readings can differ a little from i1Profiler's",
+    "Why ChromIQ's readings on the table can differ a little from i1Profiler's: at every "
+    "calibration the i1Pro 2 measures a small reference light built into it and corrects its "
+    "own wavelength scale with it. This is X-Rite's own design. i1Profiler makes this "
+    "correction when you measure by hand, and ChromIQ makes it the same way, as ArgyllCMS "
+    "does. In the recordings we have of i1Profiler on the i1iO table, it took no reading of "
+    "this light, and its table readings behave as if the light is not used (we cannot see "
+    "how i1Profiler works inside). So ChromIQ's table readings can differ from i1Profiler's "
+    "table readings by a small, even amount: about 0.3 ΔE00 on average, about half a ΔE00 on "
+    "greys and about 1 ΔE00 on strong reds. That difference comes from the instrument's "
+    "scale, not from your print. ChromIQ reads every row of a table measurement with the "
+    "scale of its calibration, and calibrates again when a row could not take it up.",
+    approved=False)
+
 M_I1IO_DRIVE_STORED_WHITE_REFUSED = _m(
     "M-I1IO-DRIVE-STORED-WHITE-REFUSED",
     "The table's stored white values are not used this time",
@@ -16046,7 +16069,7 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_FIRST_VISIT, M_I1IO_DRIVE_READER_CONSENT,
     M_I1IO_DRIVE_READER_CONSENT_MAC, M_I1IO_DRIVE_COUNTDOWN, M_I1IO_DRIVE_START_UP_ARM,
     M_I1IO_DRIVE_CONSENT_GUIDANCE, M_I1IO_GUIDED_HELP, M_I1IO_LOG_HELP,
-    M_I1IO_DRIVE_CAL_PLACE, M_I1IO_DRIVE_STORED_WHITE_REFUSED,
+    M_I1IO_DRIVE_CAL_PLACE, M_I1IO_WAVELENGTH_HELP, M_I1IO_DRIVE_STORED_WHITE_REFUSED,
     M_I1IO_DRIVE_CAL_OWN_TILE, M_I1IO_DRIVE_CAL_RESEAT,
     M_I1IO_DRIVE_ROW_FAILED, M_I1IO_DRIVE_ROW_FAILED_BESIDE,
     M_I1IO_DRIVE_ROW_NOT_AGAIN, M_I1IO_DRIVE_REPORT, M_I1IO_DRIVE_PROBLEM,

@@ -91,7 +91,9 @@ static const char *cq_dd_start(inst *it) {
 		cq_dual_tile t;
 		const char *why, *rwhy, *rdet = NULL;
 		char rdet_esc[200];
-		if (i1pro2_cq_dual_tile_restore(it, &t)) {
+		double wl = 0.0;	/* 2026-11-29 (item 49): this reader's wavelength offset */
+		(void)i1pro2_cq_wl_nm(it, &wl);
+		if (i1pro2_cq_dual_tile_restore(it, &t, wl)) {
 			for (j = 0; j < CQ_DUAL_NB; j++) {
 				cq_dd.cal.W[j] = t.W[j];
 				cq_dd.cal.T[j] = t.T[j];
@@ -147,8 +149,11 @@ static void cq_dd_after_cal(inst *p) {
 	}
 	cq_dd.cal_ok = why == NULL;
 	cq_dd.cal_why = why != NULL ? why : "";
-	if (cq_dual_table && cq_dd.cal_ok)	/* the i1iO 2 table: kept for its rows' readers */
-		(void)i1pro2_cq_dual_tile_save(p, &t);
+	if (cq_dual_table && cq_dd.cal_ok) {	/* the i1iO 2 table: kept for its rows' readers */
+		double wl = 0.0;	/* 2026-11-29 (item 49): with the offset it was read with */
+		(void)i1pro2_cq_wl_nm(p, &wl);
+		(void)i1pro2_cq_dual_tile_save(p, &t, wl);
+	}
 	cq_emit_raw("{\"event\":\"dual_calibration\",\"ok\":%s,\"why\":\"%s\",\"mode\":\"%s\","
 	            "\"lamp_clocks\":%d,\"uv_clocks\":%d,\"volts\":[%d,%d],\"driver\":%d}",
 	            cq_dd.cal_ok ? "true" : "false", why != NULL ? why : "",

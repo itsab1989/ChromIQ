@@ -37,6 +37,9 @@ DRIVER_MAY_CALL = _LIBC | {
     "i1pro_dark_measure_2", "i1pro_sens_to_absraw", "i1pro_sub_absraw", "i1pro_absraw_to_abswav",
     "i1pro_conv2XYZ", "i1pro_comp_nummeas", "dmatrix", "free_dmatrix", "dvectorz", "free_dvector",
     "m->data->get_doubles",            # the EEPROM image read at open, in memory
+    # 2026-11-29 (item 49): libc arithmetic (the wavelength offset of the filters against the
+    # one a kept dual tile was read with)
+    "fabs",
     # the ruler check's switch: sets a flag, sends nothing (cq_ruler.h block)
     "i1pro2_cq_ruler_options",
     # its own functions
@@ -71,6 +74,9 @@ HELPER_MAY_CALL = _LIBC | {
     "i1pro2_cq_dual_uv_pass_ready",    # reads the driver's state, sends nothing (M2 fix)
     # the i1iO 2 table (--dual-table, 2026-11-18): the dual tile kept / taken up again, files only
     "i1pro2_cq_dual_tile_save", "i1pro2_cq_dual_tile_restore",
+    # 2026-11-29 (item 49): the wavelength offset the filters use (cq_i1pro2_wlreport.h, the
+    # 4.3.59 report's own rule): reads the driver's state, sends nothing
+    "i1pro2_cq_wl_nm",
     # 2026-11-24: why the restore found none, a string the driver side kept (nothing sent)
     "i1pro2_cq_dual_tile_restore_why",
     # arithmetic and output, no instrument
@@ -289,6 +295,9 @@ TABLE_HELPER_MAY_CALL = _LIBC | {
     # 2026-11-24: why a kept dual tile was not taken up, a string the driver side kept, and
     # its JSON escaping for the tdual_state event (nothing sent)
     "i1pro2_cq_dual_tile_restore_why", "cq_json_escape",
+    # 2026-11-29 (item 49): the wavelength offset the filters use, kept with the dual tile and
+    # compared when a row's reader takes it up (cq_i1pro2_wlreport.h: reads only)
+    "i1pro2_cq_wl_nm",
 }
 
 

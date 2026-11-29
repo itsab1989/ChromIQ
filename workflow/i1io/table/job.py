@@ -1261,6 +1261,13 @@ class TableJob:
         #: None: the job asks CAL_PLACE, as the tests' callers want)
         self.calibration_place_preference: "str | None" = None
         self.calibration_due = False
+        #: 2026-11-29 (option C of the wavelength study): the calibration ("t" of
+        #: :attr:`calibration`) that was current when a row was last refused for its wavelength
+        #: scale, until a row reads with the calibrated scale again (None: no such refusal open).
+        #: A second refusal after a NEW calibration says that calibrating again will not help
+        self._wl_refused_at: "tuple | None" = None
+        #: every wavelength decision of this sitting, for the logs and the tests
+        self.wavelength_checks: "list[dict]" = []
         #: the person lifted the i1Pro 2 out of the arm's holder for its own tile, and has not
         #: said "seated" since: nothing moves (its cable could catch), nothing but a calibration
         #: (which asks for "seated" again) runs
@@ -5644,6 +5651,10 @@ class TableJob:
             self._cal_refused = None
             self._open_reader(reader, self._cal_in_a_row)
             opened = True
+            # 2026-11-29: never with the instrument's factory wavelength scale, checked before
+            # the arm moves (the reader reported it before it offered its first patch)
+            self._check_row_wavelength(reader, plan, rec)
+            rec["wl_event"] = self._wavelength_of(reader, 0.0)
             if self.dual is not None:
                 # the dual scan, patch by patch: this row's reader must have taken up the dual
                 # tile kept for THIS white (else no patch could have M1 / M2): checked before
@@ -5651,8 +5662,9 @@ class TableJob:
                 dev = self._dual_event(reader, "dual_calibration")
                 rec["dual_calibration"] = dev
                 if not dev or not dev.get("ok"):
-                    self.calibration_due = True
-                    raise _RowFailed("dual_calibration_not_kept", "")
+                    self._dual_tile_refused(plan, rec, (dev or {}).get("restore"),
+                                            str((dev or {}).get("restore_detail") or ""))
+            self._wavelength_settled()
             last_t = 0.0
             for i, p in enumerate(plan.patches):
                 if i:
@@ -5994,6 +6006,79 @@ class TableJob:
                                "refused": f"{rec['why']} at {plan.scan.speed} mm/s"}
         return own
 
+    # ---- 2026-11-29 (option C of the wavelength study): one wavelength scale on the table ----
+    def _wavelength_of(self, reader, wait_s: float) -> "dict | None":
+        """The reader's newest "wavelength" event (its helper's own report of the scale its
+        filters use), waiting at most *wait_s*; None when it has said none."""
+        fn = getattr(reader, "wavelength", None)
+        if callable(fn):
+            try:
+                return fn(wait_s)
+            except Exception:      # noqa: BLE001 - not reported: not refused for it
+                return None
+        for ev in reversed(self._events(reader)):
+            if ev.get("event") == "wavelength":
+                return ev
+        return None
+
+    def _wavelength_decided(self, plan, rec: dict, decision: str, ev: "dict | None",
+                            **extra) -> None:
+        """One decision: the row's record, the session log and (the window's) app log."""
+        ev = ev or {}
+        d = {"decision": decision, "source": ev.get("source"), "offset_nm": ev.get("offset_nm"),
+             "restore": ev.get("restore"), "when": ev.get("when"), **extra}
+        rec["wavelength"] = d
+        self.wavelength_checks.append({"page": plan.page + 1, "row": plan.index + 1, **d})
+        self.diag.log("DATA", f"row {plan.index + 1}: wavelength scale "
+                              + json.dumps({k: v for k, v in d.items() if v is not None}))
+        self._progress(event="wavelength_check", row=plan.index + 1,
+                       **{k: v for k, v in d.items() if v is not None})
+
+    def _refused_for_wavelength(self, plan, rec: dict, reason: str, ev: "dict | None",
+                                **extra) -> None:
+        """A row refused for its wavelength scale (nothing has moved for it): the first time a
+        calibration is due (the existing calibration at home, a new LED fit); after a NEW
+        calibration made for it, none (it would end the same way) and the row says so."""
+        cal_t = (self.calibration or {}).get("t")
+        again = self._wl_refused_at is not None and self._wl_refused_at != (cal_t,)
+        if again:
+            self._wavelength_decided(plan, rec, "refused_again", ev, reason=reason, **extra)
+            raise _RowFailed(WL_AGAIN, "")
+        self._wl_refused_at = (cal_t,)
+        self.calibration_due = True
+        self._wavelength_decided(plan, rec, "refused_calibrate_again", ev, reason=reason,
+                                 **extra)
+        raise _RowFailed(reason, "")
+
+    def _check_row_wavelength(self, reader, plan, rec: dict, wait_s: float = 0.0) -> None:
+        """Before anything of the row moves: a row whose reader reads with the i1Pro 2's
+        FACTORY wavelength scale (its calibration could not be restored) is refused. Never
+        refused for anything else, and never when the reader said nothing about it."""
+        ev = self._wavelength_of(reader, wait_s)
+        if ev is None:
+            self._wavelength_decided(plan, rec, "not_reported", None)
+            return
+        if str(ev.get("source") or "") == "factory":
+            self._refused_for_wavelength(plan, rec, WL_FACTORY, ev)
+        self._wavelength_decided(plan, rec, "ok", ev)
+
+    def _wavelength_settled(self) -> None:
+        """Every wavelength check of this row passed (the reader's scale, and with the dual
+        scan the kept tile's): a calibration put it right, so the next refusal is a first one
+        again. Called only after the LAST of them, never between (a tile refused after a scale
+        that passed must still count as the second refusal)."""
+        self._wl_refused_at = None
+
+    def _dual_tile_refused(self, plan, rec: dict, restore: "str | None", detail: str) -> None:
+        """A dual row whose reader did not take up the dual tile kept for this white: nothing
+        is moved, a new calibration first. For another wavelength scale its own words
+        (:data:`DUAL_TILE_WL`), with the loop guard above; any other reason as before."""
+        if str(restore or "") in DUAL_TILE_WL_WORDS:
+            self._refused_for_wavelength(plan, rec, DUAL_TILE_WL, rec.get("wl_event"),
+                                         tile=str(restore), tile_detail=detail or None)
+        self.calibration_due = True
+        raise _RowFailed("dual_calibration_not_kept", "")
+
     def _strip_attempt(self, plan: "sp.RowPlan", attempt: int):
         """One strip row: the first-visit rule for the way to its start and the run, the front
         rows' two spot moves to the row's ends (tester fix 2), the table-scan reader, then
@@ -6060,6 +6145,9 @@ class TableJob:
                 raise _RowFailed("strip_reader_did_not_open", "") from exc
             if not _is_i1pro2(ev.get("model")):
                 raise _RowFailed("wrong_instrument", "")
+            # 2026-11-29: never with the instrument's factory wavelength scale (nothing moved)
+            self._check_row_wavelength(scan, plan, rec, WL_EVENT_WAIT_S)
+            self._wavelength_settled()
             self._soft_stop()
             if self._pause_stop:
                 self._pause_stop = False
@@ -6245,13 +6333,19 @@ class TableJob:
                 raise _RowFailed("wrong_instrument", "")
             state = scan.dual_state()
             rec["dual_state"] = state
+            # 2026-11-29: never with the instrument's factory wavelength scale (nothing moved;
+            # the helper reports the scale before tdual_state, so nothing is waited for here)
+            self._check_row_wavelength(scan, plan, rec, WL_EVENT_WAIT_S)
+            rec["wl_event"] = self._wavelength_of(scan, 0.0)
             if not state.get("on"):
                 # this instrument cannot do the dual scan (no UV LED, no factory tables)
                 raise _RowFailed(str(state.get("why") or "dual_not_available"), "")
             if state.get("tile") != "kept":
                 # no dual tile kept for this white: nothing is moved; a new calibration first
-                self.calibration_due = True
-                raise _RowFailed("dual_calibration_not_kept", "")
+                # (2026-11-29, item 49: a tile of another wavelength scale has its own words)
+                self._dual_tile_refused(plan, rec, state.get("restore"),
+                                        str(state.get("restore_detail") or ""))
+            self._wavelength_settled()
             self._soft_stop()
             if self._pause_stop:
                 self._pause_stop = False
@@ -7979,6 +8073,32 @@ class _RowFailed(Exception):
 #: a dual row read patch by patch whose reading program could not write its M1 / M2 (reading it
 #: again ends the same way: the window does not offer it)
 NOT_WRITTEN = "dual_conditions_not_written"
+
+# ---- 2026-11-29 (option C of the wavelength study): one wavelength scale on the table --------
+#: The i1Pro 2 corrects its own wavelength scale at a calibration (X-Rite's reference LED, which
+#: ArgyllCMS reads the same way). Every table row is a NEW reading program that does not
+#: calibrate: it restores ArgyllCMS's calibration file. When that restore fails it reads with the
+#: instrument's FACTORY scale, about 1 nm off the calibrated one on the instruments measured, and
+#: until now nothing stopped it (the helper's "wavelength" event, source "factory", was a log line
+#: only). Such a row is refused before anything moves, and the job calibrates again (the
+#: existing calibration at home, which makes a new LED fit); nothing new is sent to the table.
+WL_FACTORY = "row_wavelength_factory"
+#: ...and when a row is refused for its wavelength scale (factory, or a kept dual tile of another
+#: scale) right after a calibration made for that very reason, calibrating once more would end
+#: the same way: no new calibration is asked for, and the row's words say so (no loop)
+WL_AGAIN = "row_wavelength_again"
+#: item 49: the dual tile kept for this white was read through filters of another wavelength
+#: offset than this row's reader uses (more than 0.20 nm apart; the helper's restore word
+#: "other_wavelength"), or kept by an earlier ChromIQ that did not note it
+#: ("wavelength_not_recorded"). The job calibrates again, which keeps a tile of the scale the
+#: rows then use (the strip tile at exactly that offset, the patch-by-patch tile within 0.03 nm
+#: on the owner's real sittings)
+DUAL_TILE_WL = "dual_calibration_other_wavelength"
+DUAL_TILE_WL_WORDS = ("other_wavelength", "wavelength_not_recorded")
+#: how long a strip row's reader is given to report its wavelength scale after it opened the
+#: instrument (the helper prints it right after "tscan_instrument", in the same moment); a reader
+#: that says nothing in that time is not refused for it (the log says "not reported")
+WL_EVENT_WAIT_S = 2.0
 
 #: the longest exception message the logs carry (the rest is cut, with "...")
 ERROR_MESSAGE_MAX = 300

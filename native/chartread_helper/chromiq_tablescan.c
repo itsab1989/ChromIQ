@@ -289,7 +289,10 @@ static void ts_dual_start(inst *it) {
 		ts_dd.cal.wl_long = 730.0;
 		for (j = 0; j < CQ_DUAL_NB; j++)
 			ts_dd.cal.W[j] = ts_dd.cal.E[j] = 1.0;
-		if (i1pro2_cq_dual_tile_restore((void *)it, &t)) {
+		/* 2026-11-29 (item 49): only for the wavelength offset this reader uses */
+		double wl = 0.0;
+		(void)i1pro2_cq_wl_nm((void *)it, &wl);
+		if (i1pro2_cq_dual_tile_restore((void *)it, &t, wl)) {
 			ts_dual_take_tile(&t);
 			if ((why = cq_dual_check(&ts_dd.cal)) == NULL)
 				ts_dd.have_tile = 1;
@@ -323,7 +326,9 @@ static void ts_dual_after_cal(inst *it) {
 		ts_dual_take_tile(&t);
 		if ((why = cq_dual_check(&ts_dd.cal)) == NULL) {
 			ts_dd.have_tile = 1;
-			kept = i1pro2_cq_dual_tile_save((void *)it, &t);
+			double wl = 0.0;	/* 2026-11-29 (item 49): kept with its offset */
+			(void)i1pro2_cq_wl_nm((void *)it, &wl);
+			kept = i1pro2_cq_dual_tile_save((void *)it, &t, wl);
 		}
 	}
 	cq_emit_raw("{\"event\":\"tdual_calibration\",\"t\":%u,\"ok\":%s,\"why\":\"%s\","

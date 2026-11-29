@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 HELPER_NAME = "chromiq-chartread"
-HELPER_BUILD = "2026-11-29a"      # ChromIQ's helper: the table scan (2026-11-17a) + the button wait (17b)
+HELPER_BUILD = "2026-11-29b"      # ChromIQ's helper: the table scan (2026-11-17a) + the button wait (17b)
 #                                    + the i1Pro 2 dual-scan conditions (18a, nothing for the table)
 #                                    + the dual scan's resume rule (18b, nothing for the table)
 #                                    + the dual scan's device side (18c, nothing for the table yet)
@@ -72,6 +72,10 @@ HELPER_BUILD = "2026-11-29a"      # ChromIQ's helper: the table scan (2026-11-17
 #                                      until the press (29a, 4.3.72; and the hardware-error
 #                                      prompt of a strip answered from the app: nothing for
 #                                      the table)
+#                                    + the kept dual tile records the wavelength offset it was
+#                                      read with, and a row reader whose filters lie more than
+#                                      0.20 nm from it does not take it up (29b, item 49:
+#                                      files only, nothing sent changes)
 #: the build token of the helper's button wait (--i1io-press-wait, round B). A helper without it
 #: (2026-11-17a and older) is simply not asked: the panel's Aimed button always works.
 PRESS_WAIT_TOKEN = "+i1io-press-wait"
@@ -404,6 +408,19 @@ class _Proc:
             if ev.get("event") in names or ev.get("event") in ("helper_gone", "error"):
                 return ev
 
+    def last_event(self, name: str, timeout: float = 0.0) -> "dict | None":
+        """2026-11-29: the newest event *name* the helper said, waiting at most *timeout* s for
+        one; None when it said none. Reads the event list only (the queue is left as it is, so
+        a wait() after it still sees every event)."""
+        end = time.monotonic() + max(0.0, float(timeout))
+        while True:
+            for ev in reversed(list(self.events)):
+                if ev.get("event") == name:
+                    return ev
+            if time.monotonic() >= end or not self.alive():
+                return None
+            time.sleep(0.01)
+
     def poll(self, name) -> "dict | None":
         try:
             while True:
@@ -563,6 +580,17 @@ class SpotReader:
                 raise ReaderFailed("the calibration ended with 'failed'")
             elif k in ("helper_gone", "error"):
                 raise ReaderFailed(f"the reader reported {ev}")
+
+    def wavelength(self, timeout: float = 0.0) -> "dict | None":
+        """2026-11-29: the helper's "wavelength" event, the scale this reader's filters use
+        (said before its first patch is offered); None when it said none."""
+        last = getattr(self.proc, "last_event", None)
+        if callable(last):
+            return last("wavelength", timeout)
+        for ev in reversed(list(getattr(self.proc, "events", []) or [])):
+            if ev.get("event") == "wavelength":
+                return ev
+        return None
 
     def _prompt(self) -> "dict | None":
         """The helper's own prompt it waits at for one key (the newest event that says where
@@ -834,6 +862,11 @@ class ScanReader:
 
     def alive(self) -> bool:
         return self.proc.alive()
+
+    def wavelength(self, timeout: float = 0.0) -> "dict | None":
+        """2026-11-29: the helper's "wavelength" event, the scale this row's reader uses (it
+        prints it right after tscan_instrument); None when it said none within *timeout* s."""
+        return self.proc.last_event("wavelength", timeout)
 
     def lights_off(self) -> dict:
         try:
