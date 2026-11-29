@@ -535,6 +535,24 @@ Preferences ▸ Measurement ▸ *Instrument button shortcuts*, **off by default*
 
 
 
+## Note 14 — Discard and stop while an i1Pro 2 dual strip waits for its press (4.3.72)
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* This changes the
+Discard and stop row of Table 1 in one state only, and is reported as such
+(docs/design/i1pro2_dual_scan.md section 21).
+
+While the engine waits for the press of a hand dual strip (its second pass, or
+the one press after a refused first pass), the instrument's ruler stream is open
+and only that press closes it; a kill then left a tester's i1Pro 2 answering
+nothing until it was unplugged. So in that state **Discard and stop sends what
+Save and stop sends** (`send_save_partial_and_quit()`): the engine keeps the
+request until the press (M-DUAL-PRESS-TO-END), then ends, and the session keeps
+nothing all the same (`_discard_chosen`, `MeasurementSession.finish()`). Once
+per wait: a second Discard and stop is the kill of Table 1, so an engine that no
+longer answers can always be ended. Save and stop and End measurement in that
+state reach the engine as before; the engine keeps them until the press too.
+Everywhere else Table 1 is unchanged.
+
 ## FD-9 multi-page sheet handoff
 
 ### ⏳ Awaiting confirmation
