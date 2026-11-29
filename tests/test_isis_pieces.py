@@ -194,7 +194,7 @@ def _build(tmp_path, paper, n, model="", dpi=60, **kw):
 
 def test_a_divided_chart_is_its_pieces(tmp_path):
     res = _build(tmp_path, "A3", 1100)
-    side = json.loads((tmp_path / "c.isis.json").read_text())
+    side = json.loads((tmp_path / "c.isis.json").read_text(encoding="utf-8"))
     plan = P.rule_plan((297.0, 420.0), "standard")
     token = P.token_of(plan, "standard")
     assert res.isis_pieces == token
@@ -203,7 +203,7 @@ def test_a_divided_chart_is_its_pieces(tmp_path):
     assert side["sheet"]["token"] == token and side["sheet"]["pieces"] == 2
     assert (side["columns"], side["rows"], side["pages"]) == (28, 20, 2)
     assert [p["piece"]["place"] for p in side["pages_detail"]] == [1, 2]
-    head = (tmp_path / "c.ti2").read_text()
+    head = (tmp_path / "c.ti2").read_text(encoding="utf-8")
     assert f'{P.KEYWORD} "{token}"' in head
     assert len(res.tiff_paths) == 2
     assert P.record_of(tmp_path / "c.ti2") == ("standard", plan)
@@ -214,16 +214,16 @@ def test_a_divided_chart_is_its_pieces(tmp_path):
 
 def test_a_chart_on_a_paper_that_fits_carries_none_of_it(tmp_path):
     res = _build(tmp_path, "A4", 300)
-    side = json.loads((tmp_path / "c.isis.json").read_text())
+    side = json.loads((tmp_path / "c.isis.json").read_text(encoding="utf-8"))
     assert res.isis_pieces == "" and side["schema"] == C.SCHEMA
     assert "sheet" not in side
-    assert P.KEYWORD not in (tmp_path / "c.ti2").read_text()
+    assert P.KEYWORD not in (tmp_path / "c.ti2").read_text(encoding="utf-8")
     assert P.record_of(tmp_path / "c.ti2") == ("standard", None)
 
 
 def test_a_trimmed_sheet_is_one_piece(tmp_path):
     res = _build(tmp_path / "b4", "250x353", 1350)
-    side = json.loads((tmp_path / "b4" / "c.isis.json").read_text())
+    side = json.loads((tmp_path / "b4" / "c.isis.json").read_text(encoding="utf-8"))
     assert side["sheet"]["pieces"] == 1 and side["columns"] == 30
     assert side["sheet"]["cut_x_mm"] == [226.0]
     assert res.layout.pages == 1
@@ -231,7 +231,7 @@ def test_a_trimmed_sheet_is_one_piece(tmp_path):
 
 def test_a_landscape_code_is_laid_out_upright(tmp_path):
     _build(tmp_path, "A4R", 300)
-    side = json.loads((tmp_path / "c.isis.json").read_text())
+    side = json.loads((tmp_path / "c.isis.json").read_text(encoding="utf-8"))
     assert side["paper"] == "A4R" and side["paper_mm"] == [210.0, 297.0]
     assert side["fed_as_printed"] and "sheet" not in side
 
@@ -264,7 +264,7 @@ def test_a_record_that_cannot_be_trusted_is_refused_before_drawing(tmp_path):
 
 def test_no_divided_chart_says_feed_the_sheet_as_printed(tmp_path):
     _build(tmp_path, "A3", 300)
-    side = json.loads((tmp_path / "c.isis.json").read_text())
+    side = json.loads((tmp_path / "c.isis.json").read_text(encoding="utf-8"))
     text = C.cut_instruction_of(side)
     assert "grey lines" in text and "as printed" not in text
     from workflow import measurement_messages as M

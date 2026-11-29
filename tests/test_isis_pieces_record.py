@@ -61,27 +61,28 @@ def test_a_recipe_that_contradicts_the_record_is_not_trusted(tmp_path):
 def test_a_damaged_record_is_not_trusted(tmp_path, damage):
     ti2, res = _chart(tmp_path)
     side = _side(ti2)
-    doc = json.loads(side.read_text())
+    doc = json.loads(side.read_text(encoding="utf-8"))
     if damage == "side_gone":
         side.unlink()
     elif damage == "keyword_gone":
-        ti2.write_text("\n".join(ln for ln in ti2.read_text().splitlines()
-                                 if not ln.startswith(P.KEYWORD)))
+        ti2.write_text("\n".join(
+            ln for ln in ti2.read_text(encoding="utf-8").splitlines()
+            if not ln.startswith(P.KEYWORD)), encoding="utf-8")
     elif damage == "token_changed":
         doc["sheet"]["token"] = doc["sheet"]["token"].replace("cut_y=210",
                                                               "cut_y=211")
-        side.write_text(json.dumps(doc))
+        side.write_text(json.dumps(doc), encoding="utf-8")
     elif damage == "schema_newer":
         doc["schema"] = 3
-        side.write_text(json.dumps(doc))
+        side.write_text(json.dumps(doc), encoding="utf-8")
     elif damage == "page_moved":
         doc["pages_detail"][1]["piece"]["place"] = 1
-        side.write_text(json.dumps(doc))
+        side.write_text(json.dumps(doc), encoding="utf-8")
     elif damage == "side_garbage":
-        side.write_text("{not json")
+        side.write_text("{not json", encoding="utf-8")
     elif damage == "paper_mm":
         doc["paper_mm"] = [297.0, 420.0]
-        side.write_text(json.dumps(doc))
+        side.write_text(json.dumps(doc), encoding="utf-8")
     v = P.judge(res.isis_pieces, ti2, paper="A3")
     assert P.is_not_trusted(v.token) and not v.trusted
     assert (v.reason == "newer") == (damage == "schema_newer")
@@ -95,15 +96,16 @@ def test_an_earlier_versions_chart_on_a_paper_that_now_divides(tmp_path):
     and today's rule cuts A3 into pieces: refused, never redrawn whole."""
     ti2, _res = _chart(tmp_path, n=300)
     side = _side(ti2)
-    doc = json.loads(side.read_text())
+    doc = json.loads(side.read_text(encoding="utf-8"))
     doc["schema"] = 1
     doc.pop("sheet")
     doc["paper_mm"] = [297.0, 420.0]
     for p in doc["pages_detail"]:
         p.pop("piece")
-    side.write_text(json.dumps(doc))
-    ti2.write_text("\n".join(ln for ln in ti2.read_text().splitlines()
-                             if P.KEYWORD not in ln))
+    side.write_text(json.dumps(doc), encoding="utf-8")
+    ti2.write_text("\n".join(
+        ln for ln in ti2.read_text(encoding="utf-8").splitlines()
+        if P.KEYWORD not in ln), encoding="utf-8")
     v = P.judge("", ti2, paper="A3")
     assert P.is_not_trusted(v.token) and v.reason == "earlier"
     assert "earlier version" in P.refusal_text(v.reason)
@@ -112,10 +114,10 @@ def test_an_earlier_versions_chart_on_a_paper_that_now_divides(tmp_path):
 def test_an_earlier_landscape_chart_is_refused_and_a_fitting_one_kept(
         tmp_path):
     ti2, _ = _chart(tmp_path / "r", paper="A4R", n=300)
-    doc = json.loads(_side(ti2).read_text())
+    doc = json.loads(_side(ti2).read_text(encoding="utf-8"))
     assert P.judge("", ti2, paper="A4R").token == P.ONE
     doc["paper_mm"] = [297.0, 210.0]             # as an earlier one laid it
-    _side(ti2).write_text(json.dumps(doc))
+    _side(ti2).write_text(json.dumps(doc), encoding="utf-8")
     assert P.judge("", ti2, paper="A4R").reason == "earlier"
     ti2, _ = _chart(tmp_path / "a4", paper="A4", n=300)
     assert P.judge("", ti2, paper="A4").token == P.ONE
@@ -124,8 +126,8 @@ def test_an_earlier_landscape_chart_is_refused_and_a_fitting_one_kept(
 def test_a_stale_side_file_beside_an_i1io_chart_changes_nothing(tmp_path):
     """The .ti2 names the i1iO: an .isis.json beside it is nobody's record."""
     ti2, _res = _chart(tmp_path)
-    text = ti2.read_text().replace("X-Rite i1iSis", "X-Rite i1iO")
-    ti2.write_text(text)
+    text = ti2.read_text(encoding="utf-8").replace("X-Rite i1iSis", "X-Rite i1iO")
+    ti2.write_text(text, encoding="utf-8")
     assert P.record_of(ti2) is None
     assert P.judge("", ti2, paper="A3").token == P.ONE
     from workflow.i1io import sheets

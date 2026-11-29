@@ -371,7 +371,11 @@ passes the sheet check, and the four nets of Stage 1 are still green.
       chart's own files are the truth, a stored recipe is held against them, a
       contradiction is refused in words (example
       `workflow/layout_engine/presets.py::stored_recipe`,
-      `workflow/i1io/pieces.py::record_of`).
+      `workflow/i1io/pieces.py::record_of`; for a second instrument whose
+      sheets are cut into pieces, `workflow/isis/pieces.py::judge`, which
+      shares only the i1iO's `Plan`, and `workflow/isis/sheets.py`, which
+      decides by what the CHART is whose record is read, never by a side
+      file lying beside it).
 - [ ] **5.7** Recipes, presets and a project saved by the previous release
       build byte-identical charts with the branch (Stage 10).
 

@@ -53,7 +53,7 @@ def test_the_sheet_is_its_pieces_pixel_for_pixel(tmp_path):
     r = build(tmp_path, n=1100)
     files = IS.ensure(r.ti2_path)
     assert len(files) == 1 and files[0].parent.name == "exports"
-    side = json.loads((tmp_path / "c.isis.json").read_text())
+    side = json.loads((tmp_path / "c.isis.json").read_text(encoding="utf-8"))
     plan = P.from_token(side["sheet"]["token"])[1]
     sheet = tifffile.imread(str(files[0]))
     per_mm = 72 / 25.4
@@ -78,7 +78,7 @@ def test_the_bars_stand_where_the_side_file_says(tmp_path):
     dpi = 300
     r = build(tmp_path, n=1100, dpi=dpi)
     sheet = tifffile.imread(str(IS.ensure(r.ti2_path)[0]))
-    side = json.loads((tmp_path / "c.isis.json").read_text())
+    side = json.loads((tmp_path / "c.isis.json").read_text(encoding="utf-8"))
     plan = P.from_token(side["sheet"]["token"])[1]
     bx, by, bw, bh = side["bar_mm"]
     per_mm = dpi / 25.4
@@ -194,7 +194,7 @@ def test_an_i1io_chart_with_a_stale_isis_side_file_is_the_i1ios(tmp_path):
     U.set_enabled_for_this_process(True)
     try:
         r = io_build(tmp_path, paper="A3", n=700)
-        (tmp_path / "c.isis.json").write_text('{"schema": 2, "sheet": {}}')
+        (tmp_path / "c.isis.json").write_text('{"schema": 2, "sheet": {}}', encoding="utf-8")
         assert IS.record_for(r.ti2_path) is not P
         assert IS.sheet_keyword(r.ti2_path) == {}
         assert S.ensure(r.ti2_path)                     # the i1iO's sheets

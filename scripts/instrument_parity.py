@@ -157,6 +157,9 @@ ALTERNATES: dict[str, Any] = {
 NOT_A_CANDIDATE = {
     "i1io_pieces": "the pieces a stored i1iO chart on a large sheet was made "
                    "as, recorded by Generate (tests/test_i1io_pieces.py)",
+    "isis_pieces": "the pieces a stored i1iSis chart on a sheet its model "
+                   "cannot take was made as, held only by that chart's own "
+                   "record (tests/test_isis_pieces_record.py)",
     "i1io_limits": "the limits an i1iO recipe was made under, bookkeeping the "
                    "panel always writes as today's",
     "instrument": "the instrument itself",

@@ -102,6 +102,7 @@ GUIDED_PAPERS_XL = _ONE_SHEET + ("A3", "279x432", "329x483", "330.2x482.6",
                                  "A2", "431.8x558.8", "457.2x609.6")
 #: How Guided names the sheets the paper table has no name for.
 _PAPER_NAMES = {
+    "148x210": "A5 (148 × 210 mm)",
     "279x432": "Tabloid / 11 × 17\" (279 × 432 mm)",
     "250x353": "B4 (250 × 353 mm)",
     "304.8x457.2": "12 × 18\" (305 × 457 mm)",

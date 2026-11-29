@@ -278,6 +278,21 @@ class ChartSpec:
             if (plan := from_token(token)) is not None:
                 paper_mm = plan.sheet_mm
                 paper_flag = code_of(paper_mm)
+        # ...and an i1iSis chart (a Beta): its page is the piece of a sheet
+        # its model cannot take, or the sheet upright; its paper is the
+        # sheet its side file names (`workflow.isis.pieces`), only when the
+        # .ti2 names the i1iSis
+        try:
+            from workflow.isis.support import (is_isis_instrument_name,
+                                               isis_enabled, read_side_file)
+            if isis_enabled() and is_isis_instrument_name(instrument):
+                from workflow.layout_engine.papers import dimensions_mm
+                side = read_side_file(path) or {}
+                if side.get("paper"):
+                    paper_mm = dimensions_mm(str(side["paper"]))
+                    paper_flag = str(side["paper"])
+        except (ValueError, TypeError):
+            pass
 
         # DATA_FORMAT: field names between BEGIN/END (may span lines).
         fm = re.search(r"BEGIN_DATA_FORMAT(.*?)END_DATA_FORMAT", text, re.DOTALL)

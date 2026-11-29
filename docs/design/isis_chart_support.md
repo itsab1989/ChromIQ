@@ -121,6 +121,64 @@ read; a target made with the Beta on keeps its stored values untouched.
 * Every run type (profiling, verification, calibration) makes i1iSis charts
   in its usual folder.
 
+### On: a paper the model cannot take, cut into pieces (2026-11-29, ⏳ awaiting confirmation)
+
+**Confirmed by:** *nobody yet.*
+
+The owner's rulings of 25 Nov 2026 (the Beta may change freely, no
+compatibility with earlier i1iSis charts; no extra choice):
+
+* A paper the chosen model takes is ONE chart, as before: its short side is
+  at most 230 mm (XL 330 mm) and its long side at most 660 mm, decided from
+  the paper and the model only (never from margins or from whether the chart
+  could be fed as printed). Its landscape code (A4R, LetterR; on the XL also
+  420 x 297 and 483 x 329) is the same sheet, laid out upright, never cut.
+* Any other paper is printed whole and cut into pieces along thin grey lines
+  (0.25 mm, 40 % black) with today's 5 mm margins, so 5 mm of white lies on
+  both sides of every line. Pieces are at most 226 x 356 mm (XL 326 x
+  483.5); a sheet a little too wide is ONE piece trimmed to the model's
+  width at full length. Candidates: equal shares, the same trimmed to the
+  largest piece, A4 / Letter (XL also A3 / Tabloid); score = patches less
+  100 a piece and 50 a cut. On a piece the instrument's reach counts 5 mm
+  less (a hand cut may stray into the white beyond its line).
+* Pinned (the app's own layout code, `tests/test_isis_pieces.py`): standard
+  A3 2 x A4 = 2016, A2 4 x A4 = 4032, B4 one piece = 1350, 12 x 18 in =
+  2220, 18 x 24 in = 4440, 17 x 22 in 4 x Letter = 3828; XL 13 x 19 in =
+  2961, A2 2 x A3 = 4704, A3 / A3+ one chart. Fewer patches, fewer pieces
+  (500 on A3: one piece; 1100: i1Profiler's even split, 2 pages of 28 x 20).
+* Every piece is a chart page (its own page line, barcode, corners); the
+  `.txf` and the order file are the same as for pages on separate sheets.
+* The division is resolved once at Generate and lives only in the chart's
+  own record: the token `isis1;<model>;...` in the recipe kept in
+  `channels.json`, the `.ti2` keyword `CHROMIQ_ISIS_PIECES` and the side
+  file (schema 2, a `sheet` block, every page's piece; `paper` is the sheet,
+  `paper_mm` the piece). Never in presets, Save as Defaults or the
+  per-target settings. An i1iSis chart is told by its `.ti2` (it names the
+  i1iSis) and the Beta, never by a side file beside it.
+* One check (`pieces.judge`) holds a stored recipe against that record for
+  Restore Used Chart, Regenerate, the patch set editor and Manual after a
+  Restore: agree, as made; contradiction, damage, a newer record, or a chart
+  of an earlier version on a paper that today divides or turns: refused in
+  words (M-ISIS-PIECES-REFUSED) before anything is drawn and, at Generate,
+  before a run's results are moved aside, with the way out "Make a new
+  chart on today's layout". Manual keeps a restored division until the
+  paper or the model changes.
+* Guided offers, after the sheets a model takes: A3, 11 x 17 in, B4,
+  12 x 18 in, A2, 17 x 22 in, 18 x 24 in (XL: 13 x 19 in, A2, 17 x 22 in,
+  18 x 24 in); 11 x 17 in is one code in both lists. Counts: sheets and
+  pieces; Manual counts with its own group's model. Explanations only
+  behind the (i) (M-ISIS-PIECES-INFO).
+* The printed sheets are put together in `exports/` (`<stem>-sheet_NN.tif`,
+  `<stem>-sheets.json`) by the i1iO's composer through its `record`
+  keyword: pieces pixel for pixel, cut lines only where the plan cuts,
+  unused places plain paper. The Print tab shows and prints them on both
+  routes; the preview names them "Sheet n of N"; the printer-edge check
+  takes the grey lines for no ink. A page size typed in pixels is refused
+  on a paper that is cut. PDF: one page per piece. CMYK: the sheets in the
+  chart's inks, no `.txf` (as for every CMYK i1iSis chart).
+* Unproven: no i1iSis has read a sheet in pieces; nothing here was tried
+  with an instrument.
+
 ### On: Files
 
 `<stem>.isis.json` (every element in mm, the grid, the barcode text per page,

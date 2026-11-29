@@ -267,6 +267,9 @@ HOOKED_FILES = {
     "workflow/overhang.py",
     "workflow/printer_edges.py",
     "ui/file_guide.py",
+    # the patch set editor names an i1iSis chart's paper as its side file
+    # says (the sheet, never the piece); only when the .ti2 names the i1iSis
+    "workflow/ti2_relayout.py",
 }
 
 
