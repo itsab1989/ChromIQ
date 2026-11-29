@@ -59,7 +59,7 @@ NOT_STAGED = (
     "measurement. Nothing was sent to the table, and your measurement is unchanged. Please "
     "check that the project's folder can be written to, and press START MEASUREMENT again.")
 
-_BAD_EDGE = "QLineEdit { border: 1px solid #e05555; }"
+_BAD_EDGE = "QLineEdit#compact_input { border: 1px solid #e05555; }"
 
 
 class OnlyStripsMixin:
@@ -91,7 +91,11 @@ class OnlyStripsMixin:
             tick = QCheckBox(tr("Only these strips"), row)
             tick.setObjectName(f"only_strips_tick_{module}")
             field = QLineEdit(row)
-            field.setObjectName(f"only_strips_field_{module}")
+            # Basti, 2026-11-29: one line, exactly the height of the Manual panel's other entry
+            # fields, spin boxes and combo boxes: the same name the themes pin (styles.py,
+            # "Compact inputs"); its own name is a property
+            field.setObjectName("compact_input")
+            field.setProperty("only_strips_field", module)
             field.setPlaceholderText(PLACEHOLDER)
             field.setClearButtonEnabled(True)
             rl.addWidget(tick)

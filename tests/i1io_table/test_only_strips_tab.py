@@ -458,3 +458,49 @@ def test_the_re_read_window_says_updated_only_with_a_profile(
     assert ("updated ICC profile" in body) is profile
     rebuild = M.M_REFINE_REBUILD.render(build_tab="x", check_tab="y")[0]
     assert (f"[{rebuild}]" in tab._log.toPlainText()) is profile
+
+
+@pytest.mark.parametrize("appearance", ["light", "dark", "neutral"])
+def test_the_field_is_exactly_as_tall_as_the_manual_panels_other_fields(
+        tab, beta, tmp_path, qapp, qtbot, appearance):
+    """Basti, 2026-11-29: the strips field has the height of the other entry fields, spin
+    boxes and combo boxes of the Manual panels, in every appearance (the themes pin
+    ``compact_input``)."""
+    from PyQt6.QtWidgets import QLineEdit
+    from ui.light_styles import LIGHT_STYLESHEET
+    from ui.neutral_styles import NEUTRAL_STYLESHEET
+    from ui.styles import APP_STYLESHEET
+    sheet = {"light": LIGHT_STYLESHEET, "dark": APP_STYLESHEET,
+             "neutral": NEUTRAL_STYLESHEET}[appearance]
+    before = qapp.styleSheet()
+    qapp.setStyleSheet(sheet)
+    try:
+        run, _sheet = table_run(tmp_path, SHEET)
+        tab.set_ti1_path(run.artefact(".ti1"))
+        tab.resize(1400, 900)
+        tab.show()
+        qtbot.waitExposed(tab)
+        field = _rows(tab)[1][3]
+        assert isinstance(field, QLineEdit) and field.objectName() == "compact_input"
+        qtbot.wait(300)
+        # the Manual panel's combo box, and an entry field as the themes pin every compact one
+        ref = QLineEdit(field.parentWidget())
+        ref.setObjectName("compact_input")
+        ref.show()
+        qtbot.wait(50)
+        for other in (tab._m_overlay_mode, ref):
+            assert other.objectName() == "compact_input"
+            assert field.height() == other.height(), (
+                appearance, type(other).__name__, field.height(), other.height())
+        # the themes give the compact SPIN boxes no vertical padding: two pixels lower by
+        # their own rule, the same for every compact entry field and combo box
+        assert field.height() - tab._m_instr_spin.height() == 2
+        assert field.height() < 30                     # never the tall general entry field
+        # a refused line's red edge keeps the height
+        _tick(tab, "C-A")
+        qtbot.wait(50)
+        assert "e05555" in field.styleSheet()
+        assert field.height() == tab._m_overlay_mode.height()
+        ref.deleteLater()
+    finally:
+        qapp.setStyleSheet(before)
