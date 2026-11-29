@@ -14638,6 +14638,29 @@ M_I1IO_DRIVE_STRIP_NOT_POSSIBLE = _m(
     "ChromIQ reads this row patch by patch instead. Nothing else changes.",
     approved=False)
 
+#: item 80b (2026-11-29, Preferences > Beta, "If a row cannot be read as a strip, read it patch by
+#: patch by itself", off by default): a strip row refused for its readings after its move ended is
+#: read patch by patch by itself, once. The panel's state line, the notice area and the Measure
+#: tab's log. {why} the strip's reason as a clause (the failed-row page's words)
+M_I1IO_DRIVE_STRIP_AUTO_PATCH = _m(
+    "M-I1IO-DRIVE-STRIP-AUTO-PATCH",
+    "This row is read patch by patch",
+    "Row {row} could not be read as a strip: {why}. So ChromIQ now reads this row patch by patch "
+    "by itself, one patch after the other. This is slower, and the careful way. You do not need "
+    "to do anything: the arm moves on by itself, and ChromIQ uses none of the strip's values.",
+    approved=False)
+
+#: item 80b: the first paragraph of the failed-row page (M-I1IO-DRIVE-ROW-FAILED) when the row was
+#: tried as a strip and then patch by patch by itself, and neither gave usable values.
+#: {strip_why} the strip's reason as a clause
+M_I1IO_DRIVE_ROW_FAILED_AFTER_AUTO = _m(
+    "M-I1IO-DRIVE-ROW-FAILED-AFTER-AUTO",
+    "Row {row} was tried in both ways",
+    "ChromIQ first tried row {row} as a strip, and the strip could not be used: {strip_why}. "
+    "Then ChromIQ read the row patch by patch by itself, and that did not give values it can use "
+    "either. So ChromIQ asks you now.",
+    approved=False)
+
 #: THE ROW IDENTITY CHECK (workflow/i1io/table/identity.py): the colours of a row are not this
 #: row's. {piece} the page of a chart of several pages, {other} "; they look like row 4" or
 #: "; they look like page 2", or nothing
@@ -16065,6 +16088,7 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_AIM_BUTTON_PATCH, M_I1IO_DRIVE_AIM_BUTTON_NOT_NOW, M_I1IO_DRIVE_STRIP_OPTION,
     M_I1IO_DRIVE_STRIP_FIRST_TRY, M_I1IO_DRIVE_STRIP_TOO_LONG, M_I1IO_DRIVE_STRIP_DEFAULT_OFFER,
     M_I1IO_DRIVE_STRIP_OUTSIDE_AREA, M_I1IO_DRIVE_STRIP_NOT_POSSIBLE,
+    M_I1IO_DRIVE_STRIP_AUTO_PATCH, M_I1IO_DRIVE_ROW_FAILED_AFTER_AUTO,
     M_I1IO_DRIVE_DUAL_ROWS, M_I1IO_DRIVE_DUAL_SPOT, M_I1IO_DRIVE_DUAL_PATCHES_TOO_SHORT,
     M_I1IO_DRIVE_DUAL_SPOT_WHOLE, M_I1IO_DRIVE_AIMS_SCALED,
     M_I1IO_DRIVE_REPAIR_COUNTDOWN,

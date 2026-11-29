@@ -51,6 +51,7 @@ BETA_SUB_OPTIONS: "tuple[str, ...]" = (
     "i1io_table_patch_by_patch",
     "i1io_table_aim_at",
     "i1io_table_row_speed_factor",
+    "i1io_table_auto_patch_fallback",
     "fd9_display_rotation",
 )
 
