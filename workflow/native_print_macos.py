@@ -939,6 +939,16 @@ def print_frames(pages: list[tuple[Path, int]], printer: str | None = None,
         log.info("native print: dialog cancelled")
         return False
 
+    # OPEN ITEM 73 (4.3.73): THE DIALOG OPENS AT 100 %, AND WHAT WAS CHANGED
+    # IN IT IS READ BACK BEFORE ANYTHING IS SENT. A Scale other than 100 %,
+    # "Scale to fit paper size" to another paper, several pages per sheet or
+    # a preset that fits the page would print the chart at another size, and
+    # no instrument can measure that: refused, nothing sent, either sender.
+    from workflow.print_dialog_scale import ChartWouldBeScaled, faults_of_print_info
+    _scaled = faults_of_print_info(print_info, _ppd_text_of(print_info))
+    if _scaled:
+        raise ChartWouldBeScaled(_scaled)
+
     if _same_page(print_info, page_box):
         give_custom_paper_driver_margins(print_info, page_box, content_pt, sizes_pt)
     # A CHART A LITTLE LARGER THAN THE PAPER CHOSEN IN THE DIALOG (jctay

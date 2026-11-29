@@ -9645,6 +9645,52 @@ M_PRINT_WIN_DIALOG_TOO_BIG = _m(
     "The chart does not fit on this paper",
     "The chart measures {chart}, but the paper chosen in the print dialog is only {paper}.\n\nA profiling chart must be printed at exactly 100% size, so that every patch is where your measuring instrument expects it. ChromIQ therefore does not shrink the chart to fit.\n\nNothing was printed. Print again and choose a paper size in the dialog that the chart fits on. It may lie either way round: ChromIQ turns it automatically.",
     approved=False)
+# --- PROPOSED (4.3.73, open item 73): the macOS print dialog closed with a
+#: setting that prints the chart at anything but 100 % (the Scale field,
+#: Paper Handling's "Scale to fit paper size", Layout's "Pages per Sheet", a
+#: preset that fits the page). Nothing is sent and no print is recorded
+#: (``workflow.print_dialog_scale``). {changes}: one line per setting, the
+#: _SCALED_* sentences each after "• ", joined by line breaks; {count}: how
+#: many. The dialog's own labels are macOS's, as its PrintingUI shows them.
+M_PRINT_DIALOG_SCALED = _m(
+    "M-PRINT-DIALOG-SCALED",
+    "The print dialog would change the size of the chart",
+    "A profiling chart has to be printed at exactly 100 %, so that every "
+    "patch lands exactly where your measuring instrument expects it. A chart "
+    "printed larger or smaller cannot be measured correctly, so ChromIQ has "
+    "not sent it to the printer.\n\n"
+    "These settings in the print dialog would change the size of the chart "
+    "on the paper:\n{changes}\n\n"
+    "Nothing was printed. Please print again and change these settings in "
+    "the print dialog. Everything else, such as the paper, the media type "
+    "and the print quality, you choose there as usual.",
+    count_key="count",
+    body_one=(
+        "A profiling chart has to be printed at exactly 100 %, so that every "
+        "patch lands exactly where your measuring instrument expects it. A "
+        "chart printed larger or smaller cannot be measured correctly, so "
+        "ChromIQ has not sent it to the printer.\n\n"
+        "This setting in the print dialog would change the size of the chart "
+        "on the paper:\n{changes}\n\n"
+        "Nothing was printed. Please print again and change this setting in "
+        "the print dialog. Everything else, such as the paper, the media type "
+        "and the print quality, you choose there as usual."),
+    approved=False)
+_SCALED_SCALE = "Scale is set to {percent} %. Set it to 100 %."
+_SCALED_TO_FIT_PAPER = ("Under Paper Handling, “Scale to fit paper "
+                        "size” is ticked. Untick it.")
+_SCALED_PAGES_PER_SHEET = ("Under Layout, “Pages per Sheet” is set "
+                           "to {n}. Set it to 1.")
+_SCALED_FIT_TO_PAGE = ("The printer settings that were chosen (often a saved "
+                       "preset) fit the page to the paper. Under Presets, "
+                       "choose “Default Settings”, then check that "
+                       "Scale is 100 %.")
+M_PRINT_DIALOG_SCALED_PARTS = _m(
+    "M-PRINT-DIALOG-SCALED-PARTS",
+    "The print dialog would change the size of the chart: the settings",
+    "\n".join((_SCALED_SCALE, _SCALED_TO_FIT_PAPER, _SCALED_PAGES_PER_SHEET,
+               _SCALED_FIT_TO_PAGE)),
+    approved=False)
 # --- PROPOSED: a chart a little larger than its paper (jctay 149803) -------
 #: Basti, 2026-10-23: a chart slightly larger than the paper, where all that
 #: hangs over is empty margin, prints at exactly 100 % with no question on
@@ -16474,6 +16520,7 @@ CATALOGUE = {m.id: m for m in (
     M_PRINT_PS_PAPER_NOT_LISTED, M_PRINT_DIRECT_LIKE_PREVIEW,
     M_PRINT_WIN_INKS_NOT_POSTSCRIPT, M_PRINT_WIN_DIALOG_NOT_RGB,
     M_PRINT_WIN_DIALOG_TOO_BIG, M_PRINT_WIN_SPOOLER_FAILED,
+    M_PRINT_DIALOG_SCALED, M_PRINT_DIALOG_SCALED_PARTS,
     M_PRINT_WIN_DIALOG_OTHER_PRINTER,
     M_PRINT_WIN_DRIVER_CM,
     M_PRINT_PS_ASK, M_PRINT_PS_FORM_APPLIES,

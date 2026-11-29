@@ -4937,6 +4937,15 @@ class TabPrint(QWidget):
         kept = kept + "\n\n" + cm.render()[1]
         return "\n\n".join([paras[0], kept, paras[3], paras[4]])
 
+    def _show_dialog_scaled(self, faults) -> None:
+        """M-PRINT-DIALOG-SCALED for *faults*
+        (``print_dialog_scale.scale_faults``): what to change in the macOS
+        print dialog so the chart prints at 100 %. Nothing was sent."""
+        from workflow import measurement_messages as MM
+        from workflow.print_dialog_scale import changes_text
+        self._show_print_refusal(*MM.M_PRINT_DIALOG_SCALED.render(
+            count=len(faults), changes=changes_text(faults)))
+
     def _show_paper_not_listed(self, title: str, body: str) -> None:
         """M-PRINT-PS-PAPER-NOT-LISTED, its headline IN the box (combined
         review of beta 2: shown with ``QMessageBox.warning`` the approved
@@ -5052,6 +5061,7 @@ class TabPrint(QWidget):
                                                           PaperNotOnPrinter,
                                                           print_frames)
                 from workflow import measurement_messages as _MM
+                from workflow.print_dialog_scale import ChartWouldBeScaled
                 try:
                     # 4.3.5 beta 2: a PostScript printer gets the chart in the
                     # form chosen for the run; a run with none yet is asked
@@ -5101,6 +5111,11 @@ class TabPrint(QWidget):
                     log.error("Native macOS print refused: %s", exc)
                     self._show_paper_not_listed(*_MM.M_PRINT_PS_PAPER_NOT_LISTED.render(
                         size=exc.size_mm, printer=exc.printer or ""))
+                except ChartWouldBeScaled as exc:
+                    # open item 73: the dialog closed with a setting that
+                    # prints the chart at another size; nothing was sent
+                    log.error("Native macOS print refused: %s", exc)
+                    self._show_dialog_scaled(exc.faults)
                 except ChartIsNotRGB as exc:
                     # R26-F8: this route can only carry RGB, and it used to
                     # convert anything else on the way in without saying so.

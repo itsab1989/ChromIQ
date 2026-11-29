@@ -494,6 +494,8 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-PAGE-PAUSE-HELP",
     # A chart a little larger than its paper (jctay 149803, Basti 2026-10-23).
     "M-PRINT-CHART-CUT", "M-PRINT-CHART-CUT-PARTS",
+    # The macOS print dialog would scale the chart (4.3.73, open item 73).
+    "M-PRINT-DIALOG-SCALED", "M-PRINT-DIALOG-SCALED-PARTS",
     "M-EDGE-NOT-PRINTED", "M-EDGE-NOT-PRINTED-PARTS",
     # Which measurement condition of an i1Profiler CxF to import (jctay,
     # forum 2026-11-03; Basti 2026-11-03: "ChromIQ offers a choice of
