@@ -8,6 +8,10 @@
 # deps with pycups filtered out (as the build-windows workflow does), then
 # add these test tools.
 #
+# Use Python 3.14 for the dev venv (tests.yml does; the release builds use 3.13):
+# tests/test_b8_1392_no_collection_inside_event_delivery.py reads the C stack that
+# faulthandler prints only from 3.14 on, and fails on 3.13.
+#
 # Run the suite:  QT_QPA_PLATFORM=offscreen pytest   (see CLAUDE.md)
 
 pytest>=8.0,<9.2   # 9.2.0 was the version of the failing fresh install (2026-11-29);
