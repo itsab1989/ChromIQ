@@ -1,0 +1,290 @@
+{
+ "cases": {
+  "guided_standard_127by178": {
+   "chart-i1profiler-isis.order.json": "7389ad6d66356f32dd2d399aa5126ea1401f886eca7e6cb016774b44232647ef",
+   "chart-i1profiler-isis.txf": "9188d14ef2d777df3e59f290a97d6673fe2e4dbf798941076387ffd2593c7e12",
+   "chart.channels.json": "16b89f9141fe44367ac9228485f96ea2d8ba3718494fe61b4494b3ee2de61c09",
+   "chart.isis.json": "2fb2ad0e45577da4895f2df26416fed51385a885872d17eba680c1a94167e247",
+   "chart.strips.json": "2eaef1bc2cebb9bb8d0aa507c1fb6b4dbe4f8a394052c4401bc74859feb16825",
+   "chart.ti2": "cb0e5af6137f46b4fa894773e73ec4ffdcc438f6bc9f04af9c116a7fbc044af0"
+  },
+  "guided_standard_148by210": {
+   "chart-i1profiler-isis.order.json": "fe39847ac2b60b30034461997e4b09c6c6f67b710d5dab1f79d44b4ce97c97f0",
+   "chart-i1profiler-isis.txf": "ebb1dabed01c9bdb7dc80a93aef76cf658364dbe3980611ff8fa0524c7b5fe9c",
+   "chart.channels.json": "34cf49c817d9da7b884a52c34a095b9d10ba4942d34f82daf7c7d6e44591d87a",
+   "chart.isis.json": "7829eb433f02c44efc718e725d4f0d6efc539537099d69f9adba8821686afe56",
+   "chart.strips.json": "0dcc00b7cbd60a80baf4f31e173c034e224b61056b422dc5c43b2f0f781b9672",
+   "chart.ti2": "a509c8deb1036a2ee9f1fbd47872982c89f61accfefd5789e97685e79135a7b1"
+  },
+  "guided_standard_203by254": {
+   "chart-i1profiler-isis.order.json": "3b7954b903c24e08dfd77fa521e3b06272b539fdbc7794568272688b651d1839",
+   "chart-i1profiler-isis.txf": "9fd81927082a67130ef6fd6ecaeb88afffa9b2dc7b4498a04cd0a94c6d3062e9",
+   "chart.channels.json": "d324269e9843f9673da6ddb779814dc9d29e4b5160dbb4cd32051175e7e24f0e",
+   "chart.isis.json": "5ddc95e6eb0f953f10fabda1f8039596014d7bba248a5577a9709a7617b8819b",
+   "chart.strips.json": "6c0950cbcbd994a6b08b5d634c5fe8b972d7427d42c6b83d041557d7899061a1",
+   "chart.ti2": "b05b3c12ffe768f5262cd62caa2e244f39b5b3be00ed36abea133d69e321ea82"
+  },
+  "guided_standard_A4": {
+   "chart-i1profiler-isis.order.json": "f83f142e50615e0d168d163e7aca39b2a22140207b28f00a1aeda867f149827e",
+   "chart-i1profiler-isis.txf": "ff7b8df52683c7bde0d350ee4c134eac0a8b3c7c750dcdb5a19c47702ddeabe8",
+   "chart.channels.json": "552e3dd01dc6c27f48b4ec0eee01b7cff6397fcbdd313c715f3f050b7d0ba946",
+   "chart.isis.json": "648cd8733b67cb9945c908df18a58da64ce8b56eda17a988b037537695198878",
+   "chart.strips.json": "391af52efc4564290297f7dd492693fe8b956821f0f004f28e2ddf90586cb2eb",
+   "chart.ti2": "11e2da8f31de1cc23a7272c194393ba73b2091908e2610ca3f593157d1134d0d"
+  },
+  "guided_standard_A4_band": {
+   "chart-i1profiler-isis.order.json": "b746b2bde79d0809c6869c1c7bf546d9706cd1c791131f678eb807c3fca24cea",
+   "chart-i1profiler-isis.txf": "ee47855b561ed64910f85f66672e986a769692fe927c53ea2ec4f74180b6f7a4",
+   "chart.channels.json": "38e2f7cf39c6473141a62829e8271c696c012fb27ea35fa987488cc7702de7a3",
+   "chart.isis.json": "1c8f416c059e3fcd50311cf9077947fea46866d07e93def20afc84d175dc522d",
+   "chart.strips.json": "5585dbe873fd4e5c340e1cd23282d04bf35ccbcac5337790feea1a810a923c0b",
+   "chart.ti2": "544edc54efd22e0db7d152525475fe75603f0d3fc4c82c86b7a04304ce328f60"
+  },
+  "guided_standard_A4_two_pages": {
+   "chart-i1profiler-isis.order.json": "2795a5fa1f54f09bca423019914ef351a236e3bc22683d85402e9ee310cd2061",
+   "chart-i1profiler-isis.txf": "cbe84a587dbad80df92c83db13e385cf5bbf1d65636d2d5ce22f0d3e43185528",
+   "chart.channels.json": "ae2e0f882c76522b0c79aae4f2ada73fb94bdbd10a1e122a6ecbe11e2d29b142",
+   "chart.isis.json": "a70babb8c12e35efb6f578f0fdbd9ae299b400277c43ed2279a5d3dd12fc79c6",
+   "chart.strips.json": "7c57cb487bba114e360d256e9d99e545a8bb89d301108e94896020547a329806",
+   "chart.ti2": "e1c615b9548af6d34803fcca106bd0f6319dde4fa76cb03cab30ddad81d2bf3a"
+  },
+  "guided_standard_Legal": {
+   "chart-i1profiler-isis.order.json": "857029cb6c651d3113ac0ebcab1b55b067460967a82a2844ba3c9a5925ab4837",
+   "chart-i1profiler-isis.txf": "0823d1296cb6e75344ca63e75c9afa8c6d1984bb7538bef3020d12438b1ca672",
+   "chart.channels.json": "7ec334bd4efdd9718b5ba3ce9d6a0e0419438419fbffe9250ac39dcdeafdb9c6",
+   "chart.isis.json": "f3497c7650ac9e4466844526c45f0c536beef968579181a4a91d00e27aee023d",
+   "chart.strips.json": "b47833f7b17a1577439e2b8319878099a9d88b5bcac569a60850c014252bfc17",
+   "chart.ti2": "3ac7aa955dd7485704223cd612ec8ec3c7a7c95e11717a6604a672b4f556445f"
+  },
+  "guided_standard_Letter": {
+   "chart-i1profiler-isis.order.json": "d6eed66227b5295713edb508c97768f14c9385fcabb70588f4827945d3494e7f",
+   "chart-i1profiler-isis.txf": "49482440815a4a7e0f9ba4667ec7cc75a72717d2ddcde7cff706b1de16bce59a",
+   "chart.channels.json": "8b7c7b4d123c44365528c2bc744633a646da83016d6af8b04e40a94bc2997d31",
+   "chart.isis.json": "36edbdd9ca1d121156626dc280f7b505dadfeb30f1a3fbfb984c5b346ea0f1f6",
+   "chart.strips.json": "7ba34627b71df8b2bec4da0022e84bfe95ff472a1adef23437e39acf25131198",
+   "chart.ti2": "673d92d840da0595753f3f75bb227613a0abf98b941f4a71d131a14bd2495045"
+  },
+  "guided_xl_11by17": {
+   "chart-i1profiler-isis.order.json": "1613af76e866bc6c5fa8a058d25c10a7eb4a5fe03dd2d8bfb23d865b383c877b",
+   "chart-i1profiler-isis.txf": "c51c014855b98eea620a04470656221dc4a09c407d17c2e95d5893902a004cea",
+   "chart.channels.json": "4a3fd96657bc089bfb1075206ce66062a287695b188aaa1a72449ac209fd075c",
+   "chart.isis.json": "f906d551a8ea79199043c5f9c67fedc7f05770fc9248abb79603a27ea9e55d94",
+   "chart.strips.json": "561c11e326a6488abe6d87f322a442100ebb6dd43cd1feafe79452b56c52b01a",
+   "chart.ti2": "ac6fb9dd17a5c84397ced22192c272d6c7608a81f92fb6f7a6352c42bac8b141"
+  },
+  "guided_xl_329by483": {
+   "chart-i1profiler-isis.order.json": "d0f5e3bf4a97465818d2a875611aed4b3602ea3bf4142e86f8a174318619a69a",
+   "chart-i1profiler-isis.txf": "5fccd9799563f96d767907f3c25381cae0e99a83b9f971f1f6c9e81bea5b4e45",
+   "chart.channels.json": "a5c2b6776317a2d9ec9f3e7ca1f1c058d1c424ddd260ddf8a88cf767bd3a5800",
+   "chart.isis.json": "ee97a616d20eed4935401646af7001216291e9ec83f3ab962db812cb9c34bf40",
+   "chart.strips.json": "edc3c830e795b75d8803cb4784d816a6eb8b6ece294aef71bab4467a2f9e5d83",
+   "chart.ti2": "ad9b535fb467e7685af57be5002e31a95abb3b49465d8490a3275f287138e6c1"
+  },
+  "guided_xl_A3": {
+   "chart-i1profiler-isis.order.json": "75ca408cbe572eab19d16d81933b8579da4d69252cf05df831438d9cf3d61ed2",
+   "chart-i1profiler-isis.txf": "9315a13ae8ed6d16045d33f622a9759996a08b19fbd9b9a31c60f269cb402aa3",
+   "chart.channels.json": "a9011a99bd3cb0fb94575af4ed7ab47ac0ac599dadb6a5341a7236eef58e2b62",
+   "chart.isis.json": "c42981ad4cbd21b07d1978a472f1ce19bd885478015a4aae26843c2c3765d25f",
+   "chart.strips.json": "b66120b2d37593b8962a3bdb8a1df733f37aa068682dddf5edc713b4c1e1ca75",
+   "chart.ti2": "9fbc0dbc07e793b31748746ad04777dc787b1ebd4de8e2d905312bf9a07480a2"
+  },
+  "guided_xl_A4": {
+   "chart-i1profiler-isis.order.json": "02fdc097be974c8ca3fdd0331b7bb0552ebd3924bccc8a22c78ea0369c54642c",
+   "chart-i1profiler-isis.txf": "b80188099a19337a058db1295370326b0fbeee0c893025896cd0fe80e5044860",
+   "chart.channels.json": "f3362215911250429087481fcd4e0d143f7cef3931f1889d584fd016db014e39",
+   "chart.isis.json": "f20333b6af465bcf70dbf0f2abba17bda95956a44263eb62a2bfeefc56f542ec",
+   "chart.strips.json": "391af52efc4564290297f7dd492693fe8b956821f0f004f28e2ddf90586cb2eb",
+   "chart.ti2": "b4589631a155c712b04ed96ede0c48a8ac35be6ce314ac13cc15750766a4c8b4"
+  },
+  "guided_xl_A4_band": {
+   "chart-i1profiler-isis.order.json": "bcb862ff311a6728ba5ca621b7ef8a183fd41ab7385a82df7dfb515be50bd2c8",
+   "chart-i1profiler-isis.txf": "857e37fb1167a6288af24f58ef4850b3778e3dd01dc5ccbb4082524e58b73fc2",
+   "chart.channels.json": "cccfd884623307157d61de5147d1c3199960786ddbc98a234fd471f1f0cf09ac",
+   "chart.isis.json": "1ace89025e8eb4348b09afe2b40f5af4e9d1fc4535e38a92ae36296fc66ae151",
+   "chart.strips.json": "5585dbe873fd4e5c340e1cd23282d04bf35ccbcac5337790feea1a810a923c0b",
+   "chart.ti2": "5f4ad7b3d011638d03811322e1c9f4560caa56fde2e72dd6675c3ca34d229e6a"
+  },
+  "guided_xl_A4_two_pages": {
+   "chart-i1profiler-isis.order.json": "04c4d2e09b31961279d893fc2ce6c953cc9b251a7c6bffc236877f7cccff9378",
+   "chart-i1profiler-isis.txf": "af9eeb6f2e75b7485ffabc3b2353d40fb48e1e4d392c44fe9511c0dca3f6e94b",
+   "chart.channels.json": "cf4df2f0cebbc707adce0fde074cab67cb99804f59ca0f74643970cf17ad07c4",
+   "chart.isis.json": "9d0204a3e95744ba6703df56959c5573c94afbd8cd5d4232c2d678156f9befdd",
+   "chart.strips.json": "7c57cb487bba114e360d256e9d99e545a8bb89d301108e94896020547a329806",
+   "chart.ti2": "32470fb1e3657ea4a9d7cb66e66b425d67fffe260b4dba69255fce0c8d188839"
+  },
+  "guided_xl_Letter": {
+   "chart-i1profiler-isis.order.json": "016ea3a18ea46b3cc32ab9554d804fdb449ad1e2da72f39f00432f44ffef19a6",
+   "chart-i1profiler-isis.txf": "cdefe733804d08d70655eea1ec5844e756bbe8a44b180170507f806c097d7f41",
+   "chart.channels.json": "214cbe0d9ea615e566316e923dc17bcabc616ff71a32a729b71b96e2dca89a5e",
+   "chart.isis.json": "6c117c6521068756ae33a59049a93d868509e934dbd5c1b7c0023aa35dd29ed2",
+   "chart.strips.json": "7ba34627b71df8b2bec4da0022e84bfe95ff472a1adef23437e39acf25131198",
+   "chart.ti2": "5e5d83f3b366418f4cfa0dd4e8018be8b7dc3ba9bc2b3426fc48431a37e39d6e"
+  },
+  "manual_A4_8mm": {
+   "chart-i1profiler-isis.order.json": "464b7601623c583c7206eaec3536c3f27e3194cf2052a1e5f2acff528978da12",
+   "chart-i1profiler-isis.txf": "a438a1302eec27d6736d186ea5e04ca8f6214b827c9a919033c091d6d51a337f",
+   "chart.channels.json": "de985ec850e3a9fbb9ed0ece9589cad5d62419613f1c82cc2b8f4067d272b7c2",
+   "chart.isis.json": "6b1671aac75cafaf1521817ea06dbdc064ad6c3652f2ad7214bdd3ebf5e3d8d2",
+   "chart.strips.json": "ce18cb3023cb0e9614b773a058dffe7ff15f0bd01f428b788e39492e14e23f88",
+   "chart.ti2": "db3546f98a85e479e673c477b70cd0f5bda96c2b751568dba66df816de78ca49"
+  },
+  "manual_A4_band_trailer": {
+   "chart-i1profiler-isis.order.json": "d0362fd207786d38fdc577174e56a940c16fa47496eca7b34ffa19fed1459151",
+   "chart-i1profiler-isis.txf": "65506009716892e5faaafd8b14ff4f8b1a1d526ae0e8259cf7f62060e307d7f5",
+   "chart.channels.json": "3246f93fb9d06360b984eee3f6ca4f7b7a6e80d896635ec726402812fe393c41",
+   "chart.isis.json": "9db70bb6299112695923fe6f3783835119a850caee0dfb4306660c907c775932",
+   "chart.strips.json": "84c2b5e479f53fa1f16c570ed3a2ae60c21f79ae00e174f65757ca28cdb92a59",
+   "chart.ti2": "544edc54efd22e0db7d152525475fe75603f0d3fc4c82c86b7a04304ce328f60"
+  },
+  "manual_A4_barcode": {
+   "chart-i1profiler-isis.order.json": "2a15b8016f2e981fda174451ab2b72524cb0d5d807e674e65215020755d9fc1c",
+   "chart-i1profiler-isis.txf": "d7e00bfabef62d6e0cc07919175ef4a3d7d19bab6ae17a0c7b69c1ec28379929",
+   "chart.channels.json": "6c4cbfa1395348eddf411306b6ba4ab216c2749f6bd05129b21c592219dc2080",
+   "chart.isis.json": "5f829a569e559aa86cc009b51b4cb308a32e8eedb3e8c980d3c6c5fc76763bed",
+   "chart.strips.json": "177658b3f16b3738a0e788f6e73aaf0ca5a244fc55bcdc72df213ff9ccddadce",
+   "chart.ti2": "29e68e545c0d77bd1ad5a004e324f2d97f81c1ab86b45a29cdb3b05780f93f52"
+  },
+  "manual_A4_calibration": {
+   "chart-i1profiler-isis.order.json": "490a9f58c42b735db1c4f5cc9ec4be5502b4262aaabdcf454229284738994470",
+   "chart-i1profiler-isis.txf": "e20cef23288d344787b3cfdf697df8d550b8ac4f07901a6336f1ec25670841f4",
+   "chart.channels.json": "0642c26b0ed641b171778cb911fa4fa2b1c1141e2bd2c6a339214bab57b6b146",
+   "chart.isis.json": "5f33fcf87c4ea908f60a6ce4966b0e6d4813da710fcf188638a03e7171988b41",
+   "chart.strips.json": "3dc13ee0497e525bd4f81d8deef1e000f548715461c18c42fde455de0534c989",
+   "chart.ti2": "1daa3d1eb3b2971b81e0a51fb5b815e1ffb1d197e025fdf30576ae4b10349d6d"
+  },
+  "manual_A4_cmyk": {
+   "chart.channels.json": "115a25fecb9f70cbd060ee3cb886a04dd9dbefcf953244972c5409c622123f3b",
+   "chart.isis.json": "87c21c415298a1b99c6bcb9e542adbe016233e4b55368f5ff43b6323bf52d9a9",
+   "chart.strips.json": "dff745abfbd64b3693a09c5af5d1d838d95418f484b00ba8618e21102f6d4d26",
+   "chart.ti2": "11408911c11774f18d477018eae448472e303123c9d8609d3b764776a709bdb9"
+  },
+  "manual_A4_header56": {
+   "chart-i1profiler-isis.order.json": "b746b2bde79d0809c6869c1c7bf546d9706cd1c791131f678eb807c3fca24cea",
+   "chart-i1profiler-isis.txf": "ee47855b561ed64910f85f66672e986a769692fe927c53ea2ec4f74180b6f7a4",
+   "chart.channels.json": "da6793d0a135bf1a38825d7e3c9ab6741683549fd87aa72665e9d78cb4da9e25",
+   "chart.isis.json": "6f158758c54e96f42c3dd5ed71a0f7c3e36283112ad3f40fe2485a9131181dfe",
+   "chart.strips.json": "5585dbe873fd4e5c340e1cd23282d04bf35ccbcac5337790feea1a810a923c0b",
+   "chart.ti2": "544edc54efd22e0db7d152525475fe75603f0d3fc4c82c86b7a04304ce328f60"
+  },
+  "manual_A4_letters_rows": {
+   "chart-i1profiler-isis.order.json": "f83f142e50615e0d168d163e7aca39b2a22140207b28f00a1aeda867f149827e",
+   "chart-i1profiler-isis.txf": "ff7b8df52683c7bde0d350ee4c134eac0a8b3c7c750dcdb5a19c47702ddeabe8",
+   "chart.channels.json": "e667f93d49666d2a7082cfe72b35f6220f7da91ae6768c357205bd4f4def44c2",
+   "chart.isis.json": "bd137137a66511ac1f5d98eb501d2abe2ff8190fafafc1dd079e0fe7363e7014",
+   "chart.strips.json": "391af52efc4564290297f7dd492693fe8b956821f0f004f28e2ddf90586cb2eb",
+   "chart.ti2": "11e2da8f31de1cc23a7272c194393ba73b2091908e2610ca3f593157d1134d0d"
+  },
+  "manual_A4_tight": {
+   "chart-i1profiler-isis.order.json": "9fd6d1f2250a6a4267d67f084670dcbb0023bf499630951573c4a72d3b396511",
+   "chart-i1profiler-isis.txf": "efbbdd6f22b346e190e152f0d287cef7b2f3fb752c01b1c0f924b5dcd492e511",
+   "chart.channels.json": "aaf19b538cdd6b469d6834f963d7c7f99b5bbefa1d3bb8b87685ae97cdcff67a",
+   "chart.isis.json": "b2ede71b94d9e112cbeb170ebfbfca0e34d5d2ba6f41ac2823389df28ee8134a",
+   "chart.strips.json": "d660e49077830e1473fc0039badd9ea3cd88521817052d549f7a67cbf82d671c",
+   "chart.ti2": "34262bb3e90c41e4e5bc2943bddfc46be7f1316864fef05a32833a88b35eb800"
+  },
+  "manual_A4_verification": {
+   "chart-i1profiler-isis.order.json": "f2beedab07afa1a520d637d06266e8806c87b5e2bd17f302dbf54a37ccfd92da",
+   "chart-i1profiler-isis.txf": "bd36957c15eb7583ad782cdd65c6aed379aac21512fe05ee17e2bfff444719b5",
+   "chart.channels.json": "78d22ee02b53bdf3dda1eba1f4d85a49b7eb37738565386c77f777ce7d722914",
+   "chart.isis.json": "fc2fd9ea9789a7cc5c430db9efce37d9a397a09f09f960ab2b2887311b34cfc3",
+   "chart.strips.json": "cf1e7b659223a49c4bace0f72b2b86d99ad4da3e870e5c72e70e686873ab2f3a",
+   "chart.ti2": "ac0b4cc8c1cecac8fa36e3c660dbe626485daec8502c8bd15e953c84b77607d7"
+  },
+  "manual_standard_127by178": {
+   "chart-i1profiler-isis.order.json": "a6d75c3264d67b5a7a15a3f0519eb94778804b5ea2c3c2139d34f5a8ba4ad4d0",
+   "chart-i1profiler-isis.txf": "552b2b2e48f367003ed3e0f950f1cb9d9febcaf8ec7cf731d9e1c58ad985b3e7",
+   "chart.channels.json": "12536eacd561c596b7ab87195afce79e286d85707af48a8ce8301c5ae4483003",
+   "chart.isis.json": "0e39e47dc87bd5a894cd02d14d169ecdd4da4df2ef5b149fa7e44f98224d22ff",
+   "chart.strips.json": "3178c1d5a2b464170e275771c947519e690875eaa865b5573f78f92a27657931",
+   "chart.ti2": "13fa9ec1874d3cb127cb76377ed50284c60608dade9d104b8c03dbae977aab8d"
+  },
+  "manual_standard_148by210": {
+   "chart-i1profiler-isis.order.json": "fe39847ac2b60b30034461997e4b09c6c6f67b710d5dab1f79d44b4ce97c97f0",
+   "chart-i1profiler-isis.txf": "ebb1dabed01c9bdb7dc80a93aef76cf658364dbe3980611ff8fa0524c7b5fe9c",
+   "chart.channels.json": "aaae4624e769d3277f7b016c6dc03bba81d86344773be794eff4d1fa66bad5ed",
+   "chart.isis.json": "307528839e94f1050cc8684990e37a11c2a1edacec8700dbe53c07d2e26352a0",
+   "chart.strips.json": "0dcc00b7cbd60a80baf4f31e173c034e224b61056b422dc5c43b2f0f781b9672",
+   "chart.ti2": "a509c8deb1036a2ee9f1fbd47872982c89f61accfefd5789e97685e79135a7b1"
+  },
+  "manual_standard_203by254": {
+   "chart-i1profiler-isis.order.json": "3b7954b903c24e08dfd77fa521e3b06272b539fdbc7794568272688b651d1839",
+   "chart-i1profiler-isis.txf": "9fd81927082a67130ef6fd6ecaeb88afffa9b2dc7b4498a04cd0a94c6d3062e9",
+   "chart.channels.json": "a42d07a042b379f8905428bd2ed5a5cb5aa451bbe8e3c713121d1d89737ff2d5",
+   "chart.isis.json": "05880989751fad9a2a7c9167231d4995d5259101bf0f8d6fb69ff068897a729d",
+   "chart.strips.json": "6c0950cbcbd994a6b08b5d634c5fe8b972d7427d42c6b83d041557d7899061a1",
+   "chart.ti2": "b05b3c12ffe768f5262cd62caa2e244f39b5b3be00ed36abea133d69e321ea82"
+  },
+  "manual_standard_A4": {
+   "chart-i1profiler-isis.order.json": "f83f142e50615e0d168d163e7aca39b2a22140207b28f00a1aeda867f149827e",
+   "chart-i1profiler-isis.txf": "ff7b8df52683c7bde0d350ee4c134eac0a8b3c7c750dcdb5a19c47702ddeabe8",
+   "chart.channels.json": "b52639fe0193dccdf6638deff09a4dd98a6cbfadeef528ff5682134088c991eb",
+   "chart.isis.json": "f50b812c84b2e4664cb262358f12a898c6318b595fafebd0d692fa89ddf8739b",
+   "chart.strips.json": "391af52efc4564290297f7dd492693fe8b956821f0f004f28e2ddf90586cb2eb",
+   "chart.ti2": "11e2da8f31de1cc23a7272c194393ba73b2091908e2610ca3f593157d1134d0d"
+  },
+  "manual_standard_Legal": {
+   "chart-i1profiler-isis.order.json": "857029cb6c651d3113ac0ebcab1b55b067460967a82a2844ba3c9a5925ab4837",
+   "chart-i1profiler-isis.txf": "0823d1296cb6e75344ca63e75c9afa8c6d1984bb7538bef3020d12438b1ca672",
+   "chart.channels.json": "0548b4269b76a79846f55443fa9077ed49ec7bfcc24ed5005458a2e8a66b3b35",
+   "chart.isis.json": "214d8dc3bf1cab16a68ed368598461dc7bac94d45df57513fb9bcdd2dec3281a",
+   "chart.strips.json": "b47833f7b17a1577439e2b8319878099a9d88b5bcac569a60850c014252bfc17",
+   "chart.ti2": "3ac7aa955dd7485704223cd612ec8ec3c7a7c95e11717a6604a672b4f556445f"
+  },
+  "manual_standard_Letter": {
+   "chart-i1profiler-isis.order.json": "d6eed66227b5295713edb508c97768f14c9385fcabb70588f4827945d3494e7f",
+   "chart-i1profiler-isis.txf": "49482440815a4a7e0f9ba4667ec7cc75a72717d2ddcde7cff706b1de16bce59a",
+   "chart.channels.json": "8283417ba28ba87bc2184b8ba0f611d350bc378fcfb5332e775ca0fc967b2ac9",
+   "chart.isis.json": "b1d7add2d8dad3b7a66406ae0afd735122eb63a81ca9180348ed3d9fa2368e4e",
+   "chart.strips.json": "7ba34627b71df8b2bec4da0022e84bfe95ff472a1adef23437e39acf25131198",
+   "chart.ti2": "673d92d840da0595753f3f75bb227613a0abf98b941f4a71d131a14bd2495045"
+  },
+  "manual_xl_11by17": {
+   "chart-i1profiler-isis.order.json": "1613af76e866bc6c5fa8a058d25c10a7eb4a5fe03dd2d8bfb23d865b383c877b",
+   "chart-i1profiler-isis.txf": "c51c014855b98eea620a04470656221dc4a09c407d17c2e95d5893902a004cea",
+   "chart.channels.json": "0d3a91f6498c5e8163db5e1f78f9fdeed7a816da3d7d70128e52cb8bf08fc666",
+   "chart.isis.json": "c294ac947ed3aacc5a3eb973b7695d389521bcfa3c4ff01b114d104096618ed6",
+   "chart.strips.json": "561c11e326a6488abe6d87f322a442100ebb6dd43cd1feafe79452b56c52b01a",
+   "chart.ti2": "ac6fb9dd17a5c84397ced22192c272d6c7608a81f92fb6f7a6352c42bac8b141"
+  },
+  "manual_xl_329by483": {
+   "chart-i1profiler-isis.order.json": "d0f5e3bf4a97465818d2a875611aed4b3602ea3bf4142e86f8a174318619a69a",
+   "chart-i1profiler-isis.txf": "5fccd9799563f96d767907f3c25381cae0e99a83b9f971f1f6c9e81bea5b4e45",
+   "chart.channels.json": "cc6a0e62efbde1f43446f25fb52696e6a0b77f89d40ab1920152057856a13d6d",
+   "chart.isis.json": "516d1bc7e49ff024eccdcceb395594ce0a0b465f5479ab5a1e6fe42c284f7324",
+   "chart.strips.json": "edc3c830e795b75d8803cb4784d816a6eb8b6ece294aef71bab4467a2f9e5d83",
+   "chart.ti2": "ad9b535fb467e7685af57be5002e31a95abb3b49465d8490a3275f287138e6c1"
+  },
+  "manual_xl_A3": {
+   "chart-i1profiler-isis.order.json": "75ca408cbe572eab19d16d81933b8579da4d69252cf05df831438d9cf3d61ed2",
+   "chart-i1profiler-isis.txf": "9315a13ae8ed6d16045d33f622a9759996a08b19fbd9b9a31c60f269cb402aa3",
+   "chart.channels.json": "d344d2be548da525408379de4efff7fc6510df0000a34bd21bfc247929edeb23",
+   "chart.isis.json": "62b4d4889c498213325cbf84af3567338f5dc52e6e8b573d441217b927cff1ab",
+   "chart.strips.json": "b66120b2d37593b8962a3bdb8a1df733f37aa068682dddf5edc713b4c1e1ca75",
+   "chart.ti2": "9fbc0dbc07e793b31748746ad04777dc787b1ebd4de8e2d905312bf9a07480a2"
+  },
+  "manual_xl_A3_two_pages": {
+   "chart-i1profiler-isis.order.json": "2f14ce1bc7dac66101e5a184262f0864202f1cc296e0fbe0f203d5160dd187e6",
+   "chart-i1profiler-isis.txf": "ce38c95207ec497079bb5f1dbcc4d68d72c2ae89ef5d4e73c2ff8d6d8fb5edd7",
+   "chart.channels.json": "cd0278331eb9899ea83f234bf479f72360101a66ea052655995dab058baeb5b8",
+   "chart.isis.json": "95d07a0501cdadec1eac3e5fca7d3629fc9c0e56ab15aabb6e26b9ed4684823a",
+   "chart.strips.json": "d2dc00b8371f8debb951b264a61e7a2e1a4fee219fdc2acf5f2cef4f0bdd92b2",
+   "chart.ti2": "0c9247d3fdc5e8c2f4ff195c741bbaf321afc006bdaf576f155da1ce775ab943"
+  },
+  "manual_xl_A4": {
+   "chart-i1profiler-isis.order.json": "02fdc097be974c8ca3fdd0331b7bb0552ebd3924bccc8a22c78ea0369c54642c",
+   "chart-i1profiler-isis.txf": "b80188099a19337a058db1295370326b0fbeee0c893025896cd0fe80e5044860",
+   "chart.channels.json": "a59843fce67f01198d86c9e6e906ab941f8c0a3781e7f7f24cfe9019e08fe9c2",
+   "chart.isis.json": "f2c78ed45ccdbb6ba714dbf1c2bad02160d19da1485bc824cb0417ec5c13dccd",
+   "chart.strips.json": "391af52efc4564290297f7dd492693fe8b956821f0f004f28e2ddf90586cb2eb",
+   "chart.ti2": "b4589631a155c712b04ed96ede0c48a8ac35be6ce314ac13cc15750766a4c8b4"
+  },
+  "manual_xl_Letter": {
+   "chart-i1profiler-isis.order.json": "016ea3a18ea46b3cc32ab9554d804fdb449ad1e2da72f39f00432f44ffef19a6",
+   "chart-i1profiler-isis.txf": "cdefe733804d08d70655eea1ec5844e756bbe8a44b180170507f806c097d7f41",
+   "chart.channels.json": "73b916851d9e8d6a38eb6f60fe1fb76ad09a7f70b22d5760b1204f8d97e5f8af",
+   "chart.isis.json": "b31ba50f1415d5a3f1d0eef8f8faa62e9ef00b40a8940b05ffb0e646aff0d0eb",
+   "chart.strips.json": "7ba34627b71df8b2bec4da0022e84bfe95ff472a1adef23437e39acf25131198",
+   "chart.ti2": "5e5d83f3b366418f4cfa0dd4e8018be8b7dc3ba9bc2b3426fc48431a37e39d6e"
+  }
+ }
+}
