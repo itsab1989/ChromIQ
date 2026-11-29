@@ -295,7 +295,11 @@ def lone_strips(locs, sheet, strip_of) -> "list[str]":
     the choice on their page, so the page blend check cannot judge them (DESIGN.md v2 §3, §4:
     it judges runs of two or more neighbouring rows of one length). In reading order. The rule is
     the check's own (``measure_chart.blend_groups``), so START and the ending name the same strips
-    whenever every chosen row is read whole on a chart with expected colours."""
+    whenever every chosen row is read whole on a chart with expected colours. What START cannot
+    foresee is a neighbour that differs by less than ``measure_chart.BLEND_MIN_DIFF``: the check
+    measures that difference on the map it fits to the READINGS, so it is known only once the
+    rows are read, and the ending names such a strip (from the check's ``judged_rows``) where
+    START did not. START never names a strip the check then judged."""
     from workflow.i1io.measure_chart import blend_groups
     want = set(locs or ())
     out: "list[str]" = []

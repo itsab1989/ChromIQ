@@ -7278,7 +7278,8 @@ class TableJob:
     def rows_read_without_the_page_check(self) -> "list[dict]":
         """The rows of this sitting that hold accepted readings and that no PASSING page blend
         check judged (a strip without a neighbour row read on the same aims, the first of a run
-        whose neighbour was not read, a chart without expected colours): ``[{page, row, loc}]``,
+        whose neighbour was not read, a row whose neighbours differ from it by less than 12 dE76,
+        a chart without expected colours): ``[{page, row, loc}]``,
         1-based, in reading order; ``loc`` is a patch of the row (the caller names its strip).
         DESIGN.md v2 §4: the ending names these strips."""
         folder = getattr(self.diag, "folder", None)

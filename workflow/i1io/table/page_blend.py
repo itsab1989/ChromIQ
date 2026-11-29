@@ -21,8 +21,10 @@ readings 4.6 dE76 off in the median) is not found.
 
 NOT JUDGED (said in the logs): no expected colours (a calibration chart, an ink set without them),
 fewer than two complete neighbouring rows, rows whose neighbours differ by less than
-``measure_chart.BLEND_MIN_DIFF`` (the function skips them by itself). Nothing here is sent to the
-table; numpy only through ``measure_chart``.
+``measure_chart.BLEND_MIN_DIFF`` (the function skips them by itself, and says which rows it really
+tested: until 4.3.72 a row it skipped still counted as judged, and was kept at End this step as if
+the check had vouched for it). Nothing here is sent to the table; numpy only through
+``measure_chart``.
 """
 from __future__ import annotations
 
@@ -51,8 +53,9 @@ def judge(rows: "dict[int, list[str]]", measured: "dict[str, tuple]",
     row's order}`` of the rows read on the present aims; *measured*: ``{location: Lab}``;
     *expected*: the chart's ``{location: Lab}``. Returns ``{"judged", "why", "share", "row",
     "rows", "beside", "judged_rows"}`` (row: 0-based, the row where the share is largest;
-    judged_rows: the rows the check really fitted, a row read on its own is not among them).
-    Never raises."""
+    judged_rows: the rows the check really tested for a neighbour's colour; a row read on its own
+    is not among them, nor a row whose every neighbour differs from it by less than
+    ``measure_chart.BLEND_MIN_DIFF``). Not judged when no row was tested. Never raises."""
     out = {"judged": False, "why": "", "share": None, "row": None, "rows": len(rows),
            "beside": False, "judged_rows": []}
     try:
@@ -62,27 +65,36 @@ def judge(rows: "dict[int, list[str]]", measured: "dict[str, tuple]",
         if not expected:
             out["why"] = "the chart names no expected colours"
             return out
+        import numpy as np
+        import workflow.i1io.measure_chart as mc
         full = [r for r, locs in rows.items()
                 if locs and all(q in measured and q in expected for q in locs)]
-        best, at, judged = None, None, False
+        best, at, judged, grouped = None, None, False, False
         seen: "list[int]" = []
         for run in judged_groups({r: rows[r] for r in full}):
             n = len(rows[run[0]])
-            import numpy as np
-            import workflow.i1io.measure_chart as mc
             E, M = [], []
             for c in range(n):                      # the import's order: column by column
                 for r in run:
                     q = rows[r][c]
                     E.append(expected[q])
                     M.append(measured[q])
-            share, row = mc.blend_share(np.array(E, float), np.array(M, float), len(run), n)
+            fitted: "set[int]" = set()
+            share, row = mc.blend_share(np.array(E, float), np.array(M, float), len(run), n,
+                                        fitted=fitted)
+            grouped = True
+            if not fitted:
+                # every neighbour of every row of the run differs by less than BLEND_MIN_DIFF:
+                # the function skipped them all, and nothing of the run was judged
+                continue
             judged = True
-            seen.extend(run)
+            seen.extend(run[i] for i in fitted)
             if best is None or share > best:
                 best, at = float(share), (run[row] if row is not None else None)
         if not judged:
-            out["why"] = "fewer than two complete neighbouring rows"
+            out["why"] = ("the neighbouring rows differ by less than "
+                          f"{mc.BLEND_MIN_DIFF:g} dE76" if grouped
+                          else "fewer than two complete neighbouring rows")
             return out
         out.update(judged=True, share=best, row=at, beside=best > limit(),
                    judged_rows=sorted(seen))

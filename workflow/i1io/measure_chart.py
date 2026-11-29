@@ -491,31 +491,28 @@ def _quad(E: np.ndarray) -> np.ndarray:
 
 def blend_groups(rows: "dict[int, list]") -> "list[list[int]]":
     """The groups of rows the page blend check fits together (``table/page_blend.judge``), from
-    *rows* (``{row index on a page: locations}`` of the rows it may use): each run of neighbouring
-    rows, cut to the rows as long as its first, when two or more are left. A row in no group is
-    never judged (a lone strip, or the only one of its length). The one rule for the check and
-    for what START predicts (``strip_choice.lone_strips``), so the two cannot disagree."""
-    out: "list[list[int]]" = []
+    *rows* (``{row index on a page: locations}`` of the rows it may use): each run of two or more
+    neighbouring rows of one length. A row of another length ends a run and starts the next, so a
+    short row never hides the full rows after it, and rows on either side of it are never taken
+    for neighbours (until 4.3.72 the run's FIRST row decided the length: a short first row left
+    its whole run unjudged). A row in no group is never judged (a lone strip, or a row whose
+    neighbours are of another length). The one rule for the check and for what START predicts
+    (``strip_choice.lone_strips``), so the two cannot disagree."""
+    groups: "list[list[int]]" = []
     run: "list[int]" = []
     for r in sorted(set(rows)):
-        if run and r != run[-1] + 1:
-            out.append(run)
+        if run and (r != run[-1] + 1 or len(rows[r]) != len(rows[run[-1]])):
+            if len(run) >= 2:
+                groups.append(run)
             run = []
         run.append(r)
-    if run:
-        out.append(run)
-    groups: "list[list[int]]" = []
-    for run in out:
-        if len(run) < 2:
-            continue
-        n = len(rows[run[0]])
-        run = [r for r in run if len(rows[r]) == n]
-        if len(run) >= 2:
-            groups.append(run)
+    if len(run) >= 2:
+        groups.append(run)
     return groups
 
 
-def blend_share(E, M, rows: int, cols: int) -> "tuple[float, int | None]":
+def blend_share(E, M, rows: int, cols: int,
+                fitted: "set[int] | None" = None) -> "tuple[float, int | None]":
     """M4 of the challenge, as the review of 2026-11-15 corrected it (M1,
     M2). The largest share of a neighbouring strip's fitted colour in a
     strip's readings, and that strip (0-based).
@@ -530,7 +527,12 @@ def blend_share(E, M, rows: int, cols: int) -> "tuple[float, int | None]":
     * it is taken at its LOWER bound at both ends of the strip, the share
       minus BLEND_SIGMAS standard errors, the noise read from the fit's own
       residuals: where neighbouring strips differ little the share is mostly
-      noise."""
+      noise.
+
+    *fitted*, when given, receives every strip (0-based) whose readings were really tested for a
+    neighbour's colour: a strip whose every neighbour differs from it by less than
+    ``BLEND_MIN_DIFF`` (or has another length) is not in it. The result is the same with or
+    without it."""
     E = np.asarray(E, float)
     M = np.asarray(M, float)
     # A SMALL CHART TAKES THE AFFINE MAP: thirteen quadratic terms fitted on
@@ -567,6 +569,8 @@ def blend_share(E, M, rows: int, cols: int) -> "tuple[float, int | None]":
                 continue
             w, *_ = np.linalg.lstsq(A, y, rcond=None)
             cov = np.linalg.inv(AtA) * sigma ** 2
+            if fitted is not None:
+                fitted.add(r)
             for tt in (0.0, 1.0):
                 v = np.array([1.0, tt])
                 low = float(v @ w) - BLEND_SIGMAS * math.sqrt(
