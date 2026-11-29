@@ -87,7 +87,7 @@ whether the handler works.**
 |---|---|---|---|---|
 | **Stop button** (not a window) | — | `_end_session(_confirm_end_of_session(END_STOP))` | the ending itself | ✅ |
 | **Keep what you have measured so far?** | Save and stop | `send_save_partial_and_quit()` | `q`, then `q` again at the give-up prompt | ✅ the ending |
-| | Discard and stop | `abort()` | kills the reader; the archive is restored | ✅ the ending |
+| | Discard and stop | `abort()` | kills the reader; the archive is restored. While an i1Pro 2 dual strip waits for its press, the first Discard and stop sends what Save and stop sends and the engine ends at the press; a second one kills (Note 14, confirmed by Sebastian (Basti), 2026-11-29) | ✅ the ending |
 | | Keep measuring | — | returns `None`; the session continues | ✅ |
 | **No Instrument Found** (M-NO-INSTRUMENT) | OK | `_end_session(_confirm_end_of_session(END_FAILURE_WINDOW))` | the ending | ✅ *(fixed in beta.154; it used to appear only after the process had already exited)* |
 | **Instrument Error** (wrong dial, etc.) | Retry | `\r` → `{"cmd":"ok"}` | try the same read again | ✅ not an exit |
@@ -537,7 +537,9 @@ Preferences ▸ Measurement ▸ *Instrument button shortcuts*, **off by default*
 
 ## Note 14 — Discard and stop while an i1Pro 2 dual strip waits for its press (4.3.72)
 
-⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* This changes the
+✅ **Confirmed.** **Confirmed by:** Sebastian (Basti), 2026-11-29 (*"yes to both"*:
+the first Discard and stop in the press wait waits for that one press, a second one still
+kills; and the same hold after an accepted first pass). This changes the
 Discard and stop row of Table 1 in one state only, and is reported as such
 (docs/design/i1pro2_dual_scan.md section 21).
 

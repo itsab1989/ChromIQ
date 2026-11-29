@@ -1234,9 +1234,11 @@ Tests: `tests/test_spot_session_wire.py`, `tests/test_item43_steps23.py`. Texts 
   session with the same presses; M0 / M1 / M2 against `spotread` / `-F 5` / `-F u`.
 * **Not built:** estimated M1 / M2 (`spotread -I`) for other instruments (decision 4: not now).
 
-### 21. ⏳ Awaiting confirmation: a Stop while a strip waits for its press waits for that press (2026-11-29, for 4.3.72)
+### 21. ✅ Confirmed behaviour: a Stop while a strip waits for its press waits for that press (2026-11-29, for 4.3.72)
 
-**Confirmed by:** *nobody yet.* Helper 2026-11-29a (`+dual-stop-waits-for-press`). Built from a
+**Confirmed by:** Sebastian (Basti), 2026-11-29 (*"yes to both"*: (a) Discard and stop during the
+press wait waits for one press, and a second Discard and stop still ends the reader; (b) the same
+hold after an ACCEPTED first pass, as after a refused one). Helper 2026-11-29a (`+dual-stop-waits-for-press`). Built from a
 tester's app log (an i1Pro 2 on Windows 11, by hand, 29 Nov 2026; private, numbers only) and
 tested on the REAL helper through the REAL vendored driver on a fake USB layer with a ruler
 stream and a button (`native/chartread_helper/tests/dual_strip_wire_test.c`,
