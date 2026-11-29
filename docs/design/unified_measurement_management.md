@@ -12756,7 +12756,7 @@ For one (n = 1):
 >
 > Push the arm gently by hand until the cross hairs of the sight sit exactly on {corner} of patch {patch}, as it is printed on your sheet: the point where its two outer edges meet. Lay one hair along each edge. The preview shows that point ringed. Then press Aimed.
 >
-> Aim at the corner of the coloured patch itself. If a thin coloured bar is printed beside it, its corner is not the one. On a light patch the edge is faint, so look closely.
+> Aim at the corner of the coloured patch itself. If an edge spacer, a thin coloured bar, is printed beside it (the “Edge spacers” option of Create Chart), its corner is not the one. On a light patch the edge is faint, so look closely.
 >
 > This chart has no aiming crosses, and you chose to aim at the outer corners of its corner patches (Aim at, on the Measure tab). ChromIQ works out where every other patch lies from your three aims.
 >
@@ -12788,7 +12788,7 @@ For one (n = 1):
 
 *New 2026-11-29 (Aim at, the i1iO table Beta: the table owner's wish on issue 129; `ui/i1io_aim_at.py`, `workflow/i1io/table/scan.py::aims_of`). Awaiting confirmation.*
 
-> **You aimed at the corners of the patches**
+> **You aimed at the outer corners of the patches**
 >
 > Your three aims fit the outer corners of the corner patches exactly. This measurement is set to aim at their centres (Aim at, on the Measure tab: Patch centres), and ChromIQ never changes that by itself. Please aim again, at the centre of each patch. To aim at the outer corners instead, end this measurement, choose Outer patch corners under Aim at, and press START MEASUREMENT again.
 
@@ -12822,7 +12822,7 @@ For one (n = 1):
 
 *New 2026-11-29 (Aim at, the i1iO table Beta: the table owner's wish on issue 129; `ui/i1io_aim_at.py`, `workflow/i1io/table/scan.py::aims_of`). Awaiting confirmation.*
 
-> **What to aim at on this i1iO chart: the other way**
+> **What to aim at on this i1iO chart: or the outer corners**
 >
 > You can also aim at the outer corner of each of these patches instead, where its two outer edges meet: choose Outer patch corners under Aim at, on the Measure tab.
 

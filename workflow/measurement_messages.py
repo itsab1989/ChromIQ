@@ -16119,8 +16119,9 @@ M_I1IO_DRIVE_AIM_CORNER = _m(
     "{corner} of patch {patch}, as it is printed on your sheet: the point where its two outer "
     "edges meet. Lay one hair along each edge. The preview shows that point ringed. Then press "
     "Aimed.\n\n"
-    "Aim at the corner of the coloured patch itself. If a thin coloured bar is printed beside "
-    "it, its corner is not the one. On a light patch the edge is faint, so look closely.\n\n"
+    "Aim at the corner of the coloured patch itself. If an edge spacer, a thin coloured bar, "
+    "is printed beside it (the \u201cEdge spacers\u201d option of Create Chart), its corner is "
+    "not the one. On a light patch the edge is faint, so look closely.\n\n"
     "This chart has no aiming crosses, and you chose to aim at the outer corners of its corner "
     "patches (Aim at, on the Measure tab). ChromIQ works out where every other patch lies from "
     "your three aims.\n\n"
@@ -16155,7 +16156,7 @@ M_I1IO_DRIVE_AIMS_WERE_CENTRES = _m(
 #: the refused aims fit the corner patches' OUTER CORNERS, while the centres were chosen
 M_I1IO_DRIVE_AIMS_WERE_CORNERS = _m(
     "M-I1IO-DRIVE-AIMS-WERE-CORNERS",
-    "You aimed at the corners of the patches",
+    "You aimed at the outer corners of the patches",
     "Your three aims fit the outer corners of the corner patches exactly. This measurement is "
     "set to aim at their centres (Aim at, on the Measure tab: Patch centres), and ChromIQ never "
     "changes that by itself. Please aim again, at the centre of each patch. To aim at the outer "
@@ -16208,7 +16209,7 @@ M_I1IO_AIM_CORNERS_OUTER_UNLABELLED = _m(
 #: screen (the i1iO table Beta)
 M_I1IO_AIM_CORNERS_CHOICE = _m(
     "M-I1IO-AIM-CORNERS-CHOICE",
-    "What to aim at on this i1iO chart: the other way",
+    "What to aim at on this i1iO chart: or the outer corners",
     "You can also aim at the outer corner of each of these patches instead, where its two outer "
     "edges meet: choose Outer patch corners under Aim at, on the Measure tab.",
     approved=False)
