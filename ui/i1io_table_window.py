@@ -4501,8 +4501,10 @@ class TableMeasureWindow(QFrame):
             title, body = M.of_pieces(msg, in_pieces(self._sheet)).render(
                 row=d.get("row", "?"), page=d.get("page", page),
                 why=as_clause(self._reason(d.get("why", ""))))
-            if d.get("after_auto"):
-                # item 80b: tried as a strip and then patch by patch by itself; said first
+            if d.get("after_auto") and msg is M.M_I1IO_DRIVE_ROW_FAILED:
+                # item 80b: tried as a strip and then patch by patch by itself; said first, on
+                # the plain failed-row page only (review item 1: the M0-only, the M1 / M2 not
+                # written and the page-beside pages keep their own titles and words)
                 title, first = M.M_I1IO_DRIVE_ROW_FAILED_AFTER_AUTO.render(
                     row=d.get("row", "?"),
                     strip_why=as_clause(self._reason(str(d.get("strip_why") or ""))))

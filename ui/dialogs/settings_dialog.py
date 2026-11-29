@@ -11434,16 +11434,19 @@ def i1io_auto_patch_help() -> str:
     by itself" (item 80b, 2026-11-29)."""
     return "\n\n".join((
         tr("When the i1iO table reads rows as strips, a row sometimes cannot be used: the arm "
-           "drove along it to its end, but the readings did not show clearly where each patch "
-           "is. Without this option ChromIQ stops there and asks you what to do."),
-        tr("On: ChromIQ then reads that row patch by patch by itself, once, one patch after the "
+           "drove along it to its end, but the strip's readings could not be used. Without this "
+           "option ChromIQ stops there and asks you what to do."),
+        tr("On: ChromIQ then reads that row patch by patch by itself, one patch after the "
            "other, and goes on without asking. This is slower (a few seconds for each patch), "
            "and it is the same as answering “Read it patch by patch” yourself, without the "
-           "question. The panel and the log say which row was read this way, and why."),
-        tr("ChromIQ does this only when nothing points to a hand, the sheet or the table: it "
-           "still asks you when the colours say the sheet may lie off its place, when anything "
-           "went wrong before or during the move, after you pressed Stop or reported a problem, "
-           "and when the row read patch by patch does not give usable values either."),
+           "question. It does this once for each row: if the row read patch by patch does not "
+           "give usable values either, ChromIQ asks you. The panel and the log say which row was "
+           "read this way, and why."),
+        tr("ChromIQ always asks you when a refusal points at the table, the instrument or a "
+           "hand: when the colours say the sheet may lie off its place, when anything went wrong "
+           "before or during the move, and after you pressed Stop or reported a problem. When a "
+           "second row of the same page cannot be used because its patches could not be placed, "
+           "ChromIQ asks you too, and offers to read the rest of that page patch by patch."),
         tr("**Default:** off")))
 
 

@@ -14644,10 +14644,10 @@ M_I1IO_DRIVE_STRIP_NOT_POSSIBLE = _m(
 #: tab's log. {why} the strip's reason as a clause (the failed-row page's words)
 M_I1IO_DRIVE_STRIP_AUTO_PATCH = _m(
     "M-I1IO-DRIVE-STRIP-AUTO-PATCH",
-    "This row is read patch by patch",
-    "Row {row} could not be read as a strip: {why}. So ChromIQ now reads this row patch by patch "
-    "by itself, one patch after the other. This is slower, and the careful way. You do not need "
-    "to do anything: the arm moves on by itself, and ChromIQ uses none of the strip's values.",
+    "Reading row {row} patch by patch",
+    "Row {row} could not be read as a strip: {why}. ChromIQ is now reading the row again, one "
+    "patch at a time, by itself. This takes longer, but it is the careful way. You do not need to "
+    "do anything: the arm moves on by itself.",
     approved=False)
 
 #: item 80b: the first paragraph of the failed-row page (M-I1IO-DRIVE-ROW-FAILED) when the row was
@@ -14656,9 +14656,9 @@ M_I1IO_DRIVE_STRIP_AUTO_PATCH = _m(
 M_I1IO_DRIVE_ROW_FAILED_AFTER_AUTO = _m(
     "M-I1IO-DRIVE-ROW-FAILED-AFTER-AUTO",
     "Row {row} was tried in both ways",
-    "ChromIQ first tried row {row} as a strip, and the strip could not be used: {strip_why}. "
-    "Then ChromIQ read the row patch by patch by itself, and that did not give values it can use "
-    "either. So ChromIQ asks you now.",
+    "ChromIQ first tried to read row {row} as a strip, but the strip could not be used: "
+    "{strip_why}. It then read the row patch by patch by itself, and that did not give usable "
+    "values either. Please choose how to go on.",
     approved=False)
 
 #: THE ROW IDENTITY CHECK (workflow/i1io/table/identity.py): the colours of a row are not this

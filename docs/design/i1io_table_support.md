@@ -2369,31 +2369,36 @@ for byte (table lines, spot reader command lines, charts, readings) for single a
   placement check (`strip_placement_not_confirmed`), the cut (`strip_fewer_readings_than_planned`,
   `strip_patch_not_on_one_colour`, `strip_patch_too_few_readings`, `strip_patch_implausible`,
   `strip_patches_outside_the_readings`, `strip_patch_count_differs`, `strip_readings_unreadable`)
-  or, for a dual row, the pairing (`uv_pass_wrong_strip`, `uv_pass_no_uv_light`). The table and
+  or, for a dual row, the pairing refusal `uv_pass_wrong_strip`. The table and
   the instrument then stand as after a strip row that was read, from where a row planned patch by
   patch follows today without any question. In guided and unguided mode alike.
 * **When it never acts** (the question as before): the row identity and page blend checks, the
   identity question, anything before or during the move (reader, wavelength, c4, not ready, the
   table's refusal, speed not as sent, arrival beside, the free arm), an instrument that delivered
-  nothing, a doubt, Stop, a problem report, a sitting turned guided, any earlier fault, void aims, a
-  hands-off GO due, a calibration without time for the row patch by patch, a dual row that kept its
+  nothing, a dual pass that left no readings file, the pairing refusal `uv_pass_no_uv_light`
+  (it can point at the UV LED), a doubt, Stop, a problem report, a sitting turned guided, any earlier fault, void aims, a
+  hands-off GO due or the page's GO not given, a calibration without time for the row patch by patch, a dual row that kept its
   lamp pass as M0 (decision 3), and the page whose second placement refusal offers "the rest of
   the page patch by patch" (decision 4: that stays the question it was). Once per row in a sitting.
 * **How.** As the "Read it patch by patch" answer after its GO: the row planned patch by patch, one
   more row read again, the caps' grant for the row, attempt + 1; no question, no GO, no countdown,
-  the sitting does not turn guided (the 4.3.53 rule for a reading read again by itself). The strip
+  the sitting does not turn guided (the 4.3.53 rule for a reading read again by itself). A
+  Stop, an End or a problem report given meanwhile is honoured before the try's FIRST move as
+  well (safety review S-1; nothing is sent for that check). The strip
   attempt's own record stays; the row file is the patch row's. `read_patch_by_patch_because` is
   `strip_refused:<reason>`, so the row counts as a strip fallback (no "strips as default" offer).
 * **What the person sees.** The state line, the notice area and the tab's log:
   M-I1IO-DRIVE-STRIP-AUTO-PATCH. If the patch try fails as well: the patch row's failed-row page
-  (again / skip / stop) with M-I1IO-DRIVE-ROW-FAILED-AFTER-AUTO first and as its title; "again"
-  reads it patch by patch again, never automatically.
+  (again / skip / stop) with M-I1IO-DRIVE-ROW-FAILED-AFTER-AUTO first and as its title, at the
+  first question only and only on the plain failed-row page (the M0-only, M1 / M2 not written and
+  page-beside pages keep theirs); "again" reads it patch by patch again, never automatically.
 * **The logs.** Session log: "the strip was refused (<reason>) after the move ended at its end; the
   row is read patch by patch by itself (auto patch fallback on)" and "auto patch fallback: row R of
   page P read patch by patch: read | failed (<reason>) | ended; S s". App log: the "table session"
   line's `auto_patch_fallback=on|off`, two "table row fallback" lines per try (result=started, then
   read / failed / ended with strip_why, patches, why, seconds), and the row's StripLog line with
   `patch_by_patch_because=strip_refused:<reason>`; the key is in every header's Beta list.
+  `session_summary.json` gets `auto_patch_tries` when there was one.
 * **Not built:** the slower strip retry before patch by patch (79c), an automatic try for a dual row
   that kept its M0, an automatic "rest of the page".
 

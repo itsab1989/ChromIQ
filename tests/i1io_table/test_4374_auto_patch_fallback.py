@@ -22,6 +22,7 @@ try are byte for byte those of today's manual "Read it patch by patch" answer, s
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 
@@ -167,10 +168,9 @@ def test_off_is_the_default_and_asks_as_before(tmp_path, monkeypatch):
 
 # ---- which refusals: only after a confirmed move, only for the readings ---------------------
 
-@pytest.mark.parametrize("why", sorted(J.AUTO_PATCH_REASONS))
+@pytest.mark.parametrize("why", sorted(J.AUTO_PATCH_REASONS - set(J.PAIRING_REASONS)))
 def test_a_whitelisted_reason_is_read_patch_by_patch_by_itself(tmp_path, monkeypatch, why):
-    if why in J.PAIRING_REASONS:
-        pytest.skip("a dual reason: see test_dual_*")
+    """Every single-strip reason on the list (the dual pairing reasons: test_dual_*)."""
     _broken_stream(monkeypatch, why)
     job, sim, helper, run, p, events = _job(tmp_path, auto=True)
     _ready(job, p)
@@ -194,7 +194,8 @@ def test_a_whitelisted_reason_is_read_patch_by_patch_by_itself(tmp_path, monkeyp
 @pytest.mark.parametrize("why", ["strip_instrument_delivered_nothing",
                                  idn.REASON_STRIP, idn.REASON_PAGE,
                                  "strip_move_refused_by_the_table", "arrived_beside_the_target",
-                                 "uv_pass_failed_clean", "lamp_pass_timing_off"])
+                                 "uv_pass_failed_clean", "lamp_pass_timing_off",
+                                 "uv_pass_no_uv_light"])
 def test_any_other_reason_is_asked_as_before(tmp_path, monkeypatch, why):
     _broken_stream(monkeypatch, why)
     job, sim, helper, run, p, events = _job(tmp_path, auto=True,
@@ -311,17 +312,22 @@ def test_once_a_failed_patch_try_asks_with_its_own_first_paragraph(tmp_path, mon
     calls = {"n": 0}
     real = J.TableJob._row_attempt
 
-    def failing(self, plan, attempt):
+    def failing(self, plan, attempt, **kw):
         calls["n"] += 1
-        rec = yield from real(self, plan, attempt)
+        rec = yield from real(self, plan, attempt, **kw)
         rec.update(status="failed", why="patch_reading_failed", accepted=[])
         return rec
     monkeypatch.setattr(J.TableJob, "_row_attempt", failing)
+    answers = iter(["again", "skip"])
+    p.on_ask = lambda person, res: person.script.__setitem__(J.Confirm.ROW_FAILED, next(answers)) \
+        if res.confirm == J.Confirm.ROW_FAILED else None
     r = p.drive(job.read_row())
     asked = [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED]
-    assert len(asked) == 1, p.asked
+    assert len(asked) == 2, p.asked
     d = asked[0][2]
     assert d["after_auto"] is True and d["strip_why"] == "strip_patch_not_on_one_colour"
+    # review item 4: the person's own retry failed too: its page no longer says "both ways"
+    assert "after_auto" not in asked[1][2] and "strip_why" not in asked[1][2]
     assert r.ok and r.detail["status"] == "skipped"
     assert job.auto_patch_tries[0]["result"] == "failed"
     # never a second automatic try of that row in this sitting
@@ -392,10 +398,28 @@ def test_the_session_log_says_the_try_and_its_result(tmp_path, monkeypatch):
     _ready(job, p)
     p.drive(job.read_row())
     text = job.diag.log_path.read_text(encoding="utf-8")
-    assert re.search(r"the strip was refused \(strip_patch_not_on_one_colour\) after the move "
-                     r"ended at its end; the row is read patch by patch by itself", text), text[-3000:]
+    assert re.search(r"the strip was refused \(strip_patch_not_on_one_colour\) after the scan "
+                     r"move reached the row end; the row is read patch by patch by itself",
+                     text), text[-3000:]
     assert "auto patch fallback: row 1 of page 1 read patch by patch" in text
     job.close()
+    # review N1: the session summary keeps the tries
+    import json
+    summ = json.loads(next(job.diag.folder.rglob("session_summary.json")).read_text("utf-8"))
+    assert summ["auto_patch_tries"][0]["strip_why"] == "strip_patch_not_on_one_colour"
+    assert summ["auto_patch_tries"][0]["result"] == "read"
+
+
+def test_off_writes_no_auto_patch_key_into_the_session_summary(tmp_path, monkeypatch):
+    import json
+    _broken_stream(monkeypatch)
+    job, sim, helper, run, p, events = _job(tmp_path, auto=False,
+                                            script={J.Confirm.ROW_FAILED_STRIP: "skip"})
+    _ready(job, p)
+    p.drive(job.read_row())
+    job.close()
+    summ = json.loads(next(job.diag.folder.rglob("session_summary.json")).read_text("utf-8"))
+    assert "auto_patch_tries" not in summ
 
 
 # ---- the setting, Preferences and the window ------------------------------------------------
@@ -454,7 +478,7 @@ def test_the_window_passes_the_setting_and_says_the_try(qtbot, monkeypatch, tmp_
     job = sim.jobs[0]
     assert job.auto_patch_fallback is True and job.auto_patch_tries
     assert any(n.startswith("Row 1 could not be read as a strip: ") and
-               "patch by patch by itself" in n for n in notices), notices
+               "one patch at a time, by itself" in n for n in notices), notices
     msgs = [r.getMessage() for r in caplog.records]
     assert any(m.startswith("table row fallback") and "result=started" in m for m in msgs)
     assert any(m.startswith("table row fallback") and "result=read" in m for m in msgs)
@@ -465,7 +489,7 @@ def test_the_failed_row_page_after_the_automatic_try_says_both_ways_first(qapp):
     from workflow import measurement_messages as M
     title, body = M.M_I1IO_DRIVE_ROW_FAILED_AFTER_AUTO.render(row=3, strip_why="x")
     assert title == "Row 3 was tried in both ways"
-    assert body.startswith("ChromIQ first tried row 3 as a strip")
+    assert body.startswith("ChromIQ first tried to read row 3 as a strip")
     assert "M-I1IO-DRIVE-STRIP-AUTO-PATCH" in M.PROPOSED
     assert "M-I1IO-DRIVE-ROW-FAILED-AFTER-AUTO" in M.PROPOSED
 
@@ -503,3 +527,248 @@ def test_the_wire_of_a_whole_page_is_the_manual_answers_when_the_first_row_is_re
     assert _instrument(ha, tmp_path / "a") == _instrument(hb, tmp_path / "b")
     for j in (ja, jb):
         j.close()
+
+
+# ---- the fix round after the reviews (29 Nov) ----------------------------------------------
+
+def test_s1_a_stop_pressed_right_after_the_refusal_ends_the_try_before_its_first_move(
+        tmp_path, monkeypatch):
+    """Safety review S-1: Stop pressed at the moment the automatic try is announced (the patch
+    reader is still opening): no patch move and no reading follow, the row ends stopped."""
+    _broken_stream(monkeypatch)
+    job, sim, helper, run, p, events = _job(tmp_path, auto=True)
+    _ready(job, p)
+    mark: dict = {}
+
+    def watch(ev):
+        events.append(ev)
+        if ev.get("event") == "strip_fallback" and ev.get("auto"):
+            mark["n"], mark["reads"] = len(sim.received), helper.reads
+            job.stop_at_next_pause()
+    job.on_progress = watch
+    r = p.drive(job.read_row())
+    assert mark, "the automatic try was never started"
+    after = sim.received[mark["n"]:]
+    assert not any(ln.startswith(";m0") or ln.startswith(";m2") for ln in after), after
+    assert helper.reads == mark["reads"]
+    assert r.kind != J.Kind.OK or r.detail.get("status") != "read"
+    assert job.auto_patch_tries and job.auto_patch_tries[0]["result"] == "ended"
+    job.close()
+
+
+@pytest.mark.parametrize("what", ["problem", "stopped_by_person"])
+def test_s1_a_problem_report_after_the_refusal_ends_the_try_before_its_first_move(
+        tmp_path, monkeypatch, what):
+    _broken_stream(monkeypatch)
+    job, sim, helper, run, p, events = _job(tmp_path, auto=True)
+    _ready(job, p)
+    mark: dict = {}
+
+    def watch(ev):
+        if ev.get("event") == "strip_fallback" and ev.get("auto"):
+            mark["n"], mark["reads"] = len(sim.received), helper.reads
+            if what == "problem":
+                job.problems.append((J.PROBLEM_SOMETHING_WRONG, None, 0))
+            else:
+                job.stopped_by_person = True
+    job.on_progress = watch
+    p.drive(job.read_row())
+    after = sim.received[mark["n"]:]
+    assert not any(ln.startswith(";m0") for ln in after), after
+    assert helper.reads == mark["reads"]
+    job.close()
+
+
+def test_a_whitelisted_reason_given_before_the_move_finished_is_asked(tmp_path, monkeypatch):
+    """Review item 3: the reason alone is not enough; the scan move must have reached the row
+    end with both arrivals confirmed. Row 1 is read as a strip (the arm is held, GO given for
+    the page); row 2 fails with a listed reason BEFORE its move: asked, not tried."""
+    from tests.i1io_table.test_job_reading import small_sheet
+    real = J.TableJob._check_row_wavelength
+    calls = {"n": 0}
+
+    def refuse(self, *a, **k):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise J._RowFailed("strip_patch_not_on_one_colour", "")
+        return real(self, *a, **k)
+    monkeypatch.setattr(J.TableJob, "_check_row_wavelength", refuse)
+    job, sim, helper, run, p, events = _job(tmp_path, sheet=small_sheet(), auto=True,
+                                            script={J.Confirm.ROW_FAILED_STRIP: "skip"})
+    _ready(job, p)
+    r1 = p.drive(job.read_row())
+    assert r1.ok and r1.detail["row_kind"] == "strip" and r1.detail["status"] == "read"
+    assert job._go_page == job.page and not job._table.arm_free and not job._hands_off_due
+    n0 = len(sim.received)
+    p.drive(job.read_row())
+    asked = [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
+    assert asked and asked[0][2]["why"] == "strip_patch_not_on_one_colour"
+    assert not any(ln.startswith(";m2") for ln in sim.received[n0:])
+    assert job.auto_patch_tries == []
+    job.close()
+
+
+def test_the_second_placement_refusal_on_a_page_still_asks_with_the_rest_offer(
+        tmp_path, monkeypatch):
+    """Decision 4: row 1 refused by the placement check is tried by itself; row 2 refused the
+    same way brings the "rest of the page patch by patch" question, as in 4.3.73."""
+    from tests.i1io_table.test_job_reading import small_sheet
+    _broken_stream(monkeypatch, stp.PLACEMENT_REASON)
+    job, sim, helper, run, p, events = _job(tmp_path, sheet=small_sheet(), auto=True,
+                                            script={J.Confirm.ROW_FAILED_STRIP: "skip"})
+    _ready(job, p)
+    r1 = p.drive(job.read_row())
+    assert r1.ok and r1.detail["row_kind"] == "spot"
+    p.drive(job.read_row())
+    asked = [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
+    assert len(asked) == 1 and asked[0][2]["offer_rest"] is True and asked[0][2]["row"] == 2
+    assert len(job.auto_patch_tries) == 1
+    job.close()
+
+
+@pytest.mark.parametrize("cond", ["aims_void", "hands_off_due", "only_home", "go_page",
+                                  "arm_free", "accepted"])
+def test_never_for_each_other_condition(tmp_path, monkeypatch, cond):
+    """Each remaining "never" condition of _auto_patch_due, set right after the strip failed."""
+    _broken_stream(monkeypatch)
+    job, sim, helper, run, p, events = _job(tmp_path, auto=True,
+                                            script={J.Confirm.ROW_FAILED_STRIP: "skip"})
+    _ready(job, p)
+    if cond == "accepted":
+        real = J.TableJob._strip_attempt
+
+        def keep_one(self, plan, attempt):
+            rec = yield from real(self, plan, attempt)
+            rec["accepted"] = [{"loc": plan.patches[0].loc}]
+            return rec
+        monkeypatch.setattr(J.TableJob, "_strip_attempt", keep_one)
+
+    def watch(ev):
+        if ev.get("event") == "row_end" and ev.get("status") == "failed":
+            if cond == "aims_void":
+                job.aims_void = True
+            elif cond == "hands_off_due":
+                job._hands_off_due = True
+            elif cond == "only_home":
+                job.only_home = True
+            elif cond == "go_page":
+                job._go_page = None
+            elif cond == "arm_free":
+                job._table.arm_free = True
+    job.on_progress = watch
+    try:
+        p.drive(job.read_row())
+    except AssertionError:
+        pass                                 # an answer the state no longer offers: fine here
+    assert job.auto_patch_tries == []
+    job.close()
+
+
+def _ti3_rows(path) -> "list[str]":
+    text = Path(path).read_text(encoding="utf-8", errors="replace")
+    body = text.split("\nBEGIN_DATA\n", 1)[1].split("\nEND_DATA", 1)[0]
+    return [ln.strip() for ln in body.strip().splitlines()]
+
+
+@pytest.mark.parametrize("dual", [False, True], ids=["single", "dual"])
+def test_the_written_measurement_is_the_manual_answers(tmp_path, monkeypatch, dual):
+    """Review item 3: the .ti3 the automatic try leads to holds the same rows as the one the
+    manual answer leads to (and, for dual, the same M1 / M2 condition files)."""
+    faults = {"scan": {"uv_wrong_strip": True}} if dual else None
+    out = []
+    for auto, sub in ((False, "a"), (True, "b")):
+        if not dual:
+            _broken_stream(monkeypatch)
+        job, sim, helper, run, p, events = _job(tmp_path / sub, auto=auto, dual=dual,
+                                                faults=faults)
+        _ready(job, p)
+        r = p.drive(job.read_row())
+        monkeypatch.undo()
+        assert r.ok and r.detail["status"] == "read" and r.detail["row_kind"] == "spot"
+        m = job.measurement()
+        assert m.ok, (m.reason, m.detail)
+        main = run.i1io_table_measurement(RS.STAMP)
+        files = {"main": _ti3_rows(main)}
+        for f in sorted((main.parent / "conditions").glob("*-M?.ti3")):
+            files[f.stem[-2:]] = _ti3_rows(f)
+        assert files
+        out.append(files)
+        job.close()
+    assert out[0] == out[1]
+    if dual:
+        assert {"M1", "M2"} <= set(out[1]), sorted(out[1])   # the M1 / M2 files too
+    assert all(len(v) > 1 for v in out[1].values())
+
+
+def test_dual_both_pairing_reasons(tmp_path):
+    """uv_pass_wrong_strip is tried by itself; uv_pass_no_uv_light (it can point at the UV LED)
+    asks as in 4.3.73 (L-1)."""
+    job, sim, helper, run, p, events = _job(tmp_path / "a", auto=True, dual=True,
+                                            faults={"scan": {"uv_no_light": True}},
+                                            script={J.Confirm.ROW_FAILED_STRIP: "skip"})
+    _ready(job, p)
+    p.drive(job.read_row())
+    asked = [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
+    assert asked and asked[0][2]["why"] == "uv_pass_no_uv_light"
+    assert job.auto_patch_tries == []
+    job.close()
+    assert "uv_pass_wrong_strip" in J.AUTO_PATCH_REASONS
+    assert "uv_pass_no_uv_light" not in J.AUTO_PATCH_REASONS
+
+
+def test_dual_a_missing_readings_file_is_asked(tmp_path, monkeypatch):
+    """L-1: a dual pass that left no readings file is the instrument's matter, not the data's."""
+    from workflow.i1io.table import scan as sc
+    real = sc.run_row
+
+    def run_row(d, scan, plan, log, folder, *a, **k):
+        res = real(d, scan, plan, log, folder, *a, **k)
+        if k.get("uv_pass"):
+            f = Path(folder) / f"{plan.name}.spec.csv"
+            if f.exists():
+                f.unlink()
+        return res
+    monkeypatch.setattr(sc, "run_row", run_row)
+    job, sim, helper, run, p, events = _job(tmp_path, auto=True, dual=True,
+                                            script={J.Confirm.ROW_FAILED_STRIP: "skip"})
+    _ready(job, p)
+    p.drive(job.read_row())
+    asked = [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
+    assert asked and asked[0][2]["why"] == "strip_readings_unreadable", asked
+    assert job.auto_patch_tries == []
+    job.close()
+
+
+@pytest.mark.parametrize("case", ["plain", "m0_kept", "not_written", "page_beside"])
+def test_the_after_auto_paragraph_only_on_the_plain_failed_row_page(qtbot, monkeypatch,
+                                                                     tmp_path, case):
+    """Review item 1: the M0-only, M1 / M2 not written and page-beside pages keep their own
+    titles and words; only the plain failed-row page says "tried in both ways", first."""
+    from types import SimpleNamespace as NS
+    from PyQt6.QtCore import QSettings
+    from core.settings import AppSettings
+    from tests.i1io_table.test_window import open_window
+    from workflow import measurement_messages as M
+    st = AppSettings()
+    st._qs = QSettings(str(tmp_path / "w.ini"), QSettings.Format.IniFormat)
+    win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, st)
+    detail = {"row": 3, "page": 1, "why": "patch_reading_failed", "again_allowed": True,
+              "after_auto": True, "strip_why": stp.PLACEMENT_REASON, "read": 0,
+              "patches": 10, "kind": "spot"}
+    if case == "m0_kept":
+        detail["m0_kept"] = True
+    elif case == "not_written":
+        detail["why"] = "dual_conditions_not_written"
+    elif case == "page_beside":
+        detail.update(why=idn.REASON_PAGE, only_end=True)
+    win._ask(NS(kind="needs_confirmation", confirm="row_failed", step="read_row",
+                choices=(), detail=detail))
+    text, title = win._text.text(), win._title.text()
+    first = M.M_I1IO_DRIVE_ROW_FAILED_AFTER_AUTO.render(row=3, strip_why="x")[1]
+    lead = first.split(":")[0]
+    if case == "plain":
+        assert title == "Row 3 was tried in both ways"
+        assert text.startswith(lead)
+    else:
+        assert title != "Row 3 was tried in both ways"
+        assert lead not in text

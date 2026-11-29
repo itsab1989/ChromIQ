@@ -11448,9 +11448,11 @@ alone.
 
 *New 2026-11-29 (item 80b). Said when the row starts again patch by patch; nobody is asked, nothing waits for an answer. {row} the row number, {why} the strip's reason as a clause (the failed-row page's words for it). Shown in the beta while awaiting approval.*
 
-> **This row is read patch by patch**
+> **Reading row {row} patch by patch**
 >
-> Row {row} could not be read as a strip: {why}. So ChromIQ now reads this row patch by patch by itself, one patch after the other. This is slower, and the careful way. You do not need to do anything: the arm moves on by itself, and ChromIQ uses none of the strip's values.
+> Row {row} could not be read as a strip: {why}. ChromIQ is now reading the row again, one patch at a time, by itself. This takes longer, but it is the careful way. You do not need to do anything: the arm moves on by itself.
+
+*Revised 2026-11-29 (the review of item 80b, before any release): plainer words, nothing said twice; the title names the row (only the body is shown today).*
 
 ### M-I1IO-DRIVE-ROW-FAILED-AFTER-AUTO · PROPOSED · the first paragraph of the failed-row page (M-I1IO-DRIVE-ROW-FAILED) of a row that was tried as a strip and then patch by patch by itself, and neither gave usable values
 
@@ -11458,7 +11460,9 @@ alone.
 
 > **Row {row} was tried in both ways**
 >
-> ChromIQ first tried row {row} as a strip, and the strip could not be used: {strip_why}. Then ChromIQ read the row patch by patch by itself, and that did not give values it can use either. So ChromIQ asks you now.
+> ChromIQ first tried to read row {row} as a strip, but the strip could not be used: {strip_why}. It then read the row patch by patch by itself, and that did not give usable values either. Please choose how to go on.
+
+*Revised 2026-11-29 (the review of item 80b, before any release): plainer words. Shown only on the plain failed-row page and only at the first question after the automatic try; the M0-only, M1 / M2 not written and page-beside pages keep their own titles and words.*
 
 ### M-I1IO-DRIVE-STRIP-DEFAULT-OFFER · PROPOSED · the table panel's last page after a complete measurement read as strips with nothing failed, Measure (the i1iO table window)
 
