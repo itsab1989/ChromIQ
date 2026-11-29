@@ -184,3 +184,50 @@ def test_without_the_dual_scan_old_gets_only_what_it_got_before(tmp_path):
     assert s.ok
     old = _old_folder(run, s.detail["archive"])
     assert sorted(f.name for f in old.iterdir()) == [Path(run.measurement_ti3).name]
+
+
+def _two_page_dual_sheet():
+    from tests.i1io_table.test_job_safety import shaped_sheet
+    sheet = shaped_sheet([6, 6], pages=2, along=10.6, across=10.0, w=210.0, h=297.0)
+    st = sheet["pages"][1]["strips"]
+    sheet["pages"][1]["strips"] = [
+        {**s, "patches": [{**q, "loc": "P2-" + q["loc"], "sample_id": q["sample_id"] + 12}
+                          for q in s["patches"]]} for s in st]
+    return sheet
+
+
+def test_the_dual_top_up_is_cut_to_the_chosen_strips(tmp_path):
+    """Safety review S-3: a dual measurement with an M0-only row on page 1 (its UV pass failed),
+    page 2 not read yet. Continue Measurement (-r) with Only these strips naming a strip of
+    page 2 reads only that strip: the M0-only row of page 1 is never added, so page 1 is never
+    laid or aimed at."""
+    sheet = _two_page_dual_sheet()
+    job, sim, helper, run = RS.make_reading_job(
+        tmp_path, sheet=sheet, aims=H.demo_aims(sheet), ask_after_each_step=False,
+        faults=UV_FAILS_ON_ROW_1)
+    job.dual = dual_setup("M2")
+    assert job.set_options(STRIP).ok
+    p = H.Person(job, sim, {J.Confirm.ROW_FAILED_STRIP: "skip"})
+    _ready(job, p)
+    assert all(r.ok for r in _read_all(job, p))                  # page 1 only
+    assert job.save().ok
+    job.close()
+    main = Path(run.measurement_ti3)
+    m0_only = set(ic.m0_only_locs(main))
+    page1_row1 = {q["loc"] for q in sheet["pages"][0]["strips"][0]["patches"]}
+    assert m0_only == page1_row1                                  # the plant is in place
+    chosen = {q["loc"] for q in sheet["pages"][1]["strips"][0]["patches"]}
+    job2, *_r = RS.make_reading_job(tmp_path, sheet=sheet, aims=H.demo_aims(sheet),
+                                    ask_after_each_step=False, stamp=LATER)
+    job2.dual = dual_setup("M2")
+    r = job2.set_options(STRIP + ["-r"], chosen_strips=chosen)
+    assert r.ok, (r.reason, r.detail)
+    assert job2.only_locs <= chosen and job2.only_locs == chosen
+    assert job2.pages_to_read() == [2]
+    assert "fill_m0_only" not in r.detail
+    # without the tick the same Continue fills the M0-only row as 4.3.50 does
+    job3, *_r = RS.make_reading_job(tmp_path, sheet=sheet, aims=H.demo_aims(sheet),
+                                    ask_after_each_step=False, stamp="20261119-160000")
+    job3.dual = dual_setup("M2")
+    r3 = job3.set_options(STRIP + ["-r"])
+    assert r3.ok and page1_row1 <= job3.only_locs and job3.pages_to_read() == [1, 2]
