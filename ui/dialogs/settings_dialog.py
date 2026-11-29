@@ -4255,14 +4255,14 @@ class SettingsDialog(QDialog):
         # readings is read patch by patch by itself, once, instead of asking. Its explanation is
         # behind the (i) only (Basti, 25 Nov 2026: no text under a control)
         self._i1io_auto_patch_check = QCheckBox(
-            tr("If a row cannot be read as a strip, read it patch by patch by itself"), self)
+            tr("If a row cannot be read as a strip, read it patch by patch automatically"), self)
         self._i1io_auto_patch_check.setAccessibleName("i1io_table_auto_patch_fallback")
         _i1ioap = QHBoxLayout()
         _i1ioap.setContentsMargins(28, 0, 0, 0)
         _i1ioap.addWidget(self._i1io_auto_patch_check)
         _i1ioap.addStretch()
         self._i1io_auto_patch_tip = TooltipButton(
-            tr("If a row cannot be read as a strip, read it patch by patch by itself"),
+            tr("If a row cannot be read as a strip, read it patch by patch automatically"),
             i1io_auto_patch_help(), self)
         _i1ioap.addWidget(self._i1io_auto_patch_tip)
         _beta.addLayout(_i1ioap)
@@ -11433,18 +11433,19 @@ def i1io_auto_patch_help() -> str:
     """The (i) of Preferences > Beta > "If a row cannot be read as a strip, read it patch by patch
     by itself" (item 80b, 2026-11-29)."""
     return "\n\n".join((
-        tr("When the i1iO table reads rows as strips, a row sometimes cannot be used: the arm "
-           "drove along it to its end, but the strip's readings could not be used. Without this "
-           "option ChromIQ stops there and asks you what to do."),
+        tr("When the i1iO table reads rows as strips, the arm sometimes drives along a row to "
+           "its end, but the strip's readings cannot be used. Without this option ChromIQ stops "
+           "there and asks you what to do."),
         tr("On: ChromIQ then reads that row patch by patch by itself, one patch after the "
            "other, and goes on without asking. This is slower (a few seconds for each patch), "
            "and it is the same as answering “Read it patch by patch” yourself, without the "
            "question. It does this once for each row: if the row read patch by patch does not "
            "give usable values either, ChromIQ asks you. The panel and the log say which row was "
            "read this way, and why."),
-        tr("ChromIQ always asks you when a refusal points at the table, the instrument or a "
-           "hand: when the colours say the sheet may lie off its place, when anything went wrong "
-           "before or during the move, and after you pressed Stop or reported a problem. When a "
+        tr("ChromIQ always asks you when the reason a row was refused points at the table, the "
+           "instrument or a hand: when the colours say the sheet may have moved out of place, when "
+           "anything went wrong before or during the move, and after you pressed Stop or reported "
+           "a problem. When a "
            "second row of the same page cannot be used because its patches could not be placed, "
            "ChromIQ asks you too, and offers to read the rest of that page patch by patch."),
         tr("**Default:** off")))

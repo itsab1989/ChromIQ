@@ -2360,7 +2360,7 @@ try sends exactly what the person's "Read it patch by patch" answer sends after 
 for byte (table lines, spot reader command lines, charts, readings) for single and dual rows.
 
 * **The option.** Preferences > Beta, under "X-Rite i1iO support (beta)": "If a row cannot be read
-  as a strip, read it patch by patch by itself" (`i1io_table_auto_patch_fallback`), **off by
+  as a strip, read it patch by patch automatically" (`i1io_table_auto_patch_fallback`), **off by
   default**, per computer (not per target, not in presets; Save as Defaults leaves it alone), read
   once at START, greyed only while the i1iO Beta is off. Its explanation is behind the (i) only. Off,
   every question, line, record and row status is 4.3.73's.

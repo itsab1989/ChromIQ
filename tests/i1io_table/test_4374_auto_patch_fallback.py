@@ -1,6 +1,6 @@
 """Item 80b (2026-11-29): a strip row refused only for its READINGS, after a scan move whose
 both arrivals were confirmed, is read once patch by patch BY ITSELF when the sub-option
-"If a row cannot be read as a strip, read it patch by patch by itself" (Preferences > Beta,
+"If a row cannot be read as a strip, read it patch by patch automatically" (Preferences > Beta,
 under the i1iO table Beta, key ``i1io_table_auto_patch_fallback``, OFF by default) is on.
 
 THE HARD SAFETY RULE (the coordinator, 29 Nov): only recorded table and instrument sequences in
