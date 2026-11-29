@@ -66,15 +66,17 @@ HELPER_C = (Path(__file__).resolve().parent.parent
 # +59 on 2026-11-24 (helper 24a, item 43 steps 2-3): the spot session's flag and the test-only
 # instrument seam's declaration above these lines, and the patch loop's per-press block moved
 # into cq_spot_read_once (a move, nothing else changed)
+# +14 on 2026-11-29 (helper 29c): the red twice at a refused dual first pass (13 lines in
+# cq_lights_second_pass_due) and a declaration above these lines (a move, nothing else changed)
 HELPER_LINES = {
     "capability":  ("Need reflection spot, strip, xy or chart reading capability,",
-                    "Need reflection spot, strip, xy or chart reading capability", 3759),
+                    "Need reflection spot, strip, xy or chart reading capability", 3773),
     "ccmx_set":    ("Setting Colorimeter Correction Matrix failed with error :'x' (0x1)",
-                    "Setting Colorimeter Correction Matrix failed with error", 3818),
+                    "Setting Colorimeter Correction Matrix failed with error", 3832),
     "ccmx_read":   ("Reading CCMX/CCSS File 'x.ccmx' failed with error 2:'nope'",
-                    "Reading CCMX/CCSS File", 3840),
+                    "Reading CCMX/CCSS File", 3854),
     "mode_set":    ("Setting instrument mode failed with error :'unsupported' (0x2)",
-                    "Setting instrument mode failed with error", 4186),
+                    "Setting instrument mode failed with error", 4200),
     "init_fail":   ("Initialising instrument failed with message 'Communications failure'",
                     None, None),
     "coms_fail":   ("Establishing communications with instrument failed with message 'timeout'",
