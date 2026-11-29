@@ -2457,11 +2457,19 @@ Tested against the simulated table only; never printed, never run on a real tabl
   patch-by-patch sitting, in the same order, with other coordinates, every m0 inside the area the
   table reaches (tested against the same side file as a square chart and against a real square
   chart of 47 patches a strip).
-* **The maxima** (`table_facts.LAYOUT_MAXIMA_*`, `caps._MAXIMA_*`, the deriving test): raised only
-  as far as a 5.5 mm honeycomb needs, both turns: 56 patches a strip, 42 strips, 2058 patches a
-  page (larger pieces 62 / 48 / 2592); square pages alone stay 49 / 37 / 1813. Safe because they
-  count lines, not places: every target still goes through the alignment's area check and START's
-  `pieces.check_places` keeps every patch centre on its page, which lies inside the reach.
+* **The maxima, by shape** (safety review S-1): square charts keep exactly 49 / 37 / 1813 (54 /
+  42 / 2268 for larger pieces), so every square chart 4.3.73 refused is refused as it was (a
+  225 x 310 or 230 x 320 mm sheet of 5.5 mm squares with crosses: "50 / 52 patches in one
+  strip"). A chart of hexagons has its own: 56 patches a strip, 42 strips, 2058 a page
+  (`table_facts.LAYOUT_MAXIMA_HEX`, `caps.LAYOUT_MAXIMA_HEX`, worked out by the deriving test from
+  a 5.5 mm honeycomb in both turns), chosen by Generate from the geometry and by START from the
+  side file's `patch_shape` (a record that does not say so is held to the square ones). No
+  larger-piece numbers for hexagons. Safe because they count lines, not places: every target
+  still goes through the alignment's area check and START's `pieces.check_places` keeps every
+  patch centre on its page, which lies inside the reach.
+* **The brackets are checked as crosses are** (safety review N-4): one off the sheet or in the
+  clip border's band refuses the chart before anything is written (two new lines of
+  M-I1IO-SHEET-CHECK-PARTS).
 * **The page blend check is not run on a honeycomb** (`page_blend.HEX_NOT_JUDGED`, said in the
   logs): its model mixes a row with its neighbours at the same place along the row, and a
   honeycomb's neighbour rows are half a patch along; not proved, so not used. The row identity

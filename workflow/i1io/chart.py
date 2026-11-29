@@ -1210,14 +1210,14 @@ def page_shapes(layout) -> "list[tuple[int, int, int]]":
     return out
 
 
-def check_maxima(layout) -> None:
+def check_maxima(layout, hexagonal: bool = False) -> None:
     """Refuse (`I1ioSheetRefused`) a chart START would refuse for its shape:
     more patches in a strip, strips or patches on a page, or pages, than
     `table_facts.layout_maxima` (the table package's `caps.LAYOUT_MAXIMA` are
     the same numbers). Before anything is written: never a chart that is
     printed, cut and laid on the table and then cannot be measured."""
     from workflow import measurement_messages as _mm
-    m = F.layout_maxima()
+    m = F.layout_maxima(hexagonal)      # item 80d: a honeycomb's own
 
     def refuse(text: str, n: int, most: int) -> None:
         raise I1ioSheetRefused(tr(text).format(n=n, max=most))
@@ -1252,7 +1252,7 @@ def check_sheet(geom, layout, w: float, h: float,
     *reach*: how far the band's content reaches (mm from the paper edge,
     `raster.clip_content_reach_mm`), else the geometry's."""
     from workflow import measurement_messages as _mm
-    check_maxima(layout)
+    check_maxima(layout, geom_is_hex(geom))
     warn: "list[str]" = []
 
     def risky(text: str) -> None:
@@ -1276,6 +1276,16 @@ def check_sheet(geom, layout, w: float, h: float,
         zones = ([mark_zone(m) for m in marks(w, h)]
                  if on_page(crosses, page) else [])
         cells = page_patches(geom, layout, w, h, page)
+        if geom_is_hex(geom) and not on_page(crosses, page):
+            # ITEM 80d (safety review N-4): a honeycomb's corner brackets are its
+            # aiming marks, checked as the crosses are: on the sheet, clear of the
+            # clip border's band
+            for bx0, by0, bx1, by1 in bracket_rects_mm(geom, layout, w, h, page):
+                if bx0 < 0 or by0 < 0 or bx1 > w or by1 > h:
+                    raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_OFF_SHEET))
+                if band is not None and _overlap((bx0, by0, bx1, by1),
+                                                 (band[0], 0.0, band[2], h)):
+                    raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_IN_CLIP))
         for cell in cells:
             box = cell[3:]
             if box[0] < 0 or box[1] < 0 or box[2] > w or box[3] > h:

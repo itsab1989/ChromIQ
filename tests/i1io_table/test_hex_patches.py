@@ -66,6 +66,17 @@ def charts(tmp_path_factory):
     return out
 
 
+@pytest.fixture(scope="module")
+def charts8(tmp_path_factory):
+    """8 mm honeycombs (one page each): the wire is compared with square charts of as many
+    patches a strip, which the square maxima (49 a strip, 37 strips) hold."""
+    out = {}
+    for name, turned in TURNS.items():
+        out[name] = _build_chart(tmp_path_factory.mktemp(f"hex8_{name}"), 800, turned=turned,
+                                 size=8.0)
+    return out
+
+
 def _geom_layout(sheet_folder, turned, n=2000, crosses=False, size=5.5):
     """The geometry and layout the chart was built with, by the same kwargs."""
     from workflow.i1io import chart as C
@@ -218,8 +229,12 @@ def test_a_square_chart_has_no_shape_field_and_a_stale_hflag_changes_nothing(tmp
     b, sb = _build_chart(tmp_path / "b", 600, hexed=False, size=8.0, hflag=True,
                          hex_flat_top=True)
     assert "patch_shape" not in sa and "hex_turned" not in sa
+
+    def unclocked(path):
+        # the .ti2's CREATED line is the clock's (safety review N-1): masked, nothing else
+        return re.sub(rb'(?m)^CREATED "[^"]*"', b'CREATED "-"', path.read_bytes())
     for ext in (".i1io.json", ".ti2"):
-        assert next(a.glob("*" + ext)).read_bytes() == next(b.glob("*" + ext)).read_bytes()
+        assert unclocked(next(a.glob("*" + ext))) == unclocked(next(b.glob("*" + ext)))
     for ta, tb in zip(sorted(a.glob("*.tif")), sorted(b.glob("*.tif"))):
         assert ta.read_bytes() == tb.read_bytes()
     assert "HEXAGON_PATCHES" not in next(a.glob("*.ti2")).read_text(encoding="utf-8")
@@ -327,7 +342,9 @@ def _types(lines):
     return [x[:3] for x in lines]
 
 
-def _sitting(tmp_path, sheet, rows=2):
+def _sitting(tmp_path, sheet, rows=2, last=False):
+    """open, calibrate, align (and the creep), then *rows* rows patch by patch from the first,
+    and with *last* the page's last row too (safety review N-2)."""
     job, sim, _helper, _run = RS.make_reading_job(tmp_path, sheet=sheet,
                                                   aims=H.demo_aims(sheet),
                                                   ask_after_each_step=False)
@@ -340,6 +357,9 @@ def _sitting(tmp_path, sheet, rows=2):
         assert p.drive(job.creep()).ok
     for _ in range(rows):
         r = p.drive(job.read_row())
+        assert r.ok and r.detail["read"] == r.detail["patches"], (r.reason, r.detail)
+    if last:
+        r = p.drive(job.read_row(sp.rows_on_page(sheet, 0)))
         assert r.ok and r.detail["read"] == r.detail["patches"], (r.reason, r.detail)
     log = job.diag.log_path.read_text(encoding="utf-8")
     job.close()
@@ -366,12 +386,12 @@ def _m0_points(lines):
 
 
 @pytest.mark.parametrize("name", list(TURNS))
-def test_a_hex_row_sends_the_square_rows_lines_with_other_coordinates(charts, tmp_path, name):
+def test_a_hex_row_sends_the_square_rows_lines_with_other_coordinates(charts8, tmp_path, name):
     """The hard safety rule: hex patch reading sends only the existing patch-mode lines. A
     sitting (open, calibrate, align, two rows patch by patch) on the honeycomb sends the same
     line types in the same order as the same side file read as a square chart, and every m0
     lies inside the area the table reaches; only the coordinates differ."""
-    sheet = _hex_sheet(charts, name)
+    sheet = _hex_sheet(charts8, name)
     hexa, log = _sitting(tmp_path / "hex", sheet)
     square, _ = _sitting(tmp_path / "square", _square_twin(sheet))
     assert _types(hexa) == _types(square)
@@ -404,6 +424,107 @@ def test_a_hex_row_sends_what_a_real_square_chart_of_equal_rows_sends(charts, tm
     a, _ = _sitting(tmp_path / "hex", hexa)
     b, _ = _sitting(tmp_path / "square", square)
     assert _types(a) == _types(b)
+
+
+def _square_of_equal_rows(tmp_path, hex_sheet, crosses=True):
+    """A REAL square chart (no spacers) whose strips hold as many patches as the honeycomb's:
+    the patch length along the strip searched with the layout engine, the width the hexagon's."""
+    from tests.test_i1io_aiming_crosses import _build
+    from workflow.i1io import chart as C
+    from workflow.layout_engine import geometry, instruments, papers
+    n = len(hex_sheet["pages"][0]["strips"][0]["patches"])
+    width = max(5.5, round(float(hex_sheet["patch_mm"][0]), 2))
+    support, before = _on()
+    try:
+        w, h = papers.dimensions_mm("A4")
+        for k in range(0, 400):
+            along = round(5.5 + 0.05 * k, 2)
+            kw = {"instrument": "IO2", "paper": "A4", "patch_h": along, "patch_w": width,
+                  "spacer_mode": "none", C.LIMITS_KEY: 2, C.CROSSES_KEY: crosses}
+            kw["margins"] = C.least_margins_mm(kw)
+            g = instruments.geom_from_build_kwargs(kw)
+            if geometry.compute(g, w, h, 4000).steps_in_pass == n:
+                break
+        else:
+            raise AssertionError(f"no square layout of {n} patches a strip")
+        _build(tmp_path, 4000, i1io_crosses=crosses, patch_w=width, patch_h=along,
+               spacer_mode="none", i1io_limits=2)
+    finally:
+        support._latched = before
+    sq = json.loads(next(tmp_path.glob("*.i1io.json")).read_text(encoding="utf-8"))
+    assert len(sq["pages"][0]["strips"][0]["patches"]) == n
+    return sq
+
+
+@pytest.mark.parametrize("name", list(TURNS))
+def test_both_turns_send_what_a_real_square_chart_sends_first_and_last_row(charts8, tmp_path,
+                                                                           name):
+    """Safety review N-2: each turn against a REAL square chart of as many patches a strip,
+    three rows (the first two and the page's last): the same line types in the same order, and
+    every m0 inside the area the table reaches."""
+    hexa = _hex_sheet(charts8, name)
+    square = _square_of_equal_rows(tmp_path / "sq", hexa)
+    a, _ = _sitting(tmp_path / "hex", hexa, last=True)
+    b, _ = _sitting(tmp_path / "square", square, last=True)
+    assert _types(a) == _types(b)
+    assert all(geo.CAP_RAW.contains(p) for p in _m0_points(a))
+
+
+@pytest.mark.parametrize("name", list(TURNS))
+def test_a_second_page_sends_the_square_lines_too(tmp_path, name):
+    """Safety review N-2: the stagger's parity runs on across the pages, so page 2's centres
+    differ from page 1's. A chart of two pages, both aimed at their brackets: its second page
+    (its own centres, aims and brackets) read first and last row, against the same page as a
+    square chart; every m0 inside the area."""
+    from workflow.i1io import chart as C
+    per = {"straight": 832, "zigzag": 851}[name]               # one A4 page of 8 mm
+    folder, sheet = _build_chart(tmp_path / "c", per + 300, turned=TURNS[name], size=8.0)
+    assert sheet["page_count"] == 2
+    pg2 = sheet["pages"][1]
+    assert [a["target"] for a in pg2["aim_points"]] == ["bracket"] * 3
+    g, lay, w, h = _geom_layout(folder, TURNS[name], n=per + 300, size=8.0)
+    # page 2's side file centres are its drawn hexagons' centres (the stagger across pages)
+    from workflow.layout_engine import geometry
+    k = 25.4 / 1000
+    rect = {r["slot"]: ((r["x"] + r["w"] / 2) * k, (r["y"] + r["h"] / 2) * k)
+            for r in geometry.patch_rects_px(g, w, h, lay, 1000) if r["page"] == 1}
+    for c in C.page_patches(g, lay, w, h, 1):
+        cx, cy = (c[3] + c[5]) / 2.0, (c[4] + c[6]) / 2.0
+        assert abs(cx - rect[c[0]][0]) < 0.03 and abs(cy - rect[c[0]][1]) < 0.03
+    only2 = {**copy.deepcopy(sheet), "pages": [copy.deepcopy(pg2)], "page_count": 1}
+    a, _ = _sitting(tmp_path / "hex", only2, rows=1, last=True)
+    b, _ = _sitting(tmp_path / "square", _square_twin(only2), rows=1, last=True)
+    assert _types(a) == _types(b)
+    assert all(geo.CAP_RAW.contains(p) for p in _m0_points(a))
+
+
+def test_a_bracket_is_checked_as_a_cross_is(charts):
+    """Safety review N-4: a bracket off the sheet, or in the clip border's band, is refused
+    before anything is written, in its own words."""
+    from workflow import measurement_messages as MM
+    from workflow.i1io import chart as C
+    folder, _sheet = charts["straight"]
+    g, lay, w, h = _geom_layout(folder, True)
+    C.check_sheet(g, lay, w, h, crosses=False)            # as built: fine
+    real = C.bracket_rects_mm
+
+    def off(*a, **k):
+        return [(-1.0, 5.0, 2.0, 5.15)] + real(*a, **k)
+    C.bracket_rects_mm = off
+    try:
+        with pytest.raises(C.I1ioSheetRefused) as e:
+            C.check_sheet(g, lay, w, h, crosses=False)
+        assert str(e.value) == MM.tr(MM._I1IO_BRACKET_OFF_SHEET)
+    finally:
+        C.bracket_rects_mm = real
+    band = C.clip_area
+    C.clip_area = lambda *a, **k: (0.0, 0.0, 40.0, h)
+    try:
+        with pytest.raises(C.I1ioSheetRefused) as e:
+            C.check_sheet(g, lay, w, h, crosses=False, reach=0.0)
+        assert str(e.value) in (MM.tr(MM._I1IO_BRACKET_IN_CLIP), MM.tr(MM._I1IO_PATCH_IN_CLIP))
+    finally:
+        C.clip_area = band
 
 
 # ---- 5. the page blend check is not run on a honeycomb --------------------------------------

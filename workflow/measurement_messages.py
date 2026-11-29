@@ -10136,6 +10136,11 @@ _I1IO_SIZE_COUNTS = ("patches on a full sheet: {now} (an earlier ChromIQ: "
                      "{before})")
 _I1IO_PATCH_IN_CLIP = ("A patch would lie in the clip border. Make the clip border "
                        "narrower, or the left margin larger.")
+#: item 80d (safety review N-4): a honeycomb's corner bracket is checked as a cross is
+_I1IO_BRACKET_OFF_SHEET = ("A corner bracket for aiming would lie partly off the sheet. Make "
+                           "the margins larger, or switch the aiming crosses on.")
+_I1IO_BRACKET_IN_CLIP = ("A corner bracket for aiming would lie in the clip border. Make the "
+                         "clip border narrower, or the left margin larger.")
 _I1IO_RUN_NEAR_EDGE = ("A strip has too little blank paper before its first or after its "
                        "last patch. They may not be read whole when the sheet lies a "
                        "little off. Make the top or bottom margin larger.")
@@ -10272,7 +10277,8 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_CLIP_ON_CROSS,
                _I1IO_CLIP_CONTENT_NEAR,
                _I1IO_EDGE_SPACERS,
-               _I1IO_TOP_MARKERS)),
+               _I1IO_TOP_MARKERS,
+               _I1IO_BRACKET_OFF_SHEET, _I1IO_BRACKET_IN_CLIP)),
     approved=False)
 M_I1IO_SMALL_PATCH = _m(
     "M-I1IO-SMALL-PATCH",

@@ -9993,6 +9993,10 @@ alone.
 > The clip border's content would come too close to the patches. Make the clip border wider, or its text smaller.
 > Edge spacers print a spacer on the blank paper at both ends of every strip. Charts with edge spacers have not been tried on a table, and a spacer may be taken for a patch there. Switch “Edge spacers (bracket each strip)” off if a strip is read wrongly.
 > The ruler helper markers along the top and bottom edges print on the blank paper at the ends of every strip. The table may take them for a patch; switch off “Top/bottom (horizontal)” for the markers if a strip is read wrongly.
+> A corner bracket for aiming would lie partly off the sheet. Make the margins larger, or switch the aiming crosses on.
+> A corner bracket for aiming would lie in the clip border. Make the clip border narrower, or the left margin larger.
+
+*Two lines added 2026-11-29 (item 80d, safety review N-4): a honeycomb's corner bracket is checked as a cross is.*
 
 ### M-I1IO-FURNITURE-PARTS · PROPOSED · an i1iO chart's strip letters or patch numbers where a person's options put them, the build's log and Create Chart's "Measured from Preview"
 

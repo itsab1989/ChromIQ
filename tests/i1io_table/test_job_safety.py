@@ -134,10 +134,6 @@ EXTREMES = {
                                                       + ((10,),)),
     "a large chart (105 pages of 1813)": cp.ChartShape(tuple((49,) * 37
                                                              for _ in range(105))),
-    # item 80d: a 5.5 mm honeycomb on the same pieces (both turns)
-    "densest honeycomb page (2058 = 42 x 49)": cp.ChartShape(((49,) * 42,)),
-    "longest honeycomb row (56)": cp.ChartShape(((56,),)),
-    "most honeycomb rows (42)": cp.ChartShape(((1,) * 42,)),
 }
 
 
@@ -168,9 +164,9 @@ def test_caps_the_layouts_extreme_charts_are_never_refused(name):
 
 
 @pytest.mark.parametrize("shape,what", [
-    (cp.ChartShape(((57,),)), "per_row"),
-    (cp.ChartShape(((1,) * 43,)), "rows"),
-    (cp.ChartShape(((49,) * 42 + (1,),)), "rows"),
+    (cp.ChartShape(((50,),)), "per_row"),
+    (cp.ChartShape(((1,) * 38,)), "rows"),
+    (cp.ChartShape(((49,) * 37 + (1,),)), "rows"),
     (cp.ChartShape(tuple((1,) for _ in range(668))), "pages"),
 ])
 def test_a_row_or_page_beyond_the_layouts_maxima_is_refused(shape, what):
@@ -180,14 +176,14 @@ def test_a_row_or_page_beyond_the_layouts_maxima_is_refused(shape, what):
 
 
 def test_a_row_beyond_the_layouts_longest_row_is_refused_by_the_job():
-    job, sim, _t = H.make_job(sheet=shaped_sheet([57], along=5.5))
+    job, sim, _t = H.make_job(sheet=shaped_sheet([50], along=5.5))
     r = H.Person(job, sim).drive(job.open())
     assert (r.kind, r.reason) == (J.Kind.REFUSED, "chart_beyond_layout_maxima")
     assert r.detail["what"] == "per_row" and sim.received == []
 
 
 def test_a_page_beyond_the_layouts_densest_page_is_refused_by_the_job():
-    job, sim, _t = H.make_job(sheet=shaped_sheet([30] * 43, across=5.5))
+    job, sim, _t = H.make_job(sheet=shaped_sheet([30] * 38, across=5.5))
     r = H.Person(job, sim).drive(job.open())
     assert r.reason == "chart_beyond_layout_maxima" and sim.received == []
 
@@ -849,3 +845,29 @@ def test_a_move_that_arrives_elsewhere_stops_everything():
     assert (r.kind, r.reason) == (J.Kind.STOPPED, "arm_not_where_expected")
     n = len(sim.received)
     assert job.home().kind == J.Kind.REFUSED and len(sim.received) == n
+
+
+#: item 80d: a chart of hexagonal patches has its own maxima (safety review S-1): its densest
+#: page, longest row and most rows are taken, one more is refused, and the caps hold its need
+HEX_EXTREMES = {
+    "densest honeycomb page (2058 = 42 x 49)": cp.ChartShape(((49,) * 42,), hexagonal=True),
+    "longest honeycomb row (56)": cp.ChartShape(((56,),), hexagonal=True),
+    "most honeycomb rows (42)": cp.ChartShape(((1,) * 42,), hexagonal=True),
+}
+
+
+@pytest.mark.parametrize("name", list(HEX_EXTREMES))
+def test_caps_a_honeycombs_extreme_charts_are_never_refused(name):
+    shape = HEX_EXTREMES[name]
+    c = cp.caps_for(shape)
+    need = _need(shape)
+    assert c.lines >= need[0] and c.moves >= need[1], (name, c, need)
+    assert c.lines <= 3 * need[0] and c.moves <= 3 * need[1], (c, need)
+
+
+@pytest.mark.parametrize("pages,what", [(((57,),), "per_row"), (((1,) * 43,), "rows"),
+                                        (((49,) * 42 + (1,),), "rows")])
+def test_a_honeycomb_beyond_its_maxima_is_refused(pages, what):
+    with pytest.raises(cp.CapsRefused) as e:
+        cp.caps_for(cp.ChartShape(pages, hexagonal=True))
+    assert e.value.reason == "chart_beyond_layout_maxima" and e.value.detail["what"] == what
