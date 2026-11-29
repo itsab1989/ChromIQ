@@ -8694,7 +8694,7 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
         its i1Profiler test chart; the text is the catalogue's."""
         from workflow import measurement_messages as M
         from workflow.isis.support import read_side_file
-        from workflow.isis.chart import cut_instruction
+        from workflow.isis.chart import cut_instruction_of
         chart = self._chart_file_for(self._ti1_path)
         side = read_side_file(chart) or {}
         # the .txf the window names is there (written again if a later build
@@ -8712,8 +8712,7 @@ class TabMeasure(OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget
             return
         pages = int(side.get("pages") or 1)
         title, body = M.M_ISIS_NOT_YET.render(
-            cut_or_not=cut_instruction(bool(side.get("fed_as_printed",
-                                                     True))),
+            cut_or_not=cut_instruction_of(side),
             txf=txf_name(stem), cols=side.get("columns", "?"),
             rows=side.get("rows", "?"), pages=pages,
             multipage_note=(tr(M.M_ISIS_MULTIPAGE_NOTE).format(pages=pages)

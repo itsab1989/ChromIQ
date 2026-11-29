@@ -9,6 +9,10 @@ tag of a page image, and are built again whenever they do not fit the pages
 they were built from (`ensure`): a printed sheet is never an unchecked one.
 
 The sheet is put together on disk, one piece in memory at a time.
+
+An i1iSis chart in pieces (`workflow.isis.pieces`) is put together here too:
+its callers hand that module as ``record`` (its `record_of`, side file and
+mark); without it everything is the i1iO's, as before.
 """
 from __future__ import annotations
 
@@ -43,6 +47,8 @@ ROOM_TO_SPARE = 50_000_000
 #: The sheet is written in strips of this many rows.
 ROWS_PER_STRIP = 256
 RECORD_SCHEMA = 1
+#: Every mark a sheet ChromIQ put together carries (the i1iSis's too).
+MARKS = (MARK, "ChromIQ i1iSis sheet of pieces")
 
 
 class SheetsUnavailable(RuntimeError):
@@ -121,6 +127,12 @@ class SheetInfo:
     pages: "tuple[Path, ...]"
     files: I1ioSheetFiles
     expected: "int | None" = None
+    #: whose record this is (`info`'s ``record``; None: the i1iO's)
+    record: object = None
+
+    @property
+    def mark(self) -> str:
+        return getattr(self.record, "SHEET_MARK", MARK)
 
     @property
     def sheets(self) -> int:
@@ -191,10 +203,13 @@ def chart_of_pages(pages) -> "Path | None":
     return None
 
 
-def info(ti2) -> "SheetInfo | None":
+def info(ti2, *, record=None) -> "SheetInfo | None":
     """What is known of the chart *ti2* when its pages are pieces of larger
     sheets, else None; `SheetsUnavailable` when its record cannot be trusted
-    (`pieces.record_of`)."""
+    (`pieces.record_of`). *record*: the module whose record it is, when it
+    is not the i1iO's (`workflow.isis.pieces`)."""
+    if record is not None:
+        return _info_of(ti2, record)
     try:
         plan = pieces.record_of(ti2)
     except pieces.PieceRecordError as exc:
@@ -210,6 +225,26 @@ def info(ti2) -> "SheetInfo | None":
         pass
     return SheetInfo(Path(ti2), plan, tuple(page_images(ti2, n)),
                      I1ioSheetFiles.for_chart(ti2), n)
+
+
+def _info_of(ti2, record) -> "SheetInfo | None":
+    """`info` by another instrument's *record* (its `record_of` answers
+    ``(model, plan)``, and its side file `SIDE_SUFFIX` the pages)."""
+    try:
+        got = record.record_of(ti2)
+    except record.PieceRecordError as exc:
+        raise SheetsUnavailable(f"the pieces' record: {exc}") from exc
+    if got is None or got[1] is None:
+        return None
+    n = None
+    try:
+        stem = without_ext(ti2, ".ti2")
+        n = int(json.loads(stem.with_name(stem.name + record.SIDE_SUFFIX)
+                           .read_text(encoding="utf-8"))["pages"])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return SheetInfo(Path(ti2), got[1], tuple(page_images(ti2, n)),
+                     I1ioSheetFiles.for_chart(ti2), n, record)
 
 
 def _sha(path: Path) -> str:
@@ -261,7 +296,7 @@ def _page_tags(path: Path) -> dict:
     return out
 
 
-def _write_args(tags: dict) -> dict:
+def _write_args(tags: dict, mark: str = MARK) -> dict:
     import tifffile
     res = tags["resolution"]
     if isinstance(res, tuple):
@@ -269,7 +304,7 @@ def _write_args(tags: dict) -> dict:
     kw: dict = {"photometric": tags["photometric"],
                 "resolution": (res, res),
                 "resolutionunit": tags["resolutionunit"],
-                "software": MARK,
+                "software": mark,
                 "compression": (None if tags["compression"] == 1
                                 else tifffile.COMPRESSION(
                                     tags["compression"]).name.lower()),
@@ -424,7 +459,7 @@ def _compose(si: SheetInfo) -> "list[Path]":
                 a = px(y) - t // 2
                 sheet[max(0, a):a + t] = line
             sheet.flush()
-            kw = _write_args(first)
+            kw = _write_args(first, si.mark)
             tifffile.imwrite(str(part), sheet if n > 1 else sheet[:, :, 0],
                              maxworkers=1, **kw)
             os.replace(part, target)
@@ -444,7 +479,8 @@ def _compose(si: SheetInfo) -> "list[Path]":
     write_json_atomically(si.files.record, {
         "schema": RECORD_SCHEMA, "token": si.plan.token,
         "sheets": record, "pages_sha256": [_sha(p) for p in si.pages]})
-    log.info("i1iO sheets: %d of %s built from %d pieces", len(out),
+    log.info("%s sheets: %d of %s built from %d pieces",
+             "i1iSis" if si.record is not None else "i1iO", len(out),
              "x".join(f"{v:g}" for v in si.plan.sheet_mm), len(si.pages))
     return out
 
@@ -470,7 +506,7 @@ def is_ours(path: Path) -> bool:
     try:
         with tifffile.TiffFile(str(path)) as tif:
             tag = tif.pages[0].tags.get(305)
-            return tag is not None and str(tag.value) == MARK
+            return tag is not None and str(tag.value) in MARKS
     except Exception:      # noqa: BLE001 - not an image of ours
         return False
 
@@ -504,13 +540,13 @@ def forget_of(ti2) -> None:
         forget(files)
 
 
-def ensure(ti2) -> "list[Path]":
+def ensure(ti2, *, record=None) -> "list[Path]":
     """The printed sheets of the chart *ti2*, built when they are not there or
     do not fit its pages; [] for a chart whose pages are printed as they are.
     Raises `SheetsUnavailable` or OSError when they cannot be built: then no
-    old sheet of this chart is left either."""
+    old sheet of this chart is left either. *record*: as for `info`."""
     try:
-        si = info(ti2)
+        si = info(ti2, record=record)
     except SheetsUnavailable:
         forget_of(ti2)
         raise

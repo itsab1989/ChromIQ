@@ -2113,6 +2113,97 @@ def isis_sheet_check_text(reason: str, recipe=None) -> str:
 M_ISIS_PRINT_NOTE = ("Feed this sheet into the i1iSis bar end first, against the left guide. "
                      "{cut_or_not}")
 
+# ---- i1iSis charts in pieces (a Beta, `workflow.isis.pieces`) ------------
+
+#: Behind the (i) of the pieces line in Create Chart: what is printed, cut
+#: and fed. {sheets} "1 sheet" / "{n} sheets", {pieces} "{n} pieces",
+#: {patches} a number, {piece} "210 x 297 mm".
+_ISIS_PIECES_INFO = (
+    "{sheets}, {pieces}, {patches} patches. This paper is wider or longer "
+    "than the chosen i1iSis model takes, so the chart is printed on the "
+    "whole sheet and cut into pieces of {piece}. Cut along the thin grey "
+    "lines, not more than 2 mm off, then feed each piece by itself, bar end "
+    "first, against the left guide. Every piece is a page of the chart with "
+    "its own page number, and i1Profiler measures the pages one after the "
+    "other. The preview here shows the pieces; the Print Chart tab shows the "
+    "whole sheets. A paper the model takes as it is stays one chart, as "
+    "before. A PDF of a chart in pieces has one page for every piece. For a "
+    "CMYK chart no i1Profiler test chart (.txf) is written in this version, "
+    "in pieces or not. Nobody has read a sheet in pieces with a real i1iSis "
+    "yet.")
+#: The chart's own record of its pieces cannot be trusted (damaged, or it
+#: contradicts the recipe kept with it): nothing is drawn or moved aside.
+_ISIS_PIECES_RECORD_BAD = (
+    "This chart's own record of how its sheet is cut into pieces cannot be "
+    "trusted: it is damaged, or it does not agree with the chart's other "
+    "files. ChromIQ draws nothing from it, so that no sheet is printed that "
+    "differs from the one this chart describes. Nothing was changed and "
+    "nothing was moved aside. To go on, make a new chart on today's layout.")
+#: A chart of an earlier version of the Beta on a paper that today is cut
+#: into pieces or laid out upright.
+_ISIS_PIECES_EARLIER = (
+    "This chart was made by an earlier version of the i1iSis Beta, which "
+    "laid it out as one chart on this paper. Today this paper is cut into "
+    "pieces or laid out upright, so the chart cannot be drawn again as it "
+    "was printed. Nothing was changed and nothing was moved aside. A sheet "
+    "you printed before can still be measured and imported. To print again, "
+    "make a new chart on today's layout.")
+#: A chart whose record of its pieces is of a newer ChromIQ.
+_ISIS_PIECES_NEWER = (
+    "This chart was made by a newer ChromIQ, whose record of the pieces this "
+    "version does not know. Nothing was drawn, changed or moved aside. Use "
+    "that newer ChromIQ for this chart, or make a new chart on today's "
+    "layout.")
+#: A page size typed in pixels on a paper that is cut into pieces.
+_ISIS_PIECES_PIXELS = (
+    "This paper is cut into pieces for the i1iSis, and a page size typed in "
+    "pixels cannot be cut into pieces exactly. Type the page size in "
+    "millimetres or inches.")
+#: The window before a Generate that would be refused for the reasons above,
+#: and its way out.
+_ISIS_PIECES_REFUSED_TITLE = "This chart cannot be drawn again as it is"
+_ISIS_PIECES_NEW_LAYOUT = "Make a new chart on today's layout"
+#: {cut_or_not} of a chart in pieces (`workflow.isis.chart.cut_instruction`).
+_ISIS_CUT_PIECES = (
+    "Cut the sheet along the thin grey lines into its pieces, not more than "
+    "2 mm off, and feed each piece by itself, bar end first.")
+_ISIS_CUT_PIECES_OUTLINE = (
+    "Cut the sheet along the thin grey lines into its pieces, then cut each "
+    "piece along its dashed outline before feeding it: as it is cut from the "
+    "sheet, a piece would not sit where the i1iSis looks for it.")
+#: The Print tab's note for a sheet of pieces: {n} pieces on the sheet shown,
+#: {example} a page number as printed on a piece ("2/4").
+_ISIS_PRINT_PIECES = (
+    "This sheet holds {n} pieces of the chart. Print it at 100 %, without "
+    "scaling, then cut along the thin grey lines, not more than 2 mm off. "
+    "Every piece is a page of its own, with its page number on it, for "
+    "example {example}: feed the pieces into the i1iSis one after the other, "
+    "bar end first, against the left guide.")
+_ISIS_PRINT_PIECES_ONE = (
+    "This sheet holds one piece of the chart. Print it at 100 %, without "
+    "scaling, cut along the thin grey line, not more than 2 mm off, and feed "
+    "the piece into the i1iSis bar end first, against the left guide.")
+#: The printer-edge note on a printed sheet of i1iSis pieces, after its
+#: advice: what the margins are on such a sheet.
+_ISIS_EDGE_PIECES = (
+    "This sheet is cut into pieces, and the margins are each piece's own: "
+    "what falls into the printer's edge lies on the pieces at the sheet's "
+    "outer sides, and larger margins move it inward on every piece. The grey "
+    "cut lines may be left off at the edge; they are not needed there.")
+M_ISIS_PIECES_INFO = _m(
+    "M-ISIS-PIECES-INFO", "A sheet that is cut into pieces",
+    _ISIS_PIECES_INFO, approved=False)
+M_ISIS_PIECES_REFUSED = _m(
+    "M-ISIS-PIECES-REFUSED", _ISIS_PIECES_REFUSED_TITLE,
+    "\n".join((_ISIS_PIECES_RECORD_BAD, _ISIS_PIECES_EARLIER,
+               _ISIS_PIECES_NEWER, _ISIS_PIECES_PIXELS,
+               _ISIS_PIECES_NEW_LAYOUT)), approved=False)
+M_ISIS_PRINT_PIECES = _m(
+    "M-ISIS-PRINT-PIECES", "Printing and cutting a sheet of i1iSis pieces",
+    "\n".join((_ISIS_CUT_PIECES, _ISIS_CUT_PIECES_OUTLINE, _ISIS_PRINT_PIECES,
+               _ISIS_PRINT_PIECES_ONE, _ISIS_EDGE_PIECES)), approved=False)
+
+
 # ---- Barbieri Spectro 100xy charts (a Beta, `workflow.barbieri`) ----------
 
 #: Start pressed on a Barbieri Spectro 100xy chart while the Beta "Barbieri
@@ -16311,6 +16402,7 @@ CATALOGUE = {m.id: m for m in (
     M_PROFILE_I1IO_PAGES_MISSING, M_I1IO_PAGES_PANEL,
     M_ISIS_NOT_YET, M_ISIS_SUPPORT_OFF, M_ISIS_SHEET_CHECK, M_ISIS_NO_TXF,
     M_ISIS_ROW_NUMBERS_NO_ROOM,
+    M_ISIS_PIECES_INFO, M_ISIS_PIECES_REFUSED, M_ISIS_PRINT_PIECES,
     M_BARBIERI_STEPS, M_BARBIERI_SUPPORT_OFF,
     M_IMPORT_BARBIERI_REASONS, M_IMPORT_BARBIERI_REFUSED,
     M_IMPORT_BARBIERI_CANNOT_CHECK, M_IMPORT_BARBIERI_CANNOT_CHECK_PARTS,
@@ -16493,6 +16585,9 @@ def edge_note(printer: str, edges, loss) -> "str | None":
     fixes.extend(fd9_fixes)
     lost.extend(io_lost)
     fixes.extend(io_fixes)
+    if getattr(loss, "isis_pieces", False):
+        # a sheet of i1iSis pieces: the margins are each piece's own
+        fixes.append(tr(_ISIS_EDGE_PIECES))
     _t, body = M_EDGE_NOT_PRINTED.render(
         printer=printer, edges=edge_txt, source=source, lost="; ".join(lost),
         safe=tr(_EDGE_SAFE_NOT if patches else _EDGE_SAFE),

@@ -504,6 +504,13 @@ class IsisPanelMixin:
         r.isis_notes_place = self.isis_band_place.currentData() or "header"
         r.isis_notes_height_mm = float(self.isis_band_height.value())
         r.isis_align = self._isis_align
+        # THE DIVISION OF A RESTORED CHART IS KEPT UNTIL SOMETHING THAT
+        # DECIDES IT CHANGES (the paper or the model): what is laid out from
+        # the panel otherwise is divided by today's rule, and a chart's own
+        # division stays in its record (`workflow.isis.pieces`)
+        kept = getattr(self, "_isis_kept_pieces", None)
+        r.isis_pieces = (kept[0] if kept and kept[1:] == (
+            r.paper, r.isis_model or "") else "")
         # what an i1iSis chart never has, stored as it is built
         r.spacer_mode, r.spacer_on = "none", False
         r.inter_patch_mm = r.strip_gap_mm = 0.0
@@ -538,6 +545,11 @@ class IsisPanelMixin:
             self.isis_band_place.setCurrentIndex(max(0, i))
             self.isis_band_height.setValue(float(val("isis_notes_height_mm")))
             self._isis_align = str(val("isis_align") or "")
+            # a stored chart's division, with what decided it
+            token = str(getattr(r, "isis_pieces", "") or "") if own else ""
+            self._isis_kept_pieces = ((token, getattr(r, "paper", ""),
+                                       str(val("isis_model") or ""))
+                                      if token else None)
             if own and self._isis_saved is not None:
                 # a recipe's own patch size wins over the size the i1iSis
                 # had when it was last chosen (`_sync_isis_widgets`)

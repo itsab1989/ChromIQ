@@ -75,11 +75,26 @@ def code_of(size_mm) -> str:
     return f"{round(w, 3):g}x{round(h, 3):g}"
 
 
+def _isis_pieces(source):
+    """`workflow.isis.pieces` for an i1iSis layout while its Beta is on, else
+    None: its paper is laid out upright, and a sheet the model cannot take
+    is cut into pieces."""
+    if (source.get("instrument") if isinstance(source, dict)
+            else getattr(source, "instrument", None)) == "XRISIS":
+        from workflow.isis.support import isis_enabled
+        if isis_enabled():
+            from workflow.isis import pieces
+            return pieces
+    return None
+
+
 def piece_mm_of(source) -> tuple[float, float]:
     """The page a chart is LAID OUT ON, in mm: *source* is build kwargs or a
     `LayoutRecipe`. It is the paper (`dimensions_mm`) for every chart but an
     i1iO chart on a sheet larger than its table: there it is the piece that
-    lies on the table (`workflow.i1io.pieces`; only with that Beta on)."""
+    lies on the table (`workflow.i1io.pieces`; only with that Beta on), and
+    an i1iSis chart: the piece of a sheet its model cannot take, else the
+    sheet upright (`workflow.isis.pieces`; only with that Beta on)."""
     if isinstance(source, dict):
         instrument, paper = source.get("instrument"), source.get("paper")
     else:
@@ -90,6 +105,9 @@ def piece_mm_of(source) -> tuple[float, float]:
         if i1io_enabled():
             from workflow.i1io import pieces
             return pieces.piece_mm_of(source)
+    isis = _isis_pieces(source)
+    if isis is not None:
+        return isis.piece_mm_of(source)
     return dimensions_mm(paper or "A4")
 
 
@@ -102,6 +120,9 @@ def patches_on_a_sheet(per_page: int, source) -> int:
         if i1io_enabled():
             from workflow.i1io import pieces
             return pieces.patches_on_a_sheet(per_page, source)
+    isis = _isis_pieces(source)
+    if isis is not None:
+        return isis.patches_on_a_sheet(per_page, source)
     return int(per_page)
 
 
@@ -113,18 +134,25 @@ def sheets_of(pages: int, source) -> int:
         if i1io_enabled():
             from workflow.i1io import pieces
             return pieces.sheets_of(pages, source)
+    isis = _isis_pieces(source)
+    if isis is not None:
+        return isis.sheets_of(pages, source)
     return int(pages)
 
 
 def is_divided(source) -> bool:
     """Whether the sheet is cut into pieces (an i1iO chart on a sheet larger
-    than its table; a trimmed sheet of one piece too)."""
+    than its table, an i1iSis chart on a sheet its model cannot take; a
+    trimmed sheet of one piece too)."""
     if (source.get("instrument") if isinstance(source, dict)
             else getattr(source, "instrument", None)) == "IO2":
         from workflow.i1io.support import i1io_enabled
         if i1io_enabled():
             from workflow.i1io import pieces
             return pieces.plan_of(source) is not None
+    isis = _isis_pieces(source)
+    if isis is not None:
+        return isis.plan_of(source) is not None
     return False
 
 
