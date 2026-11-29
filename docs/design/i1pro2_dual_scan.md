@@ -283,7 +283,8 @@ mismatch (white at 154 clocks, strip at 139), which `calibration_mismatch` refus
   (Section 18, awaiting confirmation, changes this: after such a lamp pass the person presses once
   in place instead of reading a second pass; this sentence is marked replaced once 18 is confirmed.)
   Otherwise (the lamp pass's trigger or read failed, the ruler was given up, or a UV pass was left
-  with Esc so that the next lamp pass could not start a stream) M1 / M2 end for the session
+  with Esc so that the next lamp pass could not start a stream; since 4.3.72 an Esc waits for the
+  press first, section 21) M1 / M2 end for the session
   (`dual_needs_ruler`) and M0 goes on; a stream left running is drained until the close, as the
   ruler check does. The driver also refuses, before anything is sent, every UV-LED trigger that
   is not 0x0200 or 0x0209 with 41 lamp clocks, so 0x0201 (a UV scan without "ruler end") cannot
@@ -602,7 +603,9 @@ helper; never run on a real instrument. Changes what sections 7 (c), 8 and 9 des
   helper closes its calibration gate during the wait, so a calibration asked for then runs at
   the next strip prompt, never over the open ruler stream (the app held it already). Esc, quit,
   done and the finishing window's hold leave the wait as before; Esc still ends M1 / M2 for the
-  session (section 7 (c)). Why not "discard the first pass and jump": the first pass's ruler
+  session (section 7 (c)). (Section 21, awaiting confirmation, changes this: since 4.3.72 they
+  are kept until the press and acted on after it; this sentence is marked replaced once 21 is
+  confirmed.) Why not "discard the first pass and jump": the first pass's ruler
   stream is closed only by the UV pass's trigger ("ruler end", the one recorded form); nothing
   else may close it.
   After the review of 2026-11-19 the app holds such a command also while the strip's FIRST pass
@@ -1075,7 +1078,8 @@ after a lamp pass ArgyllCMS did not recognise" (M-DUAL-PASS-TWO-UNREAD, "Read pa
   for. After the press, no "Strip Read Failed" window: the tab answers the misread with Retry
   itself, and the strip prompt asks for "Strip A, pass 1 of 2 again (lamp)"
   (M-DUAL-PASS-ONE-AGAIN), with ArgyllCMS's own reason in its sentence. The strip then goes on as
-  always: pass 1, then pass 2. Skip, Stop and the navigation keys stay where they always are; a
+  always: pass 1, then pass 2. Skip, Stop and the navigation keys stay where they always are
+  (since 4.3.72 a Stop during the press waits for the press, section 21); a
   Stop under way keeps its own window (`ui/tabs/tab_measure.py` `_on_dual_pass`,
   `_dual_lamp_refused_misread`, `_dual_pass_one`). The failed strip is timed by its lamp pass, not
   by the press (`_report_failed_strip_pace`).
@@ -1229,3 +1233,57 @@ Tests: `tests/test_spot_session_wire.py`, `tests/test_item43_steps23.py`. Texts 
   real i1Pro 3 (and 3 Plus): a USB capture or ArgyllCMS debug log of `spotread -s` against the
   session with the same presses; M0 / M1 / M2 against `spotread` / `-F 5` / `-F u`.
 * **Not built:** estimated M1 / M2 (`spotread -I`) for other instruments (decision 4: not now).
+
+### 21. ⏳ Awaiting confirmation: a Stop while a strip waits for its press waits for that press (2026-11-29, for 4.3.72)
+
+**Confirmed by:** *nobody yet.* Helper 2026-11-29a (`+dual-stop-waits-for-press`). Built from a
+tester's app log (an i1Pro 2 on Windows 11, by hand, 29 Nov 2026; private, numbers only) and
+tested on the REAL helper through the REAL vendored driver on a fake USB layer with a ruler
+stream and a button (`native/chartread_helper/tests/dual_strip_wire_test.c`,
+`tests/test_dual_strip_stop_in_the_wait.py`); never run on an instrument. Changes what sections 7
+(c), 11 and 18 say about Esc, quit and done during the wait, as marked there. Texts §M-PROPOSED
+`M-DUAL-PRESS-TO-END`, `M-DUAL-REPLUG`.
+
+* **The fault.** After a lamp pass the instrument's ruler stream is open ("ruler start",
+  0x0105), and only the press closes it (the UV trigger with "ruler end", 0x0209, the one
+  recorded form). Twice in one morning the tester stopped the measurement while ChromIQ waited
+  for that press after a refused first pass (section 18). The helper checked the refused pass
+  BEFORE the Stop, so the Stop was dropped: the strip became a misread, the app answered it with
+  Retry, and the next lamp pass went out over the open stream (a form no recording has). The
+  instrument then gave USB time-outs (a light request, err 16384) and "Hardware Failure (Read less
+  bytes for measurement read than expected)", no quit ended the helper (that prompt read the
+  console, not the app), the app had to kill it, and only a replug helped. In the twelve refused
+  first passes of the same log where the press came first, everything went on normally.
+* **What changes.** While a strip waits for its press (its second pass, or the one press after a
+  refused first pass), nothing leaves the wait but the press. A Stop (quit / Esc), an End
+  measurement (done), the finishing window's hold, or any other key that would leave it is KEPT
+  (`chromiq_dualdev.c` `cq_dd_strip`, `cq_dd_end_take`); the app says so at once
+  (M-DUAL-PRESS-TO-END, event `dual_press_to_end`); the person presses once in place; that press
+  sends exactly the recorded second pass and closes the stream; then the kept key is acted on as
+  if it had come at the wait (the strip is not filed, as for a Stop at the wait before). A later
+  key replaces the kept one. A jump or a move is still held and forgotten (section 11). The abort
+  is now checked before the refused first pass, so it can never be turned into a Retry.
+* **Discard and stop** during that wait no longer kills the engine (a kill leaves the stream
+  open): it ends the way Save and stop does, through the same press, and keeps nothing all the
+  same (`ui/tabs/tab_measure.py` `_end_session`, `MeasureManager.dual_press_pending`). Once per
+  wait: a second Discard and stop kills the engine as before, so one that no longer answers can
+  always be ended.
+* **Bounded.** With no press within 60 s (`CQ_DD_END_PRESS_MS`) the wait is left anyway with the
+  kept key: nothing is sent, the stream stays open, and the app asks for a replug before the next
+  measurement (M-DUAL-REPLUG, event `dual_end_without_press`).
+* **The hardware-error prompt of a strip** ("Strip read failed due unexpected error") reads its
+  answer from the app's command channel in JSON mode, as every other prompt of the strip loop:
+  the readings are written first, the app is told (`read_error`, the Instrument Error window), and
+  its Give Up ends the helper. Before, it read the console and no quit reached it.
+* **On the wire.** Nothing new: the wait is re-entered through ArgyllCMS's own read_strip, which
+  returns before any trigger on an abort (as for a held move, section 11), and the press sends the
+  recorded dark + 0x0209 + 0xD8. Request for request, "a Stop, then the press" sends what "the
+  press" alone sends; the paths without a Stop send what the 4.3.70 helper sent
+  (`tests/data/dual_strip_wire_4370.json`). 0xD7 (stop ruler) is still never sent: no recording
+  shows it (i1Profiler never sent it in any of the recordings, nor did ArgyllCMS), so it would be
+  a new command (owner's decision).
+* **Limits, said plainly.** A kill from outside the measurement (the app closed or crashing, a
+  second Discard and stop) still leaves the stream open, and so does
+  the bound running out. Why the tester's instrument also refused a light request while the stream
+  was open after the Stop (light requests during the normal wait work, the blue of section 14) is
+  not known; the fix does not depend on it, because nothing is sent before the press.

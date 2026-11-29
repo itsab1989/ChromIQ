@@ -13451,6 +13451,35 @@ M_DUAL_PASS_ONE_REFUSED = _m(
     "strip {strip} again, as usual. Its second pass follows as always.",
     approved=False)
 
+#: 4.3.72 (helper 2026-11-29a; a tester's i1Pro 2 lost its connection twice when
+#: a measurement was stopped during this wait): Stop or End measurement while a
+#: dual strip waits for its press. The instrument's ruler stream is open and only
+#: that press closes it, so the engine keeps the request until the press and
+#: acts on it then (chromiq_dualdev.c cq_dd_strip). {seconds}: how long it waits.
+M_DUAL_PRESS_TO_END = _m(
+    "M-DUAL-PRESS-TO-END",
+    "Strip {strip}: press the instrument's button once, then ChromIQ goes on as you asked",
+    "The instrument is still in the middle of strip {strip}, and only one press "
+    "of its button finishes it. Leave the instrument where it is and press its "
+    "button once, briefly. ChromIQ uses nothing from that press, and then does "
+    "what you asked. If there is no press within {seconds} seconds, ChromIQ "
+    "ends the measurement anyway, and the instrument then has to be "
+    "unplugged and plugged in again before it can measure again.",
+    approved=False)
+
+#: 4.3.72: the same wait ended without the press (the engine's bound ran out):
+#: the instrument's ruler stream is still open, and on a tester's i1Pro 2 such an
+#: instrument answered nothing more until it was unplugged.
+M_DUAL_REPLUG = _m(
+    "M-DUAL-REPLUG",
+    "Unplug the i1Pro 2 and plug it in again before you measure again",
+    "ChromIQ waited for the button press that finishes strip {strip}, but none "
+    "came, so the measurement has ended. The instrument is still in the middle "
+    "of that strip and may not answer any "
+    "more. Before you measure again, unplug the i1Pro 2 from the computer, wait a few seconds, and plug "
+    "it in again.",
+    approved=False)
+
 #: 4.3.58 (item 17): the strip prompt after a refused first pass, on the same
 #: strip; {reason} is the instrument's own word for why pass 1 did not read.
 M_DUAL_PASS_ONE_AGAIN = _m(
@@ -16361,6 +16390,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_CAL_TILE, M_DUAL_CAL_DONE, M_DUAL_CAL_REFUSED,
     M_DUAL_PASS_ONE, M_DUAL_PASS_TWO, M_DUAL_PASS_TWO_UNREAD,
     M_DUAL_PASS_ONE_REFUSED, M_DUAL_PASS_ONE_AGAIN,
+    M_DUAL_PRESS_TO_END, M_DUAL_REPLUG,
     M_DUAL_PASS_FAILED, M_DUAL_SPOT_FAILED, M_DUAL_ENDED, M_DUAL_ON,
     M_DUAL_PASS_NOTE, M_DUAL_START_REFUSED, M_DUAL_FILTER_OFF_PARENT,
     M_DUAL_PASS_PACE, M_DUAL_PASS_PACE_CLOSE, M_DUAL_PASS_TOO_FAST,

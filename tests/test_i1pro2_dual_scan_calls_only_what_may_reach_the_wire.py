@@ -103,6 +103,14 @@ HELPER_MAY_CALL = _LIBC | {
     # the lamp pass's 380-400 nm readings the read hook kept (cq_i1pro2_dual.h: a pointer
     # handed over, nothing sent); cq_dual_align is the cut's arithmetic (chromiq_dualscan.c)
     "i1pro2_cq_dual_take_lamp_readings", "cq_dual_align",
+    # 4.3.72 (helper 2026-11-29a): a Stop in the wait for the second pass is kept until the
+    # press. cq_dd_end_take / cq_dd_end_give_back (chromiq_chartread.c) take the waiting key out
+    # of the uicallback's context and put it back, as cq_dd_held_command does (no instrument
+    # call); cq_dd_end_press_ms is a constant (a test may shorten it); cq_now_ms is the clock
+    # (chromiq_json.c). Nothing is sent while the wait goes on: the wait is re-entered through
+    # read_strip, which returns before any trigger on an abort (tests/test_dual_strip_stop_in_
+    # the_wait.py, on the real driver)
+    "cq_dd_end_take", "cq_dd_end_give_back", "cq_dd_end_press_ms", "cq_now_ms",
 }
 
 

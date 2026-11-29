@@ -309,14 +309,15 @@ def test_the_build_string():
     # matched in is the i1Pro 2's own, known in a fresh process) and says why when it cannot
     # (the table owner's dual tries of 23 Nov; nothing sent changes);
     # 2026-11-25a = 24b + Read single patches' spot session (item 43 steps 2-3; a mode of its
-    # own, nothing for the table), last
-    assert "chromiq-chartread 2026-11-25a " in h
+    # own, nothing for the table); 2026-11-29a = 25a + a Stop in a hand dual strip's second-pass
+    # wait kept until the press (4.3.72; nothing for the table), last
+    assert "chromiq-chartread 2026-11-29a " in h
     assert ("+i1io-table-scan+i1io-press-wait+i1pro2-dual-conditions+i1pro2-dual-resume-rule"
             "+i1pro2-dual-device+i1pro2-dual-safety+i1io-table-dual+i1io-table-dual-fix2"
             "+i1io-table-dual-calreset+i1pro2-dual-gaps+conditions-kept+lights-quiet"
             "+i1pro2-dual-blue+blue-own-quiet+blue-quiet-return-only+instrument-waits"
             "+blue-side+i1pro2-dual-fresh-start+uv-whole-middle+i1pro2-dual-pace+uv-window-gate+lamp-off-i1pro2+uv-aligned+uv-fallback-window+lamp-refused-no-blue+dual-startup-wavelength+wavelength-report"
-            "+dual-tile-restore+spot-session\"") in h
+            "+dual-tile-restore+spot-session+dual-stop-waits-for-press\"") in h
 
 
 def _base_tree(tmp: Path) -> Path:

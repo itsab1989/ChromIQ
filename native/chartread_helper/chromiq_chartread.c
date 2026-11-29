@@ -748,6 +748,26 @@ static const char *cq_cond_name[3] = { "M0", "M1", "M2" };
 static int cq_dual_req = 0;			/* --dual-scale given */
 static double cq_dual_scale = 0.0; static int cq_dd_this_strip = 0;	/* the factor; the strip being read is a dual strip */
 static int cq_dd_held_command(void);	/* 4.3.49: a command held while the UV pass is due (below cq_uicallback) */
+/* 4.3.72 (helper 2026-11-29a, a tester's i1Pro 2, two lost connections): while
+ * the second pass of a dual strip is due the instrument's ruler stream is open,
+ * and only the press (the recorded UV trigger with "ruler end", 0x0209) closes
+ * it. A Stop, an End measurement or any other key that would leave that wait
+ * is therefore KEPT until the press, and acted on right after it
+ * (cq_dd_end_take, cq_dd_strip). cq_dd_end_by bounds the wait: when no press
+ * came by then, cq_uicallback leaves the wait with the kept key (the stream
+ * stays open: the app asks for a replug). Nothing new is sent either way. */
+static int cq_dd_end_take(void);	/* below cq_dd_held_command */
+static void cq_dd_end_give_back(int ch);
+static int cq_dd_end_press_ms(void);
+static int cq_dd_end_key = 0;		/* the kept key, 0 = none */
+static double cq_dd_end_by = 0.0;	/* cq_now_ms() the kept key leaves the wait anyway; 0 = off */
+#define CQ_DD_END_PRESS_MS 60000	/* how long the press is waited for after a Stop */
+/* 4.3.72 (safety review, open point 6): that bound ran out, so the ruler
+ * stream is still open. The session then ENDS at once, the way Save and stop
+ * ends it (readings written, "aborted", the instrument closed): no prompt,
+ * no keep measuring, no hold, so no lamp pass can follow over the open
+ * stream (the wedge a tester's i1Pro 2 showed). */
+static int cq_dd_must_end = 0;
 static const char *cq_dual_source = "standard";	/* --dual-scale-source */
 static const char *cq_dual_white = "instrument";	/* --dual-white */
 static const char *cq_dual_chosen = "M0";	/* --dual-chosen: the Measure tab's choice */
@@ -2289,6 +2309,16 @@ inst_code cq_uicallback(void *cntx, inst_ui_purp purp) {
 	if (purp == inst_armed)
 		cq_wait_left_by_command = 0;	/* a new poll of the wait */
 
+	/* CHROMIQ_EXT (4.3.72): a Stop kept during a dual strip's second-pass
+	 * wait (cq_dd_strip) leaves the wait when the press did not come in
+	 * time. Before any key: nothing is triggered and nothing is sent. */
+	if (purp == inst_armed && cq_dd_end_key != 0 && cq_dd_end_by > 0.0
+	 && cq_now_ms() > cq_dd_end_by) {
+		p->cut = cq_dd_end_key;
+		cq_wait_left_by_command = 1;
+		return inst_user_abort;
+	}
+
 	/* CHROMIQ_EXT (item 43): the spot session ends cleanly when the app is
 	 * gone (its end of the pipe closed) while the instrument waits for a
 	 * press: the wait is left, the session closes the instrument itself
@@ -2394,7 +2424,8 @@ inst_code cq_uicallback(void *cntx, inst_ui_purp purp) {
  * could not start a stream). The key is forgotten (the GUI is told, event
  * dual_pass_held, and the person chooses again after the pass) and the wait
  * goes on. Returns the key, or 0 when the waiting key is anything else: Esc,
- * quit, done and hold leave the wait exactly as before. Nothing is sent to
+ * quit, done and hold are kept until the press since 4.3.72 (cq_dd_end_take,
+ * cq_dd_strip), never forgotten. Nothing is sent to
  * the instrument: the wait was left before any trigger (i1pro_imp_measure
  * returns before its dark reading on an abort). */
 static int cq_dd_held_command(void) {
@@ -2418,6 +2449,42 @@ static int cq_dd_held_command(void) {
 	cq_file_from[0] = cq_file_to[0] = '\0';
 	cq_file_keep = 0;
 	return ch;
+}
+
+/* CHROMIQ_EXT (4.3.72, helper 2026-11-29a): any other key that left the
+ * second-pass wait of a dual strip (Esc / quit, done, hold, ...): taken out
+ * of the uicontext and returned, so that the wait goes on until the press
+ * closes the ruler stream; cq_dd_strip puts it back afterwards, and the strip
+ * loop then acts on it exactly as if it had come at the wait. 0 = there is
+ * no waiting key (the wait ended some other way). */
+static int cq_dd_end_take(void) {
+	cq_uicontext_mirror *u = (cq_uicontext_mirror *)inst_get_uicontext();
+	int ch;
+	if (u == NULL || (ch = u->cut & 0xff) == 0)
+		return 0;
+	if (!(u->uih[ch] & (DUIH_ABORT | DUIH_TERM | DUIH_CMND)))
+		return 0;
+	u->cut = 0;
+	return ch;
+}
+
+/* how long the press is waited for after such a key (CQ_DD_END_PRESS_MS; the
+ * fake-USB test may shorten it, never a shipped build) */
+static int cq_dd_end_press_ms(void) {
+	int ms = CQ_DD_END_PRESS_MS;
+#ifdef CQ_FAKE_USB_TEST
+	const char *e = getenv("CQ_DD_END_PRESS_MS");
+	if (e != NULL && atoi(e) > 0)
+		ms = atoi(e);
+#endif
+	return ms;
+}
+
+/* ... and put back (the strip loop's inst_get_uih_char reads it) */
+static void cq_dd_end_give_back(int ch) {
+	cq_uicontext_mirror *u = (cq_uicontext_mirror *)inst_get_uicontext();
+	if (u != NULL && ch != 0)
+		u->cut = ch;
 }
 /* ========================================================= */
 
@@ -5078,6 +5145,20 @@ a1log *log			/* verb, debug & error log */
 
 						/* Deal with a user abort */
 						} else if (keyc & DUIH_ABORT) {
+							if (cq_dd_must_end) {
+								/* CHROMIQ_EXT (4.3.72): the press never came and
+								 * the ruler stream is open: end here, as the
+								 * second 'q' of Save and stop would */
+								printf("\n\nStrip read stopped: the instrument needs a replug\n");
+								cq_write_ti3_atomic();	/* CHROMIQ_EXT: never lose readings */
+								cq_emit_simple("aborted");
+								if (nn != NULL) free(nn);
+								free(vals);
+								it->del(it);
+								if (pfname != NULL)
+									free(pfname);
+								return -1;
+							}
 							if (!cq_json)
 								empty_con_chars();
 							printf("\n\nStrip read stopped at user request!\n");
@@ -5272,8 +5353,23 @@ a1log *log			/* verb, debug & error log */
 						printf("\nStrip read failed due unexpected error :'%s' (%s)\n",
 				       	       it->inst_interp_error(it, rv), it->interp_error(it, rv));
 						printf("Hit Esc or 'q' to give up, any other key to retry:%s",fl_end); do_fflush();
-						if ((ch = next_con_char()) == 0x1b || ch == 0x3 || ch == 'q' || ch == 'Q') {
+						/* CHROMIQ_EXT (4.3.72, helper 2026-11-29a): in JSON mode the
+						 * answer comes from the command channel, as at every other
+						 * prompt of this loop. This one read the console, which is
+						 * not the app's pipe: no quit ever reached it, and a tester's
+						 * helper had to be killed after "Hardware Failure (Read less
+						 * bytes ...)". The readings are written first, as for a lost
+						 * connection, and the app is told (the generic read error,
+						 * whose window answers Retry or Give Up). */
+						if (cq_json) {
+							cq_write_ti3_atomic();
+							cq_emit_error("read_error", it->interp_error(it, rv));
+						}
+						if ((ch = cq_json ? cq_wait_char() : next_con_char()) == 0x1b
+						 || ch == 0x3 || ch == 'q' || ch == 'Q') {
 							printf("\n");
+							if (cq_json)
+								cq_emit_simple("aborted");
 							if (nn != NULL) free(nn);
 							free(vals);
 							it->del(it);
