@@ -14650,6 +14650,15 @@ M_I1IO_DRIVE_STRIP_AUTO_PATCH = _m(
     "do anything: the arm moves on by itself.",
     approved=False)
 
+#: item 80b (fix round, 29 Nov): the automatic try ended with the row read; it takes the place of
+#: M-I1IO-DRIVE-STRIP-AUTO-PATCH in the notice area and the tab's log (a failed try clears the
+#: notice: the failed-row page speaks)
+M_I1IO_DRIVE_AUTO_PATCH_DONE = _m(
+    "M-I1IO-DRIVE-AUTO-PATCH-DONE",
+    "Row {row} was read patch by patch",
+    "Row {row} was read patch by patch, and ChromIQ uses those values.",
+    approved=False)
+
 #: item 80b: the first paragraph of the failed-row page (M-I1IO-DRIVE-ROW-FAILED) when the row was
 #: tried as a strip and then patch by patch by itself, and neither gave usable values.
 #: {strip_why} the strip's reason as a clause
@@ -16089,6 +16098,7 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_STRIP_FIRST_TRY, M_I1IO_DRIVE_STRIP_TOO_LONG, M_I1IO_DRIVE_STRIP_DEFAULT_OFFER,
     M_I1IO_DRIVE_STRIP_OUTSIDE_AREA, M_I1IO_DRIVE_STRIP_NOT_POSSIBLE,
     M_I1IO_DRIVE_STRIP_AUTO_PATCH, M_I1IO_DRIVE_ROW_FAILED_AFTER_AUTO,
+    M_I1IO_DRIVE_AUTO_PATCH_DONE,
     M_I1IO_DRIVE_DUAL_ROWS, M_I1IO_DRIVE_DUAL_SPOT, M_I1IO_DRIVE_DUAL_PATCHES_TOO_SHORT,
     M_I1IO_DRIVE_DUAL_SPOT_WHOLE, M_I1IO_DRIVE_AIMS_SCALED,
     M_I1IO_DRIVE_REPAIR_COUNTDOWN,

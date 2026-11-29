@@ -10227,5 +10227,7 @@
  "ChromIQ always asks you when a refusal points at the table, the instrument or a hand: when the colours say the sheet may lie off its place, when anything went wrong before or during the move, and after you pressed Stop or reported a problem. When a second row of the same page cannot be used because its patches could not be placed, ChromIQ asks you too, and offers to read the rest of that page patch by patch.": "当拒绝的原因指向测量台、仪器或手时，ChromIQ 总会询问你：当颜色表明纸张可能偏离位置、移动之前或移动过程中出现问题，以及你按下停止或报告问题之后。当同一页的第二行因无法确定其色块位置而无法使用时，ChromIQ 也会询问你，并提议将该页其余部分逐块读取。",
  "Reading row {row} patch by patch": "正在逐块读取第 {row} 行",
  "Row {row} could not be read as a strip: {why}. ChromIQ is now reading the row again, one patch at a time, by itself. This takes longer, but it is the careful way. You do not need to do anything: the arm moves on by itself.": "第 {row} 行无法作为条带读取：{why}。ChromIQ 正在自动重新读取这一行，每次一个色块。这样较慢，但更稳妥。你无需做任何事：测量臂会自行继续移动。",
- "ChromIQ first tried to read row {row} as a strip, but the strip could not be used: {strip_why}. It then read the row patch by patch by itself, and that did not give usable values either. Please choose how to go on.": "ChromIQ 先尝试将第 {row} 行作为条带读取，但该条带无法使用：{strip_why}。随后它自动逐块读取了这一行，但同样没有得到可用的数值。请选择接下来的操作。"
+ "ChromIQ first tried to read row {row} as a strip, but the strip could not be used: {strip_why}. It then read the row patch by patch by itself, and that did not give usable values either. Please choose how to go on.": "ChromIQ 先尝试将第 {row} 行作为条带读取，但该条带无法使用：{strip_why}。随后它自动逐块读取了这一行，但同样没有得到可用的数值。请选择接下来的操作。",
+ "Row {row} was read patch by patch, and ChromIQ uses those values.": "第 {row} 行已逐块读取，ChromIQ 将使用这些数值。",
+ "Row {row} was read patch by patch": "第 {row} 行已逐块读取"
 }

@@ -5946,6 +5946,16 @@ class TableMeasureWindow(QFrame):
                      result=ev.get("result"), why=ev.get("why") or None,
                      seconds=ev.get("seconds"),
                      _level=logging.INFO if ev.get("result") == "read" else logging.WARNING)
+                # the try's notice no longer says what happens now (fix round): a read row says
+                # so in one line; otherwise the area is given back (the failed-row page, the
+                # stop page or the ending speaks). Only this notice, no other.
+                if ev.get("result") == "read":
+                    from workflow import measurement_messages as M
+                    done = M.M_I1IO_DRIVE_AUTO_PATCH_DONE.render(row=ev.get("row", "?"))[1]
+                    self.notice.emit(done)
+                    self._say(done)
+                else:
+                    self.notice.emit("")
         except Exception:      # noqa: BLE001 - a record, never in the way
             log.debug("i1iO table: the automatic patch try was not shown", exc_info=True)
 

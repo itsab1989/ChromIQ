@@ -479,6 +479,12 @@ def test_the_window_passes_the_setting_and_says_the_try(qtbot, monkeypatch, tmp_
     assert job.auto_patch_fallback is True and job.auto_patch_tries
     assert any(n.startswith("Row 1 could not be read as a strip: ") and
                "one patch at a time, by itself" in n for n in notices), notices
+    # fix round: once the try has read the row, its "is now reading" notice is replaced
+    from workflow import measurement_messages as M
+    started = [i for i, n in enumerate(notices) if "one patch at a time, by itself" in n]
+    done = M.M_I1IO_DRIVE_AUTO_PATCH_DONE.render(row=1)[1]
+    assert done == "Row 1 was read patch by patch, and ChromIQ uses those values."
+    assert done in notices[started[0] + 1:], notices
     msgs = [r.getMessage() for r in caplog.records]
     assert any(m.startswith("table row fallback") and "result=started" in m for m in msgs)
     assert any(m.startswith("table row fallback") and "result=read" in m for m in msgs)
@@ -772,3 +778,32 @@ def test_the_after_auto_paragraph_only_on_the_plain_failed_row_page(qtbot, monke
     else:
         assert title != "Row 3 was tried in both ways"
         assert lead not in text
+
+
+@pytest.mark.parametrize("result", ["read", "failed", "ended"])
+def test_the_try_notice_is_replaced_when_the_try_ends(qtbot, monkeypatch, tmp_path, result):
+    """Fix round (the proof picture): the automatic try's notice never outlives the try. Read:
+    one result line; failed or ended: the notice area is given back (the page speaks)."""
+    from PyQt6.QtCore import QSettings
+    from core.settings import AppSettings
+    from tests.i1io_table.test_window import open_window
+    from workflow import measurement_messages as M
+    st = AppSettings()
+    st._qs = QSettings(str(tmp_path / "w.ini"), QSettings.Format.IniFormat)
+    win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, st)
+    notices: list = []
+    win.notice.connect(notices.append)
+    win._auto_patch_event({"event": "strip_fallback", "auto": True, "page": 1, "row": 4,
+                           "strip_why": stp.PLACEMENT_REASON, "patches": 12})
+    win._auto_patch_event({"event": "auto_patch_result", "page": 1, "row": 4, "result": result,
+                           "strip_why": stp.PLACEMENT_REASON, "patches": 12, "seconds": 3.0,
+                           "why": None if result == "read" else "patch_reading_failed"})
+    assert len(notices) == 2 and notices[0].startswith("Row 4 could not be read as a strip")
+    if result == "read":
+        assert notices[1] == M.M_I1IO_DRIVE_AUTO_PATCH_DONE.render(row=4)[1]
+    else:
+        assert notices[1] == ""
+    # any other progress event leaves the notice alone (the older notices are unchanged)
+    win._auto_patch_event({"event": "row_end", "row": 4, "status": "read"})
+    win._auto_patch_event({"event": "strip_fallback", "row": 5, "why": "strip_row_too_long"})
+    assert len(notices) == 2

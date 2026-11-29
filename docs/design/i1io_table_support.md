@@ -2388,7 +2388,8 @@ for byte (table lines, spot reader command lines, charts, readings) for single a
   attempt's own record stays; the row file is the patch row's. `read_patch_by_patch_because` is
   `strip_refused:<reason>`, so the row counts as a strip fallback (no "strips as default" offer).
 * **What the person sees.** The state line, the notice area and the tab's log:
-  M-I1IO-DRIVE-STRIP-AUTO-PATCH. If the patch try fails as well: the patch row's failed-row page
+  M-I1IO-DRIVE-STRIP-AUTO-PATCH; when the try has read the row, M-I1IO-DRIVE-AUTO-PATCH-DONE
+  takes its place, and a try that did not read it clears the notice. If the patch try fails: the patch row's failed-row page
   (again / skip / stop) with M-I1IO-DRIVE-ROW-FAILED-AFTER-AUTO first and as its title, at the
   first question only and only on the plain failed-row page (the M0-only, M1 / M2 not written and
   page-beside pages keep theirs); "again" reads it patch by patch again, never automatically.
