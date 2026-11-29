@@ -4251,6 +4251,21 @@ class SettingsDialog(QDialog):
             i1io_table_pbp_help(), self)
         _i1iopbp.addWidget(self._i1io_pbp_tip)
         _beta.addLayout(_i1iopbp)
+        # ...and item 80b (2026-11-29, off by default): a strip row refused only for its
+        # readings is read patch by patch by itself, once, instead of asking. Its explanation is
+        # behind the (i) only (Basti, 25 Nov 2026: no text under a control)
+        self._i1io_auto_patch_check = QCheckBox(
+            tr("If a row cannot be read as a strip, read it patch by patch automatically"), self)
+        self._i1io_auto_patch_check.setAccessibleName("i1io_table_auto_patch_fallback")
+        _i1ioap = QHBoxLayout()
+        _i1ioap.setContentsMargins(28, 0, 0, 0)
+        _i1ioap.addWidget(self._i1io_auto_patch_check)
+        _i1ioap.addStretch()
+        self._i1io_auto_patch_tip = TooltipButton(
+            tr("If a row cannot be read as a strip, read it patch by patch automatically"),
+            i1io_auto_patch_help(), self)
+        _i1ioap.addWidget(self._i1io_auto_patch_tip)
+        _beta.addLayout(_i1ioap)
         self._i1io_support_check.toggled.connect(self._i1io_rows_follow)
         self._i1io_rows_follow()
 
@@ -7186,6 +7201,9 @@ class SettingsDialog(QDialog):
         if getattr(self, "_i1io_stored_white_check", None) is not None:
             self._i1io_stored_white_check.setChecked(
                 bool(s.get("i1io_table_stored_tile_white", True)))
+        if getattr(self, "_i1io_auto_patch_check", None) is not None:
+            self._i1io_auto_patch_check.setChecked(
+                bool(s.get("i1io_table_auto_patch_fallback", False)))
         if getattr(self, "_i1io_pbp_check", None) is not None:
             self._i1io_pbp_check.setChecked(bool(s.get("i1io_table_patch_by_patch", True)))
         if getattr(self, "_i1io_speed_spin", None) is not None:
@@ -7577,7 +7595,9 @@ class SettingsDialog(QDialog):
                             self._i1io_pbp_tip,
                             getattr(self, "_i1io_speed_label", None),
                             getattr(self, "_i1io_speed_spin", None),
-                            getattr(self, "_i1io_speed_tip", None)) if w is not None]
+                            getattr(self, "_i1io_speed_tip", None),
+                            getattr(self, "_i1io_auto_patch_check", None),
+                            getattr(self, "_i1io_auto_patch_tip", None)) if w is not None]
 
     def _i1io_rows_follow(self, *_a) -> None:
         """The i1iO Beta's sub-options are greyed, their values shown, while its box is
@@ -9027,6 +9047,10 @@ class SettingsDialog(QDialog):
                     s.get("i1io_table_stored_tile_white", True)):
             s.set("i1io_table_stored_tile_white",
                   self._i1io_stored_white_check.isChecked())
+        if getattr(self, "_i1io_auto_patch_check", None) is not None and \
+                self._i1io_auto_patch_check.isChecked() != bool(
+                    s.get("i1io_table_auto_patch_fallback", False)):
+            s.set("i1io_table_auto_patch_fallback", self._i1io_auto_patch_check.isChecked())
         if getattr(self, "_i1io_pbp_check", None) is not None and \
                 self._i1io_pbp_check.isChecked() != bool(
                     s.get("i1io_table_patch_by_patch", True)):
@@ -11403,6 +11427,28 @@ def i1io_table_pbp_help() -> str:
         "on the Measure tab with a table chart loaded changes it too, and charts for other "
         "instruments keep their own patch-by-patch setting. A project that keeps its own "
         "setting opens with its own.")
+
+
+def i1io_auto_patch_help() -> str:
+    """The (i) of Preferences > Beta > "If a row cannot be read as a strip, read it patch by patch
+    by itself" (item 80b, 2026-11-29)."""
+    return "\n\n".join((
+        tr("When the i1iO table reads rows as strips, the arm sometimes drives along a row to "
+           "its end, but the strip's readings cannot be used. Without this option ChromIQ stops "
+           "there and asks you what to do."),
+        tr("On: ChromIQ then reads that row patch by patch by itself, one patch after the "
+           "other, and goes on without asking. This is slower (a few seconds for each patch), "
+           "and it is the same as answering “Read it patch by patch” yourself, without the "
+           "question. It does this once for each row: if the row read patch by patch does not "
+           "give usable values either, ChromIQ asks you. The panel and the log say which row was "
+           "read this way, and why."),
+        tr("ChromIQ always asks you when the reason a row was refused points at the table, the "
+           "instrument or a hand: when the colours say the sheet may have moved out of place, when "
+           "anything went wrong before or during the move, and after you pressed Stop or reported "
+           "a problem. When a "
+           "second row of the same page cannot be used because its patches could not be placed, "
+           "ChromIQ asks you too, and offers to read the rest of that page patch by patch."),
+        tr("**Default:** off")))
 
 
 def i1io_stored_white_help() -> str:

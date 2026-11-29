@@ -246,6 +246,27 @@ JUDGING_SUFFIX = ".judging"
 #: So a row refused by the pairing keeps NOTHING, its lamp pass included; the person reads it again
 #: as after any failed row. No right row on record was ever refused by the pairing (44 of 44).
 PAIRING_REASONS = ("uv_pass_wrong_strip", "uv_pass_no_uv_light")
+#: item 80b (2026-11-29, Preferences > Beta, "If a row cannot be read as a strip, read it patch by
+#: patch by itself", off by default): the reasons a STRIP row may be read patch by patch BY ITSELF,
+#: once. Every one is a refusal of the row's READINGS, given only after the scan move ran and both
+#: its arrivals were confirmed, so the table and the instrument stand exactly as after a strip row
+#: that was read (the arm held at the row end, the done answer in, the strip reader closed): the
+#: state from which a row planned patch by patch follows today without any question. Never one
+#: that hints at a hand, the sheet or the hardware (the row identity and page checks, anything
+#: before or during the move, an instrument that delivered nothing), and never a dual row that
+#: kept its lamp pass as M0 (the coordinator's decision 3: asked as today)
+AUTO_PATCH_REASONS = frozenset((
+    stp.PLACEMENT_REASON, "strip_fewer_readings_than_planned", "strip_patch_not_on_one_colour",
+    "strip_patch_too_few_readings", "strip_patch_implausible",
+    "strip_patches_outside_the_readings", "strip_patch_count_differs",
+    "strip_readings_unreadable", "uv_pass_wrong_strip"))
+# Not "uv_pass_failed_clean", which the design listed: that UV pass did not end with its arrivals
+# confirmed, and the row keeps its lamp pass as M0, which decision 3 leaves to the question. Not
+# "uv_pass_no_uv_light" either (the coordinator, 29 Nov, after the safety review L-1): it can
+# point at the instrument's UV LED, so it asks as in 4.3.73. A dual row whose readings FILE is
+# missing (also "strip_readings_unreadable") asks too: see ``_strip_readings_missing``
+#: the mark of a row read patch by patch by itself in ``strip_fallbacks`` (then its reason)
+AUTO_PATCH_MARK = "strip_refused:"
 #: safety review 81c, F2: the reason a row read on the present aims is emptied when the step ends
 #: after a failed row before any passing page check judged it (it is read again after new aims)
 UNVOUCHED = "not_vouched_for_by_the_page_check"
@@ -1137,6 +1158,19 @@ class TableJob:
         #: 4.3.53 fix round: (page, row, why) of every patch row read once more by itself
         #: after a reading failed with the arm on its patch (nobody was asked)
         self.rows_reread_by_itself: "list[tuple[int, int, str]]" = []
+        #: item 80b (Preferences > Beta, off by default; the window sets it before the job
+        #: opens): a strip row refused only for its readings after a confirmed move is read once
+        #: patch by patch by itself (AUTO_PATCH_REASONS). False: the released job, line for line
+        self.auto_patch_fallback = False
+        #: the (page, row) that had their automatic try in this sitting (once per row)
+        self.auto_patch_tried: "set[tuple[int, int]]" = set()
+        #: every automatic try and its end, for the app log and the records
+        self.auto_patch_tries: "list[dict]" = []
+        #: set by a strip attempt: its scan move(s) ran and both arrivals of each were confirmed
+        self._strip_move_confirmed = False
+        #: set by a dual strip attempt whose pass left no readings file (the instrument, not the
+        #: data: never an automatic try, L-1)
+        self._strip_readings_missing = False
         #: final fix round, M-1: a question was answered since the last hands-off
         #: confirmation; the next movement asks GO first (True from the start: the first
         #: question, READY_TO_OPEN, is answered before anything can move)
@@ -5436,17 +5470,29 @@ class TableJob:
                            where=det.get("where"))
         attempt = 1
         reread_by_itself = False
+        auto_try: "dict | None" = None        # item 80b: this row's automatic patch try
+        auto_said = False                     # its "tried both ways" said once (review item 4)
         while True:
             moves_before = self._table.motions_sent
-            if plan.kind == "strip" and self.dual is not None:
-                rec = yield from self._dual_strip_attempt(plan, attempt)
-            elif plan.kind == "strip":
-                rec = yield from self._strip_attempt(plan, attempt)
-            else:
-                rec = yield from self._row_attempt(plan, attempt)
+            try:
+                if plan.kind == "strip" and self.dual is not None:
+                    rec = yield from self._dual_strip_attempt(plan, attempt)
+                elif plan.kind == "strip":
+                    rec = yield from self._strip_attempt(plan, attempt)
+                elif auto_try is not None and not auto_try.get("result"):
+                    rec = yield from self._row_attempt(plan, attempt, after_auto=True)
+                else:
+                    rec = yield from self._row_attempt(plan, attempt)
+            except BaseException as exc:
+                if auto_try is not None and not auto_try.get("result"):
+                    self._auto_patch_ended(auto_try, plan, "ended",
+                                           str(getattr(exc, "reason", type(exc).__name__)))
+                raise
             if rec["status"] == "read":
                 self.row_status.setdefault(self.page, {})[plan.index] = "read"
                 self._note_row_speed(plan)
+                if auto_try is not None and not auto_try.get("result"):
+                    self._auto_patch_ended(auto_try, plan, "read", "")
                 break
             self.row_status.setdefault(self.page, {})[plan.index] = "failed"
             # 4.3.52: a row that could not be read keeps the detailed lines before it
@@ -5473,8 +5519,6 @@ class TableJob:
                 self._grant_for_row(plan)
                 attempt += 1
                 continue
-            self._go_page = None          # a failed row: hands may reach in; GO before any move
-            ask = Confirm.ROW_FAILED_STRIP if plan.kind == "strip" else Confirm.ROW_FAILED
             # 4.3.54: after the SECOND row of this page the row placement check refused, the
             # rest of the page is offered patch by patch, once
             offer_rest = False
@@ -5494,6 +5538,38 @@ class TableJob:
                     self.diag.log("DATA", f"page {self.page + 1}: the row placement check "
                                           f"refused its rows {sorted(r + 1 for r in refused)}; "
                                           "the rest of the page is offered patch by patch")
+            if self._auto_patch_due(plan, rec, offer_rest, beside):
+                # item 80b (Preferences > Beta, off by default): the strip was refused only for
+                # its readings, after its move ended with both arrivals confirmed; nobody was
+                # asked, so no hand came near the table (the 4.3.53 rule for a reading read
+                # again by itself). The row is read patch by patch once, by itself: exactly what
+                # the person's "Read it patch by patch" answer does after its GO, the same plan
+                # and the same lines (tests/i1io_table/test_4374_auto_patch_fallback.py proves
+                # it byte for byte); no question, no countdown, the sitting does not turn guided
+                why = rec["why"]
+                self.auto_patch_tried.add((self.page, plan.index))
+                self.diag.log("DATA", f"row {plan.index + 1} of page {self.page + 1}: the strip "
+                                      f"was refused ({why}) after the scan move reached the row "
+                                      "end; the row is read patch by patch by itself (auto "
+                                      "patch fallback on)")
+                self.rows_again[self.page] = self.rows_again.get(self.page, 0) + 1
+                plan = sp.plan_row(self.sheet, self.page, plan.index, self.alignment,
+                                   self._table.front_y, cap_y=self._cap(), kind="spot",
+                                   only_locs=self.only_locs)
+                self.strip_fallbacks.setdefault(self.page, {})[plan.index] = \
+                    AUTO_PATCH_MARK + why
+                self._grant_for_row(plan)
+                auto_try = {"page": self.page + 1, "row": plan.index + 1, "strip_why": why,
+                            "patches": len(plan.patches), "t0": time.monotonic()}
+                self._progress(event="strip_fallback", row=plan.index + 1,
+                               why=AUTO_PATCH_MARK + why, strip_why=why, auto=True,
+                               patches=len(plan.patches))
+                attempt += 1
+                continue
+            if auto_try is not None and not auto_try.get("result"):
+                self._auto_patch_ended(auto_try, plan, "failed", rec["why"])
+            self._go_page = None          # a failed row: hands may reach in; GO before any move
+            ask = Confirm.ROW_FAILED_STRIP if plan.kind == "strip" else Confirm.ROW_FAILED
             # B1: the aims of a dropped row are given up (:meth:`_drop_row`) until the person chose
             # a way on that keeps them: skip, or again and then GO
             ans = yield Ask(ask, {
@@ -5517,7 +5593,12 @@ class TableJob:
                 # what really happened, not the reason's name: did this attempt send any move,
                 # and do the motors hold the arm (the page says so first)
                 "moved": self._table.motions_sent > moves_before
-                and self._table.arm_free is not True})
+                and self._table.arm_free is not True,
+                # item 80b: the row was tried as a strip and then patch by patch by itself (the
+                # page says so first); only then, so the released page's detail is unchanged
+                **({"after_auto": True, "strip_why": auto_try["strip_why"]}
+                   if auto_try is not None and not auto_said else {})})
+            auto_said = auto_try is not None
             if ans == "rest patch by patch":
                 self.rest_by_patch.add(self.page)
                 self.diag.log("DATA", f"page {self.page + 1}: the person chose to read the rest "
@@ -5590,10 +5671,62 @@ class TableJob:
             out["calibration_due_before_next_row"] = True
         return out
 
-    def _row_attempt(self, plan: "sp.RowPlan", attempt: int):
+    def _auto_patch_due(self, plan, rec: dict, offer_rest: bool, beside: bool) -> bool:
+        """Item 80b: whether this failed row is read patch by patch by itself now. Only with the
+        sub-option on; only a STRIP row (single or dual) whose scan move ran with both arrivals
+        confirmed and that was refused for its readings (AUTO_PATCH_REASONS); nothing of it kept
+        (a dual row with its M0 kept is asked, decision 3); not the page that offers "the rest
+        patch by patch" (decision 4: that stays a question); once per row in a sitting; never
+        after a Stop, a problem report, a fault or anything that turned the sitting guided, nor
+        while the aims are void, a hands-off GO is due, or the calibration has no time for the
+        row patch by patch (then the question says so, as today). Never raises."""
+        try:
+            return bool(
+                self.auto_patch_fallback
+                and plan.kind == "strip"
+                and rec.get("status") == "failed"
+                and rec.get("why") in AUTO_PATCH_REASONS
+                and self._strip_move_confirmed
+                and not (self.dual is not None and self._strip_readings_missing)
+                and not rec.get("accepted")
+                and not beside and not rec.get("identity_dropped")
+                and not offer_rest
+                and (self.page, plan.index) not in self.auto_patch_tried
+                and not self.problems and not self.stopped_by_person
+                and not self._pause_stop and not self.only_home
+                and self.turned_guided is None and self._trouble_why() is None
+                and not self.aims_void and not self._hands_off_due
+                and self._go_page == self.page
+                and self._table is not None and self._table.arm_free is not True
+                and not self._calibration_due_for(len(plan.patches)))
+        except Exception:      # noqa: BLE001 - in doubt: the question, as today
+            return False
+
+    def _auto_patch_ended(self, auto_try: dict, plan, result: str, why: str) -> None:
+        """Item 80b: the end of a row's automatic patch try, in the session log, the records
+        and (through the progress event) the app log. Never raises."""
+        try:
+            auto_try["result"] = result
+            auto_try["why"] = why or None
+            secs = round(time.monotonic() - float(auto_try.pop("t0", time.monotonic())), 1)
+            auto_try["seconds"] = secs
+            self.auto_patch_tries.append(dict(auto_try))
+            self.diag.log("DATA", f"auto patch fallback: row {auto_try['row']} of page "
+                                  f"{auto_try['page']} read patch by patch: {result}"
+                                  + (f" ({why})" if why else "") + f"; {secs} s")
+            self._progress(event="auto_patch_result", row=auto_try["row"],
+                           strip_why=auto_try["strip_why"], patches=auto_try["patches"],
+                           result=result, why=why or None, seconds=secs)
+        except Exception:      # noqa: BLE001 - a record only
+            pass
+
+    def _row_attempt(self, plan: "sp.RowPlan", attempt: int, after_auto: bool = False):
         """Part C's spot_row, for one row of the page (byte for byte the tester's table lines
         when nothing fails): where the arm is, the first-visit rule for the whole row, the
-        reader, then per patch the pace, the move (arrival- and time-checked) and the reading."""
+        reader, then per patch the pace, the move (arrival- and time-checked) and the reading.
+        *after_auto* (item 80b, safety review S-1): the row is the automatic patch try, which no
+        question separates from the refused strip, so a Stop, a problem report or an End asked
+        for meanwhile is honoured before its FIRST move too (nothing is sent for the check)."""
         d = self._table
         n = len(plan.patches)
         self._step("row", *cp.spot_row_step(n))
@@ -5672,8 +5805,11 @@ class TableJob:
                     # during that patch is honoured here, before the next move
                     self._between_patches()
                     d.c_wait(max(0.0, sp.PACE_FLOOR_S - last_t))
-                elif d.arm_free:
-                    self._still(here)
+                else:
+                    if after_auto:
+                        self._before_the_first_auto_move()
+                    if d.arm_free:
+                        self._still(here)
                 # fix round 10 (review 10, S-4): announced when the arm really goes there,
                 # after the stop check and the pause, never while it still waits at the last one
                 self._progress(event="patch_next", row=plan.index + 1, loc=p.loc, index=i)
@@ -6126,6 +6262,7 @@ class TableJob:
         judging: "Path | None" = None
         self._progress(event="row_start", row=plan.index + 1, kind="strip",
                        locs=[p.loc for p in plan.patches])
+        self._strip_move_confirmed = False
         try:
             if d.arm_free or d.position_now is None:
                 # the free arm (right after the aims) has no fresh reading of where it stands:
@@ -6221,6 +6358,7 @@ class TableJob:
             # arrival tolerance (a doubt otherwise)
             self._arrived_at(scan_plan.start)
             self._arrived_at(scan_plan.end)
+            self._strip_move_confirmed = True      # item 80b: only what follows is the data's
             # 4.3.53: both ends are places this table's motors brought the opening to
             self._learn_strip_ends(res, scan_plan)
             judging = self._judging(folder, name)
@@ -6315,6 +6453,8 @@ class TableJob:
         results: dict = {}
         self._progress(event="row_start", row=plan.index + 1, kind="strip",
                        locs=[p.loc for p in plan.patches], dual=True)
+        self._strip_move_confirmed = False
+        self._strip_readings_missing = False
         try:
             if d.arm_free or d.position_now is None:
                 self._step("row_where", 1, 0)
@@ -6438,7 +6578,11 @@ class TableJob:
                 self.driven.append((pplan.start, pplan.end))
                 self._arrived_at(pplan.start)
                 self._arrived_at(pplan.end)
+            # item 80b: both passes ran, every arrival confirmed: only what follows is the data's
+            self._strip_move_confirmed = True
             # both passes ran: cut both by position, then the helper's M1 / M2
+            self._strip_readings_missing = not all(
+                (folder / f"{q.name}.spec.csv").is_file() for q in (lamp, uv))
             try:
                 wl, lrows = sc.read_spec_csv(str(folder / f"{lamp.name}.spec.csv"))
                 _wl2, urows = sc.read_spec_csv(str(folder / f"{uv.name}.spec.csv"))
@@ -6943,6 +7087,14 @@ class TableJob:
         self.diag.log("DATA", f"{name}: the second pass could not be used ({why}); the lamp "
                               f"pass is kept as M0 only ({len(rec['accepted'])} patches)")
         return True
+
+    def _before_the_first_auto_move(self) -> None:
+        """Item 80b, safety review S-1: before the automatic patch try's first move (reads
+        nothing, sends nothing): a Stop or End asked for since the strip was refused ends the row
+        here, as between two patches; a problem report or the person's "stop now" too."""
+        self._between_patches()
+        if self.problems or self.stopped_by_person or self.only_home:
+            raise PersonStopped("problem_reported")
 
     def _between_patches(self) -> None:
         self._soft_stop()
@@ -7941,7 +8093,10 @@ class TableJob:
             "accepted_readings": self.accepted_in_this_session(),
             "calibration_place": self.cal_place, "problems": [p[0] for p in self.problems],
             "reports": self.reports, "way_back": wb,
-            "adopted": [d.name for d in self._earlier_dirs]})
+            "adopted": [d.name for d in self._earlier_dirs],
+            # item 80b: every automatic patch try and its end (only when there was one)
+            **({"auto_patch_tries": list(self.auto_patch_tries)}
+               if self.auto_patch_tries else {})})
         self.phase = "closed"
         if self.reach is not None:
             self._reach_save()

@@ -457,6 +457,18 @@ def calibration_place(settings) -> str:
     return v if v in CAL_PLACES else CAL_PLACE_DEFAULT
 
 
+#: item 80b (Preferences > Beta, OFF by default): a strip row refused only for its readings is
+#: read patch by patch by itself, once
+AUTO_PATCH_KEY = "i1io_table_auto_patch_fallback"
+
+
+def auto_patch_fallback(settings) -> bool:
+    try:
+        return bool(settings.get(AUTO_PATCH_KEY, False))
+    except Exception:      # noqa: BLE001 - the default: off
+        return False
+
+
 def stored_tile_white(settings) -> bool:
     try:
         return bool(settings.get(STORED_WHITE_KEY, True))
@@ -3367,6 +3379,9 @@ class TableMeasureWindow(QFrame):
             live["now"] = (tr("Now: aiming at patch {patch}.").format(patch=ev["patch"])
                            if ev.get("patch") else
                            tr("Now: aiming at mark {mark}.").format(mark=ev.get("mark", "?")))
+        elif kind == "strip_fallback" and ev.get("auto"):
+            # item 80b: a strip row refused for its readings, read patch by patch by itself
+            live["now"] = self.auto_patch_text(ev)
         elif kind == "strip_fallback":
             from workflow import measurement_messages as M
             why = ev.get("why")
@@ -3616,6 +3631,9 @@ class TableMeasureWindow(QFrame):
                                consent_version=consent_version_given(self._settings))
         # D-4b (Preferences > Beta, off by default): the table's stored white tile values
         self.job.stored_tile_white = stored_tile_white(self._settings)
+        # item 80b (Preferences > Beta, off by default): a refused strip row patch by patch by
+        # itself (read once here, at START)
+        self.job.auto_patch_fallback = auto_patch_fallback(self._settings)
         # 4.3.54: "Row speed" (Preferences > Beta): the factor on a strip row's speed
         # (the new chart layout: never above 1.00 on a chart of short patches, decided here, before
         # the table is opened, and said on the first page or in the log and the notice area)
@@ -4483,6 +4501,14 @@ class TableMeasureWindow(QFrame):
             title, body = M.of_pieces(msg, in_pieces(self._sheet)).render(
                 row=d.get("row", "?"), page=d.get("page", page),
                 why=as_clause(self._reason(d.get("why", ""))))
+            if d.get("after_auto") and msg is M.M_I1IO_DRIVE_ROW_FAILED:
+                # item 80b: tried as a strip and then patch by patch by itself; said first, on
+                # the plain failed-row page only (review item 1: the M0-only, the M1 / M2 not
+                # written and the page-beside pages keep their own titles and words)
+                title, first = M.M_I1IO_DRIVE_ROW_FAILED_AFTER_AUTO.render(
+                    row=d.get("row", "?"),
+                    strip_why=as_clause(self._reason(str(d.get("strip_why") or ""))))
+                body = first + "\n\n" + body
             if not d.get("again_allowed", True) and not not_written:
                 why = self._not_again_why(d)
                 body += "\n\n" + M.M_I1IO_DRIVE_ROW_NOT_AGAIN.render(why=why)[1]
@@ -5886,10 +5912,52 @@ class TableMeasureWindow(QFrame):
 
     def _relay_progress(self, ev: dict) -> None:
         self._live_event(ev)
+        self._auto_patch_event(ev)
         self._turned_guided_event(ev)
         self._countdown_event(ev)
         self.progress.emit(dict(ev))
         _applog_table_row(self, ev)
+
+    # ---- item 80b: a refused strip row read patch by patch by itself -----------------------
+    def auto_patch_text(self, ev: dict) -> str:
+        from workflow import measurement_messages as M
+        return M.M_I1IO_DRIVE_STRIP_AUTO_PATCH.render(
+            row=ev.get("row", "?"),
+            why=as_clause(self._reason(str(ev.get("strip_why") or ""))))[1]
+
+    def _auto_patch_event(self, ev: dict) -> None:
+        """The job read a refused strip row patch by patch by itself (item 80b), or ended that
+        try: the app log says so, with the numbers; the notice area and the tab's log say what
+        happens. Display and record only; never raises."""
+        try:
+            kind = ev.get("event")
+            if kind == "strip_fallback" and ev.get("auto"):
+                from core.app_log import line
+                line("table row fallback", page=ev.get("page"), row=ev.get("row"),
+                     strip_why=ev.get("strip_why"), patches=ev.get("patches"),
+                     result="started")
+                text = self.auto_patch_text(ev)
+                self.notice.emit(text)
+                self._say(text)
+            elif kind == "auto_patch_result":
+                from core.app_log import line
+                line("table row fallback", page=ev.get("page"), row=ev.get("row"),
+                     strip_why=ev.get("strip_why"), patches=ev.get("patches"),
+                     result=ev.get("result"), why=ev.get("why") or None,
+                     seconds=ev.get("seconds"),
+                     _level=logging.INFO if ev.get("result") == "read" else logging.WARNING)
+                # the try's notice no longer says what happens now (fix round): a read row says
+                # so in one line; otherwise the area is given back (the failed-row page, the
+                # stop page or the ending speaks). Only this notice, no other.
+                if ev.get("result") == "read":
+                    from workflow import measurement_messages as M
+                    done = M.M_I1IO_DRIVE_AUTO_PATCH_DONE.render(row=ev.get("row", "?"))[1]
+                    self.notice.emit(done)
+                    self._say(done)
+                else:
+                    self.notice.emit("")
+        except Exception:      # noqa: BLE001 - a record, never in the way
+            log.debug("i1iO table: the automatic patch try was not shown", exc_info=True)
 
     # ---- 4.3.52 fix round (MUST-1): the rest of the sitting is guided ----------------------
     def turned_guided_text(self) -> str:
@@ -6251,6 +6319,8 @@ def _applog_table_opened(win) -> None:
              report_after_each_step=bool(getattr(job, "ask_after_each_step", True)),
              dual_scan=getattr(job, "dual", None) is not None,
              stored_tile_white=bool(getattr(job, "stored_tile_white", False)),
+             auto_patch_fallback="on" if bool(getattr(job, "auto_patch_fallback", False))
+             else "off",
              row_placement_check=_row_placement_check(),
              row_identity_check=_row_identity_check(),
              aim_at=getattr(win, "_aim_at", None) or getattr(job, "aim_at", None),

@@ -14638,6 +14638,38 @@ M_I1IO_DRIVE_STRIP_NOT_POSSIBLE = _m(
     "ChromIQ reads this row patch by patch instead. Nothing else changes.",
     approved=False)
 
+#: item 80b (2026-11-29, Preferences > Beta, "If a row cannot be read as a strip, read it patch by
+#: patch by itself", off by default): a strip row refused for its readings after its move ended is
+#: read patch by patch by itself, once. The panel's state line, the notice area and the Measure
+#: tab's log. {why} the strip's reason as a clause (the failed-row page's words)
+M_I1IO_DRIVE_STRIP_AUTO_PATCH = _m(
+    "M-I1IO-DRIVE-STRIP-AUTO-PATCH",
+    "Reading row {row} patch by patch",
+    "Row {row} could not be read as a strip: {why}. ChromIQ is now reading the row again, one "
+    "patch at a time, by itself. This takes longer, but it is the careful way. You do not need to "
+    "do anything: the arm moves on by itself.",
+    approved=False)
+
+#: item 80b (fix round, 29 Nov): the automatic try ended with the row read; it takes the place of
+#: M-I1IO-DRIVE-STRIP-AUTO-PATCH in the notice area and the tab's log (a failed try clears the
+#: notice: the failed-row page speaks)
+M_I1IO_DRIVE_AUTO_PATCH_DONE = _m(
+    "M-I1IO-DRIVE-AUTO-PATCH-DONE",
+    "Row {row} was read patch by patch",
+    "Row {row} was read patch by patch, and ChromIQ uses those values.",
+    approved=False)
+
+#: item 80b: the first paragraph of the failed-row page (M-I1IO-DRIVE-ROW-FAILED) when the row was
+#: tried as a strip and then patch by patch by itself, and neither gave usable values.
+#: {strip_why} the strip's reason as a clause
+M_I1IO_DRIVE_ROW_FAILED_AFTER_AUTO = _m(
+    "M-I1IO-DRIVE-ROW-FAILED-AFTER-AUTO",
+    "Row {row} was tried in both ways",
+    "ChromIQ first tried to read row {row} as a strip, but the strip could not be used: "
+    "{strip_why}. It then read the row patch by patch by itself, and that did not give usable "
+    "values either. Please choose how to go on.",
+    approved=False)
+
 #: THE ROW IDENTITY CHECK (workflow/i1io/table/identity.py): the colours of a row are not this
 #: row's. {piece} the page of a chart of several pages, {other} "; they look like row 4" or
 #: "; they look like page 2", or nothing
@@ -16065,6 +16097,8 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_AIM_BUTTON_PATCH, M_I1IO_DRIVE_AIM_BUTTON_NOT_NOW, M_I1IO_DRIVE_STRIP_OPTION,
     M_I1IO_DRIVE_STRIP_FIRST_TRY, M_I1IO_DRIVE_STRIP_TOO_LONG, M_I1IO_DRIVE_STRIP_DEFAULT_OFFER,
     M_I1IO_DRIVE_STRIP_OUTSIDE_AREA, M_I1IO_DRIVE_STRIP_NOT_POSSIBLE,
+    M_I1IO_DRIVE_STRIP_AUTO_PATCH, M_I1IO_DRIVE_ROW_FAILED_AFTER_AUTO,
+    M_I1IO_DRIVE_AUTO_PATCH_DONE,
     M_I1IO_DRIVE_DUAL_ROWS, M_I1IO_DRIVE_DUAL_SPOT, M_I1IO_DRIVE_DUAL_PATCHES_TOO_SHORT,
     M_I1IO_DRIVE_DUAL_SPOT_WHOLE, M_I1IO_DRIVE_AIMS_SCALED,
     M_I1IO_DRIVE_REPAIR_COUNTDOWN,

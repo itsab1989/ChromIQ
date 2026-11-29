@@ -492,6 +492,10 @@ DEFAULTS: dict[str, Any] = {
     #: speed ChromIQ chooses itself (4.3.53, line for line). The result is kept inside the
     #: speeds i1Profiler was recorded using for rows (40 to 168 mm/s).
     "i1io_table_row_speed_factor": 1.0,
+    #: item 80b (2026-11-29, Preferences > Beta, under the i1iO option): a strip row refused only
+    #: for its readings, after its move ended with both arrivals confirmed, is read once patch by
+    #: patch by itself instead of asking. Off (the default) = 4.3.73, line for line. Per computer
+    "i1io_table_auto_patch_fallback": False,
     #: the offer after a clean strip measurement was answered "Not now": not offered again
     "i1io_table_strip_offer_declined": False,
     #: Beta (Settings -> Beta): X-Rite i1iSis family charts, laid out by
