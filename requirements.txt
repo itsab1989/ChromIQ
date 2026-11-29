@@ -1,5 +1,10 @@
-PyQt6>=6.11.0
-PyQt6-WebEngine>=6.11.0
+# Qt stays on the 6.11 line (pinned 2026-11-29). A fresh install of the lower
+# bounds alone pulled PyQt6 6.12.1 (WebEngine 6.140), which drops PyQt6.QtPdf from
+# the wheel, changes font metrics and crashes ColorSync; 28 everyday tests failed.
+# v4.3.69 was built with PyQt6 6.11.0 (requirements-build.txt pins it exactly).
+# Move the line only after the whole everyday tier is green on the new Qt.
+PyQt6>=6.11.0,<6.12
+PyQt6-WebEngine>=6.11.0,<6.12
 Pillow>=10.0.0
 PyYAML>=6.0
 openpyxl>=3.1.0
