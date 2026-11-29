@@ -293,17 +293,20 @@ def page_of_sheet(sheet) -> "dict[str, int]":
 def lone_strips(locs, sheet, strip_of) -> "list[str]":
     """The strips of a choice (*locs*: its patch locations) that have no neighbouring row of
     the choice on their page, so the page blend check cannot judge them (DESIGN.md v2 §3, §4:
-    it judges runs of two or more neighbouring rows). In reading order."""
+    it judges runs of two or more neighbouring rows of one length). In reading order. The rule is
+    the check's own (``measure_chart.blend_groups``), so START and the ending name the same strips
+    whenever every chosen row is read whole on a chart with expected colours."""
+    from workflow.i1io.measure_chart import blend_groups
     want = set(locs or ())
     out: "list[str]" = []
     for page in (sheet or {}).get("pages", []) or []:
         rows = page.get("strips", []) or []
-        chosen = [bool(rows[k].get("patches")) and all(
-            q.get("loc") in want for q in rows[k]["patches"]) for k in range(len(rows))]
-        for k, on in enumerate(chosen):
-            if not on:
-                continue
-            if (k > 0 and chosen[k - 1]) or (k + 1 < len(rows) and chosen[k + 1]):
+        chosen = {k: [q.get("loc") for q in rows[k]["patches"]] for k in range(len(rows))
+                  if rows[k].get("patches") and all(
+                      q.get("loc") in want for q in rows[k]["patches"])}
+        judged = {r for g in blend_groups(chosen) for r in g}
+        for k in sorted(chosen):
+            if k in judged:
                 continue
             label = str(strip_of(rows[k]["patches"][0]["loc"]) or "")
             if label and label not in out:

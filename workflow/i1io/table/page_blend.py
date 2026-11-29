@@ -37,14 +37,12 @@ def limit() -> float:
     return float(mc.BLEND_LIMIT)
 
 
-def _runs(rows: "list[int]") -> "list[list[int]]":
-    out: "list[list[int]]" = []
-    for r in sorted(set(rows)):
-        if out and r == out[-1][-1] + 1:
-            out[-1].append(r)
-        else:
-            out.append([r])
-    return out
+def judged_groups(rows: "dict[int, list]") -> "list[list[int]]":
+    """The groups of rows the check fits together (``measure_chart.blend_groups``: runs of two
+    or more neighbouring rows of one length). The same function tells START which chosen strips
+    it cannot judge (``strip_choice.lone_strips``), so the two cannot disagree."""
+    import workflow.i1io.measure_chart as mc
+    return mc.blend_groups(rows)
 
 
 def judge(rows: "dict[int, list[str]]", measured: "dict[str, tuple]",
@@ -52,9 +50,11 @@ def judge(rows: "dict[int, list[str]]", measured: "dict[str, tuple]",
     """The verdict on the rows read so far of one page. *rows*: ``{row index: locations in the
     row's order}`` of the rows read on the present aims; *measured*: ``{location: Lab}``;
     *expected*: the chart's ``{location: Lab}``. Returns ``{"judged", "why", "share", "row",
-    "rows", "beside"}`` (row: 0-based, the row where the share is largest). Never raises."""
+    "rows", "beside", "judged_rows"}`` (row: 0-based, the row where the share is largest;
+    judged_rows: the rows the check really fitted, a row read on its own is not among them).
+    Never raises."""
     out = {"judged": False, "why": "", "share": None, "row": None, "rows": len(rows),
-           "beside": False}
+           "beside": False, "judged_rows": []}
     try:
         if not PAGE_BLEND_CHECK:
             out["why"] = "switched off"
@@ -65,13 +65,9 @@ def judge(rows: "dict[int, list[str]]", measured: "dict[str, tuple]",
         full = [r for r, locs in rows.items()
                 if locs and all(q in measured and q in expected for q in locs)]
         best, at, judged = None, None, False
-        for run in _runs(full):
-            if len(run) < 2:
-                continue
+        seen: "list[int]" = []
+        for run in judged_groups({r: rows[r] for r in full}):
             n = len(rows[run[0]])
-            run = [r for r in run if len(rows[r]) == n]
-            if len(run) < 2:
-                continue
             import numpy as np
             import workflow.i1io.measure_chart as mc
             E, M = [], []
@@ -82,14 +78,17 @@ def judge(rows: "dict[int, list[str]]", measured: "dict[str, tuple]",
                     M.append(measured[q])
             share, row = mc.blend_share(np.array(E, float), np.array(M, float), len(run), n)
             judged = True
+            seen.extend(run)
             if best is None or share > best:
                 best, at = float(share), (run[row] if row is not None else None)
         if not judged:
             out["why"] = "fewer than two complete neighbouring rows"
             return out
-        out.update(judged=True, share=best, row=at, beside=best > limit())
+        out.update(judged=True, share=best, row=at, beside=best > limit(),
+                   judged_rows=sorted(seen))
     except Exception as exc:      # noqa: BLE001 - never a reason to lose a row
-        out.update(judged=False, beside=False, why=f"could not be judged ({type(exc).__name__})")
+        out.update(judged=False, beside=False, judged_rows=[],
+                   why=f"could not be judged ({type(exc).__name__})")
     return out
 
 
