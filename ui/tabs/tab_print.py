@@ -1166,6 +1166,7 @@ class TabPrint(QWidget):
         paths = [p if isinstance(p, tuple) else Path(p) for p in paths or []]
         self._i1io_pages, self._i1io_said = [], ""
         self._i1io_no_sheets, self._i1io_ti2 = False, None
+        self._sheet_kw = {}
         if not by_hand:
             paths = self._i1io_sheets_for(paths)
         self._tiff_pages = paths
@@ -1187,6 +1188,9 @@ class TabPrint(QWidget):
     _i1io_ti2: "Path | None" = None
     #: Whether the i1iSis chart on screen is fed as printed (no cutting).
     _isis_fed_as_printed = True
+    #: The keyword `workflow.i1io.sheets` takes for the chart whose sheets
+    #: are shown: {} for an i1iO chart, its record for an i1iSis chart.
+    _sheet_kw: dict = {}
 
     def _i1io_sheets_for(self, paths: "list[Path]") -> "list[Path]":
         """The printed sheets in place of *paths* when one of those is a page
@@ -1203,9 +1207,9 @@ class TabPrint(QWidget):
         knob in Create Chart builds none); until then, and when they cannot
         be built, the pieces are shown and nothing is printed."""
         try:
-            from workflow.i1io.support import (chart_names_i1io,
-                                               i1io_enabled)
-            if not paths or not i1io_enabled():
+            from workflow.i1io.support import i1io_enabled
+            from workflow.isis.support import isis_enabled
+            if not paths or not (i1io_enabled() or isis_enabled()):
                 return paths
             from workflow.i1io import sheets
             from core.stem_paths import without_ext
@@ -1217,13 +1221,26 @@ class TabPrint(QWidget):
             shared = [s for s in charts
                       if all(Path(p).name.startswith(s) for p in paths)]
             opened = charts[min(shared, key=len)] if shared else None
-            if opened is None or chart_names_i1io(opened) is not True:
+            # WHAT THE CHART IS decides whose record is read (its .ti2 names
+            # the i1iO or the i1iSis, and that Beta is on), never a side file
+            # that lies beside it
+            if opened is None:
                 return paths
+            if isis_enabled():
+                # (nothing of the i1iSis is loaded while its Beta is off)
+                from workflow.isis import sheets as _isis_sheets
+                if _isis_sheets.record_for(opened) is None:
+                    return paths
+                self._sheet_kw = _isis_sheets.sheet_keyword(opened)
+            else:
+                from workflow.i1io.support import chart_names_i1io
+                if chart_names_i1io(opened) is not True:
+                    return paths
         except Exception:      # noqa: BLE001 - every other chart as ever
             log.debug("i1iO sheets not asked about", exc_info=True)
             return paths
         try:
-            si = sheets.info(opened)
+            si = sheets.info(opened, **self._sheet_kw)
             if si is None:
                 return paths
             if sheets.fits(si):
@@ -1249,7 +1266,7 @@ class TabPrint(QWidget):
         self._status_lbl.repaint()
         QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
         try:
-            return sheets.ensure(ti2)
+            return sheets.ensure(ti2, **self._sheet_kw)
         finally:
             QApplication.restoreOverrideCursor()
             self._set_status("")
@@ -1285,7 +1302,7 @@ class TabPrint(QWidget):
         else:
             try:
                 from workflow.i1io import sheets
-                si = sheets.info(self._i1io_ti2)
+                si = sheets.info(self._i1io_ti2, **self._sheet_kw)
                 if si is None or not self._i1io_ti2.is_file():
                     raise sheets.SheetsUnavailable(
                         "the chart of these sheets is not a chart in pieces "
@@ -2737,7 +2754,13 @@ class TabPrint(QWidget):
         if not text:
             text = self._isis_feed_note()
             short = text
-            if text and self._isis_fed_as_printed:
+            if text and self._sheet_kw and not self._i1io_no_sheets \
+                    and self._i1io_ti2 is not None:
+                # a sheet of i1iSis pieces: printed whole, then cut
+                short = tr(
+                    "Print this sheet at 100 %, without scaling, and cut it "
+                    "along the grey lines into its pieces.")
+            elif text and self._isis_fed_as_printed:
                 short = tr("Feed this sheet into the i1iSis bar end first, against the left "
                            "guide.")
         if not text:
@@ -2767,6 +2790,8 @@ class TabPrint(QWidget):
         and laying it; what is said about its sheets first. "" else."""
         from workflow.i1io import sheets
         from workflow.i1io.support import aim_for_pages
+        if self._sheet_kw:
+            return ""               # an i1iSis chart's: `_isis_feed_note`
         if self._i1io_no_sheets or self._i1io_ti2 is None:
             return self._i1io_said
         si = sheets.info(self._i1io_ti2)
@@ -2793,6 +2818,8 @@ class TabPrint(QWidget):
                                                read_side_file)
             if not isis_enabled():
                 return ""
+            if self._sheet_kw:
+                return self._isis_pieces_note()
             pages = [p for p, _f in (getattr(self._preview, "_pages", None)
                                      or [])]
             if not pages:
@@ -2808,15 +2835,34 @@ class TabPrint(QWidget):
                 if chart_names_isis(ti2) is True:
                     side = read_side_file(ti2) or {}
                     from workflow import measurement_messages as M
-                    from workflow.isis.chart import cut_instruction
+                    from workflow.isis.chart import cut_instruction_of
                     self._isis_fed_as_printed = bool(
-                        side.get("fed_as_printed", True))
+                        side.get("fed_as_printed", True)) and not \
+                        isinstance(side.get("sheet"), dict)
                     return tr(M.M_ISIS_PRINT_NOTE).format(
-                        cut_or_not=cut_instruction(
-                            self._isis_fed_as_printed))
+                        cut_or_not=cut_instruction_of(side))
         except Exception:      # noqa: BLE001 - a note, never a blocker
             log.debug("i1iSis feed note not worked out", exc_info=True)
         return ""
+
+    def _isis_pieces_note(self) -> str:
+        """For an i1iSis chart in pieces (M-ISIS-PRINT-PIECES): printing,
+        cutting and feeding the sheet that is shown; what is said about its
+        sheets first. Never "feed the sheet as printed"."""
+        from workflow import measurement_messages as M
+        from workflow.i1io import sheets
+        self._isis_fed_as_printed = False
+        if self._i1io_no_sheets or self._i1io_ti2 is None:
+            return self._i1io_said
+        si = sheets.info(self._i1io_ti2, **self._sheet_kw)
+        if si is None:
+            return self._i1io_said
+        sheet = min(self._preview.current_page(), max(0, si.sheets - 1))
+        n = len(si.pages_of(sheet))
+        text = (tr(M._ISIS_PRINT_PIECES_ONE) if n == 1 else
+                tr(M._ISIS_PRINT_PIECES).format(
+                    n=n, example=f"2/{len(si.pages)}"))
+        return " ".join(v for v in (self._i1io_said, text) if v)
 
     def _barbieri_print_note(self) -> str:
         """For a Barbieri Spectro 100xy chart (Beta on): print at 100 %

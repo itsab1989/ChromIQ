@@ -343,6 +343,10 @@ class Loss:
     i1io_text: "list[str]" = field(default_factory=list)
     #: …and whether the page is a printed sheet that is cut into pieces.
     i1io_pieces: bool = False
+    #: Whether the page is a printed sheet of i1iSis pieces (its Beta on):
+    #: what falls into the edge is on the outer pieces, and their own
+    #: margins are what moves it (`measurement_messages.edge_note`).
+    isis_pieces: bool = False
 
     def any(self) -> bool:
         return bool(self.markers or self.caption or self.text or self.patches
@@ -556,6 +560,18 @@ def losses(tiff_path, frame: int, edges: Edges, paper_mm,
                           ("right", (cols[-1] + 1) * mm > hi_x)):
             if hit and side not in sides:
                 sides.append(side)
+    # A PRINTED SHEET OF i1iSis PIECES (a Beta; its grey cut lines are no
+    # ink here, `overhang._without_cut_lines`): said in the note's own words
+    try:
+        from core.file_manager import sheet_of_chart
+        from workflow.isis.support import isis_enabled
+        _on = sheet_of_chart(tiff_path) if isis_enabled() else None
+        if _on is not None:
+            from workflow.isis import pieces as _ip
+            from workflow.isis import sheets as _isheets
+            out.isis_pieces = _isheets.record_for(_on[0]) is _ip
+    except Exception:      # noqa: BLE001 - the plain note then
+        pass
     # AN i1iO CHART'S CROSSES ARE NOT TEXT EITHER (review r3 m3).
     io_boxes = _i1io_mark_boxes(tiff_path)
     if io_boxes is not None:
@@ -769,6 +785,7 @@ def _losses_for_chart(pages, edges: Edges, paper_mm, shift_mm=(0.0, 0.0)
             if s not in out.fd9_clip:
                 out.fd9_clip.append(s)
         out.i1io_pieces = out.i1io_pieces or one.i1io_pieces
+        out.isis_pieces = out.isis_pieces or one.isis_pieces
         for s in one.i1io_marks:
             if s not in out.i1io_marks:
                 out.i1io_marks.append(s)

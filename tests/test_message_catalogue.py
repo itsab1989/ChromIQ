@@ -988,6 +988,9 @@ AWAITING_APPROVAL: "set[str]" = {
                                  # two windows and the layout refusal.
                                  "M-ISIS-NOT-YET", "M-ISIS-SUPPORT-OFF",
                                  "M-ISIS-SHEET-CHECK", "M-ISIS-NO-TXF",
+                                 # 2026-11-29: i1iSis charts in pieces
+                                 "M-ISIS-PIECES-INFO", "M-ISIS-PIECES-REFUSED",
+                                 "M-ISIS-PRINT-PIECES",
                                  # 2026-11-24: the Barbieri Spectro 100xy
                                  # chart Beta (charts measured in Spectro32):
                                  # Start's two windows.

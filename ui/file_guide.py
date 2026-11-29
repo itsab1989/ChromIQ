@@ -750,6 +750,26 @@ def _rows(turned: "bool | None" = None):
                 "safe to delete."),
              tr("Create Chart, Print Chart (beta option)")),
         ]
+    from workflow.isis.support import isis_enabled
+    if isis_enabled():
+        _exports += [
+            ("{name}-sheet_01.tif, {name}-sheet_02.tif …", "runs/runN/exports",
+             tr("The printable sheets of an i1iSis chart whose paper is wider "
+                "or longer than the chosen model takes. Print these, then cut "
+                "them along the thin grey lines: the pieces you get are the "
+                "pages of the chart, fed into the i1iSis one after the other. "
+                "ChromIQ makes these files again whenever they are missing "
+                "or do not fit the pieces."),
+             tr("Create Chart, Print Chart (beta option)")),
+        ]
+        if not i1io_enabled():
+            _exports += [
+                ("{name}-sheets.json", "runs/runN/exports",
+                 tr("Which pieces stand on each of those sheets, and the "
+                    "checksums by which ChromIQ knows that a sheet fits its "
+                    "pieces. Always safe to delete."),
+                 tr("Create Chart, Print Chart (beta option)")),
+            ]
     return [
         (tr("The three files that matter"), [
             ("{name}_01.tif, {name}_02.tif …", "runs/runN", tr("The printable chart pages. Print these."), tr("Create Chart")),

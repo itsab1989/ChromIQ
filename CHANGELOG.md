@@ -1,5 +1,35 @@
 # Changelog
 
+## v4.3.70
+
+**i1iO table (Beta): measure only the strips you name. i1iSis (Beta): a chart larger than the model can feed is printed as pieces on one sheet.**
+
+### New
+
+- **i1iO table (Beta): "Only these strips".** In Guided and Manual, for a table chart, a tick box and a field name the strips the table reads, for example `A-G, K, Z`, `A-G+K`, `a-c` or `V-AB` across pages. Each strip is read whole, in one move or patch by patch as "Patch-by-patch mode (-p)" says, and pages without a named strip are never laid or aimed at. If the run has a measurement already, only the named strips' readings are replaced and everything else stays; the earlier files go to old/ first. If it has none, the strips are saved as a part measurement that Continue Measurement completes later. A line the chart cannot read is refused with the reason before anything is written. The explanation is behind the (i).
+- **i1iSis (Beta): charts larger than the model can feed are divided into pieces on one sheet.** The sheet is printed whole and cut along thin grey lines; every piece is a page of the chart with its page number, fed into the i1iSis one by one in page order. For the standard and the XL model.
+
+### Changed
+
+- **i1iO table (Beta): the first page says which page or piece to lay** when a session reads only some of them (Only these strips, a refinement, a resume); with Only these strips or a refinement list the preview shows that page too.
+- **i1iO table (Beta), dual scan: a Save keeps the earlier M1 and M2 files and the pass record in old/** beside the earlier measurement, so a replaced dual measurement can be restored completely.
+- **i1iO table (Beta): the window after a re-read says "your updated ICC profile" only when the run has a profile.**
+
+### Documentation
+
+- The specifications have new sections awaiting confirmation: the texts of Only these strips, the first page when only some pages are read, and the i1iSis pieces.
+
+### Internal
+
+- Dependency pins: PyQt6 and PyQt6-WebEngine stay below 6.12. A fresh install of the lower bounds pulled PyQt6 6.12.1, which drops PyQt6.QtPdf from the wheel, changes font metrics and crashed ColorSync in the tests; release builds already used 6.11.0. The test tools pypdfium2 and pyobjc Quartz are now listed in the development requirements.
+- i1iO table: no move, speed, aim or calibration changed; a session of named strips sends the same lines as a Refine of those strips. With the Betas off nothing changes for any instrument.
+
+### Known issues
+
+- A strip read without a neighbouring strip is not checked by the page check for a sheet that lies a little off where it was aimed. Such strips are named at START and in the ending.
+- No real i1iSis sheet in pieces has been read yet: the pieces are tested on simulated measurements.
+- The new texts of this version are shown as proposed texts and may still be reworded.
+
 ## v4.3.69
 
 **i1iO table (Beta): a sheet that lies a few millimetres off across the rows is found, and you aim again. A dual row whose two passes do not fit keeps nothing.**

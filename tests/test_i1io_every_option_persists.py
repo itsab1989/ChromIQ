@@ -117,6 +117,8 @@ NOT_AN_I1IO_OPTION = {
                      "isis_notes_band", "isis_notes_place",
                      "isis_notes_height_mm", "isis_align"),
                     "the i1iSis chart's own option; not the i1iO's"),
+    "isis_pieces": "the division an i1iSis chart was MADE with, held only by "
+                   "that chart's own record (tests/test_isis_pieces_record.py)",
     # the Barbieri Spectro 100xy's own options (a Beta), written only for a
     # "B100XY" recipe; tests/test_barbieri_every_option_persists.py
     **dict.fromkeys(("barbieri_head", "barbieri_check_patches",

@@ -155,6 +155,9 @@ def test_the_full_recipe_really_is_full():
         "isis_corner_labels", "isis_strip_letters",
         "isis_notes_band", "isis_notes_place", "isis_notes_height_mm",
         "isis_align",
+        # ...and the division of a stored i1iSis chart, which only the chart's
+        # own record holds (never a preset): tests/test_isis_pieces_record.py
+        "isis_pieces",
         # Barbieri recipes only (written only for a "B100XY" recipe, and the
         # sample is an i1Pro's); their round trip through all four places:
         # tests/test_barbieri_every_option_persists.py.

@@ -1,0 +1,14 @@
+{
+ "what": "Every reader of a paper size inside workflow/isis/ (the i1iO's table, tests/data/i1io_readers.json, leaves that folder out and names the i1iSis meaning of every other reader in its XRISIS column). 'the rule itself': where the page of an i1iSis chart is decided.",
+ "calls": {
+  "workflow/isis/chart.py": {
+   "page_of: dimensions_mm": {"calls": 1, "is": "the rule itself"}
+  },
+  "workflow/isis/pieces.py": {
+   "_sheet_mm: dimensions_mm": {"calls": 1, "is": "the rule itself"},
+   "judge: dimensions_mm": {"calls": 1, "is": "the rule itself"},
+   "patches_on_a_sheet: pieces_on": {"calls": 1, "is": "count"},
+   "sheets_of: pieces_on": {"calls": 1, "is": "count"}
+  }
+ }
+}

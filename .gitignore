@@ -7,6 +7,8 @@ __pycache__/
 
 # Virtual environment
 .venv/
+# ...and a .venv that is a link to a shared environment (a link is no folder)
+.venv
 venv/
 env/
 

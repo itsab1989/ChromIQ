@@ -8106,12 +8106,50 @@ class LayoutOptionsPanel(QWidget):
         except (ValueError, TypeError):
             return None
 
+    def _isis_chosen(self) -> bool:
+        return (self.instr is not None and getattr(self, "_isis_support", False)
+                and self.instr.currentData() == "XRISIS")
+
+    def _isis_plan(self):
+        """The pieces of the i1iSis sheet chosen, for the model chosen in the
+        panel's own i1iSis group (None: one chart, or no i1iSis)."""
+        if self.paper is None or not self._isis_chosen():
+            return None
+        from workflow.isis import pieces
+        try:
+            r = self.get_recipe()
+            return pieces.plan_of(r)
+        except Exception:      # noqa: BLE001 - no plan, one chart
+            return None
+
+    def _show_isis_pieces(self, note) -> bool:
+        """`_show_i1io_pieces` for an i1iSis sheet cut into pieces: True when
+        it did (the line is a plain count behind the paper's (i))."""
+        plan = self._isis_plan()
+        if plan is None:
+            return False
+        self._pages_lbl.setText(tr("Sheets:"))
+        note.setVisible(False)
+        from workflow.isis import chart as _c
+        from workflow.isis import pieces
+        try:
+            kw = self.get_recipe().build_kwargs()
+            n = pieces.patches_on_a_sheet(_c.capacity(kw), kw) \
+                * self.get_pages()
+            note.setText(pieces.info_text(plan, self.get_pages(), n))
+            self._paper_tip.set_live_note(note.text())
+        except Exception:      # noqa: BLE001 - a line of help, never a blocker
+            self._paper_tip.set_live_note("")
+        return True
+
     def _show_i1io_pieces(self) -> None:
         """What Pages counts, and the paper's (i), while the sheet is cut into
         pieces (item 65: the explanation is behind the (i), not in the
-        section)."""
+        section; an i1iSis sheet too, `_show_isis_pieces`)."""
         note = getattr(self, "_i1io_pieces_note", None)
         if note is None:
+            return
+        if self._show_isis_pieces(note):
             return
         plan = self._i1io_plan()
         self._pages_lbl.setText(tr("Sheets:") if plan is not None
