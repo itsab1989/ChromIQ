@@ -8,7 +8,7 @@
 
 - **i1Pro 2 dual scan (Beta): stopping or ending the measurement while ChromIQ waits for the one button press after a first pass no longer leaves the instrument stuck** (before, it needed unplugging). Stop, Save and stop, Discard and stop and End measurement now wait for that one press, which finishes the strip, and then do what you asked; a second Discard and stop still ends the reader at once. The status line asks for the press.
 - **i1Pro 2 dual scan (Beta): if no press comes within 60 seconds, the measurement ends**, and a window asks you to unplug the i1Pro 2 and plug it in again before you measure again.
-- **i1Pro 2 dual scan (Beta): quitting ChromIQ during that wait waits for the press** (up to 60 seconds more) instead of cutting the instrument off.
+- **i1Pro 2 dual scan (Beta): quitting ChromIQ during that wait waits for the press** (up to 60 seconds more) instead of cutting the instrument off. If the unplug-and-replug window then appears, it closes by itself after 30 seconds, so a logout or shutdown is not held up; its text stays in the log.
 - **i1Pro 2 dual scan (Beta): the "Hardware Failure" prompt of a strip can be ended.** Its Give Up now ends the reader, and the Instrument Error window's Give Up says what it does.
 - **i1iO table (Beta), Only these strips: the end now names the same strips read without the page check as START does.**
 - **i1iO table (Beta), Only these strips: a strip with no neighbour is read again after new aims** when a step is ended after a failed row, as the design says.
