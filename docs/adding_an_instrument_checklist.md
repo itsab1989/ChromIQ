@@ -531,6 +531,16 @@ filed on the right patches, and every refusal of 6.7 has a test.
       `workflow/button_gestures.py::family_of`, and add the family to
       `workflow/button_gestures.py::SUPPORTED_FAMILIES` only if the instrument
       really reports its button presses the way that feature needs.
+- [ ] **7.12** Verification mode: a verification starts on the measurement
+      mode its profile was measured with. If the instrument has measurement
+      conditions of its own (a list, a dual scan), give it a kind in
+      `workflow/verify_mode.py` (examples `workflow/verify_mode.py::KIND_FD9`,
+      `workflow/verify_mode.py::KIND_TABLE`) and recognise its chart in
+      `ui/verify_mode_ui.py::VerifyModeMixin._vm_situation`, only while its
+      Beta is on. This only asks: nothing is sent to the instrument from
+      there, and a table's capability is asked through the table window's
+      read-only question (`ui/i1io_table_window.py::table_can_dual`), never
+      by importing the table package.
 
 **Done means:** Start runs the whole preflight for the instrument (a test),
 every ending releases the lease and settles the chart (tests), and a session

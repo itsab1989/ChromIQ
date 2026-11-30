@@ -246,8 +246,10 @@ class VerifyModeMixin:
 
     def _vm_table_dual(self) -> bool:
         try:
-            from workflow.i1io.table.dual_rows import CAPABILITY
-            return CAPABILITY in set(self._dual_caps() or ())
+            # the table package is imported only by the table window's module
+            # (lazily); this asks its read-only capability question
+            from ui.i1io_table_window import table_can_dual
+            return table_can_dual(self._dual_caps())
         except Exception:  # noqa: BLE001
             return False
 
