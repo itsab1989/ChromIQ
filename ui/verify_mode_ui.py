@@ -70,16 +70,29 @@ class VerifyModeMixin:
         lbl.setObjectName("verify_mode_line_text")
         lbl.setWordWrap(True)
         lay.addWidget(lbl, stretch=1)
-        title, body = M.M_VERIFY_MODE_INFO.render(
-            m0=V.mode_label("M0"), m1=V.mode_label("M1"), m2=V.mode_label("M2"),
-            setting=tr("Spectral filter type (-F)"), option=D.switch_label(),
-            where=D.where_label(), keep=D.parent_label())
+        title, body = self._vm_info_text(fd9=False)
         btn = TooltipButton(title, body, row, min_width=560)
         btn.setObjectName("verify_mode_info")
         lay.addWidget(btn)
         row.setVisible(False)
         layout.addWidget(row)
         self._vm_line_row, self._vm_line_lbl, self._vm_info_btn = row, lbl, btn
+
+    @staticmethod
+    def _vm_info_text(fd9: bool) -> "tuple[str, str]":
+        """M-VERIFY-MODE-INFO, naming the control the mode is set in: MANUAL's -F row, or
+        for an FD-9 chart its own "Measurement condition" list (review nit)."""
+        from workflow import measurement_messages as M
+        from workflow.dual_scan import session as D
+        V = _vm()
+        filter_setting = tr("Spectral filter type (-F)")
+        where_set = (tr("in the FD-9's own “{setting}” list").format(
+                         setting=tr("Measurement condition")) if fd9
+                     else tr("in MANUAL mode, under “{setting}”").format(setting=filter_setting))
+        return M.M_VERIFY_MODE_INFO.render(
+            m0=V.mode_label("M0"), m1=V.mode_label("M1"), m2=V.mode_label("M2"),
+            where_set=where_set, filter_setting=filter_setting, option=D.switch_label(),
+            where=D.where_label(), keep=D.parent_label())
 
     # ------------------------------------------------------------------
     # the controls
@@ -155,6 +168,12 @@ class VerifyModeMixin:
             self._vm_preselecting = False
             self._loading_measure_settings = was
 
+    def _verify_mode_app_value_on_manual_row(self) -> bool:
+        """The app's value is on MANUAL's -F row (not on the FD-9's list, which Save as
+        Defaults does not store): what Save as Defaults leaves out (review nit)."""
+        st = self._vm_state or {}
+        return st.get("kind") != _vm().KIND_FD9 and self._verify_mode_app_value_on_screen()
+
     def _verify_mode_app_value_on_screen(self) -> bool:
         """True while the mode control holds the value ChromIQ set and the
         person has not changed it (Save as Defaults leaves that value out,
@@ -211,7 +230,8 @@ class VerifyModeMixin:
             from workflow.i1io.support import i1io_enabled
             stem = chart.name[:-4] if chart.suffix.lower() in (".ti1", ".ti2") else chart.stem
             if i1io_enabled() and chart.with_name(stem + ".i1io.json").is_file():
-                return V.Situation(V.KIND_TABLE, dual_on, self._vm_table_dual())
+                return V.Situation(V.KIND_TABLE, dual_on,
+                                   self._vm_table_dual() if dual_on else False)
         except Exception:  # noqa: BLE001
             pass
         try:
@@ -221,7 +241,7 @@ class VerifyModeMixin:
         except Exception:  # noqa: BLE001
             fam = None
         if fam in V.I1PRO_FAMILIES:
-            return V.Situation(V.KIND_I1PRO, dual_on)
+            return V.Situation(V.KIND_I1PRO, dual_on, model=self._vm_known_model())
         return V.Situation(V.KIND_OTHER, dual_on)
 
     def _vm_table_dual(self) -> bool:
@@ -282,11 +302,20 @@ class VerifyModeMixin:
             st = {"store": str(store.dir), "pm": pm, "kind": sit.kind,
                   "situation": sit, "decision": dec, "record": record,
                   "set_by_app": False, "run": run}
+            part_read = self._vm_part_measured(run)
+            app_value_left = (record is not None and record.get("by") == V.BY_APP
+                              and self._vm_control_mode(sit.kind) == record.get("set"))
             if (pm is not None and pm.settable and V.should_preselect(stored)
-                    and not self._vm_part_measured(run)):
+                    and not part_read):
                 if dec.action == "set":
                     self._vm_put_mode(sit.kind, dec.mode)
                     st["set_by_app"] = True
+                elif app_value_left:
+                    # review 1: the app's own earlier value (by: app, untouched) on a target
+                    # whose mode can no longer be set here (a Beta switched off, another
+                    # instrument): it is not an answer, so the saved defaults come back and
+                    # neither a New run nor Save as Defaults can take it
+                    self._vm_put_defaults(sit.kind)
                 keep = {}
                 if record and record.get("profile") == pm.mode \
                         and record.get("accepted"):
@@ -298,8 +327,11 @@ class VerifyModeMixin:
                          "%s", pm.run_name, pm.mode,
                          f"starts in {dec.mode}" if dec.action == "set"
                          else f"cannot be set to it here ({dec.why or 'no mode control'})")
-            elif record and record.get("by") == V.BY_APP:
-                st["set_by_app"] = self._vm_control_mode(sit.kind) == record.get("set")
+            elif app_value_left and not part_read and (pm is None or not pm.settable):
+                # the same for a profile whose mode is no longer known (rebuilt, replaced)
+                self._vm_put_defaults(sit.kind)
+            elif app_value_left:
+                st["set_by_app"] = True
             self._vm_state = st
         except Exception:  # noqa: BLE001 - a load is never stopped by this
             log.warning("verify mode: could not work out the profile's mode", exc_info=True)
@@ -385,6 +417,14 @@ class VerifyModeMixin:
             text = ""
         lbl.setText(text)
         row.setVisible(bool(text))
+        btn = getattr(self, "_vm_info_btn", None)
+        fd9 = (self._vm_state or {}).get("kind") == _vm().KIND_FD9
+        if btn is not None and text and getattr(self, "_vm_info_fd9", False) != fd9:
+            try:
+                btn.set_content(*self._vm_info_text(fd9=fd9))
+                self._vm_info_fd9 = fd9
+            except Exception:  # noqa: BLE001
+                log.debug("verify mode: (i) not updated", exc_info=True)
 
     # ------------------------------------------------------------------
     # the change window (Knut's case)
@@ -511,6 +551,34 @@ class VerifyModeMixin:
     # ------------------------------------------------------------------
     # B2: will this read keep the profile's mode anyway?
     # ------------------------------------------------------------------
+    def _vm_known_model(self) -> "str | None":
+        """The instrument model as far as it is known before START, by
+        ``core.measure_pace.model_key`` ("i1pro3", "i1pro2", "other", ...), or
+        None. Its own report in this app run first (never the chart's name,
+        which `_detected_instrument` holds until a report replaces it), then
+        what the dual scan's own question goes by: the USB list (a plain
+        system read), then the model reported last time. Nothing is sent to
+        an instrument and no helper is started for this."""
+        from core.measure_pace import model_key
+        model = model_key(getattr(self, "_reported_instrument", None)
+                          or getattr(self, "_dual_last_model", None) or "")
+        if model is not None:
+            return model
+        try:
+            from workflow.dual_scan import instrument_model as IM
+            dec = self._dual_model_decision()
+            if dec.family == IM.FAMILY_I1PRO3:
+                return "i1pro3"
+            if dec.family == IM.FAMILY_OTHER:
+                return "other"
+            if dec.kind == IM.I1PRO2:
+                return "i1pro2"
+            if dec.kind == IM.OTHER and dec.source == "remembered":
+                return model_key(IM.remembered(self._settings).name) or "other"
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+
     def _vm_keeps(self, chosen, from_row: bool = False) -> "bool | None":
         """True: the read keeps the profile's mode as well ("keep M0, M1 and
         M2" on, an i1Pro 3 or an i1Pro 2 dual scan, and a profile whose build
@@ -539,27 +607,7 @@ class VerifyModeMixin:
                 return False
             if not self._engine_selected():
                 return False
-            from core.measure_pace import model_key
-            # the instrument's own report in this app run (never the chart's name, which
-            # `_detected_instrument` holds until a report replaces it)
-            model = model_key(getattr(self, "_reported_instrument", None)
-                              or getattr(self, "_dual_last_model", None) or "")
-            if model is None:
-                # what the dual scan's own question goes by: the USB list, else the model the
-                # instrument reported last time (workflow/dual_scan/instrument_model.py)
-                try:
-                    from workflow.dual_scan import instrument_model as IM
-                    dec = self._dual_model_decision()
-                    if dec.family == IM.FAMILY_I1PRO3:
-                        model = "i1pro3"
-                    elif dec.family == IM.FAMILY_OTHER:
-                        model = "other"
-                    elif dec.kind == IM.I1PRO2:
-                        model = "i1pro2"
-                    elif dec.kind == IM.OTHER and dec.source == "remembered":
-                        model = model_key(IM.remembered(self._settings).name) or "other"
-                except Exception:  # noqa: BLE001
-                    model = None
+            model = self._vm_known_model()
             if model in ("i1pro3", "i1pro3plus"):
                 return True
             dual = False
@@ -570,12 +618,6 @@ class VerifyModeMixin:
             if model == "i1pro2":
                 return dual
             if model is None:
-                try:
-                    from workflow.dual_scan import instrument_model as IM
-                    if self._dual_model_decision().kind == IM.I1PRO2:
-                        return dual
-                except Exception:  # noqa: BLE001
-                    pass
                 return None
             return False
         except Exception:  # noqa: BLE001 - never block a read on this
@@ -607,6 +649,8 @@ class VerifyModeMixin:
                     return False
             elif self._measurement_to_continue() is not None:
                 return False
+            elif self._vm_resumes_an_autosave():
+                return False
             if kind == V.KIND_FD9:
                 chosen = self._vm_control_mode(kind)
             elif kind in (V.KIND_I1PRO, V.KIND_TABLE):
@@ -620,6 +664,23 @@ class VerifyModeMixin:
             log.debug("verify mode: no START check", exc_info=True)
             return False
         return self._vm_start_window(pm, kind, chosen, keeps)
+
+    def _vm_resumes_an_autosave(self) -> bool:
+        """Review nit: a measurement to continue that exists only in the engine's kept save
+        (``<name>.ti3.cqtmp``, put in place by `_recover_engine_autosave` later in START):
+        it is a continued measurement too (S-A1 / M-RESUME-CONDITION govern it), so this
+        check does not ask. Reads only; recovering it stays START's own step."""
+        try:
+            ti1 = getattr(self, "_ti1_path", None)
+            if ti1 is None or not self._will_resume():
+                return False
+            kept = Path(str(Path(ti1).with_suffix(".ti3")) + ".cqtmp")
+            if not kept.is_file():
+                return False
+            from ui.tabs.tab_measure import _cgats_has_no_readings
+            return not _cgats_has_no_readings(kept)
+        except Exception:  # noqa: BLE001
+            return False
 
     def _vm_start_window(self, pm, kind, chosen, keeps) -> bool:
         V = _vm()
@@ -635,7 +696,7 @@ class VerifyModeMixin:
         kw = dict(run=pm.run_name, profile_mode=V.mode_label(pm.mode),
                   chosen_mode=V.mode_label(chosen), profile_short=pm.mode,
                   chosen_short=chosen, setting=setting, option=D.switch_label(),
-                  where=D.where_label())
+                  where=D.where_label(), keep=D.parent_label())
         if dec.action == "cannot":
             tail = (M.M_VERIFY_MODE_START_TABLE if dec.why == V.WHY_TABLE_NO_DUAL
                     else M.M_VERIFY_MODE_START_DUAL_OFF)

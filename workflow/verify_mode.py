@@ -153,6 +153,9 @@ class Situation:
     kind: str
     dual_on: bool = False
     table_dual: bool = False
+    #: the instrument model as far as the tab knows it before START
+    #: (``core.measure_pace.model_key``: "i1pro3", "i1pro2", ...), else None
+    model: "str | None" = None
 
 
 @dataclass(frozen=True)
@@ -188,7 +191,14 @@ def decide(pm: "ProfileMode | None", situation: Situation) -> Decision:
             return Decision("cannot", mode, WHY_TABLE_NO_DUAL)
         return Decision("set", mode)
     if situation.kind == KIND_I1PRO:
-        if mode != "M0" and pm.from_i1pro2 and not situation.dual_on:
+        if mode == "M0" or situation.dual_on:
+            return Decision("set", mode)
+        # M1 / M2 without the dual scan: an i1Pro 2 has nothing for them. The instrument
+        # known before START decides (review): an i1Pro 2 cannot, an i1Pro 3 can whatever
+        # read the profile; unknown, the profile's own instrument decides (S4)
+        if situation.model in ("i1pro3", "i1pro3plus"):
+            return Decision("set", mode)
+        if situation.model == "i1pro2" or (situation.model is None and pm.from_i1pro2):
             return Decision("cannot", mode, WHY_DUAL_OFF)
         return Decision("set", mode)
     return Decision("none")

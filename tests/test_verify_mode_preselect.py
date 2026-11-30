@@ -83,6 +83,21 @@ def test_the_decision_table(pm, sit, want):
     assert (d.action, d.mode, d.why) == want
 
 
+@pytest.mark.parametrize("pm,model,want", [
+    # review: the instrument known before START decides "cannot" before the profile's own
+    (_pm("M1"), "i1pro2", ("cannot", "M1", V.WHY_DUAL_OFF)),     # i1Pro 3 profile, i1Pro 2 here
+    (_pm("M2", I1PRO2, False), "i1pro3", ("set", "M2", "")),       # i1Pro 2 profile, i1Pro 3 here
+    (_pm("M1", I1PRO2, True), None, ("cannot", "M1", V.WHY_DUAL_OFF)),
+    (_pm("M1"), None, ("set", "M1", "")),
+    (_pm("M0"), "i1pro2", ("set", "M0", "")),
+])
+def test_a_known_instrument_decides_cannot(pm, model, want):
+    d = V.decide(pm, V.Situation(V.KIND_I1PRO, dual_on=False, model=model))
+    assert (d.action, d.mode, d.why) == want
+    on = V.decide(pm, V.Situation(V.KIND_I1PRO, dual_on=True, model=model))
+    assert on.action == "set"
+
+
 def test_the_row_for_each_mode():
     assert V.decide(_pm("M0"), HAND).row == (False, None)     # off: the factory state
     assert V.decide(_pm("M1"), HAND).row == (True, "5")
@@ -371,7 +386,7 @@ def test_guided_asks_with_its_own_variant(qapp, tmp_path, windows):
     assert tab._verify_mode_start_cancelled() is True
     name, title, body, buttons, default = seen[-1]
     assert sorted(buttons) == ["Cancel", "Measure in M0"] and default == "Measure in M0"
-    assert "Guided has no choice of mode" in body
+    assert "In Guided mode, the measurement mode cannot be chosen" in body
 
 
 def test_the_change_window_on_a_click_only(qapp, tmp_path, windows):
@@ -481,7 +496,7 @@ def test_an_i1pro2_dual_profile_without_the_beta_cannot_be_set(qapp, tmp_path, w
     s, run, ctl, tab = _env(tmp_path, mode="M1", instrument=I1PRO2, dual=True,
                             chart_instrument="X-Rite i1Pro 2")
     assert _row(tab) == (False, "5"), "set although START would only refuse it"
-    assert "cannot be set to here" in tab._vm_line_lbl.text()
+    assert "cannot be set to that mode here" in tab._vm_line_lbl.text()
     tab._stack.setCurrentIndex(1)
     seen, answer = windows
     assert tab._verify_mode_start_cancelled() is True
@@ -618,13 +633,35 @@ def test_the_start_check_comes_before_the_fd9_and_table_hand_offs():
 
 
 def test_the_start_check_only_asks():
-    """It never sends a table or instrument command: no job, no runner, no wire."""
+    """It never sends a table or instrument command: no job, no runner, no wire, no write.
+    Everything it calls is scanned: the window, the model (_vm_known_model: the settings and
+    the operating system's USB list) and _vm_keeps (the reading program's --caps list, asked
+    only while the dual scan Beta is on, see the next test)."""
     from ui import verify_mode_ui
-    src = inspect.getsource(verify_mode_ui.VerifyModeMixin._verify_mode_start_cancelled) \
-        + inspect.getsource(verify_mode_ui.VerifyModeMixin._vm_start_window)
+    K = verify_mode_ui.VerifyModeMixin
+    src = "".join(inspect.getsource(f) for f in (
+        K._verify_mode_start_cancelled, K._vm_start_window, K._vm_keeps, K._vm_known_model,
+        K._vm_resumes_an_autosave, K._vm_put_mode, K._vm_person_chose, K._vm_maybe_kept))
     for word in ("TableJob", "JOB_FACTORY", "_runner.run(", "_start_fd9", "_started_the_table",
-                 "send(", ".write("):
+                 "send(", ".write(", "_table_window", "open_instrument", "chartread",
+                 "spotread", "_recover_engine_autosave()", "save_meta"):
         assert word not in src, word
+
+
+def test_the_reading_programs_list_is_not_asked_while_the_dual_scan_is_off(
+        qapp, tmp_path, windows):
+    """_vm_keeps / _vm_situation ask `_dual_caps()` (which may start the helper with --caps)
+    only while the dual scan Beta is on."""
+    s, run, ctl, tab = _env(tmp_path, mode="M1", beta="M1",
+                            settings={"i1pro3_conditions_beta": True})
+
+    def boom():
+        raise AssertionError("_dual_caps asked with the dual scan off")
+    tab._dual_caps = boom
+    tab.load_target_settings()
+    tab._stack.setCurrentIndex(0)
+    tab._verify_mode_start_cancelled()          # asks, and never reaches _dual_caps
+    assert tab._vm_keeps("M0") is None          # the instrument is not known
 
 
 def test_no_report_reads_or_writes_through_this_feature():
@@ -635,3 +672,121 @@ def test_no_report_reads_or_writes_through_this_feature():
         assert "save_meta" not in src and "record_profile_build" not in src
     import workflow.measurement_report as R
     assert "verify_mode" not in inspect.getsource(R)
+
+
+# ---------------------------------------------------------------------------
+# 5. the fix round (review of 2026-11-30)
+# ---------------------------------------------------------------------------
+
+def test_a_continued_measurement_is_not_asked_about(qapp, tmp_path, windows):
+    """S-A1 / M-RESUME-CONDITION govern a continued measurement (mutation-proved)."""
+    s, run, ctl, tab = _env(tmp_path, mode="M1")
+    tab._stack.setCurrentIndex(0)                         # Guided: M0 against M1
+    seen, _ = windows
+    tab._measurement_to_continue = lambda: run.verifications_dir / "x.ti3"
+    assert tab._verify_mode_start_cancelled() is False
+    assert seen == []
+    tab._measurement_to_continue = lambda: None           # …and without it, it asks
+    assert tab._verify_mode_start_cancelled() is True
+
+
+def test_an_engine_autosave_to_continue_is_not_asked_about(qapp, tmp_path, windows):
+    """A resume that exists only in the engine's kept save (.ti3.cqtmp) is a continued
+    measurement too; START recovers it after this check."""
+    s, run, ctl, tab = _env(tmp_path, mode="M1")
+    tab._stack.setCurrentIndex(0)
+    seen, _ = windows
+    kept = run.verify_chart_ti2.with_suffix(".ti3")
+    kept = kept.with_name(kept.name + ".cqtmp")
+    kept.write_text("CTI3\nNUMBER_OF_FIELDS 2\nBEGIN_DATA_FORMAT\nSAMPLE_ID SAMPLE_LOC\n"
+                    "END_DATA_FORMAT\nNUMBER_OF_SETS 1\nBEGIN_DATA\n1 A1\nEND_DATA\n",
+                    encoding="utf-8")
+    tab._will_resume = lambda mode=None: True
+    assert tab._verify_mode_start_cancelled() is False
+    assert seen == []
+    tab._will_resume = lambda mode=None: False
+    assert tab._verify_mode_start_cancelled() is True
+
+
+def _fd9_tab(tmp_path, monkeypatch, mode="M0"):
+    from PyQt6.QtWidgets import QCheckBox, QComboBox
+    s, run, ctl, tab = _env(tmp_path, mode=mode, instrument="FD-9")
+    combo = QComboBox(tab)
+    for c in ("M0", "M1", "M2"):
+        combo.addItem(c, c)
+    combo.setCurrentText("M1")
+    tab._fd9_condition = combo
+    tab._fd9_resume = QCheckBox(tab)
+    monkeypatch.setattr("workflow.fd9.measurement.is_fd9_chart", lambda p: True)
+    tab._vm_watched = False
+    tab.load_target_settings()
+    return s, run, tab, combo
+
+
+def test_the_fd9_resume_is_not_asked_about(qapp, tmp_path, windows, monkeypatch):
+    s, run, tab, combo = _fd9_tab(tmp_path, monkeypatch)
+    seen, _ = windows
+    combo.setCurrentText("M2")                           # differs from the profile's M0
+    tab._fd9_resume.setChecked(True)
+    assert tab._verify_mode_start_cancelled() is False
+    assert seen == []
+    tab._fd9_resume.setChecked(False)
+    assert tab._verify_mode_start_cancelled() is True
+    assert seen and seen[-1][0] == "verify_mode_start_window"
+
+
+def test_save_as_defaults_keeps_manuals_row_on_an_fd9_verification(
+        qapp, tmp_path, windows, monkeypatch):
+    """The app's value sits on the FD-9's list, so MANUAL's -F row is saved as always."""
+    s, run, tab, combo = _fd9_tab(tmp_path, monkeypatch)
+    tab._stack.setCurrentIndex(1)
+    opt = tab._vm_filter_opt()
+    opt.widget.setCurrentIndex(opt.widget.findData("u"))
+    opt.checkbox.setChecked(True)
+    assert tab._verify_mode_app_value_on_screen()
+    tab._on_save_defaults()
+    assert s.get("manual2_chartread_filter_enabled") is True
+    assert s.get("manual2_chartread_filter_value") == "u"
+
+
+def test_the_info_names_the_fd9_list_on_an_fd9_verification(qapp, tmp_path, windows,
+                                                             monkeypatch):
+    s, run, tab, combo = _fd9_tab(tmp_path, monkeypatch)
+    assert "“Measurement condition” list" in tab._vm_info_btn.dialog_body()
+    (tmp_path / "hand").mkdir()
+    s2, run2, ctl2, tab2 = _env(tmp_path / "hand", mode="M1")
+    assert "in MANUAL mode, under “Spectral filter type (-F)”" in tab2._vm_info_btn.dialog_body()
+
+
+def test_review_1_an_app_value_that_can_no_longer_be_set_goes_back(qapp, tmp_path, windows):
+    """The reproduced T2 leak: M1 set by the app with the dual scan Beta on, the Beta then off:
+    the row goes back to the defaults; New run and Save as Defaults never take M1."""
+    on = {"i1pro3_conditions_beta": True, "i1pro2_dual_scan_beta": True}
+    s, run, ctl, tab = _env(tmp_path, mode="M1", instrument=I1PRO2, dual=True,
+                            chart_instrument="X-Rite i1Pro 2", settings=on)
+    assert _row(tab) == (True, "5")
+    tab.save_target_settings()
+    assert _stored(run)[V.RECORD_KEY]["by"] == "app"
+    s.set("i1pro2_dual_scan_beta", False)
+    tab.load_target_settings()
+    assert tab._vm_state["decision"].action == "cannot"
+    assert _row(tab)[0] is False, "the app's M1 stayed although it cannot be set now"
+    tab._stack.setCurrentIndex(1)
+    tab._on_save_defaults()
+    assert s.get("manual2_chartread_filter_enabled") is not True, \
+        "Save as Defaults took the app's M1"
+    tab.save_target_settings()
+    ctl.set_run_type(RUN_TYPE_PROFILING)
+    ctl.set_profile_run("")
+    _pump()
+    tab.load_target_settings()
+    assert _row(tab)[0] is False, "New run inherited the app's M1"
+
+
+def test_review_1_a_profile_no_longer_known_puts_the_app_value_back(qapp, tmp_path, windows):
+    s, run, ctl, tab = _env(tmp_path, mode="M1")
+    assert _row(tab) == (True, "5")
+    tab.save_target_settings()
+    run.profile_icc.write_bytes(b"replaced")                 # the record no longer fits
+    tab.load_target_settings()
+    assert _row(tab)[0] is False

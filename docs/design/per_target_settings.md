@@ -1270,9 +1270,7 @@ When a verification is measured, the Measure tab pre-selects the measurement
 mode its profile run was built from. This does not break F1: the value is
 stored in the verification's own store, and the setting stays fully available
 to change. When the person sets a mode that differs from the profile's, a
-warning window says so. The pre-selection is a starting value in the sense of
-§4c D-1 to D-4: it sets only what the person has not chosen, and its own write
-is not an answer (Save as Defaults does not take it).
+warning window says so.
 
 #### ⏳ Awaiting confirmation: F1a as built (2026-11-30)
 
@@ -1299,9 +1297,12 @@ The rules are `workflow/verify_mode.py`, the Measure tab's part
   the FD-9's module is not changed. Any other instrument, and the IMPORT
   module: nothing is set. Guided has no mode control; the module is never
   switched.
-- **"Cannot be set here"**: a profile made from M1 or M2 readings of an X-Rite
-  i1Pro 2 (a dual scan, or an import naming it) while the dual scan Beta is
-  off, and the i1iO table while the dual scan is off or the reading program
+- **"Cannot be set here"**: M1 or M2 without the dual scan Beta when the
+  instrument known before START (its own report in this app run, the USB
+  list, the model it reported last time) is an X-Rite i1Pro 2, or, when no
+  instrument is known, when the profile's readings came from an i1Pro 2 (a
+  dual scan, or an import naming it); an i1Pro 3 known before START can be
+  set whatever read the profile, and the i1iO table while the dual scan is off or the reading program
   cannot do it on the table. Nothing is set; the line and START say so.
 - **The record** `measure_settings["profile_mode"]` = `{"profile", "set",
   "by": "app" | "person", "accepted"}` lives only in the verification store
@@ -1318,8 +1319,13 @@ The rules are `workflow/verify_mode.py`, the Measure tab's part
 - **On the way out** of a verification, a mode the app set and nobody changed
   goes back to the saved defaults, so a New run (seeded from the screen, §4a)
   and every other target never opens on it.
-- **Save as Defaults** leaves the -F row's defaults as they were while the
-  row holds the app's value (D-3).
+- **A starting value in the sense of §4c D-1 to D-4**: the pre-selection sets
+  only what the person has not chosen, and its own write is not an answer.
+  **Save as Defaults** therefore leaves the -F row's defaults as they were
+  while the row holds the app's value (D-3); the FD-9's list is not part of
+  Save as Defaults either way. A value the app set that can no longer be set
+  (a Beta switched off, another instrument, a profile whose mode is no longer
+  known) goes back to the saved defaults at the next load.
 - **The windows.** On the person's own change of the control (a click on the
   row's tick, a choice in its list, the FD-9 list): M-VERIFY-MODE-DIFFERS,
   "Use {profile}" (the default; Return, Esc and the close box) or "Keep
@@ -1329,8 +1335,11 @@ The rules are `workflow/verify_mode.py`, the Measure tab's part
   the control and carries on), "Measure in {chosen}" (noted as accepted) and
   Cancel (Esc; nothing started, nothing changed); in GUIDED and the
   "cannot" cases only "Measure in {chosen}" and Cancel. It only asks: no
-  table or instrument command is sent from it. A continued measurement is
-  not asked about. No sound.
+  table or instrument command is sent from it (it reads the settings, the
+  operating system's USB list and, only while the dual scan Beta is on, the
+  reading program's list of what it can do). A continued measurement (Refine
+  / resume, an engine autosave to continue, the FD-9's Resume) is not asked
+  about. No sound.
 - **Not asked** when "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from
   every scan" is on and the read keeps the profile's mode anyway (an i1Pro 3,
   or an i1Pro 2 dual scan) and the profile's build recorded that mode for the

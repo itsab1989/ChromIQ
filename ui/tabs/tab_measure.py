@@ -27658,7 +27658,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             s.set("manual2_patch_tile",         self._m_patch_tile.isChecked())
             # F1a, D-3: a measurement mode the app set on a verification is not an answer, so
             # the -F row keeps the default it had (Save as Defaults never takes the app's write)
-            _vm_app = _verify_mode(self, "app_value_on_screen")
+            _vm_app = _verify_mode(self, "app_value_on_manual_row")
             for opt in self._m_chartread_opts:
                 if _vm_app and opt.key == "filter":
                     continue
