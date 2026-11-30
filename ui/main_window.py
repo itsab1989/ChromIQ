@@ -272,6 +272,8 @@ class MainWindow(QMainWindow):
         from ui.measurement_target_bar import (
             MeasurementTargetBar, MeasurementTargetController)
         self._target_ctl = MeasurementTargetController(self._file_mgr, self)
+        # Delete asks this before it moves or renumbers a run folder.
+        self._target_ctl.busy_probe = self._busy_reason_for_delete
         self._target_bar = MeasurementTargetBar(self._target_ctl, parent=central)
         # Live on the masthead's version rail, centred and in line with the
         # 'PRINTER PROFILING' tagline and the version number (#130). Re-centre
@@ -1415,6 +1417,48 @@ class MainWindow(QMainWindow):
                 getattr(self, "_profile_building", False)
                 or getattr(self, "_chart_locked", False)
                 or getattr(self, "_chart_building", False)))
+
+    def _busy_reason_for_delete(self, pressed: bool = False) -> str:
+        """Why a run folder may not be deleted or renumbered right now, as one
+        of ``core.run_delete.BUSY_BLOCKS``, or "" (2026-11-30).
+
+        Asked by the bar's Delete when its state is worked out AND again when
+        it is pressed. Every kind of work that holds a path inside the project
+        counts: a measurement of any kind (by hand or by a measuring table),
+        a chart build (including the gap between targen and printtarg and the
+        layout engine's own phase, which `_chart_building` covers), a profile
+        build by colprof or by the profile engine, and as a last net any
+        Argyll tool still running.
+
+        THE FLAGS DECIDE THE BUTTON, THE LIVE CHECKS ONLY THE PRESS. The
+        button's state is worked out when the flags change, and a live
+        process check at that moment can still see a process that is just
+        ending (the engine's thread as it reports done, chartread as it
+        exits), which would leave Delete greyed until the next change. So
+        the live checks run only with *pressed*, when nothing can go stale."""
+        import core.run_delete as rd
+        if getattr(self, "_measuring", False):
+            return rd.BLOCK_MEASURING
+        if (getattr(self, "_profile_building", False)
+                or getattr(self, "_chart_building", False)
+                or getattr(self, "_chart_locked", False)):
+            return rd.BLOCK_BUILDING
+        if not pressed:
+            return ""
+        tab_m = getattr(self, "_tab_measure", None)
+        ask = getattr(tab_m, "a_measurement_is_running", None)
+        if callable(ask) and ask() is True:
+            return rd.BLOCK_MEASURING
+        # EVERY engine build, not only the Build Profile tab's: Check & Refine
+        # and the tools build with their own builders (the quit guard asks
+        # the same class-wide question).
+        from workflow.engine_builder import EngineProfileBuilder
+        if EngineProfileBuilder.any_running() is True:
+            return rd.BLOCK_BUILDING
+        runner = getattr(self, "_runner", None)
+        if runner is not None and getattr(runner, "is_running", False) is True:
+            return rd.BLOCK_BUSY
+        return ""
 
     def _refresh_project_hint(self) -> None:
         """Re-ask the Create Chart tab whether its name still names another

@@ -38,6 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core.i18n import tr
+import core.renumber_journal as journal
 
 log = logging.getLogger(__name__)
 
@@ -54,6 +55,22 @@ BLOCK_NEW_RUN = "new_run"
 BLOCK_UNKNOWN_RUN = "unknown_run"
 BLOCK_NO_VERIFICATIONS = "no_verifications"
 BLOCK_UNKNOWN_VERIFICATION = "unknown_verification"
+#: A chart or a profile is being built (2026-11-30). Delete moves a run folder
+#: and renumbers every run after it, so it must never run under a build that is
+#: writing into the project: the build would go on writing into a folder that
+#: has just been renamed to another run's number.
+BLOCK_BUILDING = "building"
+#: Some other ChromIQ tool (an Argyll program) is still running. The catch-all
+#: under the two above, asked at the moment Delete is pressed.
+BLOCK_BUSY = "busy"
+#: An earlier delete in this project did not finish (`core.renumber_journal`):
+#: its journal or a temporary rename is still in ``runs/``. Nothing repairs it
+#: on its own; Delete stays refused until a person has looked.
+BLOCK_UNFINISHED = "unfinished_renumber"
+#: The codes that mean "not right now" rather than "not for this selection".
+#: Pressing Delete in one of these states says so in a window instead of doing
+#: nothing (`ui.measurement_target_bar`).
+BUSY_BLOCKS = (BLOCK_MEASURING, BLOCK_BUILDING, BLOCK_BUSY)
 
 # Each reason says WHY the button is unavailable *and* what would make it
 # available again. A disabled control is exactly where somebody needs the
@@ -63,6 +80,24 @@ _BLOCK_TOOLTIPS = {
     BLOCK_MEASURING: lambda: tr(
         "Not while a measurement is running. It will be available again as "
         "soon as the current measurement finishes or is stopped."),
+    BLOCK_BUILDING: lambda: tr(
+        "Not while ChromIQ is building a chart or a profile. Deleting a run "
+        "renumbers the runs after it, and doing that while the build is "
+        "writing into the project could damage your files. Delete will be "
+        "available again as soon as the build finishes."),
+    BLOCK_BUSY: lambda: tr(
+        "Not while ChromIQ is still running one of its tools. Deleting a run "
+        "renumbers the runs after it, and doing that while a tool is working "
+        "with the project's files could damage them. Delete will be available "
+        "again as soon as the tool finishes."),
+    BLOCK_UNFINISHED: lambda: tr(
+        "An earlier deletion in this project did not finish. ChromIQ has not "
+        "changed anything since: every folder is exactly as that deletion left "
+        "it, and the app log describes what was found. Delete will be "
+        "available again once the file “.chromiq-renumber.json” and any "
+        "folder whose name ends in “.chromiq-renumber-tmp” are gone from the "
+        "project's “runs” folder. Please ask for help on the forum or on "
+        "GitHub before you change anything there."),
     BLOCK_NO_PROJECT: lambda: tr(
         "Open or create a project first — there is nothing to delete until a "
         "profile project is loaded."),
@@ -145,18 +180,47 @@ def _dated(run) -> list:
         return []
 
 
-def plan_for(project, target, *, measuring: bool = False
+#: The codes a press of Delete answers with a window (§M M-RUN-DELETE-BUSY)
+#: rather than silence: not right now, and why.
+REFUSED_IN_A_WINDOW = BUSY_BLOCKS + (BLOCK_UNFINISHED,)
+
+
+def busy_message(code: str) -> "tuple[str, str]":
+    """``(headline, body)`` of the window that answers a press of Delete in
+    one of :data:`REFUSED_IN_A_WINDOW`: §M M-RUN-DELETE-BUSY, whose
+    ``{reason}`` is that code's tooltip (`block_tooltip`)."""
+    from workflow import measurement_messages as M
+    return M.CATALOGUE["M-RUN-DELETE-BUSY"].render(reason=block_tooltip(code))
+
+
+def refusal_title() -> str:
+    """The headline of :func:`busy_message`."""
+    return busy_message(BLOCK_BUSY)[0]
+
+
+def plan_for(project, target, *, measuring: bool = False, busy: str = ""
              ) -> "DeletePlan | str":
     """What Delete would do for this selection — a :class:`DeletePlan`, or a
     ``BLOCK_*`` code saying why the button is greyed.
+
+    *busy* is one of :data:`BUSY_BLOCKS` (or empty) when something is working
+    on the project: a measurement (by hand or by a measuring table), a chart or
+    profile build, or another ChromIQ tool. It wins over everything else.
 
     The order of the checks is the order of the table in the review document,
     so a reader can follow one against the other.
     """
     if measuring:
         return BLOCK_MEASURING
+    if busy:
+        return busy
     if project is None:
         return BLOCK_NO_PROJECT
+    try:
+        if journal.unfinished(project.runs_root):
+            return BLOCK_UNFINISHED
+    except Exception:      # noqa: BLE001 — a stand-in project without runs_root
+        pass
     run_id = getattr(target, "profile_run", "")
     if not run_id:
         return BLOCK_NEW_RUN
@@ -630,8 +694,14 @@ class DeleteFailed(Exception):
 
 #: Marker for the two-phase rename. A folder is moved out of the way under this
 #: name first, so an interrupted renumber can always be rolled back (Knut
-#: accepted this, #130 2026-07-28).
-_TMP_SUFFIX = ".chromiq-renumber-tmp"
+#: accepted this, #130 2026-07-28). One a crash leaves behind is reported, never
+#: repaired automatically (`core.renumber_journal`).
+from core.renumber_journal import TMP_SUFFIX as _TMP_SUFFIX  # noqa: E402
+
+
+def _crash_point(name: str, i: int = 0) -> None:
+    """Does nothing. The tests replace it to simulate a crash at each step of
+    `delete_run` (tests/test_run_delete_crash_leaves_it_alone.py)."""
 
 
 def delete_verification(plan: DeletePlan) -> None:
@@ -672,53 +742,133 @@ def delete_run(project, plan: DeletePlan) -> str:
             n=run_number(plan.run_id), folders="\n".join(folders),
             count=len(folders))
         raise DeleteFailed(folders, reason=body, message=(title, body))
+    root = project.runs_root
+    # A DELETE THAT NEVER FINISHED IS NOT BUILT ON. `plan_for` refuses this
+    # already; asked again here because the plan may be older than the disk,
+    # and the journal is about to be written over.
+    if journal.unfinished(root):
+        title, body = busy_message(BLOCK_UNFINISHED)
+        raise DeleteFailed([str(journal.journal_path(root))], reason=body,
+                           message=(title, body))
+    # EVERY RENAME IS CHECKED BEFORE THE FIRST ONE (2026-11-30). A folder
+    # already where a run has to go (one the manifest does not list, put there
+    # by hand) would stop the renames half way, or, being empty, be replaced
+    # by `rename` on POSIX without a word. Found now, nothing has moved.
+    in_the_way = _renames_in_the_way(root, plan)
+    if in_the_way:
+        from workflow import measurement_messages as M
+        title, body = M.CATALOGUE["M-RUN-DELETE-FOLDER-IN-THE-WAY"].render(
+            n=run_number(plan.run_id), folders="\n".join(in_the_way),
+            count=len(in_the_way))
+        raise DeleteFailed(in_the_way, reason=body, message=(title, body))
+    # THE JOURNAL, BEFORE ANYTHING MOVES (2026-11-30). It only marks "a delete
+    # was in progress here": a crash at any step below leaves it behind, the
+    # next `Project.load` logs it and changes nothing, and Delete stays
+    # refused with a reason (`core.renumber_journal`). Not being able to
+    # write it changes nothing about the delete itself: a folder that refuses
+    # one small file refuses the renames too, and those roll back.
+    survivors = [f"run{i}" for i in range(1, len(_surviving(project, plan)) + 1)]
+    mapping = dict(plan.renumbering)
+    moved_refs = (_moved_with_the_runs(refs, project, plan)
+                  if refs is not None else None)
+    metas = journal.meta_targets(
+        project, [(o, mapping.get(o, o)) for o in _surviving(project, plan)],
+        plan.run_id, mapping)
+    current = survivors[-1] if survivors else "run1"
+    record = {
+        "operation": "delete_run", "deleted": plan.run_id,
+        "renumbering": [list(p) for p in plan.renumbering],
+        "phase": journal.PHASE_TRASH,
+    }
+    jpath = journal.write(root, record)
+    _crash_point("journal_written")
     # TO THE TRASH — see `delete_verification`. This one matters most: the
     # renumbering below assumes the run really is gone, and a half-deleted run
     # folder would be renumbered around.
     res = move_to_trash(run_dir)
     if not res.ok:
+        journal.remove(jpath)
         raise DeleteFailed([str(run_dir)], reason=res.reason)
     log.info("Moved run folder %s to the Trash", run_dir)
+    _crash_point("trashed")
 
-    root = project.runs_root
     done: list = []          # (path_now, path_before) for rollback
     try:
         # Phase 1 — everything that has to move goes to a temporary name, so no
         # rename can ever collide with a folder that is still in place.
-        for old, _new in plan.renumbering:
+        for i, (old, _new) in enumerate(plan.renumbering):
             src = root / old
             if not src.exists():
                 continue
             tmp = root / f"{old}{_TMP_SUFFIX}"
             src.rename(tmp)
             done.append((tmp, src))
+            _crash_point("phase1", i)
+        journal.set_phase(jpath, record, journal.PHASE_PLACE)
+        _crash_point("phase1_recorded")
         # Phase 2 — into place.
         moved: list = []
-        for old, new in plan.renumbering:
-            tmp = root / f"{old}{_TMP_SUFFIX}"
-            if not tmp.exists():
-                continue
-            dst = root / new
-            tmp.rename(dst)
-            moved.append((dst, tmp))
-        done = moved + done
+        try:
+            for i, (old, new) in enumerate(plan.renumbering):
+                tmp = root / f"{old}{_TMP_SUFFIX}"
+                if not tmp.exists():
+                    continue
+                dst = root / new
+                tmp.rename(dst)
+                moved.append((dst, tmp))
+                _crash_point("phase2", i)
+        finally:
+            done = moved + done
+        journal.set_phase(jpath, record, journal.PHASE_REWRITE)
+        _crash_point("phase2_recorded")
     except OSError as exc:
         log.warning("Renumbering failed (%s) — rolling back", exc)
+        restored = True
         for now, before in done:
             try:
                 if now.exists():
                     now.rename(before)
             except OSError:
+                restored = False
                 log.error("Rollback could not restore %s", before)
+        if restored:
+            # Back as it was (the run itself stays in the Trash, as before
+            # the journal existed): there is nothing left to finish.
+            journal.remove(jpath)
+        else:
+            # Folders are where neither the old nor the new numbering puts
+            # them. The journal is KEPT, marked, so Delete stays refused with
+            # a reason and the log of the next start says what it found.
+            record["phase"] = journal.PHASE_ROLLBACK_FAILED
+            journal.write(root, record)
         raise DeleteFailed([str(root)]) from exc
 
-    _rewrite_metas(project, plan)
-    _apply_report_references(
-        _moved_with_the_runs(refs, project, plan) if refs is not None
-        else None)
-    survivors = [f"run{i}" for i in range(1, len(_surviving(project, plan)) + 1)]
-    project.set_runs(survivors, current=survivors[-1] if survivors else "run1")
-    return survivors[-1] if survivors else "run1"
+    _rewrite_metas(project, plan, metas)
+    _crash_point("metas_written")
+    _apply_report_references(moved_refs)
+    _crash_point("reports_written")
+    project.set_runs(survivors, current=current)
+    _crash_point("manifest_written")
+    journal.remove(jpath)
+    return current
+
+
+def _renames_in_the_way(root: Path, plan: DeletePlan) -> list:
+    """The folders that stand where a rename of *plan* would have to put a
+    run: a temporary name that is taken, or a new number held by a folder
+    that is neither moving away itself nor the run being deleted."""
+    leaving = {old for old, _new in plan.renumbering
+               if (root / old).exists()} | {plan.run_id}
+    out = []
+    for old, new in plan.renumbering:
+        if not (root / old).exists():
+            continue
+        tmp = root / f"{old}{_TMP_SUFFIX}"
+        if tmp.exists():
+            out.append(str(tmp))
+        if (root / new).exists() and new not in leaving:
+            out.append(str(root / new))
+    return out
 
 
 def _report_references_plan(project, plan: DeletePlan):
@@ -800,12 +950,18 @@ def _surviving(project, plan: DeletePlan) -> list:
     return [r for r in [x.id for x in project.all_runs()] if r != plan.run_id]
 
 
-def _rewrite_metas(project, plan: DeletePlan) -> None:
+def _rewrite_metas(project, plan: DeletePlan, targets: dict) -> None:
     """``run_id`` for every renamed run, and every reference to a run that has
-    moved or gone — in **all** runs, including ones that did not move."""
-    mapping = dict(plan.renumbering)
-    for new_id in [f"run{i}"
-                   for i in range(1, len(_surviving(project, plan)) + 1)]:
+    moved or gone — in **all** runs, including ones that did not move.
+
+    *targets* are the final values, worked out before anything moved
+    (`core.renumber_journal.meta_targets`): a final value, never a remapping of
+    what is there, so no reference can be remapped twice. `duplicated_from` belongs here too:
+    it names a run by id, and after a delete the ids are renumbered, so an
+    un-fixed value points at whatever run now holds that number — or at the
+    run itself."""
+    from core.renumber_journal import META_FIELDS
+    for new_id, vals in targets.items():
         run = project.run(new_id)
         if not run.dir.exists():
             continue
@@ -813,21 +969,13 @@ def _rewrite_metas(project, plan: DeletePlan) -> None:
             meta = run.load_meta()
         except Exception:      # noqa: BLE001
             continue
-        meta.run_id = new_id
-        # `duplicated_from` belongs here too: it names a run by id, and after a
-        # delete the ids are renumbered, so an un-fixed value points at whatever
-        # run now holds that number — or at the run itself.
-        for attr in ("parent_run", "preconditioning_source_run",
-                     "duplicated_from"):
-            ref = getattr(meta, attr, None)
-            if ref == plan.run_id:
-                setattr(meta, attr, None)      # the run it named is gone
-            elif ref in mapping:
-                setattr(meta, attr, mapping[ref])
+        for attr in META_FIELDS:
+            setattr(meta, attr, vals.get(attr))
         try:
             run.save_meta(meta)
         except Exception:      # noqa: BLE001
             log.warning("Could not update %s", run.meta_path, exc_info=True)
+        _crash_point("meta", int(new_id[3:]) if new_id[3:].isdigit() else 0)
 
 
 def empty_run(project, run_id: str) -> None:

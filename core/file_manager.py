@@ -3874,6 +3874,9 @@ class Project:
         #: user-facing text, which per CLAUDE.md goes to §M-PROPOSED first — so
         #: until that lands, this is a hook, and it is labelled as one.
         self.repaired_names: int = 0
+        #: What `core.renumber_journal.inspect` found on load (an unfinished
+        #: run delete, logged and left alone), or None.
+        self.unfinished_delete = None
 
     # ---- identity
     @property
@@ -3914,6 +3917,16 @@ class Project:
             raise FileNotFoundError(f"No project manifest at {mp}")
         data = json.loads(mp.read_text(encoding="utf-8"))
         proj = cls(root, ProjectManifest.from_dict(data))
+        # A RUN DELETE THAT A CRASH INTERRUPTED IS REPORTED, NEVER REPAIRED
+        # (2026-11-30, data-safety review). Its journal or a temporary rename
+        # in `runs/` is logged with what it says, NOTHING on disk is changed,
+        # and Delete is refused in the project with a reason
+        # (`core.run_delete.BLOCK_UNFINISHED`). One `is_file` and one listing
+        # of `runs/` when there is nothing to find. Not for a project of a
+        # newer ChromIQ, whose files this one does not claim to understand.
+        if not proj.schema_too_new:
+            from core.renumber_journal import inspect as _unfinished_delete
+            proj.unfinished_delete = _unfinished_delete(root)
         if proj.schema_too_new:
             log.warning(
                 "Project %s has schema_version %s (this build knows %s) — "

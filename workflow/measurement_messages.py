@@ -8532,6 +8532,38 @@ M_REPORT_NOT_WRITABLE = _m(
     count_key="count",
     approved=False)
 
+# --- PROPOSED (2026-11-30): a press of Delete refused because ChromIQ is
+# busy (a measurement, a chart or profile build, a tool) or because an earlier
+# delete in the project did not finish. {reason} is the greyed button's own
+# tooltip for that case (`core.run_delete.block_tooltip`), which says why and
+# when Delete comes back.
+M_RUN_DELETE_BUSY = _m(
+    "M-RUN-DELETE-BUSY",
+    "Delete is not available right now",
+    "{reason}\n\nNothing was deleted or renumbered.",
+    approved=False)
+
+# --- PROPOSED (2026-11-30): a run delete refused before anything moved,
+# because a folder (one the project does not list) stands where a renumbered
+# run would have to go. {folders} is one folder per line; {count} how many.
+M_RUN_DELETE_FOLDER_IN_THE_WAY = _m(
+    "M-RUN-DELETE-FOLDER-IN-THE-WAY",
+    "Profile run {n} was not deleted",
+    "Nothing was deleted or renumbered. Deleting this run gives the runs "
+    "after it new numbers, and there are already folders where some of them "
+    "would have to go:\n\n{folders}\n\n"
+    "ChromIQ never moves a run on top of another folder. If you did not put "
+    "these folders there yourself, please ask for help on the forum or on "
+    "GitHub before you change anything.",
+    body_one="Nothing was deleted or renumbered. Deleting this run gives the "
+    "runs after it new numbers, and there is already a folder where one of "
+    "them would have to go:\n\n{folders}\n\n"
+    "ChromIQ never moves a run on top of another folder. If you did not put "
+    "this folder there yourself, please ask for help on the forum or on "
+    "GitHub before you change anything.",
+    count_key="count",
+    approved=False)
+
 # --- PROPOSED (re-challenge R2 of beta 39, #1): a run delete refused
 # because the saved reports that name the later runs cannot be renumbered ----
 #
@@ -16743,6 +16775,8 @@ CATALOGUE = {m.id: m for m in (
     M_REPORT_UPDATE_NOTHING_LEFT,
     M_REPORT_DELETE_FAILED, M_REPORT_NOT_WRITABLE,
     M_RUN_DELETE_REPORTS_LOCKED,
+    M_RUN_DELETE_BUSY,
+    M_RUN_DELETE_FOLDER_IN_THE_WAY,
     M_REPORT_SCOPE_RUN_DELETED, M_REPORT_NO_PAPER_PATCH,
     M_REPORT_PAPER_WHITE_FROM_PROFILE, M_REPORT_PAPER_WHITE_DOUBT,
     M_REPORT_JUDGED_ABSOLUTE_NO_PAPER_WHITE,

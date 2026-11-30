@@ -120,6 +120,8 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-RUN-DELETE-BUSY",  # 2026-11-30, Delete run refused while busy / unfinished
+    "M-RUN-DELETE-FOLDER-IN-THE-WAY",  # 2026-11-30, Delete run: a folder in the way
     "M-VERIFY-MODE-LINE",  # 2026-11-30, F1a (verification starts on its profile's mode)
     "M-VERIFY-MODE-LINE-SET",  # 2026-11-30, F1a (verification starts on its profile's mode)
     "M-VERIFY-MODE-LINE-UNKNOWN",  # 2026-11-30, F1a (verification starts on its profile's mode)
