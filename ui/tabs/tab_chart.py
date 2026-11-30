@@ -27975,12 +27975,14 @@ class TabChart(QWidget):
                 # an i1iO honeycomb (item 80d, Beta): its nominal slot, from its
                 # side file, as the estimate shows it (`_predict_layout_info`);
                 # a square i1iO chart has no shape there and goes on below
+                # (the side file is read here as plain JSON: with the i1iO
+                # Beta off, opening an old i1iO project loads no i1iO code)
                 try:
-                    from workflow.i1io.chart import side_file_is_hex
-                    from workflow.i1io.measure_chart import read_side
-                    side = read_side(Path(ti2))
-                    pm = (side or {}).get("patch_mm")
-                    if side_file_is_hex(side) and pm:
+                    _t = str(ti2)
+                    _t = _t[:-4] if _t.lower().endswith(".ti2") else _t
+                    side = json.loads(read_text(Path(_t + ".i1io.json")))
+                    pm = side.get("patch_mm") if isinstance(side, dict) else None
+                    if side.get("patch_shape") == "hexagon" and pm:
                         return _panel_patch_size_mm(
                             float(pm[0]), float(pm[1]), True,
                             bool(side.get("hex_turned")))

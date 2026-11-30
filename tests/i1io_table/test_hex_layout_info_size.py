@@ -97,3 +97,15 @@ def test_a_square_i1io_estimate_keeps_the_pixel_rule():
     lay = geometry.compute(g, w, h, geometry.patches_per_sheet(g, w, h))
     r0 = geometry.patch_rects_px(g, w, h, lay, 300)[0]
     assert (pw, ph, pitch) == (r0["w"] * 25.4 / 300, r0["h"] * 25.4 / 300, 0.0)
+
+
+def test_the_panel_reads_the_shape_by_the_side_files_own_names():
+    """`TabChart._chart_patch_size_mm` reads the side file as plain JSON (so that, with the
+    Beta off, no i1iO code is loaded: tests/test_i1io_off_stale_project.py); its two literals
+    are the chart's own."""
+    import inspect
+    from ui.tabs.tab_chart import TabChart
+    from workflow.i1io import chart as C
+    src = inspect.getsource(TabChart._chart_patch_size_mm)
+    assert f'"{C.SHAPE_FIELD}"' in src and f'"{C.SHAPE_HEXAGON}"' in src
+    assert "workflow.i1io" not in src
