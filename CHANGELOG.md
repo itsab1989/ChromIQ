@@ -1,5 +1,23 @@
 # Changelog
 
+## v4.3.75
+
+**i1iO table (Beta): on hexagonal charts the row letters go down in one straight line, and the frame around the row being read follows the hexagons' outline.**
+
+### New
+
+- **i1iO table (Beta), hexagonal charts: the row letters go down in one straight line.** Before, they followed the zigzag of the honeycomb's edge. Now they line up, which makes them easier to read. No patch moves: only the letters' place on the printed sheet changes.
+- **i1iO table (Beta), hexagonal charts: in the Measure tab, the frame around the row being read follows the outline of its hexagons**, both with the honeycomb turned to straight strips and without, instead of a plain rectangle around them.
+- Square i1iO charts are made and shown exactly as in 4.3.74.
+
+### Fixed
+
+- A harmless error message that ChromIQ's own test tools could print when they shut down is gone. You never saw it in the app.
+
+### Known issues
+
+- These changes are tested on the simulated table only; they have not run on a real i1iO table yet.
+
 ## v4.3.74
 
 **i1iO table (Beta): a new option, off by default, reads a row patch by patch by itself when its strip could not be used. Charts for the table can now have hexagonal patches, which fit more patches on a sheet.**
