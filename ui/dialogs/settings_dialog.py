@@ -11436,7 +11436,7 @@ def i1io_auto_patch_help() -> str:
         tr("When the i1iO table reads rows as strips, the arm sometimes drives along a row to "
            "its end, but the strip's readings cannot be used. Without this option ChromIQ stops "
            "there and asks you what to do."),
-        tr("On: ChromIQ then reads that row patch by patch by itself, one patch after the "
+        tr("On: ChromIQ then reads that row patch by patch automatically, one patch after the "
            "other, and goes on without asking. This is slower (a few seconds for each patch), "
            "and it is the same as answering “Read it patch by patch” yourself, without the "
            "question. It does this once for each row: if the row read patch by patch does not "
@@ -11446,8 +11446,8 @@ def i1io_auto_patch_help() -> str:
            "instrument or a hand: when the colours say the sheet may have moved out of place, when "
            "anything went wrong before or during the move, and after you pressed Stop or reported "
            "a problem. With this option on, ChromIQ does not ask whether to read the rest of a "
-           "page patch by patch: each row whose patches could not be placed is tried patch by "
-           "patch by itself, and the next row is read as a strip again. Without this option, ChromIQ "
+           "page patch by patch: each row whose patches could not be placed is read patch by "
+           "patch automatically, once, and the next row is read as a strip again. Without this option, ChromIQ "
            "asks that question when a second row of the same page cannot be used because its "
            "patches could not be placed."),
         tr("**Default:** on")))

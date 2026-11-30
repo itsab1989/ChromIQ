@@ -5577,9 +5577,12 @@ class TableJob:
                 refused.add(plan.index)
                 # (R3: a page where the COLOURS refused a row lies beside its place patch by patch
                 # too: the rest is never offered there, the page says to aim again)
-                offer_rest = (not self.auto_patch_fallback
-                              and len(refused) >= 2 and self.page not in self.rest_offered
-                              and self.page not in self.colours_refused)
+                # fix round 2026-11-30: the offer is suppressed only when the automatic try is
+                # really DUE for this row; a second refusal that does not qualify (after a Stop,
+                # a sitting turned guided, calibration due, ...) keeps the 4.3.54 offer
+                offer_rest = (len(refused) >= 2 and self.page not in self.rest_offered
+                              and self.page not in self.colours_refused
+                              and not self._auto_patch_due(plan, rec, False, beside))
                 if offer_rest:
                     self.rest_offered.add(self.page)
                     self.diag.log("DATA", f"page {self.page + 1}: the row placement check "
@@ -5723,8 +5726,8 @@ class TableJob:
         sub-option on; only a STRIP row (single or dual) whose scan move ran with both arrivals
         confirmed and that was refused for its readings (AUTO_PATCH_REASONS); nothing of it kept
         (a dual row with its M0 kept is asked, decision 3); never together with the "rest patch
-        by patch" offer (decision 4, revised 2026-11-30: with the sub-option on that offer is
-        not made at all, so *offer_rest* is always False here); once per row in a sitting; never
+        by patch" offer (decision 4, revised 2026-11-30: that offer is made only when this try
+        is NOT due, so with the try due *offer_rest* is False here); once per row in a sitting; never
         after a Stop, a problem report, a fault or anything that turned the sitting guided, nor
         while the aims are void, a hands-off GO is due, or the calibration has no time for the
         row patch by patch (then the question says so, as today). Never raises."""
@@ -5740,6 +5743,9 @@ class TableJob:
                 and not beside and not rec.get("identity_dropped")
                 and not offer_rest
                 and (self.page, plan.index) not in self.auto_patch_tried
+                # redundant on purpose (defence in depth): "problems" and "stopped_by_person"
+                # are in TURNS_GUIDED, so _trouble_why() below refuses them already; no test
+                # can isolate this line, a mutation removing it is caught by _trouble_why()
                 and not self.problems and not self.stopped_by_person
                 and not self._pause_stop and not self.only_home
                 and self.turned_guided is None and self._trouble_why() is None

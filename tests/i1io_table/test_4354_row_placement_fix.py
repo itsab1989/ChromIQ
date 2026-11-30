@@ -361,7 +361,8 @@ def test_the_panel_shows_the_rest_of_the_page_only_when_offered(qtbot, monkeypat
         False, stp.PLACEMENT_REASON, info=real(plan, outdir, fired, **kw).info))
     # the rest offer exists only with the auto patch fallback off (decision 4, revised
     # 2026-11-30); the fallback is on by default, so this net switches it off
-    settings.set("i1io_table_auto_patch_fallback", False)
+    from ui import i1io_table_window as _W
+    monkeypatch.setattr(_W, "auto_patch_fallback", lambda _s: False)   # restored after the test
     win, sim, run, person, saved, finished = open_window(
         qtbot, monkeypatch, tmp_path, settings, asking=False, args=["-v", "-c", "1", "chart"])
     person.drive_until("row_failed_strip")

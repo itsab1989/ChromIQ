@@ -2423,20 +2423,31 @@ only. Nothing new is sent to the table or the instrument.
   CHANGES (`_save_and_close` compares with the stored value; nothing else writes the key, and no
   path writes every default), so a store without the key never touched the box and now reads ON;
   a stored `false` was unticked by hand and stays off; a stored `true` stays on. No migration is
-  needed and none is made. The job's own default stays False (the window sets it at START from
+  needed and none is made. **Restore factory defaults** (Preferences) clears the whole store
+  except the presets, so the key reads ON again, and it also switches the i1iO Beta itself off
+  (`i1io_support_beta` defaults to off), so nothing is driven until the Beta is switched on again.
+  The job's own default stays False (the window sets it at START from
   the setting), so a job built without the window is the off net.
 * **Decision 4, revised: no "rest of the page" question while the fallback is on.** With the
   sub-option on, the row placement check's second refusal on a page no longer asks
-  M-I1IO-DRIVE-ROW-PLACEMENT-REST: the offer is not made at all (`offer_rest` is False, the page is
-  not recorded as offered, the rest of the page is not switched to patches). Every refused strip
+  M-I1IO-DRIVE-ROW-PLACEMENT-REST when that row's automatic try is DUE: the offer is not made (the
+  page is not recorded as offered, the rest of the page is not switched to patches) and the row is
+  tried. When the try is not due for that row (after a Stop, a sitting turned guided, calibration
+  due, void aims, a hands-off GO due, and every other guard), the row is asked with the rest offer,
+  exactly as before (fix round of 2026-11-30, the safety review's nit). Every refused strip
   row that qualifies is tried patch by patch by itself, once per row, under every existing guard of
   the section above (never after Stop, End, a problem report, a sitting turned guided, the identity
   and page blend checks, refusals before or during the move, an empty delivery, calibration due, void
   aims, a hands-off GO due, a dual row that kept its M0, and the rest), and the next row is read as
-  a strip again. A row that does not qualify is asked on M-I1IO-DRIVE-ROW-FAILED-STRIP, without the
-  rest offer. A row whose automatic try also fails is asked as before, with
+  a strip again. A first refusal that does not qualify is asked on M-I1IO-DRIVE-ROW-FAILED-STRIP as
+  before. A row whose automatic try also fails is asked as before, with
   M-I1IO-DRIVE-ROW-FAILED-AFTER-AUTO first ("tried both ways"). **With the fallback off, everything
   is as before, the rest question included.**
+* **No cap per page (the coordinator's decision, 2026-11-30).** There is no limit on automatic
+  tries per page: one per row, and a page may have as many as it has refused rows. A sheet that
+  slid is still caught, because the colour checks and the row identity check turn a misplaced row
+  into a question (they are never tried automatically, and the page blend check offers only End),
+  so a cap would only add questions about rows whose placement was refused for their readings.
 * **The wire.** Each automatic try is byte for byte the person's "Read it patch by patch" answer
   after its GO; for a page of placement refusals, the fallback on (no question) and the fallback off
   with the person answering "Read it patch by patch" every time give the same table lines and the
@@ -2448,12 +2459,14 @@ only. Nothing new is sent to the table or the instrument.
   > or a hand: when the colours say the sheet may have moved out of place, when anything went wrong
   > before or during the move, and after you pressed Stop or reported a problem. With this option
   > on, ChromIQ does not ask whether to read the rest of a page patch by patch: each row whose
-  > patches could not be placed is tried patch by patch by itself, and the next row is read as a
-  > strip again. Without this option, ChromIQ asks that question when a second row of the same page
+  > patches could not be placed is read patch by patch automatically, once, and the next row is
+  > read as a strip again. Without this option, ChromIQ asks that question when a second row of the same page
   > cannot be used because its patches could not be placed.
   >
   > **Default:** on
 
+  Its second paragraph now begins "On: ChromIQ then reads that row patch by patch automatically"
+  (was "by itself"; fix round of 2026-11-30, with the translation challenger's corrections).
   (It replaces: "... reported a problem. When a second row of the same page cannot be used because
   its patches could not be placed, ChromIQ asks you too, and offers to read the rest of that page
   patch by patch." and "**Default:** off".)
@@ -2466,7 +2479,10 @@ only. Nothing new is sent to the table or the instrument.
   with two placement refusals running through without the question.
 
 Tests: `tests/i1io_table/test_4374_auto_patch_fallback.py` (`test_decision_4_*`,
-`test_the_default_*`, `test_the_setting_*`), `tests/i1io_table/test_hex_patches.py`.
+`test_the_default_*`, `test_the_setting_*`,
+`test_never_for_each_condition_on_the_pages_second_placement_refusal`,
+`test_the_rest_offer_is_kept_when_the_automatic_try_is_not_due`),
+`tests/i1io_table/test_hex_patches.py`.
 
 ### ⏳ Awaiting confirmation: hexagonal patches, read patch by patch only (item 80d, 2026-11-29, Beta)
 

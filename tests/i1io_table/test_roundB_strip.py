@@ -413,7 +413,8 @@ def test_the_panel_offers_four_ways_after_a_failed_strip(qtbot, monkeypatch, tmp
     monkeypatch.setattr(stp2, "cut_row", lambda plan, outdir, fired, **kw: stp2.Cut(
         False, "strip_patch_not_on_one_colour", info=real(plan, outdir, fired, **kw).info))
     # the question's own net: the auto patch fallback (on by default since 2026-11-30) off
-    settings.set("i1io_table_auto_patch_fallback", False)
+    from ui import i1io_table_window as _W
+    monkeypatch.setattr(_W, "auto_patch_fallback", lambda _s: False)   # restored after the test
     win, sim, run, person, saved, finished = open_window(
         qtbot, monkeypatch, tmp_path, settings, asking=False, args=STRIP)
     person.drive_until("row_failed_strip")

@@ -808,6 +808,79 @@ def test_never_for_each_other_condition(tmp_path, monkeypatch, cond):
     job.close()
 
 
+@pytest.mark.parametrize("cond", ["aims_void", "hands_off_due", "go_page", "pause_stop",
+                                  "turned_guided", "calibration_due", "only_home", "arm_free"])
+def test_never_for_each_condition_on_the_pages_second_placement_refusal(tmp_path, monkeypatch,
+                                                                         cond):
+    """Fix round 2026-11-30 (safety review, should-fix 1): the newly allowed path is the
+    automatic try at a page's SECOND placement refusal (until 4.3.76 that row was asked with the
+    rest offer). Every guard is proved there too: row 1 is tried and read; the guard is set right
+    after row 2's strip failed; row 2 gets no automatic try. And (nit 2) where row 2 is asked,
+    the question carries the 4.3.54 rest offer again, because the try was not due."""
+    from tests.i1io_table.test_job_reading import small_sheet
+    _broken_stream(monkeypatch, stp.PLACEMENT_REASON)
+    job, sim, helper, run, p, events = _job(tmp_path, sheet=small_sheet([4, 4, 4]), auto=True,
+                                            script={J.Confirm.ROW_FAILED_STRIP: "skip"})
+    _ready(job, p)
+    r1 = p.drive(job.read_row())
+    assert r1.ok and r1.detail["row_kind"] == "spot" and r1.detail["status"] == "read"
+    assert [t["row"] for t in job.auto_patch_tries] == [1]
+    real_due = J.TableJob._calibration_due_for
+    state = {"on": False}
+    monkeypatch.setattr(J.TableJob, "_calibration_due_for",
+                        lambda self, n: (cond == "calibration_due" and state["on"])
+                        or real_due(self, n))
+
+    def watch(ev):
+        if ev.get("event") == "row_end" and ev.get("status") == "failed" and not state["on"]:
+            state["on"] = True
+            if cond == "aims_void":
+                job.aims_void = True
+            elif cond == "hands_off_due":
+                job._hands_off_due = True
+            elif cond == "go_page":
+                job._go_page = None
+            elif cond == "pause_stop":
+                job._pause_stop = True
+            elif cond == "turned_guided":
+                job.turned_guided = "stopped_by_person"
+            elif cond == "only_home":
+                job.only_home = True
+            elif cond == "arm_free":
+                job._table.arm_free = True
+    job.on_progress = watch
+    try:
+        p.drive(job.read_row())
+    except AssertionError:
+        pass                                 # an answer the state no longer offers: fine here
+    assert state["on"], "row 2's strip did not fail"
+    assert [t["row"] for t in job.auto_patch_tries] == [1], job.auto_patch_tries
+    asked = [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
+    if cond in ("aims_void", "hands_off_due", "go_page", "turned_guided", "calibration_due"):
+        assert len(asked) == 1, p.asked
+    for a in asked:
+        assert a[2]["row"] == 2 and a[2]["offer_rest"] is True, a[2]
+    job.close()
+
+
+def test_the_rest_offer_is_kept_when_the_automatic_try_is_not_due(tmp_path, monkeypatch):
+    """Nit 2: fallback on, a sitting turned guided before the page: no row is tried by itself,
+    so row 1 is asked plainly and row 2 (the second placement refusal) WITH the rest offer, as
+    in 4.3.76."""
+    from tests.i1io_table.test_job_reading import small_sheet
+    _broken_stream(monkeypatch, stp.PLACEMENT_REASON)
+    job, sim, helper, run, p, events = _job(tmp_path, sheet=small_sheet(), auto=True,
+                                            script={J.Confirm.ROW_FAILED_STRIP: "skip"})
+    _ready(job, p)
+    job.turned_guided = "stopped_by_person"
+    p.drive(job.read_row())
+    p.drive(job.read_row())
+    asked = [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
+    assert [(a[2]["row"], a[2]["offer_rest"]) for a in asked] == [(1, False), (2, True)]
+    assert job.auto_patch_tries == [] and job.rest_offered == {0}
+    job.close()
+
+
 def _ti3_rows(path) -> "list[str]":
     text = Path(path).read_text(encoding="utf-8", errors="replace")
     body = text.split("\nBEGIN_DATA\n", 1)[1].split("\nEND_DATA", 1)[0]
