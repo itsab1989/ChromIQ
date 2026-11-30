@@ -27829,7 +27829,14 @@ class TabChart(QWidget):
             # .txf and barcode name and i1Profiler expects (review of
             # a7ca1489e: "6,01 x 6,01" for 6 mm patches); the pixels drawn
             # are unchanged
-            if dpi and getattr(geom, "key", "") != "XRISIS":
+            # an i1iO honeycomb (item 80d, Beta) shows its NOMINAL hexagon too,
+            # as the Create Chart summary does: every vertex is drawn from its
+            # exact position, and the first slot's whole pixels (one column 56
+            # px at 300 dpi, the next 57) scaled by 4/3 read 6.43 x 5.5 and
+            # 4.83 for a chart printed 6.35 x 5.5 on a 4.76 column pitch
+            _io_hex = (getattr(geom, "key", "") == "IO2"
+                       and instruments.is_hexagonal(geom))
+            if dpi and getattr(geom, "key", "") != "XRISIS" and not _io_hex:
                 try:
                     _r0 = geometry.patch_rects_px(geom, w_mm, h_mm, lay,
                                                   int(dpi))[0]
@@ -27962,6 +27969,21 @@ class TabChart(QWidget):
                     pm = (read_side_file(Path(ti2)) or {}).get("patch_mm")
                     if pm:
                         return (float(pm[0]), float(pm[1]), 0.0)
+                except Exception:  # noqa: BLE001 - the drawn size then
+                    pass
+            if recipe.get("instrument") == "IO2":
+                # an i1iO honeycomb (item 80d, Beta): its nominal slot, from its
+                # side file, as the estimate shows it (`_predict_layout_info`);
+                # a square i1iO chart has no shape there and goes on below
+                try:
+                    from workflow.i1io.chart import side_file_is_hex
+                    from workflow.i1io.measure_chart import read_side
+                    side = read_side(Path(ti2))
+                    pm = (side or {}).get("patch_mm")
+                    if side_file_is_hex(side) and pm:
+                        return _panel_patch_size_mm(
+                            float(pm[0]), float(pm[1]), True,
+                            bool(side.get("hex_turned")))
                 except Exception:  # noqa: BLE001 - the drawn size then
                     pass
             if not rects or dpi <= 0:
