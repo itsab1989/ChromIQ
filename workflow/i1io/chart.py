@@ -3139,6 +3139,22 @@ def letter_size_mm(geom, dpi: int, labels: "Labels | None") -> float:
         labels is not None and labels.size) else most)
 
 
+def letter_line(geom, strips):
+    """*strips* (`scan_strips`) with the run-out the strip letters (and a
+    "cycle" underline) are measured from. A square chart: each strip's own,
+    as before. A HONEYCOMB (Basti, 2026-11-30: "could the strip labels for
+    hexagons go down in a straight line instead of zig zags?"): the page's
+    farthest run-out for every strip, so the letters stand in one straight
+    line instead of following the turned honeycomb's half-patch stagger.
+    The strips that end there already put their letters on that line, so
+    the band the bottom margin holds (`letter_band_for`) is unchanged and no
+    patch moves."""
+    if not strips or not geom_is_hex(geom):
+        return strips
+    far = max(st[2] for st in strips)
+    return [(x, y0, far, col) for x, y0, _y1, col in strips]
+
+
 def strip_letters(geom, layout, w: float, h: float, page: int, dpi: int,
                   labels: "Labels | None" = None, draw=None,
                   rule: "str | None" = None):
@@ -3164,7 +3180,8 @@ def strip_letters(geom, layout, w: float, h: float, page: int, dpi: int,
     steps = max(1, layout.steps_in_pass)
     outer = h - labels.edge
     out = []
-    for x, _y0, y1, col in scan_strips(page_patches(geom, layout, w, h, page)):
+    for x, _y0, y1, col in letter_line(
+            geom, scan_strips(page_patches(geom, layout, w, h, page))):
         text = str(name(col[0][0] // steps + 1)).strip()
         bb = draw.textbbox((0, 0), text, font=font)
         length = (bb[2] - bb[0]) / s
@@ -3474,7 +3491,7 @@ def underline_rects(geom, layout, w: float, h: float, page: int,
     steps = max(1, layout.steps_in_pass)
     out = []
     if labels.underline == "cycle":
-        for x, _y0, y1, col in strips:
+        for x, _y0, y1, col in letter_line(geom, strips):
             y = y1 + F.LABEL_CLEAR_MM.value + labels.gap + labels.off_y
             k = (col[0][0] // steps) % len(ACCENT_RGB)
             out.append(((x - half + labels.off_x, y, x + half + labels.off_x,
