@@ -19,24 +19,35 @@ lies in this directory first, so no other test is touched."""
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
 import pytest
 
 _JOB = "workflow.i1io.table.job"
 _WIN = "ui.i1io_table_window"
-_HERE = Path(__file__).resolve().parent
+#: the node ids of this directory's tests (pytest's ids are relative to the rootdir, with "/")
+_PREFIX = "tests/i1io_table/"
 
 
 def _in_this_directory(request) -> bool:
+    """A string test on the node id: no filesystem call for each of the suite's tests
+    (review N-1)."""
     try:
-        return _HERE in Path(str(request.node.path)).resolve().parents
-    except (AttributeError, OSError, TypeError):
+        return str(request.node.nodeid).replace("\\", "/").startswith(_PREFIX)
+    except AttributeError:
         return False
 
 
+#: THE ORDER (review S-1, item 80d fix round). The ROOT conftest's autouse fixtures are set up
+#: in the order of their names, so these two are named to sort LAST ("_zz_"): set up after every
+#: other root fixture and torn down BEFORE any of them, as they were as directory-conftest
+#: fixtures. So a move refused while another fixture cleans up (a leaked window closed, the USB
+#: bus put back) still lies inside the breach check's span and is never wiped unseen by the next
+#: test's clear. "1" (the hold) before "2" (the breach check), as the old names sorted.
+#: `tests/i1io_table/test_the_hands_off_guards_are_on.py` pins it.
+
+
 @pytest.fixture(autouse=True)
-def _no_move_without_the_hands_off_confirmation(request):
+def _zz_i1io_2_no_move_without_the_hands_off_confirmation(request):
     if not _in_this_directory(request):
         yield
         return
@@ -54,7 +65,7 @@ def _no_move_without_the_hands_off_confirmation(request):
 
 
 @pytest.fixture(autouse=True)
-def _hands_off_answers_pressable_at_once(request):
+def _zz_i1io_1_hands_off_answers_pressable_at_once(request):
     """Review 14, S-1: the window holds an answer that IS the hands-off confirmation for
     ``HANDS_OFF_READY_MS`` (0.6 s) after its page is shown. The scripted person of these walks
     presses the moment a page is there, which stands for a person who waited: the walks check

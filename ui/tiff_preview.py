@@ -3482,6 +3482,7 @@ class TiffPreview(QWidget):
         if not on:
             self._hover_patch_loc = ""
             self._active_patch_box = None
+            self._active_is_mark = False
             self._active_patch_page = -1
             self.unsetCursor()
         self._schedule_refresh()

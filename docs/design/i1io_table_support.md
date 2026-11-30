@@ -2419,6 +2419,13 @@ Tested against the simulated table only; never printed, never run on a real tabl
   only when not the default; saved in presets, defaults and per target as every recipe field);
   never the generic `hflag` (`instruments.hex_capable("IO2")` is False), so a recipe carrying
   another instrument's tick stays square. Guided does not offer it.
+* **While Hexagonal is chosen** (fix round, 2026-11-30): the controls a honeycomb does not read
+  (the spacers, their width and colours, the edge spacers, both gaps) are greyed, each with its
+  reason in its tooltip; their values stay as they were and come back with Square, and so do
+  the aiming crosses as the person had them (or the square default). The preset summary names
+  the hexagon as printed (6.35 x 5.5 mm on a 4.76 mm pitch at 5.5 mm, straight strips). On the
+  Measure tab, the person's own "Patch-by-patch mode" tick of a square table chart comes back
+  after a hexagonal (or a CR30) chart. Guided never builds a honeycomb.
 * **Off, or Square:** the chart, its `.ti2`, its side file and its pages are those of before,
   byte for byte (tested with a stale `hflag` / `hex_flat_top` in the recipe).
 * **The layout.** The CR30 / SpectroScan honeycomb at equal width across the flats: the hexagon

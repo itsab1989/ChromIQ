@@ -351,12 +351,13 @@ def i1io_side_shape(chart_path: "str | Path | None") -> "tuple[bool, bool] | Non
     if not chart_path:
         return None
     p = Path(chart_path)
-    stems = [p] if p.suffix == "" else []
+    # BY NAME, never by pathlib's idea of a suffix (review N-4): a bare stem with a dot in it
+    # ("...-TC9.18-...") is a stem too, as `chart_is_hexagonal` below treats it
+    candidates = [artefact(p, ".i1io.json")]
     for ext in (".ti1", ".ti2", ".ti3", ".channels.json"):
         if p.name.lower().endswith(ext):
-            stems.append(Path(str(p)[: -len(ext)]))
-    for s in stems:
-        side = Path(str(s) + ".i1io.json")
+            candidates.insert(0, artefact(without_ext(p, ext), ".i1io.json"))
+    for side in candidates:
         try:
             if side.is_file():
                 doc = json.loads(read_text(side))

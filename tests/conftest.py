@@ -2802,5 +2802,5 @@ from tests.conftest_calibration import (      # noqa: E402,F401
 # reach that directory's files when they are named in two command-line groups (pytest 9). Each
 # one acts only on a test in tests/i1io_table (see the module's docstring).
 from tests.i1io_table.hands_off_fixtures import (      # noqa: E402,F401
-    _hands_off_answers_pressable_at_once, _no_move_without_the_hands_off_confirmation,
-    hands_off_hold)
+    _zz_i1io_1_hands_off_answers_pressable_at_once,
+    _zz_i1io_2_no_move_without_the_hands_off_confirmation, hands_off_hold)

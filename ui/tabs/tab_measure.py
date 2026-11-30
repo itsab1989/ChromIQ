@@ -3160,11 +3160,19 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
                 self._pbp_lock_snapshot = {m: (cb.isChecked(), cb.toolTip())
                                            for m, cb in pairs}
             start = self._table_pbp_start_values() if first else {}
+            # ITEM 80d fix round (review S-3): back from a LOCK (a hexagonal table chart, or a
+            # CR30 chart) to a table chart, the person's own table tick comes back as it was
+            # when the lock came on; the snapshot holds only the hand charts' value
+            held = None if first else getattr(self, "_pbp_table_held", None)
+            self._pbp_table_held = None
+            self._pbp_table_live = True
             for _m, cb in pairs:
                 cb.blockSignals(True)
                 try:
                     if first:
                         cb.setChecked(start.get(_m, True))
+                    elif held is not None and _m in held:
+                        cb.setChecked(bool(held[_m]))
                     cb.setEnabled(True)
                     if cb.objectName() == "locked_on":
                         cb.setObjectName("")
@@ -3181,6 +3189,11 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             if snap is None:
                 self._pbp_lock_snapshot = {m: (cb.isChecked(), cb.toolTip())
                                            for m, cb in pairs}
+            if getattr(self, "_pbp_table_live", False):
+                # review S-3: the lock comes on over a table chart the person was choosing
+                # on: their tick is kept for the next table chart (see the branch above)
+                self._pbp_table_held = {m: cb.isChecked() for m, cb in pairs}
+            self._pbp_table_live = False
             for _m, cb in pairs:
                 # Signals blocked: _LINKED_PAIRS mirrors these two in both
                 # directions, and both are being set to the same value here
@@ -3232,6 +3245,8 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
                 finally:
                     cb.blockSignals(False)
         elif snap is not None:
+            self._pbp_table_held = None
+            self._pbp_table_live = False
             for m, cb in pairs:
                 was, tip = snap[m]
                 cb.blockSignals(True)

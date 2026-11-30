@@ -14,29 +14,42 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GUARDS = ("_hands_off_answers_pressable_at_once", "_no_move_without_the_hands_off_confirmation")
+GUARDS = ("_zz_i1io_1_hands_off_answers_pressable_at_once",
+          "_zz_i1io_2_no_move_without_the_hands_off_confirmation")
 
 
 def test_the_guards_are_on_for_this_test(request):
     assert all(g in request.fixturenames for g in GUARDS), request.fixturenames
 
 
-def test_the_guards_stay_off_outside_the_directory():
+def test_the_guards_stay_off_outside_the_directory(request):
     from tests.i1io_table import hands_off_fixtures as HF
 
     class _Node:
-        path = ROOT / "tests" / "test_i18n.py"
+        nodeid = "tests/test_i18n.py::test_x"
 
     class _Req:
         node = _Node()
     assert HF._in_this_directory(_Req()) is False
+    assert HF._in_this_directory(request) is True
 
-    class _Here:
-        path = Path(__file__)
 
-    class _Req2:
-        node = _Here()
-    assert HF._in_this_directory(_Req2()) is True
+def test_the_guards_are_set_up_after_every_other_root_fixture(request):
+    """Review S-1: the two guards come LAST among the fixtures this test uses (so they are torn
+    down first, and a refused move during any other fixture's cleanup is still checked), the
+    hold before the breach check."""
+    names = list(request.fixturenames)
+    i1, i2 = (names.index(g) for g in GUARDS)
+    assert i1 < i2
+    others = [n for n in names if n.startswith("_") and n not in GUARDS]
+    assert others, names
+    assert all(names.index(n) < i1 for n in others), names
+    # every other autouse fixture the root conftest gives, by name, sorts before them
+    import tests.conftest as root
+    autouse = [n for n in dir(root)
+               if getattr(getattr(getattr(root, n), "_fixture_function_marker", None),
+                           "autouse", False)]
+    assert all(n < GUARDS[0] for n in autouse if n not in GUARDS), autouse
 
 
 def test_they_apply_when_the_directory_is_named_in_two_groups():
