@@ -244,6 +244,9 @@ def test_rest_patch_by_patch_and_the_end_line_in_the_window(qtbot, monkeypatch, 
         return cut
     monkeypatch.setattr(stp, "cut_row", cut_row)
     settings.set(W.ROW_SPEED_KEY, 1.95)
+    # the rest offer exists only with the auto patch fallback off (on by default since
+    # 2026-11-30, decision 4 revised): this net switches it off
+    monkeypatch.setattr(W, "auto_patch_fallback", lambda _s: False)    # restored after the test
     try:
         from tests.i1io_table.test_dual_table import shaped_sheet
         win, sim, run, person, saved, finished = open_window(

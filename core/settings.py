@@ -494,8 +494,12 @@ DEFAULTS: dict[str, Any] = {
     "i1io_table_row_speed_factor": 1.0,
     #: item 80b (2026-11-29, Preferences > Beta, under the i1iO option): a strip row refused only
     #: for its readings, after its move ended with both arrivals confirmed, is read once patch by
-    #: patch by itself instead of asking. Off (the default) = 4.3.73, line for line. Per computer
-    "i1io_table_auto_patch_fallback": False,
+    #: patch by itself instead of asking, and a page's "rest patch by patch" question is not
+    #: asked. ON by default since 2026-11-30 (Basti, after the table owner's first real-table
+    #: run of 4.3.76). Off = 4.3.73, line for line. Per computer. Preferences writes the key
+    #: only when the box CHANGES, so a store without it never touched the box (it gets this
+    #: default) and a stored False was switched off by hand (it stays off)
+    "i1io_table_auto_patch_fallback": True,
     #: the offer after a clean strip measurement was answered "Not now": not offered again
     "i1io_table_strip_offer_declined": False,
     #: Beta (Settings -> Beta): X-Rite i1iSis family charts, laid out by
