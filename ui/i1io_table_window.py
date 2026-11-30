@@ -78,6 +78,12 @@ ROW_SPEED_KEY = "i1io_table_row_speed_factor"
 #: for a table on that list (rows_note_retired)
 ROWS_DONE_KEY = "i1io_table_rows_completed_on"
 LAST_TABLE_KEY = "i1io_table_last_key"
+#: 2026-12-01: THE FIRST SITTING ON A TABLE IS GUIDED. The tables (salted keys, as above) on
+#: which a sitting was completed in any way (TableJob.sitting_completed: Save, no Stop, no
+#: problem report, a whole page read, as strips or patch by patch), comma-separated. A table on
+#: this list or on ROWS_DONE_KEY (a completed sitting in rows, kept since 4.3.52) is KNOWN
+#: (table_known); any other table gets a guided sitting whatever the guidance setting
+COMPLETED_KEY = "i1io_table_sittings_completed_on"
 #: 4.3.52 (design3 F8): THE SWITCH-OFF ALARM. Decided by us, not by the owner. False (the
 #: default, as measurement_window_sounds.md W-3 and core/sound.py's master switch say): the
 #: alarm is the "Instrument error" sound through the user's own sound settings, so it is silent
@@ -279,10 +285,11 @@ def measure_tab_accent() -> str:
 
 
 def presentation_for(settings) -> str:
-    """The presentation a START uses: the pop-ups when the person has switched the question
-    after each step off (the quiet mode), else the panel. Decided at START; a change in the
-    middle (the first page's tick) acts from the next START on."""
-    if QUIET_POPUPS and not ask_after_each_step(settings):
+    """The presentation a START uses: the pop-ups when the START is unguided (the quiet mode:
+    the guidance off and the table connected last known, guided_for_start), else the panel.
+    Decided at START; a change in the middle (the first page's tick) acts from the next START
+    on."""
+    if QUIET_POPUPS and not guided_for_start(settings):
         return PRESENTATION_POPUPS
     return PRESENTATION_PANEL
 
@@ -395,6 +402,34 @@ def consent_page_guided(settings) -> bool:
 guided = ask_after_each_step
 
 
+def _keys(settings, name) -> "list[str]":
+    return [x for x in str(settings.get(name, "") or "").split(",") if x]
+
+
+def table_known(settings, key: "str | None" = None) -> bool:
+    """2026-12-01: a sitting has been completed on the table *key* (None: the table connected
+    last): it is on COMPLETED_KEY or on ROWS_DONE_KEY. False without a key. Never raises (in
+    doubt: not known, so the sitting is guided)."""
+    try:
+        k = key if key is not None else str(settings.get(LAST_TABLE_KEY, "") or "")
+        return bool(k) and (k in _keys(settings, COMPLETED_KEY)
+                            or k in _keys(settings, ROWS_DONE_KEY))
+    except Exception:      # noqa: BLE001 - the safe answer
+        return False
+
+
+def guided_for_start(settings) -> bool:
+    """2026-12-01: whether a START builds a guided job: the guidance setting on, or the table
+    connected last not known (no table yet, or one never driven to the end). The job checks the
+    table actually connected again at its opening (TableJob._first_sitting_check)."""
+    return ask_after_each_step(settings) or not table_known(settings)
+
+
+def first_sitting_guided(settings) -> bool:
+    """The setting is off, and this START is guided only because the table is not known."""
+    return not ask_after_each_step(settings) and not table_known(settings)
+
+
 def row_speed_factor(settings) -> float:
     """4.3.54: "Row speed" (1.00 = ChromIQ's own choice; 0.50 to 2.00)."""
     from core.i1io_row_speed import clean
@@ -453,6 +488,12 @@ def _remember_table_after(win, job) -> None:
             return
         s = win._settings
         s.set(LAST_TABLE_KEY, key)
+        if getattr(job, "sitting_completed", lambda: False)() and \
+                key not in _keys(s, COMPLETED_KEY):
+            # 2026-12-01: this table was driven to the end: later sittings follow the setting
+            s.set(COMPLETED_KEY, ",".join(_keys(s, COMPLETED_KEY) + [key]))
+            from core.app_log import line
+            line("table known", why="a sitting was completed on this table")
         if job.rows_sitting_completed() and not rows_note_retired(s, key):
             done = [x for x in str(s.get(ROWS_DONE_KEY, "") or "").split(",") if x]
             s.set(ROWS_DONE_KEY, ",".join(done + [key]))
@@ -3687,10 +3728,21 @@ class TableMeasureWindow(QFrame):
 
     def _build_job(self) -> None:
         page = 0
+        # 2026-12-01: the first sitting on a table not known is guided, whatever the setting
+        self._first_sitting = first_sitting_guided(self._settings)
         self.job = JOB_FACTORY(self._sheet, page, self._run, self._stamp,
-                               guided(self._settings),
+                               guided_for_start(self._settings),
                                extra_logging=extra_logging(self._settings),
                                consent_version=consent_version_given(self._settings))
+        # ...and the job checks the table actually connected at its opening, by its key
+        self.job.known_table = self._table_is_known
+        if self._first_sitting:
+            try:
+                from core.app_log import line
+                line("table guidance", now="guided", was="off", why="first_sitting_on_this_table",
+                     table_known=False)
+            except Exception:      # noqa: BLE001 - a record only
+                pass
         # D-4b (Preferences > Beta, off by default): the table's stored white tile values
         self.job.stored_tile_white = stored_tile_white(self._settings)
         # item 80b (Preferences > Beta, on by default): a refused strip row patch by patch by
@@ -3974,7 +4026,9 @@ class TableMeasureWindow(QFrame):
                            if stored_tile_white(self._settings) else
                            tr("White reference: the i1Pro 2's own, as when you measure by hand "
                               "(Preferences > Beta)."))
-        if not guided(self._settings):
+        if self._first_sitting:
+            body = self.first_sitting_text() + "\n\n" + body
+        if not self.job.guided:
             # 4.3.52 (design3 F2 #4): with the guidance off the first page is not shown: START
             # MEASUREMENT is the start. Its notes go to the Measure tab's log and the app log
             # (and its instructions too, which a guided START shows here), and the notice area
@@ -4035,7 +4089,17 @@ class TableMeasureWindow(QFrame):
     def _on_ask_toggled(self, on: bool) -> None:
         self._settings.set(ASK_KEY, bool(on))
         if self.job is not None and self.job.phase == "new":
-            self.job.guided = bool(on)
+            # 2026-12-01: the first sitting on a table not known stays guided
+            self.job.guided = bool(on) or bool(getattr(self, "_first_sitting", False))
+
+    def _table_is_known(self, key) -> bool:
+        """The job's question at its opening (TableJob.known_table): the connected table."""
+        return table_known(self._settings, key)
+
+    def first_sitting_text(self) -> str:
+        return tr("ChromIQ has not yet completed a measurement on this table, so this "
+                  "measurement is guided step by step. Later measurements follow your setting "
+                  "in Preferences > Beta.")
 
     def _keep_awake(self, on: bool) -> None:
         """Item 74, P5: the computer does not go to sleep while the table's session is open (a
@@ -5981,6 +6045,7 @@ class TableMeasureWindow(QFrame):
         self._live_event(ev)
         self._auto_patch_event(ev)
         self._turned_guided_event(ev)
+        self._first_sitting_event(ev)
         self._countdown_event(ev)
         self.progress.emit(dict(ev))
         _applog_table_row(self, ev)
@@ -6031,6 +6096,23 @@ class TableMeasureWindow(QFrame):
         return tr("The measurement was stopped, or something did not go as expected. So "
                   "ChromIQ now asks every question again until this measurement ends, also "
                   "before the arm moves.")
+
+    def _first_sitting_event(self, ev: dict) -> None:
+        """2026-12-01: the job made this sitting guided at its opening, because the table
+        connected is not known (another table than the one connected last): the app log, the
+        notice area and the tab's log say so. Display and record only; never raises."""
+        try:
+            if ev.get("event") != "first_sitting_guided":
+                return
+            self._first_sitting = True
+            from core.app_log import line
+            line("table guidance", now="guided", was="off", why="first_sitting_on_this_table",
+                 at="opening", key_known=bool(ev.get("key_known")))
+            text = self.first_sitting_text()
+            self.notice.emit(text)
+            self._say(text)
+        except Exception:      # noqa: BLE001 - a record, never in the way
+            log.debug("i1iO table: the first sitting was not shown", exc_info=True)
 
     def _turned_guided_event(self, ev: dict) -> None:
         """The job turned the rest of the sitting guided (a Stop, a problem, a fault): the app

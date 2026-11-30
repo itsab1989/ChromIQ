@@ -2539,13 +2539,47 @@ the instrument.
 * **The changed text** (§M-PROPOSED, all 13 languages), M-I1IO-DRIVE-CONSENT-GUIDANCE's second
   paragraph:
 
-  > Guided, step by step measurement. This is now off unless you switch it on. The box below shows
-  > how it is set for you: tick it if ChromIQ should ask you before each step. You can also change
-  > it later in Preferences > Beta. While it is on, ChromIQ asks you before each step of a table
+  > Guided, step by step measurement. It is now off by default. The box below shows your own
+  > setting: tick it if ChromIQ should ask you before each step. The first measurement on a table
+  > ChromIQ has not yet measured to the end is always guided. You can also change it later in
+  > Preferences > Beta. While it is on, ChromIQ asks you before each step of a table
   > measurement. While it is off, ChromIQ does not ask before the arm moves, and it opens the
   > i1Pro 2 without asking. {countdown}Please stay beside the table while it measures, and watch
   > it.
 
+* **The first sitting on a table is always guided** (the coordinator's ruling on the safety
+  review, 2026-12-01: the evidence for "off" comes from one owner whose table already had a
+  reach record; a new table has none). With the guidance off, a table on which no sitting was
+  completed before gets a guided sitting; later sittings on it follow the setting.
+  * **The signal.** A table is KNOWN when its salted key (`reach.table_key`, no serial) is on
+    `i1io_table_sittings_completed_on` (new: written after a sitting that `TableJob.
+    sitting_completed()`: ended with Save, no Stop, no problem report, at least one page with
+    every row read, as strips or patch by patch) or on `i1io_table_rows_completed_on` (kept
+    since 4.3.52: a completed sitting in rows). Not the reach record: the job stores it as soon as
+    the arm has reached farther (`_reach_save`), finished or not, so it does not say that a
+    sitting went through.
+    Not the rows list alone: a person who reads only patch by patch (hexagons) would never get
+    on it. The table owner's table is on the rows list already, so his sittings stay unguided.
+  * **Decided twice, from the table, before anything moves.** At START the window builds a
+    guided job when the setting is off and the table connected LAST is not known (or no table
+    was ever connected): the first page is shown, with "ChromIQ has not yet completed a
+    measurement on this table, so this measurement is guided step by step. Later measurements
+    follow your setting in Preferences > Beta." above its text, in the panel presentation. At
+    the opening the job reads the CONNECTED table's key (`_load_reach`) and asks the window
+    (`known_table`) before any line that moves; a table not known (or without a key) turns the
+    job guided (`_first_sitting_check`; the notice area and the tab's log say the same
+    sentence; the app log has "table guidance: now=guided ... why=first_sitting_on_this_table
+    at=opening"). Nothing is sent for it.
+  * **Known limit, for the safety review:** when another table is connected than the one
+    connected last, and the last one is known, the START is unguided until the opening, so the
+    question before the USB opening (arm at its resting place, only the sheet on the bed) was
+    answered by the setting, as in every unguided START; every question from the opening on
+    is asked.
+  * The first page's tick shows the SETTING (off); unticking it there does not make the first
+    sitting unguided. The setting itself is not changed by the rule.
+  * **The wire** of a known table with the setting off is the unguided wire as before
+    (`test_the_wire_of_a_sitting_is_the_same_for_a_missing_key_and_a_stored_false`, which
+    also compares the helper records and reads one row as a strip).
 * **The detailed log's own-speed line** (English only, a fix found in the owner's slow65 sitting).
   "row N: <reason>; it is read again at ChromIQ's own speed S mm/s (factor 1.00), not at F mm/s"
   was written as soon as a strip row read at a "Row speed" other than 1.00 was refused, before

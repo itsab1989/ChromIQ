@@ -1033,6 +1033,15 @@ class TableJob:
         #: although the guidance is off (a Stop, a problem report, a fault: TURNS_GUIDED), or
         #: None. Set once, never cleared: see :attr:`guided_now`
         self.turned_guided: "str | None" = None
+        #: 2026-12-01: THE FIRST SITTING ON A TABLE IS GUIDED. The window's answer to "has a
+        #: sitting on the table with this salted key been completed before" (``callable(key) ->
+        #: bool``); None: not asked (a job built without the window keeps its own ``guided``).
+        #: Asked once, at the opening, right after this table's key is known and before
+        #: anything can move (:meth:`_first_sitting_check`)
+        self.known_table = None
+        #: True when this sitting was made guided at the opening because the CONNECTED table
+        #: is not on the window's list (the guidance setting off, the last table known)
+        self.first_sitting_guided = False
         #: the first step that ended on a fault (an exception: a refusal, a doubt, a stop)
         self._fault_seen: "str | None" = None
         #: D-4b (an option, off until the owner decides): the white of this measurement scaled
@@ -2344,6 +2353,7 @@ class TableJob:
         d._touch_out = lambda: "asked after the step"
         state = d.opening()
         self._load_reach(d)
+        self._first_sitting_check()
         out = {"table": state, "system": pf.system, "a0": d.a0_answer}
         if d.mode_left_on:
             # 2026-11-21: an earlier ending left the aiming mode on: the window asks the
@@ -3375,6 +3385,50 @@ class TableJob:
                               f"({r.right_how}), motors arrived up to Y {r.motor_front_y}")
         self._seed_front_from_motors()
         self._write_reach_diag()
+
+    def _first_sitting_check(self) -> None:
+        """2026-12-01 (the coordinator's ruling on the safety review): with the guidance off, a
+        table on which no sitting was completed before gets a GUIDED sitting. Decided here, by
+        the key of the table actually connected (read at the opening, nothing moved yet); a
+        table without a key (its memory block could not be hashed) counts as not known. Sends
+        nothing. The window has already built a guided job when the table connected last is
+        not known; this catches another table connected in its place. Never raises (in doubt:
+        guided)."""
+        if self.guided or self.known_table is None:
+            return
+        key = getattr(getattr(self, "reach", None), "key", None)
+        try:
+            known = bool(key) and bool(self.known_table(key))
+        except Exception:      # noqa: BLE001 - in doubt: not known, so guided
+            known = False
+        if known:
+            return
+        self.guided = True
+        self.first_sitting_guided = True
+        try:
+            self.diag.log("INFO", "no sitting has been completed on this table before "
+                                  f"({'key ' + key if key else 'no key'}): this sitting is "
+                                  "guided step by step, whatever the guidance setting")
+        except Exception:      # noqa: BLE001 - a record only
+            pass
+        self._progress(event="first_sitting_guided", key_known=bool(key))
+
+    def sitting_completed(self) -> bool:
+        """2026-12-01: this sitting ended with Save, nobody pressed Stop or reported a problem,
+        and at least one page has every one of its rows read (as strips or patch by patch, a
+        row the automatic patch try read included). The window then puts the table on its list
+        of tables driven to completion. Never raises."""
+        try:
+            if self.ended != "saved" or self.stop_pressed or self.problems \
+                    or self.stopped_by_person:
+                return False
+            for pg, rows in self.row_status.items():
+                n = sp.rows_on_page(self.sheet, pg)
+                if n and len(rows) == n and all(v == "read" for v in rows.values()):
+                    return True
+            return False
+        except Exception:      # noqa: BLE001 - when in doubt, not completed
+            return False
 
     def _apply_reach(self) -> None:
         """The table module's gate checks every computed line against the same front as the job

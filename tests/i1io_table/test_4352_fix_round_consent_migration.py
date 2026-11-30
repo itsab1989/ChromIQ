@@ -26,8 +26,9 @@ from tests.i1io_table.window_sim import WindowSim
 from ui import i1io_table_window as W
 from workflow import measurement_messages as M
 
-SENTENCE = ("This is now off unless you switch it on. The box below shows how it is set for you: "
-            "tick it if ChromIQ should ask you before each step. You can also change it later in "
+SENTENCE = ("It is now off by default. The box below shows your own setting: tick it if ChromIQ "
+            "should ask you before each step. The first measurement on a table ChromIQ has not "
+            "yet measured to the end is always guided. You can also change it later in "
             "Preferences > Beta.")
 OLD_SENTENCE = ("This is switched on now, also if you had switched off the earlier question.")
 
@@ -53,6 +54,9 @@ INI_4350_ON = ("[General]\ni1io_table_consent_given=3\ni1io_table_ask_after_each
 
 
 def _start(qtbot, monkeypatch, tmp_path, s):
+    # a table driven to the end before (2026-12-01: a first sitting is guided whatever the
+    # setting; test_first_sitting_guided.py): these tests are about the consent page
+    monkeypatch.setattr(W, "table_known", lambda *a, **k: True)
     sim = WindowSim()
     monkeypatch.setattr(W, "JOB_FACTORY", sim.factory)
     monkeypatch.setattr(W, "USB_STATUS", lambda: (True, ""))

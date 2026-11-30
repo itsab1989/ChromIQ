@@ -47,13 +47,20 @@ def project(tmp_path, sheet, name="Table-Target"):
 def open_window(qtbot, monkeypatch, tmp_path, settings, *, asking=True, sheet=None,
                 consent=True, sim=None, args=None, stamp=RS.STAMP, run=None,
                 replace_agreed=False, archive=None, presentation=None, guided=None,
-                aim_at=None):
+                aim_at=None, known_table=None):
     """*asking* False with *guided* None: the quiet mode as it was before 4.3.52 (every
     question asked, in pop-ups, no report after each step; see WindowSim.report_switch).
-    *guided* False: 4.3.52's "Guided, step by step measurement" off, as the app builds it."""
+    *guided* False: 4.3.52's "Guided, step by step measurement" off, as the app builds it.
+    *known_table* (2026-12-01, the first sitting on a table is guided): None = known when the
+    guidance is off (these tests are about an unguided sitting on a table driven before), True /
+    False to say so; the real record decides when the test sets it up itself ("record")."""
     sheet = sheet or small_sheet()
     if run is None:
         _proj, run = project(tmp_path, sheet)
+    if known_table is None:
+        known_table = guided is False
+    if known_table != "record":
+        monkeypatch.setattr(W, "table_known", lambda *_a, _k=bool(known_table), **_kw: _k)
     sim = sim or WindowSim()
     monkeypatch.setattr(W, "JOB_FACTORY", sim.factory)
     monkeypatch.setattr(W, "USB_STATUS", lambda: (True, ""))
