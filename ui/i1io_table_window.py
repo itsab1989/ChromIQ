@@ -1769,9 +1769,13 @@ def _pool_is_idle() -> bool:
     panel's ``destroyed`` then reaches :meth:`_JobRelay.detach`. QThreadPool's destructor
     waits for every call it started, so none is left; asking the dead wrapper raised
     "wrapped C/C++ object of type QThreadPool has been deleted" (4.3.74 drives)."""
+    from PyQt6 import sip
+    pool = _POOL
+    if pool is None or sip.isdeleted(pool):     # never made (a new pool is idle), or gone
+        return True
     try:
-        return _pool().activeThreadCount() == 0
-    except RuntimeError:        # the C++ pool is gone, and with it every call it ran
+        return pool.activeThreadCount() == 0
+    except RuntimeError:        # fallback: the wrapper died between the two questions
         return True
 
 

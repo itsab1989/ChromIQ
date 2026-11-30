@@ -13,7 +13,14 @@ Nothing here sends anything to the table: ``detach`` / ``_reap`` / ``_Retire.ste
 Python objects go.
 
 MUTATION, proven red: ``_pool_is_idle`` back to ``_pool().activeThreadCount() == 0`` -> the
-subprocess prints the RuntimeError (exit 134) and the in-process detach raises.
+in-process detach raises, every time. Left to itself, the order in which sip destroys the pool
+and the main window at finalization is not fixed (against master's code the bare probe was red
+for some hash seeds and green for others, and even with ``PYTHONHASHSEED=0`` red 8 times in 10).
+So the probe pins the order the drives met: an ``atexit`` hook (atexit runs before the module
+globals are cleared) destroys the pool's C++ side first, and the main window goes after it, as
+before. The hash seed is pinned as well. Against master's code the probe then prints the
+RuntimeError and exits 134 every time (12 of 12 direct runs, and this test red 5 of 5,
+2026-11-30); with the fix it exits 0.
 """
 from __future__ import annotations
 
@@ -34,6 +41,9 @@ _PROBE = textwrap.dedent("""
     from ui import i1io_table_window as W
     app = QApplication(sys.argv)
     W._pool()
+    import atexit
+    from PyQt6 import sip
+    atexit.register(lambda: sip.delete(W._POOL))   # the pool goes first, every time
     relay = W._JobRelay()            # open, as during a row being read
     main = QWidget()                 # like the main window: Python-owned, holds the panel
     panel = QWidget(main)
@@ -45,7 +55,8 @@ _PROBE = textwrap.dedent("""
 def test_a_normal_interpreter_exit_with_an_open_panel_raises_nothing(tmp_path):
     probe = tmp_path / "exit_with_open_panel.py"
     probe.write_text(_PROBE, encoding="utf-8")
-    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    # a fixed seed as well, so nothing about the order is left to chance
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen", PYTHONHASHSEED="0")
     r = subprocess.run([sys.executable, str(probe), str(ROOT)], cwd=tmp_path, env=env,
                        capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=300)
