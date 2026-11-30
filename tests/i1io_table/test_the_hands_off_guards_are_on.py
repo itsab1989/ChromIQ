@@ -64,6 +64,7 @@ def test_they_apply_when_the_directory_is_named_in_two_groups():
          "tests/i1io_table/test_bed_sim.py", "tests/test_hex_support.py",
          "tests/i1io_table/test_the_hands_off_guards_are_on.py",
          "-k", "test_the_guards_are_on_for_this_test"],
-        cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+        cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8",
+        timeout=600)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
     assert "1 passed" in r.stdout, r.stdout[-2000:]

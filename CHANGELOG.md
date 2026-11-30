@@ -4,7 +4,7 @@
 
 **i1iO table (Beta): a new option, off by default, reads a row patch by patch by itself when its strip could not be used. Charts for the table can now have hexagonal patches, which fit more patches on a sheet.**
 
-### Added
+### New
 
 - **i1iO table (Beta): "If a row cannot be read as a strip, read it patch by patch automatically".** A new option in Preferences > Beta, under the i1iO table option, and off by default. When it is on and the arm has driven to the end of a row but the strip's readings could not be used, ChromIQ reads that row patch by patch by itself and goes on, instead of asking you. It is the same as answering "Read it patch by patch" yourself, only without the question, and it is slower (a few seconds for each patch). The panel and the log say which row was read this way, and why.
 - It tries this only once for each row: if the row read patch by patch cannot be used either, ChromIQ asks you as before.

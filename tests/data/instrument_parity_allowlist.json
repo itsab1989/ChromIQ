@@ -135,6 +135,42 @@
   {
    "check": "control",
    "mode": "manual",
+   "instrument": "IO2",
+   "item": "panel.i1io_shape",
+   "aspect": "present",
+   "expected": true,
+   "reason": "The i1iO table's patch shape (Square / Hexagonal) is its own choice (Beta); no other instrument has it."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "FD9",
+   "item": "panel.i1io_shape",
+   "aspect": "enabled",
+   "expected": false,
+   "reason": "Hidden for every instrument but the i1iO; the FD-9 greys every box of the group it does not read."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "IO2",
+   "item": "panel.i1io_shape",
+   "aspect": "present",
+   "expected": true,
+   "reason": "The i1iO table's patch shape (Square / Hexagonal) is its own choice (Beta); no other instrument has it."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "FD9",
+   "item": "panel.i1io_shape",
+   "aspect": "enabled",
+   "expected": false,
+   "reason": "Hidden for every instrument but the i1iO; the FD-9 greys every box of the group it does not read."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
    "instrument": [
     "CR30",
     "FD9",
@@ -3682,6 +3718,8 @@
     "i1io_align",
     "i1io_clip_border",
     "i1io_crosses",
+    "i1io_hex",
+    "i1io_hex_turned",
     "i1io_numbers_edge_mm",
     "i1io_text_align",
     "i1io_text_bold"

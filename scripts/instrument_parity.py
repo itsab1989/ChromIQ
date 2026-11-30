@@ -112,7 +112,9 @@ CANDIDATES: dict[str, Any] = {
     # the options of one instrument family each
     "i1io_crosses": False, "i1io_align": "center", "i1io_clip_border": True,
     "i1io_text_bold": False, "i1io_numbers_edge_mm": 7.0,
-    "i1io_text_align": "start", "hflag": True, "cm_density": 2,
+    "i1io_text_align": "start",
+    # item 80d (Beta): the i1iO's hexagonal patches and their turn
+    "i1io_hex": True, "i1io_hex_turned": False, "hflag": True, "cm_density": 2,
     "cm_stagger": True, "hex_flat_top": True, "fd9_gap_mm": 2.0,
     "fd9_clip_border": True,
     # the i1iSis family's own (a Beta, 2026-11-14)

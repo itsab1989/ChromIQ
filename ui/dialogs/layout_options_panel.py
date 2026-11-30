@@ -2052,6 +2052,9 @@ class LayoutOptionsPanel(QWidget):
             self.i1io_hex_turned_cb = WrappingCheckBox(
                 tr("Straight strips (turn the honeycomb 30°)"), self)
             self.i1io_hex_turned_cb.setChecked(True)
+            # enabled only while shown for a honeycomb (`_i1io_sync_shape`), so a
+            # panel that never showed the i1iO starts as one that left it
+            self.i1io_hex_turned_cb.setEnabled(False)
             self._i1io_hex_turned_tip = TooltipButton(
                 tr("Straight strips"), i1io_hex_turned_help(), self)
             self._patch_fields_grid.addWidget(self.i1io_hex_turned_cb, 5, 1)
@@ -4816,7 +4819,9 @@ class LayoutOptionsPanel(QWidget):
         for w in self._i1io_shape_row:
             if w is not None:
                 w.setVisible(on)
-        box.setEnabled(on)
+        # only shown or hidden, never greyed here (as the Chart layout box): leaving the
+        # i1iO must leave the box as a panel that never showed it, so the next
+        # instrument's panel is the same either way
         self._i1io_sync_shape()
 
     def _i1io_show_layout(self, on: bool) -> None:

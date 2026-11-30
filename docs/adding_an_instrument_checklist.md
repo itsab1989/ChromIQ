@@ -222,7 +222,13 @@ Layout:
       `workflow/layout_engine/geometry.py::placement`,
       `workflow/layout_engine/geometry.py::strip_rects_px`,
       `workflow/layout_engine/geometry.py::patch_rects_px`, each branch asking
-      the switch.
+      the switch. A patch shape the instrument offers (hexagons) is
+      answered in `workflow/hex_support.py::recipe_is_hexagonal`,
+      `workflow/hex_support.py::recipe_is_flat_top` and, for a chart on
+      disk, `workflow/hex_support.py::chart_is_hexagonal`, asking only the
+      new instrument's own field (example: the i1iO's `i1io_hex` and its
+      side file, `workflow/hex_support.py::i1io_side_shape`), so no other
+      chart is answered differently.
 - [ ] **2.11** A sheet check before any file is written (example
       `workflow/i1io/chart.py::check_sheet`); for a camera or scanner type
       reader, the instrument's own detector on a synthetic scan of every
