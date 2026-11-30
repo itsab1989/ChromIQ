@@ -6459,6 +6459,9 @@ class TabProfile(QWidget):
         On a colour-space / format mismatch the merge is skipped, the user is
         told, and the profile is built from the fresh measurements only.
         """
+        # the two files a merge combined, for the build's mode record
+        # (`_measurement_mode_record`); None when this build merges nothing
+        self._build_merge_inputs = None
         plan = self._preconditioning_merge_plan(params)
         if plan is None:
             return params
@@ -6493,6 +6496,7 @@ class TabProfile(QWidget):
             f"[INFO] ChromIQ refinement: merged pre-conditioning data from "
             f"{src.name} — building from {total} patches ({merged.name})."
         )
+        self._build_merge_inputs = (Path(fresh), Path(src), Path(merged))
         return replace(params, ti3_path=merged)
 
     def _ask_merge_unrecorded_condition(self, check) -> bool:
@@ -7518,6 +7522,36 @@ class TabProfile(QWidget):
             self.profile_built.emit(self._ti3_path, self._icc_path)
         self._show_build_result_dialog(self._icc_path, [])
 
+    def _measurement_mode_record(self, run) -> dict:
+        """`workflow.measurement_mode.mode_record` for the readings this
+        build read: the build's own parameters when it has them, else what
+        the tab shows (a direct call)."""
+        try:
+            from workflow.measurement_mode import mode_record
+            params = getattr(self, "_active_params", None)
+            if params is not None and getattr(params, "ti3_path", None):
+                main = Path(params.ti3_path)
+                readings = Path(params.readings_from or params.ti3_path)
+            else:
+                ti3 = getattr(self, "_ti3_path", None)
+                if ti3 is None:
+                    return {}
+                main = Path(ti3)
+                rf = (self._build_from_file()
+                      if hasattr(self, "_build_from_file") else None)
+                readings = Path(rf) if rf is not None else main
+            # a refinement merge: merged.ti3 has the fresh file's header
+            # only (`average -m`), so both inputs are asked
+            merge = getattr(self, "_build_merge_inputs", None)
+            inputs = None
+            if merge is not None and readings == merge[2] == main:
+                inputs = [merge[0], merge[1]]
+            return mode_record(readings, main=main, run_dir=run.dir,
+                               inputs=inputs)
+        except Exception:      # noqa: BLE001 - a record never fails a build
+            log.debug("measurement mode not recorded", exc_info=True)
+            return {}
+
     def _record_profile_build(self, icc: Path, info: dict) -> None:
         """Write how the profile was built into the run's ``meta.json``
         (`Run.record_profile_build`). Only inside a real run: a measurement
@@ -7535,6 +7569,14 @@ class TabProfile(QWidget):
                      if hasattr(self, "_built_from_record") else {})
             if built:
                 info.update(built)
+            # Every build, Beta on or off (Basti, 2026-11-30): the mode of
+            # the readings it was built from, as the file says it. A key of
+            # its own: nothing reads it yet, so no report changes
+            # (`workflow.measurement_mode`).
+            mode = self._measurement_mode_record(run)
+            if mode:
+                from workflow.measurement_mode import MODE_KEY
+                info[MODE_KEY] = mode
             # Issue 217: the observer, illuminant and FWA compensation the
             # build passed on, so Check & Refine checks this profile with
             # the same (`workflow.check_colorimetry`).

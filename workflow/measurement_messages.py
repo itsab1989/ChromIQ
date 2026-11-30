@@ -16455,6 +16455,183 @@ AIM_AT_MESSAGES = (
 )
 
 
+# ---- F1a (Knut, 2026-11-30): a verification starts on its profile's measurement mode --------
+# workflow/verify_mode.py, ui/verify_mode_ui.py. {run}: the profile run's name; {mode},
+# {profile_mode}, {chosen_mode}: a mode by the name the "Spectral filter type (-F)" list gives
+# it ("M1: D50 daylight (with UV)"); {profile_short}, {chosen_short}: "M1"; {setting}: the
+# control's own name; {option}, {where}, {keep}: the Beta switches as Preferences names them.
+
+#: the Measure tab's line, verification targets only (Guided, Manual and Import alike)
+M_VERIFY_MODE_LINE = _m(
+    "M-VERIFY-MODE-LINE",
+    "The profile's measurement mode",
+    "The readings the profile of {run} was built from were taken in “{mode}”.",
+    approved=False)
+
+#: ...its second sentence while the mode control holds the mode ChromIQ set
+M_VERIFY_MODE_LINE_SET = _m(
+    "M-VERIFY-MODE-LINE-SET",
+    "The profile's measurement mode",
+    "This verification starts in the same mode.",
+    approved=False)
+
+M_VERIFY_MODE_LINE_UNKNOWN = _m(
+    "M-VERIFY-MODE-LINE-UNKNOWN",
+    "The profile's measurement mode",
+    "The profile of {run} does not record which measurement mode its readings were taken in, "
+    "so nothing is set for you here.",
+    approved=False)
+
+M_VERIFY_MODE_LINE_MIXED = _m(
+    "M-VERIFY-MODE-LINE-MIXED",
+    "The profile's measurement mode",
+    "The readings the profile of {run} was built from were taken in more than one measurement "
+    "mode, so nothing is set for you here.",
+    approved=False)
+
+M_VERIFY_MODE_LINE_CANNOT = _m(
+    "M-VERIFY-MODE-LINE-CANNOT",
+    "The profile's measurement mode",
+    "The readings the profile of {run} was built from were taken in “{mode}”, and this "
+    "verification cannot be set to that mode here. The (i) beside this line says why and what "
+    "you can do.",
+    approved=False)
+
+#: CHALLENGE S9: an imported verification whose file names another known mode (no window)
+M_VERIFY_MODE_LINE_IMPORTED = _m(
+    "M-VERIFY-MODE-LINE-IMPORTED",
+    "The profile's measurement mode",
+    "The readings imported for this verification were taken in “{chosen_mode}”, so the report "
+    "compares them with a profile whose readings were taken in another mode.",
+    approved=False)
+
+#: the (i) beside the line
+M_VERIFY_MODE_INFO = _m(
+    "M-VERIFY-MODE-INFO",
+    "The profile's measurement mode",
+    "The measurement mode is the light the instrument shines on the paper. “{m0}” is the "
+    "instrument's own lamp, “{m1}” is like daylight with its ultraviolet, and “{m2}” leaves the "
+    "ultraviolet out. Optical brighteners in the paper glow under ultraviolet light, so the same "
+    "print reads differently in each mode.\n\n"
+    "A verification compares a new print with what the profile expects. That is only a fair "
+    "comparison when the print is measured in the same mode as the readings the profile was "
+    "built from. So when you open a verification, the Measure tab starts on the profile's mode: "
+    "{where_set}. You can still choose another mode, for example to see how "
+    "this paper reads in it. ChromIQ then asks you once whether you mean it, and nothing is "
+    "measured until you press Start.\n\n"
+    "In Guided mode, the measurement mode cannot be chosen: the readings it saves as the "
+    "measurement are always taken in “{m0}”. To measure in M1 or M2, switch to MANUAL mode at the "
+    "top and choose the mode under “{filter_setting}”.\n\n"
+    "An X-Rite i1Pro 2 can give M1 and M2 only through the dual scan (“{option}”, in {where}). "
+    "While that is switched off, a verification of a profile made from M1 or M2 readings of an "
+    "i1Pro 2 cannot be measured in that mode, and the line says so.\n\n"
+    "With “{keep}” switched on, an X-Rite i1Pro 3, or an i1Pro 2 measuring with the dual scan, "
+    "keeps M0, M1 and M2 from the same scan, and the report then compares in the profile's mode "
+    "whatever you choose here. ChromIQ does not ask in that case.\n\n"
+    "When the profile does not record its mode (it was built before ChromIQ kept this, it was "
+    "replaced or copied in afterwards, or it was built from imported readings that do not say), "
+    "nothing is set for you and nothing is checked.",
+    approved=False)
+
+#: Knut's case: the person sets another mode (the -F row in MANUAL, or the FD-9's own list).
+#: Buttons "Use {profile_short}" (the default, Return, Esc, the close box) and
+#: "Keep {chosen_short}"
+M_VERIFY_MODE_DIFFERS = _m(
+    "M-VERIFY-MODE-DIFFERS",
+    "This is not the mode the profile's readings were taken in",
+    "The readings the profile of {run} was built from were taken in “{profile_mode}”. You have "
+    "just set “{setting}” to “{chosen_mode}”.\n\n"
+    "Paper with optical brighteners reads differently in each mode, so a verification measured "
+    "in a different mode from the profile's readings shows that difference as if it were a fault in the print "
+    "or in the profile.\n\n"
+    "What each button does:\n\n"
+    "•  Use {profile_short}: put the setting back to “{profile_mode}”, the mode of the "
+    "profile.\n\n"
+    "•  Keep {chosen_short}: keep “{chosen_mode}”, if you want to measure in it on purpose. "
+    "ChromIQ will not ask again about this mode for this verification.\n\n"
+    "Nothing has been measured.",
+    approved=False)
+
+#: at START, for a difference nobody was asked about (an old store, Guided, a rebuilt
+#: profile, the table, the FD-9); its second part is one of the four below
+M_VERIFY_MODE_DIFFERS_START = _m(
+    "M-VERIFY-MODE-DIFFERS-START",
+    "This verification would be measured in a different mode from the profile's readings",
+    "The readings the profile of {run} was built from were taken in “{profile_mode}”. This "
+    "measurement would be taken in “{chosen_mode}”.\n\n"
+    "Paper with optical brighteners reads differently in each mode, so the report would show "
+    "that difference as if it were a fault in the print or in the profile.",
+    approved=False)
+
+#: ...when the profile's mode can be set: "Measure in {profile_short}" (the default),
+#: "Measure in {chosen_short}", Cancel (Esc)
+M_VERIFY_MODE_START_SET = _m(
+    "M-VERIFY-MODE-START-SET",
+    "This verification would be measured in a different mode from the profile's readings",
+    "What each button does:\n\n"
+    "•  Measure in {profile_short}: set “{setting}” to “{profile_mode}” and measure like the "
+    "profile. This is the usual choice.\n\n"
+    "•  Measure in {chosen_short}: measure in “{chosen_mode}” on purpose. ChromIQ will not ask "
+    "again about this mode for this verification.\n\n"
+    "•  Cancel: start nothing and change nothing.\n\n"
+    "Nothing has been measured yet.",
+    approved=False)
+
+#: ...in GUIDED, which has no choice of mode: "Measure in {chosen_short}" (the default), Cancel
+M_VERIFY_MODE_START_GUIDED = _m(
+    "M-VERIFY-MODE-START-GUIDED",
+    "This verification would be measured in a different mode from the profile's readings",
+    "In Guided mode, the measurement mode cannot be chosen: the readings it saves as the "
+    "measurement are always taken in “{chosen_mode}”. To measure in “{profile_mode}”, press "
+    "Cancel, switch to MANUAL mode at the top and choose it under “{setting}”. Or press “Measure in {chosen_short}” if you want to "
+    "measure in it on purpose.\n\n"
+    "Nothing has been measured yet.",
+    approved=False)
+
+#: ...when an i1Pro 2 would need the dual scan, which is off: "Measure in {chosen_short}"
+#: (the default), Cancel
+M_VERIFY_MODE_START_DUAL_OFF = _m(
+    "M-VERIFY-MODE-START-DUAL-OFF",
+    "This verification would be measured in a different mode from the profile's readings",
+    "An X-Rite i1Pro 2 gives M1 and M2 only through the dual scan, which is switched off. To "
+    "measure in “{profile_mode}” with an i1Pro 2, press Cancel and switch on “{option}” in "
+    "{where}. That switch sits under “{keep}”, which has to be switched on first. Or press "
+    "“Measure in {chosen_short}” if you want to measure in “{chosen_mode}” on purpose.\n\n"
+    "Nothing has been measured yet.",
+    approved=False)
+
+#: ...on the i1iO table when this installation's reading program cannot do the dual scan
+#: there: "Measure in {chosen_short}" (the default), Cancel
+M_VERIFY_MODE_START_TABLE = _m(
+    "M-VERIFY-MODE-START-TABLE",
+    "This verification would be measured in a different mode from the profile's readings",
+    "The i1iO table reads with an X-Rite i1Pro 2, which gives M1 and M2 only through the dual "
+    "scan, and the ChromIQ reading program in this installation cannot do the dual scan on the "
+    "table. Press “Measure in {chosen_short}” if you want to measure in “{chosen_mode}” on "
+    "purpose, or Cancel to start nothing.\n\n"
+    "Nothing has been measured yet.",
+    approved=False)
+
+#: CHALLENGE B2: added to either window while the instrument is not known yet and the read
+#: may keep the profile's mode anyway ("keep M0, M1 and M2" on)
+M_VERIFY_MODE_MAYBE_KEPT = _m(
+    "M-VERIFY-MODE-MAYBE-KEPT",
+    "This verification would be measured in a different mode from the profile's readings",
+    "Good to know: with “{keep}” switched on, an X-Rite i1Pro 3, or an i1Pro 2 measuring with "
+    "the dual scan, also keeps the readings in “{profile_mode}” from the same scan, and the "
+    "report then compares those. ChromIQ cannot tell yet which instrument you will use. With "
+    "any other instrument, only “{chosen_mode}” is measured.",
+    approved=False)
+
+VERIFY_MODE_MESSAGES = (
+    M_VERIFY_MODE_LINE, M_VERIFY_MODE_LINE_SET, M_VERIFY_MODE_LINE_UNKNOWN,
+    M_VERIFY_MODE_LINE_MIXED, M_VERIFY_MODE_LINE_CANNOT, M_VERIFY_MODE_LINE_IMPORTED,
+    M_VERIFY_MODE_INFO, M_VERIFY_MODE_DIFFERS, M_VERIFY_MODE_DIFFERS_START,
+    M_VERIFY_MODE_START_SET, M_VERIFY_MODE_START_GUIDED, M_VERIFY_MODE_START_DUAL_OFF,
+    M_VERIFY_MODE_START_TABLE, M_VERIFY_MODE_MAYBE_KEPT,
+)
+
+
 PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
     M_I1IO_DRIVE_ROW_FAILED, M_I1IO_DRIVE_ROW_FAILED_BESIDE, M_I1IO_DRIVE_ROW_FAILED_STRIP,
     M_I1IO_DRIVE_ROW_M0_ONLY,
@@ -16463,6 +16640,7 @@ PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
     M_I1IO_DRIVE_ROW_NOT_IN_PLACE, M_I1IO_DRIVE_ROW_NOT_IN_PLACE_SPOT)}
 
 CATALOGUE = {m.id: m for m in (
+    *VERIFY_MODE_MESSAGES,
     *PIECE_MESSAGES.values(),
     *ONLY_STRIPS_MESSAGES,
     *AIM_AT_MESSAGES,

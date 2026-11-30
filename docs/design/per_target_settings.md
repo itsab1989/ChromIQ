@@ -1262,6 +1262,98 @@ verification tree, shared by its dated checks the same way the chart is);
 Calibration → `cal/meta.json`. The two description/notes TEXT fields are not
 part of this ruling — they stay on the per-run description design (§9 Q4).
 
+**F1a — a verification starts on its profile's measurement mode.**
+
+**Confirmed by:** Knut, 2026-11-30.
+
+When a verification is measured, the Measure tab pre-selects the measurement
+mode its profile run was built from. This does not break F1: the value is
+stored in the verification's own store, and the setting stays fully available
+to change. When the person sets a mode that differs from the profile's, a
+warning window says so.
+
+#### ⏳ Awaiting confirmation: F1a as built (2026-11-30)
+
+**Confirmed by:** *nobody yet.*
+
+The rules are `workflow/verify_mode.py`, the Measure tab's part
+`ui/verify_mode_ui.py`; the texts are M-VERIFY-MODE-* in §M-PROPOSED of
+`unified_measurement_management.md`.
+
+- **The profile's mode** is read from the build's own record,
+  `profile_build["measurement_mode"]` (`workflow/measurement_mode.py`, written
+  by every build since 4.3.76, the Beta on or off), never from the Beta's
+  `measurement_condition`. It counts only while the record names the run's
+  profile as it is now (file name, size and SHA-256, as
+  `check_colorimetry.built_colorimetry` checks): a profile put back, copied in
+  or built before 4.3.76 is "not recorded", and then nothing is set and
+  nothing is checked. "Mixed" (a merge of readings in several modes) and M3
+  are shown in the line only.
+- **Which control.** An i1Pro family chart by hand: the MANUAL "Spectral filter
+  type (-F)" row (M0 = the row off, the instrument's normal mode; M1 = on, D50;
+  M2 = on, UV cut). With the i1Pro 2 dual scan on, the same row is the
+  condition choice. The i1iO table: the same row, which feeds the table's dual
+  plan. An FD-9 chart (FD-9 support on): its own "Measurement condition" list;
+  the FD-9's module is not changed. Any other instrument, and the IMPORT
+  module: nothing is set. Guided has no mode control; the module is never
+  switched.
+- **"Cannot be set here"**: M1 or M2 without the dual scan Beta when the
+  instrument known before START (its own report in this app run, the USB
+  list, the model it reported last time) is an X-Rite i1Pro 2, or, when no
+  instrument is known, when the profile's readings came from an i1Pro 2 (a
+  dual scan, or an import naming it); an i1Pro 3 known before START can be
+  set whatever read the profile, and the i1iO table while the dual scan is off or the reading program
+  cannot do it on the table. Nothing is set; the line and START say so.
+- **The record** `measure_settings["profile_mode"]` = `{"profile", "set",
+  "by": "app" | "person", "accepted"}` lives only in the verification store
+  (`runs/runN/verifications/meta.json`), decided by the store, and travels
+  with the chart's side files like the rest. `by` is worked out from the
+  values when the settings are written (the control still holds what the app
+  set = app). `accepted` is cleared when the profile's mode changes.
+- **When it is set**: at the end of every load of a verification target,
+  only when its store is empty (§4 S5) or its record says `by: app` (then a
+  rebuilt profile moves the value with it). An old store (settings written
+  before F1a, no record) and a record `by: person` are left exactly as they
+  are; START covers them. A dated verification whose measurement holds
+  readings is not re-evaluated (S-A1 governs a continued measurement).
+- **On the way out** of a verification, a mode the app set and nobody changed
+  goes back to the saved defaults, so a New run (seeded from the screen, §4a)
+  and every other target never opens on it.
+- **A starting value in the sense of §4c D-1 to D-4**: the pre-selection sets
+  only what the person has not chosen, and its own write is not an answer.
+  **Save as Defaults** therefore leaves the -F row's defaults as they were
+  while the row holds the app's value (D-3); the FD-9's list is not part of
+  Save as Defaults either way. A value the app set that can no longer be set
+  (a Beta switched off, another instrument, a profile whose mode is no longer
+  known) goes back to the saved defaults at the next load.
+- **The windows.** On the person's own change of the control (a click on the
+  row's tick, a choice in its list, the FD-9 list): M-VERIFY-MODE-DIFFERS,
+  "Use {profile}" (the default; Return, Esc and the close box) or "Keep
+  {chosen}" (noted as accepted). At START, at the very top, before the FD-9
+  and the i1iO table hand-offs, for a difference nobody was asked about:
+  M-VERIFY-MODE-DIFFERS-START with "Measure in {profile}" (the default; sets
+  the control and carries on), "Measure in {chosen}" (noted as accepted) and
+  Cancel (Esc; nothing started, nothing changed); in GUIDED and the
+  "cannot" cases only "Measure in {chosen}" and Cancel. It only asks: no
+  table or instrument command is sent from it (it reads the settings, the
+  operating system's USB list and, only while the dual scan Beta is on, the
+  reading program's list of what it can do). A continued measurement (Refine
+  / resume, an engine autosave to continue, the FD-9's Resume) is not asked
+  about. No sound.
+- **Not asked** when "X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 from
+  every scan" is on and the read keeps the profile's mode anyway (an i1Pro 3,
+  or an i1Pro 2 dual scan) and the profile's build recorded that mode for the
+  reports: §62.1 of `measurement_report_limits.md` then judges in the
+  profile's mode. When the instrument is not known before START, the window
+  asks and adds a paragraph that is true either way (M-VERIFY-MODE-MAYBE-KEPT).
+- **The line**, verification targets only, under the chart file, with an (i):
+  the profile's mode, "This verification starts in the same mode." while the
+  app's value is on screen, and for an imported dated verification whose file
+  names another mode, a sentence saying so (no window).
+- **Nothing else changes**: Profiling, Calibration and New run measurements,
+  their stores and command lines, and every report are byte for byte what
+  they were (`tests/test_verify_mode_changes_nothing_else.py`).
+
 **F2 — every tab saves and reloads the same way.** Knut:
 
 > *"All tabs must save-on-change-from/reload-on-change-to a tab, and each tab

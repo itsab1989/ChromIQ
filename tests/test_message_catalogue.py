@@ -120,6 +120,20 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-VERIFY-MODE-LINE",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-LINE-SET",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-LINE-UNKNOWN",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-LINE-MIXED",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-LINE-CANNOT",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-LINE-IMPORTED",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-INFO",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-DIFFERS",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-DIFFERS-START",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-START-SET",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-START-GUIDED",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-START-DUAL-OFF",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-START-TABLE",  # 2026-11-30, F1a (verification starts on its profile's mode)
+    "M-VERIFY-MODE-MAYBE-KEPT",  # 2026-11-30, F1a (verification starts on its profile's mode)
     "M-I1IO-HEX-PATCH-BY-PATCH",                # 2026-11-29, item 80d (i1iO hexagonal patches)
     "M-I1IO-DRIVE-AIM-BRACKET",                 # 2026-11-29, item 80d (i1iO hexagonal patches)
     "M-I1IO-AIM-BRACKETS",                      # 2026-11-29, item 80d (i1iO hexagonal patches)
