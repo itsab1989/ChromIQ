@@ -76,15 +76,20 @@ def test_the_measuring_flag_still_comes_first(tmp_path):
 # MainWindow: which work counts, and when the live checks are asked
 # ---------------------------------------------------------------------------
 
-def _window(**kw):
+def _window(monkeypatch, **kw):
     from ui.main_window import MainWindow
+    from workflow.engine_builder import EngineProfileBuilder
+    # ANY engine build counts, not only the Build Profile tab's builder
+    # (review item 8): the class-wide question the quit guard asks.
+    monkeypatch.setattr(EngineProfileBuilder, "any_running",
+                        classmethod(lambda cls: kw.get("engine", False)))
     me = SimpleNamespace(
         _measuring=False, _profile_building=False, _chart_building=False,
         _chart_locked=False,
         _tab_measure=SimpleNamespace(
             a_measurement_is_running=lambda: kw.get("session", False)),
         _tab_profile=SimpleNamespace(_engine_builder=SimpleNamespace(
-            is_running=kw.get("engine", False))),
+            is_running=False)),
         _runner=SimpleNamespace(is_running=kw.get("runner", False)))
     for k in ("_measuring", "_profile_building", "_chart_building",
               "_chart_locked"):
@@ -104,8 +109,8 @@ def _window(**kw):
     ("a chart build's tool running", {"_chart_locked": True},
      rd.BLOCK_BUILDING),
 ])
-def test_the_flags_grey_the_button(what, kw, code):
-    probe = _window(**kw)
+def test_the_flags_grey_the_button(monkeypatch, what, kw, code):
+    probe = _window(monkeypatch, **kw)
     assert probe(False) == code, what
     assert probe(True) == code, what
 
@@ -113,19 +118,33 @@ def test_the_flags_grey_the_button(what, kw, code):
 @pytest.mark.parametrize("what, kw, code", [
     ("an i1iO table or FD-9 session the flag missed", {"session": True},
      rd.BLOCK_MEASURING),
-    ("the profile engine's thread", {"engine": True}, rd.BLOCK_BUILDING),
+    ("any profile engine build, in any window", {"engine": True},
+     rd.BLOCK_BUILDING),
     ("any other Argyll tool", {"runner": True}, rd.BLOCK_BUSY),
 ])
-def test_the_live_checks_count_only_when_pressed(what, kw, code):
+def test_the_live_checks_count_only_when_pressed(monkeypatch, what, kw, code):
     """A live check while the state is worked out could see a process that is
     just ending and leave the button greyed until the next change."""
-    probe = _window(**kw)
+    probe = _window(monkeypatch, **kw)
     assert probe(False) == "", what
     assert probe(True) == code, what
 
 
-def test_idle_is_idle():
-    assert _window()(True) == ""
+def test_idle_is_idle(monkeypatch):
+    assert _window(monkeypatch)(True) == ""
+
+
+def test_the_window_is_the_catalogues_m_run_delete_busy():
+    """Review item 9: the refusal window is §M M-RUN-DELETE-BUSY (proposed,
+    shown), its reason the greyed button's own tooltip."""
+    from workflow import measurement_messages as M
+    msg = M.CATALOGUE["M-RUN-DELETE-BUSY"]
+    assert msg.approved is False
+    for code in rd.REFUSED_IN_A_WINDOW:
+        title, body = rd.busy_message(code)
+        assert (title, body) == msg.render(reason=rd.block_tooltip(code))
+        assert body.startswith(rd.block_tooltip(code))
+        assert body.endswith("Nothing was deleted or renumbered.")
 
 
 def test_main_window_installs_the_probe():
@@ -198,7 +217,7 @@ def _boxes(monkeypatch, answer=None):
     return seen
 
 
-@pytest.mark.parametrize("code", rd.BUSY_BLOCKS)
+@pytest.mark.parametrize("code", rd.REFUSED_IN_A_WINDOW)
 def test_a_press_while_busy_is_refused_in_words(qapp, tmp_path, monkeypatch,
                                                 code):
     """The flags say idle (the button is live) but the press-time check finds

@@ -1449,9 +1449,11 @@ class MainWindow(QMainWindow):
         ask = getattr(tab_m, "a_measurement_is_running", None)
         if callable(ask) and ask() is True:
             return rd.BLOCK_MEASURING
-        engine = getattr(getattr(self, "_tab_profile", None),
-                         "_engine_builder", None)
-        if engine is not None and getattr(engine, "is_running", False) is True:
+        # EVERY engine build, not only the Build Profile tab's: Check & Refine
+        # and the tools build with their own builders (the quit guard asks
+        # the same class-wide question).
+        from workflow.engine_builder import EngineProfileBuilder
+        if EngineProfileBuilder.any_running() is True:
             return rd.BLOCK_BUILDING
         runner = getattr(self, "_runner", None)
         if runner is not None and getattr(runner, "is_running", False) is True:

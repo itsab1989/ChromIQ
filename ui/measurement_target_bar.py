@@ -2205,7 +2205,7 @@ class MeasurementTargetBar(QWidget):
             # greyed while ChromIQ works, but a press can still arrive (a
             # click queued as a build starts, a tool the bar is not told
             # about), and a press that does nothing at all reads as broken.
-            if plan in rd.BUSY_BLOCKS:
+            if plan in rd.REFUSED_IN_A_WINDOW:
                 self._refuse_delete_while_busy(plan)
             return                       # greyed; nothing to do
 
@@ -2310,16 +2310,17 @@ class MeasurementTargetBar(QWidget):
         self._after_delete()
 
     def _refuse_delete_while_busy(self, code: str) -> None:
-        """Say why Delete cannot run now (one of ``rd.BUSY_BLOCKS``)."""
+        """Say why Delete cannot run now (one of ``rd.REFUSED_IN_A_WINDOW``):
+        §M M-RUN-DELETE-BUSY, headline first as in every Delete window."""
         from PyQt6.QtWidgets import QMessageBox
 
         import core.run_delete as rd
-        log.info("Delete refused: ChromIQ is busy (%s)", code)
+        log.info("Delete refused: not right now (%s)", code)
+        title, body = rd.busy_message(code)
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.NoIcon)
-        box.setWindowTitle(rd.refusal_title())
-        box.setText(rd.refusal_title() + "\n\n" + rd.block_tooltip(code)
-                    + "\n\n" + tr("Nothing was deleted or renumbered."))
+        box.setWindowTitle(title)
+        box.setText(title + "\n\n" + body)
         box.addButton(tr("OK"), QMessageBox.ButtonRole.AcceptRole)
         from ui.widgets import keep_message_box_inside_the_work_area, \
             widen_message_box
