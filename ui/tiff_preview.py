@@ -2664,6 +2664,9 @@ class TiffPreview(QWidget):
                for x, y in self._hex_column_points(col, self._hex_flat_top)]
         poly = QPolygonF([QPointF(x, y) for x, y in grow_polygon(pts, 3.0)])
         path = QPainterPath()
+        # winding, not the default odd-even: where the 3 px offset crosses itself in a
+        # shallow notch between two hexagons at a small zoom, the little loop stays filled
+        path.setFillRule(Qt.FillRule.WindingFill)
         path.addPolygon(poly)
         path.closeSubpath()
         fill = QColor(accent)
