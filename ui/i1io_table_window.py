@@ -1721,7 +1721,7 @@ class _JobRelay:
         on the GUI thread; until then, and if the pool never gets idle, it is kept."""
         if self._open or self not in _RELAYS:
             return
-        if _pool().activeThreadCount() == 0:
+        if _pool_is_idle():
             _RELAYS.remove(self)
             return
         self._tries += 1
@@ -1762,6 +1762,19 @@ def _pool() -> QThreadPool:
     return _POOL
 
 
+def _pool_is_idle() -> bool:
+    """No job call can still run. A pool whose C++ side is gone counts as idle: that happens
+    only when the interpreter finalizes normally (a driver, a test process; the app itself
+    leaves through ``os._exit``) and sip destroys the pool before the main window, whose
+    panel's ``destroyed`` then reaches :meth:`_JobRelay.detach`. QThreadPool's destructor
+    waits for every call it started, so none is left; asking the dead wrapper raised
+    "wrapped C/C++ object of type QThreadPool has been deleted" (4.3.74 drives)."""
+    try:
+        return _pool().activeThreadCount() == 0
+    except RuntimeError:        # the C++ pool is gone, and with it every call it ran
+        return True
+
+
 #: panels finished and waiting for the pool to be idle before they are deleted (GUI thread)
 _RETIRING: "list[_Retire]" = []
 #: how often, and for how long, a finished panel waits for an idle pool (100 ms x 100 = 10 s);
@@ -1788,7 +1801,7 @@ class _Retire:
         if win is None or sip.isdeleted(win):
             self._drop()
             return
-        if _pool().activeThreadCount() == 0:
+        if _pool_is_idle():
             win.deleteLater()
             self._drop()
             return
