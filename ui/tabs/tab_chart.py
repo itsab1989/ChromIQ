@@ -81,7 +81,7 @@ from ui.tab_header import TabHeader
 from ui.builtin_preset_popup import BuiltinPresetButton, BuiltinPresetPopup
 from ui.tiff_preview import TiffPreview
 from ui.tooltip_button import InfoDialog, TooltipButton
-from ui.widgets import TailFollowLog, add_log_row, fit_log_height, CollapsibleGroupBox, ElidingComboBox, NoScrollComboBox, NoScrollSpinBox, PatchGridButton, PrefixLockedLineEdit, WrappingCheckBox, icc_profile_paths, load_magenta_folder_icon, make_browse_button, open_file_dialog, reapply_ink, set_folder_icon, set_folder_twin_icon, set_ink, set_preset_icon
+from ui.widgets import TailFollowLog, add_log_row, fit_log_height, CollapsibleGroupBox, ElidingComboBox, NoScrollComboBox, NoScrollSpinBox, PatchGridButton, PrefixLockedLineEdit, HeadFirstLineEdit, WrappingCheckBox, icc_profile_paths, load_magenta_folder_icon, make_browse_button, open_file_dialog, reapply_ink, set_folder_icon, set_folder_twin_icon, set_ink, set_preset_icon
 from ui.warning_sign import inform, set_information_icon, set_question_icon
 from core.i18n import count_phrase, decimal_text, tr
 from core.text_io import read_text
@@ -11199,7 +11199,9 @@ class TabChart(QWidget):
     def _make_lineedit(self, text: str, parent: QWidget) -> Any:
         # Target-name fields support a locked, auto-updated descriptive prefix
         # (the "Add a descriptive prefix" option); an empty prefix = plain field.
-        le = PrefixLockedLineEdit(parent)
+        # HeadFirstLineEdit: a text put in by code shows from its beginning,
+        # and the tooltip carries the whole text (Knut, Basti 2026-11-30).
+        le = HeadFirstLineEdit(parent)
         le.setText(text)
         return le
 
@@ -24491,13 +24493,18 @@ class TabChart(QWidget):
         """
         self._loading_target_text = True
         try:
-            for edit in (getattr(self, "_manual_run_desc_edit", None),
-                         getattr(self, "_guided_run_desc_edit", None)):
-                if edit is not None and edit.text() != description:
-                    edit.setText(description)
-            edit = getattr(self, "_manual_chart_notes_edit", None)
-            if edit is not None and edit.text() != notes:
-                edit.setText(notes)
+            for edit, value in (
+                    (getattr(self, "_manual_run_desc_edit", None), description),
+                    (getattr(self, "_guided_run_desc_edit", None), description),
+                    (getattr(self, "_manual_chart_notes_edit", None), notes)):
+                if edit is None:
+                    continue
+                if edit.text() != value:
+                    edit.setText(value)
+                elif not edit.hasFocus() and hasattr(edit, "show_beginning"):
+                    # The same text on the next run (or a mirror of it) still
+                    # shows from its beginning; never under typing fingers.
+                    edit.show_beginning()
         finally:
             self._loading_target_text = False
 

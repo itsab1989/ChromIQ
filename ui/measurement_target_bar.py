@@ -8,9 +8,10 @@ holds the state itself — the controller is the single source of truth.
 """
 from __future__ import annotations
 
-from PyQt6.QtCore import QObject, Qt, pyqtSignal
-from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtCore import QObject, QRect, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QPalette
+from PyQt6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QSizePolicy,
+                             QStyledItemDelegate, QVBoxLayout, QWidget)
 
 from core.file_manager import CHART_SNAPSHOT_DIRNAME
 from core.i18n import tr
@@ -242,6 +243,18 @@ class MeasurementTargetController(QObject):
     def run_ids(self) -> list[str]:
         p = self.project_or_none()
         return [r.id for r in p.all_runs()] if p is not None else []
+
+    def run_description(self, run_id: str) -> str:
+        """The run's own Run Description, read from its meta.json; "" when
+        there is none or it cannot be read. Read only, never written."""
+        p = self.project_or_none()
+        if p is None or not run_id or not p.has_run(run_id):
+            return ""
+        try:
+            return str(getattr(p.run(run_id).load_meta(), "description", "")
+                       or "")
+        except Exception:      # noqa: BLE001 — a description is optional
+            return ""
 
     def verification_ids(self, run_id: str) -> list[str]:
         p = self.project_or_none()
@@ -850,6 +863,189 @@ class _AnnouncingComboBox(NoScrollComboBox):
         super().showPopup()
 
 
+#: The item role that carries a run's Run Description for the open list. Only
+#: the delegate below reads it; the item's text and UserRole data are unchanged.
+RUN_DESCRIPTION_ROLE = Qt.ItemDataRole.UserRole + 41
+
+
+def wrap_two_lines(text: str, font, width: int) -> list[str]:
+    """*text* word-wrapped to *width* pixels in at most two lines, the second
+    ending in an ellipsis when the text does not fit (Knut, Basti 2026-11-30).
+    """
+    from PyQt6.QtGui import QFontMetrics, QTextLayout
+    text = " ".join((text or "").split())
+    if not text or width <= 0:
+        return []
+    fm = QFontMetrics(font)
+    layout = QTextLayout(text, font)
+    layout.beginLayout()
+    starts: list[tuple[int, int]] = []
+    while len(starts) < 2:
+        line = layout.createLine()
+        if not line.isValid():
+            break
+        line.setLineWidth(width)
+        starts.append((line.textStart(), line.textLength()))
+    layout.endLayout()
+    if not starts:
+        return []
+    lines = [text[s:s + n].rstrip() for s, n in starts]
+    if len(starts) == 2:
+        rest = text[starts[1][0]:]
+        lines[1] = fm.elidedText(rest, Qt.TextElideMode.ElideRight, width)
+    elif fm.horizontalAdvance(lines[0]) > width:
+        # One word longer than the line: cut it rather than overflow.
+        lines[0] = fm.elidedText(lines[0], Qt.TextElideMode.ElideRight, width)
+    return lines
+
+
+class RunDescriptionDelegate(QStyledItemDelegate):
+    """Draws a run's description under its name in the OPEN Profile run list.
+
+    Knut asked for it, Basti decided (2026-11-30): finding the run made for a
+    paper meant opening each run in turn. The name row is drawn exactly as
+    before; a row whose item carries :data:`RUN_DESCRIPTION_ROLE` gets one or
+    two smaller, greyed lines below it, wrapped and then elided. A row without
+    a description ("New run", a run nobody described) is drawn as it always
+    was. The closed box paints only the item text, so it is unchanged.
+    """
+
+    #: The widest the description lines may run, in pixels at the list's font
+    #: size. Wider texts wrap, then end in an ellipsis on their second line.
+    MAX_TEXT_PX = 380
+    #: The gap between the name and the description, in pixels.
+    GAP_PX = 1
+
+    def small_font(self, base):
+        from PyQt6.QtGui import QFont
+        f = QFont(base)
+        size = base.pointSizeF()
+        if size > 0:
+            f.setPointSizeF(max(8.0, size * 0.85))
+        else:
+            f.setPixelSize(max(9, int(round(base.pixelSize() * 0.85))))
+        return f
+
+    def _small_metrics(self, base):
+        from PyQt6.QtGui import QFontMetrics
+        return QFontMetrics(self.small_font(base))
+
+    @staticmethod
+    def description(index) -> str:
+        d = index.data(RUN_DESCRIPTION_ROLE)
+        return " ".join(str(d).split()) if d else ""
+
+    def wrap_width(self, base_font, desc: str) -> int:
+        fm = self._small_metrics(base_font)
+        # A few pixels of slack: fractional advances must not wrap a text
+        # that fits on one line.
+        return max(1, min(fm.horizontalAdvance(desc) + 4, self.MAX_TEXT_PX))
+
+    def description_lines(self, base_font, desc: str) -> list[str]:
+        return wrap_two_lines(desc, self.small_font(base_font),
+                              self.wrap_width(base_font, desc))
+
+    def sizeHint(self, option, index):      # noqa: N802 (Qt override)
+        hint = super().sizeHint(option, index)
+        desc = self.description(index)
+        if not desc:
+            return hint
+        lines = self.description_lines(option.font, desc)
+        fm = self._small_metrics(option.font)
+        extra = self.GAP_PX + len(lines) * fm.lineSpacing() + 2
+        pad = max(0, hint.width() - option.fontMetrics.horizontalAdvance(
+            str(index.data(Qt.ItemDataRole.DisplayRole) or "")))
+        width = max(hint.width(),
+                    max((fm.horizontalAdvance(t) for t in lines), default=0)
+                    + pad)
+        return QSize(width, hint.height() + extra)
+
+    def paint(self, painter, option, index) -> None:
+        desc = self.description(index)
+        if not desc:
+            super().paint(painter, option, index)
+            return
+        from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem
+        opt = QStyleOptionViewItem(option)
+        self.initStyleOption(opt, index)
+        # The name sits at the top of the (taller) row, where it was.
+        name_h = super().sizeHint(option, index).height()
+        opt.displayAlignment = (Qt.AlignmentFlag.AlignLeft
+                                | Qt.AlignmentFlag.AlignTop)
+        widget = option.widget
+        style = widget.style() if widget is not None else None
+        if style is None:
+            super().paint(painter, option, index)
+            return
+        # Background, highlight and the name, by the style (and the QSS).
+        name_opt = QStyleOptionViewItem(opt)
+        style.drawControl(QStyle.ControlElement.CE_ItemViewItem, name_opt,
+                          painter, widget)
+        text_rect = style.subElementRect(
+            QStyle.SubElement.SE_ItemViewItemText, opt, widget)
+        lines = self.description_lines(option.font, desc)
+        if not lines:
+            return
+        fm = self._small_metrics(option.font)
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        role = (QPalette.ColorRole.HighlightedText if selected
+                else QPalette.ColorRole.Text)
+        ink = QColor(opt.palette.color(role))
+        ink.setAlpha(190 if selected else 140)
+        painter.save()
+        painter.setFont(self.small_font(option.font))
+        painter.setPen(ink)
+        y = option.rect.top() + name_h - 2 + self.GAP_PX
+        left = text_rect.left() + 1
+        width = max(1, option.rect.right() - left - 4)
+        for line in lines:
+            painter.drawText(
+                QRect(left, y, width, fm.lineSpacing()),
+                int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+                fm.elidedText(line, Qt.TextElideMode.ElideRight, width))
+            y += fm.lineSpacing()
+        painter.restore()
+
+
+class _RunComboBox(_AnnouncingComboBox):
+    """The Profile run box: as before, plus each run's description in its open
+    list (:class:`RunDescriptionDelegate`). The descriptions are read again
+    every time the list opens, AFTER the box has announced itself, so text
+    typed a moment ago is what the list shows."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.setItemDelegate(RunDescriptionDelegate(self))
+        #: Set by the bar: run id -> its Run Description ("" when none).
+        self.description_for = None
+
+    def refresh_descriptions(self) -> None:
+        get = self.description_for
+        for i in range(self.count()):
+            data = self.itemData(i)
+            desc = ""
+            if get is not None and isinstance(data, str) and data \
+                    and data not in (_NEW, _CAL):
+                try:
+                    desc = get(data) or ""
+                except Exception:      # noqa: BLE001 — a list must still open
+                    desc = ""
+            if (self.itemData(i, RUN_DESCRIPTION_ROLE) or "") != desc:
+                self.setItemData(i, desc or None, RUN_DESCRIPTION_ROLE)
+
+    def showPopup(self) -> None:      # noqa: N802 — Qt's own name
+        self.about_to_open.emit()
+        self.refresh_descriptions()
+        # Wide enough for the description lines, never wider than they need.
+        view = self.view()
+        want = view.sizeHintForColumn(0) + 2 * view.frameWidth() + 4
+        if view.verticalScrollBar().isVisible() or \
+                self.count() > self.maxVisibleItems():
+            want += view.verticalScrollBar().sizeHint().width()
+        view.setMinimumWidth(max(self.width(), want))
+        QComboBox.showPopup(self)
+
+
 class MeasurementTargetBar(QWidget):
     """A compact row: **Profile run** (a friendly single dropdown), **Run type**
     (Profiling / Verification), and — when ``show_verification`` and the type is
@@ -889,7 +1085,8 @@ class MeasurementTargetBar(QWidget):
 
         self._run_label = self._mk_label(tr("Profile run:"))
         row.addWidget(self._run_label)
-        self._run_combo = _AnnouncingComboBox(self)
+        self._run_combo = _RunComboBox(self)
+        self._run_combo.description_for = self._ctl.run_description
         self._run_combo.setToolTip(tr(
             "Which profile build this applies to. Every profile you make is a "
             "“run”, kept in its own folder. Pick an existing run to work on it "
@@ -2640,6 +2837,8 @@ class MeasurementTargetBar(QWidget):
                         tr("{run} (overwrite)").format(run=self._pretty_run(rid)), rid)
                 self._run_combo.addItem(tr("New run"), _NEW)
                 self._select_data(self._run_combo, t.profile_run or _NEW)
+                # Each run's description, for the open list only.
+                self._run_combo.refresh_descriptions()
 
             # Run type. The third value is offered only while the preference is
             # on; with it off this loop rebuilds the two-value box the app has

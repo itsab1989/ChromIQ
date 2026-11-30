@@ -3783,6 +3783,74 @@ class PrefixLockedLineEdit(QLineEdit):
         p.end()
 
 
+def full_text_tooltip(text: str, help_tip: str = "") -> str:
+    """A tooltip that shows a field's whole *text*, then its *help_tip*.
+
+    Rich text, so Qt wraps a long text inside the tooltip instead of drawing
+    one line across the screen. An empty text leaves the help alone.
+    """
+    import html as _html
+    text = text or ""
+    help_tip = help_tip or ""
+    if not text.strip():
+        return help_tip
+    out = "<qt>" + _html.escape(text, quote=False)
+    if help_tip:
+        if Qt.mightBeRichText(help_tip):
+            body = help_tip
+            for tag in ("<qt>", "</qt>", "<html>", "</html>"):
+                body = body.replace(tag, "")
+        else:
+            body = _html.escape(help_tip, quote=False).replace("\n", "<br>")
+        out += "<br><br>" + body
+    return out + "</qt>"
+
+
+class HeadFirstLineEdit(PrefixLockedLineEdit):
+    """A one-line field that shows a long text from its BEGINNING.
+
+    Knut asked, Basti decided (2026-11-30): when a project or run is opened
+    or switched, the project name, the run description and the chart notes
+    were filled with ``setText``, which leaves the cursor at the END, so a
+    long text showed only its tail. Text put in by code now lands with the
+    cursor at position 0 and the view scrolled to the left; typing is
+    untouched. The tooltip always carries the whole text (then any help text
+    the field was given), because the field never grows a scroll bar.
+    """
+
+    def __init__(self, *args, **kwargs):
+        self._help_tip = ""
+        super().__init__(*args, **kwargs)
+        self.textChanged.connect(self._refresh_full_text_tip)
+
+    def setText(self, text: str) -> None:  # noqa: N802 (Qt override)
+        text = text or ""
+        if text == super().text() and self.hasFocus():
+            # Never move the cursor under a person who is typing in this
+            # field (QLineEdit.setText would put it at the end even here).
+            return
+        super().setText(text)
+        self.show_beginning()
+        self._refresh_full_text_tip()
+
+    def show_beginning(self) -> None:
+        """Cursor to position 0, so the view shows the start of the text."""
+        if self.hasSelectedText():
+            self.deselect()
+        self.setCursorPosition(0)
+
+    def setToolTip(self, text: str) -> None:  # noqa: N802 (Qt override)
+        """Remember the help text; the full text is put in front of it."""
+        self._help_tip = text or ""
+        self._refresh_full_text_tip()
+
+    def help_tooltip(self) -> str:
+        return self._help_tip
+
+    def _refresh_full_text_tip(self, *_a) -> None:
+        super().setToolTip(full_text_tooltip(super().text(), self._help_tip))
+
+
 class ElidingLabel(QLabel):
     """Single-line label that middle-elides overflowing text with ``(...)``.
 

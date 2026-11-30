@@ -66,8 +66,14 @@ def _make_project(work, name):
 
 
 def _type(field, text):
-    """Keystrokes: `textEdited` and `textChanged`, as a person typing."""
+    """Keystrokes: `textEdited` and `textChanged`, as a person typing.
+
+    After a click behind the text: a name the app put in shows from its
+    BEGINNING since 2026-11-30 (cursor at 0), so a person who adds to the
+    end clicks there first (a selection is typed over, as before)."""
     from PyQt6.QtTest import QTest
+    if not field.hasSelectedText():
+        field.end(False)
     QTest.keyClicks(field, text)
 
 
