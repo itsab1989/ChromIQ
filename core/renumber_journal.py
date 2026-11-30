@@ -45,6 +45,12 @@ JOURNAL_NAME = ".chromiq-renumber.json"
 #: Marker of the two-phase rename (`core.run_delete._TMP_SUFFIX` is this).
 TMP_SUFFIX = ".chromiq-renumber-tmp"
 VERSION = 1
+#: The largest marker that is read at all. A real one is a few hundred bytes;
+#: anything bigger is not ours and is reported as unreadable, unread.
+MAX_JOURNAL_BYTES = 64 * 1024
+#: How much of the marker's ``phase`` reaches the log (shown with repr, so a
+#: hand-made value cannot start a line of its own).
+MAX_PHASE_CHARS = 40
 
 PHASE_TRASH = "trash"      # written before the run folder goes to the Trash
 PHASE_PLACE = "place"      # every renamed run is at its temporary name
@@ -173,7 +179,11 @@ def summarise(runs_root: Path) -> Unfinished:
         return out
     out.journal = True
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        with path.open("rb") as fh:
+            raw = fh.read(MAX_JOURNAL_BYTES + 1)
+        if len(raw) > MAX_JOURNAL_BYTES:
+            raise ValueError("marker too large")
+        data = json.loads(raw.decode("utf-8"))
     except (OSError, ValueError):
         out.journal_state = "unreadable"
         return out
@@ -191,7 +201,7 @@ def summarise(runs_root: Path) -> Unfinished:
         return out
     out.journal_state = "ok"
     out.deleted = data["deleted"]
-    out.phase = str(data.get("phase") or "")
+    out.phase = str(data.get("phase") or "")[:MAX_PHASE_CHARS]
     out.renumbering = [tuple(p) for p in pairs]
     return out
 
@@ -212,7 +222,8 @@ def inspect(project_root: Path) -> "Unfinished | None":
         "temporary folders: %s",
         project_root, "present" if found.journal else "absent",
         found.journal_state or "-", found.deleted or "?",
-        found.phase or "?", moves,
+        (repr(found.phase[:MAX_PHASE_CHARS]) if found.phase else "?"),
+        moves,
         ", ".join(found.tmp_folders) or "none")
     return found
 

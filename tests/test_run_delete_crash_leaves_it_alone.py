@@ -246,6 +246,39 @@ def test_an_unreadable_journal_is_said_to_be_so(tmp_path, text):
     assert journal.summarise(runs).journal_state == "unreadable"
 
 
+def test_a_marker_too_large_is_not_read(tmp_path):
+    """Safety review nit (2026-11-30): the marker is read only up to
+    MAX_JOURNAL_BYTES; a bigger file is reported unreadable, unread."""
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    padding = " " * (journal.MAX_JOURNAL_BYTES + 10)
+    _journal(runs, json.dumps({"version": journal.VERSION, "deleted": "run2",
+                               "renumbering": [["run3", "run2"]],
+                               "phase": "place"}) + padding)
+    found = journal.summarise(runs)
+    assert found.journal_state == "unreadable"
+    assert found.deleted == "" and found.renumbering == []
+
+
+def test_the_phase_cannot_add_lines_to_the_log(tmp_path, caplog):
+    """Safety review nit (2026-11-30): a hand-made ``phase`` is logged with
+    repr and cut short, so it cannot write a fake log line."""
+    root = tmp_path / "proj"
+    runs = root / "runs"
+    runs.mkdir(parents=True)
+    fake = "place\nERROR fake line " + "x" * 500
+    _journal(runs, {"version": journal.VERSION, "deleted": "run2",
+                    "renumbering": [["run3", "run2"]], "phase": fake})
+    with caplog.at_level(logging.ERROR, logger=journal.__name__):
+        found = journal.inspect(root)
+    assert found is not None
+    assert len(found.phase) <= journal.MAX_PHASE_CHARS
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    assert "\nERROR fake line" not in text
+    assert "'place\\nERROR fake line" in text
+    assert "x" * (journal.MAX_PHASE_CHARS + 1) not in text
+
+
 @pytest.mark.parametrize("leftover", ["journal", "tmp"])
 def test_delete_run_asks_again_and_moves_nothing(tmp_path, leftover):
     """The plan was made before the leftover appeared: delete_run itself
