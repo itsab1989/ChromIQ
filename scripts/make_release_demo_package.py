@@ -719,6 +719,24 @@ MESSAGE_DEMOS: "dict[str, list[str]]" = {
     "M-VERIFY-REFERENCE-MISMATCH": ["not a report message: Tools > Verify against reference with a reference .ti3 of another chart"],
     "M-VERIFY-REFERENCE-CHART": ["not a report message: Tools > Verify against reference with a chart definition whose patch count differs from the reference"],
     "M-VERIFY-REFERENCE-UNUSABLE": ["not a report message: Tools > Verify against reference with a file that holds no colour values"],
+    # 4.3.76 (F1a): the Measure tab's measurement mode line and windows for a
+    # verification. Not report messages: they need a profile built by 4.3.76
+    # or later (which records its measurement mode) and, for the windows, a
+    # measurement mode control the person changes or START.
+    "M-VERIFY-MODE-LINE": ["not a report message: Measure tab, a verification of a run whose profile records one measurement mode: the line under the options"],
+    "M-VERIFY-MODE-LINE-SET": ["not a report message: Measure tab, a verification whose mode ChromIQ could set to the profile's: the second sentence of the line"],
+    "M-VERIFY-MODE-LINE-CANNOT": ["not a report message: Measure tab, a verification whose profile's mode cannot be set here (for example an i1Pro 2 profile in M1 with the dual scan switched off): the line"],
+    "M-VERIFY-MODE-LINE-IMPORTED": ["not a report message: Measure tab, a verification whose readings were imported in another mode than the profile's: the line"],
+    "M-VERIFY-MODE-LINE-MIXED": ["not a report message: Measure tab, a verification of a run whose profile was built from readings in more than one mode: the line"],
+    "M-VERIFY-MODE-LINE-UNKNOWN": ["not a report message: Measure tab, a verification of a run whose profile was built before 4.3.76 (no measurement mode recorded): the line"],
+    "M-VERIFY-MODE-INFO": ["not a report message: Measure tab, a verification: the (i) beside the measurement mode line"],
+    "M-VERIFY-MODE-DIFFERS": ["not a report message: Measure tab, a verification: change the measurement mode control away from the profile's mode by hand"],
+    "M-VERIFY-MODE-DIFFERS-START": ["not a report message: Measure tab, a verification set to another mode than the profile's: press START (needs no instrument; the window comes first)"],
+    "M-VERIFY-MODE-START-SET": ["not a report message: the START window of M-VERIFY-MODE-DIFFERS-START when ChromIQ can set the profile's mode: what each button does"],
+    "M-VERIFY-MODE-START-GUIDED": ["not a report message: the START window of M-VERIFY-MODE-DIFFERS-START in Guided mode"],
+    "M-VERIFY-MODE-START-DUAL-OFF": ["not a report message: the START window of M-VERIFY-MODE-DIFFERS-START for an i1Pro 2 with the dual scan switched off and a profile in M1 or M2"],
+    "M-VERIFY-MODE-START-TABLE": ["not a report message: the START window of M-VERIFY-MODE-DIFFERS-START on an i1iO table chart (Beta) when the reading program cannot do the dual scan on the table"],
+    "M-VERIFY-MODE-MAYBE-KEPT": ["not a report message: the START window of M-VERIFY-MODE-DIFFERS-START with the option that keeps the other modes from the same scan switched on"],
 }
 
 #: Behaviours worth a help page, and where to try each.

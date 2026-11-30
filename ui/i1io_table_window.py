@@ -543,13 +543,22 @@ def default_job_factory(sheet: dict, page: int, run, stamp: str, guided: bool,
 JOB_FACTORY = default_job_factory
 
 
+def table_can_dual(caps) -> bool:
+    """Read only: can this helper do the i1Pro 2 dual scan on the table (its
+    ``i1io_table_dual`` word among *caps*)? A plain question for code outside the
+    table package (the verification mode line, 4.3.76): it sends nothing to a
+    table and builds no table object."""
+    from workflow.i1io.table import dual_rows as dl
+    return dl.CAPABILITY in set(caps or ())
+
+
 def table_dual_setup(plan, caps):
     """The i1Pro 2 dual scan on the table (2026-11-18, a first try): START's plan
     (``workflow.dual_scan.session.Plan``, dual) as the job's ``dual_rows.DualSetup``; None when
     this helper cannot do the dual scan on the table (no ``i1io_table_dual`` word)."""
-    from workflow.i1io.table import dual_rows as dl
-    if dl.CAPABILITY not in set(caps or ()):
+    if not table_can_dual(caps):
         return None
+    from workflow.i1io.table import dual_rows as dl
     return dl.DualSetup(tuple(plan.args()), float(plan.choice.value), plan.choice.source,
                         plan.chosen, "table")
 
