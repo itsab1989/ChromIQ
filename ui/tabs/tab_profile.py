@@ -6459,6 +6459,9 @@ class TabProfile(QWidget):
         On a colour-space / format mismatch the merge is skipped, the user is
         told, and the profile is built from the fresh measurements only.
         """
+        # the two files a merge combined, for the build's mode record
+        # (`_measurement_mode_record`); None when this build merges nothing
+        self._build_merge_inputs = None
         plan = self._preconditioning_merge_plan(params)
         if plan is None:
             return params
@@ -6493,6 +6496,7 @@ class TabProfile(QWidget):
             f"[INFO] ChromIQ refinement: merged pre-conditioning data from "
             f"{src.name} — building from {total} patches ({merged.name})."
         )
+        self._build_merge_inputs = (Path(fresh), Path(src), Path(merged))
         return replace(params, ti3_path=merged)
 
     def _ask_merge_unrecorded_condition(self, check) -> bool:
@@ -7536,7 +7540,14 @@ class TabProfile(QWidget):
                 rf = (self._build_from_file()
                       if hasattr(self, "_build_from_file") else None)
                 readings = Path(rf) if rf is not None else main
-            return mode_record(readings, main=main, run_dir=run.dir)
+            # a refinement merge: merged.ti3 has the fresh file's header
+            # only (`average -m`), so both inputs are asked
+            merge = getattr(self, "_build_merge_inputs", None)
+            inputs = None
+            if merge is not None and readings == merge[2] == main:
+                inputs = [merge[0], merge[1]]
+            return mode_record(readings, main=main, run_dir=run.dir,
+                               inputs=inputs)
         except Exception:      # noqa: BLE001 - a record never fails a build
             log.debug("measurement mode not recorded", exc_info=True)
             return {}

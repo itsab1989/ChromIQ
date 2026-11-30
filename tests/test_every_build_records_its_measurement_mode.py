@@ -274,3 +274,176 @@ def test_reports_are_byte_identical_with_and_without_the_record(
         "mode": mode, "file": "Paper.ti3", "instrument": I1PRO3}})
     after = [_report_bytes(main), _report_bytes(ver)]
     assert after == before
+
+
+# ---------------------------------------------------------------------------
+# review of 6e60e9315: the tab's choice of readings, imports, merges
+# ---------------------------------------------------------------------------
+
+def test_the_tab_records_the_condition_file_build_from_chose(tmp_path,
+                                                             qtbot):
+    """Beta on, "Build from" M1: the record names the M1 readings and the
+    conditions/<hash>-M1.ti3 file the build read, not the measurement."""
+    from core.file_manager import Project
+    from tests.test_engine_v2_options import _tab
+    from tests.test_i1pro3_conditions_files import _sibling, _write
+    tab = _tab(tmp_path, profile_engine_beta=False, **{C.SETTING: True})
+    qtbot.addWidget(tab)
+    root = tmp_path / "out"
+    tab._settings.set("custom_output_path", str(root))
+    run = Project.create(root / "Paper", "Paper").current_run()
+    main = _write(run.measurement_ti3)
+    run.save_meta(run.load_meta())
+    m1 = _sibling(main, "M1")
+    _sibling(main, "M2")
+    tab._settings.set("target_name", "Paper")
+    tab.set_ti3_path(main, propagate=False)
+    tab._on_build_from_chosen(tab._cond_combo.findData("M1"))
+    tab._active_params = tab._collect_params("guided")
+    assert tab._active_params.readings_from == m1
+    tab._note_a_colprof_build(main.with_suffix(".icc"))
+    rec = run.load_meta().profile_build
+    assert rec[MM.MODE_KEY]["mode"] == "M1"
+    assert rec[MM.MODE_KEY]["file"] == f"conditions/{m1.name}"
+    assert rec[C.BUILT_FROM_KEY] == "M1"
+    # ...and without the build's parameters (a direct call), the same
+    tab._active_params = None
+    tab._note_a_colprof_build(main.with_suffix(".icc"))
+    rec = run.load_meta().profile_build
+    assert rec[MM.MODE_KEY]["file"] == f"conditions/{m1.name}"
+
+
+@pytest.mark.parametrize("marker", [
+    {"CHROMIQ_I1P_INSTRUMENT": "i1Pro 2"},
+    {"CHROMIQ_MEASURED": "2026-11-30"},
+])
+def test_an_i1pro2_import_is_not_said_to_be_one_pass(tmp_path, marker):
+    """i1Profiler reads M1 with its own dual scan and leaves no ChromIQ
+    keyword: "dual_scan: false" would be a guess, so it is left out."""
+    ti3 = _ti3(tmp_path / "imp.ti3", head='KEYWORD "MEASUREMENT_CONDITION"\n'
+               'MEASUREMENT_CONDITION "M1"')
+    _instrument(ti3, I1PRO2)
+    _head(ti3, **marker)
+    rec = MM.mode_record(ti3)
+    assert rec["mode"] == "M1" and rec["imported"] is True
+    assert "dual_scan" not in rec
+
+
+def test_an_i1pro2_import_through_the_converter(tmp_path):
+    from tests.test_profile_engine import write_synth_ti3
+    from workflow.reference_convert import finalize_converted_ti3
+    ti3 = write_synth_ti3(tmp_path / "imp.ti3", "iRGB",
+                          ["RGB_R", "RGB_G", "RGB_B"], True)
+    src = tmp_path / "imp.txt"
+    src.write_text('CGATS.17\nINSTRUMENTATION "i1Pro 2"\nMEASUREMENT_SOURCE '
+                   '"Illumination=D50 ObserverAngle=2 WhiteBase=Abs '
+                   'Filter=D50"\nBEGIN_DATA_FORMAT\nSAMPLE_ID\n'
+                   'END_DATA_FORMAT\n', encoding="utf-8")
+    finalize_converted_ti3(ti3, src)
+    rec = MM.mode_record(ti3)
+    assert rec["mode"] == "M1" and rec.get("imported") is True
+    assert "dual_scan" not in rec
+
+
+def _input(tmp_path, name, *, cond="M0", dual=False, inst=I1PRO2, w="85"):
+    head = (f'KEYWORD "MEASUREMENT_CONDITION"\nMEASUREMENT_CONDITION "{cond}"'
+            if cond else "")
+    p = _ti3(tmp_path / name, w=w, head=head)
+    _instrument(p, inst)
+    if dual:
+        _head(p, CHROMIQ_DUAL_SCAN="1", CHROMIQ_DUAL_SCALE="1.0450")
+    return p
+
+
+def _merged(tmp_path, fresh):
+    """merged.ti3 as `average -m` leaves it: the FRESH file's header."""
+    m = tmp_path / "merged.ti3"
+    m.write_bytes(fresh.read_bytes())
+    return m
+
+
+def test_a_merge_of_agreeing_inputs_records_their_mode(tmp_path):
+    fresh = _input(tmp_path, "fresh.ti3", cond="M1", dual=True)
+    pre = _input(tmp_path, "pre.ti3", cond="M1", dual=True, w="80")
+    rec = MM.mode_record(_merged(tmp_path, fresh),
+                         inputs=[fresh, pre])
+    assert rec["mode"] == "M1" and rec["from"] == MM.FROM_INPUTS
+    assert rec["dual_scan"] is True and rec["dual_scale"] == 1.045
+    assert [i["file"] for i in rec["inputs"]] == ["fresh.ti3", "pre.ti3"]
+
+
+def test_a_merge_of_single_pass_and_dual_scan_is_mixed(tmp_path):
+    fresh = _input(tmp_path, "fresh.ti3", dual=True)
+    pre = _input(tmp_path, "pre.ti3", dual=False, w="80")
+    merged = _merged(tmp_path, fresh)
+    # the merged header alone would say "dual scan" for all of it
+    assert MM.mode_record(merged)["dual_scan"] is True
+    rec = MM.mode_record(merged, inputs=[fresh, pre])
+    assert rec["mode"] == "M0"
+    assert rec["dual_scan"] == MM.MIXED
+    assert "dual_scale" not in rec
+    assert [i.get("dual_scan") for i in rec["inputs"]] == [True, False]
+
+
+def test_a_merge_of_recorded_and_unrecorded_is_mixed(tmp_path):
+    fresh = _input(tmp_path, "fresh.ti3", cond="M0")
+    pre = _input(tmp_path, "pre.ti3", cond="", w="80")
+    rec = MM.mode_record(_merged(tmp_path, fresh), inputs=[fresh, pre])
+    assert rec["mode"] == MM.MIXED and "from" not in rec
+    assert [i["mode"] for i in rec["inputs"]] == ["M0", MM.NOT_RECORDED]
+
+
+def test_the_tab_asks_both_inputs_of_a_refinement_merge(tmp_path, qtbot,
+                                                        monkeypatch):
+    """The build reads merged.ti3 (`_apply_preconditioning_merge`); the
+    record asks the fresh measurement and the pre-conditioning data."""
+    from tests.test_the_new_profile_engine_is_one_switch import (
+        _run_with_ti3, _tab)
+    from ui.tabs import tab_profile as tp
+    tab = _tab(tmp_path, profile_engine_beta=False)
+    qtbot.addWidget(tab)
+    run, ti3 = _run_with_ti3(tab, tmp_path)
+    _instrument(ti3, I1PRO2)
+    _head(ti3, MEASUREMENT_CONDITION="M0", CHROMIQ_DUAL_SCAN="1")
+    pre = tmp_path / "pre" / "preconditioning.ti3"
+    pre.parent.mkdir()
+    pre.write_bytes(ti3.read_bytes().replace(b'KEYWORD "CHROMIQ_DUAL_SCAN"\n'
+                                             b'CHROMIQ_DUAL_SCAN "1"\n', b""))
+    tab._settings.set("chromiq_refinement", True)
+    tab.set_ti3_path(ti3, propagate=False)
+    tab._preconditioning_source = pre
+
+    def _fake_merge(fresh, src, out, **_k):
+        Path(out).write_bytes(Path(fresh).read_bytes())
+        return 3
+
+    monkeypatch.setattr(tp, "merge_preconditioning", _fake_merge)
+    params = tab._apply_preconditioning_merge(tab._collect_params("guided"))
+    assert params.ti3_path == run.merged_ti3
+    tab._active_params = params
+    tab._note_a_colprof_build(run.merged_ti3.with_suffix(".icc"))
+    rec = run.load_meta().profile_build[MM.MODE_KEY]
+    assert rec["file"] == run.merged_ti3.name
+    assert rec["mode"] == "M0"
+    assert rec["dual_scan"] == MM.MIXED
+    assert len(rec["inputs"]) == 2
+
+
+def test_a_scale_that_is_not_a_number_is_left_out(tmp_path):
+    p = _input(tmp_path, "nan.ti3")
+    _head(p, CHROMIQ_DUAL_SCAN="1", CHROMIQ_DUAL_SCALE="nan")
+    rec = MM.mode_record(p)
+    assert rec["dual_scan"] is True and "dual_scale" not in rec
+
+
+def test_a_file_without_a_keyword_is_hashed_once(tmp_path, monkeypatch):
+    run = Run.for_dir(tmp_path / "Paper" / "runs" / "run1")
+    main = _ti3(run.dir / "Paper.ti3", head="")
+    _pair(main, "M0", "85")
+    _pair(main, "M2", "80")
+    calls = []
+    real = C.data_block_hash
+    monkeypatch.setattr(C, "data_block_hash",
+                        lambda p: calls.append(p) or real(p))
+    assert MM.mode_record(main)["mode"] == "M1"
+    assert len(calls) == 1
