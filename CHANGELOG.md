@@ -1,5 +1,24 @@
 # Changelog
 
+## v4.3.78
+
+**Long texts on Create Chart are shown from their beginning, the Profile run list shows each run's description, and Delete run is safer.**
+
+### New
+
+- **The three text fields on Create Chart show their text from the beginning.** The printer profile project name, Run Description and Run Chart Notes fields now show a text that ChromIQ puts in from its first word, instead of its end. When the text is too long for the field, its tooltip shows the full text. Typing in the fields works as before.
+- **The Profile run list shows each run's description.** When you open the Profile run list, each run's description is shown under its name, in smaller grey text, so you can tell your runs apart at a glance.
+
+### Fixed
+
+- **Delete run is no longer possible while ChromIQ is building a chart or profile or running a tool.** The button is greyed, its tooltip says why, and it comes back when the work is done.
+- **A rare problem where an interrupted renumbering could leave run folders in the wrong place.** When deleting a run renumbers the runs after it and a step of that fails, ChromIQ now puts every folder back where it was. Before anything moves, it also checks that no other folder is in the way, and if one is, it deletes nothing and tells you.
+- **If an earlier deletion did not finish, ChromIQ now says so and changes nothing.** This can happen if the app or the computer stopped in the middle of a delete. ChromIQ notes it in the log, greys Delete run in that project with the reason, and leaves every file as it is.
+
+### Known issues
+
+- The new texts for Delete run are proposed: they are shown in the app and wait for approval, as usual.
+
 ## v4.3.77
 
 **i1iO table (Beta): a row that cannot be read as a strip is now read patch by patch automatically, by default.**
