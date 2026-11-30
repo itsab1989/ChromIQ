@@ -1,5 +1,19 @@
 # Changelog
 
+## v4.3.76
+
+**Verification runs now start in the measurement mode your profile's readings were taken in, and every profile records its measurement mode.**
+
+### New
+
+- **Verification runs start in the profile's measurement mode.** When you verify a profile, the Measure tab now starts on the mode the profile's readings were taken in: M0, M1 or M2, and for the i1Pro 2, dual scan. You can still change it. If you choose a different mode, ChromIQ shows a short warning, and when you press START with a mode that does not match, it asks you once whether you want to go on. A line in the Measure tab tells you which mode the profile's readings were taken in.
+- **Every profile now records its measurement mode.** Each profile build notes the mode its readings were taken in, so a later verification can start in the same one.
+- Profiling and calibration runs and the reports are unchanged.
+
+### Known issues
+
+- The new texts are proposed: they are shown in the app and wait for approval, as usual.
+
 ## v4.3.75
 
 **i1iO table (Beta): on hexagonal charts the row letters go down in one straight line, and the frame around the row being read follows the hexagons' outline.**
