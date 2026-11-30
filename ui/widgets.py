@@ -3814,8 +3814,9 @@ class HeadFirstLineEdit(PrefixLockedLineEdit):
     were filled with ``setText``, which leaves the cursor at the END, so a
     long text showed only its tail. Text put in by code now lands with the
     cursor at position 0 and the view scrolled to the left; typing is
-    untouched. The tooltip always carries the whole text (then any help text
-    the field was given), because the field never grows a scroll bar.
+    untouched. When the field cannot show the whole text, its tooltip carries
+    it (then any help text the field was given), because the field never
+    grows a scroll bar.
     """
 
     def __init__(self, *args, **kwargs):
@@ -3847,8 +3848,24 @@ class HeadFirstLineEdit(PrefixLockedLineEdit):
     def help_tooltip(self) -> str:
         return self._help_tip
 
+    def text_fits(self) -> bool:
+        """Whether the whole text is visible in the field as it is now."""
+        from PyQt6.QtWidgets import QStyleOptionFrame
+        opt = QStyleOptionFrame()
+        self.initStyleOption(opt)
+        room = self.style().subElementRect(
+            QStyle.SubElement.SE_LineEditContents, opt, self).width()
+        # Qt keeps a small margin on each side of the text.
+        return self.fontMetrics().horizontalAdvance(super().text()) <= room - 4
+
     def _refresh_full_text_tip(self, *_a) -> None:
-        super().setToolTip(full_text_tooltip(super().text(), self._help_tip))
+        # The whole text only when the field cannot show it all.
+        text = "" if self.text_fits() else super().text()
+        super().setToolTip(full_text_tooltip(text, self._help_tip))
+
+    def resizeEvent(self, ev) -> None:  # noqa: N802 (Qt override)
+        super().resizeEvent(ev)
+        self._refresh_full_text_tip()
 
 
 class ElidingLabel(QLabel):

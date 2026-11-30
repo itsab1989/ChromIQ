@@ -72,7 +72,13 @@ def test_typing_keeps_normal_editing(edit, qapp):
     QTest.keyClicks(edit, "abc def")
     assert edit.text() == "abc def"
     assert edit.cursorPosition() == len("abc def")
-    assert "abc def" in edit.toolTip()
+    # It fits, so the tooltip need not repeat it...
+    assert edit.text_fits() and "abc def" not in edit.toolTip()
+    # ...and once typing runs past the edge, the tooltip carries all of it.
+    QTest.keyClicks(edit, " and a long ASCII tail that runs well past the edge of the field")
+    assert not edit.text_fits()
+    assert edit.text() in edit.toolTip()
+    assert edit.cursorPosition() == len(edit.text())
 
 
 def test_same_text_never_moves_the_cursor_of_a_person_typing(edit, monkeypatch):
@@ -180,7 +186,7 @@ def _assert_beginning(widget, names=TEXT_FIELDS):
     for name in names:
         e = getattr(widget, name)
         assert e.cursorPosition() == 0, f"{name} does not show its beginning"
-        if e.text():
+        if e.text() and not e.text_fits():
             assert e.text() in e.toolTip(), f"{name}'s tooltip lacks the text"
 
 
@@ -238,9 +244,15 @@ def test_typing_in_one_box_leaves_its_cursor_and_mirrors_the_other(tab, monkeypa
     assert m.cursorPosition() == len(m.text()), "typing jumped the cursor"
     assert widget._guided_run_desc_edit.text() == m.text()
     assert widget._guided_run_desc_edit.cursorPosition() == 0
-    assert m.text() in m.toolTip()
+    assert m.text_fits() or m.text() in m.toolTip()
+    # The notes field is not touched by a description keystroke.
+    n = widget._manual_chart_notes_edit
+    n.setText("notes here")
+    n.setCursorPosition(4)
+    QTest.keyClicks(m, "!")
+    assert n.cursorPosition() == 4
     # Typing stores exactly what it always stored.
-    assert project.run("run2").load_meta().description == OTHER_DESC + " extra"
+    assert project.run("run2").load_meta().description == OTHER_DESC + " extra!"
 
 
 def test_opening_a_project_shows_the_name_from_its_beginning(tab):
@@ -355,10 +367,16 @@ def bar(qapp, tmp_path):
     b.deleteLater()
 
 
-def test_items_keep_their_text_and_data(bar):
+def test_items_keep_their_text_and_data(bar, qapp):
     from ui.measurement_target_bar import RUN_DESCRIPTION_ROLE
     b, ctl, p = bar
     c = b._run_combo
+    # A bar rebuild reads no description: only opening the list does.
+    assert all(not c.itemData(i, RUN_DESCRIPTION_ROLE)
+               for i in range(c.count()))
+    c.showPopup()
+    qapp.processEvents()
+    c.hidePopup()
     texts = [c.itemText(i) for i in range(c.count())]
     datas = [c.itemData(i) for i in range(c.count())]
     assert texts == ["Run 1 (overwrite)", "Run 2 (overwrite)",
@@ -398,6 +416,56 @@ def test_opening_the_list_keeps_selection_and_reads_fresh_text(bar, qapp):
     assert after == before, "opening the list wrote a meta.json"
 
 
+def test_undescribed_rows_keep_the_stock_delegate_height(bar, qapp):
+    """Review of ae2eab4cf: the rows must be the box's own. The stock
+    delegate Qt chose is kept and asked; and the Run type box beside it,
+    which this change does not touch, is the independent reference."""
+    from ui.measurement_target_bar import RunDescriptionDelegate
+    b, ctl, p = bar
+    c = b._run_combo
+    d = c.view().itemDelegate()
+    assert isinstance(d, RunDescriptionDelegate)
+    assert d.base is not None
+    assert d.base.metaObject().className() in (
+        "QComboBoxDelegate", "QComboMenuDelegate")
+    # The same stock class as an untouched box in the same bar.
+    assert (d.base.metaObject().className()
+            == b._type_combo.view().itemDelegate().metaObject().className())
+    c.showPopup()
+    qapp.processEvents()
+    v = c.view()
+    stock = b._type_combo.view().sizeHintForRow(0)
+    for i in (1, 3):                                  # Run 2, New run
+        assert v.sizeHintForRow(i) == stock
+        assert v.sizeHintForRow(i) == d.base.sizeHint(
+            _view_opt(v), c.model().index(i, 0)).height()
+    c.hidePopup()
+
+
+def _view_opt(v):
+    from PyQt6.QtWidgets import QStyleOptionViewItem
+    opt = QStyleOptionViewItem()
+    opt.initFrom(v)
+    opt.font = v.font()
+    opt.widget = v
+    return opt
+
+
+def test_a_restyle_keeps_the_wrapper_and_a_live_stock_delegate(bar, qapp):
+    from ui.measurement_target_bar import RunDescriptionDelegate
+    b = bar[0]
+    c = b._run_combo
+    c.setStyleSheet(c.styleSheet() + " ")
+    qapp.processEvents()
+    d = c.view().itemDelegate()
+    assert isinstance(d, RunDescriptionDelegate)
+    assert d.base.metaObject().className().startswith("QCombo")
+    c.showPopup()
+    qapp.processEvents()
+    assert c.view().sizeHintForRow(1) == b._type_combo.view().sizeHintForRow(0)
+    c.hidePopup()
+
+
 def test_rows_with_a_description_are_taller_and_capped_at_two_lines(bar, qapp):
     b, ctl, p = bar
     c = b._run_combo
@@ -410,7 +478,7 @@ def test_rows_with_a_description_are_taller_and_capped_at_two_lines(bar, qapp):
     assert heights[2] > plain                        # one line
     assert heights[0] > heights[2]                   # two lines
     from ui.measurement_target_bar import RunDescriptionDelegate
-    d = c.itemDelegate()
+    d = c.view().itemDelegate()
     assert isinstance(d, RunDescriptionDelegate)
     lines = d.description_lines(v.font(), LONG_DESC + " " + LONG_DESC)
     assert len(lines) == 2 and lines[1].endswith("…")
@@ -444,7 +512,7 @@ def test_the_delegate_paints_in_light_and_dark(bar, qapp):
     b, ctl, p = bar
     c = b._run_combo
     v = c.view()
-    d = c.itemDelegate()
+    d = c.view().itemDelegate()
     for pal in (QPalette(QColor("#f4f4f4")), make_dark_palette()):
         opt = QStyleOptionViewItem()
         opt.initFrom(v)

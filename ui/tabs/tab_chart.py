@@ -24484,7 +24484,8 @@ class TabChart(QWidget):
             description = notes = ""
         self._set_target_text_fields(description, notes)
 
-    def _set_target_text_fields(self, description: str, notes: str) -> None:
+    def _set_target_text_fields(self, description: str, notes: str,
+                                *, typing: bool = False) -> None:
         """Put text into the fields without that looking like the user typing.
 
         The guard matters in both directions: the write-back is driven by the
@@ -24501,7 +24502,8 @@ class TabChart(QWidget):
                     continue
                 if edit.text() != value:
                     edit.setText(value)
-                elif not edit.hasFocus() and hasattr(edit, "show_beginning"):
+                elif (not typing and not edit.hasFocus()
+                      and hasattr(edit, "show_beginning")):
                     # The same text on the next run (or a mirror of it) still
                     # shows from its beginning; never under typing fingers.
                     edit.show_beginning()
@@ -24518,7 +24520,8 @@ class TabChart(QWidget):
         """
         if getattr(self, "_loading_target_text", False):
             return
-        self._set_target_text_fields(text, self._current_chart_notes())
+        self._set_target_text_fields(text, self._current_chart_notes(),
+                                     typing=True)
         self._save_target_text()
 
     def _current_chart_notes(self) -> str:
