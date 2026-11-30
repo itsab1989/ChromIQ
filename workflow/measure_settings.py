@@ -214,6 +214,10 @@ def carry_only_strips_key(tab: Any, wanted: "dict[str, dict]",
 #: record is carried through unchanged, as the Only these strips key
 AIM_AT_KEY = "i1io_table_aim_at"
 
+#: F1a (Knut, 2026-11-30): the verification store's record of its profile's measurement mode
+#: (``workflow.verify_mode.RECORD_KEY``)
+VERIFY_MODE_KEY = "profile_mode"
+
 
 def carry_aim_at_key(tab: Any, wanted: "dict[str, dict]",
                      stored: "dict[str, dict] | None") -> "dict[str, dict]":
@@ -307,6 +311,9 @@ def apply(tab: Any, stored: "dict[str, dict]") -> "list[str]":
     stored.pop(ONLY_STRIPS_KEY, None)
     # Aim at: put on screen by the tab itself (`_aim_at_from_record`)
     stored.pop(AIM_AT_KEY, None)
+    # F1a: the record of the profile's measurement mode (a verification store only), read by
+    # the tab itself (ui/verify_mode_ui.py); never a control
+    stored.pop(VERIFY_MODE_KEY, None)
     for key, attr in FD9_CONTROLS.items():
         rec = stored.pop(key, None)
         if isinstance(rec, dict) and getattr(tab, attr, None) is not None:

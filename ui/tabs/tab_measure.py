@@ -1771,6 +1771,7 @@ def _scroll_the_preflight_text(box) -> bool:
 from ui.fd9_measurement import FD9MeasureMixin
 from ui.i1io_only_strips import OnlyStripsMixin
 from ui.i1io_aim_at import AimAtMixin
+from ui.verify_mode_ui import VerifyModeMixin
 
 
 def _fd9_ask(tab, name: str) -> bool:
@@ -1922,6 +1923,14 @@ def _only_strips(tab, name: str, *args, default=False):
     return f(*args)
 
 
+def _verify_mode(tab, name: str, *args, default=False):
+    """Call the F1a mixin's *name* (ui/verify_mode_ui.py) when *tab* has it (see _only_strips)."""
+    f = getattr(tab, "_verify_mode_" + name, None)
+    if not callable(f):
+        return default
+    return f(*args)
+
+
 def _aim_at(tab, name: str, *args, default=None):
     """Call the Aim at mixin's *name* (ui/i1io_aim_at.py) when *tab* has it (see _only_strips)."""
     f = getattr(tab, "_aim_at_" + name, None)
@@ -1930,7 +1939,8 @@ def _aim_at(tab, name: str, *args, default=None):
     return f(*args)
 
 
-class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMixin, QWidget):
+class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
+                 Cr30CalibrationMixin, QWidget):
     """Step 3: interactive chart measurement with chartread."""
     #: The hue of this tab's step header, its accent: file-drop frames
     #: (4.3.33) are drawn in it (`ui.file_drop.context_accent`).
@@ -2473,6 +2483,12 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             wanted = snapshot(self)
             if not wanted:
                 return False
+            # F1a: the record of the profile's measurement mode, in a verification store only
+            # (decided by the store, CHALLENGE S3; ui/verify_mode_ui.py)
+            _vm_rec = _verify_mode(self, "record_for", store, default=None)
+            if _vm_rec:
+                from workflow.verify_mode import RECORD_KEY as _VM_KEY
+                wanted[_VM_KEY] = _vm_rec
             fingerprint = str(getattr(store, "dir", store))
             if self._measure_written_cache().get(fingerprint) == wanted:
                 return False
@@ -2486,6 +2502,12 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             wanted = carry_only_strips_key(self, wanted,
                                            getattr(meta, "measure_settings", None))
             wanted = carry_aim_at_key(self, wanted, getattr(meta, "measure_settings", None))
+            # F1a: a record this tab did not work out (another store loaded) passes through
+            from workflow.verify_mode import RECORD_KEY as _VM_KEY
+            _old = getattr(meta, "measure_settings", None) or {}
+            if _VM_KEY not in wanted and _VM_KEY in _old \
+                    and VerifyModeMixin._vm_is_verification_store(store):
+                wanted = {**wanted, _VM_KEY: _old[_VM_KEY]}
             if getattr(meta, "measure_settings", None) == wanted:
                 self._measure_written_cache()[fingerprint] = wanted
                 return False
@@ -2507,6 +2529,9 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
         of them rebuild the command preview.
         """
         from workflow.per_target_settings import store_for_target
+        # F1a: a measurement mode the app set on a verification, still untouched, goes back to
+        # the saved defaults before any other target is put on screen (ui/verify_mode_ui.py)
+        _verify_mode(self, "before_load")
         store = store_for_target(getattr(self, "_target_ctl", None))
         if store is None:
             return False
@@ -2546,6 +2571,7 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             # or default `false` has just been written onto the screen (#159).
             self._apply_cr30_pbp_lock()
             self._apply_cr30_dead_options()
+            _verify_mode(self, "after_load", store, stored)
             return False
         self._loading_measure_settings = True
         try:
@@ -2561,6 +2587,7 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             self._reassert_guided_refinement()
             self._apply_cr30_pbp_lock()
             self._apply_cr30_dead_options()
+            _verify_mode(self, "after_load", store, stored)
             return True
         except Exception:      # noqa: BLE001
             log.warning("Could not apply the target's Measure settings",
@@ -3583,6 +3610,9 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
         self._ti1_lbl.setStyleSheet("color: #909090; font-size: 11px;")
         file_row.addWidget(self._ti1_lbl, stretch=1)
         fg.addLayout(file_row)
+        # F1a (Knut, 2026-11-30): a verification's line naming its profile's measurement mode
+        # (ui/verify_mode_ui.py); hidden for every other target
+        self._verify_mode_build_line(fg, file_grp)
         fo_layout.addWidget(file_grp)
         # The FD-9's own Measurement Options (PR #213, a Beta), under the
         # STEP 03 heading and the Chart File frame like every other option
@@ -10513,6 +10543,11 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
         # instrument (`_start_fd9_measurement`). Nothing when it is off.
         if getattr(self, "_fd9_live", False) or _fd9_ask(
                 self, "_fd9_worker_running"):
+            return
+        # F1a (Knut, 2026-11-30; CHALLENGE B1): a verification about to be measured in another
+        # mode than its profile's. ONE check, BEFORE the FD-9 and the i1iO table hand-offs; it
+        # only asks (ui/verify_mode_ui.py) and a Cancel starts and changes nothing
+        if _verify_mode(self, "start_cancelled"):
             return
         if _fd9_ask(self, "_is_fd9_target"):
             # A2/A8 (4.3.50): FD-9 is contributor code; its start and the
@@ -27621,7 +27656,12 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             s.set("manual2_only_measured",      self._m_only_measured.isChecked())
             s.set("manual2_aim_help",           self._m_aim_help.isChecked())
             s.set("manual2_patch_tile",         self._m_patch_tile.isChecked())
+            # F1a, D-3: a measurement mode the app set on a verification is not an answer, so
+            # the -F row keeps the default it had (Save as Defaults never takes the app's write)
+            _vm_app = _verify_mode(self, "app_value_on_screen")
             for opt in self._m_chartread_opts:
+                if _vm_app and opt.key == "filter":
+                    continue
                 if opt.checkbox:
                     s.set(f"manual2_chartread_{opt.key}_enabled", opt.checkbox.isChecked())
                 if opt.widget is not None:

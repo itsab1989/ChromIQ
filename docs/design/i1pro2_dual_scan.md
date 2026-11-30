@@ -928,6 +928,11 @@ instrument or table. Tests: `tests/test_4354_dual_scan_mode.py`, `tests/test_435
 * **Not changed:** what is sent to the instrument or the table in a dual scan or a single scan;
   Build Profile's offer (an M0-only run behaves as any i1Pro 2 run without the dual scan).
 
+
+**Cross-reference (F1a, 2026-11-30, awaiting confirmation like this section):** a verification
+whose profile was built from M1 or M2 may open with M1 or M2 pre-selected in the filter row
+(`per_target_settings.md` F1a), which under "only for M1 or M2" means a dual scan.
+
 ### 17. ⏳ Awaiting confirmation: the UV pass counted over the whole clean middle, and the pace after each strip (2026-11-21, after 4.3.54)
 
 **Confirmed by:** *nobody yet.*

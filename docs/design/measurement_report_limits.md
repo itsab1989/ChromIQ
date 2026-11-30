@@ -10360,3 +10360,11 @@ is exactly today's.
   from; the trend graphs show each date in the condition its report was made
   in.
 * Tests: `tests/test_i1pro3_conditions_verification.py`.
+
+### Cross-reference: the Measure tab starts a verification on the profile's mode (F1a, 2026-11-30)
+
+`per_target_settings.md` F1a (Knut's ruling) pre-selects, in the Measure tab, the mode the
+profile was built from, read from the build's `measurement_mode` record. Nothing in this section
+changes: the report still reads `measurement_condition` (`profile_condition`), and the Measure
+tab asks no question when this section's rule will already judge the verification in the
+profile's mode.

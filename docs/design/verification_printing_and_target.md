@@ -83,6 +83,10 @@ A copy also sits on the Desktop as
 
 ---
 
+**Cross-reference (2026-11-30):** measuring a verification now starts on the measurement mode
+its profile was built from (`per_target_settings.md` F1a, Knut's ruling). Nothing in this
+document changes.
+
 ## 0. In plain words — read this part if you read nothing else
 
 *This section is for someone who owns the app but does not want to become a

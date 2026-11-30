@@ -389,6 +389,15 @@ M-DUAL-PASS-ONE-REFUSED: one press in place, then pass 1 again), and no "Strip R
 follows the press, so its sound does not play a second time: the failure is heard once, at pass 1.
 No blue after a refused first pass (docs/design/i1pro2_dual_scan.md section 18).
 
+## 4m. The verification's measurement mode windows play nothing (F1a, 2026-11-30)
+
+### ⏳ Awaiting confirmation
+
+**Confirmed by:** *nobody yet.* M-VERIFY-MODE-DIFFERS (the person set another mode than the
+profile's) and M-VERIFY-MODE-DIFFERS-START (START would measure in another mode) play **no
+sound**: they are settings questions asked before anything is measured, like M-CAL-REQUESTED.
+F1a of `per_target_settings.md`; this value is ours.
+
 ## 5. Related documents
 
 - [`measurement_exit_strategy.md`](measurement_exit_strategy.md) — the same windows, from the point of view of how each one ends a session

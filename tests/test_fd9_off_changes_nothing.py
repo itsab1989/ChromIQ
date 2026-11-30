@@ -246,6 +246,8 @@ def test_the_lists_and_the_instrument_flag_are_4321s():
 #: a new hook: make it ask the switch, then add it, in the same commit.
 FD9_OWN = ("workflow/fd9/", "ui/fd9_measurement.py", "vendor/")
 HOOKED_FILES = {
+    "ui/verify_mode_ui.py",          # F1a: sets / reads the FD-9 list only while it exists
+    "workflow/verify_mode.py",       # F1a: KIND_FD9, a name of the FD-9 case
     "core/file_manager.py",          # .fd9.json companion; Run.fd9_sessions_dir
     "core/settings.py",              # the switch and the FD-9 keys' defaults
     "core/beta_registry.py",         # 4.3.50 A1: the app log's header names the switch
