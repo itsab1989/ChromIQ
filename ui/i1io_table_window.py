@@ -1770,12 +1770,11 @@ def _pool_is_idle() -> bool:
     waits for every call it started, so none is left; asking the dead wrapper raised
     "wrapped C/C++ object of type QThreadPool has been deleted" (4.3.74 drives)."""
     from PyQt6 import sip
-    pool = _POOL
-    if pool is None or sip.isdeleted(pool):     # never made (a new pool is idle), or gone
+    if _POOL is not None and sip.isdeleted(_POOL):  # the C++ pool is gone, with every call it ran
         return True
     try:
-        return pool.activeThreadCount() == 0
-    except RuntimeError:        # fallback: the wrapper died between the two questions
+        return _pool().activeThreadCount() == 0
+    except RuntimeError:        # fallback only: a wrapper that died between the two questions
         return True
 
 
