@@ -457,16 +457,17 @@ def calibration_place(settings) -> str:
     return v if v in CAL_PLACES else CAL_PLACE_DEFAULT
 
 
-#: item 80b (Preferences > Beta, OFF by default): a strip row refused only for its readings is
-#: read patch by patch by itself, once
+#: item 80b (Preferences > Beta, ON by default since 2026-11-30, Basti after the owner's first
+#: real-table run): a strip row refused only for its readings is read patch by patch by itself,
+#: once. A person who switched it off keeps it off: the box writes the key only when it changes
 AUTO_PATCH_KEY = "i1io_table_auto_patch_fallback"
 
 
 def auto_patch_fallback(settings) -> bool:
     try:
-        return bool(settings.get(AUTO_PATCH_KEY, False))
-    except Exception:      # noqa: BLE001 - the default: off
-        return False
+        return bool(settings.get(AUTO_PATCH_KEY, True))
+    except Exception:      # noqa: BLE001 - the default: on
+        return True
 
 
 def stored_tile_white(settings) -> bool:
@@ -3661,7 +3662,7 @@ class TableMeasureWindow(QFrame):
                                consent_version=consent_version_given(self._settings))
         # D-4b (Preferences > Beta, off by default): the table's stored white tile values
         self.job.stored_tile_white = stored_tile_white(self._settings)
-        # item 80b (Preferences > Beta, off by default): a refused strip row patch by patch by
+        # item 80b (Preferences > Beta, on by default): a refused strip row patch by patch by
         # itself (read once here, at START)
         self.job.auto_patch_fallback = auto_patch_fallback(self._settings)
         # 4.3.54: "Row speed" (Preferences > Beta): the factor on a strip row's speed

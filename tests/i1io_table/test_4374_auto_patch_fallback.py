@@ -1,7 +1,11 @@
 """Item 80b (2026-11-29): a strip row refused only for its READINGS, after a scan move whose
 both arrivals were confirmed, is read once patch by patch BY ITSELF when the sub-option
 "If a row cannot be read as a strip, read it patch by patch automatically" (Preferences > Beta,
-under the i1iO table Beta, key ``i1io_table_auto_patch_fallback``, OFF by default) is on.
+under the i1iO table Beta, key ``i1io_table_auto_patch_fallback``) is on. OFF by default when
+it shipped (4.3.74); ON by default since 2026-11-30 (Basti, after the table owner's first
+real-table run of 4.3.76), and with it on the page's "rest patch by patch" question is not
+asked (decision 4, revised): every qualifying row is tried by itself, once. The job's own
+default stays False, so every job-level test here that does not ask for ``auto`` is the off net.
 
 THE HARD SAFETY RULE (the coordinator, 29 Nov): only recorded table and instrument sequences in
 their recorded context. So the first test here is the design's test 2, and it decides the
@@ -18,6 +22,8 @@ try are byte for byte those of today's manual "Read it patch by patch" answer, s
 | dual: a pairing refusal is tried, an M0-kept row is asked             | test_dual_*               |
 | guided mode acts too, the measurement holds the patch values          | test_guided_*, test_the_* |
 | the setting, the Beta registry and the window's words                 | test_the_setting_*        |
+| on by default; a box switched off by hand stays off                   | test_the_default_*        |
+| on: no "rest patch by patch" question; off: asked as in 4.3.73        | test_decision_4_*         |
 """
 from __future__ import annotations
 
@@ -424,11 +430,11 @@ def test_off_writes_no_auto_patch_key_into_the_session_summary(tmp_path, monkeyp
 
 # ---- the setting, Preferences and the window ------------------------------------------------
 
-def test_the_setting_is_off_by_default_per_computer_and_named_in_every_header():
+def test_the_setting_is_on_by_default_per_computer_and_named_in_every_header():
     from core.beta_registry import BETA_SUB_OPTIONS
     from core.settings import DEFAULTS
     from ui import i1io_table_window as W
-    assert DEFAULTS[W.AUTO_PATCH_KEY] is False
+    assert DEFAULTS[W.AUTO_PATCH_KEY] is True
     assert W.AUTO_PATCH_KEY == "i1io_table_auto_patch_fallback"
     assert W.AUTO_PATCH_KEY in BETA_SUB_OPTIONS
 
@@ -445,16 +451,24 @@ def test_the_setting_row_is_greyed_only_with_the_beta_off_and_saved(qapp, tmp_pa
     try:
         box = dlg._i1io_auto_patch_check
         assert box in dlg.i1io_sub_rows() and dlg._i1io_auto_patch_tip in dlg.i1io_sub_rows()
-        assert not box.isChecked() and not box.isEnabled()
+        # ticked by default (2026-11-30), greyed while the i1iO Beta is off
+        assert box.isChecked() and not box.isEnabled()
         dlg._i1io_support_check.setChecked(True)
         assert box.isEnabled()
-        box.setChecked(True)
+        box.setChecked(False)
         dlg._save_and_close()
-        assert W.auto_patch_fallback(s) is True
+        assert W.auto_patch_fallback(s) is False
+    finally:
+        dlg.deleteLater()
+    dlg = SettingsDialog(s)
+    try:
+        assert not dlg._i1io_auto_patch_check.isChecked()      # switched off by hand: kept
     finally:
         dlg.deleteLater()
     help_text = i1io_auto_patch_help()
-    assert "**Default:** off" in help_text and "—" not in help_text
+    assert "**Default:** on" in help_text and "**Default:** off" not in help_text
+    assert "—" not in help_text
+    assert "does not ask whether to read the rest of a page patch by patch" in help_text
 
 
 def test_the_window_passes_the_setting_and_says_the_try(qtbot, monkeypatch, tmp_path, settings,
@@ -614,22 +628,146 @@ def test_a_whitelisted_reason_given_before_the_move_finished_is_asked(tmp_path, 
     job.close()
 
 
-def test_the_second_placement_refusal_on_a_page_still_asks_with_the_rest_offer(
+def test_decision_4_on_the_second_placement_refusal_on_a_page_is_tried_without_a_question(
         tmp_path, monkeypatch):
-    """Decision 4: row 1 refused by the placement check is tried by itself; row 2 refused the
-    same way brings the "rest of the page patch by patch" question, as in 4.3.73."""
+    """Decision 4, revised 2026-11-30 (Basti, after the owner's real-table run of 4.3.76, whose
+    only interruption was this question): with the fallback on, row 1 AND row 2 refused by the
+    placement check are each tried patch by patch by themselves; the "rest of the page patch
+    by patch" question is never asked, and the rest of the page is not switched to patches."""
+    from tests.i1io_table.test_job_reading import small_sheet
+    _broken_stream(monkeypatch, stp.PLACEMENT_REASON)
+    job, sim, helper, run, p, events = _job(tmp_path, sheet=small_sheet([4, 4, 4]), auto=True,
+                                            script={J.Confirm.ROW_FAILED_STRIP: "skip"})
+    _ready(job, p)
+    rows = [p.drive(job.read_row()) for _ in range(3)]
+    assert all(r.ok and r.detail["status"] == "read" for r in rows)
+    assert [r.detail["row_kind"] for r in rows] == ["spot"] * 3
+    assert all(r.detail["read_patch_by_patch_because"]
+               == "strip_refused:" + stp.PLACEMENT_REASON for r in rows)
+    assert not [x for x in p.asked if x[1] in (J.Confirm.ROW_FAILED_STRIP,
+                                                J.Confirm.ROW_FAILED)]
+    assert not [x for x in p.asked if x[1] == J.Confirm.GO and x[2].get("again")]
+    assert [t["row"] for t in job.auto_patch_tries] == [1, 2, 3]
+    assert all(t["result"] == "read" for t in job.auto_patch_tries)
+    assert job.rest_offered == set() and job.rest_by_patch == set()
+    assert job.placement_refused_rows[0] == {0, 1, 2}
+    assert job.measurement().ok
+    job.close()
+
+
+def test_decision_4_off_the_second_placement_refusal_still_asks_with_the_rest_offer(
+        tmp_path, monkeypatch):
+    """The off net: the same page, the fallback off, asks as in 4.3.73: row 1 without the
+    rest offer, row 2 with it."""
+    from tests.i1io_table.test_job_reading import small_sheet
+    _broken_stream(monkeypatch, stp.PLACEMENT_REASON)
+    job, sim, helper, run, p, events = _job(tmp_path, sheet=small_sheet(), auto=False,
+                                            script={J.Confirm.ROW_FAILED_STRIP: "skip"})
+    _ready(job, p)
+    p.drive(job.read_row())
+    p.drive(job.read_row())
+    asked = [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
+    assert [(a[2]["row"], a[2]["offer_rest"]) for a in asked] == [(1, False), (2, True)]
+    assert job.auto_patch_tries == [] and job.rest_offered == {0}
+    job.close()
+
+
+def test_decision_4_a_row_whose_automatic_try_also_fails_still_asks_tried_both_ways(
+        tmp_path, monkeypatch):
+    """With the fallback on and the rest offer gone, a SECOND placement refusal whose patch try
+    fails too is asked on the patch row's failed-row page with the "tried both ways" paragraph,
+    and never with the rest offer."""
     from tests.i1io_table.test_job_reading import small_sheet
     _broken_stream(monkeypatch, stp.PLACEMENT_REASON)
     job, sim, helper, run, p, events = _job(tmp_path, sheet=small_sheet(), auto=True,
-                                            script={J.Confirm.ROW_FAILED_STRIP: "skip"})
+                                            script={J.Confirm.ROW_FAILED: "skip"})
     _ready(job, p)
     r1 = p.drive(job.read_row())
-    assert r1.ok and r1.detail["row_kind"] == "spot"
-    p.drive(job.read_row())
-    asked = [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
-    assert len(asked) == 1 and asked[0][2]["offer_rest"] is True and asked[0][2]["row"] == 2
-    assert len(job.auto_patch_tries) == 1
+    assert r1.ok and r1.detail["row_kind"] == "spot" and r1.detail["status"] == "read"
+    real = J.TableJob._row_attempt
+
+    def failing(self, plan, attempt, **kw):
+        rec = yield from real(self, plan, attempt, **kw)
+        rec.update(status="failed", why="patch_reading_failed", accepted=[])
+        return rec
+    monkeypatch.setattr(J.TableJob, "_row_attempt", failing)
+    r2 = p.drive(job.read_row())
+    assert r2.ok and r2.detail["status"] == "skipped"
+    assert not [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
+    asked = [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED]
+    assert len(asked) == 1 and asked[0][2]["after_auto"] is True
+    assert asked[0][2]["offer_rest"] is False and asked[0][2]["row"] == 2
+    assert [t["result"] for t in job.auto_patch_tries] == ["read", "failed"]
     job.close()
+
+
+def test_decision_4_the_wire_of_a_page_of_placement_refusals_is_the_manual_answers(
+        tmp_path, monkeypatch):
+    """The wire proof for the revised decision 4: every row of a page refused by the placement
+    check. (a) the fallback off, the person answers "Read it patch by patch" each time (row 2
+    and on with the rest offer on the page, which they do not take) and GO; (b) the fallback
+    on, nobody is asked. Table lines and instrument record identical, byte for byte."""
+    from tests.i1io_table.test_job_reading import read_page, small_sheet
+    runs = []
+    for auto, sub in ((False, "a"), (True, "b")):
+        _broken_stream(monkeypatch, stp.PLACEMENT_REASON)
+        job, sim, helper, run, p, events = _job(tmp_path / sub, sheet=small_sheet([4, 4, 4]),
+                                                auto=auto)
+        _ready(job, p)
+        rows = read_page(job, p)
+        monkeypatch.undo()
+        assert len(rows) == 3 and all(r.ok and r.detail["status"] == "read" for r in rows)
+        assert [r.detail["row_kind"] for r in rows] == ["spot"] * 3
+        assert job.measurement().ok
+        runs.append((job, sim, helper, p))
+    (ja, sa, ha, pa), (jb, sb, hb, pb) = runs
+    offers = [x[2]["offer_rest"] for x in pa.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
+    assert offers == [False, True, False]
+    assert not [x for x in pb.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
+    assert sa.received == sb.received
+    for ln in sb.received:
+        assert cl.classify((ln + "\r").encode()) is not None, ln
+    assert _instrument(ha, tmp_path / "a") == _instrument(hb, tmp_path / "b")
+    for j in (ja, jb):
+        j.close()
+
+
+def test_the_default_is_on_for_a_store_that_never_held_the_key_and_off_once_switched_off(
+        tmp_path):
+    """Basti, 2026-11-30: users who never touched the box get the new default (on); anyone who
+    switched it off keeps it off. Preferences writes the key only when the box changes, so a
+    store without the key never touched it; one switched on by hand keeps on as well."""
+    from PyQt6.QtCore import QSettings
+    from core.settings import AppSettings
+    from ui import i1io_table_window as W
+    for stored, want in ((None, True), (False, False), (True, True),
+                         ("false", False), ("true", True)):
+        s = AppSettings()
+        s._qs = QSettings(str(tmp_path / f"{stored}.ini"), QSettings.Format.IniFormat)
+        if stored is not None:
+            s._qs.setValue(W.AUTO_PATCH_KEY, stored)
+        assert W.auto_patch_fallback(s) is want, (stored, want)
+        assert bool(s.get(W.AUTO_PATCH_KEY)) is want
+
+
+def test_the_default_unchanged_box_writes_nothing(qapp, tmp_path):
+    """Opening and saving Preferences without touching the box leaves the key out of the
+    store, so a later change of the default reaches this person too."""
+    from PyQt6.QtCore import QSettings
+    from core.settings import AppSettings
+    from ui import i1io_table_window as W
+    from ui.dialogs.settings_dialog import SettingsDialog
+    s = AppSettings()
+    s._qs = QSettings(str(tmp_path / "p.ini"), QSettings.Format.IniFormat)
+    s.set("i1io_support_beta", True)
+    dlg = SettingsDialog(s)
+    try:
+        assert dlg._i1io_auto_patch_check.isChecked()
+        dlg._save_and_close()
+    finally:
+        dlg.deleteLater()
+    assert s._qs.value(W.AUTO_PATCH_KEY, None) is None
+    assert W.auto_patch_fallback(s) is True
 
 
 @pytest.mark.parametrize("cond", ["aims_void", "hands_off_due", "only_home", "go_page",
@@ -807,3 +945,27 @@ def test_the_try_notice_is_replaced_when_the_try_ends(qtbot, monkeypatch, tmp_pa
     win._auto_patch_event({"event": "row_end", "row": 4, "status": "read"})
     win._auto_patch_event({"event": "strip_fallback", "row": 5, "why": "strip_row_too_long"})
     assert len(notices) == 2
+
+
+def test_decision_4_the_window_with_the_untouched_default_asks_nothing_on_placement_refusals(
+        qtbot, monkeypatch, tmp_path, settings):
+    """The real window over the simulated table, the key never written (the default, ON since
+    2026-11-30), every strip refused by the row placement check: the page runs to its ending
+    with no failed-row page at all, the rest offer included; every row read patch by patch."""
+    from tests.i1io_table.test_window import open_window
+    from ui import i1io_table_window as W
+    settings._qs.remove(W.AUTO_PATCH_KEY)      # never touched (the worker's store is shared)
+    assert settings._qs.value(W.AUTO_PATCH_KEY, None) is None
+    real = stp.cut_row
+    monkeypatch.setattr(stp, "cut_row", lambda plan, outdir, fired, **kw: stp.Cut(
+        False, stp.PLACEMENT_REASON, info=real(plan, outdir, fired, **kw).info))
+    win, sim, run, person, saved, finished = open_window(
+        qtbot, monkeypatch, tmp_path, settings, asking=False, args=list(STRIP))
+    page = person.drive_until(("row_failed_strip", "row_failed", "end_of_session"))
+    assert page == "end_of_session", win.pages_shown
+    assert "row_failed_strip" not in win.pages_shown and "row_failed" not in win.pages_shown
+    job = sim.jobs[0]
+    assert job.auto_patch_fallback is True
+    assert len(job.auto_patch_tries) >= 2
+    assert all(t["result"] == "read" for t in job.auto_patch_tries)
+    assert job.rest_offered == set() and len(job.placement_refused_rows[0]) >= 2

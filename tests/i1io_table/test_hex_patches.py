@@ -403,6 +403,11 @@ def test_a_hex_row_sends_the_square_rows_lines_with_other_coordinates(charts8, t
     # every patch target inside the measuring area the spot rows are judged by
     assert "hexagonal patches" in log and "read patch by patch only" in log
     assert "corner brackets" in log
+    # 2026-11-30 (the owner's hex sitting): the alignment line names what a bracket chart is
+    # aimed at, not the Aim at choice it does not use
+    assert ("aimed at the corner of each of its three corner brackets (hexagonal patches) "
+            "(aim at: bracket corners; the Aim at choice does not apply)") in log
+    assert "(aim at: centres)" not in log and "(aim at: corners)" not in log
 
 
 def test_a_hex_row_sends_what_a_real_square_chart_of_equal_rows_sends(charts, tmp_path):

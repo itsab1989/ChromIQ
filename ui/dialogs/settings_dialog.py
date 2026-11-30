@@ -4251,7 +4251,7 @@ class SettingsDialog(QDialog):
             i1io_table_pbp_help(), self)
         _i1iopbp.addWidget(self._i1io_pbp_tip)
         _beta.addLayout(_i1iopbp)
-        # ...and item 80b (2026-11-29, off by default): a strip row refused only for its
+        # ...and item 80b (2026-11-29, ON by default since 2026-11-30): a strip row refused only for its
         # readings is read patch by patch by itself, once, instead of asking. Its explanation is
         # behind the (i) only (Basti, 25 Nov 2026: no text under a control)
         self._i1io_auto_patch_check = QCheckBox(
@@ -7203,7 +7203,7 @@ class SettingsDialog(QDialog):
                 bool(s.get("i1io_table_stored_tile_white", True)))
         if getattr(self, "_i1io_auto_patch_check", None) is not None:
             self._i1io_auto_patch_check.setChecked(
-                bool(s.get("i1io_table_auto_patch_fallback", False)))
+                bool(s.get("i1io_table_auto_patch_fallback", True)))
         if getattr(self, "_i1io_pbp_check", None) is not None:
             self._i1io_pbp_check.setChecked(bool(s.get("i1io_table_patch_by_patch", True)))
         if getattr(self, "_i1io_speed_spin", None) is not None:
@@ -9049,7 +9049,7 @@ class SettingsDialog(QDialog):
                   self._i1io_stored_white_check.isChecked())
         if getattr(self, "_i1io_auto_patch_check", None) is not None and \
                 self._i1io_auto_patch_check.isChecked() != bool(
-                    s.get("i1io_table_auto_patch_fallback", False)):
+                    s.get("i1io_table_auto_patch_fallback", True)):
             s.set("i1io_table_auto_patch_fallback", self._i1io_auto_patch_check.isChecked())
         if getattr(self, "_i1io_pbp_check", None) is not None and \
                 self._i1io_pbp_check.isChecked() != bool(
@@ -11445,10 +11445,12 @@ def i1io_auto_patch_help() -> str:
         tr("ChromIQ always asks you when the reason a row was refused points at the table, the "
            "instrument or a hand: when the colours say the sheet may have moved out of place, when "
            "anything went wrong before or during the move, and after you pressed Stop or reported "
-           "a problem. When a "
-           "second row of the same page cannot be used because its patches could not be placed, "
-           "ChromIQ asks you too, and offers to read the rest of that page patch by patch."),
-        tr("**Default:** off")))
+           "a problem. With this option on, ChromIQ does not ask whether to read the rest of a "
+           "page patch by patch: each row whose patches could not be placed is tried patch by "
+           "patch by itself, and the next row is read as a strip again. Without this option, ChromIQ "
+           "asks that question when a second row of the same page cannot be used because its "
+           "patches could not be placed."),
+        tr("**Default:** on")))
 
 
 def i1io_stored_white_help() -> str:

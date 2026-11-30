@@ -1158,9 +1158,11 @@ class TableJob:
         #: 4.3.53 fix round: (page, row, why) of every patch row read once more by itself
         #: after a reading failed with the arm on its patch (nobody was asked)
         self.rows_reread_by_itself: "list[tuple[int, int, str]]" = []
-        #: item 80b (Preferences > Beta, off by default; the window sets it before the job
-        #: opens): a strip row refused only for its readings after a confirmed move is read once
-        #: patch by patch by itself (AUTO_PATCH_REASONS). False: the released job, line for line
+        #: item 80b (Preferences > Beta, ON by default since 2026-11-30; the window sets it from
+        #: the setting before the job opens): a strip row refused only for its readings after a
+        #: confirmed move is read once patch by patch by itself (AUTO_PATCH_REASONS), and the
+        #: page's "rest patch by patch" question is not asked (decision 4, revised 2026-11-30).
+        #: False (the job's own default, and the setting switched off): 4.3.73, line for line
         self.auto_patch_fallback = False
         #: the (page, row) that had their automatic try in this sitting (once per row)
         self.auto_patch_tried: "set[tuple[int, int]]" = set()
@@ -3738,7 +3740,10 @@ class TableJob:
             "brackets": "the corner of each of its three corner brackets (hexagonal patches)",
             "corners": "the outer corner of each of its three corner patches",
             "centres": "the centre of each of its three corner patches"}[aimed_way]
-            + f" (aim at: {self.aim_at})")
+            # item 80d (2026-11-30): "Aim at" applies only to aims on corner patches; a bracket
+            # chart is aimed at its brackets' corners, whatever the choice says
+            + (" (aim at: bracket corners; the Aim at choice does not apply)"
+               if aimed_way == "brackets" else f" (aim at: {self.aim_at})"))
         self._block["data"]["aim_at"] = aimed_way
         self.aimed_ways[self.page] = aimed_way
         readings = []
@@ -5558,7 +5563,10 @@ class TableJob:
                 attempt += 1
                 continue
             # 4.3.54: after the SECOND row of this page the row placement check refused, the
-            # rest of the page is offered patch by patch, once
+            # rest of the page is offered patch by patch, once. Not while the auto patch
+            # fallback is on (Basti, 2026-11-30, decision 4 revised: the owner's real-table run
+            # of 4.3.76 was interrupted only by this question): every such row is then tried
+            # patch by patch by itself, once, under all the guards of _auto_patch_due
             offer_rest = False
             # dropped by the row identity check, whatever the row's own reason says (R1)
             beside = bool(rec.get("identity_dropped"))
@@ -5569,7 +5577,8 @@ class TableJob:
                 refused.add(plan.index)
                 # (R3: a page where the COLOURS refused a row lies beside its place patch by patch
                 # too: the rest is never offered there, the page says to aim again)
-                offer_rest = (len(refused) >= 2 and self.page not in self.rest_offered
+                offer_rest = (not self.auto_patch_fallback
+                              and len(refused) >= 2 and self.page not in self.rest_offered
                               and self.page not in self.colours_refused)
                 if offer_rest:
                     self.rest_offered.add(self.page)
@@ -5577,7 +5586,7 @@ class TableJob:
                                           f"refused its rows {sorted(r + 1 for r in refused)}; "
                                           "the rest of the page is offered patch by patch")
             if self._auto_patch_due(plan, rec, offer_rest, beside):
-                # item 80b (Preferences > Beta, off by default): the strip was refused only for
+                # item 80b (Preferences > Beta, on by default): the strip was refused only for
                 # its readings, after its move ended with both arrivals confirmed; nobody was
                 # asked, so no hand came near the table (the 4.3.53 rule for a reading read
                 # again by itself). The row is read patch by patch once, by itself: exactly what
@@ -5713,8 +5722,9 @@ class TableJob:
         """Item 80b: whether this failed row is read patch by patch by itself now. Only with the
         sub-option on; only a STRIP row (single or dual) whose scan move ran with both arrivals
         confirmed and that was refused for its readings (AUTO_PATCH_REASONS); nothing of it kept
-        (a dual row with its M0 kept is asked, decision 3); not the page that offers "the rest
-        patch by patch" (decision 4: that stays a question); once per row in a sitting; never
+        (a dual row with its M0 kept is asked, decision 3); never together with the "rest patch
+        by patch" offer (decision 4, revised 2026-11-30: with the sub-option on that offer is
+        not made at all, so *offer_rest* is always False here); once per row in a sitting; never
         after a Stop, a problem report, a fault or anything that turned the sitting guided, nor
         while the aims are void, a hands-off GO is due, or the calibration has no time for the
         row patch by patch (then the question says so, as today). Never raises."""
