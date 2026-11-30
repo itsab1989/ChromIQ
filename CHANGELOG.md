@@ -1,5 +1,24 @@
 # Changelog
 
+## v4.3.77
+
+**i1iO table (Beta): a row that cannot be read as a strip is now read patch by patch automatically, by default.**
+
+### New
+
+- **Automatic patch-by-patch reading is now on by default on the i1iO table (Beta).** When a row cannot be read as a strip, ChromIQ reads that row patch by patch by itself, once, and then goes back to strips for the next row. This is now on by default, because it worked on a real table: in the first test, all three refused rows were read patch by patch automatically. If you switched the option off before, it stays off.
+- **No more question about the rest of the page while it is on.** With the option on, ChromIQ no longer asks whether to read the rest of a page patch by patch: each refused row is simply tried patch by patch on its own. If a row cannot be read patch by patch either, ChromIQ asks you, as before.
+- You can switch it off in Preferences > Beta, under "X-Rite i1iO support (beta)". With it off, everything works as in 4.3.76, the question about the rest of the page included.
+
+### Fixed
+
+- **The log line for hexagonal charts.** On a chart with hexagonal patches, the log now says that ChromIQ aims at the corners of the printed brackets, instead of naming the "Aim at" choice, which does not apply to these charts.
+
+### Known issues
+
+- Not yet seen on a real table: a dual-scan row read patch by patch automatically, a row refused for a reason other than its placement, an automatic try that fails as well, and Stop, End or a problem report during an automatic try. These were tested with the simulated table only.
+- The reworded help text for this option in Preferences is proposed: it is shown in the app and waits for approval, as usual.
+
 ## v4.3.76
 
 **Verification runs now start in the measurement mode your profile's readings were taken in, and every profile records its measurement mode.**
