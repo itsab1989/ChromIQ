@@ -179,7 +179,7 @@ def summarise(runs_root: Path) -> Unfinished:
         return out
     out.journal = True
     try:
-        with path.open("rb") as fh:
+        with open(path, "rb") as fh:  # binary: no encoding to name
             raw = fh.read(MAX_JOURNAL_BYTES + 1)
         if len(raw) > MAX_JOURNAL_BYTES:
             raise ValueError("marker too large")
