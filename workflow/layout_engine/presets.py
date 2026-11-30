@@ -339,6 +339,15 @@ class LayoutRecipe:
     #: `clip_content_mode`, whose default "notes" would have switched it on
     #: for every i1iO recipe saved before it existed. Written only when on.
     i1io_clip_border: bool = False
+    #: The i1iO's "Patch shape" (item 80d, Beta): True = hexagonal patches,
+    #: read patch by patch only (`workflow.i1io.chart.HEX_KEY`). Its own
+    #: field, never `hflag`, so no recipe saved before it is a honeycomb.
+    #: Written only when on.
+    i1io_hex: bool = False
+    #: "Straight strips (turn the honeycomb 30°)" for an i1iO honeycomb
+    #: (`HEX_TURNED_KEY`), default on. Written only when off, and only with
+    #: `i1io_hex`.
+    i1io_hex_turned: bool = True
     #: The sheet text's Bold on an i1iO chart (`workflow.i1io.chart.
     #: TEXT_BOLD_KEY`): None = the i1iO's own, bold (its name line was bold
     #: in 4.3.33); False when a person unticked it. Its own field, not
@@ -669,6 +678,10 @@ class LayoutRecipe:
             d.pop("i1io_align", None)
         if self.instrument != "IO2" or not self.i1io_clip_border:
             d.pop("i1io_clip_border", None)
+        if self.instrument != "IO2" or not self.i1io_hex:
+            d.pop("i1io_hex", None)
+        if self.instrument != "IO2" or self.i1io_hex_turned:
+            d.pop("i1io_hex_turned", None)
         if self.instrument != "IO2" or self.i1io_text_bold is not False:
             d.pop("i1io_text_bold", None)
         if self.instrument != "IO2" or self.i1io_numbers_edge_mm is None:
@@ -793,6 +806,8 @@ class LayoutRecipe:
             i1io_crosses=bool(d.get("i1io_crosses", True)),
             i1io_align=str(d.get("i1io_align") or ""),
             i1io_clip_border=bool(d.get("i1io_clip_border", False)),
+            i1io_hex=d.get("i1io_hex") is True,
+            i1io_hex_turned=d.get("i1io_hex_turned") is not False,
             i1io_text_bold=(False if d.get("i1io_text_bold") is False
                             else None),
             i1io_numbers_edge_mm=(None if d.get("i1io_numbers_edge_mm")
@@ -1131,6 +1146,10 @@ class LayoutRecipe:
             kw["i1io_align"] = self.i1io_align
         if self.instrument == "IO2" and self.i1io_clip_border:
             kw["i1io_clip_border"] = True
+        # item 80d: the i1iO's honeycomb, only when chosen (see the fields)
+        if self.instrument == "IO2" and self.i1io_hex:
+            kw["i1io_hex"] = True
+            kw["i1io_hex_turned"] = bool(self.i1io_hex_turned)
         if self.instrument == "IO2" and self.i1io_text_bold is False:
             kw["i1io_text_bold"] = False
         if (self.instrument == "IO2"

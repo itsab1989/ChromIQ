@@ -405,8 +405,10 @@ class Geom:
     # sideways. True is the same hexagon turned 30 degrees, so the apexes point
     # left and right and each strip runs STRAIGHT down the page.
     #
-    # THIS FIELD IS THE ONLY THING DOWNSTREAM MAY ASK, AND IT HAS ONE WRITER:
-    # the `key == "CR30" and hflag` branch of `_build_base`. Nothing reads the
+    # THIS FIELD IS THE ONLY THING DOWNSTREAM MAY ASK, AND IT HAS ONE WRITER
+    # PER HONEYCOMB: the `key == "CR30" and hflag` branch of `_build_base`
+    # (and, since item 80d, the i1iO's own honeycomb branch, reached only
+    # from the i1iO recipe's `i1io_hex`). Nothing reads the
     # recipe's flag directly. That is what makes the option inert by
     # construction on every other instrument: a tick made on a CR30, left
     # standing in the recipe (hiding must never untick) and then carried to a
@@ -465,6 +467,13 @@ def hex_capable(key: str) -> bool:
     shape to a new instrument needs no second registration anywhere and cannot
     be half-done. Anything unbuildable is simply not hex-capable.
     """
+    if key == "IO2":
+        # THE i1iO's HONEYCOMB IS ITS OWN OPTION (item 80d, a Beta): the
+        # recipe's `i1io_hex`, never the generic `hflag` switch, so a tick
+        # carried over from a SpectroScan or CR30 recipe can never turn an
+        # i1iO chart into hexagons, and the generic Rectangular / Hexagonal
+        # mode (whose presets are keyed by it) is never offered for it.
+        return False
     try:
         return bool(build(key, hflag=True).hexagonal)
     except Exception:      # noqa: BLE001 — an unknown key is not a capability
@@ -1000,7 +1009,7 @@ def _build_base(
         # base's own notes band: `clip_band` is its width from the paper edge
         # (`workflow.i1io.chart.fixed_build_kwargs`), 0 without one, which
         # leaves the geometry exactly as it was.
-        return replace(_build_base("SS", spacer_on=False,
+        base = replace(_build_base("SS", spacer_on=False,
                                    clip_band=float(clip_band or 0.0)),
                        key="IO2",
                        target_name=TARGET_INSTRUMENT_NAME["IO2"],
@@ -1010,6 +1019,30 @@ def _build_base(
                        extra_keywords=(
                            ("CHROMIQ_I1IO_LAYOUT", str(I1IO_LAYOUT_SCHEMA)),
                            ("CHROMIQ_I1IO_TABLE", "i1iO 2")))
+        if not hflag:
+            # A square chart: exactly as before item 80d.
+            return base
+        # HEXAGONS (item 80d, Beta, PATCH BY PATCH ONLY). Only ever asked for
+        # by `workflow.i1io.chart.fixed_build_kwargs`, from the recipe's own
+        # `i1io_hex` (never the generic hflag: `hex_capable("IO2")` is
+        # False). The CR30 branch's honeycomb mechanics at equal width across
+        # the flats: TURNED (`hex_flat_top`, the default the panel sets) every
+        # strip is a straight line of hexagons touching flat to flat along
+        # the arm; not turned, the strips zigzag. No spacers: nothing looks
+        # for an edge when a chart is read patch by patch. `build()` sets the
+        # sizes again from patch_w / patch_h and both overhangs with them.
+        s = float(across)
+        if hex_flat_top:
+            plen, pwid = s, s * math.sqrt(0.75)
+            hxew, hxeh = pwid / 6.0, plen / 4.0
+        else:
+            plen, pwid = s * math.sqrt(0.75), s
+            hxeh, hxew = plen / 6.0, s / 4.0
+        return replace(base, plen=plen, pwid=pwid, rrsp=pwid, pspa=0.0,
+                       hxeh=hxeh, hxew=hxew,
+                       extra_keywords=base.extra_keywords
+                       + (("HEXAGON_PATCHES", "True"),),
+                       hexagonal=True, hex_flat_top=bool(hex_flat_top))
     if key == "XRISIS" and not _isis_on():
         # i1iSis charts (Preferences > Beta) are off: no i1iSis entry.
         raise ValueError(f"unknown instrument {key!r}")

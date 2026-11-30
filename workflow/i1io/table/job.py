@@ -2223,6 +2223,15 @@ class TableJob:
             if len(pts) != 3 or any(len(a.get("page_mm") or ()) != 2 for a in pts) or \
                     sorted(int(a.get("number", 0)) for a in pts) != [1, 2, 3]:
                 raise StageFailed("chart_page_without_three_aim_points", page=k + 1)
+        if self.hexagonal():
+            # ITEM 80d: hexagonal patches, patch by patch only (the options already refuse
+            # strips; this is the backstop, before anything is opened)
+            if self.row_kind == "strip":
+                raise StageFailed(sp.HEX_ROWS_REFUSED)
+            self.diag.log("INFO", "chart: hexagonal patches ("
+                                  + ("straight strips" if sheet.get("hex_turned")
+                                     else "zigzag strips")
+                                  + "), read patch by patch only")
         try:
             dual = self.dual is not None
             self.caps = cp.caps_for_sheet(sheet, dual) if dual else cp.caps_for_sheet(sheet)
@@ -3726,6 +3735,7 @@ class TableJob:
         self._step("d1_aims", *D1_CAPS)
         self.diag.log("DATA", f"page {self.page + 1}: aimed at " + {
             "crosses": "its three crosses",
+            "brackets": "the corner of each of its three corner brackets (hexagonal patches)",
             "corners": "the outer corner of each of its three corner patches",
             "centres": "the centre of each of its three corner patches"}[aimed_way]
             + f" (aim at: {self.aim_at})")
@@ -3844,9 +3854,33 @@ class TableJob:
                                 back_mm=int((need - geo.MEASURING_AREA.ymax) / 10.0) + 1)
         return out
 
+    def hexagonal(self) -> bool:
+        """ITEM 80d: whether this chart has HEXAGONAL patches (read patch by patch only): its side
+        file says so (``patch_shape``), or its ``.ti2`` does (``HEXAGON_PATCHES "True"``, as every
+        ChromIQ honeycomb records it; a hand-edited side file that lost the field is still a
+        honeycomb). Read once; never raises."""
+        cached = getattr(self, "_hexagonal_cache", None)
+        if cached is not None:
+            return cached
+        out = sp.sheet_is_hexagonal(self.sheet)
+        if not out:
+            try:
+                ti2 = getattr(self, "_chart_ti2", None)
+                if ti2 is not None and Path(ti2).is_file():
+                    out = re.search(r'^\s*HEXAGON_PATCHES\s+"?True"?\s*$',
+                                    Path(ti2).read_text(encoding="utf-8", errors="replace"),
+                                    re.M) is not None
+            except (OSError, TypeError, ValueError):
+                out = False
+        self._hexagonal_cache = bool(out)
+        return self._hexagonal_cache
+
     @staticmethod
     def _aimed_way(aims) -> str:
-        """"crosses", "corners" or "centres": what this page's three aims are put on."""
+        """"crosses", "brackets", "corners" or "centres": what this page's three aims are put
+        on ("brackets": item 80d, a chart of hexagonal patches; aimed as crosses are)."""
+        if aims and all(a.get("target") == "bracket" for a in aims):
+            return "brackets"
         if any(a.get("target") != "patch" for a in aims):
             return "crosses"
         return sc.AIM_CORNERS if any(a.get("aim_at") == sc.AIM_CORNERS for a in aims) \
@@ -4381,6 +4415,10 @@ class TableJob:
             self.chosen_strips = before_chosen
             self._apply_locs()
             return self._result("options", Kind.REFUSED, reason, **{**detail, **more})
+        if rep.options.strip and self.hexagonal():
+            # ITEM 80d: a chart of hexagonal patches is read patch by patch only; strips (and
+            # with the dual scan, dual rows) are refused here, before anything opens
+            return refuse(sp.HEX_ROWS_REFUSED)
         if chosen is not None and not asked0:
             return refuse("chosen_strips_outside_the_refine_list")
         if rep.options.resume and self._earlier_dirs:
@@ -6815,7 +6853,8 @@ class TableJob:
             for (pg, _r), m in self._aim_readings.items():
                 if pg == plan.page:
                     measured.update(m)
-            v = pb.judge(rows, measured, expected)
+            v = pb.judge(rows, measured, expected,
+                         hexagonal=self.hexagonal())      # item 80d
         except Exception as exc:      # noqa: BLE001 - never in the place of the table's own error
             v = {"judged": False, "why": f"could not be judged ({type(exc).__name__})",
                  "share": None, "row": None, "rows": 0, "beside": False}

@@ -194,7 +194,7 @@ def test_the_preview_follows_the_job(tab, beta, tmp_path, monkeypatch, qtbot, pb
                         if not status else None)
     monkeypatch.setattr(tab, "_locate_patch", lambda loc: (0, loc))
     monkeypatch.setattr(tab._preview, "highlight_patch",
-                        lambda page, box: patches.append(box))
+                        lambda page, box, **_k: patches.append(box))
     monkeypatch.setattr(tab, "_on_patch_measured", lambda ev: measured.append(ev["loc"]))
     import workflow.measure_manager as mm
     real = mm.MeasureManager._build_args

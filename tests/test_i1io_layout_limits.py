@@ -151,17 +151,20 @@ def test_a_part_strip_is_a_strip():
     assert _start_takes(_Layout(2, 80, 75)) == "rows"
 
 
-def _maxima(sheets, spacer=0.5):
+def _maxima(sheets, spacer=0.5, shapes=(None,)):
     """The most any layout of *sheets* holds: the smallest patches, with and
-    without spacers, crosses and labels, the run held inside the reach."""
+    without spacers, crosses and labels, the run held inside the reach.
+    *shapes*: (None,) square; ("straight", "zigzag") the honeycomb of item 80d."""
     most = {"per_row": 0, "rows": 0, "per_page": 0}
-    for (w, h), mode, crosses, labels in itertools.product(
-            sheets, ("none", "colored"), (True, False), (True, False)):
-        g, lay, _w, _h = _layout(_kw(f"{w:g}x{h:g}", 5.5, 5.5, mode, crosses,
-                                     labels, spacer))
-        sp = 0.0 if mode == "none" else spacer
+    for (w, h), mode, crosses, labels, shape in itertools.product(
+            sheets, ("none", "colored"), (True, False), (True, False), shapes):
+        kw = _kw(f"{w:g}x{h:g}", 5.5, 5.5, mode, crosses, labels, spacer)
+        if shape:
+            kw.update({C.HEX_KEY: True, C.HEX_TURNED_KEY: shape == "straight"})
+        g, lay, _w, _h = _layout(kw)
+        sp = 0.0 if (mode == "none" or shape) else spacer
         block = F.REACH_MM.value[0] - 2 * F.RUN_MM.value
-        n = min(lay.steps_in_pass, int((block + sp) // (5.5 + sp) + 1e-9))
+        n = min(lay.steps_in_pass, int((block + sp) // (g.plen + sp) + 1e-9))
         rows = lay.patches_per_page // lay.steps_in_pass
         for k, v in (("per_row", n), ("rows", rows), ("per_page", n * rows)):
             most[k] = max(most[k], v)
@@ -174,6 +177,49 @@ def test_the_maxima_are_the_layouts_own():
         F.LAYOUT_MAXIMA_SMALL
     lw, lh = F.PIECE_MAX_LARGE_MM.value
     assert _maxima(((w, h), (lw, lh), (241.5, 329.0))) == F.LAYOUT_MAXIMA_LARGE
+
+
+def test_a_honeycomb_has_its_own_maxima():
+    """Item 80d (safety review S-1): a chart of hexagonal patches is held to what a 5.5 mm
+    honeycomb holds, either turn, on the pieces of today; square charts keep theirs."""
+    w, h = F.PIECE_MAX_MM.value
+    assert _maxima(((w, h), (210.0, 297.0), (215.9, 279.4)),
+                   shapes=("straight", "zigzag")) == F.LAYOUT_MAXIMA_HEX
+    assert F.layout_maxima(True) == {**F.LAYOUT_MAXIMA_HEX, "pages": F.MAX_PAGES}
+    assert F.layout_maxima() == F.layout_maxima(False) == {**F.LAYOUT_MAXIMA_SMALL,
+                                                           "pages": F.MAX_PAGES}
+    from workflow.i1io.table import caps
+    assert caps.LAYOUT_MAXIMA_HEX == F.layout_maxima(True)
+    # the table package: a square shape beyond 49 is refused, the same hexagonal one taken
+    for shape in (((50,),), ((1,) * 38,), ((49,) * 37 + (1,),)):
+        with pytest.raises(caps.CapsRefused):
+            caps.caps_for(caps.ChartShape(shape))
+        caps.caps_for(caps.ChartShape(shape, hexagonal=True))
+    for shape in (((57,),), ((1,) * 43,), ((49,) * 42 + (1,),)):
+        with pytest.raises(caps.CapsRefused):
+            caps.caps_for(caps.ChartShape(shape, hexagonal=True))
+    # ...and the chart side
+    with pytest.raises(C.I1ioSheetRefused, match="50 patches in one strip"):
+        C.check_maxima(_Layout(50, 50, 50))
+    C.check_maxima(_Layout(50, 50, 50), hexagonal=True)
+    with pytest.raises(C.I1ioSheetRefused, match="57 patches in one strip"):
+        C.check_maxima(_Layout(57, 57, 57), hexagonal=True)
+
+
+@pytest.mark.parametrize("paper,per_strip", [("225x310", 50), ("230x320", 52)])
+def test_a_square_chart_4373_refused_is_still_refused(tmp_path, paper, per_strip):
+    """Safety review S-1: square 5.5 mm patches without spacers, with the crosses, on a sheet
+    larger than the largest piece but inside the reach: refused exactly as in 4.3.73, for its
+    patches in one strip, before anything is written."""
+    from tests.test_i1io_chart import _ti1
+    from workflow.layout_engine import chart
+    kw = {"paper": paper, "patch_h": 5.5, "patch_w": 5.5, "spacer_mode": "none",
+          C.LIMITS_KEY: 2, C.CROSSES_KEY: True}
+    with pytest.raises(C.I1ioSheetRefused,
+                       match=f"{per_strip} patches in one strip.*at most 49"):
+        chart.build_chart(_ti1(tmp_path / "c.ti1", 2400), tmp_path / "c", instrument="IO2",
+                          dpi=100, seed=1, chart_date="x", **kw)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["c.ti1"]
 
 
 def test_the_chart_side_and_the_table_package_hold_the_same_maxima():

@@ -452,6 +452,12 @@ def build_chart(
     #: edge, with the clip-border content asked for. No other instrument
     #: reads it.
     i1io_clip_border: bool = False,
+    #: i1iO only (item 80d, Beta): hexagonal patches, read patch by patch
+    #: only (`workflow.i1io.chart.HEX_KEY`), and the honeycomb's turn
+    #: ("Straight strips", default on, `HEX_TURNED_KEY`). No other
+    #: instrument reads them.
+    i1io_hex: bool = False,
+    i1io_hex_turned: bool = True,
     #: i1iO only: the sheet text's Bold (`workflow.i1io.chart.TEXT_BOLD_KEY`,
     #: None = the i1iO's own, bold). No other instrument reads it.
     i1io_text_bold: "bool | None" = None,
@@ -593,6 +599,9 @@ def build_chart(
             _i1io_chart.ALIGN_KEY: i1io_align,
             _i1io_chart.CROSSES_KEY: i1io_crosses,
             _i1io_chart.CLIP_KEY: i1io_clip_border,
+            **({_i1io_chart.HEX_KEY: True,
+                _i1io_chart.HEX_TURNED_KEY: bool(i1io_hex_turned)}
+               if i1io_hex is True else {}),
             # options open, defaults safe (Job D): what a person set
             "edge_spacers": edge_spacers, "max_strip": max_strip,
             "nolimit": nolimit, "offset_x": offset_x, "offset_y": offset_y,
@@ -662,7 +671,10 @@ def build_chart(
         # engine draws the patch numbers only
         draw_indicators = _f["draw_indicators"]
         row_indicators = _f["row_indicators"]
-        hflag = False          # an i1iO grid is never a honeycomb
+        # an i1iO grid is a honeycomb only by its own option (item 80d):
+        # `fixed_build_kwargs` decides both, from `i1io_hex` alone
+        hflag, hex_flat_top = _f["hflag"], _f["hex_flat_top"]
+        _i1io_hex = _i1io_chart.hex_of(_f)
         # THE LABEL PATTERNS ARE THE RECIPE'S (2026-11-13): the `.ti2`, the
         # patch numbers, the strip letters (`draw_furniture`), the aiming
         # names and the side file all take them, so "C7" still means the
@@ -848,6 +860,9 @@ def build_chart(
             _i1io_chart.ALIGN_KEY: patch_area_align,
             _i1io_chart.CROSSES_KEY: _i1io_crosses,
             _i1io_chart.CLIP_KEY: _i1io_clip,
+            **({_i1io_chart.HEX_KEY: True,
+                _i1io_chart.HEX_TURNED_KEY: bool(hex_flat_top)}
+               if _i1io_hex else {}),
             # the sizes above are settled: no recipe of an earlier ChromIQ
             _i1io_chart.LIMITS_KEY: _i1io_chart.LIMITS_NOW,
             # ...and so is the division: the piece, or one piece
@@ -1198,6 +1213,9 @@ def build_chart(
         _i1io_warnings += _i1io_chart.corner_warnings(geom, layout, w_mm, h_mm,
                                                       _i1io_pages)
         _i1io_warnings += _i1io_chart.option_warnings(_f)
+        # item 80d: a honeycomb is measured patch by patch only: said as a
+        # note (M-I1IO-HEX-PATCH-BY-PATCH), not as a warning about the layout
+        _i1io_narrow = [*_i1io_narrow, *_i1io_chart.hex_notes(_f)]
         # "Label offset" X held as on every chart, and the letters and the
         # numbers where the options put them: said, or refused when wholly
         # off the sheet (review 3, items 2 and 5)
@@ -1214,7 +1232,8 @@ def build_chart(
         _ti2_geom = _replace(geom, extra_keywords=tuple(geom.extra_keywords) + (
             *(((_i1io_pc.KEYWORD, _i1io_plan.token),)
               if _i1io_plan is not None else ()),
-            (_i1io_chart.AIM_KEYWORD, _i1io_chart.aim_of(_i1io_crosses)),
+            (_i1io_chart.AIM_KEYWORD, _i1io_chart.aim_of(
+                _i1io_crosses, instruments.is_hexagonal(geom))),
             (_i1io_chart.AIM_DIGITS_KEYWORD,
              "yes" if any(_i1io_pages) else "no"),)
             + (() if _i1io_crosses else (

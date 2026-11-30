@@ -275,6 +275,11 @@ def recipe_is_flat_top(recipe) -> bool:
     else:
         inst = getattr(recipe, "instrument", None)
         flat = getattr(recipe, "hex_flat_top", None)
+    if str(inst) == "IO2":
+        # item 80d: an i1iO honeycomb's turn is its own field, on unless explicitly off
+        turned = (recipe.get("i1io_hex_turned") if isinstance(recipe, dict)
+                  else getattr(recipe, "i1io_hex_turned", None))
+        return recipe_is_hexagonal(recipe) and turned is not False
     return bool(flat) and str(inst) == "CR30" and recipe_is_hexagonal(recipe)
 
 
@@ -300,6 +305,11 @@ def recipe_is_hexagonal(recipe) -> bool:
     else:
         inst = getattr(recipe, "instrument", None)
         hflag = getattr(recipe, "hflag", None)
+    if str(inst or "") == "IO2":
+        # item 80d: the i1iO's honeycomb is its own field, never `hflag`
+        own = (recipe.get("i1io_hex") if isinstance(recipe, dict)
+               else getattr(recipe, "i1io_hex", None))
+        return own is True
     from workflow.layout_engine.instruments import hex_capable
     return bool(hflag) and hex_capable(str(inst or ""))
 
@@ -332,6 +342,34 @@ def settings_are_hexagonal(create_chart_settings) -> bool:
         return False
 
 
+def i1io_side_shape(chart_path: "str | Path | None") -> "tuple[bool, bool] | None":
+    """ITEM 80d: ``(hexagonal, turned)`` from an i1iO chart's own side file
+    (``<stem>.i1io.json``, its ``patch_shape`` and ``hex_turned``), or None
+    when there is none. A POSITIVE record written with the chart itself, so a
+    Guided chart or one whose ``channels.json`` lacks a recipe is still known
+    for what it is. Never raises."""
+    if not chart_path:
+        return None
+    p = Path(chart_path)
+    # BY NAME, never by pathlib's idea of a suffix (review N-4): a bare stem with a dot in it
+    # ("...-TC9.18-...") is a stem too, as `chart_is_hexagonal` below treats it
+    candidates = [artefact(p, ".i1io.json")]
+    for ext in (".ti1", ".ti2", ".ti3", ".channels.json"):
+        if p.name.lower().endswith(ext):
+            candidates.insert(0, artefact(without_ext(p, ext), ".i1io.json"))
+    for side in candidates:
+        try:
+            if side.is_file():
+                doc = json.loads(read_text(side))
+                if not isinstance(doc, dict):
+                    return None
+                hexed = doc.get("patch_shape") == "hexagon"
+                return hexed, bool(hexed and doc.get("hex_turned"))
+        except Exception:      # noqa: BLE001 — unreadable is no record
+            return None
+    return None
+
+
 def chart_is_flat_top(chart_path: "str | Path | None") -> bool:
     """True when the chart at *chart_path* is a ROTATED (flat-top) honeycomb.
 
@@ -348,6 +386,9 @@ def chart_is_flat_top(chart_path: "str | Path | None") -> bool:
     """
     if not chart_path:
         return False
+    side = i1io_side_shape(chart_path)      # item 80d: an i1iO chart says so itself
+    if side is not None and side[0]:
+        return side[1]
     p = Path(chart_path)
     candidates = []
     if p.name.endswith(".channels.json"):
@@ -374,6 +415,9 @@ def chart_is_hexagonal(chart_path: "str | Path | None") -> bool:
     (fail open: never block a chart we can't positively identify as hex)."""
     if not chart_path:
         return False
+    side = i1io_side_shape(chart_path)      # item 80d: an i1iO chart says so itself
+    if side is not None and side[0]:
+        return True
     p = Path(chart_path)
     candidates = []
     if p.name.endswith(".channels.json"):

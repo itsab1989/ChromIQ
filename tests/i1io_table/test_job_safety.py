@@ -845,3 +845,29 @@ def test_a_move_that_arrives_elsewhere_stops_everything():
     assert (r.kind, r.reason) == (J.Kind.STOPPED, "arm_not_where_expected")
     n = len(sim.received)
     assert job.home().kind == J.Kind.REFUSED and len(sim.received) == n
+
+
+#: item 80d: a chart of hexagonal patches has its own maxima (safety review S-1): its densest
+#: page, longest row and most rows are taken, one more is refused, and the caps hold its need
+HEX_EXTREMES = {
+    "densest honeycomb page (2058 = 42 x 49)": cp.ChartShape(((49,) * 42,), hexagonal=True),
+    "longest honeycomb row (56)": cp.ChartShape(((56,),), hexagonal=True),
+    "most honeycomb rows (42)": cp.ChartShape(((1,) * 42,), hexagonal=True),
+}
+
+
+@pytest.mark.parametrize("name", list(HEX_EXTREMES))
+def test_caps_a_honeycombs_extreme_charts_are_never_refused(name):
+    shape = HEX_EXTREMES[name]
+    c = cp.caps_for(shape)
+    need = _need(shape)
+    assert c.lines >= need[0] and c.moves >= need[1], (name, c, need)
+    assert c.lines <= 3 * need[0] and c.moves <= 3 * need[1], (c, need)
+
+
+@pytest.mark.parametrize("pages,what", [(((57,),), "per_row"), (((1,) * 43,), "rows"),
+                                        (((49,) * 42 + (1,),), "rows")])
+def test_a_honeycomb_beyond_its_maxima_is_refused(pages, what):
+    with pytest.raises(cp.CapsRefused) as e:
+        cp.caps_for(cp.ChartShape(pages, hexagonal=True))
+    assert e.value.reason == "chart_beyond_layout_maxima" and e.value.detail["what"] == what

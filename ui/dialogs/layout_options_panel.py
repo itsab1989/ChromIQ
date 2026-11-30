@@ -346,6 +346,50 @@ def i1io_settable_summary() -> str:
         "a setting may make reading less reliable.")
 
 
+def i1io_shape_help() -> str:
+    """The (i) of the i1iO's "Patch shape" (item 80d, Beta)."""
+    return tr(
+        "Square patches, as on every ChromIQ chart, or hexagonal patches that "
+        "fit together like a honeycomb.\n\n"
+        "**Hexagons fit more patches on a sheet:** about 10 to 14 % more than "
+        "squares of the same width without spacers, on A4 and Letter.\n\n"
+        "**A chart of hexagons is measured patch by patch only.** The table "
+        "reads them one patch at a time, never as strips, so ChromIQ marks the "
+        "chart that way and keeps “Patch-by-patch mode” ticked for it on the "
+        "Measure tab. Hexagons touch each other, so there are no spacers.\n\n"
+        "**Size:** the hexagon is as wide across its flat sides as the larger "
+        "of the two patch sizes above, from 5.5 mm, the same smallest width a "
+        "square patch may have. A hexagon has a little less room towards its "
+        "corners than a square of the same width, so careful aiming matters.\n\n"
+        "**Aiming:** without aiming crosses, a thin bracket is printed just "
+        "outside three corners of the patches, and you aim at the corner of "
+        "each bracket. Choosing hexagons switches the aiming crosses off; you "
+        "can switch them on again.\n\n"
+        "**Default:** Square.")
+
+
+def i1io_hex_idle_reason() -> str:
+    """The tooltip of a control an i1iO honeycomb does not read (item 80d fix round, review
+    S-4): the spacers, the edge spacers and both gaps, greyed while Patch shape is Hexagonal."""
+    return tr(
+        "Not used for hexagonal patches: they touch each other, so a honeycomb has no "
+        "spacers and no gaps. Your setting is kept and applies again to square patches.")
+
+
+def i1io_hex_turned_help() -> str:
+    """The (i) of the i1iO honeycomb's "Straight strips" (item 80d, Beta)."""
+    return tr(
+        "Turns the honeycomb 30°, so every strip is a straight line of "
+        "hexagons that touch along a flat side. The arm then moves straight "
+        "along a strip from patch to patch instead of zigzagging from side "
+        "to side.\n\n"
+        "**The patches themselves do not change.** It is the same hexagon, the "
+        "same size, simply stood on a flat side instead of a point. The number "
+        "of patches on a sheet can move a little either way.\n\n"
+        "Either way the chart is measured patch by patch only.\n\n"
+        "**Default:** on.")
+
+
 def i1io_greyed_why() -> dict:
     """Why each greyed control has no say on an i1iO chart, by reason key
     (`LayoutOptionsPanel._I1IO_WHY` maps the controls to these keys)."""
@@ -372,7 +416,8 @@ def i1io_greyed_why() -> dict:
             "Preferences holds no measured instrument margins for the i1iO. "
             "The margin boxes already offer nothing below what the table "
             "needs."),
-        "hex": tr("An i1iO chart is never a honeycomb."),
+        "hex": tr("For an i1iO chart, hexagonal patches and their turn are set under "
+                  "“Patch shape” (i1iO) above, not here."),
         "stamp": tr(
             "On an i1iO chart the layout summary would be printed along the "
             "bottom of the page, the table's left edge, in the same place as "
@@ -1993,6 +2038,30 @@ class LayoutOptionsPanel(QWidget):
                 w.valueChanged.connect(self._i1io_sync_layout)
             self.spacer_mode.currentIndexChanged.connect(
                 self._i1io_sync_layout)
+            # ITEM 80d: THE i1iO's "Patch shape" (Beta), square or hexagonal,
+            # with its honeycomb turn ("Straight strips", default on), shown
+            # for the i1iO only. Hexagons are read patch by patch only.
+            self.i1io_shape = ElidingComboBox(self)
+            self.i1io_shape.addItem(tr("Square"), "square")
+            self.i1io_shape.addItem(tr("Hexagonal (patch by patch only)"), "hex")
+            self._i1io_shape_tip = TooltipButton(tr("Patch shape (i1iO)"),
+                                                 i1io_shape_help(), self)
+            self._i1io_shape_row = add_row(
+                self._patch_fields_grid, 4, tr("Patch shape:"),
+                self.i1io_shape, tip=self._i1io_shape_tip)
+            self.i1io_hex_turned_cb = WrappingCheckBox(
+                tr("Straight strips (turn the honeycomb 30°)"), self)
+            self.i1io_hex_turned_cb.setChecked(True)
+            self._i1io_hex_turned_tip = TooltipButton(
+                tr("Straight strips"), i1io_hex_turned_help(), self)
+            self._patch_fields_grid.addWidget(self.i1io_hex_turned_cb, 5, 1)
+            self._patch_fields_grid.addWidget(self._i1io_hex_turned_tip, 5, 2)
+            for w in (*self._i1io_shape_row, self.i1io_hex_turned_cb,
+                      self._i1io_hex_turned_tip):
+                if w is not None:
+                    w.setVisible(False)          # shown for the i1iO only
+            self.i1io_shape.activated.connect(self._i1io_shape_picked)
+            self.i1io_hex_turned_cb.toggled.connect(self._emit)
         self._patch_size_row = add_row(
                 self._patch_fields_grid, 0, tr("Patch size (mm):"),
                 cell(self.patch_x, QLabel("×", self), self.patch_y),
@@ -4140,6 +4209,8 @@ class LayoutOptionsPanel(QWidget):
         spacer size, the spacer colours and the token menu."""
         return tuple(c for c in (
             self.dpi, getattr(self, "i1io_layout", None),
+            getattr(self, "i1io_shape", None),
+            getattr(self, "i1io_hex_turned_cb", None),
             self.patch_x, self.patch_y,
             getattr(self, "spacer_mode", None),
             getattr(self, "spacer_width", None),
@@ -4644,7 +4715,112 @@ class LayoutOptionsPanel(QWidget):
         # list, so the note is not shown a second time above it)
         self._i1io_layout_note.setVisible(False)
 
+    # ---- item 80d: the i1iO's patch shape --------------------------------------------------
+
+    def _i1io_hex_now(self) -> bool:
+        box = getattr(self, "i1io_shape", None)
+        return box is not None and box.currentData() == "hex"
+
+    def _i1io_shape_picked(self, _index: int) -> None:
+        """A person chose the patch shape. Choosing hexagons turns the
+        honeycomb (straight strips) and unticks the aiming crosses: a
+        honeycomb is aimed at its own corner brackets, and the crosses can be
+        ticked again. Then the turn's box follows and the preview is redrawn."""
+        crosses = getattr(self, "i1io_crosses_cb", None)
+        if self._i1io_hex_now():
+            cb = getattr(self, "i1io_hex_turned_cb", None)
+            if cb is not None:
+                cb.blockSignals(True)
+                cb.setChecked(True)
+                cb.blockSignals(False)
+            if crosses is not None:
+                # review N-2: the person's crosses, for when Square is chosen again
+                if getattr(self, "_i1io_crosses_before_hex", None) is None:
+                    self._i1io_crosses_before_hex = bool(crosses.isChecked())
+                if crosses.isChecked():
+                    crosses.setChecked(False)
+        elif crosses is not None:
+            # back to Square: the crosses as the person had them before the hexagons,
+            # or the square chart's default when there was no such moment
+            was = getattr(self, "_i1io_crosses_before_hex", None)
+            self._i1io_crosses_before_hex = None
+            if was is None:
+                from workflow.i1io import table_facts as _F
+                was = bool(_F.AIM_CROSSES.value)
+            if crosses.isChecked() != was:
+                crosses.setChecked(was)
+        self._i1io_sync_shape()
+        self._emit()
+
+    def _i1io_sync_shape(self) -> None:
+        """The turn's box only for a honeycomb."""
+        cb = getattr(self, "i1io_hex_turned_cb", None)
+        if cb is None:
+            return
+        on = bool(getattr(self, "_i1io_shape_shown", False)) and self._i1io_hex_now()
+        cb.setVisible(on)
+        self._i1io_hex_turned_tip.setVisible(on)
+        cb.setEnabled(on)
+        self._i1io_hex_hold()
+
+    #: ITEM 80d fix round (review S-4): what a honeycomb does not read, greyed while Patch
+    #: shape is Hexagonal, each with its reason; its value is kept for square patches
+    _I1IO_HEX_IDLE = ("spacer_mode", "spacer_width", "custom_spacer_cb", "edge_spacers_cb",
+                      "strip_gap", "inter_patch")
+
+    def _i1io_hex_idle_widgets(self) -> list:
+        out = [getattr(self, n, None) for n in self._I1IO_HEX_IDLE]
+        out += list(getattr(self, "_spacer_swatches", []) or [])
+        return [w for w in out if w is not None]
+
+    def _i1io_hex_hold(self) -> None:
+        """Grey the controls a honeycomb does not read while an i1iO chart's Patch shape is
+        Hexagonal (their tooltip says why; nothing is written under them), and give them back
+        exactly as they were, value, state and tooltip, when it is not. Never changes a value,
+        so a square chart is built from the same recipe as before."""
+        hexed = (getattr(self, "_i1io_saved", None) is not None
+                 and bool(getattr(self, "_i1io_shape_shown", False)) and self._i1io_hex_now())
+        held = getattr(self, "_i1io_hex_held", None)
+        if hexed:
+            if held is None:
+                held = self._i1io_hex_held = {}
+            why = i1io_hex_idle_reason()
+            for w in self._i1io_hex_idle_widgets():
+                if id(w) not in held:
+                    held[id(w)] = (w, w.isEnabled(), w.toolTip())
+                if w.isEnabled():
+                    w.setEnabled(False)
+                if w.toolTip() != why:
+                    w.setToolTip(why)
+            return
+        if held is None:
+            return
+        self._i1io_hex_held = None
+        for w, enabled, tip in held.values():
+            try:
+                w.setEnabled(enabled)
+                w.setToolTip(tip)
+            except RuntimeError:          # gone with the panel
+                pass
+        # the panel's own rules decide again what the spacers' rows may offer now
+        try:
+            self._sync_spacer_swatches()
+        except Exception:      # noqa: BLE001 - a display rule, never a blocker
+            pass
+
+    def _i1io_show_shape(self, on: bool) -> None:
+        box = getattr(self, "i1io_shape", None)
+        if box is None:
+            return
+        self._i1io_shape_shown = bool(on)
+        for w in self._i1io_shape_row:
+            if w is not None:
+                w.setVisible(on)
+        box.setEnabled(on)
+        self._i1io_sync_shape()
+
     def _i1io_show_layout(self, on: bool) -> None:
+        self._i1io_show_shape(on)
         box = getattr(self, "i1io_layout", None)
         if box is None:
             return
@@ -5000,6 +5176,8 @@ class LayoutOptionsPanel(QWidget):
                 continue
             control.setEnabled(False)
             control.setToolTip(why)
+        # item 80d: and what an i1iO honeycomb does not read, with its own reason
+        self._i1io_hex_hold()
 
     def _fd9_fixed_shown(self) -> dict:
         """What the greyed controls show while the FD-9 is selected: the
@@ -7681,6 +7859,10 @@ class LayoutOptionsPanel(QWidget):
             cb.setToolTip("")
         # the Barbieri's greyed controls keep their own reason (a Beta)
         self._barbieri_call("_barbieri_hold_greyed")
+        # an i1iO honeycomb's idle controls stay greyed with theirs (item 80d)
+        if getattr(self, "_i1io_hex_held", None) is not None or (
+                getattr(self, "_i1io_saved", None) is not None):
+            self._i1io_hex_hold()
 
     def _compact_browse(self, tooltip: str):
         """A magenta folder browse button sized like the targen -c browse
@@ -8746,6 +8928,18 @@ class LayoutOptionsPanel(QWidget):
             cb.setChecked(bool(getattr(r, "i1io_crosses", True))
                           if r.instrument == "IO2" else True)
             cb.blockSignals(False)
+        shape = getattr(self, "i1io_shape", None)
+        if shape is not None:
+            # item 80d: the i1iO's patch shape and its turn, from the recipe's own fields
+            hexed = r.instrument == "IO2" and getattr(r, "i1io_hex", False) is True
+            shape.blockSignals(True)
+            shape.setCurrentIndex(max(0, shape.findData("hex" if hexed else "square")))
+            shape.blockSignals(False)
+            self.i1io_hex_turned_cb.blockSignals(True)
+            self.i1io_hex_turned_cb.setChecked(
+                getattr(r, "i1io_hex_turned", True) is not False)
+            self.i1io_hex_turned_cb.blockSignals(False)
+            self._i1io_sync_shape()
             if getattr(self, "_i1io_saved", None) is not None:
                 self._i1io_show_what_applies()
         self.margins["t"].setValue(r.margin_top)
@@ -9014,6 +9208,11 @@ class LayoutOptionsPanel(QWidget):
                              if r.instrument == "IO2" else "")
         r.i1io_clip_border = (self._i1io_clip_now()
                               if r.instrument == "IO2" else False)
+        # item 80d: the i1iO's patch shape and its turn (only an i1iO recipe carries them)
+        if getattr(self, "i1io_shape", None) is not None:
+            r.i1io_hex = bool(r.instrument == "IO2" and self._i1io_hex_now())
+            r.i1io_hex_turned = (bool(self.i1io_hex_turned_cb.isChecked())
+                                 if r.i1io_hex else True)
         r.i1io_text_bold = (False if (r.instrument == "IO2"
                                       and not self._i1io_text_bold_now())
                             else None)

@@ -2828,6 +2828,18 @@ class TabPrint(QWidget):
                         "is then at the top left; if it has none, you aim at "
                         "the centres of the top-left, bottom-left and "
                         "bottom-right patches.")
+                elif aim == "corner brackets":
+                    # item 80d: a chart of hexagonal patches without crosses
+                    text = tr(
+                        "This i1iO chart is shown as it lies on the table. It "
+                        "prints on an upright (portrait) sheet like any other "
+                        "page, so there is nothing to turn in the print "
+                        "settings. After printing, lay the sheet on the table "
+                        "a quarter turn clockwise, so that strip A is at the "
+                        "top. This chart has hexagonal patches and no aiming "
+                        "crosses: you aim at the corners of the thin lines "
+                        "printed just outside the top-left, bottom-left and "
+                        "bottom-right corners of the patches.")
                 elif aim == "crosses":
                     text = tr(
                         "This i1iO chart is shown as it lies on the table. It "
@@ -2896,7 +2908,8 @@ class TabPrint(QWidget):
                 self._i1io_text("_I1IO_PRINT_PIECES").format(
                     n=n, example=f"2/{len(si.pages)}"))
         lay = {"crosses": "_I1IO_PRINT_LAY_CROSSES",
-               "corner patches": "_I1IO_PRINT_LAY_PATCHES"}.get(
+               "corner patches": "_I1IO_PRINT_LAY_PATCHES",
+               "corner brackets": "_I1IO_PRINT_LAY_EITHER"}.get(
             aim_for_pages(self._tiff_pages[:1]), "_I1IO_PRINT_LAY_EITHER")
         return " ".join(v for v in (self._i1io_said, text,
                                     self._i1io_text(lay)) if v)

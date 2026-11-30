@@ -1094,6 +1094,11 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
     texts = {
         "chart_not_for_i1io2_with_i1pro2": tr(
             "This chart was not made for an i1iO 2 with an i1Pro 2."),
+        # item 80d
+        "hexagon_chart_patch_by_patch_only": tr(
+            "This chart has hexagonal patches, and the table reads those one patch at a time "
+            "only, never as strips. Please tick “Patch-by-patch mode” on the Measure tab and "
+            "press START MEASUREMENT again. Nothing was sent to the table."),
         "chart_page_without_three_aim_points": tr(
             "A page of this chart does not name the three points to aim at (three crosses, or "
             "three corner patches), so the table cannot be aimed at it. Please make the chart "
@@ -4430,6 +4435,11 @@ class TableMeasureWindow(QFrame):
                 # final fix round (the owner): a chart without crosses: the corner PATCH
                 title, body = M.M_I1IO_DRIVE_AIM_PATCH.render(
                     patch=patch, corner=corner_text(d.get("corner", "")))
+            elif d.get("target") == "bracket":
+                # item 80d: a chart of hexagonal patches without crosses: the corner BRACKET,
+                # ringed in the preview from its own sheet point, as a cross is
+                title, body = M.M_I1IO_DRIVE_AIM_BRACKET.render(
+                    corner=M.i1io_outer_corner_text(d.get("corner", "")))
             else:
                 title, body = M.M_I1IO_DRIVE_AIM.render(mark=d.get("mark", "?"),
                                                         corner=corner_text(d.get("corner", "")))
@@ -4732,7 +4742,7 @@ class TableMeasureWindow(QFrame):
         without crosses its first patch."""
         from workflow import measurement_messages as M
         try:
-            patch = any(a.get("target") == "patch"
+            patch = any(a.get("target") in ("patch", "bracket")      # item 80d: brackets too
                         for a in self._sheet["pages"][self.job.page]["aim_points"])
         except (KeyError, IndexError, TypeError, AttributeError):
             patch = False
@@ -6324,9 +6334,22 @@ def _applog_table_opened(win) -> None:
              row_placement_check=_row_placement_check(),
              row_identity_check=_row_identity_check(),
              aim_at=getattr(win, "_aim_at", None) or getattr(job, "aim_at", None),
+             patch_shape=_patch_shape_of(getattr(job, "sheet", None)),
              popups=bool(getattr(win, "_popups", False)))
     except Exception:      # noqa: BLE001
         pass
+
+
+def _patch_shape_of(sheet) -> str:
+    """Item 80d: "square", "hexagon (straight strips)" or "hexagon (zigzag strips)", for the
+    app log's "table session" line. Never raises."""
+    try:
+        if isinstance(sheet, dict) and sheet.get("patch_shape") == "hexagon":
+            return ("hexagon (straight strips)" if sheet.get("hex_turned")
+                    else "hexagon (zigzag strips)")
+    except Exception:      # noqa: BLE001
+        pass
+    return "square"
 
 
 def _row_placement_check() -> str:

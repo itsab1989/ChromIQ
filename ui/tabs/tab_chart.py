@@ -20469,6 +20469,27 @@ class TabChart(QWidget):
         return " · ".join(bits)
 
     @staticmethod
+    def _i1io_hex_summary(r) -> "str | None":
+        """Item 80d: the size line of an i1iO honeycomb recipe as it is PRINTED (the hexagon
+        point to point and across the flats, and the pitch between its strips or rows), from
+        `workflow.i1io.chart.fixed_build_kwargs`, the rule the build uses; None for any other
+        recipe. Never raises."""
+        try:
+            if getattr(r, "instrument", None) != "IO2" or getattr(r, "i1io_hex", False) is not True:
+                return None
+            from workflow.i1io import chart as _C
+            f = _C.fixed_build_kwargs({**r.build_kwargs(), "instrument": "IO2"})
+            pw, pl = float(f["patch_w"]), float(f["patch_h"])
+            if _C.hex_turned_of(f):          # the i1iO's own turn, resolved by the chart
+                # turned: flat to flat along the strip (pl), point to point across it
+                return tr("patch {w:.2f}×{h:g} mm, column pitch {p:g} mm").format(
+                    w=pw * 4.0 / 3.0, h=round(pl, 2), p=round(pw, 2))
+            return tr("patch {w:g}×{h:.2f} mm, row pitch {p:g} mm").format(
+                w=round(pw, 2), h=pl * 4.0 / 3.0, p=round(pl, 2))
+        except Exception:      # noqa: BLE001 - a summary, never a blocker
+            return None
+
+    @staticmethod
     def _engine_info_line_from_recipe(r) -> str:
         """One-line summary of what the engine will build, read straight from
         the live layout recipe (Manual mode's source of truth).
@@ -20488,7 +20509,14 @@ class TabChart(QWidget):
                 t=m[0], r=m[1], b=m[2], l=m[3]))
         # Layout strategy: area-first shows the target grid (patches are derived);
         # patch-first shows the explicit size or scale.
-        if getattr(r, "layout_mode", "patch_first") == "area_first":
+        _io_hex = TabChart._i1io_hex_summary(r)
+        if _io_hex is not None:
+            # ITEM 80d: an i1iO honeycomb is ONE size, across the flats (the larger
+            # of the two typed, held to the i1iO's limits), always laid out patch
+            # first, so the typed boxes are not its slot: what is printed, by the
+            # chart's own rule
+            bits.append(_io_hex)
+        elif getattr(r, "layout_mode", "patch_first") == "area_first":
             if getattr(r, "area_method", "by_width") == "by_grid":
                 _c = r.area_cols or tr("auto")
                 _rr = r.area_rows or tr("auto")

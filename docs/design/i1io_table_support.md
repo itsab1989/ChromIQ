@@ -2405,6 +2405,90 @@ for byte (table lines, spot reader command lines, charts, readings) for single a
 
 Tests: `tests/i1io_table/test_4374_auto_patch_fallback.py` (its first test is the wire proof).
 
+### ⏳ Awaiting confirmation: hexagonal patches, read patch by patch only (item 80d, 2026-11-29, Beta)
+
+**Confirmed by:** *nobody yet.* Basti approved building it so the table owner can try it (29 Nov
+2026); the study is `ChromIQ-work/2026-11-29_hex_i1io/FEASIBILITY.md` ("Rotated" section).
+Tested against the simulated table only; never printed, never run on a real table.
+
+* **The option.** Create Chart > Manual, the i1iO's "Patch shape:" (behind its (i)): Square (the
+  default) or "Hexagonal (patch by patch only)", and for hexagons "Straight strips (turn the
+  honeycomb 30°)", on by default (the CR30's words; the turned honeycomb makes every strip, the
+  line the arm follows, a straight line of hexagons touching flat to flat). Shown only while the
+  i1iO Beta is on and the i1iO is chosen. Recipe fields `i1io_hex` / `i1io_hex_turned` (written
+  only when not the default; saved in presets, defaults and per target as every recipe field);
+  never the generic `hflag` (`instruments.hex_capable("IO2")` is False), so a recipe carrying
+  another instrument's tick stays square. Guided does not offer it.
+* **While Hexagonal is chosen** (fix round, 2026-11-30): the controls a honeycomb does not read
+  (the spacers, their width and colours, the edge spacers, both gaps) are greyed, each with its
+  reason in its tooltip; their values stay as they were and come back with Square, and so do
+  the aiming crosses as the person had them (or the square default). The preset summary names
+  the hexagon as printed (6.35 x 5.5 mm on a 4.76 mm pitch at 5.5 mm, straight strips). On the
+  Measure tab, the person's own "Patch-by-patch mode" tick of a square table chart comes back
+  after a hexagonal (or a CR30) chart. Guided never builds a honeycomb.
+* **Off, or Square:** the chart, its `.ti2`, its side file and its pages are those of before,
+  byte for byte (tested with a stale `hflag` / `hex_flat_top` in the recipe).
+* **The layout.** The CR30 / SpectroScan honeycomb at equal width across the flats: the hexagon
+  is as wide across its flat sides as the larger of Manual's two patch sizes, from 5.5 mm, the
+  square's own smallest width (Basti, 29 Nov: the same width rule; the (i) says neutrally that a
+  hexagon has a little less room towards its corners). No spacers, no gaps, no edge spacers.
+  A4 at 5.5 mm without crosses: 1833 patches turned, 1815 not turned (1632 square).
+* **The marks.** `.ti2` `HEXAGON_PATCHES "True"`; the side file `patch_shape: "hexagon"`,
+  `hex_turned`, `hex_across_flats_mm`, `read: "patch by patch only"`. Every `centre_mm` is the
+  centre of the drawn hexagon: `chart.page_patches` applies the honeycomb's stagger exactly as
+  `geometry.patch_rects_px` (by the strip's index across the pages when turned, by the patch's
+  place in its strip when not); before this, a turned honeycomb's centres would have been a
+  quarter patch off on every second strip.
+* **Aiming (idea D).** Choosing hexagons unticks the aiming crosses (they can be ticked again). A
+  page without crosses gets three hairline right-angle brackets (0.15 mm line, arms 4 mm along
+  the strips and 2.2 mm across) 0.5 mm outside the box of its hexagons, at the corners aimed at
+  (the table's top left, bottom left, bottom right); their corner points are the page's aim
+  points (`target: "bracket"`, `CHROMIQ_I1IO_AIM "corner brackets"`), aimed as crosses are and
+  fitted by the unchanged alignment (its 90-degree check holds: the brackets' corners form a right
+  angle). A page whose brackets lie too close together to align on (the corner patches' rule, with
+  a cross's 0.7 mm aim) keeps its crosses. The aiming page is M-I1IO-DRIVE-AIM-BRACKET; the Measure
+  tab's preview rings the bracket's corner point with the crosses' 5 mm frame (the mark path, from
+  the side file's point; a square frame as for crosses, while the patch being read, the split and
+  the measured marks follow the hexagon in both turns); "what to aim at" is M-I1IO-AIM-BRACKETS; the Print tab says where to aim.
+* **Patch by patch only, in three places.** Create Chart: the (i) says so and the chart is marked
+  (above); Generate's log says M-I1IO-HEX-PATCH-BY-PATCH as a note, not as a warning. The Measure tab: "Patch-by-patch mode"
+  ticked and greyed for a hexagonal table chart (side file or `.ti2`), with its reason in the
+  tooltip, as for a CR30; the START log repeats M-I1IO-HEX-PATCH-BY-PATCH. The table job:
+  `set_options` refuses strips (`hexagon_chart_patch_by_patch_only`) before anything opens, `open`
+  refuses it again, and every strip and dual row plan (`spot.plan_row` kind strip,
+  `plan_strip_row`, `plan_dual_row`, `scan.sheet_rows`) is refused; the id is not a fallback
+  reason, so nothing is ever read as a row. A side file edited by hand that lost its shape while
+  the `.ti2` keeps `HEXAGON_PATCHES` is still a honeycomb (`TableJob.hexagonal`). Item 80b's
+  automatic patch try never applies (no strip is ever read).
+* **The wire.** Nothing new is sent: a hexagonal sitting sends the line types of a square
+  patch-by-patch sitting, in the same order, with other coordinates, every m0 inside the area the
+  table reaches (tested against the same side file as a square chart and against a real square
+  chart of 47 patches a strip).
+* **The maxima, by shape** (safety review S-1): square charts keep exactly 49 / 37 / 1813 (54 /
+  42 / 2268 for larger pieces), so every square chart 4.3.73 refused is refused as it was (a
+  225 x 310 or 230 x 320 mm sheet of 5.5 mm squares with crosses: "50 / 52 patches in one
+  strip"). A chart of hexagons has its own: 56 patches a strip, 42 strips, 2058 a page
+  (`table_facts.LAYOUT_MAXIMA_HEX`, `caps.LAYOUT_MAXIMA_HEX`, worked out by the deriving test from
+  a 5.5 mm honeycomb in both turns), chosen by Generate from the geometry and by START from the
+  side file's `patch_shape` (a record that does not say so is held to the square ones). No
+  larger-piece numbers for hexagons. Safe because they count lines, not places: every target
+  still goes through the alignment's area check and START's `pieces.check_places` keeps every
+  patch centre on its page, which lies inside the reach.
+* **The brackets are checked as crosses are** (safety review N-4): one off the sheet or in the
+  clip border's band refuses the chart before anything is written (two new lines of
+  M-I1IO-SHEET-CHECK-PARTS).
+* **The page blend check is not run on a honeycomb** (`page_blend.HEX_NOT_JUDGED`, said in the
+  logs): its model mixes a row with its neighbours at the same place along the row, and a
+  honeycomb's neighbour rows are half a patch along; not proved, so not used. The row identity
+  check runs as on every row.
+* **The logs.** The app log's "table session" line has `patch_shape`; START adds "table patch
+  shape" (shape, turn, width, brackets); the session log says "chart: hexagonal patches (...),
+  read patch by patch only" and names the brackets aimed at.
+* **Not built:** reading a honeycomb as rows (no row reader for it; the study says no below about
+  8 mm); hexagons in Guided; an i1Profiler chart for it.
+
+Tests: `tests/i1io_table/test_hex_patches.py`, `tests/test_i1io_layout_limits.py`.
+
 ## ⏳ Awaiting confirmation: a short last strip in an imported measurement (item 66, 4.3.67)
 
 **Confirmed by:** *nobody yet.*

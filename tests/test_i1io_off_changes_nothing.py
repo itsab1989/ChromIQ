@@ -317,6 +317,10 @@ HOOKED_FILES = {
     # Aim at (2026-11-29, the table owner on issue 129): the Measure tab's combo box, built only
     # when a table chart is loaded with the Beta on; workflow.i1io imported inside its methods
     "ui/i1io_aim_at.py",
+    # item 80d (hexagonal patches, 29 Nov 2026): an i1iO chart's honeycomb is its own field
+    # (`i1io_hex`) and its own side file record; read only for an "IO2" recipe or an existing
+    # `.i1io.json` beside a chart, so no other chart is answered differently
+    "workflow/hex_support.py",
 }
 
 

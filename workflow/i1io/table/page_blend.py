@@ -47,8 +47,18 @@ def judged_groups(rows: "dict[int, list]") -> "list[list[int]]":
     return mc.blend_groups(rows)
 
 
+#: ITEM 80d (29 Nov 2026): on a chart of HEXAGONAL patches the check is not run. Its model
+#: (``measure_chart.blend_share``) mixes a row with its neighbouring rows' patches at the SAME
+#: place along the row; in a honeycomb every neighbour row is offset by half a patch, so an
+#: opening off across the rows meets two neighbours, at the places before and after. That model
+#: has not been proved on a honeycomb (not even on the simulated bed), so the check says so in
+#: the logs rather than judge with a model built for squares: "not judged: hexagonal patches".
+HEX_NOT_JUDGED = ("hexagonal patches (the check's model is for square rows side by side and "
+                  "has not been proved on a honeycomb)")
+
+
 def judge(rows: "dict[int, list[str]]", measured: "dict[str, tuple]",
-          expected: "dict[str, tuple]") -> dict:
+          expected: "dict[str, tuple]", hexagonal: bool = False) -> dict:
     """The verdict on the rows read so far of one page. *rows*: ``{row index: locations in the
     row's order}`` of the rows read on the present aims; *measured*: ``{location: Lab}``;
     *expected*: the chart's ``{location: Lab}``. Returns ``{"judged", "why", "share", "row",
@@ -61,6 +71,9 @@ def judge(rows: "dict[int, list[str]]", measured: "dict[str, tuple]",
     try:
         if not PAGE_BLEND_CHECK:
             out["why"] = "switched off"
+            return out
+        if hexagonal:
+            out["why"] = HEX_NOT_JUDGED
             return out
         if not expected:
             out["why"] = "the chart names no expected colours"

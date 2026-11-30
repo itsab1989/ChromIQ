@@ -155,11 +155,26 @@ PIECE_MAX_LARGE_MM = Fact((242.0, 331.0), "ours: half of A3+ / 13 x 19 in, "
 #: largest piece, the run held inside the reach).
 LAYOUT_MAXIMA_SMALL = {"per_row": 49, "rows": 37, "per_page": 1813}
 LAYOUT_MAXIMA_LARGE = {"per_row": 54, "rows": 42, "per_page": 2268}
+#: ITEM 80d (29 Nov 2026, safety review S-1): a chart of HEXAGONAL patches has
+#: its OWN maxima, what a 5.5 mm honeycomb holds (either turn) on the pieces
+#: above, worked out again by the same test; square charts keep theirs, so no
+#: square chart 4.3.73 refused is taken now. A honeycomb packs more patches on
+#: the same page, it reaches no further: every patch centre lies on a page no
+#: larger than the piece, START refuses a page, aim, patch or run end off it
+#: (`pieces.check_places`) and any target outside the recorded area
+#: (`table.geometry.Alignment.target`). These numbers stop a runaway count of
+#: lines, never a place. There are NO larger-piece numbers for hexagons: until
+#: larger pieces are signed off (LARGE_PIECES) for hexagons too, a hexagonal
+#: chart is held to these.
+LAYOUT_MAXIMA_HEX = {"per_row": 56, "rows": 42, "per_page": 2058}
 MAX_PAGES = 667
 
 
-def layout_maxima() -> dict:
-    """The most one page of an i1iO chart may hold (and the most pages)."""
+def layout_maxima(hexagonal: bool = False) -> dict:
+    """The most one page of an i1iO chart may hold (and the most pages);
+    *hexagonal*: a chart of hexagonal patches (item 80d)."""
+    if hexagonal:
+        return {**LAYOUT_MAXIMA_HEX, "pages": MAX_PAGES}
     m = LAYOUT_MAXIMA_LARGE if LARGE_PIECES else LAYOUT_MAXIMA_SMALL
     return {**m, "pages": MAX_PAGES}
 

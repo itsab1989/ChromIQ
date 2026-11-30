@@ -88,14 +88,19 @@ READ_RECIPE_FIELDS = frozenset((
     "clip_content_mode", "clip_text", "clip_text_font", "clip_text_size_mm",
     "clip_image_path", "clip_image_rotation", "clip_image_scale",
     "clip_image_offset_x_mm", "clip_image_offset_y_mm", "clip_flip_180",
-    "clip_border_free_space", "nolimit", "strip_pattern", "patch_pattern"))
+    "clip_border_free_space", "nolimit", "strip_pattern", "patch_pattern",
+    "i1io_hex", "i1io_hex_turned"))
 
 
 def comparable_recipe_values(d: dict) -> dict:
     """An i1iO recipe's ``to_dict()`` as the preset bar compares it: the
     fields the chart reads, the spacer width the chart uses (0 = the table's
-    own, `table_facts.SPACER_MM`)."""
+    own, `table_facts.SPACER_MM`). The honeycomb's turn is read only by a
+    chart of hexagons (item 80d), so a square chart never compares it."""
     out = {k: v for k, v in d.items() if k in READ_RECIPE_FIELDS}
+    if not out.get("i1io_hex"):
+        out.pop("i1io_hex", None)
+        out.pop("i1io_hex_turned", None)
     try:
         if float(out.get("spacer_width_mm") or 0.0) == F.SPACER_MM.value:
             out["spacer_width_mm"] = 0.0
@@ -590,12 +595,21 @@ def fixed_build_kwargs(kw: dict) -> dict:
     # the width across it.
     asked_along, asked_across, asked_spacer, _r = asked_sizes(kw)
     along, across = F.patch_size_mm(asked_along, asked_across)
+    hexed = hex_of(kw)
+    turned = hex_turned_of(kw)
+    if hexed:
+        # HEXAGONS (item 80d): one size, across the flats, the larger of the
+        # two asked (idempotent: a second pass over *out* finds the same s)
+        s = hex_size_mm(along, across)
+        along, across = ((s, s * HEX_RATIO) if turned else (s * HEX_RATIO, s))
     labels = label_wishes(kw)
     mode = kw.get("spacer_mode")
     if mode not in ("none", "colored", "bw"):
         mode = F.SPACER_MODE.value
     if kw.get("spacer_on") is False and kw.get("spacer_mode") is None:
         mode = "none"
+    if hexed:
+        mode = "none"        # a honeycomb has no spacers: its patches touch
     crosses = crosses_of(kw)
     clip = clip_width_of(kw)
     least = least_margins_mm(kw)
@@ -625,6 +639,9 @@ def fixed_build_kwargs(kw: dict) -> dict:
                if asked and len(asked) == 4 else least_fit)
     strip_gap, inter_patch = F.gaps_mm(kw.get("strip_gap"),
                                        kw.get("inter_patch"))
+    if hexed:
+        # the honeycomb's pitch IS the hexagon: a gap would break the tiling
+        strip_gap = inter_patch = 0.0
     out.update(
         patch_w=across, patch_h=along, pscale=1.0, sscale=1.0,
         spacer_on=mode != "none", spacer_mode=mode,
@@ -634,8 +651,8 @@ def fixed_build_kwargs(kw: dict) -> dict:
         # OPTIONS OPEN, DEFAULTS SAFE (the owner, 2026-11-13, Job D): the
         # edge spacers, the strip-length cap, the chart offset and the ruler
         # helper markers are a person's, as on every chart (their defaults
-        # are off/none/0)
-        edge_spacers=bool(kw.get("edge_spacers")),
+        # are off/none/0); a honeycomb has no spacers, so no edge spacers
+        edge_spacers=bool(kw.get("edge_spacers")) and not hexed,
         max_strip=kw.get("max_strip"),
         nolimit=kw.get("nolimit", True),
         offset_x=_mm(kw.get("offset_x"), 0.0),
@@ -649,6 +666,11 @@ def fixed_build_kwargs(kw: dict) -> dict:
         # table's bottom edge, where the text line is (`free_text_plan`)
         patch_area_align=align_of(kw, crosses),
         density=1, cm_stagger=False, nolpcbord=True, clip_band=0.0,
+        # THE ONE PLACE an i1iO geometry is told it is a honeycomb (item
+        # 80d): from the recipe's own `i1io_hex` only. A generic `hflag` or
+        # `hex_flat_top` left in a recipe (another instrument's tick) is
+        # overwritten here, so a square chart is built as it always was.
+        hflag=hexed, hex_flat_top=bool(hexed and turned),
         clip_content_mode="off", chart_text="",
         stamp_command=False, side_stamp=False, strip_indicator_gap=0.0,
         indicator_size_mm=label_size_mm(kw.get("indicator_size_mm"),
@@ -670,6 +692,12 @@ def fixed_build_kwargs(kw: dict) -> dict:
     )
     out[LABELS_KEY] = labels
     out[CROSSES_KEY] = crosses
+    if hexed:
+        out[HEX_KEY] = True
+        out[HEX_TURNED_KEY] = bool(turned)
+    else:
+        out.pop(HEX_KEY, None)
+        out.pop(HEX_TURNED_KEY, None)
     # what an old recipe asked for outside its own limits is settled above:
     # a second pass over *out* finds sizes of today
     out[LIMITS_KEY] = LIMITS_NOW
@@ -764,6 +792,59 @@ def numbers_edge_of(kw: dict) -> float:
 #: The build-kwargs key for "Aiming crosses" (Manual, Guided, recipes).
 CROSSES_KEY = "i1io_crosses"
 
+# ---- HEXAGONAL PATCHES (item 80d, the i1iO Beta, PATCH BY PATCH ONLY) ----------
+#: Manual's "Patch shape" for the i1iO (`LayoutRecipe.i1io_hex`): True = a
+#: honeycomb. Its own key, never the generic `hflag` (`instruments.hex_capable`
+#: is False for the i1iO), so no recipe saved before it can come out as one.
+HEX_KEY = "i1io_hex"
+#: "Straight strips (turn the honeycomb 30°)" for an i1iO honeycomb
+#: (`LayoutRecipe.i1io_hex_turned`, default True): every strip, which is the
+#: line the arm follows, a straight line of hexagons touching flat to flat.
+#: False: the honeycomb as the SpectroScan prints it, its strips zigzagging.
+HEX_TURNED_KEY = "i1io_hex_turned"
+#: A regular hexagon's row pitch against its width across the flats.
+HEX_RATIO = 0.8660254037844386          # sqrt(3) / 2
+#: The `.i1io.json` field naming the patch shape; written ONLY for a honeycomb,
+#: so a square chart's side file is what it always was.
+SHAPE_FIELD = "patch_shape"
+SHAPE_HEXAGON = "hexagon"
+
+
+def hex_of(kw: dict) -> bool:
+    """Whether the i1iO chart *kw* (build kwargs) is a honeycomb: only an
+    explicit True of its own key (a bad value is square)."""
+    return kw.get(HEX_KEY) is True
+
+
+def hex_turned_of(kw: dict) -> bool:
+    """The honeycomb's turn: straight strips unless explicitly False."""
+    return kw.get(HEX_TURNED_KEY) is not False
+
+
+def hex_size_mm(along: float, across: float) -> float:
+    """The width across the flats of an i1iO hexagon: the larger of the two
+    patch sizes (each already inside the i1iO's limits, so never under the
+    5.5 mm a square may have: Basti, 29 Nov 2026, the same width rule)."""
+    return max(float(along), float(across))
+
+
+def geom_is_hex(geom) -> bool:
+    return bool(getattr(geom, "hexagonal", False))
+
+
+def hex_overhang_mm(geom) -> float:
+    """How far a hexagon's points reach beyond its slot ACROSS the strips
+    (page x): a sixth of the slot for a turned honeycomb, 0 otherwise (a
+    pointy one reaches past its slot along the strip, by its stagger)."""
+    if geom_is_hex(geom) and getattr(geom, "hex_flat_top", False):
+        return float(geom.pwid) / 6.0
+    return 0.0
+
+
+def side_file_is_hex(sheet: "dict | None") -> bool:
+    """Whether a side file (`.i1io.json`) is a honeycomb chart."""
+    return isinstance(sheet, dict) and sheet.get(SHAPE_FIELD) == SHAPE_HEXAGON
+
 #: The build-kwargs key for the i1iO's clip border On/Off (Manual's "Clip
 #: border", Guided's box, `LayoutRecipe.i1io_clip_border`). Its own key, not
 #: `clip_content_mode`, whose recipe default "notes" would have switched the
@@ -837,6 +918,8 @@ def align_of(kw: dict, crosses: bool) -> str:
 #: (made before the option) is AIM_UNKNOWN.
 AIM_CROSSES = "crosses"
 AIM_CORNERS = "corner patches"
+#: item 80d: a honeycomb without crosses is aimed at its printed corner brackets
+AIM_BRACKETS = "corner brackets"
 AIM_UNKNOWN = "unknown"
 AIM_KEYWORD = "CHROMIQ_I1IO_AIM"
 #: Without the crosses: the three patches aimed at, per page, in aiming
@@ -859,6 +942,9 @@ def aim_patches_value(geom, layout, w: float, h: float, crosses,
         if on_page(crosses, page):
             parts.append(f"{page + 1}: crosses")
             continue
+        if geom_is_hex(geom):
+            parts.append(f"{page + 1}: brackets")      # item 80d
+            continue
         names = [p["patch"] for p in aim_points(geom, layout, w, h, page,
                                                 False, patterns)]
         parts.append(f"{page + 1}: " + " ".join(names))
@@ -871,8 +957,10 @@ def crosses_of(kw: dict) -> bool:
     return F.AIM_CROSSES.value if v is None else bool(v)
 
 
-def aim_of(crosses: bool) -> str:
-    return AIM_CROSSES if crosses else AIM_CORNERS
+def aim_of(crosses: bool, hexed: bool = False) -> str:
+    if crosses:
+        return AIM_CROSSES
+    return AIM_BRACKETS if hexed else AIM_CORNERS
 
 
 def aim_recorded(ti2_path) -> str:
@@ -886,13 +974,13 @@ def aim_recorded(ti2_path) -> str:
     except (OSError, TypeError, ValueError):
         text = ""
     m = re.search(r'^\s*' + AIM_KEYWORD + r'\s+"([^"]*)"', text, re.M)
-    if m and m.group(1) in (AIM_CROSSES, AIM_CORNERS):
+    if m and m.group(1) in (AIM_CROSSES, AIM_CORNERS, AIM_BRACKETS):
         return m.group(1)
     try:
         p = Path(str(ti2_path))
         stem = str(p)[:-4] if str(p).lower().endswith(".ti2") else str(p)
         doc = json.loads(Path(stem + ".i1io.json").read_text(encoding="utf-8"))
-        if doc.get("aim") in (AIM_CROSSES, AIM_CORNERS):
+        if doc.get("aim") in (AIM_CROSSES, AIM_CORNERS, AIM_BRACKETS):
             return doc["aim"]
     except (OSError, TypeError, ValueError, AttributeError):
         pass
@@ -932,7 +1020,8 @@ def aim_details(ti2_path) -> dict:
             names = rest.split()
             out["pages"].append({
                 "page": int(num),
-                "aim": AIM_CROSSES if names == ["crosses"] else AIM_CORNERS,
+                "aim": (AIM_CROSSES if names == ["crosses"] else AIM_BRACKETS
+                        if names == ["brackets"] else AIM_CORNERS),
                 "patches": [] if names == ["crosses"] else names})
     except (OSError, TypeError, ValueError):
         pass
@@ -1047,10 +1136,34 @@ def page_patches(geom, layout, w: float, h: float, page: int
     first = page * layout.patches_per_page
     last = min(layout.total_patches, first + layout.patches_per_page)
     out = []
+    hexed = geom_is_hex(geom)
+    if hexed:
+        from workflow.layout_engine import hexagon
     for wp in range(last - first):
         p, j = wp // steps, wp % steps
         x0, y0 = place.x_of(p), place.y_of(j)
-        out.append((first + wp, p, j, x0, y0, x0 + place.pwid, y0 + place.plen))
+        if not hexed:
+            out.append((first + wp, p, j, x0, y0, x0 + place.pwid, y0 + place.plen))
+            continue
+        # A HONEYCOMB (item 80d): THE BOX OF THE DRAWN HEXAGON, with the
+        # stagger `geometry.patch_rects_px` and the renderer apply (the same
+        # function, the same index), so its centre, from which every spot
+        # target comes, is the centre of the ink. Turned: strips alternate up
+        # and down by a quarter patch, by the strip's index across the pages,
+        # and the points reach a sixth of the slot past its sides; not
+        # turned: patches alternate sideways by their place in the strip, the
+        # points a sixth past its ends.
+        if geom.hex_flat_top:
+            dy = hexagon.stagger_dy(place.plen, (first // steps) + p,
+                                    round_to_int=False)
+            t6 = place.pwid * hexagon.APEX_FRACTION
+            out.append((first + wp, p, j, x0 - t6, y0 + dy,
+                        x0 + place.pwid + t6, y0 + dy + place.plen))
+        else:
+            dx = hexagon.stagger_dx(place.pwid, j, round_to_int=False)
+            t6 = place.plen * hexagon.APEX_FRACTION
+            out.append((first + wp, p, j, x0 + dx, y0 - t6,
+                        x0 + dx + place.pwid, y0 + place.plen + t6))
     return out
 
 
@@ -1097,14 +1210,14 @@ def page_shapes(layout) -> "list[tuple[int, int, int]]":
     return out
 
 
-def check_maxima(layout) -> None:
+def check_maxima(layout, hexagonal: bool = False) -> None:
     """Refuse (`I1ioSheetRefused`) a chart START would refuse for its shape:
     more patches in a strip, strips or patches on a page, or pages, than
     `table_facts.layout_maxima` (the table package's `caps.LAYOUT_MAXIMA` are
     the same numbers). Before anything is written: never a chart that is
     printed, cut and laid on the table and then cannot be measured."""
     from workflow import measurement_messages as _mm
-    m = F.layout_maxima()
+    m = F.layout_maxima(hexagonal)      # item 80d: a honeycomb's own
 
     def refuse(text: str, n: int, most: int) -> None:
         raise I1ioSheetRefused(tr(text).format(n=n, max=most))
@@ -1139,7 +1252,7 @@ def check_sheet(geom, layout, w: float, h: float,
     *reach*: how far the band's content reaches (mm from the paper edge,
     `raster.clip_content_reach_mm`), else the geometry's."""
     from workflow import measurement_messages as _mm
-    check_maxima(layout)
+    check_maxima(layout, geom_is_hex(geom))
     warn: "list[str]" = []
 
     def risky(text: str) -> None:
@@ -1163,6 +1276,16 @@ def check_sheet(geom, layout, w: float, h: float,
         zones = ([mark_zone(m) for m in marks(w, h)]
                  if on_page(crosses, page) else [])
         cells = page_patches(geom, layout, w, h, page)
+        if geom_is_hex(geom) and not on_page(crosses, page):
+            # ITEM 80d (safety review N-4): a honeycomb's corner brackets are its
+            # aiming marks, checked as the crosses are: on the sheet, clear of the
+            # clip border's band
+            for bx0, by0, bx1, by1 in bracket_rects_mm(geom, layout, w, h, page):
+                if bx0 < 0 or by0 < 0 or bx1 > w or by1 > h:
+                    raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_OFF_SHEET))
+                if band is not None and _overlap((bx0, by0, bx1, by1),
+                                                 (band[0], 0.0, band[2], h)):
+                    raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_IN_CLIP))
         for cell in cells:
             box = cell[3:]
             if box[0] < 0 or box[1] < 0 or box[2] > w or box[3] > h:
@@ -1202,6 +1325,15 @@ def size_notes(kw: dict) -> "list[str]":
     along = float(kw.get("patch_h") or F.PATCH_ALONG_MM.value)
     across = float(kw.get("patch_w") or F.PATCH_ACROSS_MM.value)
     small = min(along, across)
+    if hex_of(kw):
+        # ITEM 80d: a honeycomb is read patch by patch only, so nothing is said about strips or
+        # spacers; its width across the flats is the size the square rule is applied to
+        s = hex_size_mm(along, across)
+        share = 100.0 * F.neighbour_share(s)
+        if s < F.SMALL_PATCH_NOTE_MM.value - 1e-9 and share >= 0.05:
+            out.append(tr(_mm._I1IO_SMALL_PATCH).format(
+                share=d(share, 1), size=d(F.SMALL_PATCH_NOTE_MM.value)))
+        return out
     share = 100.0 * F.neighbour_share(small)
     if small < F.SMALL_PATCH_NOTE_MM.value - 1e-9 and share >= 0.05:
         out.append(tr(_mm._I1IO_SMALL_PATCH).format(
@@ -1218,6 +1350,17 @@ def size_notes(kw: dict) -> "list[str]":
         out.append(tr(_mm._I1IO_THIN_SPACER).format(
             size=d(F.SPACER_MM.value)))
     return out
+
+
+def hex_notes(kw: dict) -> "list[str]":
+    """Item 80d: for a honeycomb (*kw* after `fixed_build_kwargs`), the note
+    that it is measured patch by patch only (M-I1IO-HEX-PATCH-BY-PATCH),
+    translated, for Create Chart's log as a note (never a warning about the
+    layout); nothing for a square chart."""
+    if not hex_of(kw):
+        return []
+    from workflow import measurement_messages as _mm
+    return [_mm.M_I1IO_HEX_PATCH_BY_PATCH.render()[1]]
 
 
 def option_warnings(kw: dict) -> "list[str]":
@@ -1287,6 +1430,18 @@ def aim_points(geom, layout, w: float, h: float, page: int,
                                     round(m.centre_mm[1], 4)],
                         "table_mm": list(to_table_mm(h, m.centre_mm))})
         return out
+    if geom_is_hex(geom):
+        # A HONEYCOMB (item 80d): the corner of each printed bracket, aimed
+        # as a cross is (one hair along each arm); a mark of its own, so the
+        # alignment, its 90-degree check and every target are those of crosses
+        for n, (corner, pt) in enumerate(
+                sorted(bracket_points(geom, layout, w, h, page).items(),
+                       key=lambda kv: CORNERS.index(kv[0])), start=1):
+            out.append({"number": n, "corner_on_table": corner,
+                        "target": "bracket", "patch": None,
+                        "page_mm": [round(pt[0], 4), round(pt[1], 4)],
+                        "table_mm": list(to_table_mm(h, pt))})
+        return out
     cells = corner_cells(geom, layout, w, h, page)
     for n, corner in enumerate(CORNERS[:3], start=1):
         c = cells.get(corner)
@@ -1299,6 +1454,72 @@ def aim_points(geom, layout, w: float, h: float, page: int,
                     "page_mm": [round(centre[0], 4), round(centre[1], 4)],
                     "table_mm": list(to_table_mm(h, centre))})
     return out
+
+
+# ---- the corner brackets of a honeycomb (item 80d, aiming idea D) ------------------------
+
+#: How far outside the honeycomb's block (the box of every drawn hexagon of the
+#: page) the middle of a bracket's hairline runs.
+BRACKET_GAP_MM = 0.5
+#: The hairline, as thin as the crosses' own line allows the sight to be put on.
+BRACKET_LINE_MM = 0.15
+#: The arm along the strips (page y, the table's X) and across them (page x):
+#: the arm across is kept short, off the first strip's line.
+BRACKET_ALONG_MM = 4.0
+BRACKET_ACROSS_MM = 2.2
+#: On the page: the direction from each aimed corner along its arms, into the
+#: block (the table's top left is the page's bottom left, and so on).
+_BRACKET_ARMS = {"top-left": (+1, -1), "bottom-left": (-1, -1), "bottom-right": (-1, +1)}
+
+
+def block_box_mm(geom, layout, w: float, h: float, page: int
+                 ) -> "tuple[float, float, float, float] | None":
+    """``(x0, y0, x1, y1)``: the box of every patch drawn on *page* (for a
+    honeycomb the hexagons' own boxes, `page_patches`)."""
+    cells = page_patches(geom, layout, w, h, page)
+    if not cells:
+        return None
+    return (min(c[3] for c in cells), min(c[4] for c in cells),
+            max(c[5] for c in cells), max(c[6] for c in cells))
+
+
+def bracket_points(geom, layout, w: float, h: float, page: int) -> dict:
+    """``{corner on the table: (x, y) page mm}`` of the three aimed bracket
+    corners of *page*: the corners of its block's box, BRACKET_GAP_MM out."""
+    box = block_box_mm(geom, layout, w, h, page)
+    if box is None:
+        return {}
+    x0, y0, x1, y1 = box
+    g = BRACKET_GAP_MM
+    return {"top-left": (round(x0 - g, 4), round(y1 + g, 4)),
+            "bottom-left": (round(x1 + g, 4), round(y1 + g, 4)),
+            "bottom-right": (round(x1 + g, 4), round(y0 - g, 4))}
+
+
+def bracket_rects_mm(geom, layout, w: float, h: float, page: int
+                     ) -> "list[tuple[float, float, float, float]]":
+    """The ink of the three brackets of *page*, two hairline bars each, in mm on
+    the page: one along the strips and one across, meeting at the aimed point."""
+    out = []
+    lw = BRACKET_LINE_MM / 2.0
+    for corner, (cx, cy) in bracket_points(geom, layout, w, h, page).items():
+        sx, sy = _BRACKET_ARMS[corner]
+        xa = sorted((cx - sx * lw, cx + sx * BRACKET_ACROSS_MM))
+        out.append((xa[0], cy - lw, xa[1], cy + lw))
+        ya = sorted((cy - sy * lw, cy + sy * BRACKET_ALONG_MM))
+        out.append((cx - lw, ya[0], cx + lw, ya[1]))
+    return out
+
+
+def points_far_enough(pts) -> bool:
+    """Whether three aimed points lie far enough apart to align on: the rule of
+    `corners_far_enough`, for points aimed like a cross (`F.AIM_ERROR_MM`)."""
+    import math
+    need = F.AIM_ERROR_MM.value / math.tan(math.radians(F.ALIGN_ANGLE_TOL_DEG.value))
+    try:
+        return math.dist(pts[0], pts[1]) >= need and math.dist(pts[1], pts[2]) >= need
+    except (TypeError, IndexError, ValueError):
+        return False
 
 
 def patch_name(slot: int, layout, patterns: "tuple | None" = None) -> str:
@@ -1425,6 +1646,19 @@ def page_crosses(target, layout, geom, w: float, h: float,
     from workflow.layout_engine import raster
     if crosses:
         return [True] * layout.pages
+    if geom_is_hex(geom):
+        # A HONEYCOMB IS AIMED AT ITS CORNER BRACKETS (item 80d): printed
+        # ink, so no patch colour matters and no strip can be mistaken for
+        # another. A page keeps its crosses only where the brackets cannot
+        # be aligned on: one strip, or too close together.
+        out = []
+        for page in range(layout.pages):
+            strips = {c[1] for c in page_patches(geom, layout, w, h, page)}
+            pts = bracket_points(geom, layout, w, h, page)
+            ok = len(strips) >= 2 and len(pts) == 3 and points_far_enough(
+                [pts[c] for c in CORNERS[:3]])
+            out.append(not ok)
+        return out
     media = target.media_patch()
     patches = list(target.patches) + [media] * layout.padding
     slot_to_patch = {slot: i for i, slot in enumerate(slots)}
@@ -1467,7 +1701,7 @@ def narrow_strip_notes(geom, layout, w: float, h: float, crosses: bool,
     (`I1ioSheetRefused`) when such a page has no room for them (margins lowered
     by hand)."""
     from workflow import measurement_messages as _mm
-    if crosses:
+    if crosses or geom_is_hex(geom):      # item 80d: brackets, no strip rule
         return []
     out: "list[str]" = []
     for page in range(layout.pages):
@@ -1506,7 +1740,7 @@ def corner_warnings(geom, layout, w: float, h: float,
     from workflow import measurement_messages as _mm
     out: "list[str]" = []
     for page in range(layout.pages):
-        if on_page(crosses, page):
+        if on_page(crosses, page) or geom_is_hex(geom):      # item 80d
             continue
         cells = corner_cells(geom, layout, w, h, page)
         if len(cells) != 4 or corners_far_enough(cells):
@@ -1653,7 +1887,9 @@ def sheet_slots(target, layout, geom, w: float, h: float, seed: int,
     from workflow.layout_engine import permutation, raster
     slots = permutation.location_permutation(layout.total_patches, seed,
                                              randomize)
-    if crosses:
+    if crosses or geom_is_hex(geom):
+        # a honeycomb is aimed at its printed corner brackets (item 80d),
+        # never at a patch: no patch has to be visible in a corner
         return slots
     # ...EXCEPT where the person lowered the margins by hand in Manual so far
     # that a page has no room for its crosses (its layout is then not the
@@ -1825,6 +2061,11 @@ def draw_furniture(render, w: float, h: float, dpi: int, *, name: str,
             rect(fx1 - line, fy0, fx1, fy1)
             dx, dy = digit_offset(mark)
             turned_text(str(mark.number), (cx + dx, cy + dy), digit_px)
+        # A HONEYCOMB WITHOUT CROSSES (item 80d): its three hairline corner
+        # brackets, BRACKET_GAP_MM outside the block, the aimed points
+        if not here and geom is not None and layout is not None and geom_is_hex(geom):
+            for x0, y0, x1, y1 in bracket_rects_mm(geom, layout, w, h, index):
+                rect(px(x0), px(y0), max(px(x1), px(x0) + 1), max(px(y1), px(y0) + 1))
         # THE STRIP LETTERS, at the page's bottom beyond every strip's
         # run-out: on the table the LEFT end of the strip, read upright like
         # the start of a line of text (the owner, 2026-11-13). Each ends
@@ -2857,7 +3098,7 @@ def crosses_off_effects(kw: dict, name: str = "", sheet_text: str = "",
                 str(kw.get("patch_pattern")
                     or permutation.DEFAULT_PATCH_PATTERN), permutation.ARGYLL)
     names = [p["patch"] for p in aim_points(geom, layout, w, h, 0, False,
-                                            patterns)]
+                                            patterns) if p.get("patch")]
     if "name" not in kept:
         state = "none"
     elif not plan.get("name_whole"):
@@ -3361,6 +3602,7 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
                 } for c in col],
             })
         here = on_page(crosses, page)
+        hex_page = geom_is_hex(geom) and not here
         plan = line_plan(geom, layout, w, h, page, name=name,
                          sheet_text=sheet_text, text_ctx=text_ctx, dpi=dpi,
                          labels=labels, crosses=here, style=text_style,
@@ -3372,11 +3614,11 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
         entry = {"page": page + 1, "strips": strips,
                  # EVERY PAGE IS ALIGNED ON ITS OWN (X-Rite: each sheet is
                  # laid down by hand): its own three points, in aiming order
-                 "aim": aim_of(here),
+                 "aim": aim_of(here, geom_is_hex(geom)),
                  # the numbers 1, 2, 3 printed beside this page's crosses
                  "digits_printed": bool(here),
-                 "aim_patches": [p["patch"] for p in points] if not here
-                 else [],
+                 "aim_patches": [p["patch"] for p in points]
+                 if not here and not hex_page else [],
                  "aim_points": points,
                  "wordmark_mm": list(wm) if wm else None,
                  "text_line": {"text": plan.get("text", ""),
@@ -3429,7 +3671,7 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
         # "corner patches"; every page's "aim_points" says where, in aiming
         # order, on the page and on the table (the sheet's top left there).
         "aim": aim_of(on_page(crosses, 0) if not isinstance(
-            crosses, (list, tuple)) else all(crosses)),
+            crosses, (list, tuple)) else all(crosses), geom_is_hex(geom)),
         "aim_rule": "every page is aligned on its own, at its own three "
                     "points (pages[].aim, aim_points, aim_patches); without "
                     "the crosses a page keeps them only when its corner "
@@ -3457,5 +3699,15 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
     clip = _clip_record(geom, w, h, clip_content)
     if clip is not None:
         doc["clip_border"] = clip
+    if geom_is_hex(geom):
+        # HEXAGONAL PATCHES (item 80d): READ PATCH BY PATCH ONLY. The table job
+        # refuses any strip or dual row of a side file that says so
+        # (`table.spot`), and the Measure tab keeps patch by patch ticked.
+        # Written only for a honeycomb: a square chart's file is unchanged.
+        doc[SHAPE_FIELD] = SHAPE_HEXAGON
+        doc["hex_turned"] = bool(getattr(geom, "hex_flat_top", False))
+        doc["hex_across_flats_mm"] = round(
+            float(geom.plen if geom.hex_flat_top else geom.pwid), 4)
+        doc["read"] = "patch by patch only"
     path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
     return path

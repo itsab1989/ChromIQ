@@ -120,6 +120,9 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-I1IO-HEX-PATCH-BY-PATCH",                # 2026-11-29, item 80d (i1iO hexagonal patches)
+    "M-I1IO-DRIVE-AIM-BRACKET",                 # 2026-11-29, item 80d (i1iO hexagonal patches)
+    "M-I1IO-AIM-BRACKETS",                      # 2026-11-29, item 80d (i1iO hexagonal patches)
     "M-I1IO-DRIVE-STRIP-AUTO-PATCH",            # 2026-11-29, item 80b (i1iO table)
     "M-I1IO-DRIVE-ROW-FAILED-AFTER-AUTO",       # 2026-11-29, item 80b (i1iO table)
     "M-I1IO-DRIVE-AUTO-PATCH-DONE",             # 2026-11-29, item 80b fix round (i1iO table)

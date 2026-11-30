@@ -747,6 +747,11 @@ def test_no_reader_outside_the_engine_asks_the_flag_raw():
                     # all, so a bare read anywhere in that file is still an
                     # offender.
                     or '"hflag": True, "hex_flat_top": True,' in line
+                    # THE i1iO's HONEYCOMB (item 80d) is a WRITER resolved from
+                    # its own `i1io_hex` field (`hexed`), which overwrites any
+                    # flag another instrument left in the recipe. Exact text.
+                    or line == ("        hflag=hexed, hex_flat_top=bool(hexed "
+                                "and turned),")
                     # NOR IS A SIGNATURE. `_UNSEEN_PANEL_RECIPE` in
                     # tab_chart.py is the recipe earlier betas stored for a
                     # panel nobody saw, compared field by field with a stored

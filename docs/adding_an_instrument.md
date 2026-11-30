@@ -1447,7 +1447,7 @@ These come on top of sections 12 and 12a. Each was found missing by a review at 
 - **And a guard at the single place that writes to the device**: a movement line is refused
   while a confirmation is owed (`workflow/i1io/table/job.py::TableJob._motion_guard`, called
   from `workflow/i1io/table/session_table.py::Table._write`). It records every time it fired in
-  `workflow/i1io/table/job.py::HANDS_OFF_BREACHES`, and `tests/i1io_table/conftest.py` fails any
+  `workflow/i1io/table/job.py::HANDS_OFF_BREACHES`, and `tests/i1io_table/hands_off_fixtures.py` (imported by the root conftest) fails any
   table test in which it ever did. A rule in the job and a guard at the writer catch different
   mistakes; you want both.
 - **The keys as in every other ChromIQ dialog** (the i1iO table's rule since 27 Nov 2026, the

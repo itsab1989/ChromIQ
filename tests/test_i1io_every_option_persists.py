@@ -104,6 +104,9 @@ KEPT = {
     "nolimit": True,
     "strip_pattern": "1-9, 1-9",
     "patch_pattern": "A-Z;1-999",
+    # item 80d (Beta): hexagonal patches, and their turn (both written only when not the default)
+    "i1io_hex": True,
+    "i1io_hex_turned": False,
 }
 
 #: Fields that are not an option of an i1iO chart, and why.
@@ -469,6 +472,8 @@ NEEDS = {k: {"i1io_clip_border": True} for k in (
 NEEDS.update({k: {"i1io_clip_border": True, "clip_content_mode": "text",
                   "clip_text": "x"}
               for k in ("clip_text", "clip_text_font", "clip_text_size_mm")})
+# item 80d: the honeycomb's turn means something only for hexagons
+NEEDS["i1io_hex_turned"] = {"i1io_hex": True}
 
 
 def test_every_option_changed_lights_modified(chart_tab):

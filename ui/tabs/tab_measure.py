@@ -2836,6 +2836,24 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
         except Exception:      # noqa: BLE001 - never block the tab on this
             return False
 
+    def _table_chart_is_hex(self) -> bool:
+        """ITEM 80d: the loaded table chart has HEXAGONAL patches (read patch by patch only):
+        its side file's ``patch_shape``, or its ``.ti2``'s ``HEXAGON_PATCHES "True"`` (a side
+        file edited by hand that lost the field is still a honeycomb). Never raises."""
+        try:
+            if not self._table_chart_loaded():
+                return False
+            from ui.i1io_table_window import drivable_sheet
+            from workflow.i1io.chart import side_file_is_hex
+            chart = self._chart_file_for(self._ti1_path)
+            if side_file_is_hex(drivable_sheet(chart)):
+                return True
+            import re
+            text = Path(chart).read_text(encoding="utf-8", errors="replace")
+            return re.search(r'^\s*HEXAGON_PATCHES\s+"?True"?\s*$', text, re.M) is not None
+        except Exception:      # noqa: BLE001 - never block the tab on this
+            return False
+
     def _apply_i1io_legend_keepout(self) -> None:
         """Review 11, S-1: the preview's legend chip never covers what an
         i1iO chart prints around its patches (the row letters and column
@@ -3123,7 +3141,14 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
         _only_strips(self, "follow", bool(table))
         # AIM AT (i1iO table, Beta): beside it, greyed for a chart with crosses on every page
         _aim_at(self, "follow", bool(table))
-        if table and not cr30:
+        # ITEM 80d: a table chart of HEXAGONAL patches is read patch by patch only, so its box is
+        # ticked and greyed with its reason, exactly as a CR30's (the person's own value comes
+        # back with another chart); the job refuses strips for it as well
+        hexed = bool(table) and self._table_chart_is_hex()
+        if hexed:
+            self._pbp_table_note_table = False
+            self._pbp_table_note_follow()
+        if table and not cr30 and not hexed:
             # round B (i1iO table, Beta; STEP4_PROPOSAL 2): for a table chart the box CHOOSES
             # how the table reads: ticked (the default for a table chart) patch by patch, not
             # ticked strip by strip, a first try. Never greyed as a precaution. The person's
@@ -3135,11 +3160,19 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
                 self._pbp_lock_snapshot = {m: (cb.isChecked(), cb.toolTip())
                                            for m, cb in pairs}
             start = self._table_pbp_start_values() if first else {}
+            # ITEM 80d fix round (review S-3): back from a LOCK (a hexagonal table chart, or a
+            # CR30 chart) to a table chart, the person's own table tick comes back as it was
+            # when the lock came on; the snapshot holds only the hand charts' value
+            held = None if first else getattr(self, "_pbp_table_held", None)
+            self._pbp_table_held = None
+            self._pbp_table_live = True
             for _m, cb in pairs:
                 cb.blockSignals(True)
                 try:
                     if first:
                         cb.setChecked(start.get(_m, True))
+                    elif held is not None and _m in held:
+                        cb.setChecked(bool(held[_m]))
                     cb.setEnabled(True)
                     if cb.objectName() == "locked_on":
                         cb.setObjectName("")
@@ -3156,6 +3189,11 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             if snap is None:
                 self._pbp_lock_snapshot = {m: (cb.isChecked(), cb.toolTip())
                                            for m, cb in pairs}
+            if getattr(self, "_pbp_table_live", False):
+                # review S-3: the lock comes on over a table chart the person was choosing
+                # on: their tick is kept for the next table chart (see the branch above)
+                self._pbp_table_held = {m: cb.isChecked() for m, cb in pairs}
+            self._pbp_table_live = False
             for _m, cb in pairs:
                 # Signals blocked: _LINKED_PAIRS mirrors these two in both
                 # directions, and both are being set to the same value here
@@ -3185,6 +3223,16 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
                     # a variable is invisible to scripts/i18n_extract.py, so the
                     # string would never reach a catalogue (the same note
                     # _apply_calibration_knobs carries).
+                    if hexed:
+                        cb.setToolTip(tr(
+                            "This chart has hexagonal patches, and the i1iO table "
+                            "reads those one patch at a time only, never as strips. "
+                            "So patch-by-patch is switched on for you and cannot be "
+                            "turned off for this chart. The box is ticked so you can "
+                            "see how the chart is measured.\n\n"
+                            "Load a chart with square patches and this option comes "
+                            "back exactly as you had it."))
+                        continue
                     cb.setToolTip(tr(
                         "This chart was made for the CR30, and ChromIQ reads "
                         "that instrument one patch at a time — it has no strip "
@@ -3197,6 +3245,8 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
                 finally:
                     cb.blockSignals(False)
         elif snap is not None:
+            self._pbp_table_held = None
+            self._pbp_table_live = False
             for m, cb in pairs:
                 was, tip = snap[m]
                 cb.blockSignals(True)
@@ -8107,6 +8157,20 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
             from core.app_log import line
             line("table aim at", way=aim_at, pages_without_crosses=len(pages),
                  pages=len((sheet or {}).get("pages") or []))
+            # ITEM 80d: a chart of hexagonal patches: said in the Measure log, and the shape in
+            # the app log (the one log testers send)
+            from workflow.i1io.chart import side_file_is_hex
+            if side_file_is_hex(sheet):
+                from workflow import measurement_messages as M
+                title, body = M.M_I1IO_HEX_PATCH_BY_PATCH.render()
+                self._log.appendPlainText(f"[{title}]\n{body}")
+                line("table patch shape", shape="hexagon",
+                     turned=bool((sheet or {}).get("hex_turned")),
+                     across_flats_mm=(sheet or {}).get("hex_across_flats_mm"),
+                     read="patch by patch only",
+                     brackets=sum(1 for pg in (sheet or {}).get("pages") or []
+                                  if any(a.get("target") == "bracket"
+                                         for a in pg.get("aim_points") or [])))
         except Exception:      # noqa: BLE001 - a record, never a blocker
             log.debug("the Aim at line was not written", exc_info=True)
 
@@ -8435,24 +8499,31 @@ class TabMeasure(AimAtMixin, OnlyStripsMixin, FD9MeasureMixin, Cr30CalibrationMi
         page = int(ev.get("page") or 1) - 1
         patch = ev.get("patch")
         box = None
+        point = False          # a ring on a printed point (a cross, a corner, a bracket)
         if ev.get("point_mm"):
             # AIM AT: Outer patch corners (Beta, 2026-11-29): a small ring on the corner point
             # itself (the crosses' 5 mm frame), never the whole patch
             box = self._table_point_box(page, ev["point_mm"])
             patch = None
+            point = box is not None
         if patch:
             pg, box = self._locate_patch(str(patch))
             if pg >= 0:
                 page = pg
         if box is None:
             box = self._table_mark_box(page, ev.get("mark"))
+            point = box is not None
         if box is None:
             self._preview.highlight_patch(-1, None)
             return
         if page != self._preview.current_page():
             self._preview.show_page(page)
         self._preview.highlight_stripe(-1)
-        self._preview.highlight_patch(page, box)
+        # item 80d: a point's frame stays square on a hexagonal chart (the crosses' style)
+        if point:
+            self._preview.highlight_patch(page, box, mark=True)
+        else:
+            self._preview.highlight_patch(page, box)
 
     def _table_mark_box(self, page: int, mark) -> "QRect | None":
         """The box the ring is drawn on for mark *mark* (the owner, on screen:
