@@ -503,6 +503,51 @@ _RING_YELLOW = "#ffd400"
 _RING_GREEN = "#1fd65f"
 
 
+def grow_polygon(pts, d: float) -> "list[tuple[float, float]]":
+    """The closed polygon *pts* moved *d* outward on every side, its corners
+    mitred (each vertex along the bisector of its two edges' outward normals,
+    so every side stays parallel to its own at distance *d*). Repeated and
+    collinear vertices are dropped first; the winding is found from the signed
+    area, so either direction works. Used for the i1iO table's hexagon row
+    frame, which sits 3 px outside the row as the square frame does."""
+    clean = []
+    for p in pts:
+        p = (float(p[0]), float(p[1]))
+        if not clean or abs(p[0] - clean[-1][0]) + abs(p[1] - clean[-1][1]) > 1e-9:
+            clean.append(p)
+    if len(clean) > 1 and abs(clean[0][0] - clean[-1][0]) + abs(
+            clean[0][1] - clean[-1][1]) <= 1e-9:
+        clean.pop()
+
+    def straight(a, b, c) -> bool:
+        return abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) <= 1e-9
+
+    pts = [clean[i] for i in range(len(clean))
+           if not straight(clean[i - 1], clean[i], clean[(i + 1) % len(clean)])]
+    n = len(pts)
+    if n < 3:
+        return pts
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1]
+               for i in range(n))
+    sign = 1.0 if area > 0 else -1.0   # > 0: clockwise on screen (y down)
+
+    def normal(a, b):
+        ex, ey = b[0] - a[0], b[1] - a[1]
+        ln = (ex * ex + ey * ey) ** 0.5
+        # outward for the winding found above
+        return (ey / ln * sign, -ex / ln * sign)
+
+    out = []
+    for i in range(n):
+        n1 = normal(pts[i - 1], pts[i])
+        n2 = normal(pts[i], pts[(i + 1) % n])
+        k = 1.0 + n1[0] * n2[0] + n1[1] * n2[1]
+        k = max(k, 1e-6)
+        out.append((pts[i][0] + d * (n1[0] + n2[0]) / k,
+                    pts[i][1] + d * (n1[1] + n2[1]) / k))
+    return out
+
+
 def _ring_colours(warn) -> "tuple[QColor, QColor]":
     """(ring, halo) for an overlay item's *warn* value: ``True`` red, one of
     workflow.patch_flags' two yellow values yellow."""
@@ -2532,21 +2577,20 @@ class TiffPreview(QWidget):
         for i, cells in enumerate(rows):
             if not cells:
                 continue
+            if i == active and self._hex_zigzag:
+                # A HONEYCOMB'S ROW FOLLOWS ITS HEXAGONS (Basti, 2026-11-30: "the
+                # current strip is highlighted by a rectangle. Could this also follow
+                # the outline of the honeycombs?"): the outer outline of the row's own
+                # hexagons, from their recorded boxes, so it traces the zigzag of a
+                # honeycomb that is not turned as well as the apexes of a turned one;
+                # 3 px outside it, as the rectangle was, in the same fill and pens.
+                self._draw_hex_row_frame(painter, cells, s, sy, ox, oy, accent)
+                continue
             if i == active:
                 x0 = min(r.x() for r in cells)
                 y0 = min(r.y() for r in cells)
                 x1 = max(r.x() + r.width() for r in cells)
                 y1 = max(r.y() + r.height() for r in cells)
-                if self._hex_zigzag:
-                    # item 80d: a honeycomb's points reach a sixth of the slot past it
-                    # (across the strip when turned, along it when not); the frame goes
-                    # round the hexagons, not over their points
-                    if self._hex_flat_top:
-                        t6 = max(r.width() for r in cells) / 6.0
-                        x0, x1 = x0 - t6, x1 + t6
-                    else:
-                        t6 = max(r.height() for r in cells) / 6.0
-                        y0, y1 = y0 - t6, y1 + t6
                 pad = 3.0
                 rect = QRectF(x0 * s + ox - pad, y0 * sy + oy - pad,
                               (x1 - x0) * s + 2 * pad, (y1 - y0) * sy + 2 * pad)
@@ -2607,6 +2651,38 @@ class TiffPreview(QWidget):
                 painter.drawLine(QPointF(cx - r * 0.7, cy + r * 0.7),
                                  QPointF(cx + r * 0.7, cy - r * 0.7))
         painter.restore()
+
+    def _draw_hex_row_frame(self, painter, cells, s, sy, ox, oy, accent) -> None:
+        """The table's row being read on a honeycomb: the row's hexagon outline
+        (`_hex_column_points`, the cells top to bottom) grown 3 px outward on
+        screen (`grow_polygon`), filled and stroked exactly as the rectangle of a
+        square chart is (alpha-45 accent fill, a 7 px white halo, a 4 px accent
+        pen with mitred joins)."""
+        from PyQt6.QtGui import QPen, QPolygonF
+        col = sorted(cells, key=lambda r: (r.y(), r.x()))
+        pts = [(x * s + ox, y * sy + oy)
+               for x, y in self._hex_column_points(col, self._hex_flat_top)]
+        poly = QPolygonF([QPointF(x, y) for x, y in grow_polygon(pts, 3.0)])
+        path = QPainterPath()
+        # winding, not the default odd-even: where the 3 px offset crosses itself in a
+        # shallow notch between two hexagons at a small zoom, the little loop stays filled
+        path.setFillRule(Qt.FillRule.WindingFill)
+        path.addPolygon(poly)
+        path.closeSubpath()
+        fill = QColor(accent)
+        fill.setAlpha(45)
+        painter.fillPath(path, fill)
+        halo = QPen(QColor(255, 255, 255, 235))
+        halo.setWidthF(7.0)
+        halo.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+        painter.setPen(halo)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(path)
+        pen = QPen(accent)
+        pen.setWidthF(4.0)
+        pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+        painter.setPen(pen)
+        painter.drawPath(path)
 
     def _draw_scan_grid(self, painter, sx, sy, ox, oy):
         from PyQt6.QtGui import QPen, QPolygonF
@@ -3861,15 +3937,36 @@ class TiffPreview(QWidget):
         # The hexagons tessellate edge-to-edge (zero overlap area), so a boolean
         # union can't merge them — it leaves each as its own closed loop, drawing
         # little frames around patch pairs (Basti). Trace the column's OUTER
-        # boundary by hand instead: down every hexagon's left edge, across the
-        # last hexagon's bottom apex, up every right edge, and close over the
-        # first hexagon's top apex. The intermediate apexes are internal seams,
-        # correctly omitted, so it's a single clean hexagon-zigzag outline.
-        flat = self._hex_flat_top
+        # boundary by hand instead (`_hex_column_points`).
+        pts = self._hex_column_points(col, self._hex_flat_top)
 
-        def verts(b: QRect):
+        # NOT rounded. Snapping the vertices looks like the fix for the uneven
+        # halo and is not: it measured worse (spread 0.14 -> 0.21 device px),
+        # and on a 7 mm hexagon — 18.5 logical px on screen — it moves each
+        # vertex by 2.7% of the patch, off the ink it is describing.
+        path = QPainterPath()
+        path.moveTo(pts[0][0] * s + ox, pts[0][1] * sy + oy)
+        for vx, vy in pts[1:]:
+            path.lineTo(vx * s + ox, vy * sy + oy)
+        path.closeSubpath()
+        return path
+
+    @staticmethod
+    def _hex_column_points(col, flat: bool) -> "list[tuple[float, float]]":
+        """The outer outline of a column of touching hexagons, in image px: the
+        patch boxes *col* top to bottom (each the box `geometry.patch_rects_px`
+        records, its stagger in it), walked down every hexagon's left side,
+        across the last one's bottom, up every right side, and closed over the
+        first one's top. The intermediate apexes are internal seams, correctly
+        omitted, so it is one clean outline that follows each hexagon, also
+        where the column zigzags (a honeycomb not turned).
+
+        Shared by the SpectroScan strip highlight (`_strip_zigzag_path`) and
+        the i1iO table's row frame (`_draw_table_rows`, Basti 2026-11-30)."""
+
+        def verts(b):
             # One shape, from hexagon.py, named for the corners this outline
-            # walks. UNROUNDED, deliberately: see the note under the transform.
+            # walks. UNROUNDED, deliberately: see `_strip_zigzag_path`.
             #
             # THE NAMES ARE THE OUTLINE'S ROLES, NOT COMPASS POINTS, and the
             # rotation is why they have to be. `hexagon.vertices` returns the
@@ -3891,30 +3988,16 @@ class TiffPreview(QWidget):
                         "ll": lapex, "ul": ul}
             return dict(zip(("top", "ur", "lr", "bot", "ll", "ul"), v))
 
-        # NOT rounded. Snapping the vertices looks like the fix for the uneven
-        # halo and is not: it measured worse (spread 0.14 -> 0.21 device px),
-        # and on a 7 mm hexagon — 18.5 logical px on screen — it moves each
-        # vertex by 2.7% of the patch, off the ink it is describing.
-        def X(v: float) -> float:
-            return v * s + ox
-
-        def Y(v: float) -> float:
-            return v * sy + oy
-
-        path = QPainterPath()
         first, last = verts(col[0]), verts(col[-1])
-        path.moveTo(X(first["top"][0]), Y(first["top"][1]))
+        pts = [first["top"]]
         for b in col:                                   # left side, top → bottom
             v = verts(b)
-            path.lineTo(X(v["ul"][0]), Y(v["ul"][1]))
-            path.lineTo(X(v["ll"][0]), Y(v["ll"][1]))
-        path.lineTo(X(last["bot"][0]), Y(last["bot"][1]))
+            pts += [v["ul"], v["ll"]]
+        pts.append(last["bot"])
         for b in reversed(col):                         # right side, bottom → top
             v = verts(b)
-            path.lineTo(X(v["lr"][0]), Y(v["lr"][1]))
-            path.lineTo(X(v["ur"][0]), Y(v["ur"][1]))
-        path.closeSubpath()
-        return path
+            pts += [v["lr"], v["ur"]]
+        return pts
 
     @staticmethod
     def _patch_hexagon(b: QRect, s: float, ox: float, oy: float,
