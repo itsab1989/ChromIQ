@@ -8,9 +8,10 @@ holds the state itself — the controller is the single source of truth.
 """
 from __future__ import annotations
 
-from PyQt6.QtCore import QObject, Qt, pyqtSignal
-from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtCore import QObject, QRect, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QPalette
+from PyQt6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QSizePolicy,
+                             QStyledItemDelegate, QVBoxLayout, QWidget)
 
 from core.file_manager import CHART_SNAPSHOT_DIRNAME
 from core.i18n import tr
@@ -242,6 +243,18 @@ class MeasurementTargetController(QObject):
     def run_ids(self) -> list[str]:
         p = self.project_or_none()
         return [r.id for r in p.all_runs()] if p is not None else []
+
+    def run_description(self, run_id: str) -> str:
+        """The run's own Run Description, read from its meta.json; "" when
+        there is none or it cannot be read. Read only, never written."""
+        p = self.project_or_none()
+        if p is None or not run_id or not p.has_run(run_id):
+            return ""
+        try:
+            return str(getattr(p.run(run_id).load_meta(), "description", "")
+                       or "")
+        except Exception:      # noqa: BLE001 — a description is optional
+            return ""
 
     def verification_ids(self, run_id: str) -> list[str]:
         p = self.project_or_none()
@@ -850,6 +863,274 @@ class _AnnouncingComboBox(NoScrollComboBox):
         super().showPopup()
 
 
+#: The item role that carries a run's Run Description for the open list. Only
+#: the delegate below reads it; the item's text and UserRole data are unchanged.
+RUN_DESCRIPTION_ROLE = Qt.ItemDataRole.UserRole + 41
+
+
+def wrap_two_lines(text: str, font, width: int) -> list[str]:
+    """*text* word-wrapped to *width* pixels in at most two lines, the second
+    ending in an ellipsis when the text does not fit (Knut, Basti 2026-11-30).
+    """
+    from PyQt6.QtGui import QFontMetrics, QTextLayout
+    text = " ".join((text or "").split())
+    if not text or width <= 0:
+        return []
+    fm = QFontMetrics(font)
+    layout = QTextLayout(text, font)
+    layout.beginLayout()
+    starts: list[tuple[int, int]] = []
+    while len(starts) < 2:
+        line = layout.createLine()
+        if not line.isValid():
+            break
+        line.setLineWidth(width)
+        starts.append((line.textStart(), line.textLength()))
+    layout.endLayout()
+    if not starts:
+        return []
+    lines = [text[s:s + n].rstrip() for s, n in starts]
+    if len(starts) == 2:
+        rest = text[starts[1][0]:]
+        lines[1] = fm.elidedText(rest, Qt.TextElideMode.ElideRight, width)
+    elif fm.horizontalAdvance(lines[0]) > width:
+        # One word longer than the line: cut it rather than overflow.
+        lines[0] = fm.elidedText(lines[0], Qt.TextElideMode.ElideRight, width)
+    return lines
+
+
+class RunDescriptionDelegate(QStyledItemDelegate):
+    """Draws a run's description under its name in the OPEN Profile run list.
+
+    Knut asked for it, Basti decided (2026-11-30): finding the run made for a
+    paper meant opening each run in turn.
+
+    **THE BOX'S OWN DELEGATE DRAWS EVERY ROW, AND THIS ONLY ADDS.** Under
+    Fusion with the app's stylesheet Qt gives a combo its private menu
+    delegate (24 px rows, the QSS ``::item:selected`` look). Replacing it with
+    a plain item delegate shrank every row to 16 px and lost that look
+    (review of ae2eab4cf). So the stock delegate is kept as ``base`` and does
+    all of its own drawing: a row without a description is ``base`` and
+    nothing else, and a row with one is ``base`` for the name, at its own
+    height, with one or two smaller, greyed lines added under it, wrapped and
+    then elided. The closed box paints only the item text, so it is unchanged.
+    """
+
+    #: The widest the description lines may run, in pixels at the list's font
+    #: size. Wider texts wrap, then end in an ellipsis on their second line.
+    MAX_TEXT_PX = 380
+    #: Space under the description lines, in pixels.
+    BOTTOM_PX = 4
+
+    def __init__(self, base, parent=None) -> None:
+        super().__init__(parent)
+        #: The combo's own (stock) delegate; it draws the name part.
+        self.base = base
+        self._text_left_cache: dict = {}
+
+    def small_font(self, base_font):
+        from PyQt6.QtGui import QFont
+        f = QFont(base_font)
+        size = base_font.pointSizeF()
+        if size > 0:
+            f.setPointSizeF(max(8.0, size * 0.85))
+        else:
+            f.setPixelSize(max(9, int(round(base_font.pixelSize() * 0.85))))
+        return f
+
+    def _small_metrics(self, base_font):
+        from PyQt6.QtGui import QFontMetrics
+        return QFontMetrics(self.small_font(base_font))
+
+    @staticmethod
+    def description(index) -> str:
+        d = index.data(RUN_DESCRIPTION_ROLE)
+        return " ".join(str(d).split()) if d else ""
+
+    def wrap_width(self, base_font, desc: str) -> int:
+        fm = self._small_metrics(base_font)
+        # A few pixels of slack: fractional advances must not wrap a text
+        # that fits on one line.
+        return max(1, min(fm.horizontalAdvance(desc) + 4, self.MAX_TEXT_PX))
+
+    def description_lines(self, base_font, desc: str) -> list[str]:
+        return wrap_two_lines(desc, self.small_font(base_font),
+                              self.wrap_width(base_font, desc))
+
+    # -- the stock delegate's own answers -----------------------------------
+    def _base_hint(self, option, index) -> QSize:
+        if self.base is not None:
+            return self.base.sizeHint(option, index)
+        return super().sizeHint(option, index)
+
+    def _base_paint(self, painter, option, index) -> None:
+        if self.base is not None:
+            self.base.paint(painter, option, index)
+        else:
+            super().paint(painter, option, index)
+
+    def _text_left(self, option, index, name_h: int) -> int:
+        """Where the stock delegate starts the name's text, from the row's
+        left edge: measured by letting it paint the row once, off screen, so
+        the description lines up with the name in any style or sheet."""
+        from PyQt6.QtGui import QImage, QPainter
+        from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem
+        w = max(1, option.rect.width())
+        key = (option.font.key(), w, name_h)
+        if key in self._text_left_cache:
+            return self._text_left_cache[key]
+        opt = QStyleOptionViewItem(option)
+        opt.state &= ~(QStyle.StateFlag.State_Selected
+                       | QStyle.StateFlag.State_MouseOver
+                       | QStyle.StateFlag.State_HasFocus)
+        img = QImage(w, name_h, QImage.Format.Format_ARGB32_Premultiplied)
+        img.fill(0)
+        opt.rect = QRect(0, 0, w, name_h)
+        p = QPainter(img)
+        self._base_paint(p, opt, index)
+        p.end()
+        bg = img.pixel(1, name_h // 2)
+        left = 6
+        for x in range(1, w):
+            if any(img.pixel(x, y) != bg for y in range(2, name_h - 2)):
+                left = x
+                break
+        self._text_left_cache[key] = left
+        return left
+
+    # -- Qt -----------------------------------------------------------------
+    def sizeHint(self, option, index):      # noqa: N802 (Qt override)
+        hint = self._base_hint(option, index)
+        desc = self.description(index)
+        if not desc:
+            return hint
+        lines = self.description_lines(option.font, desc)
+        fm = self._small_metrics(option.font)
+        extra = len(lines) * fm.lineSpacing() + self.BOTTOM_PX
+        name_w = option.fontMetrics.horizontalAdvance(
+            str(index.data(Qt.ItemDataRole.DisplayRole) or ""))
+        pad = max(0, hint.width() - name_w)
+        width = max(hint.width(),
+                    max((fm.horizontalAdvance(t) for t in lines), default=0)
+                    + pad)
+        return QSize(width, hint.height() + extra)
+
+    def paint(self, painter, option, index) -> None:
+        desc = self.description(index)
+        if not desc:
+            self._base_paint(painter, option, index)
+            return
+        from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem
+        lines = self.description_lines(option.font, desc)
+        name_h = self._base_hint(option, index).height()
+        full = QRect(option.rect)
+        # 1. The background of the WHOLE row, by the stock delegate: it paints
+        #    a rect so tall that its text lands below the clip, so only its
+        #    background (and the QSS highlight) reaches the row.
+        bg = QStyleOptionViewItem(option)
+        bg.rect = QRect(full.left(), full.top(), full.width(),
+                        4 * full.height() + 4 * name_h)
+        painter.save()
+        painter.setClipRect(full, Qt.ClipOperation.IntersectClip)
+        self._base_paint(painter, bg, index)
+        painter.restore()
+        # 2. The name, by the stock delegate, at its own height.
+        name = QStyleOptionViewItem(option)
+        name.rect = QRect(full.left(), full.top(), full.width(), name_h)
+        painter.save()
+        painter.setClipRect(name.rect, Qt.ClipOperation.IntersectClip)
+        self._base_paint(painter, name, index)
+        painter.restore()
+        if not lines:
+            return
+        # 3. The description, under the name's text.
+        fm = self._small_metrics(option.font)
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        # The ink the stock delegate gives the name, a little lighter.
+        role = (QPalette.ColorRole.HighlightedText if selected
+                else QPalette.ColorRole.Text)
+        ink = QColor(option.palette.color(role))
+        ink.setAlpha(200 if selected else 140)
+        left = full.left() + self._text_left(option, index, name_h)
+        width = max(1, full.right() - left - 4)
+        y = full.top() + name_h - 3
+        painter.save()
+        painter.setFont(self.small_font(option.font))
+        painter.setPen(ink)
+        for line in lines:
+            painter.drawText(
+                QRect(left, y, width, fm.lineSpacing()),
+                int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+                fm.elidedText(line, Qt.TextElideMode.ElideRight, width))
+            y += fm.lineSpacing()
+        painter.restore()
+
+
+class _RunComboBox(_AnnouncingComboBox):
+    """The Profile run box: as before, plus each run's description in its open
+    list (:class:`RunDescriptionDelegate`, which wraps the box's own
+    delegate). The descriptions are read only when the list opens, AFTER the
+    box has announced itself, so text typed a moment ago is what it shows."""
+
+    #: A class default: Qt sends style changes while __init__ still runs.
+    _desc_delegate = None
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        #: Set by the bar: run id -> its Run Description ("" when none).
+        self.description_for = None
+        self._wrap_stock_delegate()
+
+    def _wrap_stock_delegate(self) -> None:
+        """Put the description delegate in front of the box's stock one.
+
+        On the VIEW, not with ``QComboBox.setItemDelegate``: that one deletes
+        the delegate it replaces, and the stock delegate must stay alive to do
+        the drawing. Qt only swaps its own delegate types on a style change,
+        so this one stays until :meth:`changeEvent` re-wraps it."""
+        view = self.view()
+        current = view.itemDelegate()
+        if isinstance(current, RunDescriptionDelegate):
+            return
+        self._desc_delegate = RunDescriptionDelegate(current, self)
+        view.setItemDelegate(self._desc_delegate)
+
+    def changeEvent(self, event) -> None:      # noqa: N802 (Qt override)
+        from PyQt6.QtCore import QEvent
+        restyle = event.type() == QEvent.Type.StyleChange
+        if restyle and self._desc_delegate is not None \
+                and self._desc_delegate.base is not None:
+            # Hand Qt its own delegate back, so it can pick the right stock
+            # one for the new style, then wrap whatever it chose.
+            self.view().setItemDelegate(self._desc_delegate.base)
+        super().changeEvent(event)
+        if restyle and self._desc_delegate is not None:
+            self._wrap_stock_delegate()
+
+    def refresh_descriptions(self) -> None:
+        get = self.description_for
+        for i in range(self.count()):
+            data = self.itemData(i)
+            desc = ""
+            if get is not None and isinstance(data, str) and data \
+                    and data not in (_NEW, _CAL):
+                try:
+                    desc = get(data) or ""
+                except Exception:      # noqa: BLE001 — a list must still open
+                    desc = ""
+            if (self.itemData(i, RUN_DESCRIPTION_ROLE) or "") != desc:
+                self.setItemData(i, desc or None, RUN_DESCRIPTION_ROLE)
+
+    def showPopup(self) -> None:      # noqa: N802 — Qt's own name
+        self.about_to_open.emit()
+        self.refresh_descriptions()
+        # Wide enough for the description lines, never wider than they need.
+        view = self.view()
+        want = view.sizeHintForColumn(0) + 2 * view.frameWidth() + 4
+        view.setMinimumWidth(max(self.width(), want))
+        QComboBox.showPopup(self)
+
+
 class MeasurementTargetBar(QWidget):
     """A compact row: **Profile run** (a friendly single dropdown), **Run type**
     (Profiling / Verification), and — when ``show_verification`` and the type is
@@ -889,7 +1170,8 @@ class MeasurementTargetBar(QWidget):
 
         self._run_label = self._mk_label(tr("Profile run:"))
         row.addWidget(self._run_label)
-        self._run_combo = _AnnouncingComboBox(self)
+        self._run_combo = _RunComboBox(self)
+        self._run_combo.description_for = self._ctl.run_description
         self._run_combo.setToolTip(tr(
             "Which profile build this applies to. Every profile you make is a "
             "“run”, kept in its own folder. Pick an existing run to work on it "
