@@ -77,6 +77,11 @@ class MeasurementTargetController(QObject):
         self._target = MeasurementTarget()
         # Chart-changing controls are unavailable while a measurement runs.
         self._measuring = False
+        #: Asked by Delete: why ChromIQ is busy right now, as one of
+        #: ``core.run_delete.BUSY_BLOCKS``, or "" when it is not. MainWindow
+        #: installs it, because only it knows every kind of work: a build, a
+        #: session of a measuring table, a tool (2026-11-30). None = never busy.
+        self.busy_probe = None
         #: the outcome of the most recent Restore Used Chart, so the listener of
         #: ``chart_restored`` knows whether the pages still need redrawing.
         self._last_restore = None
@@ -597,17 +602,40 @@ class MeasurementTargetController(QObject):
         """
         return bool(self._measuring)
 
-    def delete_plan(self):
+    def delete_plan(self, pressed: bool = False):
         """What Delete would do for the current selection, or a ``BLOCK_*``
-        code saying why the button is greyed (#130, Knut 2026-07-28)."""
+        code saying why the button is greyed (#130, Knut 2026-07-28).
+        *pressed*: Delete was pressed, so the live checks count too."""
         from core.run_delete import BLOCK_NO_PROJECT, plan_for
         try:
             return plan_for(self.project_or_none(), self._target,
-                            measuring=self._measuring)
+                            measuring=self._measuring,
+                            busy=self.busy_reason(pressed))
         except Exception:      # noqa: BLE001 — a greyed button, never a crash
             log.warning("Could not work out what Delete would do",
                         exc_info=True)
             return BLOCK_NO_PROJECT
+
+    def busy_reason(self, pressed: bool = False) -> str:
+        """Why nothing may move a run folder right now, as one of
+        ``core.run_delete.BUSY_BLOCKS``, or "" (see :attr:`busy_probe`).
+        *pressed* adds the live process checks, asked only when Delete is
+        pressed (`MainWindow._busy_reason_for_delete` says why).
+
+        A probe that fails counts as BUSY, not as idle: refusing a Delete
+        once too often costs a click, deleting under a running build can
+        cost a project."""
+        from core.run_delete import BLOCK_BUSY, BLOCK_MEASURING
+        if self._measuring:
+            return BLOCK_MEASURING
+        probe = self.busy_probe
+        if probe is None:
+            return ""
+        try:
+            return str(probe(pressed) or "")
+        except Exception:      # noqa: BLE001
+            log.warning("Could not ask whether ChromIQ is busy", exc_info=True)
+            return BLOCK_BUSY
 
     def delete_state(self) -> "tuple[bool, str]":
         """``(enabled, tooltip)`` for the Delete button — the same shape as
@@ -2171,8 +2199,14 @@ class MeasurementTargetBar(QWidget):
         from PyQt6.QtWidgets import QMessageBox
 
         import core.run_delete as rd
-        plan = self._ctl.delete_plan()
+        plan = self._ctl.delete_plan(pressed=True)
         if isinstance(plan, str):
+            # NOT RIGHT NOW IS SAID, NOT SWALLOWED (2026-11-30). The button is
+            # greyed while ChromIQ works, but a press can still arrive (a
+            # click queued as a build starts, a tool the bar is not told
+            # about), and a press that does nothing at all reads as broken.
+            if plan in rd.BUSY_BLOCKS:
+                self._refuse_delete_while_busy(plan)
             return                       # greyed; nothing to do
 
         box = QMessageBox(self)
@@ -2209,6 +2243,14 @@ class MeasurementTargetBar(QWidget):
         box.exec()
         clicked = box.clickedButton()
         if clicked is cancel or clicked is None:
+            return
+        # ASKED AGAIN AFTER THE ANSWER. The question can stay open for as long
+        # as the person likes, and work can start meanwhile (a measurement
+        # does, from the instrument's own button). Moving folders under it is
+        # exactly what this refusal exists to prevent.
+        busy = self._ctl.busy_reason(pressed=True)
+        if busy:
+            self._refuse_delete_while_busy(busy)
             return
 
         try:
@@ -2266,6 +2308,24 @@ class MeasurementTargetBar(QWidget):
             keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
             box.exec()
         self._after_delete()
+
+    def _refuse_delete_while_busy(self, code: str) -> None:
+        """Say why Delete cannot run now (one of ``rd.BUSY_BLOCKS``)."""
+        from PyQt6.QtWidgets import QMessageBox
+
+        import core.run_delete as rd
+        log.info("Delete refused: ChromIQ is busy (%s)", code)
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.NoIcon)
+        box.setWindowTitle(rd.refusal_title())
+        box.setText(rd.refusal_title() + "\n\n" + rd.block_tooltip(code)
+                    + "\n\n" + tr("Nothing was deleted or renumbered."))
+        box.addButton(tr("OK"), QMessageBox.ButtonRole.AcceptRole)
+        from ui.widgets import keep_message_box_inside_the_work_area, \
+            widen_message_box
+        widen_message_box(box)
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        box.exec()
 
     def _delete_whole_project(self, plan) -> None:
         """The second way out of the last-run case: remove the project folder

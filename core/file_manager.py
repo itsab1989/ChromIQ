@@ -3874,6 +3874,8 @@ class Project:
         #: user-facing text, which per CLAUDE.md goes to §M-PROPOSED first — so
         #: until that lands, this is a hook, and it is labelled as one.
         self.repaired_names: int = 0
+        #: What `core.renumber_journal.recover` did on load, or None.
+        self.renumber_recovery = None
 
     # ---- identity
     @property
@@ -3914,6 +3916,15 @@ class Project:
             raise FileNotFoundError(f"No project manifest at {mp}")
         data = json.loads(mp.read_text(encoding="utf-8"))
         proj = cls(root, ProjectManifest.from_dict(data))
+        # A RUN DELETE THAT A CRASH INTERRUPTED IS FINISHED FIRST (2026-11-30),
+        # before anything below walks the runs the manifest lists: until it is,
+        # the manifest and the folders may disagree about which run is which.
+        # `core.renumber_journal` finishes it from its journal, or rolls it
+        # back when it had not started; it never deletes or overwrites. Free
+        # when there is no journal (one stat).
+        if (root / "runs" / ".chromiq-renumber.json").is_file():
+            from core.renumber_journal import recover
+            proj.renumber_recovery = recover(proj)
         if proj.schema_too_new:
             log.warning(
                 "Project %s has schema_version %s (this build knows %s) — "
