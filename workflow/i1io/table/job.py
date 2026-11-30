@@ -5513,6 +5513,10 @@ class TableJob:
                            where=det.get("where"))
         attempt = 1
         reread_by_itself = False
+        # 2026-11-30: the "read again at ChromIQ's own speed" line of a re-planned strip row,
+        # written only when the row really is read again that way (the person's "Read it
+        # again" and its GO), never before the automatic patch try takes the row
+        own_speed_line: "str | None" = None
         auto_try: "dict | None" = None        # item 80b: this row's automatic patch try
         auto_said = False                     # its "tried both ways" said once (review item 4)
         while True:
@@ -5540,7 +5544,7 @@ class TableJob:
             self.row_status.setdefault(self.page, {})[plan.index] = "failed"
             # 4.3.52: a row that could not be read keeps the detailed lines before it
             self.diag.trip(f"row {plan.index + 1} of page {self.page + 1} failed: {rec['why']}")
-            plan = self._own_speed_after(plan, rec)
+            plan, own_speed_line = self._own_speed_plan(plan, rec)
             if (plan.kind == "spot" and not reread_by_itself
                     and rec["why"] in sp.READ_AGAIN_BY_ITSELF
                     and not self._calibration_due_for(len(plan.patches))):
@@ -5682,6 +5686,9 @@ class TableJob:
                 self._go_page = self.page
                 self.aims_void = False
                 self.rows_again[self.page] = self.rows_again.get(self.page, 0) + 1
+                if own_speed_line:
+                    self.diag.log("DATA", own_speed_line)
+                    own_speed_line = None
                 self._grant_for_row(plan)
                 attempt += 1
                 continue
@@ -6134,7 +6141,7 @@ class TableJob:
         this sitting, row_speed_marks, written only when a row is read): F = every factor other
         than 1.00 at which an accepted row was read, M = the accepted strip rows, N = those of
         them read with a border narrower than the safe one. A row refused at the factor's speed
-        and read again at ChromIQ's own (_own_speed_after) counts at 1.00, because its values
+        and read again at ChromIQ's own (_own_speed_plan) counts at 1.00, because its values
         come from that reading; so a sitting whose fast rows were all refused and read again at
         1.00 carries no mark, and one with ANY accepted row read at another factor does. The
         rows of a sitting this one took over (adopt_earlier) count the same way, from their row
@@ -6158,8 +6165,11 @@ class TableJob:
         except Exception:      # noqa: BLE001
             pass
 
-    def _own_speed_after(self, plan, rec):
-        """4.3.54 (review M1, S2, "Row speed"): a strip row the table ran at another speed than
+    def _own_speed_plan(self, plan, rec) -> "tuple[object, str | None]":
+        """``(plan, the detailed log's line or None)``. The line is returned, not written: the
+        caller writes it only when the row is really read again at that speed (2026-11-30: a
+        row the automatic patch try takes is not "read again at ChromIQ's own speed").
+        4.3.54 (review M1, S2, "Row speed"): a strip row the table ran at another speed than
         was sent, or refused at a speed other than ChromIQ's own, is read again (when the person
         reads it again) at ChromIQ's own speed for its patches, factor 1.00, never again at the
         factor's; the detailed table log says so. Anything else: the plan as it was.
@@ -6171,30 +6181,29 @@ class TableJob:
         if plan.kind != "strip" or self.dual is not None or rec.get("why") not in (
                 "strip_speed_not_as_sent", "strip_move_refused_by_the_table",
                 *PLACE_REASONS):
-            return plan
+            return plan, None
         note = getattr(getattr(plan, "scan", None), "speed_note", None) or {}
         if rec["why"] == "strip_move_refused_by_the_table" and not note:
-            return plan                     # ChromIQ's own speed was refused: nothing to change
+            return plan, None               # ChromIQ's own speed was refused: nothing to change
         if rec["why"] in PLACE_REASONS and (
                 not note or note.get("refused")
                 or abs(float(note.get("factor", 1.0)) - 1.0) <= 1e-9):
-            return plan                     # read at ChromIQ's own speed: the check's own path
+            return plan, None               # read at ChromIQ's own speed: the check's own path
         try:
             own = sp.plan_row(self.sheet, self.page, plan.index, self.alignment,
                               self._table.front_y, cap_y=self._cap(), kind="strip",
                               only_locs=self.only_locs, speed_factor=1.0)
         except Exception as exc:      # noqa: BLE001 - the plan as it was; the log says why
             self.diag.log("DATA", f"row {plan.index + 1}: no plan at ChromIQ's own speed: {exc}")
-            return plan
-        self.diag.log("DATA", f"row {plan.index + 1}: {rec['why']}; it is read again at "
-                              f"ChromIQ's own speed {own.scan.speed} mm/s (factor 1.00), not "
-                              f"at {plan.scan.speed} mm/s")
+            return plan, None
+        line = (f"row {plan.index + 1}: {rec['why']}; it is read again at ChromIQ's own speed "
+                f"{own.scan.speed} mm/s (factor 1.00), not at {plan.scan.speed} mm/s")
         own.scan.speed_note = {"factor": 1.0, "base_speed": own.scan.speed,
                                "wanted": own.scan.speed, "speed": own.scan.speed,
                                "rule_edge_mm": None, "edge_mm": None, "lowered": False,
                                "raised": False,
                                "refused": f"{rec['why']} at {plan.scan.speed} mm/s"}
-        return own
+        return own, line
 
     # ---- 2026-11-29 (option C of the wavelength study): one wavelength scale on the table ----
     def _wavelength_of(self, reader, wait_s: float) -> "dict | None":

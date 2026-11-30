@@ -54,11 +54,19 @@ log = logging.getLogger(__name__)
 #: reader's facts, "Guided, step by step measurement" and its countdown, the switch-off alarm,
 #: M-I1IO-DRIVE-CONSENT-GUIDANCE). DECIDED BY US, NOT BY THE OWNER: raising it shows the consent
 #: page once more to every user of the table Beta (3 here puts 4.3.51's behaviour back, and the
-#: reader consent is then asked even with the guidance off: job.CONSENT_WITH_READER_FACTS)
-CONSENT_VERSION = 4
+#: reader consent is then asked even with the guidance off: job.CONSENT_WITH_READER_FACTS;
+#: 5: 2026-11-30, "Guided, step by step measurement" is OFF by default, and
+#: M-I1IO-DRIVE-CONSENT-GUIDANCE says so; the page's tick shows the person's own value, see
+#: consent_page_guided. 4 here keeps the new default without asking again: then a person who
+#: gave consent 4 never reads that the guidance is now off by default)
+CONSENT_VERSION = 5
+#: the version that introduced today's meaning of the guidance switch (4.3.52); a value stored
+#: under an older consent had the old meaning (MUST-2, consent_page_guided)
+GUIDANCE_MEANING_FROM = 4
 CONSENT_KEY = "i1io_table_consent_given"
 #: 4.3.52: "Guided, step by step measurement" (Preferences > Beta): the ONE key, the same one
-#: the first page's tick and the done page's offer write (the name is older than the switch)
+#: the first page's tick, the done page's offer and the consent page write (the name is older
+#: than the switch). OFF by default since 2026-11-30 (core/settings.py DEFAULTS)
 ASK_KEY = GUIDED_KEY = "i1io_table_ask_after_each_step"
 #: 4.3.52: "Keep the table's detailed log" (Preferences > Beta), read once at START
 EXTRA_LOG_KEY = "i1io_table_extra_logging"
@@ -356,9 +364,30 @@ def consent_given(settings) -> bool:
 
 
 def ask_after_each_step(settings) -> bool:
-    """4.3.52: "Guided, step by step measurement" is on (the key's older name)."""
+    """4.3.52: "Guided, step by step measurement" is on (the key's older name). Off when the key
+    was never written (the default since 2026-11-30); a stored value is the person's."""
     try:
-        return bool(settings.get(ASK_KEY, True))
+        return bool(settings.get(ASK_KEY, False))
+    except Exception:      # noqa: BLE001 - the safe answer
+        return True
+
+
+def consent_page_guided(settings) -> bool:
+    """What the consent page's guidance tick shows (and what "I understand" stores unless the
+    person changes it there). The stored value, or the default (off) when there is none; except
+    MUST-2 of 4.3.52: a value stored under a consent older than GUIDANCE_MEANING_FROM had the old,
+    much smaller meaning, so it is not carried over and the tick shows the guidance ON. Never
+    raises (in doubt: on)."""
+    try:
+        try:
+            before = int(settings.get(CONSENT_KEY, 0) or 0)
+        except (TypeError, ValueError):
+            before = 0
+        if 0 < before < GUIDANCE_MEANING_FROM:
+            stored = getattr(settings, "is_stored", None)
+            if stored is None or stored(ASK_KEY):
+                return True
+        return ask_after_each_step(settings)
     except Exception:      # noqa: BLE001 - the safe answer
         return True
 
@@ -3605,11 +3634,12 @@ class TableMeasureWindow(QFrame):
         # 4.3.52 fix round (safety review MUST-2): THE ONE-TIME MIGRATION. The old OFF ("Don't
         # ask after each step", 4.3.50 / 4.3.51) dropped only the report after each step; the
         # new OFF is far more automatic, and a choice given for the old meaning is not consent
-        # to the new one. So the page that explains the new meaning shows the guidance switched
-        # ON, whatever the stored value is, and that is what "I understand" stores
-        # (_on_consent_given); the text says so. Unticked here, it is the person's own choice,
-        # made on the page that explains it. After that the person's choice is theirs.
-        self._tick_widgets[1].setChecked(True)
+        # to the new one: a value stored under such a consent shows the guidance ON here.
+        # Version 5 (2026-11-30, the guidance off by default): otherwise the tick shows the
+        # person's own value, or the default (off) when nothing was ever stored, and that is
+        # what "I understand" stores (_on_consent_given); the text says so. Changed here, it is
+        # the person's own choice, made on the page that explains it.
+        self._tick_widgets[1].setChecked(consent_page_guided(self._settings))
         if self._popups:
             self._style_popup_buttons()
         self._tick_widgets[0].toggled.connect(self._on_consent_tick)
@@ -3632,8 +3662,9 @@ class TableMeasureWindow(QFrame):
         except (TypeError, ValueError):
             given_before = 0
         on = (self._tick_widgets[1].isChecked() if len(self._tick_widgets) > 1 else True)
-        # MUST-2: the guidance as the consent page shows it (on, unless the person unticked it
-        # on this page); stored before the consent, so a job is never built on the old value
+        # MUST-2: the guidance as the consent page's tick shows it (consent_page_guided, or what
+        # the person made of it on this page); stored before the consent, so a job is never
+        # built on an old value
         self._settings.set(ASK_KEY, bool(on))
         self._settings.set(CONSENT_KEY, CONSENT_VERSION)
         try:

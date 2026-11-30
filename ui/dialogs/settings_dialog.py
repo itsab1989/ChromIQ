@@ -7191,7 +7191,7 @@ class SettingsDialog(QDialog):
             # 4.3.52: read every time Preferences opens (the done page's offer and the first
             # page's tick write the same key)
             self._i1io_ask_check.setChecked(
-                bool(s.get("i1io_table_ask_after_each_step", True)))
+                bool(s.get("i1io_table_ask_after_each_step", False)))
         if getattr(self, "_i1io_log_check", None) is not None:
             self._i1io_log_check.setChecked(bool(s.get("i1io_table_extra_logging", True)))
         if getattr(self, "_i1io_cal_combo", None) is not None:
@@ -9030,7 +9030,7 @@ class SettingsDialog(QDialog):
         # written only when it differs, so no new key appears unasked
         if getattr(self, "_i1io_ask_check", None) is not None and \
                 self._i1io_ask_check.isChecked() != bool(
-                    s.get("i1io_table_ask_after_each_step", True)):
+                    s.get("i1io_table_ask_after_each_step", False)):
             s.set("i1io_table_ask_after_each_step",
                   self._i1io_ask_check.isChecked())
         if getattr(self, "_i1io_log_check", None) is not None and \

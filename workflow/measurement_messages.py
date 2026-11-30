@@ -15063,11 +15063,12 @@ M_I1IO_DRIVE_CONSENT_GUIDANCE = _m(
     "Guided, step by step measurement",
     "Opening the i1Pro 2. To read the patches, ChromIQ opens the i1Pro 2 in the table's "
     "arm with the ArgyllCMS library, as when you measure by hand.{mac}\n\n"
-    "Guided, step by step measurement. This is switched on now, also if you had switched off "
-    "the earlier question. You can switch it off in Preferences > Beta or below. While it is "
-    "on, ChromIQ asks you before each step of a table measurement. If you switch it "
-    "off, ChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without "
-    "asking. {countdown}Please stay beside the table while it measures, and watch it.\n\n"
+    "Guided, step by step measurement. This is now off unless you switch it on. The box below "
+    "shows how it is set for you: tick it if ChromIQ should ask you before each step. You can "
+    "also change it later in Preferences > Beta. While it is on, ChromIQ asks you before each "
+    "step of a table measurement. While it is off, ChromIQ does not ask before the arm moves, "
+    "and it opens the i1Pro 2 without asking. {countdown}Please stay beside the table while it "
+    "measures, and watch it.\n\n"
     "{alarm}",
     approved=False)
 

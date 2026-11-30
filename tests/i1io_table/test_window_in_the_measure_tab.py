@@ -30,6 +30,10 @@ def tab(qapp, tmp_path):
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "app.ini"), QSettings.Format.IniFormat)
     s.set("custom_output_path", str(tmp_path / "out"))
+    # 2026-11-30: "Guided, step by step measurement" is off by default; the tests on this tab
+    # were written for the guided measurement, so they ask for it explicitly (a test about the
+    # unguided one sets the key itself)
+    s.set("i1io_table_ask_after_each_step", True)
     t = TabMeasure(ArgyllRunner(s), s)
     yield t
     w = getattr(t, "_table_window", None)
@@ -171,8 +175,9 @@ def test_the_preferences_box_is_there_only_with_the_beta_on(qapp, tmp_path, monk
             dlg = SettingsDialog(s)
             box = getattr(dlg, "_i1io_ask_check", None)
             # 4.3.52 (the owner, W7: "greyed when it is not active"): always there, its value
-            # shown; enabled only while the Beta's box is ticked
-            assert box is not None and box.isChecked()
+            # shown (off: the default since 2026-11-30, the key never written); enabled only
+            # while the Beta's box is ticked
+            assert box is not None and not box.isChecked()
             dlg._i1io_support_check.setChecked(on)
             assert box.isEnabled() is on
             dlg.deleteLater()

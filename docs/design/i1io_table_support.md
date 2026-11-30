@@ -1413,7 +1413,8 @@ Built and tested against the simulated table (`tests/i1io_table/test_4352_guidan
 nothing of it has run on a real table.
 
 * **Preferences > Beta.** Under "X-Rite i1iO support (beta)", indented: "Guided, step by step
-  measurement" (on by default; help M-I1IO-GUIDED-HELP), "Keep the table's detailed log" (on by
+  measurement" (on by default until 2026-11-30, off since: see "the guidance off by default"
+  below; help M-I1IO-GUIDED-HELP), "Keep the table's detailed log" (on by
   default; help M-I1IO-LOG-HELP), and the calibration place, the stored white values and
   patch-by-patch rows. They are always there, show their values, and are greyed only while the
   Beta's box is unticked (nothing else greys them: options open, defaults safe).
@@ -2483,6 +2484,80 @@ Tests: `tests/i1io_table/test_4374_auto_patch_fallback.py` (`test_decision_4_*`,
 `test_never_for_each_condition_on_the_pages_second_placement_refusal`,
 `test_the_rest_offer_is_kept_when_the_automatic_try_is_not_due`),
 `tests/i1io_table/test_hex_patches.py`.
+
+### ⏳ Awaiting confirmation: "Guided, step by step measurement" off by default, consent version 5 (2026-11-30, Beta)
+
+**Confirmed by:** *nobody yet.* Basti authorised the change on 2026-11-30, on the table owner's
+real-table evidence (4.3.76): three complete sittings with the guidance off and one clean Stop,
+every arm state as expected, nothing refused by the table, every speed answered as sent, the
+aiming mode left off at the endings (`~/Desktop/ChromIQ-work/2026-11-30_owner_autopatch/
+FINDINGS.md`). Tested against the simulated table and helper. Nothing new is sent to the table or
+the instrument.
+
+* **Off by default.** `i1io_table_ask_after_each_step` defaults to OFF (`core/settings.py`
+  DEFAULTS; `ui/i1io_table_window.py::ask_after_each_step`). The switch stays in Preferences >
+  Beta under "X-Rite i1iO support (beta)", greyed only while the i1iO Beta is off; the first
+  page's tick (shown on a guided START) and the done page's offer (after a clean guided
+  measurement) still read and write the same key. The table job's own default stays guided (only
+  the window reads the setting), so a job built without the window is the guided net.
+* **Who gets the new default.** A store without the key reads OFF. A stored value is the person's
+  and is kept: `true` stays on, `false` stays off. Preferences writes the key only when its box
+  changes, the first page's tick only when it is toggled, the done page's offer only `false`; but
+  **the consent page of version 4 wrote the key on "I understand, drive my table"** (on, unless
+  the person unticked it there). So "never touched" cannot be told apart from "accepted the
+  consent page's ticked box": everybody who gave consent 4 has a stored value. Those values are
+  kept (a stored `true` stays guided: the safe side), and consent version 5 (next point) is how
+  those people learn the new default and can switch it off with one click.
+* **Consent version 5** (`CONSENT_VERSION`, DECIDED BY US, NOT BY THE OWNER). The text of
+  M-I1IO-DRIVE-CONSENT-GUIDANCE said "This is switched on now, also if you had switched off the
+  earlier question", which is no longer true; a changed consent text raises the version, so every
+  user of the table Beta sees the consent page once more before the next table START. The page's
+  guidance tick (`consent_page_guided`) shows:
+
+  | stored before | the tick shows |
+  |---|---|
+  | consent 1 to 3, with a stored guidance value (the old meaning, MUST-2) | on |
+  | anything else, with a stored value | that value |
+  | no stored value | off (the default) |
+
+  "I understand, drive my table" stores what the tick shows (changed there, it is the person's own
+  choice); the app log's "table guidance: now=... was=... why=consent_page" line is unchanged. The
+  reader consent is still answered by this page (version 4 or later). Setting the constant back to
+  4 keeps the new default without asking again; then a person who gave consent 4 never reads that
+  the guidance is now off by default.
+* **Unchanged:** every safety step that does not belong to the guided mode: the consent page
+  itself, the hands-off GO and the countdown, Stop, the power-switch notices, the switch-off alarm,
+  every refusal, the questions the unguided mode still asks (a table just switched on, a row that
+  could not be read, something not as expected, the next sheet, an end with patches missing), and
+  a sitting turned guided after a Stop, a problem report or a fault.
+* **The wire.** Only the default changed: an unguided sitting with the key never written sends
+  exactly the lines of one with the key stored `false` (4.3.78's only way to switch it off). Proved
+  within the branch (`test_the_wire_of_a_sitting_is_the_same_for_a_missing_key_and_a_stored_false`)
+  and across the trees: four window sittings (warm, cold, front, a failed row) and two jobs (a fast
+  row refused by the placement check, fallback on and off), run on v4.3.78 with the key `false` and
+  on this branch with the key missing, gave byte-identical table lines and helper records.
+* **The changed text** (§M-PROPOSED, all 13 languages), M-I1IO-DRIVE-CONSENT-GUIDANCE's second
+  paragraph:
+
+  > Guided, step by step measurement. This is now off unless you switch it on. The box below shows
+  > how it is set for you: tick it if ChromIQ should ask you before each step. You can also change
+  > it later in Preferences > Beta. While it is on, ChromIQ asks you before each step of a table
+  > measurement. While it is off, ChromIQ does not ask before the arm moves, and it opens the
+  > i1Pro 2 without asking. {countdown}Please stay beside the table while it measures, and watch
+  > it.
+
+* **The detailed log's own-speed line** (English only, a fix found in the owner's slow65 sitting).
+  "row N: <reason>; it is read again at ChromIQ's own speed S mm/s (factor 1.00), not at F mm/s"
+  was written as soon as a strip row read at a "Row speed" other than 1.00 was refused, before
+  the automatic patch try was decided, so a row the try then took was said to be read again at
+  61 mm/s. It is now written only when the row really is read again at that speed: after the
+  person's "Read it again" and its GO. A row the automatic try takes, a skipped row and a row the
+  person reads patch by patch carry no such line. What is sent is unchanged (the re-plan itself is
+  still made at the same moment).
+
+Tests: `tests/i1io_table/test_guided_default_off.py`,
+`tests/i1io_table/test_4352_fix_round_consent_migration.py`,
+`tests/i1io_table/test_4354_speed_and_placement_together.py` (the own-speed line).
 
 ### ⏳ Awaiting confirmation: hexagonal patches, read patch by patch only (item 80d, 2026-11-29, Beta)
 
