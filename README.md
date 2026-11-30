@@ -741,7 +741,9 @@ are not judged.
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
 > - New in 4.3.74: on the i1iO table (Beta), a new option, off by default, reads
->   a row patch by patch by itself when its strip readings could not be used.
+>   a row patch by patch by itself when its strip readings could not be used;
+>   charts for the table can have hexagonal patches (about 10 to 14 % more on a
+>   sheet), read patch by patch only.
 > - New in 4.3.73: on the i1iO table (Beta), a row that would be read on the
 >   instrument's factory wavelength scale is refused before anything moves; the
 >   Print tab's buttons no longer touch in German and other long languages.

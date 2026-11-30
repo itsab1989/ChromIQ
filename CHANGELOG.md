@@ -2,7 +2,7 @@
 
 ## v4.3.74
 
-**i1iO table (Beta): a new option, off by default, reads a row patch by patch by itself when its strip could not be used.**
+**i1iO table (Beta): a new option, off by default, reads a row patch by patch by itself when its strip could not be used. Charts for the table can now have hexagonal patches, which fit more patches on a sheet.**
 
 ### Added
 
@@ -10,11 +10,15 @@
 - It tries this only once for each row: if the row read patch by patch cannot be used either, ChromIQ asks you as before.
 - ChromIQ still always asks you when the reason points at a hand, the sheet, the table or the instrument: when the colours say the sheet may have moved, when anything went wrong before or during the move, and after you pressed Stop or reported a problem.
 - With the option off, everything works exactly as in 4.3.73.
-- PLACEHOLDER (release coordinator: replace before tagging): the i1iO hexagonal patch chart entry from wip/i1io-hex-patch goes here, and the headline above gets its half too.
+- **i1iO table (Beta): hexagonal patches.** Create Chart > Manual has a new "Patch shape" choice for i1iO charts: "Square" (the default, as before) or "Hexagonal (patch by patch only)". Hexagons fit together like a honeycomb, so a sheet holds about 10 to 14 % more patches than squares of the same width.
+- The honeycomb is turned 30° by default, so every strip runs in a straight line and the arm moves straight from patch to patch. You can switch this off with "Straight strips (turn the honeycomb 30°)".
+- Hexagons touch each other, so there are no spacers. A thin bracket is printed just outside three corners of the patches, and you aim at the corner of each bracket.
+- A chart of hexagons is read patch by patch only, never as strips. The Measure tab keeps "Patch-by-patch mode" ticked for it, and the preview shows the hexagonal patch being read.
+- With Patch shape left on Square, charts are made exactly as in 4.3.73.
 
 ### Known issues
 
-- The new option is tested on the simulated table only; it has not run on a real i1iO table yet. The table owner is kindly asked to try it and tell us how it goes.
+- The new option and the hexagonal charts are tested on the simulated table only; neither has run on a real i1iO table yet. The table owner is kindly asked to try it and tell us how it goes.
 - The new texts of this version are shown as proposed texts and may still be reworded.
 
 ## v4.3.73
