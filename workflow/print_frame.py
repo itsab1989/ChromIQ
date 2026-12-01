@@ -71,15 +71,24 @@ def upright_page(page: "Path | str") -> Path:
     out_dir = chart_dir / "cache" / UPRIGHT_DIRNAME
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / p.name
-    rewrite_tiff(p, out, page_frame.unturn_array)
     if ti2 is not None:
         # the chart's own records, so whatever reads beside the page (its inks, its
-        # brackets for the printer-edge check) reads the chart's
+        # brackets for the printer-edge check) reads the chart's; copied only when
+        # they differ, so the copy's date says when it last changed
         chart_stem = ti2.name[:-4]
         for suffix in SIDECARS:
             side = ti2.with_name(chart_stem + suffix)
-            if side.is_file():
-                shutil.copyfile(side, out_dir / (chart_stem + suffix))
+            dst = out_dir / (chart_stem + suffix)
+            if side.is_file() and (not dst.is_file()
+                                   or dst.read_bytes() != side.read_bytes()):
+                shutil.copyfile(side, dst)
+    try:
+        fresh = out.stat().st_mtime_ns >= p.stat().st_mtime_ns
+    except OSError:
+        fresh = False
+    if fresh:
+        return out          # (the printer-edge note asks after every build)
+    rewrite_tiff(p, out, page_frame.unturn_array)
     log.info("print: the landscape i1iO page %s is handed to the printer upright, as "
              "the sheet 4.3.83 printed (%s)", p.name, out)
     return out

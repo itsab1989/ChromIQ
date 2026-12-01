@@ -29049,6 +29049,8 @@ class TabChart(QWidget):
             from workflow import printer_edges as PE
             from workflow import measurement_messages as _mm
             from workflow.page_geometry import read_tiff_dimensions_points
+            # the sheet as it is printed (a landscape i1iO chart: upright)
+            tiffs = [p for p, _f in PE.as_printed([(Path(t), 0) for t in tiffs])]
             w_pt, h_pt = read_tiff_dimensions_points(Path(tiffs[0]))
             chart_mm = (w_pt * PE.MM_PER_PT, h_pt * PE.MM_PER_PT)
             edges, paper = PE.edges_for(printer, chart_mm, self._settings)

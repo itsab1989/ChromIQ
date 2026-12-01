@@ -3010,6 +3010,7 @@ class TabPrint(QWidget):
                 from workflow import measurement_messages as MM
                 from workflow import overhang as O
                 from workflow import printer_edges as PE
+                pages = PE.as_printed(pages)
                 chart_pt = read_tiff_dimensions_points(pages[0][0])
                 chart_mm = (chart_pt[0] * PE.MM_PER_PT,
                             chart_pt[1] * PE.MM_PER_PT)
