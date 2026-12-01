@@ -10006,6 +10006,12 @@ _I1IO_PATCH_OFF_SHEET = ("A patch would lie partly off the sheet. Make the margi
 _I1IO_BRACKET_ON_PATCH = ("A corner bracket for aiming would be printed on a patch or on the "
                           "blank paper at the end of a strip. Make the margins larger or the "
                           "chart offset smaller.")
+#: A page's brackets in the edge a printer may not print (a no-marks page at Manual's floor that
+#: gets its brackets): refused at Generate. {page}, {mm} the printer's edge ChromIQ keeps clear
+_I1IO_BRACKET_IN_PRINTER_EDGE = (
+    "On page {page} the corner brackets would lie within {mm} mm of the paper's edge, where many "
+    "printers print nothing, so a point you aim at could be missing. Make the margins larger, "
+    "or choose Corner brackets under Aiming marks.")
 #: Brackets close together on a narrow sheet (`chart.points_far_enough`): a warning
 _I1IO_BRACKETS_CLOSE = ("The corner brackets lie close together on this narrow sheet, so a "
                         "small aiming error can make ChromIQ refuse the alignment. Aim very "
@@ -10280,7 +10286,8 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_OVER_PER_STRIP, _I1IO_OVER_STRIPS,
                _I1IO_OVER_PER_SHEET, _I1IO_OVER_SHEETS,
                _I1IO_PATCH_OFF_SHEET,
-               _I1IO_BRACKET_ON_PATCH, _I1IO_BRACKETS_CLOSE,
+               _I1IO_BRACKET_ON_PATCH, _I1IO_BRACKET_IN_PRINTER_EDGE,
+               _I1IO_BRACKETS_CLOSE,
                _I1IO_BRACKETS_TOO_CLOSE,
                _I1IO_PAGE_GETS_BRACKETS, _I1IO_PAGE_NO_ROOM_BRACKETS,
                _I1IO_THIN_SPACER,
@@ -16432,8 +16439,8 @@ M_I1IO_DRIVE_AIM_BRACKET = _m(
     "one hair along each line. The preview shows that point ringed. Then press Aimed.\n\n"
     "Aim at the corner of the bracket itself, not at the corner of the patch beside it: the "
     "bracket lies about 1 mm outside the patches.\n\n"
-    "A thin bracket, two short lines at a right angle, is printed just outside three corners "
-    "of the patches, and those are the three points you aim at. ChromIQ works out where every "
+    "A thin bracket, two short lines at a right angle, is printed just outside each of three "
+    "corners of the patches, and their corners are the three points you aim at. ChromIQ works out where every "
     "patch lies from your three aims.\n\n"
     "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
     "ChromIQ only reads where the arm is; it does not move it while you aim.",
@@ -16444,7 +16451,7 @@ M_I1IO_AIM_BRACKETS = _m(
     "M-I1IO-AIM-BRACKETS",
     "What to aim at on this i1iO chart: the corner brackets",
     "Good to know for later: on this chart a thin bracket, two short lines at a right angle, is "
-    "printed just outside three corners of the patches. When the table measures it, you lay each sheet on the table as the preview "
+    "printed just outside each of three corners of the patches. When the table measures it, you lay each sheet on the table as the preview "
     "shows it, a quarter turn clockwise from how it was printed, and show the table where it "
     "lies: push the arm until the cross hairs of its sight sit exactly on the corner of the "
     "bracket at the top left, then at the bottom left, then at the bottom right, one hair along "

@@ -165,6 +165,21 @@ def test_c_an_i1io_chart_gets_its_strips_from_its_own_geometry(tab, i1io_chart, 
     assert got == want and len(got) > 1
 
 
+def test_c_a_strips_json_that_disagrees_with_the_ti2_is_not_used(tab, i1io_chart):
+    """1 Dec 2026 (review nit): the strips.json is asked first, and only taken when its strip
+    count per page is the .ti2's own (PASSES_IN_STRIPS2); a stale one is not drawn."""
+    import json
+    path = i1io_chart.with_suffix(".strips.json")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    first = [st for st in data["strips"] if st["page"] == 0]
+    data["strips"] = [st for st in data["strips"] if st is not first[-1]]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    tab.set_ti1_path(i1io_chart)
+    got = [(r.x(), r.y(), r.width(), r.height()) for r in (tab._page_stripe_rects or [[]])[0]]
+    stale = [(st["x"], st["y"], st["w"], st["h"]) for st in first[:-1]]
+    assert got != stale
+
+
 def test_c_with_the_beta_off_nothing_of_the_i1io_side_is_read(tab, i1io_chart, monkeypatch):
     import workflow.i1io.support as sup
     from ui.tabs import tab_measure as T

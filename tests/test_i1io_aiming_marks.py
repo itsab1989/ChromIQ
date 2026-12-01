@@ -86,6 +86,18 @@ def _build(folder: Path, n: int, paper="A4", instrument="IO2", **kw):
     return result
 
 
+def _room_for_brackets(paper="A4"):
+    """Manual's floor without aiming marks, its right margin raised to 8 mm:
+    a page that gets its brackets (one or two strips) then has them clear of
+    the printer's 5 mm edge, which the floor's 5 mm does not (refused since
+    1 Dec 2026, test_i1io_square_brackets); the same 552 patches per A4
+    page as at the floor."""
+    from workflow.i1io import chart as _C
+    t, _r, b, left = _C.least_margins_mm({"paper": paper, "instrument": "IO2",
+                                          "i1io_crosses": False})
+    return (t, 8.0, b, left)
+
+
 def _manual_off(paper="A4"):
     """Manual's build kwargs without the crosses, at Manual's floor (its
     margin boxes); Guided keeps the right edge for the name line instead
@@ -469,7 +481,7 @@ def test_every_page_has_its_own_aim_points_and_names(tmp_path):
     gets its corner brackets (it could never be aligned on its corner
     patches)."""
     from workflow.i1io import chart
-    _build(tmp_path, 552 * 2 + 48, i1io_crosses=False)
+    _build(tmp_path, 552 * 2 + 48, i1io_crosses=False, margins=_room_for_brackets())
     side = json.loads((tmp_path / "c.i1io.json").read_text("utf-8"))
     pages = side["pages"]
     assert [p["aim"] for p in pages] == ["corner patches"] * 2 + ["corner brackets"]
@@ -494,7 +506,7 @@ def test_a_last_page_of_one_strip_gets_its_brackets(tmp_path):
     corner brackets, on a full page's grid (printed there and only there)."""
     from PIL import Image
     from workflow.i1io import chart
-    _build(tmp_path, 552 + 24, i1io_crosses=False)
+    _build(tmp_path, 552 + 24, i1io_crosses=False, margins=_room_for_brackets())
     side = json.loads((tmp_path / "c.i1io.json").read_text("utf-8"))
     assert [p["aim"] for p in side["pages"]] == ["corner patches",
                                                  "corner brackets"]
@@ -610,14 +622,14 @@ def test_a_part_filled_last_page_uses_the_engines_own_fill_up(tmp_path):
     assert geometry.patches_per_sheet(geom, w, h) == 552
     assert layout.pages == 2 and layout.padding == 18
     assert layout.total_patches == 552 + 48
-    _build(tmp_path, 552 + 30, i1io_crosses=False)
+    _build(tmp_path, 552 + 30, i1io_crosses=False, margins=_room_for_brackets())
     side = json.loads((tmp_path / "c.i1io.json").read_text("utf-8"))
     assert side["generation"]["padding_patches"] == 18
     # 4.3.57 (item 30): page 2 has two strips, its corner patches 8 mm apart:
     # it gets its brackets; the same count on three strips per page more
     # aims at its corner patches, all of them printed patches of the set
     assert side["pages"][1]["aim"] == "corner brackets"
-    _build(tmp_path / "more", 552 + 60, i1io_crosses=False)
+    _build(tmp_path / "more", 552 + 60, i1io_crosses=False, margins=_room_for_brackets())
     side = json.loads((tmp_path / "more" / "c.i1io.json").read_text("utf-8"))
     rows = _ti2_rows(tmp_path / "more" / "c.ti2")
     for name in side["pages"][1]["aim_patches"]:

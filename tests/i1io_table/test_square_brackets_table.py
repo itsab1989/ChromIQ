@@ -53,6 +53,27 @@ def test_a_cross_chart_is_refused_before_anything_opens_and_nothing_is_sent():
     assert "Create Chart" in W.reason_text("chart_has_crosses")
 
 
+def test_a_chart_with_crosses_only_on_page_2_is_refused_before_anything_is_sent():
+    """4.3.79's fallback: a chart without crosses kept them on a page whose corner patches could
+    not be aimed at, often only the last page. START checks EVERY page, before the table is
+    opened and before any question is asked (the pending-marker question included)."""
+    from tests.i1io_table.test_job_safety import shaped_sheet
+    sheet = shaped_sheet([4, 4], pages=2)
+    w, h = sheet["paper_mm"]
+    for a, (x, y) in zip(sheet["pages"][1]["aim_points"],
+                         ((11.0, h - 11.0), (w - 11.0, h - 11.0), (w - 11.0, 11.0))):
+        a["target"], a["page_mm"] = "cross", [x, y]
+    assert {a["target"] for a in sheet["pages"][0]["aim_points"]} == {"bracket"}
+    opened = []
+    job, sim, _t = H.make_job(sheet=sheet, aims=[(0, 0)] * 3)
+    job._open_transport = lambda: opened.append(1)
+    person = H.Person(job, sim)
+    r = person.drive(job.open())
+    assert (r.kind, r.reason) == (J.Kind.REFUSED, "chart_has_crosses")
+    assert r.detail.get("page") == 2
+    assert opened == [] and sim.received == [] and person.asked == []
+
+
 def test_aims_of_refuses_a_cross_page_the_second_line():
     sheet = _with_crosses(H.demo_sheet())
     for at in (sc.AIM_CENTRES, sc.AIM_CORNERS):
@@ -120,6 +141,11 @@ def test_d2_aimed_exactly_every_target_is_the_cross_charts_within_one_unit(brack
 @pytest.mark.parametrize("name", ("A4", "Letter", "A4_5.5"))
 def test_d2_with_aim_errors_of_1_mm_the_front_never_passes_the_cross_charts(bracket_sheets,
                                                                             name):
+    # The other move kinds (row ends and patch m0 are checked here; the move beside a patch,
+    # the creep, the automatic patch try and dual rows) take their targets from these same
+    # alignments and are each bound by `TableJob._cap()` (job.py), the aimed front of THIS
+    # alignment or the page plan's front, never beyond `geometry.table_cap`: so a front that
+    # never passes the cross chart's bounds every one of them too.
     sheet = bracket_sheets[name]
     old_front = _aim(_with_crosses(sheet)).aimed_front_y()
     taken = 0

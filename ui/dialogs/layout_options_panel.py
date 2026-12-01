@@ -327,7 +327,8 @@ def i1io_layout_summary() -> str:
         "along the arm, and every strip has blank paper at both ends so the "
         "first and the last patch are read whole, even when the sheet lies a "
         "little off. Unless you choose No aiming marks, a thin corner bracket "
-        "sits just outside three corners of the patches; without them you aim "
+        "sits just outside each of three corners of the patches; without them "
+        "you aim "
         "at three corner patches. The greyed boxes show the values an i1iO "
         "chart uses.")
 
@@ -362,7 +363,7 @@ def i1io_shape_help() -> str:
         "square patch may have. A hexagon has a little less room towards its "
         "corners than a square of the same width, so careful aiming matters.\n\n"
         "**Aiming:** a chart of hexagons always has its corner brackets: a "
-        "thin bracket is printed just outside three corners of the patches, "
+        "thin bracket is printed just outside each of three corners of the patches, "
         "and you aim at the corner of each bracket.\n\n"
         "**Default:** Square.")
 
@@ -588,8 +589,8 @@ def i1io_aim_marks_help(kw: "dict | None", *, name: str = "",
         parts.append(hex_reason())
     parts += [
         tr("**Corner brackets** (the default): a thin bracket, two short "
-           "lines at a right angle, is printed just outside three corners of "
-           "the patches. You lay the sheet on the table as the preview shows "
+           "lines at a right angle, is printed just outside each of three "
+           "corners of the patches. You lay the sheet on the table as the preview shows "
            "it and push the arm until the cross hairs of its sight sit on the "
            "corner of the bracket at the top left, then at the bottom left, "
            "then at the bottom right. From these three points the table works "

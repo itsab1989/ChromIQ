@@ -52,7 +52,11 @@ def off_sheet(tmp_path_factory, request):
     support.set_enabled_for_this_process(True)
     try:
         folder = tmp_path_factory.mktemp("crosses_off")
-        _build(folder, 552, paper=request.param, i1io_crosses=False)
+        # the right margin at 8 mm: on Letter the last page (one or two strips) gets its
+        # brackets, which at the floor's 5 mm would lie in the printer's edge (refused)
+        from tests.test_i1io_aiming_marks import _room_for_brackets
+        _build(folder, 552, paper=request.param, i1io_crosses=False,
+               margins=_room_for_brackets(request.param))
     finally:
         support._latched = before
     side = next(folder.glob("*.i1io.json"))

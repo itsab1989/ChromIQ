@@ -7148,6 +7148,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if self._chart_is_an_i1io_chart():
             per_page = strip_rects_from_strips_json(ti2_for_counts,
                                                     len(self._tiff_pages))
+            # ...only when it agrees with the .ti2's own strip counts (a strips.json left
+            # from another layout would outline the wrong strips): else as before
+            _ti2_counts = (parse_passes_per_page(ti2_for_counts)
+                           if ti2_for_counts else [])
+            if per_page and _ti2_counts and \
+                    [len(r) for r in per_page] != list(_ti2_counts):
+                log.debug("i1iO strips.json disagrees with the .ti2's strip counts "
+                          "(%s against %s): not used", [len(r) for r in per_page],
+                          _ti2_counts)
+                per_page = []
             if per_page:
                 self._page_stripe_rects = per_page
                 self._strips_per_page = [len(r) for r in per_page]

@@ -3,7 +3,7 @@
 One combo box, the same in Create Chart's Manual (the "Aiming marks" group, in the ruler
 helper markers' slot) and Guided (the instrument's option line):
 
-* **Corner brackets** (the default): a thin bracket is printed just outside three corners of
+* **Corner brackets** (the default): a thin bracket is printed just outside each of three corners of
   the patches, and the person aims at the corner of each bracket;
 * **No aiming marks**: the person aims at three corner patches (their centres or their outer
   corners, as the Measure tab's "Aim at" says).

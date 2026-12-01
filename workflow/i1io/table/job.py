@@ -2201,6 +2201,16 @@ class TableJob:
 
     def _open(self):
         sheet = self.sheet
+        # 1 Dec 2026 (Basti): A CHART PRINTED WITH AIMING CROSSES (4.3.79 or earlier) IS
+        # REFUSED here, before anything is opened, before any question is asked
+        # and before any byte is sent: the crosses
+        # are gone from i1iO charts and no text describes them any more. Its sheet is made
+        # again (M-I1IO-CHART-HAS-CROSSES). `scan.aims_of` refuses it too (the second line).
+        for k, pg in enumerate(sheet.get("pages") or []):
+            if any(isinstance(a, dict) and a.get("target") == "cross"
+                   for a in (pg.get("aim_points") or [])):
+                raise StageFailed("chart_has_crosses", page=k + 1)
+        # (every page: a 4.3.79 chart without crosses could keep them on a later page only)
         # 0. what a killed app left of a row nobody had judged or answered about (nothing sent)
         self._remove_leftovers()
         # 1. a strip move that may still wait (a marker from an earlier START): the person
@@ -2229,14 +2239,6 @@ class TableJob:
         # (three crosses, or three corner patches); checked here, before anything is opened,
         # never at the aims (the chart module gives a page whose corner patches cannot be
         # aimed at its crosses, so a chart ChromIQ made never fails this)
-        # 1 Dec 2026 (Basti): A CHART PRINTED WITH AIMING CROSSES (4.3.79 or earlier) IS
-        # REFUSED here, before anything is opened and before any byte is sent: the crosses
-        # are gone from i1iO charts and no text describes them any more. Its sheet is made
-        # again (M-I1IO-CHART-HAS-CROSSES). `scan.aims_of` refuses it too (the second line).
-        for k, pg in enumerate(sheet.get("pages") or []):
-            if any(isinstance(a, dict) and a.get("target") == "cross"
-                   for a in (pg.get("aim_points") or [])):
-                raise StageFailed("chart_has_crosses", page=k + 1)
         for k, pg in enumerate(sheet.get("pages") or []):
             pts = pg.get("aim_points") or []
             if len(pts) != 3 or any(len(a.get("page_mm") or ()) != 2 for a in pts) or \

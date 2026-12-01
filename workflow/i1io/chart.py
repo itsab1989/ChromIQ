@@ -928,8 +928,8 @@ def align_of(kw: dict, marked: bool) -> str:
 #: What a chart's files record as the thing to aim at (`.ti2` keyword
 #: CHROMIQ_I1IO_AIM and the side file's "aim"). A chart that records nothing
 #: (made before the option) is AIM_UNKNOWN. AIM_CROSSES is only READ: a chart
-#: printed with crosses by 4.3.79 or earlier, which the table refuses
-#: (`has_crosses`); no chart is made with them any more.
+#: printed with crosses by 4.3.79 or earlier, which the table refuses at START
+#: (`table.job`) and in `table.scan.aims_of`; no chart is made with them any more.
 AIM_CROSSES = "crosses"
 AIM_CORNERS = "corner patches"
 #: aimed at its printed corner brackets (hexagons since item 80d, square
@@ -990,24 +990,6 @@ def aim_of(brackets: bool, hexed: bool = False) -> str:
     if brackets or hexed:
         return AIM_BRACKETS
     return AIM_CORNERS
-
-
-def has_crosses(sheet: "dict | None") -> bool:
-    """Whether a side file (`.i1io.json`) is a chart printed with aiming
-    crosses (4.3.79 or earlier): a page aimed at a cross, or a page that
-    names no points to aim at. The table refuses such a chart before it
-    opens anything (`table.job`, `table.scan.aims_of`); its crosses are no
-    longer described anywhere."""
-    if not isinstance(sheet, dict):
-        return False
-    for page in sheet.get("pages") or []:
-        pts = page.get("aim_points") if isinstance(page, dict) else None
-        if not pts:
-            return True
-        if any(isinstance(a, dict) and a.get("target") == "cross"
-               for a in pts):
-            return True
-    return False
 
 
 def aim_recorded(ti2_path) -> str:
@@ -1310,6 +1292,16 @@ def check_sheet(geom, layout, w: float, h: float,
             if any(_overlap(r, c[3:]) for c in cells) or any(
                     _overlap(r, run) for run in runs):
                 raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_ON_PATCH))
+        # A SQUARE CHART'S BRACKET IS NEVER IN THE PRINTER'S EDGE (safety review, 1 Dec 2026): a
+        # page of a chart without aiming marks at Manual's floor margins that gets its brackets
+        # (one strip, a pale corner) would have them where many printers print nothing, and the
+        # aimed point would be missing. Refused in words, as `narrow_strip_notes` refuses. (A
+        # honeycomb's brackets hug its block, inside its margins, as since 4.3.74.)
+        e = F.PRINTER_EDGE_MM.value
+        if ink and not geom_is_hex(geom) and any(
+                r[0] < e or r[1] < e or r[2] > w - e or r[3] > h - e for r in ink):
+            raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_IN_PRINTER_EDGE).format(
+                page=page + 1, mm=f"{e:g}"))
         if ink:
             legs_refused(geom, layout, w, h, page)
             if not points_far_enough([bracket_points(

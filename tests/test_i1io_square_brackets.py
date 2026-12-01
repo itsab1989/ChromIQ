@@ -197,13 +197,6 @@ def test_the_stored_name_and_its_meaning_carry_over():
     assert not C.reserves_bands({C.HEX_KEY: True, C.AIM_MARKS_KEY: True})
 
 
-def test_a_cross_chart_is_known_by_its_side_file():
-    assert C.has_crosses({"pages": [{"aim_points": [{"target": "cross"}] * 3}]})
-    assert C.has_crosses({"pages": [{"aim_points": []}]})
-    assert not C.has_crosses({"pages": [{"aim_points": [{"target": "bracket"}] * 3}]})
-    assert not C.has_crosses({"pages": [{"aim_points": [{"target": "patch"}] * 3}]})
-
-
 def test_the_frozen_numbers_are_those_of_4379():
     """The name line, its room and the clip border's end stay where the crosses put them."""
     assert C.clip_bottom_mm(True) == 21.0
@@ -212,3 +205,33 @@ def test_the_frozen_numbers_are_those_of_4379():
     assert C.corner_zones_mm(210.0, 297.0) == [(7.0, 277.0, 15.0, 290.0),
                                                (195.0, 277.0, 203.0, 290.0),
                                                (195.0, 7.0, 203.0, 20.0)]
+
+
+# ---- the safety review: a fallback page's brackets never in the printer's edge ---------------
+
+@pytest.mark.parametrize("paper", ("A4", "Letter"))
+def test_a_no_marks_page_whose_brackets_would_lie_in_the_printers_edge_is_refused(tmp_path,
+                                                                                   paper):
+    """A chart without aiming marks at Manual's floor margins whose only page holds ONE strip
+    gets its brackets, and they would lie within the printer's 5 mm edge (4.3 mm on A4, 3.25 mm
+    on Letter, measured by the review): refused at Generate in words, nothing written. With the
+    margins nobody lowered the same chart builds, its brackets well inside."""
+    from tests.test_i1io_aiming_marks import _build
+    from workflow import measurement_messages as M
+    with pytest.raises(C.I1ioSheetRefused) as e:
+        _build(tmp_path / "floor", 20, paper=paper, i1io_crosses=False)
+    assert str(e.value) == M._I1IO_BRACKET_IN_PRINTER_EDGE.format(page=1, mm="5")
+    assert "Make the margins larger, or choose Corner brackets" in str(e.value)
+    assert not list((tmp_path / "floor").glob("*.i1io.json"))
+    import json
+    from workflow.layout_engine import chart as lchart
+    from tests.test_i1io_chart import _ti1
+    ok = tmp_path / "bands"
+    ok.mkdir()
+    lchart.build_chart(_ti1(ok / "c.ti1", 20), ok / "c", instrument="IO2", paper=paper,
+                       dpi=100, seed=3, i1io_crosses=False)
+    side = json.loads((ok / "c.i1io.json").read_text(encoding="utf-8"))
+    w, h = side["paper_mm"]
+    for pg in side["pages"]:
+        for r in pg.get("bracket_ink_mm") or []:
+            assert min(r[0], r[1], w - r[2], h - r[3]) >= F.PRINTER_EDGE_MM.value

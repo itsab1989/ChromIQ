@@ -10169,6 +10169,7 @@ alone.
 > This chart needs {n} sheets. The i1iO table can measure at most {max} in one chart. Use fewer patches or a larger sheet.
 > A patch would lie partly off the sheet. Make the margins, the chart offset or the patch size smaller.
 > A corner bracket for aiming would be printed on a patch or on the blank paper at the end of a strip. Make the margins larger or the chart offset smaller.
+> On page {page} the corner brackets would lie within {mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could be missing. Make the margins larger, or choose Corner brackets under Aiming marks.
 > The corner brackets lie close together on this narrow sheet, so a small aiming error can make ChromIQ refuse the alignment. Aim very exactly at the corners of the brackets, or choose a wider sheet.
 > On page {page}, the corner brackets lie only {mm} mm apart, and the table needs its three aiming points at least 10 mm apart, so this chart could never be measured on the table. Choose a larger sheet.
 > Some pages get corner brackets although you chose No aiming marks: their strips are so narrow, or their patches so long, that aiming at the corner patches would not be safe. On those pages you aim at the brackets.
@@ -10184,6 +10185,8 @@ alone.
 > A corner bracket for aiming would lie in the clip border. Make the clip border narrower, or the left margin larger.
 
 *Revised 2026-12-01 (the i1iO table Beta's corner brackets, Basti: the aiming crosses are gone from i1iO charts; "Aiming marks" is Corner brackets or No aiming marks): the words that named the crosses now name the brackets, or no aiming marks. Shown in the beta while awaiting approval.*
+
+*One line added 2026-12-01 (safety review of the corner brackets): a page of a chart without aiming marks that gets its brackets (one strip, a pale corner) at margins so small that the brackets would lie within the printer's edge is refused at Generate, saying how to fix it. Shown in the beta while awaiting approval.*
 
 *Two lines added 2026-11-29 (item 80d, safety review N-4): a honeycomb's corner bracket is checked as a cross is.*
 
@@ -11673,7 +11676,7 @@ alone.
 >
 > Aim at the corner of the bracket itself, not at the corner of the patch beside it: the bracket lies about 1 mm outside the patches.
 >
-> A thin bracket, two short lines at a right angle, is printed just outside three corners of the patches, and those are the three points you aim at. ChromIQ works out where every patch lies from your three aims.
+> A thin bracket, two short lines at a right angle, is printed just outside each of three corners of the patches, and their corners are the three points you aim at. ChromIQ works out where every patch lies from your three aims.
 >
 > The arm should slide easily. If it resists, do not push it. Press Stop.
 >
@@ -11687,7 +11690,7 @@ alone.
 
 > **What to aim at on this i1iO chart: the corner brackets**
 >
-> Good to know for later: on this chart a thin bracket, two short lines at a right angle, is printed just outside three corners of the patches. When the table measures it, you lay each sheet on the table as the preview shows it, a quarter turn clockwise from how it was printed, and show the table where it lies: push the arm until the cross hairs of its sight sit exactly on the corner of the bracket at the top left, then at the bottom left, then at the bottom right, one hair along each line. Every sheet is laid down by hand, so every page is aimed at on its own.
+> Good to know for later: on this chart a thin bracket, two short lines at a right angle, is printed just outside each of three corners of the patches. When the table measures it, you lay each sheet on the table as the preview shows it, a quarter turn clockwise from how it was printed, and show the table where it lies: push the arm until the cross hairs of its sight sit exactly on the corner of the bracket at the top left, then at the bottom left, then at the bottom right, one hair along each line. Every sheet is laid down by hand, so every page is aimed at on its own.
 
 *Revised 2026-12-01 (the i1iO table Beta's corner brackets, Basti: the aiming crosses are gone from i1iO charts; "Aiming marks" is Corner brackets or No aiming marks): the words that named the crosses now name the brackets, or no aiming marks. Shown in the beta while awaiting approval.*
 
