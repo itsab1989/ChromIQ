@@ -153,3 +153,21 @@ def test_the_built_page_has_its_letters_at_sides(tmp_path):
     rows = gray[int(y0 * k):int(np.ceil(y1 * k)), :int(np.ceil(x1 * k)) + 2]
     first_ink = int(np.argmax((rows < 128).any(axis=0)))
     assert first_ink / k == pytest.approx(7.0, abs=0.35)
+
+
+def test_the_alignment_help_says_left_is_at_sides_in_every_language():
+    import json
+    from pathlib import Path
+
+    from core.i18n import tr  # noqa: F401  (the catalogue's key is the English)
+    import ui.dialogs.layout_options_panel as P
+    src = Path(P.__file__).read_text(encoding="utf-8")
+    assert "Left lines the letters up at the “Sides” distance from the" in src
+    key = ("For the i1iO, whose strip letters stand to the left of the strips: Right puts "
+           "each letter right next to its strip, which is the default. Left lines the "
+           "letters up at the “Sides” distance from the left edge of the paper. Centered "
+           "puts each letter in the middle of the band.")
+    for f in sorted((Path(P.__file__).parents[2] / "data" / "i18n").glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        if key in d:
+            assert d.get("Sides", "Sides") in d[key], f.name

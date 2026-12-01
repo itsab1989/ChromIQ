@@ -372,9 +372,9 @@ def i1io_letter_align_help() -> str:
     return tr(
         "For the i1iO, whose strip letters stand to the left of the strips: "
         "Right puts each letter right next to its strip, which is the "
-        "default. Left lines the letters up at the outer edge of their band, "
-        "towards the left edge of the paper. Centered puts each letter in the "
-        "middle of the band.")
+        "default. Left lines the letters up at the “Sides” distance from the "
+        "left edge of the paper. Centered puts each letter in the middle of "
+        "the band.")
 
 
 def i1io_margins_help() -> str:

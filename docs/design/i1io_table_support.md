@@ -2958,12 +2958,15 @@ screen; the rulings quoted are its inputs and do not confirm it.*
 * Text distances (answers 1 to 3 and 6): "T" is the top edge, where the patch numbers and
   the clip border's content start (default 4.0 mm for a new chart); "B" keeps the Sheet
   text, the line with the chart's name, that far from the bottom edge; "Sides" is the left
-  and right edges: on a new chart it limits the strip letters and does not move them, and
-  it keeps any text on the right that far in.
+  and right edges: on a new chart it limits the strip letters and does not lay the chart
+  out around them (letter alignment Left lines them up at it, Knut 20:32), and it keeps
+  any text on the right that far in.
 * "Label offset" X moves the strip letters to the right, Y down, as the preview shows the
   sheet (Knut, 20:32). The letters' alignment: Right (the default) puts each letter next
-  to its strip, Left lines them up at the outer edge of their band towards the left paper
-  edge, Centered in the middle. The underline is part of the strip letters.
+  to its strip, Left lines them up at the "Sides" distance from the left paper edge (Knut,
+  20:32: Sides no longer lays the chart out, but it is where Left aligns the letters; a
+  message only when they cannot stand there), Centered in the middle. The underline is
+  part of the strip letters.
 * The clip border runs along the top; its width is the distance from the top edge to the
   patch area (answer 3), and "Top" under "Margins (mm)" is never smaller than it. Its
   content starts at T; the patch numbers keep at least 1 mm from it and from the patches
