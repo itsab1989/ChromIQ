@@ -18,16 +18,19 @@ def test_ok_in_preferences_reaches_the_next_start(qapp, tmp_path,
     s = AppSettings()
     s._qs = QSettings(ini, QSettings.Format.IniFormat)
     s.set("i1io_support_beta", True)
-    assert guided(s) is True
-    dlg = SettingsDialog(s, None)
-    dlg._i1io_ask_check.setChecked(False)
-    monkeypatch.setattr(dlg, "exec", lambda *a: 0, raising=False)
-    dlg._save_and_close()
-    # the same store, read the way the table window reads it at START
+    # 4.3.79: off by default; switching it on and off again in Preferences
+    # both reach the next START without a restart.
     assert guided(s) is False
-    other = AppSettings()
-    other._qs = QSettings(ini, QSettings.Format.IniFormat)
-    assert guided(other) is False
+    for want in (True, False):
+        dlg = SettingsDialog(s, None)
+        dlg._i1io_ask_check.setChecked(want)
+        monkeypatch.setattr(dlg, "exec", lambda *a: 0, raising=False)
+        dlg._save_and_close()
+        # the same store, read the way the table window reads it at START
+        assert guided(s) is want
+        other = AppSettings()
+        other._qs = QSettings(ini, QSettings.Format.IniFormat)
+        assert guided(other) is want
 
 
 def test_the_help_says_it_needs_no_restart():
