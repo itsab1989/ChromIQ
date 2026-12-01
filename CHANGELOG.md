@@ -2,10 +2,11 @@
 
 ## v4.3.84
 
-**The "Calibration Complete" window gives the right steps for the i1Pro 2 dual scan, the SpectroScan and the ColorMunki.**
+**i1iO table (Beta): a table that describes itself differently is no longer stopped, and the "Calibration Complete" window gives the right steps for the i1Pro 2 dual scan, the SpectroScan and the ColorMunki.**
 
 ### Changed
 
+- **i1iO table (Beta): a table that describes itself differently is no longer stopped (issue 129).** Right after the firmware, ChromIQ asks the table a second question about itself. A second i1iO 2 answered it differently from the table we recorded, and ChromIQ stopped there. Nothing ChromIQ sends depends on that answer, so it is now only written into the log, and the table goes on. Only an answer that cannot be read still stops the table, before anything moves. The firmware and this answer are now written into the log in plain words as soon as they are read, also when the start stops.
 - **The "Calibration Complete" window now gives the right steps for the i1Pro 2 dual scan (Knut).** It explains the ruler, the two passes per strip (pass 1 with the lamp, pass 2 with the UV light, without lifting the instrument) and what to do when pass 1 did not read. A line also says which keys work between the two passes. Patch by patch, it says that each press reads the patch twice.
 - **SpectroScan, patch by patch.** The steps no longer contradict each other. You bring the measuring head over the highlighted patch and press Return; the table lowers the head, reads and lifts it again.
 - **ColorMunki.** The note about the beep now says that the ColorMunki first takes a short reading in the dark, instead of naming the lamp of the i1Pro.

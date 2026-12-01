@@ -740,7 +740,9 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
-> - New in 4.3.84: the "Calibration Complete" window gives the right steps for
+> - New in 4.3.84: the i1iO table (Beta) is no longer stopped when it describes
+>   itself differently from the recorded table (that answer is only logged, with
+>   the firmware, in plain words), and the "Calibration Complete" window gives the right steps for
 >   the i1Pro 2 dual scan (ruler, the two passes per strip, what to do when
 >   pass 1 did not read, the keys between the passes, two reads per patch),
 >   the SpectroScan steps no longer contradict each other, and the ColorMunki
