@@ -433,13 +433,18 @@ def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
                     "top", "numbers_near_patches", ov,
                     gap=float(area[1]) - float(nb[3]), need=ov.overlap_mm)
         if clip is not None and rules >= 1:
+            # against what the clip border PRINTS (its content's ink, answer 5: "the
+            # clip-border text content"), not the band it may use: the numbers stand
+            # in the band's free part, as beside a side clip border on every chart
+            ink = furniture.get("clip_ink_reach_mm")
+            ink = float(clip[3]) if ink is None else float(ink)
             ov = tef.strip_label_overlap(float(nb[1]), 0.0,
-                                         float(clip[3]) + NUMBERS_CLEAR_MM, anchor_mm=0.0,
-                                         ink_reach_mm=float(clip[3]) + NUMBERS_CLEAR_MM,
+                                         ink + NUMBERS_CLEAR_MM, anchor_mm=0.0,
+                                         ink_reach_mm=ink + NUMBERS_CLEAR_MM,
                                          tol_mm=tol_mm)
             if ov is not None:
                 add("row labels vs clip content (1 mm, answer 5)", "top",
-                    "numbers_near_clip", ov, gap=float(nb[1]) - float(clip[3]),
+                    "numbers_near_clip", ov, gap=float(nb[1]) - ink,
                     need=ov.overlap_mm)
     if clip is not None and area is not None:
         # the band against the margin on its own edge (formula right = page top)

@@ -2256,6 +2256,14 @@ def clip_content_reach_mm(geom, kw: dict) -> "float | None":
     return _clip_reach_cached(key)
 
 
+#: A build-kwargs key: True = the row labels keep their clearance from a clip
+#: border's printed content wherever it ends, not at most up to the border's
+#: inner edge (`apply_row_label_geometry`). Only the i1iO laid out by Knut's
+#: rules sets it (the i1iO's own build settings); absent on every
+#: other chart, so nothing else moves.
+ROW_LABELS_CLEAR_CLIP_INK_ALWAYS = "row_labels_clear_clip_ink_always"
+
+
 def apply_row_label_geometry(geom, kw: dict):
     """Size the row-label band to its labels, and raise the left margin to hold
     it — `docs/design/row_label_geometry.md` §R2.
@@ -2378,6 +2386,12 @@ def apply_row_label_geometry(geom, kw: dict):
         _border_floor = (_bw if _reach is None
                          else min(_bw, _reach + _clr
                                   - ROW_LABEL_BAND_GAP_MM))
+        if _reach is not None and kw.get(ROW_LABELS_CLEAR_CLIP_INK_ALWAYS):
+            # KNUT'S RULE ON A CHART THAT ASKS FOR IT (the i1iO laid out by his
+            # rules, 2026-12-01, answer 5): the labels keep their air from
+            # what the border prints however far that reaches, past the
+            # border's inner edge too; the margin rises for them (`needed`)
+            _border_floor = _reach + _clr - ROW_LABEL_BAND_GAP_MM
         _left_furniture = 0.0
     floor = max(_left_furniture, _clip_floor, _border_floor, _marker_floor)
     # **"Size = auto" LOWERS THE SIZE RATHER THAN RAISING THE MARGIN** -- B8-265,

@@ -142,7 +142,8 @@ def test_the_numbers_keep_1_mm_from_the_clip_border():
         g = dict(f)
         nb = list(f["number_band"])
         h = nb[3] - nb[1]
-        nb[1] = f["clip_band"][3] + gap
+        # from what the clip border prints, its content's ink (answer 5)
+        nb[1] = f["clip_ink_reach_mm"] + gap
         nb[3] = nb[1] + h
         g["number_band"] = tuple(nb)
         hit = _by(wf.left_findings(g, t=0.0, b=0.0, sides=0.0, rules=1),

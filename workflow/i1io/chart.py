@@ -832,6 +832,13 @@ def fixed_build_kwargs(kw: dict) -> dict:
             # rule 1: the numbers' air to that content (Knut: 1 mm)
             out["row_label_clip_clearance_mm"] = _mm(kw.get(NUMBERS_CLEAR_KEY),
                                                      CLIP_TO_NUMBERS_MM)
+        if kw.get(CLIP_FLOOR_IS_WIDTH_KEY):
+            # …kept from the content's INK wherever it ends (answer 5): with
+            # T far down the band the content can reach past the band's inner
+            # edge, and the numbers follow it, the margin rising as needed
+            from workflow.layout_engine.raster import (
+                ROW_LABELS_CLEAR_CLIP_INK_ALWAYS)
+            out[ROW_LABELS_CLEAR_CLIP_INK_ALWAYS] = True
     return out
 
 
