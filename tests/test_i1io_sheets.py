@@ -519,8 +519,10 @@ def test_what_the_print_notes_read(tmp_path):
     # the ink really is there: each box holds the bracket's black
     arr = tifffile.imread(str(sheet))
     for x0, y0, x1, y1 in boxes:
-        cut = arr[int(y0 * 72 / 25.4):int(y1 * 72 / 25.4) + 1,
-                  int(x0 * 72 / 25.4):int(x1 * 72 / 25.4) + 1]
+        # (one pixel of slack each way: a hairline is drawn centred on its corner's
+        # rounded pixel, which may lie just beside the 0.15 mm box at 72 dpi)
+        cut = arr[max(0, int(y0 * 72 / 25.4) - 1):int(y1 * 72 / 25.4) + 2,
+                  max(0, int(x0 * 72 / 25.4) - 1):int(x1 * 72 / 25.4) + 2]
         assert cut.min() < 80
     # a lone piece on the last sheet: only its own three
     r3 = build(tmp_path / "x", n=1100)

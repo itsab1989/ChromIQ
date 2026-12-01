@@ -2703,7 +2703,7 @@ tests and on screen with the simulated table; not yet on a real table.*
   (`chart.grid_box_mm`: every slot of a full page at that page's place, printed or not; a
   honeycomb's hexagons with that page's own stagger), so a part-filled last page has its
   brackets where a full page has them and no page falls back to anything.
-* **Square charts: the arms point away from the patches,** because every strip's run-in and
+* **Square charts (4.3.80; the shape changed for 4.3.81, see the next section): the arms point away from the patches,** because every strip's run-in and
   run-out passes the block's corners: 1.0 mm outside the grid across the strips, 0.5 mm along
   them. **Honeycombs keep the form of 4.3.74:** 0.5 mm both ways, the arms along the block (read
   patch by patch, no runs).
@@ -2767,3 +2767,64 @@ Tests: `tests/test_i1io_aiming_marks.py`, `tests/test_i1io_aiming_marks_ui.py`,
 `tests/test_i1io_4357_the_aiming_option_never_moves_a_patch.py`,
 `tests/test_i1io_square_brackets.py`, `tests/test_i1io_baseline_4365.py`,
 `tests/i1io_table/test_hex_patches.py`, `tests/i1io_table/test_fix10_open_points.py`.
+
+## ⏳ Awaiting confirmation: the square chart's bracket takes the honeycomb's shape (2026-12-01, for 4.3.81)
+
+**Confirmed by:** *nobody yet.* Basti asked for it on 1 Dec 2026; built and measured, not yet
+confirmed as the behaviour wanted.
+
+* **One shape for every i1iO bracket.** A square chart's bracket has the honeycomb's shape: its
+  corner is the aimed point, and both its lines point back towards the patches.
+* **The corner** lies 2.4 mm across and 4.5 mm along outside the corner of the full page's grid
+  (`chart.bracket_gaps_mm`; honeycombs keep 0.5 mm both ways). The arm across is 1.4 mm, the arm
+  along 4.0 mm (`chart.bracket_arm_mm`; a honeycomb's 2.2 and 4.0).
+* **The front never passes 4.3.79's cross chart's (D2), at the margin floor too.** On a sheet
+  whose grid sits at the 15 mm margin (130x180 at 5.5 mm patches, 127x178), the corner lies 12.6
+  mm from the paper's edge, 1.6 mm behind the cross (11 mm). With 1 mm aim errors on every mark
+  the aimed front and every target stay at least 0.4 mm behind the cross chart's; with the corner
+  0.5 mm further out they would not (proved by mutation). A corner 3.2 mm out (the first build of
+  this change) was 0.4 mm IN FRONT at the floor, which is why it was pulled in.
+* **Its ink lies inside 4.3.80's.** Across the strips from 1.0 mm to 2.475 mm outside the patch
+  columns (4.3.80: 0.925 to 3.2), along them from 0.425 mm to 4.575 mm beyond the grid (4.3.80:
+  0.425 to 4.5). No line comes nearer any strip's run-in, run-out or path than before: the
+  review's run-clearance check over every Guided paper, layout, spacer mode and aiming choice
+  gives 0.50 mm as the smallest clearance with the 4.5 mm opening and a further 1 mm aim error
+  (4.3.80: 0.425 mm), and no line touches a run.
+* **A chart without aiming marks at Manual's floor:** a page that falls back to brackets (one
+  strip, a pale corner) is still refused when its bracket ink would lie within the printer's 5 mm
+  edge (Letter at the floor: refused). With the shorter arm across the same A4 chart's ink now
+  lies 5.025 mm from the edge, so it builds (4.3.80 refused it).
+* **Aiming at the corner patches instead (D6).** All three marks aimed at the corner patches'
+  outer corners: the three points lie 4.8 mm and 9 mm closer together than the chart says, and
+  the alignment's own check refuses them; nothing moves. ONE mark so aimed, with the other two off
+  by up to 1 mm, is NOT always refused: 285 of 84,375 such cases pass (five sheets, the other two
+  marks off by up to 1 mm in steps of 0.5 mm, the mis-aimed one by up to 0.5 mm), with targets up
+  to 5.1 mm off. Honest aims off by up to 1 mm already move targets by up to 4.1 mm. Those passing
+  readings are the readings of an honest aim at a sheet lying slightly turned: the three points'
+  shape differs by 0.85 to 1.6 mm from the chart's, where honest aims reach 1.62 mm, so no check
+  on the three points can tell them apart without refusing honest aims. It is a reading risk (the
+  readings are checked against the chart's colours), not an arm risk (the front holds, D2). The
+  aiming page says to aim at the point where the bracket's two lines meet, not at the corner of
+  the patch beside it.
+* **Charts printed by 4.3.80** keep working: their side files record their own corners (1.0 mm
+  and 0.5 mm out), and the table aims at those. Aimed there, every target is the one the same
+  chart made now gives, within one table unit. A 4.3.80 chart without aiming marks keeps its
+  corner-patch aims and its fallback page's own bracket corners.
+* **Nothing else changes:** hexagon charts, charts without aiming marks (pages without a fallback
+  bracket) and every other instrument's charts are byte for byte those of 4.3.80 (CREATED
+  masked); a square chart's patches, strips and counts are unchanged, and only its side file's
+  `aim_points` / `bracket_ink_mm` and the bracket pixels differ.
+* The aiming page (M-I1IO-DRIVE-AIM-BRACKET) no longer says "about 1 mm outside the patches": it
+  says to aim at the point where the bracket's two lines meet, true of every bracket. The
+  what-to-aim-at paragraph (M-I1IO-AIM-BRACKETS) keeps 4.3.80's words, with no direction of the
+  lines, because it is shown for 4.3.80 charts too; only the Corner brackets help, which is about
+  charts made now, says the lines point back towards the patches.
+* **The cut check** (`scripts/i1io_cut_check.py`) finds a bracket's corner where the middles of
+  its two hairlines cross, and the chart draws each hairline on the corner's rounded pixel: at
+  150 dpi half a pixel is 0.085 mm, so two corners rounding opposite ways can alone use up its
+  0.1 mm tolerance on a distance. Its PDF test builds at 300 dpi (half a pixel 0.042 mm).
+
+Tests: `tests/test_i1io_square_brackets.py`, `tests/i1io_table/test_square_brackets_table.py`
+(D2 with the floor sheets, D6, the 4.3.80 side files `tests/data/i1io_4380_bracket_chart.i1io.json`
+and `tests/data/i1io_4380_nomarks_chart.i1io.json`), `tests/i1io_table/test_fix10_open_points.py`,
+`tests/test_i1io_baseline_4365.py`, `tests/test_i1io_cut_check.py`.

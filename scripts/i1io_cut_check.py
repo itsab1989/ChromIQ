@@ -184,7 +184,8 @@ def crosses(grey, mmx, mmy, box) -> "list[tuple[float, float]]":
 
 def brackets(grey, mmx, mmy, box) -> "list[tuple[float, float]]":
     """The corners (mm on the page) of the corner brackets in *box* (mm): a thin connected dark
-    L, about 2.2 x 4 mm either way round (a piece may be turned), whose one full row and one
+    L, about 1.5 x 4 mm (a square chart's, 4.3.81) or 2.2 x 4 mm (a honeycomb's, and 4.3.80's
+    square bracket) either way round (a piece may be turned), whose one full row and one
     full column (each a hairline, not a bold stroke) meet at a corner of its box. The corner is
     where the middles of the two hairlines cross."""
     x0, y0, x1, y1 = box
@@ -195,7 +196,7 @@ def brackets(grey, mmx, mmy, box) -> "list[tuple[float, float]]":
     for (r0, r1, k0, k1) in _components(mask):
         h, w = (r1 - r0 + 1) * mmy, (k1 - k0 + 1) * mmx
         short, long_ = sorted((h, w))
-        if not (1.9 < short < 2.8 and 3.7 < long_ < 4.6):
+        if not (1.2 < short < 2.8 and 3.7 < long_ < 4.6):
             continue
         sub = mask[r0:r1 + 1, k0:k1 + 1]
         n, m = sub.shape

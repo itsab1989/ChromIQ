@@ -230,9 +230,9 @@ EXPECT = {
     "random": {"half-turn": "turned", "mirror-along": "aimed",
                "mirror-strips": "aimed", "transposed": "other-chart",
                "one-patch-along": "aimed", "one-strip-down": "aimed",
-               # (1 Dec 2026: aimed at the corner brackets, half a patch beside the corner
-               # patches' centres, the readings fit no aim: refused as aimed)
-               "corner1-3.5mm-across": "beside", "aimed-brackets": "aimed"},
+               # (4.3.81: the brackets' corners lie 3.2 mm across and 4.5 mm along outside
+               # the patches, so readings aimed there land on paper, as on the other charts)
+               "corner1-3.5mm-across": "beside", "aimed-brackets": "paper"},
     "small": {"half-turn": "turned", "mirror-along": "aimed",
               "mirror-strips": "aimed", "one-patch-along": "aimed",
               "one-strip-down": "aimed", "corner1-3.5mm-across": "beside"},

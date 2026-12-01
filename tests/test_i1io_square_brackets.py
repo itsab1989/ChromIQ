@@ -42,12 +42,17 @@ SHEETS = [("A4", {}), ("Letter", {}), ("A4", {"patch_w": 5.5, "patch_h": 10.0}),
 
 @pytest.mark.parametrize("paper,kw", SHEETS)
 def test_the_corner_of_each_bracket_is_just_outside_the_full_grid(paper, kw):
+    """4.3.81 (Basti): the corner is the end of the ink furthest from the patches, 2.4 mm across
+    (the safety review's D2: 1.6 mm behind 4.3.79's cross at the 15 mm margin floor) and 4.5 mm
+    along outside the full grid's corner (4.3.80: 1.0 and 0.5, the inner end)."""
     g, lay, w, h, _k = _layout(paper, **kw)
     x0, y0, x1, y1 = C.grid_box_mm(g, lay, w, h, 0)
     pts = C.bracket_points(g, lay, w, h, 0)
-    assert pts == {"top-left": (round(x0 - 1.0, 4), round(y1 + 0.5, 4)),
-                   "bottom-left": (round(x1 + 1.0, 4), round(y1 + 0.5, 4)),
-                   "bottom-right": (round(x1 + 1.0, 4), round(y0 - 0.5, 4))}
+    assert C.bracket_gaps_mm(g) == (2.4, 4.5)
+    assert C.bracket_arm_mm(g) == pytest.approx((1.4, 4.0))
+    assert pts == {"top-left": (round(x0 - 2.4, 4), round(y1 + 4.5, 4)),
+                   "bottom-left": (round(x1 + 2.4, 4), round(y1 + 4.5, 4)),
+                   "bottom-right": (round(x1 + 2.4, 4), round(y0 - 4.5, 4))}
     # the aim points ARE the corners, in aiming order, as brackets
     aims = C.aim_points(g, lay, w, h, 0, True)
     assert [(a["number"], a["corner_on_table"], a["target"]) for a in aims] == [
@@ -61,11 +66,27 @@ def test_the_corner_of_each_bracket_is_just_outside_the_full_grid(paper, kw):
 
 
 @pytest.mark.parametrize("paper,kw", SHEETS)
-def test_the_arms_point_away_from_the_patches_and_stay_out_of_every_run(paper, kw):
+def test_the_arms_point_back_towards_the_patches_and_stay_out_of_every_run(paper, kw):
+    """4.3.81: the honeycomb's shape (both arms into the block), inside 4.3.80's ink: every
+    bar from 1.0 mm to 2.475 mm across outside the patch columns, 0.425 mm to 4.575 mm along
+    beyond the grid (4.3.80: 0.925 to 3.2 and 0.425 to 4.5)."""
     g, lay, w, h, _k = _layout(paper, **kw)
     ink = C.bracket_rects_mm(g, lay, w, h, 0)
     assert len(ink) == 6
+    assert C.bracket_arms(g) == C._ARMS_IN
     x0, y0, x1, y1 = C.grid_box_mm(g, lay, w, h, 0)
+    for r in ink:
+        across = (x0 - r[2], x0 - r[0]) if r[2] <= x0 else (r[0] - x1, r[2] - x1)
+        along = (r[1] - y1, r[3] - y1) if r[1] >= y1 - 1e-9 else (y0 - r[3], y0 - r[1])
+        assert 1.0 - 1e-6 <= across[0] and across[1] <= 2.475 + 1e-6, (r, across)
+        assert 0.425 - 1e-6 <= along[0] and along[1] <= 4.575 + 1e-6, (r, along)
+    # each arm runs from the corner back towards the patches
+    arm_x, arm_y = C.bracket_arm_mm(g)
+    for corner, (cx, cy) in C.bracket_points(g, lay, w, h, 0).items():
+        sx, sy = C._ARMS_IN[corner]
+        assert (x0 <= cx + sx * arm_x <= x1) is False
+        assert abs((cx + sx * arm_x) - (x0 if cx < x0 else x1)) == pytest.approx(1.0)
+        assert abs((cy + sy * arm_y) - (y1 if cy > y1 else y0)) == pytest.approx(0.5)
     cells = C.page_patches(g, lay, w, h, 0)
     runs = [(col[0][3], a, col[0][5], b) for _x, a, b, col in C.scan_strips(cells)]
     for r in ink:
@@ -209,13 +230,14 @@ def test_the_frozen_numbers_are_those_of_4379():
 
 # ---- the safety review: a fallback page's brackets never in the printer's edge ---------------
 
-@pytest.mark.parametrize("paper", ("A4", "Letter"))
+@pytest.mark.parametrize("paper", ("Letter",))
 def test_a_no_marks_page_whose_brackets_would_lie_in_the_printers_edge_is_refused(tmp_path,
                                                                                    paper):
     """A chart without aiming marks at Manual's floor margins whose only page holds ONE strip
-    gets its brackets, and they would lie within the printer's 5 mm edge (4.3 mm on A4, 3.25 mm
-    on Letter, measured by the review): refused at Generate in words, nothing written. With the
-    margins nobody lowered the same chart builds, its brackets well inside."""
+    gets its brackets; on Letter they would lie within the printer's 5 mm edge: refused at
+    Generate in words, nothing written. With the margins nobody lowered the same chart builds,
+    its brackets well inside. (On A4 the 4.3.81 bracket's shorter arm across leaves 5.025 mm:
+    built, `test_on_a4_the_floor_ones_brackets_now_fit`.)"""
     from tests.test_i1io_aiming_marks import _build
     from workflow import measurement_messages as M
     with pytest.raises(C.I1ioSheetRefused) as e:
@@ -235,3 +257,17 @@ def test_a_no_marks_page_whose_brackets_would_lie_in_the_printers_edge_is_refuse
     for pg in side["pages"]:
         for r in pg.get("bracket_ink_mm") or []:
             assert min(r[0], r[1], w - r[2], h - r[3]) >= F.PRINTER_EDGE_MM.value
+
+
+def test_on_a4_the_floor_ones_brackets_now_fit(tmp_path):
+    """4.3.81: the square bracket's arm across is 1.4 mm (its corner 2.4 mm out), so the same A4
+    chart at Manual's floor, which 4.3.80 refused (ink 4.3 mm from the edge), now builds with
+    every bracket's ink at least 5 mm from the paper's edge."""
+    import json
+    from tests.test_i1io_aiming_marks import _build
+    _build(tmp_path, 20, paper="A4", i1io_crosses=False)
+    side = json.loads((tmp_path / "c.i1io.json").read_text(encoding="utf-8"))
+    w, h = side["paper_mm"]
+    ink = [r for pg in side["pages"] for r in pg.get("bracket_ink_mm") or []]
+    assert ink
+    assert min(min(r[0], r[1], w - r[2], h - r[3]) for r in ink) >= F.PRINTER_EDGE_MM.value
