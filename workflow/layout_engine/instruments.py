@@ -337,6 +337,11 @@ class Geom:
     # `strip_frame`; set by `geom_from_build_kwargs` from the build kwargs, whose
     # page values it has put into the strip frame first.
     strip_label_side: str = "top"
+    # THE i1iO's NAME LINE AS THE STANDARD SHEET TEXT (rule 1 of the redesign,
+    # Knut's answer 6): its distance from the page's bottom edge ("B"); -1 = the
+    # 4.3.83 place (`workflow.i1io.chart.text_line_x`). Set by
+    # `geom_from_build_kwargs` from `left_layout`'s kwargs only.
+    sheet_text_bottom_mm: float = -1.0
     # Minimum distance (mm) from the PAPER EDGE to the start of text on that side
     # (Knut #93): strip labels (top) and the clip/notes band (clip side) sit this
     # far in from the edge. Independent of the margins; if a margin is too small
@@ -973,6 +978,8 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
             geom = replace(geom, clip_content_reach_mm=float(_reach))
     if _side != _sf.TOP:
         geom = replace(geom, strip_label_side=_side)
+    if kw.get("sheet_text_bottom_mm") is not None:
+        geom = replace(geom, sheet_text_bottom_mm=float(kw["sheet_text_bottom_mm"]))
     return geom
 
 

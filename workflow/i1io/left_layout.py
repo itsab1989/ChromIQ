@@ -74,7 +74,7 @@ BUILT = {
     "NUMBERS_EDGE_FROM": (TOP, BOTTOM, SIDES),
     "CLIP_CONTENT_START_FROM": ("numbers edge", TOP),
     "NUMBERS_CLEAR_MM": ("4.3.83", 1.0),
-    "SHEET_TEXT_FROM": ("strips",),
+    "SHEET_TEXT_FROM": ("strips", BOTTOM),
 }
 #: the choices that matter only with the clip border on
 _CLIP_ONLY = ("CLIP_CONTENT_START_FROM", "NUMBERS_CLEAR_MM")
@@ -103,6 +103,14 @@ def check_wiring(kw: Mapping) -> dict:
     honour where it would change the chart."""
     w = wiring_of(kw)
     clip = bool(kw.get("i1io_clip_border"))
+    if w["SHEET_TEXT_FROM"] != "strips" and (kw.get("i1io_hex")
+                                              or kw.get("i1io_crosses") is False):
+        # a honeycomb's line (and a square chart's without aiming marks) goes
+        # where it costs nothing (`chart.no_marks_plan`), not in the band
+        raise WiringNotBuilt(
+            f"SHEET_TEXT_FROM = {w['SHEET_TEXT_FROM']!r} (rules {rules_of(kw)}): "
+            "the line of a honeycomb or of a chart without aiming marks is placed "
+            "where it costs nothing; placing it by B there is not built yet")
     for name, built in BUILT.items():
         if name in _CLIP_ONLY and not clip:
             continue
@@ -177,6 +185,9 @@ def upright_kwargs(kw: Mapping) -> dict:
     out["text_edge_clip"] = _BOX_DEFAULT_MM
     if out.get("i1io_numbers_edge_mm") is None:
         out.pop("i1io_numbers_edge_mm", None)
+    if w["SHEET_TEXT_FROM"] != "strips":
+        # the line with the chart's name is the Sheet text, "B" from the bottom
+        out["sheet_text_bottom_mm"] = _control(kw, w["SHEET_TEXT_FROM"])
     if kw.get("i1io_clip_border"):
         from workflow.i1io import chart as C
         if w["CLIP_CONTENT_START_FROM"] != "numbers edge":

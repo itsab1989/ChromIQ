@@ -224,12 +224,10 @@ def test_with_knut_s_rules_sides_no_longer_moves_the_letters(monkeypatch):
         assert out["text_edge"] == F.LETTER_EDGE_MM.value
 
 
-@pytest.mark.parametrize("extra, choice", [
-    ({}, "SHEET_TEXT_FROM"),
-    ({"i1io_clip_border": True}, "SHEET_TEXT_FROM")])
-def test_a_rule_not_built_yet_is_refused_with_its_reason(extra, choice):
+@pytest.mark.parametrize("extra", [{"i1io_hex": True}, {"i1io_crosses": False}])
+def test_the_name_line_by_b_is_refused_where_it_is_not_built(extra):
     from workflow.i1io import left_layout as L
-    with pytest.raises(L.WiringNotBuilt, match=choice):
+    with pytest.raises(L.WiringNotBuilt, match="SHEET_TEXT_FROM"):
         L.upright_kwargs(_kw(i1io_rules=1, **extra))
 
 
@@ -318,3 +316,75 @@ def test_rule_1_puts_the_clip_content_at_t_and_the_numbers_1_mm_from_it(name, mo
         # the patch area starts where the margin puts it, at least the band's width
         assert f1["patch_area"][1] >= width - 1e-6
         assert f1["patch_area"][1] <= f0["patch_area"][1] + 1e-6
+
+
+@pytest.mark.parametrize("b", [4.0, 7.5])
+def test_rule_1_puts_the_name_line_b_from_the_bottom_edge(b, tmp_path):
+    """Knut, answer 6: the line with the chart's name is the Sheet text, its text
+    B from the page's bottom edge. Measured on the drawn landscape page."""
+    import numpy as np
+    import tifffile
+    from workflow.layout_engine import chart
+    name = "m_square_A4_noclip_labels"
+    _old, kw = _pair(name)
+    kw = {**kw, "i1io_rules": 1, "text_edge": b, "project": "Proof"}
+    out = tmp_path / "c"
+    out.mkdir()
+    ti1 = base.write_ti1(out / "chart.ti1", 200)
+    chart.build_chart(ti1, out / "chart", **kw)
+    img = np.asarray(tifffile.imread(str(out / "chart.tif")))
+    gray = img.mean(axis=2)
+    k = base.DPI / 25.4
+    H = gray.shape[0]
+    rows = np.nonzero((gray < 160).any(axis=1))[0]
+    bottom_ink_mm = (H - 1 - rows.max()) / k
+    assert b - 0.3 <= bottom_ink_mm <= b + 1.5, bottom_ink_mm
+
+
+@pytest.mark.parametrize("t", [4.0, 7.0])
+def test_rule_1_draws_the_clip_content_from_t(t, tmp_path):
+    """The build itself, not only the measure: with rule 1 the topmost ink of a chart
+    with the clip border (its Notes box, along the top) starts at T."""
+    import numpy as np
+    import tifffile
+    from workflow.layout_engine import chart
+    _old, kw = _pair("m_square_A4_clip_labels")
+    kw = {**kw, "i1io_rules": 1, "text_edge_top": t, "project": "Proof"}
+    out = tmp_path / "c"
+    out.mkdir()
+    ti1 = base.write_ti1(out / "chart.ti1", 200)
+    chart.build_chart(ti1, out / "chart", **kw)
+    gray = np.asarray(tifffile.imread(str(out / "chart.tif"))).mean(axis=2)
+    k = base.DPI / 25.4
+    rows = np.nonzero((gray < 200).any(axis=1))[0]
+    assert t - 0.3 <= rows.min() / k <= t + 1.0, rows.min() / k
+
+
+def test_rule_1_offers_prioritise_chart_area(tmp_path):
+    """Knut, answer 3: "Prioritise chart area, then fit patches" works for an i1iO chart
+    (rule 1): the patches are sized so that the patches asked for fill the margin box,
+    and they stay inside it. A 4.3.83 chart (rule 0) asking for it is still patch-first."""
+    import json
+    from workflow.layout_engine import chart
+    _old, kw = _pair("m_square_A4_noclip_labels")
+    kw = {**kw, "layout_mode": "area_first", "patch_w": None, "patch_h": None}
+    sizes = {}
+    for rules, n in ((1, 300), (1, 150), (0, 300)):
+        out = tmp_path / f"c{rules}_{n}"
+        out.mkdir()
+        ti1 = base.write_ti1(out / "chart.ti1", n)
+        res = chart.build_chart(ti1, out / "chart", **{**kw, "i1io_rules": rules})
+        side = json.loads((out / "chart.i1io.json").read_text(encoding="utf-8"))
+        sizes[(rules, n)] = (tuple(side["patch_mm"]), res.layout.pages)
+    # rule 1: fewer patches, larger patches, one page each
+    (p300, pages300), (p150, pages150) = sizes[(1, 300)], sizes[(1, 150)]
+    assert pages300 == pages150 == 1
+    assert p150[0] * p150[1] > p300[0] * p300[1]
+    # rule 0: the 4.3.83 patch-first chart, whatever the mode says
+    _o, kw0 = _pair("m_square_A4_noclip_labels")
+    out = tmp_path / "p0"
+    out.mkdir()
+    ti1 = base.write_ti1(out / "chart.ti1", 300)
+    chart.build_chart(ti1, out / "chart", **kw0)
+    side0 = json.loads((out / "chart.i1io.json").read_text(encoding="utf-8"))
+    assert tuple(side0["patch_mm"]) == sizes[(0, 300)][0]

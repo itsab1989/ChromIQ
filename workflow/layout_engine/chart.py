@@ -568,6 +568,16 @@ def build_chart(
     #: draws the upright 4.3.83 page, which every engine test of that drawing
     #: reads. A chart on disk without the mark is shown and measured as ever.
     i1io_landscape: bool = False,
+    #: i1iO only: which layout rules the chart is built by (0 = 4.3.83's,
+    #: `page_frame.RULES_KEY`) and, for rule 1, what `left_layout` hands the
+    #: 4.3.83 build (Knut's answers 3, 5 and 6: the clip content at T, the
+    #: numbers' air to it, the clip width the margin's floor, the name line
+    #: "B" from the bottom edge). No chart of 4.3.83 carries any of them.
+    i1io_rules: int = 0,
+    i1io_clip_content_edge_mm: "float | None" = None,
+    i1io_numbers_clear_mm: "float | None" = None,
+    i1io_clip_floor_is_width: bool = False,
+    sheet_text_bottom_mm: "float | None" = None,
     #: Private: set only by `_build_left` (an i1iO chart with its strip labels
     #: on the left, decision B3): the pages are drawn upright, as 4.3.83 drew
     #: them, and turned once, a quarter turn clockwise, before they are saved.
@@ -654,6 +664,17 @@ def build_chart(
         from workflow.i1io import chart as _i1io_chart
         # What the person asked for (patch size, labels) is kept inside the
         # table's limits; everything else is the i1iO's own.
+        # rule 1's values (absent on every chart of 4.3.83)
+        _i1io_rule1 = {k: v for k, v in (
+            (_i1io_chart.CLIP_CONTENT_EDGE_KEY, i1io_clip_content_edge_mm),
+            (_i1io_chart.NUMBERS_CLEAR_KEY, i1io_numbers_clear_mm),
+            (_i1io_chart.CLIP_FLOOR_IS_WIDTH_KEY, i1io_clip_floor_is_width or None),
+            ("sheet_text_bottom_mm", sheet_text_bottom_mm),
+            ("i1io_rules", int(i1io_rules) or None),
+            # "Prioritise chart area" is a rule-1 layout of the i1iO (Knut,
+            # answer 3); a 4.3.83 chart was always patch-first
+            ("layout_mode", layout_mode if int(i1io_rules or 0) >= 1 else None))
+            if v is not None}
         _asked = {
             "paper": paper, _i1io_chart.LIMITS_KEY: i1io_limits,
             "i1io_pieces": i1io_pieces,
@@ -694,7 +715,8 @@ def build_chart(
             "strip_label_offset_x_mm": strip_label_offset_x_mm,
             "text_edge": text_edge,
             _i1io_chart.NUMBERS_EDGE_KEY: i1io_numbers_edge_mm,
-            _i1io_chart.TEXT_ALIGN_KEY: i1io_text_align}
+            _i1io_chart.TEXT_ALIGN_KEY: i1io_text_align,
+            **_i1io_rule1}
         _i1io_chart.refuse_bad_pieces({**_asked, "paper": paper})
         _i1io_said = _i1io_chart.old_size_message(_asked)
         _f = _i1io_chart.fixed_build_kwargs(_asked)
@@ -953,7 +975,8 @@ def build_chart(
                                   else _i1io_pc.ONE),
             # the patch numbers' distance (review 3, item 3): without it
             # the geometry re-derived the default and the numbers never moved
-            _i1io_chart.NUMBERS_EDGE_KEY: i1io_numbers_edge_mm}
+            _i1io_chart.NUMBERS_EDGE_KEY: i1io_numbers_edge_mm,
+            **_i1io_rule1}
            if _i1io else {}),
         "instrument": instrument, "paper": paper, "hflag": hflag,
         "hex_flat_top": hex_flat_top,

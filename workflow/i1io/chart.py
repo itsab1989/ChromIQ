@@ -580,6 +580,14 @@ def label_max_of(kw: dict) -> float:
     return F.label_max_mm(across + strip_gap, along + between)
 
 
+def _rules_of(kw: dict) -> int:
+    """The rule version of the chart *kw* (`page_frame.RULES_KEY`): 0 = 4.3.83's."""
+    try:
+        return int(kw.get("i1io_rules") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def fixed_build_kwargs(kw: dict) -> dict:
     """*kw* (a layout-engine build-kwargs dict) with what an i1iO chart fixes:
     patch-first, centred, no edge spacers (they would print on the run-in), no
@@ -597,6 +605,12 @@ def fixed_build_kwargs(kw: dict) -> dict:
     asked_along, asked_across, asked_spacer, _r = asked_sizes(kw)
     along, across = F.patch_size_mm(asked_along, asked_across)
     hexed = hex_of(kw)
+    # "PRIORITISE CHART AREA, THEN FIT PATCHES" (rule 1, Knut's answer 3): the
+    # margin box is the chart area and the engine sizes the patches to fill it
+    # with the patches asked for (`area_fit`), as on every chart; a 4.3.83 chart
+    # (rule 0) and a honeycomb (one size, across its flats) stay patch-first
+    area = (_rules_of(kw) >= 1 and kw.get("layout_mode") == "area_first"
+            and not hexed)
     turned = hex_turned_of(kw)
     if hexed:
         # HEXAGONS (item 80d): one size, across the flats, the larger of the
@@ -649,6 +663,8 @@ def fixed_build_kwargs(kw: dict) -> dict:
     if hexed:
         # the honeycomb's pitch IS the hexagon: a gap would break the tiling
         strip_gap = inter_patch = 0.0
+    if area and asked_along is None and asked_across is None:
+        along = across = None          # the area decides (`area_fit`)
     out.update(
         patch_w=across, patch_h=along, pscale=1.0, sscale=1.0,
         spacer_on=mode != "none", spacer_mode=mode,
@@ -666,7 +682,7 @@ def fixed_build_kwargs(kw: dict) -> dict:
         offset_y=_mm(kw.get("offset_y"), 0.0),
         helper_markers=bool(kw.get("helper_markers")),
         margins=margins, use_instrument_margins=True,
-        layout_mode="patch_first",
+        layout_mode="area_first" if area else "patch_first",
         # Manual's "Patch area alignment" when a person chose one for the
         # i1iO (ALIGN_KEY); else centred (`table_facts.ALIGN_WITH_MARKS`)
         patch_area_align=align_of(kw, bands),
@@ -2460,8 +2476,31 @@ def _cap_mm(font, s: float) -> float:
     return (bb[3] - bb[1]) / s
 
 
+def sheet_text_line_x(w: float, dpi: int, style: "SheetTextStyle | None",
+                      bottom_mm: float) -> float:
+    """Rule 1 (Knut, answer 6): where the line with the chart's name goes so
+    that its text stands *bottom_mm* ("B") from the page's bottom edge, which is
+    the upright page's right edge: the line's middle, the largest part's half
+    capital height and its descent in from ``w - B`` (the logo at its full
+    size, Inter at TEXT_CAP_MM, the sheet text's own face and size), so no
+    part's text box crosses B."""
+    s = dpi / 25.4
+    fonts = []
+    probe_font, _p, _v = _font(200, "Inter")
+    text_px = max(1, int(round(200 * (TEXT_CAP_MM * s) / _cap_mm(probe_font, 1.0))))
+    fonts.append(_font(text_px, "Inter")[0])
+    fonts.append(_font(max(1, int(round(F.WORDMARK_MM.value / 0.74 * s))),
+                       WORDMARK_FONT, bold=False)[0])
+    if style is not None:
+        fonts.append(_font(_style_px(style, s), style.family, style.italic,
+                           style.bold)[0])
+    ext = max(_cap_mm(f, s) / 2.0 + f.getmetrics()[1] / s for f in fonts)
+    return w - float(bottom_mm) - ext
+
+
 def text_line_plan(w: float, h: float, full: str, dpi: int,
-                   align: str = "", room: "tuple | None" = None) -> dict:
+                   align: str = "", room: "tuple | None" = None,
+                   line_x: "float | None" = None) -> dict:
     """Where the text line goes on a page, in mm (page x is the table's
     vertical, page y its horizontal, the text running UP the page):
 
@@ -2480,7 +2519,8 @@ def text_line_plan(w: float, h: float, full: str, dpi: int,
     from PIL import Image, ImageDraw
     s = dpi / 25.4
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
-    line_x = text_line_x(w)
+    # *line_x*: a line placed by "B" (rule 1, `sheet_text_line_x`); else 4.3.83's
+    line_x = text_line_x(w) if line_x is None else float(line_x)
     mid_y = h / 2.0
     room_y0, room_y1 = room if room is not None else text_room(w, h)
     room = room_y1 - room_y0
@@ -2618,7 +2658,9 @@ def _parts_at(parts, line_x: float, y: float, s: float, probe) -> list:
 
 def styled_line_plan(w: float, h: float, head: str, extra: str, dpi: int,
                      style: SheetTextStyle, align: str = "",
-                     room: "tuple | None" = None) -> dict:
+                     room: "tuple | None" = None,
+                     line_x: "float | None" = None,
+                     col_x1: "float | None" = None) -> dict:
     """`text_line_plan` with the sheet text *extra* set in its own *style*:
     the same room in the right-hand band, the same order (the sheet text is
     shortened first, then the logo shrinks), every part's visual middle on
@@ -2629,9 +2671,11 @@ def styled_line_plan(w: float, h: float, head: str, extra: str, dpi: int,
     from PIL import Image, ImageDraw
     s = dpi / 25.4
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
-    line_x = text_line_x(w)
+    line_x = text_line_x(w) if line_x is None else float(line_x)
     mid_y = h / 2.0
-    col_x0, _y0, col_x1, _y1 = text_column(w, h)
+    col_x0, _y0, _col_x1, _y1 = text_column(w, h)
+    # *col_x1*: the column's end at "B" (rule 1); else the printer's edge
+    col_x1 = _col_x1 if col_x1 is None else float(col_x1)
     room_y0, room_y1 = room if room is not None else text_room(w, h)
     room = room_y1 - room_y0
     probe_font, _p, _v = _font(200, "Inter")
@@ -3234,15 +3278,22 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
     note = page_note(page, pages, text_ctx)
     if band:
         room = text_room(w, h, bracket_rects_mm(geom, layout, w, h, page))
+        # rule 1 (Knut, answer 6): the line is the Sheet text, "B" from the
+        # page's bottom edge (the upright page's right edge)
+        bottom = float(getattr(geom, "sheet_text_bottom_mm", -1.0))
+        lx = sheet_text_line_x(w, dpi, style, bottom) if bottom >= 0 else None
+        cx1 = (w - bottom) if bottom >= 0 else None
         if style is not None and extra:
             plan = styled_line_plan(w, h, head, extra, dpi, style, align,
-                                    room=room)
+                                    room=room, line_x=lx, col_x1=cx1)
         else:
             plan = text_line_plan(w, h, page_line_text(
                 name, page, pages, sheet_text, text_ctx), dpi, align,
-                room=room)
+                room=room, line_x=lx)
         plan.setdefault("spot", "right-hand band")
         x0, _y0, x1, _y1 = text_column(w, h)
+        if cx1 is not None:
+            x1 = cx1
         y0, y1 = room
         return add_note(plan, note, dpi, before=(head, extra), room=y1 - y0,
                         mid_y=h / 2.0,
