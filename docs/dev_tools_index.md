@@ -145,9 +145,9 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (570 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (571 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
-### Driven instruments and recordings (14)
+### Driven instruments and recordings (15)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
@@ -156,6 +156,7 @@ Every file in `scripts/` (570 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/drive_stable_fixes_a.py` | example | On-screen proof for B8-638, B8-756 and B8-1078, in REAL windows. | display, settings sandbox |
 | `scripts/driven_instrument_proof_driver.py` | TOOL | TEMPLATE: an on-screen proof driver for an instrument ChromIQ drives itself. | display, settings sandbox, ArgyllCMS |
 | `scripts/i1io_cut_check.py` | TOOL | Is a printed i1iO sheet to scale, and do its pieces lie where the side file says? | - |
+| `scripts/i1io_reference_set.py` | example | TOOL: the i1iO reference set of release 4.3.83: record it, or compare a tree against it. | settings sandbox |
 | `scripts/make_i1profiler_probe.py` | example | Build a self-identifying probe patch set for i1Profiler (#120). | - |
 | `scripts/planted_faults.py` | TOOL | Test the tests: plant small faults in COPIES of the tree, one at a time, and see which a chosen test selection catches. | - |
 | `scripts/recording_timeline.py` | TOOL | Turn a USB recording of an instrument's own program into a timeline and a command list. | - |
