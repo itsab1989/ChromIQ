@@ -10386,7 +10386,7 @@ _I1IO_NUMBERS_LEFT_OFF = ("The patch numbers do not fit beside the strips "
                           "the chart offset smaller.")
 _I1IO_NUMBERS_STAY = ("The chart offset X moves the patches but not the "
                       "patch numbers: they keep their distance from the "
-                      "edge of the sheet (\u201cClip\u201d), so they now "
+                      "edge of the sheet (\u201cSides\u201d), so they now "
                       "sit a little farther from or closer to the first "
                       "strip. They still name the right rows.")
 _I1IO_LETTERS_OFF_SHEET = ("The strip letters would lie off the sheet. Change “Label offset” "
@@ -10976,7 +10976,7 @@ M_CHART_STRIP_LABELS_X_HELD_STRIP = _m(
 M_CHART_STRIP_LABELS_X_HELD_EDGE = _m(
     "M-CHART-STRIP-LABELS-X-HELD-EDGE",
     "The strip letters stop before the side of the paper",
-    "\u26a0 \u201cX\u201d next to \u201cLabel offset\u201d asks for {asked} mm, and the strip letters are printed at {used} mm instead. Any further, and the first or last letter would come closer to the side of the paper than the side text distance (\u201cClip\u201d under \u201cText distance from edge\u201d, or the ruler helper markers when they are printed down the sides), or run into what is printed in the clip border. On this chart the letters can move at most {left} mm to the left and {right} mm to the right. The patches do not move. To keep this message away, type a value within those limits.",
+    "\u26a0 \u201cX\u201d next to \u201cLabel offset\u201d asks for {asked} mm, and the strip letters are printed at {used} mm instead. Any further, and the first or last letter would come closer to the side of the paper than the side text distance (\u201cSides\u201d under \u201cText distance from edge\u201d, or the ruler helper markers when they are printed down the sides), or run into what is printed in the clip border. On this chart the letters can move at most {left} mm to the left and {right} mm to the right. The patches do not move. To keep this message away, type a value within those limits.",
     approved=False)
 
 # --- PROPOSED (4.3.5 beta 3, Knut #182 6144104040): why the macOS print

@@ -102,7 +102,7 @@ read; a target made with the Beta on keeps its stored values untouched.
   spacers and the strip-indicator gap (an i1iSis chart has no gaps), patch
   and spacer scale (no base size to scale), the mode row (one layout),
   offset strips and hexagons (the i1iSis reads a plain grid), "Don't cap
-  strip length" (the page decides the rows), the side clip band and "Clip"
+  strip length" (the page decides the rows), the side clip band and "Sides" (once "Clip")
   (the band is the header or the trailer), the ruler helper markers (no
   ruler). Area-first, and the engine's own "Show strip indicators" and
   "Show row indicators" with their face, size, rotation, alignment,

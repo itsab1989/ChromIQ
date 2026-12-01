@@ -111,7 +111,7 @@ class TooltipButton(QToolButton):
         """Carry ``note`` in front of this ⓘ's standing help, or clear it.
 
         The note is what is true of the chart on screen right now — the left
-        margin that was widened, the “Clip” value that is not the one in force,
+        margin that was widened, the “Sides” value that is not the one in force,
         the marker edges that will print nothing. Pass ``""`` and the button is
         exactly what it was before.
 

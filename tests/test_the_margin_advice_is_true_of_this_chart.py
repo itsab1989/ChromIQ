@@ -6,8 +6,8 @@ margin asked for 4 mm, Clip 4 mm) and found them contradicting each other on
 screen at the same moment:
 
 * the red warning under the preview ended *"To get that paper back, switch
-  “Show row indicators” off, use a smaller label size, or **reduce “Clip”**."*
-* the black note four inches away said *"“Clip” starts moving them again once
+  “Show row indicators” off, use a smaller label size, or **reduce “Sides”**."*
+* the black note four inches away said *"“Sides” starts moving them again once
   you set it above 26.0 mm."*
 
 Both cannot be right. `floor = max(Clip, the clip border's width, the
@@ -123,7 +123,7 @@ def test_the_advice_does_not_name_clip_when_clip_cannot_move_anything():
         f"the premise failed: the floor is {g.row_label_floor:.2f} mm and Clip "
         f"is {g.text_edge_clip_mm:.2f} mm, so Clip IS the anchor here")
     msg = _raise_warning(r)
-    assert "reduce “Clip”" not in msg and "lower “Clip”" not in msg, (
+    assert "reduce “Sides”" not in msg and "lower “Sides”" not in msg, (
         "the inspector still tells the user to reduce a setting that cannot "
         f"move the labels:\n  {msg}")
     assert _raise_warning_is_red(r), (
@@ -140,8 +140,8 @@ def test_it_says_plainly_that_clip_is_not_the_lever():
     # box, which was Knut's other objection about this panel: *"the 'Clip' is
     # not a clear reference for a user that you mean the 'Clip' setting in
     # 'Text distance from edge' frame."* So the sentence now reads
-    # "“Clip” under “Text distance from edge (mm)” is set to 4.0 mm".
-    assert "“Clip” under “Text distance from edge (mm)” is set to 4.0 mm" in msg, msg
+    # "“Sides” under “Text distance from edge (mm)” is set to 4.0 mm".
+    assert "“Sides” under “Text distance from edge (mm)” is set to 4.0 mm" in msg, msg
     assert "lowering it moves nothing" in msg, msg
     assert _raise_warning_is_red(_recipe(border=True))
 
@@ -155,7 +155,7 @@ def test_the_advice_still_names_clip_when_clip_is_what_holds_them():
     assert g.text_edge_clip_mm >= g.row_label_floor - 0.05, (
         "the premise failed: Clip did not win the max() at 30 mm")
     msg = _raise_warning(r)
-    assert "lower “Clip”" in msg, msg
+    assert "lower “Sides”" in msg, msg
     assert _raise_warning_is_red(r)
 
 

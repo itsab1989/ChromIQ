@@ -233,7 +233,7 @@ user wants it as an option. just off by default".*
   the band on for every recipe saved before.
 * Always on the page's LEFT edge (the table's top edge): the other long edge
   holds crosses 2 and 3 and the name line. Width from the paper edge, at
-  least 20 mm (default 26). Content from 10 mm in (the "Clip" distance the
+  least 20 mm (default 26). Content from 10 mm in (the "Sides" distance, once "Clip", the
   patch numbers keep) and 10 mm from the page's top; at the bottom it ends
   21 mm from the edge, 1 mm above cross 1's zone, with the crosses on or off
   (without them a short last page still keeps its crosses).
@@ -336,7 +336,8 @@ possible"; what follows is how it was built, awaiting confirmation.)
   the options opened above (what it had when last left in the session,
   else the safe factory values); leaving it gives the other instrument
   back what it had.
-* "Clip" places the printed patch numbers (from 1 mm on the i1iO; unset is
+* "Sides" (named "Clip" until Knut renamed it on 2026-12-01; stored key
+  unchanged) places the printed patch numbers (from 1 mm on the i1iO; unset is
   10 mm).
 * "Label offset" X is held inside the side text distance of both paper
   edges, as on every chart; the panel's notice and the build use the same

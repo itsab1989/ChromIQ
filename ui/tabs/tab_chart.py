@@ -29415,14 +29415,14 @@ class TabChart(QWidget):
                 _raised_l = False
             # …AND THE ADVICE HAS TO BE TRUE OF THIS CHART.
             #
-            # This message used to end "…or reduce “Clip”" in every
+            # This message used to end "…or reduce “Sides”" in every
             # state, including the one it is most often seen in. `floor` is
             # `max(Clip, the clip border's width, the instrument's own left
             # furniture)`, so on a chart with a clip border wider than Clip —
             # Knut's own 26 mm preset, and the state Agent B reproduced on
             # screen — reducing Clip moves nothing at all. The black note under
             # "Text distance from edge" said so at the same moment, four inches
-            # away: *"“Clip” starts moving them again once you set it above
+            # away: *"“Sides” starts moving them again once you set it above
             # 26.0 mm."* Two messages contradicting each other on one screen
             # (beta 8, B8-14 / Agent B's F-5).
             #
@@ -29521,14 +29521,14 @@ class TabChart(QWidget):
                     "⚠ The left margin is below what the row indicators need, "
                     "so it was widened from {asked:.1f} mm to {got:.1f} mm to "
                     "fit them. The labels start {floor:.1f} mm in from the "
-                    "page edge (the larger of “Clip” under “Text distance from "
+                    "page edge (the larger of “Sides” under “Text distance from "
                     "edge” and the inner edge of what the clip border prints) "
                     "and their text "
                     "needs {band:.1f} mm at {size} pt. Three things "
                     "balance this and any of them stops the warning: raise "
                     "“Left” under “Margins (mm)” to {got:.1f} mm so you are "
                     "asking for what the chart uses, set a smaller Size under "
-                    "“Row indicators”, or lower “Clip” under “Text distance "
+                    "“Row indicators”, or lower “Sides” under “Text distance "
                     "from edge (mm)”. Switching “Show row indicators” off "
                     "gives the paper back "
                     "altogether.").format(
@@ -29539,14 +29539,14 @@ class TabChart(QWidget):
                     "⚠ The left margin is below what the row indicators need, "
                     "so it was widened from {asked:.1f} mm to {got:.1f} mm to "
                     "fit them. The labels start {floor:.1f} mm in from the "
-                    "page edge (the larger of “Clip” under “Text distance from "
+                    "page edge (the larger of “Sides” under “Text distance from "
                     "edge” and the inner edge of what the clip border prints) "
                     "and their text "
                     "needs {band:.1f} mm at {size} pt. With “Prioritise patch "
                     "size” the margin boxes are requests the layout may place "
                     "the patches well inside, so no single value can be named "
                     "here: try raising “Left” under “Margins (mm)”, a smaller "
-                    "Size under “Row indicators”, or a lower “Clip” under "
+                    "Size under “Row indicators”, or a lower “Sides” under "
                     "“Text distance from edge (mm)”, and press Generate Chart "
                     "to measure each attempt. Switching “Show row indicators” "
                     "off gives the paper back altogether.").format(
@@ -29558,7 +29558,7 @@ class TabChart(QWidget):
                     "so it was widened from {asked:.1f} mm to {got:.1f} mm to "
                     "fit them. The labels start {floor:.1f} mm in from the "
                     "page edge and their text needs {band:.1f} mm at "
-                    "{size} pt. “Clip” under “Text distance from edge "
+                    "{size} pt. “Sides” under “Text distance from edge "
                     "(mm)” is set to {clip:.1f} mm and is not what is holding "
                     "them out there, so lowering it moves nothing; the note "
                     "under that box names what is. Raise “Left” under "
@@ -29575,7 +29575,7 @@ class TabChart(QWidget):
                     "so it was widened from {asked:.1f} mm to {got:.1f} mm to "
                     "fit them. The labels start {floor:.1f} mm in from the "
                     "page edge and their text needs {band:.1f} mm at "
-                    "{size} pt. “Clip” under “Text distance from edge "
+                    "{size} pt. “Sides” under “Text distance from edge "
                     "(mm)” is set to {clip:.1f} mm and is not what is holding "
                     "them out there, so lowering it moves nothing; the note "
                     "under that box names what is. With “Prioritise patch "
@@ -29794,7 +29794,7 @@ class TabChart(QWidget):
                     #
                     # The version this replaced told the user, with a clip
                     # border on this edge, that "neither the right margin nor
-                    # “Clip” can free room here". Knut measured that and it is
+                    # “Sides” can free room here". Knut measured that and it is
                     # FALSE: *"The Right margin is here overruled by the
                     # Clip-border width. Both clip border width or right margin
                     # should here be able to make more room. If clip-border
@@ -29903,7 +29903,7 @@ class TabChart(QWidget):
                             "pt, and the right margin leaves {avail:.1f} mm. "
                             "They are printed anyway so you can see this. Raise "
                             "“Right” under “Margins (mm)” by about {short:.1f} "
-                            "mm, or lower “Clip” under “Text distance from edge "
+                            "mm, or lower “Sides” under “Text distance from edge "
                             "(mm)”, which is the box this edge uses.")
                             if _clip_binds else tr(
                             "⚠ The chart notes down the right edge run over the "
@@ -29912,9 +29912,9 @@ class TabChart(QWidget):
                             "pt, and the right margin leaves {avail:.1f} mm. "
                             "They are printed anyway so you can see this. Raise "
                             "“Right” under “Margins (mm)” by about {short:.1f} "
-                            "mm. Lowering “Clip” does not move them: the ruler "
+                            "mm. Lowering “Sides” does not move them: the ruler "
                             "helper markers down that edge hold the text "
-                            "{edge:.1f} mm in, further than “Clip” asks for. "
+                            "{edge:.1f} mm in, further than “Sides” asks for. "
                             "Turn off “Sides” under “Ruler helper markers” to "
                             "give that room back.")).format(
                                 edge=_eff_edge, need=_o.needed_mm,
@@ -30355,7 +30355,7 @@ class TabChart(QWidget):
                         "at {size} pt needs {need:.1f} mm across the band, "
                         "and the {band:.1f} mm band leaves {avail:.1f} mm once "
                         "{edge:.1f} mm is kept clear at the paper edge. That "
-                        "is “Clip” under “Text distance from edge (mm)”, or "
+                        "is “Sides” under “Text distance from edge (mm)”, or "
                         "the room the ruler helper markers need, whichever "
                         "reaches further in. The remaining {over:.1f} mm is "
                         "printed inward, past the band.")
@@ -30364,7 +30364,7 @@ class TabChart(QWidget):
                         "{lines} lines at {size} pt need {need:.1f} mm "
                         "across the band, and the {band:.1f} mm band leaves "
                         "{avail:.1f} mm once {edge:.1f} mm is kept clear at "
-                        "the paper edge. That is “Clip” under “Text distance "
+                        "the paper edge. That is “Sides” under “Text distance "
                         "from edge (mm)”, or the room the ruler helper markers "
                         "need, whichever reaches further in. The remaining "
                         "{over:.1f} mm is printed inward, past the band.")).format(**_fmt)
@@ -30433,7 +30433,7 @@ class TabChart(QWidget):
                         bool(getattr(r, "helper_markers_sides", True)))
                     if _clip_target > 0.05 and _clip_target + 0.05 >= _marker_floor_mm:
                         _msg += " " + tr(
-                            "Lowering “Clip” to {target:.1f} mm would also do "
+                            "Lowering “Sides” to {target:.1f} mm would also do "
                             "it, at the cost of printing that much closer to "
                             "the paper edge.").format(target=_clip_target)
                     elif _hit.over_labels_mm > 0.05:
@@ -30464,7 +30464,7 @@ class TabChart(QWidget):
                         if (_clear is not None and _clear > 0.05
                                 and _clear + 0.05 >= _marker_floor_mm):
                             _msg += " " + tr(
-                                "Lowering “Clip” under “Text distance from "
+                                "Lowering “Sides” under “Text distance from "
                                 "edge (mm)” to {clear:.1f} mm would clear the "
                                 "row indicator labels, at the cost of printing "
                                 "that much closer to the paper "
@@ -31447,7 +31447,7 @@ class TabChart(QWidget):
                         "paper. It needs {need:.0f} mm of line and there are "
                         "{avail:.0f} mm between where it starts and the side "
                         "limit it runs into, so {short:.0f} mm of it runs off. "
-                        "Shorten the text, lower “Clip” under “Text distance "
+                        "Shorten the text, lower “Sides” under “Text distance "
                         "from edge (mm)”, or try another “Alignment” under "
                         "“Sheet text”.") if _auto else tr(
                         "⚠ The sheet text along the bottom is too wide for the "
@@ -31455,7 +31455,7 @@ class TabChart(QWidget):
                         "{avail:.0f} mm between where it starts and the side "
                         "limit it runs into, so {short:.0f} mm of it runs off. "
                         "Set Size to “auto” under “Sheet text” and it shrinks "
-                        "to fit, shorten the text, lower “Clip” under “Text "
+                        "to fit, shorten the text, lower “Sides” under “Text "
                         "distance from edge (mm)”, or try another "
                         "“Alignment”.")).format(
                             need=_wo.needed_mm, avail=max(0.0, _wo.available_mm),
