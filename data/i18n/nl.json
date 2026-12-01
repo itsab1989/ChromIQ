@@ -10284,5 +10284,7 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ kon het projectbestand “project.json” niet schrijven, dus je runs staan nog in de oude volgorde. Verder is er niets veranderd: elke run, zijn map en zijn nummer zijn zoals ze waren.\n\n{reason}",
  "Change Order puts your profile runs in the order you like. Switch “Run type” to Profiling or Verification to use it.": "Met “Volgorde wijzigen” zet je je profielruns in de volgorde die jij wilt. Zet “Runtype” op Profilering of Verificatie om het te gebruiken.",
  "Your runs are listed by number again": "Je runs staan weer op volgorde van nummer",
- "Apply": "Toepassen"
+ "Apply": "Toepassen",
+ "Shorter patches read well at a steady pace": "Kortere meetvelden lezen goed in een rustig tempo",
+ "The patches on this chart are {patch} mm long along the strip. Patches of this length read well on the {instrument} when you move it at a steady, unhurried pace, so that each strip takes about as long as the “Min. strip reading speed” for your instrument in Preferences → Measurement suggests. If a strip is refused, read it again a little more slowly.": "De meetvelden van deze kaart zijn {patch} mm lang langs de strook. Meetvelden van deze lengte worden goed gelezen met de {instrument} als je hem in een gelijkmatig, rustig tempo beweegt, zodat elke strook ongeveer zo lang duurt als de „Min. leessnelheid strook” voor je instrument in Voorkeuren → Meting aangeeft. Wordt een strook geweigerd, lees hem dan iets langzamer opnieuw."
 }

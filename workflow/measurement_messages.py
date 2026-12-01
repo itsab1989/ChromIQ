@@ -12075,6 +12075,25 @@ M_CHART_PATCHES_SHORT_AUTO = _m(
     "per page.",
     approved=False)
 
+# --- PROPOSED: i1Pro patches from 7 mm, a calm line about pace (2026-12-01) -
+#: Knut 2026-12-01 approved the 7.0 mm threshold (iMessage). The wording below
+#: is still proposed. An i1Pro-family chart whose patches are 7.0 mm or longer
+#: but shorter than ArgyllCMS's 10 mm (`patch_size_check.I1_RED_BELOW_MM`):
+#: one [INFO] line in the Create Chart log and, once per measurement, in the
+#: Measure log; nothing red on the panel, no warning counted. Worded around
+#: the reading pace, not ArgyllCMS's number. {patch} in mm, {instrument} the
+#: shared name.
+M_CHART_PATCHES_PACE = _m(
+    "M-CHART-PATCHES-PACE",
+    "Shorter patches read well at a steady pace",
+    "The patches on this chart are {patch} mm long along the strip. Patches "
+    "of this length read well on the {instrument} when you move it at a "
+    "steady, unhurried pace, so that each strip takes about as long as the "
+    "“Min. strip reading speed” for your instrument in Preferences → "
+    "Measurement suggests. If a strip is refused, read it again a little more "
+    "slowly.",
+    approved=False)
+
 #: The same for ChromIQ's own ColorMunki "Extra-high density" mode, which
 #: lays patches out shorter than ArgyllCMS's usual 14 mm on purpose (its help
 #: says to watch this warning): no blame, what the mode is for, what helps.
@@ -16684,7 +16703,7 @@ CATALOGUE = {m.id: m for m in (
     M_CHART_ALIKE_NO_SPACER_PANEL,
     M_CHART_PATCHES_SHORT_EXTRA,
     M_CHART_PATCHES_SHORT_PANEL,
-    M_CHART_PATCHES_SHORT_AUTO,
+    M_CHART_PATCHES_SHORT_AUTO, M_CHART_PATCHES_PACE,
     M_MEASURE_PATCHES_SHORT_EXTRA,
     M_RESUME_CONDITION_DEFAULT,
     M_CHART_NEIGHBOURS_MOVED,

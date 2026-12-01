@@ -10284,5 +10284,7 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ non è riuscito a scrivere il file del progetto «project.json», quindi le tue esecuzioni restano nel vecchio ordine. Non è cambiato nient'altro: ogni esecuzione, la sua cartella e il suo numero sono come prima.\n\n{reason}",
  "Change Order puts your profile runs in the order you like. Switch “Run type” to Profiling or Verification to use it.": "«Cambia ordine» mette le tue esecuzioni profilo nell'ordine che preferisci. Porta «Tipo di esecuzione» su Profilazione o Verifica per usarlo.",
  "Your runs are listed by number again": "Le tue esecuzioni sono di nuovo in ordine di numero",
- "Apply": "Applica"
+ "Apply": "Applica",
+ "Shorter patches read well at a steady pace": "I tasselli più corti si leggono bene a un ritmo costante",
+ "The patches on this chart are {patch} mm long along the strip. Patches of this length read well on the {instrument} when you move it at a steady, unhurried pace, so that each strip takes about as long as the “Min. strip reading speed” for your instrument in Preferences → Measurement suggests. If a strip is refused, read it again a little more slowly.": "I tasselli di questo grafico sono lunghi {patch} mm lungo la striscia. Tasselli di questa lunghezza si leggono bene con lo {instrument} se lo muovi a un ritmo costante e senza fretta, in modo che ogni striscia richieda all'incirca il tempo suggerito dalla «Velocità min. lettura» del tuo strumento in Preferenze → Misura. Se una striscia viene rifiutata, rileggila un po' più lentamente."
 }

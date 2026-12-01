@@ -10284,5 +10284,7 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ 无法写入项目文件「project.json」，所以你的运行仍按原来的顺序排列。其他什么都没有改变：每次运行、它的文件夹和编号都和以前一样。\n\n{reason}",
  "Change Order puts your profile runs in the order you like. Switch “Run type” to Profiling or Verification to use it.": "「更改顺序」可以把你的配置文件运行排成你喜欢的顺序。要使用它，请把「运行类型」切换到「特性化」或「验证」。",
  "Your runs are listed by number again": "你的运行已重新按编号排列",
- "Apply": "应用"
+ "Apply": "应用",
+ "Shorter patches read well at a steady pace": "较短的色块以平稳的速度也能读好",
+ "The patches on this chart are {patch} mm long along the strip. Patches of this length read well on the {instrument} when you move it at a steady, unhurried pace, so that each strip takes about as long as the “Min. strip reading speed” for your instrument in Preferences → Measurement suggests. If a strip is refused, read it again a little more slowly.": "此色卡的色块沿色条方向长 {patch} mm。只要以平稳、不急不躁的速度移动 {instrument}，这种长度的色块就能读得很好：每条色条所用的时间，大约以 偏好设置 → 测量 中您的仪器的“最低色条读取速度”所建议的为准。如果某条色条被拒绝，请稍微放慢速度再读一次。"
 }

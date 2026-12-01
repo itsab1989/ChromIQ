@@ -10284,5 +10284,7 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ はプロジェクトファイル「project.json」を書き込めなかったため、実行は以前の順序のままです。それ以外は何も変更されていません。どの実行も、そのフォルダも番号も元のままです。\n\n{reason}",
  "Change Order puts your profile runs in the order you like. Switch “Run type” to Profiling or Verification to use it.": "「順序を変更」で、プロファイル実行を好きな順に並べられます。使うには「実行タイプ」を「プロファイリング」または「検証」に切り替えてください。",
  "Your runs are listed by number again": "実行は再び番号順に並んでいます",
- "Apply": "適用"
+ "Apply": "適用",
+ "Shorter patches read well at a steady pace": "短めのパッチも一定のペースならよく読めます",
+ "The patches on this chart are {patch} mm long along the strip. Patches of this length read well on the {instrument} when you move it at a steady, unhurried pace, so that each strip takes about as long as the “Min. strip reading speed” for your instrument in Preferences → Measurement suggests. If a strip is refused, read it again a little more slowly.": "このチャートのパッチは、ストリップ方向の長さが {patch} mm です。この長さのパッチは、{instrument} を急がず一定のペースで動かせばよく読めます。目安として、各ストリップにかける時間を、環境設定 → 測定 にあるお使いの測定器の「ストリップ最低読み取り速度」が示す程度にしてください。ストリップが拒否されたときは、少しゆっくりもう一度読み取ってください。"
 }

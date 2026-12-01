@@ -10284,5 +10284,7 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ kunde inte skriva projektfilen ”project.json”, så dina körningar står kvar i den gamla ordningen. Inget annat har ändrats: varje körning, dess mapp och dess nummer är som förut.\n\n{reason}",
  "Change Order puts your profile runs in the order you like. Switch “Run type” to Profiling or Verification to use it.": "Med ”Ändra ordning” ställer du dina profilkörningar i den ordning du vill. Byt ”Körningstyp” till Profilering eller Verifiering för att använda det.",
  "Your runs are listed by number again": "Dina körningar står i nummerordning igen",
- "Apply": "Verkställ"
+ "Apply": "Verkställ",
+ "Shorter patches read well at a steady pace": "Kortare fält läses bra i jämn takt",
+ "The patches on this chart are {patch} mm long along the strip. Patches of this length read well on the {instrument} when you move it at a steady, unhurried pace, so that each strip takes about as long as the “Min. strip reading speed” for your instrument in Preferences → Measurement suggests. If a strip is refused, read it again a little more slowly.": "Fälten i det här diagrammet är {patch} mm långa längs remsan. Fält med den här längden läses bra med {instrument} när du för det i en jämn, lugn takt, så att varje remsa tar ungefär så lång tid som ”Min. remsläshastighet” för ditt instrument under Inställningar → Mätning anger. Om en remsa avvisas, läs den igen lite långsammare."
 }

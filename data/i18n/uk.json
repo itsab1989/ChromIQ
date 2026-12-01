@@ -11348,5 +11348,7 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ не вдалося записати файл проєкту «project.json», тому ваші запуски й далі стоять у старому порядку. Більше нічого не змінилося: кожен запуск, його папка й номер такі самі, як раніше.\n\n{reason}",
  "Change Order puts your profile runs in the order you like. Switch “Run type” to Profiling or Verification to use it.": "«Змінити порядок» розставляє ваші запуски профілю в зручному для вас порядку. Перемкніть «Тип запуску» на «Профілювання» або «Перевірка», щоб ним скористатися.",
  "Your runs are listed by number again": "Запуски знову йдуть за номерами",
- "Apply": "Застосувати"
+ "Apply": "Застосувати",
+ "Shorter patches read well at a steady pace": "Коротші патчі добре зчитуються в рівному темпі",
+ "The patches on this chart are {patch} mm long along the strip. Patches of this length read well on the {instrument} when you move it at a steady, unhurried pace, so that each strip takes about as long as the “Min. strip reading speed” for your instrument in Preferences → Measurement suggests. If a strip is refused, read it again a little more slowly.": "Патчі цієї діаграми мають довжину {patch} мм уздовж смуги. Патчі такої довжини добре зчитуються приладом {instrument}, якщо вести його рівно й без поспіху, щоб кожна смуга тривала приблизно стільки, скільки підказує «Мін. швидкість зчитування смуги» для вашого приладу в Налаштування → Вимірювання. Якщо смугу відхилено, зчитайте її ще раз трохи повільніше."
 }
