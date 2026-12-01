@@ -136,8 +136,8 @@ so the folder stated a licence it was not entitled to state. It said GPLv3 from
 its first commit; that was corrected on 2026-09-06, on Basti's decision, once
 the derivation was measured rather than assumed.
 
-**This does not change ChromIQ's own licence.** ChromIQ remains **GPLv3** (see
-the `LICENSE` at the top of the repository). These are data files, read at run
-time and never linked into the program, and only this folder is AGPLv3. Nothing
+**ChromIQ's own licence is the AGPLv3 too** since 4.3.85 (see the `LICENSE`
+and `NOTICE` at the top of the repository, issue #218). These are data files,
+read at run time and never linked into the program. Nothing
 about the application's behaviour changes either: no code reads this file, and
 not one coordinate in any `.cht` was touched by the relicensing.

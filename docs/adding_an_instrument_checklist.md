@@ -573,7 +573,7 @@ with the simulator or the real device reaches the end window on screen.
       full session tested against it (building blocks:
       `native/chartread_helper/chromiq_replay.c`, the fake USB layer of
       `tests/test_i1pro2_lights_driver.py::test_option_on_a_whole_i1pro2_session`).
-- [ ] **8.9** Licence compatible with GPL-3.0; provenance note (examples
+- [ ] **8.9** Licence compatible with AGPL-3.0 (ChromIQ's licence, see `NOTICE`); provenance note (examples
       `workflow/cr30/PROVENANCE.md`, `native/instlib/PROVENANCE.md`, patches in
       `scripts/vendor_instlib.py`); packaging in `ChromIQ.spec`,
       `ChromIQWin.spec`, `ChromIQLinux.spec` (every lazily imported module a

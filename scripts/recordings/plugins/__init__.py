@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """The plug-in interface for one driven device, and the registry.
 
 A plug-in knows four things about ONE device, and nothing else in the tools does:

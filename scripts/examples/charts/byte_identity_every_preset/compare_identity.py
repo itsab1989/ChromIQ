@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """EXAMPLE (kept as a pattern; may need adapting): compare two identity_driver.py runs, preset
 by preset and file by file.
 

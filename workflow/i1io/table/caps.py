@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """The table job's caps, DERIVED FROM THE CHART (build step 6; the owner's requirement of
 2026-11-17: every chart ChromIQ's i1iO layout can make for an i1iO 2 with an i1Pro 2 must be

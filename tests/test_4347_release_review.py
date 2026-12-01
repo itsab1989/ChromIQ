@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Release review 4.3.47 (independent): two things the release texts must keep true.
 
 1. The v4.3.47 CHANGELOG entry is the published release note (`scripts/release_notes.py`).

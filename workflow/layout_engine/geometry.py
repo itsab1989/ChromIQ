@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Chart packing math — a faithful port of printtarg.c ``setup_pat``.
 
 Given a resolved :class:`~workflow.layout_engine.instruments.Geom` and a page

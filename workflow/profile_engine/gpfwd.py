@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Candidate "gpfwd" (agent 3, profile-engine research): numpy-only GP forward model.
 
 ARD Matern 5/2 kernel + white noise, hyperparameters by maximising the log

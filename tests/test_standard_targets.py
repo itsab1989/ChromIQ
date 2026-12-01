@@ -23,7 +23,7 @@ def test_bundle_present_and_validated_set():
     d = bundled_targets_dir()
     assert d is not None and d.is_dir()
     assert {p.stem for p in d.glob("*.cht")} == _BUNDLED
-    # Licence + attribution ship alongside the GPLv3 files.
+    # Licence + attribution ship alongside the AGPLv3 files.
     assert (d / "LICENSE").is_file() and (d / "README.md").is_file()
 
 

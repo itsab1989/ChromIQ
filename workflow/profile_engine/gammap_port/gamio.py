@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Argyll ``.gam`` gamut file reader (CGATS GAMUT format).
 
 Provides the port with byte-identical inputs to Argyll's own tools: the

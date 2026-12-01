@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Deterministic parallelism for the Maximum accuracy build (D-06, D-07).
 
 Rules this module enforces, so callers do not have to remember them:

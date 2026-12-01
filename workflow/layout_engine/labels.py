@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """The one place a chart's strip and patch LABELS are made and read back.
 
 Forum report, 2026-10-03, and Knut's ruling the same day (#182 5965589190):

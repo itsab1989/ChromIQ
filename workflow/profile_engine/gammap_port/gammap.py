@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Top-level gamut mapping — the assembled gammap port (AGPL-3.0, Graeme
 W. Gill — see package ``__init__``).
 

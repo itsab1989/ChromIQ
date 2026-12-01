@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Argyll gammap intent weight tables (gammap.c, ArgyllCMS 3.5.0).
 
 Extracted programmatically for the gammap port (P4b, issue #122).

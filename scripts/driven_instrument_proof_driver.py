@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """TEMPLATE: an on-screen proof driver for an instrument ChromIQ drives itself.
 
 Runnable as it is against the SIMULATED i1iO 2 table (no USB device, no instrument is ever

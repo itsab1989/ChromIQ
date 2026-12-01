@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Maximum-accuracy model fitting (gammap_mode "accurate").
 
 Two statistical upgrades over the parity fit, both closed-loop instead of

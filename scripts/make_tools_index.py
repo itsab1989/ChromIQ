@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Write the generated part of docs/dev_tools_index.md: every script in scripts/, by topic.
 
 The hand-written top of docs/dev_tools_index.md explains the reusable TOOLS by purpose. Below

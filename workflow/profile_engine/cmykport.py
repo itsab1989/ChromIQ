@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Agent 69 (research tokens ``a69-cmykport*``): the CMYK colorimetric B2A1
 built the way colprof builds it, on OUR forward model (D-30: port colprof's
 method where we cannot reach its quality).

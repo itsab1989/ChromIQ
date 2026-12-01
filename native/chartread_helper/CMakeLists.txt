@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 # chromiq-chartread — ChromIQ's chart-reading engine (issue #126).
 #
 # A fork of ArgyllCMS chartread.c (AGPL-3.0, Graeme W. Gill) linked against

@@ -291,10 +291,14 @@ def test_the_folder_carries_the_licence_of_the_geometry_it_ships():
         "not the same thing. This is the file a redistributor reads to find "
         "out what terms these eight files come under; it cannot be the one "
         "that is vague.")
-    assert "remains GPLv3" in sec or "ChromIQ's own licence is untouched" in sec, (
-        "the notices no longer say that ChromIQ itself stays GPLv3. One folder "
-        "of AGPLv3 data files does not relicense the application, and leaving "
-        "that unsaid invites exactly the wrong conclusion.")
+    # ChromIQ itself moved to the AGPLv3 in 4.3.85 (issue #218), so the
+    # section must say so rather than claim the application is still GPLv3.
+    assert "ChromIQ's own licence is the AGPLv3" in sec, (
+        "the notices no longer say what ChromIQ's own licence is beside this "
+        "folder's. ChromIQ is AGPLv3 since 4.3.85 (issue #218).")
+    assert "remains GPLv3" not in sec, (
+        "the notices still say that ChromIQ remains GPLv3; it is AGPLv3 since "
+        "4.3.85 (issue #218).")
 
     still_open = notices.split("## Still open", 1)
     assert len(still_open) == 2, "THIRD-PARTY-NOTICES.md has lost its 'Still open' section"

@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Argyll's own CIECAM02 forward transform (XYZ -> Jab), ported from ArgyllCMS
 3.5.0 xicc/cam02.c (set_view, XYZ_to_cam, bluelin_fwd), for the research
 token a51-colprofedge (Agent 51, ProfileEngineResearch Findings/agent51-01).

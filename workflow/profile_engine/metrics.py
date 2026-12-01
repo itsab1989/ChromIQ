@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Colour-difference metrics for the profile engine.
 
 ΔE2000 per the CIE definition, vectorised. The implementation follows

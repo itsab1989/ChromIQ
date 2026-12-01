@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """The total ink limit, held by the interpolated B2A table (Agent 40).
 
 An ink-device B2A table stores *shaped* device values in its CLUT and maps

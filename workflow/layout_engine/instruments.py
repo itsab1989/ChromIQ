@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Per-instrument chart geometry, reverse-engineered from ArgyllCMS ``printtarg.c``.
 
 Every constant here was read from ``target/printtarg.c`` (v3.5.0) and then

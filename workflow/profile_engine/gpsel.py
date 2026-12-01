@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Agent 15 (profile-engine research, D-14 repair): safer GP forward models
 and a per-chart held-out choice between them and the stiff lattice fit.
 

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Release 4.3.56: the CHANGELOG entry is the published release note (`scripts/release_notes.py`).
 
 The whole release is the i1iO table beta: every Save ends with the homing, START repairs a table

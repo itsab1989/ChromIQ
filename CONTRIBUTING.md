@@ -1,8 +1,10 @@
 # Contributing to ChromIQ
 
 Thank you for helping. ChromIQ is a PyQt6 GUI for ArgyllCMS printer
-profiling, licensed under the GPL-3.0 ([`LICENSE`](LICENSE)). Contributions are
-welcome as bug reports, ideas, translations and pull requests.
+profiling, licensed under the AGPL-3.0 ([`LICENSE`](LICENSE)); the parts that
+contain or are derived from ArgyllCMS are listed in [`NOTICE`](NOTICE). New
+contributions are accepted under the AGPL-3.0 (or a licence compatible with it,
+stated in the contributed files). Contributions are welcome as bug reports, ideas, translations and pull requests.
 
 ## Before you start
 

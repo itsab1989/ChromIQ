@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Plug-in for the X-Rite i1iO 2 table (USB 0971:2004) with an i1Pro 2 (0971:2000) in its arm.
 
 Everything device-specific here is taken from the app's own public code in

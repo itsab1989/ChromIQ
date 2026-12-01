@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """4.3.54: "Row speed" (Preferences > Beta, under the i1iO option): the factor's own grid and
 range, in core, so Preferences and the window read it without loading any of the i1iO

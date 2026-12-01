@@ -1,3 +1,4 @@
+/* Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE. */
 /*
  * chromiq-gammap — ChromIQ's bit-exact gamut-mapping helper.
  *

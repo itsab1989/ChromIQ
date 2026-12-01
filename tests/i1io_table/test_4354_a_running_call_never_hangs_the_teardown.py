@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """4.3.54 release, the gate's hang (2026-11-21, and the same on 18 and 20 Nov): a table window's
 first job call outlived the test person's wait under load, the Measure-tab fixture then deleted

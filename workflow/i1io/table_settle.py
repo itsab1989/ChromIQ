@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """The app's side of the table package's files (outside ``workflow/i1io/table/``, which imports
 no app module): where the app-level pending markers live, and the settle hook below.

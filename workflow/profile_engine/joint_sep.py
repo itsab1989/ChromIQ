@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Globally optimal separation for multi-ink B2A grids (issue #123, W2 —
 candidate ``"joint-sep"``).
 

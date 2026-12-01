@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """PCS codecs — Lab16 (legacy v2) and XYZ16 (u1.15) table encodings.
 
 The engine fits and inverts in Lab (the validated basis); a codec maps

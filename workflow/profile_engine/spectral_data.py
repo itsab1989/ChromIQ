@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """CIE standard colorimetric data (illuminant SPDs + observer CMFs).
 
 Facts as published by the CIE (CIE 15 / ISO 11664), tabulated at 5 nm,

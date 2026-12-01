@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """pcap / pcapng reading and USB event extraction, standard library only.
 
 A recording made by the recording tool (github.com/itsab1989/chromiq-i1io-probe) is a pcap or

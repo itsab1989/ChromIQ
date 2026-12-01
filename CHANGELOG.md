@@ -1,5 +1,14 @@
 # Changelog
 
+## v4.3.85
+
+**ChromIQ is now under the AGPLv3, and it says plainly which of its parts come from ArgyllCMS (issue 218, raised by Graeme Gill, the author of ArgyllCMS).**
+
+### Changed
+
+- **Licence: ChromIQ is now under the GNU Affero General Public License v3 (AGPLv3).** Until 4.3.84 ChromIQ was under the GPLv3. The AGPLv3 is the licence of ArgyllCMS, which ChromIQ is built on. Code that others contributed keeps its own licence (for example the FD-9 driver, GPL-3.0-or-later) and is combined with the rest as section 13 of both licences allows. The `LICENSE` file, the README, the website, the build files and Preferences > Licences show the new licence. ChromIQ's complete source is the public GitHub repository.
+- **Attribution: the profile engine and other parts of ChromIQ are derived from ArgyllCMS, by Graeme W. Gill.** The profile engine was written with AI tools that were trained on, and compared against, ArgyllCMS, and it is likely to contain material copied from ArgyllCMS. The statement in the profile engine's code that it was "clean-room" and that "no Argyll code was copied" was wrong and has been removed; so has the README's sentence that ArgyllCMS is only used "at arm's length". A new `NOTICE` file lists every part of ChromIQ that contains or is derived from ArgyllCMS (the profile engine with its gamut mapping port and CIECAM02, the shipped and patched ArgyllCMS sources, the measuring and gamut-mapping helpers, parts of the chart layout engine, the colorimetry tables), with Graeme W. Gill's copyright, and each of those files now says so at the top. The `NOTICE` file also comes with the app and can be found under Preferences > Licences. Thank you to Graeme Gill for raising this (issue 218).
+
 ## v4.3.84
 
 **i1iO table (Beta): a table that describes itself differently is no longer stopped, and the "Calibration Complete" window gives the right steps for the i1Pro 2 dual scan, the SpectroScan and the ColorMunki.**

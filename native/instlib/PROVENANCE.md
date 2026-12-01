@@ -1,5 +1,8 @@
 # Vendored ArgyllCMS standalone instrument library
 
+Copied from ArgyllCMS, Copyright Graeme W. Gill (GPLv2-or-later and AGPLv3,
+as each file states); see NOTICE.
+
 These files are a subset of ArgyllCMS 3.5.0 by Graeme W. Gill, copied
 byte-identical from the official source distribution (except the
 patched files listed below), following the file list of Graeme's own

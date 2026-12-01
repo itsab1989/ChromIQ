@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Run a console program in a pseudo-terminal, answer its questions in turn, keep a transcript.
 
 For testing a console tester program (docs/adding_an_instrument.md, section 12b, step 3) the

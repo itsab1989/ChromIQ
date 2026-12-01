@@ -30,11 +30,13 @@ from core.resource_path import resource_path
 
 log = get_logger(__name__)
 
-#: The two files that say what ChromIQ's own licence is and what it ships.
+#: The files that say what ChromIQ's own licence is and what it ships.
 #: They live at the project root, and `ChromIQ.spec` bundles them, or this page
 #: would be empty in every build a user actually installs.
 LICENCE_FILE = "LICENSE"
 NOTICES_FILE = "THIRD-PARTY-NOTICES.md"
+#: Which parts of ChromIQ contain or are derived from ArgyllCMS (issue #218).
+NOTICE_FILE = "NOTICE"
 
 
 def _read(name: str) -> str:
@@ -59,7 +61,7 @@ def own_licence_text() -> str:
 #: a bundled file and on what terms, which is what a user is entitled to read
 #: and what the Fogra grant requires be readable. The rest is an internal audit
 #: record: a past non-compliance and its remedy, a list of obligations still
-#: open, a legal argument about GPLv3 aggregation, a contributor's private
+#: open, a legal argument about GPL / AGPL aggregation, a contributor's private
 #: message quoted with its date, and notes about which decisions were whose.
 #:
 #: Shipping the first is the point. Shipping the second was an accident of
@@ -87,7 +89,7 @@ NOTICE_SECTIONS: "tuple[str, ...]" = (
 
 #: The project's own record, and why each is not in the product.
 RECORD_SECTIONS: "dict[str, str]" = {
-    "A word on GPLv3 and aggregation":
+    "A word on the GPL, the AGPL and aggregation":
         "a legal argument about our own licensing, not a notice about "
         "anybody's file",
     "The Adobe profile (removed)":
@@ -235,7 +237,7 @@ def reveal_file(path: Path, *_signal_args) -> None:
 #: is also its path in the source tree. `tests/test_fd9_review_r3.py` reads
 #: the specs and fails on a shipped licence file this list leaves out.
 BUNDLED_LICENCE_FILES: "tuple[str, ...]" = (
-    LICENCE_FILE, NOTICES_FILE,
+    LICENCE_FILE, NOTICE_FILE, NOTICES_FILE,
     # the AGPLv3 Argyll-derived helpers (chartread, gammap) and instlib
     "native/argyll/LICENSE",
     "native/instlib/License.txt",

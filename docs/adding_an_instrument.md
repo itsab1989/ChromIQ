@@ -1115,8 +1115,8 @@ command it does not understand.
   short list of what to check and how to report it, and small steps (read
   only first, then the smallest safe action), each ending with the tester's
   report.
-- **Licence and provenance.** ChromIQ is GPL-3.0; vendored code must be
-  compatible, and a maker's SDK or binary library cannot be bundled. A
+- **Licence and provenance.** ChromIQ is AGPL-3.0 (see `NOTICE`); vendored code
+  must be compatible, and a maker's SDK or binary library cannot be bundled. A
   provenance note says how the protocol was learned and that nothing of the
   maker's was copied.
 

@@ -2382,6 +2382,8 @@ for rel, dest in FILES:
 prov = DST / "PROVENANCE.md"
 prov.write_text(
     "# Vendored ArgyllCMS standalone instrument library\n\n"
+    "Copied from ArgyllCMS, Copyright Graeme W. Gill (GPLv2-or-later and AGPLv3,\n"
+    "as each file states); see NOTICE.\n\n"
     "These files are a subset of ArgyllCMS 3.5.0 by Graeme W. Gill, copied\n"
     "byte-identical from the official source distribution (except the\n"
     "patched files listed below), following the file list of Graeme's own\n"

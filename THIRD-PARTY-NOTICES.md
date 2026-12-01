@@ -1,6 +1,8 @@
 # Third-party notices — every bundled asset, and on what terms it is here
 
-ChromIQ itself is GPLv3 (`LICENSE`). This file covers everything ChromIQ
+ChromIQ itself is AGPLv3 (`LICENSE`; it was GPLv3 before 4.3.85). The parts of
+ChromIQ that contain or are derived from ArgyllCMS by Graeme W. Gill are listed
+in `NOTICE`. This file covers everything ChromIQ
 *ships* that somebody else wrote: the files under `assets/`, `data/` and
 `native/` that end up inside `dist/ChromIQ.app` or the Windows build.
 
@@ -50,7 +52,8 @@ into the installed ChromIQ, where they are
 `licenses/fd9-independent/PROVENANCE.md`; Preferences > Licences lists the
 licence file and can reveal it. In the source tree they are
 `vendor/fd9-independent/LICENSE` and
-`vendor/fd9-independent/docs/PROVENANCE.md`.
+`vendor/fd9-independent/docs/PROVENANCE.md`. The driver keeps its own licence
+and is combined with ChromIQ's AGPLv3 as section 13 of both licences allows.
 
 No Konica Minolta source, SDK, shared library, captured display artwork,
 extracted numerical table or external conversion profile is supplied here.
@@ -85,7 +88,7 @@ tag, written by the copyright holder and readable from the file itself:
 
 **Terms: public domain.** No notice obligation, no attribution requirement, no
 restriction on modification or sale, and so nothing that could conflict with the
-rights GPLv3 grants everyone who receives ChromIQ. The dedication is credited
+rights the AGPLv3 grants everyone who receives ChromIQ. The dedication is credited
 here anyway, because crediting people who give their work away is worth doing.
 
 Author: Graeme W. Gill, <https://www.argyllcms.com/>. The ArgyllCMS *programs*
@@ -181,11 +184,11 @@ shipped beside it as `PhotoDisc-Freeware-License.pdf`.
 provided it is not sold, the embedded company logos are not altered, and the
 licence travels with it.
 
-**Note the "not sold" condition.** GPLv3 gives everyone who receives ChromIQ the
+**Note the "not sold" condition.** The AGPLv3 gives everyone who receives ChromIQ the
 right to sell copies of *ChromIQ*; this file's own terms say it may not be sold.
 Those coexist only on the reading that a bundled data file is a §5 aggregate
 rather than part of the covered work — see
-"A word on GPLv3 and aggregation" at the end of this file in the ChromIQ
+"A word on the GPL, the AGPL and aggregation" at the end of this file in the ChromIQ
 source tree. It is the only such condition
 ChromIQ carries, and it was a deliberate choice, not an oversight.
 
@@ -210,8 +213,8 @@ plain GPLv3, so the folder's `LICENSE` carries the same AGPLv3 text Argyll
 ships. This is not an aggregation argument: the folder simply adopts its
 upstream's licence rather than asserting a different one.
 
-**ChromIQ's own licence is untouched** and remains GPLv3. Only this folder is
-AGPLv3; the files are data, read at run time and never linked. No code reads the
+**ChromIQ's own licence is the AGPLv3 as well** since 4.3.85 (issue #218); it
+was GPLv3 when this folder became AGPLv3. The files are data, read at run time and never linked. No code reads the
 `LICENSE`, and no `.cht` coordinate changed, so the application behaves exactly
 as before — the one visible effect is that `ensure_user_targets_dir` refreshes an
 unmodified copy of the file in the user's `scanner-test-targets` folder.
@@ -309,6 +312,12 @@ package; those terms were not re-checked for this entry.
 
 ## Argyll-derived helpers — `native/`
 
+ArgyllCMS source code by Graeme W. Gill ships in `native/argyll/` and
+`native/instlib/`, and the helper programs in `native/chartread_helper/` and
+`native/gammap_helper/` are built from it. `NOTICE` lists these and the Python
+code derived from ArgyllCMS (the profile engine among it).
+
+
 `native/argyll/LICENSE` (AGPLv3), `native/instlib/License.txt` (AGPLv3) and
 `native/instlib/License2.txt` (GPLv2) cover those binaries, and `ChromIQ.spec`
 bundles all three beside them. AGPLv3 requires the licence to be conveyed with
@@ -328,20 +337,21 @@ engine, the CR30's `workflow/cr30/colour.py`).
 CIE as its standard colorimetric data. The numbers were taken, by the generator
 `scripts/gen_cie_data.py`, from the tabulation in ArgyllCMS's `xicc/xspect.c`
 (Graeme W. Gill, <https://www.argyllcms.com/>), so that ChromIQ integrates with
-exactly the values ArgyllCMS uses. They are data, not program code: no
-ArgyllCMS code was copied.
+exactly the values ArgyllCMS uses. They are data, copied from ArgyllCMS's
+tabulation; `NOTICE` lists them with the other parts taken from ArgyllCMS.
 
 **Terms.** The values are measured standard data, not a creative work of
 ArgyllCMS, and ChromIQ uses them as the CIE publishes them. The file they
 were read from, `xspect.c`, states *"licenced under the GNU GENERAL PUBLIC
 LICENSE Version 2 or later"*; even read as covered by that licence, "version 2
-or later" allows their use under ChromIQ's GPLv3. Either way nothing conflicts
-with the rights GPLv3 grants everyone who receives ChromIQ. Credited here so a
+or later" allows their use under ChromIQ's AGPLv3 (GPLv3 section 13). Either way
+nothing conflicts with the rights the AGPLv3 grants everyone who receives
+ChromIQ. Credited here so a
 reader who sees ArgyllCMS's name beside these tables knows where they come from
 and on what terms.
 
-`workflow/argyll_colorimetry.py` is ChromIQ's own code: a standard numeric
-procedure (linear or 4-point Lagrange interpolation to 1 nm steps, a sum over
+`workflow/argyll_colorimetry.py` is derived from ArgyllCMS (see `NOTICE`): a
+standard numeric procedure (linear or 4-point Lagrange interpolation to 1 nm steps, a sum over
 the observer's range, normalisation to Y = 100), written in numpy so that its
 results equal those of ArgyllCMS's `spec2cie`, which the tests check against
 the installed ArgyllCMS.
@@ -355,7 +365,7 @@ Listed so the sweep is exhaustive:
 - **Icons and images** — `assets/*.svg`, `assets/folder/`, `assets/refresh/`,
   `assets/app_icon.*`, `assets/settings_v2.png`, `assets/clipborder.psd`,
   drawn for ChromIQ (hand-written SVG, or Photoshop/Inkscape
-  documents whose XMP names only the tool used). GPLv3 with the rest of the
+  documents whose XMP names only the tool used). AGPLv3 with the rest of the
   project.
 
   One qualification, from the sweep: **`assets/clipborder.psd` has the standard
@@ -428,7 +438,10 @@ Listed so the sweep is exhaustive:
 
 ---
 
-## A word on GPLv3 and aggregation
+## A word on the GPL, the AGPL and aggregation
+
+(Written while ChromIQ was GPLv3. The AGPLv3 that ChromIQ carries since 4.3.85
+has the same sections 5 and 10, so the argument holds unchanged.)
 
 Two questions get run together, and only the first one can sink you.
 

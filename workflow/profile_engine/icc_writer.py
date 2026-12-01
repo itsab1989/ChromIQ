@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """ICC v2 profile byte writer (``mft2`` LUTs) — the profile engine's P0 layer.
 
 Writes the exact profile shape colprof produces for printer profiles (the

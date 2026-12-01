@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 # chromiq-gammap — bit-exact gamut-mapping helper (ArgyllCMS 3.5.0, AGPL-3.0).
 #
 # Self-contained build of a minimal ArgyllCMS subset (vendored under

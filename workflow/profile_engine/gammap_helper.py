@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Bridge to the bundled ``chromiq-gammap`` native helper (bit-exact Argyll).
 
 The helper runs ArgyllCMS's *actual* gamut mapper (``new_gammap`` / ``domap``)

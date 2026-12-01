@@ -8,7 +8,7 @@
   <img alt="Version" src="https://img.shields.io/badge/version-4.3.84-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
-  <img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue">
+  <img alt="License" src="https://img.shields.io/badge/license-AGPLv3-blue">
 </p>
 
 <p align="center">
@@ -500,7 +500,8 @@ a System/Auto mode that follows your OS live). Click any step to expand it.
 > try the engine, always print a test image before trusting a profile for
 > real work.
 
-ChromIQ contains its **own profile builder** next to Argyll `colprof`.
+ChromIQ contains a second **profile builder** next to Argyll `colprof`, derived
+from ArgyllCMS (see [`NOTICE`](NOTICE)).
 Enable it under **Preferences → Beta → ChromIQ profile engine (beta)** and the Build
 Profile tab lets you build with either — same measurements, same options, so
 you can build both and compare. Why it exists: `colprof` cannot build profiles
@@ -508,8 +509,8 @@ for printers with more than four inks; the engine can — CMYK plus orange,
 green, violet, light inks — closing the whole multi-ink loop inside ChromIQ
 (design the chart, print, measure, build, refine).
 
-- **Three accuracy modes** (Preferences → Beta): **Fast** (ChromIQ's own
-  implementation of colprof's method, validated against Argyll), **Bit-exact**
+- **Three accuracy modes** (Preferences → Beta): **Fast** (colprof's method,
+  derived from ArgyllCMS and validated against it), **Bit-exact**
   (real colprof for standard printers; a bundled helper runs Argyll's genuine
   gamut-mapping code for multi-ink ones), and **Maximum accuracy** (averages
   your repeated white/black patches, picks smoothing for your specific chart
@@ -1266,14 +1267,37 @@ You can reach all of these from inside the app — **Preferences** (`⌘,`) →
 
 ## License
 
-ChromIQ is free software, licensed under the **GNU General Public License v3.0**
-(see [`LICENSE`](LICENSE)). You're free to use, study, share, and modify it; if
-you distribute a modified version, it must stay free under the same license.
+ChromIQ is free software, licensed under the **GNU Affero General Public
+License v3.0** (AGPLv3, see [`LICENSE`](LICENSE)). You're free to use, study,
+share, and modify it; if you distribute a modified version, it must stay free
+under the same license. ChromIQ moved from the GPLv3 to the AGPLv3 in 4.3.85
+([issue #218](https://github.com/itsab1989/ChromIQ/issues/218)).
 
-GPLv3 is the right fit because ChromIQ builds on GPL-licensed components (PyQt6
-and pycups), so the combined application is, and remains, free and open source.
-ArgyllCMS (AGPLv3) is used at arm's length as a separate command-line program and
-is not bundled or modified, so its copyleft does not extend to ChromIQ's own code.
+**ChromIQ is built on [ArgyllCMS](https://www.argyllcms.com/) by Graeme W.
+Gill**, which is AGPLv3, and the AGPLv3 is ArgyllCMS's licence. ChromIQ uses
+ArgyllCMS in three ways:
+
+- it **runs the ArgyllCMS programs** (`targen`, `printtarg`, `chartread`,
+  `colprof` and others) that you install;
+- it **ships ArgyllCMS source code**, unchanged or patched, and helper programs
+  built from it (`native/argyll`, `native/instlib`, `native/chartread_helper`,
+  `native/gammap_helper`);
+- it **contains code derived from ArgyllCMS**: the experimental profile engine
+  (`workflow/profile_engine`), parts of the chart layout engine and the
+  colorimetry tables. That code was written with AI tools trained on, and
+  compared against, ArgyllCMS, and it is likely to contain material copied from
+  ArgyllCMS. It is not a clean-room implementation. Copyright in that material
+  is Graeme W. Gill's, and it is licensed under the AGPLv3.
+
+[`NOTICE`](NOTICE) lists every part of ChromIQ that contains or is derived from
+ArgyllCMS. Code contributed by others keeps its own licence (for example the
+FD-9 driver in `vendor/fd9-independent`, GPL-3.0-or-later) and is combined with
+the rest as section 13 of the GPLv3 and of the AGPLv3 allows.
+
+**Where the source is.** ChromIQ is a desktop application and does not interact
+with users over a network. Its complete corresponding source code, for every
+release, is this repository: <https://github.com/itsab1989/ChromIQ> (each
+release has its own tag).
 
 Everything ChromIQ *ships* that somebody else wrote — colour profiles, fonts, the
 plotly bundle, sounds, the test image — is listed with its terms in
@@ -1285,7 +1309,8 @@ plotly bundle, sounds, the test image — is listed with its terms in
 
 ChromIQ stands on the shoulders of [**ArgyllCMS**](https://www.argyllcms.com/) by
 Graeme Gill — an outstanding open-source colour management system that does all
-the real colour science here. ChromIQ is purely a friendly front-end to it.
+the real colour science here. ChromIQ runs its programs, ships parts of its
+source, and its profile engine is derived from it (see [`NOTICE`](NOTICE)).
 
 A heartfelt thanks to **LackiUA** for the complete Ukrainian translation,
 contributed on [issue #198](https://github.com/itsab1989/ChromIQ/issues/198):

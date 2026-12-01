@@ -22,12 +22,12 @@ only stock tool that writes device B2A tables — refuses >4 inks before the
 mapper ever runs. So the only way to reach Argyll's real gamut mapper for CMY+N
 is to compile it ourselves.
 
-ArgyllCMS is **AGPL-3.0**. The helper is therefore a *separate program*, invoked
-arm's-length via `subprocess` exactly like colprof/iccgamut, and it plus its
-vendored Argyll sources are AGPL (see `native/argyll/LICENSE` and
-`native/argyll/PROVENANCE.md`). ChromIQ's Python application stays GPLv3. The
-AGPL source-availability obligation is met by the vendored sources living in the
-public repository.
+ArgyllCMS is **AGPL-3.0**. The helper is a *separate program*, run via
+`subprocess` like colprof/iccgamut, and it plus its vendored Argyll sources are
+AGPL (see `native/argyll/LICENSE` and `native/argyll/PROVENANCE.md`). ChromIQ as
+a whole is AGPL-3.0 as well since 4.3.85 (issue #218), and its profile engine is
+derived from ArgyllCMS (see `NOTICE`). The AGPL source-availability obligation
+is met by the source living in the public repository.
 
 ## Layout
 
