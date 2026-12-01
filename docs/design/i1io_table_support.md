@@ -2854,9 +2854,17 @@ How the ruling above is built (`workflow/i1io/table/session_table.py::table_firm
   same checks of every later answer (proved byte for byte on the simulated table).
 * **The firmware is logged at every START**, in plain words: the app log line `table firmware`
   (`firmware=`, `recorded=1.07`, a sentence), and in the session log after the model answers.
-* **k2 stays exact.** It is not the firmware (its meaning is not known; it may describe the
-  table's build). A k2 never seen stops before anything moves, with its own sentence (stop
-  `table_describes_itself_differently`, the answer named, the app log asked for).
+* **k2 is only logged (2026-12-01, Basti: "could we be less strict on this answer anyway and
+  only write it into the log?").** Its meaning is not known; nothing ChromIQ sends or decides
+  reads it, and the safety review of that day (a second i1iO 2 answered `0B40000000000C`, the
+  recorded one `0B600000000013`) found no sign that it describes the table's travel. Any
+  well-formed k2 (status 0, 14 hex digits, a good checksum) is accepted. It is written in plain
+  words as soon as it is read, before anything else is checked: the session log line "the table
+  describes itself with k2 = ...", saying whether a real i1iO 2 gave it before
+  (`session_table.KNOWN_K2`, each with its source), and the app log `table firmware` line
+  (`k2=`, `k2_known=`). The firmware is logged right after a1, before k2 is asked. A malformed
+  k2 (wrong length, not hex, a status, a bad checksum, no answer) still stops the START before
+  anything moves.
 * **Not loosened, on purpose:** the USB descriptors (bcdDevice 0x0400 is the second owner's too),
   the memory block's first bytes, the a0 and f4 state answers, the reply lengths, the movement
   time windows and the strip's motion start. 1.08 is said to damp vibration at the scan start;
