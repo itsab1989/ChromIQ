@@ -247,3 +247,51 @@ def test_the_name_line_against_the_patches(lift):
     twin = tef.strip_label_overlap(H - f["patch_area"][3], 0.0, H - st["rect"][1],
                                    anchor_mm=0.0, ink_reach_mm=H - st["rect"][1])
     assert bool(_by(found, "name_on_patches")) == (twin is not None)
+
+
+# ---- the build's own three: held, near neighbour, off the sheet --------------------------------
+
+@pytest.mark.parametrize("y", [0.0, 2.0, -2.0, 5.0, 9.0, -30.0, 60.0])
+def test_label_offset_y_is_held_and_said_as_on_top(y):
+    """The letters' sideways move (the page's "Y" on a Left chart) is held by the
+    build's own decision (`chart.held_letters`, the same as the Top raster's
+    `StripLabelShift`); the notices fire exactly when it says held / near the neighbour."""
+    f, found = _found(_left(strip_label_offset_mm=y, label_style_explicit=True))
+    shift = f["letter_shift"]
+    held = bool(shift and shift["held"])
+    near = bool(shift and shift["near_neighbour"])
+    assert bool(_by(found, "letters_held")) == held
+    assert bool(_by(found, "letters_near_neighbour")) == near
+    if shift:
+        assert shift["page_axis"] == "y"
+    if y == 0.0:
+        assert shift is None and not held and not near
+
+
+def test_both_shift_notices_fire_on_some_value():
+    seen = set()
+    for y in (-60.0, -20.0, 3.0, 6.0, 20.0, 60.0):
+        _f, found = _found(_left(strip_label_offset_mm=y, label_style_explicit=True))
+        seen |= {x.message for x in found}
+    assert {"letters_held", "letters_near_neighbour"} <= seen, seen
+
+
+@pytest.mark.parametrize("x", [0.0, -6.0, -9.0, -12.0])
+def test_ink_off_the_sheet_is_said_with_no_tolerance(x):
+    f, found = _found(_left(strip_label_offset_x_mm=x, label_style_explicit=True))
+    gone = [g for g in f["off_sheet"] if g["what"] != "number"]
+    assert bool(_by(found, "letters_off_sheet")) == bool(gone)
+    if gone:
+        assert all(min(g["rect"][0], g["rect"][1]) < 0 for g in gone)
+
+
+def test_numbers_off_the_sheet():
+    f, _ = _found(_left())
+    g = dict(f, off_sheet=[{"what": "number", "rect": (10.0, -1.0, 12.0, 2.0),
+                            "where": "partly off"}])
+    found = wf.left_findings(g, t=0.0, b=0.0, sides=0.0)
+    assert _by(found, "numbers_off_sheet") and not _by(found, "letters_off_sheet")
+
+
+def test_no_check_of_the_inventory_is_left_without_a_route():
+    assert wf.checks("hook") == ()
