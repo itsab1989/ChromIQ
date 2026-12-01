@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.81-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.82-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue">
@@ -740,6 +740,12 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.82: a "Change Order" button between Duplicate and Delete lets
+>   you move runs up and down in the "Profile run" list; run numbers and
+>   folders stay as they are, and every run list follows the same order. The
+>   i1iO table (Beta) now accepts every firmware of the i1iO 2, writes the
+>   firmware version into the log at START, and its step question says why it
+>   is asked.
 > - New in 4.3.81: square charts for the i1iO table (Beta) get corner
 >   brackets of the same shape as the hexagonal charts, with both lines
 >   pointing back towards the patches; you still aim at the corner where the

@@ -1,5 +1,23 @@
 # Changelog
 
+## v4.3.82
+
+**Change Order for the runs of a project, and every firmware of the i1iO 2 table is accepted (Beta).**
+
+### New
+
+- **A new "Change Order" button (Knut's request).** It sits on the bar between Duplicate and Delete and opens a "Change Order" window. There you move runs up and down to choose the order in which they are listed under "Profile run". Only the place in the list changes: run numbers, folders and everything in them stay as they are. Once a project has its own order, the list shows the place and the real run number, for example "#2 (run 3, overwrite)", with each run's description below. Every run list in ChromIQ follows the same order. If an older ChromIQ changes the runs so that the order no longer fits, the list goes back to number order and tells you so once.
+
+### Changed
+
+- **i1iO table (Beta): every firmware of the i1iO 2 is accepted (issue 129).** A table with firmware 1.08 was refused because our recording was made on 1.07. ChromIQ now accepts any firmware of the i1iO 2 table and writes the firmware version into the log at START. The commands sent to the table are unchanged. Only a device that does not answer like an i1iO 2 table is still stopped, after one line and with nothing moved.
+- **The table's step question now says why it is asked:** only after a Stop, a problem report or a fault. The next measurement runs without these questions again.
+
+### Known issues
+
+- The changed texts (the Change Order window and the table's step question) are proposed: they are shown in the app and wait for approval, as usual.
+- The firmware change has been tested on the simulated table only, not yet on a real table with firmware 1.08.
+
 ## v4.3.81
 
 **i1iO table (Beta): the corner brackets on square charts take the same shape as on hexagonal charts.**
