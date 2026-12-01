@@ -71,11 +71,6 @@ def page_size(side: str, w: float, h: float) -> "tuple[float, float]":
     return h, w
 
 
-def strip_size(side: str, pw: float, ph: float) -> "tuple[float, float]":
-    """The strip frame's (width, height) of a page *pw* x *ph*."""
-    return page_size(side, pw, ph)
-
-
 # ---- points, rects and moves ------------------------------------------------------------
 
 def page_point(side: str, x: float, y: float, w: float, h: float
@@ -112,13 +107,6 @@ def strip_rect(side: str, rect, w: float, h: float):
     a = strip_point(side, X0, Y0, w, h)
     b = strip_point(side, X1, Y1, w, h)
     return (min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1]))
-
-
-def page_rects(side: str, rects, w: float, h: float):
-    """Every rect of *rects* on the page; Top gives *rects* back as it is."""
-    if _check(side) == TOP:
-        return rects
-    return [page_rect(side, r, w, h) for r in rects]
 
 
 def page_line(side: str, line, w: float, h: float):

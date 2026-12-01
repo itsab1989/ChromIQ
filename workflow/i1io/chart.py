@@ -657,11 +657,9 @@ def label_max_of(kw: dict) -> float:
 
 
 def _rules_of(kw: dict) -> int:
-    """The rule version of the chart *kw* (`page_frame.RULES_KEY`): 0 = 4.3.83's."""
-    try:
-        return int(kw.get("i1io_rules") or 0)
-    except (TypeError, ValueError):
-        return 0
+    """The rule version of the chart *kw* (`page_frame.RULES_KEY`): 0 = 4.3.83's.
+    (The same key as the margin rule's: one reading, `margin_rule_of`.)"""
+    return margin_rule_of(kw)
 
 
 def hex_area_size_mm(kw: dict) -> "float | None":
