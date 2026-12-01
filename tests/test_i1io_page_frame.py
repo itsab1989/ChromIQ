@@ -290,6 +290,6 @@ def test_page_frame_imports_no_qt():
     code = ("import sys; import workflow.layout_engine.page_frame; "
             "print(any(m.startswith('PyQt6') for m in sys.modules))")
     out = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True,
-                         text=True, timeout=120)
+                         text=True, encoding="utf-8", timeout=120)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == "False"
