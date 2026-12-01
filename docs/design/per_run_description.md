@@ -240,13 +240,13 @@ surviving description is still on its own run.
 **T5.8 (S)** Duplicate on screen and read the field: `(copy) ` is at the
 **start**, where it can be seen without scrolling the field.
 
-### ⏳ Awaiting confirmation: long texts show their beginning, and the run list shows descriptions (2026-11-30)
+### Confirmed behaviour — long texts show their beginning, and the run list shows descriptions (4.3.78)
 
-**Confirmed by:** *nobody yet.* Asked for by Knut, decided by Basti (2026-11-30). What awaits confirmation is the behaviour as built and described here.
+**Confirmed by:** Knut, 2026-12-01 (iMessage): *"The other things look ok though… the text fields and the tool tip, and the run description shown as part of the pull down list for the Profile run field… All good."* Asked for by Knut, decided by Basti (2026-11-30). The "#" labels of a reordered list, mentioned below only as a pointer, are not part of this confirmation: they belong to Change Order, which still awaits it.
 
 - **The three one-line fields** on Create Chart ("Printer profile project name", "Run N Description", "Run N Chart Notes", in Guided and in Manual): a text the app puts in (opening a project, switching Profile run or Run type, New run, Duplicate, a preset, Restore Used Chart, Restore defaults) is shown from its **beginning**: the cursor is at position 0 and the view is scrolled to the left. While the person types, editing behaves as before, and the cursor of the field being typed in is never moved. No field gets a horizontal scroll bar.
 - **Their tooltip** carries the whole current text, kept up to date as it changes, whenever the field is too narrow to show all of it; any help tooltip of the field follows after it.
-- **The open "Profile run" list** shows, under each run's name, that run's own Run Description from `runs/runN/meta.json`, smaller and greyed, wrapped to at most two lines and then ended with an ellipsis. It is read only, never written. A run with no description shows no second line, and nothing is shown for "Project calibration" (Calibration) or "New run". The closed box, the entries' text and data, the selection and the keyboard behave as before (the entries' text changes only for a project with a custom order, see "Change Order" below); the rows without a description are drawn by the box's own delegate, exactly as before.
+- **The open "Profile run" list** shows, under each run's name, that run's own Run Description from `runs/runN/meta.json`, smaller and greyed, wrapped to at most two lines and then ended with an ellipsis. It is read only, never written. A run with no description shows no second line, and nothing is shown for "Project calibration" (Calibration) or "New run". The closed box, the entries' text and data, the selection and the keyboard behave as before (the entries' text changes only for a project with a custom order; that part still awaits confirmation, see "Change Order" below); the rows without a description are drawn by the box's own delegate, exactly as before.
 - **Opening the list writes no file**: the descriptions are read when the list opens.
 
 ### ⏳ Awaiting confirmation: Change Order, the order the runs are listed in (2026-12-01)
