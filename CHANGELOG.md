@@ -1,5 +1,23 @@
 # Changelog
 
+## v4.3.80
+
+**i1iO table (Beta): corner brackets to aim at on square charts, and no more step-by-step option.**
+
+### New
+
+- **Square charts for the i1iO table (Beta) now have thin corner brackets to aim at.** They follow the table owner's feedback: the corner of a bracket is easier to aim at exactly than the middle of a cross. A square chart now gets a thin bracket, two short lines at a right angle, just outside three of the corners of its patches. You push the arm until the cross hairs of its sight sit on the corner of each bracket: top left, bottom left, bottom right. You find the choice under "Aiming marks" on Create Chart: "Corner brackets" is the default, and "No aiming marks" is the other choice, where you aim at three corner patches instead, as X-Rite's own software does. Either way, the patches are the same as before: the same number, in the same places and in the same order. Charts of hexagonal patches always have their brackets.
+- **The "Guided, step by step measurement" option is removed from the i1iO table (Beta).** Every table measurement now runs without asking you before each step, from the very first one on a new table. If something goes wrong, or you press Stop, ChromIQ still asks you before every further step for the rest of that sitting, as before. The questions that are always asked (for example when the table was just switched on, or when you need to lay the next sheet) stay. If you had switched the option on, that stored choice is no longer used. The consent page gains one sentence about the arm's moves; you are not asked to confirm it again.
+
+### Changed
+
+- **A chart printed with aiming crosses must be made again for the i1iO table.** Because the table now aims at corner brackets, ChromIQ does not start the table with a chart that an earlier ChromIQ made with aiming crosses. It tells you so and asks you to make the chart again (Create Chart, Generate) and print it. This is a change in a Beta feature; nothing changes for any other instrument.
+
+### Known issues
+
+- The new and changed texts (the aiming marks, the message about charts with crosses, the consent sentence) are proposed: they are shown in the app and wait for approval, as usual.
+- The corner brackets and the measurement without the step-by-step option have been tested on the simulated table only, not yet on a real table.
+
 ## v4.3.79
 
 **i1iO table (Beta): "Guided, step by step measurement" is now off by default, and the first measurement on a new table is still guided.**
