@@ -19,6 +19,9 @@ def test_pshot_photographs_the_panels_own_window():
 def test_every_page_of_the_panel_is_photographed_as_the_panel():
     answer = SRC[SRC.index("def answer(w, page):"):SRC.index("def drive_until(")]
     assert "pshot(w," in answer and re.search(r"(?<!p)shot\(", answer) is None
-    # only the Create Chart tab and the Measure tab after Save are main-window pictures
+    # only the Create Chart tab and the Measure tab after Save are main-window pictures;
+    # 4.3.82: "refused-popup" is the stop's own pop-up, passed to shot() as its widget
     plain = re.findall(r'(?<![p\w])shot\("([\w-]+)"', SRC)
-    assert set(plain) <= {"00-create-chart", "after-save"}, plain
+    assert set(plain) <= {"00-create-chart", "after-save", "refused-popup"}, plain
+    assert re.search(r'shot\("refused-popup",[^)]*\)?[^)]*w\.popup\(\)\)', SRC), \
+        "the refused pop-up is photographed as the pop-up itself, not the main window"
