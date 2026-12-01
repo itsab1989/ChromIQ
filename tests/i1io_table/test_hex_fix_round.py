@@ -103,18 +103,25 @@ def test_what_a_honeycomb_does_not_read_is_greyed_and_comes_back(panel):
     assert after == before
 
 
-def test_back_to_square_the_crosses_come_back(panel):
-    cb = panel.i1io_crosses_cb
-    assert cb.isChecked()
+def test_hexagons_grey_the_aiming_marks_on_brackets_and_square_gives_the_choice_back(panel):
+    """1 Dec 2026: a honeycomb is always aimed at its brackets: "Aiming marks" shows Corner
+    brackets, greyed with the reason; the person's square choice is kept and comes back."""
+    from ui.i1io_aim_marks import hex_reason
+    cb = panel.i1io_marks_box
+    assert cb.isChecked() and cb.currentData() is True
     _pick(panel, "hex")
-    assert not cb.isChecked()
+    assert cb.is_hex() and not cb.isEnabled() and cb.currentData() is True
+    assert cb.toolTip() == hex_reason()
+    assert cb.isChecked()                      # the stored choice is the person's
     _pick(panel, "square")
-    assert cb.isChecked()
-    # crosses switched off by the person before: they stay off
+    assert cb.isEnabled() and cb.isChecked() and cb.currentData() is True
+    # "No aiming marks" chosen by the person before: shown as brackets on hexagons, kept
     cb.setChecked(False)
     _pick(panel, "hex")
+    assert cb.currentData() is True and not cb.isChecked()
+    assert panel.get_recipe().i1io_crosses is False
     _pick(panel, "square")
-    assert not cb.isChecked()
+    assert not cb.isChecked() and cb.currentData() is False and cb.isEnabled()
 
 
 def test_the_turns_greyed_reason_says_where_an_i1io_honeycomb_is_set():
@@ -175,7 +182,7 @@ def test_a_stem_with_a_dot_finds_its_side_file(tmp_path):
 # ---- S-3: the Measure tab gives the person's table tick back ----------------------------------
 
 def _hex_side(tmp_path):
-    from tests.test_i1io_aiming_crosses import _build
+    from tests.test_i1io_aiming_marks import _build
     _build(tmp_path, 300, i1io_crosses=False, patch_w=8.0, patch_h=8.0, i1io_limits=2,
            i1io_hex=True)
     return json.loads(next(tmp_path.glob("*.i1io.json")).read_text(encoding="utf-8"))

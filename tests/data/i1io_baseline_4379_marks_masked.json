@@ -1,0 +1,407 @@
+{
+ "made": "release 4.3.79 (ae1b33d4c), tests/_i1io_baseline.py marks_masked_digest, 1 Dec 2026",
+ "cases": {
+  "guided_127by178": {
+   "chart.ti2": "b4d190030d554d748de52a1cc99f50de37c02ae9a9a4f3a6fb99a74fe323c760",
+   "chart.i1io.json": "70cf257bee3651f453f4025090faee4724264ceea4a858011020c370b2f547e7",
+   "chart.strips.json": "4b27c877e1581eca26bcb3d8fa279b11c984faf2c2e102f264e4648d798bff81",
+   "chart.channels.json": "4d9c68add94d3e22813c86e72b4daf3bd335eddbf75b88e8933c40a98a06b00a"
+  },
+  "guided_148by210": {
+   "chart.ti2": "44d7a6821a50214fd6593cd7f34ef5c47b11a92c41233142adf7b552730f3363",
+   "chart.i1io.json": "a389ce7f9cabdebbaf3ee5d4ad838d107a54a53c01a3b4b783e7fb94670e9146",
+   "chart.strips.json": "b9cfd125adb179e2f496fa4dcf262825d09d8f0dbac207378d6c10be7df4f694",
+   "chart.channels.json": "a85b198f4b45237af1fae085a07dddbe0735835bcf25088f3d0987c0347a65e4"
+  },
+  "guided_203by254": {
+   "chart.ti2": "75ace2b37aedfd94288bd71e3c8bd12db00acc0fc815c76df6a2c58a164a9640",
+   "chart.i1io.json": "0a83c00896d60546ab1a04a4c32becb35648ca5e9e3f597d99a11a5839aa5888",
+   "chart.strips.json": "f76f938b319a24ee425e015e69a7a4ffb78889fe141e4ef2c45e422ffdce6663",
+   "chart.channels.json": "827e9ac158b3726dc3902ae30c4dc11e02fe456d6ab0634084d73cd69fcc1e69"
+  },
+  "guided_216by310": {
+   "chart.ti2": "04650de88bbb2e6720dcf0887aa37782aa26cdca7d739ef9a1e9ecb8c565f6e1",
+   "chart.i1io.json": "40104f85d71df13dd73bd2aeb3950bfc45f6921b3ecffb10be282a2c23b35068",
+   "chart.strips.json": "1e060e0ff436c3734c23117ac9efae15a8b8e383c7195660200c7fefd56430db",
+   "chart.channels.json": "cdbe0e7d67a7a61e8b7a195e9e2f1b3acf1f21e38fe2f665fe97bbc02cc27127"
+  },
+  "guided_230by320": {
+   "chart.ti2": "cd4dd4ccdb88c33ecd587f821a8fcbd2387b6cc177fb90cd76d4b4a3d431fab0",
+   "chart.i1io.json": "268a412c7d603ac6dc45e2e8ef2a1fd958d8798dac1f8837670adb5529f1a682",
+   "chart.strips.json": "8b2e4d66071eb359247e7d3128f7a2c188bc8242cf2e97b4d320558bf8957e4a",
+   "chart.channels.json": "71537fa2d72d11d627da3f433ff7a4a06ff8c559bdc4461c3ddc784a1f621f72"
+  },
+  "guided_4by6": {
+   "chart.ti2": "5c92d95fa4e171b20fc05d673e2a8b5e8227dbf9992221afcc4a612638d02c30",
+   "chart.i1io.json": "eab430dca48804ea6ecf26d8c1cfcc7e0c932425e3aeca2288742919e310e26a",
+   "chart.strips.json": "37c1e3e958e811ec1c6e05edcf70f965ec52dddfd237dff1e8fefbcbcb51aee2",
+   "chart.channels.json": "89b43dcad56d713e146339a3f97e61a47d9f38cd11010cfbcf8abb224278bf99"
+  },
+  "guided_60by297": {
+   "chart.ti2": "6055a7ea4a05c2767534c1718edc83069ac6f13155849d738ef88387591bd082",
+   "chart.i1io.json": "7501824630ef4fc8108f12999853eb7ff882986d0c06ccee67d3e909a393e638",
+   "chart.strips.json": "6d0b4e0de12fefa4ccb270300ab9182808610f90c508e9916b42276f18010a2b",
+   "chart.channels.json": "46bd40019a7997c1c19dee403f01d130ec57497688caffa72ca6a672cb7b5b0e"
+  },
+  "guided_A4": {
+   "chart.ti2": "591f582cd822621295118e6a3c5c13b59427d081d6ddb85611a974671ca2c9e4",
+   "chart.i1io.json": "90549085e5687ed0611f13903e69518f72007d2d0c56d53a687b325732a02c88",
+   "chart.strips.json": "57a8c337bc7da06b34ec99179957cc3bfcf4a1d5145d106a59cef0c903e12547",
+   "chart.channels.json": "50b5e503ce6376f7bb9cd687479048ab6794e08f9525b61dda69d6dcf84dcb65"
+  },
+  "guided_A4_calibration": {
+   "chart.ti2": "c00b14e852255973876872bdf9333d43fb8746732fa127df05b9bc19a12f761f",
+   "chart.i1io.json": "3318b21a1487e3c68b7a7baf36860a7695350b01d646af6482cea5cbfe30e645",
+   "chart.strips.json": "7067e1df193314808e37194ada0d49281109605b978a842fcf1904b4d59e016d",
+   "chart.channels.json": "fabd24822d155cbd53d40145a93fc76a55904e2c8fcdabc5b0b169308047f904"
+  },
+  "guided_A4_clip": {
+   "chart.ti2": "7a890f2b0e2a0214c76e93592022ddf37842cd20157c3424f8d4215e6c6e1292",
+   "chart.i1io.json": "c13e8b2233fe1f7ebd8dadd450e7aa3e10749eac34c0be5809a17c49dc984a88",
+   "chart.strips.json": "edd86053ae8a93fac68141b39e840329c43af2ba08975bf9cb9e115559455dfe",
+   "chart.channels.json": "34ccfe486d09aa5110ca2bfbf7c6f15eec8c4526ca035cdb6876e796b497ae0b"
+  },
+  "guided_A4_nocross": {
+   "chart.ti2": "591f582cd822621295118e6a3c5c13b59427d081d6ddb85611a974671ca2c9e4",
+   "chart.i1io.json": "90549085e5687ed0611f13903e69518f72007d2d0c56d53a687b325732a02c88",
+   "chart.strips.json": "57a8c337bc7da06b34ec99179957cc3bfcf4a1d5145d106a59cef0c903e12547",
+   "chart.channels.json": "de42acb6680d2fc56a94d2839912285ec236f67b3ce52113fbcf51128e85dd66"
+  },
+  "guided_A4_two_pages": {
+   "chart.ti2": "65a9a8453096dbbaeb4110b41d83a751e5c60b3523cae020a441226d7b14fc96",
+   "chart.i1io.json": "75bec912663b7f555481efc54e9bfd65f601d12e8ca69a5d00d5e95e5b28dcf2",
+   "chart.strips.json": "9c85e2ef9728f9d43121787aca2e909c14e8a5b3b514e922b947e947236d9602",
+   "chart.channels.json": "3546025975069b451eb70828ca780d0a1d64e5bc0e45f7865e9b7daf92846584"
+  },
+  "guided_Letter": {
+   "chart.ti2": "4e77b222a452dc6205876ff96ee2cea181bcdc2781ae94464d9ebdec8ba6eabb",
+   "chart.i1io.json": "413a05d082a1ae051bebb6ab9c0d0c7bd86d66ffbfd4a73450a2761b61278f83",
+   "chart.strips.json": "399037effd044ff4f9dc2d8f10add3902f9b8467d9f9034736bf83cd4c70f5fc",
+   "chart.channels.json": "aa3629fb204e0a99a65810b824d7b449de6deb40ce688d7e9b756b0bb478edab"
+  },
+  "guided_Letter_calibration": {
+   "chart.ti2": "ddd3d198f7df36392de1f0eeb5c3ac782eb5176870a89eb5a642258f669078df",
+   "chart.i1io.json": "18181482da384aed02ae75d5a5ddc50fabadcb19ab6e5d50513bff404ee7470e",
+   "chart.strips.json": "1804d3e7992737cd4ab58e94b16468946d2f0e6c2934be265ac53fa5c5081179",
+   "chart.channels.json": "3e0947357c484fb9d1d81a71031efa55901277f405716430576cb6aad4a77d68"
+  },
+  "guided_Letter_clip": {
+   "chart.ti2": "fa316d93842f2be123969b6d4decf9f4c7afa8dafa81008c7b090c30d1a7b4b7",
+   "chart.i1io.json": "612ce3409c7f468e101aaf6747f7c9d767feb22f28a9681ae7d51526e53f4d13",
+   "chart.strips.json": "3639b938129cea5645143d3bdc5cde626960b0af0ab0ff34e725b3389c4f8536",
+   "chart.channels.json": "3f9abffcd0567865bf586e1289721beb641083a7e5816c39b321aa71c8896738"
+  },
+  "guided_Letter_nocross": {
+   "chart.ti2": "4e77b222a452dc6205876ff96ee2cea181bcdc2781ae94464d9ebdec8ba6eabb",
+   "chart.i1io.json": "413a05d082a1ae051bebb6ab9c0d0c7bd86d66ffbfd4a73450a2761b61278f83",
+   "chart.strips.json": "399037effd044ff4f9dc2d8f10add3902f9b8467d9f9034736bf83cd4c70f5fc",
+   "chart.channels.json": "d3786599d624e97e5d50fb0f70afa8a5830cc662931c5ab353eafa6a2543c0f9"
+  },
+  "guided_Letter_two_pages": {
+   "chart.ti2": "2dbe09f147ab1034b87b2ffac72022e35919c88858b462dcac272c72863dadc7",
+   "chart.i1io.json": "ab342be313886a30c4da9166d7c55251a721c1fc7d43c16b514eb74b7345e6bd",
+   "chart.strips.json": "83774f026eedf9e646b38be117b9f57f4105dba699428e99f49f5387c45e4689",
+   "chart.channels.json": "237159e34f702fb71ab9d984e198c8d322e14eaec7139d55099b3ce80bdac2d1"
+  },
+  "manual_127by178": {
+   "chart.ti2": "b4d190030d554d748de52a1cc99f50de37c02ae9a9a4f3a6fb99a74fe323c760",
+   "chart.i1io.json": "70cf257bee3651f453f4025090faee4724264ceea4a858011020c370b2f547e7",
+   "chart.strips.json": "4b27c877e1581eca26bcb3d8fa279b11c984faf2c2e102f264e4648d798bff81",
+   "chart.channels.json": "cf01913722de28b24367a7d6773403bcec44679d570c658bc8cb9ba938ed1d5c"
+  },
+  "manual_127by178_nocross": {
+   "chart.ti2": "b4d190030d554d748de52a1cc99f50de37c02ae9a9a4f3a6fb99a74fe323c760",
+   "chart.i1io.json": "70cf257bee3651f453f4025090faee4724264ceea4a858011020c370b2f547e7",
+   "chart.strips.json": "4b27c877e1581eca26bcb3d8fa279b11c984faf2c2e102f264e4648d798bff81",
+   "chart.channels.json": "28ca051374df6bde0c49d7ad6fa3a14b208a302197ae7ccad7dd6a35eb270f84"
+  },
+  "manual_148by210": {
+   "chart.ti2": "44d7a6821a50214fd6593cd7f34ef5c47b11a92c41233142adf7b552730f3363",
+   "chart.i1io.json": "a389ce7f9cabdebbaf3ee5d4ad838d107a54a53c01a3b4b783e7fb94670e9146",
+   "chart.strips.json": "b9cfd125adb179e2f496fa4dcf262825d09d8f0dbac207378d6c10be7df4f694",
+   "chart.channels.json": "c2d67b5dbef7aed086c3e1080895c1e383caeeecf226ca47fd855167c5c29026"
+  },
+  "manual_148by210_nocross": {
+   "chart.ti2": "44d7a6821a50214fd6593cd7f34ef5c47b11a92c41233142adf7b552730f3363",
+   "chart.i1io.json": "a389ce7f9cabdebbaf3ee5d4ad838d107a54a53c01a3b4b783e7fb94670e9146",
+   "chart.strips.json": "b9cfd125adb179e2f496fa4dcf262825d09d8f0dbac207378d6c10be7df4f694",
+   "chart.channels.json": "30eb95ffd2ea06c93d488b6b09c6fb9bd0930cc00820e07c805615b0aa70d6d5"
+  },
+  "manual_203by254": {
+   "chart.ti2": "75ace2b37aedfd94288bd71e3c8bd12db00acc0fc815c76df6a2c58a164a9640",
+   "chart.i1io.json": "0a83c00896d60546ab1a04a4c32becb35648ca5e9e3f597d99a11a5839aa5888",
+   "chart.strips.json": "f76f938b319a24ee425e015e69a7a4ffb78889fe141e4ef2c45e422ffdce6663",
+   "chart.channels.json": "44bef95ace354e26bfde3e3bf1a432ffe312ebc96905a6b79097b202aa857087"
+  },
+  "manual_203by254_nocross": {
+   "chart.ti2": "75ace2b37aedfd94288bd71e3c8bd12db00acc0fc815c76df6a2c58a164a9640",
+   "chart.i1io.json": "0a83c00896d60546ab1a04a4c32becb35648ca5e9e3f597d99a11a5839aa5888",
+   "chart.strips.json": "f76f938b319a24ee425e015e69a7a4ffb78889fe141e4ef2c45e422ffdce6663",
+   "chart.channels.json": "d0d94c87519771a679f1c6631610a0f1b0c9b2d4f5af4948b3c2ebc4e1b82448"
+  },
+  "manual_216by310": {
+   "chart.ti2": "04650de88bbb2e6720dcf0887aa37782aa26cdca7d739ef9a1e9ecb8c565f6e1",
+   "chart.i1io.json": "40104f85d71df13dd73bd2aeb3950bfc45f6921b3ecffb10be282a2c23b35068",
+   "chart.strips.json": "1e060e0ff436c3734c23117ac9efae15a8b8e383c7195660200c7fefd56430db",
+   "chart.channels.json": "f3c7452e1ee651736c36cb7ac7ccff22445aa617a33ce9471286e83c4b1c9a5a"
+  },
+  "manual_216by310_nocross": {
+   "chart.ti2": "04650de88bbb2e6720dcf0887aa37782aa26cdca7d739ef9a1e9ecb8c565f6e1",
+   "chart.i1io.json": "40104f85d71df13dd73bd2aeb3950bfc45f6921b3ecffb10be282a2c23b35068",
+   "chart.strips.json": "1e060e0ff436c3734c23117ac9efae15a8b8e383c7195660200c7fefd56430db",
+   "chart.channels.json": "957fd2495b55317437caa7ddad50138d5c0449a009d3bb95f51990f61ce84164"
+  },
+  "manual_230by320": {
+   "chart.ti2": "cd4dd4ccdb88c33ecd587f821a8fcbd2387b6cc177fb90cd76d4b4a3d431fab0",
+   "chart.i1io.json": "268a412c7d603ac6dc45e2e8ef2a1fd958d8798dac1f8837670adb5529f1a682",
+   "chart.strips.json": "8b2e4d66071eb359247e7d3128f7a2c188bc8242cf2e97b4d320558bf8957e4a",
+   "chart.channels.json": "6a26103e4dd3775e0701783d321d29c1170175290f87a9f6641ce8172f4f5dfd"
+  },
+  "manual_230by320_nocross": {
+   "chart.ti2": "cd4dd4ccdb88c33ecd587f821a8fcbd2387b6cc177fb90cd76d4b4a3d431fab0",
+   "chart.i1io.json": "268a412c7d603ac6dc45e2e8ef2a1fd958d8798dac1f8837670adb5529f1a682",
+   "chart.strips.json": "8b2e4d66071eb359247e7d3128f7a2c188bc8242cf2e97b4d320558bf8957e4a",
+   "chart.channels.json": "23f5e8e15cacb1febc8d82a7317502d6a31617472728e33a5bae855d7f5b803a"
+  },
+  "manual_4by6": {
+   "chart.ti2": "5c92d95fa4e171b20fc05d673e2a8b5e8227dbf9992221afcc4a612638d02c30",
+   "chart.i1io.json": "eab430dca48804ea6ecf26d8c1cfcc7e0c932425e3aeca2288742919e310e26a",
+   "chart.strips.json": "37c1e3e958e811ec1c6e05edcf70f965ec52dddfd237dff1e8fefbcbcb51aee2",
+   "chart.channels.json": "625bf8fb34c12a2dffae52b9e42d2291461152c4b5fc271c90efffb622f6a638"
+  },
+  "manual_4by6_nocross": {
+   "chart.ti2": "5c92d95fa4e171b20fc05d673e2a8b5e8227dbf9992221afcc4a612638d02c30",
+   "chart.i1io.json": "eab430dca48804ea6ecf26d8c1cfcc7e0c932425e3aeca2288742919e310e26a",
+   "chart.strips.json": "37c1e3e958e811ec1c6e05edcf70f965ec52dddfd237dff1e8fefbcbcb51aee2",
+   "chart.channels.json": "1d3d5c4683fa47fceab1f5f0be04b3da798d9f5f10afb37838734d0cae1b88b3"
+  },
+  "manual_60by297": {
+   "chart.ti2": "6055a7ea4a05c2767534c1718edc83069ac6f13155849d738ef88387591bd082",
+   "chart.i1io.json": "7501824630ef4fc8108f12999853eb7ff882986d0c06ccee67d3e909a393e638",
+   "chart.strips.json": "6d0b4e0de12fefa4ccb270300ab9182808610f90c508e9916b42276f18010a2b",
+   "chart.channels.json": "3f6c6415110b7c263dce0d17ddcd5bcd75f7647449ce183e3b879bbb70c84f18"
+  },
+  "manual_60by297_nocross": {
+   "chart.ti2": "6055a7ea4a05c2767534c1718edc83069ac6f13155849d738ef88387591bd082",
+   "chart.i1io.json": "7501824630ef4fc8108f12999853eb7ff882986d0c06ccee67d3e909a393e638",
+   "chart.strips.json": "6d0b4e0de12fefa4ccb270300ab9182808610f90c508e9916b42276f18010a2b",
+   "chart.channels.json": "b25b6a7908ae8b7229c114849fe189fa593a823e3814b04c49a11e5d57877ccb"
+  },
+  "manual_A4": {
+   "chart.ti2": "591f582cd822621295118e6a3c5c13b59427d081d6ddb85611a974671ca2c9e4",
+   "chart.i1io.json": "90549085e5687ed0611f13903e69518f72007d2d0c56d53a687b325732a02c88",
+   "chart.strips.json": "57a8c337bc7da06b34ec99179957cc3bfcf4a1d5145d106a59cef0c903e12547",
+   "chart.channels.json": "2fef56a25c8cfb8efa70d5200e92b96d385def9d68237727b904fd3b10114d59"
+  },
+  "manual_A4_12x10": {
+   "chart.ti2": "4ef3e5458a535b3e1b666183d32153d6a79474e757c9c4c32893b028f425eb33",
+   "chart.i1io.json": "67880c1ab42756b28069fc8e489445bf2af072f0c403bfefe7b3fd0595770e85",
+   "chart.strips.json": "bbdc7b1f5c0bd692ce95ddd5a33654fd24ecfecf15aed682d7da613da84217e1",
+   "chart.channels.json": "27d0bbf0bcf012a9f4754d9f3ae8125f1f7d2ee5681e9a7e68e932d020e7d8ef"
+  },
+  "manual_A4_16bit": {
+   "chart.ti2": "082d99cb3c6eb07d443421883f9829abd8b071d02c8c474ed0779bdf0a48e9d3",
+   "chart.i1io.json": "7c6fcc8bf332bfad25c0cfee535380c794f89d43b4bb13042f9ec9332eb0a2ea",
+   "chart.strips.json": "c0b77bbd72a7661650a35ab9bf319fd781960d349cc308984b7897dd46e81b0f",
+   "chart.channels.json": "cd1224a0fcae9c8feaa068f87b6f6616e1e454d8e0633777a2b300fea0a97d1f"
+  },
+  "manual_A4_89x8": {
+   "chart.ti2": "44c55351fd55065951a288ffc34165e92ec51f97b2b20515699034c5d49b311a",
+   "chart.i1io.json": "0a5f16f7a6de69dc1dfa705d58eea99da68f65d7013f1f19afa622bd4ae491b3",
+   "chart.strips.json": "a3646277dba1c8184433a160f8ff416eac4119fe429248bbe7e95ab5f57e3c48",
+   "chart.channels.json": "a8de09a765a49cd9b9ae3b88031557952d0d5162d0c7bc83d454f7e0ca016a14"
+  },
+  "manual_A4_bw": {
+   "chart.ti2": "591f582cd822621295118e6a3c5c13b59427d081d6ddb85611a974671ca2c9e4",
+   "chart.i1io.json": "90549085e5687ed0611f13903e69518f72007d2d0c56d53a687b325732a02c88",
+   "chart.strips.json": "57a8c337bc7da06b34ec99179957cc3bfcf4a1d5145d106a59cef0c903e12547",
+   "chart.channels.json": "87fed6143d69ebd73c6358bd223dfc10d7ad554552e50309992c2475337b9e65"
+  },
+  "manual_A4_calibration": {
+   "chart.ti2": "c00b14e852255973876872bdf9333d43fb8746732fa127df05b9bc19a12f761f",
+   "chart.i1io.json": "3318b21a1487e3c68b7a7baf36860a7695350b01d646af6482cea5cbfe30e645",
+   "chart.strips.json": "7067e1df193314808e37194ada0d49281109605b978a842fcf1904b4d59e016d",
+   "chart.channels.json": "32d74d7ce997916913e01838f4818e71707e606f00318d7e2300f5fae24c3d9b"
+  },
+  "manual_A4_clip": {
+   "chart.ti2": "7a890f2b0e2a0214c76e93592022ddf37842cd20157c3424f8d4215e6c6e1292",
+   "chart.i1io.json": "c13e8b2233fe1f7ebd8dadd450e7aa3e10749eac34c0be5809a17c49dc984a88",
+   "chart.strips.json": "edd86053ae8a93fac68141b39e840329c43af2ba08975bf9cb9e115559455dfe",
+   "chart.channels.json": "d260c11d26efefb7466b05d6c1a51c6acb7d814802feeee327219b4f87042d77"
+  },
+  "manual_A4_cmyk": {
+   "chart.ti2": "939a9b12f88605082a67d048be73e68b50e396c37c7a412892538708a37c9d1b",
+   "chart.i1io.json": "90549085e5687ed0611f13903e69518f72007d2d0c56d53a687b325732a02c88",
+   "chart.strips.json": "57a8c337bc7da06b34ec99179957cc3bfcf4a1d5145d106a59cef0c903e12547",
+   "chart.channels.json": "42fdc4d16edb5307617bea093c092b36354eeaf96920f35b945c29efee1a08e5"
+  },
+  "manual_A4_edge_spacers": {
+   "chart.ti2": "337a00574e3e56406bd348c0e394affe4274fe6d212f5a6dca7077e8ec931afe",
+   "chart.i1io.json": "fd09a8e6ef836f6cbedc2d41fa3a6e75a40ff8c422979e8da2b848b88b0a3480",
+   "chart.strips.json": "00b413557973ee94e22c12db12d917456d3cd762f157252f15cd78fa6ba93912",
+   "chart.channels.json": "19a284f547a15fa720738fb3d5ea225048ac398e6848c50fe8b1e7880659090d"
+  },
+  "manual_A4_gaps": {
+   "chart.ti2": "0e516900a9140040503caa065e4d624a6330f37c8d3bbb8dc3f2b14051b365cc",
+   "chart.i1io.json": "355fcc3f34eb61e0b3cb59a311c3dbc08eaff9d07128c6c2bff123360f8086ef",
+   "chart.strips.json": "ae452dd1d1e3bcc741d2a9c9fa968be18a72c018c66e4b2c24d9a025d939a945",
+   "chart.channels.json": "a5abae42841de0d596835cf767e5e48685f5270bdcc6df5417342c5c775456e6"
+  },
+  "manual_A4_label6": {
+   "chart.ti2": "337a00574e3e56406bd348c0e394affe4274fe6d212f5a6dca7077e8ec931afe",
+   "chart.i1io.json": "f2138cfb9befb01686a58c0272704594d28b421e4967f0bceee7f607143c2c46",
+   "chart.strips.json": "c2c57b82ca400d39199bb31de643917e92ad8cbec0f38119706bdeaef013c39e",
+   "chart.channels.json": "48d3d0642b1d74c6f3c130fec4c09c9d6480416b795702736a1280a203bee863"
+  },
+  "manual_A4_nocross": {
+   "chart.ti2": "591f582cd822621295118e6a3c5c13b59427d081d6ddb85611a974671ca2c9e4",
+   "chart.i1io.json": "90549085e5687ed0611f13903e69518f72007d2d0c56d53a687b325732a02c88",
+   "chart.strips.json": "57a8c337bc7da06b34ec99179957cc3bfcf4a1d5145d106a59cef0c903e12547",
+   "chart.channels.json": "a3fc6ee57913c631d8e64eb78a7883522eabd8f6114176a1cf77f638bb9664d1"
+  },
+  "manual_A4_nolabels": {
+   "chart.ti2": "591f582cd822621295118e6a3c5c13b59427d081d6ddb85611a974671ca2c9e4",
+   "chart.i1io.json": "4df33c31607b4a1b502395ac3759fd6422b693b9d7fe5adf66ceb1949e4389ca",
+   "chart.strips.json": "57a8c337bc7da06b34ec99179957cc3bfcf4a1d5145d106a59cef0c903e12547",
+   "chart.channels.json": "7b81e3364790e3ee7e30e09fbd03915fba6cfc4d08d20e2ef7d980e218cbfe3d"
+  },
+  "manual_A4_noletters": {
+   "chart.ti2": "591f582cd822621295118e6a3c5c13b59427d081d6ddb85611a974671ca2c9e4",
+   "chart.i1io.json": "4df33c31607b4a1b502395ac3759fd6422b693b9d7fe5adf66ceb1949e4389ca",
+   "chart.strips.json": "57a8c337bc7da06b34ec99179957cc3bfcf4a1d5145d106a59cef0c903e12547",
+   "chart.channels.json": "bc0c7d87b5407f7dd7f61ec9a3fc5905b81ec0a24658ce44b9aef3ffc3d1cc21"
+  },
+  "manual_A4_none": {
+   "chart.ti2": "44c55351fd55065951a288ffc34165e92ec51f97b2b20515699034c5d49b311a",
+   "chart.i1io.json": "a9647120695e1652c4b360adc52b7cfb3d76d933fb2d36973d7a26f8133ea486",
+   "chart.strips.json": "8629fd4fe3f27493eb9f2fca1a097406f6bd4d0ab5df7d047de2552ef8b52217",
+   "chart.channels.json": "a6213ad6e9c1c97aa8b78c68b4bb71be501096e750f4443b49182971accf3524"
+  },
+  "manual_A4_pdf": {
+   "chart.ti2": "082d99cb3c6eb07d443421883f9829abd8b071d02c8c474ed0779bdf0a48e9d3",
+   "chart.i1io.json": "7c6fcc8bf332bfad25c0cfee535380c794f89d43b4bb13042f9ec9332eb0a2ea",
+   "chart.strips.json": "c0b77bbd72a7661650a35ab9bf319fd781960d349cc308984b7897dd46e81b0f",
+   "chart.channels.json": "aeba40224d1c8d1bd74f93400f919be84dd38bbae1b7ee2ba3e23cd5c844bb6b"
+  },
+  "manual_A4_sheet_text": {
+   "chart.ti2": "65a9a8453096dbbaeb4110b41d83a751e5c60b3523cae020a441226d7b14fc96",
+   "chart.i1io.json": "75bec912663b7f555481efc54e9bfd65f601d12e8ca69a5d00d5e95e5b28dcf2",
+   "chart.strips.json": "9c85e2ef9728f9d43121787aca2e909c14e8a5b3b514e922b947e947236d9602",
+   "chart.channels.json": "57e2b21873dfdf175503f86d983bf9388c3605921d5559637cef72ddadfbc55d"
+  },
+  "manual_A4_verification": {
+   "chart.ti2": "b717c32141385dff557258a40f7eacc2de1c3095b3f9fa59951f01dc275b2682",
+   "chart.i1io.json": "e43e15732e1dfbf7ff72cc0657312f2ef56647127c2bd25a95e5f1fe10c21833",
+   "chart.strips.json": "68158f019ea8917eaa42454468daff8ec3189a58598c31b38b7117e7b7d43705",
+   "chart.channels.json": "f1050ee174e94f7b12c69a02b6145c9a6d665db3f2cd4ec3a76df5232e82f0c8"
+  },
+  "manual_Letter": {
+   "chart.ti2": "4e77b222a452dc6205876ff96ee2cea181bcdc2781ae94464d9ebdec8ba6eabb",
+   "chart.i1io.json": "413a05d082a1ae051bebb6ab9c0d0c7bd86d66ffbfd4a73450a2761b61278f83",
+   "chart.strips.json": "399037effd044ff4f9dc2d8f10add3902f9b8467d9f9034736bf83cd4c70f5fc",
+   "chart.channels.json": "00eebfdb2f2172e85b144189559323409a9083cc066594e798a6aa3899e48019"
+  },
+  "manual_Letter_12x10": {
+   "chart.ti2": "1f919808f5d2c99a657f074e2ccdd48527c0111f0a593de849840b385b9820e7",
+   "chart.i1io.json": "c9c8887b3ad503568868cb8a14426bf12709fdc8f93f86cd051f2ad08f89d197",
+   "chart.strips.json": "7561efee8943e91e51b9f248587c7fc00d5c921583cfe22ea67b548b455a0afc",
+   "chart.channels.json": "97ec54a2b82a7afccd305c109fafb83d1bde42b2c8b2c9529b6e8e7e748f43e5"
+  },
+  "manual_Letter_16bit": {
+   "chart.ti2": "c2dbd3a9b20dab4a1a6034cda8f1dac83ee46738400e90a13b0fe3669d3b408a",
+   "chart.i1io.json": "bac8264a9c2025d2eefe6b51c4236c9d11eb593939437b4b0c3bd30eb2bf440e",
+   "chart.strips.json": "28f01ad365edbc98ff9822aad7d3da485bef74526d2cdfe4776a137e8070e5ba",
+   "chart.channels.json": "16f6793115e58215985efad32274caa4651393fa56a9ebe5310ff8f874a40bed"
+  },
+  "manual_Letter_89x8": {
+   "chart.ti2": "cbd10c9985fc6d24857e5ed046496ce9cafba5718d0d36f5d634dbc306d86b72",
+   "chart.i1io.json": "360d430ea15d06f5665311c0a83f92ade3daaf9643982203094889e96d8887df",
+   "chart.strips.json": "cb3298b4dbe5963485adf1ea267600aa2537366f15ee432e6574cf5d44a5116c",
+   "chart.channels.json": "4b302086c9f0b9a496e22526e6a270c5af2c295819cd4efe5c9b37d24ad5af81"
+  },
+  "manual_Letter_bw": {
+   "chart.ti2": "4e77b222a452dc6205876ff96ee2cea181bcdc2781ae94464d9ebdec8ba6eabb",
+   "chart.i1io.json": "413a05d082a1ae051bebb6ab9c0d0c7bd86d66ffbfd4a73450a2761b61278f83",
+   "chart.strips.json": "399037effd044ff4f9dc2d8f10add3902f9b8467d9f9034736bf83cd4c70f5fc",
+   "chart.channels.json": "82db70ff1eb11589584ff546ad6f707aaeddb484987ee17ff1108db8624ae56e"
+  },
+  "manual_Letter_calibration": {
+   "chart.ti2": "ddd3d198f7df36392de1f0eeb5c3ac782eb5176870a89eb5a642258f669078df",
+   "chart.i1io.json": "18181482da384aed02ae75d5a5ddc50fabadcb19ab6e5d50513bff404ee7470e",
+   "chart.strips.json": "1804d3e7992737cd4ab58e94b16468946d2f0e6c2934be265ac53fa5c5081179",
+   "chart.channels.json": "1994cc8e5540be2354568467cee59bdcd6aa6d5063cb584ceb5849ee9e8e709e"
+  },
+  "manual_Letter_clip": {
+   "chart.ti2": "fa316d93842f2be123969b6d4decf9f4c7afa8dafa81008c7b090c30d1a7b4b7",
+   "chart.i1io.json": "612ce3409c7f468e101aaf6747f7c9d767feb22f28a9681ae7d51526e53f4d13",
+   "chart.strips.json": "3639b938129cea5645143d3bdc5cde626960b0af0ab0ff34e725b3389c4f8536",
+   "chart.channels.json": "c2f1905af58c4510ffa34135da42e46584a9e3718d5baf46a3006e7f8d065da7"
+  },
+  "manual_Letter_cmyk": {
+   "chart.ti2": "55d9cfcf0c5c8865420c86c61f556a111c9372ce565be552345510b088d30cee",
+   "chart.i1io.json": "413a05d082a1ae051bebb6ab9c0d0c7bd86d66ffbfd4a73450a2761b61278f83",
+   "chart.strips.json": "399037effd044ff4f9dc2d8f10add3902f9b8467d9f9034736bf83cd4c70f5fc",
+   "chart.channels.json": "3ce7747c925d33415caa43ceba524d02ac5d5573ee9099ed2e31d98c90912ce8"
+  },
+  "manual_Letter_edge_spacers": {
+   "chart.ti2": "4e77b222a452dc6205876ff96ee2cea181bcdc2781ae94464d9ebdec8ba6eabb",
+   "chart.i1io.json": "413a05d082a1ae051bebb6ab9c0d0c7bd86d66ffbfd4a73450a2761b61278f83",
+   "chart.strips.json": "399037effd044ff4f9dc2d8f10add3902f9b8467d9f9034736bf83cd4c70f5fc",
+   "chart.channels.json": "4d66a3553325ef69c8113ed4c00cc01c634fb8d323bfef44802320c7d8a1824e"
+  },
+  "manual_Letter_gaps": {
+   "chart.ti2": "c65b72dc9a04fd2cb5b886bcb3a49dfecff113ef529944449568055e78bca488",
+   "chart.i1io.json": "082896a37b648b57d61408d8264e81f3b21259ddd0ff6d65cb8d47ac47271abf",
+   "chart.strips.json": "04b44eb7e7f11b6d3bd9b152e3e871c23791c8780225a9d7e8e1f149e6478b17",
+   "chart.channels.json": "8d989c1893c0d30ae20bef859d43b98ffef920059afd6cff11f063314716b6b1"
+  },
+  "manual_Letter_label6": {
+   "chart.ti2": "2ac2edd6c44005c2bc60dc49388a7644b4d888060638bee5741e51347ab5bb8c",
+   "chart.i1io.json": "c57f401b294a4d4237cd47c4dbf327823fbc1720c652ff38b258f0c0922937f8",
+   "chart.strips.json": "878f83fc752a0fff1a5b696f02e056219bd66b536642904c6be6b8df4a9a144d",
+   "chart.channels.json": "731e9398fb7357b6ecae3c16afbc54a7ef705c7e8cb664dc6b8c20287da0b6fb"
+  },
+  "manual_Letter_nocross": {
+   "chart.ti2": "4e77b222a452dc6205876ff96ee2cea181bcdc2781ae94464d9ebdec8ba6eabb",
+   "chart.i1io.json": "413a05d082a1ae051bebb6ab9c0d0c7bd86d66ffbfd4a73450a2761b61278f83",
+   "chart.strips.json": "399037effd044ff4f9dc2d8f10add3902f9b8467d9f9034736bf83cd4c70f5fc",
+   "chart.channels.json": "f338ce5777fbbadc44e6f252d54ab2880742d335e08819cb95b504c0db51f380"
+  },
+  "manual_Letter_nolabels": {
+   "chart.ti2": "4e77b222a452dc6205876ff96ee2cea181bcdc2781ae94464d9ebdec8ba6eabb",
+   "chart.i1io.json": "dc1da58ad03b86bdb115805c95ee7bf9b2de1d1b9830d566f3d4d9ca0e5df53e",
+   "chart.strips.json": "399037effd044ff4f9dc2d8f10add3902f9b8467d9f9034736bf83cd4c70f5fc",
+   "chart.channels.json": "ac94b475d46901f4e034d1e2299b4fa98b5f38993767c96e9f95ede21014cc00"
+  },
+  "manual_Letter_noletters": {
+   "chart.ti2": "4e77b222a452dc6205876ff96ee2cea181bcdc2781ae94464d9ebdec8ba6eabb",
+   "chart.i1io.json": "dc1da58ad03b86bdb115805c95ee7bf9b2de1d1b9830d566f3d4d9ca0e5df53e",
+   "chart.strips.json": "399037effd044ff4f9dc2d8f10add3902f9b8467d9f9034736bf83cd4c70f5fc",
+   "chart.channels.json": "213d82494f7ad701264bb7dc02e63fcd114fe3f132c9697c1cfbfb80c0a87eba"
+  },
+  "manual_Letter_none": {
+   "chart.ti2": "cbd10c9985fc6d24857e5ed046496ce9cafba5718d0d36f5d634dbc306d86b72",
+   "chart.i1io.json": "7e668359fc99dd91530e459eeeaa4cba2c9e0c3ace8123653f5ad6f014f0d005",
+   "chart.strips.json": "3f99dec4dd34f8808a3d2629d37a7f4de9f1d113f262c3169c0af649dbdea1d0",
+   "chart.channels.json": "446630a6d9fa3f0a8b3aa8bb70045415618c7a4b4a774bf867f1eafb31154235"
+  },
+  "manual_Letter_pdf": {
+   "chart.ti2": "c2dbd3a9b20dab4a1a6034cda8f1dac83ee46738400e90a13b0fe3669d3b408a",
+   "chart.i1io.json": "bac8264a9c2025d2eefe6b51c4236c9d11eb593939437b4b0c3bd30eb2bf440e",
+   "chart.strips.json": "28f01ad365edbc98ff9822aad7d3da485bef74526d2cdfe4776a137e8070e5ba",
+   "chart.channels.json": "4b83d9203b846c6f8d52a5d0d40956428aec61c6f49ed9b0f61911ae9fca7a9f"
+  },
+  "manual_Letter_sheet_text": {
+   "chart.ti2": "2dbe09f147ab1034b87b2ffac72022e35919c88858b462dcac272c72863dadc7",
+   "chart.i1io.json": "ab342be313886a30c4da9166d7c55251a721c1fc7d43c16b514eb74b7345e6bd",
+   "chart.strips.json": "83774f026eedf9e646b38be117b9f57f4105dba699428e99f49f5387c45e4689",
+   "chart.channels.json": "2e5629794baadb9ab5bb1e304291116f3c9942ea6fc608d5be3cdbeb78755f94"
+  },
+  "manual_Letter_verification": {
+   "chart.ti2": "6e24a9177c5ef901f4a9af06a47a9f0d0c4058ea4c8b91fff52fc20b75fdfe1c",
+   "chart.i1io.json": "d68aff96a9604b40022c8762ce13cae6a5f885b9c537d4b383b1d193569be768",
+   "chart.strips.json": "463b41bfc1a84f2b7a212db643944a008890f70006fc96b6bdb23bb9788e8aea",
+   "chart.channels.json": "03384cca136e97e4b4e29bdbb610b37656dc4825ad4e2005c86bc8a037b7e436"
+  }
+ }
+}

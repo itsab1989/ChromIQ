@@ -164,10 +164,10 @@ def test_generate_says_the_sizes_in_the_log(tmp_path, monkeypatch):
     want = "[INFO] " + C.old_size_message(kw)
     assert "Strip gap: 4 mm" in want and lines().count(want) == 1
     kw.update({C.LIMITS_KEY: 2, "strip_gap": 0.0, "patch_w": 6.0,
-               C.CROSSES_KEY: False})
+               C.AIM_MARKS_KEY: False})
     got = lines()
-    assert "[INFO] " + M._I1IO_NARROW_KEEPS_CROSSES in got
-    assert not any(M._I1IO_NARROW_KEEPS_CROSSES[:30] in ln
+    assert "[INFO] " + M._I1IO_PAGE_GETS_BRACKETS in got
+    assert not any(M._I1IO_PAGE_GETS_BRACKETS[:30] in ln
                    and ln.startswith("[WARNING]") for ln in got)
 
 
@@ -315,7 +315,7 @@ def _geometry(paper, across, along=10.0, gap=0.0):
     g = instruments.geom_from_build_kwargs({
         "instrument": "IO2", "paper": paper, "patch_w": across,
         "patch_h": along, "strip_gap": gap, C.LIMITS_KEY: 2,
-        C.CROSSES_KEY: False})
+        C.AIM_MARKS_KEY: False})
     n = geometry.patches_per_sheet(g, w, h)
     return g, geometry.compute(g, w, h, n), w, h
 
@@ -361,11 +361,11 @@ def test_one_strip_off_is_refused_or_the_page_keeps_its_crosses(paper, across):
         assert not kept and seen
 
 
-def test_such_a_page_keeps_its_crosses_and_says_so(tmp_path):
+def test_such_a_page_gets_its_brackets_and_says_so(tmp_path):
     from tests.test_i1io_chart import _ti1
     from workflow.layout_engine import chart
     from workflow import measurement_messages as M
-    for across, aim, said in ((6.0, "crosses", True),
+    for across, aim, said in ((6.0, "corner brackets", True),
                               (8.0, "corner patches", False)):
         out = tmp_path / str(across)
         out.mkdir()
@@ -375,14 +375,14 @@ def test_such_a_page_keeps_its_crosses_and_says_so(tmp_path):
             dpi=100, seed=1, chart_date="x", patch_w=across, patch_h=10.0,
             i1io_limits=2, i1io_crosses=False)
         side = json.loads((out / "c.i1io.json").read_text(encoding="utf-8"))
-        assert (M._I1IO_NARROW_KEEPS_CROSSES in r.notes) == said
-        assert M._I1IO_NARROW_KEEPS_CROSSES not in r.warnings
+        assert (M._I1IO_PAGE_GETS_BRACKETS in r.notes) == said
+        assert M._I1IO_PAGE_GETS_BRACKETS not in r.warnings
         # the panel says it before Generate, too
         _s, notes = C.preview_checks({
             "instrument": "IO2", "paper": "A4", "dpi": 100,
             "patch_w": across, "patch_h": 10.0, "i1io_limits": 2,
             "i1io_crosses": False, "area_target_count": 500})
-        assert (M._I1IO_NARROW_KEEPS_CROSSES in notes) == said
+        assert (M._I1IO_PAGE_GETS_BRACKETS in notes) == said
         assert side["pages"][0]["aim"] == aim
 
 
@@ -391,7 +391,7 @@ def test_the_strip_gap_counts_for_the_strip_pitch(tmp_path):
     the corner by 8.5 mm, which is seen, so the corner patches are aimed at."""
     from tests.test_i1io_chart import _ti1
     from workflow.layout_engine import chart
-    for gap, aim in ((3.0, "corner patches"), (0.0, "crosses")):
+    for gap, aim in ((3.0, "corner patches"), (0.0, "corner brackets")):
         out = tmp_path / str(gap)
         out.mkdir()
         chart.build_chart(
@@ -402,10 +402,10 @@ def test_the_strip_gap_counts_for_the_strip_pitch(tmp_path):
         assert side["pages"][0]["aim"] == aim, gap
 
 
-def test_without_room_for_its_crosses_such_a_page_is_refused(tmp_path):
+def test_without_room_for_its_brackets_such_a_page_is_refused(tmp_path):
     from tests.test_i1io_chart import _ti1
     from workflow.layout_engine import chart
-    with pytest.raises(C.I1ioSheetRefused, match="so narrow"):
+    with pytest.raises(C.I1ioSheetRefused, match="needs its corner brackets"):
         chart.build_chart(
             _ti1(tmp_path / "c.ti1", 500), tmp_path / "c", instrument="IO2",
             paper="A4", dpi=100, seed=1, chart_date="x", patch_w=6.0,

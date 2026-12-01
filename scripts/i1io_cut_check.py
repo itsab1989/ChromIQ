@@ -9,9 +9,11 @@ analysis only the script
 
 1. finds the grey CUT LINES (40 % black, thin, right across the paper) and the paper's edges, and
    divides the page into pieces;
-2. in every piece finds the three aiming CROSSES (a 6 mm cross in a 5 mm square, thin black lines),
-   measures the distances between them, and from them where the piece's four edges must be: every
-   edge must be a cut line or the paper's edge;
+2. in every piece finds the three aiming marks: the thin CORNER BRACKETS (two hairlines at a right
+   angle, 4 mm along the strips and 2.2 mm across; since 1 Dec 2026) and, on a chart of 4.3.79 or
+   earlier, the CROSSES (a 6 mm cross in a 5 mm square), measures the distances between them, and
+   from them where the piece's four edges must be: every edge must be a cut line or the paper's
+   edge;
 3. finds the PATCH edges along and across the strips where the side file has them;
 4. looks into EVERY patch: it must be one colour all over (a patch that lies a little off holds a
    part of its neighbour or a spacer), and the patches' colours must follow the chart's own in
@@ -180,6 +182,50 @@ def crosses(grey, mmx, mmy, box) -> "list[tuple[float, float]]":
     return out
 
 
+def brackets(grey, mmx, mmy, box) -> "list[tuple[float, float]]":
+    """The corners (mm on the page) of the corner brackets in *box* (mm): a thin connected dark
+    L, about 2.2 x 4 mm either way round (a piece may be turned), whose one full row and one
+    full column (each a hairline, not a bold stroke) meet at a corner of its box. The corner is
+    where the middles of the two hairlines cross."""
+    x0, y0, x1, y1 = box
+    a, b = int(x0 / mmx), int(x1 / mmx)
+    c, d = int(y0 / mmy), int(y1 / mmy)
+    mask = grey[c:d, a:b] < 110
+    out = []
+    for (r0, r1, k0, k1) in _components(mask):
+        h, w = (r1 - r0 + 1) * mmy, (k1 - k0 + 1) * mmx
+        short, long_ = sorted((h, w))
+        if not (1.9 < short < 2.8 and 3.7 < long_ < 4.6):
+            continue
+        sub = mask[r0:r1 + 1, k0:k1 + 1]
+        n, m = sub.shape
+        rows, cols = sub.mean(axis=1), sub.mean(axis=0)
+        ry = np.flatnonzero(rows > 0.9)
+        rx = np.flatnonzero(cols > 0.9)
+        if not len(ry) or not len(rx):
+            continue
+        # hairlines: the full rows and columns together no thicker than 0.5 mm, at an end
+        if len(ry) * mmy > 0.5 or len(rx) * mmx > 0.5:
+            continue
+        if not ((ry.max() < n / 3 or ry.min() > 2 * n / 3)
+                and (rx.max() < m / 3 or rx.min() > 2 * m / 3)):
+            continue
+        # ...and nothing else: off those two hairlines the box is paper (a letter is not)
+        rest = sub.copy()
+        rest[max(0, ry.min() - 1):ry.max() + 2, :] = False
+        rest[:, max(0, rx.min() - 1):rx.max() + 2] = False
+        if rest.mean() > 0.02:
+            continue
+        out.append(((a + k0 + rx.mean() + 0.5) * mmx, (c + r0 + ry.mean() + 0.5) * mmy))
+    return out
+
+
+def aim_marks(grey, mmx, mmy, box, aim: str) -> "list[tuple[float, float]]":
+    """The points a page is aimed at, by what it records: its brackets, or (4.3.79 and
+    earlier) its crosses."""
+    return (crosses if aim == "crosses" else brackets)(grey, mmx, mmy, box)
+
+
 # ---- the patches ----------------------------------------------------------------------------
 
 def edges_along(rgb, mmx, mmy, p0, p1, half_mm=1.0) -> "tuple[np.ndarray, np.ndarray]":
@@ -237,13 +283,14 @@ def check_piece(grey, rgb, mmx, mmy, box, side: dict, page: int, tol: float,
     """The measured piece *box* against page *page* (0-based) of the side file."""
     want_pts = {a["number"]: a["page_mm"] for a in side["pages"][page]["aim_points"]}
     out = {"page": page + 1, "box_mm": [round(v, 3) for v in box], "problems": []}
-    found = crosses(grey, mmx, mmy, box)
-    out["crosses"] = [[round(v, 3) for v in f] for f in found]
-    if side["pages"][page].get("aim") != "crosses":
-        out["problems"].append("this page carries no crosses: nothing to measure from")
+    aim = side["pages"][page].get("aim")
+    found = aim_marks(grey, mmx, mmy, box, aim)
+    out["crosses"] = [[round(v, 3) for v in f] for f in found]      # (the marks found)
+    if aim not in ("crosses", "corner brackets"):
+        out["problems"].append("this page carries no aiming marks: nothing to measure from")
         return out
     if len(found) != 3:
-        out["problems"].append(f"{len(found)} crosses found, not 3")
+        out["problems"].append(f"{len(found)} aiming marks found, not 3")
         return out
     # which found cross is which: by the side lengths (as it is, or turned any way)
     want = [want_pts[k] for k in (1, 2, 3)]
@@ -363,13 +410,16 @@ def check(path, side_path, size_mm=None, pages=None, tol=0.1, page_no=0, dpi=600
     colours = colours_of(Path(ti2))
     grey, rgb, mmx, mmy = load(Path(path), size_mm, page_no, dpi)
     boxes = pieces(rgb, mmx, mmy)
-    printed = [b for b in boxes if crosses(grey, mmx, mmy, b)]
+    aims = {pg.get("aim") for pg in side.get("pages") or []}
+    printed = [b for b in boxes if brackets(grey, mmx, mmy, b)
+               or ("crosses" in aims and crosses(grey, mmx, mmy, b))]
     problems = []
     if pages is None:
         # every piece of the sheet, as long as the chart has pages for them
         pages = list(range(1, min(len(boxes), len(side["pages"])) + 1))
     if len(printed) != len(pages):
-        problems.append(f"{len(printed)} pieces with crosses found, {len(pages)} pages asked for")
+        problems.append(f"{len(printed)} pieces with aiming marks found, {len(pages)} pages "
+                        "asked for")
     res = {"page_mm": [round(rgb.shape[1] * mmx, 3), round(rgb.shape[0] * mmy, 3)],
            "cut_x_mm": [round(v, 3) for v in cut_lines(rgb, mmx, mmy, "x")],
            "cut_y_mm": [round(v, 3) for v in cut_lines(rgb, mmx, mmy, "y")],

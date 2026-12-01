@@ -360,9 +360,15 @@ def outer_corner_mm(i1io: dict, aim: dict) -> "tuple[float, float]":
 def aims_of(i1io: dict, page: int, at: str = AIM_CENTRES):
     """The three aim points of *page* in aiming order. *at* = "corners" (Aim at: Outer patch
     corners): a corner patch's ``page_mm`` is its OUTER CORNER (its centre kept as
-    ``centre_mm``, and ``aim_at`` = "corners"); crosses are never changed. Only the aimed points
+    ``centre_mm``, and ``aim_at`` = "corners"); brackets are never changed, and a page aimed at
+    crosses (a chart of 4.3.79 or earlier) is refused. Only the aimed points
     change: every patch and run-end target still comes from the side file through the fit."""
     pts = sorted(i1io["pages"][page]["aim_points"], key=lambda a: a["number"])
+    if any(a.get("target") == "cross" for a in pts):
+        # 1 Dec 2026: a chart printed with aiming crosses (4.3.79 or earlier) is refused: the
+        # second line behind START's own check (`job`), before any aim is asked for
+        raise PlanRefused(f"page {page + 1} of this sheet is aimed at aiming crosses, which "
+                          "i1iO charts no longer have: make the chart again")
     if len(pts) != 3:
         raise PlanRefused(f"page {page + 1} of this sheet has {len(pts)} aim points, not three")
     if at not in AIM_WAYS:

@@ -15,13 +15,14 @@ spacers, the TIFF, the PDF, the ``.ti2`` and ``.strips.json`` are the engine's
 (`workflow.layout_engine.chart.build_chart`), with the settings an i1iO chart
 fixes (:func:`fixed_build_kwargs`). This module adds the rest:
 
-* three numbered aiming marks. On the table (sheet turned) they sit top-left
+* three thin corner brackets to aim at ("Aiming marks", the default; until
+  4.3.79 numbered crosses). On the table (sheet turned) they sit top-left
   (1), bottom-left (2) and bottom-right (3), the order i1Profiler asks for;
-  on the portrait page that is bottom-left, bottom-right and top-right. Their
-  digits, the chart's name, the page "N/M", the sheet text and the ChromIQ
-  wordmark are printed turned, so they read the right way up on the table.
-  No arrow: the person aims at the numbers, so either quarter turn is aimed
-  in the right order and the fit from the three points places every patch;
+  on the portrait page that is bottom-left, bottom-right and top-right, just
+  outside the corners of a full page's patch grid. The chart's name, the
+  page "N/M", the sheet text and the ChromIQ wordmark are printed turned, so
+  they read the right way up on the table. Without marks the person aims at
+  three corner patches;
 * a check, before anything is written, that every patch, every strip's
   run-in and run-out and every mark is on the sheet and clear of each other
   (:func:`check_sheet`);
@@ -586,7 +587,7 @@ def fixed_build_kwargs(kw: dict) -> dict:
     place is the turned text line), the strip letters at the page's top text
     edge, and margins never below the safe minimum (`table_facts.margins_mm`:
     the letters and the run-in above every strip, the run-out below, the
-    marks' zones at the sides). What a person may set is kept, inside the
+    brackets' bands at the sides). What a person may set is kept, inside the
     table's limits: the patch size, the spacers (none, coloured or black and
     white; default coloured), the gaps, the labels and the margins. Used by
     the capacity estimate and by the build alike, so the two cannot disagree."""
@@ -610,7 +611,12 @@ def fixed_build_kwargs(kw: dict) -> dict:
         mode = "none"
     if hexed:
         mode = "none"        # a honeycomb has no spacers: its patches touch
-    crosses = crosses_of(kw)
+    # THE BANDS THE BRACKETS KEEP (Basti, 1 Dec 2026): a square chart with
+    # brackets keeps the 15 mm side bands the crosses had, so every patch
+    # stays where 4.3.79 put it. A honeycomb always has its brackets but lays
+    # out as it did without crosses (its brackets hug the block), whatever
+    # the stored choice says.
+    bands = reserves_bands(kw)
     clip = clip_width_of(kw)
     least = least_margins_mm(kw)
     asked = kw.get("margins")
@@ -622,17 +628,18 @@ def fixed_build_kwargs(kw: dict) -> dict:
     # 2): the patch block moves by it, so the floor on the side it moves
     # towards grows by as much, and the fit lays out what then still fits
     # (fewer patches, as on other instruments) instead of a block that
-    # Generate refuses for touching a cross.
+    # Generate refuses for touching a bracket.
     ox, oy = _mm(kw.get("offset_x"), 0.0), _mm(kw.get("offset_y"), 0.0)
     t_, r_, b_, l_ = least
-    if (not asked or kw.get(GUIDED_KEY)) and not crosses:
-        # 4.3.57 (item 29): THE CROSSES NEVER MOVE A PATCH. Margins nobody
-        # set (Guided has no margin boxes) are the crosses' own, so the block,
-        # its grid and every patch stay where they are with the crosses (and
-        # a page that must keep its crosses has their room). Only margins a
-        # person sets by hand in Manual go below them (down to `least`).
+    if (not asked or kw.get(GUIDED_KEY)) and not bands:
+        # 4.3.57 (item 29): THE AIMING MARKS NEVER MOVE A PATCH. Margins
+        # nobody set (Guided has no margin boxes) are the brackets' own, so
+        # the block, its grid and every patch stay where they are with them.
+        # Only margins a person sets by hand in Manual go below them (down to
+        # `least`).
         t_, r_, b_, l_ = (max(a, b) for a, b in zip(
-            least, least_margins_mm({**kw, CROSSES_KEY: True})))
+            least, least_margins_mm({**kw, AIM_MARKS_KEY: True,
+                                     HEX_KEY: False})))
     least_fit = (t_ + max(0.0, -oy), r_ + max(0.0, ox),
                  b_ + max(0.0, oy), l_ + max(0.0, -ox))
     margins = (tuple(max(a, m) for a, m in zip(asked, least_fit))
@@ -661,10 +668,8 @@ def fixed_build_kwargs(kw: dict) -> dict:
         margins=margins, use_instrument_margins=True,
         layout_mode="patch_first",
         # Manual's "Patch area alignment" when a person chose one for the
-        # i1iO (ALIGN_KEY); else centred between the crosses, and without
-        # them at the patch numbers, so what is left over goes to the
-        # table's bottom edge, where the text line is (`free_text_plan`)
-        patch_area_align=align_of(kw, crosses),
+        # i1iO (ALIGN_KEY); else centred (`table_facts.ALIGN_WITH_MARKS`)
+        patch_area_align=align_of(kw, bands),
         density=1, cm_stagger=False, nolpcbord=True, clip_band=0.0,
         # THE ONE PLACE an i1iO geometry is told it is a honeycomb (item
         # 80d): from the recipe's own `i1io_hex` only. A generic `hflag` or
@@ -691,7 +696,7 @@ def fixed_build_kwargs(kw: dict) -> dict:
         row_indicator_rotation=F.LABEL_TURN_DEG.value,
     )
     out[LABELS_KEY] = labels
-    out[CROSSES_KEY] = crosses
+    out[AIM_MARKS_KEY] = brackets_of(kw)
     if hexed:
         out[HEX_KEY] = True
         out[HEX_TURNED_KEY] = bool(turned)
@@ -714,16 +719,16 @@ def fixed_build_kwargs(kw: dict) -> dict:
         # band down the page's LEFT edge (the table's top edge), from the
         # paper edge to *clip* mm in, its content from the "Clip" text
         # distance (10 mm, as the patch numbers) and CLIP_EDGE_MM from the
-        # page's top and bottom, or clear of cross 1 in the bottom-left
-        # corner (`clip_bottom_mm`). Off, none of these keys is touched, so
-        # a chart without the band is built exactly as before.
+        # page's top and bottom, or CLIP_BOTTOM_MM from the bottom edge
+        # (`clip_bottom_mm`). Off, none of these keys is touched, so a chart
+        # without the band is built exactly as before.
         mode = str(kw.get("clip_content_mode") or "off")
         out.update(
             clip_band=clip, clip_border_width=clip, clip_side="left",
             clip_content_mode=mode if mode != "off" else "notes",
             text_edge_top=F.CLIP_EDGE_MM.value,
-            # ALWAYS clear of cross 1, crosses or not (review R5): without
-            # them a short last page still keeps its crosses (`page_crosses`)
+            # the content's bottom end where it was in 4.3.79 (clear of
+            # cross 1 then, review R5), with marks or without
             text_edge=clip_bottom_mm(True))
     return out
 
@@ -731,13 +736,13 @@ def fixed_build_kwargs(kw: dict) -> dict:
 def least_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
     """The smallest margins ``(top, right, bottom, left)`` the i1iO chart
     *kw* (build kwargs) may have (`table_facts.margins_mm`): the runs, the
-    strip letters' band, the crosses' bands or the printer's edge, the
+    strip letters' band, the brackets' bands or the printer's edge, the
     patch numbers and the clip border, as asked for. The build floors the
     margins with this, and Manual's margin boxes offer nothing below it."""
     labels = label_wishes(kw)
     top, right, bottom, left = F.margins_mm(
         labels.rows, labels.size, numbers=labels.columns,
-        crosses=crosses_of(kw), clip_mm=clip_width_of(kw),
+        brackets=reserves_bands(kw), clip_mm=clip_width_of(kw),
         letter_band=letter_band_for(labels), numbers_edge=numbers_edge_of(kw))
     # THE RUNS STAY INSIDE THE ARM'S REACH: the ends of a piece longer than
     # it, with its letters off, are floored so that a run spans at most it
@@ -789,8 +794,12 @@ def numbers_edge_of(kw: dict) -> float:
     return max(1.0, _mm(v, F.NUMBERS_EDGE_MM.value))
 
 
-#: The build-kwargs key for "Aiming crosses" (Manual, Guided, recipes).
-CROSSES_KEY = "i1io_crosses"
+#: The build-kwargs key for "Aiming marks" (Manual, Guided, recipes): True =
+#: Corner brackets (the default), False = No aiming marks. THE NAME IS
+#: HISTORICAL: until 4.3.79 it was "Aiming crosses"; the stored bool means
+#: the same choice (marks or none), so presets, defaults and per-target
+#: settings carry over unchanged.
+AIM_MARKS_KEY = "i1io_crosses"
 
 # ---- HEXAGONAL PATCHES (item 80d, the i1iO Beta, PATCH BY PATCH ONLY) ----------
 #: Manual's "Patch shape" for the i1iO (`LayoutRecipe.i1io_hex`): True = a
@@ -865,17 +874,20 @@ def clip_width_of(kw: dict) -> float:
     return max(width, F.CLIP_MIN_MM.value)
 
 
-def clip_bottom_mm(crosses: bool) -> float:
+#: How far the clip border's content keeps from the page's bottom edge when
+#: it is on: FROZEN at the number of 4.3.79, where it ended past cross 1's
+#: zone (the cross, its digit and its clearance) plus LABEL_CLEAR_MM. The
+#: crosses are gone (1 Dec 2026); the band's content stays where it was.
+CLIP_BOTTOM_MM = 21.0
+
+
+def clip_bottom_mm(marked: bool = True) -> float:
     """How far the clip border's content keeps from the page's bottom edge:
-    `table_facts.CLIP_EDGE_MM`, or with the crosses past cross 1's zone (the
-    cross, its digit and its clearance, in the page's bottom-left corner)
-    plus LABEL_CLEAR_MM."""
-    if not crosses:
+    CLIP_BOTTOM_MM (the 4.3.79 place), or `table_facts.CLIP_EDGE_MM` when
+    *marked* is False."""
+    if not marked:
         return F.CLIP_EDGE_MM.value
-    w, h = 210.0, 297.0              # the zone's distance from the edge is
-    zone = mark_zone(marks(w, h)[0])  # the same on every sheet
-    return max(F.CLIP_EDGE_MM.value,
-               round(h - zone[1] + F.LABEL_CLEAR_MM.value, 4))
+    return max(F.CLIP_EDGE_MM.value, CLIP_BOTTOM_MM)
 
 
 def clip_area(geom, w: float, h: float
@@ -904,46 +916,46 @@ def clip_band_mm(geom) -> "tuple[float, float] | None":
 ALIGN_KEY = "i1io_align"
 
 
-def align_of(kw: dict, crosses: bool) -> str:
+def align_of(kw: dict, marked: bool) -> str:
     """Where the patch block sits: the alignment chosen for the i1iO, else
-    `table_facts.ALIGN_WITH_CROSSES` / `ALIGN_WITHOUT_CROSSES`."""
+    `table_facts.ALIGN_WITH_MARKS` / `ALIGN_WITHOUT_MARKS`."""
     asked = str(kw.get(ALIGN_KEY) or "")
     if asked in F.ALIGNMENTS:
         return asked
-    return (F.ALIGN_WITH_CROSSES.value if crosses
-            else F.ALIGN_WITHOUT_CROSSES.value)
+    return (F.ALIGN_WITH_MARKS.value if marked
+            else F.ALIGN_WITHOUT_MARKS.value)
 
 #: What a chart's files record as the thing to aim at (`.ti2` keyword
 #: CHROMIQ_I1IO_AIM and the side file's "aim"). A chart that records nothing
-#: (made before the option) is AIM_UNKNOWN.
+#: (made before the option) is AIM_UNKNOWN. AIM_CROSSES is only READ: a chart
+#: printed with crosses by 4.3.79 or earlier, which the table refuses at START
+#: (`table.job`) and in `table.scan.aims_of`; no chart is made with them any more.
 AIM_CROSSES = "crosses"
 AIM_CORNERS = "corner patches"
-#: item 80d: a honeycomb without crosses is aimed at its printed corner brackets
+#: aimed at its printed corner brackets (hexagons since item 80d, square
+#: charts since 1 Dec 2026)
 AIM_BRACKETS = "corner brackets"
 AIM_UNKNOWN = "unknown"
 AIM_KEYWORD = "CHROMIQ_I1IO_AIM"
-#: Without the crosses: the three patches aimed at, per page, in aiming
-#: order, e.g. "1: A1 W1 W24; 2: X1 AT1 AT24" ("2: crosses" for a page that
-#: keeps them, `page_crosses`).
+#: Without marks: the three patches aimed at, per page, in aiming order,
+#: e.g. "1: A1 W1 W24; 2: brackets" ("brackets" for a page that has them,
+#: `page_brackets`).
 AIM_PATCHES_KEYWORD = "CHROMIQ_I1IO_AIM_PATCHES"
-#: Whether the aiming points' numbers 1, 2, 3 are printed on the sheet: "yes"
-#: beside every cross (they cost nothing, `digit_offset`), "no" on a chart
-#: aimed at its corner patches. The later on-screen overlay adds numbers only
-#: where none are printed: never a second set (the owner, 2026-11-13).
+#: Whether the aiming points' numbers 1, 2, 3 are printed on the sheet:
+#: always "no" since 1 Dec 2026 (the brackets carry no digits; the aiming
+#: page and the preview's ring say which is next). "yes" was printed beside
+#: the crosses of 4.3.79 and earlier.
 AIM_DIGITS_KEYWORD = "CHROMIQ_I1IO_AIM_DIGITS"
 
 
-def aim_patches_value(geom, layout, w: float, h: float, crosses,
+def aim_patches_value(geom, layout, w: float, h: float, brackets,
                       patterns: "tuple | None" = None) -> str:
-    """The value of AIM_PATCHES_KEYWORD for a chart with *crosses* (one
+    """The value of AIM_PATCHES_KEYWORD for a chart with *brackets* (one
     answer, or one per page)."""
     parts = []
     for page in range(layout.pages):
-        if on_page(crosses, page):
-            parts.append(f"{page + 1}: crosses")
-            continue
-        if geom_is_hex(geom):
-            parts.append(f"{page + 1}: brackets")      # item 80d
+        if on_page(brackets, page):
+            parts.append(f"{page + 1}: brackets")
             continue
         names = [p["patch"] for p in aim_points(geom, layout, w, h, page,
                                                 False, patterns)]
@@ -951,21 +963,39 @@ def aim_patches_value(geom, layout, w: float, h: float, crosses,
     return "; ".join(parts)
 
 
-def crosses_of(kw: dict) -> bool:
-    """Whether *kw* asks for the aiming crosses (default on)."""
-    v = kw.get(CROSSES_KEY)
-    return F.AIM_CROSSES.value if v is None else bool(v)
+def brackets_of(kw: dict) -> bool:
+    """The person's "Aiming marks" choice in *kw*: True = Corner brackets
+    (the default), False = No aiming marks. A honeycomb has its brackets
+    whatever this says (`marked_of`)."""
+    v = kw.get(AIM_MARKS_KEY)
+    return F.AIM_BRACKETS.value if v is None else bool(v)
 
 
-def aim_of(crosses: bool, hexed: bool = False) -> str:
-    if crosses:
-        return AIM_CROSSES
-    return AIM_BRACKETS if hexed else AIM_CORNERS
+def marked_of(kw: dict) -> bool:
+    """Whether the chart *kw* is aimed at its brackets on every page: Corner
+    brackets chosen, or a honeycomb (always brackets)."""
+    return hex_of(kw) or brackets_of(kw)
+
+
+def reserves_bands(kw: dict) -> bool:
+    """Whether the chart *kw* keeps the 15 mm side bands as its FLOOR
+    (`table_facts.DEFAULT_SIDE_MM`): a square chart with brackets. A
+    honeycomb's brackets hug its block, so it keeps the floors it had
+    without crosses (4.3.74 to 4.3.79), and margins nobody set are the
+    bands either way (`fixed_build_kwargs`)."""
+    return brackets_of(kw) and not hex_of(kw)
+
+
+def aim_of(brackets: bool, hexed: bool = False) -> str:
+    if brackets or hexed:
+        return AIM_BRACKETS
+    return AIM_CORNERS
 
 
 def aim_recorded(ti2_path) -> str:
     """What the chart *ti2_path* records as the thing to aim at:
-    AIM_CROSSES, AIM_CORNERS, or AIM_UNKNOWN (no record, or unreadable).
+    AIM_BRACKETS, AIM_CORNERS, AIM_CROSSES (a 4.3.79 or older chart), or
+    AIM_UNKNOWN (no record, or unreadable).
     The side file ``<stem>.i1io.json`` beside it is asked when the `.ti2`
     has no keyword."""
     import re
@@ -1028,13 +1058,14 @@ def aim_details(ti2_path) -> dict:
     return out
 
 
-def capacity(kw: dict, crosses: bool, smallest: bool = False) -> int:
+def capacity(kw: dict, brackets: bool, smallest: bool = False) -> int:
     """Patches per sheet for the i1iO build kwargs *kw* with or without the
-    crosses (the same geometry the build uses). *smallest*: with every margin
-    at the smallest the build allows for that choice (`least_margins_mm`),
-    what a person can reach by lowering the margins in Manual."""
+    brackets (the same geometry the build uses). *smallest*: with every
+    margin at the smallest the build allows for that choice
+    (`least_margins_mm`), what a person can reach by lowering the margins in
+    Manual."""
     from workflow.layout_engine import geometry, instruments, papers
-    k = {**kw, "instrument": "IO2", CROSSES_KEY: bool(crosses)}
+    k = {**kw, "instrument": "IO2", AIM_MARKS_KEY: bool(brackets)}
     if smallest:
         k["margins"] = least_margins_mm(k)
         k.pop(GUIDED_KEY, None)
@@ -1082,59 +1113,21 @@ def refuse_bad_pieces(kw: dict) -> None:
 
 # ---- where everything goes, in mm on the portrait page -----------------------
 
-@dataclass(frozen=True)
-class Mark:
-    number: int
-    corner: str            # on the TABLE, the sheet laid across it
-    centre_mm: "tuple[float, float]"   # on the PAGE
-
-
-def marks(w: float, h: float) -> "list[Mark]":
-    """The three aiming marks, in the order the person aims at them. The
-    sheet lies across the table turned a quarter turn CLOCKWISE (its top edge
-    to the person's right, so strip A is the top strip on the table), so the
-    table's top-left is the page's bottom-left, and so on."""
-    i = F.MARK_INSET_MM.value
-    return [Mark(1, "top-left", (i, h - i)),
-            Mark(2, "bottom-left", (w - i, h - i)),
-            Mark(3, "bottom-right", (w - i, i))]
-
-
-def digit_offset(mark: Mark) -> "tuple[float, float]":
-    """Where a mark's digit sits from its centre, on the page: beside the
-    cross ALONG the strips, towards the middle of the page, in the side band
-    the cross needs anyway, where no strip, run or label ever is. It costs
-    no patch: beside the cross ACROSS the strips it widened both side bands
-    by 5 mm and cost a strip on A4 and two on Letter (the owner, 2026-11-13).
-    On the table the digit stands to the right of crosses 1 and 2 and to the
-    left of cross 3, towards the middle of the edge, upright."""
-    away = F.MARK_CROSS_MM.value / 2.0 + 1.0 + F.MARK_DIGIT_MM.value / 2.0
-    cy = mark.centre_mm[1]
-    return ((0.0, -away) if cy > F.MARK_INSET_MM.value * 2 else (0.0, away))
-
-
-def mark_zone(mark: Mark) -> "tuple[float, float, float, float]":
-    """``(x0, y0, x1, y1)`` the mark and its digit take, plus the clearance."""
-    cx, cy = mark.centre_mm
-    half = F.MARK_CROSS_MM.value / 2.0
-    clear = F.MARK_CLEAR_MM.value
-    dx, dy = digit_offset(mark)
-    dh = F.MARK_DIGIT_MM.value / 2.0
-    x0, x1 = min(cx - half, cx + dx - dh), max(cx + half, cx + dx + dh)
-    y0, y1 = min(cy - half, cy + dy - dh), max(cy + half, cy + dy + dh)
-    return (x0 - clear, y0 - clear, x1 + clear, y1 + clear)
-
-
-def page_patches(geom, layout, w: float, h: float, page: int
+def page_patches(geom, layout, w: float, h: float, page: int,
+                 full: bool = False
                  ) -> "list[tuple[int, int, int, float, float, float, float]]":
     """``(global slot, strip on the page, position, x0, y0, x1, y1)`` in mm
     for every patch slot on *page*, exactly as `geometry.patch_rects_px` walks
-    them (strip by strip, down each strip)."""
+    them (strip by strip, down each strip). *full*: every slot of a FULL page
+    at that page's place (with its own stagger), printed or not: the grid the
+    corner brackets are set by (`grid_box_mm`)."""
     from workflow.layout_engine import geometry
     place = geometry.placement(geom, w, h, layout)
     steps = layout.steps_in_pass
     first = page * layout.patches_per_page
-    last = min(layout.total_patches, first + layout.patches_per_page)
+    last = first + layout.patches_per_page
+    if not full:
+        last = min(layout.total_patches, last)
     out = []
     hexed = geom_is_hex(geom)
     if hexed:
@@ -1190,12 +1183,21 @@ def scan_strips(cells):
     return out
 
 
-def on_page(crosses, page: int) -> bool:
-    """Whether page *page* carries the crosses: *crosses* is one answer for
-    the whole chart or a list with one per page (`page_crosses`)."""
-    if isinstance(crosses, (list, tuple)):
-        return bool(crosses[page]) if page < len(crosses) else True
-    return bool(crosses)
+def on_page(brackets, page: int) -> bool:
+    """Whether page *page* carries the corner brackets: *brackets* is one
+    answer for the whole chart or a list with one per page
+    (`page_brackets`)."""
+    if isinstance(brackets, (list, tuple)):
+        return bool(brackets[page]) if page < len(brackets) else True
+    return bool(brackets)
+
+
+def in_band(geom, marked: bool) -> bool:
+    """Whether a page's name line goes in the right-hand band between where
+    crosses 2 and 3 were (`text_line_plan`): a square page with brackets, as
+    every 4.3.79 page with crosses had it. A honeycomb's line goes where it
+    went without crosses (`no_marks_plan`), so it does not move either."""
+    return bool(marked) and not geom_is_hex(geom)
 
 
 def page_shapes(layout) -> "list[tuple[int, int, int]]":
@@ -1234,22 +1236,24 @@ def check_maxima(layout, hexagonal: bool = False) -> None:
 
 
 def check_sheet(geom, layout, w: float, h: float,
-                crosses: "bool | list" = True,
+                brackets: "bool | list" = True,
                 reach: "float | None" = None) -> "list[str]":
     """Refuse a layout that could not be printed or read at all, and return
     the reasons a layout is merely risky (Job D, the owner 2026-11-13: "our
     defaults should be safe but advanced users should be able to tweak as
     much as possible"; other instruments warn, they do not refuse).
 
-    Refused (`I1ioSheetRefused`): a cross off the sheet (nothing to aim
-    at), a patch off the sheet, a patch under a cross or in the clip border
-    (ink over the patch, or the band's paper over it: the patch cannot be
-    measured), the clip border over a cross (its paper covers the cross), or
-    the band's printed content over a patch. Returned, translated, for the
-    build to log as warnings: a strip's run near the paper edge, a run
-    touching a cross or the clip border, and the band's content within
-    LABEL_CLEAR_MM of a patch. *crosses*: one answer or one per page;
-    *reach*: how far the band's content reaches (mm from the paper edge,
+    Refused (`I1ioSheetRefused`): a bracket off the sheet (nothing to aim
+    at) or in the clip border (its paper covers it), a bracket's ink on a
+    patch or, on a square chart, on the blank paper a strip's run reads
+    (`_I1IO_BRACKET_ON_PATCH`), a patch off the sheet or in the clip border,
+    the band's printed content over a patch, and brackets so close together
+    that no alignment could be made on them (`legs_refused`). Returned,
+    translated, for the build to log as warnings: a strip's run near the
+    paper edge, a run touching the clip border, the band's content within
+    LABEL_CLEAR_MM of a patch, and brackets close together
+    (`points_far_enough`). *brackets*: one answer or one per page; *reach*:
+    how far the band's content reaches (mm from the paper edge,
     `raster.clip_content_reach_mm`), else the geometry's."""
     from workflow import measurement_messages as _mm
     check_maxima(layout, geom_is_hex(geom))
@@ -1269,42 +1273,53 @@ def check_sheet(geom, layout, w: float, h: float,
         reach = getattr(geom, "clip_content_reach_mm", None)
         if reach is None or reach < 0:       # not measured: the whole band
             reach = band[2]
-    for zx0, zy0, zx1, zy1 in [mark_zone(m) for m in marks(w, h)]:
-        if zx0 < 0 or zy0 < 0 or zx1 > w or zy1 > h:
-            raise I1ioSheetRefused(tr(_mm._I1IO_CROSS_OFF_SHEET))
     for page in range(layout.pages):
-        zones = ([mark_zone(m) for m in marks(w, h)]
-                 if on_page(crosses, page) else [])
         cells = page_patches(geom, layout, w, h, page)
-        if geom_is_hex(geom) and not on_page(crosses, page):
-            # ITEM 80d (safety review N-4): a honeycomb's corner brackets are its
-            # aiming marks, checked as the crosses are: on the sheet, clear of the
-            # clip border's band
-            for bx0, by0, bx1, by1 in bracket_rects_mm(geom, layout, w, h, page):
-                if bx0 < 0 or by0 < 0 or bx1 > w or by1 > h:
-                    raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_OFF_SHEET))
-                if band is not None and _overlap((bx0, by0, bx1, by1),
-                                                 (band[0], 0.0, band[2], h)):
-                    raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_IN_CLIP))
+        ink = (bracket_rects_mm(geom, layout, w, h, page)
+               if on_page(brackets, page) else [])
+        # THE CORNER BRACKETS (item 80d for hexagons, 1 Dec 2026 for every
+        # chart): on the sheet, clear of the clip border's band, never on a
+        # patch and, on a square chart, never on the blank paper a strip's
+        # run reads (by construction they lie outside: this is the guard)
+        runs = ([] if geom_is_hex(geom) else
+                [(col[0][3], y0, col[0][5], y1)
+                 for _x, y0, y1, col in scan_strips(cells)])
+        for r in ink:
+            if r[0] < 0 or r[1] < 0 or r[2] > w or r[3] > h:
+                raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_OFF_SHEET))
+            if band is not None and _overlap(r, (band[0], 0.0, band[2], h)):
+                raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_IN_CLIP))
+            if any(_overlap(r, c[3:]) for c in cells) or any(
+                    _overlap(r, run) for run in runs):
+                raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_ON_PATCH))
+        # A SQUARE CHART'S BRACKET IS NEVER IN THE PRINTER'S EDGE (safety review, 1 Dec 2026): a
+        # page of a chart without aiming marks at Manual's floor margins that gets its brackets
+        # (one strip, a pale corner) would have them where many printers print nothing, and the
+        # aimed point would be missing. Refused in words, as `narrow_strip_notes` refuses. (A
+        # honeycomb's brackets hug its block, inside its margins, as since 4.3.74.)
+        e = F.PRINTER_EDGE_MM.value
+        if ink and not geom_is_hex(geom) and any(
+                r[0] < e or r[1] < e or r[2] > w - e or r[3] > h - e for r in ink):
+            raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_IN_PRINTER_EDGE).format(
+                page=page + 1, mm=f"{e:g}"))
+        if ink:
+            legs_refused(geom, layout, w, h, page)
+            if not points_far_enough([bracket_points(
+                    geom, layout, w, h, page)[c] for c in CORNERS[:3]]):
+                risky(tr(_mm._I1IO_BRACKETS_CLOSE))
         for cell in cells:
             box = cell[3:]
             if box[0] < 0 or box[1] < 0 or box[2] > w or box[3] > h:
                 raise I1ioSheetRefused(tr(_mm._I1IO_PATCH_OFF_SHEET))
-            if any(_overlap(box, z) for z in zones):
-                raise I1ioSheetRefused(tr(_mm._I1IO_PATCH_ON_CROSS))
             if band is not None and _overlap(box, (band[0], 0.0, band[2], h)):
                 raise I1ioSheetRefused(tr(_mm._I1IO_PATCH_IN_CLIP))
         for _x, y_start, y_end, col in scan_strips(cells):
             if y_start < edge - 1e-6 or y_end > h - edge + 1e-6:
                 risky(tr(_mm._I1IO_RUN_NEAR_EDGE))
             run = (col[0][3], y_start, col[0][5], y_end)
-            if any(_overlap(run, z) for z in zones):
-                risky(tr(_mm._I1IO_RUN_ON_CROSS))
             if band is not None and _overlap(run, band):
                 risky(tr(_mm._I1IO_RUN_INTO_CLIP))
         if band is not None:
-            if any(_overlap(band, z) for z in zones):
-                raise I1ioSheetRefused(tr(_mm._I1IO_CLIP_ON_CROSS))
             if reach is not None and cells:
                 left = min(c[3] for c in cells)
                 if reach > left + 1e-6:
@@ -1377,7 +1392,7 @@ def option_warnings(kw: dict) -> "list[str]":
     return out
 
 
-# ---- without the crosses: the corner patches --------------------------------
+# ---- without aiming marks: the corner patches -------------------------------
 
 #: The four corners of a page's patch block, ON THE TABLE (the sheet a
 #: quarter turn clockwise), the three aimed at first, in aiming order.
@@ -1415,25 +1430,18 @@ def to_table_mm(h: float, point: "tuple[float, float]"
 
 
 def aim_points(geom, layout, w: float, h: float, page: int,
-               crosses: bool, patterns: "tuple | None" = None
+               brackets: bool, patterns: "tuple | None" = None
                ) -> "list[dict]":
     """The three points the person aims at on page *page*, in aiming order:
-    the crosses' centres, or without them the centres of the corner patches
-    at the table's top left, bottom left and bottom right. Each
+    the corners of its brackets, or without them the centres of the corner
+    patches at the table's top left, bottom left and bottom right. Each
     ``{"number", "corner_on_table", "target", "page_mm", "table_mm"}``."""
     out = []
-    if crosses:
-        for m in marks(w, h):
-            out.append({"number": m.number, "corner_on_table": m.corner,
-                        "target": "cross", "patch": None,
-                        "page_mm": [round(m.centre_mm[0], 4),
-                                    round(m.centre_mm[1], 4)],
-                        "table_mm": list(to_table_mm(h, m.centre_mm))})
-        return out
-    if geom_is_hex(geom):
-        # A HONEYCOMB (item 80d): the corner of each printed bracket, aimed
-        # as a cross is (one hair along each arm); a mark of its own, so the
-        # alignment, its 90-degree check and every target are those of crosses
+    if brackets or geom_is_hex(geom):
+        # THE CORNER OF EACH PRINTED BRACKET (hexagons since item 80d, every
+        # chart with marks since 1 Dec 2026), aimed as the crosses were (one
+        # hair along each arm), so the alignment, its 90-degree check and
+        # every target are those the crosses had
         for n, (corner, pt) in enumerate(
                 sorted(bracket_points(geom, layout, w, h, page).items(),
                        key=lambda kv: CORNERS.index(kv[0])), start=1):
@@ -1456,44 +1464,71 @@ def aim_points(geom, layout, w: float, h: float, page: int,
     return out
 
 
-# ---- the corner brackets of a honeycomb (item 80d, aiming idea D) ------------------------
+# ---- the corner brackets (item 80d for hexagons; every i1iO chart since 1 Dec 2026) ------
 
-#: How far outside the honeycomb's block (the box of every drawn hexagon of the
-#: page) the middle of a bracket's hairline runs.
+#: How far outside the page's grid (`grid_box_mm`) a bracket's corner lies,
+#: along the strips (page y) and across them (page x). A honeycomb's bracket
+#: hugs its block (0.5 mm both ways, its arms pointing INTO the block: it is
+#: read patch by patch and has no runs). A square chart's bracket points AWAY
+#: from the patches (Basti, 1 Dec 2026), because every strip's run-in and
+#: run-out passes the block's corners: 1.0 mm across keeps its line at least
+#: 1.5 mm outside the measuring opening's path at 5.5 mm patches.
 BRACKET_GAP_MM = 0.5
-#: The hairline, as thin as the crosses' own line allows the sight to be put on.
+BRACKET_GAP_ACROSS_SQUARE_MM = 1.0
+#: The hairline, as thin as the crosses' own line allowed the sight to be put on.
 BRACKET_LINE_MM = 0.15
 #: The arm along the strips (page y, the table's X) and across them (page x):
-#: the arm across is kept short, off the first strip's line.
+#: the arm across is kept short.
 BRACKET_ALONG_MM = 4.0
 BRACKET_ACROSS_MM = 2.2
-#: On the page: the direction from each aimed corner along its arms, into the
-#: block (the table's top left is the page's bottom left, and so on).
-_BRACKET_ARMS = {"top-left": (+1, -1), "bottom-left": (-1, -1), "bottom-right": (-1, +1)}
+#: On the page: the direction from each aimed corner along its arms. A
+#: honeycomb's point into the block (the table's top left is the page's
+#: bottom left, and so on), a square chart's away from it.
+_ARMS_IN = {"top-left": (+1, -1), "bottom-left": (-1, -1), "bottom-right": (-1, +1)}
+_ARMS_OUT = {k: (-sx, -sy) for k, (sx, sy) in _ARMS_IN.items()}
+_BRACKET_ARMS = _ARMS_IN          # (the name of 4.3.74 to 4.3.79)
 
 
-def block_box_mm(geom, layout, w: float, h: float, page: int
-                 ) -> "tuple[float, float, float, float] | None":
-    """``(x0, y0, x1, y1)``: the box of every patch drawn on *page* (for a
-    honeycomb the hexagons' own boxes, `page_patches`)."""
-    cells = page_patches(geom, layout, w, h, page)
+def bracket_gaps_mm(geom) -> "tuple[float, float]":
+    """``(across, along)``: how far outside the grid a bracket's corner lies."""
+    if geom_is_hex(geom):
+        return BRACKET_GAP_MM, BRACKET_GAP_MM
+    return BRACKET_GAP_ACROSS_SQUARE_MM, BRACKET_GAP_MM
+
+
+def bracket_arms(geom) -> dict:
+    return _ARMS_IN if geom_is_hex(geom) else _ARMS_OUT
+
+
+def grid_box_mm(geom, layout, w: float, h: float, page: int
+                ) -> "tuple[float, float, float, float] | None":
+    """``(x0, y0, x1, y1)``: the box of every slot of a FULL page at *page*'s
+    place (`page_patches` with *full*; a honeycomb's hexagons with that page's
+    own stagger), printed or not. A part-filled last page so has its brackets
+    exactly where a full page has them, and no page needs a fallback."""
+    cells = page_patches(geom, layout, w, h, page, full=True)
     if not cells:
         return None
     return (min(c[3] for c in cells), min(c[4] for c in cells),
             max(c[5] for c in cells), max(c[6] for c in cells))
 
 
+#: (the name of 4.3.74 to 4.3.79, when the box was the drawn patches')
+block_box_mm = grid_box_mm
+
+
 def bracket_points(geom, layout, w: float, h: float, page: int) -> dict:
     """``{corner on the table: (x, y) page mm}`` of the three aimed bracket
-    corners of *page*: the corners of its block's box, BRACKET_GAP_MM out."""
-    box = block_box_mm(geom, layout, w, h, page)
+    corners of *page*: the corners of its grid's box (`grid_box_mm`), the
+    shape's gaps (`bracket_gaps_mm`) out."""
+    box = grid_box_mm(geom, layout, w, h, page)
     if box is None:
         return {}
     x0, y0, x1, y1 = box
-    g = BRACKET_GAP_MM
-    return {"top-left": (round(x0 - g, 4), round(y1 + g, 4)),
-            "bottom-left": (round(x1 + g, 4), round(y1 + g, 4)),
-            "bottom-right": (round(x1 + g, 4), round(y0 - g, 4))}
+    gx, gy = bracket_gaps_mm(geom)
+    return {"top-left": (round(x0 - gx, 4), round(y1 + gy, 4)),
+            "bottom-left": (round(x1 + gx, 4), round(y1 + gy, 4)),
+            "bottom-right": (round(x1 + gx, 4), round(y0 - gy, 4))}
 
 
 def bracket_rects_mm(geom, layout, w: float, h: float, page: int
@@ -1502,8 +1537,9 @@ def bracket_rects_mm(geom, layout, w: float, h: float, page: int
     the page: one along the strips and one across, meeting at the aimed point."""
     out = []
     lw = BRACKET_LINE_MM / 2.0
+    arms = bracket_arms(geom)
     for corner, (cx, cy) in bracket_points(geom, layout, w, h, page).items():
-        sx, sy = _BRACKET_ARMS[corner]
+        sx, sy = arms[corner]
         xa = sorted((cx - sx * lw, cx + sx * BRACKET_ACROSS_MM))
         out.append((xa[0], cy - lw, xa[1], cy + lw))
         ya = sorted((cy - sy * lw, cy + sy * BRACKET_ALONG_MM))
@@ -1513,13 +1549,36 @@ def bracket_rects_mm(geom, layout, w: float, h: float, page: int
 
 def points_far_enough(pts) -> bool:
     """Whether three aimed points lie far enough apart to align on: the rule of
-    `corners_far_enough`, for points aimed like a cross (`F.AIM_ERROR_MM`)."""
+    `corners_far_enough`, for points aimed like a bracket (`F.AIM_ERROR_MM`)."""
     import math
     need = F.AIM_ERROR_MM.value / math.tan(math.radians(F.ALIGN_ANGLE_TOL_DEG.value))
     try:
         return math.dist(pts[0], pts[1]) >= need and math.dist(pts[1], pts[2]) >= need
     except (TypeError, IndexError, ValueError):
         return False
+
+
+#: The table's own fit refuses two aims less than this far apart
+#: (`table.geometry.fit_model`): a page whose brackets lie closer could never
+#: be aligned, so it is refused when the chart is made (D5, 1 Dec 2026).
+LEG_MIN_MM = 10.0
+
+
+def legs_refused(geom, layout, w: float, h: float, page: int) -> None:
+    """Refuse (`I1ioSheetRefused`) a page whose brackets lie less than
+    LEG_MIN_MM apart along either leg: such a chart could never be measured
+    on the table. Closer than `points_far_enough` but not that close is a
+    warning (`check_sheet`), never a refusal: options open."""
+    import math
+    from workflow import measurement_messages as _mm
+    pts = bracket_points(geom, layout, w, h, page)
+    if len(pts) != 3:
+        return
+    a, b, c = (pts[k] for k in CORNERS[:3])
+    side = min(math.dist(a, b), math.dist(b, c))
+    if side < LEG_MIN_MM:
+        raise I1ioSheetRefused(tr(_mm._I1IO_BRACKETS_TOO_CLOSE).format(
+            page=page + 1, mm=f"{side:.0f}"))
 
 
 def patch_name(slot: int, layout, patterns: "tuple | None" = None) -> str:
@@ -1549,16 +1608,27 @@ def corner_side_needed_mm() -> float:
     mark 3 aimed one strip off (atan(pitch / row length), 1.67 degrees on a
     275 mm row of 8 mm strips). It also covers fit_model's own refusal of two
     aims less than 1 cm apart (a page of two strips, 8 mm, could never be
-    aligned without its crosses)."""
+    aligned without its brackets)."""
     import math
     return F.CORNER_AIM_ERROR_MM.value / math.tan(
         math.radians(F.ALIGN_ANGLE_TOL_DEG.value))
 
 
+def _corner_side_mm(cells: dict) -> float:
+    """The shorter leg of the triangle of a page's three aimed corner patches."""
+    import math
+    try:
+        pts = [((cells[c][3] + cells[c][5]) / 2.0, (cells[c][4] + cells[c][6]) / 2.0)
+               for c in CORNERS[:3]]
+    except (KeyError, TypeError, IndexError):
+        return 0.0
+    return min(math.dist(pts[0], pts[1]), math.dist(pts[1], pts[2]))
+
+
 def corners_far_enough(cells: dict) -> bool:
     """4.3.57 (item 30): whether the three corner patches of a page (*cells*
     as `corner_cells` gives them) lie far enough apart, across and along the
-    rows, to be aimed at instead of the crosses (`corner_side_needed_mm`)."""
+    rows, to be aimed at instead of the brackets (`corner_side_needed_mm`)."""
     import math
     try:
         pts = []
@@ -1620,12 +1690,13 @@ def runs_stay_by_the_aims(geom, layout, w: float, h: float, page: int,
             <= F.PAST_THE_AIMS_MM.value + 0.02)
 
 
-def page_crosses(target, layout, geom, w: float, h: float,
-                 slots: "list[int]", crosses: bool) -> "list[bool]":
-    """One answer per page: does it carry the crosses? All pages do when the
-    chart has them. WITHOUT THEM a page still keeps its crosses when its
-    three corner patches cannot be aimed at (the owner, 2026-11-13: "never
-    tell the user to aim at a patch that is not printed"):
+def page_brackets(target, layout, geom, w: float, h: float,
+                  slots: "list[int]", brackets: bool) -> "list[bool]":
+    """One answer per page: does it carry the corner brackets? All pages do
+    when the chart has them, and every page of a honeycomb. WITHOUT THEM a
+    page still gets its brackets when its three corner patches cannot be
+    aimed at (the owner, 2026-11-13: "never tell the user to aim at a patch
+    that is not printed"):
 
     * a page of ONE strip (the last page of a chart that does not fill it):
       its top-left and bottom-left corner would be one patch, and three
@@ -1639,26 +1710,17 @@ def page_crosses(target, layout, geom, w: float, h: float,
     * a page whose patches are so long that a run ends more than
       `F.PAST_THE_AIMS_MM` beyond the corner patches (`runs_stay_by_the_aims`).
 
-    The crosses' places lie outside the patches: since 4.3.57 a chart
-    without crosses keeps their margins unless a person lowers them by hand
-    in Manual (then `check_sheet` refuses a page that cannot hold them), so
-    nothing else moves."""
+    The brackets lie outside the patches, on the corners of a full page's
+    grid (`grid_box_mm`), so a part-filled page has them where a full one
+    does; with margins lowered by hand in Manual `check_sheet` refuses a
+    page that cannot hold them, so nothing else moves."""
     from workflow.layout_engine import raster
-    if crosses:
+    if brackets or geom_is_hex(geom):
+        # A HONEYCOMB IS ALWAYS AIMED AT ITS CORNER BRACKETS (item 80d):
+        # printed ink, so no patch colour matters and no strip can be
+        # mistaken for another; on the full grid, so even a page of one
+        # strip has three points to align on.
         return [True] * layout.pages
-    if geom_is_hex(geom):
-        # A HONEYCOMB IS AIMED AT ITS CORNER BRACKETS (item 80d): printed
-        # ink, so no patch colour matters and no strip can be mistaken for
-        # another. A page keeps its crosses only where the brackets cannot
-        # be aligned on: one strip, or too close together.
-        out = []
-        for page in range(layout.pages):
-            strips = {c[1] for c in page_patches(geom, layout, w, h, page)}
-            pts = bracket_points(geom, layout, w, h, page)
-            ok = len(strips) >= 2 and len(pts) == 3 and points_far_enough(
-                [pts[c] for c in CORNERS[:3]])
-            out.append(not ok)
-        return out
     media = target.media_patch()
     patches = list(target.patches) + [media] * layout.padding
     slot_to_patch = {slot: i for i, slot in enumerate(slots)}
@@ -1674,16 +1736,20 @@ def page_crosses(target, layout, geom, w: float, h: float,
             i = slot_to_patch.get(cells[corner][0])
             ok = (i is not None and i < real and visible(
                 raster.to_display_rgb(patches[i][0], target.color_rep)))
-        if ok and not corners_far_enough(cells) and crosses_fit(geom, layout, w, h,
-                                                                page):
+        if ok and not corners_far_enough(cells) and (
+                brackets_fit(geom, layout, w, h, page)
+                or (_corner_side_mm(cells) < LEG_MIN_MM
+                    and brackets_fit(geom, layout, w, h, page, edge=0.0))):
             # 4.3.57 (item 30): corner patches too close together to align
-            # on: the page keeps its crosses where their room is free (always,
-            # unless a person lowered the margins by hand; then the build says
-            # so, `corner_warnings`)
+            # on: the page gets its brackets where their room is free inside
+            # the printer's edge (always, unless a person lowered the margins
+            # by hand; then the build says so, `corner_warnings`), and
+            # anywhere on the sheet when the corner patches could never be
+            # aligned on (closer than the table's 10 mm)
             ok = False
         if ok and not corners_tell_a_strip(cells, float(geom.rrsp)):
             # aimed one strip off, such a page would pass the alignment and be
-            # read wrongly: it keeps its crosses (where their room is free;
+            # read wrongly: it gets its brackets (where their room is free;
             # else `narrow_strip_notes` refuses it)
             ok = False
         if ok and not runs_stay_by_the_aims(geom, layout, w, h, page, cells):
@@ -1692,55 +1758,68 @@ def page_crosses(target, layout, geom, w: float, h: float,
     return out
 
 
-def narrow_strip_notes(geom, layout, w: float, h: float, crosses: bool,
+def narrow_strip_notes(geom, layout, w: float, h: float, brackets: bool,
                        pages: "bool | list") -> "list[str]":
-    """Of a chart asked for without crosses (*crosses* False): a line,
-    translated, when pages keep them because their strips are too narrow for
-    corner patches (`corners_tell_a_strip`), or their patches so long that the
-    arm would drive too far past them (`runs_stay_by_the_aims`); refused
-    (`I1ioSheetRefused`) when such a page has no room for them (margins lowered
-    by hand)."""
+    """Of a chart asked for without aiming marks (*brackets* False): a line,
+    translated, when pages get brackets because their strips are too narrow
+    for corner patches (`corners_tell_a_strip`), or their patches so long that
+    the arm would drive too far past them (`runs_stay_by_the_aims`); refused
+    (`I1ioSheetRefused`) when such a page has no room for them (margins
+    lowered by hand)."""
     from workflow import measurement_messages as _mm
-    if crosses or geom_is_hex(geom):      # item 80d: brackets, no strip rule
+    if brackets or geom_is_hex(geom):      # brackets on every page already
         return []
     out: "list[str]" = []
     for page in range(layout.pages):
         cells = corner_cells(geom, layout, w, h, page)
         if len(cells) != 4:
             continue
-        whys = []
-        if not corners_tell_a_strip(cells, float(geom.rrsp)):
-            whys.append((_mm._I1IO_NARROW_KEEPS_CROSSES, _mm._I1IO_NARROW_NO_ROOM))
-        if not runs_stay_by_the_aims(geom, layout, w, h, page, cells):
-            whys.append((_mm._I1IO_LONG_KEEPS_CROSSES, _mm._I1IO_LONG_NO_ROOM))
-        if whys and not crosses_fit(geom, layout, w, h, page):
-            raise I1ioSheetRefused(tr(whys[0][1]).format(page=page + 1))
-        for keeps, _no_room in whys:
-            if on_page(pages, page) and tr(keeps) not in out:
-                out.append(tr(keeps))
+        needs = (not corners_tell_a_strip(cells, float(geom.rrsp))
+                 or not runs_stay_by_the_aims(geom, layout, w, h, page, cells))
+        if needs and not brackets_fit(geom, layout, w, h, page):
+            raise I1ioSheetRefused(tr(_mm._I1IO_PAGE_NO_ROOM_BRACKETS).format(
+                page=page + 1))
+        if needs and on_page(pages, page) and \
+                tr(_mm._I1IO_PAGE_GETS_BRACKETS) not in out:
+            out.append(tr(_mm._I1IO_PAGE_GETS_BRACKETS))
     return out
 
 
-def crosses_fit(geom, layout, w: float, h: float, page: int) -> bool:
-    """4.3.57 (item 30): whether page *page*'s patches leave the crosses'
-    zones free (`check_sheet` refuses a patch under a cross)."""
-    zones = [mark_zone(m) for m in marks(w, h)]
-    return not any(_overlap(c[3:], z)
-                   for c in page_patches(geom, layout, w, h, page) for z in zones)
+def brackets_fit(geom, layout, w: float, h: float, page: int,
+                 edge: "float | None" = None) -> bool:
+    """Whether page *page* has room for its corner brackets: *edge* mm inside
+    the paper's edge (default `table_facts.PRINTER_EDGE_MM`, where the crosses
+    always were; 0: merely on the sheet), off every patch and run, and out of
+    the clip border (`check_sheet` refuses a page with brackets off the sheet
+    or on a patch)."""
+    band = clip_band_mm(geom)
+    cells = page_patches(geom, layout, w, h, page)
+    runs = [(col[0][3], y0, col[0][5], y1)
+            for _x, y0, y1, col in scan_strips(cells)]
+    e = F.PRINTER_EDGE_MM.value if edge is None else float(edge)
+    for r in bracket_rects_mm(geom, layout, w, h, page):
+        if r[0] < e or r[1] < e or r[2] > w - e or r[3] > h - e:
+            return False
+        if band is not None and _overlap(r, (band[0], 0.0, band[1], h)):
+            return False
+        if any(_overlap(r, c[3:]) for c in cells) or any(
+                _overlap(r, run) for run in runs):
+            return False
+    return True
 
 
 def corner_warnings(geom, layout, w: float, h: float,
-                    crosses: "bool | list") -> "list[str]":
+                    brackets: "bool | list") -> "list[str]":
     """4.3.57 (item 30): for every page aimed at its corner patches although
     they lie closer together than `corner_side_needed_mm` (the margins set by
-    hand left no room for its crosses): a warning, translated; below the
+    hand left no room for its brackets): a warning, translated; below the
     10 mm fit_model refuses outright (a page of two strips), a refusal
     (`I1ioSheetRefused`): such a page could never be aligned."""
     import math
     from workflow import measurement_messages as _mm
     out: "list[str]" = []
     for page in range(layout.pages):
-        if on_page(crosses, page) or geom_is_hex(geom):      # item 80d
+        if on_page(brackets, page) or geom_is_hex(geom):
             continue
         cells = corner_cells(geom, layout, w, h, page)
         if len(cells) != 4 or corners_far_enough(cells):
@@ -1780,10 +1859,10 @@ def _de(a, b) -> float:
 def corner_order(slots: "list[int]", rgbs: "list", real: int, geom, layout,
                  w: float, h: float,
                  skip_pages: "set | None" = None) -> "list[int]":
-    """4.3.57 (item 29): used only for the pages of a chart without crosses
-    whose margins, lowered by hand, leave no room for the crosses
+    """4.3.57 (item 29): used only for the pages of a chart without aiming
+    marks whose margins, lowered by hand, leave no room for its brackets
     (`sheet_slots`); every other page keeps the seed's order, as with the
-    crosses. Charts made by 4.3.56 and earlier used it on every page; their
+    marks. Charts made by 4.3.56 and earlier used it on every page; their
     files keep that order, and the table reads the side file.
 
     *slots* (canonical patch index -> sheet slot, the engine's scrambled
@@ -1828,7 +1907,7 @@ def corner_order(slots: "list[int]", rgbs: "list", real: int, geom, layout,
             continue
         cells = page_patches(geom, layout, w, h, page)
         if len({c[1] for c in cells}) < 2:
-            continue                  # one strip: it keeps its crosses
+            continue                  # one strip: it gets its brackets
         at = {(c[1], c[2]): c[0] for c in cells}
         seen = set()
         for corner in CORNERS:
@@ -1873,13 +1952,13 @@ def corner_order(slots: "list[int]", rgbs: "list", real: int, geom, layout,
 
 
 def sheet_slots(target, layout, geom, w: float, h: float, seed: int,
-                randomize: bool, crosses: bool) -> "list[int]":
+                randomize: bool, brackets: bool) -> "list[int]":
     """The slot of every patch (padding included) on an i1iO chart: the
-    engine's own order, WITH OR WITHOUT THE CROSSES (4.3.57, item 29: the
-    crosses never move a patch; until 4.3.56 `corner_order` swapped visible
+    engine's own order, WITH OR WITHOUT AIMING MARKS (4.3.57, item 29: the
+    marks never move a patch; until 4.3.56 `corner_order` swapped visible
     patches into the corners of every page of a chart without them, 8
     patches a page; now only of a page whose margins, lowered by hand, leave
-    no room for its crosses). The
+    no room for its brackets). The
     `.ti2`, the TIFF, the side file and the `.cht` are all written from
     this one list, so they cannot disagree. A chart made before keeps its
     files, and the table reads its side file: it measures as it was laid
@@ -1887,15 +1966,20 @@ def sheet_slots(target, layout, geom, w: float, h: float, seed: int,
     from workflow.layout_engine import permutation, raster
     slots = permutation.location_permutation(layout.total_patches, seed,
                                              randomize)
-    if crosses or geom_is_hex(geom):
-        # a honeycomb is aimed at its printed corner brackets (item 80d),
-        # never at a patch: no patch has to be visible in a corner
+    if brackets or geom_is_hex(geom):
+        # aimed at its printed corner brackets, never at a patch: no patch
+        # has to be visible in a corner
         return slots
-    # ...EXCEPT where the person lowered the margins by hand in Manual so far
-    # that a page has no room for its crosses (its layout is then not the
-    # crosses' layout anyway): there clearly visible patches are moved into
-    # its corners as before (`corner_order`), so it can be aimed at
-    keep = {p for p in range(layout.pages) if crosses_fit(geom, layout, w, h, p)}
+    # ...EXCEPT where the person lowered the margins by hand in Manual into
+    # the corners' paper (`corner_room_free`): there clearly visible patches
+    # are moved into its corners as before (`corner_order`), so it can be
+    # aimed at; and so on a page whose brackets would not fit inside the
+    # printer's edge (`brackets_fit`), so it can be aimed at its corner
+    # patches instead. With margins nobody lowered no page is either, so a
+    # chart without marks keeps the patch order of 4.3.79.
+    keep = {p for p in range(layout.pages)
+            if corner_room_free(geom, layout, w, h, p)
+            and brackets_fit(geom, layout, w, h, p)}
     if len(keep) == layout.pages:
         return slots
     media = target.media_patch()
@@ -1906,14 +1990,58 @@ def sheet_slots(target, layout, geom, w: float, h: float, seed: int,
                         skip_pages=keep)
 
 
+def corner_zones_mm(w: float, h: float) -> "list[tuple[float, float, float, float]]":
+    """The paper in three corners of the page the 15 mm bands keep free with
+    margins nobody set: FROZEN where the zones of the aiming crosses of 4.3.79
+    were (the cross, its digit and 1 mm round them, centred 11 mm in from
+    both edges at the page's bottom-left, bottom-right and top-right). Only
+    `sheet_slots` asks it, so a chart without marks keeps the patch order it
+    had (`corner_order` on the pages whose margins were lowered into it)."""
+    return [(7.0, h - 20.0, 15.0, h - 7.0),
+            (w - 15.0, h - 20.0, w - 7.0, h - 7.0),
+            (w - 15.0, 7.0, w - 7.0, 20.0)]
+
+
+def corner_room_free(geom, layout, w: float, h: float, page: int) -> bool:
+    """Whether page *page*'s patches leave `corner_zones_mm` free."""
+    zones = corner_zones_mm(w, h)
+    return not any(_overlap(c[3:], z)
+                   for c in page_patches(geom, layout, w, h, page) for z in zones)
+
+
 def text_column(w: float, h: float) -> "tuple[float, float, float, float]":
     """The paper the turned text line may use, ``(x0, y0, x1, y1)``: the
-    right-hand margin between marks 3 and 2 (on the table, the bottom edge
-    between marks 2 and 3), where no strip and no run ever is."""
-    top = mark_zone(marks(w, h)[2])[3] + 2.0
-    bottom = mark_zone(marks(w, h)[1])[1] - 2.0
-    return (w - F.MARK_SIDE_MM.value + LINE_TO_STRIPS_MM, top,
-            w - F.PRINTER_EDGE_MM.value, bottom)
+    right-hand band (on the table, the bottom edge), where no strip and no
+    run ever is, TEXT_LINE_END_MM from the page's top and bottom edges: where
+    it was between crosses 3 and 2 until 4.3.79."""
+    end = F.TEXT_LINE_END_MM.value
+    return (w - F.DEFAULT_SIDE_MM.value + LINE_TO_STRIPS_MM, end,
+            w - F.PRINTER_EDGE_MM.value, h - end)
+
+
+def text_line_x(w: float) -> float:
+    """The page x of the name line's middle (`table_facts.TEXT_LINE_INSET_MM`
+    in from the right edge)."""
+    return w - F.TEXT_LINE_INSET_MM.value
+
+
+def text_room(w: float, h: float, ink=()) -> "tuple[float, float]":
+    """``(y0, y1)``: the length of `text_column` the name line may use,
+    centred on the page's middle, kept LABEL_CLEAR_MM clear of any bracket
+    *ink* that reaches into the column (a long name on a sheet whose block
+    ends near the band). Without such ink, the column's own ends."""
+    x0, y0, x1, y1 = text_column(w, h)
+    mid = h / 2.0
+    clear = F.LABEL_CLEAR_MM.value
+    for r in ink:
+        if r[2] <= x0 - clear or r[0] >= x1:
+            continue
+        if (r[1] + r[3]) / 2.0 < mid:
+            y0 = max(y0, r[3] + clear)
+        else:
+            y1 = min(y1, r[1] - clear)
+    half = max(0.0, min(mid - y0, y1 - mid))
+    return (mid - half, mid + half)
 
 
 # ---- drawing -----------------------------------------------------------------
@@ -1929,7 +2057,7 @@ def draw_furniture(render, w: float, h: float, dpi: int, *, name: str,
                    geom=None, layout=None, labels: "Labels | None" = None,
                    patterns: "tuple | None" = None, sheet_text: str = "",
                    text_ctx: "dict | None" = None,
-                   crosses: "bool | list" = True,
+                   brackets: "bool | list" = True,
                    text_style: "SheetTextStyle | None" = None,
                    text_align: str = "") -> None:
     """Draw the marks and the turned text line onto every page of *render*:
@@ -1947,10 +2075,6 @@ def draw_furniture(render, w: float, h: float, dpi: int, *, name: str,
 
     black = (0, 0, 0)
     pages = len(render.images)
-    line = max(1, px(F.MARK_LINE_MM.value))
-    half = F.MARK_CROSS_MM.value / 2.0
-    fhalf = F.MARK_FRAME_MM.value / 2.0
-    digit_px = px(F.MARK_DIGIT_MM.value / 0.73)
     for index, img in enumerate(render.images):
         draw = ImageDraw.Draw(img)
         geom_list = (render.patch_geom[index]
@@ -2046,26 +2170,24 @@ def draw_furniture(render, w: float, h: float, dpi: int, *, name: str,
                     ).convert("RGB"))))
                 y -= im.width / s
 
-        here = on_page(crosses, index)
-        for mark in (marks(w, h) if here else ()):
-            cx, cy = mark.centre_mm
-            x, y = px(cx), px(cy)
+        here = on_page(brackets, index)
+        # THE THREE HAIRLINE CORNER BRACKETS (item 80d for hexagons, every
+        # chart with marks since 1 Dec 2026): just outside the corners of the
+        # page's grid, their corners the aimed points; no digits
+        if here and geom is not None and layout is not None:
+            # each hairline CENTRED on the corner's own pixel, as the crosses'
+            # lines were (the owner's centring rule): the line's middle is the
+            # aimed point, however the pixels round
+            line = max(1, px(BRACKET_LINE_MM))
             hl = line // 2
-            rect(px(cx - half), y - hl, px(cx + half), y - hl + line)
-            rect(x - hl, px(cy - half), x - hl + line, px(cy + half))
-            fx0, fy0, fx1, fy1 = (px(cx - fhalf), px(cy - fhalf),
-                                  px(cx + fhalf), px(cy + fhalf))
-            rect(fx0, fy0, fx1, fy0 + line)
-            rect(fx0, fy1 - line, fx1, fy1)
-            rect(fx0, fy0, fx0 + line, fy1)
-            rect(fx1 - line, fy0, fx1, fy1)
-            dx, dy = digit_offset(mark)
-            turned_text(str(mark.number), (cx + dx, cy + dy), digit_px)
-        # A HONEYCOMB WITHOUT CROSSES (item 80d): its three hairline corner
-        # brackets, BRACKET_GAP_MM outside the block, the aimed points
-        if not here and geom is not None and layout is not None and geom_is_hex(geom):
-            for x0, y0, x1, y1 in bracket_rects_mm(geom, layout, w, h, index):
-                rect(px(x0), px(y0), max(px(x1), px(x0) + 1), max(px(y1), px(y0) + 1))
+            arms = bracket_arms(geom)
+            for corner, (cx, cy) in bracket_points(geom, layout, w, h, index).items():
+                sx, sy = arms[corner]
+                x, y = px(cx), px(cy)
+                xe = px(cx + sx * BRACKET_ACROSS_MM)
+                ye = px(cy + sy * BRACKET_ALONG_MM)
+                rect(min(x - hl, xe), y - hl, max(x - hl + line, xe), y - hl + line)
+                rect(x - hl, min(y - hl, ye), x - hl + line, max(y - hl + line, ye))
         # THE STRIP LETTERS, at the page's bottom beyond every strip's
         # run-out: on the table the LEFT end of the strip, read upright like
         # the start of a line of text (the owner, 2026-11-13). Each ends
@@ -2086,13 +2208,12 @@ def draw_furniture(render, w: float, h: float, dpi: int, *, name: str,
                 rect(px(ux0), px(uy0), px(ux1), max(px(uy1), px(uy0) + 1),
                      rgb)
         # THE TEXT LINE: the ChromIQ wordmark, then the page "N/M", the
-        # chart's name and Manual's sheet text, as ONE GROUP centred between
-        # crosses 2 and 3 (the owner, 2026-11-13): on the table halfway
-        # between them, and with each part's visual middle on the line
-        # through their centres (`text_line_plan`). Paper no strip can use,
-        # so none of it costs a patch.
-        # WITHOUT THE CROSSES only where it costs nothing, shrunk before a
-        # part is left off (`crosses_off_plan`).
+        # chart's name and Manual's sheet text, as ONE GROUP centred in the
+        # right-hand band (the owner, 2026-11-13), where it stood between
+        # crosses 2 and 3 until 4.3.79 (`text_line_plan`). Paper no strip
+        # can use, so none of it costs a patch.
+        # WITHOUT MARKS (and on a honeycomb) only where it costs nothing,
+        # shrunk before a part is left off (`no_marks_plan`).
         if geom is None or layout is None:
             plan = text_line_plan(w, h, page_line_text(name, index, pages,
                                                        sheet_text, text_ctx),
@@ -2100,7 +2221,8 @@ def draw_furniture(render, w: float, h: float, dpi: int, *, name: str,
         else:
             plan = line_plan(geom, layout, w, h, index, name=name,
                              sheet_text=sheet_text, text_ctx=text_ctx,
-                             dpi=dpi, labels=labels, crosses=here,
+                             dpi=dpi, labels=labels,
+                             band=in_band(geom, here),
                              style=text_style, align=text_align)
         if plan["wordmark"] is not None:
             wm = plan["wordmark"]
@@ -2289,27 +2411,28 @@ def _cap_mm(font, s: float) -> float:
 
 
 def text_line_plan(w: float, h: float, full: str, dpi: int,
-                   align: str = "") -> dict:
+                   align: str = "", room: "tuple | None" = None) -> dict:
     """Where the text line goes on a page, in mm (page x is the table's
     vertical, page y its horizontal, the text running UP the page):
 
     * every part's VISUAL MIDDLE (half its capital height above its
-      baseline) lies on the line through the centres of crosses 2 and 3;
-    * the group, wordmark + WORDMARK_GAP_MM + text, is centred halfway
-      between the two crosses;
-    * too long for the room between their zones, the text is shortened
-      ("…") first, down to TEXT_MIN_CHARS characters, and only then does
-      the wordmark shrink (4 mm down to 2 mm) or, at last, stay off.
+      baseline) lies on the line `text_line_x` (where the centres of
+      crosses 2 and 3 were until 4.3.79);
+    * the group, wordmark + WORDMARK_GAP_MM + text, is centred on the
+      page's middle;
+    * too long for its room (`text_room`, or *room*), the text is
+      shortened ("…") first, down to TEXT_MIN_CHARS characters, and only
+      then does the wordmark shrink (4 mm down to 2 mm) or, at last, stay
+      off.
 
     Returns ``{"wordmark": {...} | None, "text", "text_baseline_x",
     "text_y", "text_size_px", "group": (y_start, y_end), "line_x"}``."""
     from PIL import Image, ImageDraw
     s = dpi / 25.4
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
-    m = marks(w, h)
-    line_x = m[1].centre_mm[0]                 # crosses 2 and 3: one x
-    mid_y = (m[1].centre_mm[1] + m[2].centre_mm[1]) / 2.0
-    _x0, room_y0, _x1, room_y1 = text_column(w, h)
+    line_x = text_line_x(w)
+    mid_y = h / 2.0
+    room_y0, room_y1 = room if room is not None else text_room(w, h)
     room = room_y1 - room_y0
     # the text size: TEXT_CAP_MM capitals (an "H" measured at 200 px)
     probe_font, _p, _v = _font(200, "Inter")
@@ -2444,21 +2567,22 @@ def _parts_at(parts, line_x: float, y: float, s: float, probe) -> list:
 
 
 def styled_line_plan(w: float, h: float, head: str, extra: str, dpi: int,
-                     style: SheetTextStyle, align: str = "") -> dict:
+                     style: SheetTextStyle, align: str = "",
+                     room: "tuple | None" = None) -> dict:
     """`text_line_plan` with the sheet text *extra* set in its own *style*:
-    the same room between crosses 2 and 3, the same order (the sheet text is
+    the same room in the right-hand band, the same order (the sheet text is
     shortened first, then the logo shrinks), every part's visual middle on
-    the line through the crosses' centres. A sheet-text size the band cannot
+    the same line. A sheet-text size the band cannot
     hold across (towards the strips and towards the paper edge) is reduced
     to the largest that fits, so it never costs a patch and never reaches
     the printer's edge."""
     from PIL import Image, ImageDraw
     s = dpi / 25.4
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
-    m = marks(w, h)
-    line_x = m[1].centre_mm[0]
-    mid_y = (m[1].centre_mm[1] + m[2].centre_mm[1]) / 2.0
-    col_x0, room_y0, col_x1, room_y1 = text_column(w, h)
+    line_x = text_line_x(w)
+    mid_y = h / 2.0
+    col_x0, _y0, col_x1, _y1 = text_column(w, h)
+    room_y0, room_y1 = room if room is not None else text_room(w, h)
     room = room_y1 - room_y0
     probe_font, _p, _v = _font(200, "Inter")
     cap200 = _cap_mm(probe_font, 1.0)
@@ -2670,16 +2794,16 @@ def add_note(plan: dict, note: str, dpi: int, *, before=(), room: float, mid_y: 
 NOTE_MIN_CHARS = 4
 
 
-# ---- without the crosses: the text line only where it costs nothing --------
+# ---- without aiming marks: the text line only where it costs nothing --------
 
 def free_spots(geom, layout, w: float, h: float, page: int,
                labels: "Labels | None" = None) -> "list[dict]":
-    """The paper a text line may use on a chart WITHOUT the crosses, page
+    """The paper a text line may use on a chart WITHOUT aiming marks, page
     *page*: only what no patch, run or label needs, inside the printer's
     edge. In order of preference:
 
     * "bottom edge": beside the last strip (on the table the sheet's bottom
-      edge, where the line is with the crosses), centred between the
+      edge, where the line is with the brackets), centred between the
       bottom-left and bottom-right corner patches;
     * "top edge": between the paper's edge and the patch numbers (on the
       table along the top), centred between the top corner patches.
@@ -2740,12 +2864,12 @@ def _across(probe, font, txt: str, s: float) -> "tuple[float, float]":
 def free_text_plan(spot: dict, head: str, extra: str, dpi: int,
                    style: "SheetTextStyle | None" = None,
                    align: str = "") -> dict:
-    """The text line in one free *spot* (`free_spots`) of a chart without the
-    crosses: as much of it as costs nothing, by the owner's priorities
+    """The text line in one free *spot* (`free_spots`) of a chart without
+    aiming marks: as much of it as costs nothing, by the owner's priorities
     (2026-11-13): 1. the chart name with the page N/M, 2. (the strip letters
     and patch numbers keep their own places), 3. the sheet text, 4. the
     logo. Each is shrunk first and only then left off; a long sheet text is
-    shortened before the logo shrinks, as with the crosses.
+    shortened before the logo shrinks, as in the right-hand band.
 
     With *style* (Manual's sheet-text face and size) the sheet text is set
     in its own face, at its own size shrunk in step with the name; without
@@ -3014,12 +3138,13 @@ def _rank(plan: dict) -> tuple:
             not plan.get("name_small"))
 
 
-def crosses_off_plan(geom, layout, w: float, h: float, page: int, head: str,
-                     extra: str, dpi: int,
-                     labels: "Labels | None" = None,
-                     style: "SheetTextStyle | None" = None,
-                     align: str = "", note: str = "") -> dict:
-    """The text line of page *page* of a chart without the crosses: the best
+def no_marks_plan(geom, layout, w: float, h: float, page: int, head: str,
+                  extra: str, dpi: int,
+                  labels: "Labels | None" = None,
+                  style: "SheetTextStyle | None" = None,
+                  align: str = "", note: str = "") -> dict:
+    """The text line of page *page* of a chart without aiming marks (and of a
+    honeycomb, as before its brackets were drawn on every page): the best
     of the free spots (`free_spots`, `free_text_plan`), the bottom edge
     when it keeps as much; the chart notes in what it leaves (`add_note`)."""
     best, at = None, None
@@ -3044,43 +3169,48 @@ def crosses_off_plan(geom, layout, w: float, h: float, page: int, head: str,
 def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
               sheet_text: str = "", text_ctx: "dict | None" = None,
               dpi: int = 300, labels: "Labels | None" = None,
-              crosses: bool = True,
+              band: bool = True,
               style: "SheetTextStyle | None" = None,
               align: str = "") -> dict:
-    """The text line of page *page*, with the crosses (`text_line_plan`,
-    between crosses 2 and 3) or without them (`crosses_off_plan`). With a
+    """The text line of page *page*: in the right-hand band (*band*, a
+    square page with brackets: `text_line_plan`, where it stood between
+    crosses 2 and 3 until 4.3.79) or where it costs nothing
+    (`no_marks_plan`). With a
     sheet text and its *style* (Manual's sheet-text face and size), the
     sheet text is fitted as a part of its own (`styled_line_plan`); the
     page number, the chart name and the logo keep theirs."""
     pages = layout.pages
     head, extra = page_line_parts(name, page, pages, sheet_text, text_ctx)
     note = page_note(page, pages, text_ctx)
-    if crosses:
+    if band:
+        room = text_room(w, h, bracket_rects_mm(geom, layout, w, h, page))
         if style is not None and extra:
-            plan = styled_line_plan(w, h, head, extra, dpi, style, align)
+            plan = styled_line_plan(w, h, head, extra, dpi, style, align,
+                                    room=room)
         else:
             plan = text_line_plan(w, h, page_line_text(
-                name, page, pages, sheet_text, text_ctx), dpi, align)
-        plan.setdefault("spot", "between crosses 2 and 3")
-        m = marks(w, h)
-        x0, y0, x1, y1 = text_column(w, h)
+                name, page, pages, sheet_text, text_ctx), dpi, align,
+                room=room)
+        plan.setdefault("spot", "right-hand band")
+        x0, _y0, x1, _y1 = text_column(w, h)
+        y0, y1 = room
         return add_note(plan, note, dpi, before=(head, extra), room=y1 - y0,
-                        mid_y=(m[1].centre_mm[1] + m[2].centre_mm[1]) / 2.0,
+                        mid_y=h / 2.0,
                         top_y=y1, up=plan["line_x"] - x0,
                         down=x1 - plan["line_x"], style=style, align=align)
-    return crosses_off_plan(geom, layout, w, h, page, head, extra, dpi,
-                            labels, style=style, align=align, note=note)
+    return no_marks_plan(geom, layout, w, h, page, head, extra, dpi,
+                         labels, style=style, align=align, note=note)
 
 
-def crosses_off_effects(kw: dict, name: str = "", sheet_text: str = "",
-                        pages: int = 1, dpi: int = 300) -> dict:
-    """What happens to the text line of page 1 when the crosses of the i1iO
-    chart *kw* (build kwargs) are switched off, for the help of "Aiming
-    crosses": ``{"name": "whole" | "small" | "shortened" | "none",
+def no_marks_effects(kw: dict, name: str = "", sheet_text: str = "",
+                     pages: int = 1, dpi: int = 300) -> dict:
+    """What happens to the text line of page 1 when "No aiming marks" is
+    chosen for the i1iO chart *kw* (build kwargs), for the help of "Aiming
+    marks": ``{"name": "whole" | "small" | "shortened" | "none",
     "spot": "bottom edge" | "top edge" | None, "sheet_text": None | "kept" |
     "shortened" | "dropped", "logo": bool}``."""
     from workflow.layout_engine import geometry, instruments, papers
-    k = {**kw, "instrument": "IO2", CROSSES_KEY: False}
+    k = {**kw, "instrument": "IO2", AIM_MARKS_KEY: False}
     w, h = papers.piece_mm_of(k)
     geom = instruments.geom_from_build_kwargs(k)
     per = geometry.patches_per_sheet(geom, w, h)
@@ -3088,7 +3218,7 @@ def crosses_off_effects(kw: dict, name: str = "", sheet_text: str = "",
     layout = geometry.compute(geom, w, h, max(1, per) * pages)
     labels = label_wishes(fixed_build_kwargs(k))
     plan = line_plan(geom, layout, w, h, 0, name=name, sheet_text=sheet_text,
-                     dpi=dpi, labels=labels, crosses=False,
+                     dpi=dpi, labels=labels, band=False,
                      style=text_style_of(kw), align=text_align_of(kw))
     head, extra = page_line_parts(name, 0, layout.pages, sheet_text, None)
     kept = plan.get("kept", ())
@@ -3308,12 +3438,12 @@ def _number_boxes(geom, layout, w: float, h: float, page: int, dpi: int,
 
 
 def furniture_warnings(geom, layout, w: float, h: float, dpi: int,
-                       labels: "Labels | None", crosses: "bool | list" = True,
+                       labels: "Labels | None", brackets: "bool | list" = True,
                        rule: "str | None" = None) -> "list[str]":
     """The strip letters (and their underline) and the patch numbers where
     a person's options put them (review 3, items 2 and 5; the owner: risky
     is allowed, silent is not). Returned, translated, for the log and for
-    "Measured from Preview": on a patch, on an aiming cross, partly off
+    "Measured from Preview": on a patch, on a corner bracket, partly off
     the sheet. Refused (`I1ioSheetRefused`): wholly off the sheet."""
     from workflow import measurement_messages as _mm
     labels = labels or Labels()
@@ -3330,8 +3460,8 @@ def furniture_warnings(geom, layout, w: float, h: float, dpi: int,
         return b[0] < 0 or b[1] < 0 or b[2] > w or b[3] > h
 
     for page in range(layout.pages):
-        zones = ([mark_zone(m) for m in marks(w, h)]
-                 if on_page(crosses, page) else [])
+        here = on_page(brackets, page)
+        zones = bracket_rects_mm(geom, layout, w, h, page) if here else []
         page_cells = page_patches(geom, layout, w, h, page)
         cells = [c[3:] for c in page_cells]
         # the blank paper each strip's run takes (run-in and run-out), where
@@ -3351,12 +3481,12 @@ def furniture_warnings(geom, layout, w: float, h: float, dpi: int,
             elif any(_overlap(b, r) for r in runs):
                 say(tr(_mm._I1IO_LETTERS_ON_RUN))
             if any(_overlap(b, z) for z in zones):
-                say(tr(_mm._I1IO_LETTERS_ON_CROSS))
-        # THE NAME LINE'S PAPER (with the crosses: between crosses 2 and 3,
+                say(tr(_mm._I1IO_LETTERS_ON_BRACKET))
+        # THE NAME LINE'S PAPER (with brackets: the right-hand band,
         # `text_column`): nothing a person's options move may reach it
         # (the whole-workflow drive: a chart offset pushed the last strip,
         # its letter and the underline onto the logo)
-        if zones:
+        if in_band(geom, here):
             col = text_column(w, h)
             near = (col[0] - F.LABEL_CLEAR_MM.value + 1e-6, col[1],
                     col[2], col[3])
@@ -3384,7 +3514,7 @@ def furniture_warnings(geom, layout, w: float, h: float, dpi: int,
             if part_off(b):
                 say(tr(_mm._I1IO_NUMBERS_PAST_EDGE))
             if any(_overlap(b, z) for z in zones):
-                say(tr(_mm._I1IO_NUMBERS_ON_CROSS))
+                say(tr(_mm._I1IO_NUMBERS_ON_BRACKET))
     return warn
 
 
@@ -3429,12 +3559,12 @@ def preview_checks(kw: dict):
         # the name line: left off when no paper is free for it, as the build
         # says (`build_chart`)
         from workflow import measurement_messages as _mm
-        _cr = bool(fixed[CROSSES_KEY])
+        _cr = marked_of(fixed)
         _ctx = {NOTES_CTX: str(kw.get("i1io_notes") or ""), LOGO_CTX: True}
         for page in range(layout.pages):
             plan = line_plan(geom, layout, w, h, page,
                              name=str(kw.get("project") or "chart"),
-                             dpi=dpi, labels=labels, crosses=_cr,
+                             dpi=dpi, labels=labels, band=in_band(geom, _cr),
                              **({"sheet_text": str(kw.get("chart_text") or ""),
                                  "style": text_style_of(kw), "text_ctx": _ctx}
                                 if _ctx[NOTES_CTX] else {}))
@@ -3444,7 +3574,8 @@ def preview_checks(kw: dict):
                 warn.append(_said)
             # what the build records (`write_side_file`: the plan's text)
             if not plan.get("text"):
-                warn.append(tr(_mm._I1IO_LINE_LEFT_OFF_SMALL if _cr
+                warn.append(tr(_mm._I1IO_LINE_LEFT_OFF_SMALL
+                               if in_band(geom, _cr)
                                else _mm._I1IO_LINE_LEFT_OFF))
                 break
         if layout.pages >= _mm.I1IO_MANY_PAGES_FROM:
@@ -3453,15 +3584,14 @@ def preview_checks(kw: dict):
             warn.append(tr(_mm._I1IO_MANY_PAGES).format(
                 pages=layout.pages, per_page=layout.patches_per_page))
         try:
-            warn += check_sheet(geom, layout, w, h,
-                                crosses=fixed[CROSSES_KEY])
+            warn += check_sheet(geom, layout, w, h, brackets=_cr)
             warn += option_warnings(fixed)
-            if not fixed[CROSSES_KEY]:
+            if not _cr:
                 warn += narrow_strip_notes(
                     geom, layout, w, h, False,
                     [True] * layout.pages)
             for why in furniture_warnings(geom, layout, w, h, dpi, labels,
-                                          fixed[CROSSES_KEY], rule):
+                                          _cr, rule):
                 if why not in warn:
                     warn.append(why)
         except I1ioSheetRefused as exc:
@@ -3558,8 +3688,7 @@ def wordmark_box(geom, layout, w: float, h: float, page: int,
     is left off (`text_line_plan`).
 
     THE LOGO NEVER COSTS A PATCH (Basti, 2026-11-13): it is no layout input,
-    it is drawn only between crosses 2 and 3 in the margin no strip and no
-    run ever is, shrunk to the smallest legible size, and left off only when
+    it is drawn only in the right-hand band no strip and no run ever is, shrunk to the smallest legible size, and left off only when
     even that does not fit."""
     wm = (plan if plan is not None else text_line_plan(w, h, full, dpi)
           )["wordmark"]
@@ -3587,7 +3716,7 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
                     designed: int, labels: "Labels | None" = None,
                     name: str = "", sheet_text: str = "",
                     text_ctx: "dict | None" = None,
-                    crosses: "bool | list" = True,
+                    brackets: "bool | list" = True,
                     slots: "list[int] | None" = None,
                     clip_content: str = "off",
                     text_style: "SheetTextStyle | None" = None,
@@ -3618,11 +3747,11 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
                                   round((c[4] + c[6]) / 2.0, 4)],
                 } for c in col],
             })
-        here = on_page(crosses, page)
-        hex_page = geom_is_hex(geom) and not here
+        here = on_page(brackets, page)
+        band = in_band(geom, here)
         plan = line_plan(geom, layout, w, h, page, name=name,
                          sheet_text=sheet_text, text_ctx=text_ctx, dpi=dpi,
-                         labels=labels, crosses=here, style=text_style,
+                         labels=labels, band=band, style=text_style,
                          align=text_align)
         wm = wordmark_box(geom, layout, w, h, page, labels, dpi=dpi,
                           plan=plan)
@@ -3632,10 +3761,11 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
                  # EVERY PAGE IS ALIGNED ON ITS OWN (X-Rite: each sheet is
                  # laid down by hand): its own three points, in aiming order
                  "aim": aim_of(here, geom_is_hex(geom)),
-                 # the numbers 1, 2, 3 printed beside this page's crosses
-                 "digits_printed": bool(here),
+                 # no numbers are printed beside the brackets (the aiming
+                 # page and the preview's ring say which one is next)
+                 "digits_printed": False,
                  "aim_patches": [p["patch"] for p in points]
-                 if not here and not hex_page else [],
+                 if not here else [],
                  "aim_points": points,
                  "wordmark_mm": list(wm) if wm else None,
                  "text_line": {"text": plan.get("text", ""),
@@ -3649,6 +3779,13 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
         if mc is not None:
             entry["measure_chart"] = grid_record(mc)
         if here:
+            # THE BRACKETS' INK, mm on the page (two hairline bars each): what
+            # the printer-edge check and anything else that must keep clear
+            # of them reads (`printer_edges`)
+            entry["bracket_ink_mm"] = [
+                [round(v, 4) for v in r]
+                for r in bracket_rects_mm(geom, layout, w, h, page)]
+        if band:
             entry["text_column_mm"] = list(text_column(w, h))
         else:
             entry["corner_patches"] = {
@@ -3684,24 +3821,25 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
         "patch_mm": [geom.pwid, geom.plen],
         "spacer_mm": round(geom.pspa, 4),
         "strip_gap_mm": round(geom.rrsp - geom.pwid, 4),
-        # WHAT TO AIM AT (`.ti2` keyword CHROMIQ_I1IO_AIM): "crosses" or
-        # "corner patches"; every page's "aim_points" says where, in aiming
-        # order, on the page and on the table (the sheet's top left there).
-        "aim": aim_of(on_page(crosses, 0) if not isinstance(
-            crosses, (list, tuple)) else all(crosses), geom_is_hex(geom)),
+        # WHAT TO AIM AT (`.ti2` keyword CHROMIQ_I1IO_AIM): "corner brackets"
+        # or "corner patches"; every page's "aim_points" says where, in
+        # aiming order, on the page and on the table (the sheet's top left
+        # there).
+        "aim": aim_of(on_page(brackets, 0) if not isinstance(
+            brackets, (list, tuple)) else all(brackets), geom_is_hex(geom)),
         "aim_rule": "every page is aligned on its own, at its own three "
                     "points (pages[].aim, aim_points, aim_patches); without "
-                    "the crosses a page keeps them only when its corner "
-                    "patches cannot be aimed at (one strip, or no visible "
-                    "patch in a corner)",
+                    "aiming marks a page gets its corner brackets only when "
+                    "its corner patches cannot be aimed at (one strip, no "
+                    "visible patch in a corner, corners too close, strips too "
+                    "narrow or runs too long)",
         "labels_printed": bool(labels is None or (labels.rows
                                                   and labels.columns)),
         "table_mm_note": "table_mm: from the sheet's top left corner as it "
                          "lies on the table, x to the right, y down",
-        "marks_mm": ([{"number": m.number, "corner_on_table": m.corner,
-                       "centre_mm": list(m.centre_mm)} for m in marks(w, h)]
-                     if any(on_page(crosses, p) for p in range(layout.pages))
-                     else []),
+        # the numbered crosses of 4.3.79 and earlier; empty since the
+        # brackets (each page's "bracket_ink_mm" and "aim_points")
+        "marks_mm": [],
         "page_count": layout.pages,
         "pages": pages,
         "generation": {"seed": seed, "randomize": bool(randomize), "dpi": dpi,

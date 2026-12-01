@@ -89,7 +89,7 @@ def test_a_chart_of_pages_keeps_every_word(qtbot, monkeypatch, tmp_path, setting
     p.idle()
 
 
-@pytest.mark.parametrize("crosses", (True, False), ids=("crosses", "corner patches"))
+@pytest.mark.parametrize("crosses", (True, False), ids=("brackets", "corner patches"))
 def test_a_page_without_crosses_is_laid_by_its_first_patch(qtbot, monkeypatch, tmp_path,
                                                            settings, crosses):  # noqa: F811
     """A chart of whole pages says where its first patch lies when it has no crosses, in the words
@@ -102,13 +102,13 @@ def test_a_page_without_crosses_is_laid_by_its_first_patch(qtbot, monkeypatch, t
         qtbot, monkeypatch, tmp_path, settings, sheet=ch.sheet,
         sim=B.bed_window_sim(ch, B.Bed(ch.laid(0))), run=ch.run,
         args=STRIP + [str(ch.run.chart_ti2)[:-4]])
-    want = M._I1IO_CORNER_MARK if crosses else M._I1IO_CORNER_PATCH
+    want = M._I1IO_CORNER_PATCH          # with brackets or without (1 Dec 2026)
     assert p.drive_until("prepare") == "prepare"
     assert f"the way it was printed for it, with {want}." in win._text.text()
     assert p.drive_until("sheet_laid") == "sheet_laid"
     laid = win._text.text()
     assert f"with {want}, and nothing else on the bed." in laid
-    assert ("mark 1" in laid) is crosses
+    assert "mark 1" not in laid          # no numbered marks on any chart (1 Dec 2026)
     win._on_end_pressed()
     p.idle()
 
@@ -121,7 +121,7 @@ def test_the_lines_and_the_ending_speak_of_pieces():
     assert W.strips_named(rows, 4, True) == "piece 1: A; piece 3: AB"
     assert "piece 3: AB" in W.rows_not_judged_text(rows, 4, True)
     one = M.M_I1IO_DRIVE_PREPARE_PIECES.render(
-        page=1, pages=1, corner=M._I1IO_CORNER_MARK)[1]
+        page=1, pages=1, corner=M._I1IO_CORNER_PATCH)[1]
     assert "Lay only the piece with the chart" in one and "next one" not in one
 
 

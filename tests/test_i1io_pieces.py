@@ -281,7 +281,7 @@ def test_the_second_pass_gets_what_the_first_one_settled():
     body = src[src.index("    def _geom_kw(npat"):]
     body = body[:body.index("    w_mm, h_mm = papers.dimensions_mm(paper)")]
     for key in ("_i1io_chart.LIMITS_KEY", "_i1io_pc.PIECES_KEY",
-                "_i1io_chart.CROSSES_KEY", "_i1io_chart.CLIP_KEY",
+                "_i1io_chart.AIM_MARKS_KEY", "_i1io_chart.CLIP_KEY",
                 "_i1io_chart.ALIGN_KEY", "_i1io_chart.LABELS_KEY",
                 "_i1io_chart.NUMBERS_EDGE_KEY"):
         assert key in body, key
@@ -502,7 +502,7 @@ def test_the_counts_of_a_divided_sheet(qtbot, monkeypatch, tmp_path):
     tab._update_patch_count()
     if tab._bound_set_pages is not None:
         assert tab._bound_set_pages == 1
-    src = tab._guided_i1io_crosses_source()
+    src = tab._guided_i1io_marks_source()
     assert src["pages"] == 2
     lay = tab._predict_layout_info(
         tab._engine_geom("IO2", "A3", dd=False, td=False, eff_lb=False,
@@ -759,8 +759,8 @@ def test_every_count_place_counts_what_the_table_says(qtbot, monkeypatch,
     got["_engine_capacity"] = tab._engine_capacity("IO2", "A3", **opts)
     got["_predict_layout_info"] = tab._predict_layout_info(
         tab._engine_geom("IO2", "A3", **opts), "A3", 2).pages
-    got["_guided_i1io_crosses_source"] = \
-        tab._guided_i1io_crosses_source()["pages"]
+    got["_guided_i1io_marks_source"] = \
+        tab._guided_i1io_marks_source()["pages"]
     params = tab._collect_guided()
     got["_engine_total_patches"] = tab._creator._engine_total_patches(
         params) / params.pages

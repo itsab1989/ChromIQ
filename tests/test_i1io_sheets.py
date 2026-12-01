@@ -507,15 +507,16 @@ def test_what_the_print_notes_read(tmp_path):
     assert O.helper_markers(plain)["top"]         # (a page would have them)
     assert O.helper_markers(sheet) == {}
     page_boxes, boxes = E._i1io_mark_boxes(page), E._i1io_mark_boxes(sheet)
-    assert len(page_boxes) == 3 and len(boxes) == 6
+    # (1 Dec 2026: each piece's three corner brackets, two hairline bars each)
+    assert len(page_boxes) == 6 and len(boxes) == 12
     plan = P.from_token(A3)
     for k, (x0, y0, x1, y1) in enumerate(page_boxes):
         for place in range(2):
             a, b = plan.to_sheet(place, x0, y0), plan.to_sheet(place, x1, y1)
-            assert boxes[place * 3 + k] == pytest.approx(
+            assert boxes[place * 6 + k] == pytest.approx(
                 (min(a[0], b[0]), min(a[1], b[1]),
                  max(a[0], b[0]), max(a[1], b[1])))
-    # the ink really is there: each box holds the cross's black
+    # the ink really is there: each box holds the bracket's black
     arr = tifffile.imread(str(sheet))
     for x0, y0, x1, y1 in boxes:
         cut = arr[int(y0 * 72 / 25.4):int(y1 * 72 / 25.4) + 1,
@@ -523,7 +524,7 @@ def test_what_the_print_notes_read(tmp_path):
         assert cut.min() < 80
     # a lone piece on the last sheet: only its own three
     r3 = build(tmp_path / "x", n=1100)
-    assert len(E._i1io_mark_boxes(S.ensure(r3.ti2_path)[1])) == 3
+    assert len(E._i1io_mark_boxes(S.ensure(r3.ti2_path)[1])) == 6
     # the edge losses' key knows the chart's files
     key = E._page_key(sheet, 0)
     side = tmp_path / "c.i1io.json"
@@ -586,7 +587,7 @@ def test_how_a_sheet_is_shown(tmp_path):
     r = build(tmp_path)
     sheets = S.ensure(r.ti2_path)
     assert U.pages_are_i1io_chart(sheets)
-    assert U.aim_for_pages(sheets) == U.aim_for_pages(r.tiff_paths) == "crosses"
+    assert U.aim_for_pages(sheets) == U.aim_for_pages(r.tiff_paths) == "corner brackets"
     assert U.display_rotation_for(r.tiff_paths) == 90
     assert U.display_rotation_for(sheets) == 0       # its pieces lie turned
     r2 = build(tmp_path / "l", paper="420x297")

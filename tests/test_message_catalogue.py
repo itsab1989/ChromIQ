@@ -139,6 +139,7 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-HEX-PATCH-BY-PATCH",                # 2026-11-29, item 80d (i1iO hexagonal patches)
     "M-I1IO-DRIVE-AIM-BRACKET",                 # 2026-11-29, item 80d (i1iO hexagonal patches)
     "M-I1IO-AIM-BRACKETS",                      # 2026-11-29, item 80d (i1iO hexagonal patches)
+    "M-I1IO-CHART-HAS-CROSSES",                 # 2026-12-01, i1iO corner brackets: a cross chart
     "M-I1IO-DRIVE-STRIP-AUTO-PATCH",            # 2026-11-29, item 80b (i1iO table)
     "M-I1IO-DRIVE-ROW-FAILED-AFTER-AUTO",       # 2026-11-29, item 80b (i1iO table)
     "M-I1IO-DRIVE-AUTO-PATCH-DONE",             # 2026-11-29, item 80b fix round (i1iO table)
@@ -236,7 +237,6 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-DRIVE-GO",
     "M-I1IO-DRIVE-SHEET-LAID",
     "M-I1IO-DRIVE-ARM-FELT",
-    "M-I1IO-DRIVE-AIM",
     "M-I1IO-DRIVE-FRONT",
     "M-I1IO-DRIVE-FIRST-VISIT",
     "M-I1IO-DRIVE-READER-CONSENT",
@@ -1034,9 +1034,9 @@ AWAITING_APPROVAL: "set[str]" = {
                                  # the same for a verification or a
                                  # calibration chart made for the table
                                  "M-I1IO-NOT-YET-BY-HAND",
-                                 # the "Aiming crosses" option: what to aim
+                                 # the "Aiming marks" option: what to aim
                                  # at, by what the chart records
-                                 "M-I1IO-AIM-CROSSES", "M-I1IO-AIM-CORNERS",
+                                 "M-I1IO-AIM-CORNERS",
                                  "M-I1IO-AIM-UNKNOWN",
                                  "M-I1IO-AIM-CORNERS-UNLABELLED",
                                  "M-I1IO-AIM-PAGE-PARTS",

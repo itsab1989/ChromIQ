@@ -227,18 +227,22 @@ def test_the_page_names_the_corner_patches(qtbot, monkeypatch, tmp_path, setting
     win, sim, p = _to_first_refusal(qtbot, monkeypatch, tmp_path, settings, PATCHES_4)
     text = win._text.text()
     assert "Marks 1 and 2 are 168.5 mm apart on the table, but 188.0 mm apart" in text
-    assert "fit the coloured corner patches beside the crosses exactly" in text
-    assert "aim again at the centre of each cross" in text
+    # 1 Dec 2026: the chart is aimed at its corner brackets (the demo sheet's aim points, as
+    # brackets); the aims fit the corner patches' centres, and that is named
+    assert "fit the centres of the coloured corner patches exactly" in text
+    assert "aim again at the corner of each bracket" in text
 
 
-def test_the_aim_page_names_the_cross_and_not_the_patch(qtbot, monkeypatch, tmp_path, settings):
+def test_the_aim_page_names_the_bracket_and_not_the_patch(qtbot, monkeypatch, tmp_path,
+                                                         settings):
+    """1 Dec 2026 (D6): the aiming page says to aim at the bracket's corner, not the patch's."""
     sim = WindowSim()
     win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, settings,
                                                     sheet=H.demo_sheet(), sim=sim)
     assert p.drive_until("aimed") == "aimed"
     text = win._text.text()
-    assert "Mark 1 is the thin printed cross in a small square" in text
-    assert "not on the coloured patch next to it" in text
+    assert "the corner of the thin bracket at the top-left corner" in text
+    assert "not at the corner of the patch beside it" in text
 
 
 def test_the_free_arm_after_refused_aims_is_brought_home(qtbot, monkeypatch, tmp_path,

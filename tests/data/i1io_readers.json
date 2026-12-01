@@ -213,7 +213,7 @@
     "is": "sheet",
     "XRISIS": "sheet"
    },
-   "_guided_i1io_crosses_source: pieces_on": {
+   "_guided_i1io_marks_source: pieces_on": {
     "calls": 1,
     "is": "count",
     "XRISIS": "count"
@@ -272,7 +272,7 @@
     "is": "sheet",
     "XRISIS": "not an i1iSis reader"
    },
-   "crosses_off_effects: piece_mm_of": {
+   "no_marks_effects: piece_mm_of": {
     "calls": 1,
     "is": "piece",
     "XRISIS": "not an i1iSis reader"
@@ -571,7 +571,7 @@
   },
   {
    "file": "ui/tabs/tab_chart.py",
-   "function": "_guided_i1io_crosses_source",
+   "function": "_guided_i1io_marks_source",
    "means": "pieces",
    "what": "the crosses help"
   },

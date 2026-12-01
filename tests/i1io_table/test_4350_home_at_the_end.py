@@ -159,7 +159,10 @@ def test_i_will_move_the_sheet_says_how_far_after_the_choice():
     assert "about" not in W.reason_text("sheet_to_be_laid_further_back", {})
 
 
-def test_the_aiming_page_of_a_chart_with_crosses_says_the_other_way():
+def test_the_aiming_page_has_no_cross_paragraphs_any_more():
+    """1 Dec 2026: the 4.3.49 and 4.3.50 cross paragraphs went with the crosses; a chart with
+    aiming marks is aimed at its corner brackets (M-I1IO-DRIVE-AIM-BRACKET)."""
     import inspect
     src = inspect.getsource(W.TableMeasureWindow._ask)
-    assert "“Aiming crosses” switched on" in src and "corner patches, as i1Profiler does" in src
+    assert "“Aiming crosses” switched on" not in src
+    assert "M_I1IO_DRIVE_AIM_BRACKET" in src and "M_I1IO_DRIVE_AIM.render" not in src

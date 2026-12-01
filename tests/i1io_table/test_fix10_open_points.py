@@ -146,7 +146,10 @@ def test_c_the_label_fallback_no_longer_raises_on_an_i1io_tiff(i1io_chart, caplo
     import logging
     from ui.tabs import tab_measure as T
     with caplog.at_level(logging.DEBUG, logger="ui.tabs.tab_measure"):
-        assert T._detect_stripe_rects(i1io_chart.with_suffix(".tif")) == []
+        # (1 Dec 2026: the corner brackets beside the block may give the label
+        # counter something to count; an i1iO chart never reaches it, the tab
+        # asks its strips.json first: the next test)
+        assert isinstance(T._detect_stripe_rects(i1io_chart.with_suffix(".tif")), list)
     assert "Strip detection failed" not in caplog.text
 
 
@@ -160,6 +163,21 @@ def test_c_an_i1io_chart_gets_its_strips_from_its_own_geometry(tab, i1io_chart, 
     want = [(s["x"], s["y"], s["w"], s["h"]) for s in data["strips"] if s["page"] == 0]
     got = [(r.x(), r.y(), r.width(), r.height()) for r in tab._page_stripe_rects[0]]
     assert got == want and len(got) > 1
+
+
+def test_c_a_strips_json_that_disagrees_with_the_ti2_is_not_used(tab, i1io_chart):
+    """1 Dec 2026 (review nit): the strips.json is asked first, and only taken when its strip
+    count per page is the .ti2's own (PASSES_IN_STRIPS2); a stale one is not drawn."""
+    import json
+    path = i1io_chart.with_suffix(".strips.json")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    first = [st for st in data["strips"] if st["page"] == 0]
+    data["strips"] = [st for st in data["strips"] if st is not first[-1]]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    tab.set_ti1_path(i1io_chart)
+    got = [(r.x(), r.y(), r.width(), r.height()) for r in (tab._page_stripe_rects or [[]])[0]]
+    stale = [(st["x"], st["y"], st["w"], st["h"]) for st in first[:-1]]
+    assert got != stale
 
 
 def test_c_with_the_beta_off_nothing_of_the_i1io_side_is_read(tab, i1io_chart, monkeypatch):
@@ -373,25 +391,38 @@ def test_a_partial_save_keeps_the_hand_paths_partial_ending_no_window(tab, beta,
 
 # ---- the ring on the aiming marks sits on the printed frame (owner, on screen) --------------------
 
-def test_the_mark_ring_is_the_printed_frame_and_centred_at_every_zoom(tab, i1io_chart):
+def test_the_mark_ring_is_centred_on_the_printed_bracket_corner_at_every_zoom(tab, i1io_chart):
+    """1 Dec 2026: the ring (the 5 mm frame) is centred on each bracket's corner as it is
+    PRINTED: the pixel at the ring's centre is the bracket's ink, and its two arms leave that
+    corner away from the patches (the owner's cross-centring rule, for the brackets)."""
     import json
     from PIL import Image
+    from workflow.i1io import chart as C
     side = json.loads(i1io_chart.with_name("c.i1io.json").read_text(encoding="utf-8"))
     tab._table_sheet = side
     img = Image.open(i1io_chart.with_suffix(".tif")).convert("L")
-    marks = [a["number"] for a in side["pages"][0]["aim_points"] if a.get("target") == "cross"]
-    assert marks, "the chart has no crosses"
-    for mark in marks:
-        box = tab._table_mark_box(0, mark)
+    dpi = side["generation"]["dpi"]
+    s_px = dpi / 25.4
+    aims = [a for a in side["pages"][0]["aim_points"] if a.get("target") == "bracket"]
+    assert len(aims) == 3, "the chart has no corner brackets"
+    for a in aims:
+        box = tab._table_mark_box(0, a["number"])
         x0, y0 = box.x(), box.y()
         x1, y1 = x0 + box.width(), y0 + box.height()
-        # a quarter in from the corner: on the frame's sides, clear of the cross's arms
-        cy, cx = y0 + (y1 - y0) // 4, x0 + (x1 - x0) // 4
-        # the frame's ink starts exactly at the box and paper lies just outside it
-        assert img.getpixel((x0, cy)) < 100 and img.getpixel((x0 - 1, cy)) > 200, mark
-        assert img.getpixel((x1 - 1, cy)) < 100 and img.getpixel((x1, cy)) > 200, mark
-        assert img.getpixel((cx, y0)) < 100 and img.getpixel((cx, y0 - 1)) > 200, mark
-        assert img.getpixel((cx, y1 - 1)) < 100 and img.getpixel((cx, y1)) > 200, mark
+        cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+        vx, vy = a["page_mm"][0] * s_px, a["page_mm"][1] * s_px
+        assert abs(cx - vx) <= 1.0 and abs(cy - vy) <= 1.0, a
+        # the corner is ink, and so is each arm along it, away from the patches (a hairline
+        # is one pixel at 100 dpi, rounded either way: a pixel's neighbourhood)
+        sx, sy = C._ARMS_OUT[a["corner_on_table"]]
+
+        def ink(x, y):
+            return min(img.getpixel((int(round(x)) + i, int(round(y)) + j))
+                       for i in (-1, 0, 1) for j in (-1, 0, 1)) < 128
+        assert ink(vx, vy), a
+        assert ink(vx + sx * 1.5 * s_px, vy) and ink(vx, vy + sy * 3.0 * s_px), a
+        # ...and never INTO the patches' side of the corner
+        assert not ink(vx - sx * 1.5 * s_px, vy + sy * 2.0 * s_px), a
         # drawn as the preview draws a ring (each edge to whole screen pixels), at three zooms
         for s, ox, oy in ((0.31, 12.4, 7.7), (1.0, 0.0, 0.0), (2.37, -101.3, 55.5)):
             ring_cx = (round(x0 * s + ox) + round(x1 * s + ox)) / 2.0

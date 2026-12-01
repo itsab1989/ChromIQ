@@ -46,7 +46,7 @@ def _on():
 
 
 def _build_chart(folder, n, *, turned=True, crosses=False, size=5.5, hexed=True, **kw):
-    from tests.test_i1io_aiming_crosses import _build
+    from tests.test_i1io_aiming_marks import _build
     support, before = _on()
     try:
         extra = dict(i1io_hex=True, i1io_hex_turned=turned) if hexed else {}
@@ -84,7 +84,7 @@ def _geom_layout(sheet_folder, turned, n=2000, crosses=False, size=5.5):
     support, before = _on()
     try:
         kw = {"instrument": "IO2", "paper": "A4", "patch_w": size, "patch_h": size,
-              C.LIMITS_KEY: 2, C.CROSSES_KEY: crosses, C.HEX_KEY: True,
+              C.LIMITS_KEY: 2, C.AIM_MARKS_KEY: crosses, C.HEX_KEY: True,
               C.HEX_TURNED_KEY: turned}
         kw["margins"] = C.least_margins_mm(kw)
         g = instruments.geom_from_build_kwargs(kw)
@@ -205,19 +205,43 @@ def test_no_bracket_touches_a_patch_or_a_label(charts, name):
             assert not C._overlap(r, box), (r, box)
 
 
-def test_a_page_too_small_for_the_brackets_keeps_its_crosses(charts):
-    """Page 2 of 2000 patches holds four strips: its brackets lie too close together to align
-    on (the same rule as for corner patches, with a cross's aim), so it keeps its crosses."""
+def test_a_part_filled_page_has_the_full_grids_brackets(charts):
+    """1 Dec 2026 (D3): page 2 of 2000 patches holds four strips; its brackets stand on the
+    corners of a FULL page's grid (with that page's own stagger), so they are as far apart as
+    on page 1, and no page needs a fallback any more."""
+    import math
     _folder, sheet = charts["straight"]
     assert sheet["page_count"] == 2
-    assert sheet["pages"][1]["aim"] == "crosses"
-    assert [a["target"] for a in sheet["pages"][1]["aim_points"]] == ["cross"] * 3
+    one, two = sheet["pages"]
+    assert two["aim"] == "corner brackets"
+    assert [a["target"] for a in two["aim_points"]] == ["bracket"] * 3
+    for a, b in zip(one["aim_points"], two["aim_points"]):
+        assert math.dist(a["page_mm"], b["page_mm"]) < 2.0, (a, b)
 
 
-def test_with_the_crosses_ticked_a_honeycomb_is_aimed_at_its_crosses(tmp_path):
-    _f, sheet = _build_chart(tmp_path, 300, crosses=True)
-    assert sheet["patch_shape"] == "hexagon"
-    assert all(a["target"] == "cross" for pg in sheet["pages"] for a in pg["aim_points"])
+@pytest.mark.parametrize("crosses", (True, False), ids=("brackets chosen", "no marks chosen"))
+def test_a_honeycomb_is_always_aimed_at_its_brackets(tmp_path, crosses):
+    """1 Dec 2026: whatever "Aiming marks" holds, a honeycomb is aimed at its brackets."""
+    _f, sheet = _build_chart(tmp_path, 300, crosses=crosses)
+    assert sheet["patch_shape"] == "hexagon" and sheet["aim"] == "corner brackets"
+    assert all(a["target"] == "bracket" for pg in sheet["pages"] for a in pg["aim_points"])
+
+
+def test_the_stored_choice_moves_no_hexagon_and_no_bracket(tmp_path):
+    """The stored bool has no say on a honeycomb: the same patches, brackets and files (at the
+    same margins; the test builder lowers them by hand without marks)."""
+    import re as _re
+    from workflow.i1io import chart as C
+    m = C.least_margins_mm({"paper": "A4", C.HEX_KEY: True, C.AIM_MARKS_KEY: False})
+    a, sa = _build_chart(tmp_path / "a", 300, crosses=True, margins=m)
+    b, sb = _build_chart(tmp_path / "b", 300, crosses=False, margins=m)
+    assert sa["pages"] == sb["pages"]
+
+    def unclocked(path):
+        return _re.sub(rb'(?m)^CREATED "[^"]*"', b'CREATED "-"', path.read_bytes())
+    assert unclocked(next(a.glob("*.ti2"))) == unclocked(next(b.glob("*.ti2")))
+    for ta, tb in zip(sorted(a.glob("*.tif")), sorted(b.glob("*.tif"))):
+        assert ta.read_bytes() == tb.read_bytes()
 
 
 # ---- 2. square charts and old recipes are built as before -----------------------------------
@@ -373,7 +397,7 @@ def _square_twin(sheet):
         twin.pop(k, None)
     for pg in twin["pages"]:
         for a in pg["aim_points"]:
-            a["target"] = "cross"
+            a["target"] = "bracket"
     return twin
 
 
@@ -416,10 +440,14 @@ def test_a_hex_row_sends_what_a_real_square_chart_of_equal_rows_sends(charts, tm
     hexa = _hex_sheet(charts, "straight")
     support, before = _on()
     try:
-        from tests.test_i1io_aiming_crosses import _build
+        from tests.test_i1io_aiming_marks import _build
         f = tmp_path / "sq"
+        # (1 Dec 2026: these narrow strips need their corner brackets, which need the 15 mm
+        # bands: the margins nobody lowered)
+        from workflow.i1io import chart as _C
+        _m = _C.least_margins_mm({"paper": "A4", _C.AIM_MARKS_KEY: True})
         _build(f, 1200, i1io_crosses=False, patch_w=5.5, patch_h=5.6, spacer_mode="none",
-               i1io_limits=2)
+               i1io_limits=2, margins=_m)
     finally:
         support._latched = before
     square = json.loads(next(f.glob("*.i1io.json")).read_text(encoding="utf-8"))
@@ -434,7 +462,7 @@ def test_a_hex_row_sends_what_a_real_square_chart_of_equal_rows_sends(charts, tm
 def _square_of_equal_rows(tmp_path, hex_sheet, crosses=True):
     """A REAL square chart (no spacers) whose strips hold as many patches as the honeycomb's:
     the patch length along the strip searched with the layout engine, the width the hexagon's."""
-    from tests.test_i1io_aiming_crosses import _build
+    from tests.test_i1io_aiming_marks import _build
     from workflow.i1io import chart as C
     from workflow.layout_engine import geometry, instruments, papers
     n = len(hex_sheet["pages"][0]["strips"][0]["patches"])
@@ -445,7 +473,7 @@ def _square_of_equal_rows(tmp_path, hex_sheet, crosses=True):
         for k in range(0, 400):
             along = round(5.5 + 0.05 * k, 2)
             kw = {"instrument": "IO2", "paper": "A4", "patch_h": along, "patch_w": width,
-                  "spacer_mode": "none", C.LIMITS_KEY: 2, C.CROSSES_KEY: crosses}
+                  "spacer_mode": "none", C.LIMITS_KEY: 2, C.AIM_MARKS_KEY: crosses}
             kw["margins"] = C.least_margins_mm(kw)
             g = instruments.geom_from_build_kwargs(kw)
             if geometry.compute(g, w, h, 4000).steps_in_pass == n:
@@ -510,7 +538,7 @@ def test_a_bracket_is_checked_as_a_cross_is(charts):
     from workflow.i1io import chart as C
     folder, _sheet = charts["straight"]
     g, lay, w, h = _geom_layout(folder, True)
-    C.check_sheet(g, lay, w, h, crosses=False)            # as built: fine
+    C.check_sheet(g, lay, w, h, brackets=True)            # as built: fine
     real = C.bracket_rects_mm
 
     def off(*a, **k):
@@ -518,7 +546,7 @@ def test_a_bracket_is_checked_as_a_cross_is(charts):
     C.bracket_rects_mm = off
     try:
         with pytest.raises(C.I1ioSheetRefused) as e:
-            C.check_sheet(g, lay, w, h, crosses=False)
+            C.check_sheet(g, lay, w, h, brackets=True)
         assert str(e.value) == MM.tr(MM._I1IO_BRACKET_OFF_SHEET)
     finally:
         C.bracket_rects_mm = real
@@ -526,7 +554,7 @@ def test_a_bracket_is_checked_as_a_cross_is(charts):
     C.clip_area = lambda *a, **k: (0.0, 0.0, 40.0, h)
     try:
         with pytest.raises(C.I1ioSheetRefused) as e:
-            C.check_sheet(g, lay, w, h, crosses=False, reach=0.0)
+            C.check_sheet(g, lay, w, h, brackets=True, reach=0.0)
         assert str(e.value) in (MM.tr(MM._I1IO_BRACKET_IN_CLIP), MM.tr(MM._I1IO_PATCH_IN_CLIP))
     finally:
         C.clip_area = band

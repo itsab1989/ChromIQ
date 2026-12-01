@@ -333,7 +333,7 @@ class Loss:
     #: FD-9 elements with their own advice, never "printed text".
     fd9_page_label: "list[str]" = field(default_factory=list)
     fd9_clip: "list[str]" = field(default_factory=list)
-    #: sides on which an i1iO chart's numbered aiming crosses fall into the
+    #: sides on which an i1iO chart's corner brackets fall into the
     #: edge (review r3 m3): the person aims the table's sight at them, so
     #: they are needed for measuring. Only filled while i1iO support is on.
     i1io_marks: "list[str]" = field(default_factory=list)
@@ -399,10 +399,12 @@ def _fd9_page(tiff_path) -> "dict | None":
 
 
 def _i1io_mark_boxes(tiff_path) -> "list[tuple[float, float, float, float]] | None":
-    """An i1iO chart's three aiming crosses with their digits, as (x0, y0,
-    x1, y1) in mm on the page, from the chart's ``.i1io.json``; None for any
-    other chart and always None while i1iO support is off (nothing is read
-    then)."""
+    """An i1iO chart's corner brackets (the ink of each, two hairline bars), as
+    (x0, y0, x1, y1) in mm on the page, from the chart's ``.i1io.json`` (each
+    page's "bracket_ink_mm"); None for any other chart and always None while
+    i1iO support is off (nothing is read then). A chart of 4.3.79 or earlier
+    records crosses, not bracket ink: nothing is said about them (the table
+    refuses such a chart)."""
     from workflow.i1io.support import i1io_enabled
     if not i1io_enabled():
         return None
@@ -412,29 +414,40 @@ def _i1io_mark_boxes(tiff_path) -> "list[tuple[float, float, float, float]] | No
     sheet = sheet_of_chart(tiff_path)
     path = beside_the_chart(tiff_path)
     side = path.with_name(path.stem + ".i1io.json")
+    number = None
     if not side.is_file():
         m = re.fullmatch(r"(.+?)_(\d{2,})", path.stem)
         if m is None:
             return None
         side = path.with_name(m.group(1) + ".i1io.json")
+        number = int(m.group(2))
         if not side.is_file():
             return None
     try:
-        from workflow.i1io.chart import Mark, mark_zone
         doc = json.loads(side.read_text(encoding="utf-8"))
-        boxes = [mark_zone(Mark(int(m["number"]), str(m["corner_on_table"]),
-                                tuple(float(v) for v in m["centre_mm"])))
-                 for m in doc["marks_mm"]]
+        pages = doc.get("pages") or []
+
+        def ink(index: int) -> list:
+            if not 0 <= index < len(pages):
+                return []
+            return [tuple(float(v) for v in r)
+                    for r in (pages[index].get("bracket_ink_mm") or [])]
+
         if sheet is None:
-            return boxes
-        # a printed sheet: the crosses of every piece on it, where they are
+            if number is not None and 1 <= number <= len(pages):
+                return ink(number - 1)
+            out = []
+            for k in range(len(pages)):
+                out += ink(k)
+            return out
+        # a printed sheet: the brackets of every piece on it, where they are
         from workflow.i1io import sheets as S
         si = S.info(sheet[0])
         if si is None:
             return None
         out = []
-        for _page, place in si.pages_of(sheet[1] - 1):
-            for x0, y0, x1, y1 in boxes:
+        for page, place in si.pages_of(sheet[1] - 1):
+            for x0, y0, x1, y1 in ink(page):
                 a = si.plan.to_sheet(place, x0, y0)
                 b = si.plan.to_sheet(place, x1, y1)
                 out.append((min(a[0], b[0]), min(a[1], b[1]),
@@ -572,7 +585,7 @@ def losses(tiff_path, frame: int, edges: Edges, paper_mm,
             out.isis_pieces = _isheets.record_for(_on[0]) is _ip
     except Exception:      # noqa: BLE001 - the plain note then
         pass
-    # AN i1iO CHART'S CROSSES ARE NOT TEXT EITHER (review r3 m3).
+    # AN i1iO CHART'S BRACKETS ARE NOT TEXT EITHER (review r3 m3).
     io_boxes = _i1io_mark_boxes(tiff_path)
     if io_boxes is not None:
         from core.file_manager import sheet_of_chart

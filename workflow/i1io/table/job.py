@@ -2201,6 +2201,16 @@ class TableJob:
 
     def _open(self):
         sheet = self.sheet
+        # 1 Dec 2026 (Basti): A CHART PRINTED WITH AIMING CROSSES (4.3.79 or earlier) IS
+        # REFUSED here, before anything is opened, before any question is asked
+        # and before any byte is sent: the crosses
+        # are gone from i1iO charts and no text describes them any more. Its sheet is made
+        # again (M-I1IO-CHART-HAS-CROSSES). `scan.aims_of` refuses it too (the second line).
+        for k, pg in enumerate(sheet.get("pages") or []):
+            if any(isinstance(a, dict) and a.get("target") == "cross"
+                   for a in (pg.get("aim_points") or [])):
+                raise StageFailed("chart_has_crosses", page=k + 1)
+        # (every page: a 4.3.79 chart without crosses could keep them on a later page only)
         # 0. what a killed app left of a row nobody had judged or answered about (nothing sent)
         self._remove_leftovers()
         # 1. a strip move that may still wait (a marker from an earlier START): the person
@@ -8259,8 +8269,8 @@ def _cold_failure_kind(d: tbl.Table, exc: Doubt) -> str:
 
 def _corner_patches_mm(sheet: dict, page: int, aims_mm) -> "list[tuple[float, float]]":
     """The patch nearest each mark, as the sheet lies on the table (mm): on a chart with
-    crosses, the coloured corner patch beside each cross (i1Profiler's charts are aimed at
-    those)."""
+    corner brackets, the coloured corner patch beside each bracket (i1Profiler's charts are
+    aimed at those)."""
     cells = [tuple(sc.sheet_table_mm(sheet, q["centre_mm"]))
              for st in sheet["pages"][page]["strips"] for q in st["patches"]]
     if not cells:
@@ -8298,7 +8308,7 @@ def _aims_detail(sheet: dict, page: int, aims, aims_mm, readings, reason: str,
     m = re.match(r"the corner at mark 2 measures ([0-9.]+) degrees", reason)
     if m:
         out["corner_deg"] = float(m.group(1))
-    if aims and all(a.get("target") == "cross" for a in aims):
+    if aims and all(a.get("target") in ("cross", "bracket") for a in aims):
         try:
             corners = _corner_patches_mm(sheet, page, aims_mm)
             if (len(corners) == 3 and not geo.lengths_fit(aims_mm, readings)

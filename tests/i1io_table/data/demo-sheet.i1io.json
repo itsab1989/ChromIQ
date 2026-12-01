@@ -16,36 +16,11 @@
  ],
  "spacer_mm": 1.0,
  "strip_gap_mm": 0.0,
- "aim": "crosses",
+ "aim": "corner brackets",
  "aim_rule": "every page is aligned on its own, at its own three points (pages[].aim, aim_points, aim_patches); without the crosses a page keeps them only when its corner patches cannot be aimed at (one strip, or no visible patch in a corner)",
  "labels_printed": true,
  "table_mm_note": "table_mm: from the sheet's top left corner as it lies on the table, x to the right, y down",
- "marks_mm": [
-  {
-   "number": 1,
-   "corner_on_table": "top-left",
-   "centre_mm": [
-    11.0,
-    286.0
-   ]
-  },
-  {
-   "number": 2,
-   "corner_on_table": "bottom-left",
-   "centre_mm": [
-    199.0,
-    286.0
-   ]
-  },
-  {
-   "number": 3,
-   "corner_on_table": "bottom-right",
-   "centre_mm": [
-    199.0,
-    11.0
-   ]
-  }
- ],
+ "marks_mm": [],
  "page_count": 1,
  "pages": [
   {
@@ -4474,14 +4449,14 @@
      ]
     }
    ],
-   "aim": "crosses",
-   "digits_printed": true,
+   "aim": "corner brackets",
+   "digits_printed": false,
    "aim_patches": [],
    "aim_points": [
     {
      "number": 1,
      "corner_on_table": "top-left",
-     "target": "cross",
+     "target": "bracket",
      "patch": null,
      "page_mm": [
       11.0,
@@ -4495,7 +4470,7 @@
     {
      "number": 2,
      "corner_on_table": "bottom-left",
-     "target": "cross",
+     "target": "bracket",
      "patch": null,
      "page_mm": [
       199.0,
@@ -4509,7 +4484,7 @@
     {
      "number": 3,
      "corner_on_table": "bottom-right",
-     "target": "cross",
+     "target": "bracket",
      "patch": null,
      "page_mm": [
       199.0,

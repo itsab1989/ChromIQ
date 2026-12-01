@@ -30,7 +30,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_i1io_aiming_crosses import _ti1  # noqa: E402
+from test_i1io_aiming_marks import _ti1  # noqa: E402
 
 from workflow.layout_engine import geometry  # noqa: E402
 from workflow.page_output.support import CUSTOM_MM_MAX  # noqa: E402

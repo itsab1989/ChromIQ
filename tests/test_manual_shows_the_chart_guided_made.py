@@ -37,8 +37,8 @@ CHARTS = [("i1", "A4", ()), ("i1", "Letter", ()), ("i1", "A4R", ("_lb_check",)),
           ("CR30", "A4", ()), ("CR30", "A4R", ()),
           ("CR30", "A4", ("_dd_check",)), ("FD9", "A4", ()),
           ("IO2", "A4", ()), ("IO2", "A3", ()),
-          ("IO2", "A4", ("-_i1io_aim_check",)),
-          ("IO2", "A3", ("-_i1io_aim_check",)),
+          ("IO2", "A4", ("-_i1io_marks_box",)),
+          ("IO2", "A3", ("-_i1io_marks_box",)),
           ("IO2", "A4", ("_i1io_clip_check",)),
           ("XRISIS", "A4", ()), ("XRISIS", "127x178", ()), ("B100XY", "A4", ())]
 

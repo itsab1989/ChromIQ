@@ -52,10 +52,12 @@ def _texts():
                                    "greyed with a reason"])
 def test_no_text_says_every_i1io_chart_has_aiming_marks(which):
     text = _texts()[which]
-    assert "aiming marks" not in text, which
-    assert "aiming crosses" in text, which
-    # ... and that they are an option, with what is aimed at instead
-    assert "switch" in text and "corner patches" in text, which
+    # 1 Dec 2026: the marks are corner brackets, an option ("Aiming marks"), and without them
+    # the corner patches are aimed at; no text speaks of crosses any more
+    assert "aiming crosses" not in text, which
+    assert "bracket" in text, which
+    assert ("No aiming marks" in text or "(Aiming marks)" in text), which
+    assert "corner patches" in text, which
 
 
 def test_the_bullet_keeps_every_part_it_had():
