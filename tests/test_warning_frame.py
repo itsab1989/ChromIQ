@@ -252,7 +252,7 @@ def test_the_edge_a_warning_names_is_the_page_edge():
 def test_the_inventory_names_every_hook_and_every_check_once():
     names = [c.name for c in wf.INVENTORY]
     assert len(names) == len(set(names))
-    assert {c.left_status for c in wf.INVENTORY} <= {"frame", "hook", "page"}
+    assert {c.left_status for c in wf.INVENTORY} <= {"frame", "furniture", "hook", "page"}
     assert wf.checks("hook") and wf.HOOKS
     # every overlap and edge law of text_edge_fit is in the inventory
     import inspect

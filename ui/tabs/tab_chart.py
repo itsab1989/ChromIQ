@@ -29085,6 +29085,77 @@ class TabChart(QWidget):
             log.debug("printer edge note not worked out", exc_info=True)
             return None
 
+    def _left_chart_text_notes(self, r, report=None
+                               ) -> "tuple[list[str], list[str]]":
+        """The notices of a chart with "Strip label position" Left (the i1iO
+        redesign, step 6): the same checks as a Top chart's, asked through
+        `workflow.warning_frame` by Knut's transfer rule (2026-12-01, answer
+        3), from the chart's own furniture (`workflow.i1io.left_layout.
+        furniture_of`). Every one is an overlap notice, so both lists hold
+        them."""
+        from workflow import warning_frame as _wf
+        from workflow.i1io.left_layout import furniture_of
+        try:
+            n = int(getattr(self, "_estimate_patch_total", lambda: 0)() or 0)
+        except Exception:      # noqa: BLE001 — a count, never a blocker
+            n = 0
+        kw = r.build_kwargs()
+        f = furniture_of(kw, max(1, n) if n else 400)
+        _edge, _len = _marker_reserve_args(r)
+        found = _wf.left_findings(
+            f, t=r.effective_text_edge_top_mm, b=r.effective_text_edge_mm,
+            sides=r.effective_text_edge_clip_mm,
+            markers=bool(getattr(r, "helper_markers", False)),
+            marker_edge_mm=_edge, marker_len_mm=_len,
+            markers_top_bottom=bool(getattr(r, "helper_markers_top_bottom", True)),
+            markers_sides=bool(getattr(r, "helper_markers_sides", True)),
+            report=report, rules=int(getattr(r, "i1io_rules", 0) or 0))
+        words = {
+            "letters_on_patches": tr(
+                "⚠ The strip letters are printed over the patches: {over:.1f} mm "
+                "of them is on the first patches at the left. Those patches will "
+                "not measure correctly. Make “Left” under “Margins (mm)” larger "
+                "by about {over:.1f} mm, or use a smaller label size."),
+            "letters_past_sides": tr(
+                "⚠ The strip letters come {ink:.1f} mm from the left edge of the "
+                "paper, closer than the {limit:.1f} mm that “Sides” under “Text "
+                "distance from edge (mm)” asks for. Make “Left” under “Margins "
+                "(mm)” larger, or lower “Sides”."),
+            "letters_on_markers": tr(
+                "⚠ The strip letters are printed over the ruler helper markers at "
+                "the left edge: {over:.1f} mm of them is on the markers. Make "
+                "“Left” under “Margins (mm)” larger, or lower “Distance from page "
+                "edge” or “Marker length” under “Print helper markers”."),
+            "numbers_past_t": tr(
+                "⚠ The patch numbers come {ink:.1f} mm from the top edge of the "
+                "paper, closer than the {limit:.1f} mm that “T” under “Text "
+                "distance from edge (mm)” asks for. Make “Top” under “Margins "
+                "(mm)” larger, or lower “T”."),
+            "numbers_near_patches": tr(
+                "⚠ The patch numbers keep only {gap:.1f} mm from the patches; they "
+                "need at least 1.0 mm. Make “Top” under “Margins (mm)” larger by "
+                "about {need:.1f} mm."),
+            "numbers_near_clip": tr(
+                "⚠ The patch numbers keep only {gap:.1f} mm from the clip border; "
+                "they need at least 1.0 mm. Make “Top” under “Margins (mm)” larger "
+                "by about {need:.1f} mm, or make the clip border narrower."),
+            "clip_on_patches": tr(
+                "⚠ The clip border reaches {over:.1f} mm into the patch area at the "
+                "top. Make “Top” under “Margins (mm)” larger by about {over:.1f} "
+                "mm, or make the clip border narrower."),
+            "name_past_b": tr(
+                "⚠ The line with the chart's name comes {ink:.1f} mm from the "
+                "bottom edge of the paper, closer than the {limit:.1f} mm that “B” "
+                "under “Text distance from edge (mm)” asks for. Make “Bottom” "
+                "under “Margins (mm)” larger, or lower “B”."),
+            "name_on_patches": tr(
+                "⚠ The line with the chart's name is printed over the patches at "
+                "the bottom: {over:.1f} mm of it is on the patch area. Make "
+                "“Bottom” under “Margins (mm)” larger by about {over:.1f} mm."),
+        }
+        out = [words[x.message].format(**x.values) for x in found]
+        return list(out), list(out)
+
     def _engine_text_notes(self, report=None) -> "tuple[list[str], list[str]]":
         """``(every notice, the overlap notices)`` for the chart on screen.
 
@@ -29156,6 +29227,11 @@ class TabChart(QWidget):
             r = TabChart._notice_layout_recipe(self)
             if r is None:
                 return warns, over
+            # "Strip label position" Left: the same checks, by Knut's transfer
+            # rule (`workflow.warning_frame`); Top goes on exactly as before
+            from workflow import warning_frame as _wf
+            if _wf.side_of_recipe(r) == _wf.LEFT:
+                return TabChart._left_chart_text_notes(self, r, report)
             from workflow.layout_engine import instruments
             from workflow import text_edge_fit
             # **WITH THE PATCH COUNT, WHEN THIS TAB KNOWS IT.**

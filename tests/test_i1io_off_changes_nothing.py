@@ -331,6 +331,10 @@ HOOKED_FILES = {
     # only when its own `.ti2` carries that keyword; every other page is
     # handed on as it is and nothing is written
     "workflow/print_frame.py",
+    # the warnings' frame (the redesign, step 6): it names A's furniture hook
+    # (`workflow.i1io.left_layout.furniture_of`) in words only; it is asked only
+    # for a chart whose recipe says "Strip label position" Left, the i1iO's
+    "workflow/warning_frame.py",
 }
 
 
