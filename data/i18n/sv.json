@@ -10282,5 +10282,5 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ kunde inte skriva projektfilen ”project.json”, så dina körningar står kvar i den gamla ordningen. Inget annat har ändrats: varje körning, dess mapp och dess nummer är som förut.\n\n{reason}",
  "Your runs are listed by number again": "Dina körningar står i nummerordning igen",
  "Apply": "Verkställ",
- "To change the order in which your runs are listed here, {click_here}.": "För att ändra ordningen som dina körningar listas i här, {click_here}."
+ "To change the order of listed profile runs, {click_here}.": "För att ändra ordningen på profilkörningarna i listan, {click_here}."
 }

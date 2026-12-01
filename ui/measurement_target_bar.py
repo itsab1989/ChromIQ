@@ -1160,8 +1160,8 @@ class _RunComboBox(_AnnouncingComboBox):
             self._order_note.setObjectName("run_order_note")
             link = tr("click here")
             self._order_note.set_text(
-                tr("To change the order in which your runs are listed "
-                   "here, {click_here}.").format(click_here=link), link)
+                tr("To change the order of listed profile runs, "
+                   "{click_here}.").format(click_here=link), link)
             self._order_note.link_activated.connect(self._on_order_link)
 
     def _on_order_link(self) -> None:

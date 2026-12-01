@@ -11310,5 +11310,5 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ не удалось записать файл проекта «project.json», поэтому ваши запуски по-прежнему стоят в старом порядке. Больше ничего не изменилось: каждый запуск, его папка и номер такие же, как раньше.\n\n{reason}",
  "Your runs are listed by number again": "Запуски снова идут по номерам",
  "Apply": "Применить",
- "To change the order in which your runs are listed here, {click_here}.": "Чтобы изменить порядок, в котором здесь показаны запуски, {click_here}."
+ "To change the order of listed profile runs, {click_here}.": "Чтобы изменить порядок запусков профиля в списке, {click_here}."
 }

@@ -10282,5 +10282,5 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ 无法写入项目文件「project.json」，所以你的运行仍按原来的顺序排列。其他什么都没有改变：每次运行、它的文件夹和编号都和以前一样。\n\n{reason}",
  "Your runs are listed by number again": "你的运行已重新按编号排列",
  "Apply": "应用",
- "To change the order in which your runs are listed here, {click_here}.": "要更改运行在此处的排列顺序，请{click_here}。"
+ "To change the order of listed profile runs, {click_here}.": "要更改所列配置文件运行的顺序，请{click_here}。"
 }

@@ -10282,5 +10282,5 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ non è riuscito a scrivere il file del progetto «project.json», quindi le tue esecuzioni restano nel vecchio ordine. Non è cambiato nient'altro: ogni esecuzione, la sua cartella e il suo numero sono come prima.\n\n{reason}",
  "Your runs are listed by number again": "Le tue esecuzioni sono di nuovo in ordine di numero",
  "Apply": "Applica",
- "To change the order in which your runs are listed here, {click_here}.": "Per cambiare l'ordine in cui le tue esecuzioni sono elencate qui, {click_here}."
+ "To change the order of listed profile runs, {click_here}.": "Per cambiare l'ordine delle esecuzioni profilo elencate, {click_here}."
 }

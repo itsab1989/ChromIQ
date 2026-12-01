@@ -10282,5 +10282,5 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ はプロジェクトファイル「project.json」を書き込めなかったため、実行は以前の順序のままです。それ以外は何も変更されていません。どの実行も、そのフォルダも番号も元のままです。\n\n{reason}",
  "Your runs are listed by number again": "実行は再び番号順に並んでいます",
  "Apply": "適用",
- "To change the order in which your runs are listed here, {click_here}.": "ここに表示される実行の順序を変更するには、{click_here}。"
+ "To change the order of listed profile runs, {click_here}.": "一覧のプロファイル実行の順序を変更するには、{click_here}。"
 }

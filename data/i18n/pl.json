@@ -11316,5 +11316,5 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ nie mógł zapisać pliku projektu „project.json”, więc Twoje przebiegi są nadal w starej kolejności. Nic innego się nie zmieniło: każdy przebieg, jego folder i numer są takie jak wcześniej.\n\n{reason}",
  "Your runs are listed by number again": "Twoje przebiegi są znów ułożone według numerów",
  "Apply": "Zastosuj",
- "To change the order in which your runs are listed here, {click_here}.": "Aby zmienić kolejność, w jakiej przebiegi są tu wyświetlane, {click_here}."
+ "To change the order of listed profile runs, {click_here}.": "Aby zmienić kolejność wymienionych przebiegów profilu, {click_here}."
 }
