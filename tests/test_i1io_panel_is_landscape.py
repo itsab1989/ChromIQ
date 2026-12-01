@@ -342,45 +342,79 @@ def _side_diff(a, b, path=""):
     return [] if a == b else [path]
 
 
+def _old_and_new(panel, paper, tmp_path, **asked):
+    """The chart an old save builds through the panel (rule 0, 4.3.83's) and the chart
+    a person begins on the i1iO now (rule 1, the panel's own values), both built."""
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
+
+    import _i1io_frame_helpers as H
+    panel.set_recipe(_old_save(paper, **asked))
+    as_4383 = panel.get_recipe()
+    fresh = LayoutOptionsPanel(with_selectors=True)
+    try:
+        _to(fresh, "IO2")
+        fresh.paper.setCurrentIndex(fresh.paper.findData(paper))
+        if asked.get("i1io_hex"):
+            fresh.i1io_shape.setCurrentIndex(fresh.i1io_shape.findData("hex"))
+        new = fresh.get_recipe()
+    finally:
+        fresh.deleteLater()
+    assert as_4383.i1io_rules == 0 and new.i1io_rules == 1
+    return (H.build_recipe(as_4383, tmp_path / "old"),
+            H.build_recipe(new, tmp_path / "new"), new)
+
+
 @pytest.mark.parametrize("paper", ["A4", "Letter"])
-def test_a_default_square_chart_begun_now_is_4383_s_but_for_the_name_line(
+def test_a_default_square_chart_begun_now_is_4383_s_pixel_for_pixel(
         panel, tmp_path, paper):
-    """Requirement 2, with the one difference Knut's rules make on a default square
-    chart (rule 1, his answer 6): the line with the chart's name is the Sheet text,
-    "B" (4 mm) from the bottom edge, where 4.3.83 hung it 2 mm from the strips. Every
-    patch, strip, aim and table target is 4.3.83's; only the name line's box moves,
-    and every differing pixel lies in the band along the bottom edge below the
-    patches. (An old save through the panel is 4.3.83's exactly:
+    """REQUIREMENT 2 (Basti, 2026-12-01: "in the end the default layout should look
+    and be presented in the preview like it currently is"). A default square chart
+    begun on the i1iO now is laid out by Knut's rules (rule 1): the line with the
+    chart's name is the Sheet text, "B" from the bottom edge (answer 6). Its default
+    B (`chart.DEFAULT_SHEET_TEXT_B_MM`) is the one that puts the line where 4.3.83
+    put it, and the bottom margin's floor is the larger of today's and the line's
+    own, so the chart is 4.3.83's: the same side file, `.ti2` and pixels.
+    (An old save through the panel is 4.3.83's too:
     `test_an_old_save_through_the_panel_builds_the_chart_it_built`.)"""
+    import numpy as np
+    from PIL import Image
+
+    import _i1io_frame_helpers as H
+    a, b, new = _old_and_new(panel, paper, tmp_path)
+    from workflow.i1io.chart import DEFAULT_SHEET_TEXT_B_MM
+    assert new.text_edge_mm == DEFAULT_SHEET_TEXT_B_MM
+    assert H.geometry_bytes(a) == H.geometry_bytes(b)
+    pa = np.asarray(Image.open(a / "chart.tif"))
+    pb = np.asarray(Image.open(b / "chart.tif"))
+    assert pa.shape == pb.shape and (pa == pb).all()
+
+
+@pytest.mark.parametrize("paper", ["A4", "Letter"])
+def test_a_default_honeycomb_begun_now_differs_only_in_its_name_line(
+        panel, tmp_path, paper):
+    """THE ONE PLACE A SINGLE B CANNOT GIVE 4.3.83 BACK. 4.3.83 set a honeycomb's name
+    line where it cost nothing (`chart.no_marks_plan`): centred between the last
+    strip (+1 mm) and 10 mm from the bottom edge, its logo shrunk where that room is
+    narrow (Letter: 3 mm). Its distance from the edge therefore follows the patches,
+    not a value, and differs between A4 and Letter. By Knut's answer 6 a new chart's
+    line stands at B, as on the square chart. Every patch, strip, aim and table
+    target is 4.3.83's; only the name line moves, inside the bottom margin."""
     import json
 
     import numpy as np
     from PIL import Image
 
-    import _i1io_frame_helpers as H
-    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
-    old = _old_save(paper)
-    panel.set_recipe(old)
-    as_4383 = panel.get_recipe()                      # rule 0: 4.3.83's chart
-    fresh = LayoutOptionsPanel(with_selectors=True)    # a chart begun now
-    _to(fresh, "IO2")
-    fresh.paper.setCurrentIndex(fresh.paper.findData(paper))
-    new = fresh.get_recipe()
-    fresh.deleteLater()
-    assert new.i1io_rules == 1
-    a = H.build_recipe(as_4383, tmp_path / "old")
-    b = H.build_recipe(new, tmp_path / "new")
+    import _i1io_baseline as base
+    a, b, new = _old_and_new(panel, paper, tmp_path, i1io_hex=True)
     sa = json.loads((a / "chart.i1io.json").read_text(encoding="utf-8"))
     sb = json.loads((b / "chart.i1io.json").read_text(encoding="utf-8"))
     diff = _side_diff(sa, sb)
-    assert diff and all("/wordmark_mm" in d for d in diff), diff
+    assert diff and all("/wordmark_mm" in d or "/text_line" in d for d in diff), diff
+    import _i1io_frame_helpers as H
+    assert H.geometry_bytes(a)["chart.ti2"] == H.geometry_bytes(b)["chart.ti2"]
     pa = np.asarray(Image.open(a / "chart.tif"))
     pb = np.asarray(Image.open(b / "chart.tif"))
     assert pa.shape == pb.shape
     rows = np.nonzero((pa != pb).any(axis=-1).any(axis=1))[0]
-    import _i1io_baseline as base
     mm = 25.4 / base.DPI
-    page_h = pa.shape[0] * mm
-    margin_bottom = new.margin_bottom
-    # landscape: Y down; every changed row is in the bottom margin
-    assert rows.min() * mm >= page_h - margin_bottom - 0.5
+    assert rows.min() * mm >= pa.shape[0] * mm - new.margin_bottom - 0.5

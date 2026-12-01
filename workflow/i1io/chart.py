@@ -374,6 +374,16 @@ GUIDED_KEY = "i1io_guided"
 CLIP_TO_NUMBERS_MM = 2.0
 LINE_TO_STRIPS_MM = 2.0
 
+#: Rule 1 (Knut, answer 6): the i1iO's default "B", the distance from the
+#: page's bottom edge to the line with the chart's name (the Sheet text). It is
+#: the B that puts the line exactly where 4.3.83 put it on a chart with aiming
+#: marks: its middle `table_facts.TEXT_LINE_INSET_MM` (11 mm) in, less the
+#: default line's half depth (`sheet_text_half_depth_mm`, 3.7 mm for Inter,
+#: the logo and the default sheet-text face). Requirement 2: a new default
+#: chart is 4.3.83's, pixel for pixel
+#: (tests/test_i1io_default_b_gives_4383_line.py).
+DEFAULT_SHEET_TEXT_B_MM = 7.3
+
 #: The build-kwargs key that carries the label wishes past
 #: `fixed_build_kwargs` (kept for callers; the labels are the engine's own).
 LABELS_KEY = "_i1io_labels"
@@ -2561,22 +2571,21 @@ def _cap_mm(font, s: float) -> float:
 
 def sheet_text_floor_mm(kw: dict, dpi: int = 300) -> float:
     """Rule 1: the margin at the page's bottom edge (the upright right edge) the
-    Sheet text needs: B, the line's whole depth (the largest part's half capital
-    height and descent on either side of its middle) and LABEL_CLEAR_MM."""
+    Sheet text needs: B, the line's depth on the edge's side
+    (`sheet_text_half_depth_mm`), its glyphs' reach towards the patches
+    (`sheet_text_reach_up_mm`) and LABEL_CLEAR_MM. `least_margins_mm` takes the
+    LARGER of this and the floor the edge has anyway, so a line that fits
+    inside today's floor (the default chart's, B = `DEFAULT_SHEET_TEXT_B_MM`)
+    never raises it."""
     b = float(kw.get("sheet_text_bottom_mm") or 0.0)
-    line_x = sheet_text_line_x(100.0, dpi, text_style_of(kw), b)
-    depth = 2.0 * (100.0 - b - line_x)
-    return round(b + depth + F.LABEL_CLEAR_MM.value, 3)
+    style = text_style_of(kw)
+    return round(b + sheet_text_half_depth_mm(style)
+                 + sheet_text_reach_up_mm(style) + F.LABEL_CLEAR_MM.value, 3)
 
 
-def sheet_text_line_x(w: float, dpi: int, style: "SheetTextStyle | None",
-                      bottom_mm: float) -> float:
-    """Rule 1 (Knut, answer 6): where the line with the chart's name goes so
-    that its text stands *bottom_mm* ("B") from the page's bottom edge, which is
-    the upright page's right edge: the line's middle, the largest part's half
-    capital height and its descent in from ``w - B`` (the logo at its full
-    size, Inter at TEXT_CAP_MM, the sheet text's own face and size), so no
-    part's text box crosses B."""
+def _line_fonts(dpi: int, style: "SheetTextStyle | None") -> list:
+    """The fonts of the line with the chart's name: Inter at TEXT_CAP_MM, the
+    logo at its full size and the sheet text's own face and size."""
     s = dpi / 25.4
     fonts = []
     probe_font, _p, _v = _font(200, "Inter")
@@ -2587,8 +2596,54 @@ def sheet_text_line_x(w: float, dpi: int, style: "SheetTextStyle | None",
     if style is not None:
         fonts.append(_font(_style_px(style, s), style.family, style.italic,
                            style.bold)[0])
-    ext = max(_cap_mm(f, s) / 2.0 + f.getmetrics()[1] / s for f in fonts)
-    return w - float(bottom_mm) - ext
+    return fonts
+
+
+#: The resolution the line's depth is measured at: one for every chart, so the
+#: line stands where B puts it whatever the chart's own resolution (the fonts'
+#: metrics are whole pixels, and at 150 dpi they would round 0.1 mm apart).
+_DEPTH_DPI = 1200
+
+
+def sheet_text_half_depth_mm(style: "SheetTextStyle | None") -> float:
+    """How far the line's text box reaches from its middle towards the page's
+    bottom edge: the largest part's half capital height and descent, ROUNDED UP
+    to the tenth of a millimetre, the step of the B box. So a B in the box's
+    own step puts the line's middle on a tenth of a millimetre too, and the
+    i1iO's default B (`DEFAULT_SHEET_TEXT_B_MM`) gives back exactly the place
+    4.3.83's line had (`text_line_x`, 11 mm in). The text then stands at B or
+    at most 0.1 mm further in. Measured at `_DEPTH_DPI`, for every chart."""
+    s = _DEPTH_DPI / 25.4
+    ext = max(_cap_mm(f, s) / 2.0 + f.getmetrics()[1] / s
+              for f in _line_fonts(_DEPTH_DPI, style))
+    return math.ceil(round(ext * 10.0, 6)) / 10.0
+
+
+#: Glyphs whose tops reach as high as a line's letters do (ascenders and
+#: capitals; the logo is measured as "CQ", `_across`).
+_REACH_PROBE = "HbdfhklCQ"
+
+
+def sheet_text_reach_up_mm(style: "SheetTextStyle | None") -> float:
+    """How far the line's glyphs reach from its middle towards the patches:
+    the largest part's ascenders and capitals above half its capital height,
+    measured on their ink (`_across`, at `_DEPTH_DPI`)."""
+    from PIL import Image, ImageDraw
+    s = _DEPTH_DPI / 25.4
+    probe = ImageDraw.Draw(Image.new("L", (1, 1)))
+    return max(_across(probe, f, _REACH_PROBE, s)[0]
+               for f in _line_fonts(_DEPTH_DPI, style))
+
+
+def sheet_text_line_x(w: float, dpi: int, style: "SheetTextStyle | None",
+                      bottom_mm: float) -> float:
+    """Rule 1 (Knut, answer 6): where the line with the chart's name goes so
+    that its text stands *bottom_mm* ("B") from the page's bottom edge, which is
+    the upright page's right edge: the line's middle,
+    `sheet_text_half_depth_mm` in from ``w - B``, so no part's text box crosses
+    B. Computed as ``w - (B + depth)`` so that the default B gives 4.3.83's
+    ``w - 11`` to the last bit."""
+    return w - (float(bottom_mm) + sheet_text_half_depth_mm(style))
 
 
 def text_line_plan(w: float, h: float, full: str, dpi: int,

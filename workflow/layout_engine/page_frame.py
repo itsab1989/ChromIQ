@@ -301,10 +301,13 @@ RULES_4383 = 0
 NUMBERS_EDGE_DEFAULT_MM = 10.0
 #: (Knut, 2026-12-01: the text distance once shown as "Clip" is shown as "Sides", the
 #: left and right page edges; its stored key `text_edge_clip_mm` is unchanged.)
-#: The landscape "B" (the name line's edge distance) of a converted old recipe. The
-#: 4.3.83 build reads no such value (its name line hangs from the strips), so it is the
-#: shared box's default until Knut answers Q6; the 4.3.83 frame ignores it.
-CONVERTED_B_MM = 4.0
+#: The landscape "B" (the distance from the bottom edge to the line with the chart's
+#: name, Knut's answer 6) of a converted recipe, and so of the i1iO's default recipe
+#: as the panel shows it. The 4.3.83 build reads no such value (rule 0 sets the line
+#: where 4.3.83 did and ignores it); a chart laid out by Knut's rules (rule 1) puts its
+#: line at B, and this B puts it exactly where 4.3.83's was on a square chart
+#: (`workflow.i1io.chart.DEFAULT_SHEET_TEXT_B_MM`, the same value; Requirement 2).
+CONVERTED_B_MM = 7.3
 #: The two values the 4.3.83 i1iO build overwrites whatever the recipe says
 #: (`fixed_build_kwargs`: text_edge_top, text_edge_clip); written back by the inverse as
 #: the shared boxes' default.

@@ -70,7 +70,9 @@ def test_an_i1pros_risky_values_do_not_follow_it_to_the_i1io(panel):
     _set_risky(panel)
     _to(panel, "IO2")
     r = panel.get_recipe()
-    f = default_recipe("IO2", "A4")
+    # the i1iO's own values in the landscape sheet's words, as the panel holds them
+    from workflow.layout_engine.page_frame import recipe_to_landscape
+    f = recipe_to_landscape(default_recipe("IO2", "A4"))
     assert (r.offset_x_mm, r.offset_y_mm, r.max_strip_mm, r.text_edge_mm,
             r.strip_indicator_gap_mm, r.strip_label_offset_mm,
             r.strip_label_offset_x_mm, r.helper_markers, r.edge_spacers) == (

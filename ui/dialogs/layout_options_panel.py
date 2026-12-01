@@ -5119,7 +5119,8 @@ class LayoutOptionsPanel(QWidget):
         from workflow.layout_engine.page_frame import recipe_to_landscape
         from workflow.layout_engine.presets import default_recipe
         # in the landscape sheet's words (T 10 mm for the patch numbers,
-        # Sides 4 mm for the strip letters)
+        # Sides 4 mm for the strip letters, B 7.3 mm for the name line:
+        # `page_frame.CONVERTED_B_MM`)
         r = recipe_to_landscape(
             default_recipe("IO2", self.paper.currentData() or "A4"))
         return {"values": {n: getattr(r, f) for n, f in self._I1IO_OWN_VALUES},
