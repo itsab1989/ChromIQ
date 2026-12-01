@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.83-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.84-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue">
@@ -740,6 +740,11 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.84: the "Calibration Complete" window gives the right steps for
+>   the i1Pro 2 dual scan (ruler, the two passes per strip, what to do when
+>   pass 1 did not read, the keys between the passes, two reads per patch),
+>   the SpectroScan steps no longer contradict each other, and the ColorMunki
+>   beep note says it first takes a short reading in the dark.
 > - New in 4.3.83: "Change Order" now opens from a line at the end of the open
 >   "Profile run" list instead of a button on the bar, the Run Description help
 >   suggests one way to name runs, the red short-patch warning for the i1Pro

@@ -1,5 +1,19 @@
 # Changelog
 
+## v4.3.84
+
+**The "Calibration Complete" window gives the right steps for the i1Pro 2 dual scan, the SpectroScan and the ColorMunki.**
+
+### Changed
+
+- **The "Calibration Complete" window now gives the right steps for the i1Pro 2 dual scan (Knut).** It explains the ruler, the two passes per strip (pass 1 with the lamp, pass 2 with the UV light, without lifting the instrument) and what to do when pass 1 did not read. A line also says which keys work between the two passes. Patch by patch, it says that each press reads the patch twice.
+- **SpectroScan, patch by patch.** The steps no longer contradict each other. You bring the measuring head over the highlighted patch and press Return; the table lowers the head, reads and lifts it again.
+- **ColorMunki.** The note about the beep now says that the ColorMunki first takes a short reading in the dark, instead of naming the lamp of the i1Pro.
+
+### Known issues
+
+- The changed texts are proposed: they are shown in the app and wait for approval, as usual.
+
 ## v4.3.83
 
 **Change Order opens from the run list, better Run Description examples, and a calmer short-patch warning for the i1Pro.**
