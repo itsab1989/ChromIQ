@@ -76,3 +76,38 @@ def test_without_the_hook_the_same_teardown_is_unwatched(tmp_path):
     finally:
         p.kill()
         p.communicate(timeout=10)
+
+
+def test_a_failed_items_teardown_gets_five_minutes_not_the_test_timeout(monkeypatch):
+    """2026-12-01 (4.3.79 gate): a worker's Qt event delivery stalled, the test failed in 15 s
+    and its teardown sat in pytest-qt's processEvents for the whole 900 s `timeout`, on a gate
+    already red. What is left of a FAILED item is watched for at most 300 s; a smaller
+    `timeout` (the planted runs above use 3) still wins."""
+    import faulthandler
+    from _pytest.faulthandler import fault_handler_stderr_fd_key
+    from tests import failed_test_watchdog as FW
+
+    armed = []
+    monkeypatch.setattr(faulthandler, "dump_traceback_later",
+                        lambda limit, exit=False, file=None: armed.append((limit, exit)))
+    monkeypatch.setattr(faulthandler, "cancel_dump_traceback_later", lambda: None)
+
+    class Config:
+        def __init__(self, timeout):
+            self.stash = {fault_handler_stderr_fd_key: 2}
+            self._t = timeout
+
+        def getini(self, name):
+            return self._t
+
+    class Item(pytest.Item):
+        def runtest(self):
+            pass
+
+    for ini, want in (("900", 300.0), ("", 300.0), ("3", 3.0)):
+        node = Item.__new__(Item)
+        node.config = Config(ini)
+        FW.pytest_exception_interact(node, None, None)
+        assert armed[-1] == (want, True), (ini, armed[-1])
+        FW.pytest_runtest_logfinish("x", None)
+    assert FW.FAILED_TEARDOWN_LIMIT_S == 300.0
