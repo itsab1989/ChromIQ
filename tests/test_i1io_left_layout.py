@@ -1,0 +1,242 @@
+"""THE i1iO CHART WITH ITS STRIP LABELS ON THE LEFT IS 4.3.83'S CHART, TURNED (step 3).
+
+`workflow.i1io.left_layout` puts an i1iO chart's values, in the landscape page's words,
+into the words of the 4.3.83 i1iO build; `chart.build_chart(strip_label_side="left")`
+draws it as 4.3.83 did and turns every page once (decision B3). Proved here against the
+4.3.83 reference set (`scripts/i1io_reference_set.py`, `tests/data/i1io_4383_reference`):
+
+* for every Manual case, the recipe 4.3.83 saved is converted to the landscape words
+  (`page_frame.recipe_to_landscape`, the old-save conversion), and its landscape build
+  kwargs give back, through `upright_kwargs`, the kwargs 4.3.83 built from (the two text
+  distances the 4.3.83 build overwrites whatever they say excepted, and that is proved);
+* built with the strip labels on the left, every page is the 4.3.83 page turned a quarter
+  turn clockwise, pixel for pixel; the side file, the strips file and the `.ti2` are
+  4.3.83's (the `.ti2` gains only ``CHROMIQ_I1IO_FRAME "landscape"``); the simulated table
+  is sent the same lines for page 1;
+* the wiring: each choice is one named value; the letters' and numbers' controls can be
+  rewired in one line, the three choices still open are refused until they are built.
+"""
+from __future__ import annotations
+
+import importlib.util
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+import _i1io_baseline as base
+
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location(
+    "i1io_reference_set", ROOT / "scripts" / "i1io_reference_set.py")
+R = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(R)
+DOC = R.load()
+
+MANUAL = sorted(n for n, c in DOC["cases"].items() if c["spec"]["door"] == "manual")
+#: what the 4.3.83 i1iO build overwrites whatever the kwargs say
+#: (`workflow.i1io.chart.fixed_build_kwargs`)
+OVERWRITTEN = ("text_edge_top", "text_edge_clip")
+
+
+@pytest.fixture(autouse=True)
+def _i1io_on():
+    from workflow.i1io import support
+    before = support._latched
+    support.set_enabled_for_this_process(True)
+    try:
+        yield
+    finally:
+        support._latched = before
+
+
+def _kwargs(recipe, spec) -> dict:
+    from workflow.chart_creator import ChartParams
+    params = ChartParams(instrument="IO2", paper=spec["paper"], is_manual=True,
+                         tiff_dpi=base.DPI, layout_recipe=recipe,
+                         chart_date=base.CHART_DATE,
+                         **{"target_name": "Proof", **spec["params"]})
+    kw = base._creator()._engine_kwargs(params)
+    kw["seed"], kw["chart_date"] = base.SEED, base.CHART_DATE
+    return kw
+
+
+def _pair(name):
+    """(the kwargs 4.3.83 built case *name* from, the same chart's landscape kwargs)."""
+    from workflow.layout_engine import page_frame
+    from workflow.layout_engine.presets import default_recipe
+    spec = DOC["cases"][name]["spec"]
+    old = replace(default_recipe("IO2", spec["paper"]), dpi=base.DPI, seed=base.SEED,
+                  **spec["recipe"])
+    land = page_frame.recipe_to_landscape(old)
+    # the landscape recipe's own values, as build kwargs (not through its upright form)
+    kw_land = {**_kwargs(replace(land, i1io_field_frame=0), spec),
+               "strip_label_side": "left"}
+    return _kwargs(old, spec), kw_land
+
+
+def _norm(kw):
+    return {k: v for k, v in kw.items()
+            if k not in OVERWRITTEN
+            and not (k == "strip_label_offset_x_mm" and not v)}
+
+
+@pytest.mark.parametrize("name", MANUAL)
+def test_the_landscape_kwargs_give_back_what_4383_built_from(name):
+    from workflow.i1io.left_layout import upright_kwargs
+    kw_old, kw_land = _pair(name)
+    assert _norm(upright_kwargs(kw_land)) == _norm(kw_old)
+
+
+@pytest.mark.parametrize("name", MANUAL[:12])
+def test_the_two_values_left_out_are_overwritten_by_the_4383_build(name):
+    from workflow.i1io.chart import fixed_build_kwargs
+    kw_old, _ = _pair(name)
+    a = fixed_build_kwargs({**kw_old, "instrument": "IO2"})
+    b = fixed_build_kwargs({**kw_old, "instrument": "IO2", "text_edge_top": 17.0,
+                            "text_edge_clip": 23.0})
+    assert a == b
+
+
+def test_the_geometry_is_4383_s_with_its_side_said():
+    from workflow.layout_engine import instruments
+    for name in ("m_square_A4_noclip_labels", "m_hex_Letter_clip_nolabels",
+                 "m_square_A3_pieces"):
+        kw_old, kw_land = _pair(name)
+        g_old = instruments.geom_from_build_kwargs(kw_old)
+        g_land = instruments.geom_from_build_kwargs(kw_land)
+        assert g_land.strip_label_side == "left"
+        assert replace(g_land, strip_label_side="top") == g_old
+
+
+def _build_left(name, out: Path):
+    from workflow.layout_engine import chart, geometry, instruments, papers
+    spec = DOC["cases"][name]["spec"]
+    _old, kw = _pair(name)
+    count = spec["count"]
+    if count == "page":
+        g = instruments.geom_from_build_kwargs(kw)
+        w, h = papers.dimensions_mm(kw["paper"])
+        count = geometry.patches_per_sheet(g, w, h)
+    out.mkdir(parents=True)
+    ti1 = base.write_ti1(out / "chart.ti1", int(count), spec["rep"],
+                         bool(spec.get("ramps")))
+    params = spec["params"]
+    return chart.build_chart(ti1, out / "chart", label_rule="argyll",
+                             ramps_per_strip=bool(params.get("cal_target")), **kw)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", MANUAL)
+def test_a_left_chart_is_the_4383_chart_turned(name, tmp_path):
+    import json
+
+    from workflow.layout_engine import page_frame
+    want = DOC["cases"][name]
+    same_pixels = DOC["environment"]["pixels"] == R.environment()["pixels"]
+    key = "full" if same_pixels else "no_fonts"
+    out = tmp_path / "c"
+    _build_left(name, out)
+    pages = sorted(out.glob("chart*.tif"))
+    assert [p.name for p in pages] == [p["name"] for p in want["pages"]]
+    for p, w in zip(pages, want["pages"]):
+        info, _a = R._pixels(p)
+        assert info["shape"][:2] == list(reversed(w["shape"][:2]))
+        if same_pixels:
+            assert info["pixels"] == w["pixels_rot90cw"], p.name
+    for f in ("chart.i1io.json", "chart.strips.json"):
+        assert base.digest(out / f, fonts=same_pixels) == want["files"][f][key], f
+    text = (out / "chart.ti2").read_text(encoding="utf-8")
+    assert page_frame.frame_of_ti2_text(text) == page_frame.LANDSCAPE
+    lines = text.splitlines()
+    assert sum(ln.startswith(page_frame.FRAME_KEYWORD) for ln in lines) == 1
+    (tmp_path / "x.ti2").write_text(
+        "\n".join(ln for ln in lines if not ln.startswith(page_frame.FRAME_KEYWORD)) + "\n",
+        encoding="utf-8")
+    assert base.digest(tmp_path / "x.ti2", fonts=same_pixels) == \
+        want["files"]["chart.ti2"][key]
+    sheet = json.loads((out / "chart.i1io.json").read_text(encoding="utf-8"))
+    (tmp_path / "t").mkdir()
+    table = R._table(sheet, tmp_path / "t")
+    table.pop("received")
+    assert table == want["table"]
+
+
+def test_the_exported_pdf_is_turned_too(tmp_path):
+    import re
+    from workflow.layout_engine import chart, page_frame
+    _old, kw = _pair("m_square_A4_noclip_labels")
+    out = tmp_path / "c"
+    out.mkdir()
+    ti1 = base.write_ti1(out / "chart.ti1", 120)
+    res = chart.build_chart(ti1, out / "chart", **{**kw, "export_pdf": True})
+    data = res.pdf_path.read_bytes()
+    pages = re.findall(rb"/Type /Page /Parent", data)
+    assert pages and len(re.findall(rb"/Rotate %d " % page_frame.TURN_DEG, data)) == len(pages)
+
+
+def test_a_left_chart_of_another_instrument_is_refused(tmp_path):
+    from workflow.layout_engine import chart
+    with pytest.raises(ValueError, match="only for the i1iO"):
+        chart.build_chart(tmp_path / "x.ti1", tmp_path / "x", instrument="CM",
+                          strip_label_side="left")
+
+
+# ---- the wiring --------------------------------------------------------------------------
+
+def test_the_4383_rules_wire_what_4383_did_and_knut_s_rules_are_his_answers():
+    from workflow.i1io import left_layout as L
+    old, new = L.WIRING[L.RULES_4383], L.WIRING[L.RULES_KNUT]
+    assert old["LETTERS_EDGE_FROM"] == L.SIDES          # 4.3.83's "B", converted
+    assert old["NUMBERS_EDGE_FROM"] == L.TOP            # 4.3.83's "Clip", converted
+    assert new["LETTERS_EDGE_FROM"] == L.LETTERS_FOLLOW_STRIPS   # answer 2
+    assert new["CLIP_CONTENT_START_FROM"] == L.TOP               # answer 3
+    assert new["NUMBERS_CLEAR_MM"] == 1.0                        # answer 5
+    assert new["SHEET_TEXT_FROM"] == L.BOTTOM                    # answer 6
+    for name, built in L.BUILT.items():
+        assert old[name] in built, name                 # every old save builds
+
+
+def _kw(**extra):
+    return {"instrument": "IO2", "strip_label_side": "left", "text_edge": 5.0,
+            "text_edge_top": 7.0, "text_edge_clip": 3.0, "margins": (1.0, 2.0, 3.0, 4.0),
+            **extra}
+
+
+def test_a_control_is_rewired_in_one_line(monkeypatch):
+    from workflow.i1io import left_layout as L
+    out = L.upright_kwargs(_kw())
+    assert (out["text_edge"], out["i1io_numbers_edge_mm"]) == (3.0, 7.0)
+    w = dict(L.WIRING[L.RULES_4383], LETTERS_EDGE_FROM=L.BOTTOM, NUMBERS_EDGE_FROM=L.SIDES)
+    monkeypatch.setitem(L.WIRING, L.RULES_4383, w)
+    out = L.upright_kwargs(_kw())
+    assert (out["text_edge"], out["i1io_numbers_edge_mm"]) == (5.0, 3.0)
+
+
+def test_with_knut_s_rules_sides_no_longer_moves_the_letters(monkeypatch):
+    from workflow.i1io import left_layout as L
+    from workflow.i1io import table_facts as F
+    # the one rule-1 choice still to be built is set to today's, to look at this one
+    w = dict(L.WIRING[L.RULES_KNUT], SHEET_TEXT_FROM="strips")
+    monkeypatch.setitem(L.WIRING, L.RULES_KNUT, w)
+    for sides in (1.0, 3.0, 9.0):
+        out = L.upright_kwargs(_kw(i1io_rules=1, text_edge_clip=sides))
+        assert out["text_edge"] == F.LETTER_EDGE_MM.value
+
+
+@pytest.mark.parametrize("extra, choice", [
+    ({}, "SHEET_TEXT_FROM"),
+    ({"i1io_clip_border": True}, "CLIP_CONTENT_START_FROM")])
+def test_a_rule_not_built_yet_is_refused_with_its_reason(extra, choice):
+    from workflow.i1io import left_layout as L
+    with pytest.raises(L.WiringNotBuilt, match=choice):
+        L.upright_kwargs(_kw(i1io_rules=1, **extra))
+
+
+def test_the_clip_choices_are_asked_only_with_the_clip_border(monkeypatch):
+    from workflow.i1io import left_layout as L
+    w = dict(L.WIRING[L.RULES_KNUT], SHEET_TEXT_FROM="strips")
+    monkeypatch.setitem(L.WIRING, L.RULES_KNUT, w)
+    L.upright_kwargs(_kw(i1io_rules=1))               # no clip border: built
+    with pytest.raises(L.WiringNotBuilt, match="CLIP_CONTENT_START_FROM"):
+        L.upright_kwargs(_kw(i1io_rules=1, i1io_clip_border=True))

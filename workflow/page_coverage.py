@@ -281,7 +281,7 @@ def predicted_page_coverage(recipe, n_patches: int) -> dict:
     w_mm, h_mm = papers.piece_mm_of(kw)
     dpi = float(getattr(recipe, "dpi", 300) or 300)
     lay = geometry.compute(geom, w_mm, h_mm, int(n_patches))
-    rects = geometry.patch_rects_px(geom, w_mm, h_mm, lay, int(dpi))
+    rects = geometry.page_patch_rects_px(geom, w_mm, h_mm, lay, int(dpi))
     rec = recipe.to_dict()          # B8-1570: today's rule, see margin_inspector
     pages: "list[Optional[dict]]" = []
     for pg in range(max(1, int(lay.pages))):

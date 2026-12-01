@@ -331,6 +331,12 @@ class Geom:
     # the table's left and the numbers rising to the right (the owner,
     # 2026-11-13). False everywhere else: every other chart is untouched.
     reverse_steps: bool = False
+    # "STRIP LABEL POSITION" (`strip_frame`): "top", every chart of today, whose
+    # strip frame IS the page; "left", the page is the strip frame turned a quarter
+    # turn clockwise (the i1iO table, not reachable yet). Only read through
+    # `strip_frame`; set by `geom_from_build_kwargs` from the build kwargs, whose
+    # page values it has put into the strip frame first.
+    strip_label_side: str = "top"
     # Minimum distance (mm) from the PAPER EDGE to the start of text on that side
     # (Knut #93): strip labels (top) and the clip/notes band (clip side) sit this
     # far in from the edge. Independent of the margins; if a margin is too small
@@ -848,6 +854,15 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
     the margins laid out (Knut's model, #93). The clamp that once sat here,
     ``margins_fit`` and a ``thresholds`` argument, was only ever called with
     ``None`` and was removed in 4.3.19 (review r1 N8)."""
+    from . import strip_frame as _sf
+    _side = _sf.side_of(kw.get(_sf.KEY))
+    if _side == _sf.LEFT and kw.get("instrument") == "IO2" and _i1io_on():
+        # AN i1iO CHART IN THE LANDSCAPE PAGE'S WORDS (the strip labels on the
+        # left): laid out by the 4.3.83 i1iO build from its upright words
+        # (`workflow.i1io.left_layout`, decision B3); the key is gone after
+        # this, so nothing below turns a value a second time.
+        from workflow.i1io.left_layout import upright_kwargs
+        kw = upright_kwargs(kw)
     if kw.get("instrument") == "IO2" and _i1io_on():
         # What an i1iO chart fixes, for the capacity estimate exactly as for
         # the build (`workflow.i1io.chart.fixed_build_kwargs`).
@@ -870,6 +885,12 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
         gx = kw.get("strip_gap")
         gx = gap if gx is None else patch_dimensions(w, h, gx, kw.get("dpi", 300))[2]
         return replace(build("FD9"), plen=h, pwid=w, pspa=gap, rrsp=w+gx)
+    # THE PAGE VALUES INTO THE STRIP FRAME (`strip_frame.strip_kwargs`): the
+    # margins, the chart offset, the helper markers' edges and the clip border's
+    # side are what a person sets on the page; the engine lays out in the strip
+    # frame. With the strip labels on Top (every chart of today) this is *kw*
+    # itself, untouched.
+    kw = _sf.strip_kwargs(kw)
     # CM/SS/CR30 have no native clip border, but can still carry a notes/clip
     # band when clip content is on — reserve that band so capacity reflects it
     # (#93). CR30 joined this tuple in #159: the design says its clip band is
@@ -950,6 +971,8 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
         _reach = raster.clip_content_reach_mm(geom, kw)
         if _reach is not None:
             geom = replace(geom, clip_content_reach_mm=float(_reach))
+    if _side != _sf.TOP:
+        geom = replace(geom, strip_label_side=_side)
     return geom
 
 

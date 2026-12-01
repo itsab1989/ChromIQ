@@ -292,6 +292,47 @@ def stamp_summary_line(instrument: str, paper: str, dpi: int, patches: int,
             f"{patches} patches" + (f" · seed {seed}" if randomize else ""))
 
 
+def _build_left(args: dict) -> "ChartResult":
+    """`build_chart` for "Strip label position: Left" (*args*: its arguments).
+
+    Only the i1iO lays its strips out across the page for now (Knut's Q4): its values,
+    in the landscape page's words, are put into the words of the 4.3.83 i1iO build
+    (`workflow.i1io.left_layout.upright_kwargs`), that build lays the chart out and draws
+    it upright, and every page is turned once, a quarter turn clockwise, at whole pixels
+    (decision B3; the exported PDF's pages carry the same turn). The `.ti2` says so
+    (``CHROMIQ_I1IO_FRAME "landscape"``, `page_frame.FRAME_KEYWORD`); every other record
+    (the side file, the strips file) is the 4.3.83 frame's, as the design keeps them."""
+    from workflow.i1io.support import i1io_enabled
+
+    from . import page_frame
+    if args.get("instrument") != "IO2" or not i1io_enabled():
+        raise ValueError("strip label position 'left' is laid out only for the i1iO "
+                         "table (with its Beta on)")
+    from workflow.i1io.left_layout import upright_kwargs
+    ti1_path, out_base = args.pop("ti1_path"), args.pop("out_base")
+    args.pop("_landscape_pages", None)
+    kw = upright_kwargs({**args, "strip_label_side": "left"})
+    result = build_chart(ti1_path, out_base, _landscape_pages=True, **kw)
+    mark_landscape(result.ti2_path)
+    return result
+
+
+def mark_landscape(ti2_path) -> None:
+    """Write ``CHROMIQ_I1IO_FRAME "landscape"`` into the `.ti2` *ti2_path* (once, before
+    ``NUMBER_OF_FIELDS``, where the other keywords stand): its pages are the landscape
+    sheet (`page_frame.chart_frame`)."""
+    from . import page_frame
+    p = Path(ti2_path)
+    text = p.read_text(encoding="utf-8")
+    if page_frame.frame_of_ti2_text(text) == page_frame.LANDSCAPE:
+        return
+    head, sep, rest = text.partition("NUMBER_OF_FIELDS")
+    if not sep:
+        raise ValueError(f"{p.name}: a .ti2 without NUMBER_OF_FIELDS")
+    p.write_text(head + f'{page_frame.FRAME_KEYWORD} "{page_frame.LANDSCAPE}"\n'
+                 + sep + rest, encoding="utf-8")
+
+
 def build_chart(
     ti1_path: str | Path,
     out_base: str | Path,
@@ -398,6 +439,9 @@ def build_chart(
     nolimit: bool = False,
     clip_border_width: float = 26.0,
     clip_side: str = "left",
+    #: "Strip label position" (`strip_frame`): "top", every chart of today. "left"
+    #: is refused until the engine lays it out (the i1iO redesign, step 3).
+    strip_label_side: str = "top",
     clip_content_mode: str = "off",
     # B8-1402: carried by `LayoutRecipe.build_kwargs` so a chart restored from
     # its build settings keeps the kind a clip border switched On takes (K57).
@@ -516,6 +560,10 @@ def build_chart(
     barbieri_check_patches: "bool | None" = None,
     barbieri_marks: "bool | None" = None,
     barbieri_size: str = "",
+    #: Private: set only by `_build_left` (an i1iO chart with its strip labels
+    #: on the left, decision B3): the pages are drawn upright, as 4.3.83 drew
+    #: them, and turned once, a quarter turn clockwise, before they are saved.
+    _landscape_pages: bool = False,
 ) -> ChartResult:
     """Full chart build: write ``out_base.ti2`` + page TIFF(s) + strip geometry.
 
@@ -543,6 +591,14 @@ def build_chart(
     once. A ``.ti2`` carrying calibrated values made a profile of the raw
     printer, and ``applycal`` then calibrated it a second time.
     """
+    if strip_label_side not in (None, "", "top"):
+        from . import strip_frame as _strip_frame
+        if not _strip_frame.is_top(strip_label_side):
+            # "Strip label position: Left": laid out and drawn by the 4.3.83
+            # frame, its pages turned once (`_build_left`); *locals()* here are
+            # exactly the arguments
+            _args = {k: v for k, v in locals().items() if k != "_strip_frame"}
+            return _build_left(_args)
     from workflow.fd9.support import fd9_enabled
     # THE PAGE-OUTPUT BETA (#215). Its two values reach this function only
     # from a recipe the Beta wrote; with the Beta off they are refused with
@@ -1474,21 +1530,27 @@ def build_chart(
     # The file's resolution in pixels per inch, only when asked for (the
     # page-output Beta): every other chart is written exactly as before.
     _res_kw = ({"res_unit": "in"} if (tiff_res_unit or "cm") == "in" else {})
+    # a landscape i1iO chart: the finished pages turned once, losslessly
+    from . import page_frame as _page_frame
+    _turn_a = _page_frame.turn_array if _landscape_pages else (lambda a: a)
     if target.n_channels >= 4:
-        device_pages = raster.build_device_pages(render, printed, bit16=bit16)
+        device_pages = [_turn_a(a) for a in
+                        raster.build_device_pages(render, printed, bit16=bit16)]
         tiff_paths = raster.save_separated_tiffs(
             device_pages, artefact(stem, ".tif"), dpi=dpi,
             ink_names=raster.ink_names_from_fields(target.device_fields),
             compression=compression, **_res_kw)
     elif raster.is_cmy_target(target):
-        device_pages = [raster.cmy_with_empty_k(a) for a in
+        device_pages = [_turn_a(raster.cmy_with_empty_k(a)) for a in
                         raster.build_device_pages(render, printed, bit16=bit16)]
         tiff_paths = raster.save_separated_tiffs(
             device_pages, artefact(stem, ".tif"), dpi=dpi,
             ink_names=raster.ink_names_from_fields(target.device_fields),
             compression=compression, **_res_kw)
     else:
-        tiff_paths = raster.save_tiffs(render.images, artefact(stem, ".tif"),
+        tiff_paths = raster.save_tiffs(
+            [_page_frame.turn_picture(im) for im in render.images]
+            if _landscape_pages else render.images, artefact(stem, ".tif"),
                                        dpi=dpi, bit16=bit16, compression=compression,
                                        **_res_kw)
     pdf_path: Path | None = None
@@ -1496,7 +1558,8 @@ def build_chart(
         from . import vector_pdf
         pdf_path = vector_pdf.save_vector_pdf(
             render, printed, artefact(stem, ".pdf"),
-            paper_w_mm=w_mm, paper_h_mm=h_mm, dpi=dpi)
+            paper_w_mm=w_mm, paper_h_mm=h_mm, dpi=dpi,
+            **({"rotate": _page_frame.TURN_DEG} if _landscape_pages else {}))
 
     rects = geometry.strip_rects_px(geom, w_mm, h_mm, layout, dpi)
     patch_rects = geometry.patch_rects_px(geom, w_mm, h_mm, layout, dpi,

@@ -372,8 +372,8 @@ def engine_patch_bottom_mm(recipe, patches: int = 0) -> "Optional[float]":
         # is about.
         n = int(kw.get("area_target_count") or 0) or int(patches or 0) or 1000
         layout = geometry.compute(geom, paper_w_mm, paper_h_mm, n)
-        rects = geometry.patch_rects_px(geom, paper_w_mm, paper_h_mm,
-                                        layout, int(dpi))
+        rects = geometry.page_patch_rects_px(geom, paper_w_mm, paper_h_mm,
+                                             layout, int(dpi))
         page0 = [r for r in rects if int(r.get("page", 0)) == 0] or rects
         if not page0:
             return None
