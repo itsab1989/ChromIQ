@@ -589,6 +589,10 @@ class MarginInspectorPanel(QGroupBox):
             # every other language was told the wrong minimum had been missed.
             self._thresholds_are_the_charts_own = (
                 (thresholds or {}).get("source") == "chart")
+            # an i1iO chart is judged against ChromIQ's own margins for it,
+            # which a person may now lower (Basti, 2026-12-01)
+            self._thresholds_are_i1io = (
+                (thresholds or {}).get("source") == "i1io")
             raw = (thresholds or {}).get(key)
             try:
                 self._thr_labels[key].setText("—" if raw in (None, "") else decimal_text(float(raw), 1))
@@ -663,7 +667,11 @@ class MarginInspectorPanel(QGroupBox):
         # "the minimum" left him reading instrument figures into a chart that
         # had declined them.
         own = getattr(self, "_thresholds_are_the_charts_own", False)
+        i1io = getattr(self, "_thresholds_are_i1io", False)
         pattern = (tr("⚠ {edge} margin {measured:.1f} mm is below the "
+                      "{threshold:.1f} mm an i1iO chart normally uses")
+                   if i1io else
+                   tr("⚠ {edge} margin {measured:.1f} mm is below the "
                       "{threshold:.0f} mm minimum set for this chart")
                    if own else
                    tr("⚠ {edge} margin {measured:.1f} mm is below the "

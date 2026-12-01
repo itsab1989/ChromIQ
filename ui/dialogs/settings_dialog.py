@@ -6895,6 +6895,14 @@ class SettingsDialog(QDialog):
                 THRESHOLD_LABEL as _B_THRESHOLD_LABEL
             _margin_instruments.append(_B_THRESHOLD_LABEL)
         self._margin_instr.addItems(_margin_instruments)
+        # …and the i1iO table (a Beta; Basti, 2026-12-01): one row for every
+        # sheet, kept under a stable key (`core.settings.I1IO_LIMITS_KEY`),
+        # never under the shown name (challenge S1)
+        from workflow.i1io.support import i1io_enabled
+        if i1io_enabled():
+            from core.settings import I1IO_LIMITS_FLAG
+            self._margin_instr.addItem(tr("i1iO 2 + i1Pro 2 (Beta)"),
+                                       I1IO_LIMITS_FLAG)
         sel.addWidget(self._margin_instr, 0, 1)
         sel.addWidget(QLabel(tr("Paper size:"), self), 0, 2)
         self._margin_paper = NoScrollComboBox(self)
@@ -6934,6 +6942,11 @@ class SettingsDialog(QDialog):
             sb.valueChanged.connect(self._on_margin_field_changed)
             self._margin_fields[key] = sb
             grid.addWidget(sb, 1, col)
+        # the i1iO's own (i), shown only for its row
+        self._margin_i1io_tip = TooltipButton(
+            tr("i1iO table margins"), self._i1io_limits_help(), self)
+        self._margin_i1io_tip.setVisible(False)
+        grid.addWidget(self._margin_i1io_tip, 1, 4)
         v.addLayout(grid)
 
         # ---- strip-length limit (the instrument's ruler / jig max, mm) ----
@@ -6963,7 +6976,9 @@ class SettingsDialog(QDialog):
                "  • SpectroScan: None (a flatbed table; it positions each "
                "patch itself, so strip length doesn't apply)\n"
                "  • CR30: None (ChromIQ drives it patch by patch, so no "
-               "ruler bounds a strip)\n\n"
+               "ruler bounds a strip)\n"
+               "  • i1iO 2 + i1Pro 2: not used (the arm's reach decides, "
+               "and ChromIQ keeps every strip inside it)\n\n"
                "You normally don't need to change this. It is here only if "
                "you use a non-standard ruler or jig and want ChromIQ to warn "
                "you against a different length. Type a value to set your own "
@@ -6988,7 +7003,12 @@ class SettingsDialog(QDialog):
         v.addLayout(reset_row)
         v.addStretch()
 
-        # React to combo changes (load that combo's values).
+        # React to combo changes (load that combo's values). The i1iO's one
+        # paper entry is put in place first.
+        self._margin_paper_items = [self._margin_paper.itemText(i)
+                                    for i in range(self._margin_paper.count())]
+        self._margin_instr.currentIndexChanged.connect(
+            self._sync_margin_paper_for_instr)
         self._margin_instr.currentIndexChanged.connect(self._load_margin_combo)
         self._margin_paper.currentIndexChanged.connect(self._load_margin_combo)
         self._margin_desc.textChanged.connect(self._on_margin_desc_changed)
@@ -6997,7 +7017,9 @@ class SettingsDialog(QDialog):
         combo = self._initial_margin_combo
         if combo:
             instr_label, paper_name, orient = combo
-            i = self._margin_instr.findText(instr_label)
+            i = self._margin_instr.findData(instr_label)
+            if i < 0:
+                i = self._margin_instr.findText(instr_label)
             if i >= 0:
                 self._margin_instr.setCurrentIndex(i)
             j = self._margin_paper.findText(f"{paper_name} {orient}")
@@ -7007,8 +7029,109 @@ class SettingsDialog(QDialog):
         self._load_margin_combo()
         return page
 
+    def _margin_is_i1io(self) -> bool:
+        from core.settings import I1IO_LIMITS_FLAG
+        return self._margin_instr.currentData() == I1IO_LIMITS_FLAG
+
+    @staticmethod
+    def _i1io_limits_help() -> str:
+        return tr(
+            "These are the four margins of an i1iO chart, named as Create "
+            "Chart's preview shows the sheet and as it lies on the table "
+            "(the same way round as the margin boxes in Create Chart):\n"
+            "• **Top**: the patch numbers, and the clip border when it is on.\n"
+            "• **Bottom**: the corner brackets and the line with the chart's "
+            "name.\n"
+            "• **Left**: the strip letters, and the blank paper the arm reads "
+            "before the first patch of every strip.\n"
+            "• **Right**: the blank paper the arm reads after the last patch "
+            "of every strip.\n\n"
+            "**The starting values are the margins ChromIQ's i1iO charts use "
+            "today** (Top 16, Right 12, Bottom 15, Left 21 mm). They work well "
+            "on a real table, and they are the same for every sheet size.\n\n"
+            "**Your chart adds what it needs by itself.** A clip border, "
+            "larger or smaller letters and numbers, letters switched off or "
+            "hexagonal patches change how much paper an i1iO chart needs. With "
+            "“Use instrument margins” ticked in Create Chart, ChromIQ adds or "
+            "takes away that difference on top of the values here.\n\n"
+            "**You can go higher or lower.** Higher leaves more blank paper "
+            "and fits fewer patches. Lower fits more patches, and Create Chart "
+            "tells you what may happen:\n"
+            "• Left or Right lower: the blank paper the arm reads before and "
+            "after each strip comes closer to the edge of the sheet. ChromIQ "
+            "does not make a chart where it would come closer than 2 mm, "
+            "because the instrument could catch the edge of the paper there. "
+            "On a chart of square patches that point is reached at a right "
+            "margin of 12 mm; a chart of hexagonal patches has no such blank "
+            "paper and can go lower.\n"
+            "• Left lower: the strip letters, which stand beyond that blank "
+            "paper, move towards the edge of the sheet, and part of them may "
+            "not be printed (Create Chart says so).\n"
+            "• Bottom lower: the corner brackets come closer to the edge, "
+            "where many printers print nothing. ChromIQ does not make a chart "
+            "whose brackets would lie within 5 mm of the edge. The line with "
+            "the chart's name moves out of the way of the patches, or is left "
+            "off.\n"
+            "• Top or Bottom lower without brackets: patches very close to the "
+            "edge may not print fully. Top lower: the patch numbers may be "
+            "left off (they are only there for you).\n\n"
+            "**Nothing here can send the arm off the sheet.** Before it "
+            "measures, START checks that every place on the chart lies on the "
+            "sheet, and the table never goes past the area it has checked.")
+
+    def _sync_margin_paper_for_instr(self, *_a) -> None:
+        """The paper box for the instrument chosen: the i1iO has one entry,
+        greyed (one row for every sheet), every other instrument the paper
+        sizes, at the one chosen before."""
+        box = self._margin_paper
+        on = self._margin_is_i1io()
+        showing = box.count() == 1 and box.itemData(0) == "all"
+        if on == showing:
+            return
+        box.blockSignals(True)
+        try:
+            if on:
+                self._margin_paper_prev = box.currentIndex()
+                box.clear()
+                box.addItem(tr("Every sheet size"), "all")
+                box.setEnabled(False)
+                box.setToolTip(tr(
+                    "The i1iO table needs the same paper around its patches on "
+                    "every sheet, so it has one set of margins. A sheet larger "
+                    "than the table is cut into pieces, and these margins are "
+                    "on each piece."))
+            else:
+                box.clear()
+                box.addItems(self._margin_paper_items)
+                box.setCurrentIndex(max(0, int(getattr(
+                    self, "_margin_paper_prev", 0) or 0)))
+                box.setEnabled(True)
+                box.setToolTip("")
+        finally:
+            box.blockSignals(False)
+
+    def _tint_i1io_fields(self) -> None:
+        """A field of the i1iO row below its built-in value is outlined in
+        amber and says so: allowed, with what it may cost behind the (i)."""
+        on = self._margin_is_i1io()
+        base = {}
+        if on:
+            from workflow.i1io.chart import base_margins_landscape_mm as base_margins_mm
+            base = dict(zip(("T", "R", "B", "L"), base_margins_mm()))
+        for key, sb in self._margin_fields.items():
+            low = on and sb.value() < base.get(key, 0.0) - 1e-6
+            sb.setStyleSheet(
+                "QDoubleSpinBox { border: 2px solid #d39b1e; border-radius: 3px; }"
+                if low else "")
+            sb.setToolTip(tr(
+                "Lower than the {mm} mm ChromIQ's i1iO charts use. That is "
+                "allowed: the (i) beside the margins says what may happen."
+            ).format(mm=f"{base.get(key, 0.0):g}") if low else "")
+
     def _current_margin_key(self) -> str:
-        from core.settings import margin_combo_key
+        from core.settings import I1IO_LIMITS_KEY, margin_combo_key
+        if self._margin_is_i1io():
+            return I1IO_LIMITS_KEY
 
         instr = self._margin_instr.currentText()
         paper_orient = self._margin_paper.currentText()
@@ -7020,6 +7143,15 @@ class SettingsDialog(QDialog):
     def _load_margin_combo(self) -> None:
         """Populate the description + L/R/T/B fields from the selected combo."""
         self._loading_margin_combo = True
+        if self._margin_is_i1io():
+            self._load_i1io_margin_row()
+            self._loading_margin_combo = False
+            return
+        if getattr(self, "_margin_i1io_tip", None) is not None:
+            self._margin_i1io_tip.setVisible(False)
+        self._margin_ruler.setEnabled(True)
+        self._margin_ruler.setToolTip("")
+        self._tint_i1io_fields()
         entry = self._margin_table.get(self._current_margin_key(), {})
         self._margin_desc.setText(str(entry.get("desc", "")))
         for key, sb in self._margin_fields.items():
@@ -7043,6 +7175,45 @@ class SettingsDialog(QDialog):
         self._margin_ruler.setValue(override if override > 0 else default_ruler)
         self._loading_margin_combo = False
 
+    def _load_i1io_margin_row(self) -> None:
+        """The i1iO row: the stored edges, else the built-in values
+        (`core.settings.i1io_limits_row`); its strip length is not used."""
+        from core.settings import i1io_limits_row
+        row = i1io_limits_row(self._margin_table)
+        self._margin_desc.setText(str(row.get("desc", "")))
+        for key, sb in self._margin_fields.items():
+            sb.setValue(round(float(row[key]), 1))
+        self._margin_ruler.setSpecialValueText(tr("None"))
+        self._margin_ruler.setValue(0)
+        self._margin_ruler.setEnabled(False)
+        self._margin_ruler.setToolTip(tr(
+            "Not used for the i1iO table: the arm's reach decides, and ChromIQ "
+            "keeps every strip inside it."))
+        self._margin_i1io_tip.setVisible(True)
+        self._tint_i1io_fields()
+
+    def _commit_i1io_margin_row(self) -> None:
+        """Store the i1iO row: only the edges that differ from the built-in
+        values, and the description; nothing when nothing differs, so a later
+        change of a built-in value reaches this person too (challenge S2).
+        0 is a value like any other."""
+        from core.settings import I1IO_LIMITS_KEY
+        from workflow.i1io.chart import base_margins_landscape_mm as base_margins_mm
+        base = dict(zip(("T", "R", "B", "L"), base_margins_mm()))
+        entry: dict = {}
+        for key, sb in self._margin_fields.items():
+            v = round(float(sb.value()), 1)
+            if abs(v - base[key]) > 0.04:
+                entry[key] = v
+        desc = self._margin_desc.text().strip()
+        if desc:
+            entry["desc"] = desc
+        if entry:
+            self._margin_table[I1IO_LIMITS_KEY] = entry
+        else:
+            self._margin_table.pop(I1IO_LIMITS_KEY, None)
+        self._tint_i1io_fields()
+
     def _restore_default_margin_thresholds(self) -> None:
         """Re-seed the whole threshold table to the shipped defaults (#82)."""
         from core.settings import default_margin_thresholds
@@ -7065,6 +7236,9 @@ class SettingsDialog(QDialog):
         A combo with all-zero margins and no description is dropped (treated as
         "no thresholds defined") so the inspector skips it cleanly.
         """
+        if self._margin_is_i1io():
+            self._commit_i1io_margin_row()
+            return
         key = self._current_margin_key()
         vals = {k: sb.value() for k, sb in self._margin_fields.items()}
         desc = self._margin_desc.text().strip()

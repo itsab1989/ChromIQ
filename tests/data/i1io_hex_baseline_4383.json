@@ -1,0 +1,70 @@
+{
+ "cases": {
+  "hex_4by6": {
+   "chart.channels.json": "a8e4c846b2329b1506c94435d2cdf61174f74a14186fbd1ea8a8305062638a73",
+   "chart.i1io.json": "e02b84aa4834135622bcaea747612be9fd8811cc51cf291fe6f2a2cd808217ef",
+   "chart.strips.json": "20c97d4de997d8042105907d9d9e0abc76b87d427d4e04f70fcd77af4dd85767",
+   "chart.ti2": "aded34f5c4c80c11d507de1541c19052c1dc5c924b38978bdd77be2be081049e"
+  },
+  "hex_4by6_zigzag": {
+   "chart.channels.json": "8819535cd813652b7c68913aea2116d9094e46a1845cc0d8ab9e6e67f8cc5ff9",
+   "chart.i1io.json": "f218d8468814c43874616c6c0d7abfa1c56d20bbd4e29588284d2d0a00acb3b2",
+   "chart.strips.json": "6b6c7d219895946e47e34c857baceed0beb36ffb37948d8709bc8f2b481fefbb",
+   "chart.ti2": "8a737a915544782e2d67f9a67d21db2b14a52994abf04ea15950869ac6502ec8"
+  },
+  "hex_60by297": {
+   "chart.channels.json": "3a80e2244bab2f428d8c6905e9d98cdeadd6e6836dd943b9783fdc7b2685628a",
+   "chart.i1io.json": "87ab16107f9929a9e3bef347ca34d990555fe0a75da89a7f0b955a0f0268929b",
+   "chart.strips.json": "0c3b08f85821dcfc2836acdc3d82eb2f1b33a75b536fe4539c3a5e0257885974",
+   "chart.ti2": "fcfd437d41dc2cd1b1671105591902dcb471dec9fed84d5a4a66d3fe4f78c2a8"
+  },
+  "hex_60by297_zigzag": {
+   "chart.channels.json": "e9a9e08823742023f7a44ca58b4ef70cacd3fefc8bb4b7774c7acb28e59d8b0d",
+   "chart.i1io.json": "5c8f448cb794b4c11ac8ea6ace0ef0c8fd9774b755ba354a33fa5727d29311e7",
+   "chart.strips.json": "d9d310a6c9f3ac6da50b3273c38746e436671e2798b9715ffbeb593bf65ec7d7",
+   "chart.ti2": "0ab6f256154a38e35938f16b79c87037a4eea74eef7516c18a00d6b6279ad1ed"
+  },
+  "hex_A4": {
+   "chart.channels.json": "c069a69b38b5cdcc0748e921bde627906076d58e09ef58c3a336559d12c7c5eb",
+   "chart.i1io.json": "dd94bbc538ffe1140b5a65da1aef8fb8fa1f3502df5311888ffdeb4b5ab449db",
+   "chart.strips.json": "37fde99f9011cf17fb1d4963f27e81ba8d1e2078907d80d2bcf06717c9b0da9a",
+   "chart.ti2": "664aee8c3589e029d28277283e15493f0f89f8355a118f01d4ae13829ffdd23c"
+  },
+  "hex_A4_clip": {
+   "chart.channels.json": "90a5f8225ff4cb16cec933188845f9135c558a41271d2a58790f7dea744dc27a",
+   "chart.i1io.json": "142819cb912457f627f3663c58f707c995a8e942a3293a1835d056d496d1c9e5",
+   "chart.strips.json": "91ba6603521f12008567724540cb5f1a14610ae98b5caf8ee83e9ec6854f387d",
+   "chart.ti2": "c3e4215849ab613feaf753394b89bbdd6ec516fa731b2b78f8c890ad3c3c4a26"
+  },
+  "hex_A4_noletters": {
+   "chart.channels.json": "338e8cafb347d25c90c9b15154b9ed63ba7adfc1dd1f5ab498dcc6bcfa31844f",
+   "chart.i1io.json": "f42d1895ebb73f4ac162f41c51c512700c20bd6ac11350d54fa96604bfb156aa",
+   "chart.strips.json": "37fde99f9011cf17fb1d4963f27e81ba8d1e2078907d80d2bcf06717c9b0da9a",
+   "chart.ti2": "664aee8c3589e029d28277283e15493f0f89f8355a118f01d4ae13829ffdd23c"
+  },
+  "hex_A4_typed_floor": {
+   "chart.channels.json": "155a3fab859a967e67760726763de7ed576f921379b6680a8281966396633cbb",
+   "chart.i1io.json": "aef1d66fe698263d5c51dd31b6b4e530862cae47a5a3691842f461aee5e8d06e",
+   "chart.strips.json": "0485a59f0e65b6aad80fb9afef3b57fdfd36e6415d93dfb8076949805fe64173",
+   "chart.ti2": "2d5c01415621297ad2b73ec526eb3dbe24eedce3bca3fe6526c4d05ff260f55f"
+  },
+  "hex_A4_zigzag": {
+   "chart.channels.json": "1dccb36e6a5a97f5ded29c6d382e8cf699f5c2c0ad9c55019261c8dfdf1657bf",
+   "chart.i1io.json": "bc0a7b40878518248dc9019483ce5d35625d8a7da9d2bd5702d9d678605154cb",
+   "chart.strips.json": "7b341d8aa5677a6139c425cf19207970c66cd5d55140fbe58a4540701056fce7",
+   "chart.ti2": "bd47d03520a224d3c50bd67a71a7ab291fe559b4064d898ed601df8b40049e80"
+  },
+  "hex_Letter": {
+   "chart.channels.json": "d94493ceabd51b1711b84751e33e734b03e1aa7d94bf8cd1617bf8555b6ce5ce",
+   "chart.i1io.json": "0b4b00ee3b80647bccbf7456b5ccaa7d3f8e18441d2d52a472e5385b961646cf",
+   "chart.strips.json": "5be0e5141c50c1538c76589fe73cde1c9020504d98857f141d1382d6fd4d6367",
+   "chart.ti2": "39db6a82b09358ef5b49c5e5496fd11d0cb7e917dc3672a3781d8987fc4f8fa5"
+  },
+  "hex_Letter_zigzag": {
+   "chart.channels.json": "d63ef16da471ecaf5925400aef02907a046fbce0bcc8b92b96e4abd575fa69c8",
+   "chart.i1io.json": "2c5350cea4b667905c6795bc7bdd6530089f0ef31ef2bc70317badd6a9ad11c0",
+   "chart.strips.json": "ca75b850c6766d7007fcf7fbefc821a6158194891a156efcdc9fa5fd5cf28c74",
+   "chart.ti2": "872c5ca0127a60413c101211dbd84bdf2c74e2e35a92cff1c0cc2c7540e9f359"
+  }
+ }
+}

@@ -10295,6 +10295,29 @@ _I1IO_BRACKET_OFF_SHEET = ("A corner bracket for aiming would lie partly off the
                            "the margins larger.")
 _I1IO_BRACKET_IN_CLIP = ("A corner bracket for aiming would lie in the clip border. Make the "
                          "clip border narrower, or the left margin larger.")
+#: The new margin rule (Basti, 2026-12-01): a strip's blank run would come
+#: within RUN_EDGE_MM of the sheet's edge or past it. Refused at Generate (the
+#: instrument may catch the edge, START refuses a run off the page): {mm}
+_I1IO_RUN_AT_EDGE = ("The blank paper the arm reads before or after a strip would come "
+                     "closer than {mm} mm to the edge of the sheet, or go past it. The "
+                     "instrument could catch the edge of the paper there (on a cut piece, "
+                     "the cut edge), or the table could not measure the chart at all, so "
+                     "the chart is not made. Make the left or right margin larger.")
+#: ...patches within the printer's edge on a chart without aiming marks: a warning, {mm}
+_I1IO_PATCH_IN_PRINTER_EDGE = ("Some patches lie within {mm} mm of the paper's edge, where "
+                               "many printers print nothing. They may come out short or "
+                               "missing and then be read as the wrong colour. Make the "
+                               "margins larger if your printer leaves an edge.")
+#: ...a honeycomb's brackets (they hug its block) in the printer's edge: refused, {page} {mm}
+_I1IO_HEX_BRACKET_IN_PRINTER_EDGE = (
+    "On page {page} the corner brackets around the hexagons would lie within {mm} mm of the "
+    "paper's edge, where many printers print nothing, so a point you aim at could be "
+    "missing. Make the margins larger.")
+#: ...and the one line the build log gets when a margin is below ChromIQ's own for the
+#: chart: {t} {r} {b} {l} the margins laid out, {t0} {r0} {b0} {l0} ChromIQ's own (mm)
+_I1IO_MARGINS_BELOW_OWN = ("Margins lower than ChromIQ's own for this chart: top {t}, right "
+                           "{r}, bottom {b}, left {l} mm (ChromIQ's own: {t0}, {r0}, {b0}, "
+                           "{l0} mm). That is allowed; the warnings say what it may cost.")
 _I1IO_RUN_NEAR_EDGE = ("A strip has too little blank paper before its first or after its "
                        "last patch. They may not be read whole when the sheet lies a "
                        "little off. Make the top or bottom margin larger.")
@@ -10423,6 +10446,8 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_THIN_SPACER,
                _I1IO_PATCH_IN_CLIP,
                _I1IO_RUN_NEAR_EDGE,
+               _I1IO_RUN_AT_EDGE, _I1IO_PATCH_IN_PRINTER_EDGE,
+               _I1IO_HEX_BRACKET_IN_PRINTER_EDGE, _I1IO_MARGINS_BELOW_OWN,
                _I1IO_RUN_INTO_CLIP,
                _I1IO_CLIP_CONTENT_NEAR,
                _I1IO_EDGE_SPACERS,
@@ -10494,6 +10519,14 @@ _I1IO_LINE_LEFT_OFF = ("The line with the chart's name and page number has "
                        "no free paper on this sheet and is left off. Make "
                        "the right margin larger, or choose Corner brackets "
                        "under Aiming marks.")
+#: ...left off on a page with corner brackets because a right margin lowered
+#: below ChromIQ's own brought the patches into its paper (challenge B1)
+_I1IO_LINE_LEFT_OFF_BAND = ("The line with the chart's name and page number "
+                            "has no free paper on this sheet: the patches reach "
+                            "into the paper beside the corner brackets where it "
+                            "stands, so it is left off rather than printed on "
+                            "them. Make the bottom margin larger to bring it "
+                            "back.")
 _I1IO_LINE_LEFT_OFF_SMALL = ("The line with the chart's name and page number "
                              "does not fit beside the patches on this small "
                              "sheet and is left off. Choose a larger sheet, "
@@ -10518,6 +10551,7 @@ M_I1IO_FURNITURE_PARTS = _m(
                _I1IO_LETTERS_PAST_EDGE, _I1IO_LETTERS_OFF_SHEET,
                _I1IO_NUMBERS_LEFT_OFF, _I1IO_NUMBERS_STAY,
                _I1IO_LINE_LEFT_OFF, _I1IO_LINE_LEFT_OFF_SMALL,
+               _I1IO_LINE_LEFT_OFF_BAND,
                _I1IO_ON_NAME_LINE,
                _I1IO_NUMBERS_ON_BRACKET, _I1IO_NUMBERS_PAST_EDGE,
                _I1IO_NUMBERS_OFF_SHEET)),

@@ -2839,6 +2839,46 @@ is not the recorded one."*)
 * ChromIQ does not refuse a real i1iO table because it is not the table the recordings were made
   on.
 
+## ⏳ Awaiting confirmation: the i1iO's margins, its Instrument Limits row and a honeycomb without runs (2026-12-01, the redesign's step 7)
+
+**Confirmed by:** *nobody yet.* Basti ruled on 2026-12-01 that the i1iO gets a row in
+Preferences > Instrument Limits, its defaults the margins ChromIQ's i1iO layouts use, values
+editable in both directions, warnings and not refusals below the defaults, "Use instrument
+margins" no longer locked. Knut (2026-12-01, 20:32): "All margins still have a bottom minimum,
+which they should not have." What follows is how that is built on the landscape i1iO chart; the
+wording and the details await confirmation.
+
+* **Which charts.** Only a chart laid out by Knut's rules (the recipe's rule version
+  `i1io_rules` 1: every chart begun on the i1iO in Create Chart now). An old save (projects,
+  presets, per-target settings and pieces up to 4.3.84, rule 0) keeps 4.3.83's floor and runs and
+  builds as before; nothing a person does on it raises its rule. Guided charts are unchanged.
+* **No hard minimum on any edge.** The margin boxes offer everything from 0. A margin below
+  ChromIQ's own is laid out as typed (`chart.margins_free`), and the build log says so in one line
+  (`_I1IO_MARGINS_BELOW_OWN`, the edges named as the preview shows them). Only the arm's reach
+  stays a floor.
+* **Still refused at Generate** (they protect the hardware or the measurement): a strip's blank
+  run within 2 mm of the paper's edge or past it (`_I1IO_RUN_AT_EDGE`), a corner bracket within
+  5 mm of the edge (square, and a honeycomb of the rule, `_I1IO_HEX_BRACKET_IN_PRINTER_EDGE`),
+  anything off the sheet or in the clip border, the layout maxima, START's place check and the
+  table's target area. Said, never refused: square patches within 5 mm of the edge
+  (`_I1IO_PATCH_IN_PRINTER_EDGE`), letters or numbers pushed towards the edge, the name line
+  left off when a lowered bottom margin brings the patches into its place (B1,
+  `chart.line_in_band`, `_I1IO_LINE_LEFT_OFF_BAND`).
+* **The row.** One row for every sheet and piece under the stable key `IO2|all`, listed only
+  with the Beta on, its edges named as the landscape chart shows them, the same way round as
+  Create Chart's margin boxes: Top 16 (the patch numbers, the clip border), Right 12 (the run
+  after every strip), Bottom 15 (the corner brackets, the name line), Left 21 (the strip
+  letters, the run before patch 1). Only edges that differ are stored; the paper box shows
+  "Every sheet size"; a field below its built-in value is outlined in amber.
+* **"Use instrument margins"** is the i1iO's own tick (`i1io_instr_margins`), off for a new
+  chart: ticked, the margins are the row plus what the chart's own options need beyond a default
+  chart, edge by edge (`instrument_margins_mm`); at the built-in row exactly the margins the chart
+  gets anyway.
+* **A honeycomb of a chart begun now has no runs.** It is read patch by patch only, so it keeps
+  1 mm of clear paper (`table_facts.HEX_CLEAR_MM`, recorded in its `.ti2` as
+  `CHROMIQ_I1IO_HEX_RUN_MM`), and its margins follow: A4 500 to 540 patches, Letter 504 to 525.
+  An old honeycomb keeps its runs.
+
 ## ⏳ Awaiting confirmation: every firmware of the i1iO 2 (2026-12-01)
 
 **Confirmed by:** *nobody yet.*

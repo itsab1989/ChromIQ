@@ -1311,6 +1311,54 @@ def canonical_paper_name(w_mm: float, h_mm: float) -> "str | None":
     return None
 
 
+#: THE i1iO TABLE'S ROW (a Beta; Basti, 2026-12-01): one row for every sheet
+#: and piece, under a stable key that is neither the shown name (translated,
+#: and "(Beta)" may go) nor a paper (challenge S1). Stored only once changed,
+#: and then only the edges that differ from the built-in values
+#: (`workflow.i1io.chart.base_margins_mm`), so a later change of a built-in
+#: value reaches everyone who never changed that edge. Read only while the
+#: i1iO table Beta is on; with it off it stays in the blob, untouched.
+I1IO_LIMITS_KEY = "IO2|all"
+I1IO_LIMITS_FLAG = "IO2"
+
+
+def i1io_limits_row(table: "dict[str, dict[str, Any]] | None"
+                    ) -> "dict[str, Any]":
+    """The i1iO row as Create Chart reads it: ``{"T","R","B","L","desc"}``,
+    each edge the stored value or the built-in one. THE EDGES ARE THE
+    LANDSCAPE CHART'S (the i1iO redesign): Top, Right, Bottom and Left as the
+    preview shows the sheet and as it lies on the table, like Create Chart's
+    margin boxes (`workflow.i1io.chart.base_margins_landscape_mm`)."""
+    from workflow.i1io.chart import base_margins_landscape_mm
+    t, r, b, l_ = base_margins_landscape_mm()
+    out: dict[str, Any] = {"T": t, "R": r, "B": b, "L": l_, "desc": ""}
+    stored = (table or {}).get(I1IO_LIMITS_KEY)
+    if isinstance(stored, dict):
+        for k in ("T", "R", "B", "L"):
+            try:
+                if stored.get(k) is not None:
+                    out[k] = max(0.0, float(stored[k]))
+            except (TypeError, ValueError):
+                pass
+        out["desc"] = str(stored.get("desc") or "")
+    return out
+
+
+def i1io_row_upright(row: "dict[str, Any] | None") -> "dict[str, Any]":
+    """*row* (`i1io_limits_row`, the landscape chart's edges) in the upright
+    page's words the i1iO build works in (`workflow.i1io.chart.
+    instrument_margins_mm`); an edge it lacks stays absent."""
+    from workflow.layout_engine.page_frame import upright_margins_of_landscape
+    row = row or {}
+    keys = ("T", "R", "B", "L")
+    if not all(k in row for k in keys):
+        from workflow.i1io.chart import base_margins_landscape_mm
+        base = dict(zip(keys, base_margins_landscape_mm()))
+        row = {**base, **{k: row[k] for k in keys if k in row}}
+    up = upright_margins_of_landscape(tuple(float(row[k]) for k in keys))
+    return dict(zip(keys, (float(v) for v in up)))
+
+
 def thresholds_for_combo(
     table: "dict[str, dict[str, Any]]", instrument_flag: str,
     w_mm: float, h_mm: float,
@@ -1318,6 +1366,11 @@ def thresholds_for_combo(
     """The margin-threshold entry for an engine instrument flag + page size, or
     None when the combo has no thresholds. Used to enforce the user's minimums
     in the layout engine (#93)."""
+    if instrument_flag == I1IO_LIMITS_FLAG:
+        # the i1iO's one row, whatever the sheet; none with its Beta off,
+        # as before it had one (challenge S3)
+        from workflow.i1io.support import i1io_enabled
+        return i1io_limits_row(table) if i1io_enabled() else None
     label = THRESHOLD_INSTR_LABEL.get(instrument_flag)
     name = canonical_paper_name(w_mm, h_mm)
     if not label or not name:

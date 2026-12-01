@@ -157,8 +157,12 @@ NOT_AN_I1IO_OPTION = {
     "pscale": "patch scale; greyed for the i1iO (sizes are set in mm)",
     "sscale": "spacer scale; greyed for the i1iO",
     "border": "printtarg's single border, superseded by the four margins",
-    "use_instrument_margins": "no instrument-margin thresholds for the "
-                              "i1iO; greyed",
+    "use_instrument_margins": "the shared tick, never read for the i1iO; "
+                              "its own is i1io_instr_margins",
+    "i1io_instr_margins": "the i1iO's own \"Use instrument margins\": it "
+                          "replaces the four margins KEPT walks, so it is "
+                          "walked through every path on its own in "
+                          "tests/test_i1io_instrument_limits_panel.py",
     "fd9_gap_mm": "FD-9 only",
     "fd9_clip_border": "FD-9 only",
     "layout_mode": "area-first sizing; greyed for the i1iO (engine work)",

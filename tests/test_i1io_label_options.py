@@ -337,7 +337,9 @@ def test_manual_wires_the_label_options(panel):
     r = panel.get_recipe()
     least = landscape_margins_of_upright(
         C.least_margins_mm({**r.build_kwargs(), "instrument": "IO2"}))
-    assert panel.margins["l"].minimum() == pytest.approx(least[3], abs=0.05)
+    # (2026-12-01: the box offers everything from 0, Basti's "both
+    # directions"; below ChromIQ's own is the person's, with warnings)
+    assert panel.margins["l"].minimum() == 0.0
     assert panel.margins["l"].value() == pytest.approx(least[3], abs=0.05)
     assert panel.margins["l"].value() > before
     panel.underline_mode.setCurrentIndex(panel.underline_mode.findData("off"))
@@ -470,7 +472,12 @@ def test_the_i1io_margin_boxes_are_the_builds(prefs_tab):
     # the strip letters' band: the LEFT of the landscape sheet (step 5)
     assert least[3] > 21.0
     # the box shows one decimal
-    assert panel.margins["l"].minimum() == pytest.approx(least[3], abs=0.05)
+    # (2026-12-01: the box offers everything from 0, Basti's "both
+    # directions"; below ChromIQ's own is the person's, with warnings)
+    # a chart begun now has no floor (Knut 20:32); an old save (rule 0) keeps it
+    rules = tab._current_layout_recipe().i1io_rules
+    assert panel.margins["l"].minimum() == pytest.approx(
+        0.0 if rules else least[3], abs=0.05)
     assert panel.margins["l"].value() >= least[3] - 0.05
 
 

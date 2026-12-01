@@ -967,6 +967,17 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
         text_edge_bottom_mm=float(kw.get("text_edge") or 0.0),
         row_label_rotation=_row_rotation(kw.get("row_indicator_rotation")),
     )
+    if kw.get("instrument") == "IO2" and _i1io_on():
+        # A HONEYCOMB OF THE NEW MARGIN RULE HAS NO RUNS (Basti, 2026-12-01):
+        # its geometry (and so its `.ti2`) says how much clear paper it keeps
+        # instead (`workflow.i1io.chart.run_mm_of`); every other chart's
+        # geometry is untouched.
+        from workflow.i1io.chart import HEX_RUN_KEYWORD, hex_clear_of
+        from workflow.i1io.table_facts import HEX_CLEAR_MM
+        if hex_clear_of(kw) and HEX_RUN_KEYWORD not in dict(
+                geom.extra_keywords):
+            geom = replace(geom, extra_keywords=tuple(geom.extra_keywords) + (
+                (HEX_RUN_KEYWORD, f"{HEX_CLEAR_MM:g}"),))
     from . import raster   # lazy: raster imports this module
     geom = raster.apply_furniture_reserves(geom, kw)
     if (float(getattr(geom, "lbord", 0.0) or 0.0) > 0

@@ -407,10 +407,6 @@ def i1io_greyed_why() -> dict:
         "stagger": tr(
             "This is for the ColorMunki only: the table reads every strip on "
             "its own, in a straight line."),
-        "instr_margins": tr(
-            "Preferences holds no measured instrument margins for the i1iO. "
-            "The margin boxes already offer nothing below what the table "
-            "needs."),
         "hex": tr("For an i1iO chart, hexagonal patches and their turn are set under "
                   "“Patch shape” (i1iO) above, not here."),
         "stamp": tr(
@@ -2703,17 +2699,14 @@ class LayoutOptionsPanel(QWidget):
         # Shown only when a threshold lookup is wired (set_threshold_lookup).
         self.use_instr_margins = WrappingCheckBox(tr("Use instrument margins"), self)
         self.use_instr_margins.setVisible(False)
+        # a person ticking it on an i1iO chart makes it one of today's rule
+        self.use_instr_margins.toggled.connect(self._i1io_instr_ticked)
         self.use_instr_margins.toggled.connect(self._sync_instr_margins)
         self.use_instr_margins.toggled.connect(self._emit)
         # Its own Page-geometry row so the ⓘ aligns with the panel's tooltip
         # column (gg col 2), not buried inside the margins sub-grid (Knut).
         self._use_instr_tip = TooltipButton(
-            tr("Use instrument margins"),
-            tr("Fill the four page margins from the per-instrument minimums set "
-               "in Preferences → Instrument Limits for this instrument and "
-               "paper, and lock them so the patch area always clears your "
-               "reading jig. They refill automatically when you change "
-               "instrument or paper. Untick to type your own margins."), self)
+            tr("Use instrument margins"), self._instr_tip_text(), self)
         self._use_instr_tip.setVisible(False)
         gg.addWidget(self.use_instr_margins, 0, 1)
         gg.addWidget(self._use_instr_tip, 0, 2)
@@ -4241,6 +4234,9 @@ class LayoutOptionsPanel(QWidget):
             *getattr(self, "_spacer_swatches", []),
             getattr(self, "strip_gap", None), getattr(self, "inter_patch", None),
             *getattr(self, "margins", {}).values(),
+            # "Use instrument margins" is live for the i1iO (Basti,
+            # 2026-12-01): its row in Preferences > Instrument Limits
+            getattr(self, "use_instr_margins", None),
             getattr(self, "patch_align", None),
             getattr(self, "show_indicators", None),
             getattr(self, "show_row_indicators", None),
@@ -4348,7 +4344,6 @@ class LayoutOptionsPanel(QWidget):
         # the redesign, Left and Right greyed in the list with their reason
         # (`_i1io_show_top_side`)
         "cm_stagger_cb": "stagger",
-        "use_instr_margins": "instr_margins",
         "hex_flat_top_cb": "hex",
         "stamp_command": "stamp",
         **dict.fromkeys(("indicator_rotation", "row_indicator_rotation"),
@@ -4425,7 +4420,32 @@ class LayoutOptionsPanel(QWidget):
                 # the label patterns are the chart's own since 2026-11-13
                 "texts": {}}
 
-    def _i1io_show_what_applies(self) -> None:
+    def _i1io_instr_ticked(self, on: bool) -> None:
+        """"Use instrument margins" ticked by a person on an i1iO chart: the
+        chart is one of today's margin rule (its row may lie below ChromIQ's
+        own). Loads and the i1iO's own remembered tick set it with signals
+        blocked, so they never come here."""
+        # (the margin rule is the recipe's rule version, `_i1io_rules`: an old
+        # save keeps 4.3.83's floor whatever a person does here, decision B5;
+        # a chart begun on the i1iO now has it, `_load_i1io_layout_values`)
+        return
+
+    def _i1io_margins_free(self) -> bool:
+        """Whether the margins on screen are under the new margin rule
+        (`workflow.i1io.chart.MARGIN_RULE_KEY`): typed values may lie below
+        ChromIQ's own and are not raised. A recipe loaded from before the
+        rule is not, until a person types a margin or ticks "Use instrument
+        margins": until then it builds exactly as it did."""
+        from workflow.i1io.chart import MARGIN_RULE_NOW
+        return int(getattr(self, "_i1io_rules", MARGIN_RULE_NOW)
+                   or 0) >= MARGIN_RULE_NOW
+
+    def _i1io_instr_on(self) -> bool:
+        um = getattr(self, "use_instr_margins", None)
+        return bool(um is not None and um.isChecked()
+                    and getattr(self, "_threshold_lookup", None) is not None)
+
+    def _i1io_show_what_applies(self, raise_all: bool = False) -> None:
         want = self._i1io_fixed_shown()
         was_loading = self._loading
         self._loading = True
@@ -4439,19 +4459,35 @@ class LayoutOptionsPanel(QWidget):
             # value a box follows is the minimum WITH the brackets' bands, so
             # switching them off lowers only what the box allows (a person may
             # then lower a margin by hand), never the margin itself.
+            # THE NEW MARGIN RULE (Basti, 2026-12-01: "in both directions"):
+            # the boxes offer everything from 0, and a value below ChromIQ's
+            # own is laid out as typed, with the warnings of the sheet's own
+            # check. Raised to the minimum, as before, only: a recipe loaded
+            # from before the rule (it then builds exactly as it did), and
+            # the previous instrument's margins on choosing the i1iO
+            # (*raise_all*). With "Use instrument margins" ticked the boxes
+            # hold the i1iO row's values (`_sync_instr_margins`), never
+            # raised (challenge S5).
             prev = getattr(self, "_i1io_prev_least", None) or {}
-            ft, fr, fb, fl = self._i1io_least_margins(marks=True)
+            ft, fr, fb, fl = self._i1io_follow_margins()
             follow = {"t": ft, "r": fr, "b": fb, "l": fl}
+            ticked = self._i1io_instr_on()
+            free = self._i1io_margins_free() and not raise_all
             for k, v in want["margins"].items():
                 box = self.margins.get(k)
                 if box is not None:
                     old = prev.get(k)
                     to = max(v, follow.get(k, v))
-                    box.setMinimum(v)
-                    if box.value() < v - 1e-9:
+                    if ticked:
+                        box.setMinimum(0.0)
+                        continue
+                    # an old save (rule 0) keeps 4.3.83's floor in the box too
+                    box.setMinimum(0.0 if free else v)
+                    if not free and box.value() < v - 1e-9:
                         box.setValue(v)
-                    elif (old is not None and not was_loading
-                          and abs(box.value() - old) < 1e-6):
+                        continue
+                    if (old is not None and not was_loading
+                            and abs(box.value() - old) < 1e-6):
                         # (never while a recipe is being loaded: a loaded
                         # margin is the recipe's own, and following a floor
                         # worked out half way through the load moved an old
@@ -4483,6 +4519,35 @@ class LayoutOptionsPanel(QWidget):
             self._hold_letter_align_live()
         finally:
             self._loading = was_loading
+        if self._i1io_instr_on() and not getattr(self, "_i1io_refilling",
+                                                  False):
+            # the i1iO row plus what this chart's options need, refilled
+            # whatever changed (marks, shape, clip border, labels, a load);
+            # `_sync_instr_margins` holds the greying, which comes back here
+            self._i1io_refilling = True
+            try:
+                self._sync_instr_margins()
+            finally:
+                self._i1io_refilling = False
+
+    def _i1io_follow_margins(self) -> "tuple[float, float, float, float]":
+        """The margins Manual's boxes follow for the chart the panel holds
+        (`workflow.i1io.chart.follow_margins_mm`: the brackets' bands, a
+        honeycomb of the new rule without its runs)."""
+        from workflow.i1io.chart import follow_margins_mm
+        from workflow.layout_engine.page_frame import (
+            landscape_margins_of_upright)
+        return tuple(landscape_margins_of_upright(
+            follow_margins_mm(self._i1io_floor_kwargs())))
+
+    def _i1io_instr_tip_text(self) -> str:
+        return tr(
+            "Fill the four page margins from Preferences → Instrument Limits → "
+            "i1iO 2 + i1Pro 2 (Beta) and lock them. What this chart's own "
+            "options need (a clip border, the size of the letters and "
+            "numbers, hexagonal patches) is added on top, so with the starting "
+            "values the margins are exactly the ones an i1iO chart uses "
+            "anyway. Untick to type your own margins.")
 
     def _sync_i1io_widgets(self, on: bool) -> None:
         """Enter or leave the i1iO's layout, ONLY ON A CHANGE: entering greys
@@ -4579,13 +4644,22 @@ class LayoutOptionsPanel(QWidget):
                 saved["ranges"].append((tec, tec.minimum(), tec.maximum(),
                                         tec.value(), tec.specialValueText()))
                 tec.setMinimum(max(tec.minimum(), 1.0))
-            # The margins are the person's for the i1iO, so "Use instrument
-            # margins" (which locks them to another instrument's minimums)
-            # is off while it is chosen, and comes back on leaving.
+            # "Use instrument margins" is the i1iO's own while it is chosen
+            # (Basti, 2026-12-01: its row in Preferences > Instrument Limits):
+            # its remembered tick, off for a new chart, and the previous
+            # instrument's tick comes back on leaving. A recipe being loaded
+            # sets its own (`_set_recipe_impl`).
             um = getattr(self, "use_instr_margins", None)
             saved["instr_margins"] = bool(um is not None and um.isChecked())
-            if um is not None and um.isChecked():
-                um.setChecked(False)
+            if um is not None:
+                um.blockSignals(True)
+                um.setChecked(bool(getattr(self, "_i1io_instr_tick", False)))
+                um.blockSignals(False)
+            saved["instr_tip"] = True
+            tip = getattr(self, "_use_instr_tip", None)
+            if tip is not None:
+                tip.set_content(tr("Use instrument margins"),
+                                self._i1io_instr_tip_text())
             saved["shown"] = self._i1io_capture_shown()
             # THE OPTIONS JOB D OPENED ARE THE i1iO'S OWN (review 3, item 4):
             # the previous instrument's are kept here and given back on
@@ -4606,7 +4680,14 @@ class LayoutOptionsPanel(QWidget):
             self._i1io_show_marks_slot(saved)
             self._i1io_show_layout(True)
             self._i1io_apply_clip_state()
-            self._i1io_show_what_applies()
+            # the previous instrument's margins are raised to the i1iO's
+            # minimum once, as before; after that a margin is the person's
+            if um is not None:
+                # the boxes' lock follows the i1iO's own tick (another
+                # instrument's typed margins are not put back into them)
+                self._saved_margins = None
+                self._sync_instr_margins()
+            self._i1io_show_what_applies(raise_all=True)
             if not getattr(self, "_i1io_rows_wired", False):
                 # The strip letters (the engine's strip indicators) sit in
                 # the left margin's band on an i1iO chart.
@@ -4658,6 +4739,12 @@ class LayoutOptionsPanel(QWidget):
                 self._i1io_rows_wired = True
             return
         self._i1io_remember_clip_state()
+        _um = getattr(self, "use_instr_margins", None)
+        self._i1io_instr_tick = bool(_um is not None and _um.isChecked())
+        _tip = getattr(self, "_use_instr_tip", None)
+        if _tip is not None:
+            _tip.set_content(tr("Use instrument margins"),
+                             self._instr_tip_text())
         self._i1io_own_values = self._i1io_own_capture()
         self._i1io_text_bold_off = not self.ct_bold.isChecked()
         self._i1io_set_checked(self.ct_bold, bool(was.get("ct_bold", False)))
@@ -4683,8 +4770,14 @@ class LayoutOptionsPanel(QWidget):
         if getattr(self, "clip_content_mode", None) is not None:
             self._i1io_set_content_index(int(was.get("clip_content", -1)))
         um = getattr(self, "use_instr_margins", None)
-        if um is not None and was.get("instr_margins"):
-            um.setChecked(True)
+        if um is not None:
+            um.blockSignals(True)
+            um.setChecked(bool(was.get("instr_margins")))
+            um.blockSignals(False)
+            # the previous instrument's margins, locked to its own row again
+            # or its typed ones (never the i1iO row's values left in them)
+            self._saved_margins = None
+            self._sync_instr_margins()
 
     # The i1iO's own copies of what the FD-9 keeps for itself (the owner,
     # 2026-11-13: a later FD-9 change by its contributor must not be able to
@@ -4817,6 +4910,10 @@ class LayoutOptionsPanel(QWidget):
                 cb.setChecked(True)
                 cb.blockSignals(False)
         self._i1io_sync_shape()
+        if getattr(self, "_i1io_saved", None) is not None:
+            # the margins a box follows are the shape's own (a honeycomb of
+            # a chart begun now has no runs: `chart.follow_margins_mm`)
+            self._i1io_show_what_applies()
         self._emit()
 
     def _i1io_sync_shape(self) -> None:
@@ -5031,17 +5128,7 @@ class LayoutOptionsPanel(QWidget):
         *marks* True: the brackets' bands, the margins a box follows (4.3.57,
         item 29), on a honeycomb too; False: without aiming marks."""
         from workflow.i1io.chart import least_margins_mm
-        try:
-            # THE RECIPE THE BUILD USES: the tab's, with Preferences' label
-            # style overlaid as for every instrument (review F2), else ours
-            src = getattr(self, "i1io_effective_recipe", None)
-            r = src() if callable(src) else self.get_recipe()
-            kw = {**r.build_kwargs(), "instrument": "IO2"}
-        except Exception:      # noqa: BLE001 - mid-construction: the basics
-            log.debug("i1iO margins from the basics", exc_info=True)
-            rows = getattr(self, "show_indicators", None)
-            kw = {"draw_indicators": bool(rows is None or rows.isChecked()),
-                  "i1io_crosses": self._i1io_marks_on()}
+        kw = self._i1io_floor_kwargs()
         if marks is not None:
             kw["i1io_crosses"] = bool(marks)
             if marks:
@@ -5051,6 +5138,28 @@ class LayoutOptionsPanel(QWidget):
         from workflow.layout_engine.page_frame import (
             landscape_margins_of_upright)
         return tuple(landscape_margins_of_upright(least_margins_mm(kw)))
+
+    def _i1io_floor_kwargs(self) -> dict:
+        """The build kwargs the i1iO's floors are worked out from: the recipe
+        the build uses (the tab's, with Preferences' label style overlaid as
+        for every instrument, review F2), else this panel's. Its margins are
+        the boxes' own (never the i1iO row's: that would ask itself)."""
+        busy = getattr(self, "_i1io_instr_busy", False)
+        self._i1io_instr_busy = True
+        try:
+            src = getattr(self, "i1io_effective_recipe", None)
+            r = src() if callable(src) else self.get_recipe()
+            kw = {**r.build_kwargs(), "instrument": "IO2"}
+        except Exception:      # noqa: BLE001 - mid-construction: the basics
+            log.debug("i1iO margins from the basics", exc_info=True)
+            rows = getattr(self, "show_indicators", None)
+            from workflow.i1io.chart import MARGIN_RULE_KEY
+            kw = {"draw_indicators": bool(rows is None or rows.isChecked()),
+                  "i1io_crosses": self._i1io_marks_on(),
+                  MARGIN_RULE_KEY: int(getattr(self, "_i1io_rules", 1) or 0)}
+        finally:
+            self._i1io_instr_busy = busy
+        return kw
 
     def _i1io_marks_source(self) -> dict:
         """What the marks' (i) is worked out from: the recipe the build
@@ -6386,6 +6495,14 @@ class LayoutOptionsPanel(QWidget):
         self.underline_gap.setValue(r.underline_gap_mm)
         self._sync_underline_enabled()
 
+    @staticmethod
+    def _instr_tip_text() -> str:
+        return tr("Fill the four page margins from the per-instrument minimums set "
+                  "in Preferences → Instrument Limits for this instrument and "
+                  "paper, and lock them so the patch area always clears your "
+                  "reading jig. They refill automatically when you change "
+                  "instrument or paper. Untick to type your own margins.")
+
     def set_threshold_lookup(self, fn) -> None:
         """Wire a callable ``fn(instrument, paper_code) -> {L,R,T,B}|None`` that
         returns the user's Instrument-Margins thresholds, enabling the "Use
@@ -6419,6 +6536,19 @@ class LayoutOptionsPanel(QWidget):
             thr = fn(inst, paper)
         except Exception:
             thr = None
+        if inst == "IO2" and getattr(self, "_i1io_saved", None) is not None:
+            # THE i1iO ROW (Basti, 2026-12-01): one row for every sheet, plus
+            # what this chart's own options need beyond a default chart
+            # (`workflow.i1io.chart.instrument_margins_mm`)
+            # (the row and the boxes are the landscape sheet's words, the
+            # formula the upright page's: `core.settings.i1io_limits_row`)
+            from core.settings import i1io_row_upright
+            from workflow.i1io.chart import instrument_margins_mm
+            from workflow.layout_engine.page_frame import (
+                landscape_margins_of_upright)
+            t, r, b, lt = landscape_margins_of_upright(instrument_margins_mm(
+                self._i1io_floor_kwargs(), i1io_row_upright(thr or {})))
+            return {"t": t, "r": r, "b": b, "l": lt}
         if thr:
             for k, key in {"t": "T", "r": "R", "b": "B", "l": "L"}.items():
                 v = thr.get(key)
@@ -6508,6 +6638,12 @@ class LayoutOptionsPanel(QWidget):
             if refresh is not None:
                 refresh()
 
+        if on and getattr(self, "_i1io_saved", None) is not None:
+            # the i1iO row may lie below ChromIQ's own minimum: the boxes
+            # show it as it is built (`_as_box_shows`), and a person's tick is
+            # a choice of today's rule
+            for k in ("t", "r", "b", "l"):
+                self.margins[k].setMinimum(0.0)
         if on:
             # Remember the user's typed margins the first time it's ticked, so
             # unticking can put them back.
@@ -9206,10 +9342,15 @@ class LayoutOptionsPanel(QWidget):
             # unlock them, and a saved margin never came back. The build
             # floors every margin at that minimum anyway. A recipe from
             # before the label options keeps 4.3.33's reading.
-            io2_own = (r.instrument == "IO2"
-                       and getattr(self, "_i1io_saved", None) is not None)
-            self.use_instr_margins.setChecked(bool(getattr(
-                r, "use_instrument_margins", False)) and not io2_own)
+            # Since 2026-12-01 (Basti) the i1iO has its own tick, its own
+            # field: an i1iO recipe is ticked only by `i1io_instr_margins`,
+            # whatever panel state the load meets (challenge S6).
+            if r.instrument == "IO2" and getattr(self, "_i1io_support", False):
+                _tick = bool(getattr(r, "i1io_instr_margins", False))
+                self._i1io_instr_tick = _tick
+            else:
+                _tick = bool(getattr(r, "use_instrument_margins", False))
+            self.use_instr_margins.setChecked(_tick)
             self.use_instr_margins.blockSignals(False)
             self._sync_instr_margins()     # fill from thresholds when ticked
         self._border = r.border        # preserve base margin across the round-trip
@@ -9452,6 +9593,12 @@ class LayoutOptionsPanel(QWidget):
                                   else float(_ne))
         # what the boxes hold now is asked for under today's limits
         r.i1io_limits = 2 if r.instrument == "IO2" else 0
+        # ("Use instrument margins" is the i1iO's own tick,
+        # `workflow.i1io.chart.INSTR_MARGINS_KEY`; the margin rule is the
+        # recipe's rule version, written by `_i1io_landscape_recipe`)
+        _umi = getattr(self, "use_instr_margins", None)
+        r.i1io_instr_margins = bool(r.instrument == "IO2" and _umi is not None
+                                    and _umi.isChecked())
         # what is laid out from the panel is divided by the rule of today (a
         # stored chart's own division stays in its record)
         r.i1io_pieces = ""
@@ -9483,7 +9630,8 @@ class LayoutOptionsPanel(QWidget):
             # Not the FD-9: its greyed margins are its own (the top one
             # follows the patch height), written by its own code.
             if (r.use_instrument_margins and r.instrument != "FD9"
-                    and getattr(self, "_threshold_lookup", None) is not None):
+                    and getattr(self, "_threshold_lookup", None) is not None
+                    and not getattr(self, "_i1io_instr_busy", False)):
                 # ...and EXACTLY as the boxes show it (fix round, review F1):
                 # the raw lookup is not what a box can hold (SpectroScan left
                 # 11.249333 shows as 11.2, CR30 14.466667 as 14.5), and 4.3.56

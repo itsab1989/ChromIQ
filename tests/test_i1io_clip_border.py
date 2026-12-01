@@ -285,7 +285,9 @@ def test_manual_offers_the_band_off_and_the_margins_follow(panel):
     assert kw[C.CLIP_KEY] is True
     least = landscape_margins_of_upright(
         C.least_margins_mm({**kw, "instrument": "IO2"}))
-    assert panel.margins["t"].minimum() == pytest.approx(least[0])
+    # (2026-12-01: the box offers everything from 0, Basti's "both
+    # directions"; below ChromIQ's own is the person's, with warnings)
+    assert panel.margins["t"].minimum() == 0.0
     assert panel.margins["t"].value() == pytest.approx(least[0])
     assert least[0] > top_off
     # the content kinds are live

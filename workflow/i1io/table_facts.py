@@ -308,6 +308,20 @@ ROW_LABEL_GAP_MM = Fact(1.0, "ours", OURS)
 #: Blank paper outside each run, to the sheet's left and right edges.
 RUN_EDGE_MM = Fact(2.0, "ours: so a run never starts on the paper edge", OURS)
 
+#: A HONEYCOMB HAS NO RUNS (Basti, 2026-12-01: "are the 10 mm runs needed at
+#: all" on a chart read patch by patch). Every place the arm is sent on a
+#: chart of hexagons is a patch centre (`table.scan.sheet_rows` refuses its
+#: strips, `table.spot` reads each patch on its own), and the opening at a
+#: patch centre, with the arm's landing error, stays inside the patch
+#: (PATCH_MIN_MM). So a recipe of the new margin rule
+#: (`chart.MARGIN_RULE_NOW`) keeps only this much clear paper between the
+#: hexagons and the strip letters, and lays the block out from the printer's
+#: edge at the far end; its corner brackets (0.5 mm outside the grid) then
+#: stay inside the printable area. A recipe without the rule keeps RUN_MM.
+#: A plain number, not a Fact: `as_record` writes every Fact into every side
+#: file, and a chart without the rule must keep its side file byte for byte.
+HEX_CLEAR_MM = 1.0
+
 #: THE NAME LINE'S PLACE (the chart name, page N/M, logo, sheet text) on a
 #: page with corner brackets: its middle this far in from the page's right
 #: edge (the table's bottom edge), and its room ending TEXT_LINE_END_MM from
@@ -401,12 +415,14 @@ def label_max_mm(strip_pitch_mm: float, patch_pitch_mm: float) -> float:
                min(float(strip_pitch_mm) - LABEL_AIR_MM.value, numbers))
 
 
-def run_ends_mm(page_h: float, top: float, bottom: float
-                ) -> "tuple[float, float]":
+def run_ends_mm(page_h: float, top: float, bottom: float,
+                run: "float | None" = None) -> "tuple[float, float]":
     """*top* and *bottom* (the patch block's margins along the strips) raised,
     both alike, until a strip's run spans at most the arm's reach: the block
-    and its two runs. Only a piece over 324 mm with its letters off notices."""
-    over = (float(page_h) - top - bottom + 2 * RUN_MM.value
+    and its two runs (*run* each, default RUN_MM). Only a piece over 324 mm
+    with its letters off notices."""
+    run = RUN_MM.value if run is None else float(run)
+    over = (float(page_h) - top - bottom + 2 * run
             - REACH_MM.value[0])
     if over <= 1e-9:
         return top, bottom
@@ -500,6 +516,7 @@ def margins_mm(strip_letters: bool = True,
                brackets: bool = True, clip_mm: float = 0.0,
                letter_band: "float | None" = None,
                numbers_edge: "float | None" = None,
+               hex_clear: bool = False,
                ) -> "tuple[float, float, float, float]":
     """The patch block's smallest margins ``(top, right, bottom, left)`` on
     the PORTRAIT page: at the top a run, at the bottom a run and the strip
@@ -519,7 +536,28 @@ def margins_mm(strip_letters: bool = True,
     (`raster.apply_row_label_geometry`), and they may stand in the part of
     the band its content leaves free, 1 mm clear of that content. *letter_band* is the strip
     letters' band when the caller has measured it (`chart.letter_band_for`:
-    another pattern, face or an underline), else `letter_band_mm`."""
+    another pattern, face or an underline), else `letter_band_mm`.
+
+    *hex_clear*: a honeycomb of the new margin rule (HEX_CLEAR_MM): no runs,
+    HEX_CLEAR_MM of clear paper between the hexagons and the strip letters,
+    and the printer's edge (plus that clear paper, for the brackets just
+    outside the grid) at the other end and at the sides."""
+    if hex_clear:
+        clear, edge = HEX_CLEAR_MM, PRINTER_EDGE_MM.value
+        band = (letter_band_mm(label_size_mm) if letter_band is None
+                else float(letter_band))
+        top = edge + clear
+        bottom = clear + (band if strip_letters else edge)
+        side = edge + clear
+        clip = float(clip_mm or 0.0)
+        if clip > 0:
+            left = max(side, numbers_band_mm(label_size_mm, start_mm=clip)
+                       if numbers else clip + LABEL_CLEAR_MM.value)
+        else:
+            left = max(side, numbers_band_mm(label_size_mm,
+                                             start_mm=numbers_edge)
+                       if numbers else 0.0)
+        return top, side, bottom, left
     top = RUN_EDGE_MM.value + RUN_MM.value
     band = (letter_band_mm(label_size_mm) if letter_band is None
             else float(letter_band))

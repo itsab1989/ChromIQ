@@ -516,6 +516,10 @@ def build_chart(
     #: (`workflow.i1io.chart.LIMITS_KEY`; 0 = an earlier ChromIQ's). No other
     #: instrument reads it.
     i1io_limits: int = 0,
+    #: ...and whether its margins came from Preferences > Instrument Limits
+    #: (a record only: the recipe holds the margins that came from there).
+    #: The margin rule is the rule version (`i1io_rules`, below).
+    i1io_instr_margins: bool = False,
     #: ...and the pieces a sheet larger than its table is divided into
     #: (`workflow.i1io.pieces`; "" = worked out here, a token = as recorded)
     i1io_pieces: str = "",
@@ -1322,7 +1326,8 @@ def build_chart(
         _i1io_warnings += _i1io_chart.option_warnings(_f)
         # item 80d: a honeycomb is measured patch by patch only: said as a
         # note (M-I1IO-HEX-PATCH-BY-PATCH), not as a warning about the layout
-        _i1io_narrow = [*_i1io_narrow, *_i1io_chart.hex_notes(_f)]
+        _i1io_narrow = [*_i1io_narrow, *_i1io_chart.hex_notes(_f),
+                        *_i1io_chart.margins_notes(_asked)]
         # "Label offset" X held as on every chart, and the letters and the
         # numbers where the options put them: said, or refused when wholly
         # off the sheet (review 3, items 2 and 5)
@@ -1657,8 +1662,22 @@ def build_chart(
             from core.i18n import tr as _tr
             # in the right-hand band the sheet is simply too small for it
             # (review 5, item 7: any size inside the reach)
+            # ...and a page with brackets whose band the patches reach into
+            # (a right margin below ChromIQ's own, challenge B1)
+            _band_taken = False
+            try:
+                _band_taken = any(
+                    not (pg.get("text_line") or {}).get("text")
+                    and not pg.get("text_column_mm")
+                    and _i1io_chart.in_band(geom, _i1io_chart.on_page(
+                        _i1io_pages, k))
+                    and not _i1io_chart.band_free(geom, layout, w_mm, h_mm, k)
+                    for k, pg in enumerate(_pages))
+            except Exception:      # noqa: BLE001 - the plain note stands
+                _band_taken = False
             _why = _tr(_mm._I1IO_LINE_LEFT_OFF_SMALL
                        if any(pg.get("text_column_mm") for pg in _lost)
+                       else _mm._I1IO_LINE_LEFT_OFF_BAND if _band_taken
                        else _mm._I1IO_LINE_LEFT_OFF)
             if _why not in _i1io_warnings:
                 _i1io_warnings.append(_why)

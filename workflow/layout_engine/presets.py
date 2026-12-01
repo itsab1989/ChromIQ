@@ -377,6 +377,11 @@ class LayoutRecipe:
     #: (an older recipe, or one carried over from another instrument): sizes
     #: outside the old limits are the i1iO's own. Written only for "IO2".
     i1io_limits: int = 0
+    #: "Use instrument margins" ticked for an i1iO chart (`workflow.i1io.
+    #: chart.INSTR_MARGINS_KEY`): the margins come from the i1iO row of
+    #: Preferences > Instrument Limits. The shared `use_instrument_margins` is
+    #: never read for the i1iO. Written only for "IO2" and only when True.
+    i1io_instr_margins: bool = False
     #: i1iO: which pieces a sheet larger than the table is divided into, "" =
     #: automatic. A STORED CHART's recipe holds the division it was made with
     #: (`workflow.i1io.pieces.Plan.token`); read from a chart without one it is
@@ -719,6 +724,8 @@ class LayoutRecipe:
             d.pop("i1io_field_frame", None)
         if self.instrument != "IO2" or not self.i1io_rules:
             d.pop("i1io_rules", None)
+        if self.instrument != "IO2" or not self.i1io_instr_margins:
+            d.pop("i1io_instr_margins", None)
         if self.instrument != "IO2" or not str(
                 self.i1io_pieces or "").startswith("v1;"):
             d.pop("i1io_pieces", None)
@@ -776,6 +783,8 @@ class LayoutRecipe:
         for _k in ("i1io_field_frame", "i1io_rules"):
             if _k in kw:
                 kw[_k] = _limits_of(kw[_k])
+        if "i1io_instr_margins" in kw:
+            kw["i1io_instr_margins"] = kw["i1io_instr_margins"] is True
         if "i1io_pieces" in kw:
             kw["i1io_pieces"] = str(kw["i1io_pieces"] or "")
         if "strip_label_side" in kw:
@@ -853,6 +862,7 @@ class LayoutRecipe:
                                   else float(d["i1io_numbers_edge_mm"])),
             i1io_text_align=str(d.get("i1io_text_align") or ""),
             i1io_limits=_limits_of(d.get("i1io_limits")),
+            i1io_instr_margins=d.get("i1io_instr_margins") is True,
             i1io_pieces=str(d.get("i1io_pieces") or ""),
             # build kwargs are always in the upright page's words (a
             # landscape recipe hands its 4.3.83 form on, `build_kwargs`)
@@ -1213,6 +1223,8 @@ class LayoutRecipe:
             kw["i1io_text_align"] = self.i1io_text_align
         if self.instrument == "IO2" and self.i1io_limits:
             kw["i1io_limits"] = int(self.i1io_limits)
+        if self.instrument == "IO2" and self.i1io_instr_margins:
+            kw["i1io_instr_margins"] = True
         if self.instrument == "IO2" and self.i1io_pieces:
             kw["i1io_pieces"] = self.i1io_pieces
         if _strip_side_of(self.strip_label_side) != "top":
@@ -1363,6 +1375,10 @@ def default_recipe(instrument: str = "i1", paper: str = "A4", *, mode: str | Non
                                                    SPACER_MODE, margins_mm)
             t, rt, b, lt = margins_mm(True)
             r.i1io_limits = 2          # `workflow.i1io.chart.LIMITS_NOW`
+            # (no `i1io_rules` here: a default recipe's margins are a
+            # square chart's, and one changed by hand without its margins,
+            # a clip border, larger labels, must keep its floor; the panel
+            # and Guided write the rule for what they lay out)
             r.patch_w_mm, r.patch_h_mm = PATCH_ACROSS_MM.value, PATCH_ALONG_MM.value
             r.strip_gap_mm, r.inter_patch_mm = ROW_GAP_MM.value, 0.0
             r.layout_mode = "patch_first"

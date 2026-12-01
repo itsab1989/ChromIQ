@@ -350,8 +350,10 @@ def test_the_label_size_is_never_above_the_i1ios_largest():
 
 
 def test_manuals_boxes_offer_only_what_the_i1io_prints(qapp, qtbot):
-    """Review r3 m1 and M1: with the i1iO chosen, a margin box offers nothing
-    below the safe minimum and the label size nothing above the largest
+    """Review r3 m1 and M1, as Basti ruled on 2026-12-01 ("in both
+    directions"): with the i1iO chosen, a margin box offers everything from
+    0 (a value below ChromIQ's own is the person's, built under the new
+    margin rule with its warnings), and the label size nothing above the largest
     label the layout prints (it follows the patch size and the gaps);
     leaving the i1iO gives the other instrument its own ranges back."""
     from ui.dialogs.layout_options_panel import LayoutOptionsPanel, mm_to_pt
@@ -367,7 +369,10 @@ def test_manuals_boxes_offer_only_what_the_i1io_prints(qapp, qtbot):
     least = dict(zip("trbl", landscape_margins_of_upright(F.margins_mm(True))))
     for k, box in panel.margins.items():
         box.setValue(1.0)
-        assert box.value() >= least[k] - 1e-6, k
+        assert box.minimum() == 0.0 and box.value() == 1.0, k
+    r = panel.get_recipe()
+    assert r.i1io_rules == 1 and r.margin_top == 1.0
+    assert min(least.values()) > 1.0
     panel.indicator_size.setValue(72.0)
     assert panel.indicator_size.value() == pytest.approx(
         round(mm_to_pt(7.0), 1))

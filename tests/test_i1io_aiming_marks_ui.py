@@ -111,7 +111,9 @@ def test_manual_the_margins_and_the_recipe_follow_the_box(chart_tab):
     # box only allows less now; a person who lowers it gets more patches
     floor = landscape_margins_of_upright(chart.least_margins_mm(
         {**panel.get_recipe().build_kwargs(), "instrument": "IO2"}))[2]
-    assert panel.margins["b"].minimum() == pytest.approx(floor, abs=0.05)
+    # (2026-12-01: the box offers everything from 0, Basti's "both
+    # directions"; below ChromIQ's own is the person's, with warnings)
+    assert panel.margins["b"].minimum() == 0.0
     assert floor < 15.0
     assert panel.margins["b"].value() == 15.0
     r = panel.get_recipe()
@@ -126,10 +128,13 @@ def test_manual_the_margins_and_the_recipe_follow_the_box(chart_tab):
     kw = panel.get_recipe().build_kwargs()
     assert geometry.patches_per_sheet(
         instruments.geom_from_build_kwargs(kw), w, h) >= n15
-    # back on: the crosses' band again
+    # back on: a margin the person typed stays theirs (Knut 20:32, no floor on a
+    # chart begun now); the sheet's own check refuses brackets in the printer's
+    # edge at Generate
     panel.i1io_marks_box.setChecked(True)
-    assert panel.margins["b"].value() == 15.0
+    assert panel.margins["b"].value() == pytest.approx(floor, abs=0.05)
     assert panel.get_recipe().i1io_crosses is True
+    panel.margins["r"].setValue(15.0)
     assert "i1io_crosses" not in panel.get_recipe().build_kwargs()
 
 

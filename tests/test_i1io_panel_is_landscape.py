@@ -71,16 +71,18 @@ def test_a_chart_begun_on_the_i1io_is_written_in_landscape_words(panel):
     assert d["strip_label_side"] == "left" and d["i1io_field_frame"] == 1
 
 
-def test_the_margin_floors_are_the_builds_turned(panel):
-    """The boxes offer nothing below the build's floor (`least_margins_mm`, worked out
-    in the 4.3.83 frame), named for the landscape edges."""
-    from workflow.i1io.chart import least_margins_mm
+def test_the_margins_follow_the_builds_turned_and_have_no_floor(panel):
+    """A chart begun now: the boxes hold the margins the build gives a chart nobody
+    typed margins for (`follow_margins_mm`, worked out in the 4.3.83 frame), named for
+    the landscape edges, and offer everything from 0 (Knut, 20:32: "all margins still
+    have a bottom minimum, which they should not have"; Basti: "both directions")."""
+    from workflow.i1io.chart import follow_margins_mm
     from workflow.layout_engine.page_frame import landscape_margins_of_upright
     _to(panel, "IO2")
     kw = {**panel.get_recipe().build_kwargs(), "instrument": "IO2"}
-    want = landscape_margins_of_upright(least_margins_mm(kw))
-    got = tuple(panel.margins[k].minimum() for k in ("t", "r", "b", "l"))
-    assert got == pytest.approx(want)
+    want = landscape_margins_of_upright(follow_margins_mm(kw))
+    assert _margins(panel.get_recipe()) == pytest.approx(want)
+    assert all(panel.margins[k].minimum() == 0.0 for k in ("t", "r", "b", "l"))
 
 
 def test_a_clip_border_raises_the_top_margin_not_the_left(panel):
@@ -93,7 +95,6 @@ def test_a_clip_border_raises_the_top_margin_not_the_left(panel):
     # the patches, so the top margin is never below it (and the corner
     # brackets, just outside the patches, stay clear of the band)
     assert after[0] >= r.clip_border_width_mm
-    assert after[0] == pytest.approx(panel.margins["t"].minimum())
     assert after[0] > before[0]
     assert after[1:] == before[1:]            # the other edges are unmoved
 
@@ -389,32 +390,33 @@ def test_a_default_square_chart_begun_now_is_4383_s_pixel_for_pixel(
     assert pa.shape == pb.shape and (pa == pb).all()
 
 
-@pytest.mark.parametrize("paper", ["A4", "Letter"])
-def test_a_default_honeycomb_begun_now_differs_only_in_its_name_line(
-        panel, tmp_path, paper):
-    """THE ONE PLACE A SINGLE B CANNOT GIVE 4.3.83 BACK. 4.3.83 set a honeycomb's name
-    line where it cost nothing (`chart.no_marks_plan`): centred between the last
-    strip (+1 mm) and 10 mm from the bottom edge, its logo shrunk where that room is
-    narrow (Letter: 3 mm). Its distance from the edge therefore follows the patches,
-    not a value, and differs between A4 and Letter. By Knut's answer 6 a new chart's
-    line stands at B, as on the square chart. Every patch, strip, aim and table
-    target is 4.3.83's; only the name line moves, inside the bottom margin."""
-    import json
-
-    import numpy as np
-    from PIL import Image
-
-    import _i1io_baseline as base
-    a, b, new = _old_and_new(panel, paper, tmp_path, i1io_hex=True)
-    sa = json.loads((a / "chart.i1io.json").read_text(encoding="utf-8"))
-    sb = json.loads((b / "chart.i1io.json").read_text(encoding="utf-8"))
-    diff = _side_diff(sa, sb)
-    assert diff and all("/wordmark_mm" in d or "/text_line" in d for d in diff), diff
+@pytest.mark.parametrize("paper,old_n,new_n", [("A4", 500, 540), ("Letter", 504, 525)])
+def test_a_default_honeycomb_begun_now_has_no_runs(panel, tmp_path, paper, old_n, new_n):
+    """THE ONE INTENDED DIFFERENCE OF A NEW HONEYCOMB (DESIGN.md section 10, Basti): a
+    chart of hexagons is read patch by patch only, so one begun now keeps 1 mm of clear
+    paper instead of the 10 mm runs (its `.ti2` says so, CHROMIQ_I1IO_HEX_RUN_MM) and its
+    margins follow (A4 500 -> 540 patches, Letter 504 -> 525). An old honeycomb is
+    4.3.83's (tests/test_i1io_old_saves_match_the_4383_reference.py). Its name line stands
+    at B, as on the square chart (Knut's answer 6): 4.3.83 centred it in the room the
+    patches left, which no single B gives back."""
+    from workflow.i1io import chart as C
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
+    panel.set_recipe(_old_save(paper, i1io_hex=True))
+    old_kw = {**panel.get_recipe().build_kwargs(), "instrument": "IO2"}
+    fresh = LayoutOptionsPanel(with_selectors=True)
+    try:
+        _to(fresh, "IO2")
+        fresh.paper.setCurrentIndex(fresh.paper.findData(paper))
+        k = fresh.i1io_shape.findData("hex")
+        fresh.i1io_shape.setCurrentIndex(k)
+        fresh.i1io_shape.activated.emit(k)
+        new = fresh.get_recipe()
+    finally:
+        fresh.deleteLater()
+    assert new.i1io_rules == 1 and new.i1io_hex
+    new_kw = {**new.build_kwargs(), "instrument": "IO2"}
+    assert C.capacity(old_kw, True) == old_n
+    assert C.capacity(new_kw, True) == new_n
     import _i1io_frame_helpers as H
-    assert H.geometry_bytes(a)["chart.ti2"] == H.geometry_bytes(b)["chart.ti2"]
-    pa = np.asarray(Image.open(a / "chart.tif"))
-    pb = np.asarray(Image.open(b / "chart.tif"))
-    assert pa.shape == pb.shape
-    rows = np.nonzero((pa != pb).any(axis=-1).any(axis=1))[0]
-    mm = 25.4 / base.DPI
-    assert rows.min() * mm >= pa.shape[0] * mm - new.margin_bottom - 0.5
+    b = H.build_recipe(new, tmp_path / "new")
+    assert "CHROMIQ_I1IO_HEX_RUN_MM" in (b / "chart.ti2").read_text()

@@ -10630,8 +10630,9 @@ class TabChart(QWidget):
             d["clip_content_when_on"] = "notes"
         if "spacer_mode" in d:
             d["spacer_on"] = d.get("spacer_mode") != "none"
-        # (Not for the i1iO: it has no instrument margins to tick, its panel
-        # holds the box off and compares the margins themselves, below.)
+        # (Not here for the i1iO: its own tick, `i1io_instr_margins`, drops
+        # them in `comparable_recipe_values` below; the shared one is never
+        # read for it.)
         if d.get("use_instrument_margins") \
                 and getattr(r, "instrument", None) != "IO2":
             for k in ("margin_top", "margin_right", "margin_bottom",
@@ -28203,11 +28204,15 @@ class TabChart(QWidget):
             # …and with the chart's own clip border and labels (review F7)
             _t, _r, _b, _l = self._i1io_chart_minimums(
                 _crosses, (_t, _r, _b, _l))
+            # "source": structural, never translated (the inspector names
+            # ChromIQ's own margins for an i1iO chart, which a person may now
+            # lower, Basti 2026-12-01)
             thresholds = {"T": _t, "B": _b, "L": _l, "R": _r}
             if self._chart_is_landscape():
                 # named for the edges the preview shows (the i1iO redesign)
                 from workflow.margin_inspector import landscape_thresholds
                 thresholds = landscape_thresholds(thresholds)
+            thresholds["source"] = "i1io"
 
         # Strip-length (ruler) limit: the per-combo value configured in
         # Preferences → Instrument Limits wins; else the instrument's built-in ruler
@@ -32245,7 +32250,13 @@ class TabChart(QWidget):
         instrument + paper *selection* — what the user is looking at in the
         dropdowns — so Preferences opens on it immediately, even before a chart
         is generated and regardless of any chart still in the preview."""
-        instr_label = _MARGIN_INSTR_LABEL.get(self._active_instrument_flag())
+        flag = self._active_instrument_flag()
+        if flag == "IO2":
+            # the i1iO's one row for every sheet (a Beta), by its stable ids
+            # (challenge N6); none with its Beta off, as before
+            from workflow.i1io.support import i1io_enabled
+            return ("IO2", "all", "") if i1io_enabled() else None
+        instr_label = _MARGIN_INSTR_LABEL.get(flag)
         code = self._active_paper_code()
         if not instr_label or not code:
             return None

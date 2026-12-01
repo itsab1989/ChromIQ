@@ -91,7 +91,7 @@ READ_RECIPE_FIELDS = frozenset((
     "clip_image_path", "clip_image_rotation", "clip_image_scale",
     "clip_image_offset_x_mm", "clip_image_offset_y_mm", "clip_flip_180",
     "clip_border_free_space", "nolimit", "strip_pattern", "patch_pattern",
-    "i1io_hex", "i1io_hex_turned",
+    "i1io_hex", "i1io_hex_turned", "i1io_instr_margins",
     # the redesign (step 5): T and Sides are the chart's own on a landscape
     # recipe (T the patch numbers' edge, Sides the strip letters' limit)
     "text_edge_top_mm", "text_edge_clip_mm"))
@@ -103,6 +103,15 @@ def comparable_recipe_values(d: dict) -> dict:
     own, `table_facts.SPACER_MM`). The honeycomb's turn is read only by a
     chart of hexagons (item 80d), so a square chart never compares it."""
     out = {k: v for k, v in d.items() if k in READ_RECIPE_FIELDS}
+    # THE RULE IS NOT A CHOICE: a recipe loaded from before it and the same
+    # recipe saved now differ only by it, so it never lights "modified"
+    if out.get("i1io_instr_margins"):
+        # the margins follow Preferences > Instrument Limits while ticked (as
+        # for every instrument, `TabChart._layout_recipe_values`), so a change
+        # of the i1iO row never lights "modified" (challenge S7)
+        for k in ("margin_top", "margin_right", "margin_bottom",
+                  "margin_left"):
+            out.pop(k, None)
     if not out.get("i1io_hex"):
         out.pop("i1io_hex", None)
         out.pop("i1io_hex_turned", None)
@@ -135,6 +144,46 @@ def with_guided_size(recipe, kw: dict):
 #: old chart did not have and nobody chose.
 LIMITS_KEY = "i1io_limits"
 LIMITS_NOW = 2
+
+#: THE MARGIN RULE A RECIPE WAS MADE UNDER (Basti, 2026-12-01: the user may
+#: change the margins "in both directions"; below ChromIQ's own, warnings, not
+#: refusals, except for the checks that protect the hardware). Recipe field and
+#: build-kwargs key `i1io_rules` (below), written only for "IO2" and only by a
+#: ChromIQ that knows the rule. With it (MARGIN_RULE_NOW):
+#:
+#: * margins asked for are laid out as asked, also below `least_margins_mm`
+#:   (the checks of `check_sheet` and `furniture_warnings` say what may
+#:   happen, and refuse only what could not be printed, measured or aimed at);
+#: * a honeycomb has no 10 mm runs (`table_facts.HEX_CLEAR_MM`): it is read
+#:   patch by patch only, and nothing reads the paper beyond its hexagons.
+#:
+#: Without it (every recipe, preset, target, chart and piece written up to
+#: 4.3.83) the floor and the honeycomb's runs are exactly as they were, so an
+#: old save builds the chart it built.
+#: (The marker is the recipe's RULE VERSION, `page_frame.RULES_KEY`: one marker
+#: for Knut's layout rules and this margin rule, decision B5 of the redesign.
+#: A chart begun on the i1iO now carries 1; every save up to 4.3.84 none.)
+MARGIN_RULE_KEY = "i1io_rules"
+MARGIN_RULE_NOW = 1
+#: "Use instrument margins" ticked for an i1iO chart (Preferences > Instrument
+#: Limits > the i1iO row, `instrument_margins_mm`). Its own field: the shared
+#: `use_instrument_margins`, which `default_recipe` and Guided write True, was
+#: never read for the i1iO, and an old recipe must not come back ticked.
+INSTR_MARGINS_KEY = "i1io_instr_margins"
+
+
+def margin_rule_of(kw: dict) -> int:
+    """The margin rule of the recipe or build kwargs *kw* (0 = none)."""
+    try:
+        return int((kw or {}).get(MARGIN_RULE_KEY) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def margins_free(kw: dict) -> bool:
+    """Whether margins asked for may lie below `least_margins_mm` (the new
+    margin rule)."""
+    return margin_rule_of(kw) >= MARGIN_RULE_NOW
 OLD_PATCH_MM = ((8.9, 20.0), (7.0, 20.0))         # along, across
 OLD_SPACER_MM = 1.0
 
@@ -716,6 +765,21 @@ def fixed_build_kwargs(kw: dict) -> dict:
         asked = tuple(float(v) for v in asked) if asked else None
     except (TypeError, ValueError):
         asked = None
+    if asked is not None and len(asked) != 4:
+        asked = None
+    if asked and margins_free(kw) and not kw.get(GUIDED_KEY):
+        # THE NEW MARGIN RULE (Basti, 2026-12-01): a margin asked for below
+        # ChromIQ's own is laid out as asked; `check_sheet` and
+        # `furniture_warnings` say what that may cost and refuse only what
+        # could not be printed, measured or aimed at. The arm's reach stays a
+        # hard floor. A margin at or above the floor leaves it as it was, so
+        # the chart is byte for byte the one it was whenever nothing is lower.
+        if any(a < m - 1e-9 for a, m in zip(asked, least)):
+            t0, r0, b0, l0 = (min(m, a) for m, a in zip(least, asked))
+            page_h = page_height_of(kw)
+            if page_h is not None:
+                t0, b0 = F.run_ends_mm(page_h, t0, b0, run=run_of_kw(kw))
+            least = (t0, r0, b0, l0)
     # THE CHART OFFSET IS FITTED, NOT PUSHED PAST THE FLOOR (review 5, item
     # 2): the patch block moves by it, so the floor on the side it moves
     # towards grows by as much, and the fit lays out what then still fits
@@ -730,8 +794,7 @@ def fixed_build_kwargs(kw: dict) -> dict:
         # Only margins a person sets by hand in Manual go below them (down to
         # `least`).
         t_, r_, b_, l_ = (max(a, b) for a, b in zip(
-            least, least_margins_mm({**kw, AIM_MARKS_KEY: True,
-                                     HEX_KEY: False})))
+            least, follow_margins_mm(kw)))
     least_fit = (t_ + max(0.0, -oy), r_ + max(0.0, ox),
                  b_ + max(0.0, oy), l_ + max(0.0, -ox))
     margins = (tuple(max(a, m) for a, m in zip(asked, least_fit))
@@ -853,7 +916,8 @@ def least_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
     top, right, bottom, left = F.margins_mm(
         labels.rows, labels.size, numbers=labels.columns,
         brackets=reserves_bands(kw), clip_mm=clip_width_of(kw),
-        letter_band=letter_band_for(labels), numbers_edge=numbers_edge_of(kw))
+        letter_band=letter_band_for(labels), numbers_edge=numbers_edge_of(kw),
+        hex_clear=hex_clear_of(kw))
     if kw.get("sheet_text_bottom_mm") is not None:
         # rule 1 (Knut, answer 6): the Sheet text stands B from the page's bottom
         # edge (the upright right edge); the margin there keeps its room, the
@@ -878,8 +942,98 @@ def least_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
     # it, with its letters off, are floored so that a run spans at most it
     page_h = page_height_of(kw)
     if page_h is not None:
-        top, bottom = F.run_ends_mm(page_h, top, bottom)
+        top, bottom = F.run_ends_mm(page_h, top, bottom, run=run_of_kw(kw))
     return top, right, bottom, left
+
+
+def hex_clear_of(kw: dict) -> bool:
+    """Whether *kw* is a honeycomb without runs: hexagons and the new margin
+    rule (`table_facts.HEX_CLEAR_MM`)."""
+    return hex_of(kw) and margins_free(kw)
+
+
+def run_of_kw(kw: dict) -> float:
+    """The blank paper (mm) the chart *kw* keeps before and after its strips:
+    RUN_MM, or HEX_CLEAR_MM on a honeycomb of the new margin rule."""
+    return F.HEX_CLEAR_MM if hex_clear_of(kw) else F.RUN_MM.value
+
+
+#: The keyword a honeycomb of the new margin rule carries on its geometry
+#: (and in its `.ti2`): the clear paper kept before and after its strips in
+#: place of RUN_MM (`run_mm_of`). Absent on every other chart, whose `.ti2`
+#: therefore stays byte for byte as it was.
+HEX_RUN_KEYWORD = "CHROMIQ_I1IO_HEX_RUN_MM"
+
+
+def run_mm_of(geom) -> float:
+    """The run (mm) before and after every strip of a chart laid out on
+    *geom*: RUN_MM, or what a honeycomb of the new rule records
+    (HEX_RUN_KEYWORD)."""
+    for key, value in (getattr(geom, "extra_keywords", None) or ()):
+        if key == HEX_RUN_KEYWORD:
+            try:
+                return float(value)
+            except (TypeError, ValueError):
+                break
+    return F.RUN_MM.value
+
+
+def follow_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
+    """The margins an i1iO chart *kw* gets when nobody types any (Guided,
+    a fresh Manual chart), and the values Manual's margin boxes follow: the
+    floor WITH the corner brackets' bands, on a honeycomb too (4.3.57, item
+    29: the aiming marks never move a patch). A honeycomb of the new margin
+    rule keeps the bands at its sides and its own top and bottom
+    (`table_facts.HEX_CLEAR_MM`: no runs)."""
+    square = least_margins_mm({**kw, AIM_MARKS_KEY: True, HEX_KEY: False})
+    if not hex_clear_of(kw):
+        return square
+    t, _r, b, _l = least_margins_mm(kw)
+    return (t, square[1], b, square[3])
+
+
+def base_margins_mm() -> "tuple[float, float, float, float]":
+    """The i1iO row's built-in values in Preferences > Instrument Limits
+    (top, right, bottom, left): the margins of a default i1iO chart, every
+    option at its default (`table_facts.margins_mm`)."""
+    return tuple(float(v) for v in F.margins_mm())
+
+
+def base_margins_landscape_mm() -> "tuple[float, float, float, float]":
+    """`base_margins_mm` as the landscape chart shows them (top, right,
+    bottom, left as the preview and the table show the sheet): the values of
+    the i1iO row in Preferences > Instrument Limits (16, 12, 15, 21 mm)."""
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
+    return tuple(float(v) for v in landscape_margins_of_upright(base_margins_mm()))
+
+
+def instrument_margins_mm(kw: dict, row: "dict | None" = None
+                          ) -> "tuple[float, float, float, float]":
+    """THE MARGINS "USE INSTRUMENT MARGINS" GIVES AN i1iO CHART (Basti,
+    2026-12-01): the Instrument Limits row (*row*, {"T","R","B","L"}; a
+    missing edge is its built-in value, `base_margins_mm`) plus what this
+    chart's own options need beyond a default chart, edge by edge
+    (`follow_margins_mm` - `base_margins_mm`): a clip border, the size of the
+    letters and numbers, letters switched off, a honeycomb. With the row at
+    its built-in values this is `follow_margins_mm` exactly. Top and bottom
+    then keep the arm's reach (`table_facts.run_ends_mm`). One answer for the
+    panel, the recipe and the tests."""
+    base = base_margins_mm()
+    follow = follow_margins_mm({**kw, MARGIN_RULE_KEY: MARGIN_RULE_NOW})
+    row = row or {}
+    out = []
+    for key, b, f in zip(("T", "R", "B", "L"), base, follow):
+        try:
+            v = float(row.get(key, b))
+        except (TypeError, ValueError):
+            v = b
+        out.append(round(max(0.0, v + (f - b)), 3))
+    t, r, b_, l_ = out
+    page_h = page_height_of(kw)
+    if page_h is not None:
+        t, b_ = F.run_ends_mm(page_h, t, b_, run=run_of_kw(
+            {**kw, MARGIN_RULE_KEY: MARGIN_RULE_NOW}))
+    return (t, r, b_, l_)
 
 
 def page_height_of(kw: dict) -> "float | None":
@@ -1306,16 +1460,17 @@ def _overlap(a, b) -> bool:
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
-def scan_strips(cells):
+def scan_strips(cells, run: "float | None" = None):
     """The scan lines of one page: ``[(x_centre, run_start_y, run_end_y,
     [cells in strip order, patch 1 first])]``, one per strip, read along the
-    page's Y (the table's X) with :data:`F.RUN_MM` of blank paper at each
-    end. Patch 1 is at the strip's BOTTOM on the page (`Geom.reverse_steps`:
-    the table's left), so the run starts at the top of the highest cell."""
+    page's Y (the table's X) with *run* (:data:`F.RUN_MM`, or `run_mm_of`
+    the chart's geometry) of blank paper at each end. Patch 1 is at the
+    strip's BOTTOM on the page (`Geom.reverse_steps`: the table's left), so
+    the run starts at the top of the highest cell."""
     strips: dict[int, list] = {}
     for cell in cells:
         strips.setdefault(cell[1], []).append(cell)
-    run = F.RUN_MM.value
+    run = F.RUN_MM.value if run is None else float(run)
     out = []
     for p in sorted(strips):
         col = sorted(strips[p], key=lambda c: c[2])
@@ -1340,6 +1495,26 @@ def in_band(geom, marked: bool) -> bool:
     every 4.3.79 page with crosses had it. A honeycomb's line goes where it
     went without crosses (`no_marks_plan`), so it does not move either."""
     return bool(marked) and not geom_is_hex(geom)
+
+
+def band_free(geom, layout, w: float, h: float, page: int) -> bool:
+    """Whether the right-hand band the name line stands in (`text_column`)
+    is free of patches on *page*, LABEL_CLEAR_MM clear. At ChromIQ's own
+    margins it always is (the brackets' 15 mm band); a right margin lowered
+    below them (the new margin rule) can bring the last strip into it."""
+    x0 = text_column(w, h)[0] - F.LABEL_CLEAR_MM.value
+    return not any(c[5] > x0 + 1e-6
+                   for c in page_patches(geom, layout, w, h, page))
+
+
+def line_in_band(geom, layout, w: float, h: float, page: int,
+                 marked: bool) -> bool:
+    """Whether *page*'s name line goes in the right-hand band (`in_band`):
+    only while no patch reaches into it (challenge B1, 2026-12-01: with
+    corner brackets and the right margin lowered, the line printed on the
+    last strip's patches). Otherwise it goes where it costs nothing
+    (`no_marks_plan`), as on a page without marks, or is left off."""
+    return in_band(geom, marked) and band_free(geom, layout, w, h, page)
 
 
 def page_shapes(layout) -> "list[tuple[int, int, int]]":
@@ -1425,7 +1600,7 @@ def check_sheet(geom, layout, w: float, h: float,
         # run reads (by construction they lie outside: this is the guard)
         runs = ([] if geom_is_hex(geom) else
                 [(col[0][3], y0, col[0][5], y1)
-                 for _x, y0, y1, col in scan_strips(cells)])
+                 for _x, y0, y1, col in scan_strips(cells, run_mm_of(geom))])
         for r in ink:
             if r[0] < 0 or r[1] < 0 or r[2] > w or r[3] > h:
                 raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_OFF_SHEET))
@@ -1444,6 +1619,15 @@ def check_sheet(geom, layout, w: float, h: float,
                 r[0] < e or r[1] < e or r[2] > w - e or r[3] > h - e for r in ink):
             raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_IN_PRINTER_EDGE).format(
                 page=page + 1, mm=f"{e:g}"))
+        # ...NOR A HONEYCOMB'S (challenge S8, 2026-12-01): its brackets hug
+        # its block, which ChromIQ's own margins kept clear of the edge; the
+        # new margin rule lets a margin go below them, so its brackets are
+        # held to the same edge (a honeycomb of the rule records it,
+        # `run_mm_of`; one made before is built as it was)
+        if ink and geom_is_hex(geom) and run_mm_of(geom) < F.RUN_MM.value and any(
+                r[0] < e or r[1] < e or r[2] > w - e or r[3] > h - e for r in ink):
+            raise I1ioSheetRefused(tr(_mm._I1IO_HEX_BRACKET_IN_PRINTER_EDGE).format(
+                page=page + 1, mm=f"{e:g}"))
         if ink:
             legs_refused(geom, layout, w, h, page)
             if not points_far_enough([bracket_points(
@@ -1455,8 +1639,24 @@ def check_sheet(geom, layout, w: float, h: float,
                 raise I1ioSheetRefused(tr(_mm._I1IO_PATCH_OFF_SHEET))
             if band is not None and _overlap(box, (band[0], 0.0, band[2], h)):
                 raise I1ioSheetRefused(tr(_mm._I1IO_PATCH_IN_CLIP))
-        for _x, y_start, y_end, col in scan_strips(cells):
+        # PATCHES IN THE PRINTER'S EDGE (the new margin rule): said, never
+        # refused (ChromIQ's own margins keep every square patch 5 mm in)
+        if not geom_is_hex(geom) and any(
+                c[3] < e - 1e-6 or c[4] < e - 1e-6 or c[5] > w - e + 1e-6
+                or c[6] > h - e + 1e-6 for c in cells):
+            risky(tr(_mm._I1IO_PATCH_IN_PRINTER_EDGE).format(mm=f"{e:g}"))
+        for _x, y_start, y_end, col in scan_strips(cells, run_mm_of(geom)):
             if y_start < edge - 1e-6 or y_end > h - edge + 1e-6:
+                if not geom_is_hex(geom):
+                    # THE RUN END ON THE PAPER, RUN_EDGE_MM IN (challenge
+                    # S10/S11, 2026-12-01): START refuses a run off its page,
+                    # and nothing recorded says where the instrument sets down
+                    # at a run's end; a run within 2 mm of a (perhaps hand-cut)
+                    # edge may catch it. Refused, without a tolerance. Only
+                    # the new margin rule reaches it: ChromIQ's own margins
+                    # keep every run end 2 mm in.
+                    raise I1ioSheetRefused(tr(_mm._I1IO_RUN_AT_EDGE).format(
+                        mm=f"{edge:g}"))
                 risky(tr(_mm._I1IO_RUN_NEAR_EDGE))
             run = (col[0][3], y_start, col[0][5], y_end)
             if band is not None and _overlap(run, band):
@@ -1507,6 +1707,37 @@ def size_notes(kw: dict) -> "list[str]":
         out.append(tr(_mm._I1IO_THIN_SPACER).format(
             size=d(F.SPACER_MM.value)))
     return out
+
+
+def margins_notes(kw: dict) -> "list[str]":
+    """The build log's one line (translated) when the margins asked for in
+    *kw* (build kwargs as asked, before `fixed_build_kwargs`) lie below
+    ChromIQ's own floor for the chart (`least_margins_mm`) under the new
+    margin rule: what was laid out and what ChromIQ would have used. Empty
+    otherwise (the app log is the one log testers send)."""
+    if not margins_free(kw) or kw.get(GUIDED_KEY):
+        return []
+    try:
+        asked = tuple(float(v) for v in (kw.get("margins") or ()))
+    except (TypeError, ValueError):
+        return []
+    if len(asked) != 4:
+        return []
+    own = least_margins_mm(kw)
+    if not any(a < o - 0.05 for a, o in zip(asked, own)):
+        return []
+    # named as the landscape chart shows its edges (a chart of the margin rule
+    # is a chart begun now, always a landscape one)
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
+    asked = tuple(landscape_margins_of_upright(asked))
+    own = tuple(landscape_margins_of_upright(own))
+    from workflow import measurement_messages as _mm
+
+    def f(v: float) -> str:
+        return f"{v:.1f}"
+    return [tr(_mm._I1IO_MARGINS_BELOW_OWN).format(
+        t=f(asked[0]), r=f(asked[1]), b=f(asked[2]), l=f(asked[3]),
+        t0=f(own[0]), r0=f(own[1]), b0=f(own[2]), l0=f(own[3]))]
 
 
 def hex_notes(kw: dict) -> "list[str]":
@@ -1844,7 +2075,8 @@ def past_the_aims_mm(geom, layout, w: float, h: float, page: int,
     if not aimed:
         return 0.0
     out = 0.0
-    for _x, start, end, _col in scan_strips(page_patches(geom, layout, w, h, page)):
+    for _x, start, end, _col in scan_strips(
+            page_patches(geom, layout, w, h, page), run_mm_of(geom)):
         out = max(out, min(aimed) - start, end - max(aimed))
     return out
 
@@ -1960,7 +2192,7 @@ def brackets_fit(geom, layout, w: float, h: float, page: int,
     band = clip_band_mm(geom)
     cells = page_patches(geom, layout, w, h, page)
     runs = [(col[0][3], y0, col[0][5], y1)
-            for _x, y0, y1, col in scan_strips(cells)]
+            for _x, y0, y1, col in scan_strips(cells, run_mm_of(geom))]
     e = F.PRINTER_EDGE_MM.value if edge is None else float(edge)
     for r in bracket_rects_mm(geom, layout, w, h, page):
         if r[0] < e or r[1] < e or r[2] > w - e or r[3] > h - e:
@@ -2388,7 +2620,8 @@ def draw_furniture(render, w: float, h: float, dpi: int, *, name: str,
             plan = line_plan(geom, layout, w, h, index, name=name,
                              sheet_text=sheet_text, text_ctx=text_ctx,
                              dpi=dpi, labels=labels,
-                             band=in_band(geom, here),
+                             band=line_in_band(geom, layout, w, h, index,
+                                               here),
                              style=text_style, align=text_align)
         if plan["wordmark"] is not None:
             wm = plan["wordmark"]
@@ -3569,7 +3802,8 @@ def strip_letters(geom, layout, w: float, h: float, page: int, dpi: int,
     outer = h - labels.edge
     out = []
     for x, _y0, y1, col in letter_line(
-            geom, scan_strips(page_patches(geom, layout, w, h, page))):
+            geom, scan_strips(page_patches(geom, layout, w, h, page),
+                              run_mm_of(geom))):
         text = str(name(col[0][0] // steps + 1)).strip()
         bb = draw.textbbox((0, 0), text, font=font)
         length = (bb[2] - bb[0]) / s
@@ -3725,7 +3959,7 @@ def furniture_warnings(geom, layout, w: float, h: float, dpi: int,
         # the blank paper each strip's run takes (run-in and run-out), where
         # the arm reads too (review 4, item 2)
         runs = [(col[0][3], y0, col[0][5], y1)
-                for _x, y0, y1, col in scan_strips(page_cells)]
+                for _x, y0, y1, col in scan_strips(page_cells, run_mm_of(geom))]
         letters = letter_boxes(geom, layout, w, h, page, dpi, labels, rule)
         letters += [r for r, _rgb in underline_rects(geom, layout, w, h,
                                                      page, labels)]
@@ -3744,7 +3978,7 @@ def furniture_warnings(geom, layout, w: float, h: float, dpi: int,
         # `text_column`): nothing a person's options move may reach it
         # (the whole-workflow drive: a chart offset pushed the last strip,
         # its letter and the underline onto the logo)
-        if in_band(geom, here):
+        if line_in_band(geom, layout, w, h, page, here):
             col = text_column(w, h)
             near = (col[0] - F.LABEL_CLEAR_MM.value + 1e-6, col[1],
                     col[2], col[3])
@@ -3822,7 +4056,8 @@ def preview_checks(kw: dict):
         for page in range(layout.pages):
             plan = line_plan(geom, layout, w, h, page,
                              name=str(kw.get("project") or "chart"),
-                             dpi=dpi, labels=labels, band=in_band(geom, _cr),
+                             dpi=dpi, labels=labels,
+                             band=line_in_band(geom, layout, w, h, page, _cr),
                              **({"sheet_text": str(kw.get("chart_text") or ""),
                                  "style": text_style_of(kw), "text_ctx": _ctx}
                                 if _ctx[NOTES_CTX] else {}))
@@ -3833,6 +4068,9 @@ def preview_checks(kw: dict):
             # what the build records (`write_side_file`: the plan's text)
             if not plan.get("text"):
                 warn.append(tr(_mm._I1IO_LINE_LEFT_OFF_SMALL
+                               if line_in_band(geom, layout, w, h, page,
+                                               _cr)
+                               else _mm._I1IO_LINE_LEFT_OFF_BAND
                                if in_band(geom, _cr)
                                else _mm._I1IO_LINE_LEFT_OFF))
                 break
@@ -3869,7 +4107,8 @@ def underline_rects(geom, layout, w: float, h: float, page: int,
     from workflow.layout_engine.raster import ACCENT_RGB
     if labels is None or not labels.rows or labels.underline not in UNDERLINES:
         return []
-    strips = scan_strips(page_patches(geom, layout, w, h, page))
+    strips = scan_strips(page_patches(geom, layout, w, h, page),
+                         run_mm_of(geom))
     if not strips:
         return []
     thick = max(0.0, float(labels.underline_mm or 0.0))
@@ -3992,7 +4231,7 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
     for page in range(layout.pages):
         cells = page_patches(geom, layout, w, h, page)
         strips = []
-        for x, y_start, y_end, col in scan_strips(cells):
+        for x, y_start, y_end, col in scan_strips(cells, run_mm_of(geom)):
             strips.append({
                 "x_mm": round(x, 4),
                 "run_mm": [round(y_start, 4), round(y_end, 4)],
@@ -4006,7 +4245,7 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
                 } for c in col],
             })
         here = on_page(brackets, page)
-        band = in_band(geom, here)
+        band = line_in_band(geom, layout, w, h, page, here)
         plan = line_plan(geom, layout, w, h, page, name=name,
                          sheet_text=sheet_text, text_ctx=text_ctx, dpi=dpi,
                          labels=labels, band=band, style=text_style,
