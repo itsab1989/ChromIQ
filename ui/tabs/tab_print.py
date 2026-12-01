@@ -3657,6 +3657,7 @@ class TabPrint(QWidget):
         pages = self._apply_verification_colour(pages)
         if pages is None:
             return
+        pages = self._upright_for_every_route(pages)
         if self._settings.get("use_native_print_dialog", False):
             self._print_native(pages)
             return
@@ -3671,10 +3672,22 @@ class TabPrint(QWidget):
         pages = self._apply_verification_colour(list(self._preview._pages))
         if pages is None:
             return
+        pages = self._upright_for_every_route(pages)
         if self._settings.get("use_native_print_dialog", False):
             self._print_native(pages)
             return
         self._print_pages(pages)
+
+    @staticmethod
+    def _upright_for_every_route(pages):
+        """THE PAGE EVERY ROUTE IS HANDED (the i1iO redesign, decision B1): a
+        landscape i1iO chart's pages replaced by their upright pages, the sheet
+        4.3.83 printed, before the routes split, so the PDF, the PostScript,
+        the CUPS TIFF and the system dialog print the same sheet and none of
+        them turns it. Every other page is handed on as it is
+        (`workflow.print_frame`)."""
+        from workflow.print_frame import upright_pages_for_print
+        return upright_pages_for_print(pages)
 
     def _print_pages(self, pages: list[tuple[Path, int]]) -> None:
         """Run pre-send checks + preflight once, then submit each page."""

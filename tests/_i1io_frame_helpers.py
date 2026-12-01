@@ -54,3 +54,32 @@ def assert_same_geometry(a: Path, b: Path) -> None:
     ga, gb = geometry_bytes(a), geometry_bytes(b)
     for name in GEOMETRY:
         assert ga[name] == gb[name], f"{name} differs: {a} against {b}"
+
+
+def landscape_twin(old: Path, new: Path) -> Path:
+    """The landscape chart of the redesign that *old* (a chart folder built in the 4.3.83
+    frame) stands for, until the engine writes one itself: every file copied into *new*
+    (a new folder), every TIFF page turned a quarter turn clockwise (losslessly,
+    `page_frame.turn_array`) and ``CHROMIQ_I1IO_FRAME "landscape"`` in the COPY of its
+    `.ti2`. The side file and every other record are the old chart's, as the design keeps
+    them (DESIGN.md 1.4)."""
+    import shutil
+
+    from workflow import print_frame
+    from workflow.layout_engine import page_frame
+    new.mkdir(parents=True, exist_ok=False)
+    for p in sorted(old.iterdir()):
+        if not p.is_file():
+            continue
+        if p.suffix.lower() in (".tif", ".tiff"):
+            print_frame.rewrite_tiff(p, new / p.name, page_frame.turn_array)
+        elif p.suffix == ".ti2":
+            text = p.read_text(encoding="utf-8")
+            head, sep, rest = text.partition("NUMBER_OF_FIELDS")
+            assert sep, "a .ti2 without NUMBER_OF_FIELDS"
+            (new / p.name).write_text(
+                head + f'{page_frame.FRAME_KEYWORD} "{page_frame.LANDSCAPE}"\n' + sep + rest,
+                encoding="utf-8")
+        else:
+            shutil.copyfile(p, new / p.name)
+    return new

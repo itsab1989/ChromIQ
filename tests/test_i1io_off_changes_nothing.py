@@ -327,6 +327,10 @@ HOOKED_FILES = {
     # chart and the recipe's two markers, read only for an "IO2" recipe or a
     # `.ti2` that carries the keyword (no chart of today does)
     "workflow/layout_engine/page_frame.py",
+    # ...and the print routes' upright page (decision B1): a page is replaced
+    # only when its own `.ti2` carries that keyword; every other page is
+    # handed on as it is and nothing is written
+    "workflow/print_frame.py",
 }
 
 
