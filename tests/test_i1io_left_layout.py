@@ -388,3 +388,32 @@ def test_rule_1_offers_prioritise_chart_area(tmp_path):
     chart.build_chart(ti1, out / "chart", **kw0)
     side0 = json.loads((out / "chart.i1io.json").read_text(encoding="utf-8"))
     assert tuple(side0["patch_mm"]) == sizes[(0, 300)][0]
+
+
+def test_the_build_s_own_three_checks_are_in_the_furniture():
+    """Label offset X held sideways (and near a neighbour) and furniture off the sheet,
+    as the i1iO build's own checks decide them (`chart.held_letters`,
+    `chart.furniture_warnings`), for B's standard checks."""
+    from workflow.i1io import chart as C
+    from workflow.i1io.left_layout import furniture_of, upright_kwargs
+    from workflow.layout_engine import geometry, instruments, papers
+    _old, kw = _pair("m_square_A4_noclip_labels")
+    f = furniture_of(kw, 300, dpi=base.DPI)
+    assert f["letter_shift"] is None and f["off_sheet"] == []
+    # a label offset far along the strips' width: held by the paper's edge
+    big = {**kw, "strip_label_offset_mm": -400.0}      # page Y = strip frame X
+    f = furniture_of(big, 300, dpi=base.DPI)
+    up = upright_kwargs(big)
+    fixed = C.fixed_build_kwargs({**up, "instrument": "IO2"})
+    g = instruments.geom_from_build_kwargs(up)
+    w, h = papers.piece_mm_of(fixed)
+    lay = geometry.compute(g, w, h, 300)
+    _l, shift = C.held_letters(g, lay, w, h, base.DPI, C.label_wishes(fixed))
+    assert shift is not None and f["letter_shift"]["held"] is (shift.held_by == "edge")
+    assert f["letter_shift"]["used_mm"] == shift.used_mm
+    assert f["letter_shift"]["near_neighbour"] is shift.near_neighbour
+    # letters pushed past the left edge: partly off the sheet, said as the build says
+    off = {**kw, "strip_label_offset_x_mm": -30.0}
+    f = furniture_of(off, 300, dpi=base.DPI)
+    assert any(o["what"] == "letter" for o in f["off_sheet"]) == any(
+        b[0] < 0 for b in f["letters"])

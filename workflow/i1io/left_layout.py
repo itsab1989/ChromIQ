@@ -222,6 +222,11 @@ def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int 
       ``clip_content`` (where its content may stand) and ``clip_ink_reach_mm`` (how far
       down its ink reaches), or None without a clip border;
     * ``sheet_text``: the line with the chart's name (``rect``, ``size_mm``, ``text``);
+    * ``letter_shift``: "Label offset X" as the build holds it (``asked_mm``,
+      ``used_mm``, ``held`` by the paper's edges, ``near_neighbour``, ``pitch_mm``,
+      ``page_axis`` the page axis it moves along), None at 0; ``off_sheet``: every
+      letter, underline or number box partly or wholly beyond the paper edge
+      (``what``, ``rect``, ``where``), the rules of `chart.furniture_warnings`;
     * ``formula``: the standard label fields in the warnings' FORMULA frame (the page
       turned so the strip letters are at its top, `warning_frame.formula_rect`):
       ``margins`` (t, r, b, l); ``label_anchor_mm``, the band's anchor (the formula's top
@@ -244,7 +249,7 @@ def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int 
     geom = instruments.geom_from_build_kwargs(up)
     w, h = papers.piece_mm_of(fixed)
     layout = geometry.compute(geom, w, h, int(patches))
-    labels, _shift = C.held_letters(geom, layout, w, h, dpi, C.label_wishes(fixed))
+    labels, shift = C.held_letters(geom, layout, w, h, dpi, C.label_wishes(fixed))
     W, H = sf.page_size(sf.LEFT, w, h)
 
     def pg(r):
@@ -295,7 +300,31 @@ def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int 
         formula["label_ink_reach_mm"] = round(max(t[1] for t in reach), 4)
         if patch_area is not None:
             formula["label_band_mm"] = round(ftop(patch_area)[0], 4)
+    # THE THREE CHECKS THE i1iO's OWN BUILD MAKES (`chart.held_letters`,
+    # `chart.furniture_warnings`), as data, with the same rules: "Label offset X"
+    # held sideways by the paper's edges (and whether a letter then stands
+    # nearer the next strip than its own), and what stands partly or wholly off
+    # the sheet (beyond the paper edge, no tolerance, as `furniture_warnings`)
+    letter_shift = None
+    if shift is not None:
+        mx = sf.page_move(sf.LEFT, 1.0, 0.0)       # the strip frame's X on the page
+        letter_shift = {"asked_mm": shift.asked_mm, "used_mm": shift.used_mm,
+                        "held": shift.held_by == "edge",
+                        "near_neighbour": bool(shift.near_neighbour),
+                        "pitch_mm": shift.pitch_mm, "page_axis": "y" if mx[1] else "x"}
+
+    def where(b):
+        if b[2] <= 0 or b[3] <= 0 or b[0] >= W or b[1] >= H:
+            return "off"
+        if b[0] < 0 or b[1] < 0 or b[2] > W or b[3] > H:
+            return "partly off"
+        return ""
+    off_sheet = [{"what": what, "rect": b, "where": where(b)}
+                 for what, boxes in (("letter", letters), ("underline", underline),
+                                     ("number", numbers))
+                 for b in boxes if where(b)]
     return {"page_mm": (W, H), "patch_area": patch_area, "letters": letters,
+            "letter_shift": letter_shift, "off_sheet": off_sheet,
             "underline": underline, "letter_band": lband, "numbers": numbers,
             "number_band": hull(numbers),
             "clip_band": clip_band, "clip_content": pg(clip) if clip else None,
