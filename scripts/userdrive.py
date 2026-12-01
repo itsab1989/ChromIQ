@@ -318,7 +318,11 @@ class Drive:
     @staticmethod
     def pick(combo, text: str) -> bool:
         """Choose the entry whose visible text contains `text` (case-blind),
-        the way a user picks from a pulldown."""
+        the way a user picks from a pulldown.
+
+        NOT FOR THE PROFILE RUN BOX: a reordered project lists runs as
+        "#1 (run 4, overwrite)", so "1" or "run 1" can match another run
+        ("run 12"). Pick a run by its id with :meth:`set_bar` (``findData``)."""
         for i in range(combo.count()):
             if text.lower() in combo.itemText(i).lower():
                 combo.setCurrentIndex(i)

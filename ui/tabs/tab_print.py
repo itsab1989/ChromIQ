@@ -2191,7 +2191,7 @@ class TabPrint(QWidget):
             if project is None:
                 return []
             here = getattr(run, "id", None)
-            return [other.id for other in project.all_runs()
+            return [other.id for other in getattr(project, "ordered_runs", project.all_runs)()
                     if other.id != here and other.built_profile_icc().exists()]
         except Exception:      # noqa: BLE001 — a question must never raise
             return []

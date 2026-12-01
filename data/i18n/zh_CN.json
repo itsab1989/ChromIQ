@@ -10264,5 +10264,21 @@
  "With corner brackets, the ChromIQ logo, the chart name, the page number and your sheet text sit on one line along the bottom edge. Without aiming marks, they are printed only where they cost no patch. On this sheet that means:": "有角部直角线时，ChromIQ 标志、色卡名称、页码和你的页面文字沿下边排成一行。无瞄准标记时，它们只印在不占用色块的地方。在这张纸上这意味着：",
  "Your three aims fit the centres of the coloured corner patches exactly. Charts made in i1Profiler are aimed at such a patch, but this chart is aimed at its corner brackets: the thin printed lines just outside the top-left, bottom-left and bottom-right corners of the patches.": "你的三次对准正好落在彩色角上色块的中心。在 i1Profiler 中制作的色卡对准的是这样的色块，但这张色卡对准的是它的角部直角线：印在色块左上、左下、右下角外侧紧邻处的细线。",
  "Opening the i1Pro 2. To read the patches, ChromIQ opens the i1Pro 2 in the table's arm with the ArgyllCMS library, as when you measure by hand.{mac}\n\nChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without asking. The arm also goes into parts of the table it has not visited before, and towards the front in small steps, without asking. {countdown}Please stay beside the table while it measures, and watch it.\n\n{alarm}": "打开 i1Pro 2。为了读取色块，ChromIQ 会像手动测量时一样，用 ArgyllCMS 库打开扫描台机械臂中的 i1Pro 2。{mac}\n\nChromIQ 在机械臂移动之前不会询问，打开 i1Pro 2 时也不会询问。此外，机械臂会不经询问就进入扫描台上它还没去过的部分，并以小步向前移动。{countdown}测量期间请留在扫描台旁边，并留意它的动作。\n\n{alarm}",
- "How the table measures": "扫描台如何测量"
+ "How the table measures": "扫描台如何测量",
+ "#{pos} (run {n})": "#{pos}（运行 {n}）",
+ "#{pos} (run {n}, overwrite)": "#{pos}（运行 {n}，覆盖）",
+ "After you have used “Change Order”, each run is listed as, for example, “#2 (run 3, overwrite)”. The number after # is its place in this list. The run number in brackets is the run's own: it names the run's folder (for example “runs/run3”) and is the number you see everywhere else in ChromIQ, such as “Run 3 Description”. Changing the order never changes it.": "使用「更改顺序」之后，每次运行都会显示为例如「#2（运行 3，覆盖）」。# 后面的数字是它在这个列表中的位置。括号里的运行编号是这次运行自己的编号：它是运行文件夹的名称（例如「runs/run3」），也是你在 ChromIQ 其他所有地方看到的编号，比如「运行 3 说明」。更改顺序永远不会改变它。",
+ "Afterwards ChromIQ selects the last run in your list, run {n}, so you can see at once that the deletion happened.": "之后 ChromIQ 会选中你列表里的最后一次运行，也就是运行 {n}，这样你一眼就能看出删除确实发生了。",
+ "Apply": "应用",
+ "Change Order": "更改顺序",
+ "Change Order puts your profile runs in the order you like. Switch “Run type” to Profiling or Verification to use it.": "「更改顺序」可以把你的配置文件运行排成你喜欢的顺序。要使用它，请把「运行类型」切换到「特性化」或「验证」。",
+ "Choose the order in which your runs are listed under “Profile run”: select a run, move it with Move up or Move down, then press Apply.\nOnly the place in the list (the # number) changes. Run numbers, folders and everything in them stay as they are.": "选择你的运行在「配置文件运行」中的排列顺序：选中一次运行，用「上移」或「下移」移动它，然后按「应用」。\n只有列表中的位置（# 编号）会改变。运行编号、文件夹以及其中的所有内容都保持不变。",
+ "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ 无法写入项目文件「project.json」，所以你的运行仍按原来的顺序排列。其他什么都没有改变：每次运行、它的文件夹和编号都和以前一样。\n\n{reason}",
+ "Move down": "下移",
+ "Move up": "上移",
+ "Opens a small window where you can move your runs up and down in the “Profile run” list, for example to keep the runs for one paper together. Run numbers, folders and everything in them stay as they are.": "打开一个小窗口，你可以在「配置文件运行」列表中上下移动你的运行，例如把同一种纸的运行放在一起。运行编号、文件夹以及其中的所有内容都保持不变。",
+ "The new order was not saved": "新的顺序没有保存",
+ "The order you chose for this project's runs with “Change Order” no longer fits them, because runs were deleted or renumbered in the meantime, probably by an older version of ChromIQ. To make sure no place in the list points at the wrong run, ChromIQ now lists the runs by their run number again.\n\nNothing else was changed: every run, its folder, its number and its description are as they were. You can put the runs in your order again with “Change Order” on the Profile run bar.": "你用「更改顺序」为这个项目的运行设置的顺序已经和这些运行对不上了，因为其间有运行被删除或重新编号，很可能是较旧版本的 ChromIQ 所为。为了确保列表中的位置不会指向错误的运行，ChromIQ 现在重新按运行编号列出这些运行。\n\n其他什么都没有改变：每次运行、它的文件夹、编号和说明都和以前一样。你可以用配置文件运行栏上的「更改顺序」再次按你的顺序排列这些运行。",
+ "There is only one run in this project, so there is nothing to put in order yet.": "这个项目只有一次运行，所以还没有可以排序的内容。",
+ "Your runs are listed by number again": "你的运行已重新按编号排列"
 }

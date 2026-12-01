@@ -124,7 +124,9 @@ def test_verification_adds_its_boxes_on_the_right(qapp, tmp_path):
     # rather than added.
     pushed = {id(bar._tip_btn), id(bar._restore_btn), id(bar._restore_tip),
               id(bar._duplicate_btn), id(bar._duplicate_tip),
-              id(bar._delete_btn), id(bar._delete_tip)}
+              id(bar._delete_btn), id(bar._delete_tip),
+              # Change Order (Knut 2026-11-30): shown for either run type too
+              id(bar._order_btn)}
     for w in after:
         if id(w) in before and id(w) not in pushed:
             assert w.x() == before[id(w)], \

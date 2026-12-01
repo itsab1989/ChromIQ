@@ -71,6 +71,10 @@ class MeasurementTargetController(QObject):
     #: A name the APP writes into the field still emits ``changed``, see
     #: :meth:`set_pending_project_name`.
     pending_name_changed = pyqtSignal()
+    #: Change Order stored a new list order (Knut, 2026-11-30). NOT a change
+    #: of target, so not ``changed``: only the run lists are rebuilt, and no
+    #: tab saves or loads a target's settings for it.
+    run_order_changed = pyqtSignal()
 
     def __init__(self, file_mgr, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -246,8 +250,40 @@ class MeasurementTargetController(QObject):
         return None
 
     def run_ids(self) -> list[str]:
+        """The runs as the Profile run list shows them: in the order the
+        person chose with Change Order, else in number order."""
         p = self.project_or_none()
-        return [r.id for r in p.all_runs()] if p is not None else []
+        return p.ordered_run_ids() if p is not None else []
+
+    def run_positions(self) -> "dict[str, int]":
+        """``{run id: "#" place}`` while the project has a custom order,
+        else ``{}`` (Change Order: the "#" is shown only then)."""
+        p = self.project_or_none()
+        if p is None:
+            return {}
+        try:
+            return p.run_positions()
+        except Exception:      # noqa: BLE001 — display only
+            log.warning("could not read the run order", exc_info=True)
+            return {}
+
+    def change_order_state(self) -> "tuple[bool, str]":
+        """``(enabled, tooltip)`` for Change Order, the shape of
+        :meth:`delete_state`."""
+        if self._target.is_calibration():
+            return False, tr(
+                "Change Order puts your profile runs in the order you like. "
+                "Switch “Run type” to Profiling or Verification to use it.")
+        p = self.project_or_none()
+        if p is None or len(p.all_runs()) < 2:
+            return False, tr(
+                "There is only one run in this project, so there is nothing "
+                "to put in order yet.")
+        return True, tr(
+            "Opens a small window where you can move your runs "
+            "up and down in the “Profile run” list, for example to keep the "
+            "runs for one paper together. Run numbers, folders and "
+            "everything in them stay as they are.")
 
     def run_description(self, run_id: str) -> str:
         """The run's own Run Description, read from its meta.json; "" when
@@ -856,6 +892,11 @@ class MeasurementTargetController(QObject):
         if the new project's run id happens to match the old one (#130, Knut)."""
         self.changed.emit()
 
+    def notify_run_order_changed(self) -> None:
+        """The project's list order changed (Change Order): every bar
+        rebuilds its run list; the selection itself is unchanged."""
+        self.run_order_changed.emit()
+
 
 #: Qt's own "no maximum height" value. Setting a maximum and then clearing it
 #: has to put back exactly this, or the widget keeps whatever ceiling it was
@@ -1210,7 +1251,14 @@ class MeasurementTargetBar(QWidget):
             "calibration” and cannot be changed: a calibration describes your "
             "printer, your paper and your inks — not one particular profile — "
             "so a project keeps exactly one, in its “cal” folder, and every "
-            "profile run can use it. There is no run to pick."))
+            "profile run can use it. There is no run to pick.")
+            + "\n\n" + tr(
+            "After you have used “Change Order”, each run is listed as, for "
+            "example, “#2 (run 3, overwrite)”. The number after # is its "
+            "place in this list. The run number in brackets is the run's "
+            "own: it names the run's folder (for example “runs/run3”) and is "
+            "the number you see everywhere else in ChromIQ, such as “Run 3 "
+            "Description”. Changing the order never changes it."))
         #: The Calibration tooltip, swapped in while that run type is selected
         #: so the disabled box explains itself where the user tries to click.
         self._run_combo_cal_tip = tr(
@@ -1410,6 +1458,18 @@ class MeasurementTargetBar(QWidget):
             self)
         row.addWidget(self._duplicate_tip)
 
+        # Change Order — the order the runs are LISTED in (Knut 2026-11-30).
+        # A button on the bar beside Duplicate and Delete, the same kind of
+        # mark, rather than an entry inside the run list: a list entry would
+        # be reachable by the arrow keys and typed letters of a closed box,
+        # and the list's fallback selection could land on it (challenge F2,
+        # F3). Only the list order changes; no run, folder or file moves.
+        from ui.bar_icons import change_order_button
+        self._order_btn = change_order_button(
+            self._accent, tr("Change Order"), self)
+        self._order_btn.clicked.connect(self._on_change_order_clicked)
+        row.addWidget(self._order_btn)
+
         # Delete — removes the selected profile run, or the selected run's
         # verification files (#130, Knut 2026-07-28). Sits right of Restore
         # Used Chart, with its own ⓘ; the hint text follows both.
@@ -1554,6 +1614,7 @@ class MeasurementTargetBar(QWidget):
         self._delete_tip.set_nudge(-2.0, 0.0)
 
         self._ctl.changed.connect(self._sync_from_controller)
+        self._ctl.run_order_changed.connect(self._sync_from_controller)
         # A typed name moves only the location line (see
         # `MeasurementTargetController.pending_name_changed`).
         self._ctl.pending_name_changed.connect(self._update_location)
@@ -2122,6 +2183,7 @@ class MeasurementTargetBar(QWidget):
         self._restore_btn.set_accent(color)
         self._duplicate_btn.set_accent(color)
         self._delete_btn.set_accent(color)
+        self._order_btn.set_accent(color)
 
     def _confirm_restore_losing_pages(self) -> bool:
         """Ask before a restore removes page images it cannot put back.
@@ -2687,7 +2749,8 @@ class MeasurementTargetBar(QWidget):
         # sentence, which is a wrapped label, reports a height for a width it
         # has not got.
         band = (self._run_combo, self._type_combo, self._verify_combo,
-                self._restore_btn, self._duplicate_btn, self._delete_btn)
+                self._restore_btn, self._duplicate_btn, self._delete_btn,
+                self._order_btn)
         tallest = 0
         # The hint is a wrapped label in the same row, and its sizeHint is
         # computed for some other width — 48 px (three lines) where the text
@@ -2978,9 +3041,14 @@ class MeasurementTargetBar(QWidget):
                 self._run_combo.addItem(tr("Project calibration"), _CAL)
                 self._run_combo.setCurrentIndex(0)
             else:
+                # Change Order: "#2 (run 3, overwrite)" while the project
+                # has a custom order, and exactly today's label otherwise.
+                # A stale order (an older ChromIQ renumbered the runs) is
+                # dropped here, and the person told once.
+                self._forget_stale_order()
+                places = self._ctl.run_positions()
                 for rid in self._ctl.run_ids():
-                    self._run_combo.addItem(
-                        tr("{run} (overwrite)").format(run=self._pretty_run(rid)), rid)
+                    self._run_combo.addItem(self._run_entry_label(rid, places), rid)
                 self._run_combo.addItem(tr("New run"), _NEW)
                 self._select_data(self._run_combo, t.profile_run or _NEW)
 
@@ -3019,6 +3087,14 @@ class MeasurementTargetBar(QWidget):
                 self._duplicate_btn.setToolTip(self._icon_tip(
                     self._duplicate_btn,
                     note if locked else u_tip))
+            # Change Order follows Duplicate: shown wherever the bar carries
+            # the Verification box, greyed with its own reason.
+            self._order_btn.setVisible(show_restore)
+            if show_restore:
+                o_enabled, o_tip = self._ctl.change_order_state()
+                self._order_btn.setEnabled(o_enabled and not locked)
+                self._order_btn.setToolTip(self._icon_tip(
+                    self._order_btn, note if locked else o_tip))
             # Delete follows the same rule as Restore: shown wherever the bar
             # carries the Verification box, greyed with its own reason.
             self._delete_btn.setVisible(show_restore)
@@ -3129,6 +3205,88 @@ class MeasurementTargetBar(QWidget):
     def _select_data(combo: NoScrollComboBox, data) -> None:
         idx = combo.findData(data)
         combo.setCurrentIndex(idx if idx >= 0 else max(0, combo.count() - 1))
+
+    @classmethod
+    def _run_entry_label(cls, run_id: str, places: "dict[str, int]") -> str:
+        """One run's entry: "#2 (run 3, overwrite)" while the project has a
+        custom order (*places*), "Run 3 (overwrite)" as always otherwise."""
+        if run_id in places:
+            n = run_id[3:] if run_id.startswith("run") else run_id
+            return tr("#{pos} (run {n}, overwrite)").format(
+                pos=places[run_id], n=n)
+        return tr("{run} (overwrite)").format(run=cls._pretty_run(run_id))
+
+    def _forget_stale_order(self) -> None:
+        """A custom order that no longer fits the runs is dropped, and the
+        person told ONCE (§M M-RUN-ORDER-RESET): the bar is refreshed often,
+        and the project forgets the order on the first call."""
+        proj = self._ctl.project_or_none()
+        if proj is None:
+            return
+        try:
+            dropped = proj.forget_stale_run_order()
+        except Exception:      # noqa: BLE001 — display only
+            log.warning("could not check the run order", exc_info=True)
+            return
+        if dropped:
+            from PyQt6.QtCore import QTimer
+            QTimer.singleShot(0, self._say_order_was_reset)
+
+    def _say_order_was_reset(self) -> None:
+        import workflow.measurement_messages as M
+        title, body = M.CATALOGUE["M-RUN-ORDER-RESET"].render()
+        self._show_message(title, body)
+
+    def _show_message(self, title: str, body: str) -> None:
+        """A headline-first window with OK, as the Delete windows are."""
+        from PyQt6.QtWidgets import QMessageBox
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.NoIcon)
+        box.setWindowTitle(title)
+        box.setText(title + "\n\n" + body)
+        box.addButton(tr("OK"), QMessageBox.ButtonRole.AcceptRole)
+        from ui.widgets import keep_message_box_inside_the_work_area, \
+            widen_message_box
+        widen_message_box(box)
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        box.exec()
+
+    # ---- Change Order (Knut, 2026-11-30) ---------------------------------
+    def _on_change_order_clicked(self) -> None:
+        """Open the Change Order window; Apply stores the order.
+
+        NOT a change of target: the selection, the per-target settings and
+        the tabs are untouched, so no ``changed`` is emitted, only this
+        bar and its siblings are refreshed (the project's file has one key
+        more or less). Cancel writes nothing."""
+        proj = self._ctl.project_or_none()
+        enabled, _tip = self._ctl.change_order_state()
+        if proj is None or not enabled or self._ctl.is_measuring():
+            return
+        from ui.dialogs.run_order_dialog import RunOrderDialog
+        dlg = RunOrderDialog(self._ctl.run_ids(),
+                             description_for=self._ctl.run_description,
+                             selected=self._ctl.target.profile_run,
+                             parent=self.window())
+        self._order_dialog = dlg
+        try:
+            if dlg.exec() != dlg.DialogCode.Accepted:
+                log.info("Change Order: cancelled, nothing written")
+                return
+            ids = dlg.result_ids()
+        finally:
+            self._order_dialog = None
+        try:
+            proj.set_run_order(ids)
+        except (OSError, ValueError) as exc:
+            log.warning("Change Order could not be saved: %s", exc)
+            import workflow.measurement_messages as M
+            title, body = M.CATALOGUE["M-RUN-ORDER-NOT-SAVED"].render(
+                reason=getattr(exc, "strerror", None) or str(exc))
+            self._show_message(title, body)
+            return
+        log.info("Change Order: runs are now listed as %s", ", ".join(ids))
+        self._ctl.notify_run_order_changed()
 
     @staticmethod
     def _pretty_run(run_id: str) -> str:

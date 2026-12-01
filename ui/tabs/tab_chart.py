@@ -16724,8 +16724,14 @@ class TabChart(QWidget):
         from ui.widgets import _input_bg_qss
         picker.setStyleSheet(_input_bg_qss())
         picker.addItem(tr("A new run (nothing already there is touched)"), "")
+        # The project's own list order and "#" (Change Order), the same as the
+        # Profile run bar's; a run the manifest does not list keeps "Run N".
+        places = dict(getattr(peek, "run_positions", ()) or ())
         for r in peek.runs:
-            picker.addItem(self._run_label(r.number), r.id)
+            label = (tr("#{pos} (run {n})").format(pos=places[r.id],
+                                                   n=r.number)
+                     if r.id in places else self._run_label(r.number))
+            picker.addItem(label, r.id)
         # A NEW RUN IS THE DEFAULT — except for a verification, where it is
         # nonsense: a brand-new run has no profile, so the chart would verify
         # nothing. There the project's own current run is the sane starting
@@ -26167,7 +26173,7 @@ class TabChart(QWidget):
         out: list[str] = []
         try:
             stem = proj.calibration.stem
-            for run in proj.all_runs():
+            for run in getattr(proj, "ordered_runs", proj.all_runs)():
                 # `Run` has no `meta` attribute: the record is read from disk
                 # (`load_meta`). Reading `run.meta` raised AttributeError
                 # inside this try, so the list was always empty and the

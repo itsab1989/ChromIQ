@@ -8551,6 +8551,33 @@ M_RUN_DELETE_FOLDER_IN_THE_WAY = _m(
     count_key="count",
     approved=False)
 
+# --- PROPOSED (2026-12-01, Change Order, Knut 2026-11-30): Apply in the
+# Change Order window could not write project.json. {reason} is the
+# system's error text.
+M_RUN_ORDER_NOT_SAVED = _m(
+    "M-RUN-ORDER-NOT-SAVED",
+    "The new order was not saved",
+    "ChromIQ could not write the project's file “project.json”, so your runs "
+    "are still listed in their old order. Nothing else was changed: every "
+    "run, its folder and its number are as they were.\n\n{reason}",
+    approved=False)
+
+# --- PROPOSED (2026-12-01, Change Order): the order the person chose no
+# longer fits the runs (an older ChromIQ deleted or renumbered a run), so
+# the list is back in number order. Shown once, when the bar finds it.
+M_RUN_ORDER_RESET = _m(
+    "M-RUN-ORDER-RESET",
+    "Your runs are listed by number again",
+    "The order you chose for this project's runs with “Change Order” no "
+    "longer fits them, because runs were deleted or renumbered in the "
+    "meantime, probably by an older version of ChromIQ. To make sure no "
+    "place in the list points at the wrong run, ChromIQ now lists the runs "
+    "by their run number again.\n\n"
+    "Nothing else was changed: every run, its folder, its number and its "
+    "description are as they were. You can put the runs in your order again "
+    "with “Change Order” on the Profile run bar.",
+    approved=False)
+
 # --- PROPOSED (re-challenge R2 of beta 39, #1): a run delete refused
 # because the saved reports that name the later runs cannot be renumbered ----
 #
@@ -16738,6 +16765,7 @@ CATALOGUE = {m.id: m for m in (
     M_RUN_DELETE_REPORTS_LOCKED,
     M_RUN_DELETE_BUSY,
     M_RUN_DELETE_FOLDER_IN_THE_WAY,
+    M_RUN_ORDER_NOT_SAVED, M_RUN_ORDER_RESET,
     M_REPORT_SCOPE_RUN_DELETED, M_REPORT_NO_PAPER_PATCH,
     M_REPORT_PAPER_WHITE_FROM_PROFILE, M_REPORT_PAPER_WHITE_DOUBT,
     M_REPORT_JUDGED_ABSOLUTE_NO_PAPER_WHITE,

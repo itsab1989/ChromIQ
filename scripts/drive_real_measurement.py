@@ -113,11 +113,9 @@ def main() -> int:
             if data == want or combo.itemText(i).strip() == want:
                 idx = i
                 break
-        if idx < 0 and want == run_id:      # "Run 1" rather than "run1"
-            for i in range(combo.count()):
-                if want.replace("run", "").strip() in combo.itemText(i):
-                    idx = i
-                    break
+        # NO TEXT FALLBACK FOR THE RUN (Change Order, challenge F10): a run
+        # is found by its id only. "1" in the visible text matched
+        # "#1 (run 4, overwrite)" and "(run 12)", which is another run.
         if idx >= 0:
             combo.setCurrentIndex(idx)
             settle(700)

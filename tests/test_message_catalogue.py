@@ -122,6 +122,8 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 AWAITING_APPROVAL: "set[str]" = {
     "M-RUN-DELETE-BUSY",  # 2026-11-30, Delete run refused while busy / unfinished
     "M-RUN-DELETE-FOLDER-IN-THE-WAY",  # 2026-11-30, Delete run: a folder in the way
+    "M-RUN-ORDER-NOT-SAVED",  # 2026-12-01, Change Order: project.json not written
+    "M-RUN-ORDER-RESET",  # 2026-12-01, Change Order: the order no longer fits
     "M-VERIFY-MODE-LINE",  # 2026-11-30, F1a (verification starts on its profile's mode)
     "M-VERIFY-MODE-LINE-SET",  # 2026-11-30, F1a (verification starts on its profile's mode)
     "M-VERIFY-MODE-LINE-UNKNOWN",  # 2026-11-30, F1a (verification starts on its profile's mode)

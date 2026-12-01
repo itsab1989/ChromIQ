@@ -183,7 +183,7 @@ Check & Refine always works from the clean `chart.ti3` (Architecture D).
 
 | Class | Responsibility |
 |-------|----------------|
-| `Project` | `project.json` manifest; `create` / `load` / `create_or_load`; `current_run()`, `new_run(preconditioning_from=…)`, `all_runs()`; `calibration`, `exports_dir` |
+| `Project` | `project.json` manifest; `create` / `load` / `create_or_load`; `current_run()`, `new_run(preconditioning_from=…)`, `all_runs()` (number order), `ordered_run_ids()` (the order the person chose with Change Order, stored as the optional `run_order` key: `[{"id", "uid"}]`, display only, written only when it differs from number order); `calibration`, `exports_dir` |
 | `Run` | every path in a run folder (`chart_ti1`, `measurement_ti3` → `chart.ti3`, `profile_icc` → `chart.icc`, `merged_ti3/_icc`, `calibrated_icc`, `preconditioning_ti3/_icc`); `reads()`, `next_read_path()`, `promote_measurement_to_read()`, `clear_reads()`, `reset_chart_artefacts()`, `built_profile_icc()` |
 | `Calibration` | the `cal/` folder (`cal_path`, `ti1/.ti2/.ti3/.icc`, `chart_tiffs()`, `exists()`, `live_files()`, `result_files()`, `chart_files()`, `archive_to_old()`, `reset()`) |
 

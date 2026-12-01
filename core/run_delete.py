@@ -143,6 +143,10 @@ class DeletePlan:
     renumbering: list = field(default_factory=list)
     #: KIND_RUN only — the run that will be selected afterwards.
     lands_on: str = ""
+    #: The project lists its runs in an order the person chose (Change
+    #: Order), so "the last run" is the last in THAT list, not the highest
+    #: number, and the window says so.
+    custom_order: bool = False
     #: KIND_VERIFY_ALL only — whether the one dated result has readings.
     verification_measured: bool = False
     has_verify_chart: bool = False
@@ -273,6 +277,15 @@ def plan_for(project, target, *, measuring: bool = False, busy: str = ""
     survivors = [r for r in all_ids if r != run_id]
     renumbering = [(old, f"run{i}") for i, old in enumerate(survivors, start=1)
                    if old != f"run{i}"]
+    # ChromIQ lands on the last run IN THE LIST as the person sees it (Change
+    # Order): with no custom order that is the highest number, as always.
+    try:
+        custom = project.has_custom_run_order()
+        listed = [r for r in project.ordered_run_ids() if r != run_id]
+    except Exception:      # noqa: BLE001 — the order is display only
+        custom, listed = False, list(survivors)
+    last = listed[-1] if listed else survivors[-1]
+    lands_on = dict(renumbering).get(last, last)
     seeded = []
     for other in all_ids:
         if other == run_id:
@@ -291,7 +304,7 @@ def plan_for(project, target, *, measuring: bool = False, busy: str = ""
         has_chart_snapshot=_has_snapshot(run),
         has_preconditioning=_has_precond(run),
         seeded_runs=seeded, renumbering=renumbering,
-        lands_on=f"run{len(survivors)}",
+        lands_on=lands_on, custom_order=custom,
         verification_ids=_dated(run))
 
 
@@ -498,10 +511,16 @@ def _run_message(plan: DeletePlan) -> str:
         .format(trash=trash_name())
         + f"\n\n{plan.path}")
     parts.append(_renumber_sentence(plan))
-    parts.append(tr(
-        "Afterwards ChromIQ selects the last run in the project, run {n}, so "
-        "you can see at once that the deletion happened.").format(
-            n=run_number(plan.lands_on)))
+    if plan.custom_order:
+        parts.append(tr(
+            "Afterwards ChromIQ selects the last run in your list, run {n}, "
+            "so you can see at once that the deletion happened.").format(
+                n=run_number(plan.lands_on)))
+    else:
+        parts.append(tr(
+            "Afterwards ChromIQ selects the last run in the project, run {n}, "
+            "so you can see at once that the deletion happened.").format(
+                n=run_number(plan.lands_on)))
     return "\n\n".join(parts)
 
 
@@ -775,6 +794,19 @@ def delete_run(project, plan: DeletePlan) -> str:
         project, [(o, mapping.get(o, o)) for o in _surviving(project, plan)],
         plan.run_id, mapping)
     current = survivors[-1] if survivors else "run1"
+    if plan.lands_on in survivors:
+        # The last run in the list (Change Order); the same as above when
+        # the project has no custom order.
+        current = plan.lands_on
+    # The custom run order follows the renumbering, in the SAME save as
+    # `runs[]` (Change Order): worked out now, before anything moves.
+    try:
+        order_after = project.run_order_after_delete(
+            plan.run_id, mapping, survivors)
+    except Exception:      # noqa: BLE001 — display only: number order
+        log.warning("could not carry the run order through the delete",
+                    exc_info=True)
+        order_after = None
     record = {
         "operation": "delete_run", "deleted": plan.run_id,
         "renumbering": [list(p) for p in plan.renumbering],
@@ -847,7 +879,7 @@ def delete_run(project, plan: DeletePlan) -> str:
     _crash_point("metas_written")
     _apply_report_references(moved_refs)
     _crash_point("reports_written")
-    project.set_runs(survivors, current=current)
+    project.set_runs(survivors, current=current, order=order_after)
     _crash_point("manifest_written")
     journal.remove(jpath)
     return current

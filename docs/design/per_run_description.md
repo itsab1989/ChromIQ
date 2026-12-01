@@ -246,8 +246,27 @@ surviving description is still on its own run.
 
 - **The three one-line fields** on Create Chart ("Printer profile project name", "Run N Description", "Run N Chart Notes", in Guided and in Manual): a text the app puts in (opening a project, switching Profile run or Run type, New run, Duplicate, a preset, Restore Used Chart, Restore defaults) is shown from its **beginning**: the cursor is at position 0 and the view is scrolled to the left. While the person types, editing behaves as before, and the cursor of the field being typed in is never moved. No field gets a horizontal scroll bar.
 - **Their tooltip** carries the whole current text, kept up to date as it changes, whenever the field is too narrow to show all of it; any help tooltip of the field follows after it.
-- **The open "Profile run" list** shows, under each run's name, that run's own Run Description from `runs/runN/meta.json`, smaller and greyed, wrapped to at most two lines and then ended with an ellipsis. It is read only, never written. A run with no description shows no second line, and nothing is shown for "Project calibration" (Calibration) or "New run". The closed box, the entries' text and data, the selection and the keyboard behave as before; the rows without a description are drawn by the box's own delegate, exactly as before.
+- **The open "Profile run" list** shows, under each run's name, that run's own Run Description from `runs/runN/meta.json`, smaller and greyed, wrapped to at most two lines and then ended with an ellipsis. It is read only, never written. A run with no description shows no second line, and nothing is shown for "Project calibration" (Calibration) or "New run". The closed box, the entries' text and data, the selection and the keyboard behave as before (the entries' text changes only for a project with a custom order, see "Change Order" below); the rows without a description are drawn by the box's own delegate, exactly as before.
 - **Opening the list writes no file**: the descriptions are read when the list opens.
+
+### ⏳ Awaiting confirmation: Change Order, the order the runs are listed in (2026-12-01)
+
+**Confirmed by:** *nobody yet.* Asked for by Knut (2026-11-30, his design: a "Change Order" window with the runs and their descriptions, single selection, Move up and Move down at the bottom left, Cancel and Apply at the bottom right, a "#" place number beside the run number, and the Run Description field keeping the real run number). The coordinator's rulings of 2026-12-01 (a button on the bar instead of a list entry, "(overwrite)" kept, "#" only once a project has been reordered). What awaits confirmation is the behaviour as built and described here.
+
+- **Where:** a **Change Order** button (a drawn mark with its name in the tooltip) on the Profile run bar, between Duplicate and Delete. It is greyed with one run (*"There is only one run in this project, so there is nothing to put in order yet."*), in Calibration, and while a measurement or a build runs.
+- **The window** "Change Order": two lines at the top saying what it does, the runs as `#1 (run 1)` … with each run's own Run Description in grey under it (the same drawing as the open Profile run list), one run selected at a time (at first the run the bar shows), **Move up** and **Move down** at the bottom left, **Apply** and **Cancel** at the bottom right. Moving a run renumbers the "#" at once, never the run number. Apply is greyed until the order differs from the one the window opened with. **Cancel**, Escape and the close button write nothing.
+- **Apply** stores the order in `project.json` as `run_order`, a list of `{"id", "uid"}`, and changes nothing else: no folder, run number, `runs[]`, report or profile. An order equal to number order removes the key, so a project nobody reorders writes exactly the `project.json` it wrote before. Apply is not a change of target: the selection stays, no per-target settings are saved or loaded.
+- **The Profile run list** of a reordered project lists the runs in that order as `#2 (run 3, overwrite)`; a project that was never reordered looks exactly as before (`Run 3 (overwrite)`). "New run" stays last. The Run Description field still reads **Run 3 Description:** and the location line still reads `…/runs/run3/`.
+- **New runs** (New run, Duplicate, refine, imports) go to the end of the list.
+- **Delete** keeps the order: the runs after the deleted one are renumbered and the order follows them, in the same save as `runs[]`. ChromIQ then selects the last run **in the list** (the highest number when there is no custom order), and the Delete window says *"the last run in your list"*.
+- **Older ChromIQ builds:** 4.3.x carries `run_order` unchanged; 4.2.x drops it (back to number order). Each entry also names the run's `uid` from its `meta.json`, which moves with the folder, so when an older build's Delete renumbers the runs, or a new run takes a freed number, the order no longer fits: the list falls back to number order, the key is removed, and the person is told once (§M M-RUN-ORDER-RESET). A run made before this version gets its `uid` at the first Apply.
+- **The chart-load picker** ("Make the new chart in:") lists the runs in the same order with the same "#"; a folder the manifest does not list keeps "Run N".
+
+| # | Action | Order |
+|---|---|---|
+| T5.9 (U) | Reorder, delete a run in the middle | the descriptions read in list order equal the old list minus the deleted one |
+| T5.10 (U) | Reorder, then an older build deletes and creates a run | number order, M-RUN-ORDER-RESET once |
+| T5.11 (I) | Reorder, then select every row | the run folder used is that row's run's own |
 
 ---
 
