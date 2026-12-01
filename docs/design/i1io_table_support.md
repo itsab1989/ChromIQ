@@ -54,6 +54,8 @@ instrument to name.
 
 * Guided and Manual: "i1iO 2 + i1Pro 2" (code `IO2`) in the Instrument lists,
   the layout panel and Preferences > Chart Layout.
+> **Superseded by the redesign (2026-12-01):** the i1iO chart is now a landscape chart (strips across, letters on the left), not a portrait sheet laid across the table, and every preview shows a new chart as it is. See "⏳ Awaiting confirmation: the i1iO chart on the standard layout, "Strip label position: Left" (the redesign, 2026-12-01)" below. Kept here as the record of 4.3.84 and earlier; a chart made by those versions still builds this way.
+
 * An ordinary ChromIQ strip chart on a PORTRAIT A4 or Letter sheet (Guided
   picks Letter for someone on a US sheet, A4 otherwise), laid ACROSS the table
   a quarter turn clockwise (its top edge to the right), so its strips run
@@ -71,6 +73,8 @@ instrument to name.
   (`Geom.reverse_steps`, False for every other chart), the patch numbers are
   the engine's row labels beside strip A, and the strip letters are drawn by
   the i1iO at the strips' other end.
+> **Superseded by the redesign (2026-12-01):** a new chart's TIFF and PDF are landscape; only the print routes are handed the upright page. Old charts are still shown turned. See "⏳ Awaiting confirmation: the i1iO chart on the standard layout, "Strip label position: Left" (the redesign, 2026-12-01)" below. Kept here as the record of 4.3.84 and earlier; a chart made by those versions still builds this way.
+
 * Shown the way it is used: every preview (Create Chart, Print Chart,
   Measure, soft proof) turns an i1iO chart a quarter turn clockwise on screen
   through the preview's own view rotation, so overlays, the pointer readout,
@@ -231,6 +235,8 @@ user wants it as an option. just off by default".*
   the Notes box at 26 mm. Recipe field `i1io_clip_border` (written only when
   on), never `clip_content_mode`, whose default "notes" would have switched
   the band on for every recipe saved before.
+> **Superseded by the redesign (2026-12-01):** the band runs along the TOP of the landscape sheet; its content starts at "T" and the patch numbers keep at least 1 mm from it and from the patches (new charts). See "⏳ Awaiting confirmation: the i1iO chart on the standard layout, "Strip label position: Left" (the redesign, 2026-12-01)" below. Kept here as the record of 4.3.84 and earlier; a chart made by those versions still builds this way.
+
 * Always on the page's LEFT edge (the table's top edge): the other long edge
   holds crosses 2 and 3 and the name line. Width from the paper edge, at
   least 20 mm (default 26). Content from 10 mm in (the "Sides" distance, once "Clip", the
@@ -269,6 +275,8 @@ the sheet text and the labels).*
 * Underline: the engine's rule between the labels and the patches, here
   1 mm past every run-out (never on a run): Black across the block,
   Coloured (5 segments) across it, Coloured (per strip) per strip.
+> **Superseded by the redesign (2026-12-01):** letter alignment, the label offsets and the text distances are live and in the landscape sheet's words: Right (the default) puts each letter next to its strip, Label offset X moves right and Y down. See "⏳ Awaiting confirmation: the i1iO chart on the standard layout, "Strip label position: Left" (the redesign, 2026-12-01)" below. Kept here as the record of 4.3.84 and earlier; a chart made by those versions still builds this way.
+
 * Letter alignment, the engine's rule for a side-turned label: Left ends
   each letter at its strip (today's place), Centre centres it in the band,
   Right starts every letter 4 mm from the paper edge.
@@ -294,6 +302,8 @@ the sheet text and the labels).*
 **Confirmed by:** *nobody yet.* (The owner's rule, 2026-11-13: "our defaults
 should be safe but advanced users should be able to tweak as much as
 possible"; what follows is how it was built, awaiting confirmation.)
+
+> **Superseded by the redesign (2026-12-01):** B is now the Sheet text (the line with the chart's name) at the bottom, "Sides" the left and right edges (a limit for the strip letters on a new chart), T the top edge (the patch numbers and the clip border's content); the area-first layout is live on a new chart and the clip border's side is Top; "Use instrument margins" reads the i1iO's Instrument Limits row. See "⏳ Awaiting confirmation: the i1iO chart on the standard layout, "Strip label position: Left" (the redesign, 2026-12-01)" below. Kept here as the record of 4.3.84 and earlier; a chart made by those versions still builds this way.
 
 * Live on the i1iO as on every instrument, defaults unchanged (a chart with
   the defaults is byte-identical to 4.3.33's): Chart offset X / Y, Edge
@@ -336,6 +346,8 @@ possible"; what follows is how it was built, awaiting confirmation.)
   the options opened above (what it had when last left in the session,
   else the safe factory values); leaving it gives the other instrument
   back what it had.
+> **Superseded by the redesign (2026-12-01):** in the landscape sheet's words the patch numbers are placed by "T" (4.3.83's "Clip" is converted to T); "Sides" limits the left and right edges. See "⏳ Awaiting confirmation: the i1iO chart on the standard layout, "Strip label position: Left" (the redesign, 2026-12-01)" below. Kept here as the record of 4.3.84 and earlier; a chart made by those versions still builds this way.
+
 * "Sides" (named "Clip" until Knut renamed it on 2026-12-01; stored key
   unchanged) places the printed patch numbers (from 1 mm on the i1iO; unset is
   10 mm).
@@ -2838,6 +2850,182 @@ is not the recorded one."*)
 
 * ChromIQ does not refuse a real i1iO table because it is not the table the recordings were made
   on.
+
+## ⏳ Awaiting confirmation: the i1iO chart on the standard layout, "Strip label position: Left" (the redesign, 2026-12-01)
+
+**Confirmed by:** *nobody yet.*
+
+*Written 2026-12-01 from the requirements of Basti and Knut, the coordinator's decisions
+after the challenge, Knut's answers of 2026-12-01 (16:47, 17:48 and 20:32) and Basti's
+rulings of the same day. What follows is what the app does, verified by tests and on
+screen; the rulings quoted are its inputs and do not confirm it.*
+
+**The rulings, quoted:**
+
+> Basti and Knut: "i1iO chart geometry uses the STANDARD layout rules and controls ... in
+> the chart's own landscape frame (the chart as it lies on the table and as the preview
+> shows it) ... No parallel special path. ... the i1iO chart IS a landscape chart, like any
+> landscape chart in ChromIQ; nothing is 'turned'. Only how the sheet is fed to the printer
+> (portrait) is an output detail, handled like any landscape page."
+
+> Basti: "in the end the default layout should look and be presented in the preview like
+> it currently is".
+
+> Knut, 16:47: the option is named "Strip label position:". Answer 1: rename "Clip" to
+> "Sides" everywhere it is used and referenced; "Sides" sets the text distance to the side
+> page edges (left and right).
+
+> Knut, answer 2: "When strip label position is set to Left ... it is the 'Sides' that
+> should no longer move the strip letters, being placed left of the patches. Same function
+> as when strip label position is set to Top, but then, as usual, it is the T that does not
+> move the strip labels. If strip label position is set to Left I then assume that 'sides'
+> value must still be editable, as the right side of the page may need adjustment of any
+> placed text."
+
+> Knut, answer 3: "when strip label position is set to Left, then all the formulas for
+> checking of text overlapping warnings etc must be transferred to work for the left page
+> edge, with the left margin, and left edge of the patch area and the strip text on the left
+> side ... This same transfer of text warning and overlapping functions that work for the
+> left and right side of the page when strip label position is set to Top, must be
+> transferred to work on the top and bottom side of the page when strip label position is
+> set to Left (and in this case the T and B parameters are used in those formulas instead
+> of the Sides, previously Clip). The text distance from the page edge to the top of the
+> clip-border text shall be the T parameter, and the default should be as for most other
+> presets, which I think is 4.0mm. ... When 'Prioritice patch size' is set and used for
+> i1iO charts, I assume the actual position of the strip and row tables will follow the
+> margin settings, and not the T, B and Sides, but warnings will be given if the margins
+> are set so that the strip and row labels start overlapping with the T, B and Sides
+> values. I also assume ... that it should be possible to also use the 'Prioritise chart
+> area, then fit patches to it' for an i1iO chart. The 'Clip border width' will define the
+> distance from the page edge to the patch area edge as usual, but now on the top side of
+> the page. Help text for all related parameters must take into account all these
+> functional changes."
+
+> Knut, answer 4: "If you want to reduce changes and things to verify, then we can limit
+> 'Strip label position' to Left only for i1iO ... Remember that the margin values are the
+> limits that any patch area defined shall stay within."
+
+> Knut, answer 5: "The distance from the row numbers to the patch area edge should be
+> minimum 1mm. The distance from the row numbers to the clip-border text content should be
+> minimum 1mm, in the same way. (1mm minimum on each side of the row numbers)."
+
+> Knut, answer 6: "The B shall define the distance to the Sheet text edge from the page
+> edge, as before. ... the line, when enabled, is regarded as part of the Strip label text,
+> so if the margin is defined so that the patch area edge starts overlapping with the
+> underline-part of the strip label text, then a warning is given, as usual."
+
+> Knut, answer 7: "yes" (landscape TIFF and PDF files are fine).
+
+> Knut, 20:32 (testing 4.3.83): "Setting checkbox Left=ON ... I would expect that the strip
+> labels should become left aligned against the Sides parameter ... Setting checkbox
+> Right=ON ... I would expect that the strip labels should become right aligned against the
+> coloured underline. Label offset X still moves the strip label in the Y direction ... All
+> margins still have a bottom minimum, which they should not have".
+
+> Basti (via the coordinator): new honeycomb charts lose the lead-in and lead-out (A4 500
+> to 540 patches), for new charts only; old honeycombs match 4.3.83.
+
+### The option
+
+* "Strip label position:" under "Strip indicators only", Top or Left. Built only while the
+  i1iO Beta is on and shown only for the i1iO, where it reads Left with Top greyed and its
+  reason in the tooltip (Knut's answer 4: Left for the i1iO only, for now). Stored as the
+  recipe field `strip_label_side`, written only when it is not "top", so no recipe, preset
+  or certificate of another instrument gains a key.
+* With Left the strips run across the sheet. The strip letters stand on the LEFT, the
+  patch numbers along the TOP, the clip border (when on) along the TOP and the line with
+  the chart's name (the Sheet text) at the BOTTOM.
+
+### The chart is a landscape chart
+
+* Its TIFF and PDF are landscape, as the sheet lies on the table and as the preview shows
+  it (answer 7); its `.ti2` carries `CHROMIQ_I1IO_FRAME "landscape"`. The side file
+  (`.i1io.json`) and the strips file keep their format: page millimetres of the upright
+  page, as 4.3.83 wrote them, so the table reads the same targets.
+* It is drawn as 4.3.83 drew it and the finished picture is turned once at whole pixels,
+  so with default values the chart is 4.3.83's, pixel for pixel (proved against the
+  4.3.83 reference set and a frozen copy of the 4.3.83 build path).
+* Every print route (PDF, the system dialog, PostScript, the CUPS TIFF) is handed the
+  upright page, the sheet 4.3.83 printed; the printer-edge check reads that sheet.
+* A chart made by 4.3.84 or earlier keeps its upright TIFF and is shown turned on screen
+  as before; its `.ti2` is never changed in place.
+
+### The controls, in the landscape sheet's words
+
+* The margins, the chart offset (X right, Y down), the patch area alignment, the helper
+  markers (Top/bottom the horizontal edges, Sides the vertical ones), the pointer,
+  Measured from Preview and Instrument Limits mean what they mean on every chart.
+* Text distances (answers 1 to 3 and 6): "T" is the top edge, where the patch numbers and
+  the clip border's content start (default 4.0 mm for a new chart); "B" keeps the Sheet
+  text, the line with the chart's name, that far from the bottom edge; "Sides" is the left
+  and right edges: on a new chart it limits the strip letters and does not move them, and
+  it keeps any text on the right that far in.
+* "Label offset" X moves the strip letters to the right, Y down, as the preview shows the
+  sheet (Knut, 20:32). The letters' alignment: Right (the default) puts each letter next
+  to its strip, Left lines them up at the outer edge of their band towards the left paper
+  edge, Centered in the middle. The underline is part of the strip letters.
+* The clip border runs along the top; its width is the distance from the top edge to the
+  patch area (answer 3), and "Top" under "Margins (mm)" is never smaller than it. Its
+  content starts at T; the patch numbers keep at least 1 mm from it and from the patches
+  (answer 5).
+* Both layouts work on a new chart (answer 3): with "Prioritise patch size" the strip
+  letters and patch numbers follow the margins and a warning is given where they cross T,
+  B or Sides; "Prioritise chart area, then fit patches to it" is live. On a chart of the
+  4.3.83 rules it stays greyed, with the reason that the chart keeps its layout.
+* No hard minimum on any margin, the i1iO's row in Instrument Limits and the honeycomb
+  without runs: see the step-7 section below.
+
+### Old saves
+
+* A recipe saved by 4.3.84 or earlier is converted once into the landscape sheet's words
+  when it is read (margins and chart offset by the page turn, 4.3.83's "B" as Sides, its
+  "Clip" as T, the label offsets and letter alignment turned, the helper markers' edges
+  swapped; the Preferences label style laid over it is turned the same way). Two markers
+  are kept: `i1io_field_frame` (how the values are read) and `i1io_rules` (0 = 4.3.83's
+  rules, 1 = Knut's). Opening and saving never raises the rule version.
+* A chart of the 4.3.83 rules keeps 4.3.83's placement: Sides and T place the letters and
+  numbers as 4.3.83's B and Clip did, the clip content and the name line stay where they
+  were, the honeycomb keeps its runs.
+
+### Warnings (answer 3)
+
+* Every text-position and overlap check of the standard layout reaches a Left chart (31
+  checks, `workflow/warning_frame.INVENTORY`), routed by role: the strip letters at the
+  left edge with the left margin and Sides; the side texts at the top and bottom with T
+  and B; the Sheet text at the bottom with B; text on the right limited by Sides. A Top
+  chart's warnings are unchanged for every instrument.
+* The Left notices follow their Top twins' form: three whose Top twins are §M entries are
+  §M-PROPOSED (M-CHART-STRIP-LABELS-PAST-SIDES-LEFT, -Y-HELD-EDGE-LEFT,
+  -Y-NEAR-NEIGHBOUR-LEFT); the others are plain Create Chart notices like their twins. They
+  quote T, B and Sides as each language's own panel labels.
+* The i1iO's own build notices (M-I1IO-SHEET-CHECK-PARTS, M-I1IO-FURNITURE-PARTS) name the
+  margins and controls in the landscape sheet's words since 2026-12-01 (step 8): the clip
+  border with the top margin, the runs with the left or right margin, the patch numbers
+  with the top margin and "T", the name line with the bottom margin, the strip letters
+  with "Label offset" (X) and the left margin, the helper markers with "Sides (vertical)".
+
+### Help (step 8)
+
+* The (i) texts of "Strip label position", "Text distance from edge", "Clip border" (the
+  i1iO's own), "Clip border width", "Margins", "Label offset", the Sheet text and "Patch
+  shape (i1iO)" describe the landscape chart: the shared (i) texts carry a paragraph for
+  the i1iO only while its Beta is on, so with the Beta off they are what they were. The
+  letters' Left / Centered / Right carry the i1iO's own tooltip while it is chosen. The
+  greyed controls' reasons name the edges as the preview shows them and claim no scan
+  direction.
+* The welcome glossary has "Strip label position" (Knut asked for the help cards to cover
+  the change).
+
+### Open points (for review, nothing built for them)
+
+* Knut (20:32) expects Left-aligned letters "against the Sides parameter". On a new chart
+  they line up at the band's outer edge, 4 mm from the left paper edge (the i1iO's letter
+  edge), which is "Sides" only while Sides is at its default 4 mm; a larger Sides gives the
+  "closer than Sides" warning instead of moving them. Whether Left should follow Sides is
+  his call.
+* The strip-indicator help ("The small label printed above each strip ...") quotes "Top"
+  for the T box under "Text distance from edge"; the box is labelled "T". The English was
+  left as it is (a wording change for review).
 
 ## ⏳ Awaiting confirmation: the i1iO's margins, its Instrument Limits row and a honeycomb without runs (2026-12-01, the redesign's step 7)
 

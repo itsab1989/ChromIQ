@@ -620,3 +620,13 @@ instrument, Guided and Manual).
 Tests: `tests/test_manual_shows_the_chart_guided_made.py`: 22 charts of nine instruments, at once and
 after another paper in Guided; Generate in Manual, and with Guided's own patch set the same pages,
 pixel for pixel. (Once, by hand: 204 charts, every paper Guided offers.)
+
+## ⏳ Awaiting confirmation: an i1iO chart is generated as a landscape chart (2026-12-01)
+
+**Confirmed by:** *nobody yet.*
+
+* An i1iO chart begun now is generated as a landscape chart (its `.ti2` carries
+  `CHROMIQ_I1IO_FRAME "landscape"`, its TIFF and PDF are landscape); only the print routes
+  are handed its upright page. A chart made by 4.3.84 or earlier loads and is shown as
+  before, and its `.ti2` is never rewritten in place. Details:
+  `i1io_table_support.md`, "the i1iO chart on the standard layout".
