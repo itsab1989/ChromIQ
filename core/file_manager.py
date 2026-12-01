@@ -1160,6 +1160,18 @@ def meta_to_json(meta) -> dict:
 
 
 
+def _meta_unreadable(path: Path) -> bool:
+    """True when *path* exists but is not a JSON object ChromIQ can read, the
+    case :meth:`Run.load_meta` answers with a fresh RunMeta."""
+    if not path.exists():
+        return False
+    try:
+        return not isinstance(json.loads(path.read_text(encoding="utf-8")),
+                              dict)
+    except (OSError, ValueError):
+        return True
+
+
 def new_run_uid() -> str:
     """A fresh identity for :attr:`RunMeta.uid`."""
     import uuid
@@ -4643,7 +4655,12 @@ class Project:
             for rid in ids:
                 run = Run(self, rid)
                 uid = ""
-                if run.dir.is_dir():
+                if run.dir.is_dir() and not _meta_unreadable(run.meta_path):
+                    # An UNREADABLE meta.json is never written over: load_meta
+                    # stands in a fresh RunMeta for it, and saving that would
+                    # replace whatever the file still holds (its description,
+                    # its limits) for a display-only order. The run keeps no
+                    # uid; "" is what it reads as, so the order still fits.
                     meta = run.load_meta()
                     uid = str(getattr(meta, "uid", "") or "")
                     if not uid or uid in taken:
@@ -6153,7 +6170,9 @@ def peek_project(root: "Path | None") -> ProjectPeek:
             try:
                 meta = json.loads((root / "runs" / rid / "meta.json")
                                   .read_text(encoding="utf-8"))
-            except FileNotFoundError:
+            except (OSError, ValueError):
+                # Missing or unreadable reads as no uid, as `Run.load_meta`
+                # makes it read for the bar, so the two lists agree.
                 return ""
             return str(meta.get("uid") or "") if isinstance(meta, dict) else ""
         ordered, reset = reconcile_run_order(runs, data.get("run_order"),

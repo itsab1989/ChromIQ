@@ -692,3 +692,28 @@ def test_the_delete_help_says_last_run_in_the_list(bar):
     body = b._delete_tip._body
     assert "moves to the last run in the list" in body
     assert "last run in the project" not in body
+
+
+def _order_of_four(tmp_path):
+    p = _project(tmp_path)
+    p.set_run_order(["run3", "run1", "run4", "run2"])
+    return p
+
+
+def test_apply_never_writes_over_an_unreadable_meta(tmp_path):
+    """Review SHOULD: `load_meta` answers an unreadable meta.json with a
+    fresh RunMeta, and Apply used to save that over the file, for a
+    display-only order. The file stays as it was; the order still fits."""
+    p = _project(tmp_path)
+    m2 = p.run("run2").meta_path
+    m2.write_text('{"description": "Epson Matte", "trunc', encoding="utf-8")
+    before = m2.read_bytes()
+    p.set_run_order(["run3", "run1", "run4", "run2"])
+    assert m2.read_bytes() == before
+    entry = next(e for e in _raw(p)["run_order"] if e["id"] == "run2")
+    assert entry["uid"] == ""
+    again = Project.load(p.root)
+    assert again.ordered_run_ids() == ["run3", "run1", "run4", "run2"]
+    # the chart-load picker reads it the same way: one "#" per run everywhere
+    assert dict(peek_project(p.root).run_positions) == again.run_positions()
+
