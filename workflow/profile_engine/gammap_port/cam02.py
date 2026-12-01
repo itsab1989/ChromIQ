@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """CIECAM02 with Argyll's modifications — xicc/cam02.c, literal port
 (AGPL-3.0, Graeme W. Gill — see package ``__init__``).
 

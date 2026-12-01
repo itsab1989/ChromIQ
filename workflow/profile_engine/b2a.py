@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """B2A construction: Lab grid → device, by inverting the forward model.
 
 Maths C of issue #122. Batched, damped Gauss–Newton over all CLUT nodes at

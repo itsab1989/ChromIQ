@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Grey-axis alignment + 1-D L map — gammap.c L700–1200, literal port
 (AGPL-3.0, Graeme W. Gill — see package ``__init__``).
 

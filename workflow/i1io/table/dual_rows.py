@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """THE i1Pro 2 DUAL SCAN ON THE i1iO 2 TABLE (2026-11-18): A FIRST TRY, not yet tried on a real
 table.

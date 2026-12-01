@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Bayesian-flavoured fitting support (issue #123, W3 — candidate "gp").
 
 Three statistically principled upgrades to the maximum-accuracy fit:

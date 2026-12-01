@@ -1,9 +1,11 @@
+<!-- Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE. -->
+
 # gammap/nearsmth port map (P4b, issue #122)
 
 Source: ArgyllCMS 3.5.0, `gamut/gammap.c` (2771 lines) + `gamut/nearsmth.c`
 (4125 lines) + `gamut/nearsmth.h` (301 lines). Local copy:
 `~/Downloads/Argyll_V3.5.0_orig/gamut/`. Licence: AGPL-3.0 (see
-`__init__.py`); owner-approved combination with GPL-3.0 ChromIQ.
+`__init__.py` and NOTICE), the licence of ChromIQ as a whole.
 
 ## Already banked
 

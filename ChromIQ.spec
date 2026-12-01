@@ -223,6 +223,7 @@ a = Analysis(
         # that a condition, not a courtesy: the data is here on terms that
         # require Fogra to be named as its source.
         ('LICENSE',              '.'),
+        ('NOTICE',               '.'),
         ('THIRD-PARTY-NOTICES.md', '.'),
         *_native_licences,
         ('assets',           'assets'),

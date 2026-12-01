@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Make a small INVENTED recording of an i1iO 2 table session, to try the recording tools on.
 
 Nothing in it comes from a real device: the positions, the timings, the memory answer and the

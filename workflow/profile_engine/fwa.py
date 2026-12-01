@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Paper-whitener (FWA/OBA) compensation — colprof's ``-f`` for the engine.
 
 Method per the published approach (G. Gill, *A Practical Approach to

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Release 4.3.79: the CHANGELOG and README checks of the release. The version pin moved on to
 tests/test_4380_release_review.py with the 4.3.80 bump."""
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """2026-12-01: "Guided, step by step measurement" is REMOVED from the i1iO table Beta, and so is
 4.3.79's rule that the first sitting on a table is guided.

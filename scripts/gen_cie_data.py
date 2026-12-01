@@ -1,9 +1,10 @@
 """One-time generator: extract CIE reference tables from ArgyllCMS's xspect.c
 into ``workflow/cie_data.py``.
 
-The numbers are public-domain CIE colorimetric data (1931 2° observer and the
-standard illuminant SPDs) that ArgyllCMS merely redistributes — copying the
-tables carries no AGPL obligation (they are data, not Argyll's program code).
+The numbers are CIE standard colorimetric data (1931 2° observer and the
+standard illuminant SPDs) as tabulated in ArgyllCMS (Copyright Graeme W. Gill).
+The generated file is listed in NOTICE with the other parts of ChromIQ taken
+from ArgyllCMS, and like all of ChromIQ it is AGPLv3.
 We bake them so ChromIQ can recompute XYZ from a measurement's spectral data
 under a chosen illuminant without any Argyll call.
 

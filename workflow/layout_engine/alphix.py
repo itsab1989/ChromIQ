@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """ArgyllCMS's location-label grammar ("alphix"), ported exactly, and the checks
 that keep a chart's strip and patch patterns readable.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """EXAMPLE (kept as a pattern; may need adapting): generate EVERY built-in preset in the real
 app, on screen, and record a SHA-256 of every file each build writes.
 

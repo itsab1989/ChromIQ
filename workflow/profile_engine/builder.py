@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """``build_profile()`` — the profile engine's front door (issue #122).
 
 Turns a measured chart (``.ti3``) into a complete ICC v2 printer profile:

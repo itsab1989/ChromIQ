@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Out-of-gamut clipping for the colorimetric B2A (research, Agent 25:
 F-15 / F-17, tokens ``a25-*``; off by default).
 

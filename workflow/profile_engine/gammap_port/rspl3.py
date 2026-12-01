@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """3-D scattered-data rspl fit — rspl/scat.c fit_rspl_w, literal port
 (AGPL-3.0, Graeme W. Gill — see package ``__init__``).
 

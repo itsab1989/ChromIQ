@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Read USB recordings of an instrument's own program, for a driven-instrument integration.
 
 Standard library only. Nothing here opens a device or sends anything: it reads a recording file

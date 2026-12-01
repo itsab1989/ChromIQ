@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Research token "a38-noisy-rgb" (Agent 38, 2026-10-07): the RGB ramp
 positioning curves ("rgbpos") are kept only where the chart itself shows
 they help.

@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """ICC v4 perceptual and saturation tables referred to the perceptual
 reference medium (research agent17-01 item 2, Findings/F-09).
 

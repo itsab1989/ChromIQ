@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """COLOR_REP-agnostic ``.ti3`` reader for the profile engine (#122).
 
 Unlike :mod:`workflow.ti3_analysis` (RGB-only, feeds the measurement

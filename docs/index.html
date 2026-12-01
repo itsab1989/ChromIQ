@@ -28,8 +28,8 @@
   "operatingSystem": "macOS, Windows, Linux",
   "applicationCategory": "DesignApplication",
   "applicationSubCategory": "Colour management / printer profiling",
-  "softwareVersion": "4.3.84",
-  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "softwareVersion": "4.3.85",
+  "license": "https://www.gnu.org/licenses/agpl-3.0.html",
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
   "url": "https://itsab1989.github.io/ChromIQ/",
   "downloadUrl": "https://github.com/itsab1989/ChromIQ/releases/latest",
@@ -319,7 +319,7 @@ a.feat:hover{border-color:var(--dim);transform:translateY(-2px)}
       <a class="btn primary" href="https://github.com/itsab1989/ChromIQ/releases/latest">Download for macOS, Windows &amp; Linux</a>
       <a class="btn line" href="#glance">See what it can do</a>
     </div>
-    <p class="fineprint">Free under the GPLv3. Uses ArgyllCMS 3.5.0, which ChromIQ finds for you on first launch.
+    <p class="fineprint">Free under the AGPLv3. Uses ArgyllCMS 3.5.0, which ChromIQ finds for you on first launch.
       On a Mac, <a href="#homebrew">Homebrew</a> installs both together.</p>
     <hr class="spectrum hero-rule">
     <div class="hero-shot">
@@ -342,13 +342,13 @@ a.feat:hover{border-color:var(--dim);transform:translateY(-2px)}
       <a class="feat" href="#workflow"><span class="feat-dot" style="background:var(--mag)"></span>
         <h4>The whole workflow in one app</h4><p>Create a chart, print it, measure it, build the profile, then check and refine it. Guided or Manual at every step.</p></a>
       <a class="feat" href="#create"><span class="feat-dot" style="background:var(--amb)"></span>
-        <h4>Your own charts</h4><p>191 ready-made chart presets, ChromIQ&rsquo;s own layout engine, and a patch-set editor for RGB, CMYK and extra inks.</p></a>
+        <h4>Your own charts</h4><p>191 ready-made chart presets, ChromIQ&rsquo;s layout engine, and a patch-set editor for RGB, CMYK and extra inks.</p></a>
       <a class="feat" href="#instruments"><span class="feat-dot" style="background:var(--grn)"></span>
         <h4>Many instruments</h4><p>X-Rite i1Pro family and ColorMunki through ArgyllCMS, the ChnSpec CR30 with ChromIQ&rsquo;s own driver, and chart readers and tables in Beta.</p></a>
       <a class="feat" href="#conditions"><span class="feat-dot" style="background:var(--cyn)"></span>
         <h4>M0, M1 and M2</h4><p>Choose the measurement condition with an i1Pro 3, and get M1 and M2 from an i1Pro 2 by a dual scan <span class="beta">Beta</span>.</p></a>
       <a class="feat" href="#build"><span class="feat-dot" style="background:var(--vio)"></span>
-        <h4>Profiles your way</h4><p>The full <code>colprof</code> option set, RGB, CMYK and multi-ink targets, calibration before profiling, and ChromIQ&rsquo;s own profile engine <span class="beta">Beta</span>.</p></a>
+        <h4>Profiles your way</h4><p>The full <code>colprof</code> option set, RGB, CMYK and multi-ink targets, calibration before profiling, and ChromIQ&rsquo;s profile engine <span class="beta">Beta</span>, derived from ArgyllCMS.</p></a>
       <a class="feat" href="#verify"><span class="feat-dot" style="background:var(--mag)"></span>
         <h4>Checks over time</h4><p>Short verification charts, filed by date, so you can see how far your printer has moved since the profile was made.</p></a>
       <a class="feat" href="#reports"><span class="feat-dot" style="background:var(--amb)"></span>
@@ -382,7 +382,7 @@ a.feat:hover{border-color:var(--dim);transform:translateY(-2px)}
         <ul class="ticks">
           <li><b>191 ready-made chart presets</b> for every common instrument, paper size and
             patch count, and you choose which ones are listed.</li>
-          <li><b>ChromIQ&rsquo;s own layout engine:</b> patch size by minimum width or by columns and
+          <li><b>ChromIQ&rsquo;s layout engine:</b> patch size by minimum width or by columns and
             rows, instrument-safe margins, spacers, position markers, row numbers and a live
             preview of the exact sheet, over one page or several.</li>
           <li><b>A patch-set editor</b> to decide which colours are on the sheet: skin tones,
@@ -476,7 +476,7 @@ a.feat:hover{border-color:var(--dim);transform:translateY(-2px)}
           <li>RGB, CMYK and multi-channel <b>DeviceN</b> targets.</li>
           <li>An optional <b>calibration</b> step (<code>printcal</code> / <code>applycal</code>)
             before profiling, for printers without built-in calibration.</li>
-          <li><b>ChromIQ&rsquo;s own profile engine</b> <span class="beta">Beta</span>: builds from the same
+          <li><b>ChromIQ&rsquo;s profile engine</b> <span class="beta">Beta</span>, derived from ArgyllCMS: builds from the same
             measurements, also for printers with more than four inks, and can write ICC v2 or v4.
             <code>colprof</code> stays the default.</li>
         </ul>
@@ -861,10 +861,10 @@ a.feat:hover{border-color:var(--dim);transform:translateY(-2px)}
       <div class="spec"><dt>Platforms</dt><dd>macOS 13 Ventura or newer (Apple Silicon &amp; Intel) · Windows (Intel/AMD &amp; ARM64) · Linux (x86_64 &amp; aarch64, beta)</dd></div>
       <div class="spec"><dt>Colour engine</dt><dd>ArgyllCMS 3.5.0, installed separately; ChromIQ finds it for you on first launch, and on a Mac <a href="#homebrew">Homebrew</a> installs it with ChromIQ</dd></div>
       <div class="spec"><dt>Instruments</dt><dd>i1Pro · i1Pro 2 · i1Pro 3 · i1Pro 3 Plus · ColorMunki / i1Studio / ColorChecker Studio · SpectroScan · ChnSpec CR30 · Beta: Konica Minolta FD-9 · X-Rite i1iO 2 table · X-Rite i1iSis charts · Barbieri Spectro 100xy</dd></div>
-      <div class="spec"><dt>ChromIQ&rsquo;s own engines</dt><dd>191 ready-made chart presets · a chart layout engine · a strip-reading engine with pace checks and re-reads · more than a dozen combinable patch-set generators · Beta: a profile engine for printers with more than four inks</dd></div>
+      <div class="spec"><dt>ChromIQ&rsquo;s engines (built on ArgyllCMS, see NOTICE)</dt><dd>191 ready-made chart presets · a chart layout engine · a strip-reading engine with pace checks and re-reads · more than a dozen combinable patch-set generators · Beta: a profile engine for printers with more than four inks, derived from ArgyllCMS</dd></div>
       <div class="spec"><dt>Report limits</dt><dd>ChromIQ default, tight and Quick check · ISO 12647-7:2016 and ISO 12647-8:2021 values, read-only · Custom ISO 12647-7 and -8. Measured against, never certified</dd></div>
       <div class="spec"><dt>Languages</dt><dd>14, including German, French, Spanish, Italian, Ukrainian, Japanese, Chinese</dd></div>
-      <div class="spec"><dt>Licence</dt><dd>GPLv3, free and open source</dd></div>
+      <div class="spec"><dt>Licence</dt><dd>AGPLv3, free and open source; parts derived from ArgyllCMS by Graeme W. Gill (<a href="https://github.com/itsab1989/ChromIQ/blob/master/NOTICE">NOTICE</a>)</dd></div>
     </dl>
   </div>
 </section>
@@ -873,7 +873,7 @@ a.feat:hover{border-color:var(--dim);transform:translateY(-2px)}
   <div class="wrap reveal">
     <div class="inner">
       <div class="glow" aria-hidden="true"></div>
-      <p class="eyebrow" style="position:relative">Free &middot; GPLv3</p>
+      <p class="eyebrow" style="position:relative">Free &middot; AGPLv3</p>
       <h2 class="serif">Give your prints the colour they deserve.</h2>
       <p>Download ChromIQ, let it find ArgyllCMS, and build your first profile in an afternoon.
         No command line, no subscription.</p>
@@ -907,7 +907,7 @@ a.feat:hover{border-color:var(--dim);transform:translateY(-2px)}
   <a href="https://github.com/itsab1989/ChromIQ/blob/master/CHANGELOG.md">Changelog</a>
   <a href="https://www.argyllcms.com/">ArgyllCMS</a>
   <a class="kofi" href="https://ko-fi.com/itsab1989">&#9749; Ko-fi</a>
-  <span>GPLv3 &middot; colour science by ArgyllCMS</span>
+  <span>AGPLv3 &middot; colour science by ArgyllCMS</span>
 </div></footer>
 
 <script>

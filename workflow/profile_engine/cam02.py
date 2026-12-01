@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """CIECAM02 forward/inverse (CIE 159:2004) + Argyll's viewing-condition
 presets — the appearance space for viewing-condition-aware gamut mapping.
 

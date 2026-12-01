@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Spectrum -> CIELAB (D50, CIE 1931 2 degree) for the scale refinement's
 checks, and CIEDE2000 (:func:`workflow.profile_engine.metrics.delta_e_2000`).
 

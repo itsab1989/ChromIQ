@@ -1,0 +1,259 @@
+# The X-Rite i1iO table in ChromIQ: quick start (Beta)
+
+This page is for owners of an X-Rite i1iO scanning table who would like to try
+ChromIQ with it. It describes ChromIQ **4.3.84** (December 2026). The table
+support is a **Beta**: it works, but it has been tried on very few real
+tables, so please read the "What has been tried" part before you start.
+
+The short version: ChromIQ makes a chart for the table, you print it, lay it
+on the table and aim the arm at three small marks, and ChromIQ drives the arm
+and reads every patch with the i1Pro 2 in it. You do not need i1Profiler for
+this, but it must be closed while ChromIQ uses the table.
+
+---
+
+## 1. Which tables are supported
+
+| Table | Instrument in the arm | In ChromIQ 4.3.84 |
+|---|---|---|
+| **i1iO 2** (USB id 0971:2004) | **i1Pro 2** | **Supported (Beta)** |
+| i1iO 2 | original i1Pro (first generation) | Not supported. ChromIQ stops before it reads anything, with "The instrument in the arm is not an i1Pro 2." |
+| **i1iO 3** | i1Pro 3 | Not supported yet |
+| The first **i1iO** | original i1Pro | Not supported yet |
+
+- **Any firmware of the i1iO 2 is accepted** (since 4.3.82). Tables with
+  firmware 1.07 and 1.08 have both been seen. ChromIQ sends the same commands
+  to every firmware, and writes the firmware it found into the app log at
+  START.
+- **How ChromIQ checks the table.** At START it asks the table who it is. An
+  i1iO 2 answers in a known form that contains its firmware. Anything else is
+  not a table ChromIQ knows: it sends nothing more, and the arm does not move.
+  A second question the table answers about itself is only written into the
+  log (since 4.3.84).
+- **How ChromIQ checks the instrument.** Exactly one i1Pro 2 must be connected
+  (USB 0971:2000), and no other measuring instrument. Before it reads, the
+  instrument must report itself as an i1Pro 2.
+- **Why only this pair:** everything ChromIQ knows about driving the table
+  was learned from USB recordings of an i1iO 2 with an i1Pro 2. X-Rite has
+  never published how the table is controlled. If you own a first i1iO or an
+  i1iO 3 and would like to help, please say so in
+  [issue 129](https://github.com/itsab1989/ChromIQ/issues/129).
+
+### How to tell which i1iO you own
+
+- **The instrument in the arm.** An i1Pro 2 is usually sold in packages with
+  "Pro 2" in the name (for example i1Basic Pro 2). An i1Pro 3 is labelled as
+  such and has a larger, newer body. If you are not sure, start a normal
+  hand measurement in ChromIQ with the instrument: the Measure log shows a
+  line "Instrument Type:", which reads "i1Pro2" for an i1Pro 2.
+- **The table.** X-Rite's i1Diagnostics, and i1Profiler's device information,
+  name the table and show its firmware. Firmware 1.07 and 1.08 belong to the
+  i1iO 2 with the i1Pro 2; X-Rite's firmware 1.09 is for tables with an
+  i1Pro 3. The label under the table also names the model.
+- **i1Profiler.** X-Rite removed the i1Pro 2 and the i1iO 2 from i1Profiler in
+  version 3.8.7. If your table only works with 3.8.6 or older, it is very
+  likely an i1iO 2.
+
+---
+
+## 2. Which computers
+
+Here is plainly what has run where, on real hardware:
+
+| System | What has run with a real table |
+|---|---|
+| **macOS** | The most. One table owner has measured full pages with ChromIQ on a Mac: patch by patch and as strips, the hexagonal charts, the automatic patch-by-patch reading of a refused row, a second page, the dual scan. |
+| **Windows 11 (Intel or AMD)** | A second owner's table was found and answered its first questions on Windows 11 x64, and ChromIQ was changed (4.3.82 to 4.3.84) so that it is accepted. A full measurement on Windows has not been reported yet. |
+| **Windows on ARM** | Tried only in a virtual machine without a table. Use the ARM64 download; the x64 download refuses to drive the table on an ARM PC. |
+| **Linux** | Not tried at all. |
+
+Everything in the latest versions (4.3.80 onwards: the corner brackets on
+square charts, the measurement without step questions, the firmware and
+self-description changes) has run on our **simulated table** only. Your test
+is what tells us whether it works on a real one.
+
+**What the computer needs:**
+
+- **macOS:** ChromIQ needs macOS 13 or newer. Nothing else to install: the app
+  brings its own USB library for the table. On a Mac, opening the i1Pro 2
+  stops X-Rite's small background helper for the instrument, as measuring by
+  hand in ChromIQ always has. If i1Profiler later does not find the table or
+  the instrument, quit ChromIQ and unplug and replug the table's USB cable.
+- **Windows:** the table and the i1Pro 2 need the libusb-win32 driver, as the
+  ArgyllCMS instruments do. With the Beta on, ChromIQ offers it: Preferences,
+  Instrument drivers, "Install Driver for the Table", and the same for the
+  i1Pro 2. START also offers it when it is missing. Note that i1Profiler
+  cannot use the table while that driver is installed; the Instrument drivers
+  window describes the way back to X-Rite's driver in Device Manager.
+
+---
+
+## 3. Switch the Beta on
+
+1. Install or update to the latest ChromIQ
+   ([releases](https://github.com/itsab1989/ChromIQ/releases/latest)).
+2. Open **Preferences > Beta** and tick **"X-Rite i1iO support (beta)"**.
+3. A window explains what this means (unofficial, learned from recordings,
+   your own risk). Choose **"Turn it on"**.
+4. Press OK and **restart ChromIQ**. The option takes effect only after a
+   restart.
+5. The first time you press START MEASUREMENT with a table chart, ChromIQ
+   shows a longer consent page about driving the table. Please read it once,
+   completely, and confirm it. It is shown again only when its text changes.
+
+Under the same option in Preferences > Beta you also find the table's own
+settings. The defaults are right for a first test:
+
+- **"Table charts start with "Patch-by-patch mode (-p)" ticked"**: on. The
+  table then reads one patch at a time, the careful way. Untick "Patch-by-patch
+  mode (-p)" on the Measure tab to read rows as strips, which is much faster.
+- **"If a row cannot be read as a strip, read it patch by patch
+  automatically"**: on.
+- **"Row speed"**: 1.00.
+- **Calibration** on the table's white tile, as i1Profiler does it.
+
+---
+
+## 4. Make the chart
+
+1. Go to **Create Chart** and choose **"i1iO 2 + i1Pro 2"** as the
+   instrument, in Guided or in Manual.
+2. The chart is printed on an upright (portrait) sheet, A4 or Letter by
+   default, and laid **across** the table, so that its strips run along the
+   arm.
+3. **Chart layout:** the standard layout has 10 x 8 mm patches (528 on A4);
+   **Compact** has 8 x 8 mm patches (638 on A4). In Manual you can choose any
+   patch size from 5.5 mm. For a first test, the standard layout is the
+   safest choice.
+4. **Patch shape:** "Square" (the default) or **"Hexagonal (patch by patch
+   only)"**. Hexagons fit together like a honeycomb and give about 10 to 14 %
+   more patches on a sheet. A hexagonal chart is always read patch by patch,
+   never as strips. Leave "Straight strips (turn the honeycomb 30°)" ticked.
+5. **Aiming marks:** **"Corner brackets"** (the default) prints a thin bracket,
+   two short lines at a right angle, just outside three corners of the
+   patches, with both lines pointing back along the patch edges. "No aiming
+   marks" leaves them off, and you aim at three corner patches instead. Hexagonal charts always have their brackets.
+6. **Paper:** A4, Letter, or any size the table takes. A larger sheet (A3, A2,
+   Tabloid, 13 x 19 inches) is printed whole and cut into pieces along grey
+   lines; the table then reads one piece after the other, and each piece
+   carries its number. Cut pieces have not yet been measured on a real table.
+7. Press **Generate Chart**.
+
+![Create Chart in ChromIQ 4.3.84: i1iO 2, Aiming marks: Corner brackets, the preview shown as the sheet lies on the table](i1io_4384/1-create-chart-corner-brackets.png)
+
+**Please note:** the Create Chart controls for i1iO charts are being reworked
+for the next version, so some of the names above may change.
+
+A chart printed with an older ChromIQ that used aiming **crosses** cannot be
+used on the table any more: make it again (Create Chart, Generate) and print
+it.
+
+---
+
+## 5. Print and lay the sheet
+
+1. Print the chart from the **Print Chart** tab, as for any other chart.
+2. **Quit i1Profiler** if it is open. ChromIQ does not close it for you.
+3. Switch the table on, with the arm at its resting place over the small white
+   tile, and **nothing on the bed except your sheet**.
+4. Set the arm's height for the paper, as X-Rite's guide for the table
+   describes.
+5. Lay the sheet the way the Measure tab shows it (first strip at the top,
+   patch 1 at the top left, as seen in ChromIQ's preview).
+
+---
+
+## 6. Measure
+
+1. On the **Measure** tab, choose the run with your table chart and press
+   **START MEASUREMENT**. The table's own panel opens in the tab
+   ("MEASURE · X-RITE i1iO TABLE (BETA)").
+2. ChromIQ connects to the table and the i1Pro 2. If the table was just
+   switched on, it asks before it starts it (the arm may go to its resting
+   place).
+3. **Calibration.** The i1Pro 2 calibrates on the table's white tile, with the
+   arm at rest.
+4. **Aim at the three brackets.** The table lets go of the arm so that you can
+   move it by hand. Push the arm until the cross hairs of its sight sit on the
+   **corner of the bracket**, the point where its two lines meet, with one
+   hair along each line. Then press **Aimed** in ChromIQ, or press the button
+   on the i1Pro 2 once. The order is: **top left, then bottom left, then
+   bottom right**. The panel says which bracket comes next, and the preview
+   rings the point.
+   ![A square chart's corner bracket (4.3.84), as the sheet lies on the table: the corner sits just outside the patch corner, and both lines point back along the patch edges](i1io_4384/2-square-corner-bracket.png)
+   ![A hexagonal chart's corner bracket (4.3.84): the same shape](i1io_4384/3-hex-corner-bracket.png)
+5. **Take your hands away.** Before the arm moves after a question, ChromIQ
+   asks you to confirm that your hands are away from the table.
+6. **The arm reads the sheet**, row by row. The panel shows which row and
+   patch is being read, and the preview frames the row.
+7. **A row that cannot be read as a strip** is read again **patch by patch
+   automatically**, once, and the next row is read as a strip again. A yellow
+   notice under the preview says which row and why. This is normal and not a
+   fault: on the first real test, 3 of 22 rows were refused as strips because
+   the sheet lay a fraction of a degree turned, and all three were then read
+   patch by patch. ChromIQ asks you only when the reason points at the sheet,
+   the table, the instrument or your hand, or when the patch-by-patch reading
+   fails too.
+8. **Several pages:** when a page is done, ChromIQ asks you to lay the next
+   one and to aim again.
+9. **At the end** ChromIQ saves the measurement into the run, and the arm goes
+   back to its resting place. You can then build the profile as usual.
+
+**Stop.** The **Stop** button stops after the current step and keeps the arm
+where it is; ChromIQ then asks what to do (save what was read, discard it, or
+measure on). After a Stop, a problem report or a fault, ChromIQ asks you
+before every further step for the rest of that sitting. **"Report a problem"**
+is there for anything that looks or sounds wrong.
+
+---
+
+## 7. Safety, in plain words
+
+- **Stay beside the table while it works.** This is a Beta, made without
+  X-Rite's documentation.
+- **The power switch stops the arm at once.** If anything looks or sounds
+  wrong, switch the table off at its power switch. That is always allowed, and
+  ChromIQ will never ask you not to. Leave it off for ten seconds before you
+  switch it on again.
+- Keep your hands away from the arm while it moves, and keep the bed free of
+  anything but your sheet.
+- ChromIQ writes nothing into the memory of the table or of the instrument.
+- Never unplug the table or the i1Pro 2 while ChromIQ is using them.
+
+---
+
+## 8. What to send us
+
+Every test helps, good or bad. Please send these two things:
+
+1. **The sitting folder.** Each START makes its own folder, named with the
+   date and time, inside the run's folder:
+   `<your project>/runs/run<N>/i1io-table/<date-time>/`
+   (by default the projects are in the **ChromIQ** folder in your home
+   folder; Preferences > Paths shows where yours are). It holds the table's
+   session log, what was sent and received, the times and the readings, but
+   no serial numbers, no names and no folder paths. Please zip it.
+2. **The app log.** Press the **?** at the top right of the main window, and
+   on the first page of the Help window press **"Show the log file"**. It is
+   also shown in Preferences > Paths, at "Log file:". Its usual place:
+   - macOS: `~/Library/Logs/ChromIQ/chromiq.log`
+   - Windows: `%LOCALAPPDATA%\ChromIQ\Logs\chromiq.log`
+
+Attach both to [issue 129](https://github.com/itsab1989/ChromIQ/issues/129),
+with a few words on what you saw: the table, the instrument, the firmware,
+your system, which chart, and anything that surprised you. If you would rather
+not post in public, say so in the issue and we will find another way.
+
+---
+
+## 9. In short: this is a Beta
+
+- It has run on very few real tables: most of it on one i1iO 2 on a Mac, and
+  the start on a second one on Windows.
+- The newest changes have run on our simulated table only.
+- With the option off, ChromIQ works exactly as before, and nothing of the
+  table is offered anywhere.
+- With **IMPORT** on the Measure tab you can still bring back a measurement of
+  a ChromIQ chart that you made in i1Profiler.
+
+Thank you for trying it. Every report makes it better for every table owner.

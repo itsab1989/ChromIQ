@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """C-L1 (research token ``a24-l1``, Agent 24): the A2B L* output encoding ColorSync reads right.
 
 ICC v2 legacy Lab in a lut16 (``mft2``) stores L* 100 as 0xFF00. littleCMS, Argyll and the ICC

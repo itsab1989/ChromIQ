@@ -1,8 +1,11 @@
 """ChromIQ custom chart-layout engine (issue #93).
 
-A from-scratch generator that turns a targen ``.ti1`` into a printable chart
+A generator that turns a targen ``.ti1`` into a printable chart
 (TIFF) plus a matching ``.ti2`` for chartread, as an alternative to driving
-ArgyllCMS ``printtarg``.  Gated behind the ``use_chromiq_layout_engine``
+ArgyllCMS ``printtarg``.  Parts of it are derived from
+ArgyllCMS printtarg (``instruments``, ``geometry``, ``alphix``, ``labels``;
+Copyright Graeme W. Gill, AGPLv3; see NOTICE). Gated behind the
+``use_chromiq_layout_engine``
 setting (default off); the printtarg path remains the fallback.
 
 This package is **Qt-free and unit-testable** (mirrors ``workflow/ti2_relayout``).

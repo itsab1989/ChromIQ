@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Cusp mapping machinery — nearsmth.c ``init_ce``/``comp_ce``/``comp_naxbf``
 /``comp_lvc``/``inv_comp_ce`` (L596–1160), translated per the transcription
 in ``portmap.md`` (AGPL-3.0, Graeme W. Gill — see package ``__init__``).

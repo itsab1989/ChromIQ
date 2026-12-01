@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Hue-kept rendering for the Perceptual and Saturation tables (x1-huekeep).
 
 Optional, off by default, Maximum accuracy only, RGB printers only

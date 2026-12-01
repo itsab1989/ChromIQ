@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Bijective radial rendering intents in CAM16-UCS (issue #123, W5 —
 candidate ``"render2"``).
 

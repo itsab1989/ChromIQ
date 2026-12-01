@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Guide-vector construction — the ``near_smooth`` core (nearsmth.c
 L1809–3970), ported per the flow skeleton in ``portmap.md`` (AGPL-3.0,
 Graeme W. Gill — see package ``__init__``).

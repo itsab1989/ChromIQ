@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Agent 58 (research token ``a58-purecolprof``): the RGB colorimetric B2A1
 built exactly the way colprof builds it, on OUR forward model, with none of
 the engine's own additions on that table.

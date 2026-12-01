@@ -1,5 +1,7 @@
 # Vendored ArgyllCMS sources
 
+Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
+
 These files are a subset of **ArgyllCMS 3.5.0** by Graeme W. Gill,
 copied verbatim from the official source distribution. They are licensed under
 the **GNU Affero General Public License v3** (see LICENSE).

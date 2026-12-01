@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """4.3.53 fix round, inventory C3: a strip row starts at the speed i1Profiler chose for its own
 FIRST pass over a row of the same patch pitch (110 / 118 / 137 / 138 / 168 from the recordings),

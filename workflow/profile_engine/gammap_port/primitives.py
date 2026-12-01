@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """nearsmth.c primitives, translated faithfully (stage 1 of the port map).
 
 Source: ArgyllCMS 3.5.0 ``gamut/nearsmth.c`` L126–361 (AGPL-3.0, Graeme W.

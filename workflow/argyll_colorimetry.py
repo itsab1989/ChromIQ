@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Reflectance spectra to XYZ the way ArgyllCMS computes them (4.3.24).
 
 ArgyllCMS's ``spec2cie``, ``colprof`` and ``chartread`` turn a spectrum into
@@ -39,10 +40,10 @@ Every step but the clamp is linear in the reflectance, so the method is one
 The tables are the CIE's standard colorimetric data (the 1931 2 degree and
 1964 10 degree observers, illuminants A, C, D50, D65, F5, F8, F10), in
 ArgyllCMS's tabulation (:mod:`workflow.profile_engine.spectral_data`,
-extracted from ``xicc/xspect.c``; data, not program code, see
-THIRD-PARTY-NOTICES.md). The procedure is the standard numeric one
-(interpolation, a 1 nm sum, a normalisation) written here in numpy; no
-ArgyllCMS code is copied. The method is checked against ``spec2cie``
+extracted from ``xicc/xspect.c``, see NOTICE and THIRD-PARTY-NOTICES.md).
+The procedure is the standard numeric one (interpolation, a 1 nm sum, a
+normalisation), written in numpy to reproduce ArgyllCMS's
+``xsp2cie_sconvert``; it is derived from ArgyllCMS (see NOTICE). The method is checked against ``spec2cie``
 3.5.0 by ``tests/test_4324_xyz_like_argyll.py``: 0.00002 dE76 mean on
 jctay's 600 patches, which is the rounding of spec2cie's printed decimals,
 for every illuminant and observer ``spec2cie -i``/``-o`` offers that ChromIQ

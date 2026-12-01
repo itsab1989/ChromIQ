@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Release 4.3.54: the CHANGELOG entry is the published release note (`scripts/release_notes.py`).
 
 Every `###` heading must be one the script renders as its own section, and the honest limits of

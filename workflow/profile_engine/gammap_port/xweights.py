@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Weight expansion + per-point interpolation — nearsmth.c L1137–1600
 (AGPL-3.0, Graeme W. Gill — see package ``__init__``).
 

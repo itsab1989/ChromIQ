@@ -1,6 +1,6 @@
 """What ships must not advertise what does not.
 
-ChromIQ is public, GPL, and its source is read by anyone who wants to read it.
+ChromIQ is public, AGPL, and its source is read by anyone who wants to read it.
 The research folder beside it is not public: it holds the working notes for
 #182, including the transcription work behind the ISO limit sets. Basti's
 standing rule is that no ISO 12647-7 or -8 VALUE appears anywhere in what

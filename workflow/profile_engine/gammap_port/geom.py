@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """icclib geometry helpers used by gammap/nearsmth (stage-2 support).
 
 Source: ArgyllCMS 3.5.0 ``icc/icc_util.c`` (AGPL-3.0, Graeme W. Gill — see

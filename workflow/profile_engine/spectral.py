@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Spectral colorimetry: colprof's ``-i`` / ``-o`` for the engine (#122).
 
 Recomputes the measurement's XYZ from its spectral bands under a chosen CIE

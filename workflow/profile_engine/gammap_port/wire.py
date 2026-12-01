@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Engine wiring for the gammap port — builds the colprof-equivalent
 perceptual mapper from the engine's own forward model plus the source
 profile, with no colprof involved.

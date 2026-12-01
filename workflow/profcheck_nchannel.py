@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """A profcheck-compatible accuracy check that also handles CMY+N profiles.
 
 ArgyllCMS's ``profcheck`` refuses device colorspaces beyond 4 inks (its device

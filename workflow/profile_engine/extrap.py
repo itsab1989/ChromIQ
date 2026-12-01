@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Research candidate ``a19-extrap`` (agent 19, F-12): physically plausible
 continuation of the stiff forward fit into the device region the chart does
 not support.

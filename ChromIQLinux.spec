@@ -190,6 +190,7 @@ a = Analysis(
     datas=[
         *_usb_licences,
         ('LICENSE',              '.'),
+        ('NOTICE',               '.'),
         ('THIRD-PARTY-NOTICES.md', '.'),
         *_native_licences,
         ('vendor/fd9-independent/LICENSE', 'licenses/fd9-independent'),

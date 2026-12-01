@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Perceptual / saturation gamut mapping for the profile engine (P4, #122).
 
 Builds distinct B2A0 (perceptual) and B2A2 (saturation) tables when a source

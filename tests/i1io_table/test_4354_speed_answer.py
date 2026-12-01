@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """4.3.54, the review's M1 (and S2): the speed the table SAYS it ran is the speed the readings are
 placed by. In every recorded row the a3 answer repeated the speed sent (raw S2: 23 rows, the

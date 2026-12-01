@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Spectral-first physical forward model (issue #123, W4 — candidate
 ``"spectral"``).
 

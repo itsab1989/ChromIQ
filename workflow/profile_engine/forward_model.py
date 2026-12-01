@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Forward model: device (n-D) → Lab, fitted from real measurements (maths A).
 
 A regularised multilinear grid fit — structurally what Argyll's rspl does —

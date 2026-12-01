@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Port of ArgyllCMS's gamut mapping algorithm (gammap/nearsmth) — P4b, #122.
 
 LICENCE NOTICE
@@ -5,10 +6,9 @@ LICENCE NOTICE
 This package is a translation of algorithm code from ArgyllCMS 3.5.0
 (``gamut/gammap.c``, ``gamut/nearsmth.c``), Copyright Graeme W. Gill,
 licensed under the GNU Affero General Public License v3 (AGPL-3.0).
-This translated module is therefore likewise licensed **AGPL-3.0**.
-ChromIQ as a whole is GPL-3.0; conveying the combination is permitted by
-GPL-3.0 §13 / AGPL-3.0 §13. Full credit to Graeme W. Gill — the algorithm
-design and its tuning are his work.
+This translated module is therefore likewise licensed **AGPL-3.0**, as
+ChromIQ as a whole is (see NOTICE). Full credit to Graeme W. Gill: the
+algorithm design and its tuning are his work.
 
 Port scope and status (see issue #122, P4b plan):
 

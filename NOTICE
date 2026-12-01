@@ -1,0 +1,157 @@
+ChromIQ
+Copyright (C) Sebastian Reiprich and the ChromIQ contributors.
+Portions Copyright (C) Graeme W. Gill (ArgyllCMS).
+
+ChromIQ is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, version 3 of the License (see LICENSE). It is
+distributed WITHOUT ANY WARRANTY; see the licence for details.
+
+The complete corresponding source code of every ChromIQ release is the
+public repository https://github.com/itsab1989/ChromIQ (the release tag of
+the same version).
+
+
+BUILT ON ARGYLLCMS
+==================
+
+ChromIQ is built on ArgyllCMS by Graeme W. Gill, https://www.argyllcms.com/,
+which is licensed under the GNU Affero General Public License version 3
+(AGPLv3); some of its files are licensed under the GNU General Public
+License version 2 or later, as each file states.
+
+ChromIQ uses ArgyllCMS in three ways:
+
+1. It runs the ArgyllCMS programs (targen, printtarg, chartread, colprof and
+   others) that the user installs.
+2. It ships parts of the ArgyllCMS source code, unchanged or patched, and
+   programs built from them.
+3. It contains code that was derived from ArgyllCMS (listed below).
+
+ABOUT THE DERIVED CODE. Much of the code listed below was written with AI
+tools. Those tools were trained on material that includes the ArgyllCMS
+source code, and their output was compared against the ArgyllCMS source and
+against the output of the ArgyllCMS programs, often function by function.
+Several files say in their own words that they are ports or translations of
+named ArgyllCMS source files. This code is therefore likely to contain
+material copied from ArgyllCMS, and it is not a clean-room implementation.
+Copyright in that material is held by Graeme W. Gill, and the code is
+licensed under the AGPLv3. An earlier statement in
+workflow/profile_engine/__init__.py that this code was "clean-room" and that
+"no Argyll code was copied" was wrong and has been withdrawn (ChromIQ issue
+#218, raised by Graeme W. Gill).
+
+
+PARTS OF CHROMIQ THAT CONTAIN OR ARE DERIVED FROM ARGYLLCMS
+===========================================================
+
+Shipped ArgyllCMS source (copied from ArgyllCMS 3.5.0, Copyright Graeme W.
+Gill; the files keep their own copyright and licence headers):
+
+* native/argyll/
+    A subset of the ArgyllCMS 3.5.0 sources (numlib, icc, cgats, rspl, gamut,
+    xicc, spectro/conv, plot/vrml), with one patch in gamut/gamut.c recorded
+    in native/argyll/PROVENANCE.md. Licence: native/argyll/LICENSE (AGPLv3)
+    and the headers of the individual files.
+* native/instlib/
+    The ArgyllCMS standalone instrument library (the "instlib" file list),
+    plus chartread.c.orig. ChromIQ's patches to these files and ChromIQ's
+    own additions (the cq_*.h headers) are listed in
+    native/instlib/PROVENANCE.md. Licences: native/instlib/License2.txt
+    (GPLv2 or later, the instlib files) and native/instlib/License.txt
+    (AGPLv3, chartread.c.orig), as each file states.
+
+Programs built from ArgyllCMS source:
+
+* native/chartread_helper/
+    ChromIQ's measuring helper: a modified copy of ArgyllCMS's
+    spectro/chartread.c (chromiq_chartread.c, AGPLv3, Copyright Graeme W.
+    Gill, with ChromIQ's changes) and ChromIQ's own C files, built together
+    with native/instlib. One of those C files, chromiq_cal.c, is a port of
+    the calibration handler of ArgyllCMS's spectro/instappsup.c
+    (inst_handle_calibrate, GPLv2 or later, Copyright Graeme W. Gill).
+* native/gammap_helper/
+    ChromIQ's gamut-mapping helper, which runs ArgyllCMS's own gamut mapper
+    and is built from native/argyll. AGPLv3.
+
+Code derived from ArgyllCMS (Python):
+
+* workflow/profile_engine/ (the whole package, the ChromIQ profile engine)
+    Built to reproduce ArgyllCMS colprof, file by file and number by number.
+    It includes, among others:
+    - argyll_cam02.py: ArgyllCMS's CIECAM02 (xicc/cam02.c), with Graeme W.
+      Gill's own modifications to CIECAM02;
+    - cam02.py: CIECAM02 and ArgyllCMS's viewing-condition presets
+      (xicc/xicc.c);
+    - purecolprof.py and cmykport.py: colprof's B2A table construction and
+      CMYK separation (profile/profout.c, xicc/xlut.c, rspl/rev.c);
+    - gammap_port/: a translation of ArgyllCMS's gamut mapping
+      (gamut/gammap.c, gamut/nearsmth.c);
+    - fwa.py: paper whitener compensation as colprof -f does it, after
+      Graeme W. Gill's published method (CIC 2003) and ArgyllCMS;
+    - spectral_data.py: colorimetric tables as tabulated in xicc/xspect.c;
+    - every other module of the package, which was written with the same
+      tools and against the same references.
+* workflow/layout_engine/
+    ChromIQ's chart layout engine, built to lay a chart out as ArgyllCMS
+    printtarg does: geometry.py is a port of printtarg.c's setup_pat,
+    instruments.py holds the instrument constants of printtarg.c,
+    alphix.py is a port of target/alphix.c, and labels.py labels charts as
+    printtarg does. The rest of the package (page rendering, the options
+    printtarg does not have) is ChromIQ's own design, written with the same
+    AI tools and checked against printtarg's output.
+* workflow/profcheck_nchannel.py
+    A profile accuracy check for more than four inks that reproduces
+    ArgyllCMS profcheck (profile/profcheck.c), its output format included.
+* workflow/dual_scan/colour.py
+    Spectrum to CIELAB for the i1Pro 2 dual scan, measured against
+    ArgyllCMS spec2cie and built on the tables in workflow/cie_data.py.
+* workflow/argyll_colorimetry.py
+    Spectrum to XYZ, written to give the results of ArgyllCMS spec2cie
+    (xicc/xspect.c, xsp2cie_sconvert).
+* workflow/cie_data.py, workflow/cr30/colour.py (its illuminant tables),
+  scripts/gen_cie_data.py
+    CIE standard observer and illuminant tables, taken from the tabulation
+    in ArgyllCMS's xicc/xspect.c by scripts/gen_cie_data.py.
+
+Data derived from ArgyllCMS:
+
+* data/scanner_targets/
+    Scanner target recognition files with corrected geometry by Knut Georg
+    Larsson, derived from the recognition files distributed with ArgyllCMS.
+    AGPLv3 (data/scanner_targets/LICENSE and README.md).
+* assets/profiles/
+    Five ICC profiles copied unchanged from ArgyllCMS's ref/ folder, placed
+    in the public domain by Graeme W. Gill in their own copyright tags.
+
+Development tools, not shipped with the application:
+
+* benchmarks/research/
+    The research benchmark written alongside the profile engine, with the
+    same tools and against the same references. It includes CIE tables
+    extracted from ArgyllCMS's xicc/xspect.c (extract_cie_tables.py). AGPLv3
+    like the rest of ChromIQ; treat it as derived from ArgyllCMS.
+
+
+CODE CONTRIBUTED BY OTHERS, UNDER ITS OWN LICENCE
+=================================================
+
+These parts keep the licence their authors gave them. They are combined
+with the rest of ChromIQ as section 13 of the GNU General Public License
+version 3 and section 13 of the GNU Affero General Public License version 3
+allow:
+
+* vendor/fd9-independent/ and the FD-9 integration (workflow/fd9/), written
+  and contributed by lessbones (pull request #213): GPL-3.0-or-later,
+  vendor/fd9-independent/LICENSE, provenance in
+  vendor/fd9-independent/docs/PROVENANCE.md.
+* workflow/barbieri/spectro32_import.py: the reading of Spectro32 files is
+  adapted from barbieri_to_ti3.py by LVTguru (issue #215), offered under the
+  GPL-3.0.
+* workflow/scanner_labels.py: a port of the patch-label logic of rectarg by
+  Knut Georg Larsson (https://github.com/soul-traveller/rectarg), whose
+  repository states the GPL-3.0.
+
+Everything else ChromIQ ships that somebody else wrote (fonts, sounds, a
+test image, a JavaScript bundle, USB libraries and drivers, reference data)
+is listed with its terms in THIRD-PARTY-NOTICES.md.

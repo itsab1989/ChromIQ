@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """4.3.53 fix round 2 (the re-review's MUST-A1): the strip row's clean border at each patch edge
 grows with the speed, ONE rule for planning and cutting (scan.strip_edge_mm).

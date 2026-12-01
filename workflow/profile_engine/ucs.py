@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """CAM16-UCS — the perceptually uniform optimisation space (issue #123, W1).
 
 CIELAB is not perceptually uniform (ΔE2000 exists precisely to patch that),

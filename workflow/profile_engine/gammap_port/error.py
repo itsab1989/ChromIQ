@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Guide-point error functions — nearsmth.c ``aerrf`` (L364–410) and
 ``comperr`` (L254–338), vectorised (AGPL-3.0, Graeme W. Gill).
 

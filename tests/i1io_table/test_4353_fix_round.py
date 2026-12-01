@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """4.3.53 fix round: the rows review's MUST-1 and the inventory's NO REASON items that change the
 job's behaviour (countdown after a person's answer; a failed patch row read once more by itself;

@@ -1,3 +1,4 @@
+# Derived from ArgyllCMS, Copyright Graeme W. Gill, AGPLv3; see NOTICE.
 """Gamut surface substrate for the port — Argyll ``gamut->radial`` /
 ``vector_isect`` equivalents over a point cloud.
 
