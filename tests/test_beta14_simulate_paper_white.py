@@ -25,7 +25,6 @@ import pytest
 from PIL import Image
 
 from workflow import print_preview as PP
-from ui.tiff_preview import _FRAME_SURROUND  # the plain frame, never paper (2026-12-01)
 
 DATA = Path(__file__).parent / "data" / "g_basti_et8550_run1_verify"
 NAME = "ET8550_EpsPremSG_AdobeRGB_CM_Okt26"
@@ -212,7 +211,7 @@ def test_switching_changes_the_page_and_the_frame_and_not_the_view(
     v = w.print_view()
     assert not v["device"] and v["paper_white"] is False
     assert _shown(w)[0, 0].tolist() == [127, 127, 127]          # relative
-    assert w._frame_color == QColor(_FRAME_SURROUND)  # the plain frame, never paper
+    assert w._frame_color == QColor(255, 255, 255)
     assert w.set_paper_white(True)
     assert views.paper_white_chosen() and not views.device_values_chosen()
     v = w.print_view()
@@ -222,7 +221,7 @@ def test_switching_changes_the_page_and_the_frame_and_not_the_view(
     assert w._frame_color == QColor(229, 229, 214)
     assert w.set_paper_white(False)
     assert _shown(w)[0, 0].tolist() == [127, 127, 127]
-    assert w._frame_color == QColor(_FRAME_SURROUND)  # the plain frame, never paper
+    assert w._frame_color == QColor(255, 255, 255)
     assert not views.device_values_chosen()
 
 
@@ -277,7 +276,7 @@ def test_not_offered_without_a_profile(tmp_path, make_preview, views):
     v = w.print_view()
     assert v["device"] and not v["switchable"] and v["paper_white"] is None
     assert w._print_chip.paper_white() is None
-    assert w._frame_color.name() == _FRAME_SURROUND
+    assert w._frame_color.name() == "#ffffff"
     assert w.set_paper_white(False) is False
 
 
@@ -289,7 +288,7 @@ def test_device_values_while_it_is_on_show_the_plain_page(
     assert w._frame_color == QColor(229, 229, 214)
     w.toggle_print_view()
     assert _shown(w)[0, 0].tolist() == [255, 255, 255]
-    assert w._frame_color == QColor(_FRAME_SURROUND)  # the plain frame, never paper
+    assert w._frame_color == QColor(255, 255, 255)
     assert views.paper_white_chosen()                    # still remembered
 
 

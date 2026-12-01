@@ -33,16 +33,7 @@ from core.text_io import read_text
 log = get_logger(__name__)
 
 _REFRESH_DELAY_MS = 80   # debounce repaint
-_BORDER = 15             # display frame: all sides (px)
-#: THE DISPLAY FRAME IS NOT PAPER (Knut, 2026-12-01: the pointer read -3.1 mm at what he
-#: took for the sheet's edge). The frame exists so ink printed hard against the sheet
-#: edge (printtarg's rasters, a chart with 1 mm margins or helper markers at the edge)
-#: does not run straight into the dark window (c53b93bd9). It was white, so it looked
-#: like more paper, and the pointer rightly read below 0 mm on it. It is a neutral grey
-#: now, unlike the paper and unlike both viewer backgrounds, so the sheet ends where the
-#: white ends. Only a tint set on purpose (the soft-proof's paper white, Simulate paper
-#: white) colours it otherwise.
-_FRAME_SURROUND = "#707070"
+_BORDER = 15             # white display border: all sides (px)
 
 # QToolTip block appended to per-widget stylesheets so the tooltip popup
 # uses the active theme even when the source label has its own QSS — on
@@ -2222,7 +2213,7 @@ class TiffPreview(QWidget):
         #: CR30's square grid (#159).
         self._no_swipe: bool = False
         self._pixmap: QPixmap | None = None
-        self._frame_color = QColor(_FRAME_SURROUND)   # the frame around the image
+        self._frame_color = QColor(Qt.GlobalColor.white)   # the margin around the image
         # How much blank paper THIS image already carries, as a fraction of its
         # own smaller side — see _own_margin_fraction. The display frame adds
         # only what is missing, so a chart that brings its own border is not
@@ -2796,8 +2787,7 @@ class TiffPreview(QWidget):
     def set_frame_color(self, color: "QColor | None", *,
                         keep_border: bool = True) -> None:
         """Tint the margin drawn around the image (e.g. to the simulated paper
-        white). ``None`` restores the plain frame (`_FRAME_SURROUND`, never paper
-        white). Repaints if an image is shown.
+        white). ``None`` restores plain white. Repaints if an image is shown.
 
         *keep_border*: the frame keeps its full width while tinted (the
         soft-proof tool). The chart preview's Simulate paper white passes
@@ -2808,8 +2798,7 @@ class TiffPreview(QWidget):
             self._repaint_label()
 
     def _set_frame(self, color: "QColor | None", *, keep_border: bool) -> None:
-        self._frame_color = (QColor(color) if color is not None
-                             else QColor(_FRAME_SURROUND))
+        self._frame_color = QColor(color) if color is not None else QColor(Qt.GlobalColor.white)
         # A tint set on purpose IS the frame's reason to exist — the soft-proof
         # tool draws the paper white around the proof. Recorded as a flag rather
         # than inferred from the colour: that paper white is computed from Lab
@@ -2820,7 +2809,7 @@ class TiffPreview(QWidget):
     def _apply_paper_frame(self) -> None:
         """The chart preview's frame: the simulated paper's colour while the
         page on screen is shown as on paper with the paper white simulated,
-        else the plain frame again (only if this preview tinted it: the soft-proof
+        else white again (only if this preview tinted it: the soft-proof
         tool sets its own). Through the same frame colour the soft-proof
         tool uses, so the frame and the page's own margin (device white,
         which the absolute rendering also turns into the paper's colour)
