@@ -8175,13 +8175,13 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                 # to the spacer the engine will recolour (#93).
                 from workflow.layout_engine import geometry, permutation
                 geom, w_mm, h_mm = self._engine_geom_from_recipe(recipe)
-                self._engine_spacer_rects = geometry.spacer_rects_px(
+                self._engine_spacer_rects = geometry.page_spacer_rects_px(
                     geom, w_mm, h_mm, result.layout, kw["dpi"])
                 # Patch rects (per slot) + the grid-index→slot permutation, so
                 # the "Highlight selected" overlay can outline the right patches.
-                pr = geometry.patch_rects_px(geom, w_mm, h_mm, result.layout,
-                                             kw["dpi"], recipe.strip_pattern,
-                                             recipe.patch_pattern)
+                pr = geometry.page_patch_rects_px(geom, w_mm, h_mm, result.layout,
+                                                  kw["dpi"], recipe.strip_pattern,
+                                                  recipe.patch_pattern)
                 self._engine_patch_rects = {(d["page"], d["slot"]): d for d in pr}
                 # the chart's own order when it has one (R7, an i1iO's)
                 self._engine_slots = (

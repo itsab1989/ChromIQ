@@ -398,6 +398,9 @@ def build_chart(
     nolimit: bool = False,
     clip_border_width: float = 26.0,
     clip_side: str = "left",
+    #: "Strip label position" (`strip_frame`): "top", every chart of today. "left"
+    #: is refused until the engine lays it out (the i1iO redesign, step 3).
+    strip_label_side: str = "top",
     clip_content_mode: str = "off",
     # B8-1402: carried by `LayoutRecipe.build_kwargs` so a chart restored from
     # its build settings keeps the kind a clip border switched On takes (K57).
@@ -836,6 +839,10 @@ def build_chart(
                              image_scale=clip_image_scale,
                              image_offset_x_mm=clip_image_offset_x,
                              image_offset_y_mm=clip_image_offset_y))
+    from . import strip_frame as _strip_frame
+    if not _strip_frame.is_top(strip_label_side):
+        raise ValueError("strip label position "
+                         f"{_strip_frame.side_of(strip_label_side)!r} is not laid out yet")
     target = ti1_reader.read_ti1(ti1_path)
     # What goes on paper. Differs from `target` only under -K.
     printed = target

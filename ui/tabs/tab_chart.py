@@ -31874,9 +31874,12 @@ class TabChart(QWidget):
         if w_mm <= 0 or h_mm <= 0:
             return None
         lay = geometry.compute(geom, w_mm, h_mm, int(m.group(1)))
-        lines = geometry.helper_marker_lines_mm(
+        lines = geometry.page_helper_marker_lines_mm(
             geom, w_mm, h_mm, lay, edge_mm=edge_mm, length_mm=len_mm,
             per_patch=per_patch, top_bottom=top_bottom, sides=sides)
+        # the page the dashes are drawn on (`strip_frame`; Top: the sheet itself)
+        from workflow.layout_engine import strip_frame as _sf
+        w_mm, h_mm = _sf.page_size(geom.strip_label_side, w_mm, h_mm)
         wanted = (True, edge_mm, len_mm, per_patch, top_bottom, sides)
         printed = tuple(getattr(rec, k) for k in self._HM_KEYS)
         # AND THE SHEET'S SIDE OF THE COMPARISON READS THEM THE SAME WAY.

@@ -248,6 +248,13 @@ def edge_spacers_effect(recipe: "LayoutRecipe") -> str:
     return "changes" if room else "no_room"
 
 
+
+def _strip_side_of(value) -> str:
+    """A stored "Strip label position" as "top" or "left" (`strip_frame.side_of`)."""
+    from .strip_frame import side_of
+    return side_of(value)
+
+
 @dataclass
 class LayoutRecipe:
     instrument: str = "i1"
@@ -371,6 +378,11 @@ class LayoutRecipe:
     #: (`workflow.i1io.pieces.Plan.token`); read from a chart without one it is
     #: "one" (`from_channels_json`). Written only for "IO2" and only a token.
     i1io_pieces: str = ""
+    #: "STRIP LABEL POSITION" (`workflow.layout_engine.strip_frame`): "top", every
+    #: chart and preset of today; "left", the strips across the page with their
+    #: labels on the left (the i1iO table, not offered yet). Written only when it is
+    #: not "top", so no recipe of today gains a key.
+    strip_label_side: str = "top"
     #: THE i1iSis CHART'S OWN OPTIONS (a Beta, `workflow.isis.chart`): the
     #: model width ("" / "standard" or "xl"), the header length, tight
     #: margins, the barcode, the trailer, the feed arrows, the dashed
@@ -693,6 +705,8 @@ class LayoutRecipe:
         if self.instrument != "IO2" or not str(
                 self.i1io_pieces or "").startswith("v1;"):
             d.pop("i1io_pieces", None)
+        if _strip_side_of(self.strip_label_side) == "top":
+            d.pop("strip_label_side", None)
         for _f, _dflt in ISIS_FIELD_DEFAULTS.items():
             if self.instrument != "XRISIS" or d.get(_f) == _dflt:
                 d.pop(_f, None)
@@ -744,6 +758,8 @@ class LayoutRecipe:
             kw["i1io_limits"] = _limits_of(kw["i1io_limits"])
         if "i1io_pieces" in kw:
             kw["i1io_pieces"] = str(kw["i1io_pieces"] or "")
+        if "strip_label_side" in kw:
+            kw["strip_label_side"] = _strip_side_of(kw["strip_label_side"])
         # a division is read back only from a chart's record (`from_stored`),
         # never from a preset, the defaults or the per-target settings
         kw.pop("isis_pieces", None)
@@ -769,6 +785,8 @@ class LayoutRecipe:
             cm_stagger=bool(d.get("cm_stagger", False)),
             # absent in every recipe written before #159 -> OFF
             hex_flat_top=bool(d.get("hex_flat_top", False)),
+            # absent in every kwargs written before "Strip label position" -> Top
+            strip_label_side=_strip_side_of(d.get("strip_label_side")),
             use_instrument_margins=bool(d.get("use_instrument_margins", False)),
             spacer_mode=d.get("spacer_mode", "colored"),
             spacer_palette=list(d.get("spacer_palette") or []),
@@ -1161,6 +1179,8 @@ class LayoutRecipe:
             kw["i1io_limits"] = int(self.i1io_limits)
         if self.instrument == "IO2" and self.i1io_pieces:
             kw["i1io_pieces"] = self.i1io_pieces
+        if _strip_side_of(self.strip_label_side) != "top":
+            kw["strip_label_side"] = _strip_side_of(self.strip_label_side)
         # The i1iSis chart's own options, only those that differ from its
         # defaults (see the fields).
         if self.instrument == "XRISIS":

@@ -1262,6 +1262,76 @@ def spacer_rects_px(geom: Geom, paper_w_mm: float, paper_h_mm: float,
     return out
 
 
+# ---- the same rects ON THE PAGE ("Strip label position", `strip_frame`) ----------------------
+#
+# The producers above work in the strip frame, which the renderer draws in. What a person
+# sees (the preview's overlays, the margin inspector, the page coverage, the patch set
+# editor) is the PAGE. These are the one door from the one to the other: with the strip
+# labels on Top (every chart of today) they give back exactly what the producer gave.
+# *paper_w_mm* x *paper_h_mm* is the strip frame's sheet, as the producers take it.
+
+def _strip_h_px(paper_h_mm: float, dpi: int) -> int:
+    return max(1, round(float(paper_h_mm) * dpi / 25.4))
+
+
+def page_patch_rects_px(geom: Geom, paper_w_mm: float, paper_h_mm: float,
+                        layout: Layout, dpi: int, *args, **kw) -> list[dict]:
+    """`patch_rects_px`, on the page."""
+    from . import strip_frame
+    rects = patch_rects_px(geom, paper_w_mm, paper_h_mm, layout, dpi, *args, **kw)
+    return strip_frame.page_px_rects(geom.strip_label_side, rects,
+                                     _strip_h_px(paper_h_mm, dpi))
+
+
+def page_spacer_rects_px(geom: Geom, paper_w_mm: float, paper_h_mm: float,
+                         layout: Layout, dpi: int) -> list[dict]:
+    """`spacer_rects_px`, on the page."""
+    from . import strip_frame
+    rects = spacer_rects_px(geom, paper_w_mm, paper_h_mm, layout, dpi)
+    return strip_frame.page_px_rects(geom.strip_label_side, rects,
+                                     _strip_h_px(paper_h_mm, dpi))
+
+
+def page_strip_rects_px(geom: Geom, paper_w_mm: float, paper_h_mm: float,
+                        layout: Layout, dpi: int) -> list[dict]:
+    """`strip_rects_px`, on the page."""
+    from . import strip_frame
+    rects = strip_rects_px(geom, paper_w_mm, paper_h_mm, layout, dpi)
+    return strip_frame.page_px_rects(geom.strip_label_side, rects,
+                                     _strip_h_px(paper_h_mm, dpi))
+
+
+def page_helper_marker_lines_mm(geom: Geom, paper_w_mm: float, paper_h_mm: float,
+                                layout: Layout, **kw
+                                ) -> "list[tuple[float, float, float, float]]":
+    """`helper_marker_lines_mm`, on the page. *top_bottom* and *sides* name PAGE edges,
+    as the person ticks them."""
+    from . import strip_frame
+    side = geom.strip_label_side
+    if not strip_frame.is_top(side) and ("top_bottom" in kw or "sides" in kw):
+        kw = dict(kw)
+        kw["top_bottom"], kw["sides"] = kw.get("sides", True), kw.get("top_bottom", True)
+    lines = helper_marker_lines_mm(geom, paper_w_mm, paper_h_mm, layout, **kw)
+    return strip_frame.page_lines(geom.strip_label_side, lines, paper_w_mm, paper_h_mm)
+
+
+def page_clip_area_mm(geom: Geom, paper_h_mm: float, paper_w_mm: float | None = None,
+                      content_lines: int = 0, content_size_pt: float = 0.0,
+                      ) -> tuple[float, float, float, float] | None:
+    """`clip_area_mm` as ``(x, y, w, h)`` on the page."""
+    from . import strip_frame
+    area = clip_area_mm(geom, paper_h_mm, paper_w_mm, content_lines, content_size_pt)
+    side = geom.strip_label_side
+    if area is None or strip_frame.is_top(side):
+        return area
+    x, y, w, h = area
+    if paper_w_mm is None:
+        raise ValueError("the clip area on the page needs the paper width")
+    X0, Y0, X1, Y1 = strip_frame.page_rect(side, (x, y, x + w, y + h),
+                                           paper_w_mm, paper_h_mm)
+    return (X0, Y0, X1 - X0, Y1 - Y0)
+
+
 def patches_per_sheet(geom: Geom, paper_w_mm: float, paper_h_mm: float,
                       *, scanc: int = 0) -> int:
     """Max **test** patches that fit on one sheet for *geom* (the calculator).

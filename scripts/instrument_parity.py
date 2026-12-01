@@ -157,6 +157,9 @@ ALTERNATES: dict[str, Any] = {
 
 #: Recipe fields that are not an option of their own, and why.
 NOT_A_CANDIDATE = {
+    "strip_label_side": "Strip label position, only the engine's seam so far (the i1iO "
+                        "redesign): no panel offers it and a Left build is refused "
+                        "(tests/test_strip_label_position_seam.py)",
     "i1io_pieces": "the pieces a stored i1iO chart on a large sheet was made "
                    "as, recorded by Generate (tests/test_i1io_pieces.py)",
     "isis_pieces": "the pieces a stored i1iSis chart on a sheet its model "

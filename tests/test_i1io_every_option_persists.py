@@ -181,6 +181,9 @@ NOT_AN_I1IO_OPTION = {
     "clip_image_offset_x_mm": "image content only; walked by the clip tests",
     "clip_image_offset_y_mm": "image content only; walked by the clip tests",
     "clip_border_free_space": "derived from the content mode",
+    "strip_label_side": "Strip label position, only the engine's seam so far "
+                        "(the i1iO redesign, step 2): no panel offers it and a "
+                        "Left build is refused; tests/test_strip_label_position_seam.py",
     "avoid_dark_light_neighbours": "R7 rearranges hand-held strip charts "
                                    "only; greyed for the i1iO",
     # the page-output Beta (#215), which this module leaves off: a page
