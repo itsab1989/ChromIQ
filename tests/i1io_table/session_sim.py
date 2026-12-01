@@ -120,6 +120,8 @@ IDENTITY = "005D010702"
 #: 1 Dec 2026: the second owner's real i1iO 2 (issue 129, comment 7307243188): firmware 1.08
 IDENTITY_FW108 = "005D010802"
 K2 = "0B600000000013"
+#: 1 Dec 2026: the second owner's real i1iO 2's k2 (issue 129, comment 7321428090)
+K2_SECOND = "0B40000000000C"
 HOME = (1102, 0)
 _HOST_RE = re.compile(r";([a-z][0-9])([0-9a-f]*)([0-9a-f]{2})")
 FAKE_SERIAL = "SIM0000TEST"
@@ -205,7 +207,7 @@ class Fault:
 
 FAULT_KINDS = ("no_answer", "no_done", "late", "bad_checksum", "garbled", "status",
                "wrong_cid", "stray", "extra_line", "blocked", "drift", "unplug", "free",
-               "identity", "refuse", "a0_other", "a0_after_hand", "k2_other", "memory_short",
+               "identity", "refuse", "a0_other", "a0_after_hand", "k2_other", "k2_short", "k2_not_hex", "memory_short",
                "memory_bad_start", "long_line", "slow_motion", "fast_motion", "short_homing")
 #: "short_homing" (4.3.51 fix round, review MUST-1): the homing (i1) answers done with status 0 in
 #: its usual time, but the arm stops short of its resting place, on the way it came: *value* is
@@ -251,6 +253,9 @@ class SimTable:
     #: 1 Dec 2026: what a1 answers (default: the recorded table, firmware 1.07; IDENTITY_FW108
     #: is the second owner's real table). The fault "identity" still answers a non-i1iO 2.
     identity: str = IDENTITY
+    #: 1 Dec 2026: what k2 answers (default: the recorded table; K2_SECOND is the second
+    #: owner's). The fault "k2_other" still answers 0B600000000014.
+    k2: str = K2
 
     def __post_init__(self):
         self._rng = random.Random(self.seed)
@@ -555,7 +560,11 @@ class SimTable:
         if cid == "a1":
             return 0, ("005D010800" if kind == "identity" else self.identity), 0.0
         if cid == "k2":
-            return 0, ("0B600000000014" if kind == "k2_other" else K2), 0.0
+            if kind == "k2_short":
+                return 0, self.k2[:12], 0.0
+            if kind == "k2_not_hex":
+                return 0, self.k2[:13] + "G", 0.0
+            return 0, ("0B600000000014" if kind == "k2_other" else self.k2), 0.0
         if cid == "u8":
             data = (_memory_a(self.stored_tile, getattr(self, "serial", None))
                     if a == "000060000100" else _memory_b())

@@ -70,10 +70,9 @@ def test_the_recorded_identity_is_kept_and_no_longer_an_exact_check():
     assert tbl.RECORDED_IDENTITY == sim_mod.IDENTITY == "005D010702"
     assert tbl.table_firmware(tbl.RECORDED_IDENTITY) == tbl.RECORDED_FIRMWARE
     assert "identity" not in tbl.EXACT_DATA
-    # k2 is not the firmware: it stays exact, under its own reason
-    assert tbl.EXACT_DATA["k2"] == sim_mod.K2
-    assert J.doubt_id("the table answered k2 with 0B600000000014, not with the recorded "
-                      "0B600000000013") == "table_describes_itself_differently"
+    # 1 Dec 2026 (the owner: "only write it into the log"): k2 is no longer an exact check
+    assert "k2" not in tbl.EXACT_DATA
+    assert tbl.RECORDED_K2 == sim_mod.K2
 
 
 # ---- the job on the simulated table --------------------------------------------------------------
@@ -101,13 +100,78 @@ def test_a_table_that_is_no_i1io2_stops_after_its_first_answer_and_nothing_moves
     assert sim.received == [";a133"] and not _moves(sim.received)
 
 
-def test_a_k2_answer_never_seen_still_stops_before_anything_moves():
-    job, sim, _t = H.make_job(identity=sim_mod.IDENTITY_FW108)
-    sim.inject("k2_other", "k2")
+def test_a_k2_answer_never_seen_is_accepted_and_only_logged():
+    """1 Dec 2026, the owner: "could we be less strict on this answer anyway and only write it
+    into the log?" A well-formed k2 nobody has seen goes on, byte for byte as the recorded
+    table, and is named in the session log."""
+    res7, _job7, sim7, _p = H.run_steps(STEPS)
+    res, job, sim, _p = H.run_steps(STEPS, identity=sim_mod.IDENTITY_FW108,
+                                    k2="0B600000000014")
+    assert [r.kind for r in res] == [r.kind for r in res7]
+    assert all(r.ok for r in res[:-1]), [(r.step, r.reason) for r in res]
+    assert sim.received == sim7.received and sim.violations == []
+    assert job._table.k2_answer == "0B600000000014" and job._table.k2_known is False
+    session = "\n".join(job.diag.lines)
+    assert ("the table describes itself with k2 = 0B600000000014, an answer ChromIQ has not "
+            "seen from an i1iO 2 so far") in session
+
+
+# ---- 1 Dec 2026: the second owner's table, exactly as it answered (issue 129, 7321428090) -------
+
+def test_the_second_owner_s_k2_is_a_known_answer_with_its_source():
+    assert tbl.k2_known(sim_mod.K2_SECOND) and tbl.k2_known(sim_mod.K2)
+    assert "7321428090" in tbl.KNOWN_K2[sim_mod.K2_SECOND]
+    assert not tbl.k2_known("0B600000000014")
+    reply = tbl.parse_done(_done_line("k2", sim_mod.K2_SECOND), "k2")
+    assert reply.data == "0B40000000000C"
+
+
+def test_his_exact_answers_go_on_and_get_exactly_the_recorded_table_s_lines():
+    """a1 005D010802, a1 005D010802, k2 0B40000000000C (his 4.3.83 session.log): the START goes
+    on, and the table gets byte for byte what the recorded table gets."""
+    res7, _job7, sim7, _p = H.run_steps(STEPS)
+    res, job, sim, _p = H.run_steps(STEPS, identity=sim_mod.IDENTITY_FW108,
+                                    k2=sim_mod.K2_SECOND)
+    assert sim.received[:3] == [";a133", ";a133", ";k228"]
+    assert [r.kind for r in res] == [r.kind for r in res7]
+    assert all(r.ok for r in res[:-1]), [(r.step, r.reason) for r in res]
+    assert _moves(sim.received)
+    assert sim.received == sim7.received and sim.violations == []
+    t = job._table
+    assert (t.firmware, t.k2_answer, t.k2_known) == ("1.08", "0B40000000000C", True)
+    session = "\n".join(job.diag.lines)
+    assert "the table's firmware is 1.08" in session
+    assert ("the table describes itself with k2 = 0B40000000000C, an answer a real i1iO 2 has "
+            "given before") in session
+    assert "a1 = 005D010802, k2 = 0B40000000000C" in session
+    assert job.reach_diag["model"]["k2"] == "0B40000000000C"
+
+
+@pytest.mark.parametrize("fault", ["k2_short", "k2_not_hex", "status", "bad_checksum",
+                                   "no_answer"])
+def test_a_malformed_k2_still_stops_before_anything_moves(fault):
+    job, sim, _t = H.make_job(identity=sim_mod.IDENTITY_FW108, k2=sim_mod.K2_SECOND)
+    sim.inject(fault, "k2")
     r = H.Person(job, sim).drive(job.open())
-    assert r.kind == J.Kind.STOPPED and r.reason == "table_describes_itself_differently"
-    assert r.detail.get("answer") == "0B600000000014"
+    assert r.kind == J.Kind.STOPPED, (r.kind, r.reason)
+    assert sim.received == [";a133", ";a133", ";k228"]
     assert not _moves(sim.received)
+    if fault in ("k2_short", "k2_not_hex"):
+        assert r.reason == "table_describes_itself_differently"
+    # the firmware was written in plain words before the stop
+    session = "\n".join(job.diag.lines)
+    assert "the table's firmware is 1.08" in session
+    i_fw = session.index("the table's firmware is 1.08")
+    i_stop = session.index("nothing more is sent")
+    assert i_fw < i_stop
+
+
+def test_a_k2_of_the_wrong_length_is_named_in_the_stop():
+    job, sim, _t = H.make_job(identity=sim_mod.IDENTITY_FW108, k2=sim_mod.K2_SECOND)
+    sim.inject("k2_short", "k2")
+    H.Person(job, sim).drive(job.open())
+    session = "\n".join(job.diag.lines)
+    assert "answer to k2 has 12 data characters, expected 14 (0B4000000000)" in session
 
 
 # ---- the logs ------------------------------------------------------------------------------------
@@ -139,6 +203,31 @@ def test_the_firmware_is_in_the_app_log_at_start(qtbot, monkeypatch, tmp_path, s
     app = _app_firmware_lines(caplog)
     assert len(app) == 1, app
     assert f"firmware={firmware}" in app[0] and "recorded=1.07" in app[0] and words in app[0]
+    assert "k2=0B600000000013" in app[0] and "k2_known=yes" in app[0]
+
+
+def test_firmware_and_an_unseen_k2_are_in_the_app_log(qtbot, monkeypatch, tmp_path, settings,
+                                                      caplog):
+    caplog.set_level(logging.INFO, logger="chromiq.events")
+    sim = WindowSim(identity=sim_mod.IDENTITY_FW108, k2="0B600000000014")
+    win, sim, run, p, *_ = _unguided(qtbot, monkeypatch, tmp_path, settings, sim=sim)
+    _to_done(p)
+    app = _app_firmware_lines(caplog)
+    assert len(app) == 1, app
+    assert "firmware=1.08" in app[0] and "k2=0B600000000014" in app[0]
+    assert "k2_known=no" in app[0] and "only logged" in app[0]
+    assert sim.sim.violations == []
+
+
+def test_firmware_is_in_the_app_log_even_when_k2_stops_the_start(qtbot, monkeypatch, tmp_path,
+                                                                settings, caplog):
+    caplog.set_level(logging.INFO, logger="chromiq.events")
+    sim = WindowSim(identity=sim_mod.IDENTITY_FW108, table_faults=[("k2_not_hex", "k2")])
+    win, sim, run, p, *_ = open_window(qtbot, monkeypatch, tmp_path, settings, sim=sim)
+    p.drive_until(("stopped", "refused", "done"))
+    app = _app_firmware_lines(caplog)
+    assert len(app) == 1 and "firmware=1.08" in app[0], app
+    assert not _moves(sim.sim.received)
 
 
 # ---- what the person reads -----------------------------------------------------------------------
