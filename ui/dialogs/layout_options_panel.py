@@ -6360,7 +6360,27 @@ class LayoutOptionsPanel(QWidget):
                 else bool(self._clip)
         if inst in ("CM", "SS", "CR30"):
             return hasattr(self, "clip_content_mode") and self.clip_enabled()
+        if inst == "IO2":
+            # the i1iO's own clip border (an option, `LayoutRecipe.
+            # i1io_clip_border`): "Clip area" and the content preview showed
+            # "—" and nothing for it (Knut, 2026-12-01)
+            return bool(self._i1io_clip_now())
         return False
+
+    @staticmethod
+    def _clip_band_build_kwargs(recipe) -> dict:
+        """THE ONE SOURCE OF THE CLIP BAND'S GEOMETRY for "Clip area" and the
+        content preview: the build kwargs the chart's band is laid out from.
+        For the i1iO that is what its build fixes (`workflow.i1io.chart.
+        fixed_build_kwargs`: the band down the page's left edge, its own text
+        distances), not the panel's raw values, which its build overrides.
+        When the i1iO's band moves (the redesign puts it along the top), only
+        this source changes."""
+        kw = recipe.build_kwargs()
+        if getattr(recipe, "instrument", "") == "IO2":
+            from workflow.i1io.chart import fixed_build_kwargs
+            kw = fixed_build_kwargs(kw)
+        return kw
 
     # Scoped to the spinbox classes so the red outline MERGES with the
     # widget's own per-widget stylesheet instead of replacing it. The margin /
@@ -7055,7 +7075,8 @@ class LayoutOptionsPanel(QWidget):
             inst, paper = self._inst, self._preview_paper()
         try:
             r = self.apply_to_recipe(LayoutRecipe(instrument=inst, paper=paper))
-            geom = instruments.geom_from_build_kwargs(r.build_kwargs())
+            geom = instruments.geom_from_build_kwargs(
+                self._clip_band_build_kwargs(r))
             w_mm, h_mm = papers.piece_mm_of(r)
         except Exception:      # noqa: BLE001 — a preview is never fatal
             return None
