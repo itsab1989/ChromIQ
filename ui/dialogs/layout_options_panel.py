@@ -4255,7 +4255,56 @@ class LayoutOptionsPanel(QWidget):
             # underline and alignment, and the sheet text's face and size
             *self._i1io_label_controls(),
             # OPTIONS OPEN, DEFAULTS SAFE (the owner, 2026-11-13, Job D)
-            *self._i1io_open_controls()) if c is not None)
+            *self._i1io_open_controls(),
+            # "PRIORITISE CHART AREA, THEN FIT PATCHES" on a chart laid out by
+            # Knut's rules (his answer 3); a 4.3.83 chart stays patch-first
+            *(self._i1io_area_controls()
+              if (self._i1io_area_live()
+                  and getattr(self, "_i1io_saved", None) is not None)
+              else ()))
+            if c is not None)
+
+    #: The "Create layout" choice and its area fields.
+    _I1IO_AREA_CONTROLS = ("layout_mode", "area_method", "area_min_patch",
+                           "area_ratio", "area_cols", "area_rows")
+
+    def _i1io_area_controls(self) -> tuple:
+        return tuple(getattr(self, n, None) for n in self._I1IO_AREA_CONTROLS)
+
+    def _i1io_area_live(self) -> bool:
+        """Whether "Prioritise chart area, then fit patches" is offered for
+        the i1iO chart in the panel: on a chart laid out by Knut's rules
+        (rule 1, his answer 3: "it should be possible to also use [it] for an
+        i1iO chart"; the engine lays it out, `workflow.i1io.chart.
+        fixed_build_kwargs`). A 4.3.83 chart (rule 0) was always patch-first
+        and stays so, greyed with its reason."""
+        return int(getattr(self, "_i1io_rules", 0) or 0) >= 1
+
+    def _i1io_sync_area_live(self) -> None:
+        """While the i1iO is chosen, the layout choice and its area fields are
+        live on a rule-1 chart and greyed (with their reason) on a rule-0
+        one. What the i1iO found is kept for leaving (`_i1io_saved`)."""
+        saved = getattr(self, "_i1io_saved", None)
+        if saved is None:
+            return
+        live = self._i1io_area_live()
+        index = {id(c): i for i, (c, _e, _t) in enumerate(saved["controls"])}
+        for c in self._i1io_area_controls():
+            if c is None:
+                continue
+            i = index.get(id(c))
+            if live:
+                if i is not None:
+                    _c, _was, tip = saved["controls"][i]
+                    c.setToolTip(tip)
+                c.setEnabled(True)
+            else:
+                if i is None:
+                    saved["controls"].append((c, c.isEnabled(), c.toolTip()))
+                c.setEnabled(False)
+                c.setToolTip(self._i1io_reason_for(c))
+        # (patch-first on a rule-0 chart is shown by `_i1io_show_what_applies`;
+        # nothing here calls back into the panel's own rules, which call this)
 
     def _i1io_open_controls(self) -> tuple:
         """The controls Job D opened for the i1iO (greyed before only
@@ -4350,7 +4399,9 @@ class LayoutOptionsPanel(QWidget):
         from workflow.i1io.chart import align_of
         from workflow.layout_engine import page_frame as _pf
         return {"margins": {"t": t, "r": r, "b": b, "l": lt},
-                "layout_mode": "patch_first",
+                # patch-first on a 4.3.83 chart; a rule-1 chart's own choice
+                "layout_mode": (None if self._i1io_area_live()
+                                else "patch_first"),
                 # the live alignment box shows the chosen one, else the
                 # i1iO's own (the same with marks or without)
                 "patch_align": _pf.landscape_align_of_upright(align_of(
@@ -4412,7 +4463,7 @@ class LayoutOptionsPanel(QWidget):
                                ("patch_align", want["patch_align"]),
                                *want["combos"].items()):
                 combo = getattr(self, name, None)
-                if combo is None:
+                if combo is None or data is None:
                     continue
                 i = combo.findData(data)
                 if i >= 0 and combo.currentIndex() != i:
@@ -5179,6 +5230,7 @@ class LayoutOptionsPanel(QWidget):
         # it may have had any of them on.
         self._i1io_own_apply(getattr(self, "_i1io_own_values", None)
                              or self._i1io_own_factory())
+        self._i1io_sync_area_live()
         if getattr(self, "_i1io_saved", None) is not None:
             self._i1io_show_what_applies()     # Clip and Alignment show them
         i = self.spacer_mode.findData(SPACER_MODE.value)
@@ -5285,6 +5337,8 @@ class LayoutOptionsPanel(QWidget):
                 continue
             control.setEnabled(False)
             control.setToolTip(why)
+        # "Prioritise chart area" by the loaded recipe's rule version
+        self._i1io_sync_area_live()
         # item 80d: and what an i1iO honeycomb does not read, with its own reason
         self._i1io_hex_hold()
         # …and the clip border's side, which a loaded recipe has just set
