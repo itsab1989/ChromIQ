@@ -68,7 +68,11 @@ def test_the_clip_area_and_its_preview_are_shown(panel, qapp, paper, kind):
     assert r.i1io_clip_border is True
     area = _printed_area(r)
     assert area is not None
-    _x, _y, w_mm, h_mm = area
+    _x, _y, h_mm, w_mm = area
+    # the band along the TOP of the landscape sheet (the redesign, step 5): its
+    # area is worked out on the upright page it is drawn on, and named as the
+    # sheet shows it, the long side first
+    assert w_mm > h_mm
     dpi = int(panel.dpi.value())
     assert panel.clip_dims_label.text() == tr(
         "{w:.0f} × {h:.0f} mm  ({wp} × {hp} px @ {dpi} dpi)").format(

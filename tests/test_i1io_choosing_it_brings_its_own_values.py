@@ -111,8 +111,10 @@ def test_a_loaded_recipe_brings_its_own(panel):
                   helper_markers=True)
     panel.set_recipe(rec)
     r = panel.get_recipe()
-    assert (r.offset_x_mm, r.helper_markers) == (2.0, True)
-    assert r.offset_y_mm == 0.0
+    # an old save is in the upright page's words: its X (across the printed
+    # page) is Y on the landscape sheet (`page_frame.old_recipe_to_landscape`)
+    assert (r.offset_y_mm, r.helper_markers) == (2.0, True)
+    assert r.offset_x_mm == 0.0
 
 
 def test_a_loaded_i1pro_recipes_markers_stay_the_i1pros(panel):

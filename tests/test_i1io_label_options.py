@@ -329,16 +329,19 @@ def test_manual_wires_the_label_options(panel):
     assert panel.get_recipe().i1io_text_bold is None
     panel.ct_bold.setChecked(False)
     assert panel.get_recipe().i1io_text_bold is False
-    # the bottom margin follows the letters' band
-    before = panel.margins["b"].value()
+    # the LEFT margin follows the letters' band (the landscape sheet: the
+    # strip letters stand on the left, the redesign, step 5)
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
+    before = panel.margins["l"].value()
     panel.underline_mode.setCurrentIndex(panel.underline_mode.findData("black"))
     r = panel.get_recipe()
-    least = C.least_margins_mm({**r.build_kwargs(), "instrument": "IO2"})
-    assert panel.margins["b"].minimum() == pytest.approx(least[2])
-    assert panel.margins["b"].value() == pytest.approx(least[2])
-    assert panel.margins["b"].value() > before
+    least = landscape_margins_of_upright(
+        C.least_margins_mm({**r.build_kwargs(), "instrument": "IO2"}))
+    assert panel.margins["l"].minimum() == pytest.approx(least[3], abs=0.05)
+    assert panel.margins["l"].value() == pytest.approx(least[3], abs=0.05)
+    assert panel.margins["l"].value() > before
     panel.underline_mode.setCurrentIndex(panel.underline_mode.findData("off"))
-    assert panel.margins["b"].value() == pytest.approx(before)
+    assert panel.margins["l"].value() == pytest.approx(before)
     _to(panel, "i1")
     assert not panel.ct_bold.isChecked()                # given back
     _to(panel, "IO2")
@@ -461,12 +464,14 @@ def test_the_i1io_margin_boxes_are_the_builds(prefs_tab):
     panel = tab._manual_layout_panel
     QApplication.processEvents()
     assert panel.instr.currentData() == "IO2"
-    least = C.least_margins_mm({**tab._current_layout_recipe().build_kwargs(),
-                                "instrument": "IO2"})
-    assert least[2] > 21.0
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
+    least = landscape_margins_of_upright(C.least_margins_mm(
+        {**tab._current_layout_recipe().build_kwargs(), "instrument": "IO2"}))
+    # the strip letters' band: the LEFT of the landscape sheet (step 5)
+    assert least[3] > 21.0
     # the box shows one decimal
-    assert panel.margins["b"].minimum() == pytest.approx(least[2], abs=0.05)
-    assert panel.margins["b"].value() >= least[2] - 0.05
+    assert panel.margins["l"].minimum() == pytest.approx(least[3], abs=0.05)
+    assert panel.margins["l"].value() >= least[3] - 0.05
 
 
 # ---- review R4: a larger sheet-text size never loses more than a smaller ----

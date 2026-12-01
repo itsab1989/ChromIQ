@@ -268,7 +268,6 @@
     "panel.area_min_patch",
     "panel.area_ratio",
     "panel.area_rows",
-    "panel.clip_side",
     "panel.clip_text_font",
     "panel.cm_stagger_cb",
     "panel.hex_flat_top_cb",
@@ -279,7 +278,6 @@
     "panel.row_indicator_rotation",
     "panel.sscale",
     "panel.stamp_command",
-    "panel.text_edge_top",
     "panel.use_instr_margins"
    ],
    "aspect": "enabled",
@@ -647,18 +645,6 @@
    "check": "control",
    "mode": "manual",
    "instrument": "IO2",
-   "item": [
-    "panel.indicator_rotation",
-    "panel.row_indicator_rotation"
-   ],
-   "aspect": "value",
-   "expected": 90,
-   "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
-  },
-  {
-   "check": "control",
-   "mode": "manual",
-   "instrument": "IO2",
    "item": "panel.layout_mode",
    "aspect": "value",
    "expected": "patch_first",
@@ -670,7 +656,7 @@
    "instrument": "IO2",
    "item": "panel.margins[b]",
    "aspect": "value",
-   "expected": 21.0,
+   "expected": 15.0,
    "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
   },
   {
@@ -679,7 +665,7 @@
    "instrument": "IO2",
    "item": "panel.margins[l]",
    "aspect": "value",
-   "expected": 16.0,
+   "expected": 21.0,
    "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
   },
   {
@@ -688,7 +674,7 @@
    "instrument": "IO2",
    "item": "panel.margins[r]",
    "aspect": "value",
-   "expected": 15.0,
+   "expected": 12.0,
    "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
   },
   {
@@ -697,7 +683,7 @@
    "instrument": "IO2",
    "item": "panel.margins[t]",
    "aspect": "value",
-   "expected": 12.0,
+   "expected": 16.0,
    "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
   },
   {
@@ -731,10 +717,7 @@
    "check": "control",
    "mode": "manual",
    "instrument": "IO2",
-   "item": [
-    "panel.patch_y",
-    "panel.text_edge_clip"
-   ],
+   "item": "panel.patch_y",
    "aspect": "value",
    "expected": 10.0,
    "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
@@ -902,7 +885,6 @@
     "panel.area_min_patch",
     "panel.area_ratio",
     "panel.area_rows",
-    "panel.clip_side",
     "panel.clip_text_font",
     "panel.cm_stagger_cb",
     "panel.hex_flat_top_cb",
@@ -913,7 +895,6 @@
     "panel.row_indicator_rotation",
     "panel.sscale",
     "panel.stamp_command",
-    "panel.text_edge_top",
     "panel.use_instr_margins"
    ],
    "aspect": "enabled",
@@ -1334,18 +1315,6 @@
    "check": "control",
    "mode": "manual_engine_off",
    "instrument": "IO2",
-   "item": [
-    "panel.indicator_rotation",
-    "panel.row_indicator_rotation"
-   ],
-   "aspect": "value",
-   "expected": 90,
-   "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
-  },
-  {
-   "check": "control",
-   "mode": "manual_engine_off",
-   "instrument": "IO2",
    "item": "panel.layout_mode",
    "aspect": "value",
    "expected": "patch_first",
@@ -1357,7 +1326,7 @@
    "instrument": "IO2",
    "item": "panel.margins[b]",
    "aspect": "value",
-   "expected": 21.0,
+   "expected": 15.0,
    "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
   },
   {
@@ -1366,7 +1335,7 @@
    "instrument": "IO2",
    "item": "panel.margins[l]",
    "aspect": "value",
-   "expected": 16.0,
+   "expected": 21.0,
    "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
   },
   {
@@ -1375,7 +1344,7 @@
    "instrument": "IO2",
    "item": "panel.margins[r]",
    "aspect": "value",
-   "expected": 15.0,
+   "expected": 12.0,
    "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
   },
   {
@@ -1384,7 +1353,7 @@
    "instrument": "IO2",
    "item": "panel.margins[t]",
    "aspect": "value",
-   "expected": 12.0,
+   "expected": 16.0,
    "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
   },
   {
@@ -1418,10 +1387,7 @@
    "check": "control",
    "mode": "manual_engine_off",
    "instrument": "IO2",
-   "item": [
-    "panel.patch_y",
-    "panel.text_edge_clip"
-   ],
+   "item": "panel.patch_y",
    "aspect": "value",
    "expected": 10.0,
    "reason": "The i1iO starts from its own safe factory layout (its turned page, centred patches, bold sheet text, its own margins and patch size), documented in docs/design/i1io_table_support.md."
@@ -1541,7 +1507,6 @@
     "layout_mode",
     "patch_area_align",
     "row_indicator_rotation",
-    "text_edge_clip_mm",
     "use_instrument_margins"
    ],
    "aspect": "panel keeps it",
@@ -3083,6 +3048,145 @@
    "aspect": "enabled",
    "expected": false,
    "reason": "The Barbieri chart's group (a Beta) is hidden for this instrument; this instrument's own greying of every input in the panel reaches the hidden group too, so nothing on screen changes."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "FD9",
+   "item": "panel.strip_side_box",
+   "aspect": "enabled",
+   "expected": false,
+   "reason": "Strip label position (the i1iO redesign, step 5): built only with the i1iO Beta on and shown for the i1iO only (Knut's answer 4); hidden for every other instrument, and the FD-9 greys what it does not read, this hidden row too."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "IO2",
+   "item": "panel.strip_side_box",
+   "aspect": "present",
+   "expected": true,
+   "reason": "Strip label position (the i1iO redesign, step 5): built only with the i1iO Beta on and shown for the i1iO only (Knut's answer 4); hidden for every other instrument, and the FD-9 greys what it does not read, this hidden row too."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "IO2",
+   "item": "_manual_stamp_cmd_check",
+   "aspect": "enabled",
+   "expected": false,
+   "reason": "An i1iO chart never prints the settings down the right edge (the blank paper each strip runs out on), so the box is greyed with its reason while the i1iO is chosen."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "IO2",
+   "item": "panel.clip_side",
+   "aspect": "value",
+   "expected": "top",
+   "reason": "The i1iO's panel holds its chart in the landscape sheet's words (the redesign, step 5): its clip border stands on Top, its strip letters stand upright next to the strips (alignment Right), and T is the patch numbers' distance from the top edge (10 mm)."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "IO2",
+   "item": "panel.ind_align_left",
+   "aspect": "value",
+   "expected": false,
+   "reason": "The i1iO's panel holds its chart in the landscape sheet's words (the redesign, step 5): its clip border stands on Top, its strip letters stand upright next to the strips (alignment Right), and T is the patch numbers' distance from the top edge (10 mm)."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "IO2",
+   "item": "panel.ind_align_right",
+   "aspect": "value",
+   "expected": true,
+   "reason": "The i1iO's panel holds its chart in the landscape sheet's words (the redesign, step 5): its clip border stands on Top, its strip letters stand upright next to the strips (alignment Right), and T is the patch numbers' distance from the top edge (10 mm)."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "IO2",
+   "item": "panel.text_edge_top",
+   "aspect": "value",
+   "expected": 10.0,
+   "reason": "The i1iO's panel holds its chart in the landscape sheet's words (the redesign, step 5): its clip border stands on Top, its strip letters stand upright next to the strips (alignment Right), and T is the patch numbers' distance from the top edge (10 mm)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "FD9",
+   "item": "panel.strip_side_box",
+   "aspect": "enabled",
+   "expected": false,
+   "reason": "Strip label position (the i1iO redesign, step 5): built only with the i1iO Beta on and shown for the i1iO only (Knut's answer 4); hidden for every other instrument, and the FD-9 greys what it does not read, this hidden row too."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "IO2",
+   "item": "panel.strip_side_box",
+   "aspect": "present",
+   "expected": true,
+   "reason": "Strip label position (the i1iO redesign, step 5): built only with the i1iO Beta on and shown for the i1iO only (Knut's answer 4); hidden for every other instrument, and the FD-9 greys what it does not read, this hidden row too."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "IO2",
+   "item": "_manual_stamp_cmd_check",
+   "aspect": "enabled",
+   "expected": false,
+   "reason": "An i1iO chart never prints the settings down the right edge (the blank paper each strip runs out on), so the box is greyed with its reason while the i1iO is chosen."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "IO2",
+   "item": "panel.clip_side",
+   "aspect": "value",
+   "expected": "top",
+   "reason": "The i1iO's panel holds its chart in the landscape sheet's words (the redesign, step 5): its clip border stands on Top, its strip letters stand upright next to the strips (alignment Right), and T is the patch numbers' distance from the top edge (10 mm)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "IO2",
+   "item": "panel.ind_align_left",
+   "aspect": "value",
+   "expected": false,
+   "reason": "The i1iO's panel holds its chart in the landscape sheet's words (the redesign, step 5): its clip border stands on Top, its strip letters stand upright next to the strips (alignment Right), and T is the patch numbers' distance from the top edge (10 mm)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "IO2",
+   "item": "panel.ind_align_right",
+   "aspect": "value",
+   "expected": true,
+   "reason": "The i1iO's panel holds its chart in the landscape sheet's words (the redesign, step 5): its clip border stands on Top, its strip letters stand upright next to the strips (alignment Right), and T is the patch numbers' distance from the top edge (10 mm)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "IO2",
+   "item": "panel.text_edge_top",
+   "aspect": "value",
+   "expected": 10.0,
+   "reason": "The i1iO's panel holds its chart in the landscape sheet's words (the redesign, step 5): its clip border stands on Top, its strip letters stand upright next to the strips (alignment Right), and T is the patch numbers' distance from the top edge (10 mm)."
+  },
+  {
+   "check": "lacks_option",
+   "mode": "manual",
+   "instrument": "IO2",
+   "item": [
+    "clip_side",
+    "indicator_rotation",
+    "margin_top"
+   ],
+   "aspect": "panel keeps it",
+   "expected": false,
+   "reason": "The i1iO's clip border always stands on Top and its letters upright, and a top margin below the build's floor (the clip border, the patch numbers) is raised to it, as every i1iO margin is."
   }
  ],
  "known_to_review": [
@@ -3206,6 +3310,7 @@
     "show_strip_indicators",
     "spacer_width_mm",
     "strip_indicator_gap_mm",
+    "text_edge_clip_mm",
     "text_edge_mm",
     "use_instrument_margins"
    ],
@@ -3548,7 +3653,6 @@
     "CM",
     "CR30",
     "FD9",
-    "IO2",
     "SS",
     "i1",
     "p3"
@@ -3617,6 +3721,69 @@
   {
    "check": "kept",
    "mode": "manual",
+   "instrument": "IO2",
+   "item": [
+    "area_cols",
+    "area_method",
+    "area_min_patch_mm",
+    "area_ratio",
+    "area_rows",
+    "avoid_dark_light_neighbours",
+    "bit16",
+    "chart_text_bold",
+    "chart_text_font",
+    "chart_text_italic",
+    "chart_text_size_mm",
+    "clip_border_width_mm",
+    "clip_content_mode",
+    "clip_flip_180",
+    "clip_text",
+    "clip_text_font",
+    "clip_text_size_mm",
+    "cm_stagger",
+    "compression",
+    "dpi",
+    "edge_spacers",
+    "export_pdf",
+    "helper_marker_edge_mm",
+    "helper_marker_len_mm",
+    "helper_marker_per_patch",
+    "helper_markers_sides",
+    "helper_markers_top_bottom",
+    "hex_flat_top",
+    "indicator_align",
+    "indicator_bold",
+    "indicator_font",
+    "indicator_italic",
+    "indicator_size_mm",
+    "max_strip_mm",
+    "nolimit",
+    "offset_x_mm",
+    "offset_y_mm",
+    "paper",
+    "patch_h_mm",
+    "patch_w_mm",
+    "pscale",
+    "randomize",
+    "spacer_width_mm",
+    "sscale",
+    "stamp_command",
+    "strip_indicator_gap_mm",
+    "strip_label_offset_mm",
+    "strip_label_offset_x_mm",
+    "text_edge_mm",
+    "text_edge_top_mm",
+    "underline_gap_mm",
+    "underline_mode",
+    "underline_thickness_mm"
+   ],
+   "aspect": "new_target_after_defaults",
+   "expected": "lost",
+   "reason": "A new target (New run, project open) after Save as Defaults shows the factory value, while docs/design/per_target_settings.md section 4 says it opens on the saved defaults if the user has any; a contradiction of the spec in the app, every instrument, seen 2026-11-13, not fixed here. The owner chose to leave this as it is for now (2026-11-13); it stays listed for review."
+  },
+  {
+   "check": "kept",
+   "mode": "manual",
    "instrument": [
     "CM",
     "CR30",
@@ -3641,7 +3808,6 @@
    "instrument": [
     "CM",
     "CR30",
-    "IO2",
     "SS",
     "i1",
     "p3"
@@ -3654,6 +3820,28 @@
     "margin_left",
     "margin_right",
     "margin_top",
+    "patch_pattern",
+    "show_row_indicators",
+    "show_strip_indicators",
+    "spacer_mode",
+    "strip_gap_mm",
+    "strip_pattern"
+   ],
+   "aspect": "new_target_after_defaults",
+   "expected": "lost",
+   "reason": "A new target (New run, project open) after Save as Defaults shows the factory value, while docs/design/per_target_settings.md section 4 says it opens on the saved defaults if the user has any; a contradiction of the spec in the app, every instrument, seen 2026-11-13, not fixed here. The owner chose to leave this as it is for now (2026-11-13); it stays listed for review."
+  },
+  {
+   "check": "kept",
+   "mode": "manual",
+   "instrument": "IO2",
+   "item": [
+    "chart_text",
+    "helper_markers",
+    "inter_patch_mm",
+    "margin_bottom",
+    "margin_left",
+    "margin_right",
     "patch_pattern",
     "show_row_indicators",
     "show_strip_indicators",
@@ -3720,9 +3908,9 @@
     "i1io_crosses",
     "i1io_hex",
     "i1io_hex_turned",
-    "i1io_numbers_edge_mm",
     "i1io_text_align",
-    "i1io_text_bold"
+    "i1io_text_bold",
+    "text_edge_clip_mm"
    ],
    "aspect": "new_target_after_defaults",
    "expected": "lost",
@@ -3818,8 +4006,7 @@
     "patch_area_align",
     "patch_h_mm",
     "patch_w_mm",
-    "strip_gap_mm",
-    "text_edge_clip_mm"
+    "strip_gap_mm"
    ],
    "aspect": "FD9 -> i1 -> FD9",
    "expected": "lost",

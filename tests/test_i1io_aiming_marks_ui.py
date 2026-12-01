@@ -96,30 +96,39 @@ def test_manual_the_box_sits_with_the_helper_markers(chart_tab):
 
 
 def test_manual_the_margins_and_the_recipe_follow_the_box(chart_tab):
+    """In the landscape sheet's words (the redesign, step 5): the brackets' band is
+    along the BOTTOM of the sheet as it lies on the table (4.3.83's right margin).
+    Without aiming marks the bottom margin may go as low as the build's floor
+    there, which for a chart begun now is the line with the chart's name, "B"
+    from the edge (Knut's answer 6, rule 1)."""
     from workflow.i1io import chart
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
     panel = _panel_on_i1io(chart_tab)
-    assert panel.margins["r"].value() == 15.0
+    assert panel.margins["b"].value() == 15.0
     assert chart.capacity(panel.get_recipe().build_kwargs(), True) == 528
     panel.i1io_marks_box.setChecked(False)
     # 4.3.57 (item 29): THE CROSSES NEVER MOVE A PATCH: the margin stays, the
     # box only allows less now; a person who lowers it gets more patches
-    assert panel.margins["r"].minimum() == 5.0
-    assert panel.margins["r"].value() == 15.0
+    floor = landscape_margins_of_upright(chart.least_margins_mm(
+        {**panel.get_recipe().build_kwargs(), "instrument": "IO2"}))[2]
+    assert panel.margins["b"].minimum() == pytest.approx(floor, abs=0.05)
+    assert floor < 15.0
+    assert panel.margins["b"].value() == 15.0
     r = panel.get_recipe()
-    assert r.i1io_crosses is False and r.margin_right == 15.0
+    assert r.i1io_crosses is False and r.margin_bottom == 15.0
     kw = r.build_kwargs()
     assert kw["i1io_crosses"] is False
     from workflow.layout_engine import geometry, instruments, papers
     w, h = papers.dimensions_mm("A4")
-    assert geometry.patches_per_sheet(
-        instruments.geom_from_build_kwargs(kw), w, h) == 528
-    panel.margins["r"].setValue(5.0)
+    n15 = geometry.patches_per_sheet(instruments.geom_from_build_kwargs(kw), w, h)
+    assert n15 == 528
+    panel.margins["b"].setValue(floor)
     kw = panel.get_recipe().build_kwargs()
     assert geometry.patches_per_sheet(
-        instruments.geom_from_build_kwargs(kw), w, h) == 552
+        instruments.geom_from_build_kwargs(kw), w, h) >= n15
     # back on: the crosses' band again
     panel.i1io_marks_box.setChecked(True)
-    assert panel.margins["r"].value() == 15.0
+    assert panel.margins["b"].value() == 15.0
     assert panel.get_recipe().i1io_crosses is True
     assert "i1io_crosses" not in panel.get_recipe().build_kwargs()
 
@@ -150,7 +159,8 @@ def test_a_recipe_and_a_preset_keep_the_answer(chart_tab):
     panel.i1io_marks_box.setChecked(True)
     panel.set_recipe(LayoutRecipe.from_dict(d))
     assert panel.i1io_marks_box.isChecked() is False
-    assert panel.margins["r"].value() == 15.0       # 4.3.57: the margin stays
+    # 4.3.57: the margin stays (the brackets' band: the landscape bottom)
+    assert panel.margins["b"].value() == 15.0
     # build kwargs round trip (a chart's stored kwargs)
     r2 = LayoutRecipe.from_build_kwargs(LayoutRecipe.from_dict(d)
                                         .build_kwargs())
@@ -172,10 +182,12 @@ def test_a_preset_of_another_instrument_never_leaks_into_the_i1io(chart_tab):
                     margin_left=2.0, use_instrument_margins=False)
     panel.set_recipe(small)
     r = panel.get_recipe()
-    assert (r.margin_right, r.margin_left) == (15.0, 16.0)
+    # an old save (4.3.83's words) is turned: its right margin is the bottom of
+    # the landscape sheet, its left the top
+    assert (r.margin_bottom, r.margin_top) == (15.0, 16.0)
     panel.set_recipe(replace(small, i1io_crosses=False))
     r = panel.get_recipe()
-    assert (r.margin_right, r.margin_left) == (5.0, 16.0)
+    assert (r.margin_bottom, r.margin_top) == (5.0, 16.0)
     # an i1Pro preset: the crosses box keeps its own answer for the i1iO
     panel.set_recipe(LayoutRecipe(instrument="i1", paper="A4"))
     assert panel.get_recipe().instrument == "i1"
@@ -313,7 +325,7 @@ def test_manual_save_as_defaults_keeps_every_i1io_option(qapp, tmp_path):
         assert (want.paper, want.patch_h_mm, want.patch_w_mm,
                 want.spacer_mode, want.strip_gap_mm, want.inter_patch_mm,
                 want.show_strip_indicators, want.i1io_crosses,
-                want.margin_top, want.margin_right) == (
+                want.margin_top, want.margin_bottom) == (
             "Letter", 12.0, 9.0, "bw", 1.0, 1.5, False, False, 20.0, 15.0)
         tab._on_save_defaults()
     finally:

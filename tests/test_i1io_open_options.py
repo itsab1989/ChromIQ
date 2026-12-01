@@ -227,10 +227,12 @@ def test_a_build_logs_its_warnings():
             in src[i:i + 200])
 
 
-def test_what_clip_shows_is_stored_built_and_shown_again(qapp, qtbot):
-    """Nit 6a: "Clip" on the i1iO starts at 1 mm (0 would read as unset in
-    the engine); typing 0 shows 1, and 1 is what is stored, built and shown
-    again when the recipe is loaded; a recipe without a value shows 10."""
+def test_what_t_shows_is_stored_built_and_shown_again(qapp, qtbot):
+    """Nit 6a, in the landscape sheet's words (the redesign, step 5): the patch
+    numbers' distance is "T" (the top edge's text distance; on 4.3.83 the i1iO's own
+    "Clip"). It starts at 1 mm on the i1iO (0 would read as unset in the engine);
+    typing 0 shows 1, and 1 is what is stored, built and shown again when the recipe
+    is loaded; an old recipe without a value shows 10."""
     from workflow.i1io import chart as C
     from workflow.layout_engine.presets import LayoutRecipe, default_recipe
     from ui.dialogs.layout_options_panel import LayoutOptionsPanel
@@ -239,20 +241,21 @@ def test_what_clip_shows_is_stored_built_and_shown_again(qapp, qtbot):
     i = p.instr.findData("IO2")
     p.instr.setCurrentIndex(i)
     p.instr.activated.emit(i)
-    assert p.text_edge_clip.value() == 10.0
+    assert p.text_edge_top.value() == 10.0
+    assert p.get_recipe().text_edge_top_mm == 10.0
     assert p.get_recipe().i1io_numbers_edge_mm is None
-    p.text_edge_clip.setValue(0.0)
-    assert p.text_edge_clip.value() == 1.0
+    p.text_edge_top.setValue(0.0)
+    assert p.text_edge_top.value() == 1.0
     r = p.get_recipe()
-    assert r.i1io_numbers_edge_mm == 1.0
+    assert r.text_edge_top_mm == 1.0
     back = LayoutRecipe.from_dict(r.to_dict())
-    assert back.i1io_numbers_edge_mm == 1.0
-    assert C.numbers_edge_of(back.build_kwargs()) == 1.0
+    assert back.text_edge_top_mm == 1.0
+    assert C.numbers_edge_of(C.as_upright(back.build_kwargs())) == 1.0
     p.set_recipe(default_recipe("IO2", "A4"))
-    assert p.text_edge_clip.value() == 10.0
+    assert p.text_edge_top.value() == 10.0
     p.set_recipe(back)
-    assert p.text_edge_clip.value() == 1.0
+    assert p.text_edge_top.value() == 1.0
     # leaving the i1iO gives the shared box its own range back
     i = p.instr.findData("i1")
     p.instr.setCurrentIndex(i)
-    assert p.text_edge_clip.minimum() == 0.0
+    assert p.text_edge_top.minimum() == 0.0

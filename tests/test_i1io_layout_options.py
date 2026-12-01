@@ -273,9 +273,14 @@ def test_the_unfreed_controls_are_live_and_the_rest_say_why(panel):
 def test_the_greyed_boxes_show_what_an_i1io_chart_uses(panel):
     from workflow.i1io import table_facts as F
     _to(panel, "IO2")
-    assert panel.indicator_rotation.currentData() == F.LABEL_TURN_DEG.value
-    assert panel.row_indicator_rotation.currentData() == F.LABEL_TURN_DEG.value
-    assert panel.text_edge_clip.value() == F.NUMBERS_EDGE_MM.value
+    # the letters and numbers stand upright on the landscape sheet (they are
+    # drawn turned on the upright page, `F.LABEL_TURN_DEG`); the letters'
+    # alignment stays live for them (the redesign, step 5)
+    assert panel.indicator_rotation.currentData() == 0
+    assert panel.row_indicator_rotation.currentData() == 0
+    assert panel.ind_align_right.isEnabled()
+    # "T" is the patch numbers' distance from the top edge
+    assert panel.text_edge_top.value() == F.NUMBERS_EDGE_MM.value
     assert panel.layout_mode.currentData() == "patch_first"
     assert panel.patch_align.currentData() == "center"
     assert panel.spacer_width.value() == F.SPACER_MM.value

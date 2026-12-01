@@ -362,7 +362,9 @@ def test_manuals_boxes_offer_only_what_the_i1io_prints(qapp, qtbot):
     before = {k: b.minimum() for k, b in panel.margins.items()}
     size_max = panel.indicator_size.maximum()
     panel.instr.setCurrentIndex(panel.instr.findData("IO2"))
-    least = dict(zip("trbl", F.margins_mm(True)))
+    # the boxes are the landscape sheet's (the redesign, step 5)
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
+    least = dict(zip("trbl", landscape_margins_of_upright(F.margins_mm(True))))
     for k, box in panel.margins.items():
         box.setValue(1.0)
         assert box.value() >= least[k] - 1e-6, k

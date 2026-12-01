@@ -260,25 +260,34 @@ def _to(panel, code):
 
 
 def test_manual_offers_the_band_off_and_the_margins_follow(panel):
+    """The band runs along the TOP of the landscape sheet (the redesign, step 5):
+    its side is "Top" (Left and Right greyed in the list), and the top margin
+    follows it."""
     from workflow.i1io import chart as C
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
     _to(panel, "IO2")
     assert not panel.clip_enable.isHidden()
     assert panel.clip_enable.isEnabled()
     assert panel.clip_enable.currentData() == "off"
-    assert not panel.clip_side.isEnabled()          # always the left edge
+    assert panel.clip_side.currentData() == "top"   # always the top edge
+    others = [k for k in range(panel.clip_side.count())
+              if panel.clip_side.itemData(k) != "top"]
+    assert others and not any(panel.clip_side.model().item(k).isEnabled()
+                              for k in others)
     r = panel.get_recipe()
     assert r.i1io_clip_border is False
-    left_off = panel.margins["l"].value()
+    top_off = panel.margins["t"].value()
     panel.clip_enable.setCurrentIndex(panel.clip_enable.findData("on"))
     r = panel.get_recipe()
     assert r.i1io_clip_border is True
     assert r.clip_content_mode == "notes"
     kw = r.build_kwargs()
     assert kw[C.CLIP_KEY] is True
-    least = C.least_margins_mm({**kw, "instrument": "IO2"})
-    assert panel.margins["l"].minimum() == pytest.approx(least[3])
-    assert panel.margins["l"].value() == pytest.approx(least[3])
-    assert least[3] > left_off
+    least = landscape_margins_of_upright(
+        C.least_margins_mm({**kw, "instrument": "IO2"}))
+    assert panel.margins["t"].minimum() == pytest.approx(least[0])
+    assert panel.margins["t"].value() == pytest.approx(least[0])
+    assert least[0] > top_off
     # the content kinds are live
     assert panel.clip_content_mode.isEnabled()
     panel.clip_content_mode.setCurrentIndex(
@@ -286,7 +295,7 @@ def test_manual_offers_the_band_off_and_the_margins_follow(panel):
     assert panel.clip_text.isEnabled()
     panel.clip_enable.setCurrentIndex(panel.clip_enable.findData("off"))
     assert panel.get_recipe().i1io_clip_border is False
-    assert panel.margins["l"].value() == pytest.approx(left_off)
+    assert panel.margins["t"].value() == pytest.approx(top_off)
 
 
 def test_leaving_the_i1io_gives_the_content_box_back(panel):

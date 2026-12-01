@@ -50,17 +50,18 @@ KEPT = {
     "randomize": False,
     "spacer_mode": "bw",
     "edge_spacers": True,
-    "margin_top": 14.0,
-    "margin_right": 17.0,
-    "margin_bottom": 30.0,
-    "margin_left": 40.0,
+    # the landscape sheet's margins (the redesign, step 5): the clip border
+    # (on, 30 mm) is along the top, the strip letters on the left
+    "margin_top": 40.0,
+    "margin_right": 14.0,
+    "margin_bottom": 17.0,
+    "margin_left": 30.0,
     "patch_w_mm": 11.0,
     "patch_h_mm": 9.0,
     "i1io_crosses": False,
     "i1io_align": "center",
     "i1io_clip_border": True,
     "i1io_text_bold": False,
-    "i1io_numbers_edge_mm": 7.0,
     "i1io_text_align": "start",
     "spacer_width_mm": 1.5,
     "inter_patch_mm": 0.5,
@@ -95,6 +96,9 @@ KEPT = {
     "helper_markers_top_bottom": False,
     "helper_markers_sides": False,
     "text_edge_mm": 6.0,
+    # T (the patch numbers' edge) and Sides (the strip letters' limit)
+    "text_edge_top_mm": 7.0,
+    "text_edge_clip_mm": 5.0,
     "clip_border_width_mm": 30.0,
     "clip_content_mode": "text",
     "clip_text": "Paper: Hahnemuehle",
@@ -172,11 +176,12 @@ NOT_AN_I1IO_OPTION = {
     "patch_area_align": "shown for the i1iO; its alignment is i1io_align",
     "chart_text_bold": "the i1iO sheet text's Bold is i1io_text_bold",
     "chart_text_align": "the i1iO line's place is i1io_text_align",
-    "text_edge_top_mm": "nothing is printed along the top; greyed",
-    "text_edge_clip_mm": "the i1iO numbers' edge is i1io_numbers_edge_mm",
+    "i1io_numbers_edge_mm": "the patch numbers' edge of a 4.3.83 save; a "
+                            "landscape recipe holds it in T (text_edge_top_mm)",
     "stamp_command": "the layout summary stamp; greyed for the i1iO",
     "clip_border": "the i1Pro clip band; the i1iO's is i1io_clip_border",
-    "clip_side": "the i1iO clip border is always the page's left edge",
+    "clip_side": "the i1iO clip border is always on Top (the redesign); the "
+                 "other sides are greyed in the list",
     "clip_content_when_on": "remembered content mode while the band is "
                             "off, bookkeeping",
     "clip_image_path": "a file path; kept with the content mode, walked "
@@ -186,9 +191,9 @@ NOT_AN_I1IO_OPTION = {
     "clip_image_offset_x_mm": "image content only; walked by the clip tests",
     "clip_image_offset_y_mm": "image content only; walked by the clip tests",
     "clip_border_free_space": "derived from the content mode",
-    "strip_label_side": "Strip label position, only the engine's seam so far "
-                        "(the i1iO redesign, step 2): no panel offers it and a "
-                        "Left build is refused; tests/test_strip_label_position_seam.py",
+    "strip_label_side": "Strip label position: always Left for the i1iO "
+                        "(Top greyed with its reason); "
+                        "tests/test_i1io_panel_is_landscape.py",
     "avoid_dark_light_neighbours": "R7 rearranges hand-held strip charts "
                                    "only; greyed for the i1iO",
     # the page-output Beta (#215), which this module leaves off: a page
@@ -271,8 +276,12 @@ def _manual_io2(tab):
 
 def _the_whole_recipe():
     """Every kept value at once: what a person who set them all saved,
-    with the marks the panel sets when a person changes those groups."""
-    return replace(_base(), margins_explicit=True, align_explicit=True,
+    with the marks the panel sets when a person changes those groups. In the
+    landscape sheet's words, as the panel writes an i1iO recipe since the
+    redesign (step 5)."""
+    from workflow.layout_engine.page_frame import recipe_to_landscape
+    return replace(recipe_to_landscape(_base()), strip_label_side="left",
+                   clip_side="top", margins_explicit=True, align_explicit=True,
                    label_style_explicit=True, layout_explicit=True, **KEPT)
 
 
@@ -452,7 +461,7 @@ def test_the_preset_bar_compares_every_option():
     assert set(KEPT) <= READ_RECIPE_FIELDS
     # greyed and shown-only fields are not compared
     for name in ("patch_area_align", "chart_text_bold", "chart_text_align",
-                 "text_edge_clip_mm", "use_instrument_margins", "pscale",
+                 "use_instrument_margins", "pscale",
                  "layout_mode", "area_ratio", "stamp_command"):
         assert name not in READ_RECIPE_FIELDS
 
