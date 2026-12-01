@@ -24,7 +24,7 @@ def test_s5_the_model_answers_are_kept_with_the_detailed_log_on_and_off(qtbot, m
         text = _session_log(run)
     finally:
         settings.set(W.EXTRA_LOG_KEY, True)
-    want = (f"the table's model answers: a1 = {tbl.EXACT_DATA['identity']}, "
+    want = (f"the table's model answers: a1 = {tbl.RECORDED_IDENTITY}, "
             f"k2 = {tbl.EXACT_DATA['k2']}")
     lines = [ln for ln in text.splitlines() if want in ln]
     assert len(lines) == 1 and lines[0].startswith("DATA"), lines

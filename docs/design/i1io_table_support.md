@@ -2828,3 +2828,40 @@ Tests: `tests/test_i1io_square_brackets.py`, `tests/i1io_table/test_square_brack
 (D2 with the floor sheets, D6, the 4.3.80 side files `tests/data/i1io_4380_bracket_chart.i1io.json`
 and `tests/data/i1io_4380_nomarks_chart.i1io.json`), `tests/i1io_table/test_fix10_open_points.py`,
 `tests/test_i1io_baseline_4365.py`, `tests/test_i1io_cut_check.py`.
+
+### Confirmed behaviour: a table is never refused for not being the recorded one (2026-12-01)
+
+**Confirmed by:** Sebastian, 2026-12-01 (this one sentence only, his ruling of that day after a
+second i1iO 2 owner was refused for firmware 1.08, issue 129: *"you cant refuse a table because it
+is not the recorded one."*)
+
+* ChromIQ does not refuse a real i1iO table because it is not the table the recordings were made
+  on.
+
+## ⏳ Awaiting confirmation: every firmware of the i1iO 2 (2026-12-01)
+
+**Confirmed by:** *nobody yet.*
+
+How the ruling above is built (`workflow/i1io/table/session_table.py::table_firmware`):
+
+* **a1, the model question.** Its five bytes are `00 5D` (the model), the firmware's major and
+  minor byte (`01 07` = 1.07 on the recorded table, `01 08` = 1.08 on the second owner's), then
+  `02` (the same on both tables). Every answer `005D` + two firmware bytes + `02` is accepted,
+  whatever the firmware. Anything else stops the START after that one question, before anything
+  that moves is sent (stop `not_an_i1io2_table`; the page names the answer and asks for the app
+  log). Until 4.3.81 the answer had to be exactly `005D010702` (stop `not_the_recorded_table`).
+* **Nothing sent changes.** Every firmware gets the same recorded lines, the same caps and the
+  same checks of every later answer (proved byte for byte on the simulated table).
+* **The firmware is logged at every START**, in plain words: the app log line `table firmware`
+  (`firmware=`, `recorded=1.07`, a sentence), and in the session log after the model answers.
+* **k2 stays exact.** It is not the firmware (its meaning is not known; it may describe the
+  table's build). A k2 never seen stops before anything moves, with its own sentence (stop
+  `table_describes_itself_differently`, the answer named, the app log asked for).
+* **Not loosened, on purpose:** the USB descriptors (bcdDevice 0x0400 is the second owner's too),
+  the memory block's first bytes, the a0 and f4 state answers, the reply lengths, the movement
+  time windows and the strip's motion start. 1.08 is said to damp vibration at the scan start;
+  the computed moves' windows already allow 35 % plus 0.35 s, and the strip's done answer 0.7 s
+  more than recorded, so a short settle fits. A stop there stays a stop, and its log line names
+  the time.
+
+Tests: `tests/i1io_table/test_4382_any_firmware_of_the_i1io2.py`.

@@ -700,8 +700,10 @@ _DOUBT_IDS = (
     ("the step '", "step_cap"),
     ("not sending: ", "sending_closed"),
     ("the table answered a0 with", "table_state_unknown"),
-    ("the table answered a1 with", "not_the_recorded_table"),
-    ("the table answered k2 with", "not_the_recorded_table"),
+    # 1 Dec 2026 (the owner's ruling: a table is never refused for not being the recorded one):
+    # a1 refuses only an answer that is no i1iO 2 table's, whatever its firmware; k2 is exact
+    ("the table answered a1 with", "not_an_i1io2_table"),
+    ("the table answered k2 with", "table_describes_itself_differently"),
     ("f4 answered", "mode_flag_unexpected"),
     ("the table sent something nobody asked for", "table_sent_unasked"),
     ("the table keeps sending", "table_sent_unasked"),
@@ -735,6 +737,8 @@ _MODE_FLAG_RE = re.compile(r"f4 answered (\S*) where the recordings show (.+?) h
 
 
 _A0_RE = re.compile(r"the table answered a0 with ([0-9A-Fa-f]+)")
+#: 1 Dec 2026: the a1 / k2 answer in a model refusal
+_MODEL_ANSWER_RE = re.compile(r"the table answered (?:a1|k2) with ([0-9A-Fa-f]+)")
 
 
 def mode_flag_detail(reason: str, step: str) -> dict:
@@ -2056,6 +2060,12 @@ class TableJob:
             if rid == "table_state_unknown":
                 m = _A0_RE.search(str(exc))
                 extra = {"a0": m.group(1)} if m else {}
+            model = {}
+            if rid in ("not_an_i1io2_table", "table_describes_itself_differently"):
+                # 1 Dec 2026: what the table answered, for the sentence (a model answer, never
+                # the person's: no serial number is in it). Not "extra": nothing about the arm
+                m = _MODEL_ANSWER_RE.search(str(exc))
+                model = {"answer": m.group(1)} if m else {}
             if extra and d is not None:
                 # fix2 (found on screen): the table contradicted what ChromIQ believed about the
                 # hand-alignment mode, so whether the motors hold the arm is NOT known; no page
@@ -2074,7 +2084,7 @@ class TableJob:
                 # towards the front (a status, a refusal, no answer): where the arm was before
                 # it, where it was sent, and how far back the sheet must lie to need no step
                 extra = dict(extra, **self._creep_doubt_detail(rid))
-            res = self._result(step, Kind.STOPPED, rid, log_reason=str(exc), **extra)
+            res = self._result(step, Kind.STOPPED, rid, log_reason=str(exc), **extra, **model)
         elif isinstance(exc, (Stopped, KeyboardInterrupt)):
             if d is not None:
                 d.close_for_sending("stopped by you")
@@ -2350,7 +2360,8 @@ class TableJob:
         d._touch_out = lambda: "asked after the step"
         state = d.opening()
         self._load_reach(d)
-        out = {"table": state, "system": pf.system, "a0": d.a0_answer}
+        out = {"table": state, "system": pf.system, "a0": d.a0_answer,
+               "firmware": getattr(d, "firmware", None)}
         if d.mode_left_on:
             # 2026-11-21: an earlier ending left the aiming mode on: the window asks the
             # hands-off question and ChromIQ ends it the way i1Profiler does (repair_at_start;
@@ -3372,7 +3383,9 @@ class TableJob:
             self._reach_note("record_ignored", why=r.ignored)
         self.reach_diag.update({
             "key": key, "remembered": bool(key),
-            "model": {"a1": tbl.EXACT_DATA["identity"], "k2": tbl.EXACT_DATA["k2"]},
+            "model": {"a1": getattr(d, "a1_answer", None) or tbl.RECORDED_IDENTITY,
+                      "k2": tbl.EXACT_DATA["k2"],
+                      "firmware": getattr(d, "firmware", None)},
             "at_open": r.as_dict(), "ignored": r.ignored,
             "defaults": {"front_y": rc.DEFAULT_FRONT_Y, "right_end_x": rc.DEFAULT_RIGHT_END_X,
                          "backstop_y": geo.FRONT_CAP_Y}})

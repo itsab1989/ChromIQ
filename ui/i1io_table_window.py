@@ -1631,6 +1631,32 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
                 mm=int(d["back_mm"]))
         return tr("You chose to move the sheet. Please lay it further away from you, then aim "
                   "at it again. Nothing has moved.")
+    # 1 Dec 2026 (the owner's ruling: a table is never refused for not being the recorded one;
+    # every firmware of the i1iO 2 is accepted): only an answer that is no i1iO 2's stops here
+    if rid == "not_an_i1io2_table":
+        if d.get("answer"):
+            return tr("ChromIQ asked the table which model it is, and the answer ({answer}) is "
+                      "not the answer of an i1iO 2. ChromIQ sent nothing that moves the arm and "
+                      "has let go of the table. If this is an i1iO 2, please send us the app "
+                      "log, so that we can make ChromIQ work with your table. You can still "
+                      "measure in i1Profiler 3.8.6 or older and bring the file back with "
+                      "IMPORT.").format(answer=d["answer"])
+        return tr("ChromIQ asked the table which model it is, and the answer is not the answer "
+                  "of an i1iO 2. ChromIQ sent nothing that moves the arm and has let go of the "
+                  "table. If this is an i1iO 2, please send us the app log, so that we can make "
+                  "ChromIQ work with your table. You can still measure in i1Profiler 3.8.6 or "
+                  "older and bring the file back with IMPORT.")
+    if rid == "table_describes_itself_differently":
+        if d.get("answer"):
+            return tr("The table answered as an i1iO 2, but it describes itself in a way no "
+                      "i1iO 2 has done so far (it answered {answer}). ChromIQ sent nothing that "
+                      "moves the arm and has let go of the table. Please send us the app log, "
+                      "so that we can make ChromIQ work with your table.").format(
+                answer=d["answer"])
+        return tr("The table answered as an i1iO 2, but it describes itself in a way no i1iO 2 "
+                  "has done so far. ChromIQ sent nothing that moves the arm and has let go of "
+                  "the table. Please send us the app log, so that we can make ChromIQ work with "
+                  "your table.")
     if rid in texts:
         return texts[rid]
     try:
@@ -6366,6 +6392,7 @@ def _applog_table_result(win, res) -> None:
             extra["a0"] = getattr(tbl_, "a0_answer", None)
             extra["f4"] = getattr(tbl_, "f4_answer", None)
             extra["mode_left_on"] = getattr(tbl_, "mode_left_on", None)
+            extra["firmware"] = getattr(tbl_, "firmware", None)
         if res.step == "align" and job is not None and getattr(job, "alignment", None):
             try:
                 extra["aims"] = ";".join(f"{int(p[0])},{int(p[1])}"
@@ -6384,6 +6411,7 @@ def _applog_table_result(win, res) -> None:
                   **extra, **_table_state_pairs(getattr(res, "state", None)),
                   **flat(detail, depth=2))
         line("table result", _level=level, **{k: v for k, v in kv.items() if v is not None})
+        _applog_table_firmware(win, job, tbl_)
         _applog_table_start_case(win)
         if (res.kind == "ok" and job is not None and not getattr(job, "ask_after_each_step", True)
                 and res.step not in ("home", "note", "report", "options", "close", "end",
@@ -6406,6 +6434,31 @@ def _applog_table_result(win, res) -> None:
                       **_table_state_pairs(getattr(res, "state", None)))
             line("table session end", **{k: v for k, v in kv.items() if v is not None})
     except Exception:      # noqa: BLE001
+        pass
+
+
+def _applog_table_firmware(win, job, tbl_) -> None:
+    """1 Dec 2026 (the owner's ruling, issue 129: a table is never refused for not being the
+    recorded one): the table's firmware in the app log at every START, in plain words, once per
+    sitting, after the first result that follows the model question answered as an i1iO 2's
+    (the opening of an unguided sitting runs on into the calibration in one call, so the open
+    step's own result is not always seen). Never raises, sends nothing."""
+    try:
+        fw = getattr(tbl_, "firmware", None) if tbl_ is not None else None
+        if not fw or getattr(win, "_applog_firmware_of", None) is job:
+            return
+        win._applog_firmware_of = job
+        from core.app_log import text_line
+        from workflow.i1io.table import session_table as T
+        if fw == T.RECORDED_FIRMWARE:
+            text = (f"The table reports firmware {fw}, the firmware ChromIQ's recordings were "
+                    "made on.")
+        else:
+            text = (f"The table reports firmware {fw}. ChromIQ's recordings were made on "
+                    f"firmware {T.RECORDED_FIRMWARE}; ChromIQ sends the same recorded commands "
+                    "to every firmware of the i1iO 2.")
+        text_line("table firmware", text, firmware=fw, recorded=T.RECORDED_FIRMWARE)
+    except Exception:      # noqa: BLE001 - a log line never stops a START
         pass
 
 

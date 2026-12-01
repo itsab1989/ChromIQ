@@ -30,6 +30,8 @@ outside the new OUTDIR it creates.
     python scripts/driven_instrument_proof_driver.py /path/to/new/folder/proof --pass first
     python scripts/driven_instrument_proof_driver.py /path/to/new/folder/proof-de --pass first --language de
     python scripts/driven_instrument_proof_driver.py /path/to/new/folder/proof-stop --pass stop
+    python scripts/driven_instrument_proof_driver.py /path/to/new/folder/proof-fw108 --pass first --a1 005D010802
+    python scripts/driven_instrument_proof_driver.py /path/to/new/folder/proof-not-i1io --pass refused --a1 00A1000100
 
 Needs: macOS with a display and Screen Recording allowed for the terminal (on another system it
 runs, and the pictures may be missing: say so in your report), ArgyllCMS (``targen`` builds the
@@ -43,7 +45,7 @@ import sys
 import time
 from pathlib import Path
 
-PASSES = ("first", "stop")
+PASSES = ("first", "stop", "refused")
 
 
 def _args(argv=None):
@@ -53,6 +55,9 @@ def _args(argv=None):
     ap.add_argument("--pass", dest="pass_", choices=PASSES, default="first")
     ap.add_argument("--language", default="en", help="UI language code, e.g. en or de")
     ap.add_argument("--size", default="1500x1000", help="window size, e.g. 1500x1000 or 900x650")
+    ap.add_argument("--a1", default=None,
+                    help="the simulated table's answer to the model question a1 (default: the "
+                         "recorded 005D010702, firmware 1.07; 005D010802 is firmware 1.08)")
     return ap.parse_args(argv)
 
 
@@ -154,7 +159,7 @@ from tests.i1io_table.window_sim import WindowSim  # noqa: E402
 
 d.settings.set("i1io_support_beta", True)
 d.settings.set("i1io_table_consent_given", 0)            # a first drive on this computer
-SIM = WindowSim(cold=(A.pass_ == "first"))
+SIM = WindowSim(cold=(A.pass_ == "first"), **({"identity": A.a1} if A.a1 else {}))
 # the pass "first" shows every page: a job built guided by the simulator (the app itself builds
 # only unguided jobs since 2026-12-01; a sitting turns guided after trouble)
 SIM.guided = A.pass_ == "first"
@@ -414,11 +419,28 @@ def pass_stop():
     yield 1000
 
 
+def pass_refused():
+    """A START on a table that does not answer the model question as an i1iO 2: the panel stops
+    after that one question, says what the table answered, and nothing moves."""
+    start()
+    yield 1500
+    w = panel()
+    page = drive_until(w, ("stopped", "refused", "done", "problem"))
+    pshot(w, "refused", f"page '{page}': the table's answer named, nothing moved (lines sent: "
+         f"{SIM.sim.received if SIM.sim is not None else None})")
+    if w.popup() is not None:             # an unguided sitting shows the stop in its pop-up
+        shot("refused-popup", "the stop's own pop-up: what the table answered, in plain words",
+             w.popup())
+    d.note(f"the stop's text: {w._text.text()}")
+    d.note(f"lines sent to the simulated table: {SIM.sim.received if SIM.sim else None}")
+    yield 500
+
+
 def script(drive):
     if drive.dog is not None:
         drive.dog.grace_s = 900.0         # the driver answers the table's own pop-ups itself
     try:
-        yield from {"first": pass_first, "stop": pass_stop}[A.pass_]()
+        yield from {"first": pass_first, "stop": pass_stop, "refused": pass_refused}[A.pass_]()
     finally:
         (OUT / "INDEX.md").write_text(
             f"# Proof pictures, pass '{A.pass_}', language {A.language}, ON SCREEN\n\n"

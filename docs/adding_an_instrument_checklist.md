@@ -556,8 +556,10 @@ with the simulator or the real device reaches the end window on screen.
       `tests/test_i1pro2_lights_driver.py::test_each_sequence_is_the_recorded_bytes`)
       and that nothing else is sent
       (`tests/test_i1pro2_lights_driver.py::test_the_patch_adds_no_other_request`).
-- [ ] **8.3** Unknown model, generation, firmware or sensor version refused
-      before anything is sent or moves; the refusal names what was found.
+- [ ] **8.3** Unknown model, generation or sensor version refused before
+      anything is sent or moves; the refusal names what was found. Another
+      firmware of a known model is accepted and named in the app log, never
+      refused for not being the recorded one (Basti, 2026-12-01).
 - [ ] **8.4** No write to the instrument's memory, settings, calibration or
       firmware. *Check:* the command list of 8.1 holds none.
 - [ ] **8.5** Nothing that could reach the sensor differs from "without the

@@ -1088,8 +1088,13 @@ command it does not understand.
 - **Each model and generation is its own device.** Two generations of one
   instrument family can use different requests, byte formats and endpoints.
   Never assume a model speaks the language of another without a recording of
-  it, and refuse an unknown model, firmware or sensor version before anything
-  is sent or moves, naming what was found.
+  it, and refuse an unknown model or sensor version before anything is sent or
+  moves, naming what was found. **A firmware of a known model is not a reason
+  to refuse** (Basti, 2026-12-01, after a second i1iO 2 owner's table with
+  firmware 1.08 was refused for not being the recorded 1.07: *"you cant refuse
+  a table because it is not the recorded one"*): accept it, send the same
+  recorded commands, name the firmware in the app log, and keep checking every
+  answer as before.
 - **Never copy something that could change a reading.** If the maker's
   program does something that could reach the sensor (lights on while
   measuring, say), keep it as it would be without the feature.

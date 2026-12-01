@@ -117,6 +117,8 @@ def _b_step(states, line):
 
 
 IDENTITY = "005D010702"
+#: 1 Dec 2026: the second owner's real i1iO 2 (issue 129, comment 7307243188): firmware 1.08
+IDENTITY_FW108 = "005D010802"
 K2 = "0B600000000013"
 HOME = (1102, 0)
 _HOST_RE = re.compile(r";([a-z][0-9])([0-9a-f]*)([0-9a-f]{2})")
@@ -246,6 +248,9 @@ class SimTable:
     #: D-4b tests: 36 MADE-UP white tile values at bytes 88-231 of the memory block (None:
     #: filler there, which is no white tile)
     stored_tile: "tuple | None" = None
+    #: 1 Dec 2026: what a1 answers (default: the recorded table, firmware 1.07; IDENTITY_FW108
+    #: is the second owner's real table). The fault "identity" still answers a non-i1iO 2.
+    identity: str = IDENTITY
 
     def __post_init__(self):
         self._rng = random.Random(self.seed)
@@ -548,7 +553,7 @@ class SimTable:
         if cid == "s0":
             return 0, "", 0.0
         if cid == "a1":
-            return 0, ("005D010800" if kind == "identity" else IDENTITY), 0.0
+            return 0, ("005D010800" if kind == "identity" else self.identity), 0.0
         if cid == "k2":
             return 0, ("0B600000000014" if kind == "k2_other" else K2), 0.0
         if cid == "u8":

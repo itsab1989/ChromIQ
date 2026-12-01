@@ -281,8 +281,34 @@ DATA_LEN = {"identity": 10, "k2": 14, "memory_a": 512, "memory_b": 208, "a0": 6,
             "status": 0, "arm_mode": 2, "position": 8, "home": 0, "f0": 2, "f3": 2,
             "to_250": 0, "to_1000": 0, "to_1498": 0, "to_2507": 0, "free": 2, "m1": 0,
             "start_up": 0, **{k: 0 for k in SPOT_KEYS}}
-EXACT_DATA = {"identity": "005D010702", "k2": "0B600000000013", "f0": "00", "f3": "00",
-              "free": "01"}
+EXACT_DATA = {"k2": "0B600000000013", "f0": "00", "f3": "00", "free": "01"}
+#: THE TABLE'S MODEL AND FIRMWARE (1 Dec 2026). Until 4.3.81 a1 had to be exactly the recorded
+#: 005D010702, and a second owner's i1iO 2 (issue 129, comment 7307243188) was refused for
+#: answering 005D010802. The owner's ruling, Basti, 1 Dec 2026: "you cant refuse a table because
+#: it is not the recorded one." a1's five bytes, read from the two real answers and the second
+#: owner's i1Diagnostics (firmware 1.08 there, 1.07 on the recorded table):
+#:   00 5D   the model (the same on both tables)
+#:   01 07   the firmware, major and minor: 01 07 = 1.07 (recorded), 01 08 = 1.08 (the second
+#:           owner's)
+#:   02      the same on both tables; kept as part of the model
+#: So every answer 005D + two firmware bytes + 02 is an i1iO 2 of the model ChromIQ was recorded
+#: on, whatever its firmware, and is accepted; anything else is not an i1iO table ChromIQ knows,
+#: and nothing more is sent. The firmware changes NOTHING ChromIQ sends: the same recorded lines,
+#: the same checks of every answer after a1 (k2 stays exact: it is not the firmware). X-Rite:
+#: 1.08 (Feb 2016) only damps vibration at the scan start; it is the last firmware for tables
+#: with an i1Pro 2 (1.09 is for the i1Pro 3).
+RECORDED_IDENTITY = "005D010702"
+RECORDED_FIRMWARE = "1.07"
+_IDENTITY_RE = re.compile(r"005D([0-9A-F]{2})([0-9A-F]{2})02")
+
+
+def table_firmware(a1) -> "str | None":
+    """The firmware an a1 answer names ("1.07", "1.08", ...), or None when the answer is not
+    an i1iO 2 table's (005D, the firmware's two bytes, 02)."""
+    m = _IDENTITY_RE.fullmatch(str(a1 or ""))
+    if not m:
+        return None
+    return f"{int(m.group(1), 16)}.{int(m.group(2), 16):02d}"
 #: f4's recorded answers: 00, and 01 only after f1 (each step says which it expects).
 F4_VALUES = ("00", "01")
 MEMORY_A_START = "6801000056312E31"
@@ -400,6 +426,10 @@ def parse_done(line: str, key: str) -> Reply:
     if len(data) != DATA_LEN[key]:
         raise ProtocolError(f"answer to {cid} has {len(data)} data characters, expected "
                             f"{DATA_LEN[key]}")
+    if key == "identity" and table_firmware(data) is None:
+        raise ProtocolError(f"the table answered a1 with {data}, which is not an i1iO 2 table's "
+                            "answer (005D, its firmware in two bytes, then 02; the recorded "
+                            f"table answered {RECORDED_IDENTITY})")
     if key in EXACT_DATA and data != EXACT_DATA[key]:
         raise ProtocolError(f"the table answered {cid} with {data}, not with the recorded "
                             f"{EXACT_DATA[key]}")
@@ -1217,6 +1247,9 @@ class Table:
         #: the opening's a0 answer (one of A0_KNOWN), and whether it said that the aiming mode
         #: was left on by an earlier ending (bit 0x40)
         self.a0_answer: "str | None" = None
+        #: 1 Dec 2026: the firmware a1 named ("1.07", "1.08", ...; table_firmware), None before
+        self.firmware: "str | None" = None
+        self.a1_answer: "str | None" = None
         self.mode_left_on = False
         #: 2026-11-21 fix round (B-1): a0's bit 0x40, the four f4 answers, and whether they disagree
         self.a0_said_aiming = False
@@ -1722,6 +1755,14 @@ class Table:
             # model, not the person: both are checked against the one recorded form)
             self.log("DATA", f"the table's model answers: a1 = {got.get('identity')}, "
                              f"k2 = {got.get('k2')}")
+            # 1 Dec 2026: the firmware, in plain words (a1 was checked to be an i1iO 2's)
+            self.a1_answer = got.get("identity")
+            self.firmware = table_firmware(self.a1_answer)
+            self.log("INFO", f"the table's firmware is {self.firmware}" + (
+                " (the firmware ChromIQ's recordings were made with)"
+                if self.firmware == RECORDED_FIRMWARE else
+                f" (ChromIQ's recordings were made with {RECORDED_FIRMWARE}; ChromIQ sends the "
+                "same recorded commands to every firmware and checks every answer as before)"))
             a0 = self.exchange("a0").data
             self.a0_answer = a0
             if a0 in A0_KNOWN:
@@ -2353,9 +2394,11 @@ def usb_holders() -> "list[str]":
 
 
 def check_descriptors(dev) -> None:
-    """The device must look exactly like the recorded table BEFORE anything is
-    sent to it (not even the FTDI set-up). Reads cached descriptors only;
-    never the serial-number string."""
+    """The device must look like an i1iO 2 table on USB (the recorded table's
+    descriptors) BEFORE anything is sent to it (not even the FTDI set-up). Reads
+    cached descriptors only; never the serial-number string. The table's firmware
+    is not checked here: a1 names it (table_firmware), and every firmware of the
+    model is accepted (1 Dec 2026)."""
     problems = []
     if getattr(dev, "bcdDevice", None) != 0x0400:
         problems.append(f"device release {getattr(dev, 'bcdDevice', None)!r}, expected 0x0400")
