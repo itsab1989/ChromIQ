@@ -864,9 +864,16 @@ class LayoutRecipe:
             i1io_limits=_limits_of(d.get("i1io_limits")),
             i1io_instr_margins=d.get("i1io_instr_margins") is True,
             i1io_pieces=str(d.get("i1io_pieces") or ""),
-            # build kwargs are always in the upright page's words (a
-            # landscape recipe hands its 4.3.83 form on, `build_kwargs`)
+            # build kwargs are in the upright page's words (a landscape
+            # recipe hands its 4.3.83 form on, `build_kwargs`) UNLESS they say
+            # "Strip label position" Left: those are the landscape sheet's own
+            # words (`LayoutRecipe.build_kwargs` of a panel recipe), and the
+            # recipe says so, or the next load would turn them a second time
+            # (`page_frame.needs_landscape_conversion`)
             i1io_rules=_limits_of(d.get("i1io_rules")),
+            i1io_field_frame=(1 if d.get("instrument") == "IO2"
+                              and _strip_side_of(d.get("strip_label_side"))
+                              == "left" else 0),
             **{_f: d[_f] for _f in ISIS_FIELD_DEFAULTS if _f in d},
             **{_f: d[_f] for _f in BARBIERI_FIELD_DEFAULTS if _f in d},
             show_strip_indicators=bool(d.get("draw_indicators", True)),
