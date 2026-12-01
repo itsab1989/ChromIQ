@@ -1471,23 +1471,28 @@ def aim_points(geom, layout, w: float, h: float, page: int,
 #: hugs its block (0.5 mm both ways, its arms pointing INTO the block: it is
 #: read patch by patch and has no runs).
 BRACKET_GAP_MM = 0.5
-#: A square chart's bracket has the honeycomb's shape, mirrored within the ink
-#: of 4.3.80's square bracket (Basti, 1 Dec 2026, for 4.3.81): every strip's
-#: run-in and run-out passes the block's corners, so its ink keeps 4.3.80's
-#: place, from 1.0 mm to 3.2 mm across outside the patch columns (its line at
-#: least 1.5 mm outside the measuring opening's path at 5.5 mm patches) and
-#: from 0.5 mm to 4.5 mm along beyond the grid. Its CORNER, the aimed point,
-#: is the outer end of that ink (3.2 mm across, 4.5 mm along), and both its
-#: lines point back towards the patches, as a honeycomb's do. (4.3.80's
-#: corner was the inner end, 1.0 mm across and 0.5 mm along, its lines
-#: pointing away: its charts record their own corners, `aim_points`.)
+#: A square chart's bracket has the honeycomb's shape (Basti, 1 Dec 2026, for
+#: 4.3.81): its CORNER, the aimed point, is the end of its ink furthest from
+#: the patches, and both its lines point back towards them. Every strip's
+#: run-in and run-out passes the block's corners, so its ink stays inside
+#: 4.3.80's: from 1.0 mm across outside the patch columns (its line at least
+#: 1.5 mm outside the measuring opening's path at 5.5 mm patches) and from
+#: 0.5 mm along beyond the grid. The corner lies 2.4 mm across: at the 15 mm
+#: margin floor that is 1.6 mm behind 4.3.79's cross (11 mm from the paper's
+#: edge), so with 1 mm aim errors the aimed front never passes the cross
+#: chart's (the safety review's D2, 1 Dec 2026); its arm across is 1.4 mm.
+#: Along, 4.5 mm (its arm 4.0 mm). (4.3.80's corner was the inner end, 1.0 mm
+#: across and 0.5 mm along, its lines pointing away: its charts record their
+#: own corners, `aim_points`.)
 BRACKET_INK_ACROSS_SQUARE_MM = 1.0
-BRACKET_GAP_ACROSS_SQUARE_MM = BRACKET_INK_ACROSS_SQUARE_MM + 2.2
+BRACKET_GAP_ACROSS_SQUARE_MM = 2.4
+BRACKET_ACROSS_SQUARE_MM = BRACKET_GAP_ACROSS_SQUARE_MM - BRACKET_INK_ACROSS_SQUARE_MM
 BRACKET_GAP_ALONG_SQUARE_MM = BRACKET_GAP_MM + 4.0
 #: The hairline, as thin as the crosses' own line allowed the sight to be put on.
 BRACKET_LINE_MM = 0.15
-#: The arm along the strips (page y, the table's X) and across them (page x):
-#: the arm across is kept short.
+#: The arm along the strips (page y, the table's X) and across them (page x)
+#: of a honeycomb's bracket: the arm across is kept short (a square chart's:
+#: `bracket_arm_mm`).
 BRACKET_ALONG_MM = 4.0
 BRACKET_ACROSS_MM = 2.2
 #: On the page: the direction from each aimed corner along its arms, into the
@@ -1503,6 +1508,13 @@ def bracket_gaps_mm(geom) -> "tuple[float, float]":
     if geom_is_hex(geom):
         return BRACKET_GAP_MM, BRACKET_GAP_MM
     return BRACKET_GAP_ACROSS_SQUARE_MM, BRACKET_GAP_ALONG_SQUARE_MM
+
+
+def bracket_arm_mm(geom) -> "tuple[float, float]":
+    """``(across, along)``: the length of a bracket's two arms."""
+    if geom_is_hex(geom):
+        return BRACKET_ACROSS_MM, BRACKET_ALONG_MM
+    return BRACKET_ACROSS_SQUARE_MM, BRACKET_ALONG_MM
 
 
 def bracket_arms(geom) -> dict:
@@ -1548,11 +1560,12 @@ def bracket_rects_mm(geom, layout, w: float, h: float, page: int
     out = []
     lw = BRACKET_LINE_MM / 2.0
     arms = bracket_arms(geom)
+    arm_x, arm_y = bracket_arm_mm(geom)
     for corner, (cx, cy) in bracket_points(geom, layout, w, h, page).items():
         sx, sy = arms[corner]
-        xa = sorted((cx - sx * lw, cx + sx * BRACKET_ACROSS_MM))
+        xa = sorted((cx - sx * lw, cx + sx * arm_x))
         out.append((xa[0], cy - lw, xa[1], cy + lw))
-        ya = sorted((cy - sy * lw, cy + sy * BRACKET_ALONG_MM))
+        ya = sorted((cy - sy * lw, cy + sy * arm_y))
         out.append((cx - lw, ya[0], cx + lw, ya[1]))
     return out
 
@@ -2191,11 +2204,12 @@ def draw_furniture(render, w: float, h: float, dpi: int, *, name: str,
             line = max(1, px(BRACKET_LINE_MM))
             hl = line // 2
             arms = bracket_arms(geom)
+            arm_x, arm_y = bracket_arm_mm(geom)
             for corner, (cx, cy) in bracket_points(geom, layout, w, h, index).items():
                 sx, sy = arms[corner]
                 x, y = px(cx), px(cy)
-                xe = px(cx + sx * BRACKET_ACROSS_MM)
-                ye = px(cy + sy * BRACKET_ALONG_MM)
+                xe = px(cx + sx * arm_x)
+                ye = px(cy + sy * arm_y)
                 rect(min(x - hl, xe), y - hl, max(x - hl + line, xe), y - hl + line)
                 rect(x - hl, min(y - hl, ye), x - hl + line, max(y - hl + line, ye))
         # THE STRIP LETTERS, at the page's bottom beyond every strip's

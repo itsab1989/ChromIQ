@@ -16416,8 +16416,8 @@ M_I1IO_DRIVE_AIM_BRACKET = _m(
 M_I1IO_AIM_BRACKETS = _m(
     "M-I1IO-AIM-BRACKETS",
     "What to aim at on this i1iO chart: the corner brackets",
-    "Good to know for later: on this chart a thin bracket, two short lines at a right angle that "
-    "point back towards the patches, is printed just outside each of three corners of the patches. When the table measures it, you lay each sheet on the table as the preview "
+    "Good to know for later: on this chart a thin bracket, two short lines at a right angle, is "
+    "printed just outside each of three corners of the patches. When the table measures it, you lay each sheet on the table as the preview "
     "shows it, a quarter turn clockwise from how it was printed, and show the table where it "
     "lies: push the arm until the cross hairs of its sight sit exactly on the corner of the "
     "bracket at the top left, then at the bottom left, then at the bottom right, one hair along "

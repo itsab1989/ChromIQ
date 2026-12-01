@@ -420,7 +420,7 @@ def test_the_mark_ring_is_centred_on_the_printed_bracket_corner_at_every_zoom(ta
             return min(img.getpixel((int(round(x)) + i, int(round(y)) + j))
                        for i in (-1, 0, 1) for j in (-1, 0, 1)) < 128
         assert ink(vx, vy), a
-        assert ink(vx + sx * 1.5 * s_px, vy) and ink(vx, vy + sy * 3.0 * s_px), a
+        assert ink(vx + sx * 1.0 * s_px, vy) and ink(vx, vy + sy * 3.0 * s_px), a
         # ...and never on the far side of the corner
         assert not ink(vx - sx * 1.5 * s_px, vy + sy * 2.0 * s_px), a
         # drawn as the preview draws a ring (each edge to whole screen pixels), at three zooms
