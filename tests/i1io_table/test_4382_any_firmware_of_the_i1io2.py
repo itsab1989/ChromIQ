@@ -175,3 +175,31 @@ def test_the_window_names_the_answer_of_a_table_that_is_no_i1io2(qtbot, monkeypa
     assert "could not do this step" not in text
     assert "005D010800" in text and "not the answer of an i1iO 2" in text
     assert sim.sim.received == [";a133"]
+
+
+# ---- safety review (1 Dec 2026): the opening's other self-description checks --------------------
+
+@pytest.mark.parametrize("fault", ["memory_bad_start", "memory_short"])
+def test_a_memory_block_never_seen_stops_before_anything_moves_with_its_own_sentence(fault):
+    """The memory block's start and length are checked as before (not loosened), but the stop
+    gets the plain "describes itself differently" sentence, not "could not do this step", and
+    the block (which holds the serial field) is never quoted."""
+    job, sim, _t = H.make_job(identity=sim_mod.IDENTITY_FW108)
+    sim.inject(fault, "u8")
+    r = H.Person(job, sim).drive(job.open())
+    assert r.kind == J.Kind.STOPPED and r.reason == "table_describes_itself_differently"
+    assert "answer" not in r.detail
+    assert not _moves(sim.received)
+    text = W.reason_text(r.reason, r.detail)
+    assert "could not do this step" not in text
+    assert "sent nothing that moves the arm" in text
+
+
+@pytest.mark.parametrize("reason, rid", [
+    ("answer to a1 has 12 data characters, expected 10", "not_an_i1io2_table"),
+    ("answer to k2 has 16 data characters, expected 14", "table_describes_itself_differently"),
+    ("answer to u8 has 10 data characters, expected 512", "table_describes_itself_differently"),
+    ("the table's memory block does not start as recorded", "table_describes_itself_differently"),
+])
+def test_the_opening_length_and_memory_checks_have_their_own_ids(reason, rid):
+    assert J.doubt_id(reason) == rid

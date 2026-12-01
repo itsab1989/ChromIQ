@@ -704,6 +704,13 @@ _DOUBT_IDS = (
     # a1 refuses only an answer that is no i1iO 2 table's, whatever its firmware; k2 is exact
     ("the table answered a1 with", "not_an_i1io2_table"),
     ("the table answered k2 with", "table_describes_itself_differently"),
+    # 1 Dec 2026 (safety review): the opening's other self-description checks, before anything
+    # moves, get the same plain sentence instead of "could not do this step" (the memory block
+    # is never quoted: it holds the serial field)
+    ("answer to a1 has", "not_an_i1io2_table"),
+    ("answer to k2 has", "table_describes_itself_differently"),
+    ("answer to u8 has", "table_describes_itself_differently"),
+    ("the table's memory block does not start as recorded", "table_describes_itself_differently"),
     ("f4 answered", "mode_flag_unexpected"),
     ("the table sent something nobody asked for", "table_sent_unasked"),
     ("the table keeps sending", "table_sent_unasked"),
