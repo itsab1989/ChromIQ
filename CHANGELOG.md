@@ -1,5 +1,18 @@
 # Changelog
 
+## v4.3.81
+
+**i1iO table (Beta): the corner brackets on square charts take the same shape as on hexagonal charts.**
+
+### Changed
+
+- **Square charts for the i1iO table (Beta) now get corner brackets of the same shape as the hexagonal charts.** Both short lines of each bracket point back towards the patches, and the corner where they meet sits just outside the patches. You still aim at that corner: push the arm until the cross hairs of its sight sit on the corner of each bracket, as before. In 4.3.80 the brackets of square charts were turned the other way round by mistake; they now match the hexagonal charts, and no line comes near a strip. Charts you printed with 4.3.80 can still be used: the table aims at the corners those charts recorded, so you do not need to print them again. The patches are unchanged: the same number, in the same places and in the same order.
+
+### Known issues
+
+- The changed help text about the corner brackets is proposed: it is shown in the app and waits for approval, as usual.
+- The new bracket shape has been tested on the simulated table only, not yet on a real table.
+
 ## v4.3.80
 
 **i1iO table (Beta): corner brackets to aim at on square charts, and no more step-by-step option.**
