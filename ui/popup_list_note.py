@@ -213,7 +213,9 @@ def grow_popup_for(combo: QComboBox, note: "PopupListNote | None") -> None:
     """After ``QComboBox.showPopup``: give the open frame the rows' own
     height plus the note, so the list neither gains an empty band nor loses
     a row to the note, and keep it on the screen (moved up when it would
-    run off the bottom)."""
+    run off the bottom, and its rows cut down, scrolling, when the frame
+    would be taller than the screen: a 1366 x 768 screen at 150 % is about
+    480 points high once the task bar is off it)."""
     foot = note_height(note)
     if not foot:
         return
@@ -224,15 +226,25 @@ def grow_popup_for(combo: QComboBox, note: "PopupListNote | None") -> None:
     lay = container.layout()
     if lay is not None:
         lay.activate()
-    rows = sum(max(0, view.sizeHintForRow(r)) for r in range(combo.count())
-               if not view.isRowHidden(r))
-    cap = max(1, combo.maxVisibleItems()) * max(1, view.sizeHintForRow(0))
+    heights = [max(0, view.sizeHintForRow(r)) for r in range(combo.count())
+               if not view.isRowHidden(r)]
+    rows = sum(heights)
+    # Qt's own cap: the first maxVisibleItems rows as they are, so a list
+    # whose first row has no description line still shows that many rows.
+    cap = sum(heights[:max(1, combo.maxVisibleItems())])
     if rows > cap:
         rows = cap
         view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
     # Everything in the frame that is not the rows and not the note: the
     # view's frame, the frame's margins, its spacing.
     frame = max(0, container.height() - view.viewport().height() - foot)
+    screen = combo.screen() or container.screen()
+    scr = screen.availableGeometry() if screen is not None else None
+    if scr is not None and rows + frame + foot > scr.height():
+        # Never taller than the screen: the rows give way and scroll, the
+        # note stays whole at the bottom.
+        rows = max(heights[0] if heights else 1, scr.height() - frame - foot)
+        view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
     want = rows + frame + foot
     container.setMaximumHeight(16777215)
     if container.height() != want:
@@ -245,10 +257,14 @@ def grow_popup_for(combo: QComboBox, note: "PopupListNote | None") -> None:
     if extra and lay is not None:
         container.resize(container.width(), container.height() - extra)
         lay.activate()
-    screen = combo.screen() or container.screen()
-    if screen is None:
+    if scr is not None and container.height() > scr.height():
+        # What the read-back added must not take it past the screen either.
+        container.resize(container.width(), scr.height())
+        if lay is not None:
+            lay.activate()
+    if scr is None:
         return
-    scr = screen.availableGeometry()
     geo = container.geometry()
     if geo.bottom() > scr.bottom():
-        container.move(geo.x(), max(scr.top(), scr.bottom() - geo.height()))
+        container.move(geo.x(), max(scr.top(),
+                                    scr.top() + scr.height() - geo.height()))

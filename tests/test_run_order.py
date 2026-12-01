@@ -659,6 +659,51 @@ def test_the_open_list_fits_its_rows_and_the_line(bar, qapp):
         c.hidePopup()
 
 
+def test_on_a_short_screen_the_line_stays_on_it(qapp, tmp_path, monkeypatch):
+    """A long run list on a screen shorter than the list and the line (a
+    1366 x 768 screen at 150 % is about 480 points high): the rows give way
+    and scroll, the frame is never taller than the screen, and the Change
+    Order line stays whole at the bottom of it."""
+    from PyQt6.QtCore import QRect
+    from ui.measurement_target_bar import (MeasurementTargetBar,
+                                           MeasurementTargetController)
+    p = _project(tmp_path, n=30, name="Long")
+    ctl = MeasurementTargetController(_FM(p.root))
+    b = MeasurementTargetBar(ctl)
+    b.resize(1000, 60)
+    b.show()
+    qapp.processEvents()
+    c = b._run_combo
+    real = c.screen()
+    short = QRect(real.availableGeometry().topLeft(),
+                  real.availableGeometry().size())
+    short.setHeight(300)
+
+    class _Short:
+        def availableGeometry(self):
+            return QRect(short)
+
+    monkeypatch.setattr(c, "screen", lambda: _Short())
+    try:
+        c.showPopup()
+        qapp.processEvents()
+        view = c.view()
+        frame = view.window()
+        note = _note(b)
+        assert note.isVisible()
+        assert frame.height() <= short.height(), frame.geometry()
+        # The frame's place is not compared: the offscreen platform shifts a
+        # window by its own 2 px margin after it is placed. Its height and
+        # the note whole inside it are what keep the line on the screen.
+        assert note.geometry().bottom() <= frame.height() - 1, \
+            (note.geometry(), frame.geometry())
+        assert view.viewport().height() >= view.sizeHintForRow(0)
+    finally:
+        c.hidePopup()
+        b.hide()
+        b.deleteLater()
+
+
 def test_the_line_follows_the_tab_accent(bar):
     from ui.styles import TAB_COLORS
     from ui.theme import accent_note_colours
