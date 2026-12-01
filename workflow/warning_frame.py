@@ -239,7 +239,10 @@ class Check:
     where: str
     formula_edge: str          # "top", "bottom", "left", "right", "side" (each side), "all"
     uses: str                  # the panel control(s) its distance comes from with Top
-    left_status: str           # "frame": through this module (in the frame its ROLE names); "hook": needs the engine's
+    left_status: str           # "frame": through this module (in the frame its ROLE names);
+    #                            "furniture": asked by `left_findings` from the Left
+    #                            chart's own furniture (A's `left_layout.furniture_of`);
+    #                            "hook": needs the engine's
     #                            furniture of a Left chart (see HOOKS); "page": already in
     #                            the page's frame (measured off the shown page)
 
@@ -251,13 +254,13 @@ def _c(*a) -> Check:
 #: Every check Knut tested on a Top chart (#182 and the i1iO rounds), with its Left route.
 INVENTORY: "tuple[Check, ...]" = (
     # the strip labels' edge (Top: the top; Left: the left, with Sides)
-    _c("strip_label_overlap", STRIP_LABELS, "text_edge_fit / tab_chart", "top", "T + top margin", "hook"),
-    _c("strip_letters_above_text_edge", STRIP_LABELS, "text_edge_fit / tab_chart", "top", "T", "hook"),
-    _c("strip_label_marker_overlap", STRIP_LABELS, "text_edge_fit", "top", "helper markers", "hook"),
+    _c("strip_label_overlap", STRIP_LABELS, "text_edge_fit / tab_chart", "top", "T + top margin", "furniture"),
+    _c("strip_letters_above_text_edge", STRIP_LABELS, "text_edge_fit / tab_chart", "top", "T", "furniture"),
+    _c("strip_label_marker_overlap", STRIP_LABELS, "text_edge_fit", "top", "helper markers", "furniture"),
     _c("strip_label_squeeze", STRIP_LABELS, "text_edge_fit", "top", "T + top margin", "frame"),
     _c("strip_label_top_mm", STRIP_LABELS, "text_edge_fit", "top", "T + helper markers", "frame"),
     _c("underline as part of the label (label_ink_bottom_mm)", STRIP_LABELS, "raster / tab_chart", "top",
-       "T + top margin", "hook"),
+       "T + top margin", "furniture"),
     _c("strip letters into their neighbours", STRIP_LABELS, "tab_chart", "top", "label size", "hook"),
     _c("strip letters held sideways (Label offset X)", SIDE_TEXT, "raster.strip_label_x_plan", "side",
        "Sides", "hook"),
@@ -280,9 +283,9 @@ INVENTORY: "tuple[Check, ...]" = (
     _c("side_text_band_mm", SIDE_TEXT, "text_edge_fit", "side", "T and B", "frame"),
     _c("page_text_height_mm", SIDE_TEXT, "text_edge_fit", "side", "T and B", "frame"),
     _c("row labels: margin widened / held (apply_row_label_geometry)", SIDE_TEXT, "raster / tab_chart",
-       "left", "Sides + left margin", "hook"),
+       "left", "Sides + left margin", "furniture"),
     _c("row labels vs clip content (1 mm, answer 5)", SIDE_TEXT, "raster / text_edge_fit", "left",
-       "Sides", "hook"),
+       "Sides", "furniture"),
     # every edge
     _c("edge_reserve_mm", EVERY_EDGE, "text_edge_fit", "all", "T, B, Sides + helper markers", "frame"),
     _c("helper_marker_ink_reach_mm / helper_marker_reserve_mm", EVERY_EDGE, "text_edge_fit", "all",
@@ -326,3 +329,139 @@ def side_of_recipe(recipe_or_kw) -> str:
     if isinstance(recipe_or_kw, Mapping):
         return sf.side_of(recipe_or_kw.get(sf.KEY))
     return sf.side_of(getattr(recipe_or_kw, sf.KEY, None))
+
+
+# ---- a Left chart's checks, from its furniture --------------------------------------------
+
+#: The messages a Left chart's checks name (their words are in `ui.tabs.tab_chart.
+#: TabChart._left_chart_text_notes`, as `tr()` literals, so the catalogues find them).
+LEFT_MESSAGES = ("letters_on_patches", "letters_past_sides", "letters_on_markers",
+                 "numbers_past_t", "numbers_near_patches", "numbers_near_clip",
+                 "clip_on_patches", "name_past_b", "name_on_patches")
+
+#: what the 1 mm rule of Knut's answer 5 keeps between the patch numbers and their
+#: neighbours (the patches, the clip border)
+NUMBERS_CLEAR_MM = 1.0
+
+
+@dataclass(frozen=True)
+class Finding:
+    """One check that fired on a Left chart: which, at which page edge, held by which
+    control, the message's key in `LEFT_MESSAGES` and its values, and the formula's own
+    answer (the object the Top check returns)."""
+    check: str
+    page_edge: str
+    control: str
+    message: str
+    values: dict
+    answer: object
+
+
+def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
+                  markers: bool = False, marker_edge_mm: float = 0.0,
+                  marker_len_mm: float = 0.0, markers_top_bottom: bool = True,
+                  markers_sides: bool = True, report=None,
+                  rules: int = 0,
+                  tol_mm: "float | None" = None) -> "list[Finding]":
+    """Every check of a Left chart that fires, asked of the SAME formulas a Top chart's
+    are, through this module's frame. *furniture*: `workflow.i1io.left_layout.
+    furniture_of` (A's hook); *t*, *b*, *sides*: the panel's text distances; *markers*...:
+    the ruler helper markers as the page shows them (Top/bottom, Sides); *report*: the
+    measured margins (the patch area as printed), when there is one.
+
+    The strip letters (formula top = page left, Sides), the patch numbers and the clip
+    border (page top, T: a side text of the formula frame), the line with the chart's name
+    (the Sheet text at the page bottom, B, asked on the page)."""
+    from workflow import text_edge_fit as tef
+    out: "list[Finding]" = []
+    W, H = (float(v) for v in furniture["page_mm"])
+    fw, fh = formula_size(LEFT, W, H)
+    f = furniture.get("formula") or {}
+    f_tb, f_sd = formula_markers(LEFT, markers_top_bottom, markers_sides)
+    dist = formula_distances(LEFT, t, b, sides)
+    area = furniture.get("patch_area")
+    measured = formula_report(LEFT, report)
+
+    def add(check, edge, message, answer, **values):
+        out.append(Finding(check, edge, control_of_formula_edge(
+            LEFT, formula_edge(LEFT, edge)), message, values, answer))
+
+    # --- the strip letters: the formulas' top (STRIP_LABELS) ------------------------------
+    if "label_ink_reach_mm" in f:
+        patch_top = f.get("label_band_mm")
+        if measured is not None and measured.top_mm is not None:
+            patch_top = measured.top_mm
+        if patch_top is not None:
+            ov = tef.strip_label_overlap(
+                patch_top, dist["top"], float(f["label_ink_reach_mm"]), 0.0,
+                markers, marker_edge_mm, marker_len_mm, f_tb, anchor_mm=0.0,
+                margin_anchored=bool(f.get("anchored_by_margin", True)),
+                ink_reach_mm=float(f["label_ink_reach_mm"]), tol_mm=tol_mm)
+            if ov is not None:
+                add("strip_label_overlap", "left", "letters_on_patches", ov,
+                    over=ov.overlap_mm)
+        cross = tef.strip_letters_above_text_edge(float(f["label_ink_top_mm"]),
+                                                  dist["top"], tol_mm=tol_mm)
+        if cross is not None:
+            add("strip_letters_above_text_edge", "left", "letters_past_sides", cross,
+                ink=cross.ink_top_mm, limit=cross.text_edge_mm)
+        mk = tef.strip_label_marker_overlap(0.0, float(f["label_ink_top_mm"]), markers,
+                                            marker_edge_mm, marker_len_mm, f_tb,
+                                            margin_anchored=True, tol_mm=tol_mm)
+        if mk is not None:
+            add("strip_label_marker_overlap", "left", "letters_on_markers", mk,
+                over=mk.overlap_mm)
+
+    # --- the patch numbers and the clip border: the page top, T (SIDE_TEXT) -------------------
+    nb = furniture.get("number_band")
+    clip = furniture.get("clip_band")
+    if nb is not None:
+        # the numbers' ink against T, as a strip letter against its edge
+        cross = tef.strip_letters_above_text_edge(float(nb[1]), float(t), tol_mm=tol_mm)
+        if cross is not None:
+            add("side_text_edge_mm", "top", "numbers_past_t", cross,
+                ink=cross.ink_top_mm, limit=cross.text_edge_mm)
+        # 1 mm from the patches and from the clip border (answer 5): the band reaching
+        # past a start, the strip letters' own law
+        if area is not None and rules >= 1:
+            ov = tef.strip_label_overlap(float(area[1]), 0.0,
+                                         float(nb[3]) + NUMBERS_CLEAR_MM, anchor_mm=0.0,
+                                         ink_reach_mm=float(nb[3]) + NUMBERS_CLEAR_MM,
+                                         tol_mm=tol_mm)
+            if ov is not None:
+                add("row labels: margin widened / held (apply_row_label_geometry)",
+                    "top", "numbers_near_patches", ov,
+                    gap=float(area[1]) - float(nb[3]), need=ov.overlap_mm)
+        if clip is not None and rules >= 1:
+            ov = tef.strip_label_overlap(float(nb[1]), 0.0,
+                                         float(clip[3]) + NUMBERS_CLEAR_MM, anchor_mm=0.0,
+                                         ink_reach_mm=float(clip[3]) + NUMBERS_CLEAR_MM,
+                                         tol_mm=tol_mm)
+            if ov is not None:
+                add("row labels vs clip content (1 mm, answer 5)", "top",
+                    "numbers_near_clip", ov, gap=float(nb[1]) - float(clip[3]),
+                    need=ov.overlap_mm)
+    if clip is not None and area is not None:
+        # the band against the margin on its own edge (formula right = page top)
+        ov = tef.clip_content_overlap(formula_edge(LEFT, "top"), float(area[1]),
+                                      float(clip[3]), float(t), tol_mm=tol_mm)
+        if ov is not None:
+            add("clip_content_overlap", "top", "clip_on_patches", ov,
+                over=float(getattr(ov, "overlap_mm", 0.0) or 0.0))
+
+    # --- the line with the chart's name: the Sheet text at the page bottom, B (PAGE) ----------
+    st = (furniture.get("sheet_text") or {}).get("rect")
+    if st is not None:
+        below = H - float(st[3])
+        cross = tef.strip_letters_above_text_edge(below, float(b), tol_mm=tol_mm)
+        if cross is not None:
+            add("sheet_text_bottom_mm", "bottom", "name_past_b", cross,
+                ink=cross.ink_top_mm, limit=cross.text_edge_mm)
+        if area is not None:
+            ov = tef.strip_label_overlap(H - float(area[3]), 0.0, H - float(st[1]),
+                                         anchor_mm=0.0, ink_reach_mm=H - float(st[1]),
+                                         tol_mm=tol_mm)
+            if ov is not None:
+                add("bottom_text_block_overlap", "bottom", "name_on_patches", ov,
+                    over=ov.overlap_mm)
+    return out

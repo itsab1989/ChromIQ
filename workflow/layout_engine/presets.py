@@ -1055,7 +1055,11 @@ class LayoutRecipe:
         (decision B3): its kwargs are those of its upright form
         (`page_frame.recipe_to_upright`), so it builds the chart it was
         converted from."""
-        if self.instrument == "IO2" and self.i1io_field_frame:
+        if (self.instrument == "IO2" and self.i1io_field_frame
+                and _strip_side_of(self.strip_label_side) == "top"):
+            # (a recipe that says "left" is laid out from the landscape page's
+            # words by the engine itself, `workflow.i1io.left_layout`: turning
+            # it here as well would turn it twice)
             from . import page_frame
             return page_frame.recipe_to_upright(self).build_kwargs()
         area = self.layout_mode == "area_first" and self.instrument != "FD9"
