@@ -8,6 +8,11 @@ The minimums are printtarg's own "Patch min length" (target/printtarg.c
 numbers the layout engine starts from at patch scale 1.0 (pinned below, so the
 two cannot drift apart). jctay's chart (forum 150236): 8.0 mm patches on an
 i1Pro 3, below the 10 mm.
+
+Since 2026-12-01 (Knut approved the 7.0 mm threshold) the i1Pro family is
+red only below 7.0 mm; from 7.0 mm to under 10 mm it gets the calm pace line
+(tests/test_i1pro_short_patches_red_only_below_7mm.py). The red cases here
+use 6.5 mm for the i1Pro family.
 """
 from __future__ import annotations
 
@@ -44,10 +49,11 @@ def test_the_minimums_are_printtargs():
 
 
 @pytest.mark.parametrize("inst,lengths,warn", [
-    ("i1", [8.0, 8.0], True),            # jctay's 8 mm on an i1Pro 3
+    ("i1", [8.0, 8.0], False),           # jctay's 8 mm: the calm pace line
+    ("i1", [6.5, 8.0], True),
     ("i1", [9.99], False),               # one pixel of rounding at 300 dpi
     ("i1", [10.0, 12.0], False),
-    ("i1", [9.85], True),
+    ("i1", [9.85], False),               # calm since 2026-12-01
     ("p3", [15.0], True),
     ("p3", [16.0], False),
     ("p3", [20.0], False),
@@ -58,7 +64,8 @@ def test_the_minimums_are_printtargs():
     ("CR30", [5.0], False),
 ])
 def test_judge(inst, lengths, warn):
-    assert (P.judge(inst, lengths) is not None) is warn
+    f = P.judge(inst, lengths)
+    assert (f is not None and not f.calm) is warn
 
 
 def _channels(tmp_path, inst, h_px, dpi=300, engine="chromiq"):
@@ -71,21 +78,22 @@ def _channels(tmp_path, inst, h_px, dpi=300, engine="chromiq"):
 
 
 def test_from_the_charts_own_record(tmp_path):
-    f = P.from_channels(_channels(tmp_path, "i1", 94))   # 7.96 mm
-    assert f is not None and f.min_mm == 10.0 and f.patch_mm == 8.0
+    f = P.from_channels(_channels(tmp_path, "i1", 77))   # 6.52 mm
+    assert f is not None and f.min_mm == 10.0 and f.patch_mm == 6.5
+    assert not f.calm
     assert P.from_channels(_channels(tmp_path, "i1", 118)) is None   # 9.99
     assert P.from_channels(_channels(tmp_path, "i1", 94, engine="printtarg")) is None
     assert P.from_channels(tmp_path / "missing.json") is None
 
 
 def test_the_texts_name_the_minimum_and_what_can_happen(tmp_path):
-    f = P.from_channels(_channels(tmp_path, "i1", 94))
+    f = P.from_channels(_channels(tmp_path, "i1", 77))
     title, body = P.note_text(f)
-    assert "8 mm" in body and "10 mm" in body and "i1Pro" in body
+    assert "6.5 mm" in body and "10 mm" in body and "i1Pro" in body
     assert "Reading is inconsistent" in body and "Too many patches" in body
     assert "—" not in body + title
     line = P.log_line(f)
-    assert line.startswith("Note: the patches of this chart are 8 mm")
+    assert line.startswith("Note: the patches of this chart are 6.5 mm")
     assert "patch by patch" in line
     assert {M.M_CHART_PATCHES_SHORT.id, M.M_MEASURE_PATCHES_SHORT.id} <= set(M.PROPOSED)
 
@@ -109,7 +117,7 @@ def test_the_measure_log_says_it_once(qapp, tmp_path, monkeypatch):
     tab = TabMeasure(ArgyllRunner(s), s)
     ti1 = tmp_path / "c.ti1"
     ti1.write_text("CTI1\n", encoding="utf-8")
-    _channels(tmp_path, "i1", 94)
+    _channels(tmp_path, "i1", 77)
     tab._ti1_path = ti1
     tab._say_short_patches()
     assert tab._log.toPlainText().count("Note: the patches of this chart") == 1
@@ -131,8 +139,8 @@ def test_extra_high_density_gets_its_own_words(tmp_path):
 
 
 def test_the_note_has_a_line_on_the_panels_surface(tmp_path):
-    f = P.from_channels(_channels(tmp_path, "i1", 94))
+    f = P.from_channels(_channels(tmp_path, "i1", 77))
     line = P.panel_line(f)
-    assert line.startswith("Patches 8 mm long along the strip") and "10 mm" in line
+    assert line.startswith("Patches 6.5 mm long along the strip") and "10 mm" in line
     chart = (REPO / "ui/tabs/tab_chart.py").read_text(encoding="utf-8")
     assert "overlaps = list(overlaps or []) + [_line]" in chart

@@ -54,6 +54,17 @@ _MM_PER_INCH = 25.4
 #: the ColorMunki's Extra-high density), keep the warning.
 CALM_ABOVE_MM = 8.0
 
+#: THE i1Pro FAMILY IS RED ONLY BELOW 7.0 mm (Knut 2026-12-01, iMessage:
+#: "Sounds good"). 7.0 mm is i1Profiler's own minimum patch length for these
+#: instruments, and 50 of 80 built-in i1Pro presets came out at 7.2 to 7.8 mm
+#: with a red warning that, on the evidence, they did not deserve: the two
+#: misreads the warning came from turned out to be shifted strips, not patch
+#: length. From 7.0 mm up to ArgyllCMS's 10 mm the i1Pro family gets one calm
+#: [INFO] line about reading pace (M-CHART-PATCHES-PACE), whoever chose the
+#: size; below 7.0 mm the red warning as before. The ColorMunki (14 mm) and
+#: the i1Pro 3 Plus (16 mm) keep their rules unchanged.
+I1_RED_BELOW_MM = 7.0
+
 
 def min_patch_length_mm(instrument: "str | None") -> "float | None":
     """printtarg's minimum for the layout engine's instrument key, or None
@@ -83,6 +94,9 @@ class ShortPatches:
     #: the patch length is ChromIQ's own automatic choice and longer than
     #: CALM_ABOVE_MM: said as a calm [INFO] line, nothing red
     calm: bool = False
+    #: an i1Pro-family chart at I1_RED_BELOW_MM or longer: the calm line is
+    #: the reading-pace one (M-CHART-PATCHES-PACE); implies ``calm``
+    pace: bool = False
 
 
 def judge(instrument: "str | None", patch_lengths_mm,
@@ -101,6 +115,9 @@ def judge(instrument: "str | None", patch_lengths_mm,
         return None
     extra = bool(extra_high and instrument == "CM")
     patch = round(shortest, 1)
+    if instrument == "i1" and patch >= I1_RED_BELOW_MM - 1e-9:
+        return ShortPatches(str(instrument), lo, patch, False,
+                            calm=True, pace=True)
     return ShortPatches(str(instrument), lo, patch, extra,
                         calm=bool(auto_sized and not extra
                                   and patch > CALM_ABOVE_MM + 1e-9))
@@ -149,7 +166,8 @@ def is_auto_sized(layout: dict) -> bool:
 def note_text(finding: ShortPatches) -> "tuple[str, str]":
     """M-CHART-PATCHES-SHORT for *finding*: (title, body)."""
     from workflow import measurement_messages as M
-    msg = (M.M_CHART_PATCHES_SHORT_AUTO if finding.calm
+    msg = (M.M_CHART_PATCHES_PACE if finding.pace
+           else M.M_CHART_PATCHES_SHORT_AUTO if finding.calm
            else M.M_CHART_PATCHES_SHORT_EXTRA if finding.extra_high
            else M.M_CHART_PATCHES_SHORT)
     return msg.render(

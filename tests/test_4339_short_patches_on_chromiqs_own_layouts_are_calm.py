@@ -7,6 +7,12 @@ Manual area-first chart with no patch size and no minimum set) and longer than
 Create Chart and Measure logs, with nothing red on the panel. 8.0 mm or less
 (the tester's real misreads were at 8.0 and 7.1 mm), and every size the person
 set, keep the warning exactly as before.
+
+Since 2026-12-01 (Knut approved the 7.0 mm threshold) the i1Pro family no
+longer follows this rule: it is red only below 7.0 mm and gets the calm pace
+line from 7.0 mm (tests/test_i1pro_short_patches_red_only_below_7mm.py). The
+8.0 mm auto-size rule still holds for the ColorMunki and the i1Pro 3 Plus, so
+its cases are pinned here on the ColorMunki (minimum 14 mm).
 """
 from __future__ import annotations
 
@@ -36,7 +42,7 @@ AREA = {"layout_mode": "area_first"}
 
 
 @pytest.mark.parametrize("label,h_px,kw,calm", [
-    ("default Guided A4, 9.5 mm", 112, dict(guided=True), True),
+    ("Guided, 9.5 mm", 112, dict(guided=True), True),
     ("Guided, 8.1 mm", 96, dict(guided=True), True),
     ("Guided, 8.0 mm: the tester's misread size", 94, dict(guided=True),
      False),
@@ -47,7 +53,7 @@ AREA = {"layout_mode": "area_first"}
      dict(recipe={"layout_mode": "patch_first", "patch_h_mm": 9.0}), False),
 ])
 def test_which_short_patches_are_calm(tmp_path, label, h_px, kw, calm):
-    f = P.from_channels(_channels(tmp_path, h_px, **kw))
+    f = P.from_channels(_channels(tmp_path, h_px, inst="CM", **kw))
     assert f is not None, label
     assert f.calm is calm, label
 
@@ -59,10 +65,10 @@ def test_extra_high_density_keeps_its_warning(tmp_path):
 
 
 def test_the_calm_words(tmp_path):
-    f = P.from_channels(_channels(tmp_path, 112, guided=True))
+    f = P.from_channels(_channels(tmp_path, 112, guided=True, inst="CM"))
     title, body = P.note_text(f)
     assert title == M.M_CHART_PATCHES_SHORT_AUTO.title
-    assert "9.5 mm" in body and "10 mm" in body
+    assert "9.5 mm" in body and "14 mm" in body
     assert "Most strips read fine" in body and "fewer patches per page" in body
     assert "—" not in title + body
     assert P.log_line(f) == "[INFO] " + body
@@ -95,6 +101,6 @@ def test_create_chart_calm_is_an_info_line_and_nothing_red(tmp_path):
 
 
 def test_create_chart_keeps_the_warning_for_a_size_the_person_set(tmp_path):
-    warn, fake = _note(tmp_path, 94)
+    warn, fake = _note(tmp_path, 94, inst="CM")
     assert warn and warn.startswith("⚠ ")
     assert fake._short_patch_panel_line.startswith("⚠ Patches 8 mm")

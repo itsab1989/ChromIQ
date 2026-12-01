@@ -445,6 +445,9 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-IMPORT-I1IO-AIM-UNCHECKED", "M-ISIS-ROW-NUMBERS-NO-ROOM",
     # combined review of 4.3.39, MAJOR-2: the calm short-patch line.
     "M-CHART-PATCHES-SHORT-AUTO",
+    # 2026-12-01: i1Pro family from 7.0 mm, the calm line about reading
+    # pace (Knut approved the 7.0 mm threshold; the wording is proposed).
+    "M-CHART-PATCHES-PACE",
     # 4.3.39 (R2, jctay 150222 / 150236): the back-to-front question with
     # "Turn this strip round", and the log line once it is done.
     "M-STRIP-REVERSED-TURN", "M-STRIP-TURNED",

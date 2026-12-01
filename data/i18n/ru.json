@@ -11310,5 +11310,7 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ не удалось записать файл проекта «project.json», поэтому ваши запуски по-прежнему стоят в старом порядке. Больше ничего не изменилось: каждый запуск, его папка и номер такие же, как раньше.\n\n{reason}",
  "Your runs are listed by number again": "Запуски снова идут по номерам",
  "Apply": "Применить",
- "To change the order of listed profile runs, {click_here}.": "Чтобы изменить порядок запусков профиля в списке, {click_here}."
+ "To change the order of listed profile runs, {click_here}.": "Чтобы изменить порядок запусков профиля в списке, {click_here}.",
+ "Shorter patches read well at a steady pace": "Короткие патчи хорошо читаются в ровном темпе",
+ "The patches on this chart are {patch} mm long along the strip. Patches of this length read well on the {instrument} when you move it at a steady, unhurried pace, so that each strip takes about as long as the “Min. strip reading speed” for your instrument in Preferences → Measurement suggests. If a strip is refused, read it again a little more slowly.": "Патчи этой мишени имеют длину {patch} мм вдоль полосы. Патчи такой длины хорошо читаются прибором {instrument}, если вести его ровно и без спешки, чтобы каждая полоса занимала примерно столько времени, сколько подсказывает «Мин. скорость чтения полосы» для вашего прибора в Настройки → Измерение. Если полоса отклонена, прочитайте её ещё раз немного медленнее."
 }

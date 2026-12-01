@@ -10282,5 +10282,7 @@
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ konnte die Projektdatei „project.json“ nicht schreiben, deshalb stehen deine Läufe weiter in der alten Reihenfolge. Sonst wurde nichts geändert: Jeder Lauf, sein Ordner und seine Nummer sind wie vorher.\n\n{reason}",
  "Your runs are listed by number again": "Deine Läufe sind wieder nach Nummer sortiert",
  "Apply": "Übernehmen",
- "To change the order of listed profile runs, {click_here}.": "Um die Reihenfolge der aufgelisteten Profilläufe zu ändern, {click_here}."
+ "To change the order of listed profile runs, {click_here}.": "Um die Reihenfolge der aufgelisteten Profilläufe zu ändern, {click_here}.",
+ "Shorter patches read well at a steady pace": "Kürzere Messfelder lesen sich gut bei gleichmäßigem Tempo",
+ "The patches on this chart are {patch} mm long along the strip. Patches of this length read well on the {instrument} when you move it at a steady, unhurried pace, so that each strip takes about as long as the “Min. strip reading speed” for your instrument in Preferences → Measurement suggests. If a strip is refused, read it again a little more slowly.": "Die Messfelder dieses Charts sind entlang des Streifens {patch} mm lang. Messfelder dieser Länge liest das {instrument} gut, wenn du es gleichmäßig und ohne Eile bewegst, sodass jeder Streifen etwa so lange dauert, wie das „Min. Streifentempo“ für dein Messgerät unter Einstellungen → Messung vorgibt. Wird ein Streifen abgewiesen, lies ihn einfach etwas langsamer noch einmal."
 }
