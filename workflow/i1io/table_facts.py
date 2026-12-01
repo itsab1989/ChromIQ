@@ -287,7 +287,7 @@ LABEL_CHAR_WIDTH = 0.85
 
 #: The row numbers start at least this far from the paper's left edge, so a
 #: printer that leaves an edge unprinted does not cut them (same reason as
-#: MARK_INSET_MM); on A4 and Letter it costs no column.
+#: TEXT_LINE_INSET_MM); on A4 and Letter it costs no column.
 ROW_LABEL_EDGE_MM = Fact(5.0, "ours", OURS)
 #: How far in from the page's left edge the patch numbers start (Manual's
 #: "Clip" text distance, which an i1iO chart fixes): beside the strips, inside
@@ -308,26 +308,19 @@ ROW_LABEL_GAP_MM = Fact(1.0, "ours", OURS)
 #: Blank paper outside each run, to the sheet's left and right edges.
 RUN_EDGE_MM = Fact(2.0, "ours: so a run never starts on the paper edge", OURS)
 
-#: The aiming marks: centre this far in from both sheet edges at its corner,
-#: a cross of this span and line width inside a square outline of this size,
-#: and the digit this high beside it.
-MARK_INSET_MM = Fact(11.0, "ours: the cross stays 8 mm from the paper edge, "
-                     "clear of the widest unprintable edge seen (6.4 mm, a "
-                     "Canon PRO-300 description, on screen 2026-11-13)", OURS)
-MARK_CROSS_MM = Fact(6.0, "ours", OURS)
-MARK_LINE_MM = Fact(0.3, "ours: thin enough to put the sight's cross hair on",
-                    OURS)
-MARK_FRAME_MM = Fact(5.0, "ours: makes the cross easy to find", OURS)
-MARK_DIGIT_MM = Fact(4.0, "ours", OURS)
-
-#: The bands above and below the patches that hold the marks, the arrow, the
-#: page number and the chart name.
-#: No band of their own for the marks: the top and bottom rows start right
-#: below (above) a mark's zone (inset + half the cross + MARK_CLEAR_MM), so a
-#: row's run never crosses a mark, and the labels and text lines share the
-#: paper beside the marks, which can never hold a row anyway.
-BAND_MM = Fact(15.0, "ours: mark inset 11 + half the cross 3 + 1 mm clear",
-               OURS)
+#: THE NAME LINE'S PLACE (the chart name, page N/M, logo, sheet text) on a
+#: page with corner brackets: its middle this far in from the page's right
+#: edge (the table's bottom edge), and its room ending TEXT_LINE_END_MM from
+#: the page's top and bottom edges. These are where the line stood between
+#: aiming crosses 2 and 3 until 4.3.79 (cross centres 11 mm in, their zones
+#: and digits 20 mm, plus 2 mm); the crosses are gone (1 Dec 2026), the line
+#: stays where it was, so no chart's line moves.
+TEXT_LINE_INSET_MM = Fact(11.0, "ours: the 4.3.79 line, between where crosses "
+                          "2 and 3 were", OURS)
+TEXT_LINE_END_MM = Fact(22.0, "ours: the 4.3.79 line's room", OURS)
+#: The Measure tab's ring round the point to aim at: a square this size,
+#: centred on the point (the bracket's corner or the corner patch's point).
+MARK_FRAME_MM = Fact(5.0, "ours: makes the point easy to find", OURS)
 
 #: Where the top text line (the ChromIQ wordmark and the page "N/M") sits,
 #: its middle this far from the top edge: above the column letters.
@@ -346,22 +339,17 @@ PRINTER_EDGE_MM = Fact(5.0, "the engine's default page margin for text "
 WORDMARK_MM = Fact(4.0, "ours", OURS)
 WORDMARK_MIN_MM = Fact(2.0, "ours: the smallest label size", OURS)
 
-#: Clear paper kept round every mark (no patch, run or text inside it).
-MARK_CLEAR_MM = Fact(1.0, "ours", OURS)
-
-#: THE AIMING CROSSES ARE AN OPTION (the owner, 2026-11-13: "add an option to
-#: turn on the crosses (or not in turn) and then make even more patches fit a
-#: single sheet"). On by default: a cross is easier and safer to put the
-#: sight on than the middle of a patch. Off, the person aims at the centres
-#: of three corner patches (table top left, bottom left, bottom right), as
-#: X-Rite's own software does; the table needs three points either way.
-#: 4.3.57 (item 29): switching them off moves no patch (the same margins,
-#: alignment and patch order as with them; until 4.3.56 `chart.corner_order`
-#: swapped visible patches into the corners and the freed side band took
-#: patches); a page whose corner patches cannot be aimed at keeps its crosses
-#: (`chart.page_crosses`).
-AIM_CROSSES = Fact(True, "ours: easier and safer to aim at than a patch",
-                   OURS)
+#: "AIMING MARKS" IS AN OPTION: Corner brackets (the default) or No aiming
+#: marks (Basti, 1 Dec 2026; until 4.3.79 numbered crosses, an option since
+#: 2026-11-13). A bracket's corner is easier and safer to put the sight on
+#: than the middle of a patch. Without marks the person aims at three corner
+#: patches (table top left, bottom left, bottom right), as X-Rite's own
+#: software does; the table needs three points either way. Switching moves
+#: no patch (the same margins, alignment and patch order); a page whose
+#: corner patches cannot be aimed at gets its brackets (`chart.page_brackets`).
+#: A chart of hexagonal patches always has brackets.
+AIM_BRACKETS = Fact(True, "ours: easier and safer to aim at than a patch",
+                    OURS)
 #: A corner patch for aiming is mid to dark: CIELAB L* at most this (on the
 #: display colours of the set), so it stands out from the paper ...
 CORNER_MAX_L = Fact(60.0, "ours: clearly darker than paper (L* about 95)",
@@ -469,18 +457,12 @@ def letter_band_mm(size_mm: "float | None" = None) -> float:
                  + LABEL_CLEAR_MM.value, 3)
 
 
-#: THE MARKS COST AS LITTLE AS THEY CAN (the owner, 2026-11-13: "do they
-#: use space that could be used for printing more patches?"). A cross sits
-#: in its corner, MARK_INSET_MM in from both edges (its arms 8 mm from the
-#: paper edge, clear of the widest unprintable edge seen); its DIGIT sits
-#: beside it along the strips, towards the middle of the page, in paper the
-#: strips' runs and labels never use, so it widens nothing. What a side band
-#: needs is then only the cross and MARK_CLEAR_MM: 15 mm. Until 2026-11-13
-#: the digit sat beside the cross ACROSS the strips and every side band was
-#: 20 mm, which cost one strip on A4 (504 instead of 528) and two on Letter
-#: (462 instead of 506).
-MARK_SIDE_MM = Fact(15.0, "ours: mark inset 11 + half the cross 3 + 1 clear",
-                    OURS)
+#: THE SIDE BANDS OF A CHART WITH CORNER BRACKETS: 15 mm, the band the aiming
+#: crosses had until 4.3.79 (Basti, 1 Dec 2026: the brackets keep it, so every
+#: patch, the page's capacity and the name line stay exactly where they were;
+#: the brackets sit just outside the patch block's corners, inside it). It is
+#: also the floor in Manual: margins are not lowered below it with brackets.
+DEFAULT_SIDE_MM = Fact(15.0, "ours: the 4.3.79 crosses' band, kept", OURS)
 
 
 def numbers_band_mm(size_mm: "float | None" = None,
@@ -499,7 +481,7 @@ def numbers_band_mm(size_mm: "float | None" = None,
 #: just off by default"). The table holds the sheet itself, so the band holds
 #: no clip: it is the engine's notes band (Notes box, custom text, branding or
 #: an image), as on a ColorMunki, SpectroScan or CR30 chart, always along the
-#: page's LEFT edge (the table's top edge): the other long edge holds crosses
+#: page's LEFT edge (the table's top edge): the other long edge holds brackets
 #: 2 and 3 and the name line.
 CLIP_BORDER = Fact(False, "ours: the owner's ruling, off by default", OURS)
 #: The narrowest band: its content starts NUMBERS_EDGE_MM (10 mm) in from the
@@ -515,7 +497,7 @@ CLIP_EDGE_MM = Fact(10.0, "ours: = TEXT_EDGE_MM, past every printer edge "
 
 def margins_mm(strip_letters: bool = True,
                label_size_mm: "float | None" = None, numbers: bool = True,
-               crosses: bool = True, clip_mm: float = 0.0,
+               brackets: bool = True, clip_mm: float = 0.0,
                letter_band: "float | None" = None,
                numbers_edge: "float | None" = None,
                ) -> "tuple[float, float, float, float]":
@@ -525,10 +507,10 @@ def margins_mm(strip_letters: bool = True,
     patch numbers live in the left one, beside the first strip, clear of
     the marks and of every scan line).
 
-    Without the aiming crosses (*crosses* False, :data:`AIM_CROSSES`) a side
+    Without aiming marks (*brackets* False, :data:`AIM_BRACKETS`) a side
     needs only the printer's edge, and the patch numbers' band on the left:
-    the paper the crosses held goes to patches, and the text line takes only
-    what is left over (`chart.free_text_plan`).
+    margins lowered by hand may give that paper to patches, and the text line
+    takes only what is left over (`chart.free_text_plan`).
 
     With a clip border of *clip_mm* (its width from the paper edge, 0 = none)
     on the left, the left margin is at least the band, the numbers' band and
@@ -542,7 +524,7 @@ def margins_mm(strip_letters: bool = True,
     band = (letter_band_mm(label_size_mm) if letter_band is None
             else float(letter_band))
     bottom = RUN_MM.value + (band if strip_letters else RUN_EDGE_MM.value)
-    side = MARK_SIDE_MM.value if crosses else PRINTER_EDGE_MM.value
+    side = DEFAULT_SIDE_MM.value if brackets else PRINTER_EDGE_MM.value
     right = side
     clip = float(clip_mm or 0.0)
     if clip > 0:
@@ -581,17 +563,15 @@ def spacer_width_mm(asked: "float | None" = None) -> float:
 
 
 #: Where the patch block sits in the space the margins leave, when nobody
-#: chose ("" in Manual's "Patch area alignment" for the i1iO): centred
-#: between the crosses; without them at the patch numbers, so what is left
-#: over goes to the table's bottom edge, where the text line is
-#: (`chart.free_text_plan`). Any of the nine places keeps every run, mark
+#: chose ("" in Manual's "Patch area alignment" for the i1iO): centred,
+#: with or without aiming marks. Any of the nine places keeps every run, mark
 #: and label inside the margins, which are what keep them clear.
-ALIGN_WITH_CROSSES = Fact("center", "ours", OURS)
-#: 4.3.57 (item 29): THE CROSSES NEVER MOVE A PATCH. Without them the block
-#: sits where it sits with them (until 4.3.56 "center-left", which moved it):
-#: switching the crosses off changes only what is aimed at.
-ALIGN_WITHOUT_CROSSES = Fact("center", "ours: the same place as with the "
-                             "crosses (4.3.57, item 29)", OURS)
+ALIGN_WITH_MARKS = Fact("center", "ours", OURS)
+#: 4.3.57 (item 29): THE AIMING MARKS NEVER MOVE A PATCH. Without them the
+#: block sits where it sits with them (until 4.3.56 "center-left", which moved
+#: it): switching them off changes only what is aimed at.
+ALIGN_WITHOUT_MARKS = Fact("center", "ours: the same place as with the "
+                           "marks (4.3.57, item 29)", OURS)
 ALIGNMENTS = ("top-left", "top-center", "top-right", "center-left", "center",
               "center-right", "bottom-left", "bottom-center", "bottom-right")
 

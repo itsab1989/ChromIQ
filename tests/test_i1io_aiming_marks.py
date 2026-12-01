@@ -91,7 +91,7 @@ def _manual_off(paper="A4"):
     margin boxes); Guided keeps the right edge for the name line instead
     (review 5, item 4)."""
     from workflow.i1io import chart
-    kw = {"instrument": "IO2", "paper": paper, chart.CROSSES_KEY: False}
+    kw = {"instrument": "IO2", "paper": paper, chart.AIM_MARKS_KEY: False}
     return {**kw, "margins": chart.least_margins_mm(kw)}
 
 
@@ -128,7 +128,7 @@ def test_the_capacity_both_ways(paper, kw, on, off):
     assert chart.capacity({"paper": paper, **kw}, True) == on
     # Manual, at its floor: the crosses' room goes to patches
     floor = chart.least_margins_mm({"paper": paper, **kw,
-                                    chart.CROSSES_KEY: False})
+                                    chart.AIM_MARKS_KEY: False})
     assert chart.capacity({"paper": paper, **kw, "margins": floor},
                           False) == off
     # Guided (no margin boxes) keeps that edge for the name line (review 5,
@@ -138,10 +138,10 @@ def test_the_capacity_both_ways(paper, kw, on, off):
 
 def test_the_crosses_default_on():
     from workflow.i1io import chart
-    assert chart.crosses_of({}) is True
-    assert chart.fixed_build_kwargs({})[chart.CROSSES_KEY] is True
+    assert chart.brackets_of({}) is True
+    assert chart.fixed_build_kwargs({})[chart.AIM_MARKS_KEY] is True
     assert chart.fixed_build_kwargs(
-        {chart.CROSSES_KEY: False})[chart.CROSSES_KEY] is False
+        {chart.AIM_MARKS_KEY: False})[chart.AIM_MARKS_KEY] is False
 
 
 # ---- the sheet without crosses ---------------------------------------------
@@ -180,31 +180,33 @@ def test_no_cross_is_printed_without_them(on_chart, tmp_path):
                        paper="A4", dpi=100, seed=4242, i1io_crosses=False)
     side = json.loads((plain / "c.i1io.json").read_text("utf-8"))
     assert {p["aim"] for p in side["pages"]} == {"corner patches"}
-    w, h = side["paper_mm"]
+    # 1 Dec 2026: the corner brackets' corners, where the chart with marks
+    # prints them; the same 528 patches lie in the same places on both
+    on = json.loads((on_chart / "c.i1io.json").read_text("utf-8"))
+    points = [a["page_mm"] for a in on["pages"][0]["aim_points"]]
     s = 100 / 25.4
     for folder, inked in ((on_chart, True), (plain, False)):
         img = np.asarray(Image.open(folder / "c.tif").convert("L"))
-        for m in chart.marks(w, h):
-            x, y = (int(round(v * s)) for v in m.centre_mm)
-            box = img[y - 3:y + 4, x - 3:x + 4]
-            assert (box.min() < 100) == inked, (folder, m)
+        for x_mm, y_mm in points:
+            x, y = int(round(x_mm * s)), int(round(y_mm * s))
+            box = img[y - 1:y + 2, x - 1:x + 2]
+            assert (box.min() < 100) == inked, (folder, x_mm, y_mm)
 
 
 def test_the_files_record_what_to_aim_at(off_chart, on_chart, tmp_path):
     from workflow.i1io import chart
-    for folder, aim in ((on_chart, "crosses"), (off_chart, "corner patches")):
+    for folder, aim in ((on_chart, "corner brackets"),
+                        (off_chart, "corner patches")):
         text = (folder / "c.ti2").read_text("utf-8")
         assert 'KEYWORD "CHROMIQ_I1IO_AIM"' in text
         assert f'CHROMIQ_I1IO_AIM "{aim}"' in text
         side = json.loads((folder / "c.i1io.json").read_text("utf-8"))
         assert side["aim"] == aim
         assert chart.aim_recorded(folder / "c.ti2") == aim
-        # whether the numbers 1, 2, 3 are printed (never a second set later)
-        digits = "yes" if aim == "crosses" else "no"
+        # no numbers 1, 2, 3 are printed beside the brackets (1 Dec 2026)
         assert 'KEYWORD "CHROMIQ_I1IO_AIM_DIGITS"' in text
-        assert f'CHROMIQ_I1IO_AIM_DIGITS "{digits}"' in text
-        assert {p["digits_printed"] for p in side["pages"]} == {
-            aim == "crosses"}
+        assert 'CHROMIQ_I1IO_AIM_DIGITS "no"' in text
+        assert {p["digits_printed"] for p in side["pages"]} == {False}
     # a chart made before the option records nothing: "unknown"
     old = tmp_path / "old.ti2"
     old.write_text(re.sub(r'.*CHROMIQ_I1IO_AIM.*\n', "",
@@ -216,7 +218,7 @@ def test_the_files_record_what_to_aim_at(off_chart, on_chart, tmp_path):
 
 def test_the_aim_points_are_in_aiming_order_on_page_and_table(off_chart,
                                                              on_chart):
-    for folder, target in ((on_chart, "cross"), (off_chart, "patch")):
+    for folder, target in ((on_chart, "bracket"), (off_chart, "patch")):
         side = json.loads((folder / "c.i1io.json").read_text("utf-8"))
         w, h = side["paper_mm"]
         points = side["pages"][0]["aim_points"]
@@ -446,7 +448,7 @@ def test_the_line_is_centred_between_the_bottom_corner_patches(off_chart):
     geom = instruments.geom_from_build_kwargs(_manual_off())
     layout = geometry.compute(geom, w, h, 13 * 24)
     plan = chart.line_plan(geom, layout, w, h, 0, name="My chart",
-                           sheet_text="", dpi=300, crosses=False)
+                           sheet_text="", dpi=300, band=False)
     corners = chart.corner_cells(geom, layout, w, h, 0)
     bl, br = corners["bottom-left"], corners["bottom-right"]
     mid = ((bl[4] + bl[6]) / 2 + (br[4] + br[6]) / 2) / 2
@@ -464,12 +466,13 @@ def test_every_page_has_its_own_aim_points_and_names(tmp_path):
     three patches by the names printed on it, the letters running on.
     4.3.57 (item 30): the third page's corner patches lie 8 mm apart across
     its two strips, closer than the table's 10 mm between two aims, so it
-    keeps its crosses (it could never be aligned on its corner patches)."""
+    gets its corner brackets (it could never be aligned on its corner
+    patches)."""
     from workflow.i1io import chart
     _build(tmp_path, 552 * 2 + 48, i1io_crosses=False)
     side = json.loads((tmp_path / "c.i1io.json").read_text("utf-8"))
     pages = side["pages"]
-    assert [p["aim"] for p in pages] == ["corner patches"] * 2 + ["crosses"]
+    assert [p["aim"] for p in pages] == ["corner patches"] * 2 + ["corner brackets"]
     assert pages[0]["aim_patches"] == ["A1", "W1", "W24"]
     assert pages[1]["aim_patches"] == ["X1", "AT1", "AT24"]
     assert pages[2]["aim_patches"] == []
@@ -478,37 +481,36 @@ def test_every_page_has_its_own_aim_points_and_names(tmp_path):
     text = (tmp_path / "c.ti2").read_text("utf-8")
     assert 'KEYWORD "CHROMIQ_I1IO_AIM_PATCHES"' in text
     assert ('CHROMIQ_I1IO_AIM_PATCHES "1: A1 W1 W24; 2: X1 AT1 AT24; '
-            '3: crosses"') in text
+            '3: brackets"') in text
     d = chart.aim_details(tmp_path / "c.ti2")
     assert d["aim"] == "corner patches" and d["labels"] is True
     assert [p["patches"] for p in d["pages"]] == [
         p["aim_patches"] for p in pages]
 
 
-def test_a_last_page_of_one_strip_keeps_its_crosses(tmp_path):
+def test_a_last_page_of_one_strip_gets_its_brackets(tmp_path):
     """Never aim at a patch that is not there: a last page of ONE strip has
-    no bottom-left corner apart from its top-left one, so it keeps the three
-    crosses (and they are printed there and only there)."""
+    no bottom-left corner apart from its top-left one, so it gets the three
+    corner brackets, on a full page's grid (printed there and only there)."""
     from PIL import Image
     from workflow.i1io import chart
     _build(tmp_path, 552 + 24, i1io_crosses=False)
     side = json.loads((tmp_path / "c.i1io.json").read_text("utf-8"))
-    assert [p["aim"] for p in side["pages"]] == ["corner patches", "crosses"]
-    assert [p["digits_printed"] for p in side["pages"]] == [False, True]
-    assert 'CHROMIQ_I1IO_AIM_DIGITS "yes"' in (tmp_path / "c.ti2").read_text(
+    assert [p["aim"] for p in side["pages"]] == ["corner patches",
+                                                 "corner brackets"]
+    assert [p["digits_printed"] for p in side["pages"]] == [False, False]
+    assert 'CHROMIQ_I1IO_AIM_DIGITS "no"' in (tmp_path / "c.ti2").read_text(
         "utf-8")
     assert side["pages"][1]["aim_patches"] == []
-    assert {a["target"] for a in side["pages"][1]["aim_points"]} == {"cross"}
-    assert 'CHROMIQ_I1IO_AIM_PATCHES "1: A1 W1 W24; 2: crosses"' in (
+    assert {a["target"] for a in side["pages"][1]["aim_points"]} == {"bracket"}
+    assert 'CHROMIQ_I1IO_AIM_PATCHES "1: A1 W1 W24; 2: brackets"' in (
         tmp_path / "c.ti2").read_text("utf-8")
-    w, h = side["paper_mm"]
     s = 100 / 25.4
-    # (page 1's cross places hold patches: Manual's lowered margins)
-    for page, inked in ((2, True),):
+    for page, inked in ((1, False), (2, True)):
         img = np.asarray(Image.open(tmp_path / f"c_0{page}.tif").convert("L"))
-        for m in chart.marks(w, h):
-            x, y = (int(round(v * s)) for v in m.centre_mm)
-            assert (img[y - 3:y + 4, x - 3:x + 4].min() < 100) == inked
+        for a in side["pages"][1]["aim_points"]:
+            x, y = (int(round(v * s)) for v in a["page_mm"])
+            assert (img[y - 1:y + 2, x - 1:x + 2].min() < 100) == inked
 
 
 def test_every_aimed_corner_patch_is_a_visible_patch_of_the_set(tmp_path):
@@ -541,48 +543,51 @@ def test_a_pale_set_keeps_the_crosses():
     geom = instruments.geom_from_build_kwargs(_manual_off())
     layout = geometry.compute(geom, w, h, 552)
     slots = location_permutation(552, 3, True)
-    assert chart.page_crosses(T(), layout, geom, w, h, slots, False) == [True]
+    assert chart.page_brackets(T(), layout, geom, w, h, slots, False) == [True]
 
 
 # ---- the texts that say what to aim at follow the record -------------------
 
 def test_the_aim_text_follows_the_record():
     from workflow import measurement_messages as M
+    # a chart printed with crosses (4.3.79 or earlier) is refused: its words
     crosses = M.i1io_aim_text({"aim": "crosses"})
-    assert "cross 1" in crosses and "patch" in crosses
-    assert "every page is aimed at on its own" in crosses
+    assert crosses == M.M_I1IO_CHART_HAS_CROSSES.render()[1]
+    brackets = M.i1io_aim_text({"aim": "corner brackets"})
+    assert "bracket" in brackets and "every page is aimed at on its own" in brackets
     corners = M.i1io_aim_text({"aim": "corner patches", "labels": True,
                                "pages": [{"page": 1, "aim": "corner patches",
                                           "patches": ["A1", "W1", "W24"]},
-                                         {"page": 2, "aim": "crosses",
+                                         {"page": 2, "aim": "corner brackets",
                                           "patches": []}]})
     assert "Page 1: patch A1 (top-left corner), then patch W1 (bottom-left " \
         "corner), then patch W24 (bottom-right corner)." in corners
-    assert "Page 2: this page carries the three numbered crosses" in corners
+    assert "Page 2: this page has three thin corner brackets" in corners
     assert "cross 1 at the top left" not in corners
     bare = M.i1io_aim_text({"aim": "corner patches", "labels": False,
                             "pages": [{"page": 1, "aim": "corner patches",
                                        "patches": ["A1", "W1", "W24"]}]})
     assert "A1" not in bare and "top-left corner" in bare
     unknown = M.i1io_aim_text({"aim": "unknown"})
-    assert "cross 1" in unknown and "top-left patch" in unknown
-    for text in (crosses, corners, bare, unknown):
+    assert "numbered crosses" in unknown and "top-left patch" in unknown
+    assert "make the chart again" in unknown
+    for text in (crosses, brackets, corners, bare, unknown):
         assert "—" not in text
 
 
 def test_the_crosses_help_counts_and_names_live():
-    from ui.dialogs.layout_options_panel import i1io_crosses_help
-    text = i1io_crosses_help(_manual_off("A4"),
+    from ui.dialogs.layout_options_panel import i1io_aim_marks_help
+    text = i1io_aim_marks_help(_manual_off("A4"),
                              name="My chart", sheet_text="", pages=1,
                              paper_label="A4")
-    # Manual at its lowered floor: without the crosses the patches are laid
-    # out again on the smaller margin (4.3.57, item 29: only then)
-    assert "528 patches with the crosses and 552 without them" in text
+    # Manual at its lowered floor: without marks the patches are laid out
+    # again on the smaller margin (4.3.57, item 29: only then)
+    assert "528 patches with corner brackets and 552 without aiming marks" in text
     assert "patch A1 (top-left corner)" in text and "W24" in text
     assert "—" not in text
-    letter = i1io_crosses_help(_manual_off("Letter"),
+    letter = i1io_aim_marks_help(_manual_off("Letter"),
                                name="My chart", paper_label="Letter")
-    assert "506 patches with the crosses and 528 without them" in letter
+    assert "506 patches with corner brackets and 528 without aiming marks" in letter
     # Letter leaves no free paper 10 mm from the edge on a full page (it
     # used to move to the top edge, 5 to 9 mm from it: item 4, 2026-11-13)
     assert "move to the top edge" not in letter
@@ -609,9 +614,9 @@ def test_a_part_filled_last_page_uses_the_engines_own_fill_up(tmp_path):
     side = json.loads((tmp_path / "c.i1io.json").read_text("utf-8"))
     assert side["generation"]["padding_patches"] == 18
     # 4.3.57 (item 30): page 2 has two strips, its corner patches 8 mm apart:
-    # it keeps its crosses; the same count on three strips per page more
+    # it gets its brackets; the same count on three strips per page more
     # aims at its corner patches, all of them printed patches of the set
-    assert side["pages"][1]["aim"] == "crosses"
+    assert side["pages"][1]["aim"] == "corner brackets"
     _build(tmp_path / "more", 552 + 60, i1io_crosses=False)
     side = json.loads((tmp_path / "more" / "c.i1io.json").read_text("utf-8"))
     rows = _ti2_rows(tmp_path / "more" / "c.ti2")
@@ -640,7 +645,7 @@ def test_without_crosses_the_line_keeps_10_mm_from_every_edge(paper, n,
     assert F.TEXT_EDGE_MM.value == F.NUMBERS_EDGE_MM.value == 10.0
     w, h = papers.dimensions_mm(paper)
     geom = instruments.geom_from_build_kwargs(
-        {"instrument": "IO2", "paper": paper, chart.CROSSES_KEY: False})
+        {"instrument": "IO2", "paper": paper, chart.AIM_MARKS_KEY: False})
     layout = geometry.compute(geom, w, h, n)
     for page in range(layout.pages):
         for spot in chart.free_spots(geom, layout, w, h, page):
@@ -648,7 +653,7 @@ def test_without_crosses_the_line_keeps_10_mm_from_every_edge(paper, n,
             assert spot["y0"] >= 10.0 - 1e-9 and spot["y1"] <= h - 10.0 + 1e-9
             assert spot["spot"] != "top edge"     # numbers printed
         plan = chart.line_plan(geom, layout, w, h, page, name="My chart",
-                               sheet_text=sheet, dpi=300, crosses=False)
+                               sheet_text=sheet, dpi=300, band=False)
         if not plan["kept"]:
             assert plan["text"] == "" and plan["wordmark"] is None
             continue
@@ -661,25 +666,25 @@ def test_a_full_a4_or_letter_page_without_crosses_leaves_the_name_off():
     """The free paper beside the last strip of a full page lies within
     10 mm of the edge on both sheets, so the line is left off there, and
     the help says so and asks for the name by hand."""
-    from ui.dialogs.layout_options_panel import i1io_crosses_help
+    from ui.dialogs.layout_options_panel import i1io_aim_marks_help
     from workflow.i1io import chart
     for paper in ("A4", "Letter"):
         manual = _manual_off(paper)
-        fx = chart.crosses_off_effects(manual, name="My chart")
+        fx = chart.no_marks_effects(manual, name="My chart")
         assert fx["name"] == "none" and fx["spot"] is None, (paper, fx)
-        text = i1io_crosses_help(manual, name="My chart", paper_label=paper)
+        text = i1io_aim_marks_help(manual, name="My chart", paper_label=paper)
         assert "write the name and the page number on each sheet by hand" \
             in text
         # Guided has no margin boxes: it keeps the edge for the line
         # (review 5, item 4), and the help says nothing is gained
-        fx = chart.crosses_off_effects({"paper": paper}, name="My chart")
+        fx = chart.no_marks_effects({"paper": paper}, name="My chart")
         assert fx["name"] == "whole", (paper, fx)
-        text = i1io_crosses_help({"paper": paper, "instrument": "IO2"},
+        text = i1io_aim_marks_help({"paper": paper, "instrument": "IO2"},
                                  name="My chart", paper_label=paper)
-        assert "with the crosses or without them" in text
+        assert "with either choice" in text
 
 
-@pytest.mark.parametrize("n", [100, 552])
+@pytest.mark.parametrize("n", [100, 528])
 def test_a_pro300_letter_edge_cuts_nothing_without_the_crosses(tmp_path, n):
     """The owner's case: a Canon PRO-300 leaves 6.4 mm (left), 6.3 mm
     (right), 3.0 mm (top) and 5.0 mm (bottom) of a Letter sheet unprinted.

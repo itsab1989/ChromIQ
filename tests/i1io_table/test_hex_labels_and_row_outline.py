@@ -39,7 +39,7 @@ def _sheet(paper="A4", size=5.5, turned=True, hexed=True, extra=0, **kw):
     k = {"instrument": "IO2", "paper": paper, "patch_w": size, "patch_h": size,
          C.LIMITS_KEY: 2, **kw}
     if hexed:
-        k.update({C.HEX_KEY: True, C.HEX_TURNED_KEY: turned, C.CROSSES_KEY: False})
+        k.update({C.HEX_KEY: True, C.HEX_TURNED_KEY: turned, C.AIM_MARKS_KEY: False})
     k["margins"] = C.least_margins_mm(k)
     f = C.fixed_build_kwargs(k)
     g = instruments.geom_from_build_kwargs(f)
@@ -76,7 +76,7 @@ def test_a_honeycombs_letters_stand_in_one_straight_line(paper, size, name):
         for b in boxes:
             assert not any(_ov(b, c) for c in cells + runs + brackets)
             assert b[0] >= 0 and b[2] <= w and b[1] >= 0 and b[3] <= h - lab.edge + 1e-6
-    assert C.furniture_warnings(g, lay, w, h, 300, lab, crosses=False) == []
+    assert C.furniture_warnings(g, lay, w, h, 300, lab, brackets=True) == []
 
 
 @pytest.mark.parametrize("align", ["center", "right"])

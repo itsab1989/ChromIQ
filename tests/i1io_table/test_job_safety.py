@@ -61,7 +61,7 @@ def computed(lines):
 # ---- a synthetic chart of a given shape, laid inside the area (counts AND geometry) -----------
 
 def shaped_sheet(rows: "list[int]", pages: int = 1, along=8.9, across=7.0, w=230.0, h=320.0):
-    """A side-file-like sheet: *rows* strips of n patches each, on every page, three crosses."""
+    """A side-file-like sheet: *rows* strips of n patches each, on every page, three corner brackets (the aim points of 4.3.79 crosses, relabelled 1 Dec 2026: same places, same wire)."""
     pg = []
     for _p in range(pages):
         strips = []
@@ -73,11 +73,11 @@ def shaped_sheet(rows: "list[int]", pages: int = 1, along=8.9, across=7.0, w=230
                            "patches": [{"loc": f"{k}-{i}", "sample_id": sid + i,
                                         "centre_mm": [x, y]} for i, y in enumerate(ys)]})
             sid += n
-        aims = [{"number": 1, "corner_on_table": "top-left", "target": "cross", "patch": None,
+        aims = [{"number": 1, "corner_on_table": "top-left", "target": "bracket", "patch": None,
                  "page_mm": [8.0, h - 12.0]},
-                {"number": 2, "corner_on_table": "bottom-left", "target": "cross",
+                {"number": 2, "corner_on_table": "bottom-left", "target": "bracket",
                  "patch": None, "page_mm": [w - 8.0, h - 12.0]},
-                {"number": 3, "corner_on_table": "bottom-right", "target": "cross",
+                {"number": 3, "corner_on_table": "bottom-right", "target": "bracket",
                  "patch": None, "page_mm": [w - 8.0, 12.0]}]
         pg.append({"strips": strips, "aim_points": aims})
     return {"schema": 1, "table_model": "i1iO 2", "head_model": "i1Pro 2", "paper_mm": [w, h],

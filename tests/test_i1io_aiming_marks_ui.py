@@ -68,25 +68,31 @@ def test_manual_the_box_sits_with_the_helper_markers(chart_tab):
     grid = panel._hm_grid
     grp = panel._helper_markers_grp
     title = grp.title()
-    idx_cb = grid.indexOf(panel.i1io_crosses_cb)
-    idx_tip = grid.indexOf(panel._i1io_crosses_tip)
+    idx_cb = grid.indexOf(panel.i1io_marks_box)
+    idx_tip = grid.indexOf(panel._i1io_marks_tip)
     row = grid.getItemPosition(idx_cb)[0]
     assert row > max(grid.getItemPosition(grid.indexOf(w))[0]
                      for r in panel._hm_rows for w in r
                      if grid.indexOf(w) >= 0)
     assert grid.getItemPosition(idx_tip)[:2] == (row, 2)
-    assert not panel.i1io_crosses_cb.isVisibleTo(grp)
+    assert not panel.i1io_marks_box.isVisibleTo(grp)
     panel.instr.setCurrentIndex(panel.instr.findData("IO2"))
-    assert panel.i1io_crosses_cb.isVisibleTo(grp)
-    assert panel.i1io_crosses_cb.isEnabled()
-    assert panel._i1io_crosses_tip.isVisibleTo(grp)
+    assert panel.i1io_marks_box.isVisibleTo(grp)
+    assert panel.i1io_marks_box.isEnabled()
+    assert panel._i1io_marks_tip.isVisibleTo(grp)
     assert panel.helper_markers_cb.isVisibleTo(grp)
     assert panel.helper_markers_cb.isEnabled()
-    assert grp.title() == "Aiming crosses and ruler helper markers"
+    assert grp.title() == "Aiming marks and ruler helper markers"
+    # 1 Dec 2026: a combo box with its label: Corner brackets (the default) or No aiming marks
+    assert panel._i1io_marks_label.text() == "Aiming marks:"
+    assert [panel.i1io_marks_box.itemText(i) for i in range(2)] == [
+        "Corner brackets", "No aiming marks"]
+    assert panel.i1io_marks_box.currentText() == "Corner brackets"
+    assert grid.getItemPosition(grid.indexOf(panel._i1io_marks_label))[:2] == (row, 0)
     panel.instr.setCurrentIndex(panel.instr.findData("i1"))
     assert grp.title() == title
     assert panel.helper_markers_cb.isVisibleTo(grp)
-    assert not panel.i1io_crosses_cb.isVisibleTo(grp)
+    assert not panel.i1io_marks_box.isVisibleTo(grp)
 
 
 def test_manual_the_margins_and_the_recipe_follow_the_box(chart_tab):
@@ -94,7 +100,7 @@ def test_manual_the_margins_and_the_recipe_follow_the_box(chart_tab):
     panel = _panel_on_i1io(chart_tab)
     assert panel.margins["r"].value() == 15.0
     assert chart.capacity(panel.get_recipe().build_kwargs(), True) == 528
-    panel.i1io_crosses_cb.setChecked(False)
+    panel.i1io_marks_box.setChecked(False)
     # 4.3.57 (item 29): THE CROSSES NEVER MOVE A PATCH: the margin stays, the
     # box only allows less now; a person who lowers it gets more patches
     assert panel.margins["r"].minimum() == 5.0
@@ -112,7 +118,7 @@ def test_manual_the_margins_and_the_recipe_follow_the_box(chart_tab):
     assert geometry.patches_per_sheet(
         instruments.geom_from_build_kwargs(kw), w, h) == 552
     # back on: the crosses' band again
-    panel.i1io_crosses_cb.setChecked(True)
+    panel.i1io_marks_box.setChecked(True)
     assert panel.margins["r"].value() == 15.0
     assert panel.get_recipe().i1io_crosses is True
     assert "i1io_crosses" not in panel.get_recipe().build_kwargs()
@@ -125,25 +131,25 @@ def test_manual_leaving_and_coming_back_restores_the_layout(chart_tab):
     panel.instr.setCurrentIndex(panel.instr.findData("i1"))
     before = {k: b.value() for k, b in panel.margins.items()}
     panel.instr.setCurrentIndex(panel.instr.findData("IO2"))
-    panel.i1io_crosses_cb.setChecked(False)
+    panel.i1io_marks_box.setChecked(False)
     io = {k: b.value() for k, b in panel.margins.items()}
     panel.instr.setCurrentIndex(panel.instr.findData("i1"))
     assert {k: b.value() for k, b in panel.margins.items()} == before
     panel.instr.setCurrentIndex(panel.instr.findData("IO2"))
-    assert panel.i1io_crosses_cb.isChecked() is False
+    assert panel.i1io_marks_box.isChecked() is False
     assert {k: b.value() for k, b in panel.margins.items()} == io
 
 
 def test_a_recipe_and_a_preset_keep_the_answer(chart_tab):
     from workflow.layout_engine.presets import LayoutRecipe
     panel = _panel_on_i1io(chart_tab)
-    panel.i1io_crosses_cb.setChecked(False)
+    panel.i1io_marks_box.setChecked(False)
     d = panel.get_recipe().to_dict()
     assert d["i1io_crosses"] is False
     # a fresh panel state, then the preset
-    panel.i1io_crosses_cb.setChecked(True)
+    panel.i1io_marks_box.setChecked(True)
     panel.set_recipe(LayoutRecipe.from_dict(d))
-    assert panel.i1io_crosses_cb.isChecked() is False
+    assert panel.i1io_marks_box.isChecked() is False
     assert panel.margins["r"].value() == 15.0       # 4.3.57: the margin stays
     # build kwargs round trip (a chart's stored kwargs)
     r2 = LayoutRecipe.from_build_kwargs(LayoutRecipe.from_dict(d)
@@ -178,14 +184,15 @@ def test_a_preset_of_another_instrument_never_leaks_into_the_i1io(chart_tab):
 
 def test_guided_shows_the_box_for_the_i1io_only(chart_tab):
     tab = chart_tab
-    assert tab._i1io_aim_check.text() == "Aiming crosses"
+    assert tab._i1io_marks_label.text() == "Aiming marks:"
+    assert tab._i1io_marks_box.currentText() == "Corner brackets"
     tab._instr_combo.setCurrentIndex(tab._instr_combo.findData("i1"))
-    assert not tab._i1io_aim_check.isVisibleTo(tab)
+    assert not tab._i1io_marks_box.isVisibleTo(tab)
     tab._instr_combo.setCurrentIndex(tab._instr_combo.findData("IO2"))
     tab._update_dd_visibility()
-    assert tab._i1io_aim_check.isVisibleTo(tab)
+    assert tab._i1io_marks_box.isVisibleTo(tab)
     assert tab._i1io_aim_tooltip.isVisibleTo(tab)
-    assert tab._i1io_aim_check.isChecked()
+    assert tab._i1io_marks_box.isChecked()
 
 
 def test_guided_the_count_and_the_build_follow_the_box(chart_tab):
@@ -194,7 +201,7 @@ def test_guided_the_count_and_the_build_follow_the_box(chart_tab):
     p = tab._collect_guided()
     assert p.i1io_crosses is True
     assert tab._creator._engine_total_patches(p) == 528
-    tab._i1io_aim_check.setChecked(False)
+    tab._i1io_marks_box.setChecked(False)
     p = tab._collect_guided()
     assert p.i1io_crosses is False
     # Guided keeps the right edge for the name line without the crosses
@@ -209,9 +216,9 @@ def test_guided_the_count_and_the_build_follow_the_box(chart_tab):
     # the run's Guided row keeps it, and gives it back
     row = tab._shared_get("guided")
     assert row["i1io_crosses"] is False
-    tab._i1io_aim_check.setChecked(True)
+    tab._i1io_marks_box.setChecked(True)
     tab._shared_set("guided", "i1io_crosses", row["i1io_crosses"])
-    assert tab._i1io_aim_check.isChecked() is False
+    assert tab._i1io_marks_box.isChecked() is False
     # other instruments' rows are as they were
     tab._instr_combo.setCurrentIndex(tab._instr_combo.findData("i1"))
     assert "i1io_crosses" not in tab._shared_get("guided")
@@ -221,19 +228,19 @@ def test_guided_save_as_defaults_survives_a_restart(qapp, tmp_path):
     tab, s = _tab(tmp_path)
     try:
         tab._instr_combo.setCurrentIndex(tab._instr_combo.findData("IO2"))
-        tab._i1io_aim_check.setChecked(False)
+        tab._i1io_marks_box.setChecked(False)
         tab._on_save_defaults()
         assert s.get("chart_i1io_crosses", True) is False
-        tab._i1io_aim_check.setChecked(True)
+        tab._i1io_marks_box.setChecked(True)
         tab._restore_defaults_impl()
-        assert tab._i1io_aim_check.isChecked() is False
+        assert tab._i1io_marks_box.isChecked() is False
     finally:
         tab.close()
         tab.deleteLater()
     again, s2 = _tab(tmp_path)
     try:
         again._restore_defaults_impl()
-        assert again._i1io_aim_check.isChecked() is False
+        assert again._i1io_marks_box.isChecked() is False
         assert again._instr_combo.currentData() == "IO2"
     finally:
         again.close()
@@ -246,7 +253,7 @@ def test_with_the_beta_off_the_saved_answer_is_kept_and_not_used(qapp,
     tab, s = _tab(tmp_path)
     try:
         tab._instr_combo.setCurrentIndex(tab._instr_combo.findData("IO2"))
-        tab._i1io_aim_check.setChecked(False)
+        tab._i1io_marks_box.setChecked(False)
         tab._on_save_defaults()
     finally:
         tab.close()
@@ -254,7 +261,7 @@ def test_with_the_beta_off_the_saved_answer_is_kept_and_not_used(qapp,
     support.set_enabled_for_this_process(False)
     off, s2 = _tab(tmp_path)
     try:
-        assert getattr(off, "_i1io_aim_check", None) is None
+        assert getattr(off, "_i1io_marks_box", None) is None
         off._restore_defaults_impl()
         off._instr_combo.setCurrentIndex(off._instr_combo.findData("i1"))
         off._on_save_defaults()
@@ -268,7 +275,7 @@ def test_with_the_beta_off_the_saved_answer_is_kept_and_not_used(qapp,
     try:
         back._instr_combo.setCurrentIndex(back._instr_combo.findData("IO2"))
         back._restore_defaults_impl()
-        assert back._i1io_aim_check.isChecked() is False
+        assert back._i1io_marks_box.isChecked() is False
     finally:
         back.close()
         back.deleteLater()
@@ -277,11 +284,11 @@ def test_with_the_beta_off_the_saved_answer_is_kept_and_not_used(qapp,
 def test_the_guided_help_is_live(chart_tab):
     tab = chart_tab
     tab._instr_combo.setCurrentIndex(tab._instr_combo.findData("IO2"))
-    src = tab._guided_i1io_crosses_source()
-    from ui.dialogs.layout_options_panel import i1io_crosses_help
+    src = tab._guided_i1io_marks_source()
+    from ui.dialogs.layout_options_panel import i1io_aim_marks_help
     kw = src.pop("kw")
-    text = i1io_crosses_help(kw, **src)
-    assert "a page holds 528 patches, with the crosses or without them" in text
+    text = i1io_aim_marks_help(kw, **src)
+    assert "a page holds 528 patches with either choice" in text
     assert "A1" in text
 
 
@@ -300,7 +307,7 @@ def test_manual_save_as_defaults_keeps_every_i1io_option(qapp, tmp_path):
         panel.strip_gap.setValue(1.0)
         panel.inter_patch.setValue(1.5)
         panel.show_indicators.setChecked(False)
-        panel.i1io_crosses_cb.setChecked(False)
+        panel.i1io_marks_box.setChecked(False)
         panel.margins["t"].setValue(20.0)
         want = panel.get_recipe()
         assert (want.paper, want.patch_h_mm, want.patch_w_mm,

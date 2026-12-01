@@ -18,7 +18,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 @pytest.fixture(scope="module")
 def cr30_chart(tmp_path_factory):
-    from test_i1io_aiming_crosses import _ti1
+    from test_i1io_aiming_marks import _ti1
     from workflow.layout_engine import chart
     folder = tmp_path_factory.mktemp("cr30")
     ti1 = _ti1(folder / "c.ti1", 60)

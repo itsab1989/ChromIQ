@@ -153,8 +153,8 @@ def test_nobodys_alignment_is_the_i1ios_own(tmp_path):
     """Unchosen: centred, with the crosses and (4.3.57, item 29: the crosses
     never move a patch) without them."""
     from workflow.i1io import chart as C, table_facts as F
-    assert C.align_of({}, True) == F.ALIGN_WITH_CROSSES.value == "center"
-    assert C.align_of({}, False) == F.ALIGN_WITHOUT_CROSSES.value \
+    assert C.align_of({}, True) == F.ALIGN_WITH_MARKS.value == "center"
+    assert C.align_of({}, False) == F.ALIGN_WITHOUT_MARKS.value \
         == "center"
     assert C.align_of({"i1io_align": "nonsense"}, True) == "center"
     (tmp_path / "a").mkdir()
@@ -293,7 +293,7 @@ def test_the_greyed_boxes_show_what_an_i1io_chart_uses(panel):
 def test_alignment_follows_the_crosses_until_a_person_picks(panel):
     _to(panel, "IO2")
     assert panel.patch_align.currentData() == "center"
-    panel.i1io_crosses_cb.setChecked(False)
+    panel.i1io_marks_box.setChecked(False)
     # 4.3.57 (item 29): the crosses never move a patch: the same place
     assert panel.patch_align.currentData() == "center"
     assert panel.get_recipe().i1io_align == ""
@@ -302,7 +302,7 @@ def test_alignment_follows_the_crosses_until_a_person_picks(panel):
     r = panel.get_recipe()
     assert r.i1io_align == "bottom-right"
     assert r.build_kwargs()["i1io_align"] == "bottom-right"
-    panel.i1io_crosses_cb.setChecked(True)          # a pick stays a pick
+    panel.i1io_marks_box.setChecked(True)          # a pick stays a pick
     assert panel.patch_align.currentData() == "bottom-right"
     # a round trip keeps it, and a recipe for another instrument has none
     from workflow.layout_engine.presets import LayoutRecipe

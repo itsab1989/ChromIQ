@@ -738,31 +738,18 @@ M_I1IO_NOT_YET_SIDE_FILE_BY_HAND = _m(
     approved=False)
 
 #: What to aim at on an i1iO chart, by what the chart records
-#: (`workflow.i1io.chart.aim_details`, 2026-11-13: the owner's "Aiming
-#: crosses" option). Appended as their last paragraph to M-I1IO-NOT-YET and
+#: (`workflow.i1io.chart.aim_details`, 2026-11-13: the owner's aiming option;
+#: since 1 Dec 2026 "Aiming marks": Corner brackets or No aiming marks).
+#: Appended as their last paragraph to M-I1IO-NOT-YET and
 #: M-I1IO-NOT-YET-BY-HAND; the title names the paragraph in the catalogue
 #: and is not shown. X-Rite's manuals align every page again, because each
 #: sheet is laid down by hand, so every page has its own three points.
-M_I1IO_AIM_CROSSES = _m(
-    "M-I1IO-AIM-CROSSES",
-    "What to aim at on this i1iO chart: the crosses",
-    "Good to know for later: this chart has three small numbered aiming "
-    "crosses on every page. When the table measures it, you lay each sheet "
-    "on the table as the preview shows it, a quarter turn clockwise from "
-    "how it was printed, and show the table where it lies: push the arm "
-    "until the cross hair of its sight sits exactly on the centre of cross "
-    "1 at the top left, then on cross 2 at the bottom left, then on cross 3 "
-    "at the bottom right. From these three points the table works out where "
-    "every patch is. Every sheet is laid down by hand, so every page is "
-    "aimed at on its own, at its own three crosses.",
-    approved=False)
-
 #: {pages}: one line per page, from M-I1IO-AIM-PAGE-PARTS.
 M_I1IO_AIM_CORNERS = _m(
     "M-I1IO-AIM-CORNERS",
     "What to aim at on this i1iO chart: the corner patches",
-    "Good to know for later: this chart was made without aiming crosses, "
-    "so that more patches fit on it. When the table measures it, you lay "
+    "Good to know for later: this chart was made without aiming marks. "
+    "When the table measures it, you lay "
     "each sheet on the table as the preview shows it, a quarter turn "
     "clockwise from how it was printed, and show the table where it lies by "
     "aiming at three corner patches instead: push the arm until the cross "
@@ -780,8 +767,8 @@ M_I1IO_AIM_CORNERS = _m(
 M_I1IO_AIM_CORNERS_UNLABELLED = _m(
     "M-I1IO-AIM-CORNERS-UNLABELLED",
     "What to aim at on this i1iO chart: the corner patches, unlabelled",
-    "Good to know for later: this chart was made without aiming crosses, "
-    "so that more patches fit on it. When the table measures it, you lay "
+    "Good to know for later: this chart was made without aiming marks. "
+    "When the table measures it, you lay "
     "each sheet on the table as the preview shows it, a quarter turn "
     "clockwise from how it was printed, and show the table where it lies by "
     "aiming at three corner patches instead: push the arm until the cross "
@@ -802,9 +789,8 @@ M_I1IO_AIM_UNKNOWN = _m(
     "measures it, you lay each sheet on the table as the preview shows it, "
     "a quarter turn clockwise from how it was printed, and show the table "
     "where it lies at three points. If the sheet has three small numbered "
-    "crosses in its corners, push the arm until the cross hair of its sight "
-    "sits on the centre of cross 1 at the top left, then of cross 2 at the "
-    "bottom left, then of cross 3 at the bottom right. If it has no "
+    "crosses in its corners, the table cannot measure it any more: please "
+    "make the chart again on the Create Chart tab and print it. If it has no "
     "crosses, aim at the centre of the top-left patch (on page 1 that is "
     "patch A1, the first patch of strip A), then of the bottom-left patch "
     "(the first patch of the last strip), then of the bottom-right patch "
@@ -813,20 +799,20 @@ M_I1IO_AIM_UNKNOWN = _m(
     approved=False)
 
 #: The lines of M-I1IO-AIM-CORNERS's {pages}: a page aimed at its corner
-#: patches (named as printed), and a page that keeps its crosses
-#: (`workflow.i1io.chart.page_crosses`: one strip, or no visible corner).
+#: patches (named as printed), and a page that has its corner brackets
+#: (`workflow.i1io.chart.page_brackets`: one strip, no visible corner, ...).
 _I1IO_AIM_PAGE_PATCHES = ("Page {page}: patch {first} (top-left corner), "
                           "then patch {second} (bottom-left corner), then "
                           "patch {third} (bottom-right corner).")
-_I1IO_AIM_PAGE_CROSSES = ("Page {page}: this page carries the three "
-                          "numbered crosses, because its corner patches "
-                          "cannot be aimed at (it has only one strip, or no "
-                          "clearly visible patch in a corner). Aim at "
-                          "cross 1, 2 and 3 there.")
+_I1IO_AIM_PAGE_BRACKETS = ("Page {page}: this page has three thin corner "
+                           "brackets, because its corner patches cannot be "
+                           "aimed at safely. Aim at the corners of the "
+                           "brackets there: top left, bottom left, bottom "
+                           "right.")
 M_I1IO_AIM_PAGE_PARTS = _m(
     "M-I1IO-AIM-PAGE-PARTS",
     "What to aim at on this i1iO chart: the lines per page",
-    "\n".join((_I1IO_AIM_PAGE_PATCHES, _I1IO_AIM_PAGE_CROSSES)),
+    "\n".join((_I1IO_AIM_PAGE_PATCHES, _I1IO_AIM_PAGE_BRACKETS)),
     approved=False)
 
 
@@ -837,9 +823,10 @@ def i1io_aim_text(details: dict, aim_at: "str | None" = None) -> str:
     corner wording, "centres" adds the sentence about the other way."""
     aim = details.get("aim")
     if aim == "crosses":
-        return M_I1IO_AIM_CROSSES.render()[1]
+        # a chart printed with crosses by 4.3.79 or earlier: the table refuses it
+        return M_I1IO_CHART_HAS_CROSSES.render()[1]
     if aim == "corner brackets":
-        # item 80d: a chart of hexagonal patches without crosses (no Aim at choice there)
+        # aimed at its corner brackets (no Aim at choice there)
         return M_I1IO_AIM_BRACKETS.render()[1]
     if aim == "corner patches":
         text = _i1io_corner_aim_text(details, aim_at == "corners")
@@ -857,8 +844,8 @@ def _i1io_corner_aim_text(details: dict, outer: bool) -> str:
     lines = []
     for page in details.get("pages") or []:
         names = list(page.get("patches") or [])
-        if page.get("aim") == "crosses" or len(names) < 3:
-            lines.append(tr(_I1IO_AIM_PAGE_CROSSES).format(
+        if page.get("aim") in ("crosses", "corner brackets") or len(names) < 3:
+            lines.append(tr(_I1IO_AIM_PAGE_BRACKETS).format(
                 page=page.get("page")))
         else:
             lines.append(tr(_I1IO_AIM_PAGE_PATCHES).format(
@@ -1114,7 +1101,7 @@ _I1IO_IMPORT_OTHER_CHART = (
 _I1IO_IMPORT_PAPER = (
     "many readings in this file look like blank paper, more than this chart "
     "has white patches. The table read paper where patches should be: the "
-    "three points were probably aimed at the crosses or beside the patches, "
+    "three points were probably aimed at the brackets or beside the patches, "
     "not at the centres of the corner patches. Lay the sheet on the table as "
     "the preview shows it, {aim}, and measure again")
 _I1IO_IMPORT_BESIDE = (
@@ -9885,10 +9872,10 @@ M_I1IO_EDGE_MARKS_NOT_PRINTED = _m(
     "M-I1IO-EDGE-MARKS-NOT-PRINTED",
     "The i1iO chart's aiming marks fall where your printer does not print",
     "\u26a0 {printer} leaves an edge of the paper unprinted: {edges} "
-    "({source}). On this i1iO chart, the small numbered crosses that you aim "
+    "({source}). On this i1iO chart, the thin corner brackets that you aim "
     "the table's sight at lie in that edge {where}, so they would be missing "
     "or cut off on paper. ChromIQ finds every patch on the table from those "
-    "three crosses, so please do not print the chart like this. The crosses "
+    "three brackets, so please do not print the chart like this. The brackets "
     "have to be where they are, so the chart cannot simply be moved in. What "
     "you can do: print it on a printer that prints closer to the edge of the "
     "paper, or print it on a larger sheet of paper and cut the sheet to the "
@@ -9901,9 +9888,9 @@ M_I1IO_EDGE_MARKS_OF_PIECES = _m(
     "M-I1IO-EDGE-MARKS-OF-PIECES",
     "Aiming marks of the sheet's pieces fall where your printer does not print",
     "\u26a0 {printer} leaves an edge of the paper unprinted: {edges} "
-    "({source}). On this sheet, small numbered crosses of its pieces lie in "
+    "({source}). On this sheet, thin corner brackets of its pieces lie in "
     "that edge {where}, so they would be missing or cut off on paper. ChromIQ "
-    "finds every patch of a piece from its three crosses, so please do not "
+    "finds every patch of a piece from its three brackets, so please do not "
     "print the sheet like this. What you can do: print it on a printer that "
     "prints closer to the edge of the paper, or print it at 100 % in the "
     "middle of a larger paper and cut it along the grey lines as usual. If "
@@ -9941,8 +9928,6 @@ M_I1IO_EDGE_TEXT_PARTS = _m(
 #: An i1iO sheet's own check (`workflow.i1io.chart.check_sheet`) and the
 #: options' warnings (`option_warnings`): one line each, in the build's log
 #: and under "Measured from Preview"; the refusals end a build (review 5 nit).
-_I1IO_CROSS_OFF_SHEET = ("An aiming cross would not fit on this sheet. Switch the "
-                         "aiming crosses off, or choose a larger sheet.")
 _I1IO_SHEET_NOT_PORTRAIT = ("An i1iO chart is printed on an upright (portrait) "
                             "sheet, this one is {w} x {h} mm, and the sheet is "
                             "laid across the table so its strips run along "
@@ -9979,10 +9964,9 @@ _I1IO_PIECES_PIXELS = ("This sheet is larger than the i1iO table, so it is divid
                        "into pieces, and a size typed in pixels cannot be divided "
                        "exactly. Type the size in millimetres or inches.")
 _I1IO_SHEET_TOO_SMALL = ("This sheet is too small for one strip of patches "
-                         "with the margins, the aiming crosses and the labels "
-                         "it needs. Choose a larger sheet, make the patches "
-                         "or the margins smaller, or switch the aiming "
-                         "crosses off.")
+                         "with the margins, the corner brackets and the "
+                         "labels it needs. Choose a larger sheet, or make "
+                         "the patches or the margins smaller.")
 #: {pages} and {per_page}: the layout's own numbers (review 6, nit: a 40 x 60
 #: mm custom sheet took 2 patches a page and 264 pages, unsaid). A notice
 #: under "Measured from Preview" before anything is built, never a refusal.
@@ -10017,45 +10001,46 @@ _I1IO_OVER_SHEETS = ("This chart needs {n} sheets. The i1iO table can measure "
                      "larger sheet.")
 _I1IO_PATCH_OFF_SHEET = ("A patch would lie partly off the sheet. Make the margins, "
                          "the chart offset or the patch size smaller.")
-_I1IO_PATCH_ON_CROSS = ("A patch would touch an aiming cross. Make the margins larger"
-                        " or the chart offset smaller, or switch the aiming crosses "
-                        "off.")
-#: 4.3.57 (item 30): a page without crosses whose corner patches lie close
-#: together, where the margins set by hand leave no room to keep its crosses
+#: A corner bracket on a patch or on a strip's blank run (`chart.check_sheet`;
+#: by construction it never is: the guard's words)
+_I1IO_BRACKET_ON_PATCH = ("A corner bracket for aiming would be printed on a patch or on the "
+                          "blank paper at the end of a strip. Make the margins larger or the "
+                          "chart offset smaller.")
+#: Brackets close together on a narrow sheet (`chart.points_far_enough`): a warning
+_I1IO_BRACKETS_CLOSE = ("The corner brackets lie close together on this narrow sheet, so a "
+                        "small aiming error can make ChromIQ refuse the alignment. Aim very "
+                        "exactly at the corners of the brackets, or choose a wider sheet.")
+#: ...and so close that the table could never align on them (`chart.legs_refused`)
+_I1IO_BRACKETS_TOO_CLOSE = ("On page {page}, the corner brackets lie only {mm} mm apart, and "
+                            "the table needs its three aiming points at least 10 mm apart, so "
+                            "this chart could never be measured on the table. Choose a larger "
+                            "sheet.")
+#: 4.3.57 (item 30): a page without marks whose corner patches lie close
+#: together, where the margins set by hand leave no room for its brackets
 _I1IO_CORNERS_CLOSE = ("On page {page}, the corner patches you aim at lie only {mm} mm "
                        "apart, so a small aiming error at one of them can make ChromIQ "
-                       "refuse the alignment. The margins you set leave no room for the "
-                       "crosses on that page. Aim very exactly at the centres of the "
-                       "corner patches, or make the margins larger: that page then keeps "
-                       "its crosses.")
+                       "refuse the alignment. The margins you set leave no room for "
+                       "corner brackets on that page. Aim very exactly at the centres of "
+                       "the corner patches, or make the margins larger: that page then "
+                       "gets its brackets.")
 _I1IO_CORNERS_TOO_CLOSE = ("On page {page}, the corner patches you would aim at lie only "
                            "{mm} mm apart, and the table needs its three aiming points at "
-                           "least 10 mm apart. The margins you set leave no room for the "
-                           "crosses on that page. Make the margins larger: that page then "
-                           "keeps its crosses.")
-#: A page whose strips are so narrow for their length that a corner patch
-#: aimed at one strip off would not be seen (`chart.corners_tell_a_strip`)
-_I1IO_NARROW_KEEPS_CROSSES = (
-    "The aiming crosses are kept although you switched them off: these strips "
-    "are so narrow that aiming at a corner patch one strip off would go "
-    "unnoticed, and patches would be read in the wrong strip. With wider "
-    "strips the crosses can be switched off.")
-_I1IO_NARROW_NO_ROOM = (
-    "On page {page} the strips are so narrow that aiming at a corner patch "
-    "one strip off would go unnoticed, so the page needs its aiming crosses, "
-    "and the margins you set leave no room for them. Make the margins larger "
-    "or the strips wider.")
-#: A page whose patches are so long that a run ends more than 20 mm beyond
-#: its corner patches (`chart.runs_stay_by_the_aims`)
-_I1IO_LONG_KEEPS_CROSSES = (
-    "The aiming crosses are kept although you switched them off: these patches "
-    "are so long that the arm would drive more than 20 mm past the patches you "
-    "aim at. With patches up to 20 mm long the crosses can be switched off.")
-_I1IO_LONG_NO_ROOM = (
-    "On page {page} the patches are so long that the arm would drive more than "
-    "20 mm past the patches you aim at, so the page needs its aiming crosses, "
-    "and the margins you set leave no room for them. Make the margins larger "
-    "or the patches shorter along the strip.")
+                           "least 10 mm apart. The margins you set leave no room for corner "
+                           "brackets on that page. Make the margins larger: that page then "
+                           "gets its brackets.")
+#: A page of a chart without marks whose corner patches cannot be aimed at
+#: safely: strips so narrow for their length that a corner patch aimed at one
+#: strip off would not be seen (`chart.corners_tell_a_strip`), or patches so
+#: long that a run ends more than 20 mm beyond them (`runs_stay_by_the_aims`)
+_I1IO_PAGE_GETS_BRACKETS = (
+    "Some pages get corner brackets although you chose No aiming marks: their "
+    "strips are so narrow, or their patches so long, that aiming at the corner "
+    "patches would not be safe. On those pages you aim at the brackets.")
+_I1IO_PAGE_NO_ROOM_BRACKETS = (
+    "On page {page} the corner patches cannot be aimed at safely (the strips "
+    "are too narrow or the patches too long), so the page needs its corner "
+    "brackets, and the margins you set leave no room for them. Make the "
+    "margins larger.")
 #: What a chart's sizes mean for reading it (`chart.size_notes`): {share} the
 #: neighbour's part of what the instrument sees, 1.2 mm off
 _I1IO_SMALL_PATCH = (
@@ -10105,18 +10090,19 @@ _I1IO_PRINT_PIECES_ONE = (
     "This sheet holds one piece of the chart. Print it at 100 %, without "
     "scaling, then cut along the grey lines, not more than 1 mm off, and lay "
     "the piece on the table.")
-_I1IO_PRINT_LAY_CROSSES = (
-    "Lay a piece so that its cross 1 is at the top left and the chart's name "
-    "reads the right way up.")
+_I1IO_PRINT_LAY_BRACKETS = (
+    "Lay a piece so that the chart's name reads the right way up. You aim at "
+    "the corners of the thin brackets just outside its top-left, bottom-left "
+    "and bottom-right corners.")
 _I1IO_PRINT_LAY_PATCHES = (
     "Lay a piece so that its first strip is at the top and patch 1 of it at "
-    "the top left. It has no aiming crosses: you aim at the centres of the "
+    "the top left. It has no aiming marks: you aim at the centres of the "
     "top-left, bottom-left and bottom-right patches.")
 _I1IO_PRINT_LAY_EITHER = (
     "Lay a piece so that its letters and numbers read the right way up. If it "
-    "has numbered aiming crosses, cross 1 is then at the top left; if it has "
-    "none, you aim at the centres of the top-left, bottom-left and "
-    "bottom-right patches.")
+    "has thin corner brackets, you aim at their corners; if it has none, you "
+    "aim at the centres of the top-left, bottom-left and bottom-right "
+    "patches.")
 #: The sheets were not there, or not of these pages: built again.
 _I1IO_PIECES_REBUILD = (
     "The sheets to print were not ready, so ChromIQ has put them together "
@@ -10168,21 +10154,17 @@ _I1IO_SIZE_COUNTS = ("patches on a full sheet: {now} (an earlier ChromIQ: "
                      "{before})")
 _I1IO_PATCH_IN_CLIP = ("A patch would lie in the clip border. Make the clip border "
                        "narrower, or the left margin larger.")
-#: item 80d (safety review N-4): a honeycomb's corner bracket is checked as a cross is
+#: item 80d (safety review N-4): a corner bracket off the sheet
 _I1IO_BRACKET_OFF_SHEET = ("A corner bracket for aiming would lie partly off the sheet. Make "
-                           "the margins larger, or switch the aiming crosses on.")
+                           "the margins larger.")
 _I1IO_BRACKET_IN_CLIP = ("A corner bracket for aiming would lie in the clip border. Make the "
                          "clip border narrower, or the left margin larger.")
 _I1IO_RUN_NEAR_EDGE = ("A strip has too little blank paper before its first or after its "
                        "last patch. They may not be read whole when the sheet lies a "
                        "little off. Make the top or bottom margin larger.")
-_I1IO_RUN_ON_CROSS = ("The blank paper at the end of a strip would touch an aiming "
-                      "cross. Make the top or bottom margin larger.")
 _I1IO_RUN_INTO_CLIP = ("The blank paper at the end of a strip would run into the "
                        "clip border. Make the clip border narrower, or the left "
                        "margin larger.")
-_I1IO_CLIP_ON_CROSS = ("The clip border would touch an aiming cross. Make the clip "
-                       "border narrower, or switch it off.")
 _I1IO_CLIP_CONTENT_NEAR = ("The clip border's content would come too close to the "
                            "patches. Make the clip border wider, or its text smaller.")
 _I1IO_EDGE_SPACERS = ("Edge spacers print a spacer on the blank paper at both ends "
@@ -10288,7 +10270,7 @@ M_PAGE_OUTPUT_PARTS = _m(
 M_I1IO_SHEET_CHECK_PARTS = _m(
     "M-I1IO-SHEET-CHECK-PARTS",
     "The i1iO sheet's own check: the parts of the note",
-    "\n".join((_I1IO_CROSS_OFF_SHEET, _I1IO_SHEET_NOT_PORTRAIT,
+    "\n".join((_I1IO_SHEET_NOT_PORTRAIT,
                _I1IO_SHEET_OVER_REACH, _I1IO_PIECES_RECORD_BAD,
                _I1IO_PIECES_PIXELS, _I1IO_SHEET_OVER_BUDGET,
                _I1IO_PIECES_OVER_BUDGET,
@@ -10298,15 +10280,13 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_OVER_PER_STRIP, _I1IO_OVER_STRIPS,
                _I1IO_OVER_PER_SHEET, _I1IO_OVER_SHEETS,
                _I1IO_PATCH_OFF_SHEET,
-               _I1IO_PATCH_ON_CROSS,
-               _I1IO_NARROW_KEEPS_CROSSES, _I1IO_NARROW_NO_ROOM,
-               _I1IO_LONG_KEEPS_CROSSES, _I1IO_LONG_NO_ROOM,
+               _I1IO_BRACKET_ON_PATCH, _I1IO_BRACKETS_CLOSE,
+               _I1IO_BRACKETS_TOO_CLOSE,
+               _I1IO_PAGE_GETS_BRACKETS, _I1IO_PAGE_NO_ROOM_BRACKETS,
                _I1IO_THIN_SPACER,
                _I1IO_PATCH_IN_CLIP,
                _I1IO_RUN_NEAR_EDGE,
-               _I1IO_RUN_ON_CROSS,
                _I1IO_RUN_INTO_CLIP,
-               _I1IO_CLIP_ON_CROSS,
                _I1IO_CLIP_CONTENT_NEAR,
                _I1IO_EDGE_SPACERS,
                _I1IO_TOP_MARKERS,
@@ -10328,7 +10308,7 @@ M_I1IO_NOTE_CUT = _m(
 M_I1IO_PRINT_PIECES = _m(
     "M-I1IO-PRINT-PIECES", "Printing and cutting a sheet of pieces",
     "\n".join((_I1IO_PRINT_PIECES, _I1IO_PRINT_PIECES_ONE,
-               _I1IO_PRINT_LAY_CROSSES, _I1IO_PRINT_LAY_PATCHES,
+               _I1IO_PRINT_LAY_BRACKETS, _I1IO_PRINT_LAY_PATCHES,
                _I1IO_PRINT_LAY_EITHER)), approved=False)
 M_I1IO_PIECES_REBUILD = _m(
     "M-I1IO-PIECES-REBUILD", "The sheets to print",
@@ -10353,8 +10333,8 @@ M_I1IO_OLD_SIZE_REPLACED = _m(
 _I1IO_LETTERS_ON_PATCHES = ("The strip letters would print on the patches, and the table may "
                             "read them as part of a patch. Change “Label offset” (Y) or the "
                             "strip-indicator gap.")
-_I1IO_LETTERS_ON_CROSS = ("The strip letters would touch an aiming cross. Change “Label "
-                          "offset”, or switch the aiming crosses off.")
+_I1IO_LETTERS_ON_BRACKET = ("The strip letters would touch a corner bracket. Change "
+                            "“Label offset”.")
 _I1IO_LETTERS_PAST_EDGE = ("The strip letters would reach past the edge of the sheet, so part "
                            "of them may not be printed. Change “Label offset” or the text "
                            "distance “B”.")
@@ -10375,19 +10355,19 @@ _I1IO_LETTERS_OFF_SHEET = ("The strip letters would lie off the sheet. Change �
                            "or the chart offset.")
 _I1IO_LINE_LEFT_OFF = ("The line with the chart's name and page number has "
                        "no free paper on this sheet and is left off. Make "
-                       "the right margin larger, or switch the aiming "
-                       "crosses on.")
+                       "the right margin larger, or choose Corner brackets "
+                       "under Aiming marks.")
 _I1IO_LINE_LEFT_OFF_SMALL = ("The line with the chart's name and page number "
-                             "does not fit between aiming crosses 2 and 3 on "
-                             "this small sheet and is left off. Choose a "
-                             "larger sheet, or write the name and the page "
-                             "number on the sheet by hand.")
+                             "does not fit beside the patches on this small "
+                             "sheet and is left off. Choose a larger sheet, "
+                             "or write the name and the page number on the "
+                             "sheet by hand.")
 _I1IO_ON_NAME_LINE = ("The patches, the strip letters or their underline "
                       "would touch the line with the chart's name. Make the "
                       "chart offset or \u201cLabel offset\u201d smaller, or "
                       "the right margin larger.")
-_I1IO_NUMBERS_ON_CROSS = ("A patch number would touch an aiming cross. Change the chart "
-                          "offset or the margins, or switch the aiming crosses off.")
+_I1IO_NUMBERS_ON_BRACKET = ("A patch number would touch a corner bracket. Change the "
+                            "chart offset or the margins.")
 _I1IO_NUMBERS_PAST_EDGE = ("The patch numbers would reach past the edge of the sheet, so part "
                            "of them may not be printed. Change the chart offset or the "
                            "margins.")
@@ -10397,12 +10377,12 @@ M_I1IO_FURNITURE_PARTS = _m(
     "M-I1IO-FURNITURE-PARTS",
     "The i1iO chart's strip letters and patch numbers: the parts of the note",
     "\n".join((_I1IO_LETTERS_ON_PATCHES, _I1IO_LETTERS_ON_RUN,
-               _I1IO_LETTERS_ON_CROSS,
+               _I1IO_LETTERS_ON_BRACKET,
                _I1IO_LETTERS_PAST_EDGE, _I1IO_LETTERS_OFF_SHEET,
                _I1IO_NUMBERS_LEFT_OFF, _I1IO_NUMBERS_STAY,
                _I1IO_LINE_LEFT_OFF, _I1IO_LINE_LEFT_OFF_SMALL,
                _I1IO_ON_NAME_LINE,
-               _I1IO_NUMBERS_ON_CROSS, _I1IO_NUMBERS_PAST_EDGE,
+               _I1IO_NUMBERS_ON_BRACKET, _I1IO_NUMBERS_PAST_EDGE,
                _I1IO_NUMBERS_OFF_SHEET)),
     approved=False)
 #: The spooler refused the raw job (``win_spooler.SpoolerError``); {reason}
@@ -14317,9 +14297,7 @@ M_I1IO_DRIVE_PREPARE = _m(
         "That is always allowed."),
     count_key="pages", approved=False)
 
-#: What lies where on a page or a piece, for {corner}: by its crosses, or by its patches on one
-#: without them (the print note's words)
-_I1IO_CORNER_MARK = "mark 1 at the top left"
+#: What lies where on a page or a piece, for {corner}: by its patches (the print note's words)
 _I1IO_CORNER_PATCH = "its first strip at the top and patch 1 of it at the top left"
 #: the same for a chart whose pages are pieces of a larger sheet (the new chart layout)
 M_I1IO_DRIVE_PREPARE_PIECES = _m(
@@ -14488,24 +14466,16 @@ M_I1IO_DRIVE_ARM_FELT = _m(
     "force it: if it does not move, it is still held by the table's motors.",
     approved=False)
 
-M_I1IO_DRIVE_AIM = _m(
-    "M-I1IO-DRIVE-AIM",
-    "Aim at mark {mark}",
-    "Push the arm gently by hand until the cross hairs of the sight sit "
-    "exactly on mark {mark}, {corner}. Then press Aimed.\n\n"
-    "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
-    "ChromIQ only reads where the arm is; it does not move it while you aim.",
-    approved=False)
-
 M_I1IO_DRIVE_AIM_PATCH = _m(
     "M-I1IO-DRIVE-AIM-PATCH",
     "Aim at patch {patch}",
     "Push the arm gently by hand until the cross hairs of the sight sit exactly on the "
     "centre of patch {patch}, {corner}, as it is printed on your sheet. The preview shows "
     "that patch ringed. Then press Aimed.\n\n"
-    "This chart has no aiming crosses, so its corner patches are the three points you aim "
-    "at. A patch has no fine centre to aim at, as a cross has, so aim as well as you can at "
-    "its middle. ChromIQ works out where every other patch lies from your three aims.\n\n"
+    "This chart has no aiming marks, so its corner patches are the three points you aim "
+    "at. A patch has no fine point to aim at, as a bracket's corner has, so aim as well as "
+    "you can at its middle. ChromIQ works out where every other patch lies from your three "
+    "aims.\n\n"
     "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
     "ChromIQ only reads where the arm is; it does not move it while you aim.",
     approved=False)
@@ -16136,7 +16106,7 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_EARLIER, M_I1IO_DRIVE_EARLIER_ELSEWHERE, M_I1IO_DRIVE_OPTIONS, M_I1IO_DRIVE_OPTION_REFUSED,
     M_I1IO_DRIVE_OPTIONS_FIELDS, M_I1IO_DRIVE_MARKER, M_I1IO_DRIVE_START_UP,
     M_I1IO_DRIVE_GO, M_I1IO_DRIVE_SHEET_LAID, M_I1IO_DRIVE_ARM_FELT,
-    M_I1IO_DRIVE_AIM, M_I1IO_DRIVE_AIM_BUTTON, M_I1IO_DRIVE_AIM_PATCH,
+    M_I1IO_DRIVE_AIM_BUTTON, M_I1IO_DRIVE_AIM_PATCH,
     M_I1IO_DRIVE_AIM_BUTTON_PATCH, M_I1IO_DRIVE_AIM_BUTTON_NOT_NOW, M_I1IO_DRIVE_STRIP_OPTION,
     M_I1IO_DRIVE_STRIP_FIRST_TRY, M_I1IO_DRIVE_STRIP_TOO_LONG, M_I1IO_DRIVE_STRIP_DEFAULT_OFFER,
     M_I1IO_DRIVE_STRIP_OUTSIDE_AREA, M_I1IO_DRIVE_STRIP_NOT_POSSIBLE,
@@ -16347,7 +16317,7 @@ M_I1IO_DRIVE_AIM_CORNER = _m(
     "Aim at the corner of the coloured patch itself. If an edge spacer, a thin coloured bar, "
     "is printed beside it (the \u201cEdge spacers\u201d option of Create Chart), its corner is "
     "not the one. On a light patch the edge is faint, so look closely.\n\n"
-    "This chart has no aiming crosses, and you chose to aim at the outer corners of its corner "
+    "This chart has no aiming marks, and you chose to aim at the outer corners of its corner "
     "patches (Aim at, on the Measure tab). ChromIQ works out where every other patch lies from "
     "your three aims.\n\n"
     "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
@@ -16390,13 +16360,13 @@ M_I1IO_DRIVE_AIMS_WERE_CORNERS = _m(
     approved=False)
 
 #: the Measure tab's log at START, when Outer patch corners is chosen and the chart has a page
-#: without crosses
+#: without aiming marks
 M_I1IO_DRIVE_AIM_AT_CORNERS_START = _m(
     "M-I1IO-DRIVE-AIM-AT-CORNERS-START",
     "Aim at: outer patch corners",
-    "On the pages without aiming crosses you aim at the outer corner of each corner patch this "
-    "time, not at its centre (Aim at, on the Measure tab). Pages with crosses are aimed at "
-    "their crosses, as always.",
+    "On the pages without aiming marks you aim at the outer corner of each corner patch this "
+    "time, not at its centre (Aim at, on the Measure tab). Pages with corner brackets are "
+    "aimed at their brackets, as always.",
     approved=False)
 
 #: What to aim at (the "Good to know" paragraph) when Outer patch corners is chosen; {pages} as
@@ -16404,8 +16374,8 @@ M_I1IO_DRIVE_AIM_AT_CORNERS_START = _m(
 M_I1IO_AIM_CORNERS_OUTER = _m(
     "M-I1IO-AIM-CORNERS-OUTER",
     "What to aim at on this i1iO chart: the outer corners of the corner patches",
-    "Good to know for later: this chart was made without aiming crosses, so that more patches "
-    "fit on it. When the table measures it, you lay each sheet on the table as the preview "
+    "Good to know for later: this chart was made without aiming marks. When the table "
+    "measures it, you lay each sheet on the table as the preview "
     "shows it, a quarter turn clockwise from how it was printed, and show the table where it "
     "lies by aiming at three corner patches instead. You chose to aim at their outer corners "
     "(Aim at, on the Measure tab): push the arm until the cross hairs of its sight sit on the "
@@ -16419,8 +16389,8 @@ M_I1IO_AIM_CORNERS_OUTER = _m(
 M_I1IO_AIM_CORNERS_OUTER_UNLABELLED = _m(
     "M-I1IO-AIM-CORNERS-OUTER-UNLABELLED",
     "What to aim at on this i1iO chart: the outer corners, unlabelled",
-    "Good to know for later: this chart was made without aiming crosses, so that more patches "
-    "fit on it. When the table measures it, you lay each sheet on the table as the preview "
+    "Good to know for later: this chart was made without aiming marks. When the table "
+    "measures it, you lay each sheet on the table as the preview "
     "shows it, a quarter turn clockwise from how it was printed, and show the table where it "
     "lies by aiming at three corner patches instead. You chose to aim at their outer corners "
     "(Aim at, on the Measure tab): push the arm until the cross hairs of its sight sit on the "
@@ -16451,35 +16421,51 @@ M_I1IO_HEX_PATCH_BY_PATCH = _m(
     "but nothing else changes.",
     approved=False)
 
-#: the aiming page of a page aimed at its corner brackets (a chart of hexagonal patches without
-#: crosses). {corner} "the top-left corner" (i1io_outer_corner_text)
+#: the aiming page of a page aimed at its corner brackets (every chart with aiming marks since
+#: 1 Dec 2026, and every chart of hexagonal patches). {corner} "the top-left corner"
+#: (i1io_outer_corner_text)
 M_I1IO_DRIVE_AIM_BRACKET = _m(
     "M-I1IO-DRIVE-AIM-BRACKET",
     "Aim at the bracket at {corner}",
     "Push the arm gently by hand until the cross hairs of the sight sit exactly on the corner of "
     "the thin bracket at {corner} of the patches: the point where its two short lines meet. Lay "
     "one hair along each line. The preview shows that point ringed. Then press Aimed.\n\n"
-    "This chart has hexagonal patches and no aiming crosses. Instead, a thin bracket is printed "
-    "just outside three corners of the patches, and those are the three points you aim at. "
-    "ChromIQ works out where every patch lies from your three aims.\n\n"
+    "Aim at the corner of the bracket itself, not at the corner of the patch beside it: the "
+    "bracket lies about 1 mm outside the patches.\n\n"
+    "A thin bracket, two short lines at a right angle, is printed just outside three corners "
+    "of the patches, and those are the three points you aim at. ChromIQ works out where every "
+    "patch lies from your three aims.\n\n"
     "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
     "ChromIQ only reads where the arm is; it does not move it while you aim.",
     approved=False)
 
-#: M-I1IO-AIM-*'s paragraph for a chart of hexagonal patches aimed at its corner brackets
+#: M-I1IO-AIM-*'s paragraph for a chart aimed at its corner brackets
 M_I1IO_AIM_BRACKETS = _m(
     "M-I1IO-AIM-BRACKETS",
     "What to aim at on this i1iO chart: the corner brackets",
-    "Good to know for later: this chart has hexagonal patches and no aiming crosses. Instead, a "
-    "thin bracket, two short lines at a right angle, is printed just outside three corners of "
-    "the patches. When the table measures it, you lay each sheet on the table as the preview "
+    "Good to know for later: on this chart a thin bracket, two short lines at a right angle, is "
+    "printed just outside three corners of the patches. When the table measures it, you lay each sheet on the table as the preview "
     "shows it, a quarter turn clockwise from how it was printed, and show the table where it "
     "lies: push the arm until the cross hairs of its sight sit exactly on the corner of the "
     "bracket at the top left, then at the bottom left, then at the bottom right, one hair along "
     "each line. Every sheet is laid down by hand, so every page is aimed at on its own.",
     approved=False)
 
-HEX_MESSAGES = (M_I1IO_HEX_PATCH_BY_PATCH, M_I1IO_DRIVE_AIM_BRACKET, M_I1IO_AIM_BRACKETS)
+#: START with a chart printed with aiming crosses by ChromIQ 4.3.79 or earlier (the side file
+#: names a page aimed at a cross, or no points to aim at): refused before the table is opened
+#: and before anything is sent (`table.job`, the second line `table.scan.aims_of`). The
+#: crosses are gone from i1iO charts (Basti, 1 Dec 2026): such a sheet is made again.
+M_I1IO_CHART_HAS_CROSSES = _m(
+    "M-I1IO-CHART-HAS-CROSSES",
+    "This chart has aiming crosses",
+    "This chart was made with aiming crosses by an earlier ChromIQ. The i1iO table now aims at "
+    "thin corner brackets, so this sheet cannot be measured on the table, and ChromIQ does not "
+    "start the table with it. Please make the chart again (Create Chart, Generate) and print "
+    "it.",
+    approved=False)
+
+HEX_MESSAGES = (M_I1IO_HEX_PATCH_BY_PATCH, M_I1IO_DRIVE_AIM_BRACKET, M_I1IO_AIM_BRACKETS,
+                M_I1IO_CHART_HAS_CROSSES)
 
 AIM_AT_MESSAGES = (
     M_I1IO_DRIVE_AIM_CORNER, M_I1IO_DRIVE_AIM_BUTTON_CORNER, M_I1IO_DRIVE_AIMS_WERE_CENTRES,
@@ -16906,7 +16892,7 @@ CATALOGUE = {m.id: m for m in (
     M_IMPORT_BARBIERI_CANNOT_CHECK, M_IMPORT_BARBIERI_CANNOT_CHECK_PARTS,
     M_IMPORT_BARBIERI_COLOURS_DIFFER, M_IMPORT_BARBIERI_NOTES,
     M_GUIDED_SET_PAGES,
-    M_I1IO_AIM_CROSSES, M_I1IO_AIM_CORNERS, M_I1IO_AIM_CORNERS_UNLABELLED,
+    M_I1IO_AIM_CORNERS, M_I1IO_AIM_CORNERS_UNLABELLED,
     M_I1IO_AIM_UNKNOWN, M_I1IO_AIM_PAGE_PARTS,
     M_I1IO_EDGE_MARKS_NOT_PRINTED, M_I1IO_EDGE_TEXT_NOT_PRINTED,
     M_I1IO_EDGE_TEXT_PARTS, M_I1IO_FURNITURE_PARTS,

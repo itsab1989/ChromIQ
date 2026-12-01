@@ -49,7 +49,7 @@ LAYOUTS = {
 
 
 def _build_chart(folder, n, crosses=False, **kw):
-    from tests.test_i1io_aiming_crosses import _build
+    from tests.test_i1io_aiming_marks import _build
     from workflow.i1io import support
     before = support._latched
     support.set_enabled_for_this_process(True)
@@ -429,21 +429,23 @@ def test_the_box_is_beside_only_these_strips_and_explained_behind_the_i(tab, bet
                                                                      "Outer patch corners"]
         assert combo.currentData() == "centres"                      # the default
         labels = [w.text() for w in row.findChildren(QLabel)]
-        assert labels == ["Aim at (charts without crosses):"]        # no note in the panel
+        assert labels == ["Aim at (charts without aiming marks):"]   # no note in the panel
         assert row.parentWidget() is strips[module].parentWidget()
         from ui.tooltip_button import TooltipButton
         assert row.findChildren(TooltipButton)
         del lay
 
 
-def test_a_chart_with_crosses_on_every_page_greys_the_box_with_its_reason(tab, beta, tmp_path):
-    _load(tab, tmp_path, H.demo_sheet())                      # crosses on its page
+def test_a_chart_with_brackets_on_every_page_greys_the_box_with_its_reason(tab, beta,
+                                                                          tmp_path):
+    _load(tab, tmp_path, H.demo_sheet())                      # brackets on its page
     rows = _rows(tab)
     assert rows
     for _m, row, combo in rows:
         assert not row.isHidden() and not combo.isEnabled()
-        assert "aiming crosses on every page" in combo.toolTip()
-    # greyed with corners shown: START still aims as with crosses (nothing to choose)
+        assert combo.toolTip() == ("This chart has corner brackets. Aim at applies only to "
+                                   "charts without aiming marks.")
+    # greyed with corners shown: START still aims at the brackets (nothing to choose)
     rows[1][2].setCurrentIndex(1)
     assert tab._aim_at_value() == "centres"
 
@@ -541,7 +543,11 @@ def test_the_good_to_know_paragraph_follows_the_way():
     assert "outer corners" in corners and "patch A1 (top-left corner)" in corners
     assert "centre of" not in corners
     assert "outer corners" in M.i1io_aim_text({**details, "labels": False}, "corners")
-    assert M.i1io_aim_text({"aim": "crosses"}, "corners") == M.M_I1IO_AIM_CROSSES.render()[1]
+    # a chart printed with crosses (4.3.79 or earlier): the refusal's words (1 Dec 2026)
+    assert M.i1io_aim_text({"aim": "crosses"}, "corners") == \
+        M.M_I1IO_CHART_HAS_CROSSES.render()[1]
+    assert M.i1io_aim_text({"aim": "corner brackets"}, "corners") == \
+        M.M_I1IO_AIM_BRACKETS.render()[1]
 
 
 # ---- 7. START: the tab's value reaches the job, and the app log says which way -------------

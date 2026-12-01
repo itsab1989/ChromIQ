@@ -5,7 +5,7 @@ For a matrix of charts at values the panel offers without a warning (A4 and
 Letter, crosses on and off, clip border on and off, underline on and off,
 one and several pages), every printed element keeps at least 1 mm from every
 other: the patches, the strip letters and their underline, the patch numbers,
-the aiming crosses with their digits, the clip border's content and the line
+the corner brackets, the clip border's content and the line
 with the chart's name. And a chart offset that pushes the last strip, its
 letter and the underline onto the name line is said, in the build's log and
 under "Measured from Preview" alike.
@@ -35,7 +35,7 @@ def _sheet(paper, crosses, clip, underline, n):
     from workflow.i1io import chart as C
     from workflow.layout_engine import geometry, instruments, papers
     kw = {"instrument": "IO2", "paper": paper, "dpi": DPI,
-          C.CROSSES_KEY: crosses, C.CLIP_KEY: clip,
+          C.AIM_MARKS_KEY: crosses, C.CLIP_KEY: clip,
           "underline_mode": "black" if underline else "off"}
     if clip:
         kw["clip_content_mode"] = "notes"
@@ -71,21 +71,26 @@ def test_every_element_keeps_1_mm_from_every_other(paper, crosses, clip,
         unders = [r for r, _rgb in C.underline_rects(geom, layout, w, h,
                                                      page, labels)]
         numbers = C._number_boxes(geom, layout, w, h, page, DPI, labels)
-        zones = ([C.mark_zone(m) for m in C.marks(w, h)]
+        zones = (C.bracket_rects_mm(geom, layout, w, h, page)
                  if C.on_page(crosses, page) else [])
-        line = [C.text_column(w, h)] if zones else []
+        # the name line's paper: the band, as long as `text_room` lets it be
+        # beside the brackets
+        _col = C.text_column(w, h)
+        _y0, _y1 = C.text_room(w, h, zones)
+        line = [(_col[0], _y0, _col[2], _y1)] if zones else []
         groups = {"patches": cells, "letters": letters + unders,
-                  "numbers": numbers, "crosses": zones, "name line": line,
+                  "numbers": numbers, "brackets": zones, "name line": line,
                   "clip content": [content] if content else []}
         names = list(groups)
         for i, a in enumerate(names):
             for b in names[i + 1:]:
-                # a cross's zone already holds its own clearance; the clip
+                # a bracket hugs its corner of the patches (0.5 mm along the
+                # strips, 1.0 across, less half its hairline); the clip
                 # border's content and the numbers, and the name line and the
                 # strips with their letters, keep 2 mm (the owner read 1 mm
                 # as touching on the preview)
                 pair = {a, b}
-                gap = (0.0 if "crosses" in pair
+                gap = (0.4 if pair == {"brackets", "patches"}
                        else 2.0 - 0.05 if pair in (
                            {"clip content", "numbers"},
                            {"name line", "letters"},
@@ -119,14 +124,14 @@ def test_a_chart_offset_never_reaches_the_name_line():
 
 
 def test_a_name_line_with_no_paper_is_said(tmp_path, monkeypatch):
-    """Crosses off, a 5 mm right margin and a strip cap leave no paper beside
+    """No aiming marks, a 5 mm right margin and a strip cap leave no paper beside
     the last strip: the line is left off, and that is said."""
     from workflow.i1io import chart as C
     # 4.3.57 (item 29): the seed's corners stay where they are; this set has a
-    # pale one there, which would keep the page's crosses (and its line
-    # between them): this test is about the page aimed at its corner patches
+    # pale one there, which would give the page its brackets (and its line
+    # in the band): this test is about the page aimed at its corner patches
     monkeypatch.setattr(C, "visible", lambda rgb: True)
-    result = _build(tmp_path, n=420, **{C.CROSSES_KEY: False,
+    result = _build(tmp_path, n=420, **{C.AIM_MARKS_KEY: False,
                                         C.CLIP_KEY: True,
                                         "clip_content_mode": "notes",
                                         "margins": (12.0, 5.0, 27.8, 32.0),
@@ -151,7 +156,7 @@ def test_a_chart_offset_keeps_every_clearance(paper, crosses, offset):
     from workflow.layout_engine import geometry, instruments, papers
     ox, oy = offset
     kw = {"instrument": "IO2", "paper": paper, "dpi": DPI,
-          C.CROSSES_KEY: crosses, "offset_x": ox, "offset_y": oy}
+          C.AIM_MARKS_KEY: crosses, "offset_x": ox, "offset_y": oy}
     fixed = C.fixed_build_kwargs(kw)
     geom = instruments.geom_from_build_kwargs(kw)
     w, h = (float(v) for v in papers.dimensions_mm(paper))
@@ -163,16 +168,20 @@ def test_a_chart_offset_keeps_every_clearance(paper, crosses, offset):
         cells = [c[3:] for c in C.page_patches(geom, layout, w, h, page)]
         letters = C.letter_boxes(geom, layout, w, h, page, DPI, labels)
         numbers = C._number_boxes(geom, layout, w, h, page, DPI, labels)
-        zones = ([C.mark_zone(m) for m in C.marks(w, h)]
+        zones = (C.bracket_rects_mm(geom, layout, w, h, page)
                  if C.on_page(crosses, page) else [])
-        line = [C.text_column(w, h)] if zones else []
+        # the name line's paper: the band, as long as `text_room` lets it be
+        # beside the brackets
+        _col = C.text_column(w, h)
+        _y0, _y1 = C.text_room(w, h, zones)
+        line = [(_col[0], _y0, _col[2], _y1)] if zones else []
         groups = {"patches": cells, "letters": letters, "numbers": numbers,
-                  "crosses": zones, "name line": line}
+                  "brackets": zones, "name line": line}
         names = list(groups)
         for i, a in enumerate(names):
             for b in names[i + 1:]:
                 pair = {a, b}
-                gap = (0.0 if "crosses" in pair
+                gap = (0.4 if pair == {"brackets", "patches"}
                        else 2.0 - 0.05 if pair in ({"name line", "letters"},
                                                    {"name line", "patches"})
                        else CLEAR)

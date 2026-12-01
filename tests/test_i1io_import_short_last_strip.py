@@ -47,7 +47,7 @@ def test_a_right_page_is_filed_and_a_wrong_one_is_not(tmp_path, n):
         assert (m.kind, m.page) == ("one", page), m.reason
     for way in ("half-turn", "mirror-along", "mirror-strips", "transposed",
                 "one-patch-along", "one-strip-down", "aim3-one-short",
-                "aim2-one-strip-up", "aim1-one-patch-along", "aimed-crosses"):
+                "aim2-one-strip-up", "aim1-one-patch-along", "aimed-brackets"):
         assert _match(tmp_path, ti2, 2, way).kind == "refuse", way
 
 

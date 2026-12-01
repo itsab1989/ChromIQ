@@ -12,7 +12,7 @@ A chart made in Create Chart with the aiming crosses switched off is a first-cla
 * the preview's ring sits exactly on the corner patch's box, on the right page, for the three
   aims and the check move;
 * a page that names no three aim points is refused before anything is opened (a chart ChromIQ
-  makes gives such a page its crosses: test_i1io_aiming_crosses)."""
+  makes gives such a page its crosses: test_i1io_aiming_marks)."""
 from __future__ import annotations
 
 import json
@@ -46,7 +46,7 @@ def off_sheet(tmp_path_factory, request):
     """A real chart, built as Create Chart builds an i1iO 2 chart, crosses off. Two papers:
     an i1iO chart lies on the table one way only (every page across the table, its top edge to
     the right), so the two sizes stand in for "both ways" of a sheet."""
-    from tests.test_i1io_aiming_crosses import _build
+    from tests.test_i1io_aiming_marks import _build
     from workflow.i1io import support
     before = support._latched
     support.set_enabled_for_this_process(True)
@@ -157,12 +157,16 @@ def test_the_panel_names_the_patch_and_says_its_centre(qtbot, monkeypatch, tmp_p
                                  "A move to a part of the table not driven before")
 
 
-def test_with_crosses_the_texts_are_unchanged(qtbot, monkeypatch, tmp_path, settings):
+def test_with_brackets_the_aim_page_is_the_bracket_page(qtbot, monkeypatch, tmp_path,
+                                                       settings):
+    """1 Dec 2026: a chart with aiming marks is aimed at its corner brackets
+    (M-I1IO-DRIVE-AIM-BRACKET); the cross page and its two paragraphs are gone."""
     win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, settings,
                                                     asking=False)
     p.drive_until("aimed")
-    assert win._title.text() == "Aim at mark 1" and "cross hairs" in win._text.text()
-    assert "“Aiming crosses” switched on" in win._text.text()
+    assert win._title.text() == "Aim at the bracket at the top-left corner"
+    assert "cross hairs" in win._text.text()
+    assert "Aiming crosses" not in win._text.text()
     p.drive_until("rows")
     assert win._title.text() == "The arm is about to move"
 

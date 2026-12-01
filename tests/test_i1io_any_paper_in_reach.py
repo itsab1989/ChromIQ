@@ -68,7 +68,7 @@ SIZES = ["148x210", "130x180", "127x178", "4x6", "10x15cm", "postcard",
 def test_a_smaller_sheet_builds_and_adapts(tmp_path, paper, crosses):
     from workflow.i1io import chart as C
     from workflow.layout_engine import geometry, instruments, papers
-    kw = {C.CROSSES_KEY: crosses}
+    kw = {C.AIM_MARKS_KEY: crosses}
     r, side = _build(tmp_path, paper, **kw)
     w, h = (float(v) for v in papers.dimensions_mm(paper))
     assert side["paper_mm"] == [w, h]

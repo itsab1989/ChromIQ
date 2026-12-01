@@ -319,17 +319,17 @@ def i1io_greyed_reason(why: str = "") -> str:
 
 def i1io_layout_summary() -> str:
     """The first half of every greyed control's tooltip for the i1iO: what
-    the layout is (right with and without the aiming crosses)."""
+    the layout is (right with and without aiming marks)."""
     return tr(
         "Not used for the i1iO table. An i1iO chart has a layout of its own, "
         "made for the table reading it strip by strip: it is printed on a "
         "portrait sheet that you lay across the table, so its strips run "
         "along the arm, and every strip has blank paper at both ends so the "
         "first and the last patch are read whole, even when the sheet lies a "
-        "little off. Unless you switch them off, three "
-        "small numbered aiming crosses sit in three corners; without them you "
-        "aim at three corner patches. The greyed boxes show the values an "
-        "i1iO chart uses.")
+        "little off. Unless you choose No aiming marks, a thin corner bracket "
+        "sits just outside three corners of the patches; without them you aim "
+        "at three corner patches. The greyed boxes show the values an i1iO "
+        "chart uses.")
 
 
 def i1io_settable_summary() -> str:
@@ -337,7 +337,7 @@ def i1io_settable_summary() -> str:
     return tr(
         "What you can set for the i1iO: nearly every layout option, as for "
         "the other instruments, including the margins, the patch size, the "
-        "spacers and gaps, the aiming crosses, the clip border, the ruler "
+        "spacers and gaps, the aiming marks, the clip border, the ruler "
         "helper markers, the label patterns, typefaces, underline, offsets "
         "and text distances, the sheet text, the randomisation, the printer "
         "calibration and the output settings. Every default is the safe "
@@ -361,10 +361,9 @@ def i1io_shape_help() -> str:
         "of the two patch sizes above, from 5.5 mm, the same smallest width a "
         "square patch may have. A hexagon has a little less room towards its "
         "corners than a square of the same width, so careful aiming matters.\n\n"
-        "**Aiming:** without aiming crosses, a thin bracket is printed just "
-        "outside three corners of the patches, and you aim at the corner of "
-        "each bracket. Choosing hexagons switches the aiming crosses off; you "
-        "can switch them on again.\n\n"
+        "**Aiming:** a chart of hexagons always has its corner brackets: a "
+        "thin bracket is printed just outside three corners of the patches, "
+        "and you aim at the corner of each bracket.\n\n"
         "**Default:** Square.")
 
 
@@ -407,8 +406,8 @@ def i1io_greyed_why() -> dict:
         "clip_side": tr(
             "An i1iO chart's clip border always sits along this edge: the "
             "sheet's left edge as it is printed, which is the top edge as "
-            "the sheet lies on the table. The other long edge holds aiming "
-            "crosses 2 and 3 and the line with the chart name."),
+            "the sheet lies on the table. The other long edge holds the line "
+            "with the chart name."),
         "stagger": tr(
             "This is for the ColorMunki only: the table reads every strip on "
             "its own, in a straight line."),
@@ -506,13 +505,12 @@ def i1io_clip_help() -> str:
         "ChromIQ keeps the band where it cannot disturb the table: its "
         "content starts 10 mm in from the paper edge, past the edge most "
         "printers leave unprinted, and stays 10 mm away from the two short "
-        "edges. It ends above aiming cross 1 and never reaches the patches, "
+        "edges. It ends 21 mm from the bottom edge and never reaches the patches, "
         "the blank paper at the ends of the strips or the strip letters. "
         "The patch numbers may stand in the part of the band its content "
         "leaves free, always at least 2 mm away from that content. It is "
         "always on this edge, "
-        "because the other long edge holds aiming crosses 2 and 3 and the "
-        "line with the chart name."
+        "because the other long edge holds the line with the chart name."
         "\n\n"
         "**Default:** Off.")
 
@@ -570,49 +568,41 @@ def i1io_underline_help() -> str:
         "distance, which can cost a row of patches.")
 
 
-def i1io_crosses_title() -> str:
-    return tr("Aiming crosses (i1iO)")
+def i1io_aim_marks_title() -> str:
+    return tr("Aiming marks (i1iO)")
 
 
-def i1io_crosses_help(kw: "dict | None", *, name: str = "",
-                      sheet_text: str = "", pages: int = 1,
-                      paper_label: str = "") -> str:
-    """The (i) of "Aiming crosses" for the i1iO table, the same in Guided and
-    Manual (the owner, 2026-11-13): what the crosses are for, that the table
-    needs three points and not crosses, what switching them off gains on
-    this paper (live, from the i1iO build kwargs *kw*), what else changes on
-    the sheet, what to aim at without them, and that the chart remembers."""
-    parts = [
-        tr("The three small numbered crosses in the corners of the sheet are "
-           "what you aim at when you show the i1iO table where the chart "
-           "lies. You lay the sheet on the table as the preview shows it, "
-           "then push the arm until the cross hair of its sight sits on "
-           "cross 1 at the top left, then on cross 2 at the bottom left, then "
-           "on cross 3 at the bottom right. From these three points the table "
-           "works out where every patch is. Every sheet is laid down by hand, "
-           "so every page has its own three crosses and is aimed at on its "
-           "own."),
-        tr("The table itself does not need the crosses: it only needs three "
-           "points on the sheet that it knows the position of. A cross is "
-           "simply easier and safer to aim at than the middle of a coloured "
-           "patch, so the crosses are on unless you switch them off."),
-        tr("Without the crosses you aim at the centres of three corner "
-           "patches instead, as X-Rite’s own software does: the top-left "
-           "patch, the bottom-left patch and the bottom-right patch, with the "
-           "sheet lying on the table as the preview shows it."),
-        tr("Switching the crosses off moves no patch: every patch stays "
-           "exactly where it is with the crosses, and the paper the crosses "
-           "take stays free. So a chart printed with the crosses and the same "
-           "chart printed without them have the same patches in the same "
-           "places, and you can compare the two."),
-        tr("Some pages keep their crosses even when they are switched off: "
-           "a page whose corner patches are almost white, and a page whose "
-           "corner patches lie so close together (a page with only a few rows "
-           "or short rows) that a small aiming error at one of them would "
-           "make ChromIQ refuse the alignment. The preview shows which pages "
-           "keep them."),
+def i1io_aim_marks_help(kw: "dict | None", *, name: str = "",
+                        sheet_text: str = "", pages: int = 1,
+                        paper_label: str = "") -> str:
+    """The (i) of "Aiming marks" for the i1iO table, the same in Guided and
+    Manual (Basti, 1 Dec 2026; "Aiming crosses" until 4.3.79): what the
+    corner brackets are, what "No aiming marks" means, that switching moves
+    no patch, the live counts on this paper (from the i1iO build kwargs
+    *kw*), what happens to the name line without marks, and why a chart of
+    hexagonal patches always has its brackets."""
+    from ui.i1io_aim_marks import hex_reason
+    parts = []
+    hexed = bool(kw) and kw.get("i1io_hex") is True
+    if hexed:
+        parts.append(hex_reason())
+    parts += [
+        tr("**Corner brackets** (the default): a thin bracket, two short "
+           "lines at a right angle, is printed just outside three corners of "
+           "the patches. You lay the sheet on the table as the preview shows "
+           "it and push the arm until the cross hairs of its sight sit on the "
+           "corner of the bracket at the top left, then at the bottom left, "
+           "then at the bottom right. From these three points the table works "
+           "out where every patch is. Every page is aimed at on its own."),
+        tr("**No aiming marks:** you aim at three corner patches instead, as "
+           "X-Rite’s own software does: at their centres or at their outer "
+           "corners, as “Aim at” on the Measure tab says. A page whose corner "
+           "patches cannot be aimed at safely gets its brackets all the "
+           "same."),
+        tr("Switching between the two moves no patch: the same patches stay "
+           "in the same places."),
     ]
-    if kw:
+    if kw and not hexed:
         try:
             from workflow.i1io import chart as _C
             on = _C.capacity(kw, True)
@@ -621,51 +611,41 @@ def i1io_crosses_help(kw: "dict | None", *, name: str = "",
             where = paper_label or str(kw.get("paper") or "")
             if now > on:
                 parts.append(tr(
-                    "On this sheet, {paper}, with the patch size, spacers and "
-                    "margins set now, a page holds {on} patches with the "
-                    "crosses and {now} without them: the margins you set are "
-                    "smaller than the room the crosses need, so without them "
-                    "the patches are laid out again on that smaller margin."
-                ).format(paper=where, on=on, now=now))
+                    "On this sheet, {paper}, a page holds {on} patches with "
+                    "corner brackets and {now} without aiming marks: the "
+                    "margins you set are smaller than the room the brackets "
+                    "need.").format(paper=where, on=on, now=now))
             elif off > on:
                 parts.append(tr(
-                    "On this sheet, {paper}, with the patch size and spacers "
-                    "set now, a page holds {on} patches, with the crosses or "
-                    "without them. Without the crosses you may lower the "
+                    "On this sheet, {paper}, a page holds {on} patches with "
+                    "either choice. Without aiming marks you may lower the "
                     "margins yourself in Manual, down to the printer's edge: "
-                    "with every margin at its smallest, a page holds up to "
-                    "{off} patches. The preview then shows the new layout, "
-                    "and a page that must keep its crosses needs their room "
-                    "back.").format(paper=where, on=on, off=off))
+                    "then a page holds up to {off} patches.").format(
+                        paper=where, on=on, off=off))
             else:
                 parts.append(tr(
-                    "On this sheet, {paper}, with the patch size and spacers "
-                    "set now, a page holds {on} patches, with the crosses or "
-                    "without them.").format(paper=where, on=on))
-            fx = _C.crosses_off_effects(kw, name=name, sheet_text=sheet_text,
-                                        pages=pages)
+                    "On this sheet, {paper}, a page holds {on} patches with "
+                    "either choice.").format(paper=where, on=on))
+            fx = _C.no_marks_effects(kw, name=name, sheet_text=sheet_text,
+                                     pages=pages)
             names = fx.get("aim_patches") or []
             if fx.get("labels") and len(names) == 3:
                 parts.append(tr(
-                    "Without the crosses, on page 1 of this chart you would "
-                    "aim at the centre of patch {first} (top-left corner), "
-                    "then patch {second} (bottom-left corner), then patch "
-                    "{third} (bottom-right corner). Every sheet is laid down "
-                    "by hand, so every page is aimed at on its own, at its "
-                    "own three corner patches; the Measure tab names them "
-                    "page by page.").format(first=names[0], second=names[1],
-                                            third=names[2]))
+                    "Without aiming marks, on page 1 of this chart you would "
+                    "aim at patch {first} (top-left corner), then patch "
+                    "{second} (bottom-left corner), then patch {third} "
+                    "(bottom-right corner).").format(
+                        first=names[0], second=names[1], third=names[2]))
             else:
                 parts.append(tr(
                     "This chart prints no strip letters or patch numbers, so "
-                    "without the crosses you go by the corners of the block "
-                    "of patches. Every sheet is laid down by hand, so every "
-                    "page is aimed at on its own."))
-            what = [tr("With the crosses, the ChromIQ logo, the chart name, "
-                       "the page number and your sheet text sit on one line "
-                       "between crosses 2 and 3. Without them, they are "
-                       "printed only where they cost no patch. On this sheet "
-                       "that means:")]
+                    "without aiming marks you go by the corners of the block "
+                    "of patches."))
+            what = [tr("With corner brackets, the ChromIQ logo, the chart "
+                       "name, the page number and your sheet text sit on one "
+                       "line along the bottom edge. Without aiming marks, "
+                       "they are printed only where they cost no patch. On "
+                       "this sheet that means:")]
             if fx["name"] == "none":
                 what.append(tr(
                     "There is no room left for the chart name and the page "
@@ -699,33 +679,33 @@ def i1io_crosses_help(kw: "dict | None", *, name: str = "",
             parts.append(what[0] + "\n" + "\n".join(
                 "  •  " + line for line in what[1:]))
         except Exception:      # noqa: BLE001 - a help text, never a blocker
-            log.debug("i1iO crosses help: counts not worked out",
+            log.debug("i1iO aiming marks help: counts not worked out",
                       exc_info=True)
     parts.append(tr(
         "ChromIQ writes your choice into the chart’s files, so the "
         "Measure tab can later tell you what to aim at on this chart."))
-    parts.append(tr("**Default:** on."))
+    parts.append(tr("**Default:** Corner brackets."))
     return "\n\n".join(parts)
 
 
-class I1ioCrossesTip(TooltipButton):
-    """The (i) of "Aiming crosses": its text is worked out when it is
+class I1ioAimMarksTip(TooltipButton):
+    """The (i) of "Aiming marks": its text is worked out when it is
     opened, from *source* (a callable returning the keyword arguments of
-    `i1io_crosses_help` plus ``kw``), so the patch counts are live."""
+    `i1io_aim_marks_help` plus ``kw``), so the patch counts are live."""
 
     def __init__(self, source, parent=None):
-        super().__init__(i1io_crosses_title(),
-                         i1io_crosses_help(None), parent, min_width=600)
+        super().__init__(i1io_aim_marks_title(),
+                         i1io_aim_marks_help(None), parent, min_width=600)
         self._source = source
 
     def _show_dialog(self) -> None:
         try:
             args = dict(self._source() or {})
             kw = args.pop("kw", None)
-            self.set_content(i1io_crosses_title(),
-                             i1io_crosses_help(kw, **args))
+            self.set_content(i1io_aim_marks_title(),
+                             i1io_aim_marks_help(kw, **args))
         except Exception:      # noqa: BLE001
-            log.debug("i1iO crosses help not refreshed", exc_info=True)
+            log.debug("i1iO aiming marks help not refreshed", exc_info=True)
         super()._show_dialog()
 
 
@@ -3144,21 +3124,24 @@ class LayoutOptionsPanel(QWidget):
         self._hm_tip = hmg.itemAtPosition(0, 2).widget()
         self._hm_grid = hmg
         if self._i1io_support:
-            # THE i1iO's "Aiming crosses" (a Beta) TAKES THIS SLOT: an i1iO
-            # chart prints no ruler helper markers, so while the i1iO is
-            # chosen the marker controls are hidden and this box and its (i)
-            # stand exactly where "Print helper markers" and its (i) stand
-            # (the owner, 2026-11-13). Built only while i1iO support is on.
-            self.i1io_crosses_cb = WrappingCheckBox(tr("Aiming crosses"), self)
-            self.i1io_crosses_cb.setChecked(True)
-            self.i1io_crosses_cb.setVisible(False)
-            self.i1io_crosses_cb.toggled.connect(self._i1io_crosses_toggled)
-            self._i1io_crosses_tip = I1ioCrossesTip(self._i1io_crosses_source,
-                                                    self)
-            self._i1io_crosses_tip.setVisible(False)
+            # THE i1iO's "Aiming marks" (a Beta; "Aiming crosses" until
+            # 4.3.79) TAKES A ROW OF THIS GROUP: its label, the combo box
+            # (Corner brackets / No aiming marks) and its (i), under the
+            # ruler helper markers' rows (the owner, 2026-11-13). Built only
+            # while i1iO support is on.
+            from ui.i1io_aim_marks import AimMarksBox, aim_marks_label
+            self._i1io_marks_label = QLabel(aim_marks_label() + ":", self)
+            self._i1io_marks_label.setVisible(False)
+            self.i1io_marks_box = AimMarksBox(self)
+            self.i1io_marks_box.setChecked(True)
+            self.i1io_marks_box.setVisible(False)
+            self.i1io_marks_box.toggled.connect(self._i1io_marks_toggled)
+            self._i1io_marks_tip = I1ioAimMarksTip(self._i1io_marks_source,
+                                                   self)
+            self._i1io_marks_tip.setVisible(False)
             # its own row under the markers' rows (Job D: the markers are
             # an i1iO option too now), added once those rows exist
-            self._i1io_crosses_row_pending = True
+            self._i1io_marks_row_pending = True
         self._hm_rows = []
         self._hm_rows.append(add_row(hmg, 1, tr("Distance from page edge (mm):"),
                 cell(self.helper_marker_edge), align_left=True,
@@ -3278,10 +3261,12 @@ class LayoutOptionsPanel(QWidget):
                 align_left=True, tip=self._hm_edges_tip))
         hmg.addWidget(self.helper_markers_top_bottom, 5, 0, 1, 2)
         hmg.addWidget(self.helper_markers_sides, 6, 0, 1, 2)
-        if getattr(self, "_i1io_crosses_row_pending", False):
-            hmg.addWidget(self.i1io_crosses_cb, 7, 0,
+        if getattr(self, "_i1io_marks_row_pending", False):
+            hmg.addWidget(self._i1io_marks_label, 7, 0,
                           _QtAlign.AlignmentFlag.AlignLeft)
-            hmg.addWidget(self._i1io_crosses_tip, 7, 2)
+            hmg.addWidget(self.i1io_marks_box, 7, 1,
+                          _QtAlign.AlignmentFlag.AlignLeft)
+            hmg.addWidget(self._i1io_marks_tip, 7, 2)
         self._hm_rows[-1] = tuple(self._hm_rows[-1]) + (
             self.helper_markers_top_bottom, self.helper_markers_sides)
         # The three distances only mean something once the markers are on, so
@@ -4206,7 +4191,7 @@ class LayoutOptionsPanel(QWidget):
         """Controls outside the live groups that an i1iO chart reads: the
         resolution, the patch size, the spacers (kind, size, own colours),
         the gaps, the margins, the patch-area alignment, the strip letters
-        and row numbers and their size, the aiming crosses, and the sheet
+        and row numbers and their size, the aiming marks, and the sheet
         text with its token menu (printed on the name line). The option
         audit (2026-11-13, DESIGN_NOTE §22) un-greyed the alignment, the
         spacer size, the spacer colours and the token menu."""
@@ -4225,7 +4210,7 @@ class LayoutOptionsPanel(QWidget):
             getattr(self, "show_indicators", None),
             getattr(self, "show_row_indicators", None),
             getattr(self, "indicator_size", None),
-            getattr(self, "i1io_crosses_cb", None),
+            getattr(self, "i1io_marks_box", None),
             getattr(self, "chart_text", None),
             getattr(self, "insert_token_btn", None),
             # THE CLIP BORDER, an option off by default (2026-11-13): every
@@ -4329,10 +4314,10 @@ class LayoutOptionsPanel(QWidget):
         return {"margins": {"t": t, "r": r, "b": b, "l": lt},
                 "layout_mode": "patch_first",
                 # the live alignment box shows the chosen one, else the
-                # i1iO's own for the crosses as they are set
+                # i1iO's own (the same with marks or without)
                 "patch_align": align_of(
                     {"i1io_align": getattr(self, "_i1io_align", "")},
-                    self._i1io_crosses_on()),
+                    self._i1io_marks_on()),
                 # what the greyed boxes show: the values an i1iO chart uses
                 "combos": {"indicator_rotation": F.LABEL_TURN_DEG.value,
                            "row_indicator_rotation": F.LABEL_TURN_DEG.value,
@@ -4361,12 +4346,12 @@ class LayoutOptionsPanel(QWidget):
             # A margin that stood at the previous minimum follows the new
             # one, so the paper a clip border or a larger label held comes
             # back when they go (and is given when they come).
-            # 4.3.57 (item 29): THE CROSSES NEVER MOVE A PATCH. The value a
-            # box follows is the minimum WITH the crosses, so switching them
-            # off lowers only what the box allows (a person may then lower a
-            # margin by hand), never the margin itself.
+            # 4.3.57 (item 29): THE AIMING MARKS NEVER MOVE A PATCH. The
+            # value a box follows is the minimum WITH the brackets' bands, so
+            # switching them off lowers only what the box allows (a person may
+            # then lower a margin by hand), never the margin itself.
             prev = getattr(self, "_i1io_prev_least", None) or {}
-            ft, fr, fb, fl = self._i1io_least_margins(crosses=True)
+            ft, fr, fb, fl = self._i1io_least_margins(marks=True)
             follow = {"t": ft, "r": fr, "b": fb, "l": fl}
             for k, v in want["margins"].items():
                 box = self.margins.get(k)
@@ -4527,7 +4512,7 @@ class LayoutOptionsPanel(QWidget):
             self._i1io_set_checked(self.ct_bold, not self._i1io_text_bold_off)
             self._i1io_saved = saved
             self._i1io_prev_least = None
-            self._i1io_show_crosses_slot(saved)
+            self._i1io_show_marks_slot(saved)
             self._i1io_show_layout(True)
             self._i1io_apply_clip_state()
             self._i1io_show_what_applies()
@@ -4588,7 +4573,7 @@ class LayoutOptionsPanel(QWidget):
         self._i1io_set_checked(self.ct_bold, bool(was.get("ct_bold", False)))
         self._i1io_saved = None
         self._i1io_prev_least = None
-        self._i1io_hide_crosses_slot(was)
+        self._i1io_hide_marks_slot(was)
         self._i1io_show_layout(False)
         for control, enabled, tip in was["controls"]:
             try:
@@ -4669,14 +4654,15 @@ class LayoutOptionsPanel(QWidget):
         finally:
             self._loading = was_loading
 
-    # ---- "Aiming crosses" in the ruler helper markers' slot ----------------
+    # ---- "Aiming marks" in the ruler helper markers' group ----------------
 
-    def _i1io_crosses_on(self) -> bool:
-        cb = getattr(self, "i1io_crosses_cb", None)
+    def _i1io_marks_on(self) -> bool:
+        """The person's "Aiming marks" choice: True = Corner brackets."""
+        cb = getattr(self, "i1io_marks_box", None)
         return True if cb is None else bool(cb.isChecked())
 
     def _i1io_marker_widgets(self) -> list:
-        """The ruler helper marker controls the crosses' row stands in for."""
+        """The ruler helper marker controls of the group the marks' row is in."""
         out = [getattr(self, "helper_markers_cb", None),
                getattr(self, "_hm_tip", None)]
         for row in getattr(self, "_hm_rows", []):
@@ -4726,37 +4712,26 @@ class LayoutOptionsPanel(QWidget):
 
     def _i1io_shape_picked(self, _index: int) -> None:
         """A person chose the patch shape. Choosing hexagons turns the
-        honeycomb (straight strips) and unticks the aiming crosses: a
-        honeycomb is aimed at its own corner brackets, and the crosses can be
-        ticked again. Then the turn's box follows and the preview is redrawn."""
-        crosses = getattr(self, "i1io_crosses_cb", None)
+        honeycomb (straight strips); "Aiming marks" then shows Corner
+        brackets, greyed (a honeycomb is always aimed at its brackets), and
+        keeps the person's square choice for when Square is chosen again
+        (`_i1io_sync_shape`). Then the preview is redrawn."""
         if self._i1io_hex_now():
             cb = getattr(self, "i1io_hex_turned_cb", None)
             if cb is not None:
                 cb.blockSignals(True)
                 cb.setChecked(True)
                 cb.blockSignals(False)
-            if crosses is not None:
-                # review N-2: the person's crosses, for when Square is chosen again
-                if getattr(self, "_i1io_crosses_before_hex", None) is None:
-                    self._i1io_crosses_before_hex = bool(crosses.isChecked())
-                if crosses.isChecked():
-                    crosses.setChecked(False)
-        elif crosses is not None:
-            # back to Square: the crosses as the person had them before the hexagons,
-            # or the square chart's default when there was no such moment
-            was = getattr(self, "_i1io_crosses_before_hex", None)
-            self._i1io_crosses_before_hex = None
-            if was is None:
-                from workflow.i1io import table_facts as _F
-                was = bool(_F.AIM_CROSSES.value)
-            if crosses.isChecked() != was:
-                crosses.setChecked(was)
         self._i1io_sync_shape()
         self._emit()
 
     def _i1io_sync_shape(self) -> None:
-        """The turn's box only for a honeycomb."""
+        """The turn's box only for a honeycomb; "Aiming marks" greyed on
+        Corner brackets for one."""
+        marks = getattr(self, "i1io_marks_box", None)
+        if marks is not None:
+            marks.set_hex(bool(getattr(self, "_i1io_shape_shown", False))
+                          and self._i1io_hex_now())
         cb = getattr(self, "i1io_hex_turned_cb", None)
         if cb is None:
             return
@@ -4837,28 +4812,30 @@ class LayoutOptionsPanel(QWidget):
         if on:
             self._i1io_sync_layout()
 
-    def _i1io_show_crosses_slot(self, saved: dict) -> None:
-        """While the i1iO is chosen, its "Aiming crosses" box and (i) take the
-        place of "Print helper markers" and its (i); the marker rows are
-        hidden (an i1iO chart prints none) and the group is titled for what
-        it holds. Everything is put back on leaving."""
-        cb = getattr(self, "i1io_crosses_cb", None)
+    def _i1io_show_marks_slot(self, saved: dict) -> None:
+        """While the i1iO is chosen, its "Aiming marks" row (label, combo
+        box and (i)) shows in the ruler helper markers' group, and the group
+        is titled for what it holds. Everything is put back on leaving."""
+        cb = getattr(self, "i1io_marks_box", None)
         grp = getattr(self, "_helper_markers_grp", None)
         if cb is None or grp is None:
             return
         # the ruler helper markers stay: an i1iO option too (Job D)
-        saved["crosses_slot"] = {"title": grp.title(), "shown": []}
-        grp.setTitle(tr("Aiming crosses and ruler helper markers"))
+        saved["marks_slot"] = {"title": grp.title(), "shown": []}
+        grp.setTitle(tr("Aiming marks and ruler helper markers"))
+        self._i1io_marks_label.setVisible(True)
         cb.setVisible(True)
         cb.setEnabled(True)
-        self._i1io_crosses_tip.setVisible(True)
+        self._i1io_marks_tip.setVisible(True)
 
-    def _i1io_hide_crosses_slot(self, was: dict) -> None:
-        slot = (was or {}).get("crosses_slot")
-        cb = getattr(self, "i1io_crosses_cb", None)
+    def _i1io_hide_marks_slot(self, was: dict) -> None:
+        slot = (was or {}).get("marks_slot")
+        cb = getattr(self, "i1io_marks_box", None)
         if cb is not None:
+            cb.set_hex(False)
             cb.setVisible(False)
-            self._i1io_crosses_tip.setVisible(False)
+            self._i1io_marks_label.setVisible(False)
+            self._i1io_marks_tip.setVisible(False)
         if not slot:
             return
         grp = getattr(self, "_helper_markers_grp", None)
@@ -4870,13 +4847,10 @@ class LayoutOptionsPanel(QWidget):
             except RuntimeError:
                 pass
 
-    def _i1io_crosses_toggled(self, on: bool) -> None:
-        """The margins follow the crosses: their minimums are the crosses'
-        bands with them and the printer's edge without, and a margin that
-        stood at the old minimum moves to the new one, so the paper the
-        crosses held goes to patches (and comes back with them)
-        (`_i1io_show_what_applies`); an alignment nobody chose follows the
-        crosses too."""
+    def _i1io_marks_toggled(self, on: bool) -> None:
+        """What the margin boxes allow follows "Aiming marks": the brackets'
+        bands with them and the printer's edge without
+        (`_i1io_show_what_applies`); no margin moves by itself."""
         if getattr(self, "_i1io_saved", None) is not None:
             self._i1io_show_what_applies()
         self._emit()
@@ -4889,12 +4863,12 @@ class LayoutOptionsPanel(QWidget):
         if getattr(self, "_i1io_saved", None) is not None and not self._loading:
             self._i1io_show_what_applies()
 
-    def _i1io_least_margins(self, crosses: "bool | None" = None
+    def _i1io_least_margins(self, marks: "bool | None" = None
                             ) -> "tuple[float, float, float, float]":
         """The i1iO chart's smallest margins for what the panel holds now
         (`workflow.i1io.chart.least_margins_mm`, the build's own floor).
-        *crosses*: for the crosses on / off instead of as the panel holds
-        them (4.3.57, item 29: the margins a box follows are the crosses')."""
+        *marks* True: the brackets' bands, the margins a box follows (4.3.57,
+        item 29), on a honeycomb too; False: without aiming marks."""
         from workflow.i1io.chart import least_margins_mm
         try:
             # THE RECIPE THE BUILD USES: the tab's, with Preferences' label
@@ -4906,13 +4880,15 @@ class LayoutOptionsPanel(QWidget):
             log.debug("i1iO margins from the basics", exc_info=True)
             rows = getattr(self, "show_indicators", None)
             kw = {"draw_indicators": bool(rows is None or rows.isChecked()),
-                  "i1io_crosses": self._i1io_crosses_on()}
-        if crosses is not None:
-            kw["i1io_crosses"] = bool(crosses)
+                  "i1io_crosses": self._i1io_marks_on()}
+        if marks is not None:
+            kw["i1io_crosses"] = bool(marks)
+            if marks:
+                kw["i1io_hex"] = False      # the bands, as the build's own
         return least_margins_mm(kw)
 
-    def _i1io_crosses_source(self) -> dict:
-        """What the crosses' (i) is worked out from: the recipe the build
+    def _i1io_marks_source(self) -> dict:
+        """What the marks' (i) is worked out from: the recipe the build
         uses (`i1io_effective_recipe`, review F2), else this panel's."""
         src = getattr(self, "i1io_effective_recipe", None)
         try:
@@ -6270,14 +6246,16 @@ class LayoutOptionsPanel(QWidget):
                 from workflow.layout_engine import instruments as _ins
                 _fkw = {"instrument": inst, "paper": paper,
                         "layout_mode": "patch_first"}
-                _cb = getattr(self, "i1io_crosses_cb", None)
+                _cb = getattr(self, "i1io_marks_box", None)
                 if inst == "IO2" and _cb is not None:
-                    # THE i1iO'S MINIMUM FOLLOWS ITS CROSSES (review 3,
-                    # item 7): without them the right margin may be
+                    # THE i1iO'S MINIMUM FOLLOWS ITS AIMING MARKS (review
+                    # 3, item 7): without them the right margin may be
                     # smaller, and a reopened chart made without them
                     # was locked to the margins WITH them (552 patches
-                    # became 528; 4.3.33 too).
-                    _fkw["i1io_crosses"] = bool(_cb.isChecked())
+                    # became 528; 4.3.33 too). A honeycomb's floors are
+                    # those without (its brackets hug the block).
+                    _fkw["i1io_crosses"] = (bool(_cb.isChecked())
+                                            and not _cb.is_hex())
                 if inst == "XRISIS":
                     # the i1iSis's own: i1Profiler's 5 mm page margins
                     # (its geometry's margins place the grid, they are
@@ -8352,7 +8330,7 @@ class LayoutOptionsPanel(QWidget):
         try:
             kw = self.get_recipe().build_kwargs()
             n = pieces.patches_on_a_sheet(
-                _c.capacity(kw, _c.crosses_of(kw)), kw) * self.get_pages()
+                _c.capacity(kw, _c.brackets_of(kw)), kw) * self.get_pages()
             note.setText(pieces.info_text(plan, self.get_pages(), n))
             self._paper_tip.set_live_note(note.text())
         except Exception:      # noqa: BLE001 - a line of help, never a blocker
@@ -8924,10 +8902,10 @@ class LayoutOptionsPanel(QWidget):
                                    else float(_ne))
         self._i1io_text_align = (str(getattr(r, "i1io_text_align", "") or "")
                                  if r.instrument == "IO2" else "")
-        cb = getattr(self, "i1io_crosses_cb", None)
+        cb = getattr(self, "i1io_marks_box", None)
         if cb is not None:
-            # BEFORE the margins: without the crosses the right margin may
-            # be smaller than the crosses' band, and the box's minimum has
+            # BEFORE the margins: without aiming marks the right margin may
+            # be smaller than the brackets' band, and the box's minimum has
             # to allow it first.
             cb.blockSignals(True)
             cb.setChecked(bool(getattr(r, "i1io_crosses", True))
@@ -9197,7 +9175,7 @@ class LayoutOptionsPanel(QWidget):
         r.inter_patch_mm = self.inter_patch.value()
         r.strip_gap_mm = self.strip_gap.value()
         r.strip_indicator_gap_mm = self.sig.value()
-        r.i1io_crosses = (self._i1io_crosses_on() if r.instrument == "IO2"
+        r.i1io_crosses = (self._i1io_marks_on() if r.instrument == "IO2"
                           else True)
         r.i1io_align = (getattr(self, "_i1io_align", "")
                         if r.instrument == "IO2" else "")

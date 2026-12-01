@@ -230,17 +230,19 @@ EXPECT = {
     "random": {"half-turn": "turned", "mirror-along": "aimed",
                "mirror-strips": "aimed", "transposed": "other-chart",
                "one-patch-along": "aimed", "one-strip-down": "aimed",
-               "corner1-3.5mm-across": "beside", "aimed-crosses": "paper"},
+               # (1 Dec 2026: aimed at the corner brackets, half a patch beside the corner
+               # patches' centres, the readings fit no aim: refused as aimed)
+               "corner1-3.5mm-across": "beside", "aimed-brackets": "aimed"},
     "small": {"half-turn": "turned", "mirror-along": "aimed",
               "mirror-strips": "aimed", "one-patch-along": "aimed",
               "one-strip-down": "aimed", "corner1-3.5mm-across": "beside"},
     "sorted": {"half-turn": "turned", "mirror-along": "aimed",
                "mirror-strips": "aimed", "transposed": "other-chart",
                "one-patch-along": "aimed", "one-strip-down": "aimed",
-               "corner1-3.5mm-across": "beside", "aimed-crosses": "paper"},
+               "corner1-3.5mm-across": "beside", "aimed-brackets": "paper"},
     "ramps": {"half-turn": "turned", "mirror-along": "aimed",
               "mirror-strips": "aimed", "one-patch-along": "aimed",
-              "one-strip-down": "aimed", "aimed-crosses": "paper"},
+              "one-strip-down": "aimed", "aimed-brackets": "paper"},
     "near": {"half-turn": "turned", "mirror-along": "aimed",
              "mirror-strips": "aimed", "one-patch-along": "aimed",
              "one-strip-down": "aimed", "corner1-3.5mm-across": "beside"},
@@ -256,7 +258,7 @@ ASKED = {("ramps", "corner1-3.5mm-across"),
 #: tested below, on the charts that cannot tell).
 ORIGINAL = ("half-turn", "mirror-along", "mirror-strips", "transposed",
             "one-patch-along", "one-strip-down", "corner1-3.5mm-across",
-            "aimed-crosses")
+            "aimed-brackets")
 
 
 @pytest.mark.parametrize("name", sorted(EXPECT))
@@ -461,7 +463,9 @@ def test_the_start_window_shows_the_charts_own_numbers(charts):
     title, body = MM.i1io_measure_chart_window(nums, by_hand=False)
     assert "set it to 24 columns and 22 rows" in body
     assert f"patch {nums['p1']} at the top left" in body
-    assert MM.tr(MM._I1IO_MC_CROSSES) in body        # crosses: M3
+    # 1 Dec 2026: no crosses on the sheet (an empty "marks_mm"): no crosses paragraph; the
+    # brackets are not aimed at for i1Profiler, its step 4 names the corner patches
+    assert MM.tr(MM._I1IO_MC_CROSSES) not in body
     assert "aim the cross" not in body.lower().replace("cross hair", "")
     assert "{" not in body and "—" not in body
     # without crosses there is no crosses sentence, and no mark is named
@@ -545,7 +549,7 @@ def test_charts_that_cannot_tell_refuse_the_reviews_mistakes(charts, name,
     assert net.action == "ask", (net.code, net.detail)
     ms = F.mistakes(sh)
     for mk in ("transposed", "aim3-one-short", "aim1-one-patch-along",
-               "aimed-crosses"):
+               "aimed-brackets"):
         E, M = _readings(sh, ms[mk], paper)
         net = judge_readings(E, M, sh.rows, sh.cols)
         assert net.action == "refuse", (mk, net.code, net.detail)

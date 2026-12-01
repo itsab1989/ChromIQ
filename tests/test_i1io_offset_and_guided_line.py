@@ -52,7 +52,7 @@ def _build(folder, paper, **kw):
 def test_an_offset_builds_as_estimated(tmp_path, paper, crosses, ox, oy):
     from workflow.i1io import chart as C
     from workflow.layout_engine import geometry, instruments, papers
-    kw = {"offset_x": ox, "offset_y": oy, C.CROSSES_KEY: crosses}
+    kw = {"offset_x": ox, "offset_y": oy, C.AIM_MARKS_KEY: crosses}
     full = dict(kw, instrument="IO2", paper=paper, dpi=100)
     geom = instruments.geom_from_build_kwargs(full)
     w, h = (float(v) for v in papers.dimensions_mm(paper))
@@ -66,7 +66,7 @@ def test_an_offset_builds_as_estimated(tmp_path, paper, crosses, ox, oy):
 @pytest.mark.parametrize("paper,patches", [("A4", 528), ("Letter", 506)])
 def test_guided_without_crosses_keeps_the_name_line(tmp_path, paper, patches):
     from workflow.i1io import chart as C
-    r, side = _build(tmp_path, paper, **{C.CROSSES_KEY: False})
+    r, side = _build(tmp_path, paper, **{C.AIM_MARKS_KEY: False})
     assert r.layout.patches_per_page == patches
     for page in side["pages"]:
         assert page["text_line"]["text"], page["text_line"]

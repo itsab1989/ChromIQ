@@ -391,7 +391,7 @@ def test_no_spacers_is_kept(chart_tab):
 
 # ---- Guided's own i1iO controls ---------------------------------------------
 
-GUIDED = {"_i1io_aim_check": ("chart_i1io_crosses", "i1io_crosses", False),
+GUIDED = {"_i1io_marks_box": ("chart_i1io_crosses", "i1io_crosses", False),
           "_i1io_clip_check": ("chart_i1io_clip_border", "i1io_clip_border",
                                True)}
 

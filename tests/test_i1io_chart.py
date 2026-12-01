@@ -118,13 +118,16 @@ def test_whatever_a_recipe_asks_for_the_i1io_keeps_its_own_layout():
 def test_every_patch_run_and_mark_is_on_the_sheet_and_clear(tmp_path, paper,
                                                             n):
     from workflow.i1io import table_facts as F
-    from workflow.i1io.chart import mark_zone, marks
     result, side = _build(tmp_path, n, paper)
     w, h = side["paper_mm"]
     assert w < h and h <= F.REACH_MM.value[0] and w <= F.REACH_MM.value[1]
-    zones = [mark_zone(m) for m in marks(w, h)]
     seen = 0
     for page in side["pages"]:
+        # the corner brackets: on the sheet, and never on a strip's run
+        zones = page["bracket_ink_mm"]
+        assert len(zones) == 6
+        for z in zones:
+            assert 0 <= z[0] and z[2] <= w and 0 <= z[1] and z[3] <= h
         for strip in page["strips"]:
             y0, y1 = strip["run_mm"]
             assert y0 >= F.RUN_EDGE_MM.value - 1e-6
@@ -146,16 +149,16 @@ def test_every_patch_run_and_mark_is_on_the_sheet_and_clear(tmp_path, paper,
 def test_the_marks_are_in_the_order_the_person_aims(tmp_path):
     """On the table (the sheet a quarter turn clockwise) 1 is top-left, 2
     bottom-left, 3 bottom-right; on the page bottom-left, bottom-right and
-    top-right."""
-    from workflow.i1io.table_facts import MARK_INSET_MM
+    top-right: the corners of a full page's grid, just outside it (1 Dec
+    2026, corner brackets; no crosses are recorded any more)."""
     _, side = _build(tmp_path, 50)
-    w, h = side["paper_mm"]
-    i = MARK_INSET_MM.value
-    got = [(m["number"], m["corner_on_table"], m["centre_mm"])
-           for m in side["marks_mm"]]
-    assert got == [(1, "top-left", [i, h - i]),
-                   (2, "bottom-left", [w - i, h - i]),
-                   (3, "bottom-right", [w - i, i])]
+    assert side["marks_mm"] == [] and side["aim"] == "corner brackets"
+    pts = side["pages"][0]["aim_points"]
+    assert [(a["number"], a["corner_on_table"], a["target"]) for a in pts] == [
+        (1, "top-left", "bracket"), (2, "bottom-left", "bracket"),
+        (3, "bottom-right", "bracket")]
+    (x1, y1), (x2, y2), (x3, y3) = (a["page_mm"] for a in pts)
+    assert y1 == y2 and x2 == x3 and x1 < x2 and y3 < y2
 
 
 def test_the_marks_are_printed_where_the_side_file_says(tmp_path):
@@ -163,10 +166,11 @@ def test_the_marks_are_printed_where_the_side_file_says(tmp_path):
     result, side = _build(tmp_path, 50)
     img = np.asarray(Image.open(result.tiff_paths[0]).convert("L"))
     s = 150 / 25.4
-    for m in side["marks_mm"]:
-        cx, cy = m["centre_mm"]
-        for dx, dy in ((0, 0), (2.8, 0), (-2.8, 0), (0, 2.8), (0, -2.8)):
-            assert img[round((cy + dy) * s), round((cx + dx) * s)] < 100
+    for r in side["pages"][0]["bracket_ink_mm"]:
+        cx, cy = (r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0
+        assert img[int(cy * s), int(cx * s)] < 100 or min(
+            img[int(cy * s) + j, int(cx * s) + i]
+            for i in (-1, 0, 1) for j in (-1, 0, 1)) < 100
     corner = img[: round(10 * s), : round(10 * s)]
     assert corner.min() > 200          # the page's top-left: no mark
 
@@ -189,8 +193,8 @@ def test_held_as_on_the_table_the_sheet_reads_like_text(tmp_path, n):
     from workflow.layout_engine import geometry, instruments
     result, side = _build(tmp_path, n)
     w, h = side["paper_mm"]
-    marks = {m["number"]: _as_on_the_table(*m["centre_mm"], w, h)
-             for m in side["marks_mm"]}
+    marks = {a["number"]: _as_on_the_table(*a["page_mm"], w, h)
+             for a in side["pages"][0]["aim_points"]}
     assert marks[1][0] < marks[3][0] and marks[1][1] < marks[2][1]
     assert abs(marks[1][0] - marks[2][0]) < 1e-6                # 1 above 2
     assert abs(marks[2][1] - marks[3][1]) < 1e-6                # 2 left of 3
@@ -391,9 +395,10 @@ def test_a_cmyk_chart_carries_the_marks_in_black_ink_only(tmp_path):
     result, side = _build(tmp_path, 60, rep="CMYK")
     arr = tifffile.imread(str(result.tiff_paths[0]))
     s = 150 / 25.4
-    cx, cy = side["marks_mm"][0]["centre_mm"]
-    px = arr[round(cy * s), round(cx * s)]
-    assert px[3] > 200 and max(px[:3]) == 0
+    r = side["pages"][0]["bracket_ink_mm"][1]          # bracket 1's arm along
+    best = max((arr[int((r[1] + r[3]) / 2 * s) + j, int((r[0] + r[2]) / 2 * s) + i]
+                for i in (-1, 0, 1) for j in (-1, 0, 1)), key=lambda v: int(v[3]))
+    assert best[3] > 200 and max(best[:3]) == 0
 
 
 def test_a_landscape_or_oversized_sheet_is_refused():
@@ -573,9 +578,14 @@ def test_the_edge_note_for_an_i1io_chart_names_only_live_controls(tmp_path):
     wide = PE.Edges(left=10.0, right=10.0, top=10.0, bottom=10.0,
                     source="override")
     loss = PE.losses(result.tiff_paths[0], 0, wide, paper)
-    assert loss.i1io_marks and not loss.text
+    # (1 Dec 2026: the corner brackets sit beside the patches, 15 mm from the
+    # right edge: a 10 mm edge takes only lettering, a 17 mm one takes them)
+    wide = PE.Edges(left=17.0, right=17.0, top=17.0, bottom=17.0,
+                    source="override")
+    loss = PE.losses(result.tiff_paths[0], 0, wide, paper)
+    assert loss.i1io_marks
     note = MM.edge_note("Printer", wide, loss)
-    assert "crosses" in note and "Text distance from edge" not in note
+    assert "brackets" in note and "Text distance from edge" not in note
     # only the lettering: a 12 mm left edge reaches the numbers (11 to 15 mm)
     # but, with the crosses taken out of the count, nothing else
     loss = PE.Loss(i1io_text=["left"])
@@ -643,24 +653,24 @@ def test_the_wordmarks_iq_sits_on_chroms_baseline(tmp_path, monkeypatch,
     assert iy.max() / s < wm["iq_y"] + 0.3
 
 
-def test_the_text_line_is_centred_between_crosses_2_and_3(tmp_path):
+def test_the_text_line_is_centred_where_it_was_between_crosses_2_and_3(tmp_path):
     """The owner, 2026-11-13: the logo and the text line, as one group,
-    centred between crosses 2 and 3: horizontally halfway between them on
-    the table (the page's middle y) and vertically with each part's visual
-    middle (half its capital height above its baseline) on the line
-    through the crosses' centres. Measured on the raster."""
+    centred in the right-hand band: horizontally on the page's middle y
+    and vertically with each part's visual middle (half its capital height
+    above its baseline) on the line 11 mm in from the right edge, where the
+    centres of crosses 2 and 3 were until 4.3.79 (1 Dec 2026: the line does
+    not move). Measured on the raster."""
     from workflow.i1io import chart as C
     img, plan, chrom, iq, w, h = _wordmark_ink(tmp_path)
     s = 300 / 25.4
-    marks = C.marks(w, h)
-    line_x = marks[1].centre_mm[0]
-    assert marks[2].centre_mm[0] == line_x
-    mid_y = (marks[1].centre_mm[1] + marks[2].centre_mm[1]) / 2.0
+    line_x = C.text_line_x(w)
+    assert line_x == w - 11.0
+    mid_y = h / 2.0
     # the whole group's ink along the page's y (the table's horizontal)
-    band = img[:, round((line_x - 6) * s):round((line_x + 6) * s)]
+    # (the brackets end 2 mm short of this strip of the band)
+    band = img[:, round((line_x - 2.2) * s):round((line_x + 6) * s)]
     ink = (band < 200).any(axis=2)
-    zone_top = C.mark_zone(marks[2])[3]
-    zone_bottom = C.mark_zone(marks[1])[1]
+    zone_top, zone_bottom = 20.0, h - 20.0
     rows = np.nonzero(ink.any(axis=1))[0] / s
     rows = rows[(rows > zone_top) & (rows < zone_bottom)]
     assert abs((rows.min() + rows.max()) / 2.0 - mid_y) < 0.6
@@ -686,9 +696,7 @@ def test_a_long_text_is_shortened_before_the_logo_shrinks():
     plan = C.text_line_plan(w, h, long_text, 300)
     assert plan["text"].endswith("…")
     assert plan["wordmark"]["size_mm"] == F.WORDMARK_MM.value
-    m = C.marks(w, h)
-    mid_y = (m[1].centre_mm[1] + m[2].centre_mm[1]) / 2.0
-    assert sum(plan["group"]) / 2.0 == pytest.approx(mid_y)
+    assert sum(plan["group"]) / 2.0 == pytest.approx(h / 2.0)
     small = C.text_line_plan(w, 66.0, long_text, 300)
     assert small["wordmark"] is None or small["wordmark"]["size_mm"] < 4.0
 
@@ -716,8 +724,5 @@ def test_the_marks_cost_one_strip_on_a4_and_nothing_on_letter():
     assert per_sheet("A4") == 528 and per_sheet("Letter") == 506
     assert per_sheet("A4", right=10.0) == 552          # no crosses: +1 strip
     assert per_sheet("Letter", right=10.0) == 506      # no crosses: the same
-    for m in C.marks(210.0, 297.0):
-        dx, dy = C.digit_offset(m)
-        assert dx == 0.0 and dy != 0.0                 # along the strips
-        z = C.mark_zone(m)
-        assert z[2] - z[0] <= F.MARK_CROSS_MM.value + 2 * F.MARK_CLEAR_MM.value + 1e-9
+    # 1 Dec 2026: the brackets keep the 15 mm bands, so the count is the same
+    assert F.DEFAULT_SIDE_MM.value == 15.0

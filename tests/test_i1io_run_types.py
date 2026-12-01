@@ -145,7 +145,8 @@ def _assert_an_i1io_chart(ti2: Path) -> None:
     assert side.is_file(), "no .i1io.json beside the chart"
     data = json.loads(side.read_text(encoding="utf-8"))
     assert data["instrument"] and data["paper"] in ("A4", "Letter")
-    assert len(data["marks_mm"]) == 3
+    assert data["marks_mm"] == []          # no crosses since 1 Dec 2026: corner brackets
+    assert [a["target"] for a in data["pages"][0]["aim_points"]] == ["bracket"] * 3
     from workflow.i1io.support import chart_names_i1io, pages_are_i1io_chart
     assert chart_names_i1io(ti2) is True
     pages = sorted(ti2.parent.glob(ti2.stem + "*.tif"))

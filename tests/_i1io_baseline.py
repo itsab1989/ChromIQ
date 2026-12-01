@@ -242,3 +242,29 @@ def digest(p: Path, fonts: bool = True) -> str:
 #: The files whose digests the repository keeps (no pixels, no PDF).
 GEOMETRY_FILES = ("chart.ti2", "chart.i1io.json", "chart.strips.json",
                   "chart.channels.json")
+
+
+#: WHAT THE AIMING MARKS DECIDE (1 Dec 2026: the crosses became corner
+#: brackets): masked by `marks_masked_digest`, so a chart of this tree and the
+#: same chart of release 4.3.79 must agree on everything else, every patch,
+#: strip, page and count. The `.ti2` keywords CHROMIQ_I1IO_AIM* and, in the
+#: side file, what each page is aimed at and where, the marks' ink, the name
+#: line's place (it may be kept clear of a bracket) and the facts block.
+MARK_KEYS = ("aim", "aim_rule", "aim_points", "aim_patches", "digits_printed",
+             "marks_mm", "bracket_ink_mm", "text_column_mm", "corner_patches",
+             "text_line", "wordmark_mm", "table_facts")
+
+
+def marks_masked_digest(p: Path) -> str:
+    """The SHA-256 of *p* without its clock, its fonts' say and what the
+    aiming marks decide (`MARK_KEYS`)."""
+    data = p.read_bytes()
+    if p.suffix in (".ti1", ".ti2"):
+        data = b"\n".join(
+            ln for ln in data.replace(b"\r\n", b"\n").split(b"\n")
+            if not ln.startswith(b"CREATED ")
+            and b"CHROMIQ_I1IO_AIM" not in ln)
+    elif p.suffix == ".json":
+        doc = _drop(json.loads(data.decode("utf-8")), MARK_KEYS + FONT_KEYS)
+        data = json.dumps(doc, indent=0, sort_keys=False).encode("utf-8")
+    return hashlib.sha256(data).hexdigest()

@@ -378,7 +378,7 @@ def test_a_72_pt_sheet_text_never_drops_the_name_and_page(crosses, n):
     plan = C.line_plan(geom, layout, w, h, 0, name="My chart",
                        sheet_text="Hi there", dpi=300,
                        labels=C.label_wishes(C.fixed_build_kwargs(k)),
-                       crosses=crosses, style=C.text_style_of(kw))
+                       band=crosses, style=C.text_style_of(kw))
     if not crosses and not C.free_spots(geom, layout, w, h, 0,
                                         C.label_wishes(
                                             C.fixed_build_kwargs(k))):
@@ -493,7 +493,7 @@ def test_a_larger_sheet_text_size_never_loses_more(paper, crosses, n):
         plan = C.line_plan(geom, layout, w, h, 0, name=name,
                            sheet_text=text, dpi=300,
                            labels=C.label_wishes(C.fixed_build_kwargs(k)),
-                           crosses=crosses, style=C.text_style_of(kw))
+                           band=crosses, style=C.text_style_of(kw))
         assert plan["text"].startswith("Proof chart"), (size, plan["text"])
         return ({"name"}
                 | ({"sheet text"} if "Hahnemuehle"[:4] in plan["text"]

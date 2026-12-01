@@ -39,7 +39,7 @@ def test_side_markers_print_and_keep_clear(paper, crosses):
     from workflow.layout_engine import geometry, instruments, papers
     kw = {"instrument": "IO2", "paper": paper, "dpi": 100,
           "helper_markers": True, "helper_markers_top_bottom": False,
-          "helper_markers_sides": True, C.CROSSES_KEY: crosses}
+          "helper_markers_sides": True, C.AIM_MARKS_KEY: crosses}
     geom = instruments.geom_from_build_kwargs(kw)
     w, h = (float(v) for v in papers.dimensions_mm(paper))
     layout = geometry.compute(geom, w, h, 528)
@@ -56,14 +56,16 @@ def test_side_markers_print_and_keep_clear(paper, crosses):
     boxes += C.letter_boxes(geom, layout, w, h, 0, 100, labels)
     boxes += C._number_boxes(geom, layout, w, h, 0, 100, labels)
     if crosses:
-        boxes.append(C.text_column(w, h))
-    zones = [C.mark_zone(m) for m in C.marks(w, h)] if crosses else []
+        _col = C.text_column(w, h)
+        _y0, _y1 = C.text_room(w, h, C.bracket_rects_mm(geom, layout, w, h, 0))
+        boxes.append((_col[0], _y0, _col[2], _y1))
+    zones = C.bracket_rects_mm(geom, layout, w, h, 0) if crosses else []
     for (x0, y0, x1, y1) in lines:
         dash = (min(x0, x1), y0 - 0.15, max(x0, x1), y1 + 0.15)
         for b in boxes:
             assert _apart(dash, b, 1.0 - 0.05), (dash, b)
-        for z in zones:                 # the zone holds its own clearance
-            assert _apart(dash, z, 0.0), (dash, z)
+        for z in zones:                 # the corner brackets' ink, 1 mm clear
+            assert _apart(dash, z, 1.0 - 0.05), (dash, z)
     # and nothing says the side markers are risky
     assert C.option_warnings(fixed) == []
 

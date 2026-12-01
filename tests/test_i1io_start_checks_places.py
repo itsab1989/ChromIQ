@@ -48,24 +48,24 @@ def test_long_patches_keep_the_crosses_and_it_is_said(tmp_path, along, kept):
     n = {10.0: 528, 60.0: 60}.get(along, 400)
     r, side, doc = _build(tmp_path, n, patch_h=along, i1io_crosses=False)
     full = doc["pages"][0]
-    assert full["aim"] == ("crosses" if kept else "corner patches")
-    assert (M._I1IO_LONG_KEEPS_CROSSES in r.notes) == kept
-    assert M._I1IO_LONG_KEEPS_CROSSES not in r.warnings
+    assert full["aim"] == ("corner brackets" if kept else "corner patches")
+    assert (M._I1IO_PAGE_GETS_BRACKETS in r.notes) == kept
+    assert M._I1IO_PAGE_GETS_BRACKETS not in r.warnings
     for page in doc["pages"]:
-        if page["aim"] != "crosses":
+        if page["aim"] == "corner patches":
             assert _beyond(page) <= 20.0 + 1e-6
     P.check_places(tmp_path / "c.ti2")
     _s, notes = C.preview_checks({
         "instrument": "IO2", "paper": "A4", "dpi": 60, "patch_h": along, "i1io_limits": 2,
         "i1io_crosses": False, "area_target_count": n})
-    assert (M._I1IO_LONG_KEEPS_CROSSES in notes) == kept
+    assert (M._I1IO_PAGE_GETS_BRACKETS in notes) == kept
 
 
 def test_long_patches_without_room_for_crosses_are_refused(tmp_path, monkeypatch):
-    monkeypatch.setattr(C, "crosses_fit", lambda *a, **k: False)
+    monkeypatch.setattr(C, "brackets_fit", lambda *a, **k: False)
     with pytest.raises(C.I1ioSheetRefused) as e:
         _build(tmp_path, 100, patch_h=30.0, i1io_crosses=False)
-    assert "more than 20 mm past the patches you aim at" in str(e.value)
+    assert str(e.value) == M._I1IO_PAGE_NO_ROOM_BRACKETS.format(page=1)
 
 
 def _bad(doc, how):
@@ -176,9 +176,9 @@ def test_a_piece_without_crosses_is_laid_by_its_first_patch():
             {"aim_points": [{"target": "cross"}]}, {"aim_points": [{"target": target}] * 3}]})
         return next(v for v in vars(W).values()
                     if hasattr(v, "_corner_text"))._corner_text(me)
-    cross, patch = words("cross"), words("patch")
-    assert cross == "mark 1 at the top left"
-    assert patch == "its first strip at the top and patch 1 of it at the top left"
+    # 1 Dec 2026: no numbered mark 1 on any chart: laid by its first patch, brackets or not
+    bracket, patch = words("bracket"), words("patch")
+    assert bracket == patch == "its first strip at the top and patch 1 of it at the top left"
     # the print note's own words
     assert patch.replace("strip at", "strip is at") in M._I1IO_PRINT_LAY_PATCHES
     for m in (M.M_I1IO_DRIVE_PREPARE_PIECES, M.M_I1IO_DRIVE_SHEET_LAID_PIECE,
@@ -187,7 +187,6 @@ def test_a_piece_without_crosses_is_laid_by_its_first_patch():
             kw = {"page": 2, "pages": n} if "{pages}" in m.body else {"page": 2}
             body = m.render(corner=patch, **kw)[1]
             assert patch in body and "mark 1" not in body and "{" not in body
-            assert "mark 1 at the top left" in m.render(corner=cross, **kw)[1]
 
 
 def test_the_texts_say_what_a_real_table_has_seen():

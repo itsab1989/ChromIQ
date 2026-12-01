@@ -72,7 +72,11 @@ def _leaks(run, values) -> "list[str]":
     out = []
     for f in sorted(run.dir.rglob("*")):
         if not f.is_file() or f.name.endswith((".readings.csv", ".spec.csv", ".raw", ".rec.csv",
-                                               ".tif", ".log", ".ti2", ".ti1")):
+                                               ".tif", ".log", ".ti2", ".ti1",
+                                               # the chart's own side file, written before any
+                                               # reading: its millimetres (the brackets' ink
+                                               # since 1 Dec 2026) can match a value by chance
+                                               ".i1io.json")):
             continue
         text = f.read_text(encoding="utf-8", errors="replace")
         hit = [n for n in needles if n in text]

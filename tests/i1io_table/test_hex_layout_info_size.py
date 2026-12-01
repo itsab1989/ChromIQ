@@ -74,7 +74,7 @@ def test_the_on_screen_column_shows_the_same_hexagon(tmp_path):
 def test_a_square_i1io_chart_keeps_the_pixel_rule(tmp_path):
     """A square chart's first patch is still read in whole pixels (B8-1571), unchanged."""
     from ui.tabs.tab_chart import TabChart
-    folder, _sheet = _build_chart(tmp_path / "sq", 300, hexed=False)
+    folder, _sheet = _build_chart(tmp_path / "sq", 300, hexed=False, crosses=True)
     ti2 = next(folder.glob("*.ti2"))
     _record(ti2, {"instrument": "IO2"})
     assert TabChart._chart_patch_size_mm(ti2) == (57 * 25.4 / 300, 65 * 25.4 / 300, 0.0)

@@ -47,7 +47,7 @@ def _layout(kw, count=None):
 def _kw(paper, along, across, mode, crosses, labels, spacer=0.5):
     return {"paper": paper, "patch_h": along, "patch_w": across,
             "spacer_mode": mode, "spacer_width": spacer, C.LIMITS_KEY: 2,
-            C.CROSSES_KEY: crosses, "draw_indicators": labels,
+            C.AIM_MARKS_KEY: crosses, "draw_indicators": labels,
             "row_indicators": labels, "margins": (0.1, 0.1, 0.1, 0.1)}
 
 
@@ -214,7 +214,7 @@ def test_a_square_chart_4373_refused_is_still_refused(tmp_path, paper, per_strip
     from tests.test_i1io_chart import _ti1
     from workflow.layout_engine import chart
     kw = {"paper": paper, "patch_h": 5.5, "patch_w": 5.5, "spacer_mode": "none",
-          C.LIMITS_KEY: 2, C.CROSSES_KEY: True}
+          C.LIMITS_KEY: 2, C.AIM_MARKS_KEY: True}
     with pytest.raises(C.I1ioSheetRefused,
                        match=f"{per_strip} patches in one strip.*at most 49"):
         chart.build_chart(_ti1(tmp_path / "c.ti1", 2400), tmp_path / "c", instrument="IO2",

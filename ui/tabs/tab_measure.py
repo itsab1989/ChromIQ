@@ -3166,7 +3166,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._pbp_table_note_follow()
         # ONLY THESE STRIPS (i1iO table, Beta): its row exists from the first table chart on
         _only_strips(self, "follow", bool(table))
-        # AIM AT (i1iO table, Beta): beside it, greyed for a chart with crosses on every page
+        # AIM AT (i1iO table, Beta): beside it, greyed for a chart with brackets on every page
         _aim_at(self, "follow", bool(table))
         # ITEM 80d: a table chart of HEXAGONAL patches is read patch by patch only, so its box is
         # ticked and greyed with its reason, exactly as a CR30's (the person's own value comes
@@ -7139,6 +7139,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             sibling = ti2_for_counts.with_suffix(".ti2")
             if sibling.is_file():
                 ti2_for_counts = sibling
+        # An i1iO chart (Beta) records its strips exactly in the layout
+        # engine's strips.json, and its TIFF has no row of strip labels for
+        # the fallback below to count (open point c). Asked FIRST (1 Dec 2026):
+        # its corner brackets lie right beside the block, where the image
+        # detectors below take them for strip ink. Every other chart, and an
+        # i1iO chart with the Beta off, goes on as before.
+        if self._chart_is_an_i1io_chart():
+            per_page = strip_rects_from_strips_json(ti2_for_counts,
+                                                    len(self._tiff_pages))
+            if per_page:
+                self._page_stripe_rects = per_page
+                self._strips_per_page = [len(r) for r in per_page]
+                self._preview.set_stripe_rects(per_page[0])
+                return
+
         counts = parse_passes_per_page(ti2_for_counts) if ti2_for_counts else []
         if counts and len(counts) == len(self._tiff_pages):
             per_page: list[list[QRect]] = []
@@ -7169,19 +7184,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 self._strips_per_page = counts
                 self._stripe_arrow_mode = mode
                 self._preview.set_stripe_rects(per_page[0], mode)
-                return
-
-        # An i1iO chart (Beta) records its strips exactly in the layout
-        # engine's strips.json, and its TIFF has no row of strip labels for
-        # the fallback below to count (open point c). Every other chart, and
-        # an i1iO chart with the Beta off, goes on as before.
-        if self._chart_is_an_i1io_chart():
-            per_page = strip_rects_from_strips_json(ti2_for_counts,
-                                                    len(self._tiff_pages))
-            if per_page:
-                self._page_stripe_rects = per_page
-                self._strips_per_page = [len(r) for r in per_page]
-                self._preview.set_stripe_rects(per_page[0])
                 return
 
         # Fallback: legacy label-based detection on page 1 only. Page mapping

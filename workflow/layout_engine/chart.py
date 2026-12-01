@@ -438,8 +438,9 @@ def build_chart(
     #: No other instrument reads them.
     fd9_run: str = "",
     fd9_clip_border: "bool | None" = None,
-    #: i1iO only (a Beta): the three numbered aiming crosses on (default) or
-    #: off; off, the person aims at the corner patches
+    #: i1iO only (a Beta): "Aiming marks", True = Corner brackets (default),
+    #: False = No aiming marks, the person aims at the corner patches (the
+    #: name is historical: until 4.3.79 the marks were crosses)
     #: (`workflow.i1io.chart.fixed_build_kwargs`, `sheet_slots`). No other
     #: instrument reads it.
     i1io_crosses: bool = True,
@@ -597,7 +598,7 @@ def build_chart(
             "clip_border_width": clip_border_width,
             "clip_content_mode": clip_content_mode,
             _i1io_chart.ALIGN_KEY: i1io_align,
-            _i1io_chart.CROSSES_KEY: i1io_crosses,
+            _i1io_chart.AIM_MARKS_KEY: i1io_crosses,
             _i1io_chart.CLIP_KEY: i1io_clip_border,
             **({_i1io_chart.HEX_KEY: True,
                 _i1io_chart.HEX_TURNED_KEY: bool(i1io_hex_turned)}
@@ -654,11 +655,14 @@ def build_chart(
             "strip_label_offset_x_mm", "indicator_rotation",
             "row_indicator_rotation"))
         _i1io_labels = _f[_i1io_chart.LABELS_KEY]
-        _i1io_crosses = _f[_i1io_chart.CROSSES_KEY]
+        # the person's "Aiming marks" choice, handed on as it was, and
+        # whether every page has brackets (that, or a honeycomb)
+        _i1io_choice = _f[_i1io_chart.AIM_MARKS_KEY]
+        _i1io_marked = _i1io_chart.marked_of(_f)
         _i1io_clip = _f[_i1io_chart.CLIP_KEY]
         if _i1io_clip:
             # the clip border's band, on the page's left edge, its content
-            # clear of the crosses and inside the printable area
+            # where it was in 4.3.79 and inside the printable area
             # (`workflow.i1io.chart.fixed_build_kwargs`)
             clip_border_width = _f["clip_border_width"]
             clip_side = _f["clip_side"]
@@ -858,7 +862,7 @@ def build_chart(
         # the i1iO's labels as asked for, past the fixed settings above
         **({_i1io_chart.LABELS_KEY: _i1io_labels,
             _i1io_chart.ALIGN_KEY: patch_area_align,
-            _i1io_chart.CROSSES_KEY: _i1io_crosses,
+            _i1io_chart.AIM_MARKS_KEY: _i1io_choice,
             _i1io_chart.CLIP_KEY: _i1io_clip,
             **({_i1io_chart.HEX_KEY: True,
                 _i1io_chart.HEX_TURNED_KEY: bool(hex_flat_top)}
@@ -1068,7 +1072,7 @@ def build_chart(
         # The table must be able to read this layout at all: refused BEFORE
         # anything is written (and again below if calibration ramps re-lay it).
         _i1io_chart.check_sheet(geom, layout, w_mm, h_mm,
-                                        crosses=_i1io_crosses)
+                                        brackets=_i1io_marked)
 
     def _refuse_off_sheet(geom_now, layout_now) -> None:
         # NOTHING OFF THE PAPER, SAID IN WORDS (4.3.57, limits round 2): the
@@ -1133,7 +1137,7 @@ def build_chart(
                 _refuse_unreadable_patterns(layout)
                 if _i1io:
                     _i1io_chart.check_sheet(geom, layout, w_mm, h_mm,
-                                        crosses=_i1io_crosses)
+                                        brackets=_i1io_marked)
                 _refuse_off_sheet(geom, layout)
                 if _isis:
                     _isis_sheet = _isis_check(layout, len(target.patches))
@@ -1191,24 +1195,25 @@ def build_chart(
     white_point = media[1] if any(media[1]) else ti2_writer.DEFAULT_WHITE_POINT
     ti2_path = artefact(stem, ".ti2")
     # ONE patch order for every file of the chart: the seed's, and for an
-    # i1iO chart without crosses clearly visible patches in the corners
+    # i1iO chart without marks clearly visible patches in the corners
     # (`workflow.i1io.chart.sheet_slots`). None for every other chart, which
     # is then written exactly as before.
     _slots = None
     _ti2_geom = geom
     if _i1io:
         _slots = _i1io_chart.sheet_slots(target, layout, geom, w_mm, h_mm,
-                                         seed, randomize, _i1io_crosses)
-        # Which pages carry the crosses: all of them, or without them only
-        # a page whose corner patches cannot be aimed at (`page_crosses`).
-        _i1io_pages = _i1io_chart.page_crosses(target, layout, geom, w_mm,
-                                               h_mm, _slots, _i1io_crosses)
+                                         seed, randomize, _i1io_marked)
+        # Which pages carry the corner brackets: all of them, or without
+        # marks only a page whose corner patches cannot be aimed at
+        # (`page_brackets`).
+        _i1io_pages = _i1io_chart.page_brackets(target, layout, geom, w_mm,
+                                                h_mm, _slots, _i1io_marked)
         # pages whose strips are too narrow to aim at corner patches: said, or
-        # refused in their own words before the sheet's check names the cross
+        # refused in their own words before the sheet's check names a bracket
         _i1io_narrow = _i1io_chart.narrow_strip_notes(
-            geom, layout, w_mm, h_mm, _i1io_crosses, _i1io_pages)
+            geom, layout, w_mm, h_mm, _i1io_marked, _i1io_pages)
         _i1io_warnings = list(_i1io_chart.check_sheet(
-            geom, layout, w_mm, h_mm, crosses=_i1io_pages))
+            geom, layout, w_mm, h_mm, brackets=_i1io_pages))
         # 4.3.57 (item 30): pages aimed at corner patches that lie close
         _i1io_warnings += _i1io_chart.corner_warnings(geom, layout, w_mm, h_mm,
                                                       _i1io_pages)
@@ -1233,10 +1238,10 @@ def build_chart(
             *(((_i1io_pc.KEYWORD, _i1io_plan.token),)
               if _i1io_plan is not None else ()),
             (_i1io_chart.AIM_KEYWORD, _i1io_chart.aim_of(
-                _i1io_crosses, instruments.is_hexagonal(geom))),
-            (_i1io_chart.AIM_DIGITS_KEYWORD,
-             "yes" if any(_i1io_pages) else "no"),)
-            + (() if _i1io_crosses else (
+                _i1io_marked, instruments.is_hexagonal(geom))),
+            # no digits are printed beside the brackets
+            (_i1io_chart.AIM_DIGITS_KEYWORD, "no"),)
+            + (() if _i1io_marked else (
                 (_i1io_chart.AIM_PATCHES_KEYWORD,
                  _i1io_chart.aim_patches_value(
                      geom, layout, w_mm, h_mm, _i1io_pages,
@@ -1416,7 +1421,7 @@ def build_chart(
                                    patterns=(strip_pattern, patch_pattern,
                                              label_rule),
                                    sheet_text=_i1io_sheet_text,
-                                   text_ctx=_ctx, crosses=_i1io_pages,
+                                   text_ctx=_ctx, brackets=_i1io_pages,
                                    text_style=_i1io_text_style,
                                    text_align=_i1io_chart.text_align_of(_f))
     _b_plans: list = []
@@ -1523,13 +1528,13 @@ def build_chart(
             label_rule=label_rule, designed=len(target.patches),
             labels=_i1io_labels, name=project or Path(out_base).name,
             sheet_text=_i1io_sheet_text, text_ctx=_ctx,
-            crosses=_i1io_pages, slots=_slots,
+            brackets=_i1io_pages, slots=_slots,
             clip_content=clip_content_mode if _i1io_clip else "off",
             text_style=_i1io_text_style,
             text_align=_i1io_chart.text_align_of(_f),
             pieces_plan=_i1io_plan)
         # A NAME LINE WITH NO PAPER LEFT IS SAID, never dropped silently
-        # (the whole-workflow drive: crosses off, a small right margin and
+        # (the whole-workflow drive: no marks, a small right margin and
         # a strip cap left no free paper beside the last strip)
         try:
             _pages = json.loads(artefact(stem, ".i1io.json").read_text(
@@ -1541,10 +1546,10 @@ def build_chart(
         if _lost:
             from workflow import measurement_messages as _mm
             from core.i18n import tr as _tr
-            # with the crosses on the sheet is simply too small for it
+            # in the right-hand band the sheet is simply too small for it
             # (review 5, item 7: any size inside the reach)
             _why = _tr(_mm._I1IO_LINE_LEFT_OFF_SMALL
-                       if any(pg.get("aim") == "crosses" for pg in _lost)
+                       if any(pg.get("text_column_mm") for pg in _lost)
                        else _mm._I1IO_LINE_LEFT_OFF)
             if _why not in _i1io_warnings:
                 _i1io_warnings.append(_why)

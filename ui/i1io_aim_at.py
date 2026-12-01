@@ -2,17 +2,17 @@
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """AIM AT on the Measure tab (i1iO table, Beta; the table owner's wish on issue 129, 2026-11-29).
 
-One combo box "Aim at (charts without crosses):" with "Patch centres" (the default, as
+One combo box "Aim at (charts without aiming marks):" with "Patch centres" (the default, as
 i1Profiler does) and "Outer patch corners", in Guided and in Manual, under "Only these strips".
 It exists only while "X-Rite i1iO support" is on and a table chart is loaded (built then, at the
 first such chart), so with the Beta off the tab is exactly what it was. No explanation inside the
 panel: the words are behind the (i) (memory: info text behind icons).
 
-What it decides: on a page WITHOUT aiming crosses, the three points the person puts the cross
+What it decides: on a page WITHOUT aiming marks, the three points the person puts the cross
 hairs on are the corner patches' centres, or their outer corners (``scan.aims_of``). Every patch
 and run end is read where it is read with the centres; nothing else sent to the table changes.
-A chart whose every page has its crosses has nothing to choose: the box is greyed with the
-reason in its tooltip, and keeps its value.
+A chart whose every page has its corner brackets has nothing to choose: the box is greyed with
+the reason in its tooltip, and keeps its value.
 
 Stored per target like the tab's other options (``i1io_table_aim_at`` in the target's Measure
 settings, only while the box exists), and Save as Defaults keeps it as the table's own default
@@ -35,7 +35,7 @@ SETTINGS_KEY = "i1io_table_aim_at"
 CENTRES, CORNERS = "centres", "corners"
 WAYS = (CENTRES, CORNERS)
 
-LABEL = "Aim at (charts without crosses):"
+LABEL = "Aim at (charts without aiming marks):"
 
 
 def choices() -> "tuple[tuple[str, str], ...]":
@@ -43,27 +43,26 @@ def choices() -> "tuple[tuple[str, str], ...]":
     return ((CENTRES, tr("Patch centres")), (CORNERS, tr("Outer patch corners")))
 
 
-INFO_TITLE = "Aim at (charts without crosses)"
+INFO_TITLE = "Aim at (charts without aiming marks)"
 INFO_BODY = (
     "Aim at: where you put the cross hairs of the table's sight on a chart printed without "
-    "aiming crosses. The table is shown where the sheet lies by three corner patches: the "
+    "aiming marks. The table is shown where the sheet lies by three corner patches: the "
     "top-left, the bottom-left and the bottom-right one.\n\n"
     "Patch centres: you aim at the middle of each of these patches, as i1Profiler does.\n\n"
     "Outer patch corners: you aim at the outer corner of each of these patches, where its two "
     "outer edges meet, with one hair along each edge. A corner is a sharp point, so it may be "
     "easier to aim at exactly than the middle of a plain patch. The preview rings the point.\n\n"
     "Every patch is read in the same place either way, and nothing else changes. ChromIQ "
-    "refuses aims that fit the other way, and says so. Pages with aiming crosses are always "
-    "aimed at their crosses.")
+    "refuses aims that fit the other way, and says so. Pages with corner brackets are always "
+    "aimed at their brackets.")
 
-#: the greyed box's tooltip: the loaded chart has crosses on every page
-CROSSES_ONLY = (
-    "This chart has aiming crosses on every page, and you aim at the crosses, so there is "
-    "nothing to choose here. Your choice is kept for charts printed without crosses.")
+#: the greyed box's tooltip: the loaded chart has corner brackets on every page
+BRACKETS_ONLY = (
+    "This chart has corner brackets. Aim at applies only to charts without aiming marks.")
 
 
 class AimAtMixin:
-    """The Measure tab's "Aim at (charts without crosses)" (see the module)."""
+    """The Measure tab's "Aim at (charts without aiming marks)" (see the module)."""
 
     # ---- the widgets, built at the first table chart ---------------------------------------
     def _aim_at_widgets(self) -> "list[tuple]":
@@ -115,7 +114,7 @@ class AimAtMixin:
 
     def _aim_at_follow(self, table: bool) -> None:
         """The chart changed (or the settings were loaded): the rows are shown only for a
-        table chart; built at the first one; greyed for a chart with crosses on every page.
+        table chart; built at the first one; greyed for a chart with brackets on every page.
         Never raises."""
         try:
             if table and not self._aim_at_widgets():
@@ -125,12 +124,12 @@ class AimAtMixin:
             for _m, row, combo in self._aim_at_widgets():
                 row.setVisible(bool(table))
                 combo.setEnabled(usable)
-                combo.setToolTip("" if usable or not table else tr(CROSSES_ONLY))
+                combo.setToolTip("" if usable or not table else tr(BRACKETS_ONLY))
         except Exception:      # noqa: BLE001 - a Beta's row, never the tab
             log.debug("the Aim at row was not updated", exc_info=True)
 
     def _aim_at_chart_has_patch_pages(self) -> bool:
-        """The loaded chart has a page aimed at its corner patches (no crosses)."""
+        """The loaded chart has a page aimed at its corner patches (no aiming marks)."""
         try:
             from workflow.i1io.chart import AIM_CORNERS
             details = self._i1io_aim_details()
@@ -171,7 +170,7 @@ class AimAtMixin:
 
     def _aim_at_value(self) -> str:
         """What START uses: the box's value (only while it exists, is shown and is not greyed
-        for a crosses-only chart: then "centres", which changes nothing)."""
+        for a brackets-only chart: then "centres", which changes nothing)."""
         rows = self._aim_at_widgets()
         if not rows:
             return CENTRES

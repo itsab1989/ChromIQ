@@ -93,8 +93,8 @@ def test_the_capacity_both_ways(paper, crosses, off, on):
     base = {"paper": paper}
     if not crosses:      # Manual at its floor (Guided keeps the name line)
         base["margins"] = C.least_margins_mm({"paper": paper,
-                                              C.CROSSES_KEY: False})
-        clip = C.least_margins_mm({"paper": paper, C.CROSSES_KEY: False,
+                                              C.AIM_MARKS_KEY: False})
+        clip = C.least_margins_mm({"paper": paper, C.AIM_MARKS_KEY: False,
                                    C.CLIP_KEY: True})
     assert C.capacity(base, crosses) == off
     assert C.capacity({**base, C.CLIP_KEY: True,
@@ -135,8 +135,8 @@ def test_the_band_is_inside_the_printable_area_and_clear(tmp_path, paper,
     x0, y0, x1, y1 = rec["area_mm"]
     assert x0 == 0.0 and x1 == pytest.approx(26.0)
     assert y0 == pytest.approx(F.CLIP_EDGE_MM.value)
-    # always clear of cross 1: a short last page keeps its crosses even
-    # with them switched off (review R5)
+    # where it ended in 4.3.79, clear of where cross 1 was (review R5),
+    # frozen (1 Dec 2026)
     bottom = C.clip_bottom_mm(True)
     assert h - y1 == pytest.approx(bottom) == 21.0
     # the content itself starts 10 mm in from the paper edge
@@ -144,10 +144,11 @@ def test_the_band_is_inside_the_printable_area_and_clear(tmp_path, paper,
         {"instrument": "IO2", "paper": paper, **kw})
     ax, ay, aw, ah = geometry.clip_area_mm(geom, h, w)
     assert ax >= F.NUMBERS_EDGE_MM.value - 1e-6
-    # clear of the crosses (cross 1 is the only one on this edge)
+    # clear of the corner brackets (bracket 1 is the only one on this edge)
     if crosses:
-        zone = C.mark_zone(C.marks(w, h)[0])
-        assert y1 <= zone[1] - 1e-6
+        for page in side["pages"]:
+            for r in page["bracket_ink_mm"]:
+                assert r[0] >= x1 or r[3] <= y0 or r[1] >= y1
     # clear of the patches, the patch numbers' band and the strip letters
     xs = [p["centre_mm"][0] - side["patch_mm"][0] / 2
           for st in side["pages"][0]["strips"] for p in st["patches"]]
@@ -167,15 +168,11 @@ def test_nothing_is_printed_outside_the_band_that_was_not_there(tmp_path,
     img = np.asarray(Image.open(on.tiff_paths[0]).convert("L"))
     x0, y0, x1, y1 = side["clip_border"]["area_mm"]
     # outside the band, left of the block: nothing but the patch numbers'
-    # column and cross 1; paper above and below the band's ends is blank
+    # column and bracket 1; paper above and below the band's ends is blank
     top = img[:int(y0 * S) - 1, :int(x1 * S)]
     assert top.min() >= 250
-    if False:
-        pass
-    else:
-        zone = C.mark_zone(C.marks(*side["paper_mm"])[0])
-        gap = img[int(y1 * S) + 1:int(zone[1] * S) - 1, :int(x1 * S)]
-        assert gap.size == 0 or gap.min() >= 250
+    gap = img[int(y1 * S) + 1:, :int(x1 * S)]
+    assert gap.size == 0 or gap.min() >= 250
 
 
 def test_the_band_holds_its_content(tmp_path):
@@ -473,10 +470,9 @@ def test_the_minimums_are_the_displayed_charts_not_the_panels(
 
 
 def test_a_short_last_page_keeps_its_crosses_clear_of_the_band(tmp_path):
-    """Review R5: Letter, crosses off, clip border on, 480 patches, built
-    from default_recipe's margins: the last page keeps its crosses, and the
-    band used to run into cross 1 ("The clip border would touch an aiming
-    cross" with the crosses switched off)."""
+    """Review R5: Letter, no aiming marks, clip border on, 480 patches, built
+    from default_recipe's margins: the last page gets its corner brackets
+    (crosses until 4.3.79), and they stay clear of the band."""
     from workflow.layout_engine import chart
     from workflow.layout_engine.presets import default_recipe
     r = default_recipe("IO2", "Letter")
@@ -490,4 +486,4 @@ def test_a_short_last_page_keeps_its_crosses_clear_of_the_band(tmp_path):
     chart.build_chart(ti1, tmp_path / "c", instrument="IO2", paper="Letter",
                       dpi=DPI, seed=3, **kw)
     side = json.loads((tmp_path / "c.i1io.json").read_text(encoding="utf-8"))
-    assert any(p["aim"] == "crosses" for p in side["pages"])
+    assert any(p["aim"] == "corner brackets" for p in side["pages"])

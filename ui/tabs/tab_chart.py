@@ -4156,8 +4156,8 @@ def i1io_instrument_bullet() -> str:
 
 def i1io_instrument_bullet_sheet() -> str:
     """The i1iO bullet's first part: the table and what is on the sheet,
-    right for a chart with and without the aiming crosses (4.3.33 made them
-    an option)."""
+    right for a chart with and without aiming marks (4.3.33 made them an
+    option; corner brackets since 1 Dec 2026)."""
     return tr(
         "  •  i1iO 2 + i1Pro 2 (X-Rite): a motorised scanning table that "
         "moves your i1Pro 2 over the chart by itself. The chart is printed on "
@@ -4169,13 +4169,11 @@ def i1io_instrument_bullet_sheet() -> str:
         "so the first and the last patch are read whole, even when the sheet "
         "lies a little off. A larger sheet is printed whole and cut into "
         "pieces, which the table reads one after the other. To show the table "
-        "where the sheet lies, you aim its arm at three points on it: by default three "
-        "small numbered aiming crosses in three corners (1 top left, 2 bottom "
-        "left, 3 bottom right, as the sheet lies on the table). You can "
-        "switch the crosses off; you then aim at the centres of three corner "
-        "patches instead. In Guided their room is kept for the line with the "
-        "chart's name and page number, so the patch count stays the same; in "
-        "Manual, with smaller margins, more patches can fit. As on every "
+        "where the sheet lies, you aim its arm at three points on it: by default the "
+        "corners of three thin brackets printed just outside the top-left, "
+        "bottom-left and bottom-right corners of the patches, as the sheet lies "
+        "on the table. With No aiming marks you aim at three corner patches "
+        "instead; the patch count stays the same. As on every "
         "ChromIQ chart, each strip has a letter and the patches along it are "
         "numbered, so “C7” is the 7th patch of strip C.")
 
@@ -7742,20 +7740,25 @@ class TabChart(QWidget):
         )
         from workflow.i1io.support import i1io_enabled as _i1io_on
         if _i1io_on():
-            # THE i1iO's "Aiming crosses" (a Beta), on the line where the
-            # other instruments keep their own second option (a SpectroScan's
-            # or CR30's "Hexagon patches"): a tick box at the line's start
-            # and its (i) beside it, the same widgets and spacing. Built only
-            # while i1iO support is on, shown only for the i1iO.
-            from ui.dialogs.layout_options_panel import I1ioCrossesTip
-            self._i1io_aim_check = QCheckBox(tr("Aiming crosses"), inner)
-            self._i1io_aim_check.setChecked(True)
-            self._i1io_aim_check.toggled.connect(self._update_patch_count)
-            self._i1io_aim_tooltip = I1ioCrossesTip(
-                self._guided_i1io_crosses_source, inner)
-            self._i1io_aim_check.setVisible(False)
+            # THE i1iO's "Aiming marks" (a Beta; "Aiming crosses" until
+            # 4.3.79), on the line where the other instruments keep their own
+            # second option (a SpectroScan's or CR30's "Hexagon patches"):
+            # its label, the combo box (Corner brackets / No aiming marks)
+            # and its (i) beside it. Built only while i1iO support is on,
+            # shown only for the i1iO.
+            from ui.dialogs.layout_options_panel import I1ioAimMarksTip
+            from ui.i1io_aim_marks import AimMarksBox, aim_marks_label
+            self._i1io_marks_label = QLabel(aim_marks_label() + ":", inner)
+            self._i1io_marks_box = AimMarksBox(inner)
+            self._i1io_marks_box.setChecked(True)
+            self._i1io_marks_box.toggled.connect(self._update_patch_count)
+            self._i1io_aim_tooltip = I1ioAimMarksTip(
+                self._guided_i1io_marks_source, inner)
+            self._i1io_marks_label.setVisible(False)
+            self._i1io_marks_box.setVisible(False)
             self._i1io_aim_tooltip.setVisible(False)
-            dd_row.addWidget(self._i1io_aim_check)
+            dd_row.addWidget(self._i1io_marks_label)
+            dd_row.addWidget(self._i1io_marks_box)
             dd_row.addWidget(self._i1io_aim_tooltip)
             # …and its "Clip border" (an option, off by default,
             # 2026-11-13): the notes band down the sheet's left edge.
@@ -9149,7 +9152,7 @@ class TabChart(QWidget):
         # A newly chosen FD-9 takes its own stored layout (H1). A bound method,
         # never a lambda that captures self (CLAUDE.md).
         self._manual_layout_panel.set_fd9_layout_lookup(self._fd9_layout_preset)
-        # The i1iO's "Aiming crosses" (i) names the chart and its pages (a
+        # The i1iO's "Aiming marks" (i) names the chart and its pages (a
         # bound method, as above).
         self._manual_layout_panel.i1io_context = self._manual_i1io_context
         # …and the recipe the build really uses (Preferences' label style
@@ -12996,10 +12999,10 @@ class TabChart(QWidget):
                 "left_border": self._lb_check.isChecked(),
                 "no_strip_limit": self._nsl_check.isChecked(),
                 "precond": precond,
-                # the i1iO's "Aiming crosses" (Beta): only for an i1iO row,
+                # the i1iO's "Aiming marks" (Beta): only for an i1iO row,
                 # so every other target's record is the one it was
-                **({"i1io_crosses": self._i1io_aim_check.isChecked()}
-                   if (getattr(self, "_i1io_aim_check", None) is not None
+                **({"i1io_crosses": self._i1io_marks_box.isChecked()}
+                   if (getattr(self, "_i1io_marks_box", None) is not None
                        and self._instr_combo.currentData() == "IO2")
                    else {}),
                 # …and its clip border, only when switched on
@@ -13081,7 +13084,7 @@ class TabChart(QWidget):
                 self._guided_precond_path.setText(str(value or ""))
                 self._guided_precond_check.setChecked(bool(value))
             elif field == "i1io_crosses":
-                aim = getattr(self, "_i1io_aim_check", None)
+                aim = getattr(self, "_i1io_marks_box", None)
                 if aim is not None:
                     aim.setChecked(bool(value))
             elif field == "i1io_clip_border":
@@ -20336,9 +20339,9 @@ class TabChart(QWidget):
             elif getattr(self, "_manual_layout_panel", None) is not None:
                 kw.update(self._manual_layout_panel.get_recipe().build_kwargs())
         if (instr == "IO2" and guided
-                and getattr(self, "_i1io_aim_check", None) is not None
-                and not self._i1io_aim_check.isChecked()):
-            # Guided's "Aiming crosses" off (i1iO Beta), as the build has it
+                and getattr(self, "_i1io_marks_box", None) is not None
+                and not self._i1io_marks_box.isChecked()):
+            # Guided's "No aiming marks" (i1iO Beta), as the build has it
             kw["i1io_crosses"] = False
         if instr == "IO2" and guided:
             # Guided has no margin boxes, whatever this estimate hands on: the
@@ -20427,21 +20430,21 @@ class TabChart(QWidget):
             from workflow.i1io import table_facts as _F
             from workflow.i1io.chart import layout_sizes
             _along, _across, _sp = layout_sizes(self._guided_i1io_layout())
-            aim = getattr(self, "_i1io_aim_check", None)
+            aim = getattr(self, "_i1io_marks_box", None)
             if aim is not None and not aim.isChecked():
                 return tr(
                     "ChromIQ layout engine, i1iO table, {paper}, {dpi} dpi: "
                     "patches {w:g} × {h:g} mm in strips along the long side "
                     "(lay the sheet across the table), {run:g} mm of blank "
-                    "paper at both ends of every strip, no aiming crosses: "
-                    "you aim at the centres of three corner patches."
+                    "paper at both ends of every strip, no aiming marks: "
+                    "you aim at three corner patches."
                 ).format(paper=paper, dpi=dpi, w=_along, h=_across,
                          run=_F.RUN_MM.value)
             return tr(
                 "ChromIQ layout engine, i1iO table, {paper}, {dpi} dpi: "
                 "patches {w:g} × {h:g} mm in strips along the long side (lay "
                 "the sheet across the table), {run:g} mm of blank paper at "
-                "both ends of every strip, three numbered aiming marks."
+                "both ends of every strip, three thin corner brackets to aim at."
             ).format(paper=paper, dpi=dpi, w=_along, h=_across,
                      run=_F.RUN_MM.value)
         # THE i1iSis BY ITS NAME, NEVER ITS CODE (the owner, 2026-11-15, on
@@ -21192,10 +21195,11 @@ class TabChart(QWidget):
             # the next time the user goes back to CM/SS without re-touching it.
             if self._dd_check.isChecked():
                 self._dd_check.setChecked(False)
-        aim = getattr(self, "_i1io_aim_check", None)
+        aim = getattr(self, "_i1io_marks_box", None)
         if aim is not None:
-            # the i1iO's "Aiming crosses" (Beta), for the i1iO only
+            # the i1iO's "Aiming marks" (Beta), for the i1iO only
             aim.setVisible(instr == "IO2")
+            self._i1io_marks_label.setVisible(instr == "IO2")
             self._i1io_aim_tooltip.setVisible(instr == "IO2")
         clip = getattr(self, "_i1io_clip_check", None)
         if clip is not None:
@@ -24152,8 +24156,8 @@ class TabChart(QWidget):
                           self._settings.get("chart_left_clip_info", False)),
                       "no_strip_limit": False,
                       "precond": ""}
-            if getattr(self, "_i1io_aim_check", None) is not None:
-                # the i1iO's "Aiming crosses" (Beta): the saved default
+            if getattr(self, "_i1io_marks_box", None) is not None:
+                # the i1iO's "Aiming marks" (Beta): the saved default
                 guided["i1io_crosses"] = bool(
                     self._settings.get("chart_i1io_crosses", True))
                 guided["i1io_clip_border"] = bool(
@@ -24189,7 +24193,7 @@ class TabChart(QWidget):
             if _saved_beta_instrument_is_off(guided.get("instrument")):
                 guided = {k: v for k, v in guided.items()
                           if k not in ("instrument", "paper")}
-            if (getattr(self, "_i1io_aim_check", None) is not None
+            if (getattr(self, "_i1io_marks_box", None) is not None
                     and "i1io_crosses" not in guided):
                 # a row without the i1iO's crosses answer had them on
                 guided = {**guided, "i1io_crosses": True}
@@ -28196,7 +28200,7 @@ class TabChart(QWidget):
         from workflow.i1io.support import i1io_enabled, is_i1io_code
         if is_i1io_code(instr_flag) and i1io_enabled():
             from workflow.i1io.table_facts import margins_mm
-            # …with or without the aiming crosses, as the chart records
+            # …with or without aiming marks, as the chart records
             _crosses = True
             if self._margin_ti2 is not None:
                 try:
@@ -28204,7 +28208,7 @@ class TabChart(QWidget):
                     _crosses = aim_recorded(self._margin_ti2) != AIM_CORNERS
                 except Exception:      # noqa: BLE001
                     _crosses = True
-            _t, _r, _b, _l = margins_mm(crosses=_crosses)
+            _t, _r, _b, _l = margins_mm(brackets=_crosses)
             # …and with the chart's own clip border and labels (review F7)
             _t, _r, _b, _l = self._i1io_chart_minimums(
                 _crosses, (_t, _r, _b, _l))
@@ -33415,9 +33419,9 @@ class TabChart(QWidget):
                   params.fd9_gap_mm if params.fd9_strip_gap_mm is None
                   else params.fd9_strip_gap_mm)
         if (params.instrument == "IO2"          # i1iO (Beta) only
-                and getattr(self, "_i1io_aim_check", None) is not None):
+                and getattr(self, "_i1io_marks_box", None) is not None):
             s.set("chart_i1io_crosses",
-                  bool(self._i1io_aim_check.isChecked()))
+                  bool(self._i1io_marks_box.isChecked()))
             if getattr(self, "_i1io_clip_check", None) is not None:
                 s.set("chart_i1io_clip_border",
                       bool(self._i1io_clip_check.isChecked()))
@@ -33667,11 +33671,11 @@ class TabChart(QWidget):
             # no "Stamp settings down the right edge" control, so a Guided
             # chart is printed WITHOUT the stamp (ChartParams defaults on)
             stamp_commands       = False,
-            # the i1iO's "Aiming crosses" (Beta)
+            # the i1iO's "Aiming marks" (Beta)
             i1io_crosses         = (instr != "IO2"
-                                    or getattr(self, "_i1io_aim_check", None)
+                                    or getattr(self, "_i1io_marks_box", None)
                                     is None
-                                    or self._i1io_aim_check.isChecked()),
+                                    or self._i1io_marks_box.isChecked()),
             # …and its clip border (off by default)
             i1io_clip_border     = (instr == "IO2"
                                     and getattr(self, "_i1io_clip_check",
@@ -33740,7 +33744,7 @@ class TabChart(QWidget):
         self._update_patch_count()
 
     def _manual_i1io_context(self) -> dict:
-        """The chart name and pages Manual's "Aiming crosses" (i) uses."""
+        """The chart name and pages Manual's "Aiming marks" (i) uses."""
         spin = getattr(self, "_manual_pages_spin", None)
         # the chart's pages: its sheets times the pieces of each
         from workflow.layout_engine import papers as _pap
@@ -33753,8 +33757,8 @@ class TabChart(QWidget):
         return {"name": self._preview_target_name("manual") or "",
                 "pages": n * (int(spin.value()) if spin is not None else 1)}
 
-    def _guided_i1io_crosses_source(self) -> dict:
-        """What Guided's "Aiming crosses" (i) is worked out from: the chart
+    def _guided_i1io_marks_source(self) -> dict:
+        """What Guided's "Aiming marks" (i) is worked out from: the chart
         Guided would build now (`ChartCreator._engine_build_kwargs`)."""
         params = self._collect_guided()
         kw = self._creator._engine_build_kwargs(params)
@@ -34144,8 +34148,8 @@ class TabChart(QWidget):
         self._td_check.setChecked(bool(s.get("chart_triple_density", False)))
         self._lb_check.setChecked(bool(s.get("chart_disable_left_border", True)))
         self._nsl_check.setChecked(bool(s.get("chart_no_strip_limit", False)))
-        if getattr(self, "_i1io_aim_check", None) is not None:
-            self._i1io_aim_check.setChecked(
+        if getattr(self, "_i1io_marks_box", None) is not None:
+            self._i1io_marks_box.setChecked(
                 bool(s.get("chart_i1io_crosses", True)))
         if getattr(self, "_i1io_clip_check", None) is not None:
             self._i1io_clip_check.setChecked(

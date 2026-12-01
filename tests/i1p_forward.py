@@ -93,7 +93,7 @@ class Sheet:
     rgb_of: dict          # sample_id -> device RGB 0..100
     loc_of: dict
     patch: tuple          # (across strips = table y, along = table x) mm
-    marks: list           # crosses on the table, aiming order
+    marks: list           # the printed aiming marks on the table, aiming order
 
     @property
     def rows(self) -> int:
@@ -134,8 +134,12 @@ def load_sheet(ti2: Path, page: int = 1) -> Sheet:
         grid.append([(q["sample_id"], h - q["centre_mm"][1], q["centre_mm"][0])
                      for q in cells])
     pw, pl = side["patch_mm"]
-    marks = [(h - m["centre_mm"][1], m["centre_mm"][0])
-             for m in side["marks_mm"]]
+    # the printed aiming marks: the corner brackets' corners (1 Dec 2026), or a 4.3.79 chart's
+    # crosses
+    marks = [(h - a["page_mm"][1], a["page_mm"][0])
+             for a in side["pages"][0].get("aim_points") or []
+             if a.get("target") in ("bracket", "cross")] or [
+        (h - m["centre_mm"][1], m["centre_mm"][0]) for m in side["marks_mm"]]
     return Sheet(grid, rgb_of, loc_of, (pw, pl), marks)
 
 
@@ -286,7 +290,7 @@ def mistakes(sheet: Sheet) -> dict:
         "aim1-one-patch-along": (sh(TL, dx, 0), BL, BR),
     }
     if sheet.marks:
-        out["aimed-crosses"] = tuple(sheet.marks)
+        out["aimed-brackets"] = tuple(sheet.marks)
     return out
 
 

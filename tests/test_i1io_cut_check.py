@@ -123,7 +123,7 @@ def test_no_cut_line_and_a_blank_piece_are_refused(chart, tmp_path):
     blank = np.full_like(_page(chart), 255)
     _save(tmp_path / "b.tif", _sheet(chart, second=blank))
     res = C.check(tmp_path / "b.tif", _side(chart), pages=[1, 1])
-    assert not res["ok"] and "1 pieces with crosses found, 2 pages" in res["problems"][0]
+    assert not res["ok"] and "1 pieces with aiming marks found, 2 pages" in res["problems"][0]
     # a sheet whose last piece is meant to be empty is asked for with one page
     assert C.check(tmp_path / "b.tif", _side(chart), pages=[1])["ok"]
 

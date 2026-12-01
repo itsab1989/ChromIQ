@@ -59,16 +59,18 @@ def _preview(**kw):
 
 
 PATCH = "would print on the patches"
-CROSS_L = "strip letters would touch an aiming cross"
+CROSS_L = "strip letters would touch a corner bracket"
 EDGE_L = "strip letters would reach past the edge"
-CROSS_N = "patch number would touch an aiming cross"
+CROSS_N = "patch number would touch a corner bracket"
 
 
 @pytest.mark.parametrize("kw,want", [
     ({}, []),
     ({"strip_label_offset_mm": -15.0}, [PATCH]),
     ({"strip_label_offset_mm": 8.0}, [EDGE_L]),
-    ({"strip_label_offset_x_mm": 10.0}, [CROSS_L]),
+    # (1 Dec 2026: the corner brackets end 4.5 mm past the patches, the letters 10 mm on:
+    # a sideways offset no longer reaches a mark)
+    ({"strip_label_offset_x_mm": 10.0}, []),
     # a chart offset is fitted (review 5, item 2): nothing to say
     ({"offset_y": 8.0}, []),
 ])

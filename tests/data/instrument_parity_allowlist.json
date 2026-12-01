@@ -88,7 +88,7 @@
    "mode": "guided",
    "instrument": "IO2",
    "item": [
-    "_i1io_aim_check",
+    "_i1io_marks_box",
     "_i1io_clip_check",
     "_i1io_layout_combo"
    ],
@@ -224,7 +224,7 @@
     "panel.custom_spacer_cb",
     "panel.helper_markers_cb",
     "panel.hex_flat_top_cb",
-    "panel.i1io_crosses_cb",
+    "panel.i1io_marks_box",
     "panel.ind_bold",
     "panel.indicator_font",
     "panel.indicator_rotation",
@@ -389,7 +389,7 @@
    "check": "control",
    "mode": "manual",
    "instrument": "IO2",
-   "item": "panel.i1io_crosses_cb",
+   "item": "panel.i1io_marks_box",
    "aspect": "present",
    "expected": true,
    "reason": "Aiming crosses are the i1iO table's own option (Beta)."
@@ -858,7 +858,7 @@
     "panel.custom_spacer_cb",
     "panel.helper_markers_cb",
     "panel.hex_flat_top_cb",
-    "panel.i1io_crosses_cb",
+    "panel.i1io_marks_box",
     "panel.ind_bold",
     "panel.indicator_font",
     "panel.indicator_rotation",
@@ -1121,7 +1121,7 @@
    "check": "control",
    "mode": "manual_engine_off",
    "instrument": "IO2",
-   "item": "panel.i1io_crosses_cb",
+   "item": "panel.i1io_marks_box",
    "aspect": "present",
    "expected": true,
    "reason": "Only ChromIQ's layout engine can lay out this instrument's chart, so with the engine switched off Manual still shows the engine's panel, not printtarg's rows."

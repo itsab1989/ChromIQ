@@ -76,3 +76,24 @@ def test_a_tenth_of_a_millimetre_is_seen(tmp_path):
                     wider)
     assert (base.digest(tmp_path / "c" / "chart.i1io.json", fonts=False)
             != STORED["cases"]["manual_A4"]["chart.i1io.json"])
+
+
+MASKED_4379 = json.loads((Path(__file__).parent / "data"
+                          / "i1io_baseline_4379_marks_masked.json").read_text(
+    encoding="utf-8"))
+
+
+def test_the_masked_cases_are_the_cases():
+    assert set(MASKED_4379["cases"]) == set(base.cases())
+
+
+@pytest.mark.parametrize("name", sorted(base.cases()))
+def test_only_the_aiming_marks_changed_since_4379(name, tmp_path):
+    """1 Dec 2026 (the corner brackets): with what the aiming marks decide masked
+    (`_i1io_baseline.MARK_KEYS` and the `.ti2`'s CHROMIQ_I1IO_AIM keywords), every
+    geometry file is the one release 4.3.79 made: every patch, strip, page and count
+    stays where it was, and so does the patch order (no-marks charts included)."""
+    base.build_case(name, base.cases()[name], tmp_path / "c")
+    got = {f: base.marks_masked_digest(tmp_path / "c" / f)
+           for f in base.GEOMETRY_FILES}
+    assert got == MASKED_4379["cases"][name]

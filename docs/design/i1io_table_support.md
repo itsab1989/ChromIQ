@@ -2702,3 +2702,107 @@ them. Right pages with 4 or 8 real patches in the last strip, refused 5 of 5 bef
   40 filed); with 3 real patches it is filed. The error is on the safe side: the page is measured again
   (third review, note 3).
 
+
+## ⏳ Awaiting confirmation: corner brackets instead of aiming crosses (2026-12-01)
+
+**Confirmed by:** *nobody yet.*
+
+*Written 2026-12-01 from Basti's product direction (final shape) and the coordinator's binding
+decisions after the challenge (D1 to D7). It replaces, where they differ, "On: Aiming crosses, an
+option" and the aiming paragraphs of item 80d above: what this section says wins. Verified by
+tests and on screen with the simulated table; not yet on a real table.*
+
+### The option
+
+* **"Aiming marks"** in Create Chart, Manual (the "Aiming marks and ruler helper markers" group,
+  its own row: the label, a combo box and its (i)) and Guided (the instrument's option line): a
+  combo box with **Corner brackets** (the default) and **No aiming marks**. It stores the bool
+  of the old "Aiming crosses" box under the same names (`i1io_crosses` in the recipe, presets,
+  per-target settings and the run's Guided row; `chart_i1io_crosses` in Save as Defaults): True
+  is Corner brackets, False is No aiming marks. Nothing is migrated.
+* **A chart of hexagonal patches is always aimed at its corner brackets.** While the patch
+  shape is Hexagonal the box shows Corner brackets, greyed, and its tooltip and its (i) say why
+  ("A chart of hexagonal patches is always aimed at its corner brackets. The corners and centres
+  of hexagons are not reliable places to aim at."). The person's square choice is kept, stored
+  and shown again when Square is chosen; on a honeycomb it changes nothing (the same patches,
+  brackets and files).
+* The (i) says, behind the icon only (no line under the control): what the brackets are and the
+  order, what No aiming marks means (the corner patches, their centres or outer corners as "Aim
+  at" on the Measure tab says), that switching moves no patch, the live counts, what happens to
+  the name line without marks, and the default.
+
+### The marks on the sheet
+
+* **No crosses on any i1iO chart.** Three thin brackets (two hairlines of 0.15 mm at a right
+  angle, 4.0 mm along the strips and 2.2 mm across) at the table's top left, bottom left and
+  bottom right of the patches (on the portrait page: bottom left, bottom right, top right). No
+  digits are printed (`CHROMIQ_I1IO_AIM_DIGITS "no"`, `digits_printed` false); the aiming page
+  and the preview's ring say which bracket is next.
+* **The corner is the aimed point.** It lies just outside the corner of a FULL page's grid
+  (`chart.grid_box_mm`: every slot of a full page at that page's place, printed or not; a
+  honeycomb's hexagons with that page's own stagger), so a part-filled last page has its
+  brackets where a full page has them and no page falls back to anything.
+* **Square charts: the arms point away from the patches,** because every strip's run-in and
+  run-out passes the block's corners: 1.0 mm outside the grid across the strips, 0.5 mm along
+  them. **Honeycombs keep the form of 4.3.74:** 0.5 mm both ways, the arms along the block (read
+  patch by patch, no runs).
+* Each hairline is centred on the corner's own pixel, as the crosses' lines were.
+* Recorded: `.ti2` `CHROMIQ_I1IO_AIM "corner brackets"`; the side file's page `aim`
+  "corner brackets", `aim_points` with `target` "bracket" and the corner as `page_mm` and
+  `table_mm`, and `bracket_ink_mm` (the six hairline bars); `marks_mm` is empty.
+
+### Space, patches and the name line (D1)
+
+* **Nothing moves.** A chart with brackets keeps the 15 mm side bands the crosses had
+  (`table_facts.DEFAULT_SIDE_MM`), also as Manual's floor; No aiming marks keeps its own lower
+  floors for margins lowered by hand in Manual, and margins nobody set are the bands either way.
+  Every patch, the page's capacity and the patch order are those of 4.3.79: proved for the 67
+  cases of the i1iO baseline (`tests/data/i1io_baseline_4379_marks_masked.json`) with only the
+  aim records masked, and every TIFF differs from 4.3.79's only on the crosses' old places and
+  the new brackets' ink.
+* The name line stays where it stood between crosses 2 and 3 (11 mm in from the right edge, its
+  room 22 mm from the page's ends, frozen as `TEXT_LINE_INSET_MM` and `TEXT_LINE_END_MM`); a
+  name long enough to reach a bracket is shortened 1 mm short of it. The clip border's content
+  ends 21 mm from the bottom edge (frozen `CLIP_BOTTOM_MM`).
+
+### Without aiming marks
+
+* The corner patches, as before. A page whose corner patches cannot be aimed at safely (one
+  strip, a pale corner, strips too narrow, runs too long past them, or corners closer than the
+  alignment needs where the brackets have room inside the printer's edge) gets its brackets
+  instead of crosses, said once (`_I1IO_PAGE_GETS_BRACKETS`). Such a page whose brackets would not
+  fit inside the printer's 5 mm edge (margins lowered by hand) is refused in words
+  (`_I1IO_PAGE_NO_ROOM_BRACKETS`); a page whose corner patches lie closer than the table's 10 mm
+  gets its brackets wherever they fit on the sheet. Where margins lowered by hand leave no room
+  for brackets, clearly visible patches are put into the corners as in 4.3.79.
+
+### Checks (D5)
+
+* Refused at Generate: a bracket off the sheet, in the clip border, or on a patch or a strip's
+  run (by construction it never is; the guard); a page whose brackets lie less than 10 mm apart,
+  which no alignment could use (`_I1IO_BRACKETS_TOO_CLOSE`).
+* Said, never refused (options open): brackets closer than `points_far_enough` (a narrow sheet;
+  `_I1IO_BRACKETS_CLOSE`); strip letters or a patch number touching a bracket; brackets in the
+  edge the chosen printer does not print (the edge note, from `bracket_ink_mm`).
+
+### Measuring
+
+* The alignment, the fit, every target and every command are unchanged: the bracket corners are
+  aimed as the crosses were (D2: the containment argument, |target change| at most one table
+  unit against the cross chart of the same recipe aimed exactly, and every target kind inside the
+  shipped envelope under aim errors of 1 mm; separate safety review).
+* The aiming page is M-I1IO-DRIVE-AIM-BRACKET for every bracket page; it says to aim at the
+  bracket's corner, not at the corner of the patch beside it (D6). The preview's ring (5 mm) is
+  centred on the bracket's printed corner. "Aim at" on the Measure tab is greyed for a chart with
+  brackets on every page, its tooltip: "This chart has corner brackets. Aim at applies only to
+  charts without aiming marks."
+* **A chart printed with crosses (4.3.79 or earlier) is refused** at START, before the table is
+  opened and before anything is sent (M-I1IO-CHART-HAS-CROSSES, reason `chart_has_crosses`), and
+  again in `scan.aims_of` (D4). The Print tab and the what-to-aim-at paragraph show the same
+  words for such a chart. Hand measurement, the i1Profiler import and Measure Chart route do not
+  use the printed marks; with brackets the i1Profiler steps name the corner patches only.
+
+Tests: `tests/test_i1io_aiming_marks.py`, `tests/test_i1io_aiming_marks_ui.py`,
+`tests/test_i1io_4357_the_aiming_option_never_moves_a_patch.py`,
+`tests/test_i1io_square_brackets.py`, `tests/test_i1io_baseline_4365.py`,
+`tests/i1io_table/test_hex_patches.py`, `tests/i1io_table/test_fix10_open_points.py`.

@@ -102,7 +102,7 @@ def test_the_logo_drawn_is_the_engines_own_turned(tmp_path, paper, n):
         # both on one line, on the text's own baseline
         assert len({x for x, _y in found}) == 1
         font = C._font(_text_px(150), "Inter")[0]
-        base_x = side["pages"][k]["aim_points"][1]["page_mm"][0] \
+        base_x = C.text_line_x(side["paper_mm"][0]) \
             + C._cap_mm(font, 150 / 25.4) / 2.0
         base = raster.logo_tile(raster._cap_px(font))[1]
         assert found[0][0] + base == round(base_x * 150 / 25.4)
@@ -345,7 +345,7 @@ def test_a_note_never_changes_the_rest_of_the_line(size, note):
     def plan(n, crosses):
         return C.line_plan(g, lay, w, h, 0, name="Proof",
                            sheet_text="My sheet text", dpi=150, style=style,
-                           crosses=crosses, text_ctx={C.NOTES_CTX: n,
+                           band=crosses, text_ctx={C.NOTES_CTX: n,
                                                       C.LOGO_CTX: True})
     for crosses in (True, False):
         a, b = plan("", crosses), plan(note, crosses)

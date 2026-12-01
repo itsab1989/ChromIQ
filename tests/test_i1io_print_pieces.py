@@ -286,12 +286,12 @@ def test_the_note_of_a_sheet_of_pieces(tab, tmp_path):
     tab.load_tiffs(list(r.tiff_paths))
     assert _note(tab) == " ".join((
         M._I1IO_PRINT_PIECES.format(n=2, example="2/3"),
-        M._I1IO_PRINT_LAY_CROSSES))
+        M._I1IO_PRINT_LAY_BRACKETS))
     for folder, kw, lead, lay in (
             ("one", dict(paper="Legal", n=100), M._I1IO_PRINT_PIECES_ONE,
-             M._I1IO_PRINT_LAY_CROSSES),
+             M._I1IO_PRINT_LAY_BRACKETS),
             ("half", dict(n=100), M._I1IO_PRINT_PIECES_ONE,
-             M._I1IO_PRINT_LAY_CROSSES),
+             M._I1IO_PRINT_LAY_BRACKETS),
             ("patches", dict(n=1000, i1io_crosses=False),
              M._I1IO_PRINT_PIECES.format(n=2, example="2/2"),
              M._I1IO_PRINT_LAY_PATCHES)):
@@ -442,14 +442,14 @@ def test_the_edge_note_is_about_a_paper_the_printer_has(
     monkeypatch.setattr(tab, "_printer_combo", type(
         "C", (), {"currentData": lambda s: "P"})())
     tab.load_tiffs(list(r.tiff_paths))
-    assert "crosses" not in tab._edge_note_lbl.text()
+    assert "brackets" not in tab._edge_note_lbl.text()
     assert "for this paper size" not in tab._edge_note_lbl.text()
     # an edge of one's own is used on every paper, and true: 25 mm
     from workflow import measurement_messages as M
     tab._settings.set(E.OVERRIDE_KEY, '{"P": 25.0}')
     tab.load_tiffs(list(r.tiff_paths))
     said = tab._edge_note_lbl.text()
-    assert "crosses" in said
+    assert "brackets" in said
     assert ("along the grey lines as usual" in said) is (
         paper not in ("A4", "230x320"))
 

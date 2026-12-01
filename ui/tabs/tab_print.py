@@ -2814,8 +2814,8 @@ class TabPrint(QWidget):
                         "settings. After printing, lay the sheet on the table "
                         "a quarter turn clockwise, so that strip A is at the "
                         "top and its patch 1 at the top left. This chart has "
-                        "no aiming crosses: you aim at the centres of the "
-                        "top-left, bottom-left and bottom-right patches.")
+                        "no aiming marks: you aim at the top-left, bottom-left "
+                        "and bottom-right patches.")
                 elif aim == "unknown":
                     text = tr(
                         "This i1iO chart is shown as it lies on the table. It "
@@ -2824,31 +2824,25 @@ class TabPrint(QWidget):
                         "settings. After printing, lay the sheet on the table "
                         "a quarter turn clockwise, so that strip A is at the "
                         "top and the letters and numbers read the right way "
-                        "up. If the sheet has numbered aiming crosses, cross 1 "
-                        "is then at the top left; if it has none, you aim at "
-                        "the centres of the top-left, bottom-left and "
-                        "bottom-right patches.")
+                        "up. If the sheet has thin corner brackets, you aim "
+                        "at their corners; if it has none, you aim at the "
+                        "top-left, bottom-left and bottom-right patches.")
                 elif aim == "corner brackets":
-                    # item 80d: a chart of hexagonal patches without crosses
+                    # a chart aimed at its corner brackets
                     text = tr(
                         "This i1iO chart is shown as it lies on the table. It "
                         "prints on an upright (portrait) sheet like any other "
                         "page, so there is nothing to turn in the print "
                         "settings. After printing, lay the sheet on the table "
                         "a quarter turn clockwise, so that strip A is at the "
-                        "top. This chart has hexagonal patches and no aiming "
-                        "crosses: you aim at the corners of the thin lines "
+                        "top. You aim at the corners of the thin brackets "
                         "printed just outside the top-left, bottom-left and "
                         "bottom-right corners of the patches.")
                 elif aim == "crosses":
-                    text = tr(
-                        "This i1iO chart is shown as it lies on the table. It "
-                        "prints on an upright (portrait) sheet like any other "
-                        "page, so there is nothing to turn in the print "
-                        "settings. After printing, lay the sheet on the table "
-                        "a quarter turn clockwise, so that cross 1 is at the "
-                        "top left and the chart\u2019s name reads the right "
-                        "way up.")
+                    # a chart printed with crosses by 4.3.79 or earlier: the
+                    # table refuses it (M-I1IO-CHART-HAS-CROSSES)
+                    from workflow import measurement_messages as _M
+                    text = _M.M_I1IO_CHART_HAS_CROSSES.render()[1]
                 if aim is not None:
                     short = tr("Print this page as it is, then lay it on the "
                                "table a quarter turn clockwise.")
@@ -2907,9 +2901,8 @@ class TabPrint(QWidget):
         text = (self._i1io_text("_I1IO_PRINT_PIECES_ONE") if n == 1 else
                 self._i1io_text("_I1IO_PRINT_PIECES").format(
                     n=n, example=f"2/{len(si.pages)}"))
-        lay = {"crosses": "_I1IO_PRINT_LAY_CROSSES",
-               "corner patches": "_I1IO_PRINT_LAY_PATCHES",
-               "corner brackets": "_I1IO_PRINT_LAY_EITHER"}.get(
+        lay = {"corner patches": "_I1IO_PRINT_LAY_PATCHES",
+               "corner brackets": "_I1IO_PRINT_LAY_BRACKETS"}.get(
             aim_for_pages(self._tiff_pages[:1]), "_I1IO_PRINT_LAY_EITHER")
         return " ".join(v for v in (self._i1io_said, text,
                                     self._i1io_text(lay)) if v)

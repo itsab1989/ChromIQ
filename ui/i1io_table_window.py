@@ -1047,8 +1047,8 @@ def aims_text(rid: str, d: dict) -> str:
                 "where its two outer edges meet, in the order shown.") if corners else
              tr("Then press “Next step” and aim again at the centre of each corner patch, in the "
                 "order shown.") if patch else
-             tr("Then press “Next step” and aim again at the centre of each cross, in the order "
-                "1, 2, 3."))
+             tr("Then press “Next step” and aim again at the corner of each bracket, where its "
+                "two lines meet, in the order shown."))
     if rid == "aims_outside_area":
         ways = _ways_text(d.get("sheet_move") or {})
         # 4.3.53 fix round: only two sides still refuse an aim (the right and the front
@@ -1087,10 +1087,10 @@ def aims_text(rid: str, d: dict) -> str:
             return M.M_I1IO_DRIVE_AIMS_SCALED.render(percent=d["scaled_percent"])[1] + " " + again
         if d.get("aimed_at") == "corner_patches":
             return first + " " + tr(
-                "Your three aims fit the coloured corner patches beside the crosses exactly. "
-                "Charts made in i1Profiler are aimed at such a patch, but this chart is aimed "
-                "at its crosses: the thin printed cross in a small square near each corner of "
-                "the paper, with the number 1, 2 or 3 beside it.") + " " + again
+                "Your three aims fit the centres of the coloured corner patches exactly. Charts "
+                "made in i1Profiler are aimed at such a patch, but this chart is aimed at its "
+                "corner brackets: the thin printed lines just outside the top-left, bottom-left "
+                "and bottom-right corners of the patches.") + " " + again
         return first + " " + again
     if rid == "aims_corner_not_square" and d.get("corner_deg") is not None:
         return tr("The corner at mark 2 measures {deg} degrees on the table, but it is a right "
@@ -1148,9 +1148,9 @@ def piece_reason_text(rid: str) -> "str | None":
     """`reason_text` where it speaks of a page, for a chart in pieces; None for every other."""
     return {
         "chart_page_without_three_aim_points": tr(
-            "A piece of this chart does not name the three points to aim at (three crosses, or "
-            "three corner patches), so the table cannot be aimed at it. Please make the chart "
-            "again in Create Chart. Nothing was sent to the table."),
+            "A piece of this chart does not name the three points to aim at (three corner "
+            "brackets, or three corner patches), so the table cannot be aimed at it. Please make "
+            "the chart again in Create Chart. Nothing was sent to the table."),
         "rows_read_again_limit": tr("Two rows of this piece have been read again already, "
                                     "which is the most a piece allows."),
         "row_not_in_chart": tr("That row is not on this piece."),
@@ -1180,9 +1180,11 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
             "only, never as strips. Please tick “Patch-by-patch mode” on the Measure tab and "
             "press START MEASUREMENT again. Nothing was sent to the table."),
         "chart_page_without_three_aim_points": tr(
-            "A page of this chart does not name the three points to aim at (three crosses, or "
-            "three corner patches), so the table cannot be aimed at it. Please make the chart "
-            "again in Create Chart. Nothing was sent to the table."),
+            "A page of this chart does not name the three points to aim at (three corner "
+            "brackets, or three corner patches), so the table cannot be aimed at it. Please make "
+            "the chart again in Create Chart. Nothing was sent to the table."),
+        # a chart printed with aiming crosses by 4.3.79 or earlier (1 Dec 2026)
+        "chart_has_crosses": M.M_I1IO_CHART_HAS_CROSSES.render()[1],
         "not_ready_to_open": tr("You chose Not now, so ChromIQ did not connect to the table."),
         "pending_marker_not_cleared": tr(
             "You chose Stop at the question about switching the table off, so ChromIQ did not "
@@ -4565,28 +4567,12 @@ class TableMeasureWindow(QFrame):
                 # final fix round (the owner): a chart without crosses: the corner PATCH
                 title, body = M.M_I1IO_DRIVE_AIM_PATCH.render(
                     patch=patch, corner=corner_text(d.get("corner", "")))
-            elif d.get("target") == "bracket":
-                # item 80d: a chart of hexagonal patches without crosses: the corner BRACKET,
-                # ringed in the preview from its own sheet point, as a cross is
+            else:
+                # the corner BRACKET (every chart with aiming marks since 1 Dec 2026, and
+                # every chart of hexagonal patches), ringed in the preview from its own sheet
+                # point. A chart with crosses never gets here: START refuses it first
                 title, body = M.M_I1IO_DRIVE_AIM_BRACKET.render(
                     corner=M.i1io_outer_corner_text(d.get("corner", "")))
-            else:
-                title, body = M.M_I1IO_DRIVE_AIM.render(mark=d.get("mark", "?"),
-                                                        corner=corner_text(d.get("corner", "")))
-                if d.get("target") == "cross":
-                    # 4.3.49 (the volunteer's run of 19 Nov 2026): which spot, unmistakably
-                    body += "\n\n" + tr(
-                        "Mark {mark} is the thin printed cross in a small square near the "
-                        "corner of the paper, with the number {mark} beside it. Put the cross "
-                        "hairs on the centre of that cross, not on the coloured patch next to "
-                        "it: charts made in i1Profiler are aimed at a corner patch, but this "
-                        "chart has its own crosses for aiming.").format(mark=d.get("mark", "?"))
-                    # 4.3.50 (a real user, issue 129: "you ask for the mark, not the patch like
-                    # i1Profiler"): the other way, in one sentence
-                    body += "\n\n" + tr(
-                        "This chart was printed with “Aiming crosses” switched on, on the Create "
-                        "Chart tab. A chart printed with it switched off has no crosses: ChromIQ "
-                        "then asks you to aim at its corner patches, as i1Profiler does.")
             if d.get("button") and d.get("button_token"):
                 # round B (proposed text): the instrument's own button answers too
                 body += "\n\n" + (M.M_I1IO_DRIVE_AIM_BUTTON_CORNER.render(
@@ -4854,7 +4840,7 @@ class TableMeasureWindow(QFrame):
 
     def _aim_patches(self) -> "list[str] | None":
         """The three corner patches of this page in aiming order, when its chart has no
-        crosses (None: it aims at crosses)."""
+        aiming marks (None: it aims at its brackets)."""
         names = [self._aim_patch(m) for m in (1, 2, 3)]
         return names if all(names) else None
 
@@ -4868,15 +4854,10 @@ class TableMeasureWindow(QFrame):
         return None
 
     def _corner_text(self) -> str:
-        """What lies at the top left of the page (or piece) that is laid now: mark 1, or on one
-        without crosses its first patch."""
+        """What lies at the top left of the page (or piece) that is laid now: its first strip
+        and that strip's first patch (with corner brackets or without)."""
         from workflow import measurement_messages as M
-        try:
-            patch = any(a.get("target") in ("patch", "bracket")      # item 80d: brackets too
-                        for a in self._sheet["pages"][self.job.page]["aim_points"])
-        except (KeyError, IndexError, TypeError, AttributeError):
-            patch = False
-        return tr(M._I1IO_CORNER_PATCH if patch else M._I1IO_CORNER_MARK)
+        return tr(M._I1IO_CORNER_PATCH)
 
     def _show_next_page(self, res) -> None:
         from workflow import measurement_messages as M
