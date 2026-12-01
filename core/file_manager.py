@@ -40,6 +40,7 @@ from __future__ import annotations
 import fnmatch
 import errno
 import json
+from contextlib import contextmanager
 import os
 import re
 import shutil
@@ -1160,6 +1161,101 @@ def meta_to_json(meta) -> dict:
 
 
 
+def _meta_unreadable(path: Path) -> bool:
+    """True when *path* exists but is not a JSON object ChromIQ can read, the
+    case :meth:`Run.load_meta` answers with a fresh RunMeta."""
+    if not path.exists():
+        return False
+    try:
+        return not isinstance(json.loads(path.read_text(encoding="utf-8")),
+                              dict)
+    except (OSError, ValueError):
+        return True
+
+
+@contextmanager
+def keep_run_uid(run):
+    """Put *run*'s :attr:`RunMeta.uid` back after the block replaces its
+    ``meta.json`` wholesale (the patch-set editor's Apply copies the editor's
+    file over it). Only the ``uid`` key is touched, written atomically, and
+    only when the block changed it; a failure is logged and changes nothing
+    else (the order then falls back to number order, as for any stale one)."""
+    path = Path(run.meta_path)
+    before = ""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            before = str(raw.get("uid") or "")
+    except (OSError, ValueError):
+        before = ""
+    yield
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict) or str(raw.get("uid") or "") == before:
+            return
+        # The run's own value, never one the copied file brought along (it
+        # may be another run's).
+        if before:
+            raw["uid"] = before
+        else:
+            raw.pop("uid", None)
+        write_json_atomically(path, raw)
+    except (OSError, ValueError):
+        log.warning("could not keep the run uid in %s", path, exc_info=True)
+
+
+def new_run_uid() -> str:
+    """A fresh identity for :attr:`RunMeta.uid`."""
+    import uuid
+    return uuid.uuid4().hex
+
+
+def reconcile_run_order(runs, stored, uid_of) -> "tuple[list[str], bool]":
+    """The runs in the order they are LISTED, and whether a stored custom
+    order had to be dropped: ``(ids, reset)``.
+
+    *runs* is ``runs[]`` (number order), *stored* the manifest's
+    ``run_order``, *uid_of(run_id)* the run's :attr:`RunMeta.uid`. Pure: it
+    reads only through *uid_of* and writes nothing.
+
+    1. No stored order (absent, None, empty): *runs* as they are, not reset.
+    2. ANY entry that does not fit is a reason to drop the whole order:
+       not a ``{"id", "uid"}`` pair of strings, not a plain folder name, a
+       repeated id, an id ``runs[]`` no longer has, or a uid that is not the
+       run's own. Then *runs* as they are, and ``reset`` is True. Dropping
+       only the entry that does not fit would be wrong: an older ChromIQ's
+       Delete renumbers every run after the deleted one, so the entries that
+       still "fit" by id name other runs than the person put there.
+    3. Otherwise the stored ids, then every run the order does not name yet
+       (runs made since, by this ChromIQ or an older one), in number order.
+    """
+    runs = [r for r in runs]
+    if not stored:
+        return runs, False
+    if not isinstance(stored, list):
+        return runs, True
+    present = set(runs)
+    seen: "list[str]" = []
+    for entry in stored:
+        if not isinstance(entry, dict):
+            return runs, True
+        rid, uid = entry.get("id"), entry.get("uid")
+        if not isinstance(rid, str) or not isinstance(uid, str):
+            return runs, True
+        if not is_a_plain_folder_name(rid) or rid in seen \
+                or rid not in present:
+            return runs, True
+        try:
+            actual = uid_of(rid) or ""
+        except Exception:      # noqa: BLE001 — an unreadable run: not its own
+            return runs, True
+        if actual != uid:
+            return runs, True
+        seen.append(rid)
+    named = set(seen)
+    return seen + [r for r in runs if r not in named], False
+
+
 @dataclass
 class ProjectManifest:
     """The contents of ``project.json``."""
@@ -1181,6 +1277,15 @@ class ProjectManifest:
     #: and every run inherits it unless the run has its own
     #: (``print_settings["postscript"]`` of its ``meta.json``).
     print_settings: dict = field(default_factory=dict)
+    #: The order the person chose for LISTING the runs (Change Order, Knut
+    #: 2026-11-30). DISPLAY ONLY: folders, run numbers and ``runs[]`` keep
+    #: number order. Each entry is ``{"id": "run3", "uid": "<RunMeta.uid>"}``:
+    #: the uid lives in the run's own ``meta.json`` and moves with the folder,
+    #: so an order an OLDER ChromIQ has made stale (its Delete renumbers, then
+    #: a new run takes a freed number) is recognised, and the list falls back
+    #: to number order (:func:`reconcile_run_order`). None = never reordered,
+    #: and then the key is not written at all (:meth:`Project.save_manifest`).
+    run_order: "list | None" = None
 
     @classmethod
     def fresh(cls, target_name: str) -> "ProjectManifest":
@@ -1358,6 +1463,15 @@ class RunMeta:
     #: `REPORT_TYPE_DEFAULT` — today's report, so nothing on disk changes
     #: meaning on the day the pulldown arrives.
     report_type: str = ""
+    #: This run's identity, made once when the run is created and never
+    #: changed: it moves with the folder when a Delete renumbers the runs.
+    #: The project's custom run order (``ProjectManifest.run_order``) names
+    #: each run by it as well as by its id, so an order that no longer fits
+    #: the folders is recognised. Empty for a run made before 4.3.82 until
+    #: the first Change Order gives it one. Not set by :meth:`fresh`, which
+    #: also stands in for an unreadable ``meta.json``: a new random value on
+    #: every read would never match.
+    uid: str = ""
 
     @classmethod
     def fresh(cls, run_id: str, parent: str | None = None) -> "RunMeta":
@@ -3788,6 +3902,8 @@ def _move_aside_conflict(path: Path) -> "Path | None":
 DUPLICATE_META_FRESH: frozenset = frozenset({
     # Identity — the copy is its own run, made now.
     "run_id", "created_at",
+    # The copy's own identity for the custom run order, given by `new_run`.
+    "uid",
     # Set explicitly to the source; inherited, a chain of copies would all
     # point at the first run instead of at the one they came from.
     "duplicated_from",
@@ -4268,7 +4384,11 @@ class Project:
         ``write_text`` is not something this round could drive.
         """
         self._root.mkdir(parents=True, exist_ok=True)
-        write_json_atomically(self.manifest_path, meta_to_json(self._manifest))
+        data = meta_to_json(self._manifest)
+        # A project nobody reordered writes exactly the file it always wrote.
+        if data.get("run_order") is None:
+            data.pop("run_order", None)
+        write_json_atomically(self.manifest_path, data)
 
     def write_readme(self) -> None:
         """Write a user-facing "Where are my files.txt" at the project root.
@@ -4500,7 +4620,147 @@ class Project:
         self._manifest.current_run = run_id
         self.save_manifest()
 
-    def set_runs(self, run_ids: "list[str]", *, current: str) -> None:
+    # ---- the order the runs are LISTED in (Change Order, Knut 2026-11-30)
+    def _run_uid(self, run_id: str) -> str:
+        """The run's :attr:`RunMeta.uid` as stored, "" when it has none."""
+        run = Run(self, run_id)
+        if not run.meta_path.exists():
+            return ""
+        return str(getattr(run.load_meta(), "uid", "") or "")
+
+    def run_order_state(self) -> "tuple[list[str], bool]":
+        """``(the run ids as listed, whether a stored order no longer fits)``,
+        see :func:`reconcile_run_order`. Writes nothing."""
+        return reconcile_run_order(self._manifest.runs,
+                                   self._manifest.run_order, self._run_uid)
+
+    def ordered_run_ids(self) -> "list[str]":
+        """The run ids in the order the person chose to list them. Number
+        order when they never chose one, or when their order no longer fits.
+        :meth:`all_runs` stays in number order for everything else."""
+        return self.run_order_state()[0]
+
+    def ordered_runs(self) -> "list[Run]":
+        return [Run(self, rid) for rid in self.ordered_run_ids()]
+
+    def run_positions(self) -> "dict[str, int]":
+        """``{run id: its place in the list, from 1}`` while the project has a
+        custom order that fits, else ``{}``. The "#" of "#2 (run 3)": shown
+        only for a project somebody reordered, so a project that was never
+        reordered looks exactly as it always did."""
+        ids, reset = self.run_order_state()
+        if reset or not self._manifest.run_order \
+                or ids == list(self._manifest.runs):
+            return {}
+        return {rid: i for i, rid in enumerate(ids, start=1)}
+
+    def has_custom_run_order(self) -> bool:
+        return bool(self.run_positions())
+
+    def stored_run_order_ids(self) -> "list[str] | None":
+        """The ids the stored order names, as stored, or None without one.
+        For :mod:`core.run_delete`, which remaps them in its own save."""
+        stored = self._manifest.run_order
+        if not stored or not isinstance(stored, list):
+            return None
+        return [e.get("id") for e in stored if isinstance(e, dict)]
+
+    def set_run_order(self, ids: "list[str]") -> None:
+        """Store the order the person chose (Apply in Change Order).
+
+        *ids* must be ``runs[]`` rearranged: every run once, nothing else, or
+        ``ValueError`` and nothing is written. An order equal to number order
+        removes the key. A run without a uid yet (made before 4.3.82) gets one
+        in its ``meta.json`` first, as does a uid two runs share (an older
+        ChromIQ's duplicate copies it). On ``OSError`` the previous order is
+        put back in memory and the error raised.
+        """
+        ids = [str(i) for i in ids]
+        runs = list(self._manifest.runs)
+        if len(ids) != len(set(ids)) or sorted(ids) != sorted(runs):
+            raise ValueError(f"not an order of this project's runs: {ids}")
+        previous = self._manifest.run_order
+        if ids == runs:
+            self._manifest.run_order = None
+        else:
+            entries, taken = [], set()
+            for rid in ids:
+                run = Run(self, rid)
+                uid = ""
+                if run.dir.is_dir() and not _meta_unreadable(run.meta_path):
+                    # An UNREADABLE meta.json is never written over: load_meta
+                    # stands in a fresh RunMeta for it, and saving that would
+                    # replace whatever the file still holds (its description,
+                    # its limits) for a display-only order. The run keeps no
+                    # uid; "" is what it reads as, so the order still fits.
+                    meta = run.load_meta()
+                    uid = str(getattr(meta, "uid", "") or "")
+                    if not uid or uid in taken:
+                        meta.uid = uid = new_run_uid()
+                        run.save_meta(meta)
+                if uid:
+                    taken.add(uid)
+                entries.append({"id": rid, "uid": uid})
+            self._manifest.run_order = entries
+        try:
+            self.save_manifest()
+        except OSError:
+            self._manifest.run_order = previous
+            raise
+
+    def run_order_after_delete(self, deleted: str, mapping: dict,
+                               survivors: "list[str]") -> "list | None":
+        """The stored order as it must read once *deleted* is gone and the
+        runs after it renumbered by *mapping* (old id -> new id), for the
+        same save that rewrites ``runs[]``. Each run keeps its uid (it moves
+        with the folder). None when the project has no custom order that
+        fits, or when what is left is plain number order."""
+        if not self.has_custom_run_order():
+            return None
+        out = [{"id": mapping.get(e["id"], e["id"]), "uid": e["uid"]}
+               for e in self._manifest.run_order if e["id"] != deleted]
+        ids = [e["id"] for e in out]
+        if ids + [r for r in survivors if r not in ids] == list(survivors):
+            return None
+        return out
+
+    def forget_stale_run_order(self) -> bool:
+        """Drop a stored order that no longer fits the runs, and say so once:
+        True only on the call that dropped it. The list is in number order
+        either way; this makes the file say so too, so the person is told
+        once (M-RUN-ORDER-RESET) and not on every refresh. A file that cannot
+        be written changes nothing (the list still falls back) and is tried
+        again next time."""
+        if not self._manifest.run_order:
+            return False
+        _ids, reset = self.run_order_state()
+        if not reset:
+            return False
+        if self.schema_too_new:
+            # A project a NEWER ChromIQ wrote is never rewritten by a refresh
+            # (as `set_print_setting`): its order may be in a form this build
+            # does not know. The list falls back anyway.
+            return False
+        if getattr(self, "unfinished_delete", None) is not None:
+            # A delete a crash left unfinished: opening the project writes
+            # nothing (core.renumber_journal); the list falls back anyway.
+            return False
+        log.warning("%s: the custom run order no longer fits the runs (an "
+                    "older ChromIQ changed them?); back to number order",
+                    self.manifest_path)
+        previous = self._manifest.run_order
+        self._manifest.run_order = None
+        try:
+            self.save_manifest()
+        except OSError:
+            self._manifest.run_order = previous
+            log.warning("could not write %s", self.manifest_path,
+                        exc_info=True)
+            return False
+        return True
+
+    def set_runs(self, run_ids: "list[str]", *, current: str,
+                 order: "list | None | object" = ...) -> None:
         """Replace the manifest's run list wholesale (#130, Knut 2026-07-28).
 
         Only :mod:`core.run_delete` uses this: after a run is deleted the
@@ -4511,6 +4771,10 @@ class Project:
         """
         self._manifest.runs = list(run_ids)
         self._manifest.current_run = current
+        if order is not ...:
+            # The custom run order, remapped by the caller, in the SAME save
+            # as `runs[]`, so the two never disagree on disk.
+            self._manifest.run_order = order or None
         self.save_manifest()
 
     def new_run(self, *, preconditioning_from: Run | None = None) -> Run:
@@ -4525,6 +4789,7 @@ class Project:
         new_run.ensure_dir()
 
         meta = RunMeta.fresh(run_id)
+        meta.uid = new_run_uid()
         if preconditioning_from is not None:
             if not preconditioning_from.profile_icc.exists():
                 raise FileNotFoundError(
@@ -5816,6 +6081,12 @@ class ProjectPeek:
     #: current run is empty can still hold four finished ones, and joining it
     #: unannounced is what Basti asked to be told about (2026-08-27).
     runs: tuple = ()
+    #: ``((run id, its "#" place), …)`` while the project lists its runs in an
+    #: order the person chose (Change Order), worked out by the SAME rule as
+    #: the bar's list (:func:`reconcile_run_order`), so one run has one "#"
+    #: everywhere. Empty without a custom order. A folder the manifest does
+    #: not list has no place.
+    run_positions: tuple = ()
 
     @property
     def holds_anything(self) -> bool:
@@ -5927,6 +6198,26 @@ def peek_project(root: "Path | None") -> ProjectPeek:
     if not run_id:
         run_id = runs[0] if runs else "run1"
 
+    # THE ORDER THE PERSON CHOSE (Change Order), by the bar's own rule, so the
+    # chart-load picker lists the runs and numbers them as the bar does.
+    # After the fallback above: `run_id` is the manifest's, never "#1".
+    positions: "tuple" = ()
+    if data.get("run_order"):
+        def _uid_of(rid: str) -> str:
+            try:
+                meta = json.loads((root / "runs" / rid / "meta.json")
+                                  .read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                # Missing or unreadable reads as no uid, as `Run.load_meta`
+                # makes it read for the bar, so the two lists agree.
+                return ""
+            return str(meta.get("uid") or "") if isinstance(meta, dict) else ""
+        ordered, reset = reconcile_run_order(runs, data.get("run_order"),
+                                             _uid_of)
+        if not reset and ordered != runs:
+            runs = ordered
+            positions = tuple((rid, i) for i, rid in enumerate(ordered, 1))
+
     # v1 kept everything flat in the project folder; v2+ put it in runs/runN/.
     # A CALIBRATION IS WORK TOO. It lives in the project's own `cal/`, shared
     # by every run, and a project that holds only a calibration used to read as
@@ -6005,9 +6296,11 @@ def peek_project(root: "Path | None") -> ProjectPeek:
     current = next((r for r in peeked if r.id == run_id), None)
     if current is None:
         return ProjectPeek(root, exists=True, run_id=run_id,
-                           calibration=calibration, runs=peeked)
+                           calibration=calibration, runs=peeked,
+                           run_positions=positions)
 
     return ProjectPeek(root, exists=True, run_id=run_id, chart=current.chart,
                        measurement=current.measurement, profile=current.profile,
                        verifications=current.verifications,
-                       calibration=calibration, runs=peeked)
+                       calibration=calibration, runs=peeked,
+                       run_positions=positions)
