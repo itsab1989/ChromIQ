@@ -261,9 +261,9 @@ INVENTORY: "tuple[Check, ...]" = (
     _c("strip_label_top_mm", STRIP_LABELS, "text_edge_fit", "top", "T + helper markers", "frame"),
     _c("underline as part of the label (label_ink_bottom_mm)", STRIP_LABELS, "raster / tab_chart", "top",
        "T + top margin", "furniture"),
-    _c("strip letters into their neighbours", STRIP_LABELS, "tab_chart", "top", "label size", "hook"),
+    _c("strip letters into their neighbours", STRIP_LABELS, "tab_chart", "top", "label size", "furniture"),
     _c("strip letters held sideways (Label offset X)", SIDE_TEXT, "raster.strip_label_x_plan", "side",
-       "Sides", "hook"),
+       "Sides", "furniture"),
     # the bottom (Top: the sheet text with B; Left: the page's right, with Sides)
     _c("sheet_text_overlap", SHEET_TEXT, "text_edge_fit", "bottom", "B + bottom margin", "frame"),
     _c("bottom_text_block_overlap", SHEET_TEXT, "text_edge_fit / tab_chart", "bottom", "B", "frame"),
@@ -293,7 +293,7 @@ INVENTORY: "tuple[Check, ...]" = (
     _c("text_distance_off_sheet", EVERY_EDGE, "geometry (off-sheet)", "all", "T, B, Sides", "frame"),
     _c("ruler_markers_off_sheet", EVERY_EDGE, "geometry (off-sheet)", "all", "helper markers", "frame"),
     _c("furniture_off_sheet (offset, labels)", EVERY_EDGE, "geometry (off-sheet)", "all", "chart offset, "
-       "Label offset", "hook"),
+       "Label offset", "furniture"),
     _c("margin inspector: Measured from Preview, thresholds", EVERY_EDGE, "margin_inspector", "all",
        "the measured margins", "page"),
     _c("printer edges: what falls into the unprinted edge", EVERY_EDGE, "printer_edges", "all",
@@ -337,7 +337,9 @@ def side_of_recipe(recipe_or_kw) -> str:
 #: TabChart._left_chart_text_notes`, as `tr()` literals, so the catalogues find them).
 LEFT_MESSAGES = ("letters_on_patches", "letters_past_sides", "letters_on_markers",
                  "numbers_past_t", "numbers_near_patches", "numbers_near_clip",
-                 "clip_on_patches", "name_past_b", "name_on_patches")
+                 "clip_on_patches", "name_past_b", "name_on_patches",
+                 "letters_held", "letters_near_neighbour", "letters_off_sheet",
+                 "numbers_off_sheet")
 
 #: what the 1 mm rule of Knut's answer 5 keeps between the patch numbers and their
 #: neighbours (the patches, the clip border)
@@ -469,4 +471,24 @@ def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
             if ov is not None:
                 add("bottom_text_block_overlap", "bottom", "name_on_patches", ov,
                     over=ov.overlap_mm)
+    # --- the build's own three: Label offset held, a letter near its neighbour, ink off
+    # the sheet (A's `furniture_of`: `chart.held_letters`, `chart.furniture_warnings`,
+    # the same decisions the Top chart's raster makes) --------------------------------------
+    shift = furniture.get("letter_shift")
+    if shift:
+        edge = "top" if shift.get("page_axis") == "y" else "left"
+        if shift.get("held"):
+            add("strip letters held sideways (Label offset X)", edge, "letters_held", shift,
+                asked=float(shift["asked_mm"]), used=float(shift["used_mm"]))
+        if shift.get("near_neighbour"):
+            add("strip letters into their neighbours", edge, "letters_near_neighbour",
+                shift, used=float(shift["used_mm"]), pitch=float(shift["pitch_mm"]),
+                half=int(float(shift["pitch_mm"]) / 2.0 * 10.0) / 10.0)
+    gone = furniture.get("off_sheet") or []
+    if any(g["what"] in ("letter", "underline") for g in gone):
+        add("furniture_off_sheet (offset, labels)", "left", "letters_off_sheet",
+            [g for g in gone if g["what"] != "number"])
+    if any(g["what"] == "number" for g in gone):
+        add("furniture_off_sheet (offset, labels)", "top", "numbers_off_sheet",
+            [g for g in gone if g["what"] == "number"])
     return out

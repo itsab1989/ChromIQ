@@ -29235,6 +29235,23 @@ class TabChart(QWidget):
                 "the bottom: {over:.1f} mm of it is on the patch area. Make "
                 "“Bottom” under “Margins (mm)” larger by about {over:.1f} mm."),
         }
+        from workflow import measurement_messages as _mm
+        words.update({
+            "letters_held": tr(
+                "⚠ “Y” next to “Label offset” asks for {asked:.1f} mm, and the "
+                "strip letters are printed at {used:.1f} mm instead. Any further, "
+                "and the first or last letter would come too close to the top or "
+                "bottom edge of the paper. The patches do not move. To keep this "
+                "message away, type a smaller value."),
+            "letters_near_neighbour": tr(
+                "“Y” next to “Label offset” moves the strip letters {used:.1f} mm, "
+                "more than half the distance between two strips ({half:.1f} mm of "
+                "{pitch:.1f} mm), so each letter now stands nearer the next strip "
+                "than its own. Check that every strip still shows the letter you "
+                "expect."),
+            "letters_off_sheet": tr(_mm._I1IO_LETTERS_OFF_SHEET),
+            "numbers_off_sheet": tr(_mm._I1IO_NUMBERS_OFF_SHEET),
+        })
         out = [words[x.message].format(**x.values) for x in found]
         return list(out), list(out)
 

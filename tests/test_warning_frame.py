@@ -253,7 +253,7 @@ def test_the_inventory_names_every_hook_and_every_check_once():
     names = [c.name for c in wf.INVENTORY]
     assert len(names) == len(set(names))
     assert {c.left_status for c in wf.INVENTORY} <= {"frame", "furniture", "hook", "page"}
-    assert wf.checks("hook") and wf.HOOKS
+    assert not wf.checks("hook") and wf.HOOKS     # every hook is answered (A, 5167202f1, e73c382d4)
     # every overlap and edge law of text_edge_fit is in the inventory
     import inspect
     laws = {n for n, f in inspect.getmembers(tef, inspect.isfunction)
