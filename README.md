@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.82-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.83-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue">
@@ -740,6 +740,11 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.83: "Change Order" now opens from a line at the end of the open
+>   "Profile run" list instead of a button on the bar, the Run Description help
+>   suggests one way to name runs, the red short-patch warning for the i1Pro
+>   family appears only below 7.0 mm (X-Rite's own minimum), and three option
+>   lists on the Measure tab now always follow their checkbox.
 > - New in 4.3.82: a "Change Order" button between Duplicate and Delete lets
 >   you move runs up and down in the "Profile run" list; run numbers and
 >   folders stay as they are, and every run list follows the same order. The

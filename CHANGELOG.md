@@ -1,5 +1,26 @@
 # Changelog
 
+## v4.3.83
+
+**Change Order opens from the run list, better Run Description examples, and a calmer short-patch warning for the i1Pro.**
+
+### New
+
+- **Change Order now opens from the run list (Knut).** The "Change Order" button from 4.3.82 is gone from the bar. Instead, the open "Profile run" list ends with the line "To change the order of listed profile runs, click here.", like the note under the preset list on Create Chart, in the colour of the tab you are on. The line is hidden where changing the order is not possible: with one run, in Calibration, and while measuring or building.
+- **Better examples for the Run Description (Knut).** The (i) help now suggests one way to name runs so they are easy to tell apart, for example Brilliant_Supreme_Matte_230gsm_Media-EM_HighQ_M0_1944p_2026.10.21 (paper, type, weight, printer media setting, quality, measure mode, number of patches, date). Any text still works.
+
+### Changed
+
+- **Short patches on the i1Pro (Knut).** The red warning about short patches now appears for the i1Pro, i1Pro 2 and i1Pro 3 only below 7.0 mm along the strip, which is X-Rite's own minimum in i1Profiler. From 7 to 10 mm there is only a calm note in the log about reading each strip at a steady pace. Before, 50 of the 80 built-in i1Pro presets showed the warning; now none does. The ColorMunki and the i1Pro 3 Plus keep their limits.
+
+### Fixed
+
+- **Option lists on the Measure tab could be used while their box was off (Knut).** "Spectral filter type (-F)", "XRGA instrument correction (-A)" and "Patch consistency tolerance (-T)" were sometimes active with their checkbox off when the tab was opened. They now always follow their checkbox.
+
+### Known issues
+
+- The changed texts are proposed: they are shown in the app and wait for approval, as usual.
+
 ## v4.3.82
 
 **Change Order for the runs of a project, and every firmware of the i1iO 2 table is accepted (Beta).**
