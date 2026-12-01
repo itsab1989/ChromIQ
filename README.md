@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.78-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.79-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue">
@@ -740,6 +740,10 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.79: on the i1iO table (Beta), "Guided, step by step
+>   measurement" is now off by default, and the first measurement on a table
+>   that ChromIQ has no record of a completed measurement for is still guided.
+>   If you switched it on, it stays on.
 > - New in 4.3.78: on Create Chart, the project name, Run Description and Run
 >   Chart Notes fields show their text from the beginning, with the full text
 >   in the tooltip, and the Profile run list shows each run's description under

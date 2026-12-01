@@ -1,5 +1,24 @@
 # Changelog
 
+## v4.3.79
+
+**i1iO table (Beta): "Guided, step by step measurement" is now off by default, and the first measurement on a new table is still guided.**
+
+### New
+
+- **On the i1iO table (Beta), "Guided, step by step measurement" is now off by default.** The table owner's real measurements without it went cleanly from start to finish, so ChromIQ no longer asks you before each step unless you want it to. If you had switched it on yourself, it stays on: your stored choice is kept. You can change it at any time in Preferences > Beta.
+- **The first measurement on a new table is still guided.** If ChromIQ has no record of a completed measurement on a table, its first measurement there is always guided step by step, and a notice tells you why. Later measurements follow your setting. A table that ChromIQ cannot identify always stays guided.
+- **The consent page is shown once more.** Its wording now explains the new default, so ChromIQ asks you to read and confirm it one more time before the next table measurement.
+
+### Fixed
+
+- **A line in the session log no longer says that a row is read again at 61 mm/s when the automatic patch-by-patch reading takes it.** The line is now written only when the row really is read again at ChromIQ's own speed, after you choose to read it again.
+
+### Known issues
+
+- The new texts for the first guided measurement and the consent page are proposed: they are shown in the app and wait for approval, as usual.
+- The rule that the first measurement on a new table is guided has been tested on the simulated table only, not yet on a real table.
+
 ## v4.3.78
 
 **Long texts on Create Chart are shown from their beginning, the Profile run list shows each run's description, and Delete run is safer.**
