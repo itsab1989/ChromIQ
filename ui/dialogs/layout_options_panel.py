@@ -569,6 +569,43 @@ def i1io_underline_help() -> str:
         "distance, which can cost a row of patches.")
 
 
+def strip_label_position_help() -> str:
+    """The (i) of "Strip label position" (the i1iO redesign, step 5; Knut,
+    2026-12-01). Offered for the i1iO only for now (Knut's answer 4)."""
+    return tr(
+        "Where the strip letters stand.\n\n"
+        "**Top:** above each strip, and the strips run down the page, as on "
+        "every ChromIQ chart.\n\n"
+        "**Left:** at the start of each strip, and the strips run across the "
+        "page from left to right. The patch numbers then stand along the top, "
+        "and the line with the chart's name along the bottom. The i1iO table "
+        "needs Left, because its arm reads each strip in one move from left to "
+        "right.\n\n"
+        "The text distances keep their meaning: “T” is the top edge, “B” the "
+        "bottom edge and “Sides” the left and right edges. With Left the strip "
+        "letters stand next to the strips, and “Sides” is the closest they may "
+        "come to the left edge; ChromIQ warns you when they come closer.\n\n"
+        "For now only the i1iO offers this choice.\n\n"
+        "**Default:** Left for the i1iO.")
+
+
+def strip_label_top_refused() -> str:
+    """Why "Top" is greyed in "Strip label position" for the i1iO."""
+    return tr(
+        "The i1iO table reads every strip in one move along its arm, from "
+        "left to right, so its strips must run across the sheet.")
+
+
+def i1io_clip_side_reason() -> str:
+    """Why "Left" and "Right" are greyed in the clip border's "Side" for the
+    i1iO (its band runs along the top since the redesign)."""
+    return tr(
+        "On an i1iO chart the clip border runs along the top. The left edge "
+        "holds the strip letters and the blank paper before patch 1, the right "
+        "edge the blank paper the arm runs out on, and the bottom the line "
+        "with the chart's name.")
+
+
 def i1io_aim_marks_title() -> str:
     return tr("Aiming marks (i1iO)")
 
@@ -2573,6 +2610,28 @@ class LayoutOptionsPanel(QWidget):
                     tr("Label offset"),
                     tr(LABEL_OFFSET_HELP) + "\n\n" + tr(CLIP_RULE_SINCE_4314),
                     self))
+        # "STRIP LABEL POSITION" (the i1iO redesign, step 5; Knut, 2026-12-01):
+        # built only while the i1iO Beta is on, so with it off the panel is
+        # the panel it was, widget for widget; shown for the i1iO only (Knut's
+        # answer 4: Left is offered for the i1iO only for now).
+        from workflow.i1io.support import i1io_enabled as _io_on_sl
+        if _io_on_sl():
+            self.strip_side_box = ElidingComboBox(self)
+            self.strip_side_box.addItem(tr("Top"), "top")
+            self.strip_side_box.addItem(tr("Left"), "left")
+            _top = self.strip_side_box.model().item(0)
+            if _top is not None:
+                _top.setEnabled(False)
+                _top.setToolTip(strip_label_top_refused())
+            self.strip_side_box.setCurrentIndex(1)
+            self._strip_side_tip = TooltipButton(
+                tr("Strip label position"), strip_label_position_help(), self)
+            self._strip_side_row = add_row(
+                sig3, 5, tr("Strip label position:"), self.strip_side_box,
+                tip=self._strip_side_tip)
+            for _w in self._strip_side_row:
+                if _w is not None:
+                    _w.setVisible(False)          # shown for the i1iO only
         # A person touching ANY of these ten answers "this chart owns its label
         # style" — the same shape as `_row_indicators_touched` above. Wired
         # after construction so the widget wiring above stays readable, and
@@ -4254,12 +4313,13 @@ class LayoutOptionsPanel(QWidget):
             "ind_italic", "underline_mode", "underline_thickness",
             "underline_gap", "ind_align_left", "ind_align_center",
             "ind_align_right", "chart_text_font", "chart_text_size",
-            "ct_bold", "ct_italic"))
+            "ct_bold", "ct_italic", "strip_side_box"))
 
     def _i1io_clip_controls(self) -> tuple:
         """The clip-border controls an i1iO chart reads (all but the side)."""
         return tuple(getattr(self, n, None) for n in (
-            "clip_enable", "clip_width", "clip_content_mode", "clip_text",
+            "clip_enable", "clip_side", "clip_width", "clip_content_mode",
+            "clip_text",
             "clip_flip_180", "clip_insert_btn", "clip_text_font",
             "clip_text_size", "clip_image_path", "clip_image_browse",
             "clip_image_rotation", "clip_image_scale", "clip_image_offx",
@@ -4271,8 +4331,9 @@ class LayoutOptionsPanel(QWidget):
                          "area_ratio", "area_cols", "area_rows"), "layout"),
         **dict.fromkeys(("pscale", "sscale"), "scale"),
         "mode": "mode",
-        # the clip border is an option (2026-11-13): only its side is fixed
-        "clip_side": "clip_side",
+        # the clip border is an option (2026-11-13); its side is "Top" since
+        # the redesign, Left and Right greyed in the list with their reason
+        # (`_i1io_show_top_side`)
         "cm_stagger_cb": "stagger",
         "use_instr_margins": "instr_margins",
         "hex_flat_top_cb": "hex",
@@ -4814,6 +4875,8 @@ class LayoutOptionsPanel(QWidget):
 
     def _i1io_show_layout(self, on: bool) -> None:
         self._i1io_show_shape(on)
+        self._i1io_show_strip_side(on)
+        self._i1io_show_top_side(on)
         box = getattr(self, "i1io_layout", None)
         if box is None:
             return
@@ -4824,6 +4887,73 @@ class LayoutOptionsPanel(QWidget):
         self._i1io_layout_tip.set_live_note("")
         if on:
             self._i1io_sync_layout()
+
+    def _i1io_show_strip_side(self, on: bool) -> None:
+        """The "Strip label position" row, for the i1iO only: on Left, its
+        one choice for now ("Top" greyed with its reason)."""
+        box = getattr(self, "strip_side_box", None)
+        if box is None:
+            return
+        for w in self._strip_side_row:
+            if w is not None:
+                w.setVisible(on)
+        b = box.blockSignals(True)
+        try:
+            box.setCurrentIndex(max(0, box.findData("left")))
+        finally:
+            box.blockSignals(b)
+
+    def _i1io_show_top_side(self, on: bool) -> None:
+        """The clip border's "Side" for the i1iO: "Top" is added to the list
+        and chosen, Left and Right stay in it greyed with their reason
+        (`i1io_clip_side_reason`). Leaving the i1iO takes "Top" out again and
+        gives back the side that was chosen before, so every other
+        instrument's list is the list it always was."""
+        box = getattr(self, "clip_side", None)
+        if box is None:
+            return
+        model = box.model()
+        was = box.blockSignals(True)
+        try:
+            i = box.findData("top")
+            if on:
+                if i < 0:
+                    self._i1io_side_before = box.currentData() or "left"
+                    box.addItem(tr("Top"), "top")
+                    i = box.findData("top")
+                why = i1io_clip_side_reason()
+                for k in range(box.count()):
+                    item = model.item(k)
+                    if item is not None and box.itemData(k) != "top":
+                        item.setEnabled(False)
+                        item.setToolTip(why)
+                box.setCurrentIndex(i)
+                return
+            if i < 0:
+                return
+            box.removeItem(i)
+            for k in range(box.count()):
+                item = model.item(k)
+                if item is not None:
+                    item.setEnabled(True)
+                    item.setToolTip("")
+            j = box.findData(getattr(self, "_i1io_side_before", "left"))
+            box.setCurrentIndex(max(0, j))
+        finally:
+            box.blockSignals(was)
+
+    def _i1io_landscape_recipe(self, r):
+        """*r*, a recipe the panel wrote while the i1iO is chosen, in the
+        landscape sheet's words (the i1iO redesign, step 5): "Strip label
+        position" Left, `i1io_field_frame` 1 and the rule version the panel
+        holds (`_i1io_rules`: the loaded recipe's, so a re-save never changes
+        the next build; 1 for a chart begun on the i1iO now)."""
+        from dataclasses import replace
+
+        from workflow.layout_engine.page_frame import recipe_to_landscape
+        r = recipe_to_landscape(replace(r, i1io_field_frame=0))
+        return replace(r, strip_label_side="left", clip_side="top",
+                       i1io_rules=int(getattr(self, "_i1io_rules", 1)))
 
     def _i1io_show_marks_slot(self, saved: dict) -> None:
         """While the i1iO is chosen, its "Aiming marks" row (label, combo
@@ -4908,7 +5038,8 @@ class LayoutOptionsPanel(QWidget):
             r = src() if callable(src) else self.get_recipe()
         except Exception:      # noqa: BLE001
             r = self.get_recipe()
-        out = {"kw": {**r.build_kwargs(), "instrument": "IO2"},
+        from workflow.i1io.chart import as_upright
+        out = {"kw": as_upright({**r.build_kwargs(), "instrument": "IO2"}),
                "sheet_text": r.chart_text or "", "name": "", "pages": 1,
                "paper_label": (self.paper.currentText()
                                if getattr(self, "paper", None) is not None
@@ -5048,6 +5179,9 @@ class LayoutOptionsPanel(QWidget):
         previous instrument's (the FD-9's H1 lesson)."""
         from workflow.i1io.table_facts import (PATCH_ACROSS_MM, PATCH_ALONG_MM,
                                                ROW_GAP_MM, SPACER_MODE)
+        # a chart begun on the i1iO now is laid out by Knut's rules (rule
+        # version 1, `page_frame.RULES_KEY`)
+        self._i1io_rules = 1
         self.patch_x.setValue(PATCH_ACROSS_MM.value)
         self.patch_y.setValue(PATCH_ALONG_MM.value)
         self.strip_gap.setValue(ROW_GAP_MM.value)
@@ -5172,6 +5306,8 @@ class LayoutOptionsPanel(QWidget):
             control.setToolTip(why)
         # item 80d: and what an i1iO honeycomb does not read, with its own reason
         self._i1io_hex_hold()
+        # …and the clip border's side, which a loaded recipe has just set
+        self._i1io_show_top_side(True)
 
     def _fd9_fixed_shown(self) -> dict:
         """What the greyed controls show while the FD-9 is selected: the
@@ -8779,6 +8915,15 @@ class LayoutOptionsPanel(QWidget):
                     self._fd9_clip_chosen = r.fd9_clip_border is not None
                 if r.instrument == "IO2" and getattr(self, "_i1io_support",
                                                      False):
+                    # THE RULE VERSION IS THE RECIPE'S (decision B5): an old
+                    # save stays a 4.3.83 chart through every re-save
+                    self._i1io_rules = int(getattr(r, "i1io_rules", 0) or 0)
+                    if getattr(r, "i1io_field_frame", 0):
+                        # the boxes hold the upright page's words (step 5,
+                        # part 1); the recipe is stored in the landscape's
+                        from workflow.layout_engine.page_frame import (
+                            recipe_to_upright)
+                        r = recipe_to_upright(r)
                     # THE i1iO's CLIP BORDER IS ITS OWN FIELD (off by
                     # default), not the Content box: a recipe saved before
                     # the option carries the recipe default "notes" there,
@@ -9379,6 +9524,11 @@ class LayoutOptionsPanel(QWidget):
             # loaded chart's own page values, until the person changes them
             from ui.dialogs import page_output_panel as _pop
             _pop.apply_to_recipe(self, r)
+        if (r.instrument == "IO2"
+                and getattr(self, "_i1io_saved", None) is not None):
+            # an i1iO chart is a landscape chart: its recipe in the landscape
+            # sheet's words (the i1iO redesign, step 5)
+            r = self._i1io_landscape_recipe(r)
         return r
 
 

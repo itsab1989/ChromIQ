@@ -456,6 +456,9 @@ def landscape_recipe_to_old(d: Mapping) -> dict:
     out["helper_markers_sides"] = bool(d.get("helper_markers_top_bottom", True))
     if str(d.get("clip_side") or "") == "top":
         out["clip_side"] = "left"
+    if "strip_label_side" in d:
+        # the 4.3.83 frame draws its strip letters along the upright page's top
+        out["strip_label_side"] = "top"
     out.pop(FIELD_FRAME_KEY, None)
     return out
 
@@ -472,7 +475,8 @@ def recipe_to_upright(recipe):
 
 def _convert_recipe(recipe, how):
     from dataclasses import replace
-    names = ("instrument", "i1io_clip_border", FIELD_FRAME_KEY) + CONVERTED_FIELDS
+    names = ("instrument", "i1io_clip_border", FIELD_FRAME_KEY,
+             "strip_label_side") + CONVERTED_FIELDS
     d = {n: getattr(recipe, n) for n in names if hasattr(recipe, n)}
     new = how(d)
     if hasattr(recipe, FIELD_FRAME_KEY):

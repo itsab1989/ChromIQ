@@ -629,6 +629,18 @@ def hex_area_size_mm(kw: dict) -> "float | None":
     return math.floor(lo * 1000.0) / 1000.0   # (never rounded past what holds)
 
 
+def as_upright(kw: dict) -> dict:
+    """*kw* (build kwargs of an i1iO chart) in the words of the 4.3.83 build: a
+    chart with "Strip label position: Left" (the landscape page's words, what
+    Create Chart's panel writes since the i1iO redesign, step 5) through
+    `workflow.i1io.left_layout.upright_kwargs`; anything else as it is. The
+    margins `least_margins_mm` gives back are then the upright page's."""
+    if str(kw.get("strip_label_side") or "top") == "top":
+        return kw
+    from workflow.i1io.left_layout import upright_kwargs
+    return upright_kwargs({**kw, "instrument": kw.get("instrument") or "IO2"})
+
+
 def fixed_build_kwargs(kw: dict) -> dict:
     """*kw* (a layout-engine build-kwargs dict) with what an i1iO chart fixes:
     patch-first, centred, no edge spacers (they would print on the run-in), no
@@ -640,6 +652,7 @@ def fixed_build_kwargs(kw: dict) -> dict:
     table's limits: the patch size, the spacers (none, coloured or black and
     white; default coloured), the gaps, the labels and the margins. Used by
     the capacity estimate and by the build alike, so the two cannot disagree."""
+    kw = as_upright(kw)    # a Left chart's landscape words: its 4.3.83 form
     out = dict(kw)
     # Engine terms: patch_h is the length ALONG a strip (the scan), patch_w
     # the width across it.
@@ -815,6 +828,7 @@ def least_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
     strip letters' band, the brackets' bands or the printer's edge, the
     patch numbers and the clip border, as asked for. The build floors the
     margins with this, and Manual's margin boxes offer nothing below it."""
+    kw = as_upright(kw)    # a Left chart's landscape words: its 4.3.83 form
     labels = label_wishes(kw)
     top, right, bottom, left = F.margins_mm(
         labels.rows, labels.size, numbers=labels.columns,
