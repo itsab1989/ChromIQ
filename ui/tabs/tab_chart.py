@@ -85,6 +85,8 @@ from ui.tooltip_button import InfoDialog, TooltipButton
 from ui.widgets import TailFollowLog, add_log_row, fit_log_height, CollapsibleGroupBox, ElidingComboBox, NoScrollComboBox, NoScrollSpinBox, PatchGridButton, PrefixLockedLineEdit, HeadFirstLineEdit, WrappingCheckBox, icc_profile_paths, load_magenta_folder_icon, make_browse_button, open_file_dialog, reapply_ink, set_folder_icon, set_folder_twin_icon, set_ink, set_preset_icon
 from ui.warning_sign import inform, set_information_icon, set_question_icon
 from core.i18n import count_phrase, decimal_text, tr
+from ui.run_description_example import (RUN_DESCRIPTION_EXAMPLE,
+                                        RUN_DESCRIPTION_SHORT_EXAMPLE)
 from core.text_io import read_text
 from core.platform_paths import default_output_root
 from workflow.i1profiler_export import EXTRA_INK, export_from_ti1, parse_ti1
@@ -7413,7 +7415,8 @@ class TabChart(QWidget):
         g_desc_row.addWidget(self._guided_run_desc_lbl)
         self._guided_run_desc_edit = self._make_lineedit("", inner)
         self._guided_run_desc_edit.setPlaceholderText(
-            tr("e.g. PhotoRag Baryta, gloss, large chart"))
+            tr("e.g. {example}").format(
+                example=RUN_DESCRIPTION_SHORT_EXAMPLE))
         self._guided_run_desc_edit.textChanged.connect(
             self._on_run_description_edited)
         self._guided_run_desc_edit.editingFinished.connect(self._save_target_text)
@@ -8146,7 +8149,8 @@ class TabChart(QWidget):
         desc_row.addWidget(self._manual_run_desc_lbl)
         self._manual_run_desc_edit = self._make_lineedit("", w)
         self._manual_run_desc_edit.setPlaceholderText(
-            tr("e.g. PhotoRag Baryta, gloss, large chart"))
+            tr("e.g. {example}").format(
+                example=RUN_DESCRIPTION_SHORT_EXAMPLE))
         self._manual_run_desc_edit.textChanged.connect(
             self._on_run_description_edited)
         self._manual_run_desc_edit.editingFinished.connect(self._save_target_text)
@@ -22670,31 +22674,40 @@ class TabChart(QWidget):
     #: a column measured for whichever label happened to be first would clip or
     #: jump the moment the user changed Run type.
     def _run_description_tooltip(self) -> str:
-        """The help for "Run N Description" — Knut reviewed this wording in the
-        specification (#130 §7a) before it was built."""
+        """The help for "Run N Description". Knut reviewed the first wording in
+        the specification (#130 §7a); on 2026-12-01 he asked for a fuller
+        example, and his naming scheme is offered here as one suggestion."""
         return tr(
             "Optional, and empty unless you fill it in.\n\n"
             "A project usually holds several runs, and they are easy to confuse "
-            "once there are a few. This is where you say what makes this one "
-            "different: the paper, the finish, the chart size, or whatever you "
-            "vary. It is only a description — it does not change any file "
+            "once there are a few. A description that names the paper and the "
+            "settings you used makes each run easy to tell apart in the Profile "
+            "run list. It is only a description: it does not change any file "
             "name.\n\n"
-            "Many people find it easiest to settle on a pattern and stick to "
-            "it. For example, with the project named for the printer, paper "
-            "make, size and instrument:\n\n"
-            "    Printer profile project name:  Canon_Pro1000_Hahnemuehle_A4_i1Pro\n"
-            "    Run 1 Description:  PhotoRagBaryta_Glossy_Large\n"
-            "    Run 2 Description:  PhotoRagBaryta_Glossy_Small\n"
-            "    Run 3 Description:  PhotoRagBaryta_Matte_Large\n\n"
+            "One way that works well is to write the same details in the same "
+            "order every time, joined with underscores:\n\n"
+            "    1. paper maker and name\n"
+            "    2. paper type\n"
+            "    3. paper weight\n"
+            "    4. media setting in the printer driver\n"
+            "    5. print quality\n"
+            "    6. measure mode (M0, M1 or M2)\n"
+            "    7. number of patches\n"
+            "    8. date\n\n"
+            "For example:\n\n"
+            "    {example}\n\n"
+            "This is only a suggestion. Any text works, so leave out what you "
+            "never change and add whatever helps you.\n\n"
             "Whatever you type here is added to the end of the profile's own "
-            "description in the tab where you build the profile — that tab is "
-            "called “4. Build Profile”, or “4. Calibration & Profiling” when "
-            "calibration options are switched on in Preferences — so the "
-            "finished .icc carries it too. Unless you have written your own "
-            "description there, which is never overwritten.\n\n"
+            "description in the tab where you build the profile, so the "
+            "finished .icc carries it too. That tab is called “4. Build "
+            "Profile”, or “4. Calibration & Profiling” when calibration options "
+            "are switched on in Preferences. If you have written your own "
+            "description there, it is never overwritten.\n\n"
             "THIS STAYS WITH THE RUN. Restoring an earlier chart with "
             "“Restore Used Chart” does not change it, because it describes the "
-            "run and not the sheet of paper.")
+            "run and not the sheet of paper.").format(
+                example=RUN_DESCRIPTION_EXAMPLE)
 
     def _target_text_label_candidates(self) -> "list[str]":
         return [

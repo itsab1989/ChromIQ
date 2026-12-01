@@ -34,6 +34,7 @@ from ui.fade_scroll import FadeScrollArea
 from ui.styles import SPEC_MAGENTA, TAB_COLORS
 from ui.theme import APPEARANCE_NEUTRAL, accent_for
 from core.i18n import tr
+from ui.run_description_example import RUN_DESCRIPTION_EXAMPLE
 from core.platform_paths import file_manager_name
 from ui.keyboard_help import keys_for
 from core.logger import get_logger
@@ -413,13 +414,15 @@ WORKFLOWS: list[dict] = [
                   "on the page.").format(manager=file_manager_name())),
               (tr("Two boxes worth filling in while you are here"),
                tr("Both are optional and both start empty. “Run 1 "
-                  "Description” is your own note about what this attempt is, "
-                  "such as “PhotoRag Baryta, gloss, large chart”. It follows "
-                  "the run, so you can tell run 1 from run 2 later, and "
-                  "ChromIQ offers it again at the end of the profile's "
+                  "Description” is your own note about what this attempt is. "
+                  "Name the paper and the settings, such as “{example}”, and "
+                  "the run is easy to find again in the Profile run list. It "
+                  "follows the run, so you can tell run 1 from run 2 later, "
+                  "and ChromIQ offers it again at the end of the profile's "
                   "description in step 4. “Run 1 Chart Notes” is printed ON "
                   "the sheet, which is what lets you tell two printed charts "
-                  "apart on the desk.")))),
+                  "apart on the desk.").format(
+                      example=RUN_DESCRIPTION_EXAMPLE)))),
             (2, tr("Move to the Print Chart tab, choose your printer and "
                 "media, check that the driver's colour management is OFF, "
                 "and click “Print All Pages”."),
