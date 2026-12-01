@@ -394,6 +394,35 @@ def engine_patch_bottom_mm(recipe, patches: int = 0) -> "Optional[float]":
         return None
 
 
+def landscape_report(report: "MarginReport") -> "MarginReport":
+    """*report*, read off the recorded geometry of a LANDSCAPE i1iO chart (the
+    i1iO redesign: its `.ti2` names the landscape frame, `page_frame.FRAME_KEYWORD`; its
+    record keeps the upright page's frame, `page_frame`), as the sheet is
+    shown: the four margins named for the edges of the landscape sheet, its
+    width and height swapped. The patch width and the strip length are the
+    same either way."""
+    from dataclasses import replace
+
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
+    t, r, b, l_ = landscape_margins_of_upright(
+        (report.top_mm, report.right_mm, report.bottom_mm, report.left_mm))
+    return replace(report, top_mm=t, right_mm=r, bottom_mm=b, left_mm=l_,
+                   page_w_mm=report.page_h_mm, page_h_mm=report.page_w_mm)
+
+
+def landscape_thresholds(th: "dict | None") -> "dict | None":
+    """A threshold row (``{"T", "R", "B", "L", …}``) of the upright page as the
+    landscape sheet names its edges (`landscape_report`)."""
+    if not th:
+        return th
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
+    keys = ("T", "R", "B", "L")
+    if not all(k in th for k in keys):
+        return th
+    turned = landscape_margins_of_upright(tuple(float(th[k]) for k in keys))
+    return {**th, **dict(zip(keys, turned))}
+
+
 def measure_from_engine(
     channels_path: "Path | str", page_idx: int = 0,
 ) -> "tuple[Optional[MarginReport], Optional[float]] | None":

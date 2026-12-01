@@ -9118,6 +9118,9 @@ class TabChart(QWidget):
         if _ready is not None:
             _ready.activated.connect(self._sync_manual_selection_from_panel)
         self._manual_layout_panel.changed.connect(self._refresh_manual_command_preview)
+        # "Stamp settings down the right edge" is greyed, with its reason,
+        # while the i1iO is chosen (the i1iO redesign, step 5)
+        self._manual_layout_panel.changed.connect(self._sync_i1io_side_stamp)
         # the panel's own lines for the log (an i1iO custom size turned upright)
         self._manual_layout_panel.notice.connect(self._on_log_line)
         # Picking SpectroScan + Hexagonal must grey the ruler-marker controls
@@ -10565,9 +10568,29 @@ class TabChart(QWidget):
                 if r.fd9_gap_mm is not None:
                     r = replace(r, inter_patch_mm=r.fd9_gap_mm,
                                 strip_gap_mm=r.fd9_gap_mm, fd9_gap_mm=None)
+        _io_landscape = False
+        if getattr(r, "instrument", None) == "IO2":
+            from workflow.i1io.support import i1io_enabled
+            if i1io_enabled():
+                # AN i1iO LAYOUT IS COMPARED IN THE LANDSCAPE SHEET'S WORDS (the
+                # redesign, step 5): the panel writes them, a preset stored by
+                # 4.3.83 holds the upright page's, and both are the same layout
+                from dataclasses import replace
+                from workflow.layout_engine.page_frame import recipe_to_landscape
+                if not getattr(r, "i1io_field_frame", 0):
+                    r = recipe_to_landscape(r)
+                r = replace(r, strip_label_side="left", clip_side="top",
+                            i1io_numbers_edge_mm=None)
+                _io_landscape = True
         overlay = getattr(self._settings, "apply_indicator_style", None)
         d = (overlay(r) if overlay is not None else r).to_dict()
         d.pop("label_style_explicit", None)
+        if _io_landscape:
+            # which rules lay it out is the recipe's provenance (an old save
+            # keeps 4.3.83's), and the letters' turn is the i1iO's own
+            for _k in ("i1io_rules", "indicator_rotation",
+                       "row_indicator_rotation"):
+                d.pop(_k, None)
         # Who chose the margins / the alignment (B8-965) is provenance, not a
         # value on the sheet: a preset loaded by name owns both through
         # `layout_explicit`, so the panel reports them there and not here, and
@@ -27969,6 +27992,55 @@ class TabChart(QWidget):
         except Exception:      # noqa: BLE001
             return False
 
+    def _sync_i1io_side_stamp(self, *_a) -> None:
+        """Grey "Stamp settings down the right edge" while Manual's panel has
+        the i1iO chosen (an i1iO chart never prints it: `workflow.i1io.chart.
+        fixed_build_kwargs`), with its reason; give it back as it was when
+        another instrument is chosen. Its tick is never changed."""
+        cb = getattr(self, "_manual_stamp_cmd_check", None)
+        panel = getattr(self, "_manual_layout_panel", None)
+        if cb is None or panel is None:
+            return
+        try:
+            on = bool(panel._i1io_chosen())
+        except Exception:      # noqa: BLE001 - a display rule
+            on = False
+        held = getattr(self, "_i1io_stamp_held", None)
+        if on and held is None:
+            from ui.dialogs.layout_options_panel import i1io_side_stamp_reason
+            self._i1io_stamp_held = (cb.isEnabled(), cb.toolTip())
+            cb.setEnabled(False)
+            cb.setToolTip(i1io_side_stamp_reason())
+        elif not on and held is not None:
+            self._i1io_stamp_held = None
+            cb.setEnabled(held[0])
+            cb.setToolTip(held[1])
+
+    def _chart_is_landscape(self) -> bool:
+        """The chart in the preview is a landscape i1iO chart (the i1iO
+        redesign): its `.ti2` says so, and its record keeps the upright page's
+        frame, which `_as_shown` turns."""
+        ti2 = getattr(self, "_margin_ti2", None)
+        if ti2 is None:
+            return False
+        try:
+            from workflow.i1io.support import i1io_enabled
+            if not i1io_enabled():
+                return False
+            from workflow.layout_engine import page_frame
+            return page_frame.chart_frame(ti2) == page_frame.LANDSCAPE
+        except Exception:      # noqa: BLE001 - an unreadable chart: as before
+            return False
+
+    def _as_shown(self, report):
+        """*report* from the chart's recorded geometry, with its edges named as
+        the preview shows the sheet (`margin_inspector.landscape_report` for a
+        landscape i1iO chart; any other chart's as it is)."""
+        if report is None or not self._chart_is_landscape():
+            return report
+        from workflow.margin_inspector import landscape_report
+        return landscape_report(report)
+
     def _i1io_chart_minimums(self, crosses: bool, plain):
         """The smallest margins ``(top, right, bottom, left)`` of the i1iO
         chart in the preview (review F7: Left showed 16.0 for a chart with a
@@ -28072,6 +28144,7 @@ class TabChart(QWidget):
             eng = measure_from_engine(ch, idx) if ch.is_file() else None
             if eng is not None:
                 report, _geom_ruler = eng
+                report = self._as_shown(report)
         if report is None:
             report = measure_margins(self._margin_tiffs[idx], dpi=dpi,
                                      ti2_path=self._margin_ti2)
@@ -28131,6 +28204,10 @@ class TabChart(QWidget):
             _t, _r, _b, _l = self._i1io_chart_minimums(
                 _crosses, (_t, _r, _b, _l))
             thresholds = {"T": _t, "B": _b, "L": _l, "R": _r}
+            if self._chart_is_landscape():
+                # named for the edges the preview shows (the i1iO redesign)
+                from workflow.margin_inspector import landscape_thresholds
+                thresholds = landscape_thresholds(thresholds)
 
         # Strip-length (ruler) limit: the per-combo value configured in
         # Preferences → Instrument Limits wins; else the instrument's built-in ruler
@@ -28495,7 +28572,7 @@ class TabChart(QWidget):
                     from workflow.margin_inspector import measure_from_engine
                     eng = measure_from_engine(ch, i)
                     if eng is not None:
-                        rep = eng[0]
+                        rep = self._as_shown(eng[0])
                 if rep is None:
                     rep = measure_margins(t, dpi=dpi, ti2_path=self._margin_ti2)
             except Exception:      # noqa: BLE001 — one bad page must not

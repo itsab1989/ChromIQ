@@ -91,7 +91,10 @@ READ_RECIPE_FIELDS = frozenset((
     "clip_image_path", "clip_image_rotation", "clip_image_scale",
     "clip_image_offset_x_mm", "clip_image_offset_y_mm", "clip_flip_180",
     "clip_border_free_space", "nolimit", "strip_pattern", "patch_pattern",
-    "i1io_hex", "i1io_hex_turned"))
+    "i1io_hex", "i1io_hex_turned",
+    # the redesign (step 5): T and Sides are the chart's own on a landscape
+    # recipe (T the patch numbers' edge, Sides the strip letters' limit)
+    "text_edge_top_mm", "text_edge_clip_mm"))
 
 
 def comparable_recipe_values(d: dict) -> dict:
@@ -845,6 +848,15 @@ def least_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
         side = (F.DEFAULT_SIDE_MM.value if reserves_bands(kw)
                 else F.PRINTER_EDGE_MM.value)
         left = max(side, clip_width_of(kw))
+        if marked_of(kw):
+            # …and the corner brackets, which stand just outside the patches,
+            # stay clear of the band (`check_sheet` refuses one inside it): the
+            # band, the bracket's gap across and its line (found on the first
+            # default rule-1 chart with a clip border, step 5)
+            gap = (BRACKET_GAP_MM if hex_of(kw)
+                   else BRACKET_GAP_ACROSS_SQUARE_MM)
+            left = max(left, round(clip_width_of(kw) + gap + BRACKET_LINE_MM
+                                   + 0.05, 2))
     # THE RUNS STAY INSIDE THE ARM'S REACH: the ends of a piece longer than
     # it, with its letters off, are floored so that a run spans at most it
     page_h = page_height_of(kw)

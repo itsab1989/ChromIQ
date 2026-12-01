@@ -2326,6 +2326,19 @@ GLOSSARY += [
         "double-click loads one into Create Chart.")),
 ]
 
+# "Strip label position" (the i1iO redesign, 2026-12-01: Knut asked for the help
+# cards to cover the change)
+GLOSSARY += [
+    (tr("Strip label position"),
+     tr("Where a chart's strip letters stand, set under “Strip indicators "
+        "only” in Create Chart. Top: above each strip, with the strips running "
+        "down the page, as on every ChromIQ chart. Left: at the start of each "
+        "strip, with the strips running across the page from left to right "
+        "and the patch numbers along the top. The X-Rite i1iO table needs "
+        "Left, because its arm reads each strip in one move; for now only the "
+        "i1iO offers the choice.")),
+]
+
 GLOSSARY_CARD: dict = {
     "key": "glossary",
     "title": tr("Dictionary and terminology"),

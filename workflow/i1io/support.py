@@ -145,7 +145,12 @@ CHART_RECIPE_KEYS = ("instrument", "paper", "border", "margin_top",
                      "layout_mode", "i1io_crosses", "i1io_clip_border",
                      "i1io_text_bold",
                      "i1io_numbers_edge_mm", "i1io_text_align",
-                     "i1io_limits", "i1io_hex", "i1io_hex_turned")
+                     "i1io_limits", "i1io_hex", "i1io_hex_turned",
+                     # the redesign (step 5): a recipe in the landscape sheet's
+                     # words says so, and its clip border stands on "Top", which
+                     # a panel with the Beta off does not offer
+                     "strip_label_side", "i1io_field_frame", "i1io_rules",
+                     "clip_side")
 
 
 def target_names_i1io(stored_params: "dict | None",

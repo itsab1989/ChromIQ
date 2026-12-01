@@ -322,9 +322,9 @@ def i1io_layout_summary() -> str:
     the layout is (right with and without aiming marks)."""
     return tr(
         "Not used for the i1iO table. An i1iO chart has a layout of its own, "
-        "made for the table reading it strip by strip: it is printed on a "
-        "portrait sheet that you lay across the table, so its strips run "
-        "along the arm, and every strip has blank paper at both ends so the "
+        "made for the table reading it strip by strip: it lies on the table "
+        "as the preview shows it, so its strips run along the arm, and every "
+        "strip has blank paper at both ends so the "
         "first and the last patch are read whole, even when the sheet lies a "
         "little off. Unless you choose No aiming marks, a thin corner bracket "
         "sits just outside each of three corners of the patches; without them "
@@ -404,11 +404,6 @@ def i1io_greyed_why() -> dict:
             "scale."),
         "mode": tr("The i1iO has one layout, so there is nothing to choose "
                    "here."),
-        "clip_side": tr(
-            "An i1iO chart's clip border always sits along this edge: the "
-            "sheet's left edge as it is printed, which is the top edge as "
-            "the sheet lies on the table. The other long edge holds the line "
-            "with the chart name."),
         "stagger": tr(
             "This is for the ColorMunki only: the table reads every strip on "
             "its own, in a straight line."),
@@ -419,22 +414,13 @@ def i1io_greyed_why() -> dict:
         "hex": tr("For an i1iO chart, hexagonal patches and their turn are set under "
                   "“Patch shape” (i1iO) above, not here."),
         "stamp": tr(
-            "On an i1iO chart the layout summary would be printed along the "
-            "bottom of the page, the table's left edge, in the same place as "
-            "the strip letters and the lower end of the clip border. ChromIQ "
-            "cannot place it there without covering them yet, so it is not "
-            "offered for the i1iO for now."),
-        "top_edge": tr(
-            "Nothing is printed along the top of an i1iO page (the table's "
-            "right edge): the strip letters stand at the bottom. So this "
-            "distance has nothing to move. “B” sets how far the strip "
-            "letters keep from the bottom edge, and “Sides” how far the patch "
-            "numbers keep from the left edge."),
+            "Not available on the i1iO: the bottom edge holds the line with "
+            "the chart's name."),
         "rotation": tr(
-            "The letters and numbers are turned a quarter turn, so they read "
-            "the right way up on the sheet lying across the table. Other "
-            "turns are not available for the i1iO yet: the bands for the "
-            "letters and the numbers are sized for this one."),
+            "On an i1iO chart the strip letters and the patch numbers stand "
+            "upright, so they read the right way up as the sheet lies on the "
+            "table. Other turns are not available for the i1iO yet: the bands "
+            "for the letters and the numbers are sized for this one."),
     }
 
 
@@ -488,51 +474,32 @@ def i1io_layout_help() -> str:
 def i1io_clip_help() -> str:
     """The (i) of "Clip border" while the i1iO table is chosen (a Beta): what
     the band is on this chart, why it is off by default, where it goes and
-    what it keeps clear of."""
+    what it keeps clear of (the redesign: along the top, Knut's answers 3
+    and 5)."""
     return tr(
-        "Prints a clip border on the i1iO chart: a band along the sheet's "
-        "left edge as it is printed, which is the top edge as the sheet lies "
-        "on the table. The table holds the sheet by itself, so the band is "
-        "not needed for a clip; it is a place for notes. It holds what you "
-        "choose under “Clip-border content”: the Notes box (the default, "
-        "with the patch count, the paper, the date and lines to write on), "
-        "your own text, the ChromIQ branding or an image."
+        "Prints a clip border on the i1iO chart: a band along the top of the "
+        "sheet as it lies on the table and as the preview shows it. The table "
+        "holds the sheet by itself, so the band is not needed for a clip; it "
+        "is a place for notes. It holds what you choose under “Clip-border "
+        "content”: the Notes box (the default, with the patch count, the "
+        "paper, the date and lines to write on), your own text, the ChromIQ "
+        "branding or an image."
         "\n\n"
         "Off is the default, because the band takes paper that could hold "
         "patches: with the default width of 26 mm it costs two strips of "
         "patches on an A4 or Letter sheet. The patch count shown changes as "
         "soon as you switch the band on or change its width."
         "\n\n"
-        "ChromIQ keeps the band where it cannot disturb the table: its "
-        "content starts 10 mm in from the paper edge, past the edge most "
-        "printers leave unprinted, and stays 10 mm away from the two short "
-        "edges. It ends 21 mm from the bottom edge and never reaches the patches, "
-        "the blank paper at the ends of the strips or the strip letters. "
-        "The patch numbers may stand in the part of the band its content "
-        "leaves free, always at least 2 mm away from that content. It is "
-        "always on this edge, "
-        "because the other long edge holds the line with the chart name."
+        "The width is the distance from the top edge of the paper to the "
+        "patches, so “Top” under “Margins (mm)” is never smaller than it. The "
+        "content starts at the “T” distance under “Text distance from edge "
+        "(mm)” from the top edge and never reaches the patches or the blank "
+        "paper at the ends of the strips. The patch numbers stand in the part "
+        "of the band its content leaves free, at least 1 mm away from that "
+        "content and from the patches. A chart made with an earlier ChromIQ "
+        "keeps its band as it was made."
         "\n\n"
         "**Default:** Off.")
-
-
-def i1io_text_edge_help(which: str) -> str:
-    """The tooltip of "Clip" (*which* "clip") or "B" ("bottom") while the
-    i1iO is chosen (Job D: open, the default the safe choice)."""
-    if which == "clip":
-        return tr(
-            "For the i1iO: how far the patch numbers keep from the left edge "
-            "of the sheet as it is printed, which is the top edge as the "
-            "sheet lies on the table. 10 mm is the default and the safe "
-            "choice: it is past the edge most printers leave unprinted, so "
-            "the numbers are never cut. A smaller value is allowed, but a "
-            "printer may cut the numbers. It also limits how far “Label "
-            "offset” (X) can move the strip letters to the side.")
-    return tr(
-        "For the i1iO: how far the strip letters keep from the bottom edge "
-        "of the sheet as it is printed, which is the left edge as the sheet "
-        "lies on the table. 4 mm is the default. The letters' band grows "
-        "with a larger value, which can cost a row of patches.")
 
 
 def i1io_text_align_help() -> str:
@@ -543,18 +510,6 @@ def i1io_text_align_help() -> str:
         "table's bottom edge. “Left margin” starts it at the left end of "
         "that paper; either centre option centres it, which is the "
         "default.")
-
-
-def i1io_label_align_help() -> str:
-    """The tooltip of the strip letters' alignment while the i1iO is
-    chosen: the engine's rule for side-turned labels, in the i1iO's words."""
-    return tr(
-        "For the i1iO: where each strip letter sits in its band below the "
-        "strip, which is at the strip's left end as the sheet lies on the "
-        "table. Left: right next to its strip, 1 mm past the blank paper the "
-        "arm runs out on; this is the default. Centre: in the middle of the "
-        "band. Right: at the band's outer edge, 4 mm from the edge of the "
-        "paper, so all letters start at the same distance from it.")
 
 
 def i1io_underline_help() -> str:
@@ -604,6 +559,14 @@ def i1io_clip_side_reason() -> str:
         "holds the strip letters and the blank paper before patch 1, the right "
         "edge the blank paper the arm runs out on, and the bottom the line "
         "with the chart's name.")
+
+
+def i1io_side_stamp_reason() -> str:
+    """Why "Stamp settings down the right edge" is greyed for the i1iO."""
+    return tr(
+        "Not available on the i1iO: the right edge is the blank paper each "
+        "strip runs out on, and ChromIQ prints nothing there that the arm "
+        "could pass over.")
 
 
 def i1io_aim_marks_title() -> str:
@@ -4285,8 +4248,8 @@ class LayoutOptionsPanel(QWidget):
             getattr(self, "i1io_marks_box", None),
             getattr(self, "chart_text", None),
             getattr(self, "insert_token_btn", None),
-            # THE CLIP BORDER, an option off by default (2026-11-13): every
-            # control but its side (`i1io_greyed_why`, "clip_side")
+            # THE CLIP BORDER, an option off by default (2026-11-13), its
+            # side on "Top" since the redesign (`_i1io_show_top_side`)
             *self._i1io_clip_controls(),
             # THE LABEL OPTIONS (2026-11-13): the patterns, the label face,
             # underline and alignment, and the sheet text's face and size
@@ -4301,7 +4264,8 @@ class LayoutOptionsPanel(QWidget):
             "offx", "offy", "edge_spacers_cb", "max_strip", "nolimit",
             "helper_markers_cb", "helper_marker_edge", "helper_marker_len",
             "helper_marker_per_patch", "helper_markers_top_bottom",
-            "helper_markers_sides", "text_edge", "text_edge_clip", "sig",
+            "helper_markers_sides", "text_edge", "text_edge_top",
+            "text_edge_clip", "sig",
             "strip_label_offset", "strip_label_offset_x",
             "chart_text_align"))
 
@@ -4338,7 +4302,6 @@ class LayoutOptionsPanel(QWidget):
         "use_instr_margins": "instr_margins",
         "hex_flat_top_cb": "hex",
         "stamp_command": "stamp",
-        "text_edge_top": "top_edge",
         **dict.fromkeys(("indicator_rotation", "row_indicator_rotation"),
                         "rotation"),
     }
@@ -4385,27 +4348,28 @@ class LayoutOptionsPanel(QWidget):
         t, r, b, lt = self._i1io_least_margins()
         from workflow.i1io import table_facts as F
         from workflow.i1io.chart import align_of
+        from workflow.layout_engine import page_frame as _pf
         return {"margins": {"t": t, "r": r, "b": b, "l": lt},
                 "layout_mode": "patch_first",
                 # the live alignment box shows the chosen one, else the
                 # i1iO's own (the same with marks or without)
-                "patch_align": align_of(
-                    {"i1io_align": getattr(self, "_i1io_align", "")},
-                    self._i1io_marks_on()),
+                "patch_align": _pf.landscape_align_of_upright(align_of(
+                    {"i1io_align": _pf.upright_align_of_landscape(
+                        getattr(self, "_i1io_align", ""))},
+                    self._i1io_marks_on())),
                 # what the greyed boxes show: the values an i1iO chart uses
-                "combos": {"indicator_rotation": F.LABEL_TURN_DEG.value,
-                           "row_indicator_rotation": F.LABEL_TURN_DEG.value,
+                # the letters and numbers stand upright on the landscape
+                # sheet (they are drawn turned on the upright page)
+                "combos": {"indicator_rotation": 0,
+                           "row_indicator_rotation": 0,
                            # the name line's place, the i1iO's own (Job D)
                            "chart_text_align": (
                                _TEF.BOTTOM_TEXT_LEFT_MARGIN
                                if getattr(self, "_i1io_text_align", "")
                                == "start"
                                else _TEF.BOTTOM_TEXT_CENTRE_AVAILABLE)},
-                # "Clip": the patch numbers' distance, the i1iO's own
-                "values": {"text_edge_clip": (
-                    F.NUMBERS_EDGE_MM.value
-                    if getattr(self, "_i1io_numbers_edge", None) is None
-                    else float(self._i1io_numbers_edge))},
+                # T, B and Sides are the boxes' own (the redesign, step 5)
+                "values": {},
                 "checks": {},
                 # the label patterns are the chart's own since 2026-11-13
                 "texts": {}}
@@ -4435,7 +4399,12 @@ class LayoutOptionsPanel(QWidget):
                     box.setMinimum(v)
                     if box.value() < v - 1e-9:
                         box.setValue(v)
-                    elif old is not None and abs(box.value() - old) < 1e-6:
+                    elif (old is not None and not was_loading
+                          and abs(box.value() - old) < 1e-6):
+                        # (never while a recipe is being loaded: a loaded
+                        # margin is the recipe's own, and following a floor
+                        # worked out half way through the load moved an old
+                        # save's clip-border margin, 26 -> 21 mm, step 5)
                         box.setValue(to)
             self._i1io_prev_least = {k: max(v, follow.get(k, v))
                                      for k, v in want["margins"].items()}
@@ -4460,6 +4429,7 @@ class LayoutOptionsPanel(QWidget):
                 box = getattr(self, name, None)
                 if box is not None and box.text() != text:
                     box.setText(text)
+            self._hold_letter_align_live()
         finally:
             self._loading = was_loading
 
@@ -4513,12 +4483,7 @@ class LayoutOptionsPanel(QWidget):
             self.strip_gap.setToolTip(i1io_gap_help("between"))
             self.inter_patch.setToolTip(i1io_gap_help("along"))
             # …and the label options whose meaning is the i1iO's own
-            for name, tip in (("text_edge_clip", i1io_text_edge_help("clip")),
-                              ("text_edge", i1io_text_edge_help("bottom")),
-                              ("chart_text_align", i1io_text_align_help()),
-                              ("ind_align_left", i1io_label_align_help()),
-                              ("ind_align_center", i1io_label_align_help()),
-                              ("ind_align_right", i1io_label_align_help()),
+            for name, tip in (("chart_text_align", i1io_text_align_help()),
                               ("underline_mode", i1io_underline_help())):
                 c = getattr(self, name, None)
                 if c is not None:
@@ -4557,7 +4522,8 @@ class LayoutOptionsPanel(QWidget):
                 saved["ranges"].append((cw, cw.minimum(), cw.maximum(),
                                         cw.value(), cw.specialValueText()))
                 cw.setMinimum(max(cw.minimum(), CLIP_MIN_MM.value))
-            tec = getattr(self, "text_edge_clip", None)
+            # …now "T", the patch numbers' distance from the top edge
+            tec = getattr(self, "text_edge_top", None)
             if tec is not None:
                 saved["ranges"].append((tec, tec.minimum(), tec.maximum(),
                                         tec.value(), tec.specialValueText()))
@@ -4624,12 +4590,11 @@ class LayoutOptionsPanel(QWidget):
                     w = getattr(self, name, None)
                     if w is not None:
                         getattr(w, sig).connect(self._i1io_inputs_changed)
-                # Job D: the i1iO's own "Clip" and name-line place
-                self.text_edge_clip.valueChanged.connect(
-                    self._i1io_numbers_edge_picked)
+                # Job D: the name line's place
                 self.chart_text_align.currentIndexChanged.connect(
                     self._i1io_text_align_picked)
                 for name, sig in (("text_edge", "valueChanged"),
+                                  ("text_edge_top", "valueChanged"),
                                   ("text_edge_clip", "valueChanged"),
                                   ("sig", "valueChanged"),
                                   ("helper_markers_cb", "toggled"),
@@ -4656,6 +4621,7 @@ class LayoutOptionsPanel(QWidget):
             except RuntimeError:
                 pass
         self._i1io_restore_shown(was.get("shown"))
+        self._hold_letter_align_live()
         self._i1io_own_apply(was.get("own_prev"))
         for control, lo, hi, value, special in was.get("ranges", []):
             control.setSpecialValueText(special)
@@ -4676,8 +4642,11 @@ class LayoutOptionsPanel(QWidget):
     _I1IO_SHOWN_COMBOS = ("spacer_mode", "layout_mode", "patch_align",
                           "indicator_rotation", "row_indicator_rotation",
                           "chart_text_align")
-    _I1IO_SHOWN_VALUES = ("text_edge_clip",)
-    _I1IO_SHOWN_CHECKS = ()
+    _I1IO_SHOWN_VALUES = ()
+    # the letters' alignment (a label style, shared): the i1iO's own while it
+    # is chosen ("Right", next to the strips), given back on leaving
+    _I1IO_SHOWN_CHECKS = ("ind_align_left", "ind_align_center",
+                          "ind_align_right")
 
     def _i1io_capture_shown(self) -> dict:
         """The values `_i1io_show_what_applies` is about to replace, so that
@@ -4949,10 +4918,8 @@ class LayoutOptionsPanel(QWidget):
         holds (`_i1io_rules`: the loaded recipe's, so a re-save never changes
         the next build; 1 for a chart begun on the i1iO now)."""
         from dataclasses import replace
-
-        from workflow.layout_engine.page_frame import recipe_to_landscape
-        r = recipe_to_landscape(replace(r, i1io_field_frame=0))
-        return replace(r, strip_label_side="left", clip_side="top",
+        return replace(r, i1io_field_frame=1, strip_label_side="left",
+                       clip_side="top", i1io_numbers_edge_mm=None,
                        i1io_rules=int(getattr(self, "_i1io_rules", 1)))
 
     def _i1io_show_marks_slot(self, saved: dict) -> None:
@@ -5028,7 +4995,11 @@ class LayoutOptionsPanel(QWidget):
             kw["i1io_crosses"] = bool(marks)
             if marks:
                 kw["i1io_hex"] = False      # the bands, as the build's own
-        return least_margins_mm(kw)
+        # the build's floor is worked out in the 4.3.83 frame (upright); the
+        # boxes are the landscape sheet's (the redesign, step 5)
+        from workflow.layout_engine.page_frame import (
+            landscape_margins_of_upright)
+        return tuple(landscape_margins_of_upright(least_margins_mm(kw)))
 
     def _i1io_marks_source(self) -> dict:
         """What the marks' (i) is worked out from: the recipe the build
@@ -5062,13 +5033,6 @@ class LayoutOptionsPanel(QWidget):
         if (getattr(self, "_i1io_saved", None) is not None
                 and not self._loading):
             self._i1io_align = self.patch_align.currentData() or ""
-
-    def _i1io_numbers_edge_picked(self, *_a) -> None:
-        """A PERSON set "Clip" while the i1iO is chosen: the patch numbers'
-        distance from the paper edge, the i1iO's own (Job D)."""
-        if (getattr(self, "_i1io_saved", None) is not None
-                and not self._loading):
-            self._i1io_numbers_edge = float(self.text_edge_clip.value())
 
     def _i1io_text_align_picked(self, *_a) -> None:
         """A PERSON picked the sheet text's "Alignment" while the i1iO is
@@ -5121,6 +5085,8 @@ class LayoutOptionsPanel(QWidget):
     _I1IO_OWN_VALUES = (("offx", "offset_x_mm"), ("offy", "offset_y_mm"),
                         ("max_strip", "max_strip_mm"),
                         ("text_edge", "text_edge_mm"),
+                        ("text_edge_top", "text_edge_top_mm"),
+                        ("text_edge_clip", "text_edge_clip_mm"),
                         ("sig", "strip_indicator_gap_mm"),
                         ("strip_label_offset", "strip_label_offset_mm"),
                         ("strip_label_offset_x", "strip_label_offset_x_mm"),
@@ -5150,8 +5116,12 @@ class LayoutOptionsPanel(QWidget):
 
     def _i1io_own_factory(self) -> dict:
         """The safe factory values of the options Job D opened."""
+        from workflow.layout_engine.page_frame import recipe_to_landscape
         from workflow.layout_engine.presets import default_recipe
-        r = default_recipe("IO2", self.paper.currentData() or "A4")
+        # in the landscape sheet's words (T 10 mm for the patch numbers,
+        # Sides 4 mm for the strip letters)
+        r = recipe_to_landscape(
+            default_recipe("IO2", self.paper.currentData() or "A4"))
         return {"values": {n: getattr(r, f) for n, f in self._I1IO_OWN_VALUES},
                 "checks": {n: bool(getattr(r, f))
                            for n, f in self._I1IO_OWN_CHECKS},
@@ -5182,6 +5152,16 @@ class LayoutOptionsPanel(QWidget):
         # a chart begun on the i1iO now is laid out by Knut's rules (rule
         # version 1, `page_frame.RULES_KEY`)
         self._i1io_rules = 1
+        # …and its strip letters stand next to the strips, as on every i1iO
+        # chart: on the landscape sheet that is "Right" (4.3.83's "Left" in
+        # the upright page's words), unless the chart owns a label style
+        if not getattr(self, "_label_style_touched", False):
+            was = self._loading
+            self._loading = True
+            try:
+                self.ind_align_right.setChecked(True)
+            finally:
+                self._loading = was
         self.patch_x.setValue(PATCH_ACROSS_MM.value)
         self.patch_y.setValue(PATCH_ALONG_MM.value)
         self.strip_gap.setValue(ROW_GAP_MM.value)
@@ -6304,6 +6284,11 @@ class LayoutOptionsPanel(QWidget):
             return
         if not style:
             return
+        if getattr(self, "_i1io_saved", None) is not None:
+            # as the build reads Preferences' style on an i1iO chart, in the
+            # landscape sheet's words (decision B2, `core.settings`)
+            from workflow.layout_engine.page_frame import landscape_label_style
+            style = landscape_label_style(style)
         from dataclasses import fields as _fields
         known = {f.name for f in _fields(LayoutRecipe)}
         was_loading = self._loading
@@ -6678,17 +6663,24 @@ class LayoutOptionsPanel(QWidget):
             return None
         from workflow.layout_engine import geometry
         try:
-            kind = geometry.recipe_no_room_kind(self.get_recipe())
+            r = self.get_recipe()
+            kind = geometry.recipe_no_room_kind(r)
         except Exception:      # noqa: BLE001 - a notice, never a blocker
             return None
+        # "Strip label position" Left (the i1iO's landscape sheet): the engine
+        # answers for the upright page it lays the chart out on, so its pair
+        # of margins is the other pair of the sheet the boxes name
+        side = str(getattr(r, "strip_label_side", "top") or "top")
         if kind in (None, geometry.NO_ROOM_PATCH, geometry.NO_ROOM_CLIP,
                     geometry.NO_ROOM_SPACING):
             return None        # it fits, or it is not the margins' doing
             #                    (Generate still refuses it in words)
-        sides = {geometry.NO_ROOM_ACROSS: ("l", "r"),
-                 geometry.NO_ROOM_ALONG: ("t", "b")}.get(kind,
-                                                         ("t", "r", "b", "l"))
-        return geometry.no_room_text(kind), sides
+        pairs = ({geometry.NO_ROOM_ACROSS: ("t", "b"),
+                  geometry.NO_ROOM_ALONG: ("l", "r")} if side == "left" else
+                 {geometry.NO_ROOM_ACROSS: ("l", "r"),
+                  geometry.NO_ROOM_ALONG: ("t", "b")})
+        sides = pairs.get(kind, ("t", "r", "b", "l"))
+        return geometry.no_room_text(kind, side), sides
 
     def _check_margin_room(self) -> None:
         self._margin_room = self._margin_room_problem()
@@ -6756,6 +6748,9 @@ class LayoutOptionsPanel(QWidget):
         side = (self.clip_side.currentData() or "left")
         side_margin = m_r if side == "right" else m_l
         side_name = tr("right") if side == "right" else tr("left")
+        if side == "top" and self.margins.get("t") is not None:
+            # the i1iO's band along the top (the redesign, step 5)
+            side_margin, side_name = self.margins["t"], tr("top")
         cw = self.clip_width.value()
         mv = side_margin.value()
         # A CLIP BORDER NARROWER THAN THE CHART'S BASE MARGIN (Knut, forum
@@ -7595,6 +7590,12 @@ class LayoutOptionsPanel(QWidget):
             self._clear_clip_preview()
             return
         _x, _y, w_mm, h_mm = area
+        if (self.clip_side.currentData() or "") == "top":
+            # the i1iO's band along the top of the landscape sheet: its area
+            # is worked out on the upright page it is drawn on (`_clip_band_
+            # build_kwargs`), so its two sides are named as the sheet shows
+            # them; the picture below is already shown lying along the top
+            w_mm, h_mm = h_mm, w_mm
         dpi = int(self.dpi.value())
         wp, hp = round(w_mm * dpi / 25.4), round(h_mm * dpi / 25.4)
         self.clip_dims_label.setText(
@@ -8370,11 +8371,19 @@ class LayoutOptionsPanel(QWidget):
     def _on_rotation_changed(self, *_a) -> None:
         """Reading-axis alignment only matters for the side rotations (90°/270°);
         grey out the Left/Centered/Right checkboxes (and their labels) otherwise."""
-        rot = int(self.indicator_rotation.currentData() or 0)
-        active = rot in (90, 270)
-        for cb in (self.ind_align_left, self.ind_align_center, self.ind_align_right):
-            cb.setEnabled(active)
+        self._hold_letter_align_live()
         self._emit()
+
+    def _hold_letter_align_live(self) -> None:
+        """Left / Centered / Right live only for a side rotation; on an i1iO
+        chart always (its letters stand upright on the landscape sheet, at the
+        start of each strip, and the alignment places them in their band)."""
+        rot = int(self.indicator_rotation.currentData() or 0)
+        active = (rot in (90, 270)
+                  or getattr(self, "_i1io_saved", None) is not None)
+        for cb in (self.ind_align_left, self.ind_align_center, self.ind_align_right):
+            if cb.isEnabled() != active:
+                cb.setEnabled(active)
 
     def _on_paper_changed(self, *_a) -> None:
         if self.paper is not None:
@@ -8918,12 +8927,19 @@ class LayoutOptionsPanel(QWidget):
                     # THE RULE VERSION IS THE RECIPE'S (decision B5): an old
                     # save stays a 4.3.83 chart through every re-save
                     self._i1io_rules = int(getattr(r, "i1io_rules", 0) or 0)
-                    if getattr(r, "i1io_field_frame", 0):
-                        # the boxes hold the upright page's words (step 5,
-                        # part 1); the recipe is stored in the landscape's
-                        from workflow.layout_engine.page_frame import (
-                            recipe_to_upright)
-                        r = recipe_to_upright(r)
+                    # AN i1iO CHART IS A LANDSCAPE CHART (the redesign, step
+                    # 5): the boxes hold the landscape sheet's words, as the
+                    # preview shows it. A recipe saved in the upright page's
+                    # words (4.3.83 and earlier) is turned once, here
+                    # (`page_frame.old_recipe_to_landscape`).
+                    from dataclasses import replace as _rpl
+
+                    from workflow.layout_engine.page_frame import (
+                        recipe_to_landscape)
+                    if not getattr(r, "i1io_field_frame", 0):
+                        r = recipe_to_landscape(r)
+                    r = _rpl(r, strip_label_side="left", clip_side="top",
+                             i1io_numbers_edge_mm=None)
                     # THE i1iO's CLIP BORDER IS ITS OWN FIELD (off by
                     # default), not the Content box: a recipe saved before
                     # the option carries the recipe default "notes" there,
@@ -8950,6 +8966,24 @@ class LayoutOptionsPanel(QWidget):
                 # the minimum, never moved along with it
                 self._i1io_prev_least = None
                 self._hold_i1io_greying()
+                if (r.instrument == "IO2"
+                        and getattr(self, "_i1io_saved", None) is not None):
+                    # A LOADED i1iO RECIPE KEEPS ITS OWN MARGINS (step 5): a
+                    # box took its value while the floors were still those of
+                    # the controls loaded after it (the labels, the clip
+                    # border), so it is set again now, raised only to the
+                    # floor of the recipe as loaded (an old save with its
+                    # labels off came back with 21 mm where it had 12)
+                    self._loading = True
+                    try:
+                        for k, v in (("t", r.margin_top), ("r", r.margin_right),
+                                     ("b", r.margin_bottom),
+                                     ("l", r.margin_left)):
+                            box = self.margins.get(k)
+                            if box is not None:
+                                box.setValue(max(float(v), box.minimum()))
+                    finally:
+                        self._loading = False
             finally:
                 # A HALF-DONE LOAD MUST NOT KILL THE PANEL. `_set_recipe_impl`
                 # clears `_loading` on its last line only, so a raise part way

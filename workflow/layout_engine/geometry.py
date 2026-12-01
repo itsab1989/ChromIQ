@@ -108,11 +108,26 @@ def no_room_kind(geom: Geom, paper_w_mm: float, paper_h_mm: float,
     return NO_ROOM_PATCH
 
 
-def no_room_text(kind: "str | None") -> "str | None":
-    """The plain sentence for a :func:`no_room_kind` answer (None for None)."""
+def no_room_text(kind: "str | None", side: str = "top") -> "str | None":
+    """The plain sentence for a :func:`no_room_kind` answer (None for None).
+    *side*: "Strip label position" ("left": the strips run across the page, so
+    the margins that leave a strip no room are the other pair, `strip_frame`)."""
     if kind is None:
         return None
     from core.i18n import tr
+    if side == "left" and kind == NO_ROOM_ACROSS:
+        return tr(
+            "The top and bottom margins leave no room on this paper for even "
+            "one strip of patches: together they take up too much of the "
+            "paper's height. Make the top or bottom margin smaller, make the "
+            "patches narrower, or choose a larger paper.")
+    if side == "left" and kind == NO_ROOM_ALONG:
+        return tr(
+            "The left and right margins leave no room on this paper for a "
+            "strip of patches. A strip needs at least one patch, plus the "
+            "blank paper your instrument starts and stops on and the room "
+            "for the strip letters. Make the left or right margin smaller, "
+            "make the patches shorter, or choose a larger paper.")
     if kind == NO_ROOM_ACROSS:
         return tr(
             "The left and right margins leave no room on this paper for even "
