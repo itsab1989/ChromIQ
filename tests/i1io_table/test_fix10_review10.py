@@ -275,7 +275,13 @@ def test_m1_every_shortcut_during_a_table_session_does_what_it_does_during_a_han
     tm = w._tab_measure
     w._tabs.setCurrentWidget(tm)
     run, sheet = table_run(tmp_path / "tbl")
-    sim = start(tm, run, monkeypatch)
+    # a guided job in the panel (2026-12-01: the app builds only unguided ones), so the
+    # session waits on a question at the bed while the shortcuts are tried
+    import ui.i1io_table_window as _W
+    monkeypatch.setattr(_W, "presentation_for", lambda _s: _W.PRESENTATION_PANEL)
+    sim = WindowSim()
+    sim.guided = True
+    sim = start(tm, run, monkeypatch, sim=sim)
     win = tm._table_window
     p = _person(win, sim, qtbot)
     p.drive_until("sheet_laid")       # final fix round, M-1: the first question at the bed
@@ -734,7 +740,9 @@ def test_s6_the_ending_names_no_window_and_has_no_em_dash(qtbot, monkeypatch, tm
 
 # ---- open point e: the job itself keeps the offer back --------------------------------------------
 
-def test_e_a_clean_asking_measurement_still_offers(qtbot, monkeypatch, tmp_path, settings):
+def test_e_a_clean_asking_measurement_offers_nothing_any_more(qtbot, monkeypatch, tmp_path,
+                                                             settings):
+    """2026-12-01: the "do not ask again" offer is removed with the option."""
     win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, settings,
                                                     asking=True)
     closed = _close_spy(sim.jobs[0]) if sim.jobs else None
@@ -743,7 +751,7 @@ def test_e_a_clean_asking_measurement_still_offers(qtbot, monkeypatch, tmp_path,
     p.drive_until("end_of_session")
     p.press("Save and stop")
     p.drive_until("done")
-    assert closed and closed[0].get("offer") == "may_offer_do_not_ask_again"
+    assert closed and "offer" not in closed[0] and win._tick_widgets == []
 
 
 def test_e_the_jobs_close_offers_nothing_after_a_failed_row(qtbot, monkeypatch, tmp_path,
@@ -920,15 +928,18 @@ def test_m3_the_ring_visits_every_patch_of_a_row_in_order(tab, beta, tmp_path, m
 def test_the_calibration_place_is_never_asked_and_the_table_tile_reaches_the_job(
         qtbot, monkeypatch, tmp_path, settings):
     """Owner-results round (item 4): the table's tile is the default and is not asked at the
-    first measurement any more (the once-only page is gone); it can still be changed from the
-    first page and in Preferences > Beta."""
+    first measurement any more (the once-only page is gone); it can still be changed in
+    Preferences > Beta (and from the first page of a job built guided: tests only since
+    2026-12-01)."""
     settings.set(W.CAL_KEY, "")
     settings.set(W.CONSENT_KEY, W.CONSENT_VERSION)
     sim = WindowSim()
+    sim.guided = True
     monkeypatch.setattr(W, "JOB_FACTORY", sim.factory)
     monkeypatch.setattr(W, "USB_STATUS", lambda: (True, ""))
     _proj, run = project(tmp_path, small_sheet())
-    win = W.TableMeasureWindow(None, settings, small_sheet(), run, ARGS)
+    win = W.TableMeasureWindow(None, settings, small_sheet(), run, ARGS,
+                               presentation=W.PRESENTATION_PANEL)
     qtbot.addWidget(win)
     win.show()
     win.start()
@@ -953,10 +964,12 @@ def test_the_own_tile_can_still_be_chosen_from_the_first_page(qtbot, monkeypatch
     settings.set(W.CAL_KEY, "")
     settings.set(W.CONSENT_KEY, W.CONSENT_VERSION)
     sim = WindowSim()
+    sim.guided = True        # the first page: a job built guided (tests only since 2026-12-01)
     monkeypatch.setattr(W, "JOB_FACTORY", sim.factory)
     monkeypatch.setattr(W, "USB_STATUS", lambda: (True, ""))
     _proj, run = project(tmp_path, small_sheet())
-    win = W.TableMeasureWindow(None, settings, small_sheet(), run, ARGS)
+    win = W.TableMeasureWindow(None, settings, small_sheet(), run, ARGS,
+                               presentation=W.PRESENTATION_PANEL)
     qtbot.addWidget(win)
     win.show()
     win.start()

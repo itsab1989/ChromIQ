@@ -276,7 +276,7 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-DRIVE-HOME-ARM-MOVED",
     # 2026-11-20, 4.3.52: the two sub-options of the i1iO Beta (guidance off, the log)
     "M-I1IO-DRIVE-COUNTDOWN", "M-I1IO-DRIVE-START-UP-ARM", "M-I1IO-DRIVE-CONSENT-GUIDANCE",
-    "M-I1IO-GUIDED-HELP", "M-I1IO-LOG-HELP",
+    "M-I1IO-LOG-HELP",      # (M-I1IO-GUIDED-HELP removed 2026-12-01 with its option)
     # 2026-11-20, 4.3.51: ONE rule at a START for an arm away from its resting place (4.3.52:
     # ARM-OUT-AT-START, -AT-START-AREA, -NOT-HERE and -TRY WITHDRAWN by the owner's ruling of
     # 2026-11-20: the START rule by state, one page, HOME-AT-START; ARM-OUT-BACK for the back

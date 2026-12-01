@@ -199,7 +199,7 @@ def test_t3_cold_table_arm_out_sends_no_movement(qtbot, monkeypatch, tmp_path, s
     assert job.opened_with_arm_out
 
 
-# ---- T4: Preferences, the first page's tick and the done page share ONE key ---------------------
+# ---- T4: Preferences (the guidance row is removed since 2026-12-01) --------------------------
 
 def test_t4_preferences_rows_are_greyed_with_their_values_and_follow_the_beta(qapp, tmp_path):
     from PyQt6.QtCore import QSettings
@@ -208,14 +208,12 @@ def test_t4_preferences_rows_are_greyed_with_their_values_and_follow_the_beta(qa
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "p.ini"), QSettings.Format.IniFormat)
     s.set("i1io_support_beta", False)
-    s.set(W.ASK_KEY, False)
     s.set(W.EXTRA_LOG_KEY, False)
     dlg = SettingsDialog(s)
     try:
         rows = dlg.i1io_sub_rows()
-        assert len(rows) >= 9 and not dlg._i1io_support_check.isChecked()
+        assert len(rows) >= 7 and not dlg._i1io_support_check.isChecked()
         assert all(not w.isEnabled() for w in rows)
-        assert dlg._i1io_ask_check.isChecked() is False      # the value shown, greyed
         assert dlg._i1io_log_check.isChecked() is False
         dlg._i1io_support_check.setChecked(True)
         assert all(w.isEnabled() for w in rows)
@@ -225,50 +223,14 @@ def test_t4_preferences_rows_are_greyed_with_their_values_and_follow_the_beta(qa
         dlg.deleteLater()
 
 
-def test_t4_one_key_in_every_direction(qtbot, monkeypatch, tmp_path, settings, qapp):
-    from ui.dialogs.settings_dialog import SettingsDialog
-    # the done page's offer writes it (False) ...
-    win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path / "a", settings,
-                                                    asking=True)
-    p.script.update(GUIDED_ANSWERS)
-    p.drive_until("done")
-    assert win._tick_widgets and tr("From now on, run my table measurements without "
-                                    "guidance") in win._tick_widgets[0].text()
-    win._tick_widgets[0].setChecked(True)
-    p.press("Close")
-    assert W.guided(settings) is False
-    # ... and Preferences shows it at its next opening, and writes it back (True)
-    settings.set("i1io_support_beta", True)
-    dlg = SettingsDialog(settings)
-    try:
-        assert dlg._i1io_ask_check.isChecked() is False
-        dlg._i1io_ask_check.setChecked(True)
-        dlg._save_and_close()
-    finally:
-        dlg.deleteLater()
-    assert W.guided(settings) is True
-    # the first page shows it, and its tick writes it (False) for Preferences to read
-    win2, sim2, run2, p2, *_ = open_window(qtbot, monkeypatch, tmp_path / "b", settings,
-                                           asking=True)
-    assert p2.page() == "prepare" and win2._tick_widgets[0].isChecked()
-    assert win2._tick_widgets[0].text() == tr(
-        "Guided, step by step measurement (ChromIQ asks before each step)")
-    win2._tick_widgets[0].setChecked(False)
-    assert W.guided(settings) is False and sim2.jobs[0].guided is False
-    dlg = SettingsDialog(settings)
-    try:
-        assert dlg._i1io_ask_check.isChecked() is False
-    finally:
-        dlg.deleteLater()
-
-
-def test_t4_the_notice_area_says_the_guidance_is_off(qtbot, monkeypatch, tmp_path, settings):
+def test_t4_the_notice_area_names_no_guidance_setting(qtbot, monkeypatch, tmp_path, settings):
+    """2026-12-01: the option is removed, so the notice area no longer says it is off (a
+    "Row speed" not used for the chart still stands there)."""
     notices = []
     win, sim, run, p, saved, finished = _unguided(qtbot, monkeypatch, tmp_path, settings)
     win.notice.connect(notices.append)
-    win._guidance_notice()
-    assert tr("Guided, step by step measurement is off. You can switch it on in "
-              "Preferences > Beta.") in notices
+    win._row_speed_notice()
+    assert notices == []                     # no row speed note for this chart: nothing sent
     assert "prepare" not in win.pages_shown
 
 

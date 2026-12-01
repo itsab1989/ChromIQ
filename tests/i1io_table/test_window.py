@@ -28,11 +28,9 @@ def settings(tmp_path):
     from core.settings import AppSettings
     s = AppSettings()
     s.set(W.CONSENT_KEY, 0)
-    s.set(W.ASK_KEY, True)
     s.set(W.STORED_WHITE_KEY, True)        # the default (D-4b, 2026-11-18)
     yield s
     s.set(W.CONSENT_KEY, 0)
-    s.set(W.ASK_KEY, True)
     s.set(W.CAL_KEY, "")
 
 
@@ -47,29 +45,27 @@ def project(tmp_path, sheet, name="Table-Target"):
 def open_window(qtbot, monkeypatch, tmp_path, settings, *, asking=True, sheet=None,
                 consent=True, sim=None, args=None, stamp=RS.STAMP, run=None,
                 replace_agreed=False, archive=None, presentation=None, guided=None,
-                aim_at=None, known_table=None):
+                aim_at=None):
     """*asking* False with *guided* None: the quiet mode as it was before 4.3.52 (every
     question asked, in pop-ups, no report after each step; see WindowSim.report_switch).
-    *guided* False: 4.3.52's "Guided, step by step measurement" off, as the app builds it.
-    *known_table* (2026-12-01, the first sitting on a table is guided): None = known when the
-    guidance is off (these tests are about an unguided sitting on a table driven before), True /
-    False to say so; the real record decides when the test sets it up itself ("record")."""
+    *guided* False: an unguided sitting, as the app builds every one since 2026-12-01.
+    Otherwise the simulator builds the job guided (WindowSim.guided: every page from the START,
+    as the rest of a sitting turned guided shows them), in the panel unless *presentation*
+    says otherwise."""
     sheet = sheet or small_sheet()
     if run is None:
         _proj, run = project(tmp_path, sheet)
-    if known_table is None:
-        known_table = guided is False
-    if known_table != "record":
-        monkeypatch.setattr(W, "table_known", lambda *_a, _k=bool(known_table), **_kw: _k)
     sim = sim or WindowSim()
     monkeypatch.setattr(W, "JOB_FACTORY", sim.factory)
     monkeypatch.setattr(W, "USB_STATUS", lambda: (True, ""))
     if guided is None and not asking:
         sim.report_switch = False
         presentation = presentation or W.PRESENTATION_POPUPS
-        settings.set(W.ASK_KEY, True)
+        sim.guided = True
     else:
-        settings.set(W.ASK_KEY, asking if guided is None else bool(guided))
+        sim.guided = asking if guided is None else bool(guided)
+    if sim.guided and presentation is None:
+        presentation = W.PRESENTATION_PANEL       # what a guided START used to show
     # fix round 10: the calibration place is asked once and remembered; the tests that are
     # about that question clear it themselves
     if not W.calibration_place(settings):
@@ -113,15 +109,11 @@ def test_a_whole_measurement_is_read_saved_and_the_arm_goes_home(qtbot, monkeypa
     assert moves(sim) == n                                # nothing moved before the answer
     p.press("Bring the arm home, my hands are away")
     assert p.page() == "done" and sim.jobs[0].at_rest() and moves(sim) > n
-    offer = bool(win._tick_widgets)
-    assert offer is asking                                # the "do not ask again" offer
-    if offer:
-        win._tick_widgets[0].setChecked(True)
+    # 2026-12-01: no "do not ask again" offer any more (the option is removed)
+    assert not win._tick_widgets
     p.press("Close")
     assert finished == ["ended"]
-    # ticked: the guidance is off from now on; the pre-4.3.52 quiet mode (guidance on, no
-    # report) offers nothing and changes nothing
-    assert W.ask_after_each_step(settings) is (not asking)
+    assert not settings.is_stored("i1io_table_ask_after_each_step")
 
 
 def test_the_consent_is_asked_once_and_not_now_starts_nothing(qtbot, monkeypatch, tmp_path,
@@ -168,14 +160,6 @@ def test_the_usb_library_missing_is_said_and_nothing_starts(qtbot, monkeypatch, 
     assert win.pages_shown == ["usb_missing"] and sim.jobs == []
     from workflow import measurement_messages as M
     assert win._title.text() == M.M_I1IO_DRIVE_USB_MISSING.render(log="")[0]
-
-
-def test_the_ask_tick_on_the_first_page_is_the_setting(qtbot, monkeypatch, tmp_path, settings):
-    win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, settings,
-                                                    asking=True)
-    assert p.page() == "prepare" and win._tick_widgets[0].isChecked()
-    win._tick_widgets[0].setChecked(False)
-    assert W.ask_after_each_step(settings) is False and sim.jobs[0].ask_after_each_step is False
 
 
 # ---- the problem report, the note, Stop ------------------------------------------------------

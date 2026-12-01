@@ -31,7 +31,7 @@ BETA_SWITCHES: "tuple[str, ...]" = (
 )
 
 #: what the switches' own rows choose (lights, dual-scan instrument, the table's
-#: guided measurement and calibration place, FD-9 rotation, ...)
+#: calibration place, FD-9 rotation, ...)
 BETA_SUB_OPTIONS: "tuple[str, ...]" = (
     "profile_engine_colprof_comparison",
     "i1pro2_lights_signals",
@@ -44,7 +44,6 @@ BETA_SUB_OPTIONS: "tuple[str, ...]" = (
     "dual_scan_instrument",
     "dual_scan_instrument_source",
     "i1pro2_dual_scan_mode",
-    "i1io_table_ask_after_each_step",
     "i1io_table_extra_logging",
     "i1io_table_calibration_place",
     "i1io_table_stored_tile_white",

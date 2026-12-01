@@ -458,14 +458,10 @@ DEFAULTS: dict[str, Any] = {
     #: ...and its table drive (build step 9, 2026-11-17): the version of the
     #: one-time explanation (M-I1IO-DRIVE-CONSENT) the person agreed to on
     #: this computer (0 = never; a changed text raises the version and asks
-    #: again), and "Guided, step by step measurement" (the key's older name).
-    #: OFF by default since 2026-11-30 (Basti, after the table owner's three
-    #: clean real sittings with it off): a store without the key reads off; a
-    #: stored value is kept (the consent page of version 4 wrote true unless
-    #: it was unticked there, so those users stay guided). Only read or
-    #: written while the Beta is on.
+    #: again). Only read or written while the Beta is on. 2026-12-01 (Basti):
+    #: "Guided, step by step measurement" (i1io_table_ask_after_each_step) is
+    #: removed; a stored value of it is ignored.
     "i1io_table_consent_given":  0,
-    "i1io_table_ask_after_each_step": False,
     #: 4.3.52: Preferences > Beta > "Keep the table's detailed log" (on: every line the
     #: table and ChromIQ exchanged; off: a compact line per movement, and the 300 lines
     #: before anything that stopped; workflow/i1io/table/diagnostics.py). Read once at START.

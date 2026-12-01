@@ -126,7 +126,6 @@ def _longest_table_text() -> str:
 @pytest.mark.parametrize("size", SIZES, ids=lambda s: f"{s[0]}x{s[1]}")
 def test_every_waiting_page_shows_an_answer_at_scroll_zero(tab, beta, tmp_path, monkeypatch,
                                                            qtbot, language, size, host):
-    tab._settings.set(W.ASK_KEY, True)                   # the panel
     host.resize(*size)
     host.show()
     run, sheet = table_run(tmp_path)
@@ -152,7 +151,6 @@ def test_every_waiting_page_shows_an_answer_at_scroll_zero(tab, beta, tmp_path, 
 @pytest.mark.parametrize("size", SIZES, ids=lambda s: f"{s[0]}x{s[1]}")
 def test_a_real_session_shows_an_answer_on_every_page(tab, beta, tmp_path, monkeypatch, qtbot,
                                                       language, size, host):
-    tab._settings.set(W.ASK_KEY, True)
     host.resize(*size)
     host.show()
     run, sheet = table_run(tmp_path)

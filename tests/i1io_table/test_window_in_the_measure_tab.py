@@ -22,7 +22,7 @@ from tests.i1io_table.window_sim import WindowSim
 
 
 @pytest.fixture
-def tab(qapp, tmp_path):
+def tab(qapp, tmp_path, monkeypatch):
     from PyQt6.QtCore import QSettings
     from core.argyll_runner import ArgyllRunner
     from core.settings import AppSettings
@@ -30,10 +30,13 @@ def tab(qapp, tmp_path):
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "app.ini"), QSettings.Format.IniFormat)
     s.set("custom_output_path", str(tmp_path / "out"))
-    # 2026-11-30: "Guided, step by step measurement" is off by default; the tests on this tab
-    # were written for the guided measurement, so they ask for it explicitly (a test about the
-    # unguided one sets the key itself)
-    s.set("i1io_table_ask_after_each_step", True)
+    # the tests on this tab were written for the guided measurement in the panel; since
+    # 2026-12-01 the app builds only unguided jobs (the option is removed), so the simulator
+    # builds them guided and the panel is used, as a guided START showed it (a test about the
+    # unguided sitting or the pop-ups says so itself)
+    import ui.i1io_table_window as _W
+    monkeypatch.setattr(WindowSim, "default_guided", True)
+    monkeypatch.setattr(_W, "presentation_for", lambda _s: _W.PRESENTATION_PANEL)
     t = TabMeasure(ArgyllRunner(s), s)
     yield t
     w = getattr(t, "_table_window", None)
@@ -173,11 +176,12 @@ def test_the_preferences_box_is_there_only_with_the_beta_on(qapp, tmp_path, monk
         sup.set_enabled_for_this_process(on)
         try:
             dlg = SettingsDialog(s)
-            box = getattr(dlg, "_i1io_ask_check", None)
             # 4.3.52 (the owner, W7: "greyed when it is not active"): always there, its value
-            # shown (off: the default since 2026-11-30, the key never written); enabled only
-            # while the Beta's box is ticked
-            assert box is not None and not box.isChecked()
+            # shown; enabled only while the Beta's box is ticked. 2026-12-01: "Guided, step by
+            # step measurement" is removed, "Keep the table's detailed log" is the first row
+            assert getattr(dlg, "_i1io_ask_check", None) is None
+            box = dlg._i1io_log_check
+            assert box is not None and box.isChecked()
             dlg._i1io_support_check.setChecked(on)
             assert box.isEnabled() is on
             dlg.deleteLater()
