@@ -747,3 +747,20 @@ def test_the_editor_apply_goes_through_keep_run_uid():
     i = src.index("shutil.copy(src_meta, run.meta_path)")
     assert "with keep_run_uid(run):" in src[max(0, i - 400):i]
 
+
+def test_a_project_of_a_newer_chromiq_is_not_rewritten_by_a_refresh(tmp_path):
+    """Review SHOULD: dropping a stale order writes project.json from a bar
+    refresh; a project a newer ChromIQ wrote is never rewritten that way
+    (as `set_print_setting`). The list still falls back."""
+    from core.file_manager import SCHEMA_VERSION
+    p = _order_of_four(tmp_path)
+    data = _raw(p)
+    data["schema_version"] = SCHEMA_VERSION + 1
+    data["run_order"] = [{"id": "run3", "uid": "a newer form"}]
+    p.manifest_path.write_text(json.dumps(data), encoding="utf-8")
+    before = p.manifest_path.read_bytes()
+    newer = Project.load(p.root)
+    assert newer.schema_too_new
+    assert newer.ordered_run_ids() == RUNS
+    assert newer.forget_stale_run_order() is False
+    assert p.manifest_path.read_bytes() == before

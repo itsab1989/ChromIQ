@@ -4736,6 +4736,11 @@ class Project:
         _ids, reset = self.run_order_state()
         if not reset:
             return False
+        if self.schema_too_new:
+            # A project a NEWER ChromIQ wrote is never rewritten by a refresh
+            # (as `set_print_setting`): its order may be in a form this build
+            # does not know. The list falls back anyway.
+            return False
         if getattr(self, "unfinished_delete", None) is not None:
             # A delete a crash left unfinished: opening the project writes
             # nothing (core.renumber_journal); the list falls back anyway.
