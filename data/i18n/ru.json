@@ -11310,7 +11310,7 @@
  "The new order was not saved": "Новый порядок не сохранён",
  "Afterwards ChromIQ selects the last run in your list, run {n}, so you can see at once that the deletion happened.": "После этого ChromIQ выберет последний запуск в вашем списке, запуск {n}, чтобы вы сразу увидели, что удаление произошло.",
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "ChromIQ не удалось записать файл проекта «project.json», поэтому ваши запуски по-прежнему стоят в старом порядке. Больше ничего не изменилось: каждый запуск, его папка и номер такие же, как раньше.\n\n{reason}",
- "Change Order puts your profile runs in the order you like. Switch “Run type” to Profiling or Verification to use it.": "«Изменить порядок» расставляет ваши запуски профиля в удобном вам порядке. Переключите «Тип запуска» на «Профилирование» или «Проверку», чтобы им воспользоваться.",
+ "Change Order puts your profile runs in the order you like. Switch “Run type” to Profiling or Verification to use it.": "«Изменить порядок» расставляет ваши запуски профиля в удобном вам порядке. Переключите «Тип запуска» на «Профилирование» или «Проверка», чтобы им воспользоваться.",
  "Your runs are listed by number again": "Запуски снова идут по номерам",
  "Apply": "Применить"
 }

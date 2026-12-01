@@ -10283,6 +10283,6 @@
  "Afterwards ChromIQ selects the last run in your list, run {n}, so you can see at once that the deletion happened.": "Depois, o ChromIQ seleciona a última execução da sua lista, a execução {n}, para que veja logo que a eliminação aconteceu.",
  "ChromIQ could not write the project's file “project.json”, so your runs are still listed in their old order. Nothing else was changed: every run, its folder and its number are as they were.\n\n{reason}": "O ChromIQ não conseguiu escrever o ficheiro do projeto «project.json», por isso as suas execuções continuam na ordem antiga. Nada mais foi alterado: cada execução, a sua pasta e o seu número estão como estavam.\n\n{reason}",
  "Change Order puts your profile runs in the order you like. Switch “Run type” to Profiling or Verification to use it.": "«Alterar ordem» põe as suas execuções de perfil na ordem que preferir. Mude «Tipo de execução» para Perfilagem ou Verificação para o usar.",
- "Your runs are listed by number again": "As suas execuções voltaram a estar por número",
+ "Your runs are listed by number again": "As suas execuções voltaram a estar ordenadas por número",
  "Apply": "Aplicar"
 }
