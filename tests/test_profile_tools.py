@@ -427,7 +427,10 @@ def test_paper_white_margin_tinted_only_when_proof_shown(monkeypatch):
     assert dlg._preview._frame_color.getRgb()[:3] == (240, 235, 220)  # paper tint
     dlg._softproof_cb.setChecked(False)
     dlg._refresh_preview()
-    assert dlg._preview._frame_color.getRgb()[:3] == (255, 255, 255)  # original → white
+    from PyQt6.QtGui import QColor as _QC
+    from ui.tiff_preview import _FRAME_SURROUND
+    # original → the plain frame (never paper white: Knut, 2026-12-01)
+    assert dlg._preview._frame_color.getRgb() == _QC(_FRAME_SURROUND).getRgb()
     dlg._teardown_webengine()
     dlg.close()
 
