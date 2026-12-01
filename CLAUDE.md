@@ -390,10 +390,16 @@ A test that legitimately needs longer sets its own `@pytest.mark.timeout`.
 plugin and pytest-timeout both cancel their timer in `pytest_exception_interact`, which
 runs on every failed test before its teardown, so a teardown or module / session finalizer
 that blocked after an `F` hung the gate for ever with no name. `tests/failed_test_watchdog.py`
-(imported by `tests/conftest.py`) re-arms one C-level timer at the `timeout` value (900 s)
-that dumps every thread and ends the worker; the end of the item disarms it. A stuck
-teardown now reads `F`, `Timeout (0:15:00)!`, a dump with the blocked frame, `[gwN] node
-down`, the banner, exit non-zero (`tests/test_a_failed_test_keeps_its_watchdog.py`).
+(imported by `tests/conftest.py`) re-arms one C-level timer at the `timeout` value, capped
+at **300 s** (`FAILED_TEARDOWN_LIMIT_S`), that dumps every thread and ends the worker; the end
+of the item disarms it. A stuck teardown now reads `F`, `Timeout (0:05:00)!`, a dump with the
+blocked frame, `[gwN] node down`, the banner, exit non-zero
+(`tests/test_a_failed_test_keeps_its_watchdog.py`). The cap is from 2026-12-01: twice (4.3.70
+gate 1, 4.3.79 gate 1) a worker's Qt event delivery stalled near the end of a gate, a
+`waitUntil` timed out in 15 s, and the failed test's teardown then sat in pytest-qt's
+`processEvents` for the full 900 s on a gate that was already red. Cause not found; the
+first-sitting code and test order were ruled out
+(`~/Desktop/ChromIQ-work/2026-12-01_release_4379/hang/findings.txt`).
 
 **…and a timeout that is too TIGHT is a phantom red.** The other half of the
 same rule, learned 2026-09-02. `test_webengine_shutdown` spawned a subprocess
