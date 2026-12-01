@@ -29198,11 +29198,9 @@ class TabChart(QWidget):
                 "of them is on the first patches at the left. Those patches will "
                 "not measure correctly. Make “Left” under “Margins (mm)” larger "
                 "by about {over:.1f} mm, or use a smaller label size."),
-            "letters_past_sides": tr(
-                "⚠ The strip letters come {ink:.1f} mm from the left edge of the "
-                "paper, closer than the {limit:.1f} mm that “Sides” under “Text "
-                "distance from edge (mm)” asks for. Make “Left” under “Margins "
-                "(mm)” larger, or lower “Sides”."),
+            # the Top twin is §M (M-CHART-STRIP-LABELS-PAST-T), so this is too
+            # (DESIGN section 12 of the redesign)
+            "letters_past_sides": tr(_mm.M_CHART_STRIP_LABELS_PAST_SIDES_LEFT.body),
             "letters_on_markers": tr(
                 "⚠ The strip letters are printed over the ruler helper markers at "
                 "the left edge: {over:.1f} mm of them is on the markers. Make "
@@ -29237,18 +29235,11 @@ class TabChart(QWidget):
         }
         from workflow import measurement_messages as _mm
         words.update({
-            "letters_held": tr(
-                "⚠ “Y” next to “Label offset” asks for {asked:.1f} mm, and the "
-                "strip letters are printed at {used:.1f} mm instead. Any further, "
-                "and the first or last letter would come too close to the top or "
-                "bottom edge of the paper. The patches do not move. To keep this "
-                "message away, type a smaller value."),
+            # their Top twins are §M (M-CHART-STRIP-LABELS-X-HELD-EDGE and
+            # -X-NEAR-NEIGHBOUR), so these are too
+            "letters_held": tr(_mm.M_CHART_STRIP_LABELS_Y_HELD_EDGE_LEFT.body),
             "letters_near_neighbour": tr(
-                "“Y” next to “Label offset” moves the strip letters {used:.1f} mm, "
-                "more than half the distance between two strips ({half:.1f} mm of "
-                "{pitch:.1f} mm), so each letter now stands nearer the next strip "
-                "than its own. Check that every strip still shows the letter you "
-                "expect."),
+                _mm.M_CHART_STRIP_LABELS_Y_NEAR_NEIGHBOUR_LEFT.body),
             "letters_off_sheet": tr(_mm._I1IO_LETTERS_OFF_SHEET),
             "numbers_off_sheet": tr(_mm._I1IO_NUMBERS_OFF_SHEET),
         })

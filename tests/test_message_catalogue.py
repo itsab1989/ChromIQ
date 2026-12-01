@@ -120,6 +120,9 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-CHART-STRIP-LABELS-PAST-SIDES-LEFT",  # 2026-12-01, the i1iO redesign: Left twin of PAST-T
+    "M-CHART-STRIP-LABELS-Y-HELD-EDGE-LEFT",  # 2026-12-01, the i1iO redesign: Left twin of X-HELD-EDGE
+    "M-CHART-STRIP-LABELS-Y-NEAR-NEIGHBOUR-LEFT",  # 2026-12-01, the i1iO redesign: Left twin of X-NEAR-NEIGHBOUR
     "M-CAL-DONE-STEPS-PATCH-SPECTROSCAN",  # 2026-12-01, Calibration Complete fitted to the instrument
     "M-CAL-DONE-DUAL-STEPS",  # 2026-12-01, Calibration Complete fitted to the instrument
     "M-CAL-DONE-BEEP-COLORMUNKI",  # 2026-12-01, Calibration Complete fitted to the instrument

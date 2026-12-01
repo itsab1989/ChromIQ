@@ -10289,12 +10289,12 @@ _I1IO_SIZE_LABELS = "Size of the letters and numbers"
 _I1IO_SIZE_COUNTS = ("patches on a full sheet: {now} (an earlier ChromIQ: "
                      "{before})")
 _I1IO_PATCH_IN_CLIP = ("A patch would lie in the clip border. Make the clip border "
-                       "narrower, or the left margin larger.")
+                       "narrower, or the top margin larger.")
 #: item 80d (safety review N-4): a corner bracket off the sheet
 _I1IO_BRACKET_OFF_SHEET = ("A corner bracket for aiming would lie partly off the sheet. Make "
                            "the margins larger.")
 _I1IO_BRACKET_IN_CLIP = ("A corner bracket for aiming would lie in the clip border. Make the "
-                         "clip border narrower, or the left margin larger.")
+                         "clip border narrower, or the top margin larger.")
 #: The new margin rule (Basti, 2026-12-01): a strip's blank run would come
 #: within RUN_EDGE_MM of the sheet's edge or past it. Refused at Generate (the
 #: instrument may catch the edge, START refuses a run off the page): {mm}
@@ -10320,9 +10320,9 @@ _I1IO_MARGINS_BELOW_OWN = ("Margins lower than ChromIQ's own for this chart: top
                            "{l0} mm). That is allowed; the warnings say what it may cost.")
 _I1IO_RUN_NEAR_EDGE = ("A strip has too little blank paper before its first or after its "
                        "last patch. They may not be read whole when the sheet lies a "
-                       "little off. Make the top or bottom margin larger.")
+                       "little off. Make the left or right margin larger.")
 _I1IO_RUN_INTO_CLIP = ("The blank paper at the end of a strip would run into the "
-                       "clip border. Make the clip border narrower, or the left "
+                       "clip border. Make the clip border narrower, or the top "
                        "margin larger.")
 _I1IO_CLIP_CONTENT_NEAR = ("The clip border's content would come too close to the "
                            "patches. Make the clip border wider, or its text smaller.")
@@ -10330,10 +10330,10 @@ _I1IO_EDGE_SPACERS = ("Edge spacers print a spacer on the blank paper at both en
                       "of every strip. Charts with edge spacers have not been tried on a table, and a "
                       "spacer may be taken for a patch there. Switch “Edge spacers (bracket "
                       "each strip)” off if a strip is read wrongly.")
-_I1IO_TOP_MARKERS = ("The ruler helper markers along the top and bottom edges "
+_I1IO_TOP_MARKERS = ("The ruler helper markers along the left and right edges "
                      "print on the blank paper at the ends of every strip. The table "
-                     "may take them for a patch; switch off “Top/bottom "
-                     "(horizontal)” for the markers if a strip is read wrongly.")
+                     "may take them for a patch; switch off “Sides "
+                     "(vertical)” for the markers if a strip is read wrongly.")
 #: The Beta "Custom page size in inches or pixels, and high resolution"
 #: (#215, `workflow.page_output.support`): its notes in Create Chart's
 #: layout panel, its refusal before a page too large to draw is drawn (one
@@ -10493,31 +10493,31 @@ M_I1IO_OLD_SIZE_REPLACED = _m(
 #: one line each, said in the build's log and under "Measured from Preview";
 #: the two "off the sheet" lines are the build's refusals.
 _I1IO_LETTERS_ON_PATCHES = ("The strip letters would print on the patches, and the table may "
-                            "read them as part of a patch. Change “Label offset” (Y) or the "
+                            "read them as part of a patch. Change “Label offset” (X) or the "
                             "strip-indicator gap.")
 _I1IO_LETTERS_ON_BRACKET = ("The strip letters would touch a corner bracket. Change "
                             "“Label offset”.")
 _I1IO_LETTERS_PAST_EDGE = ("The strip letters would reach past the edge of the sheet, so part "
-                           "of them may not be printed. Change “Label offset” or the text "
-                           "distance “B”.")
+                           "of them may not be printed. Change “Label offset” or the left "
+                           "margin.")
 _I1IO_LETTERS_ON_RUN = ("The strip letters or their underline would print "
                         "on the blank paper the arm starts or stops a strip "
                         "on. The table may take them for a patch; change "
-                        "\u201cLabel offset\u201d (Y) or the strip-indicator "
+                        "\u201cLabel offset\u201d (X) or the strip-indicator "
                         "gap.")
 _I1IO_NUMBERS_LEFT_OFF = ("The patch numbers do not fit beside the strips "
-                          "and are left off. Make the left margin larger or "
+                          "and are left off. Make the top margin larger or "
                           "the chart offset smaller.")
-_I1IO_NUMBERS_STAY = ("The chart offset X moves the patches but not the "
+_I1IO_NUMBERS_STAY = ("The chart offset Y moves the patches but not the "
                       "patch numbers: they keep their distance from the "
-                      "edge of the sheet (\u201cSides\u201d), so they now "
+                      "edge of the sheet (\u201cT\u201d), so they now "
                       "sit a little farther from or closer to the first "
                       "strip. They still name the right rows.")
 _I1IO_LETTERS_OFF_SHEET = ("The strip letters would lie off the sheet. Change “Label offset” "
                            "or the chart offset.")
 _I1IO_LINE_LEFT_OFF = ("The line with the chart's name and page number has "
                        "no free paper on this sheet and is left off. Make "
-                       "the right margin larger, or choose Corner brackets "
+                       "the bottom margin larger, or choose Corner brackets "
                        "under Aiming marks.")
 #: ...left off on a page with corner brackets because a right margin lowered
 #: below ChromIQ's own brought the patches into its paper (challenge B1)
@@ -10535,7 +10535,7 @@ _I1IO_LINE_LEFT_OFF_SMALL = ("The line with the chart's name and page number "
 _I1IO_ON_NAME_LINE = ("The patches, the strip letters or their underline "
                       "would touch the line with the chart's name. Make the "
                       "chart offset or \u201cLabel offset\u201d smaller, or "
-                      "the right margin larger.")
+                      "the bottom margin larger.")
 _I1IO_NUMBERS_ON_BRACKET = ("A patch number would touch a corner bracket. Change the "
                             "chart offset or the margins.")
 _I1IO_NUMBERS_PAST_EDGE = ("The patch numbers would reach past the edge of the sheet, so part "
@@ -11041,6 +11041,28 @@ M_CHART_STRIP_LABELS_X_NEAR_NEIGHBOUR = _m(
     "M-CHART-STRIP-LABELS-X-NEAR-NEIGHBOUR",
     "A strip letter now stands nearer to the next strip",
     "\u26a0 With \u201cX\u201d next to \u201cLabel offset\u201d at {used} mm, each strip letter now stands nearer to the strip beside it than to its own strip (the strips are {pitch} mm apart). Someone reading the chart could take a letter for the name of the strip it now stands over. If you moved the letters on purpose, for example to keep them out of your instrument\u2019s path, you can leave it like this: just find each strip by its own letter when you measure. To put every letter back over its own strip, choose a value from -{half} to {half} mm.",
+    approved=False)
+
+# --- PROPOSED (2026-12-01, the i1iO redesign, DESIGN section 12): the Left
+#: twins of three strip-letter notices whose Top versions are §M entries
+#: (M-CHART-STRIP-LABELS-PAST-T, -X-HELD-EDGE, -X-NEAR-NEIGHBOUR). Shown under
+#: "Measured from Preview" for a chart with "Strip label position" Left
+#: (`tab_chart._left_chart_text_notes`, `workflow.warning_frame`). The values
+#: are millimetres, formatted to one decimal by the template.
+M_CHART_STRIP_LABELS_PAST_SIDES_LEFT = _m(
+    "M-CHART-STRIP-LABELS-PAST-SIDES-LEFT",
+    "The strip letters come closer to the left edge than \u201cSides\u201d",
+    "\u26a0 The strip letters come {ink:.1f} mm from the left edge of the paper, closer than the {limit:.1f} mm that \u201cSides\u201d under \u201cText distance from edge (mm)\u201d asks for. Make \u201cLeft\u201d under \u201cMargins (mm)\u201d larger, or lower \u201cSides\u201d.",
+    approved=False)
+M_CHART_STRIP_LABELS_Y_HELD_EDGE_LEFT = _m(
+    "M-CHART-STRIP-LABELS-Y-HELD-EDGE-LEFT",
+    "The strip letters stop before the top or bottom of the paper",
+    "\u26a0 \u201cY\u201d next to \u201cLabel offset\u201d asks for {asked:.1f} mm, and the strip letters are printed at {used:.1f} mm instead. Any further, and the first or last letter would come too close to the top or bottom edge of the paper. The patches do not move. To keep this message away, type a smaller value.",
+    approved=False)
+M_CHART_STRIP_LABELS_Y_NEAR_NEIGHBOUR_LEFT = _m(
+    "M-CHART-STRIP-LABELS-Y-NEAR-NEIGHBOUR-LEFT",
+    "A strip letter now stands nearer to the next strip",
+    "\u201cY\u201d next to \u201cLabel offset\u201d moves the strip letters {used:.1f} mm, more than half the distance between two strips ({half:.1f} mm of {pitch:.1f} mm), so each letter now stands nearer the next strip than its own. Check that every strip still shows the letter you expect.",
     approved=False)
 
 # --- PROPOSED (4.3.5 beta 3, Knut #182 6144104040): the 3D tool's "Show:" help
@@ -17091,6 +17113,8 @@ CATALOGUE = {m.id: m for m in (
     M_HELP_COLOUR_VIEW_SEAMS, M_HELP_COLOUR_VIEW_LEGEND,
     M_CHART_STRIP_LABELS_CROWDED,
     M_CHART_STRIP_LABELS_X_HELD_EDGE, M_CHART_STRIP_LABELS_X_NEAR_NEIGHBOUR,
+    M_CHART_STRIP_LABELS_PAST_SIDES_LEFT, M_CHART_STRIP_LABELS_Y_HELD_EDGE_LEFT,
+    M_CHART_STRIP_LABELS_Y_NEAR_NEIGHBOUR_LEFT,
     M_CHART_STRIP_LABELS_PAST_T, M_CHART_CLIP_LINES_CUT,
     M_CHART_CLIP_LINE_PART_CUT, M_CHART_CLIP_LINES_NOT_PRINTED,
     M_PRINT_PS_ASK_EXPLAINED, M_PRINT_PS_FORM_CHOICE_EXPLAINED,

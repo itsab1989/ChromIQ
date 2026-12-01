@@ -304,6 +304,108 @@ def fd9_greyed_reason() -> str:
         "border and the output settings.")
 
 
+def _i1io_beta_on() -> bool:
+    """Whether the i1iO Beta is on (restart to apply), so the shared (i)s of
+    the panel carry the i1iO's paragraphs; with it off they are the (i)s they
+    were, word for word."""
+    try:
+        from workflow.i1io.support import i1io_enabled
+        return bool(i1io_enabled())
+    except Exception:      # noqa: BLE001 - a help paragraph, never a blocker
+        return False
+
+
+def _i1io_para(text: str) -> str:
+    """*text* as a further paragraph of a shared (i), only with the Beta on."""
+    return ("\n\n" + text) if _i1io_beta_on() else ""
+
+
+def i1io_text_edge_help() -> str:
+    """The i1iO's paragraph of "Text distance from edge" (the redesign, Knut's
+    answers 2, 3 and 6 of 2026-12-01)."""
+    return tr(
+        "With “Strip label position” set to Left, as on an i1iO chart, “T” "
+        "is where the patch numbers and the clip border's content start from "
+        "the top edge, and “B” keeps the line with the chart's name that far "
+        "from the bottom edge. “Sides” does not move the strip letters on the "
+        "left: they stand next to the strips, and a message tells you when "
+        "they come closer to the left edge than “Sides”. “Sides” also keeps "
+        "any text on the right edge that far in. With “Prioritise patch size” "
+        "the letters and the numbers follow the margins. A chart made with an "
+        "earlier ChromIQ keeps the places it was made with: there “Sides” "
+        "places the strip letters and “T” the patch numbers.")
+
+
+def i1io_clip_width_help() -> str:
+    """The i1iO's paragraph of "Clip border width" (Knut's answer 3)."""
+    return tr(
+        "On an i1iO chart the clip border runs along the top of the sheet: "
+        "its width is measured from the top edge of the paper, and it works "
+        "together with “Top” under “Margins (mm)”.")
+
+
+def i1io_sheet_text_help() -> str:
+    """The i1iO's paragraph of "Sheet text" (Knut's answer 6)."""
+    return tr(
+        "On an i1iO chart this line runs along the bottom and holds the "
+        "ChromIQ logo, the page number, the chart's name and your text. “B” "
+        "under “Text distance from edge (mm)” keeps it that far from the "
+        "bottom edge, as on every chart. A chart made with an earlier ChromIQ "
+        "keeps its line where it was.")
+
+
+def i1io_label_offset_help() -> str:
+    """The i1iO's paragraph of "Label offset" (Knut, 20:32: X moves the
+    letters horizontally on the landscape sheet)."""
+    return tr(
+        "With “Strip label position” set to Left, as on an i1iO chart, the "
+        "letters stand to the left of their strips, and both boxes move them "
+        "as the preview shows the sheet: X to the right (a positive value) or "
+        "to the left (a negative value), along the strips, and Y down (a "
+        "positive value) or up (a negative value), across them.")
+
+
+def i1io_letter_align_help() -> str:
+    """The tooltip of the strip letters' Left / Centered / Right while the
+    i1iO is chosen (the landscape sheet's words; Knut, 20:32)."""
+    return tr(
+        "For the i1iO, whose strip letters stand to the left of the strips: "
+        "Right puts each letter right next to its strip, which is the "
+        "default. Left lines the letters up at the outer edge of their band, "
+        "towards the left edge of the paper. Centered puts each letter in the "
+        "middle of the band.")
+
+
+def i1io_margins_help() -> str:
+    """The i1iO's paragraph of "Margins" (Basti and Knut, 2026-12-01: no
+    hard minimum; Knut's answer 3: both layouts)."""
+    from workflow.i1io import table_facts as F
+    return tr(
+        "On an i1iO chart begun in this version the margins have no lower "
+        "limit. A margin below ChromIQ's own is laid out as you type it, and a "
+        "message says what it may cost: letters or numbers close to the edge, "
+        "or patches where a printer may not print. ChromIQ refuses only what "
+        "the table cannot measure safely: blank paper before or after a strip "
+        "within {run} mm of the edge of the sheet, or corner brackets within "
+        "{edge} mm of it. ChromIQ's own i1iO margins are in Preferences → "
+        "Instrument Limits, and “Use instrument margins” fills them in. Both "
+        "layouts work: with “Prioritise patch size” the strip letters and the "
+        "patch numbers follow the margins, and with “Prioritise chart area, "
+        "then fit patches to it” the patches are fitted to the area inside "
+        "them. A chart made with an earlier ChromIQ keeps its own limits and "
+        "layout.").format(run=decimal_text(F.RUN_EDGE_MM.value),
+                          edge=decimal_text(F.PRINTER_EDGE_MM.value))
+
+
+def i1io_hex_runs_help() -> str:
+    """The i1iO honeycomb without runs (Basti, 2026-12-01: A4 500 to 540)."""
+    return tr(
+        "A chart of hexagons begun in this version has no blank paper before "
+        "and after its strips, because it is never read in one move, so a "
+        "sheet holds a few more patches: 540 instead of 500 on A4. A chart of "
+        "hexagons made with an earlier ChromIQ keeps that blank paper.")
+
+
 def i1io_greyed_reason(why: str = "") -> str:
     """The tooltip of a Create Chart control an i1iO table chart does not
     use (Beta): the reason for this control (*why*, a key of
@@ -321,7 +423,7 @@ def i1io_layout_summary() -> str:
     """The first half of every greyed control's tooltip for the i1iO: what
     the layout is (right with and without aiming marks)."""
     return tr(
-        "Not used for the i1iO table. An i1iO chart has a layout of its own, "
+        "Not used for the i1iO table. An i1iO chart is a landscape chart "
         "made for the table reading it strip by strip: it lies on the table "
         "as the preview shows it, so its strips run along the arm, and every "
         "strip has blank paper at both ends so the "
@@ -365,7 +467,7 @@ def i1io_shape_help() -> str:
         "**Aiming:** a chart of hexagons always has its corner brackets: a "
         "thin bracket is printed just outside each of three corners of the patches, "
         "and you aim at the corner of each bracket.\n\n"
-        "**Default:** Square.")
+        "**Default:** Square.") + "\n\n" + i1io_hex_runs_help()
 
 
 def i1io_hex_idle_reason() -> str:
@@ -395,9 +497,10 @@ def i1io_greyed_why() -> dict:
     (`LayoutOptionsPanel._I1IO_WHY` maps the controls to these keys)."""
     return {
         "layout": tr(
-            "The i1iO lays the patches out by their size, never to fill the "
-            "page: the length of a patch along its strip decides how many "
-            "readings the table takes of it while the arm moves."),
+            "This i1iO chart was made with an earlier ChromIQ, which laid the "
+            "patches out by their size only, never to fill the page, and it "
+            "keeps that layout. A chart you begin on the i1iO now can also use "
+            "“Prioritise chart area, then fit patches to it”."),
         "scale": tr(
             "An i1iO patch and its spacers are set in millimetres (“Patch "
             "size” and “Spacer size”), so there is no base size here to "
@@ -512,7 +615,7 @@ def i1io_underline_help() -> str:
     """The tooltip of the label underline while the i1iO is chosen."""
     return tr(
         "For the i1iO: a line between the strip letters and the strips, "
-        "1 mm past the blank paper the arm runs out on, so the arm never "
+        "1 mm clear of the blank paper before the first patch, so the arm never "
         "reads it. Black: one black line across all strips. Coloured "
         "(5 segments): the same line in ChromIQ's five accent colours. "
         "Coloured (per strip): a short line in an accent colour at each "
@@ -530,12 +633,14 @@ def strip_label_position_help() -> str:
         "**Left:** at the start of each strip, and the strips run across the "
         "page from left to right. The patch numbers then stand along the top, "
         "and the line with the chart's name along the bottom. The i1iO table "
-        "needs Left, because its arm reads each strip in one move from left to "
-        "right.\n\n"
+        "needs Left, because its arm reads each strip in one move along the "
+        "sheet as it lies on the table.\n\n"
         "The text distances keep their meaning: “T” is the top edge, “B” the "
         "bottom edge and “Sides” the left and right edges. With Left the strip "
         "letters stand next to the strips, and “Sides” is the closest they may "
-        "come to the left edge; ChromIQ warns you when they come closer.\n\n"
+        "come to the left edge; ChromIQ warns you when they come closer. "
+        "“Label offset” moves them as the preview shows the sheet: X to the "
+        "right, Y down.\n\n"
         "For now only the i1iO offers this choice.\n\n"
         "**Default:** Left for the i1iO.")
 
@@ -543,8 +648,9 @@ def strip_label_position_help() -> str:
 def strip_label_top_refused() -> str:
     """Why "Top" is greyed in "Strip label position" for the i1iO."""
     return tr(
-        "The i1iO table reads every strip in one move along its arm, from "
-        "left to right, so its strips must run across the sheet.")
+        "The i1iO table reads every strip in one move along its arm, so its "
+        "strips must run across the sheet, from its left edge to its right "
+        "edge.")
 
 
 def i1io_clip_side_reason() -> str:
@@ -553,16 +659,16 @@ def i1io_clip_side_reason() -> str:
     return tr(
         "On an i1iO chart the clip border runs along the top. The left edge "
         "holds the strip letters and the blank paper before patch 1, the right "
-        "edge the blank paper the arm runs out on, and the bottom the line "
+        "edge the blank paper after the last patch, and the bottom the line "
         "with the chart's name.")
 
 
 def i1io_side_stamp_reason() -> str:
     """Why "Stamp settings down the right edge" is greyed for the i1iO."""
     return tr(
-        "Not available on the i1iO: the right edge is the blank paper each "
-        "strip runs out on, and ChromIQ prints nothing there that the arm "
-        "could pass over.")
+        "Not available on the i1iO: the right edge holds the blank paper "
+        "after the last patch of every strip, and ChromIQ prints nothing there "
+        "that the arm could pass over.")
 
 
 def i1io_aim_marks_title() -> str:
@@ -2567,7 +2673,8 @@ class LayoutOptionsPanel(QWidget):
                      self._label_offset_y_lbl, self.strip_label_offset),
                 tip=TooltipButton(
                     tr("Label offset"),
-                    tr(LABEL_OFFSET_HELP) + "\n\n" + tr(CLIP_RULE_SINCE_4314),
+                    tr(LABEL_OFFSET_HELP) + "\n\n" + tr(CLIP_RULE_SINCE_4314)
+                    + _i1io_para(i1io_label_offset_help()),
                     self))
         # "STRIP LABEL POSITION" (the i1iO redesign, step 5; Knut, 2026-12-01):
         # built only while the i1iO Beta is on, so with it off the panel is
@@ -2799,7 +2906,8 @@ class LayoutOptionsPanel(QWidget):
                "printed inside it, and the row labels keep 1 mm clear of what "
                "it prints. The box is outlined in red to point this out. "
                "Raise this above the margin to make the clip border reach "
-               "further in.") + "\n\n" + tr(CLIP_RULE_SINCE_4314),
+               "further in.") + "\n\n" + tr(CLIP_RULE_SINCE_4314)
+            + _i1io_para(i1io_clip_width_help()),
             self)
         add_row(gg, 1, tr("Margins (mm):"), _margins_w,
                 tip=TooltipButton(
@@ -2813,7 +2921,8 @@ class LayoutOptionsPanel(QWidget):
                        "content) shares that edge with the clip-border width: the "
                        "larger of the two is what's reserved. If the clip-border "
                        "width is wider than this margin, it wins and the margin "
-                       "box is outlined in red to show it's being overridden."),
+                       "box is outlined in red to show it's being overridden.")
+                    + _i1io_para(i1io_margins_help()),
                     self))
         gg.addWidget(self.clip_width_label, 2, 0, _Qt.AlignmentFlag.AlignRight)
         self._clip_width_row = mm_inch(self.clip_width)   # spin + inch readout
@@ -3366,7 +3475,8 @@ class LayoutOptionsPanel(QWidget):
                         "It is also left out, never printed as the word, "
                         "where ChromIQ does not draw it: in the clip border's "
                         "own text.")
-                    + "\n\n" + patchsize_help(),
+                    + "\n\n" + patchsize_help()
+                    + _i1io_para(i1io_sheet_text_help()),
                     self))
         add_row(stg, 1, tr("Preview:"), self.text_preview)
         self._add_font_rows(stg, 2, tr("Font:"), self.chart_text_font,
@@ -3494,7 +3604,8 @@ class LayoutOptionsPanel(QWidget):
                "far from the edge. ChromIQ also checks it against the sheet: a "
                "distance so large that the text would land off the paper stops "
                "the chart from being made, and you are told why. In earlier "
-               "versions this box was called Clip."),
+               "versions this box was called Clip.")
+            + _i1io_para(i1io_text_edge_help()),
             self)
         stg.addWidget(self._text_edge_tip, 6, 2)
         # WHEN THE NUMBER IN THE BOX IS NOT THE NUMBER THAT APPLIES.
@@ -4600,7 +4711,10 @@ class LayoutOptionsPanel(QWidget):
             self.inter_patch.setToolTip(i1io_gap_help("along"))
             # …and the label options whose meaning is the i1iO's own
             for name, tip in (("chart_text_align", i1io_text_align_help()),
-                              ("underline_mode", i1io_underline_help())):
+                              ("underline_mode", i1io_underline_help()),
+                              ("ind_align_left", i1io_letter_align_help()),
+                              ("ind_align_center", i1io_letter_align_help()),
+                              ("ind_align_right", i1io_letter_align_help())):
                 c = getattr(self, name, None)
                 if c is not None:
                     saved["gap_tips"].append((c, c.toolTip()))
