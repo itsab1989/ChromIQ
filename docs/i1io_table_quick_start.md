@@ -131,15 +131,15 @@ settings. The defaults are right for a first test:
    never as strips. Leave "Straight strips (turn the honeycomb 30°)" ticked.
 5. **Aiming marks:** **"Corner brackets"** (the default) prints a thin bracket,
    two short lines at a right angle, just outside three corners of the
-   patches. "No aiming marks" leaves them off, and you aim at three corner
-   patches instead. Hexagonal charts always have their brackets.
+   patches, with both lines pointing back along the patch edges. "No aiming
+   marks" leaves them off, and you aim at three corner patches instead. Hexagonal charts always have their brackets.
 6. **Paper:** A4, Letter, or any size the table takes. A larger sheet (A3, A2,
    Tabloid, 13 x 19 inches) is printed whole and cut into pieces along grey
    lines; the table then reads one piece after the other, and each piece
    carries its number. Cut pieces have not yet been measured on a real table.
 7. Press **Generate Chart**.
 
-![Create Chart with the Aiming marks choice](i1io_4380/2-create-chart-aiming-marks.png)
+![Create Chart in ChromIQ 4.3.84: i1iO 2, Aiming marks: Corner brackets, the preview shown as the sheet lies on the table](i1io_4384/1-create-chart-corner-brackets.png)
 
 **Please note:** the Create Chart controls for i1iO charts are being reworked
 for the next version, so some of the names above may change.
@@ -180,7 +180,8 @@ it.
    on the i1Pro 2 once. The order is: **top left, then bottom left, then
    bottom right**. The panel says which bracket comes next, and the preview
    rings the point.
-   ![The corner bracket, as the sheet lies on the table](i1io_4374_howto/6-hex-corner-bracket.png)
+   ![A square chart's corner bracket (4.3.84), as the sheet lies on the table: the corner sits just outside the patch corner, and both lines point back along the patch edges](i1io_4384/2-square-corner-bracket.png)
+   ![A hexagonal chart's corner bracket (4.3.84): the same shape](i1io_4384/3-hex-corner-bracket.png)
 5. **Take your hands away.** Before the arm moves after a question, ChromIQ
    asks you to confirm that your hands are away from the table.
 6. **The arm reads the sheet**, row by row. The panel shows which row and
