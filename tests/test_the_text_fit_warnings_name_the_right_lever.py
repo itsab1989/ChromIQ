@@ -25,7 +25,7 @@ and on the "leave it" half of the same sentence:
     clip-border text area, but they are so small you cannot see them."
 
 The message this file guards replaced one that said, verbatim, *"Neither the
-right margin nor “Clip” can free room here: put the clip border on the LEFT if
+right margin nor “Sides” can free room here: put the clip border on the LEFT if
 you want the notes on clean paper, or leave it and read them over the
 patches."* It was reproduced word for word on screen against Knut's own
 `testHex` project before it was touched, by
@@ -271,9 +271,9 @@ def test_every_message_names_the_frame_the_clip_box_lives_in():
                                  clip_text="a\nb\nc\nd")),
                 _clip_line(_hits(band=_CLIP_CAN_HELP_BAND,
                                  clip_text="a\nb\nc\nd"))):
-        if "“Clip”" in msg:
+        if "“Sides”" in msg:
             assert "Text distance from edge" in msg, (
-                f"the message says “Clip” without saying which frame:\n  {msg}")
+                f"the message says “Sides” without saying which frame:\n  {msg}")
 
 
 def test_the_shared_edge_message_names_the_clip_border_width_box():
@@ -427,11 +427,11 @@ def test_lowering_clip_is_offered_only_when_it_can_finish_the_job():
     """It buys back at most the reserve, so on a band narrower than the text
     needs it moves the overlap without removing it."""
     can = _hits(band=_CLIP_CAN_HELP_BAND, clip_text="a\nb\nc\nd")
-    assert "Lowering “Clip”" in _clip_line(can), _clip_line(can)
+    assert "Lowering “Sides”" in _clip_line(can), _clip_line(can)
     cannot = _hits(band=_TOO_NARROW_BAND, clip_text="a\nb\nc\nd",
                    clip_size_mm=40.0 * 25.4 / 72.0)
     msg = _clip_line(cannot)
-    assert "Lowering “Clip”" not in msg, (
+    assert "Lowering “Sides”" not in msg, (
         "a remedy that cannot remedy is offered:\n" + msg)
 
 
@@ -661,7 +661,7 @@ def test_the_panel_no_longer_offers_raising_clip_to_clear_the_labels():
     sentence would send the user to spend left margin for no change at all.
     """
     msg = _clip_line(_left(12.0, _LEFT_ON_BOTH))
-    assert "Raising “Clip”" not in msg, (
+    assert "Raising “Sides”" not in msg, (
         "the panel still offers a remedy that cannot move the labels:\n" + msg)
 
 
@@ -839,7 +839,7 @@ def test_the_raise_clip_remedy_is_only_offered_when_it_really_clears(
     Driven through the real window on a rendered A4 sheet at 200 dpi, a 26 mm
     left band with "Clip" at 1.0 mm and nine lines: the clip text's ink ended
     27.05 mm from the page edge and the leftmost row-label ink at 27.43, so
-    the two did not touch; the panel offered "Raising “Clip” to 26.7 mm …
+    the two did not touch; the panel offered "Raising “Sides” to 26.7 mm …
     without moving the text", and at 26.7 mm the ink ended at 31.24 mm with
     3.05 mm of it printed over the numbers.
     """
@@ -848,16 +848,16 @@ def test_the_raise_clip_remedy_is_only_offered_when_it_really_clears(
     assert _labels_still_covered_mm(band, lines, clip) > 0.05, (
         "this state does not put the text on the labels, so it proves nothing")
     assert "crosses the row indicator labels" in msg, msg
-    m = re.search(r"Raising “Clip” to ([0-9.]+) mm", msg)
+    m = re.search(r"Raising “Sides” to ([0-9.]+) mm", msg)
     if m is None:
         return                    # not offered at all: nothing to be wrong
     told = float(m.group(1))
     assert told <= _CLIP_BOX_MAX_MM + 0.05, (
-        f"the message says to raise “Clip” to {told:.1f} mm and the box stops "
+        f"the message says to raise “Sides” to {told:.1f} mm and the box stops "
         f"at {_CLIP_BOX_MAX_MM:.1f}; the value clamps and the overlap stays")
     left = _labels_still_covered_mm(band, lines, told + 0.1)
     assert left == 0.0, (
-        f"the message says to raise “Clip” to {told:.1f} mm and {left:.2f} mm "
+        f"the message says to raise “Sides” to {told:.1f} mm and {left:.2f} mm "
         f"of the text is still printed over the row numbers there")
 
 
@@ -955,7 +955,7 @@ def test_the_note_message_names_the_reserve_the_markers_impose():
 
 def test_lowering_clip_is_not_offered_while_the_markers_are_what_bind():
     msg = _note_line(_marked(_recipe(side="left", margin_r=6.0)))
-    assert "Lowering “Clip” does not move them" in msg, msg
+    assert "Lowering “Sides” does not move them" in msg, msg
     assert "Sides" in msg, msg
 
 
@@ -963,7 +963,7 @@ def test_lowering_clip_is_offered_when_clip_is_what_binds():
     """With the markers off, "Clip" is the reserve and lowering it works."""
     msg = _note_line(_recipe(side="left", margin_r=6.0))
     assert "printed 4.0 mm in from the paper edge" in msg, msg
-    assert "lower “Clip” under “Text distance from edge (mm)”" in msg, msg
+    assert "lower “Sides” under “Text distance from edge (mm)”" in msg, msg
     assert "does not move them" not in msg, msg
 
 

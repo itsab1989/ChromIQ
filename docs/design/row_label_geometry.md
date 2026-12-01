@@ -1,5 +1,7 @@
 # Row-label geometry — where the row indicators sit on the paper
 
+*Knut 2026-12-01: the text distance box "Clip" is renamed "Sides" (the left and right page edges); the stored key `text_edge_clip_mm` is unchanged. Quotations keep the name they were written with.*
+
 **STATUS: DRAFT — the rules are Knut's; the behaviour awaits his confirmation.**
 
 Covers the band of labels printed down the left-hand edge of a chart, one per
@@ -167,7 +169,7 @@ Consequences, stated so they are not discovered later:
 
 Knut reported it on the forum (post 149832, 2026-10-24) with his
 "i1Pro-100x150mm-600p-5pages-Portrait-TEST" preset: an 11 mm clip border
-carrying two lines of branding at 6 pt, row labels at 6 pt and "Clip" at
+carrying two lines of branding at 6 pt, row labels at 6 pt and "Sides" at
 2 mm. The branding ended 7.9 mm in from the page edge, the labels were held
 past the whole border at 11 mm, 4.3 mm of white stood between the two, and
 the left margin was widened from 11.0 to 15.5 mm. Basti approved the change
@@ -184,8 +186,8 @@ on 2026-10-25:
   strip exactly as the renderer draws it, at up to 300 dpi), never more than
   the border's whole width. The row-label band already begins with 1 mm of air
   before the widest label (§R1.1), which is the 1 mm clearance.
-* The floor is never below "Clip" or the ruler helper markers' reserve.
-* A border that prints nothing leaves the labels at "Clip".
+* The floor is never below "Sides" or the ruler helper markers' reserve.
+* A border that prints nothing leaves the labels at "Sides".
 * Content that cannot be measured keeps the old rule: the labels clear the
   whole border.
 * Where the labels sit inside the band, the clip strip is pasted ink-only from
@@ -275,13 +277,13 @@ Knut (forum post 149832, 2026-10-25), at a 13 mm clip border on his
 "i1Pro-100x150mm-600p-5pages-Portrait-TEST" preset: *"Should the text not
 also be aligned to the centre, like the logo, so they follow each other?"*
 It replaces his ruling of 2026-09-12 that the clip-border text starts at
-"Clip" and grows inward (`issue_182_answers.md`, the clip text section,
+"Sides" and grows inward (`issue_182_answers.md`, the clip text section,
 point 4), for every preset, old and new, built-ins included.
 
 **The rule, as built (`raster.render_clip_strip`, `_vtext`, `_vwordmark`):**
 
 * The lines (branding, plain clip text, an imported image's caption) are
-  centred across the band, half way between "Clip" (or the ruler helper
+  centred across the band, half way between "Sides" (or the ruler helper
   markers' reserve, whichever reaches further in) and the band's inner edge.
 * The ChromIQ wordmark is centred on its ink, not on its font's em box, so
   the lines and the wordmark share one centre line. Before, the wordmark's
@@ -292,7 +294,7 @@ point 4), for every preset, old and new, built-ins included.
   the reach the labels keep 1 mm from; all 382 built-in rows render
   pixel-identical with it.
 * Lines too thick for the band keep the 2026-09-12 rule: the first line stays
-  at "Clip" and the block runs inward, with its warning.
+  at "Sides" and the block runs inward, with its warning.
 * **Only the content moves.** The row labels, the strip letters, the left
   margin and the patch count are laid out against where the content reached
   before it was centred (`raster.clip_content_reach_mm` measures the
@@ -471,7 +473,7 @@ He ruled:
   (`raster.effective_row_label_size_mm`), so it includes the row-pitch cap that
   applies when Size is left on auto.
 * **R7.5** It **names all three levers he lists**: the margin, the label size,
-  and "Clip" under "Text distance from edge (mm)". Switching the indicators off
+  and "Sides" under "Text distance from edge (mm)". Switching the indicators off
   is offered as a fourth, last, because it removes the feature rather than
   balancing it.
 * **R7.6** …with the one exception §R2 already derives: **on a chart whose clip
@@ -677,7 +679,7 @@ walks down the same half-point grid §R8 uses until the block clears the stamp,
 and no further.**
 
 The reserve is one derivation, `text_edge_fit.side_stamp_reserve_mm`: the
-page-edge distance ("Clip", pushed further in by the ruler helper markers, or a
+page-edge distance ("Sides", pushed further in by the ruler helper markers, or a
 clip band on that edge when it reaches further), plus the line's own width at
 its floor, plus the guard the stamper keeps off the patches.
 `chart_note_overlap` — the function that draws Manual's red warning — is

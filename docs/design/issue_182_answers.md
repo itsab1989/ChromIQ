@@ -263,6 +263,8 @@ prediction is only true while both read the same number.
 
 ### 2c-i. ~~OPEN, and Knut's or Basti's call~~ CLOSED 2026-09-24 (Knut, 5817809396, A15): "Clip" moves the RIGHT edge too
 
+*Knut 2026-12-01: option B below is now taken, the box is shown as "Sides" everywhere (stored key unchanged). This record keeps the name it was written with.*
+
 Found in Knut's own log of 2026-09-10 (16:07:19, four lines, one per page of his
 100x150 chart on 4.2.3) and reported here rather than fixed, because the answer
 is a design choice with no obvious winner.

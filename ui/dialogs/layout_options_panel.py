@@ -84,7 +84,7 @@ ROW_ROTATION_HELP = (
     "other end.\n\n"
     "Each label stays beside its own row, whatever the rotation: it is "
     "centred on the row, it ends 1 mm before the patches, and it never comes "
-    "closer to the paper edge than “Clip” under “Text distance from edge” "
+    "closer to the paper edge than “Sides” under “Text distance from edge” "
     "(or than what a clip border prints, as the clip border's own rules "
     "say). A label on its side runs along its row, so with Size “auto” "
     "ChromIQ keeps it to 85 % of the row's height; if you type a size that "
@@ -142,7 +142,7 @@ LABEL_OFFSET_HELP = (
     "room. The preview shows where the letters land.\n\n"
     "X is held back only at the sides of the paper: the first and last "
     "letters never come closer to the left or right edge than the side text "
-    "distance (“Clip” under “Text distance from edge”, or the ruler helper "
+    "distance (“Sides” under “Text distance from edge”, or the ruler helper "
     "markers when they are printed down the sides), and keep at least 1 mm "
     "clear of what a clip border prints: the part of the border that its "
     "text, branding or image leaves free may be used. If you type more than "
@@ -428,7 +428,7 @@ def i1io_greyed_why() -> dict:
             "Nothing is printed along the top of an i1iO page (the table's "
             "right edge): the strip letters stand at the bottom. So this "
             "distance has nothing to move. “B” sets how far the strip "
-            "letters keep from the bottom edge, and “Clip” how far the patch "
+            "letters keep from the bottom edge, and “Sides” how far the patch "
             "numbers keep from the left edge."),
         "rotation": tr(
             "The letters and numbers are turned a quarter turn, so they read "
@@ -1498,7 +1498,7 @@ class LayoutOptionsPanel(QWidget):
                "leave room for fewer or slightly smaller patches. If the top "
                "margin cannot hold it, that is reported under the preview.\n\n"
                "The row indicators down the left-hand side work the same way, "
-               "with “Clip” in place of “Top”. Their own help has the "
+               "with “Sides” in place of “Top”. Their own help has the "
                "arithmetic. Set the font, size and underline style in "
                "Preferences → Chart Layout."), self)
 
@@ -1545,11 +1545,11 @@ class LayoutOptionsPanel(QWidget):
                "\n"
                "**Where the labels sit.** They start at a fixed distance "
                "from the left edge of the paper, and you choose that "
-               "distance yourself with “Clip” under “Text distance from "
+               "distance yourself with “Sides” under “Text distance from "
                "edge”. If the chart has a clip border down the same edge, "
                "the labels may use the part of it that the border's own "
                "text, branding or image leaves free. They start where that "
-               "content ends whenever that is further in than “Clip”, and "
+               "content ends whenever that is further in than “Sides”, and "
                "the 1 mm of air before their text keeps them clear of it, so"
                " the clip border never prints on top of them. The band "
                "itself is as wide as the widest label at the size you chose,"
@@ -1560,7 +1560,7 @@ class LayoutOptionsPanel(QWidget):
                " is too narrow. The width it needs is the starting distance,"
                " plus the width of the label text, plus 1 mm before it and 1"
                " mm after it. Two worked examples, both A4 portrait:\n"
-               "  •  No clip border, “Clip” set to 4 mm, two-digit numbers "
+               "  •  No clip border, “Sides” set to 4 mm, two-digit numbers "
                "about 5 mm wide. The labels start 4 mm in from the paper "
                "edge, the band is 6 mm wide, and the patches start at 11 mm."
                " Ask for a 6 mm left margin and you get 11 mm.\n"
@@ -1573,13 +1573,13 @@ class LayoutOptionsPanel(QWidget):
                "Whenever the margin is widened like that, it is reported "
                "under the preview with both numbers in it.\n"
                "\n"
-               "**Moving the labels.** Raise “Clip” to push them to the "
+               "**Moving the labels.** Raise “Sides” to push them to the "
                "right, towards the patches, and lower it to bring them back "
                "towards the paper edge. They never come closer to the paper "
-               "edge than “Clip” says, and when the left margin is wider "
+               "edge than “Sides” says, and when the left margin is wider "
                "than they need, the space that is left over stays between "
                "the labels and the patches instead of dragging the labels "
-               "along. On a chart with a clip border, a “Clip” value smaller"
+               "along. On a chart with a clip border, a “Sides” value smaller"
                " than where the border's content ends changes nothing, "
                "because the labels are already being held clear of that "
                "content.\n"
@@ -3412,7 +3412,7 @@ class LayoutOptionsPanel(QWidget):
         self.text_edge_clip = small_mm(top=_PAGE_TOP); self.text_edge_clip.setValue(4.0)
         _te = QHBoxLayout(); _te.setContentsMargins(0, 0, 0, 0); _te.setSpacing(4)
         for _lbl, _sp in ((tr("T"), self.text_edge_top), (tr("B"), self.text_edge),
-                          (tr("Clip"), self.text_edge_clip)):
+                          (tr("Sides"), self.text_edge_clip)):
             _sp.setMaximumWidth(50)
             _te.addWidget(QLabel(_lbl, self)); _te.addWidget(_sp)
         _te.addStretch()
@@ -3436,11 +3436,11 @@ class LayoutOptionsPanel(QWidget):
             tr("Text distance from edge"),
             tr("The minimum distance from the paper edge to the text on each side "
                "that can carry text: Top = strip labels, Bottom = sheet text, "
-               "Clip = everything in the two side margins, which is three "
+               "Sides = everything in the two side margins, which is three "
                "things: the clip-border / notes band, the row indicator labels "
                "down the left, and the chart notes and stamped settings down "
                "the right edge. There is no separate box for the right edge; "
-               "“Clip” is the one that moves it. Increase a value if your "
+               "“Sides” is the one that moves it. Increase a value if your "
                "printer clips text near that edge. These are independent of the "
                "page margins; if a margin is too small for its text, the text "
                "is still printed, over the patches if it must be, and the "
@@ -3468,7 +3468,18 @@ class LayoutOptionsPanel(QWidget):
                "automatically, the way printtarg does, hanging from the top "
                "margin; the two controls that move them there are “Top” under "
                "“Margins (mm)” and “Y” next to “Label offset” under “Strip "
-               "indicators only”."),
+               "indicators only”.")
+            # Knut, 2026-12-01: the side box is shown as "Sides" (it was
+            # "Clip"); what it does gets its own key, as the paragraph above.
+            + "\n\n" + tr(
+               "“Sides” sets the text distance to the left and right page "
+               "edges. It moves what is printed in the clip border (its notes, "
+               "text or logo) and the row numbers down the left, and it keeps "
+               "the chart notes and the printed settings down the right that "
+               "far from the edge. ChromIQ also checks it against the sheet: a "
+               "distance so large that the text would land off the paper stops "
+               "the chart from being made, and you are told why. In earlier "
+               "versions this box was called Clip."),
             self)
         stg.addWidget(self._text_edge_tip, 6, 2)
         # WHEN THE NUMBER IN THE BOX IS NOT THE NUMBER THAT APPLIES.
@@ -3688,7 +3699,7 @@ class LayoutOptionsPanel(QWidget):
                        "Leave it at “auto” to let ChromIQ fit the text to the "
                        "strip width. Auto shrinks to fit and stops at 7 pt; "
                        "below that it keeps 7 pt and takes room from the "
-                       "“Clip” distance under “Text distance from edge (mm)” "
+                       "“Sides” distance under “Text distance from edge (mm)” "
                        "rather than being cut, which the message under the "
                        "measured margins tells you about.\n\n"
                        "**Set a size and nothing shrinks:** the text is printed at "
@@ -7214,7 +7225,7 @@ class LayoutOptionsPanel(QWidget):
                         "free part of the {border:.1f} mm clip border, but "
                         "they keep 1 mm clear of what the clip border prints "
                         "there, and its text, branding or image reaches "
-                        "{floor:.1f} mm in. “Clip” starts moving them again "
+                        "{floor:.1f} mm in. “Sides” starts moving them again "
                         "once you set it above {floor:.1f} mm, and less "
                         "clip-border text, or a smaller size for it, lets "
                         "them move further out.").format(
@@ -7225,7 +7236,7 @@ class LayoutOptionsPanel(QWidget):
                         "least {floor:.1f} mm in from the paper edge, not the "
                         "{typed:.1f} mm you asked for. The clip border on that "
                         "edge is {border:.1f} mm wide and what it prints fills "
-                        "it, so the labels start on the far side of it. “Clip” "
+                        "it, so the labels start on the far side of it. “Sides” "
                         "starts moving them again once you set it above "
                         "{border:.1f} mm.").format(
                             floor=floor, typed=typed, border=border_w))
@@ -7273,7 +7284,7 @@ class LayoutOptionsPanel(QWidget):
                         "for. The ruler helper markers are printed down that "
                         "edge, {edge:.1f} mm in and {length:.1f} mm long, and "
                         "the text stays a millimetre clear of their tips so it "
-                        "does not print over them. Raise “Clip” above "
+                        "does not print over them. Raise “Sides” above "
                         "{reserve:.1f} mm to move the text further in, or turn "
                         "off “Sides” under “Ruler helper markers”.").format(
                             reserve=reserve, typed=typed,
@@ -7356,10 +7367,10 @@ class LayoutOptionsPanel(QWidget):
         # COUNT-AWARE, because two of these can be true at once and the reader
         # has to know there is a second line below the first.
         if len(lines) == 1:
-            head = tr("“Clip” is set to {typed:.1f} mm, and one thing on this "
+            head = tr("“Sides” is set to {typed:.1f} mm, and one thing on this "
                       "chart is not placed at that distance:").format(typed=typed)
         else:
-            head = tr("“Clip” is set to {typed:.1f} mm, and {n} things on this "
+            head = tr("“Sides” is set to {typed:.1f} mm, and {n} things on this "
                       "chart are not placed at that distance:").format(
                           typed=typed, n=len(lines))
         return head + "\n" + "\n".join("•  " + ln for ln in lines)
