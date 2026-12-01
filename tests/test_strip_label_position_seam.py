@@ -172,9 +172,9 @@ def test_the_page_views_give_the_producers_rects_on_top_and_turned_on_left():
     assert left_lines == sf.page_lines("left", strip_lines, W, H)
 
 
-def test_a_left_build_is_refused_until_the_engine_lays_it_out(tmp_path):
+def test_a_left_build_is_refused_for_any_instrument_but_the_i1io(tmp_path):
     from workflow.layout_engine import chart
-    with pytest.raises(ValueError, match="not laid out yet"):
+    with pytest.raises(ValueError, match="only for the i1iO"):
         chart.build_chart(tmp_path / "x.ti1", tmp_path / "x", strip_label_side="left")
 
 

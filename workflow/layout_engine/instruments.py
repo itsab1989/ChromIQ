@@ -854,6 +854,15 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
     the margins laid out (Knut's model, #93). The clamp that once sat here,
     ``margins_fit`` and a ``thresholds`` argument, was only ever called with
     ``None`` and was removed in 4.3.19 (review r1 N8)."""
+    from . import strip_frame as _sf
+    _side = _sf.side_of(kw.get(_sf.KEY))
+    if _side == _sf.LEFT and kw.get("instrument") == "IO2" and _i1io_on():
+        # AN i1iO CHART IN THE LANDSCAPE PAGE'S WORDS (the strip labels on the
+        # left): laid out by the 4.3.83 i1iO build from its upright words
+        # (`workflow.i1io.left_layout`, decision B3); the key is gone after
+        # this, so nothing below turns a value a second time.
+        from workflow.i1io.left_layout import upright_kwargs
+        kw = upright_kwargs(kw)
     if kw.get("instrument") == "IO2" and _i1io_on():
         # What an i1iO chart fixes, for the capacity estimate exactly as for
         # the build (`workflow.i1io.chart.fixed_build_kwargs`).
@@ -881,8 +890,6 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
     # side are what a person sets on the page; the engine lays out in the strip
     # frame. With the strip labels on Top (every chart of today) this is *kw*
     # itself, untouched.
-    from . import strip_frame as _sf
-    _side = _sf.side_of(kw.get(_sf.KEY))
     kw = _sf.strip_kwargs(kw)
     # CM/SS/CR30 have no native clip border, but can still carry a notes/clip
     # band when clip content is on — reserve that band so capacity reflects it

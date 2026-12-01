@@ -229,12 +229,15 @@ def _page_content(page_elems: list[tuple], device_fields: list[str],
 
 
 def save_vector_pdf(result, target, out_path: str | Path, *,
-                    paper_w_mm: float, paper_h_mm: float, dpi: float) -> Path:
+                    paper_w_mm: float, paper_h_mm: float, dpi: float,
+                    rotate: int = 0) -> Path:
     """Write the collected render as one multi-page vector PDF at *out_path*.
 
     *result* is a :class:`raster.RenderResult` produced with
     ``collect_device_geom=True``; *target* supplies the device fields (colour
     space). Requires the display list — raises if geometry wasn't collected.
+    *rotate* (degrees clockwise, 0 by default) is written as every page's ``/Rotate``:
+    a landscape i1iO chart's pages are drawn upright and shown turned (`page_frame`).
     """
     if result.patch_geom is None:
         raise ValueError("render lacked collect_device_geom=True; no vector geometry")
@@ -308,6 +311,7 @@ def save_vector_pdf(result, target, out_path: str | Path, *,
         page_num = objs.add(
             (f"{len(objs.bodies)} 0 obj\n<< /Type /Page /Parent {pages_obj} 0 R "
              f"/MediaBox [0 0 {page_w_pt:.4f} {page_h_pt:.4f}] "
+             + (f"/Rotate {int(rotate)} " if rotate else "") +
              f"/Resources << {' '.join(res_parts)} >> "
              f"/Contents {content_obj} 0 R >>\nendobj\n").encode("ascii"))
         page_obj_nums.append(page_num)
