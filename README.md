@@ -279,7 +279,7 @@ finished, installed profile.
 
 | | Step | What happens | ArgyllCMS tool |
 |---|------|--------------|----------------|
-| **1** | **Create Chart** | Generate a test chart with the ideal number of colour patches for your instrument, paper, and page count. | `targen` + ChromIQ's own layout engine (the default), or `printtarg` |
+| **1** | **Create Chart** | Generate a test chart with the ideal number of colour patches for your instrument, paper, and page count. | `targen` + ChromIQ's layout engine (the default; modelled on and checked against `printtarg`, see NOTICE), or `printtarg` |
 | **2** | **Print Chart** | Send the chart to your printer with colour management switched **off** (so you measure the printer's raw behaviour). | CUPS / native dialog |
 | **3** | **Measure** | Scan the printed patches with your spectrophotometer. | `chartread` |
 | **4** | **Build Profile** | Turn the measurements into a finished `.icc` profile and install it. | `colprof` |
