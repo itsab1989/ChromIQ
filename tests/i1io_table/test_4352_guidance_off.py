@@ -229,8 +229,8 @@ def test_t4_the_notice_area_names_no_guidance_setting(qtbot, monkeypatch, tmp_pa
     notices = []
     win, sim, run, p, saved, finished = _unguided(qtbot, monkeypatch, tmp_path, settings)
     win.notice.connect(notices.append)
-    win._guidance_notice()
-    assert notices == [""]
+    win._row_speed_notice()
+    assert notices == []                     # no row speed note for this chart: nothing sent
     assert "prepare" not in win.pages_shown
 
 

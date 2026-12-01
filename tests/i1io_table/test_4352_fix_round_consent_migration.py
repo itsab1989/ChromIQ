@@ -125,7 +125,7 @@ def test_the_consent_stays_version_5():
     import inspect
     src = inspect.getsource(W)
     i = src.index("CONSENT_VERSION = 5")
-    assert "STAYS 5" in src[i - 400:i]
+    assert "STAYS 5" in src[i - 1000:i] and "WITHOUT asking for consent again" in src[i - 1000:i]
 
 
 def test_the_consent_text_is_the_catalogues():

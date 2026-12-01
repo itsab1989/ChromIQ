@@ -2525,8 +2525,13 @@ and helper. Nothing new is sent to the table or the instrument.
   M-I1IO-DRIVE-CONSENT-GUIDANCE keeps what version 5 already said of a measurement with the
   guidance off, which is now every measurement:
 
-  > ChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without asking.
-  > {countdown}Please stay beside the table while it measures, and watch it.
+  > ChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without asking. The arm
+  > also goes into parts of the table it has not visited before, and towards the front in small
+  > steps, without asking. {countdown}Please stay beside the table while it measures, and watch
+  > it.
+
+  The sentence about the arm's moves comes from the removed help (the safety review: it was
+  said nowhere else any more); it is added without asking for consent again.
 
   (its title, never shown, is now "How the table measures").
 * **The wire.** A sitting on a table never driven before, with the old key missing or stored
@@ -2536,7 +2541,11 @@ and helper. Nothing new is sent to the table or the instrument.
   row read again, rows as strips). Across the trees as well: six window sittings (warm, cold, a
   failed row read again, rows as strips; warm and cold with the old key stored `true`) on this
   branch with no table known gave table lines, pages and helper records byte-identical to the same
-  sittings on v4.3.79 on a known table with the key stored `false`.
+  sittings on v4.3.79 on a known table with the key stored `false`. The safety review compared 7
+  cases against v4.3.79 the same way, Stop cases included. The in-branch test computes its
+  reference on the same tree; what guards the unguided wire itself against a change is T7
+  (`test_4352_guidance_off.py::test_t7_the_unguided_wire_is_the_guided_wire`) and the tester line
+  tests (`test_job_wire_identity.py`, `test_job_reading_wire.py`, `test_job_strip_wire.py`).
 
 Tests: `tests/i1io_table/test_guided_option_removed.py`,
 `tests/i1io_table/test_4352_fix_round_consent_migration.py`.

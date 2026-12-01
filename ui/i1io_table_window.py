@@ -59,7 +59,11 @@ log = logging.getLogger(__name__)
 #: M-I1IO-DRIVE-CONSENT-GUIDANCE said so, with a tick for the person's own value).
 #: 2026-12-01 (Basti): the option "Guided, step by step measurement" is removed, and with it the
 #: page's guidance paragraph and tick. The version STAYS 5: removing a paragraph gives the person
-#: nothing new to consent to, and the table owner has just confirmed version 5.
+#: nothing new to consent to, and the table owner has just confirmed version 5. The sentence "The
+#: arm also goes into parts of the table it has not visited before, and towards the front in
+#: small steps, without asking." (from the removed help, safety review) was added to
+#: M-I1IO-DRIVE-CONSENT-GUIDANCE on the same day WITHOUT asking for consent again: it says what
+#: version 5 already covered for a measurement with the guidance off.
 CONSENT_VERSION = 5
 CONSENT_KEY = "i1io_table_consent_given"
 #: 4.3.52: "Keep the table's detailed log" (Preferences > Beta), read once at START
@@ -3937,24 +3941,26 @@ class TableMeasureWindow(QFrame):
                           why="guidance_off")
         except Exception:      # noqa: BLE001 - a record, never in the way of the start
             log.debug("i1iO table: the first page's notes were not logged", exc_info=True)
-        self._guidance_notice()
+        self._row_speed_notice()
         self._on_start_pressed()
 
-    def guidance_bar_text(self) -> str:
+    def row_speed_notice_text(self) -> str:
         """What the notice area says while the sitting is unguided: a "Row speed" that is not
         used for this chart (the first page that says it is not shown), back after every
         countdown; "" clears it. 2026-12-01: the line about the guidance setting is gone with the
         option."""
         return self._row_speed_said()
 
-    def _guidance_notice(self) -> None:
-        """The Measure tab's notice area while the guidance is off (never raises)."""
+    def _row_speed_notice(self) -> None:
+        """At an unguided START: the "Row speed" note in the Measure tab's notice area, when there
+        is one (nothing is sent otherwise; the countdown's end clears the area itself). Never
+        raises."""
         try:
             j = self.job
             if j is not None and not j.guided:
-                text = self.guidance_bar_text()
-                self.notice.emit(text)
+                text = self.row_speed_notice_text()
                 if text:
+                    self.notice.emit(text)
                     self._say(text)
         except Exception:      # noqa: BLE001
             pass
@@ -6011,7 +6017,7 @@ class TableMeasureWindow(QFrame):
                 if getattr(self, "_page_id", "") == "countdown":
                     self._show_working()          # closes the pop-up (condition 2)
                 if self._guidance_off_now():
-                    self.notice.emit(self.guidance_bar_text())
+                    self.notice.emit(self.row_speed_notice_text())
                 elif self.job is not None and getattr(self.job, "turned_guided", None):
                     self.notice.emit(self.turned_guided_text())
                 else:

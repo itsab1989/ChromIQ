@@ -282,7 +282,7 @@ def test_the_row_speed_note_is_about_rows_in_one_scan_only(qtbot, monkeypatch, t
         args=["-v", "-p", "-c", "1", str(ch.run.chart_ti2)[:-4]], guided=True)
     p.drive_until("prepare")
     assert win._row_speed_said() == "" and "Row speed" not in win._text.text()
-    assert "Row speed" not in win.guidance_bar_text()
+    assert "Row speed" not in win.row_speed_notice_text()
     assert win.job.row_speed_factor == 1.0
 
 

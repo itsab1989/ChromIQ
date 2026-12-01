@@ -15060,13 +15060,17 @@ M_I1IO_DRIVE_START_UP_ARM = _m(
 
 #: 2026-12-01 (Basti): "Guided, step by step measurement" is removed; its sentences and the
 #: page's tick are gone. What stays is what consent version 5 already said of a measurement with
-#: it off, which is now every measurement (CONSENT_VERSION stays 5)
+#: it off, which is now every measurement, plus one sentence from the removed help (the arm goes
+#: into parts not visited before and creeps towards the front without asking; the safety
+#: review's S-6). CONSENT_VERSION stays 5
 M_I1IO_DRIVE_CONSENT_GUIDANCE = _m(
     "M-I1IO-DRIVE-CONSENT-GUIDANCE",
     "How the table measures",
     "Opening the i1Pro 2. To read the patches, ChromIQ opens the i1Pro 2 in the table's "
     "arm with the ArgyllCMS library, as when you measure by hand.{mac}\n\n"
     "ChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without asking. "
+    "The arm also goes into parts of the table it has not visited before, and towards the "
+    "front in small steps, without asking. "
     "{countdown}Please stay beside the table while it measures, and watch it.\n\n"
     "{alarm}",
     approved=False)

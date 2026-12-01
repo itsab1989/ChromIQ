@@ -210,10 +210,16 @@ STRIPS = ["-v", "-c", "1", "-S", "chart"]
                                        ("warm", STRIPS)], ids=["warm", "failed_row", "strips"])
 def test_the_wire_of_a_new_table_is_the_wire_of_a_known_table_with_the_key_off(
         qtbot, monkeypatch, tmp_path, settings, case, args):
-    """The reference is 4.3.79's unguided sitting: a table on its record of completed sittings,
-    the key stored false. Against it, a table never driven before with the key missing, and one
-    with the key stored true (both guided in 4.3.79): every line the table heard, every page
-    shown and everything the instrument's helper was asked, the same."""
+    """The reference is the configuration of 4.3.79's unguided sitting (a table on its record of
+    completed sittings, the key stored false), COMPUTED ON THIS SAME TREE. Against it, a table
+    never driven before with the key missing, and one with the key stored true (both guided in
+    4.3.79): every line the table heard, every page shown and everything the instrument's helper
+    was asked, the same. So this proves that neither the old key nor the old record changes
+    anything any more; it does not guard the unguided wire itself against a change. That is done
+    by T7 (test_4352_guidance_off.py::test_t7_the_unguided_wire_is_the_guided_wire) and the
+    tester line tests (test_job_wire_identity.py, test_job_reading_wire.py,
+    test_job_strip_wire.py). The comparison with v4.3.79 itself was made across the trees (the
+    spec, "the option and the first-sitting rule removed")."""
     def sitting(name, old, known):
         _clear_tables(settings)
         if known:
