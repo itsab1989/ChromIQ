@@ -679,3 +679,16 @@ def test_the_chart_load_picker_uses_the_same_places(tmp_path, qapp):
     texts = [picker.itemText(i) for i in range(1, picker.count())]
     assert texts == ["#1 (run 3)", "#2 (run 1)", "#3 (run 4)", "#4 (run 2)",
                      "Run 7"]
+
+
+# ---------------------------------------------------------------------------
+# Review fixes (2026-12-01)
+# ---------------------------------------------------------------------------
+def test_the_delete_help_says_last_run_in_the_list(bar):
+    """The Delete (i) said ChromIQ moves to "the last run in the project";
+    with a custom order it lands on the last run IN THE LIST, so the help
+    says that (true for both: without an order the list is number order)."""
+    b, _ctl, _p = bar
+    body = b._delete_tip._body
+    assert "moves to the last run in the list" in body
+    assert "last run in the project" not in body

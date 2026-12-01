@@ -1488,7 +1488,7 @@ class MeasurementTargetBar(QWidget):
                "measurement, its profile, its reports and its verifications. "
                "The remaining runs are then renumbered so the numbering stays "
                "unbroken: delete run 6 of 10 and run 7 becomes run 6, and so "
-               "on, and ChromIQ moves to the last run in the project. The "
+               "on, and ChromIQ moves to the last run in the list. The "
                "files inside the remaining runs are not renamed, but the saved "
                "measurement reports that name runs follow the new numbers: a "
                "report of run 7 now names run 6. If one of those reports "
