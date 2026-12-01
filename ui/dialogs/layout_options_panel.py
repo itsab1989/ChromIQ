@@ -589,7 +589,8 @@ def i1io_aim_marks_help(kw: "dict | None", *, name: str = "",
         parts.append(hex_reason())
     parts += [
         tr("**Corner brackets** (the default): a thin bracket, two short "
-           "lines at a right angle, is printed just outside each of three "
+           "lines at a right angle that point back towards the patches, is "
+           "printed just outside each of three "
            "corners of the patches. You lay the sheet on the table as the preview shows "
            "it and push the arm until the cross hairs of its sight sit on the "
            "corner of the bracket at the top left, then at the bottom left, "

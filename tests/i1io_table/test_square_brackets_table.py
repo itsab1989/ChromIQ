@@ -6,8 +6,11 @@
   same patches (`test_i1io_baseline_4365`); aimed exactly at their own recorded points, every
   patch and run-end target of the two differs by at most one table unit, and under aim errors of
   1 mm the front of the bracket chart's aimed area never passes the cross chart's.
-* D6: aiming at the corner patches' outer corners instead of the brackets' corners (1.0 mm
-  across, 0.5 mm along) passes the alignment and moves no target by more than 1.12 mm.
+* D6 (4.3.81): aiming at the corner patches' outer corners instead of the brackets' corners
+  (now 3.2 mm across, 4.5 mm along outside them) is refused by the alignment's own check.
+* A chart printed by 4.3.80 (its corners 1.0 and 0.5 mm out, the lines pointing away) is aimed
+  at the corners its side file records: no refusal, every target within one unit of the same
+  chart made now.
 """
 from __future__ import annotations
 
@@ -162,23 +165,88 @@ def test_d2_with_aim_errors_of_1_mm_the_front_never_passes_the_cross_charts(brac
 
 
 @pytest.mark.parametrize("name", ("A4", "Letter", "A4_5.5"))
-def test_d6_aiming_at_the_patch_corners_passes_and_moves_nothing_more_than_the_gap(
-        bracket_sheets, name):
-    """The person aims at the corner patch's outer corner (where the grid's corner is) instead of
-    the bracket's corner 1.0 mm across and 0.5 mm along outside it: the alignment passes, and no
-    target moves by more than that offset itself, hypot(1.0, 0.5) = 1.12 mm (the 1.1 mm of the
-    challenge, D6). The aiming page says to aim at the bracket's corner."""
+def test_d6_aiming_at_the_patch_corners_is_refused_and_moves_nothing(bracket_sheets, name):
+    """4.3.81: the person aims at the corner patch's outer corner (the grid's corner) instead of
+    the bracket's corner, now 3.2 mm across and 4.5 mm along outside it. The three points then
+    lie 6.4 mm and 9 mm closer together than the chart says, so the alignment's own check
+    refuses them: nothing moves. (4.3.80's corner, 1.0 and 0.5 mm out, passed with every target
+    at most 1.12 mm off.) The aiming page says to aim at the bracket's corner."""
     from workflow import measurement_messages as M
+    from workflow.i1io import chart as C
     sheet = bracket_sheets[name]
+    gx, gy = C.BRACKET_GAP_ACROSS_SQUARE_MM, C.BRACKET_GAP_ALONG_SQUARE_MM
     pts = []
     for a in sc.aims_of(sheet, 0):
         x, y = a["page_mm"]
         sx = -1.0 if a["corner_on_table"] == "top-left" else 1.0
         sy = -1.0 if a["corner_on_table"] == "bottom-right" else 1.0
-        pts.append((x - sx * 1.0, y - sy * 0.5))
-    exact = _targets(sheet, _aim(sheet))
-    off = _targets(sheet, _aim(sheet, points=pts))
-    worst = max(math.dist(p, q) for p, q in zip(exact, off)) / 10.0
-    assert worst <= math.hypot(1.0, 0.5) + 0.01, worst
+        pts.append((x - sx * gx, y - sy * gy))
+    with pytest.raises(geo.AlignmentRefused):
+        _aim(sheet, points=pts)
     assert "not at the corner of the patch beside it" in M.M_I1IO_DRIVE_AIM_BRACKET.render(
         corner="the top-left corner")[1]
+
+
+# ---- a chart printed by 4.3.80 (its brackets' corners 1.0 mm across, 0.5 mm along, the lines
+# pointing away from the patches): its side file records its own corners -------------------
+
+def _sheet_4380():
+    import json
+    from pathlib import Path
+    return json.loads((Path(__file__).parent.parent / "data"
+                       / "i1io_4380_bracket_chart.i1io.json").read_text(encoding="utf-8"))
+
+
+def test_a_4380_bracket_chart_is_aimed_at_its_own_recorded_corners():
+    """A real 4.3.80 side file (A4, 600 patches, two pages, built by the v4.3.80 tree): START
+    takes it (nothing refused), `aims_of` hands the table its OWN recorded corners, and aimed
+    there every patch and run-end target is the one the same chart made now gives at its new
+    corners, within one table unit: no 4.3.80 sheet is mis-aimed."""
+    import json
+    import tempfile
+    from pathlib import Path
+    from tests.test_i1io_aiming_marks import _build
+    from workflow.i1io import chart as C
+    from workflow.i1io import support
+    old = _sheet_4380()
+    assert {a["target"] for pg in old["pages"] for a in pg["aim_points"]} == {"bracket"}
+    for k, pg in enumerate(old["pages"]):
+        for at in (sc.AIM_CENTRES, sc.AIM_CORNERS):
+            got = [a["page_mm"] for a in sc.aims_of(old, k, at)]
+            assert got == [a["page_mm"] for a in sorted(pg["aim_points"],
+                                                       key=lambda a: a["number"])]
+    # the same recipe built now: the same patches, the corners moved out
+    before = support._latched
+    support.set_enabled_for_this_process(True)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            _build(Path(d), 600, paper="A4")
+            new = json.loads((Path(d) / "c.i1io.json").read_text(encoding="utf-8"))
+    finally:
+        support._latched = before
+    assert [pg["strips"] for pg in new["pages"]] == [pg["strips"] for pg in old["pages"]]
+    for po, pn in zip(old["pages"], new["pages"]):
+        for ao, an in zip(po["aim_points"], pn["aim_points"]):
+            dx = abs(an["page_mm"][0] - ao["page_mm"][0])
+            dy = abs(an["page_mm"][1] - ao["page_mm"][1])
+            assert (round(dx, 4), round(dy, 4)) == (2.2, 4.0)
+    a, b = _targets(old, _aim(old)), _targets(new, _aim(new))
+    assert len(a) == len(b) > 100
+    assert max(max(abs(p[0] - q[0]), abs(p[1] - q[1])) for p, q in zip(a, b)) <= 1
+    # under 1 mm aim errors its front stays where the new chart's own containment holds it
+    front = _aim(_with_crosses(old)).aimed_front_y()
+    for err in itertools.product(((1.0, 1.0), (-1.0, -1.0)), repeat=3):
+        try:
+            al = _aim(old, err=err)
+        except geo.AlignmentRefused:
+            continue
+        assert max(p[1] for p in _targets(old, al)) <= front, err
+
+
+def test_a_4380_bracket_chart_opens_at_start():
+    """START opens a 4.3.80 bracket chart as any other: no refusal, the aiming question asked."""
+    sheet = _sheet_4380()
+    job, sim, _t = H.make_job(sheet=sheet, aims=H.demo_aims(sheet))
+    r = H.Person(job, sim).drive(job.open())
+    assert r.reason != "chart_has_crosses", r
+    assert r.kind != J.Kind.REFUSED, (r.kind, r.reason, r.detail)

@@ -2703,7 +2703,7 @@ tests and on screen with the simulated table; not yet on a real table.*
   (`chart.grid_box_mm`: every slot of a full page at that page's place, printed or not; a
   honeycomb's hexagons with that page's own stagger), so a part-filled last page has its
   brackets where a full page has them and no page falls back to anything.
-* **Square charts: the arms point away from the patches,** because every strip's run-in and
+* **Square charts (4.3.80; the shape changed for 4.3.81, see the next section): the arms point away from the patches,** because every strip's run-in and
   run-out passes the block's corners: 1.0 mm outside the grid across the strips, 0.5 mm along
   them. **Honeycombs keep the form of 4.3.74:** 0.5 mm both ways, the arms along the block (read
   patch by patch, no runs).
@@ -2767,3 +2767,36 @@ Tests: `tests/test_i1io_aiming_marks.py`, `tests/test_i1io_aiming_marks_ui.py`,
 `tests/test_i1io_4357_the_aiming_option_never_moves_a_patch.py`,
 `tests/test_i1io_square_brackets.py`, `tests/test_i1io_baseline_4365.py`,
 `tests/i1io_table/test_hex_patches.py`, `tests/i1io_table/test_fix10_open_points.py`.
+
+## ⏳ Awaiting confirmation: the square chart's bracket takes the honeycomb's shape (2026-12-01, for 4.3.81)
+
+**Confirmed by:** *nobody yet.* Basti asked for it on 1 Dec 2026; built and measured, not yet
+confirmed as the behaviour wanted.
+
+* **One shape for every i1iO bracket.** A square chart's bracket has the honeycomb's shape: its
+  corner is the aimed point, and both its lines point back towards the patches.
+* **Its ink lies where 4.3.80's did.** The square bracket is 4.3.80's mirrored within the same
+  ink: across the strips from 1.0 mm to 3.275 mm outside the patch columns (4.3.80: 0.925 to
+  3.2), along them from 0.5 mm to 4.575 mm beyond the grid (4.3.80: 0.425 to 4.5). So no line
+  comes nearer any strip's run-in, run-out or path than before: the review's run-clearance check
+  over every Guided paper, layout, spacer mode and aiming choice gives 0.50 mm as the smallest
+  clearance with the 4.5 mm opening and a further 1 mm aim error (4.3.80: 0.425 mm), and no line
+  touches a run.
+* **The corner** lies 3.2 mm across and 4.5 mm along outside the corner of the full page's grid
+  (`chart.bracket_gaps_mm`; honeycombs keep 0.5 mm both ways). The arms are 2.2 mm across and
+  4.0 mm along, as before.
+* **Aiming at the corner patch instead** (D6): the three points then lie 6.4 mm and 9 mm closer
+  together than the chart says, and the alignment's own check refuses them; nothing moves.
+* **Charts printed by 4.3.80** keep working: their side files record their own corners (1.0 mm
+  and 0.5 mm out), and the table aims at those. Aimed there, every target is the one the same
+  chart made now gives, within one table unit.
+* **Nothing else changes:** hexagon charts, charts without aiming marks (pages without a fallback
+  bracket) and every other instrument's charts are byte for byte those of 4.3.80 (CREATED
+  masked); a square chart's patches, strips and counts are unchanged, and only its side file's
+  `aim_points` / `bracket_ink_mm` and the bracket pixels differ.
+* The aiming page (M-I1IO-DRIVE-AIM-BRACKET) no longer says "about 1 mm outside the patches": it
+  says to aim at the point where the bracket's two lines meet, true of every bracket.
+
+Tests: `tests/test_i1io_square_brackets.py`, `tests/i1io_table/test_square_brackets_table.py`
+(D2, D6, the 4.3.80 side file `tests/data/i1io_4380_bracket_chart.i1io.json`),
+`tests/i1io_table/test_fix10_open_points.py`, `tests/test_i1io_baseline_4365.py`.

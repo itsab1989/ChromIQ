@@ -42,12 +42,15 @@ SHEETS = [("A4", {}), ("Letter", {}), ("A4", {"patch_w": 5.5, "patch_h": 10.0}),
 
 @pytest.mark.parametrize("paper,kw", SHEETS)
 def test_the_corner_of_each_bracket_is_just_outside_the_full_grid(paper, kw):
+    """4.3.81 (Basti): the corner is the OUTER end of 4.3.80's ink, 3.2 mm across and 4.5 mm
+    along outside the full grid's corner (4.3.80: 1.0 and 0.5, the inner end)."""
     g, lay, w, h, _k = _layout(paper, **kw)
     x0, y0, x1, y1 = C.grid_box_mm(g, lay, w, h, 0)
     pts = C.bracket_points(g, lay, w, h, 0)
-    assert pts == {"top-left": (round(x0 - 1.0, 4), round(y1 + 0.5, 4)),
-                   "bottom-left": (round(x1 + 1.0, 4), round(y1 + 0.5, 4)),
-                   "bottom-right": (round(x1 + 1.0, 4), round(y0 - 0.5, 4))}
+    assert C.bracket_gaps_mm(g) == (3.2, 4.5)
+    assert pts == {"top-left": (round(x0 - 3.2, 4), round(y1 + 4.5, 4)),
+                   "bottom-left": (round(x1 + 3.2, 4), round(y1 + 4.5, 4)),
+                   "bottom-right": (round(x1 + 3.2, 4), round(y0 - 4.5, 4))}
     # the aim points ARE the corners, in aiming order, as brackets
     aims = C.aim_points(g, lay, w, h, 0, True)
     assert [(a["number"], a["corner_on_table"], a["target"]) for a in aims] == [
@@ -61,11 +64,26 @@ def test_the_corner_of_each_bracket_is_just_outside_the_full_grid(paper, kw):
 
 
 @pytest.mark.parametrize("paper,kw", SHEETS)
-def test_the_arms_point_away_from_the_patches_and_stay_out_of_every_run(paper, kw):
+def test_the_arms_point_back_towards_the_patches_and_stay_out_of_every_run(paper, kw):
+    """4.3.81: the honeycomb's shape (both arms into the block), mirrored within 4.3.80's ink:
+    every bar from 1.0 mm to 3.275 mm across outside the patch columns, 0.425 mm to 4.575 mm
+    along beyond the grid (4.3.80: 0.925 to 3.2 and 0.425 to 4.5)."""
     g, lay, w, h, _k = _layout(paper, **kw)
     ink = C.bracket_rects_mm(g, lay, w, h, 0)
     assert len(ink) == 6
+    assert C.bracket_arms(g) == C._ARMS_IN
     x0, y0, x1, y1 = C.grid_box_mm(g, lay, w, h, 0)
+    for r in ink:
+        across = (x0 - r[2], x0 - r[0]) if r[2] <= x0 else (r[0] - x1, r[2] - x1)
+        along = (r[1] - y1, r[3] - y1) if r[1] >= y1 - 1e-9 else (y0 - r[3], y0 - r[1])
+        assert 1.0 - 1e-6 <= across[0] and across[1] <= 3.275 + 1e-6, (r, across)
+        assert 0.425 - 1e-6 <= along[0] and along[1] <= 4.575 + 1e-6, (r, along)
+    # each arm runs from the corner back towards the patches
+    for corner, (cx, cy) in C.bracket_points(g, lay, w, h, 0).items():
+        sx, sy = C._ARMS_IN[corner]
+        assert (x0 <= cx + sx * C.BRACKET_ACROSS_MM <= x1) is False
+        assert abs((cx + sx * C.BRACKET_ACROSS_MM) - (x0 if cx < x0 else x1)) == pytest.approx(1.0)
+        assert abs((cy + sy * C.BRACKET_ALONG_MM) - (y1 if cy > y1 else y0)) == pytest.approx(0.5)
     cells = C.page_patches(g, lay, w, h, 0)
     runs = [(col[0][3], a, col[0][5], b) for _x, a, b, col in C.scan_strips(cells)]
     for r in ink:

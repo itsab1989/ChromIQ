@@ -1469,21 +1469,30 @@ def aim_points(geom, layout, w: float, h: float, page: int,
 #: How far outside the page's grid (`grid_box_mm`) a bracket's corner lies,
 #: along the strips (page y) and across them (page x). A honeycomb's bracket
 #: hugs its block (0.5 mm both ways, its arms pointing INTO the block: it is
-#: read patch by patch and has no runs). A square chart's bracket points AWAY
-#: from the patches (Basti, 1 Dec 2026), because every strip's run-in and
-#: run-out passes the block's corners: 1.0 mm across keeps its line at least
-#: 1.5 mm outside the measuring opening's path at 5.5 mm patches.
+#: read patch by patch and has no runs).
 BRACKET_GAP_MM = 0.5
-BRACKET_GAP_ACROSS_SQUARE_MM = 1.0
+#: A square chart's bracket has the honeycomb's shape, mirrored within the ink
+#: of 4.3.80's square bracket (Basti, 1 Dec 2026, for 4.3.81): every strip's
+#: run-in and run-out passes the block's corners, so its ink keeps 4.3.80's
+#: place, from 1.0 mm to 3.2 mm across outside the patch columns (its line at
+#: least 1.5 mm outside the measuring opening's path at 5.5 mm patches) and
+#: from 0.5 mm to 4.5 mm along beyond the grid. Its CORNER, the aimed point,
+#: is the outer end of that ink (3.2 mm across, 4.5 mm along), and both its
+#: lines point back towards the patches, as a honeycomb's do. (4.3.80's
+#: corner was the inner end, 1.0 mm across and 0.5 mm along, its lines
+#: pointing away: its charts record their own corners, `aim_points`.)
+BRACKET_INK_ACROSS_SQUARE_MM = 1.0
+BRACKET_GAP_ACROSS_SQUARE_MM = BRACKET_INK_ACROSS_SQUARE_MM + 2.2
+BRACKET_GAP_ALONG_SQUARE_MM = BRACKET_GAP_MM + 4.0
 #: The hairline, as thin as the crosses' own line allowed the sight to be put on.
 BRACKET_LINE_MM = 0.15
 #: The arm along the strips (page y, the table's X) and across them (page x):
 #: the arm across is kept short.
 BRACKET_ALONG_MM = 4.0
 BRACKET_ACROSS_MM = 2.2
-#: On the page: the direction from each aimed corner along its arms. A
-#: honeycomb's point into the block (the table's top left is the page's
-#: bottom left, and so on), a square chart's away from it.
+#: On the page: the direction from each aimed corner along its arms, into the
+#: block (the table's top left is the page's bottom left, and so on). Every
+#: bracket since 4.3.81; `_ARMS_OUT` is 4.3.80's square bracket.
 _ARMS_IN = {"top-left": (+1, -1), "bottom-left": (-1, -1), "bottom-right": (-1, +1)}
 _ARMS_OUT = {k: (-sx, -sy) for k, (sx, sy) in _ARMS_IN.items()}
 _BRACKET_ARMS = _ARMS_IN          # (the name of 4.3.74 to 4.3.79)
@@ -1493,11 +1502,12 @@ def bracket_gaps_mm(geom) -> "tuple[float, float]":
     """``(across, along)``: how far outside the grid a bracket's corner lies."""
     if geom_is_hex(geom):
         return BRACKET_GAP_MM, BRACKET_GAP_MM
-    return BRACKET_GAP_ACROSS_SQUARE_MM, BRACKET_GAP_MM
+    return BRACKET_GAP_ACROSS_SQUARE_MM, BRACKET_GAP_ALONG_SQUARE_MM
 
 
 def bracket_arms(geom) -> dict:
-    return _ARMS_IN if geom_is_hex(geom) else _ARMS_OUT
+    """Every bracket's arms point into the block (a square chart's since 4.3.81)."""
+    return _ARMS_IN
 
 
 def grid_box_mm(geom, layout, w: float, h: float, page: int

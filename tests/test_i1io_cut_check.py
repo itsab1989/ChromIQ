@@ -139,7 +139,9 @@ def test_another_charts_colours_are_refused(chart, tmp_path):
 
 
 def test_a_pdf_page_is_measured_like_the_picture(tmp_path):
-    ch = B.build_chart(tmp_path, count=200, dpi=150, export_pdf=True)
+    # 300 dpi (a hairline corner is drawn on its rounded pixel: at 150 dpi half a pixel is
+    # 0.085 mm, so two corners rounding opposite ways could pass the 0.1 mm tolerance alone)
+    ch = B.build_chart(tmp_path, count=200, dpi=300, export_pdf=True)
     pdf = next(ch.run.dir.glob("*.pdf"))
     res = C.check(pdf, _side(ch), dpi=300.0)
     assert res["ok"], res

@@ -412,16 +412,16 @@ def test_the_mark_ring_is_centred_on_the_printed_bracket_corner_at_every_zoom(ta
         cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
         vx, vy = a["page_mm"][0] * s_px, a["page_mm"][1] * s_px
         assert abs(cx - vx) <= 1.0 and abs(cy - vy) <= 1.0, a
-        # the corner is ink, and so is each arm along it, away from the patches (a hairline
+        # the corner is ink, and so is each arm along it, back towards the patches (4.3.81; a hairline
         # is one pixel at 100 dpi, rounded either way: a pixel's neighbourhood)
-        sx, sy = C._ARMS_OUT[a["corner_on_table"]]
+        sx, sy = C._ARMS_IN[a["corner_on_table"]]
 
         def ink(x, y):
             return min(img.getpixel((int(round(x)) + i, int(round(y)) + j))
                        for i in (-1, 0, 1) for j in (-1, 0, 1)) < 128
         assert ink(vx, vy), a
         assert ink(vx + sx * 1.5 * s_px, vy) and ink(vx, vy + sy * 3.0 * s_px), a
-        # ...and never INTO the patches' side of the corner
+        # ...and never on the far side of the corner
         assert not ink(vx - sx * 1.5 * s_px, vy + sy * 2.0 * s_px), a
         # drawn as the preview draws a ring (each edge to whole screen pixels), at three zooms
         for s, ox, oy in ((0.31, 12.4, 7.7), (1.0, 0.0, 0.0), (2.37, -101.3, 55.5)):

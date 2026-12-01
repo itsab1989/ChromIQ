@@ -16403,8 +16403,8 @@ M_I1IO_DRIVE_AIM_BRACKET = _m(
     "Push the arm gently by hand until the cross hairs of the sight sit exactly on the corner of "
     "the thin bracket at {corner} of the patches: the point where its two short lines meet. Lay "
     "one hair along each line. The preview shows that point ringed. Then press Aimed.\n\n"
-    "Aim at the corner of the bracket itself, not at the corner of the patch beside it: the "
-    "bracket lies about 1 mm outside the patches.\n\n"
+    "Aim at the corner of the bracket itself, the point where its two lines meet, not at the "
+    "corner of the patch beside it.\n\n"
     "A thin bracket, two short lines at a right angle, is printed just outside each of three "
     "corners of the patches, and their corners are the three points you aim at. ChromIQ works out where every "
     "patch lies from your three aims.\n\n"
@@ -16416,8 +16416,8 @@ M_I1IO_DRIVE_AIM_BRACKET = _m(
 M_I1IO_AIM_BRACKETS = _m(
     "M-I1IO-AIM-BRACKETS",
     "What to aim at on this i1iO chart: the corner brackets",
-    "Good to know for later: on this chart a thin bracket, two short lines at a right angle, is "
-    "printed just outside each of three corners of the patches. When the table measures it, you lay each sheet on the table as the preview "
+    "Good to know for later: on this chart a thin bracket, two short lines at a right angle that "
+    "point back towards the patches, is printed just outside each of three corners of the patches. When the table measures it, you lay each sheet on the table as the preview "
     "shows it, a quarter turn clockwise from how it was printed, and show the table where it "
     "lies: push the arm until the cross hairs of its sight sit exactly on the corner of the "
     "bracket at the top left, then at the bottom left, then at the bottom right, one hair along "
