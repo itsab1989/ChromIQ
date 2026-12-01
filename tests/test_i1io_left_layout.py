@@ -240,3 +240,49 @@ def test_the_clip_choices_are_asked_only_with_the_clip_border(monkeypatch):
     L.upright_kwargs(_kw(i1io_rules=1))               # no clip border: built
     with pytest.raises(L.WiringNotBuilt, match="CLIP_CONTENT_START_FROM"):
         L.upright_kwargs(_kw(i1io_rules=1, i1io_clip_border=True))
+
+
+# ---- the furniture, as the standard checks read it (B's warning seam) ------------------------
+
+@pytest.mark.parametrize("name", ["m_square_A4_noclip_labels", "m_square_A4_clip_labels",
+                                  "m_hex_Letter_noclip_labels", "m_hex_A4_clip_labels"])
+def test_the_furniture_is_where_the_landscape_page_has_its_ink(name, tmp_path):
+    import numpy as np
+    import tifffile
+
+    from workflow.i1io.left_layout import furniture_of
+    _old, kw = _pair(name)
+    res = _build_left(name, tmp_path / "c")
+    n = res.layout.total_patches
+    f = furniture_of(kw, n, dpi=base.DPI)
+    img = np.asarray(tifffile.imread(str(sorted((tmp_path / "c").glob("chart*.tif"))[0])))
+    gray = img.mean(axis=2) if img.ndim == 3 else img
+    k = base.DPI / 25.4
+    H, W = gray.shape
+    assert (round(f["page_mm"][0] * k), round(f["page_mm"][1] * k)) == (W, H)
+
+    def ink(r, pad=0.0):
+        x0, y0, x1, y1 = r
+        a = gray[max(0, int((y0 - pad) * k)):int(np.ceil((y1 + pad) * k)),
+                 max(0, int((x0 - pad) * k)):int(np.ceil((x1 + pad) * k))]
+        return a.size and a.min() < 128
+    assert f["letters"] and all(ink(b, 0.2) for b in f["letters"])
+    assert f["numbers"] and all(ink(b, 0.2) for b in f["numbers"])
+    pa = f["patch_area"]
+    # the letters stand LEFT of the patches, the numbers ABOVE them, 1 mm clear at least
+    # (Knut's answer 5; 4.3.83 kept 2 mm)
+    assert f["letter_band"][2] <= pa[0]
+    assert f["number_band"][3] + 1.0 <= pa[1] + 1e-6
+    if f["clip_content"] is not None:
+        assert f["clip_band"][1] == 0.0                     # the band along the top
+        assert f["clip_content"][3] <= f["number_band"][1] + 1e-6
+    st = f["sheet_text"]
+    assert st["rect"] is not None and st["rect"][1] > pa[3]   # the name line at the bottom
+    assert ink(st["rect"], 0.5)
+    # the formula frame: the page's left edge is its top
+    fo = f["formula"]
+    assert fo["label_ink_top_mm"] == pytest.approx(min(b[0] for b in f["letters"]), abs=1e-3)
+    assert fo["label_band_mm"] == pytest.approx(pa[0], abs=1e-3)
+    assert fo["label_ink_top_mm"] < fo["label_ink_bottom_mm"] <= fo["label_ink_reach_mm"] \
+        <= fo["label_band_mm"]
+    assert fo["anchored_by_margin"] is True

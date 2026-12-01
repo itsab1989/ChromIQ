@@ -229,6 +229,10 @@ Layout:
       new instrument's own field (example: the i1iO's `i1io_hex` and its
       side file, `workflow/hex_support.py::i1io_side_shape`), so no other
       chart is answered differently.
+      A chart the instrument reads in a frame other than the page it is drawn
+      in (the i1iO's landscape sheet) keeps every conversion in
+      `workflow/layout_engine/page_frame.py` and hands the printer the drawn
+      page through `workflow/print_frame.py`.
 - [ ] **2.11** A sheet check before any file is written (example
       `workflow/i1io/chart.py::check_sheet`); for a camera or scanner type
       reader, the instrument's own detector on a synthetic scan of every

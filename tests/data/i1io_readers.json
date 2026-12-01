@@ -298,6 +298,13 @@
     "XRISIS": "not an i1iSis reader"
    }
   },
+  "workflow/i1io/left_layout.py": {
+   "furniture_of: piece_mm_of": {
+    "calls": 1,
+    "is": "piece",
+    "XRISIS": "not an i1iSis reader"
+   }
+  },
   "workflow/i1io/pieces.py": {
    "piece_mm_of: dimensions_mm": {
     "calls": 1,

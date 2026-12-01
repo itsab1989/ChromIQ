@@ -178,3 +178,104 @@ def upright_kwargs(kw: Mapping) -> dict:
     if out.get("i1io_numbers_edge_mm") is None:
         out.pop("i1io_numbers_edge_mm", None)
     return out
+
+
+# ---- the Left chart's furniture as STANDARD furniture (B's warning seam, HOOKS) -----------
+
+def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int = 0
+                 ) -> dict:
+    """Where the furniture of the i1iO chart *kw* stands, as the standard checks read
+    furniture (`workflow.warning_frame.HOOKS`), measured by the very functions that draw
+    it (`workflow.i1io.chart`: the letters, their underline, the patch numbers, the clip
+    border, the line with the chart's name).
+
+    *kw*: the chart's build kwargs, in the landscape page's words (``strip_label_side``
+    "left") or in the 4.3.83 frame's words; *patches*: how many; *page*: which page (0).
+
+    Returned (mm; every rect ``(x0, y0, x1, y1)`` on the PAGE, the landscape sheet as the
+    preview shows it, origin top left):
+
+    * ``page_mm`` (w, h); ``patch_area`` (the patches' ink, page *page*);
+    * ``letters``: every strip letter's ink box; ``underline``: the underline's boxes;
+      ``letter_band``: the box round both;
+    * ``numbers``: every patch number's ink box; ``number_band``: the box round them;
+    * ``clip_band`` (the band from the paper edge to its inner line) and
+      ``clip_content`` (where its content may stand), or None without a clip border;
+    * ``sheet_text``: the line with the chart's name (``rect``, ``size_mm``, ``text``);
+    * ``formula``: the standard label fields in the warnings' FORMULA frame (the page
+      turned so the strip letters are at its top, `warning_frame.formula_rect`):
+      ``margins`` (t, r, b, l); ``label_anchor_mm``, the band's anchor (the formula's top
+      margin: with "Prioritise patch size" the margin anchors the letters, Knut's answer
+      3); ``anchored_by_margin`` True; and, measured from the FORMULA TOP EDGE (the page's
+      left edge), ``label_ink_top_mm`` where the letters' ink begins,
+      ``label_ink_bottom_mm`` where it ends, ``label_ink_reach_mm`` where the underline
+      ends, and ``label_band_mm`` where the patch area begins. (On a Left chart the band
+      lies between the page edge and the patches, so these are given from the edge, not
+      down from the anchor as the Top chart's own fields are.)
+    """
+    from workflow import warning_frame as wf
+    from workflow.i1io import chart as C
+    from workflow.layout_engine import geometry, instruments, papers
+    from workflow.layout_engine import strip_frame as sf
+    up = upright_kwargs(kw) if sf.side_of(kw.get(sf.KEY)) == sf.LEFT else dict(kw)
+    up["instrument"] = "IO2"
+    dpi = int(dpi or up.get("dpi") or 300)
+    fixed = C.fixed_build_kwargs(up)
+    geom = instruments.geom_from_build_kwargs(up)
+    w, h = papers.piece_mm_of(fixed)
+    layout = geometry.compute(geom, w, h, int(patches))
+    labels, _shift = C.held_letters(geom, layout, w, h, dpi, C.label_wishes(fixed))
+    W, H = sf.page_size(sf.LEFT, w, h)
+
+    def pg(r):
+        return tuple(round(v, 4) for v in sf.page_rect(sf.LEFT, tuple(r[:4]), w, h))
+
+    def hull(rects):
+        rects = list(rects)
+        if not rects:
+            return None
+        return (min(r[0] for r in rects), min(r[1] for r in rects),
+                max(r[2] for r in rects), max(r[3] for r in rects))
+
+    letters = [pg(b) for b in C.letter_boxes(geom, layout, w, h, page, dpi, labels)]
+    underline = [pg(r) for r, _rgb in C.underline_rects(geom, layout, w, h, page, labels)]
+    numbers = [pg(b) for b in C._number_boxes(geom, layout, w, h, page, dpi, labels)]
+    cells = C.page_patches(geom, layout, w, h, page)
+    patch_area = pg(hull((c[3], c[4], c[5], c[6]) for c in cells)) if cells else None
+    clip = C.clip_area(geom, w, h)
+    band = C.clip_band_mm(geom)
+    clip_band = pg((band[0], 0.0, band[1], h)) if band else None
+    plan = C.line_plan(geom, layout, w, h, page, name=str(up.get("project") or ""),
+                       sheet_text=str(up.get("chart_text") or ""), dpi=dpi,
+                       labels=labels, band=C.in_band(geom, C.marked_of(fixed)),
+                       style=C.text_style_of(fixed), align=C.text_align_of(fixed))
+    size_mm = float(plan.get("text_size_px") or 0) * 25.4 / dpi
+    g0, g1 = plan.get("group") or (0.0, 0.0)
+    lx = float(plan.get("line_x") or 0.0)
+    sheet_rect = pg((lx - size_mm / 2.0, g0, lx + size_mm / 2.0, g1)) if g1 > g0 else None
+    page_margins = sf.page_margins(sf.LEFT, (geom.margin_t, geom.margin_r,
+                                             geom.margin_b, geom.margin_l))
+    fm = wf.formula_margins(sf.LEFT, page_margins)
+    lband = hull(letters + underline)
+
+    def ftop(r):
+        x0, y0, x1, y1 = wf.formula_rect(sf.LEFT, r, W, H)
+        return y0, y1
+    formula = {"margins": tuple(round(v, 4) for v in fm),
+               "label_anchor_mm": round(float(fm[0]), 4),
+               "anchored_by_margin": True}
+    if letters:
+        tops = [ftop(b) for b in letters]
+        formula["label_ink_top_mm"] = round(min(t[0] for t in tops), 4)
+        formula["label_ink_bottom_mm"] = round(max(t[1] for t in tops), 4)
+        reach = [ftop(b) for b in letters + underline]
+        formula["label_ink_reach_mm"] = round(max(t[1] for t in reach), 4)
+        if patch_area is not None:
+            formula["label_band_mm"] = round(ftop(patch_area)[0], 4)
+    return {"page_mm": (W, H), "patch_area": patch_area, "letters": letters,
+            "underline": underline, "letter_band": lband, "numbers": numbers,
+            "number_band": hull(numbers),
+            "clip_band": clip_band, "clip_content": pg(clip) if clip else None,
+            "sheet_text": {"rect": sheet_rect, "size_mm": round(size_mm, 4),
+                           "text": plan.get("text", "")},
+            "formula": formula}
