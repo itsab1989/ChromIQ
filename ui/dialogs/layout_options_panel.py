@@ -315,9 +315,10 @@ def _i1io_beta_on() -> bool:
         return False
 
 
-def _i1io_para(text: str) -> str:
-    """*text* as a further paragraph of a shared (i), only with the Beta on."""
-    return ("\n\n" + text) if _i1io_beta_on() else ""
+def _i1io_para(text_of) -> str:
+    """The paragraph *text_of()* of a shared (i), only with the Beta on. A
+    callable, so with the Beta off no i1iO module is loaded for it."""
+    return ("\n\n" + text_of()) if _i1io_beta_on() else ""
 
 
 def i1io_text_edge_help() -> str:
@@ -500,7 +501,8 @@ def i1io_greyed_why() -> dict:
             "This i1iO chart was made with an earlier ChromIQ, which laid the "
             "patches out by their size only, never to fill the page, and it "
             "keeps that layout. A chart you begin on the i1iO now can also use "
-            "“Prioritise chart area, then fit patches to it”."),
+            "“Prioritise chart area, then fit "
+            "patches to it”."),
         "scale": tr(
             "An i1iO patch and its spacers are set in millimetres (“Patch "
             "size” and “Spacer size”), so there is no base size here to "
@@ -2674,7 +2676,7 @@ class LayoutOptionsPanel(QWidget):
                 tip=TooltipButton(
                     tr("Label offset"),
                     tr(LABEL_OFFSET_HELP) + "\n\n" + tr(CLIP_RULE_SINCE_4314)
-                    + _i1io_para(i1io_label_offset_help()),
+                    + _i1io_para(i1io_label_offset_help),
                     self))
         # "STRIP LABEL POSITION" (the i1iO redesign, step 5; Knut, 2026-12-01):
         # built only while the i1iO Beta is on, so with it off the panel is
@@ -2907,7 +2909,7 @@ class LayoutOptionsPanel(QWidget):
                "it prints. The box is outlined in red to point this out. "
                "Raise this above the margin to make the clip border reach "
                "further in.") + "\n\n" + tr(CLIP_RULE_SINCE_4314)
-            + _i1io_para(i1io_clip_width_help()),
+            + _i1io_para(i1io_clip_width_help),
             self)
         add_row(gg, 1, tr("Margins (mm):"), _margins_w,
                 tip=TooltipButton(
@@ -2922,7 +2924,7 @@ class LayoutOptionsPanel(QWidget):
                        "larger of the two is what's reserved. If the clip-border "
                        "width is wider than this margin, it wins and the margin "
                        "box is outlined in red to show it's being overridden.")
-                    + _i1io_para(i1io_margins_help()),
+                    + _i1io_para(i1io_margins_help),
                     self))
         gg.addWidget(self.clip_width_label, 2, 0, _Qt.AlignmentFlag.AlignRight)
         self._clip_width_row = mm_inch(self.clip_width)   # spin + inch readout
@@ -3476,7 +3478,7 @@ class LayoutOptionsPanel(QWidget):
                         "where ChromIQ does not draw it: in the clip border's "
                         "own text.")
                     + "\n\n" + patchsize_help()
-                    + _i1io_para(i1io_sheet_text_help()),
+                    + _i1io_para(i1io_sheet_text_help),
                     self))
         add_row(stg, 1, tr("Preview:"), self.text_preview)
         self._add_font_rows(stg, 2, tr("Font:"), self.chart_text_font,
@@ -3605,7 +3607,7 @@ class LayoutOptionsPanel(QWidget):
                "distance so large that the text would land off the paper stops "
                "the chart from being made, and you are told why. In earlier "
                "versions this box was called Clip.")
-            + _i1io_para(i1io_text_edge_help()),
+            + _i1io_para(i1io_text_edge_help),
             self)
         stg.addWidget(self._text_edge_tip, 6, 2)
         # WHEN THE NUMBER IN THE BOX IS NOT THE NUMBER THAT APPLIES.

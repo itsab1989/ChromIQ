@@ -29175,6 +29175,7 @@ class TabChart(QWidget):
         3), from the chart's own furniture (`workflow.i1io.left_layout.
         furniture_of`). Every one is an overlap notice, so both lists hold
         them."""
+        from workflow import measurement_messages as _mm
         from workflow import warning_frame as _wf
         from workflow.i1io.left_layout import furniture_of
         try:
@@ -29233,7 +29234,6 @@ class TabChart(QWidget):
                 "the bottom: {over:.1f} mm of it is on the patch area. Make "
                 "“Bottom” under “Margins (mm)” larger by about {over:.1f} mm."),
         }
-        from workflow import measurement_messages as _mm
         words.update({
             # their Top twins are §M (M-CHART-STRIP-LABELS-X-HELD-EDGE and
             # -X-NEAR-NEIGHBOUR), so these are too
