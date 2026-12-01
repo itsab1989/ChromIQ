@@ -542,6 +542,13 @@ class Labels:
     gap: float = 0.0
     off_y: float = 0.0
     off_x: float = 0.0
+    #: Where "right" and "center" (the landscape sheet's "Left" and
+    #: "Centred") put the band's outer line, from the paper edge; None = at
+    #: `edge`, as 4.3.83 did. Rule 1 only (`LETTERS_ALIGN_EDGE_KEY`, Knut
+    #: 2026-12-01 20:32): "Left" aligns the letters against "Sides", while
+    #: the band the layout reserves (`letter_band_for`) keeps `edge`, so
+    #: Sides never moves a patch.
+    align_edge: "float | None" = None
 
     @property
     def face(self) -> str:
@@ -583,14 +590,19 @@ def label_wishes(kw: dict) -> Labels:
     pattern = str(kw.get("strip_pattern") or "")
     font = str(kw.get("indicator_font") or "")
     edge = _mm(kw.get("text_edge") or None, F.LETTER_EDGE_MM.value)
+    align_edge = kw.get(LETTERS_ALIGN_EDGE_KEY)
+    align_edge = None if align_edge is None else _mm(align_edge, edge)
     if kw.get("helper_markers") and kw.get("helper_markers_top_bottom",
                                            True):
         # the letters keep past the ruler helper markers' ink, as every
         # chart's text does (`text_edge_fit.helper_marker_ink_reach_mm`)
         from workflow import text_edge_fit as _tef
-        edge = max(edge, _tef.helper_marker_ink_reach_mm(
+        reach = _tef.helper_marker_ink_reach_mm(
             kw.get("helper_marker_edge") or 0.0,
-            kw.get("helper_marker_len") or 0.0) + 1.0)
+            kw.get("helper_marker_len") or 0.0) + 1.0
+        edge = max(edge, reach)
+        if align_edge is not None:
+            align_edge = max(align_edge, reach)
     return Labels(columns=kw.get("row_indicators") is not False,
                   rows=kw.get("draw_indicators", True) is not False,
                   size=label_size_mm(kw.get("indicator_size_mm"),
@@ -599,6 +611,7 @@ def label_wishes(kw: dict) -> Labels:
                   gap=max(0.0, _mm(kw.get("strip_indicator_gap"), 0.0)),
                   off_y=_mm(kw.get("strip_label_offset_mm"), 0.0),
                   off_x=_mm(kw.get("strip_label_offset_x_mm"), 0.0),
+                  align_edge=align_edge,
                   pattern=("" if pattern == permutation.DEFAULT_STRIP_PATTERN
                            else pattern),
                   font="" if font == LETTER_FONT else font,
@@ -1064,6 +1077,11 @@ NUMBERS_EDGE_KEY = "i1io_numbers_edge_mm"
 #: is the floor of the margin beside it (the numbers stand in the band, between
 #: its content and the patches, as on every other chart).
 CLIP_CONTENT_EDGE_KEY = "i1io_clip_content_edge_mm"
+#: …and the line the strip letters are aligned against ("Left" and "Centred"
+#: of "Letter alignment" in the landscape sheet's words): "Sides" from the
+#: page's left edge (Knut, 2026-12-01 20:32). Only the letters' place in
+#: their band; the band itself, and so every patch, keeps LETTER_EDGE_MM.
+LETTERS_ALIGN_EDGE_KEY = "i1io_letters_align_edge_mm"
 NUMBERS_CLEAR_KEY = "i1io_numbers_clear_mm"
 CLIP_FLOOR_IS_WIDTH_KEY = "i1io_clip_floor_is_width"
 
@@ -3786,8 +3804,9 @@ def strip_letters(geom, layout, w: float, h: float, page: int, dpi: int,
     side-turned label, which is about the side of the band): "left" ends it
     LABEL_CLEAR_MM (and an underline) past the strip's run-out, as 4.3.33
     did; "right" starts it at the band's outer line, LETTER_EDGE_MM from the
-    paper edge; "center" centres it between the two. Made from the strip
-    pattern, in the label face."""
+    paper edge (on a rule-1 chart the "Sides" distance, `Labels.align_edge`,
+    never nearer the strip than "left" puts it); "center" centres it between
+    the two. Made from the strip pattern, in the label face."""
     from PIL import ImageDraw, Image
     from workflow.layout_engine import permutation
     labels = labels or Labels()
@@ -3799,7 +3818,8 @@ def strip_letters(geom, layout, w: float, h: float, page: int, dpi: int,
     name = permutation.make_labeller(labels.strip_pattern,
                                      rule or permutation.ARGYLL)
     steps = max(1, layout.steps_in_pass)
-    outer = h - labels.edge
+    outer = h - (labels.edge if labels.align_edge is None
+                 else labels.align_edge)
     out = []
     for x, _y0, y1, col in letter_line(
             geom, scan_strips(page_patches(geom, layout, w, h, page),

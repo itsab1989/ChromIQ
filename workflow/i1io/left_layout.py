@@ -26,7 +26,9 @@ DESIGN.md section 11). Each choice is ONE named value in `WIRING`, per rule vers
   them (answer 2, as T does with Top); the numbers along the top at T; the clip content
   starts at T from the top edge (answer 3, default 4 mm); the row numbers keep at least
   1 mm from the patch area and from the clip content (answer 5); the name line is the
-  standard Sheet text at the bottom, placed by B (answer 6).
+  standard Sheet text at the bottom, placed by B (answer 6); letter alignment "Left"
+  puts the strip letters against Sides at the left edge (Knut, 20:32), which places them
+  in their band and never moves a patch.
 
 A value marked not built is refused, with its reason, where it would change the chart
 (`WiringNotBuilt`), until the engine separates what 4.3.83 shared; nothing lays out a
@@ -58,6 +60,7 @@ WIRING = {
         "CLIP_CONTENT_START_FROM": "numbers edge",  # shared with the numbers
         "NUMBERS_CLEAR_MM": "4.3.83",               # band from the clip's inner edge
         "SHEET_TEXT_FROM": "strips",                # 2 mm from the strips
+        "LETTERS_ALIGNED_AT": "letters edge",       # 4.3.83: the letters' own edge
     },
     RULES_KNUT: {
         "LETTERS_EDGE_FROM": LETTERS_FOLLOW_STRIPS,  # answer 2: Sides is a limit
@@ -65,6 +68,7 @@ WIRING = {
         "CLIP_CONTENT_START_FROM": TOP,              # answer 3: T, default 4.0 mm
         "NUMBERS_CLEAR_MM": 1.0,                     # answer 5
         "SHEET_TEXT_FROM": BOTTOM,                   # answer 6: Sheet text with B
+        "LETTERS_ALIGNED_AT": SIDES,                 # 20:32: "Left" against Sides
     },
 }
 #: What the build lays out today, per choice: the values it can honour. A choice set to
@@ -75,6 +79,7 @@ BUILT = {
     "CLIP_CONTENT_START_FROM": ("numbers edge", TOP),
     "NUMBERS_CLEAR_MM": ("4.3.83", 1.0),
     "SHEET_TEXT_FROM": ("strips", BOTTOM),
+    "LETTERS_ALIGNED_AT": ("letters edge", SIDES),
 }
 #: the choices that matter only with the clip border on
 _CLIP_ONLY = ("CLIP_CONTENT_START_FROM", "NUMBERS_CLEAR_MM")
@@ -177,6 +182,12 @@ def upright_kwargs(kw: Mapping) -> dict:
     out["text_edge_clip"] = _BOX_DEFAULT_MM
     if out.get("i1io_numbers_edge_mm") is None:
         out.pop("i1io_numbers_edge_mm", None)
+    if w["LETTERS_ALIGNED_AT"] != "letters edge":
+        # Knut, 2026-12-01 20:32: letter alignment "Left" puts the letters
+        # against "Sides" at the left edge ("Right" against the strips). Only
+        # their place in the band: the band, and every patch, stays put
+        from workflow.i1io import chart as C
+        out[C.LETTERS_ALIGN_EDGE_KEY] = _control(kw, w["LETTERS_ALIGNED_AT"])
     if w["SHEET_TEXT_FROM"] != "strips":
         # the line with the chart's name is the Sheet text, "B" from the bottom
         out["sheet_text_bottom_mm"] = _control(kw, w["SHEET_TEXT_FROM"])

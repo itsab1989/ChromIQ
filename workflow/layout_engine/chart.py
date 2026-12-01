@@ -576,9 +576,12 @@ def build_chart(
     #: `page_frame.RULES_KEY`) and, for rule 1, what `left_layout` hands the
     #: 4.3.83 build (Knut's answers 3, 5 and 6: the clip content at T, the
     #: numbers' air to it, the clip width the margin's floor, the name line
-    #: "B" from the bottom edge). No chart of 4.3.83 carries any of them.
+    #: "B" from the bottom edge; and Knut's 20:32 note: the strip letters
+    #: aligned "Left" stand "Sides" from the left edge). No chart of 4.3.83
+    #: carries any of them.
     i1io_rules: int = 0,
     i1io_clip_content_edge_mm: "float | None" = None,
+    i1io_letters_align_edge_mm: "float | None" = None,
     i1io_numbers_clear_mm: "float | None" = None,
     i1io_clip_floor_is_width: bool = False,
     sheet_text_bottom_mm: "float | None" = None,
@@ -671,6 +674,7 @@ def build_chart(
         # rule 1's values (absent on every chart of 4.3.83)
         _i1io_rule1 = {k: v for k, v in (
             (_i1io_chart.CLIP_CONTENT_EDGE_KEY, i1io_clip_content_edge_mm),
+            (_i1io_chart.LETTERS_ALIGN_EDGE_KEY, i1io_letters_align_edge_mm),
             (_i1io_chart.NUMBERS_CLEAR_KEY, i1io_numbers_clear_mm),
             (_i1io_chart.CLIP_FLOOR_IS_WIDTH_KEY, i1io_clip_floor_is_width or None),
             ("sheet_text_bottom_mm", sheet_text_bottom_mm),
