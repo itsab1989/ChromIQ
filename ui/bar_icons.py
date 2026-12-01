@@ -449,21 +449,6 @@ def draw_duplicate_run(p: QPainter, colour: str) -> None:
     p.drawLine(QPointF(13.3, 17.5), QPointF(19.7, 17.5))
 
 
-def draw_change_order(p: QPainter, colour: str) -> None:
-    """The Change Order mark (Knut, 2026-11-30): three rows of a list, with
-    an arrow up and an arrow down beside them, the common "reorder" sign."""
-    _pen(p, colour, 1.9)
-    for y in (6.0, 12.0, 18.0):
-        p.drawLine(QPointF(3.0, y), QPointF(12.0, y))
-    # Up arrow (left of the pair) and down arrow (right of the pair).
-    p.drawLine(QPointF(16.0, 19.5), QPointF(16.0, 4.5))
-    p.drawLine(QPointF(16.0, 4.5), QPointF(13.6, 7.3))
-    p.drawLine(QPointF(16.0, 4.5), QPointF(18.4, 7.3))
-    p.drawLine(QPointF(20.5, 4.5), QPointF(20.5, 19.5))
-    p.drawLine(QPointF(20.5, 19.5), QPointF(18.1, 16.7))
-    p.drawLine(QPointF(20.5, 19.5), QPointF(22.9, 16.7))
-
-
 def restore_chart_button(colour: str, text: str,
                          parent: "QWidget | None" = None) -> BarIconButton:
     """The Restore Used Chart button: its mark alone."""
@@ -522,14 +507,3 @@ def delete_button(colour: str, text: str,
                   parent: "QWidget | None" = None) -> BarIconButton:
     """The Delete button: its mark alone."""
     return _DeleteButton(draw_trash_can, colour, text, parent)
-
-
-class _ChangeOrderButton(BarIconButton):
-    #: Right 1: the mark already fills its box to the right edge.
-    NUDGE = (1.0, 0.0)
-
-
-def change_order_button(colour: str, text: str,
-                        parent: "QWidget | None" = None) -> BarIconButton:
-    """The Change Order button: its mark alone (Knut, 2026-11-30)."""
-    return _ChangeOrderButton(draw_change_order, colour, text, parent)

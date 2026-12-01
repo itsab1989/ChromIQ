@@ -45,6 +45,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.logger import get_logger
+from ui.popup_list_note import PopupListNote
 from core.platform_paths import file_manager_name
 from core.preset_store import (
     find_sidecar as _find_preset_sidecar,
@@ -5425,7 +5426,7 @@ class _LabelColumnFitter(QObject):
             sp.setMaximumWidth(need)
 
 
-class _PresetListNote(QWidget):
+class _PresetListNote(PopupListNote):
     """THE PAPER-FILTER NOTE, PINNED UNDER THE OPEN "Select preset" LIST
     (Knut, #182 5839478031, B8-1226).
 
@@ -5437,119 +5438,11 @@ class _PresetListNote(QWidget):
     type-ahead and the preset handler cannot reach it. A click on it is
     swallowed. Painted in the app's information colours
     (:func:`ui.theme.info_colours`), wrapped to the list's width, never
-    widening it."""
+    widening it.
 
-    PAD = 8
-    INSET = 4
-
-    #: The note's link was clicked (K61, B8-1411): ", or click here" and the
-    #: gear after it open "Settings for built-in presets".
-    link_activated = pyqtSignal()
-
-    def __init__(self, parent: QWidget) -> None:
-        super().__init__(parent)
-        self.setObjectName("preset_list_note")
-        self._text = ""
-        self._link = ""
-        self.setMouseTracking(True)
-        pol = QSizePolicy(QSizePolicy.Policy.Ignored,
-                          QSizePolicy.Policy.Fixed)
-        pol.setHeightForWidth(True)
-        self.setSizePolicy(pol)
-
-    def text(self) -> str:
-        return self._text
-
-    def link(self) -> str:
-        return self._link
-
-    def set_text(self, text: str, link: str = "") -> None:
-        self._text = str(text or "")
-        self._link = str(link or "")
-        self.setToolTip(self._text)
-        self.setAccessibleName(self._text)
-        self.updateGeometry()
-        self.update()
-
-    def _text_rect(self, rect: QRect) -> QRect:
-        box = rect.adjusted(self.INSET + 6, self.INSET,
-                            -(self.INSET + 6), -self.INSET)
-        return box.adjusted(self.PAD, self.PAD, -self.PAD, -self.PAD)
-
-    def _document(self, text_w: int):
-        """The note as the one document both measuring and painting use
-        (`ui.preset_note_link`), with the link and the gear when it has one."""
-        from ui.preset_note_link import note_document
-        from ui.theme import info_colours
-        return note_document(self._text, self._link, self.font(),
-                             info_colours()["text"], max(40, text_w))
-
-    def hasHeightForWidth(self) -> bool:  # noqa: N802 — Qt's name
-        return True
-
-    def heightForWidth(self, width: int) -> int:  # noqa: N802
-        text_w = self._text_rect(QRect(0, 0, max(160, width), 1000)).width()
-        text_h = int(math.ceil(self._document(text_w).size().height()))
-        return text_h + 2 * (self.PAD + self.INSET)
-
-    def sizeHint(self) -> QSize:  # noqa: N802
-        # No width of its own: the note wraps to the list, never widens it.
-        return QSize(0, self.heightForWidth(self.width() or 300))
-
-    def minimumSizeHint(self) -> QSize:  # noqa: N802
-        return QSize(0, self.heightForWidth(self.width() or 300))
-
-    def _doc_origin(self, tr_: QRect, doc) -> QPointF:
-        """Where the document's top left sits: the text rect's left, centred
-        up and down as the plain note was (AlignVCenter)."""
-        dy = max(0.0, (tr_.height() - doc.size().height()) / 2.0)
-        return QPointF(tr_.left(), tr_.top() + dy)
-
-    def paintEvent(self, _event) -> None:  # noqa: N802
-        from ui.theme import info_colours
-        colours = info_colours()
-        rect = self.rect()
-        box = QRectF(rect.adjusted(self.INSET + 6, self.INSET,
-                                   -(self.INSET + 6),
-                                   -self.INSET)).adjusted(0.5, 0.5, -0.5, -0.5)
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(QPen(QColor(colours["border"]), 1))
-        p.setBrush(QColor(colours["bg"]))
-        p.drawRoundedRect(box, 4, 4)
-        tr_ = self._text_rect(rect)
-        doc = self._document(tr_.width())
-        p.translate(self._doc_origin(tr_, doc))
-        doc.drawContents(p)
-        p.end()
-
-    def _on_link(self, pos) -> bool:
-        if not self._link:
-            return False
-        from ui.preset_note_link import link_at
-        tr_ = self._text_rect(self.rect())
-        doc = self._document(tr_.width())
-        return link_at(doc, QPointF(pos) - self._doc_origin(tr_, doc))
-
-    def mouseMoveEvent(self, event) -> None:  # noqa: N802
-        on = self._on_link(event.position())
-        self.setCursor(Qt.CursorShape.PointingHandCursor if on
-                       else Qt.CursorShape.ArrowCursor)
-        event.accept()
-
-    # A click on the note is read, never chosen, and does not close the list;
-    # a click on its link opens "Settings for built-in presets" (B8-1411).
-    def mousePressEvent(self, event) -> None:  # noqa: N802
-        event.accept()
-
-    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
-        event.accept()
-        if (event.button() == Qt.MouseButton.LeftButton
-                and self._on_link(event.position())):
-            self.link_activated.emit()
-
-    def mouseDoubleClickEvent(self, event) -> None:  # noqa: N802
-        event.accept()
+    The widget itself is :class:`ui.popup_list_note.PopupListNote`, shared
+    with the Profile run list's Change Order line (2026-12-01); its link
+    here opens "Settings for built-in presets" (K61, B8-1411)."""
 
 
 class _CappedComboBox(NoScrollComboBox):

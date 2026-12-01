@@ -16,8 +16,11 @@ The rules proved here:
   followed by a create that takes the freed number;
 * set_run_order, create, duplicate, delete (the order follows the
   renumbering, lands on the last run in the list), older builds;
-* the bar: labels only for a reordered project, the button, the window,
-  Cancel writes nothing, Apply writes once and is not a target change;
+* the bar: labels only for a reordered project, the Change Order line under
+  the open list (Knut and Basti, 2026-12-01: no button on the bar), which no
+  key, wheel or type-ahead can reach and which follows the tab's accent; the
+  window, Cancel writes nothing, Apply writes once and is not a target
+  change;
 * F9: after a reorder, every row of the list selects that run's own folder.
 """
 from __future__ import annotations
@@ -485,22 +488,217 @@ def _texts(c):
     return [c.itemText(i) for i in range(c.count())]
 
 
+def _note(b):
+    return b._run_combo._order_note
+
+
+def _link_point(note):
+    """A point on the note's "click here", found the way a pointer would."""
+    from PyQt6.QtCore import QPoint
+    r = note.rect()
+    for y in range(r.top(), r.bottom(), 2):
+        for x in range(r.left(), r.right(), 2):
+            if note._on_link(QPoint(x, y)):
+                return QPoint(x, y)
+    raise AssertionError("no link in the note")
+
+
+def _click_link(b, qapp):
+    """Open the Profile run list and click "click here" in its last line."""
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtTest import QTest
+    c = b._run_combo
+    c.showPopup()
+    qapp.processEvents()
+    note = _note(b)
+    assert note.isVisible(), "the Change Order line is not in the open list"
+    QTest.mouseClick(note, Qt.MouseButton.LeftButton,
+                     Qt.KeyboardModifier.NoModifier, _link_point(note))
+    qapp.processEvents()
+
+
 def test_a_never_reordered_bar_looks_as_today(bar):
     b, ctl, p = bar
     assert _texts(b._run_combo) == [f"Run {i} (overwrite)"
                                     for i in range(1, 6)] + ["New run"]
-    assert b._order_btn.isVisible() and b._order_btn.isEnabled()
+    assert b._run_combo.order_link_shown()
+    assert _note(b).link() == "click here"
+    assert _note(b).text().endswith("click here.")
 
 
-def test_the_button_is_greyed_with_one_run(qapp, tmp_path):
+def test_there_is_no_change_order_button_on_the_bar(bar):
+    """Knut and Basti, 2026-12-01: the line under the list replaces the
+    button; Duplicate and Delete keep their places, with nothing between."""
+    b, ctl, p = bar
+    assert not hasattr(b, "_order_btn")
+    import ui.bar_icons as bi
+    assert not hasattr(bi, "change_order_button")
+    assert not hasattr(bi, "draw_change_order")
+    row = b._run_combo.parentWidget().layout().itemAt(0).layout()
+    widgets = [row.itemAt(i).widget() for i in range(row.count())]
+    widgets = [w for w in widgets if w is not None]
+    assert widgets.index(b._duplicate_tip) + 1 == widgets.index(b._delete_btn)
+    assert widgets.index(b._run_combo) + 1 == widgets.index(b._type_label)
+
+
+def test_the_line_is_not_there_with_one_run(qapp, tmp_path):
     from ui.measurement_target_bar import (MeasurementTargetBar,
                                            MeasurementTargetController)
     p = _project(tmp_path, n=1, name="One")
     ctl = MeasurementTargetController(_FM(p.root))
     b = MeasurementTargetBar(ctl)
-    assert not b._order_btn.isEnabled()
-    assert "only one run" in b._order_btn.toolTip()
+    assert not b._run_combo.order_link_shown()
     b.deleteLater()
+
+
+def test_the_line_is_not_there_while_locked(bar):
+    b, ctl, p = bar
+    assert b._run_combo.order_link_shown()
+    b.set_locked(True)
+    b.refresh()
+    assert not b._run_combo.order_link_shown()
+    b.set_locked(False)
+    b.refresh()
+    assert b._run_combo.order_link_shown()
+
+
+def test_no_key_wheel_or_type_ahead_reaches_the_line(bar, monkeypatch, qapp):
+    """Challenge F2 and F3 were about a list ENTRY: the arrow keys, End, the
+    wheel and typed letters of a box can land on an entry. The line is not
+    one, so whatever they do, they choose a run or "New run" and never open
+    Change Order."""
+    from PyQt6.QtCore import QPoint, QPointF, Qt
+    from PyQt6.QtGui import QWheelEvent
+    from PyQt6.QtTest import QTest
+    from ui.dialogs.run_order_dialog import RunOrderDialog
+    opened = []
+    monkeypatch.setattr(RunOrderDialog, "exec",
+                        lambda dlg: opened.append(1) or 0)
+    b, ctl, p = bar
+    c = b._run_combo
+    allowed = {f"run{i}" for i in range(1, 6)} | {c.itemData(c.count() - 1)}
+    assert c.count() == 6                     # five runs and "New run"
+
+    def check():
+        qapp.processEvents()
+        assert c.currentData() in allowed
+        assert opened == []
+
+    # the closed box
+    for key in (Qt.Key.Key_End, Qt.Key.Key_Down, Qt.Key.Key_Down,
+                Qt.Key.Key_PageDown, Qt.Key.Key_Home, Qt.Key.Key_Up):
+        QTest.keyClick(c, key)
+        check()
+    for ch in "cnrt#":
+        QTest.keyClicks(c, ch)
+        check()
+    for delta in (-120, -120, -120, -120, -120, -120, -120, 120):
+        ev = QWheelEvent(QPointF(5, 5), QPointF(c.mapToGlobal(QPoint(5, 5))),
+                         QPoint(0, 0), QPoint(0, delta),
+                         Qt.MouseButton.NoButton,
+                         Qt.KeyboardModifier.NoModifier,
+                         Qt.ScrollPhase.NoScrollPhase, False)
+        qapp.sendEvent(c, ev)
+        check()
+    # the open list: the keys move through the rows, and End lands on the
+    # last ROW, "New run", never below it
+    c.showPopup()
+    qapp.processEvents()
+    view = c.view()
+    QTest.keyClick(view, Qt.Key.Key_End)
+    qapp.processEvents()
+    assert view.currentIndex().row() == c.count() - 1
+    for _ in range(4):
+        QTest.keyClick(view, Qt.Key.Key_Down)
+        QTest.keyClick(view, Qt.Key.Key_PageDown)
+    qapp.processEvents()
+    assert view.currentIndex().row() == c.count() - 1
+    for ch in "click":
+        view.keyboardSearch(ch)
+        qapp.processEvents()
+        assert 0 <= view.currentIndex().row() < c.count()
+    note = _note(b)
+    ev = QWheelEvent(QPointF(5, 5), QPointF(note.mapToGlobal(QPoint(5, 5))),
+                     QPoint(0, 0), QPoint(0, -120), Qt.MouseButton.NoButton,
+                     Qt.KeyboardModifier.NoModifier,
+                     Qt.ScrollPhase.NoScrollPhase, False)
+    qapp.sendEvent(note, ev)
+    QTest.keyClick(view, Qt.Key.Key_Return)
+    check()
+    assert c.currentData() == c.itemData(c.count() - 1)     # "New run"
+    # a click on the line's words (not the link) chooses nothing either
+    c.showPopup()
+    qapp.processEvents()
+    QTest.mouseClick(note, Qt.MouseButton.LeftButton,
+                     Qt.KeyboardModifier.NoModifier, QPoint(note.width() // 2,
+                                                            3))
+    check()
+    c.hidePopup()
+
+
+def test_the_open_list_fits_its_rows_and_the_line(bar, qapp):
+    """The frame grows by the line and no more: no empty band under the
+    rows, no row hidden behind the line, and the list wide enough that the
+    line reads in a few lines rather than a column of words."""
+    b, ctl, p = bar
+    c = b._run_combo
+    c.showPopup()
+    qapp.processEvents()
+    try:
+        view = c.view()
+        rows = sum(view.sizeHintForRow(r) for r in range(c.count()))
+        assert abs(view.viewport().height() - rows) <= 4, \
+            (view.viewport().height(), rows)
+        note = _note(b)
+        assert note.isVisible()
+        assert note.geometry().top() >= view.geometry().bottom()
+        line_h = note.fontMetrics().lineSpacing()
+        text_h = note.height() - 2 * (note.PAD + note.INSET)
+        assert text_h <= 3 * line_h + 2, "the line wraps into a narrow column"
+    finally:
+        c.hidePopup()
+
+
+def test_the_line_follows_the_tab_accent(bar):
+    from ui.styles import TAB_COLORS
+    from ui.theme import accent_note_colours
+    b, ctl, p = bar
+    seen = []
+    for colour in TAB_COLORS:
+        b.set_accent(colour)
+        got = _note(b).colours()
+        assert got == accent_note_colours(colour)
+        seen.append(got["border"])
+    assert len(set(seen)) == len(TAB_COLORS)
+
+
+def test_switching_tabs_recolours_the_line(qapp, tmp_path):
+    """The bar is shared by the five tabs: switching tab, with the list
+    closed, gives the line that tab's accent (Basti, 2026-12-01)."""
+    from core.settings import AppSettings
+    from ui.main_window import MainWindow
+    from ui.measurement_target_bar import MeasurementTargetBar
+    from ui.styles import TAB_COLORS
+    from ui.theme import accent_note_colours
+    s = AppSettings()
+    s.set("custom_output_path", str(tmp_path / "out"))
+    s.set("session_project", "")
+    s.set("restore_last_session", False)
+    w = MainWindow(s)
+    w.show()
+    qapp.processEvents()
+    try:
+        bar_ = w.findChild(MeasurementTargetBar)
+        note = bar_._run_combo._order_note
+        got = []
+        for i in (0, 2, 3, 1):
+            w._tabs.setCurrentIndex(i)
+            qapp.processEvents()
+            assert note.colours() == accent_note_colours(TAB_COLORS[i])
+            got.append(note.colours()["border"])
+        assert len(set(got)) == 4
+    finally:
+        w.close()
 
 
 def _run_dialog(monkeypatch, steps, accept):
@@ -537,26 +735,28 @@ def _down(dlg):
     dlg._down.click()
 
 
-def test_cancel_writes_nothing(bar, monkeypatch):
+def test_cancel_writes_nothing(bar, monkeypatch, qapp):
     b, ctl, p = bar
     ctl.set_profile_run("run2")
     before = p.manifest_path.read_bytes()
     seen = _run_dialog(monkeypatch, [_select(4), _up, _up, _up], accept=False)
-    b._order_btn.click()
+    _click_link(b, qapp)
+    assert not b._run_combo.view().isVisible()      # the list closed first
     assert seen["selected"] == "run2"       # opened on the bar's run
     assert seen["labels"][1] == "#2 (run 5)"
     assert p.manifest_path.read_bytes() == before
     assert _texts(b._run_combo)[0] == "Run 1 (overwrite)"
 
 
-def test_apply_reorders_the_list_and_is_not_a_target_change(bar, monkeypatch):
+def test_apply_reorders_the_list_and_is_not_a_target_change(bar, monkeypatch,
+                                                             qapp):
     b, ctl, p = bar
     ctl.set_profile_run("run3")
     changed = []
     ctl.changed.connect(lambda: changed.append(1))
     seen = _run_dialog(monkeypatch, [_select(4), _up, _up, _up, _up],
                        accept=True)
-    b._order_btn.click()
+    _click_link(b, qapp)
     assert seen["apply_enabled"]
     assert changed == []
     assert ctl.target.profile_run == "run3"

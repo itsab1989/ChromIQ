@@ -456,6 +456,40 @@ def info_colours(mode: "str | None" = None) -> "dict[str, str]":
         mode)
 
 
+def accent_note_colours(accent: str,
+                        mode: "str | None" = None) -> "dict[str, str]":
+    """``{"bg", "text", "border"}`` of an information note in a TAB's accent
+    rather than the app's magenta: the Change Order line under the open
+    Profile run list, which the five tabs share and which follows the tab
+    you are on, as the bar's ⓘ icons do (Basti, 2026-12-01).
+
+    Made the way :func:`info_colours` relates to the magenta: the accent as
+    the frame, a faint wash of it as the ground, and for the words the
+    accent itself on Dark, a darkened accent on Light (the Print tab's amber
+    or the Measure tab's green as written would not read on white). Neutral
+    has one accent and no coloured note, so it answers :func:`info_colours`.
+    """
+    mode = mode or active_mode()
+    if mode == APPEARANCE_NEUTRAL:
+        return info_colours(mode)
+    c = QColor(accent)
+    if not c.isValid():
+        return info_colours(mode)
+
+    def mix(a: QColor, b: QColor, t: float) -> str:
+        return QColor(round(a.red() + (b.red() - a.red()) * t),
+                      round(a.green() + (b.green() - a.green()) * t),
+                      round(a.blue() + (b.blue() - a.blue()) * t)).name()
+
+    if mode == APPEARANCE_LIGHT:
+        return {"bg": mix(QColor("#ffffff"), c, 0.08),
+                "text": mix(QColor("#000000"), c, 0.58),
+                "border": c.name()}
+    return {"bg": mix(QColor("#000000"), c, 0.14),
+            "text": c.name(),
+            "border": c.name()}
+
+
 def panel_border_qss(*, radius: int = 4, mode: "str | None" = None) -> str:
     """The plain, colourless rounded outline for a bare ``QFrame(StyledPanel)``.
 

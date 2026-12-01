@@ -267,23 +267,13 @@ class MeasurementTargetController(QObject):
             log.warning("could not read the run order", exc_info=True)
             return {}
 
-    def change_order_state(self) -> "tuple[bool, str]":
-        """``(enabled, tooltip)`` for Change Order, the shape of
-        :meth:`delete_state`."""
+    def can_change_order(self) -> bool:
+        """Whether Change Order can be used: not in Calibration, and only
+        with two runs or more, since one run has nothing to put in order."""
         if self._target.is_calibration():
-            return False, tr(
-                "Change Order puts your profile runs in the order you like. "
-                "Switch “Run type” to Profiling or Verification to use it.")
+            return False
         p = self.project_or_none()
-        if p is None or len(p.all_runs()) < 2:
-            return False, tr(
-                "There is only one run in this project, so there is nothing "
-                "to put in order yet.")
-        return True, tr(
-            "Opens a small window where you can move your runs "
-            "up and down in the “Profile run” list, for example to keep the "
-            "runs for one paper together. Run numbers, folders and "
-            "everything in them stay as they are.")
+        return p is not None and len(p.all_runs()) >= 2
 
     def run_description(self, run_id: str) -> str:
         """The run's own Run Description, read from its meta.json; "" when
@@ -1144,11 +1134,55 @@ class _RunComboBox(_AnnouncingComboBox):
     #: A class default: Qt sends style changes while __init__ still runs.
     _desc_delegate = None
 
+    #: The "click here" of the Change Order line under the open list was
+    #: clicked; the list is already closed (Knut and Basti, 2026-12-01).
+    order_requested = pyqtSignal()
+
+    #: The anchor of the Change Order line's link (compared, never opened).
+    ORDER_HREF = "chromiq:change-order"
+
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         #: Set by the bar: run id -> its Run Description ("" when none).
         self.description_for = None
         self._wrap_stock_delegate()
+        # CHANGE ORDER, A LINE UNDER THE LIST (Knut and Basti, 2026-12-01):
+        # the note Create Chart's "Select preset" list ends with, in the
+        # active tab's colours, with "click here" opening Change Order. It
+        # is a widget of the popup's frame, not an entry of the box, so the
+        # arrow keys, End, the wheel and type-ahead never reach it (the
+        # challenge's F2 and F3 were about a list ENTRY).
+        from ui.popup_list_note import attach_note
+        self._order_note = attach_note(self, href=self.ORDER_HREF,
+                                       gear=False)
+        self._order_note_wanted = False
+        if self._order_note is not None:
+            self._order_note.setObjectName("run_order_note")
+            link = tr("click here")
+            self._order_note.set_text(
+                tr("To change the order in which your runs are listed "
+                   "here, {click_here}.").format(click_here=link), link)
+            self._order_note.link_activated.connect(self._on_order_link)
+
+    def _on_order_link(self) -> None:
+        self.hidePopup()
+        self.order_requested.emit()
+
+    def set_order_link(self, wanted: bool) -> None:
+        """Show the Change Order line under the list, or not: it is there
+        exactly when Change Order can be used (the button's old rule)."""
+        self._order_note_wanted = bool(wanted)
+        if self._order_note is not None:
+            self._order_note.setVisible(self._order_note_wanted)
+
+    def order_link_shown(self) -> bool:
+        return self._order_note is not None and self._order_note_wanted
+
+    def set_note_accent(self, colour: str) -> None:
+        """The line's frame, wash and words in the active tab's accent."""
+        if self._order_note is not None:
+            from ui.theme import accent_note_colours
+            self._order_note.set_colours(accent_note_colours(colour))
 
     def _wrap_stock_delegate(self) -> None:
         """Put the description delegate in front of the box's stock one.
@@ -1196,8 +1230,16 @@ class _RunComboBox(_AnnouncingComboBox):
         # Wide enough for the description lines, never wider than they need.
         view = self.view()
         want = view.sizeHintForColumn(0) + 2 * view.frameWidth() + 4
+        # …and wide enough for the Change Order line to read in two lines
+        # rather than a narrow column (2026-12-01).
+        from ui.popup_list_note import note_reading_width
+        if self._order_note_wanted:
+            want = max(want, note_reading_width(self._order_note))
         view.setMinimumWidth(max(self.width(), want))
         QComboBox.showPopup(self)
+        # The frame Qt sized for the rows grows by the Change Order line.
+        from ui.popup_list_note import grow_popup_for
+        grow_popup_for(self, self._order_note)
 
 
 class MeasurementTargetBar(QWidget):
@@ -1269,6 +1311,9 @@ class MeasurementTargetBar(QWidget):
             "Switch “Run type” to Profiling or Verification to choose a run "
             "again.")
         self._run_combo.currentIndexChanged.connect(self._on_run_changed)
+        # Change Order opens from the line under the open list (Knut and
+        # Basti, 2026-12-01), no longer from a button on the bar.
+        self._run_combo.order_requested.connect(self._on_change_order_clicked)
         # …and the WRITE trigger, before the list even appears.
         self._run_combo.about_to_open.connect(
             self._ctl.about_to_change_target)
@@ -1457,18 +1502,6 @@ class MeasurementTargetBar(QWidget):
                "already in that run."),
             self)
         row.addWidget(self._duplicate_tip)
-
-        # Change Order — the order the runs are LISTED in (Knut 2026-11-30).
-        # A button on the bar beside Duplicate and Delete, the same kind of
-        # mark, rather than an entry inside the run list: a list entry would
-        # be reachable by the arrow keys and typed letters of a closed box,
-        # and the list's fallback selection could land on it (challenge F2,
-        # F3). Only the list order changes; no run, folder or file moves.
-        from ui.bar_icons import change_order_button
-        self._order_btn = change_order_button(
-            self._accent, tr("Change Order"), self)
-        self._order_btn.clicked.connect(self._on_change_order_clicked)
-        row.addWidget(self._order_btn)
 
         # Delete — removes the selected profile run, or the selected run's
         # verification files (#130, Knut 2026-07-28). Sits right of Restore
@@ -2183,7 +2216,8 @@ class MeasurementTargetBar(QWidget):
         self._restore_btn.set_accent(color)
         self._duplicate_btn.set_accent(color)
         self._delete_btn.set_accent(color)
-        self._order_btn.set_accent(color)
+        # …and the Change Order line under the open Profile run list.
+        self._run_combo.set_note_accent(color)
 
     def _confirm_restore_losing_pages(self) -> bool:
         """Ask before a restore removes page images it cannot put back.
@@ -2749,8 +2783,7 @@ class MeasurementTargetBar(QWidget):
         # sentence, which is a wrapped label, reports a height for a width it
         # has not got.
         band = (self._run_combo, self._type_combo, self._verify_combo,
-                self._restore_btn, self._duplicate_btn, self._delete_btn,
-                self._order_btn)
+                self._restore_btn, self._duplicate_btn, self._delete_btn)
         tallest = 0
         # The hint is a wrapped label in the same row, and its sizeHint is
         # computed for some other width — 48 px (three lines) where the text
@@ -3087,14 +3120,12 @@ class MeasurementTargetBar(QWidget):
                 self._duplicate_btn.setToolTip(self._icon_tip(
                     self._duplicate_btn,
                     note if locked else u_tip))
-            # Change Order follows Duplicate: shown wherever the bar carries
-            # the Verification box, greyed with its own reason.
-            self._order_btn.setVisible(show_restore)
-            if show_restore:
-                o_enabled, o_tip = self._ctl.change_order_state()
-                self._order_btn.setEnabled(o_enabled and not locked)
-                self._order_btn.setToolTip(self._icon_tip(
-                    self._order_btn, note if locked else o_tip))
+            # The Change Order line under the open Profile run list is there
+            # exactly where the button it replaced was usable: wherever the
+            # bar carries the Verification box, with two runs or more, not in
+            # Calibration and not while a measurement or a build runs.
+            self._run_combo.set_order_link(
+                show_restore and self._ctl.can_change_order() and not locked)
             # Delete follows the same rule as Restore: shown wherever the bar
             # carries the Verification box, greyed with its own reason.
             self._delete_btn.setVisible(show_restore)
@@ -3260,8 +3291,8 @@ class MeasurementTargetBar(QWidget):
         bar and its siblings are refreshed (the project's file has one key
         more or less). Cancel writes nothing."""
         proj = self._ctl.project_or_none()
-        enabled, _tip = self._ctl.change_order_state()
-        if proj is None or not enabled or self._ctl.is_measuring():
+        if proj is None or not self._ctl.can_change_order() \
+                or self._ctl.is_measuring():
             return
         from ui.dialogs.run_order_dialog import RunOrderDialog
         dlg = RunOrderDialog(self._ctl.run_ids(),
