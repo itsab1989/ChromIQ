@@ -224,13 +224,6 @@ def test_with_knut_s_rules_sides_no_longer_moves_the_letters(monkeypatch):
         assert out["text_edge"] == F.LETTER_EDGE_MM.value
 
 
-@pytest.mark.parametrize("extra", [{"i1io_hex": True}, {"i1io_crosses": False}])
-def test_the_name_line_by_b_is_refused_where_it_is_not_built(extra):
-    from workflow.i1io import left_layout as L
-    with pytest.raises(L.WiringNotBuilt, match="SHEET_TEXT_FROM"):
-        L.upright_kwargs(_kw(i1io_rules=1, **extra))
-
-
 def test_the_clip_choices_are_asked_only_with_the_clip_border(monkeypatch):
     from workflow.i1io import left_layout as L
     w = dict(L.WIRING[L.RULES_KNUT], SHEET_TEXT_FROM="strips",
@@ -318,14 +311,17 @@ def test_rule_1_puts_the_clip_content_at_t_and_the_numbers_1_mm_from_it(name, mo
         assert f1["patch_area"][1] <= f0["patch_area"][1] + 1e-6
 
 
+@pytest.mark.parametrize("name", ["m_square_A4_noclip_labels", "m_hex_A4_noclip_labels",
+                                  "m_square_A4_nomarks", "m_hex_Letter_noclip_nolabels"])
 @pytest.mark.parametrize("b", [4.0, 7.5])
-def test_rule_1_puts_the_name_line_b_from_the_bottom_edge(b, tmp_path):
+def test_rule_1_puts_the_name_line_b_from_the_bottom_edge(b, name, tmp_path):
     """Knut, answer 6: the line with the chart's name is the Sheet text, its text
-    B from the page's bottom edge. Measured on the drawn landscape page."""
+    B from the page's bottom edge, on every chart (a honeycomb and a chart without
+    aiming marks too: their bottom margin keeps the line's room). Measured on the
+    drawn landscape page."""
     import numpy as np
     import tifffile
     from workflow.layout_engine import chart
-    name = "m_square_A4_noclip_labels"
     _old, kw = _pair(name)
     kw = {**kw, "i1io_rules": 1, "text_edge": b, "project": "Proof"}
     out = tmp_path / "c"
@@ -417,3 +413,23 @@ def test_the_build_s_own_three_checks_are_in_the_furniture():
     f = furniture_of(off, 300, dpi=base.DPI)
     assert any(o["what"] == "letter" for o in f["off_sheet"]) == any(
         b[0] < 0 for b in f["letters"])
+
+
+def test_rule_1_fits_a_honeycomb_to_the_chart_area(tmp_path):
+    """Knut, answer 3, on a honeycomb: one size (across its flats), the largest whose
+    honeycomb holds the patches asked for in the margin box."""
+    import json
+    from workflow.layout_engine import chart
+    _old, kw = _pair("m_hex_A4_noclip_labels")
+    kw = {**kw, "i1io_rules": 1, "layout_mode": "area_first", "patch_w": None,
+          "patch_h": None}
+    got = {}
+    for n in (300, 150):
+        out = tmp_path / f"c{n}"
+        out.mkdir()
+        ti1 = base.write_ti1(out / "chart.ti1", n)
+        res = chart.build_chart(ti1, out / "chart", **kw)
+        side = json.loads((out / "chart.i1io.json").read_text(encoding="utf-8"))
+        got[n] = (side["patch_mm"], res.layout.pages)
+    assert got[300][1] == got[150][1] == 1
+    assert min(got[150][0]) > min(got[300][0])

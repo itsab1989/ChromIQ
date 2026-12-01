@@ -296,6 +296,11 @@
     "calls": 1,
     "is": "piece",
     "XRISIS": "not an i1iSis reader"
+   },
+   "hex_area_size_mm: piece_mm_of": {
+    "calls": 1,
+    "is": "piece",
+    "XRISIS": "not an i1iSis reader"
    }
   },
   "workflow/i1io/left_layout.py": {

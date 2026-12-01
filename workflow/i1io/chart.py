@@ -35,6 +35,7 @@ here talks to a table.
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -588,6 +589,46 @@ def _rules_of(kw: dict) -> int:
         return 0
 
 
+def hex_area_size_mm(kw: dict) -> "float | None":
+    """Rule 1, "Prioritise chart area" on a honeycomb: the largest hexagon size
+    (across its flats, inside the i1iO's patch limits) whose honeycomb holds
+    ``area_target_count`` patches on one piece of the chart *kw*; the smallest
+    size when even that holds fewer (the chart then takes more pages, as any
+    area-first chart). None without a count."""
+    from workflow.layout_engine import geometry, instruments
+    from . import pieces
+    try:
+        n = int(kw.get("area_target_count") or 0)
+    except (TypeError, ValueError):
+        n = 0
+    if n <= 0:
+        return None
+    (alo, ahi), (clo, chi) = F.patch_limits_mm()
+    lo, hi = max(alo, clo), min(ahi, chi)
+    base = {k: v for k, v in kw.items() if k != "area_target_count"}
+    base.update(layout_mode="patch_first", instrument="IO2")
+    w, h = pieces.piece_mm_of(base)
+
+    def holds(size: float) -> bool:
+        try:
+            g = instruments.geom_from_build_kwargs({**base, "patch_w": size,
+                                                    "patch_h": size})
+            return geometry.patches_per_sheet(g, w, h) >= n
+        except geometry.LayoutError:   # (a strip of it does not fit at all)
+            return False
+    if not holds(lo):
+        return lo
+    if holds(hi):
+        return hi
+    for _ in range(24):                # to well under a hundredth of a mm
+        mid = (lo + hi) / 2.0
+        if holds(mid):
+            lo = mid
+        else:
+            hi = mid
+    return math.floor(lo * 1000.0) / 1000.0   # (never rounded past what holds)
+
+
 def fixed_build_kwargs(kw: dict) -> dict:
     """*kw* (a layout-engine build-kwargs dict) with what an i1iO chart fixes:
     patch-first, centred, no edge spacers (they would print on the run-in), no
@@ -609,8 +650,19 @@ def fixed_build_kwargs(kw: dict) -> dict:
     # margin box is the chart area and the engine sizes the patches to fill it
     # with the patches asked for (`area_fit`), as on every chart; a 4.3.83 chart
     # (rule 0) and a honeycomb (one size, across its flats) stay patch-first
-    area = (_rules_of(kw) >= 1 and kw.get("layout_mode") == "area_first"
-            and not hexed)
+    area = (_rules_of(kw) >= 1 and kw.get("layout_mode") == "area_first")
+    hex_pending = False
+    if area and hexed and asked_along is None and asked_across is None:
+        # a honeycomb has ONE size (across its flats): the largest whose
+        # honeycomb holds the patches asked for in the margin box; without the
+        # count yet (the build asks again with it) the size is left open
+        s_fit = hex_area_size_mm(kw)
+        if s_fit is not None:
+            asked_along = asked_across = s_fit
+            along, across = F.patch_size_mm(s_fit, s_fit)
+        else:
+            hex_pending = True
+        area = False                   # (sized here, laid out patch-first)
     turned = hex_turned_of(kw)
     if hexed:
         # HEXAGONS (item 80d): one size, across the flats, the larger of the
@@ -663,7 +715,7 @@ def fixed_build_kwargs(kw: dict) -> dict:
     if hexed:
         # the honeycomb's pitch IS the hexagon: a gap would break the tiling
         strip_gap = inter_patch = 0.0
-    if area and asked_along is None and asked_across is None:
+    if (area or hex_pending) and asked_along is None and asked_across is None:
         along = across = None          # the area decides (`area_fit`)
     out.update(
         patch_w=across, patch_h=along, pscale=1.0, sscale=1.0,
@@ -682,7 +734,7 @@ def fixed_build_kwargs(kw: dict) -> dict:
         offset_y=_mm(kw.get("offset_y"), 0.0),
         helper_markers=bool(kw.get("helper_markers")),
         margins=margins, use_instrument_margins=True,
-        layout_mode="area_first" if area else "patch_first",
+        layout_mode="area_first" if (area or hex_pending) else "patch_first",
         # Manual's "Patch area alignment" when a person chose one for the
         # i1iO (ALIGN_KEY); else centred (`table_facts.ALIGN_WITH_MARKS`)
         patch_area_align=align_of(kw, bands),
@@ -768,6 +820,11 @@ def least_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
         labels.rows, labels.size, numbers=labels.columns,
         brackets=reserves_bands(kw), clip_mm=clip_width_of(kw),
         letter_band=letter_band_for(labels), numbers_edge=numbers_edge_of(kw))
+    if kw.get("sheet_text_bottom_mm") is not None:
+        # rule 1 (Knut, answer 6): the Sheet text stands B from the page's bottom
+        # edge (the upright right edge); the margin there keeps its room, the
+        # text's own depth and LABEL_CLEAR_MM to the patches
+        right = max(right, sheet_text_floor_mm(kw))
     if kw.get(CLIP_FLOOR_IS_WIDTH_KEY) and clip_width_of(kw) > 0:
         # rule 1 (Knut, answer 3): "the Clip border width will define the
         # distance from the page edge to the patch area edge as usual"
@@ -2476,6 +2533,16 @@ def _cap_mm(font, s: float) -> float:
     return (bb[3] - bb[1]) / s
 
 
+def sheet_text_floor_mm(kw: dict, dpi: int = 300) -> float:
+    """Rule 1: the margin at the page's bottom edge (the upright right edge) the
+    Sheet text needs: B, the line's whole depth (the largest part's half capital
+    height and descent on either side of its middle) and LABEL_CLEAR_MM."""
+    b = float(kw.get("sheet_text_bottom_mm") or 0.0)
+    line_x = sheet_text_line_x(100.0, dpi, text_style_of(kw), b)
+    depth = 2.0 * (100.0 - b - line_x)
+    return round(b + depth + F.LABEL_CLEAR_MM.value, 3)
+
+
 def sheet_text_line_x(w: float, dpi: int, style: "SheetTextStyle | None",
                       bottom_mm: float) -> float:
     """Rule 1 (Knut, answer 6): where the line with the chart's name goes so
@@ -3276,11 +3343,13 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
     pages = layout.pages
     head, extra = page_line_parts(name, page, pages, sheet_text, text_ctx)
     note = page_note(page, pages, text_ctx)
-    if band:
+    # rule 1 (Knut, answer 6): the line is the Sheet text, "B" from the page's
+    # bottom edge (the upright page's right edge), on every chart: a honeycomb
+    # and a chart without aiming marks too (their margin keeps its room,
+    # `least_margins_mm`)
+    bottom = float(getattr(geom, "sheet_text_bottom_mm", -1.0))
+    if band or bottom >= 0:
         room = text_room(w, h, bracket_rects_mm(geom, layout, w, h, page))
-        # rule 1 (Knut, answer 6): the line is the Sheet text, "B" from the
-        # page's bottom edge (the upright page's right edge)
-        bottom = float(getattr(geom, "sheet_text_bottom_mm", -1.0))
         lx = sheet_text_line_x(w, dpi, style, bottom) if bottom >= 0 else None
         cx1 = (w - bottom) if bottom >= 0 else None
         if style is not None and extra:
