@@ -281,7 +281,32 @@ DATA_LEN = {"identity": 10, "k2": 14, "memory_a": 512, "memory_b": 208, "a0": 6,
             "status": 0, "arm_mode": 2, "position": 8, "home": 0, "f0": 2, "f3": 2,
             "to_250": 0, "to_1000": 0, "to_1498": 0, "to_2507": 0, "free": 2, "m1": 0,
             "start_up": 0, **{k: 0 for k in SPOT_KEYS}}
-EXACT_DATA = {"k2": "0B600000000013", "f0": "00", "f3": "00", "free": "01"}
+EXACT_DATA = {"f0": "00", "f3": "00", "free": "01"}
+#: k2, THE TABLE'S SELF-DESCRIPTION (1 Dec 2026, the safety review of the second i1iO 2's k2;
+#: the owner's ruling, Basti: "you cant refuse a table because it is not the recorded one").
+#: Seven bytes; what they mean is NOT known. What is known (SAFETY_REVIEW.md of 2026-12-01_i1io_k2):
+#: the answer never changed on one table across three weeks of recordings and ChromIQ sittings
+#: (not a counter or a state); 0x0B60 = 2912 and 0x0B40 = 2880 match no travel, reach or
+#: distance of the recorded table (its opening was read from X -1438 to 2507 and Y 0 to 3236);
+#: nothing ChromIQ sends or decides reads k2. So ANY well-formed k2 is accepted (the owner, 1 Dec
+#: 2026: "only write it into the log"); a malformed one (status, length, not hex, checksum, no
+#: answer) still stops before anything moves. This list only says, in the logs, whether a real
+#: i1iO 2 gave the answer before, with its source.
+KNOWN_K2 = {
+    "0B600000000013": "the recorded i1iO 2 (firmware 1.07): every recording (S1 1.327; R2 34.731, "
+                      "378.331) and every ChromIQ sitting on that table since 14 Nov 2026",
+    "0B40000000000C": "the second owner's i1iO 2 (firmware 1.08), issue 129 comment 7321428090: "
+                      "ChromIQ 4.3.83's session log of 1 Dec 2026; his i1Profiler 3.8.6 USB logs "
+                      "show i1Profiler going on (u8) after k2 on that table",
+}
+RECORDED_K2 = "0B600000000013"
+
+
+def k2_known(data) -> bool:
+    """True when *data* is a k2 answer a real i1iO 2 has given (KNOWN_K2)."""
+    return str(data or "") in KNOWN_K2
+
+
 #: THE TABLE'S MODEL AND FIRMWARE (1 Dec 2026). Until 4.3.81 a1 had to be exactly the recorded
 #: 005D010702, and a second owner's i1iO 2 (issue 129, comment 7307243188) was refused for
 #: answering 005D010802. The owner's ruling, Basti, 1 Dec 2026: "you cant refuse a table because
@@ -294,7 +319,7 @@ EXACT_DATA = {"k2": "0B600000000013", "f0": "00", "f3": "00", "free": "01"}
 #: So every answer 005D + two firmware bytes + 02 is an i1iO 2 of the model ChromIQ was recorded
 #: on, whatever its firmware, and is accepted; anything else is not an i1iO table ChromIQ knows,
 #: and nothing more is sent. The firmware changes NOTHING ChromIQ sends: the same recorded lines,
-#: the same checks of every answer after a1 (k2 stays exact: it is not the firmware). X-Rite:
+#: the same checks of every answer after a1 (k2 is only logged: it is not the firmware). X-Rite:
 #: 1.08 (Feb 2016) only damps vibration at the scan start; it is the last firmware for tables
 #: with an i1Pro 2 (1.09 is for the i1Pro 3).
 RECORDED_IDENTITY = "005D010702"
@@ -424,8 +449,10 @@ def parse_done(line: str, key: str) -> Reply:
         raise ProtocolError(f"the table answered {cid} with status {status}, which it did not "
                             "do in the recordings for this line in this place")
     if len(data) != DATA_LEN[key]:
+        # 1 Dec 2026: a k2 of the wrong length is named in the stop (it is no secret; the
+        # memory block, which holds the serial field, never is)
         raise ProtocolError(f"answer to {cid} has {len(data)} data characters, expected "
-                            f"{DATA_LEN[key]}")
+                            f"{DATA_LEN[key]}" + (f" ({data})" if key == "k2" else ""))
     if key == "identity" and table_firmware(data) is None:
         raise ProtocolError(f"the table answered a1 with {data}, which is not an i1iO 2 table's "
                             "answer (005D, its firmware in two bytes, then 02; the recorded "
@@ -1250,6 +1277,10 @@ class Table:
         #: 1 Dec 2026: the firmware a1 named ("1.07", "1.08", ...; table_firmware), None before
         self.firmware: "str | None" = None
         self.a1_answer: "str | None" = None
+        #: 1 Dec 2026: the opening's k2 answer and whether a real i1iO 2 gave it before
+        #: (KNOWN_K2); None before the opening read it
+        self.k2_answer: "str | None" = None
+        self.k2_known: "bool | None" = None
         self.mode_left_on = False
         #: 2026-11-21 fix round (B-1): a0's bit 0x40, the four f4 answers, and whether they disagree
         self.a0_said_aiming = False
@@ -1748,14 +1779,10 @@ class Table:
         try:
             self.drain()
             got = {}
-            for key in OPEN_KEYS[:5]:
+            for key in OPEN_KEYS[:2]:
                 got[key] = self.exchange(key).data
-            # 4.3.52 fix round (safety review S-5): the table's model answers, one DATA line
-            # that "Keep the table's detailed log" off never leaves out (they identify the
-            # model, not the person: both are checked against the one recorded form)
-            self.log("DATA", f"the table's model answers: a1 = {got.get('identity')}, "
-                             f"k2 = {got.get('k2')}")
-            # 1 Dec 2026: the firmware, in plain words (a1 was checked to be an i1iO 2's)
+            # 1 Dec 2026: the firmware, in plain words, AS SOON AS a1 is read (a1 was checked to
+            # be an i1iO 2's), so that a table stopped at a later question still shows it
             self.a1_answer = got.get("identity")
             self.firmware = table_firmware(self.a1_answer)
             self.log("INFO", f"the table's firmware is {self.firmware}" + (
@@ -1763,6 +1790,34 @@ class Table:
                 if self.firmware == RECORDED_FIRMWARE else
                 f" (ChromIQ's recordings were made with {RECORDED_FIRMWARE}; ChromIQ sends the "
                 "same recorded commands to every firmware and checks every answer as before)"))
+            # 1 Dec 2026 (safety review of the second i1iO 2's k2): k2 in plain words as soon as
+            # it is read, BEFORE it is checked, so that a refused table shows it too
+            k2 = self.exchange("k2").data
+            got["k2"] = k2
+            self.k2_answer = k2
+            self.k2_known = k2_known(k2)
+            # 4.3.52 fix round (safety review S-5): the table's model answers, one DATA line
+            # that "Keep the table's detailed log" off never leaves out (they identify the
+            # model, not the person)
+            self.log("DATA", f"the table's model answers: a1 = {got.get('identity')}, "
+                             f"k2 = {k2}")
+            # 1 Dec 2026, the owner (Basti): "could we be less strict on this answer anyway and
+            # only write it into the log?" Any well-formed k2 (status 0, 14 hex digits, its
+            # checksum; parse_done) is accepted: nothing ChromIQ sends or decides reads it, and
+            # the safety review found no sign that it describes the table's travel. It is only
+            # logged, with whether a real i1iO 2 gave it before.
+            if self.k2_known:
+                self.log("INFO", f"the table describes itself with k2 = {k2}, an answer a real "
+                                 f"i1iO 2 has given before ({KNOWN_K2[k2]})")
+            else:
+                self.log("INFO", f"the table describes itself with k2 = {k2}, an answer ChromIQ "
+                                 "has not seen from an i1iO 2 so far (known: "
+                                 + ", ".join(KNOWN_K2) + "); its meaning is not known and "
+                                 "nothing ChromIQ sends depends on it, so ChromIQ goes on and "
+                                 "only logs it. Please send the app log, so that it can be "
+                                 "added to the known answers")
+            for key in OPEN_KEYS[3:5]:
+                got[key] = self.exchange(key).data
             a0 = self.exchange("a0").data
             self.a0_answer = a0
             if a0 in A0_KNOWN:

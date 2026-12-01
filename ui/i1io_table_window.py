@@ -6457,7 +6457,18 @@ def _applog_table_firmware(win, job, tbl_) -> None:
             text = (f"The table reports firmware {fw}. ChromIQ's recordings were made on "
                     f"firmware {T.RECORDED_FIRMWARE}; ChromIQ sends the same recorded commands "
                     "to every firmware of the i1iO 2.")
-        text_line("table firmware", text, firmware=fw, recorded=T.RECORDED_FIRMWARE)
+        # 1 Dec 2026 (the owner: k2 only written into the log): the table's k2 in the same line,
+        # whether a real i1iO 2 gave it before or not
+        k2 = getattr(tbl_, "k2_answer", None)
+        kv = {}
+        if k2:
+            known = T.k2_known(k2)
+            kv = {"k2": k2, "k2_known": "yes" if known else "no"}
+            text += (f" It describes itself with k2 = {k2}, " + (
+                "an answer a real i1iO 2 has given before." if known else
+                "an answer ChromIQ has not seen from an i1iO 2 so far; its meaning is not known "
+                "and nothing ChromIQ sends depends on it, so it is only logged."))
+        text_line("table firmware", text, firmware=fw, recorded=T.RECORDED_FIRMWARE, **kv)
     except Exception:      # noqa: BLE001 - a log line never stops a START
         pass
 
