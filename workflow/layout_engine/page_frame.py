@@ -184,19 +184,19 @@ def upright_align_of_landscape(key: str) -> str:
 
 
 #: The strip letters' alignment of a 4.3.83 i1iO chart ("left" = at the strip, as its
-#: renderer `workflow.i1io.chart.strip_letters` reads it; anything else it does not know
-#: is "left" too) in the landscape sheet's words: the letters stand on the sheet's left,
-#: so "at the strip" is their RIGHT.
-_LETTERS_LANDSCAPE = {"left": "right", "center": "center", "right": "left"}
-_LETTERS_UPRIGHT = {v: k for k, v in _LETTERS_LANDSCAPE.items()}
+#: renderer `workflow.i1io.chart.strip_letters` reads it) in the landscape sheet's words:
+#: the letters stand on the sheet's left, so "at the strip" is their RIGHT. A word it does
+#: not know is handed on unchanged both ways (both renderers read it as "next to the
+#: strips"), so the conversion loses nothing.
+_LETTERS_SWAP = {"left": "right", "center": "center", "right": "left"}
 
 
-def landscape_letter_align_of_upright(word: str) -> str:
-    return _LETTERS_LANDSCAPE.get(str(word or ""), "right")
+def landscape_letter_align_of_upright(word):
+    return _LETTERS_SWAP.get(word, word) if isinstance(word, str) else word
 
 
-def upright_letter_align_of_landscape(word: str) -> str:
-    return _LETTERS_UPRIGHT.get(str(word or ""), "left")
+def upright_letter_align_of_landscape(word):
+    return _LETTERS_SWAP.get(word, word) if isinstance(word, str) else word
 
 
 # ---- pixels and the picture --------------------------------------------------------------
@@ -283,3 +283,199 @@ def chart_frame(ti2) -> str:
         return UPRIGHT
     head = raw.split(b"BEGIN_DATA_FORMAT", 1)[0]
     return frame_of_ti2_text(head.decode("utf-8", "replace"))
+
+
+# ---- the old-save conversion (decisions B2, B5) ------------------------------------------
+
+#: How the stored values of an i1iO recipe are to be read (see the module text).
+FIELD_FRAME_KEY = "i1io_field_frame"
+FIELD_FRAME_UPRIGHT = 0
+FIELD_FRAME_LANDSCAPE = 1
+#: Which layout rules an i1iO recipe is built by (see the module text).
+RULES_KEY = "i1io_rules"
+RULES_4383 = 0
+
+#: The i1iO's own text distance for the patch numbers of 4.3.83 (its "Clip" box then)
+#: when the recipe holds none
+#: (`workflow.i1io.table_facts.NUMBERS_EDGE_MM`): the landscape "T".
+NUMBERS_EDGE_DEFAULT_MM = 10.0
+#: (Knut, 2026-12-01: the text distance once shown as "Clip" is shown as "Sides", the
+#: left and right page edges; its stored key `text_edge_clip_mm` is unchanged.)
+#: The landscape "B" (the name line's edge distance) of a converted old recipe. The
+#: 4.3.83 build reads no such value (its name line hangs from the strips), so it is the
+#: shared box's default until Knut answers Q6; the 4.3.83 frame ignores it.
+CONVERTED_B_MM = 4.0
+#: The two values the 4.3.83 i1iO build overwrites whatever the recipe says
+#: (`fixed_build_kwargs`: text_edge_top, text_edge_clip); written back by the inverse as
+#: the shared boxes' default.
+_IGNORED_BY_4383_MM = 4.0
+
+#: Every recipe field the conversion reads or writes (LayoutRecipe names). Frame-free
+#: fields (patch sizes along / across a strip, gaps, the clip band's own image offsets,
+#: which are band-local, the name line's "start", which is already in the table's words)
+#: are not here and pass unchanged.
+CONVERTED_FIELDS = (
+    "margin_top", "margin_right", "margin_bottom", "margin_left",
+    "offset_x_mm", "offset_y_mm", "i1io_align", "i1io_numbers_edge_mm",
+    "text_edge_mm", "text_edge_top_mm", "text_edge_clip_mm",
+    "strip_label_offset_mm", "strip_label_offset_x_mm", "indicator_align",
+    "helper_markers_top_bottom", "helper_markers_sides", "clip_side",
+)
+
+#: The Preferences label style's fields whose meaning has a direction
+#: (`core.settings.INDICATOR_STYLE_KEYS`).
+LABEL_STYLE_ROLE_FIELDS = ("indicator_align", "strip_label_offset_mm",
+                           "strip_label_offset_x_mm")
+
+
+def _f(v: Any, default: float) -> float:
+    try:
+        return float(default if v is None else v)
+    except (TypeError, ValueError):
+        return default
+
+
+def is_i1io(d: Mapping) -> bool:
+    return str(d.get("instrument") or "") == "IO2"
+
+
+def field_frame_of(d: Mapping) -> int:
+    try:
+        return int(d.get(FIELD_FRAME_KEY) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def needs_landscape_conversion(d: Mapping) -> bool:
+    """True for an i1iO recipe (a dict of LayoutRecipe fields) still in the upright page's
+    words."""
+    return is_i1io(d) and field_frame_of(d) != FIELD_FRAME_LANDSCAPE
+
+
+def landscape_label_style(style: Mapping) -> dict:
+    """The Preferences label style *style* (``{recipe field: value}``, as
+    `core.settings.AppSettings.indicator_style` gives it) as it acts on an i1iO chart in
+    the landscape sheet's words. 4.3.83 laid the shared values over an i1iO recipe and its
+    renderer read them in the upright page's words (decision B2), so the overlay is turned
+    as a stored recipe is. Fields without a direction pass unchanged."""
+    out = dict(style)
+    if "indicator_align" in out:
+        out["indicator_align"] = landscape_letter_align_of_upright(out["indicator_align"])
+    if "strip_label_offset_mm" in out or "strip_label_offset_x_mm" in out:
+        oy = _f(style.get("strip_label_offset_mm"), 0.0)
+        ox = _f(style.get("strip_label_offset_x_mm"), 0.0)
+        new_x, new_y = landscape_move_of_upright(ox, oy)
+        out["strip_label_offset_x_mm"] = new_x
+        out["strip_label_offset_mm"] = new_y
+    return out
+
+
+def old_recipe_to_landscape(d: Mapping) -> dict:
+    """THE ONE CONVERSION of an i1iO recipe saved in the upright page's words (4.3.83 and
+    earlier: a project's recipe, a preset, the per-target state, the Preferences
+    defaults) into the landscape sheet's words. *d* is a dict of LayoutRecipe fields.
+
+    Anything that is not an i1iO recipe, or is one already in the landscape words, is
+    returned unchanged (a copy). The rules marker is never touched.
+
+    | upright (4.3.83) | landscape |
+    |---|---|
+    | margins top / right / bottom / left | right / bottom / left / top |
+    | chart offset X, Y | X = -Y, Y = X |
+    | patch area alignment (`i1io_align`) | the key of the same place |
+    | patch numbers' edge (`i1io_numbers_edge_mm`, None = 10) | T (`text_edge_top_mm`) |
+    | B (`text_edge_mm`: the strip letters' edge, `chart.label_wishes`) | Sides (`text_edge_clip_mm`) |
+    | label offset Y, X (`chart.py:537-538`) | X = -Y, Y = X |
+    | letter alignment "left" (at the strip) / "center" / "right" | right / center / left |
+    | helper markers top/bottom, sides | sides, top/bottom |
+    | clip border on | clip side "top" |
+    """
+    out = dict(d)
+    if not needs_landscape_conversion(d):
+        return out
+    t, r, b, l_ = (_f(d.get(f"margin_{e}"), 0.0) for e in _EDGES)
+    nt, nr, nb, nl = landscape_margins_of_upright((t, r, b, l_))
+    for e, v in zip(_EDGES, (nt, nr, nb, nl)):
+        if f"margin_{e}" in d:
+            out[f"margin_{e}"] = v
+    if "offset_x_mm" in d or "offset_y_mm" in d:
+        out["offset_x_mm"], out["offset_y_mm"] = landscape_move_of_upright(
+            _f(d.get("offset_x_mm"), 0.0), _f(d.get("offset_y_mm"), 0.0))
+    if "i1io_align" in d:
+        out["i1io_align"] = landscape_align_of_upright(str(d.get("i1io_align") or ""))
+    numbers = d.get("i1io_numbers_edge_mm")
+    out["text_edge_top_mm"] = (NUMBERS_EDGE_DEFAULT_MM if numbers is None
+                               else _f(numbers, NUMBERS_EDGE_DEFAULT_MM))
+    out["i1io_numbers_edge_mm"] = None
+    out["text_edge_clip_mm"] = _f(d.get("text_edge_mm"), 4.0)
+    out["text_edge_mm"] = CONVERTED_B_MM
+    out.update(landscape_label_style({
+        "indicator_align": d.get("indicator_align", "left"),
+        "strip_label_offset_mm": d.get("strip_label_offset_mm"),
+        "strip_label_offset_x_mm": d.get("strip_label_offset_x_mm")}))
+    out["helper_markers_top_bottom"] = bool(d.get("helper_markers_sides", True))
+    out["helper_markers_sides"] = bool(d.get("helper_markers_top_bottom", True))
+    if d.get("i1io_clip_border"):
+        out["clip_side"] = "top"
+    out[FIELD_FRAME_KEY] = FIELD_FRAME_LANDSCAPE
+    return out
+
+
+def landscape_recipe_to_old(d: Mapping) -> dict:
+    """The exact inverse of `old_recipe_to_landscape`, for the frame the 4.3.83 drawing
+    code works in (decision B3): every value the 4.3.83 i1iO build reads is given back as
+    it was saved. A recipe in the upright words, or not an i1iO's, is returned unchanged
+    (a copy). The rules marker is handed on as it is."""
+    out = dict(d)
+    if not (is_i1io(d) and field_frame_of(d) == FIELD_FRAME_LANDSCAPE):
+        return out
+    nt, nr, nb, nl = (_f(d.get(f"margin_{e}"), 0.0) for e in _EDGES)
+    t, r, b, l_ = upright_margins_of_landscape((nt, nr, nb, nl))
+    for e, v in zip(_EDGES, (t, r, b, l_)):
+        if f"margin_{e}" in d:
+            out[f"margin_{e}"] = v
+    if "offset_x_mm" in d or "offset_y_mm" in d:
+        out["offset_x_mm"], out["offset_y_mm"] = upright_move_of_landscape(
+            _f(d.get("offset_x_mm"), 0.0), _f(d.get("offset_y_mm"), 0.0))
+    if "i1io_align" in d:
+        out["i1io_align"] = upright_align_of_landscape(str(d.get("i1io_align") or ""))
+    top = _f(d.get("text_edge_top_mm"), NUMBERS_EDGE_DEFAULT_MM)
+    out["i1io_numbers_edge_mm"] = None if top == NUMBERS_EDGE_DEFAULT_MM else top
+    out["text_edge_mm"] = _f(d.get("text_edge_clip_mm"), 4.0)
+    out["text_edge_top_mm"] = _IGNORED_BY_4383_MM
+    out["text_edge_clip_mm"] = _IGNORED_BY_4383_MM
+    out["indicator_align"] = upright_letter_align_of_landscape(
+        d.get("indicator_align", "right"))
+    if out["indicator_align"] is None:
+        out.pop("indicator_align")
+    ox, oy = upright_move_of_landscape(_f(d.get("strip_label_offset_x_mm"), 0.0),
+                                       _f(d.get("strip_label_offset_mm"), 0.0))
+    out["strip_label_offset_x_mm"] = ox
+    out["strip_label_offset_mm"] = oy
+    out["helper_markers_top_bottom"] = bool(d.get("helper_markers_sides", True))
+    out["helper_markers_sides"] = bool(d.get("helper_markers_top_bottom", True))
+    if str(d.get("clip_side") or "") == "top":
+        out["clip_side"] = "left"
+    out.pop(FIELD_FRAME_KEY, None)
+    return out
+
+
+def recipe_to_landscape(recipe):
+    """`old_recipe_to_landscape` for a `LayoutRecipe` (a new one; *recipe* unchanged)."""
+    return _convert_recipe(recipe, old_recipe_to_landscape)
+
+
+def recipe_to_upright(recipe):
+    """`landscape_recipe_to_old` for a `LayoutRecipe` (a new one; *recipe* unchanged)."""
+    return _convert_recipe(recipe, landscape_recipe_to_old)
+
+
+def _convert_recipe(recipe, how):
+    from dataclasses import replace
+    names = ("instrument", "i1io_clip_border", FIELD_FRAME_KEY) + CONVERTED_FIELDS
+    d = {n: getattr(recipe, n) for n in names if hasattr(recipe, n)}
+    new = how(d)
+    if hasattr(recipe, FIELD_FRAME_KEY):
+        new.setdefault(FIELD_FRAME_KEY, FIELD_FRAME_UPRIGHT)
+    return replace(recipe, **{k: v for k, v in new.items()
+                              if k != "instrument" and hasattr(recipe, k)})

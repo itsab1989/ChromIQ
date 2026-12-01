@@ -164,6 +164,10 @@ NOT_A_CANDIDATE = {
                    "record (tests/test_isis_pieces_record.py)",
     "i1io_limits": "the limits an i1iO recipe was made under, bookkeeping the "
                    "panel always writes as today's",
+    "i1io_field_frame": "how an i1iO recipe's values are read (the redesign's "
+                        "old-save marker), bookkeeping, never a person's option",
+    "i1io_rules": "which rules build an i1iO recipe (the redesign's rule "
+                  "version), bookkeeping, never a person's option",
     "instrument": "the instrument itself",
     "seed": "the shuffle seed of one build",
     "seed_fixed": "kept by the randomisation row",

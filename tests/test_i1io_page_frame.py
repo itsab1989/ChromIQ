@@ -181,8 +181,9 @@ def test_letter_alignment_words():
     assert pf.landscape_letter_align_of_upright("left") == "right"
     assert pf.landscape_letter_align_of_upright("right") == "left"
     assert pf.landscape_letter_align_of_upright("center") == "center"
-    # anything 4.3.83 did not know it drew as "left"
-    assert pf.landscape_letter_align_of_upright("bogus") == "right"
+    # a word 4.3.83 did not know (it drew it as "left") is handed on unchanged
+    assert pf.landscape_letter_align_of_upright("bogus") == "bogus"
+    assert pf.upright_letter_align_of_landscape("bogus") == "bogus"
     for w in ("left", "center", "right"):
         assert pf.upright_letter_align_of_landscape(
             pf.landscape_letter_align_of_upright(w)) == w

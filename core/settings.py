@@ -2487,4 +2487,13 @@ class AppSettings:
         from dataclasses import replace
         if getattr(recipe, "label_style_explicit", False):
             return recipe
-        return replace(recipe, **self.indicator_style())
+        style = self.indicator_style()
+        # AN i1iO RECIPE IN THE LANDSCAPE SHEET'S WORDS (the i1iO redesign,
+        # decision B2): 4.3.83 read these shared values in the upright page's
+        # words on an i1iO chart, so they are turned as its stored recipe is
+        # (`page_frame.landscape_label_style`) and the chart stays the same.
+        if (getattr(recipe, "instrument", "") == "IO2"
+                and getattr(recipe, "i1io_field_frame", 0)):
+            from workflow.layout_engine.page_frame import landscape_label_style
+            style = landscape_label_style(style)
+        return replace(recipe, **style)
