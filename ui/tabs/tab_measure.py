@@ -17475,6 +17475,22 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # ones for the same instrument (Knut, #131 2026-07-28).
         _how = (patch_measurement_instructions_html(_fam) if self._spot_session
                 else measurement_instructions_html(_fam))
+        # THE i1Pro 2 DUAL SCAN READS EACH STRIP TWICE (2026-12-01, Knut: the
+        # steps must fit each instrument and case). Once its dual calibration
+        # worked, a strip is a lamp pass and a UV pass on the ruler, and one
+        # press reads a patch twice: M-CAL-DONE-DUAL-STEPS, proposed. A dual
+        # calibration that gave no M1 / M2 keeps the one-pass steps, which is
+        # how the next strip is read until a new calibration
+        # (M-DUAL-CAL-REFUSED says so above them).
+        _dual_ev = getattr(self, "_dual_cal_ev", None)
+        _dual_steps = bool(
+            _fam == "i1pro" and getattr(self, "_dual_live", False)
+            and isinstance(_dual_ev, dict) and _dual_ev.get("ok"))
+        if _dual_steps:
+            from ui.ti2_loader import (dual_spot_note_html,
+                                        dual_strip_instructions_html)
+            _how = (_how + "<br><br>" + dual_spot_note_html()
+                    if self._spot_session else dual_strip_instructions_html())
         # Knut, #182 6123470301: an instrument with no reading board says what
         # must lie under the chart (M-CAL-DONE-UNDERLAY).
         from ui.ti2_loader import underlay_tip_html
@@ -17519,8 +17535,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             msg.setTextFormat(Qt.TextFormat.RichText)
             msg.setWordWrap(True)
             layout.addWidget(msg)
+            # A SpectroScan is not placed on the patch (2026-12-01: step 1
+            # contradicted its step 2): M-CAL-DONE-STEPS-PATCH-SPECTROSCAN,
+            # proposed to Knut; the approved step 1 for every other one.
+            _which = (_MMp._CAL_DONE_STEP_WHICH_PATCH_SPECTROSCAN
+                      if _fam == "spectroscan"
+                      else _MMp._CAL_DONE_STEP_WHICH_PATCH)
             layout.addWidget(self._calibration_steps_frame(dlg, [
-                tr(_MMp._CAL_DONE_STEP_WHICH_PATCH), _how,
+                tr(_which), _how,
                 tr(_MMp._CAL_DONE_STEP_FINISH_PATCH),
             ], _frame_style, _key_style, _plain_style))
 
@@ -17563,42 +17585,15 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             footnote.setStyleSheet(_dim_style)
             layout.addWidget(footnote)
 
-        elif self._guided_refinement_active and getattr(
-                self, "_guided_patch_list", None):
-            # #211: the guide goes patch by patch in patch-by-patch mode
-            pl = self._guided_patch_list
-            n = len(pl)
-            dlg.setWindowTitle(tr("Calibration Complete, Guided Refinement Ready"))
-            body = (tr("<b>Calibration complete. The app will take you to "
-                       "the patch.</b><br><br>There is <b>1 patch</b> above "
-                       "the limit to re-measure: {first}. The app moves the "
-                       "reader to it for you.").format(first=pl[0])
-                    if n == 1 else
-                    tr("<b>Calibration complete. The app will take you to "
-                       "each patch in turn.</b><br><br>There are <b>{n} "
-                       "patches</b> above the limit to re-measure, in chart "
-                       "order: {names}. The app moves the reader to each one "
-                       "for you; only those patches are read again, not "
-                       "their whole strips.").format(n=n, names=", ".join(pl)))
-            msg = QLabel(body, dlg)
-            msg.setWordWrap(True)
-            layout.addWidget(msg)
-            hint = QLabel(tr("Watch the <b>highlighted patch</b> in the preview "
-                             "panel on the right, or follow the output field "
-                             "below: it names each patch and counts them."),
-                          dlg)
-            hint.setWordWrap(True)
-            hint.setStyleSheet(_plain_style)
-            layout.addWidget(hint)
-            first_lbl = QLabel(
-                tr("<b>First patch: {first}.</b> When it's highlighted, "
-                   "measure it like this:<br><br>{how}").format(
-                       first=pl[0], how=_how), dlg)
-            first_lbl.setTextFormat(Qt.TextFormat.RichText)
-            first_lbl.setWordWrap(True)
-            layout.addWidget(first_lbl)
-            self._add_calibrate_key_note(layout, dlg, _dim_style)
-
+        # (No branch for a guide that goes patch by patch, #211: it exists
+        # only in a patch-by-patch session. `_guided_patch_list` is filled in
+        # `_on_start` only when `params.patch_by_patch` is true, and that and
+        # `_spot_session` are the same resolver for the same module at the
+        # same START (`_collect_params` and `_is_pbp_checked` both call
+        # `_resolve_patch_by_patch(self._current_mode())`), so such a session
+        # always takes the branch above. The branch that stood here could not
+        # be reached, and would have shown the strip slide; removed
+        # 2026-12-01.)
         elif self._guided_refinement_active and self._strip_list:
             first = self._strip_list[0]
             n = len(self._strip_list)
@@ -17655,6 +17650,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             footnote.setStyleSheet(_dim_style)
             layout.addWidget(footnote)
             self._add_calibrate_key_note(layout, dlg, _dim_style)
+            self._add_dual_key_note(layout, dlg, _dual_steps, _dim_style)
 
         elif self._resume_active:
             dlg.setWindowTitle(tr("Calibration Complete — Manual Re-measurement"))
@@ -17682,6 +17678,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # #182 5971383600). One list, built from one place.
             layout.addWidget(self._strip_key_frame(
                 dlg, _frame_style, _key_style, _plain_style))
+            self._add_dual_key_note(layout, dlg, _dual_steps, _dim_style)
             # …AND THE SAME LAST LINE as the window of a fresh read (Knut,
             # #182 6154440320: the same to-do points in both windows).
             footnote = QLabel(tr("These instructions are always visible in the output log below."), dlg)
@@ -17709,6 +17706,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
             layout.addWidget(self._strip_key_frame(
                 dlg, _frame_style, _key_style, _plain_style))
+            self._add_dual_key_note(layout, dlg, _dual_steps, _dim_style)
 
             footnote = QLabel(tr("These instructions are always visible in the output log below."), dlg)
             footnote.setWordWrap(True)
@@ -17736,6 +17734,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             dlg.setMinimumHeight(_lay.totalHeightForWidth(dlg.minimumWidth()))
         self._exec_measurement_window(dlg)
         QApplication.instance().installEventFilter(self)
+
+    def _add_dual_key_note(self, layout, dlg, dual: bool, dim_style: str) -> None:
+        """Under the key list of a dual scan's Calibration Complete window:
+        between a strip's two passes only the press goes on
+        (M-CAL-DONE-DUAL-STEPS; i1pro2_dual_scan.md sections 11 and 21)."""
+        if not dual:
+            return
+        from PyQt6.QtWidgets import QLabel
+        from workflow import measurement_messages as M
+        note = QLabel(tr(M._CAL_DONE_DUAL_KEYS), dlg)
+        note.setObjectName("dual_key_note")
+        note.setTextFormat(Qt.TextFormat.RichText)
+        note.setWordWrap(True)
+        note.setStyleSheet(dim_style)
+        layout.addWidget(note)
 
     def _on_all_stripes_done(self) -> None:
         # THE PAUSE AFTER THE LAST STRIP COMES BACK FIRST (the pause between

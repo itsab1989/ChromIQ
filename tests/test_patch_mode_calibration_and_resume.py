@@ -143,7 +143,11 @@ def test_the_calibration_complete_window_uses_them_in_patch_mode():
     # (since 4.3.5 beta 5 as step 2 of the numbered frame, Knut #182
     # 6166519230, M-CAL-DONE-STEPS-PATCH)
     i = src.index("if self._spot_session:")
-    assert "_CAL_DONE_STEP_WHICH_PATCH), _how," in src[i:i + 2000]
+    # (2026-12-01: step 1 is chosen per instrument, a SpectroScan's proposed
+    # M-CAL-DONE-STEPS-PATCH-SPECTROSCAN, every other the approved one)
+    block = src[i:i + 2500]
+    assert "else _MMp._CAL_DONE_STEP_WHICH_PATCH)" in block
+    assert "tr(_which), _how," in block
 
 
 def test_the_calibration_prompt_is_already_per_instrument():

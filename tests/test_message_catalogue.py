@@ -120,6 +120,9 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-CAL-DONE-STEPS-PATCH-SPECTROSCAN",  # 2026-12-01, Calibration Complete fitted to the instrument
+    "M-CAL-DONE-DUAL-STEPS",  # 2026-12-01, Calibration Complete fitted to the instrument
+    "M-CAL-DONE-BEEP-COLORMUNKI",  # 2026-12-01, Calibration Complete fitted to the instrument
     "M-RUN-DELETE-BUSY",  # 2026-11-30, Delete run refused while busy / unfinished
     "M-RUN-DELETE-FOLDER-IN-THE-WAY",  # 2026-11-30, Delete run: a folder in the way
     "M-RUN-ORDER-NOT-SAVED",  # 2026-12-01, Change Order: project.json not written

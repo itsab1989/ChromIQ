@@ -257,13 +257,21 @@ def calibration_instructions_html(family: "str | None") -> str:
         "strips.")
 
 
-def _WAIT_FOR_THE_BEEP() -> str:
+def _WAIT_FOR_THE_BEEP(family: "str | None" = "i1pro") -> str:
     """When to start sliding (Knut, #202 5951426710: the Calibration Complete
     window of an i1Pro 2 "does not mention to start sliding after the beep is
     heard"). The i1Pro, i1Pro 3 and ColorMunki drivers announce the moment the
     strip reading starts with the beep (``issue_scan_ready`` in ArgyllCMS
     3.5.0), and ChromIQ times each strip from it (Preferences > Measurement,
-    "When the clock starts")."""
+    "When the clock starts").
+
+    2026-12-01: a ColorMunki's window said "an i1Pro first warms up its
+    lamp"; before its beep a ColorMunki takes a dark reading instead
+    (M-CAL-DONE-BEEP-COLORMUNKI, proposed). The i1Pro's sentence is
+    unchanged."""
+    if family == "colormunki":
+        from workflow import measurement_messages as M
+        return tr(M._CAL_DONE_BEEP_COLORMUNKI)
     return tr("<b>Start sliding when you hear the beep.</b> After the press the "
               "instrument needs a moment before it starts reading (an i1Pro "
               "first warms up its lamp), and the reading starts with the beep, "
@@ -307,7 +315,7 @@ def measurement_instructions_html(family: "str | None") -> str:
             "aperture icon). Rest the device flat on the paper with the lens at "
             "the <b>start of the strip</b>, then <b>press and hold the side "
             "button</b> and slide the whole device smoothly along the strip at "
-            "a steady pace.") + "<br><br>" + _WAIT_FOR_THE_BEEP()
+            "a steady pace.") + "<br><br>" + _WAIT_FOR_THE_BEEP("colormunki")
     if family == "cr30":
         return tr(
             "<b>Take the magnetic cap off first.</b> With the cap (or any "
@@ -327,6 +335,24 @@ def measurement_instructions_html(family: "str | None") -> str:
     return tr(
         "Place your instrument at the <b>start of the strip</b> and scan it as "
         "described in its manual.")
+
+
+def dual_strip_instructions_html() -> str:
+    """How to read a strip with the X-Rite i1Pro 2 dual scan by hand: the
+    ruler, pass 1 with the lamp, pass 2 with the UV light without lifting the
+    instrument, and the one press after a refused pass 1
+    (M-CAL-DONE-DUAL-STEPS, proposed 2026-12-01). Shown in place of the
+    i1Pro's one-pass strip steps once a dual calibration has worked."""
+    from workflow import measurement_messages as M
+    return tr(M._CAL_DONE_DUAL_HOW)
+
+
+def dual_spot_note_html() -> str:
+    """The dual scan's line under the i1Pro's single-patch steps: one press
+    reads the patch with the lamp and then with the UV light
+    (M-CAL-DONE-DUAL-STEPS)."""
+    from workflow import measurement_messages as M
+    return tr(M._CAL_DONE_DUAL_SPOT)
 
 
 def spot_measurement_instructions_html(family: "str | None") -> str:
@@ -408,10 +434,12 @@ def patch_measurement_instructions_html(family: "str | None") -> str:
             "button once</b>. Keep it still until the reading is taken. There "
             "is no sliding in this mode.")
     if family == "spectroscan":
-        return tr(
-            "The SpectroScan positions itself over each patch; follow the "
-            "prompts on the table and let it complete each reading before "
-            "moving on.")
+        # 2026-12-01: "The SpectroScan positions itself over each patch" was
+        # not true patch by patch (ArgyllCMS's spot mode never moves the
+        # table) and contradicted step 1; M-CAL-DONE-STEPS-PATCH-SPECTROSCAN,
+        # proposed to Knut.
+        from workflow import measurement_messages as M
+        return tr(M._CAL_DONE_SPECTROSCAN_HOW)
     return tr(
         "Place your instrument flat on the highlighted patch, with its aperture "
         "fully inside the patch, and take a single reading as described in its "
