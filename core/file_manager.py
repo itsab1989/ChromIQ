@@ -40,6 +40,7 @@ from __future__ import annotations
 import fnmatch
 import errno
 import json
+from contextlib import contextmanager
 import os
 import re
 import shutil
@@ -1170,6 +1171,37 @@ def _meta_unreadable(path: Path) -> bool:
                               dict)
     except (OSError, ValueError):
         return True
+
+
+@contextmanager
+def keep_run_uid(run):
+    """Put *run*'s :attr:`RunMeta.uid` back after the block replaces its
+    ``meta.json`` wholesale (the patch-set editor's Apply copies the editor's
+    file over it). Only the ``uid`` key is touched, written atomically, and
+    only when the block changed it; a failure is logged and changes nothing
+    else (the order then falls back to number order, as for any stale one)."""
+    path = Path(run.meta_path)
+    before = ""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            before = str(raw.get("uid") or "")
+    except (OSError, ValueError):
+        before = ""
+    yield
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict) or str(raw.get("uid") or "") == before:
+            return
+        # The run's own value, never one the copied file brought along (it
+        # may be another run's).
+        if before:
+            raw["uid"] = before
+        else:
+            raw.pop("uid", None)
+        write_json_atomically(path, raw)
+    except (OSError, ValueError):
+        log.warning("could not keep the run uid in %s", path, exc_info=True)
 
 
 def new_run_uid() -> str:

@@ -19472,10 +19472,16 @@ class TabChart(QWidget):
         # this run in the editor restores every knob, not just instrument/paper.
         src_meta = src_dir / "meta.json"
         if src_meta.is_file():
-            try:
-                shutil.copy(src_meta, run.meta_path)
-            except OSError as exc:
-                log.warning("Could not copy applied-chart meta.json: %s", exc)
+            from core.file_manager import keep_run_uid
+            # The run's own identity (Change Order) is not the editor's: the
+            # copy below would erase it, and a reordered project would then
+            # fall back to number order and blame an older ChromIQ.
+            with keep_run_uid(run):
+                try:
+                    shutil.copy(src_meta, run.meta_path)
+                except OSError as exc:
+                    log.warning("Could not copy applied-chart meta.json: %s",
+                                exc)
         # Carry the i1Profiler hand-off pair (and the colour list) the editor
         # wrote into the run folder too, so the working folder is self-contained
         # for users who profile in i1Profiler instead of measuring here. The

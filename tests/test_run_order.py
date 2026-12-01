@@ -717,3 +717,33 @@ def test_apply_never_writes_over_an_unreadable_meta(tmp_path):
     # the chart-load picker reads it the same way: one "#" per run everywhere
     assert dict(peek_project(p.root).run_positions) == again.run_positions()
 
+
+def test_an_editor_chart_applied_into_a_run_keeps_its_uid(tmp_path):
+    """Review SHOULD: the patch-set editor's Apply copies the editor's
+    meta.json over the run's, which erased the run's uid, so a reordered
+    project fell back to number order and blamed an older ChromIQ."""
+    import shutil
+    from core.file_manager import keep_run_uid
+    p = _order_of_four(tmp_path)
+    run = p.run("run4")
+    uid = run.load_meta().uid
+    editor_meta = tmp_path / "editor-meta.json"
+    editor_meta.write_text(json.dumps({"editor_recipe": {"x": 1},
+                                       "uid": "another-runs-uid"}),
+                           encoding="utf-8")
+    with keep_run_uid(run):
+        shutil.copy(editor_meta, run.meta_path)
+    raw = json.loads(run.meta_path.read_text(encoding="utf-8"))
+    assert raw["uid"] == uid and raw["editor_recipe"] == {"x": 1}
+    again = Project.load(p.root)
+    assert again.ordered_run_ids() == ["run3", "run1", "run4", "run2"]
+    assert again.forget_stale_run_order() is False
+
+
+def test_the_editor_apply_goes_through_keep_run_uid():
+    import inspect
+    from ui.tabs.tab_chart import TabChart
+    src = inspect.getsource(TabChart._import_applied_chart)
+    i = src.index("shutil.copy(src_meta, run.meta_path)")
+    assert "with keep_run_uid(run):" in src[max(0, i - 400):i]
+
