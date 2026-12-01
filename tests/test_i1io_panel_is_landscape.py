@@ -265,7 +265,7 @@ def test_the_chart_offset_moves_the_patches_as_the_preview_shows_them(panel, tmp
     def first_aim(r, name):
         # the table's frame IS the landscape sheet (`page_frame.table_of_landscape`)
         out = H.build_recipe(r, tmp_path / name, count=200)
-        side = json.loads((out / "chart.i1io.json").read_text())
+        side = json.loads((out / "chart.i1io.json").read_text(encoding="utf-8"))
         return tuple(side["pages"][0]["aim_points"][0]["table_mm"][:2])
 
     _to(panel, "IO2")
@@ -370,8 +370,8 @@ def test_a_default_square_chart_begun_now_is_4383_s_but_for_the_name_line(
     assert new.i1io_rules == 1
     a = H.build_recipe(as_4383, tmp_path / "old")
     b = H.build_recipe(new, tmp_path / "new")
-    sa = json.loads((a / "chart.i1io.json").read_text())
-    sb = json.loads((b / "chart.i1io.json").read_text())
+    sa = json.loads((a / "chart.i1io.json").read_text(encoding="utf-8"))
+    sb = json.loads((b / "chart.i1io.json").read_text(encoding="utf-8"))
     diff = _side_diff(sa, sb)
     assert diff and all("/wordmark_mm" in d for d in diff), diff
     pa = np.asarray(Image.open(a / "chart.tif"))

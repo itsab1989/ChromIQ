@@ -2336,7 +2336,13 @@ GLOSSARY += [
         "strip, with the strips running across the page from left to right "
         "and the patch numbers along the top. The X-Rite i1iO table needs "
         "Left, because its arm reads each strip in one move; for now only the "
-        "i1iO offers the choice.")),
+        "i1iO offers the choice.") + " " + tr(
+        "With Left the clip border, when it is on, runs along the top and the "
+        "line with the chart's name along the bottom. The text distances keep "
+        "their meaning: “T” is the top edge, “B” the bottom edge and “Sides” "
+        "the left and right edges. The strip letters stand next to the "
+        "strips, and “Sides” is the closest they may come to the left edge; "
+        "ChromIQ warns you when they come closer.")),
 ]
 
 GLOSSARY_CARD: dict = {

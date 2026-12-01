@@ -232,7 +232,8 @@ Layout:
       A chart the instrument reads in a frame other than the page it is drawn
       in (the i1iO's landscape sheet) keeps every conversion in
       `workflow/layout_engine/page_frame.py` and hands the printer the drawn
-      page through `workflow/print_frame.py`.
+      page through `workflow/print_frame.py`; its text and overlap warnings
+      are the standard ones, asked through `workflow/warning_frame.py`.
 - [ ] **2.11** A sheet check before any file is written (example
       `workflow/i1io/chart.py::check_sheet`); for a camera or scanner type
       reader, the instrument's own detector on a synthetic scan of every
