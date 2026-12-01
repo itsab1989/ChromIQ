@@ -419,4 +419,4 @@ def test_a_default_honeycomb_begun_now_has_no_runs(panel, tmp_path, paper, old_n
     assert C.capacity(new_kw, True) == new_n
     import _i1io_frame_helpers as H
     b = H.build_recipe(new, tmp_path / "new")
-    assert "CHROMIQ_I1IO_HEX_RUN_MM" in (b / "chart.ti2").read_text()
+    assert "CHROMIQ_I1IO_HEX_RUN_MM" in (b / "chart.ti2").read_text(encoding="utf-8")

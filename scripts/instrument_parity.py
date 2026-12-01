@@ -171,6 +171,10 @@ NOT_A_CANDIDATE = {
                         "old-save marker), bookkeeping, never a person's option",
     "i1io_rules": "which rules build an i1iO recipe (the redesign's rule "
                   "version), bookkeeping, never a person's option",
+    "i1io_instr_margins": "the i1iO's own \"Use instrument margins\" tick: it "
+                          "replaces the four margins the walk compares, so it is "
+                          "walked on its own (tests/test_i1io_instrument_limits_"
+                          "panel.py)",
     "instrument": "the instrument itself",
     "seed": "the shuffle seed of one build",
     "seed_fixed": "kept by the randomisation row",

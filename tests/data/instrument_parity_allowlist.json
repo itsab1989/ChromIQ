@@ -263,22 +263,15 @@
    "mode": "manual",
    "instrument": "IO2",
    "item": [
-    "panel.area_cols",
-    "panel.area_method",
-    "panel.area_min_patch",
-    "panel.area_ratio",
-    "panel.area_rows",
     "panel.clip_text_font",
     "panel.cm_stagger_cb",
     "panel.hex_flat_top_cb",
     "panel.indicator_rotation",
-    "panel.layout_mode",
     "panel.mode",
     "panel.pscale",
     "panel.row_indicator_rotation",
     "panel.sscale",
-    "panel.stamp_command",
-    "panel.use_instr_margins"
+    "panel.stamp_command"
    ],
    "aspect": "enabled",
    "expected": false,
@@ -880,22 +873,15 @@
    "mode": "manual_engine_off",
    "instrument": "IO2",
    "item": [
-    "panel.area_cols",
-    "panel.area_method",
-    "panel.area_min_patch",
-    "panel.area_ratio",
-    "panel.area_rows",
     "panel.clip_text_font",
     "panel.cm_stagger_cb",
     "panel.hex_flat_top_cb",
     "panel.indicator_rotation",
-    "panel.layout_mode",
     "panel.mode",
     "panel.pscale",
     "panel.row_indicator_rotation",
     "panel.sscale",
-    "panel.stamp_command",
-    "panel.use_instr_margins"
+    "panel.stamp_command"
    ],
    "aspect": "enabled",
    "expected": false,
@@ -1504,7 +1490,6 @@
    "mode": "manual",
    "instrument": "IO2",
    "item": [
-    "layout_mode",
     "patch_area_align",
     "row_indicator_rotation",
     "use_instrument_margins"
@@ -3181,12 +3166,31 @@
    "instrument": "IO2",
    "item": [
     "clip_side",
-    "indicator_rotation",
-    "margin_top"
+    "indicator_rotation"
    ],
    "aspect": "panel keeps it",
    "expected": false,
    "reason": "The i1iO's clip border always stands on Top and its letters upright, and a top margin below the build's floor (the clip border, the patch numbers) is raised to it, as every i1iO margin is."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "IO2",
+   "item": "panel.text_edge",
+   "aspect": "value",
+   "expected": 7.3,
+   "reference_shows": 4.0,
+   "reason": "A chart begun on the i1iO now puts the line with its name B from the bottom edge (Knut's answer 6), and its default B of 7.3 mm puts that line exactly where 4.3.83 printed it (Requirement 2)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "IO2",
+   "item": "panel.text_edge",
+   "aspect": "value",
+   "expected": 7.3,
+   "reference_shows": 4.0,
+   "reason": "A chart begun on the i1iO now puts the line with its name B from the bottom edge (Knut's answer 6), and its default B of 7.3 mm puts that line exactly where 4.3.83 printed it (Requirement 2)."
   }
  ],
  "known_to_review": [
@@ -4390,6 +4394,19 @@
     "use_instrument_margins"
    ],
    "reason": "Switching from the Barbieri to the i1Pro and back carries the same shared options the i1iSis carries (the same known_to_review rows of the other Beta instruments); seen 2026-11-24, not judged yet."
+  },
+  {
+   "check": "kept",
+   "mode": "manual",
+   "instrument": "IO2",
+   "item": [
+    "layout_mode",
+    "margin_top"
+   ],
+   "aspect": "new_target_after_defaults",
+   "expected": "lost",
+   "reference_shows": null,
+   "reason": "NOT YET JUDGED (step 7, 2026-12-01): after Save as Defaults a new target on the i1iO shows its own layout choice and margin top again (the i1iO's own values are applied on choosing it); whether the saved defaults should win here is for the reviewer."
   }
  ]
 }
