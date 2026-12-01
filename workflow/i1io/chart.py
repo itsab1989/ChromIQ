@@ -730,6 +730,14 @@ def fixed_build_kwargs(kw: dict) -> dict:
             # the content's bottom end where it was in 4.3.79 (clear of
             # cross 1 then, review R5), with marks or without
             text_edge=clip_bottom_mm(True))
+        if kw.get(CLIP_CONTENT_EDGE_KEY) is not None:
+            # rule 1: the content from the page's top edge at "T"
+            out["text_edge_clip"] = _mm(kw.get(CLIP_CONTENT_EDGE_KEY),
+                                        out["text_edge_clip"])
+        if kw.get(NUMBERS_CLEAR_KEY) is not None:
+            # rule 1: the numbers' air to that content (Knut: 1 mm)
+            out["row_label_clip_clearance_mm"] = _mm(kw.get(NUMBERS_CLEAR_KEY),
+                                                     CLIP_TO_NUMBERS_MM)
     return out
 
 
@@ -744,6 +752,12 @@ def least_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
         labels.rows, labels.size, numbers=labels.columns,
         brackets=reserves_bands(kw), clip_mm=clip_width_of(kw),
         letter_band=letter_band_for(labels), numbers_edge=numbers_edge_of(kw))
+    if kw.get(CLIP_FLOOR_IS_WIDTH_KEY) and clip_width_of(kw) > 0:
+        # rule 1 (Knut, answer 3): "the Clip border width will define the
+        # distance from the page edge to the patch area edge as usual"
+        side = (F.DEFAULT_SIDE_MM.value if reserves_bands(kw)
+                else F.PRINTER_EDGE_MM.value)
+        left = max(side, clip_width_of(kw))
     # THE RUNS STAY INSIDE THE ARM'S REACH: the ends of a piece longer than
     # it, with its letters off, are floored so that a run spans at most it
     page_h = page_height_of(kw)
@@ -770,6 +784,18 @@ def page_height_of(kw: dict) -> "float | None":
 #: `LayoutRecipe.i1io_numbers_edge_mm`); absent = NUMBERS_EDGE_MM. Its
 #: own key: the shared "Clip" box defaults to 4 mm for every other chart.
 NUMBERS_EDGE_KEY = "i1io_numbers_edge_mm"
+
+
+#: KNUT'S RULES (rule version 1, `page_frame.RULES_KEY`, the i1iO redesign;
+#: answers 3 and 5 of 2026-12-01), handed in by `left_layout.upright_kwargs`
+#: only for a rule-1 chart, so no chart of 4.3.83 reads them: where the clip
+#: border's content starts from the page's top edge (its "T"), how much air the
+#: patch numbers keep from that content, and that the clip border's width alone
+#: is the floor of the margin beside it (the numbers stand in the band, between
+#: its content and the patches, as on every other chart).
+CLIP_CONTENT_EDGE_KEY = "i1io_clip_content_edge_mm"
+NUMBERS_CLEAR_KEY = "i1io_numbers_clear_mm"
+CLIP_FLOOR_IS_WIDTH_KEY = "i1io_clip_floor_is_width"
 
 
 #: The build-kwargs key for where the name line sits in its room on an i1iO

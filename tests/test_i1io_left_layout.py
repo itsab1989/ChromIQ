@@ -226,7 +226,7 @@ def test_with_knut_s_rules_sides_no_longer_moves_the_letters(monkeypatch):
 
 @pytest.mark.parametrize("extra, choice", [
     ({}, "SHEET_TEXT_FROM"),
-    ({"i1io_clip_border": True}, "CLIP_CONTENT_START_FROM")])
+    ({"i1io_clip_border": True}, "SHEET_TEXT_FROM")])
 def test_a_rule_not_built_yet_is_refused_with_its_reason(extra, choice):
     from workflow.i1io import left_layout as L
     with pytest.raises(L.WiringNotBuilt, match=choice):
@@ -235,9 +235,10 @@ def test_a_rule_not_built_yet_is_refused_with_its_reason(extra, choice):
 
 def test_the_clip_choices_are_asked_only_with_the_clip_border(monkeypatch):
     from workflow.i1io import left_layout as L
-    w = dict(L.WIRING[L.RULES_KNUT], SHEET_TEXT_FROM="strips")
+    w = dict(L.WIRING[L.RULES_KNUT], SHEET_TEXT_FROM="strips",
+             CLIP_CONTENT_START_FROM=12.0)           # a value the build cannot honour
     monkeypatch.setitem(L.WIRING, L.RULES_KNUT, w)
-    L.upright_kwargs(_kw(i1io_rules=1))               # no clip border: built
+    L.upright_kwargs(_kw(i1io_rules=1))               # no clip border: not asked
     with pytest.raises(L.WiringNotBuilt, match="CLIP_CONTENT_START_FROM"):
         L.upright_kwargs(_kw(i1io_rules=1, i1io_clip_border=True))
 
@@ -286,3 +287,34 @@ def test_the_furniture_is_where_the_landscape_page_has_its_ink(name, tmp_path):
     assert fo["label_ink_top_mm"] < fo["label_ink_bottom_mm"] <= fo["label_ink_reach_mm"] \
         <= fo["label_band_mm"]
     assert fo["anchored_by_margin"] is True
+
+
+# ---- Knut's rules (rule version 1): the clip border along the top --------------------------
+
+@pytest.mark.parametrize("name", ["m_square_A4_clip_labels", "m_hex_A4_clip_labels",
+                                  "m_square_Letter_clip_nolabels"])
+def test_rule_1_puts_the_clip_content_at_t_and_the_numbers_1_mm_from_it(name, monkeypatch):
+    """Knut, answers 3 and 5: the clip content starts at T from the top edge; the patch
+    numbers keep at least 1 mm from it and from the patches; the clip border's width is
+    the distance from the page edge to the patch area. What changes against rule 0 is
+    exactly that (the intended differences of a NEW chart); rule 0 is 4.3.83's."""
+    from workflow.i1io import left_layout as L
+    w = dict(L.WIRING[L.RULES_KNUT], SHEET_TEXT_FROM="strips")    # (not built yet)
+    monkeypatch.setitem(L.WIRING, L.RULES_KNUT, w)
+    _old, kw = _pair(name)
+    n = 300
+    f0 = L.furniture_of(kw, n, dpi=base.DPI)
+    for t in (4.0, 6.5):
+        kw1 = {**kw, "i1io_rules": 1, "text_edge_top": t}
+        f1 = L.furniture_of(kw1, n, dpi=base.DPI)
+        width = float(kw.get("clip_border_width") or 0.0)
+        assert f1["clip_band"][3] == pytest.approx(width)          # the band, on top
+        assert f1["clip_content"][1] == pytest.approx(t, abs=0.01)
+        assert f0["clip_content"][1] == pytest.approx(10.0, abs=0.01)    # 4.3.83's
+        if f1["numbers"]:
+            nb = f1["number_band"]
+            assert nb[1] >= f1["clip_ink_reach_mm"] + 1.0 - 0.05
+            assert nb[3] + 1.0 <= f1["patch_area"][1] + 1e-6
+        # the patch area starts where the margin puts it, at least the band's width
+        assert f1["patch_area"][1] >= width - 1e-6
+        assert f1["patch_area"][1] <= f0["patch_area"][1] + 1e-6

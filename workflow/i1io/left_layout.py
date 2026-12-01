@@ -72,8 +72,8 @@ WIRING = {
 BUILT = {
     "LETTERS_EDGE_FROM": (TOP, BOTTOM, SIDES, LETTERS_FOLLOW_STRIPS),
     "NUMBERS_EDGE_FROM": (TOP, BOTTOM, SIDES),
-    "CLIP_CONTENT_START_FROM": ("numbers edge",),
-    "NUMBERS_CLEAR_MM": ("4.3.83",),
+    "CLIP_CONTENT_START_FROM": ("numbers edge", TOP),
+    "NUMBERS_CLEAR_MM": ("4.3.83", 1.0),
     "SHEET_TEXT_FROM": ("strips",),
 }
 #: the choices that matter only with the clip border on
@@ -177,6 +177,14 @@ def upright_kwargs(kw: Mapping) -> dict:
     out["text_edge_clip"] = _BOX_DEFAULT_MM
     if out.get("i1io_numbers_edge_mm") is None:
         out.pop("i1io_numbers_edge_mm", None)
+    if kw.get("i1io_clip_border"):
+        from workflow.i1io import chart as C
+        if w["CLIP_CONTENT_START_FROM"] != "numbers edge":
+            out[C.CLIP_CONTENT_EDGE_KEY] = _control(kw, w["CLIP_CONTENT_START_FROM"])
+        if w["NUMBERS_CLEAR_MM"] != "4.3.83":
+            out[C.NUMBERS_CLEAR_KEY] = float(w["NUMBERS_CLEAR_MM"])
+            # the band's width is the floor beside it; the numbers stand in it
+            out[C.CLIP_FLOOR_IS_WIDTH_KEY] = True
     return out
 
 
@@ -199,8 +207,9 @@ def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int 
     * ``letters``: every strip letter's ink box; ``underline``: the underline's boxes;
       ``letter_band``: the box round both;
     * ``numbers``: every patch number's ink box; ``number_band``: the box round them;
-    * ``clip_band`` (the band from the paper edge to its inner line) and
-      ``clip_content`` (where its content may stand), or None without a clip border;
+    * ``clip_band`` (the band from the paper edge to its inner line),
+      ``clip_content`` (where its content may stand) and ``clip_ink_reach_mm`` (how far
+      down its ink reaches), or None without a clip border;
     * ``sheet_text``: the line with the chart's name (``rect``, ``size_mm``, ``text``);
     * ``formula``: the standard label fields in the warnings' FORMULA frame (the page
       turned so the strip letters are at its top, `warning_frame.formula_rect`):
@@ -242,7 +251,10 @@ def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int 
     numbers = [pg(b) for b in C._number_boxes(geom, layout, w, h, page, dpi, labels)]
     cells = C.page_patches(geom, layout, w, h, page)
     patch_area = pg(hull((c[3], c[4], c[5], c[6]) for c in cells)) if cells else None
-    clip = C.clip_area(geom, w, h)
+    # the content's own rectangle (the engine's, `geometry.clip_area_mm`)
+    area = geometry.clip_area_mm(geom, h, w)
+    clip = ((area[0], area[1], area[0] + area[2], area[1] + area[3])
+            if area is not None and C.clip_band_mm(geom) else None)
     band = C.clip_band_mm(geom)
     clip_band = pg((band[0], 0.0, band[1], h)) if band else None
     plan = C.line_plan(geom, layout, w, h, page, name=str(up.get("project") or ""),
@@ -276,6 +288,11 @@ def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int 
             "underline": underline, "letter_band": lband, "numbers": numbers,
             "number_band": hull(numbers),
             "clip_band": clip_band, "clip_content": pg(clip) if clip else None,
+            # how far down from the page's top edge the content's INK reaches (the
+            # engine's measure of the drawn strip, `Geom.clip_content_reach_mm`)
+            "clip_ink_reach_mm": (round(float(geom.clip_content_reach_mm), 4)
+                                  if clip and geom.clip_content_reach_mm >= 0
+                                  else None),
             "sheet_text": {"rect": sheet_rect, "size_mm": round(size_mm, 4),
                            "text": plan.get("text", "")},
             "formula": formula}
