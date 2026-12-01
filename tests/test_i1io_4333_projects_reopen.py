@@ -91,11 +91,18 @@ def stop(tag):
     folder = out / ("build-%d-%s" % (len(stops), tag))
     folder.mkdir()
     kw = {k: v for k, v in kw.items() if k not in ("seed", "chart_date", "project")}
-    E.build_chart(ti1, folder / "c", seed=11, project=name,
-                  chart_date="2026-11-13", **kw)
-    side = json.loads((folder / "c.i1io.json").read_text(encoding="utf-8"))
     panel = getattr(tab, "_manual_layout_panel", None)
     rec = tab._current_layout_recipe() if panel is not None else None
+    try:
+        E.build_chart(ti1, folder / "c", seed=11, project=name,
+                      chart_date="2026-11-13", **kw)
+    except C.I1ioSheetRefused as exc:
+        # refused IN WORDS, as Generate shows it (chart_creator), never a traceback
+        stops.append({"tag": tag, "mode": tab._current_mode(), "refused": str(exc),
+                      "panel_crosses": None if rec is None else rec.i1io_crosses,
+                      "margins": [kw.get("margins")]})
+        return
+    side = json.loads((folder / "c.i1io.json").read_text(encoding="utf-8"))
     lab = C.label_wishes(kw)
     stops.append({
         "tag": tag, "mode": tab._current_mode(),
@@ -117,6 +124,13 @@ for m in (other, first, other):
     tab._switch_mode(m)
     pump(1500)
     stop("then-" + m)
+# the refusal's remedy, on this very project: Corner brackets in Manual
+tab._switch_mode("manual")
+pump(1500)
+panel = tab._manual_layout_panel
+panel.i1io_marks_box.setChecked(True)
+pump(500)
+stop("brackets-chosen")
 (out / "stops.json").write_text(json.dumps(stops), encoding="utf-8")
 """
 
@@ -137,9 +151,23 @@ def test_a_4333_project_opens_and_generates(tmp_path, name, patches):
                           errors="replace", timeout=600)
     assert proc.returncode == 0, proc.stderr[-3000:]
     stops = json.loads((out / "stops.json").read_text(encoding="utf-8"))
-    assert len(stops) == 4
+    assert len(stops) == 5
+    from workflow import measurement_messages as M
+    edge = M._I1IO_BRACKET_IN_PRINTER_EDGE.split("{page}")[1].split("{mm}")[0]
     for st in stops:
         where = f"{name} " + str({k: v for k, v in st.items() if k != "side"})
+        if "refused" in st:
+            # 1 Dec 2026 (corner brackets): 4.3.33 saved this chart without crosses at a 5 mm
+            # right margin; its last page gets corner brackets, which would lie in the
+            # printer's edge. Generate refuses that in words; choosing Corner brackets (the
+            # last stop) gives the margins back and builds.
+            assert patches is not None and st["panel_crosses"] is not True, where
+            assert edge in st["refused"], where
+            continue
+        if st["tag"] == "brackets-chosen":
+            assert st["panel_crosses"] is True, where
+            assert {p["aim"] for p in st["side"]["pages"]} == {"corner brackets"}, where
+            continue
         if st["mode"] == "manual":
             assert st["shown_underline"] == st["printed_underline"], where
             assert st["shown_align"] == st["printed_align"], where
