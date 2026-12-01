@@ -552,7 +552,7 @@ def test_t10_the_default_respects_the_sound_setting():
 
 # ---- T11 / T12: consent page version 4 -----------------------------------------------------------
 
-@pytest.mark.parametrize("stored,shown", [(3, True), (4, False)])
+@pytest.mark.parametrize("stored,shown", [(3, True), (4, True), (5, False)])
 def test_t11_consent_v4_is_shown_once_more(qtbot, monkeypatch, tmp_path, settings, stored,
                                            shown):
     win, sim, run, p, *_ = open_window(qtbot, monkeypatch, tmp_path, settings, guided=False,

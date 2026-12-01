@@ -278,3 +278,58 @@ def test_rest_patch_by_patch_and_the_end_line_in_the_window(qtbot, monkeypatch, 
         win.close()
     finally:
         settings.set(W.ROW_SPEED_KEY, 1.0)
+
+
+# ---- 2026-11-30: the "read again at ChromIQ's own speed" line only for a real re-read ----------
+
+_OWN_LINE = "it is read again at ChromIQ's own speed"
+
+
+def test_a_fast_row_the_automatic_try_takes_is_not_said_to_be_read_again_at_own_speed(tmp_path):
+    """The table owner's slow65 sitting (4.3.76): a strip row refused by the placement check at a
+    factor other than 1.00, with the auto patch fallback on, is taken by the automatic patch try.
+    The session log said "it is read again at ChromIQ's own speed 61 mm/s" all the same, because
+    the line was written before the fallback was decided. Now it is not written: nobody reads the
+    row again as a strip."""
+    job, sim, helper, p = _job(tmp_path / "auto", 1.95)
+    job.auto_patch_fallback = True
+    ready_to_read(job, p)
+    seen = _answers(p, [])
+    _offset_on(helper, 1)
+    r = p.drive(job.read_row())
+    assert seen == [], seen                                  # nobody was asked
+    assert r.ok and r.detail["row_kind"] == "spot", (r.reason, r.detail)
+    assert r.detail["read_patch_by_patch_because"].startswith(J.AUTO_PATCH_MARK)
+    log = _log(job)
+    assert "auto patch fallback on" in log
+    assert _OWN_LINE not in log
+    assert sim.violations == []
+    job.close()
+
+
+@pytest.mark.parametrize("answer", ["skip", "patch by patch"])
+def test_the_own_speed_line_is_not_written_when_the_person_does_not_read_it_again(tmp_path,
+                                                                                 answer):
+    job, sim, helper, p = _job(tmp_path / answer.replace(" ", "_"), 1.95)
+    ready_to_read(job, p)
+    if answer == "patch by patch":
+        p.script[J.Confirm.GO] = "yes"
+    seen = _answers(p, [answer])
+    _offset_on(helper, 1)
+    r = p.drive(job.read_row())
+    assert [s["why"] for s in seen] == [stp.PLACEMENT_REASON]
+    assert r.detail["status"] == ("skipped" if answer == "skip" else "read"), r.detail
+    assert _OWN_LINE not in _log(job)
+    job.close()
+
+
+def test_the_own_speed_line_is_written_once_per_real_re_read(tmp_path):
+    """Refused at 1.95, read again at 1.00 (the line), refused again at 1.00 and read again
+    (no second line: that read is at the same speed as the one before)."""
+    job, sim, helper, p = _job(tmp_path / "twice", 1.95)
+    ready_to_read(job, p)
+    _answers(p, ["again", "again", "skip"])
+    _offset_on(helper, 1, 2, 3)
+    p.drive(job.read_row())
+    assert _log(job).count(_OWN_LINE) == 1
+    job.close()
