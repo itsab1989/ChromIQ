@@ -10009,9 +10009,10 @@ _I1IO_BRACKET_ON_PATCH = ("A corner bracket for aiming would be printed on a pat
 #: A page's brackets in the edge a printer may not print (a no-marks page at Manual's floor that
 #: gets its brackets): refused at Generate. {page}, {mm} the printer's edge ChromIQ keeps clear
 _I1IO_BRACKET_IN_PRINTER_EDGE = (
-    "On page {page} the corner brackets would lie within {mm} mm of the paper's edge, where many "
-    "printers print nothing, so a point you aim at could be missing. Make the margins larger, "
-    "or choose Corner brackets under Aiming marks.")
+    "On page {page} ChromIQ has to print corner brackets to aim at, and they would lie within "
+    "{mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could "
+    "be missing. Make the margins larger, or choose Corner brackets under Aiming marks, which "
+    "keeps the margins the brackets need.")
 #: Brackets close together on a narrow sheet (`chart.points_far_enough`): a warning
 _I1IO_BRACKETS_CLOSE = ("The corner brackets lie close together on this narrow sheet, so a "
                         "small aiming error can make ChromIQ refuse the alignment. Aim very "

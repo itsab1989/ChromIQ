@@ -10169,7 +10169,7 @@ alone.
 > This chart needs {n} sheets. The i1iO table can measure at most {max} in one chart. Use fewer patches or a larger sheet.
 > A patch would lie partly off the sheet. Make the margins, the chart offset or the patch size smaller.
 > A corner bracket for aiming would be printed on a patch or on the blank paper at the end of a strip. Make the margins larger or the chart offset smaller.
-> On page {page} the corner brackets would lie within {mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could be missing. Make the margins larger, or choose Corner brackets under Aiming marks.
+> On page {page} ChromIQ has to print corner brackets to aim at, and they would lie within {mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could be missing. Make the margins larger, or choose Corner brackets under Aiming marks, which keeps the margins the brackets need.
 > The corner brackets lie close together on this narrow sheet, so a small aiming error can make ChromIQ refuse the alignment. Aim very exactly at the corners of the brackets, or choose a wider sheet.
 > On page {page}, the corner brackets lie only {mm} mm apart, and the table needs its three aiming points at least 10 mm apart, so this chart could never be measured on the table. Choose a larger sheet.
 > Some pages get corner brackets although you chose No aiming marks: their strips are so narrow, or their patches so long, that aiming at the corner patches would not be safe. On those pages you aim at the brackets.
