@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.84-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.85-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -741,6 +741,11 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.85: ChromIQ is now licensed under the AGPLv3, the licence of
+>   ArgyllCMS. A new NOTICE file names every part of ChromIQ that is derived
+>   from ArgyllCMS, with Graeme Gill's copyright, and the claims that the
+>   profile engine was clean-room or not based on ArgyllCMS are removed. This
+>   is in response to issue 218.
 > - New in 4.3.84: the i1iO table (Beta) is no longer stopped when it describes
 >   itself differently from the recorded table (that answer is only logged, with
 >   the firmware, in plain words), and the "Calibration Complete" window gives the right steps for
