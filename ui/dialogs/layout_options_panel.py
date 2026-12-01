@@ -1585,11 +1585,11 @@ class LayoutOptionsPanel(QWidget):
                "Turn off only if you have another way to keep the strips "
                "straight.\n\n"
                "Where they sit. They hang from the top edge of the paper at "
-               "the distance you set in “Top” under “Text distance from "
+               "the distance you set in “T” under “Text distance from "
                "edge”, and they never slide down into the patches. If the top "
                "margin is too small to hold a whole label, the label moves up "
                "towards the paper edge rather than over the first row. "
-               "Example, A4 portrait with “Top” at 4 mm and letters about "
+               "Example, A4 portrait with “T” at 4 mm and letters about "
                "7 mm tall: with a 15 mm top margin the letters are printed "
                "between 4 mm and 11 mm from the top edge, leaving 4 mm of air "
                "above the first row of patches. Narrow the top margin to "
@@ -1602,7 +1602,7 @@ class LayoutOptionsPanel(QWidget):
                "leave room for fewer or slightly smaller patches. If the top "
                "margin cannot hold it, that is reported under the preview.\n\n"
                "The row indicators down the left-hand side work the same way, "
-               "with “Sides” in place of “Top”. Their own help has the "
+               "with “Sides” in place of “T”. Their own help has the "
                "arithmetic. Set the font, size and underline style in "
                "Preferences → Chart Layout."), self)
 
