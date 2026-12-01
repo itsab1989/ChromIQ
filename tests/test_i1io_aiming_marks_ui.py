@@ -126,15 +126,25 @@ def test_manual_the_margins_and_the_recipe_follow_the_box(chart_tab):
     assert n15 == 528
     panel.margins["b"].setValue(floor)
     kw = panel.get_recipe().build_kwargs()
+    # at ChromIQ's own floor (the name line's room, B from the edge) the 2 mm
+    # the paper gained holds no further strip...
     assert geometry.patches_per_sheet(
-        instruments.geom_from_build_kwargs(kw), w, h) >= n15
+        instruments.geom_from_build_kwargs(kw), w, h) == n15
+    # ...and below it, where the box now goes too (with a warning), the paper is
+    # given to patches as 4.3.83 gave it at 5 mm (the review of 2026-12-02 found
+    # ">=" here, which a margin that did nothing passed)
+    panel.margins["b"].setValue(5.0)
+    kw = panel.get_recipe().build_kwargs()
+    assert geometry.patches_per_sheet(
+        instruments.geom_from_build_kwargs(kw), w, h) == 552
+    panel.margins["b"].setValue(floor)
     # back on: a margin the person typed stays theirs (Knut 20:32, no floor on a
     # chart begun now); the sheet's own check refuses brackets in the printer's
     # edge at Generate
     panel.i1io_marks_box.setChecked(True)
     assert panel.margins["b"].value() == pytest.approx(floor, abs=0.05)
     assert panel.get_recipe().i1io_crosses is True
-    panel.margins["r"].setValue(15.0)
+    panel.margins["b"].setValue(15.0)
     assert "i1io_crosses" not in panel.get_recipe().build_kwargs()
 
 
