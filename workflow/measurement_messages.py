@@ -5847,6 +5847,105 @@ M_CAL_DONE_STEPS_PATCH = _m(
                _CAL_DONE_STEP_FINISH_PATCH)),
     approved=True)   # Knut, 2026-10-15 (#182 6181524471): "All the messages are otherwise approved"
 
+# --- PROPOSED: the same window for a SpectroScan read patch by patch ---------
+#: 2026-12-01 (Knut asked for the Calibration Complete steps to fit each
+#: instrument). For a SpectroScan the approved step 1 above ("Place the
+#: instrument on the patch") contradicted its step 2 ("The SpectroScan
+#: positions itself over each patch"), and step 2 was not true either: patch
+#: by patch, ArgyllCMS's chartread (and ChromIQ's engine, which reads patch by
+#: patch the same way) reads in spot mode and never moves the table to a patch
+#: (ArgyllCMS 3.5.0 spectro/chartread.c, the spot loop from :1958 calls no
+#: xy_position); a reading triggered from the keyboard lowers the head, reads
+#: and lifts it (spectro/ss.c:1139-1171). Return is that trigger on both
+#: readers (stock chartread: DUIH_TRIG; the engine: "ok" = 0x0d,
+#: chromiq_json.c). Without patch by patch the SpectroScan is read as an XY
+#: table, sheet by sheet ("Place Sheet on XY Table"). Proposed to Knut as a
+#: replacement for the SpectroScan only; the approved step 1 stays for every
+#: other instrument.
+_CAL_DONE_STEP_WHICH_PATCH_SPECTROSCAN = (
+    "Find the patch highlighted in the preview: the output field below "
+    "names it too.")
+_CAL_DONE_SPECTROSCAN_HOW = (
+    "In this mode the SpectroScan does not move to the patches by itself: "
+    "ChromIQ reads one patch at a time, wherever the measuring head is. "
+    "Bring the head over the highlighted patch as the table's manual "
+    "describes, then press <b>Return</b> here. The table lowers the head, "
+    "takes the reading and lifts the head again. There is no sliding in "
+    "this mode.<br><br>To let the table find and read every patch by "
+    "itself, measure without patch by patch: ChromIQ then asks you to place "
+    "each sheet on the table.")
+M_CAL_DONE_STEPS_PATCH_SPECTROSCAN = _m(
+    "M-CAL-DONE-STEPS-PATCH-SPECTROSCAN",
+    "How to measure patch by patch with a SpectroScan, after the calibration",
+    "\n".join((_CAL_DONE_STEP_WHICH_PATCH_SPECTROSCAN,
+               _CAL_DONE_SPECTROSCAN_HOW)),
+    approved=False)
+
+# --- PROPOSED: the same window for the X-Rite i1Pro 2 dual scan -------------
+#: 2026-12-01. After a dual calibration that worked (M-DUAL-CAL-DONE) the
+#: window gave the one-pass strip steps. What a hand dual strip really asks
+#: (docs/design/i1pro2_dual_scan.md sections 2a, 7 (c), 8, 11, 18, 21): the
+#: ruler (without it only M0, `dual_needs_ruler`); pass 1 with the lamp as
+#: always (press, hold, slide, let go); then the engine's `dual_pass` and
+#: M-DUAL-PASS-TWO: pass 2 with the UV light over the same strip, without
+#: lifting the instrument, either direction, white paper to white paper; a
+#: refused pass 1 asks for one short press in place and pass 1 again
+#: (M-DUAL-PASS-ONE-REFUSED). While pass 2 is due a move or a jump is held
+#: and forgotten, a calibration starts after pass 2, and d, Esc and q are
+#: kept until the press (M-DUAL-PASS-HELD, M-DUAL-PRESS-TO-END). Patch by
+#: patch one press reads the lamp half and then the UV half of the same
+#: patch (cq_dd_spot).
+_CAL_DONE_DUAL_HOW = (
+    "Take the i1Pro 2 off its base and put it on the <b>ruler</b> (the guide "
+    "it slides along), at the <b>start of the strip</b>, on the white paper "
+    "just before the first patch. Each strip is read in <b>two passes</b>, "
+    "and the instrument stays on the ruler from the first press to the end "
+    "of the second pass. Without the ruler only M0 is measured.<br><br>"
+    "<b>Pass 1, with the lamp:</b> press and <b>hold the button</b>. Start "
+    "sliding when you hear the beep, slide smoothly along the whole strip at "
+    "an even speed, and let go of the button on the white paper after the "
+    "last patch.<br><br>"
+    "<b>Pass 2, with the UV light:</b> ChromIQ then asks for pass 2 of 2. "
+    "<b>Do not lift the instrument.</b> Press and hold the button again and "
+    "read the same strip once more, from the white paper at one end to the "
+    "white paper at the other, at an even speed, in either direction. Then "
+    "let go of the button.<br><br>"
+    "If pass 1 did not read, ChromIQ does not ask for pass 2. The instrument "
+    "then waits for one short press of its button: leave it where it is, "
+    "press once (ChromIQ uses nothing from that press), then read pass 1 "
+    "again.")
+_CAL_DONE_DUAL_KEYS = (
+    "<b>Between the two passes of a strip</b> only the button press goes "
+    "on. f, b, n and a click in the preview do not move the reader then; a "
+    "calibration (K) starts after pass 2; d, Esc and q wait for that press "
+    "and then do what you asked.")
+_CAL_DONE_DUAL_SPOT = (
+    "<b>Dual scan:</b> each press reads the patch twice, first with the lamp "
+    "and then with the UV light. Keep the instrument still until both "
+    "readings are taken.")
+M_CAL_DONE_DUAL_STEPS = _m(
+    "M-CAL-DONE-DUAL-STEPS",
+    "How to read a strip with the dual scan, after the calibration",
+    "\n".join((_CAL_DONE_DUAL_HOW, _CAL_DONE_DUAL_KEYS, _CAL_DONE_DUAL_SPOT)),
+    approved=False)
+
+# --- PROPOSED: when to start sliding, for a ColorMunki ----------------------
+#: 2026-12-01. The beep sentence of the strip steps (Knut, #202 5951426710)
+#: said "an i1Pro first warms up its lamp" in a ColorMunki's window too. Before
+#: its beep a ColorMunki / i1Studio takes a dark reading
+#: (native/instlib/munki_imp.c, munki_imp_measure: the reflective
+#: "on the fly black calibration", then issue_scan_ready).
+_CAL_DONE_BEEP_COLORMUNKI = (
+    "<b>Start sliding when you hear the beep.</b> After the press the "
+    "instrument needs a moment before it starts reading (it first takes a "
+    "short reading in the dark), and the reading starts with the beep, so a "
+    "strip is timed from the beep, not from the press.")
+M_CAL_DONE_BEEP_COLORMUNKI = _m(
+    "M-CAL-DONE-BEEP-COLORMUNKI",
+    "When to start sliding, with a ColorMunki",
+    _CAL_DONE_BEEP_COLORMUNKI,
+    approved=False)
+
 # --- APPROVED: the neighbour check's red line on a VERIFICATION's window ------
 #: 4.3.5 beta 4. Knut, #182 6154440320: the verification chart's "All Strips
 #: Read" window should carry the same summary as a profiling chart's, "so
@@ -16839,6 +16938,8 @@ CATALOGUE = {m.id: m for m in (
     M_PATCH_LIMIT,
     M_MEASURED_SUSPECTS, M_MEASURED_SUSPECTS_VERIFY, M_CAL_DONE_STEPS,
     M_CAL_DONE_STEPS_PATCH, M_VERIFY_ALL_PATCHES_READ,
+    M_CAL_DONE_STEPS_PATCH_SPECTROSCAN, M_CAL_DONE_DUAL_STEPS,
+    M_CAL_DONE_BEEP_COLORMUNKI,
     M_HELP_PS_NOTE_PROJECT,
     M_PATCH_CORRECTED, M_PATCH_CORRECTED_VARIANTS, M_PATCH_UNSETTLED,
     M_PATCH_CARD_PLAIN,
