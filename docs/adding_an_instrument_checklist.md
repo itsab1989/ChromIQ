@@ -307,7 +307,7 @@ passes the sheet check, and the four nets of Stage 1 are still green.
 - [ ] **3.9** Instrument-only fields are written only for that instrument
       (`workflow/layout_engine/presets.py::LayoutRecipe.to_dict`); every other
       recipe's dict unchanged
-      (`tests/test_i1io_aiming_crosses_ui.py::test_a_recipe_and_a_preset_keep_the_answer`).
+      (`tests/test_i1io_aiming_marks_ui.py::test_a_recipe_and_a_preset_keep_the_answer`).
 - [ ] **3.10** Choosing the instrument loads its own stored or default
       values; a chosen value is never overwritten
       (`docs/design/per_target_settings.md` §4c, D-1 to D-4). Guided never
