@@ -133,6 +133,11 @@ NOT_AN_I1IO_OPTION = {
                    "a person's option kept by the panel",
     "i1io_limits": "the limits the recipe was made under, bookkeeping "
                    "(tests/test_i1io_layout_sizes.py)",
+    **dict.fromkeys(("i1io_field_frame", "i1io_rules"),
+                    "the i1iO redesign's two markers (how the values are read, "
+                    "which rules build it), bookkeeping set by the old-save "
+                    "conversion and kept by every save "
+                    "(tests/test_i1io_old_save_conversion.py)"),
     "seed": "the shuffle seed of one build, not a setting",
     "seed_fixed": "kept by the randomisation row; walked for every "
                   "instrument by the preset tests",

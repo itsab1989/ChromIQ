@@ -2974,6 +2974,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     rects.append(box(mx - 6, my - 6, mx + 6, my + 6))
                 if rects:
                     out[n] = rects
+            # a landscape chart (the i1iO redesign): the same pixels in its picture
+            for n in set(out) | set(ink):
+                rows = self._table_picture_frame(n)
+                if rows is None:
+                    continue
+                from workflow.layout_engine import page_frame as _pf
+
+                def turned(r, rows=rows):
+                    X0, Y0, X1, Y1 = _pf.landscape_px_rect_of_upright(
+                        (r.x(), r.y(), r.x() + r.width(), r.y() + r.height()), rows)
+                    return QRectF(X0, Y0, X1 - X0, Y1 - Y0)
+                for d in (out, ink):
+                    if n in d:
+                        d[n] = [turned(r) for r in d[n]]
             return {"keep": out, "ink": ink}
         except Exception:      # noqa: BLE001 - a drawing aid, never a blocker
             log.debug("i1iO legend keep-out not read", exc_info=True)
@@ -8641,7 +8655,45 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         def px(mm: float) -> int:
             return int(round(mm * k))
         x0, y0, x1, y1 = px(cx - fhalf), px(cy - fhalf), px(cx + fhalf), px(cy + fhalf)
+        # a landscape chart (the i1iO redesign): the same pixels, in its picture
+        # (`page_frame`: the whole-pixel mirror, never mm turned and rounded again)
+        rows = self._table_picture_frame(page)
+        if rows is not None:
+            from workflow.layout_engine import page_frame as _pf
+            x0, y0, x1, y1 = _pf.landscape_px_box_of_upright((x0, y0, x1, y1), rows)
         return QRect(x0, y0, x1 - x0, y1 - y0)
+
+    def _table_page_image(self, page: int) -> "Path | None":
+        """The page image the preview shows for page *page* of the loaded chart."""
+        try:
+            return Path(self._preview._pages[int(page)][0])
+        except (AttributeError, IndexError, TypeError, ValueError):
+            return None
+
+    def _table_picture_frame(self, page: int) -> "int | None":
+        """None for a chart whose picture is the upright page the side file's millimetres
+        are on (every chart of 4.3.83 and earlier); for a landscape chart (its `.ti2` says
+        ``CHROMIQ_I1IO_FRAME "landscape"``, `page_frame`) the upright page's height in
+        pixels (= the landscape picture's width), which a box is mirrored by. Never
+        raises."""
+        try:
+            from workflow.layout_engine import page_frame as _pf
+            ti1 = getattr(self, "_ti1_path", None)
+            if ti1 is None:
+                return None
+            if _pf.chart_frame(self._chart_file_for(ti1)) != _pf.LANDSCAPE:
+                return None
+            img = self._table_page_image(page)
+            if img is not None and img.is_file():
+                from PIL import Image
+                with Image.open(img) as im:
+                    return int(im.size[0])
+            sheet = getattr(self, "_table_sheet", None) or {}
+            dpi = float((sheet.get("generation") or {}).get("dpi") or 0)
+            return int(round(float(sheet["paper_mm"][1]) * dpi / 25.4))
+        except Exception:      # noqa: BLE001 - a drawing aid, never a blocker
+            log.debug("i1iO picture frame not read", exc_info=True)
+            return None
 
     def _say_row_speed_at_end(self, ti3) -> None:
         """4.3.54 (review M2, "Row speed"): one line at the end of a table measurement read at a

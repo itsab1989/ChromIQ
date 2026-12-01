@@ -686,6 +686,16 @@ def losses(tiff_path, frame: int, edges: Edges, paper_mm,
     return out
 
 
+def as_printed(pages) -> list:
+    """*pages* (``[(path, frame)]``) as the printer is handed them
+    (`workflow.print_frame`): a landscape i1iO chart's pages as their upright
+    pages, the sheet 4.3.83 printed (the i1iO redesign, decision B4), so the
+    edges, the brackets and the losses are read on the sheet that is printed.
+    Every other page as it is."""
+    from workflow.print_frame import upright_pages_for_print
+    return upright_pages_for_print(pages)
+
+
 def _side_of(box, chart_mm) -> str:
     cw, ch = chart_mm
     d = {"left": box.left, "right": cw - box.right, "top": box.top,

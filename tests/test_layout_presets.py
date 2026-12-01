@@ -148,6 +148,9 @@ def test_the_full_recipe_really_is_full():
         "i1io_crosses", "i1io_align", "i1io_clip_border", "i1io_text_bold",
         "i1io_numbers_edge_mm", "i1io_text_align", "i1io_limits",
         "i1io_pieces",
+        # ...and the i1iO redesign's two markers (written only for an "IO2"
+        # recipe): tests/test_i1io_old_save_conversion.py.
+        "i1io_field_frame", "i1io_rules",
         # ...and the i1iO's patch shape and its turn (item 80d; written only for
         # an "IO2" recipe): tests/test_i1io_every_option_persists.py.
         "i1io_hex", "i1io_hex_turned",

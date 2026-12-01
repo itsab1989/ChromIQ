@@ -199,6 +199,10 @@ def build_kwargs_as_built(recipe, chart=None) -> dict:
         return recipe.build_kwargs()
     d = dict(recipe or {})
     r = LayoutRecipe.from_stored(d, chart)
+    if r.instrument == "IO2" and r.i1io_field_frame:
+        # the fields below are read in the frame the chart was drawn in
+        from . import page_frame
+        r = page_frame.recipe_to_upright(r)
     kw = r.build_kwargs()
     if r.layout_mode == "area_first" and not d.get(HIDES_PATCH_CONTROLS_KEY):
         kw["pscale"] = r.pscale
@@ -383,6 +387,15 @@ class LayoutRecipe:
     #: labels on the left (the i1iO table, not offered yet). Written only when it is
     #: not "top", so no recipe of today gains a key.
     strip_label_side: str = "top"
+    #: THE i1iO REDESIGN'S TWO MARKERS (2026-12-01, decision B5;
+    #: `workflow.layout_engine.page_frame`): how this recipe's values are to
+    #: be read (0 = the upright page's words, every recipe of 4.3.83 and
+    #: earlier; 1 = the landscape sheet's words, `page_frame.
+    #: old_recipe_to_landscape`), and which rules build it (0 = 4.3.83's).
+    #: Two facts, so a re-save never changes a build: the conversion sets
+    #: only the first. Written only for "IO2" and only when not 0.
+    i1io_field_frame: int = 0
+    i1io_rules: int = 0
     #: THE i1iSis CHART'S OWN OPTIONS (a Beta, `workflow.isis.chart`): the
     #: model width ("" / "standard" or "xl"), the header length, tight
     #: margins, the barcode, the trailer, the feed arrows, the dashed
@@ -702,6 +715,10 @@ class LayoutRecipe:
             d.pop("i1io_text_align", None)
         if self.instrument != "IO2" or not self.i1io_limits:
             d.pop("i1io_limits", None)
+        if self.instrument != "IO2" or not self.i1io_field_frame:
+            d.pop("i1io_field_frame", None)
+        if self.instrument != "IO2" or not self.i1io_rules:
+            d.pop("i1io_rules", None)
         if self.instrument != "IO2" or not str(
                 self.i1io_pieces or "").startswith("v1;"):
             d.pop("i1io_pieces", None)
@@ -756,6 +773,9 @@ class LayoutRecipe:
             d.get("avoid_dark_light_neighbours", False))
         if "i1io_limits" in kw:
             kw["i1io_limits"] = _limits_of(kw["i1io_limits"])
+        for _k in ("i1io_field_frame", "i1io_rules"):
+            if _k in kw:
+                kw[_k] = _limits_of(kw[_k])
         if "i1io_pieces" in kw:
             kw["i1io_pieces"] = str(kw["i1io_pieces"] or "")
         if "strip_label_side" in kw:
@@ -834,6 +854,9 @@ class LayoutRecipe:
             i1io_text_align=str(d.get("i1io_text_align") or ""),
             i1io_limits=_limits_of(d.get("i1io_limits")),
             i1io_pieces=str(d.get("i1io_pieces") or ""),
+            # build kwargs are always in the upright page's words (a
+            # landscape recipe hands its 4.3.83 form on, `build_kwargs`)
+            i1io_rules=_limits_of(d.get("i1io_rules")),
             **{_f: d[_f] for _f in ISIS_FIELD_DEFAULTS if _f in d},
             **{_f: d[_f] for _f in BARBIERI_FIELD_DEFAULTS if _f in d},
             show_strip_indicators=bool(d.get("draw_indicators", True)),
@@ -1025,7 +1048,16 @@ class LayoutRecipe:
         fit altogether (a 10 by 20 grid came out as 364 patches), the scale
         grew the spacers, and the offset moved the block out of the margins.
         The patch-area alignment is NOT neutralised: the built-in area-first
-        presets set it on purpose."""
+        presets set it on purpose.
+
+        AN i1iO RECIPE IN THE LANDSCAPE SHEET'S WORDS (`i1io_field_frame` 1,
+        `page_frame`) is built in the frame the 4.3.83 drawing code works in
+        (decision B3): its kwargs are those of its upright form
+        (`page_frame.recipe_to_upright`), so it builds the chart it was
+        converted from."""
+        if self.instrument == "IO2" and self.i1io_field_frame:
+            from . import page_frame
+            return page_frame.recipe_to_upright(self).build_kwargs()
         area = self.layout_mode == "area_first" and self.instrument != "FD9"
         kw = {
             "instrument": self.instrument,
@@ -1181,6 +1213,8 @@ class LayoutRecipe:
             kw["i1io_pieces"] = self.i1io_pieces
         if _strip_side_of(self.strip_label_side) != "top":
             kw["strip_label_side"] = _strip_side_of(self.strip_label_side)
+        if self.instrument == "IO2" and self.i1io_rules:
+            kw["i1io_rules"] = int(self.i1io_rules)
         # The i1iSis chart's own options, only those that differ from its
         # defaults (see the fields).
         if self.instrument == "XRISIS":
