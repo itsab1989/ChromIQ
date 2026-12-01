@@ -8565,6 +8565,8 @@ M_RUN_ORDER_NOT_SAVED = _m(
 # --- PROPOSED (2026-12-01, Change Order): the order the person chose no
 # longer fits the runs (an older ChromIQ deleted or renumbered a run), so
 # the list is back in number order. Shown once, when the bar finds it.
+# Reworded 2026-12-01: the bar's Change Order button is gone; the window
+# opens from the line at the bottom of the open Profile run list.
 M_RUN_ORDER_RESET = _m(
     "M-RUN-ORDER-RESET",
     "Your runs are listed by number again",
@@ -8574,8 +8576,9 @@ M_RUN_ORDER_RESET = _m(
     "place in the list points at the wrong run, ChromIQ now lists the runs "
     "by their run number again.\n\n"
     "Nothing else was changed: every run, its folder, its number and its "
-    "description are as they were. You can put the runs in your order again "
-    "with “Change Order” on the Profile run bar.",
+    "description are as they were. You can put the runs in your order "
+    "again: open the Profile run list and use the “click here” link in its "
+    "last line.",
     approved=False)
 
 # --- PROPOSED (re-challenge R2 of beta 39, #1): a run delete refused

@@ -6072,13 +6072,18 @@ When an entry no longer fits (an older ChromIQ deleted a run and renumbered
 the others, or a new run took a freed number), the whole order is dropped,
 the list falls back to number order and the key is removed from
 `project.json`, and this window is shown once, the first time the bar finds
-it. Button: **OK**.*
+it. Button: **OK**. Reworded 2026-12-01 (same release): the Change Order
+button on the Profile run bar was removed and the window now opens from the
+line at the bottom of the open Profile run list ("To change the order of
+listed profile runs, click here."), so the last sentence points there. Before:
+"You can put the runs in your order again with “Change Order” on the Profile
+run bar."*
 
 > **Your runs are listed by number again**
 >
 > The order you chose for this project's runs with “Change Order” no longer fits them, because runs were deleted or renumbered in the meantime, probably by an older version of ChromIQ. To make sure no place in the list points at the wrong run, ChromIQ now lists the runs by their run number again.
 >
-> Nothing else was changed: every run, its folder, its number and its description are as they were. You can put the runs in your order again with “Change Order” on the Profile run bar.
+> Nothing else was changed: every run, its folder, its number and its description are as they were. You can put the runs in your order again: open the Profile run list and use the “click here” link in its last line.
 
 ### M-THRESHOLDS-NOT-CERTIFICATION · PROPOSED · what ChromIQ measures and what it does not claim — Report limits window
 
