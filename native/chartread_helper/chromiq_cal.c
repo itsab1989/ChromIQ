@@ -1,3 +1,4 @@
+/* Derived from ArgyllCMS (spectro/instappsup.c), Copyright Graeme W. Gill; see NOTICE. */
 /* JSON-mode calibration handler for chromiq-chartread.
  *
  * A faithful port of instappsup.c's inst_handle_calibrate() state machine

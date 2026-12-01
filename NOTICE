@@ -67,7 +67,9 @@ Programs built from ArgyllCMS source:
     ChromIQ's measuring helper: a modified copy of ArgyllCMS's
     spectro/chartread.c (chromiq_chartread.c, AGPLv3, Copyright Graeme W.
     Gill, with ChromIQ's changes) and ChromIQ's own C files, built together
-    with native/instlib.
+    with native/instlib. One of those C files, chromiq_cal.c, is a port of
+    the calibration handler of ArgyllCMS's spectro/instappsup.c
+    (inst_handle_calibrate, GPLv2 or later, Copyright Graeme W. Gill).
 * native/gammap_helper/
     ChromIQ's gamut-mapping helper, which runs ArgyllCMS's own gamut mapper
     and is built from native/argyll. AGPLv3.
@@ -95,7 +97,15 @@ Code derived from ArgyllCMS (Python):
     printtarg does: geometry.py is a port of printtarg.c's setup_pat,
     instruments.py holds the instrument constants of printtarg.c,
     alphix.py is a port of target/alphix.c, and labels.py labels charts as
-    printtarg does.
+    printtarg does. The rest of the package (page rendering, the options
+    printtarg does not have) is ChromIQ's own design, written with the same
+    AI tools and checked against printtarg's output.
+* workflow/profcheck_nchannel.py
+    A profile accuracy check for more than four inks that reproduces
+    ArgyllCMS profcheck (profile/profcheck.c), its output format included.
+* workflow/dual_scan/colour.py
+    Spectrum to CIELAB for the i1Pro 2 dual scan, measured against
+    ArgyllCMS spec2cie and built on the tables in workflow/cie_data.py.
 * workflow/argyll_colorimetry.py
     Spectrum to XYZ, written to give the results of ArgyllCMS spec2cie
     (xicc/xspect.c, xsp2cie_sconvert).
@@ -138,6 +148,9 @@ allow:
 * workflow/barbieri/spectro32_import.py: the reading of Spectro32 files is
   adapted from barbieri_to_ti3.py by LVTguru (issue #215), offered under the
   GPL-3.0.
+* workflow/scanner_labels.py: a port of the patch-label logic of rectarg by
+  Knut Georg Larsson (https://github.com/soul-traveller/rectarg), whose
+  repository states the GPL-3.0.
 
 Everything else ChromIQ ships that somebody else wrote (fonts, sounds, a
 test image, a JavaScript bundle, USB libraries and drivers, reference data)

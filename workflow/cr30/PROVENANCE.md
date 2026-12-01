@@ -1,7 +1,7 @@
 # workflow/cr30 — vendored CR30 reference implementation
 
 Source: <https://github.com/itsab1989/chromiq-cr30-research>, `src/cr30/`.
-Licence: **MIT**. ChromIQ is GPLv3; MIT code may be incorporated provided the
+Licence: **MIT**. ChromIQ is AGPLv3 (GPLv3 before 4.3.85); MIT code may be incorporated provided the
 notice travels with it, which is what this file is for. Same pattern as
 `native/instlib/PROVENANCE.md`.
 
