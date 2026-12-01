@@ -15199,8 +15199,9 @@ M_I1IO_DRIVE_REPORT = _m(
     "Did the table and the arm do what you expected?",
     "{step}\n\n"
     "{next}\n\n"
-    "We ask this after each step during your first measurement with the "
-    "table. If anything looks or sounds wrong at any time, press Report a "
+    "We ask this after each step because this measurement was stopped or had "
+    "a problem. Your next measurement runs without these questions again. If "
+    "anything looks or sounds wrong at any time, press Report a "
     "problem, or switch the table off at its power switch.",
     approved=False)
 

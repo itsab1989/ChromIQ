@@ -12063,7 +12063,9 @@ With {n} = 1: "The arm moves in 1 second. Please keep your hands away from the t
 >
 > {next}
 >
-> We ask this after each step during your first measurement with the table. If anything looks or sounds wrong at any time, press Report a problem, or switch the table off at its power switch.
+> We ask this after each step because this measurement was stopped or had a problem. Your next measurement runs without these questions again. If anything looks or sounds wrong at any time, press Report a problem, or switch the table off at its power switch.
+
+*Revised 2026-12-01 (the first-sitting rule and the guided option were removed in 4.3.80: the question is now asked only for the rest of a sitting after a Stop, a problem report, a fault or another of the job's TURNS_GUIDED cases, so the old sentence about the first measurement was no longer true).*
 
 *Revised 2026-11-18 (final fix round of the i1iO table drive, M-1: after any question the next move waits for the hands-off confirmation; where the answer itself is that confirmation, the page says so and names the move).*
 
