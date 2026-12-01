@@ -322,9 +322,14 @@ def test_compact_at_195_sends_the_wire_of_100_and_says_it_first(qtbot, monkeypat
         if not guided:
             # the first page is not shown: the notice area keeps the sentence, also after a
             # countdown has used that area (seen on screen: it was gone with the first one)
-            shown = [n for n in notices if win.guidance_notice_text() in n]
-            assert win.countdowns_seen and shown
-            assert [note in n for n in shown] == [factor != 1.0 and along == 8.0] * len(shown)
+            # (2026-12-01: the line about the guidance setting is gone with the option, so the
+            # notice area carries the "Row speed" sentence alone, or nothing)
+            shown = [n for n in notices if note in n]
+            assert win.countdowns_seen
+            if factor != 1.0 and along == 8.0:
+                assert len(shown) >= 2, notices        # at the START and after a countdown
+            else:
+                assert shown == []
         wires[factor, along] = [ln for ln in sim.sim.received]
         said[factor, along] = (first, win._row_speed_note)
         assert win.job.row_speed_factor == (1.0 if along == 8.0 else factor)

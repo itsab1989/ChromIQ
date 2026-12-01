@@ -153,9 +153,10 @@ def test_asking_mode_the_report_takes_only_its_choices():
     assert job.report_due == "park"
 
 
-def test_a_clean_measurement_in_the_asking_mode_offers_not_to_ask_again():
+def test_a_clean_measurement_in_the_asking_mode_offers_nothing_any_more():
+    """2026-12-01: the "do not ask again" offer is removed with the option."""
     res, job, sim, p = H.run_steps(STEPS)
-    assert res[-1].detail == {"offer": J.MAY_OFFER_DO_NOT_ASK_AGAIN}
+    assert res[-1].ok and res[-1].detail == {}
 
 
 @pytest.mark.parametrize("how", ["not asking", "a report not as described", "a problem",

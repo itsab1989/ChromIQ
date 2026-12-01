@@ -26,7 +26,6 @@ def test_home_after_stop_done_is_pinned():
 @pytest.mark.parametrize("size", SIZES, ids=lambda s: f"{s[0]}x{s[1]}")
 def test_the_arm_out_start_keeps_its_answers_in_view(tab, beta, tmp_path, monkeypatch, qtbot,
                                                      language, size, host):
-    tab._settings.set(W.ASK_KEY, True)
     host.resize(*size)
     host.show()
     run, sheet = table_run(tmp_path)

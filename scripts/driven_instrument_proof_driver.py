@@ -154,8 +154,10 @@ from tests.i1io_table.window_sim import WindowSim  # noqa: E402
 
 d.settings.set("i1io_support_beta", True)
 d.settings.set("i1io_table_consent_given", 0)            # a first drive on this computer
-d.settings.set("i1io_table_ask_after_each_step", A.pass_ == "first")
 SIM = WindowSim(cold=(A.pass_ == "first"))
+# the pass "first" shows every page: a job built guided by the simulator (the app itself builds
+# only unguided jobs since 2026-12-01; a sitting turns guided after trouble)
+SIM.guided = A.pass_ == "first"
 W.JOB_FACTORY = SIM.factory                              # the app's one seam: no USB, ever
 NAME = "Driven-Proof"
 _proj = Project.create(d.work / NAME, NAME)

@@ -65,7 +65,6 @@ def test_the_ending_shows_answers_and_explanation_in_the_smallest_window(tab, be
     """900 x 650 is the main window's minimum; the Measure tab then has about 900 x 540."""
     from tests.i1io_table.test_window_in_the_measure_tab import start, table_run
     from tests.i1io_table.window_person import WindowPerson
-    tab._settings.set(W.ASK_KEY, True)                   # the panel
     tab.resize(900, 540)
     tab.show()
     run, sheet = table_run(tmp_path)

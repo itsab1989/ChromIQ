@@ -15019,7 +15019,7 @@ M_I1IO_DRIVE_READER_CONSENT_MAC = _m(
     "it.",
     approved=False)
 
-# --- PROPOSED (4.3.52): "Guided, step by step measurement" and the table's log ----------
+# --- PROPOSED (4.3.52): the countdown, the consent's reader part and the table's log -------
 # Preferences > Beta's two sub-options of "X-Rite i1iO support" (the owner, 2026-11-19, W7, W8).
 # {countdown} is COUNTDOWN_SENTENCE (empty when the job's UNGUIDED_COUNTDOWN_S is 0); {alarm}
 # is one of the two ALARM sentences (ui.i1io_table_window.ALARM_IGNORES_SOUND_SETTING).
@@ -15058,56 +15058,17 @@ M_I1IO_DRIVE_START_UP_ARM = _m(
     # 4.3.52 on 4.3.51: it sends the person to i1Profiler 3.8.6 or older, as START-UP does
     needs_old_i1profiler=False)
 
+#: 2026-12-01 (Basti): "Guided, step by step measurement" is removed; its sentences and the
+#: page's tick are gone. What stays is what consent version 5 already said of a measurement with
+#: it off, which is now every measurement (CONSENT_VERSION stays 5)
 M_I1IO_DRIVE_CONSENT_GUIDANCE = _m(
     "M-I1IO-DRIVE-CONSENT-GUIDANCE",
-    "Guided, step by step measurement",
+    "How the table measures",
     "Opening the i1Pro 2. To read the patches, ChromIQ opens the i1Pro 2 in the table's "
     "arm with the ArgyllCMS library, as when you measure by hand.{mac}\n\n"
-    "Guided, step by step measurement. It is now off by default. The box below shows your own "
-    "setting: tick it if ChromIQ should ask you before each step. If ChromIQ has no record of a "
-    "completed measurement on a table, the first measurement on it is always guided. You can "
-    "also change it later in Preferences > Beta. While it is on, ChromIQ asks you before each "
-    "step of a table measurement. While it is off, ChromIQ does not ask before the arm moves, "
-    "and it opens the i1Pro 2 without asking. {countdown}Please stay beside the table while it "
-    "measures, and watch it.\n\n"
+    "ChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without asking. "
+    "{countdown}Please stay beside the table while it measures, and watch it.\n\n"
     "{alarm}",
-    approved=False)
-
-M_I1IO_GUIDED_HELP = _m(
-    "M-I1IO-GUIDED-HELP",
-    "Guided, step by step measurement",
-    "When this is on, ChromIQ guides you through every table measurement step by step. "
-    "Before the arm moves, ChromIQ asks you to take your hands away from the table. It asks "
-    "you to confirm that the arm is at its resting place and that only your sheet lies on "
-    "the table. Before the arm goes to a part of the table it has not visited before, or "
-    "towards the front, ChromIQ asks you first. After each step, ChromIQ asks whether the "
-    "table did what it described.\n\n"
-    "When this is off, a table measurement runs like a measurement with the other "
-    "instruments. You lay the sheet, press START MEASUREMENT and aim at the three marks. "
-    "ChromIQ then reads the whole sheet without questions, saves it and brings the arm "
-    "home. {countdown}Please keep your hands away from the table and the arm.\n\n"
-    "What the guided measurement protects you from: ChromIQ cannot see the table. When it "
-    "is off, nobody checks before the arm moves that the bed is empty apart from your sheet, "
-    "that the arm is at its resting place, or that the table did what ChromIQ expected after "
-    "each step. The arm can also move towards the front in small steps of 5 mm without "
-    "asking. If your sheet lies very far towards you, the arm can then touch the end of its "
-    "travel once. ChromIQ then stops and tells you how far to move the sheet.\n\n"
-    "Nobody is asked before the arm moves. The first page and its reminders are not shown "
-    "either. So before you press START MEASUREMENT, set the arm's height for your paper, and "
-    "take everything off the bed except your sheet. The arm also goes into parts of the table "
-    "it has not visited before without asking you.\n\n"
-    "ChromIQ still asks you when the table was just switched on (it asks whether the arm is "
-    "at its resting place), when a row could not be read, when something did not happen as "
-    "expected, and when you need to lay the next sheet. It also asks at the end when not "
-    "every patch was read. After a Stop, a problem report or a fault, ChromIQ asks every "
-    "question again until the measurement ends, also before the arm moves.\n\n"
-    "Please stay beside the table while it measures, and watch it. You can press Stop at "
-    "any time. The power switch of the table stops the arm at once. Keep that power switch "
-    "in reach. To end a measurement while the table reads, press Stop first, then End "
-    "measurement.\n\n"
-    "You can switch this on or off at any time, without restarting ChromIQ: the change "
-    "counts from the next START MEASUREMENT. A table measurement that is already running "
-    "carries on the way it started.",
     approved=False)
 
 M_I1IO_LOG_HELP = _m(
@@ -16148,7 +16109,7 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_ROW_FAILED_STRIP, M_I1IO_DRIVE_ROW_FAILED_STRIP_NOT_MOVED, M_I1IO_DRIVE_FRONT,
     M_I1IO_DRIVE_FIRST_VISIT, M_I1IO_DRIVE_READER_CONSENT,
     M_I1IO_DRIVE_READER_CONSENT_MAC, M_I1IO_DRIVE_COUNTDOWN, M_I1IO_DRIVE_START_UP_ARM,
-    M_I1IO_DRIVE_CONSENT_GUIDANCE, M_I1IO_GUIDED_HELP, M_I1IO_LOG_HELP,
+    M_I1IO_DRIVE_CONSENT_GUIDANCE, M_I1IO_LOG_HELP,
     M_I1IO_DRIVE_CAL_PLACE, M_I1IO_WAVELENGTH_HELP, M_I1IO_DRIVE_STORED_WHITE_REFUSED,
     M_I1IO_DRIVE_CAL_OWN_TILE, M_I1IO_DRIVE_CAL_RESEAT,
     M_I1IO_DRIVE_ROW_FAILED, M_I1IO_DRIVE_ROW_FAILED_BESIDE,

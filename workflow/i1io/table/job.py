@@ -449,11 +449,6 @@ def clean_note(note) -> str:
     return text
 
 
-#: the named state close() returns after a clean measurement in the asking mode: the window may
-#: offer "do not ask after each step from now on" (the job stores nothing about the mode)
-MAY_OFFER_DO_NOT_ASK_AGAIN = "may_offer_do_not_ask_again"
-
-
 #: final fix round, M-1 (review 13: "a hand can be on the bed or the arm at EVERY question"): after
 #: ANY answered question the next motor move waits for the hands-off confirmation. These
 #: answers ARE that confirmation, because the page that asks them says "take your hands away
@@ -1006,11 +1001,12 @@ class TableJob:
                  reach_store=None, extra_logging: bool = True, consent_version: int = 0,
                  lamp_off_ms: "int | None" = None,
                  lamp_off_i1pro2_ms: "int | None" = None):
-        #: 4.3.52: "Guided, step by step measurement" (Preferences > Beta, the one key
-        #: i1io_table_ask_after_each_step). True: every question is asked, and the report after
-        #: each step that moved. False: the questions on BY_SETTING are answered by the job,
-        #: a countdown stands where the hands-off question stood, SKIPPED is not asked
-        #: (design3 F2/F3). The window passes it; the job stores nothing about it.
+        #: True: every question is asked, and the report after each step that moved. False:
+        #: the questions on BY_SETTING are answered by the job, a countdown stands where the
+        #: hands-off question stood, SKIPPED is not asked (design3 F2/F3). 2026-12-01 (Basti):
+        #: the option "Guided, step by step measurement" is gone and the window always builds
+        #: False; a sitting still turns guided after trouble (guided_now, TURNS_GUIDED). The
+        #: default True stays for the tests and drivers that build a job without the window.
         self.guided = bool(guided)
         #: the tests' own switch for the report after each step with every question still
         #: asked (the quiet mode before 4.3.52, which the app no longer builds): None = the
@@ -1033,15 +1029,6 @@ class TableJob:
         #: although the guidance is off (a Stop, a problem report, a fault: TURNS_GUIDED), or
         #: None. Set once, never cleared: see :attr:`guided_now`
         self.turned_guided: "str | None" = None
-        #: 2026-12-01: THE FIRST SITTING ON A TABLE IS GUIDED. The window's answer to "has a
-        #: sitting on the table with this salted key been completed before" (``callable(key) ->
-        #: bool``); None: not asked (a job built without the window keeps its own ``guided``).
-        #: Asked once, at the opening, right after this table's key is known and before
-        #: anything can move (:meth:`_first_sitting_check`)
-        self.known_table = None
-        #: True when this sitting was made guided at the opening because the CONNECTED table
-        #: is not on the window's list (the guidance setting off, the last table known)
-        self.first_sitting_guided = False
         #: the first step that ended on a fault (an exception: a refusal, a doubt, a stop)
         self._fault_seen: "str | None" = None
         #: D-4b (an option, off until the owner decides): the white of this measurement scaled
@@ -2353,7 +2340,6 @@ class TableJob:
         d._touch_out = lambda: "asked after the step"
         state = d.opening()
         self._load_reach(d)
-        self._first_sitting_check()
         out = {"table": state, "system": pf.system, "a0": d.a0_answer}
         if d.mode_left_on:
             # 2026-11-21: an earlier ending left the aiming mode on: the window asks the
@@ -3385,57 +3371,6 @@ class TableJob:
                               f"({r.right_how}), motors arrived up to Y {r.motor_front_y}")
         self._seed_front_from_motors()
         self._write_reach_diag()
-
-    def _first_sitting_check(self) -> None:
-        """2026-12-01 (the coordinator's ruling on the safety review): with the guidance off, a
-        table on which no sitting was completed before gets a GUIDED sitting. Decided here, by
-        the key of the table actually connected (read at the opening, nothing moved yet); a
-        table without a key (its memory block could not be hashed) counts as not known. Sends
-        nothing. The window has already built a guided job when the table connected last is
-        not known; this catches another table connected in its place. Never raises (in doubt:
-        guided)."""
-        if self.known_table is None:
-            return
-        key = getattr(getattr(self, "reach", None), "key", None)
-        try:
-            known = bool(key) and bool(self.known_table(key))
-        except Exception:      # noqa: BLE001 - in doubt: not known, so guided
-            known = False
-        if known:
-            return
-        if self.guided:
-            # already guided (the setting, or the window's first sitting): nothing changes;
-            # the window is told whether this table has a key at all (one without a key can
-            # never be put on the list, so every sitting on it is guided)
-            self._progress(event="first_sitting_guided", key_known=bool(key), changed=False)
-            return
-        self.guided = True
-        self.first_sitting_guided = True
-        try:
-            self.diag.log("INFO", "no sitting has been completed on this table before "
-                                  f"({'key ' + key if key else 'no key'}): this sitting is "
-                                  "guided step by step, whatever the guidance setting")
-        except Exception:      # noqa: BLE001 - a record only
-            pass
-        self._progress(event="first_sitting_guided", key_known=bool(key), changed=True)
-
-    def sitting_completed(self) -> bool:
-        """2026-12-01: this sitting ended with Save, it had nothing that turns a sitting guided
-        (TURNS_GUIDED through :meth:`_trouble_why`: a Stop, a problem report, a stop by the
-        person, a homing only, a creep that stopped short, a fault), and at least one page has
-        every one of its rows read (as strips or patch by patch, a row the automatic patch try
-        read included). The window then puts the table on its list of tables driven to
-        completion. Never raises."""
-        try:
-            if self.ended != "saved" or self._trouble_why() is not None:
-                return False
-            for pg, rows in self.row_status.items():
-                n = sp.rows_on_page(self.sheet, pg)
-                if n and len(rows) == n and all(v == "read" for v in rows.values()):
-                    return True
-            return False
-        except Exception:      # noqa: BLE001 - when in doubt, not completed
-            return False
 
     def _apply_reach(self) -> None:
         """The table module's gate checks every computed line against the same front as the job
@@ -8174,27 +8109,12 @@ class TableJob:
                                   f"way back {wb}")
             self.diag.log("INFO", "the job has let go of the table's USB connection (nothing is "
                                   "sent when it does)")
-        clean = (self.guided and self.report_after_each_step and d is not None
-                 and d.motions_sent > 0
-                 and not self.problems and not self.stopped_by_person and not self.only_home
-                 # fix round 10 (open point e): never after a Stop or a failed / skipped row
-                 and not self.stop_pressed and not self._a_row_failed()
-                 # 2026-11-21: and no step ended on a fault or a refusal (a refused alignment
-                 # used to be caught only because its arm then stood in the back strip, which
-                 # is no longer refused)
-                 and self._fault_seen is None
-                 and self.report_due is None
-                 and all(a == "as described" for _s, a in self.reports)
-                 and d.closed_reason == "the session is over" and wb == WayBack.NONE
-                 and not st.movement_may_be_unfinished and not st.link_lost)
-        detail = {"offer": MAY_OFFER_DO_NOT_ASK_AGAIN} if clean else {}
+        # 2026-12-01: no "do not ask after each step" offer any more (the option is removed)
+        detail = {}
         # 2026-11-21: which way the sitting ended, what was sent at its end, the state the table
         # is left in and what the next START does about it (the app log carries it too)
         self.ending_record = self._ending_record(st, wb)
         self.diag.log("INFO", "the ending: " + json.dumps(self.ending_record, default=str))
-        if clean:
-            self.diag.log("INFO", "a clean measurement in the asking mode: the window may offer "
-                                  "not to ask after each step")
         if not (self.ended == "saved" and wb == WayBack.NONE and not self.problems
                 and not self.stopped_by_person and not st.movement_may_be_unfinished
                 and not st.link_lost and (d is None or d.closed_reason == "the session is over")):

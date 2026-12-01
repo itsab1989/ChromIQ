@@ -79,6 +79,8 @@ def test_the_entry_names_things_as_the_app_shows_them():
             assert "X-Rite i1Pro (not the i1Pro 2): lamp wait before a reading (beta):" in src
             assert "X-Rite i1Pro 2: lamp wait before a reading (beta):" in src
             continue
+        if label == "Guided, step by step measurement":
+            continue        # the row was removed on 2026-12-01; 4.3.53's entry still names it
         assert label in src, label
 
 

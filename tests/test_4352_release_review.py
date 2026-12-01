@@ -77,6 +77,8 @@ def test_the_entry_names_things_as_the_app_shows_them():
                   "i1Pro 2, wait after a light change:", "Guided, step by step measurement",
                   "Keep the table's detailed log"):
         assert label.rstrip(":") in text, label
+        if label == "Guided, step by step measurement":
+            continue        # the row was removed on 2026-12-01; 4.3.52's entry still names it
         assert label in src, label
     assert M.M_I1IO_DRIVE_HOME_AT_START.title in text
     assert M.M_DUAL_PASS_TWO_UNREAD.title.format(strip="A") in text

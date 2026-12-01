@@ -475,11 +475,11 @@ read in a thick frame in the accent colour with a light fill, a read row only a 
 both modes); with "Patch-by-patch mode (-p)" also a ring, drawn twice as thick as the hand
 path's, on the patch the arm goes to (announced after the stop check, when the arm really
 moves). Every reading goes into the live overlay and the "Progress" figure. The panel's state
-box counts the rows and readings as they are read and says what the table does now. The asking
-mode (setting `i1io_table_ask_after_each_step`, on for the first measurement, offered off
-after a clean one, never after a Stop, a failed or skipped row or a problem, and in
-Preferences > Beta under the i1iO option) asks after every step that moved; the quiet mode asks
-only the consent (once), the hands-off GO and the ending. Every text is in §M-PROPOSED
+box counts the rows and readings as they are read and says what the table does now. Every
+measurement started from the Measure tab runs unguided (2026-12-01: the asking mode, once the
+setting `i1io_table_ask_after_each_step`, is removed; see "the option and the first-sitting rule
+removed" below); it asks after every step that moved only for the rest of a sitting that turned
+guided after a Stop, a problem report or a fault. Every text is in §M-PROPOSED
 (M-I1IO-DRIVE-*). The endings are M-END's three, in the table's own words
 (M-I1IO-DRIVE-END-CHOICES) with the table paragraph M-I1IO-DRIVE-END, and M-END-EMPTY's line
 when nothing was read; the homing is offered after Save or Discard and asks its own GO. With
@@ -1402,6 +1402,11 @@ aiming mode: a different state of the table, not a place.
 
 **Confirmed by:** *nobody yet.*
 
+**Since 2026-12-01 the first sub-option, "Guided, step by step measurement", is removed** (see
+"the option and the first-sitting rule removed" below): what this block says of the guidance OFF
+is how every measurement started from the Measure tab now runs; what it says of the switch, its
+key, its tick and its offer is history.
+
 The owner, 2026-11-19: *"another option then in beta tab in preferences that allows the user to
 skip the safe first measurement with the device where he has to confirm every step and directly
 make the measurement look like with all the other instrument ... also an option for the extra
@@ -1412,18 +1417,14 @@ as well"*, and: *"no with this guidance of the measurement shall be automatic"* 
 Built and tested against the simulated table (`tests/i1io_table/test_4352_guidance_off.py`);
 nothing of it has run on a real table.
 
-* **Preferences > Beta.** Under "X-Rite i1iO support (beta)", indented: "Guided, step by step
-  measurement" (on by default until 2026-11-30, off since: see "the guidance off by default"
-  below; help M-I1IO-GUIDED-HELP), "Keep the table's detailed log" (on by
-  default; help M-I1IO-LOG-HELP), and the calibration place, the stored white values and
+* **Preferences > Beta.** Under "X-Rite i1iO support (beta)", indented: "Keep the table's
+  detailed log" (on by default; help M-I1IO-LOG-HELP; "Guided, step by step measurement" stood
+  above it until 2026-12-01), and the calibration place, the stored white values and
   patch-by-patch rows. They are always there, show their values, and are greyed only while the
   Beta's box is unticked (nothing else greys them: options open, defaults safe).
-* **One key** for the guidance, `i1io_table_ask_after_each_step` (its name is older than the
-  switch): Preferences (read every time it opens), the first page's tick ("Guided, step by step
-  measurement (ChromIQ asks before each step)", shown on a guided START) and the done page's offer
-  after a clean guided measurement ("From now on, run my table measurements without guidance, like
-  the other instruments. You can switch the guidance on again in Preferences > Beta.") all read
-  and write it. The log switch is `i1io_table_extra_logging`, read once at START.
+* **The guidance key** `i1io_table_ask_after_each_step` was read and written by Preferences, the
+  first page's tick and the done page's offer until 2026-12-01; all three are removed and a
+  stored value is ignored. The log switch is `i1io_table_extra_logging`, read once at START.
 * **With the guidance off** the job, never the window, decides (`workflow/i1io/table/job.py`:
   `BY_SETTING`, `COUNTDOWN_INSTEAD`, `SKIPPED`); the window answers nothing itself (the
   calibration place, which the window used to answer from Preferences, is handed to the job as its
@@ -1433,7 +1434,7 @@ nothing of it has run on a real table.
   |---|---|
   | consent M-I1IO-DRIVE-CONSENT (+ M-I1IO-DRIVE-CONSENT-GUIDANCE) | stays, once per version (4) |
   | earlier sessions, option conflicts (-EARLIER*, -OPTION-REFUSED, -WHITE-BASE-*, -OPTIONS-FIELDS) | stay |
-  | first page M-I1IO-DRIVE-PREPARE and its notes | not shown; its text and notes go to the Measure tab's log and the app log; the notice area says "Guided, step by step measurement is off. You can switch it on in Preferences > Beta." |
+  | first page M-I1IO-DRIVE-PREPARE and its notes | not shown; its text and notes go to the Measure tab's log and the app log; the notice area shows a "Row speed" that is not used for the chart, else nothing (its line about the guidance setting is gone since 2026-12-01) |
   | marker M-I1IO-DRIVE-MARKER (-APP-ENDED) | stays |
   | ready M-I1IO-DRIVE-READY | answered "yes" by the setting; the first reading of the arm and the START rule (4.3.52) still decide |
   | table, USB, driver and instrument faults at the opening | stay |
@@ -1454,7 +1455,7 @@ nothing of it has run on a real table.
   | next page M-I1IO-DRIVE-NEXT-PAGE | stays; the countdown before the way out |
   | end M-I1IO-DRIVE-END | every patch of the chart read: answered "save" by the setting; otherwise stays |
   | homing at the end M-I1IO-DRIVE-HOME-AT-END / -HOME-NOT-NOW | after a complete, saved measurement: the countdown, then the homing; otherwise stays |
-  | done page M-I1IO-DRIVE-DONE | the guidance offer only in the guided mode; the strip offer stays |
+  | done page M-I1IO-DRIVE-DONE | no guidance offer (removed 2026-12-01); the strip offer stays |
   | stored white notices, dual and refine choices, every fault and stop page, Report a problem, Stop, End measurement | stay |
 
   The job refuses to answer anything not on `BY_SETTING` (the sitting ends as a fault,
@@ -1499,7 +1500,8 @@ nothing of it has run on a real table.
   M-I1IO-DRIVE-CONSENT-GUIDANCE (the reader's facts, the guidance and its countdown, "Please stay
   beside the table", the alarm sentence), so every user of the table Beta sees the page once more
   before the next table START (`ui/i1io_table_window.py::CONSENT_VERSION`).
-* **The old "Don't ask after each step" is reset once** (fix round, safety review MUST-2). In
+* **The old "Don't ask after each step" is reset once** (REMOVED 2026-12-01 with the option and the
+  consent page's tick; kept here as history) (fix round, safety review MUST-2). In
   4.3.50 / 4.3.51 the same key's OFF dropped only the report after each step; a choice given for
   that meaning is not consent to the new, far more automatic OFF. So the consent page of version 4
   shows the guidance switched ON with its own tick ("Guided, step by step measurement (ChromIQ
@@ -2485,112 +2487,64 @@ Tests: `tests/i1io_table/test_4374_auto_patch_fallback.py` (`test_decision_4_*`,
 `test_the_rest_offer_is_kept_when_the_automatic_try_is_not_due`),
 `tests/i1io_table/test_hex_patches.py`.
 
-### ⏳ Awaiting confirmation: "Guided, step by step measurement" off by default, consent version 5 (2026-11-30, Beta)
+### ⏳ Awaiting confirmation: "Guided, step by step measurement" and the first-sitting rule removed (2026-12-01, Beta)
 
-**Confirmed by:** *nobody yet.* Basti authorised the change on 2026-11-30, on the table owner's
-real-table evidence (4.3.76): three complete sittings with the guidance off and one clean Stop,
-every arm state as expected, nothing refused by the table, every speed answered as sent, the
-aiming mode left off at the endings (`~/Desktop/ChromIQ-work/2026-11-30_owner_autopatch/
-FINDINGS.md`). Tested against the simulated table and helper. Nothing new is sent to the table or
-the instrument.
+**Confirmed by:** *nobody yet.* Basti's decision, 1 Dec 2026: *"the guided step by step
+measurement should be off for the first measurement as well. that was the whole purpose of
+turning it off. and i dont want this option anymore at all as we are working towards getting
+this option out of beta i want to remove some safeguards."* It replaces two blocks that never
+reached confirmation: "Guided, step by step measurement off by default, consent version 5"
+(2026-11-30) and its first-sitting rule (2026-12-01, 4.3.79). Tested against the simulated table
+and helper. Nothing new is sent to the table or the instrument.
 
-* **Off by default.** `i1io_table_ask_after_each_step` defaults to OFF (`core/settings.py`
-  DEFAULTS; `ui/i1io_table_window.py::ask_after_each_step`). The switch stays in Preferences >
-  Beta under "X-Rite i1iO support (beta)", greyed only while the i1iO Beta is off; the first
-  page's tick (shown on a guided START) and the done page's offer (after a clean guided
-  measurement) still read and write the same key. The table job's own default stays guided (only
-  the window reads the setting), so a job built without the window is the guided net.
-* **Who gets the new default.** A store without the key reads OFF. A stored value is the person's
-  and is kept: `true` stays on, `false` stays off. Preferences writes the key only when its box
-  changes, the first page's tick only when it is toggled, the done page's offer only `false`; but
-  **the consent page of version 4 wrote the key on "I understand, drive my table"** (on, unless
-  the person unticked it there). So "never touched" cannot be told apart from "accepted the
-  consent page's ticked box": everybody who gave consent 4 has a stored value. Those values are
-  kept (a stored `true` stays guided: the safe side), and consent version 5 (next point) is how
-  those people learn the new default and can switch it off with one click.
-* **Consent version 5** (`CONSENT_VERSION`, DECIDED BY US, NOT BY THE OWNER). The text of
-  M-I1IO-DRIVE-CONSENT-GUIDANCE said "This is switched on now, also if you had switched off the
-  earlier question", which is no longer true; a changed consent text raises the version, so every
-  user of the table Beta sees the consent page once more before the next table START. The page's
-  guidance tick (`consent_page_guided`) shows:
+* **Removed:** the Preferences > Beta row "Guided, step by step measurement" and its help
+  (M-I1IO-GUIDED-HELP); the consent page's guidance tick; the first page's tick; the done page's
+  offer ("From now on, run my table measurements without guidance ...") and the job's
+  `may_offer_do_not_ask_again` behind it; the notice-area line "Guided, step by step measurement
+  is off ..."; the setting's role: `i1io_table_ask_after_each_step` is no longer in the defaults
+  and is neither read nor written, a stored value is simply ignored.
+* **Removed: the first sitting on a table is no longer guided.** `table_known`,
+  `TableJob._first_sitting_check`, `TableJob.sitting_completed` and the list
+  `i1io_table_sittings_completed_on` (no longer written or read; a stored list is ignored) are
+  gone, and so are the notice "ChromIQ has no record yet of a completed measurement on this
+  table, so this measurement is guided step by step." and "Later measurements follow your
+  setting in Preferences > Beta.". `i1io_table_rows_completed_on` and `i1io_table_last_key` stay
+  (the Measure tab's rows note).
+* **Every sitting started from the Measure tab is unguided**, on a table never driven before as
+  on any other: the window always builds an unguided job, in the pop-up presentation (the panel
+  only with the developer constant `QUIET_POPUPS` off). The table job's own default stays guided
+  (a job built without the window: the tests and drivers).
+* **Kept:** a sitting turns guided after trouble (a Stop, a problem report, the person's end, a
+  homing only, a creep that stopped short, a fault: `job.TURNS_GUIDED`, `TableJob.guided_now`,
+  `_trouble_why`), with its notice and its app log line; the consent page itself; the hands-off
+  countdown with Stop; the power-switch notices; the switch-off alarm; every refusal; the
+  questions that are always asked (the aims, the marker, the calibration place and tile, a failed
+  row, the row identity); the homing questions after a Stop.
+* **Consent stays at version 5** (`CONSENT_VERSION`; DECIDED BY US, NOT BY THE OWNER): removing a
+  paragraph gives nothing new to consent to, and the table owner has just confirmed version 5.
+  M-I1IO-DRIVE-CONSENT-GUIDANCE keeps what version 5 already said of a measurement with the
+  guidance off, which is now every measurement:
 
-  | stored before | the tick shows |
-  |---|---|
-  | consent 1 to 3, with a stored guidance value (the old meaning, MUST-2) | on |
-  | anything else, with a stored value | that value |
-  | no stored value | off (the default) |
+  > ChromIQ does not ask before the arm moves, and it opens the i1Pro 2 without asking.
+  > {countdown}Please stay beside the table while it measures, and watch it.
 
-  "I understand, drive my table" stores what the tick shows (changed there, it is the person's own
-  choice); the app log's "table guidance: now=... was=... why=consent_page" line is unchanged. The
-  reader consent is still answered by this page (version 4 or later). Setting the constant back to
-  4 keeps the new default without asking again; then a person who gave consent 4 never reads that
-  the guidance is now off by default.
-* **Unchanged:** every safety step that does not belong to the guided mode: the consent page
-  itself, the hands-off GO and the countdown, Stop, the power-switch notices, the switch-off alarm,
-  every refusal, the questions the unguided mode still asks (a table just switched on, a row that
-  could not be read, something not as expected, the next sheet, an end with patches missing), and
-  a sitting turned guided after a Stop, a problem report or a fault.
-* **The wire.** Only the default changed: an unguided sitting with the key never written sends
-  exactly the lines of one with the key stored `false` (4.3.78's only way to switch it off). Proved
-  within the branch (`test_the_wire_of_a_sitting_is_the_same_for_a_missing_key_and_a_stored_false`)
-  and across the trees: four window sittings (warm, cold, front, a failed row) and two jobs (a fast
-  row refused by the placement check, fallback on and off), run on v4.3.78 with the key `false` and
-  on this branch with the key missing, gave byte-identical table lines and helper records.
-* **The changed text** (§M-PROPOSED, all 13 languages), M-I1IO-DRIVE-CONSENT-GUIDANCE's second
-  paragraph:
+  (its title, never shown, is now "How the table measures").
+* **The wire.** A sitting on a table never driven before, with the old key missing or stored
+  `true`, sends exactly the lines of a sitting on a table on the old record with the key stored
+  `false` (4.3.79's unguided sitting), and the helper is asked exactly the same
+  (`test_the_wire_of_a_new_table_is_the_wire_of_a_known_table_with_the_key_off`: warm, a failed
+  row read again, rows as strips). Across the trees as well: six window sittings (warm, cold, a
+  failed row read again, rows as strips; warm and cold with the old key stored `true`) on this
+  branch with no table known gave table lines, pages and helper records byte-identical to the same
+  sittings on v4.3.79 on a known table with the key stored `false`.
 
-  > Guided, step by step measurement. It is now off by default. The box below shows your own
-  > setting: tick it if ChromIQ should ask you before each step. If ChromIQ has no record of a
-  > completed measurement on a table, the first measurement on it is always guided. You can also
-  > change it later in Preferences > Beta. While it is on, ChromIQ asks you before each step of a table
-  > measurement. While it is off, ChromIQ does not ask before the arm moves, and it opens the
-  > i1Pro 2 without asking. {countdown}Please stay beside the table while it measures, and watch
-  > it.
+Tests: `tests/i1io_table/test_guided_option_removed.py`,
+`tests/i1io_table/test_4352_fix_round_consent_migration.py`.
 
-* **The first sitting on a table is always guided** (the coordinator's ruling on the safety
-  review, 2026-12-01: the evidence for "off" comes from one owner whose table already had a
-  reach record; a new table has none). With the guidance off, a table on which no sitting was
-  completed before gets a guided sitting; later sittings on it follow the setting.
-  * **The signal.** A table is KNOWN when its salted key (`reach.table_key`, no serial) is on
-    `i1io_table_sittings_completed_on` (new: written after a sitting that `TableJob.
-    sitting_completed()`: ended with Save, nothing that turns a sitting guided (`_trouble_why`:
-    a Stop, a problem report, a stop by the person, a homing only, a creep that stopped short, a
-    fault), at least one page with every row read, as strips or patch by patch; the list starts
-    empty with this version) or on `i1io_table_rows_completed_on` (kept
-    since 4.3.52: a completed sitting in rows). Not the reach record: the job stores it as soon as
-    the arm has reached farther (`_reach_save`), finished or not, so it does not say that a
-    sitting went through.
-    Not the rows list alone: a person who reads only patch by patch (hexagons) would never get
-    on it. The table owner's table is on the rows list already, so his sittings stay unguided.
-  * **Decided twice, from the table, before anything moves.** At START the window builds a
-    guided job when the setting is off and the table connected LAST is not known (or no table
-    was ever connected): the first page is shown, with "ChromIQ has not yet completed a
-    measurement on this table ..." above its text, in the panel presentation; since the second fix
-    round: "ChromIQ has no record yet of a completed measurement on this table, so this
-    measurement is guided step by step. Later measurements follow your setting in Preferences >
-    Beta." (the record starts empty, so "has not yet completed" could be false). The first
-    page's tick is not offered on such a sitting (disabled, its tooltip the same notice). At
-    the opening the job reads the CONNECTED table's key (`_load_reach`) and asks the window
-    (`known_table`) before any line that moves; a table not known (or without a key) turns the
-    job guided (`_first_sitting_check`; the notice area and the tab's log say the same
-    sentence; the app log has "table guidance: now=guided ... why=first_sitting_on_this_table
-    at=opening"). Nothing is sent for it.
-  * **Known limit, for the safety review:** when another table is connected than the one
-    connected last, and the last one is known, the START is unguided until the opening, so the
-    question before the USB opening (arm at its resting place, only the sheet on the bed) was
-    answered by the setting, as in every unguided START; every question from the opening on
-    is asked.
-  * The first page's tick shows the SETTING (off) and is disabled on a first sitting; ticking or
-    unticking it in code does not make the first sitting unguided. The setting itself is not
-    changed by the rule.
-  * **A table whose key cannot be worked out** (its memory block could not be hashed) can never
-    be put on the list, so every sitting on it is guided. The notice then leaves out the
-    sentence about later measurements (it would not be true): "ChromIQ has no record yet of a
-    completed measurement on this table, so this measurement is guided step by step." (the job
-    tells the window at the opening, event `first_sitting_guided` with `key_known=False`).
-  * **The wire** of a known table with the setting off is the unguided wire as before
-    (`test_the_wire_of_a_sitting_is_the_same_for_a_missing_key_and_a_stored_false`, which
-    also compares the helper records and reads one row as a strip).
+### ⏳ Awaiting confirmation: the detailed log's own-speed line (2026-11-30, Beta)
+
+**Confirmed by:** *nobody yet.*
+
 * **The detailed log's own-speed line** (English only, a fix found in the owner's slow65 sitting).
   "row N: <reason>; it is read again at ChromIQ's own speed S mm/s (factor 1.00), not at F mm/s"
   was written as soon as a strip row read at a "Row speed" other than 1.00 was refused, before
@@ -2600,9 +2554,7 @@ the instrument.
   person reads patch by patch carry no such line. What is sent is unchanged (the re-plan itself is
   still made at the same moment).
 
-Tests: `tests/i1io_table/test_guided_default_off.py`,
-`tests/i1io_table/test_4352_fix_round_consent_migration.py`,
-`tests/i1io_table/test_4354_speed_and_placement_together.py` (the own-speed line).
+Tests: `tests/i1io_table/test_4354_speed_and_placement_together.py`.
 
 ### ⏳ Awaiting confirmation: hexagonal patches, read patch by patch only (item 80d, 2026-11-29, Beta)
 

@@ -73,7 +73,7 @@ def test_the_header_names_each_switch_with_its_state(caplog):
 
 
 #: the keys the test below changes (4.3.64 gate: they leaked into the worker's shared store)
-_CHANGED = ("i1pro2_dual_scan_beta", "i1io_table_ask_after_each_step", "log_visible_lines")
+_CHANGED = ("i1pro2_dual_scan_beta", "i1io_table_extra_logging", "log_visible_lines")
 
 
 def test_a_changed_beta_switch_is_logged_once(caplog, tmp_path, monkeypatch):
@@ -93,11 +93,11 @@ def test_a_changed_beta_switch_is_logged_once(caplog, tmp_path, monkeypatch):
     with caplog.at_level(logging.INFO, logger="core.settings"):
         s.set("i1pro2_dual_scan_beta", True)
         s.set("i1pro2_dual_scan_beta", True)    # unchanged: no second line
-        s.set("i1io_table_ask_after_each_step", True)     # off by default since 2026-11-30
+        s.set("i1io_table_extra_logging", False)          # on by default
         s.set("log_visible_lines", 12)           # not an option the log follows
     msgs = [r.getMessage() for r in caplog.records if "option changed" in r.getMessage()]
     assert msgs == ["option changed: i1pro2_dual_scan_beta=on (was off)",
-                    "option changed: i1io_table_ask_after_each_step=on (was off)"]
+                    "option changed: i1io_table_extra_logging=off (was on)"]
     assert {k: AppSettings().get(k) for k in _CHANGED} == before    # nothing leaked
 
 

@@ -4159,19 +4159,7 @@ class SettingsDialog(QDialog):
         # (safe-defaults-but-options-open: only the defaults are safe).
         from PyQt6.QtWidgets import QComboBox as _QCB, QLabel as _QL
         from workflow import measurement_messages as _MM
-        _gh_title, _gh_body = _MM.M_I1IO_GUIDED_HELP.render(countdown="")
-        self._i1io_ask_check = QCheckBox(tr("Guided, step by step measurement"), self)
-        self._i1io_ask_check.setObjectName("i1io_guided_check")
-        # its body names the countdown, which lives in the table package: rendered when it is
-        # opened, so Preferences never loads the table's code (test_i1io_off_changes_nothing)
-        self._i1io_ask_tip = _GuidedHelpButton(tr("Guided, step by step measurement"),
-                                               _gh_body, self, min_width=680)
-        _i1ioask = QHBoxLayout()
-        _i1ioask.setContentsMargins(28, 0, 0, 0)
-        _i1ioask.addWidget(self._i1io_ask_check)
-        _i1ioask.addStretch()
-        _i1ioask.addWidget(self._i1io_ask_tip)
-        _beta.addLayout(_i1ioask)
+        # 2026-12-01 (Basti): "Guided, step by step measurement" is removed
         _lh_title, _lh_body = _MM.M_I1IO_LOG_HELP.render()
         self._i1io_log_check = QCheckBox(tr("Keep the table's detailed log"), self)
         self._i1io_log_check.setObjectName("i1io_extra_log_check")
@@ -7187,11 +7175,6 @@ class SettingsDialog(QDialog):
         self._i1io_support_check.setChecked(
             bool(s.get("i1io_support_beta", False)))
         self._i1io_support_toggled()
-        if getattr(self, "_i1io_ask_check", None) is not None:
-            # 4.3.52: read every time Preferences opens (the done page's offer and the first
-            # page's tick write the same key)
-            self._i1io_ask_check.setChecked(
-                bool(s.get("i1io_table_ask_after_each_step")))
         if getattr(self, "_i1io_log_check", None) is not None:
             self._i1io_log_check.setChecked(bool(s.get("i1io_table_extra_logging", True)))
         if getattr(self, "_i1io_cal_combo", None) is not None:
@@ -7588,7 +7571,7 @@ class SettingsDialog(QDialog):
     def i1io_sub_rows(self) -> list:
         """4.3.52: the widgets of the i1iO Beta's sub-options (each row's control, its label and
         its help button)."""
-        return [w for w in (self._i1io_ask_check, self._i1io_ask_tip, self._i1io_log_check,
+        return [w for w in (self._i1io_log_check,
                             self._i1io_log_tip, self._i1io_cal_label, self._i1io_cal_combo,
                             self._i1io_cal_tip, self._i1io_stored_white_check,
                             self._i1io_stored_white_tip, self._i1io_pbp_check,
@@ -9028,11 +9011,6 @@ class SettingsDialog(QDialog):
         s.set("fd9_support_beta", self._fd9_support_check.isChecked())
         s.set("i1io_support_beta", self._i1io_support_check.isChecked())
         # written only when it differs, so no new key appears unasked
-        if getattr(self, "_i1io_ask_check", None) is not None and \
-                self._i1io_ask_check.isChecked() != bool(
-                    s.get("i1io_table_ask_after_each_step")):
-            s.set("i1io_table_ask_after_each_step",
-                  self._i1io_ask_check.isChecked())
         if getattr(self, "_i1io_log_check", None) is not None and \
                 self._i1io_log_check.isChecked() != bool(
                     s.get("i1io_table_extra_logging", True)):
@@ -11292,16 +11270,6 @@ def page_pause_note_help() -> str:
 # a table", and "only commands whose meaning is known" stood in the risks; both
 # are replaced by the one sentence on the drive. The spec
 # `docs/design/i1io_table_support.md` ("The option") says the same.
-
-class _GuidedHelpButton(TooltipButton):
-    """4.3.52: M-I1IO-GUIDED-HELP with its countdown sentence filled when it is opened."""
-
-    def dialog_body(self) -> str:
-        from workflow import measurement_messages as M
-        from ui.i1io_table_window import countdown_seconds
-        return M.M_I1IO_GUIDED_HELP.render(
-            countdown=M.i1io_countdown_sentence(countdown_seconds() or 0))[1]
-
 
 def i1io_support_help() -> str:
     """The (i) of Preferences > Beta > "X-Rite i1iO support (beta)"."""

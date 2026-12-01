@@ -597,7 +597,6 @@ def _tab_quiet(tab, tmp_path, monkeypatch, size=None, sim=None):
     from tests.i1io_table.test_window_in_the_measure_tab import start, table_run
     from tests.i1io_table.window_sim import WindowSim
     import ui.i1io_table_window as WW
-    tab._settings.set(WW.ASK_KEY, True)
     monkeypatch.setattr(WW, "presentation_for", lambda _s: WW.PRESENTATION_POPUPS)
     sim = sim or WindowSim()
     sim.report_switch = False

@@ -49,6 +49,9 @@ class _NoExpectedColours:
 class WindowSim:
     #: True: the readings come from the sheet on the bed (bed_sim.BedWindowSim)
     reads_the_sheet = False
+    #: the starting value of :attr:`guided` (the Measure tab fixture of
+    #: test_window_in_the_measure_tab.py sets True for its guided tests)
+    default_guided = None
 
     def __init__(self, faults=None, delay_s: float = 0.0, cold: bool = False,
                  app_marker_place=None, press: bool = False, aims=None, **simkw):
@@ -77,6 +80,11 @@ class WindowSim:
         #: the app no longer builds that mode, but every page it can still show is shown that
         #: way, so those tests keep proving the pop-ups
         self.report_switch = None
+        #: 2026-12-01: the window always builds unguided jobs (the option "Guided, step by step
+        #: measurement" is removed). None follows the window; True / False builds the job so,
+        #: for the tests and drivers that show every page from the START (a job built without
+        #: the window is guided by default, as the rest of a sitting turned guided is)
+        self.guided = type(self).default_guided
         self.sim = None
         self.helper = None
 
@@ -93,7 +101,8 @@ class WindowSim:
         job = cls(sheet, page, run=run, stamp=stamp,
                          open_transport=lambda: transport,
                          preflight=lambda: H.OK_PREFLIGHT, other_program=lambda: False,
-                         guided=guided, ask_after_each_step=self.report_switch,
+                         guided=guided if self.guided is None else self.guided,
+                         ask_after_each_step=self.report_switch,
                          extra_logging=extra_logging,
                          consent_version=consent_version,
                          reader_factory=self.helper.factory(),
