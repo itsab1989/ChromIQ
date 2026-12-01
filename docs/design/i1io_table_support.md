@@ -2540,9 +2540,9 @@ the instrument.
   paragraph:
 
   > Guided, step by step measurement. It is now off by default. The box below shows your own
-  > setting: tick it if ChromIQ should ask you before each step. The first measurement on a table
-  > ChromIQ has not yet measured to the end is always guided. You can also change it later in
-  > Preferences > Beta. While it is on, ChromIQ asks you before each step of a table
+  > setting: tick it if ChromIQ should ask you before each step. If ChromIQ has no record of a
+  > completed measurement on a table, the first measurement on it is always guided. You can also
+  > change it later in Preferences > Beta. While it is on, ChromIQ asks you before each step of a table
   > measurement. While it is off, ChromIQ does not ask before the arm moves, and it opens the
   > i1Pro 2 without asking. {countdown}Please stay beside the table while it measures, and watch
   > it.
@@ -2553,8 +2553,10 @@ the instrument.
   completed before gets a guided sitting; later sittings on it follow the setting.
   * **The signal.** A table is KNOWN when its salted key (`reach.table_key`, no serial) is on
     `i1io_table_sittings_completed_on` (new: written after a sitting that `TableJob.
-    sitting_completed()`: ended with Save, no Stop, no problem report, at least one page with
-    every row read, as strips or patch by patch) or on `i1io_table_rows_completed_on` (kept
+    sitting_completed()`: ended with Save, nothing that turns a sitting guided (`_trouble_why`:
+    a Stop, a problem report, a stop by the person, a homing only, a creep that stopped short, a
+    fault), at least one page with every row read, as strips or patch by patch; the list starts
+    empty with this version) or on `i1io_table_rows_completed_on` (kept
     since 4.3.52: a completed sitting in rows). Not the reach record: the job stores it as soon as
     the arm has reached farther (`_reach_save`), finished or not, so it does not say that a
     sitting went through.
@@ -2563,8 +2565,11 @@ the instrument.
   * **Decided twice, from the table, before anything moves.** At START the window builds a
     guided job when the setting is off and the table connected LAST is not known (or no table
     was ever connected): the first page is shown, with "ChromIQ has not yet completed a
-    measurement on this table, so this measurement is guided step by step. Later measurements
-    follow your setting in Preferences > Beta." above its text, in the panel presentation. At
+    measurement on this table ..." above its text, in the panel presentation; since the second fix
+    round: "ChromIQ has no record yet of a completed measurement on this table, so this
+    measurement is guided step by step. Later measurements follow your setting in Preferences >
+    Beta." (the record starts empty, so "has not yet completed" could be false). The first
+    page's tick is not offered on such a sitting (disabled, its tooltip the same notice). At
     the opening the job reads the CONNECTED table's key (`_load_reach`) and asks the window
     (`known_table`) before any line that moves; a table not known (or without a key) turns the
     job guided (`_first_sitting_check`; the notice area and the tab's log say the same
@@ -2575,8 +2580,14 @@ the instrument.
     question before the USB opening (arm at its resting place, only the sheet on the bed) was
     answered by the setting, as in every unguided START; every question from the opening on
     is asked.
-  * The first page's tick shows the SETTING (off); unticking it there does not make the first
-    sitting unguided. The setting itself is not changed by the rule.
+  * The first page's tick shows the SETTING (off) and is disabled on a first sitting; ticking or
+    unticking it in code does not make the first sitting unguided. The setting itself is not
+    changed by the rule.
+  * **A table whose key cannot be worked out** (its memory block could not be hashed) can never
+    be put on the list, so every sitting on it is guided. The notice then leaves out the
+    sentence about later measurements (it would not be true): "ChromIQ has no record yet of a
+    completed measurement on this table, so this measurement is guided step by step." (the job
+    tells the window at the opening, event `first_sitting_guided` with `key_known=False`).
   * **The wire** of a known table with the setting off is the unguided wire as before
     (`test_the_wire_of_a_sitting_is_the_same_for_a_missing_key_and_a_stored_false`, which
     also compares the helper records and reads one row as a strip).

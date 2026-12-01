@@ -3394,7 +3394,7 @@ class TableJob:
         nothing. The window has already built a guided job when the table connected last is
         not known; this catches another table connected in its place. Never raises (in doubt:
         guided)."""
-        if self.guided or self.known_table is None:
+        if self.known_table is None:
             return
         key = getattr(getattr(self, "reach", None), "key", None)
         try:
@@ -3402,6 +3402,12 @@ class TableJob:
         except Exception:      # noqa: BLE001 - in doubt: not known, so guided
             known = False
         if known:
+            return
+        if self.guided:
+            # already guided (the setting, or the window's first sitting): nothing changes;
+            # the window is told whether this table has a key at all (one without a key can
+            # never be put on the list, so every sitting on it is guided)
+            self._progress(event="first_sitting_guided", key_known=bool(key), changed=False)
             return
         self.guided = True
         self.first_sitting_guided = True
@@ -3411,16 +3417,17 @@ class TableJob:
                                   "guided step by step, whatever the guidance setting")
         except Exception:      # noqa: BLE001 - a record only
             pass
-        self._progress(event="first_sitting_guided", key_known=bool(key))
+        self._progress(event="first_sitting_guided", key_known=bool(key), changed=True)
 
     def sitting_completed(self) -> bool:
-        """2026-12-01: this sitting ended with Save, nobody pressed Stop or reported a problem,
-        and at least one page has every one of its rows read (as strips or patch by patch, a
-        row the automatic patch try read included). The window then puts the table on its list
-        of tables driven to completion. Never raises."""
+        """2026-12-01: this sitting ended with Save, it had nothing that turns a sitting guided
+        (TURNS_GUIDED through :meth:`_trouble_why`: a Stop, a problem report, a stop by the
+        person, a homing only, a creep that stopped short, a fault), and at least one page has
+        every one of its rows read (as strips or patch by patch, a row the automatic patch try
+        read included). The window then puts the table on its list of tables driven to
+        completion. Never raises."""
         try:
-            if self.ended != "saved" or self.stop_pressed or self.problems \
-                    or self.stopped_by_person:
+            if self.ended != "saved" or self._trouble_why() is not None:
                 return False
             for pg, rows in self.row_status.items():
                 n = sp.rows_on_page(self.sheet, pg)

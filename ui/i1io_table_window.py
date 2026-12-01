@@ -4042,6 +4042,11 @@ class TableMeasureWindow(QFrame):
                    ticks=[tr("Guided, step by step measurement (ChromIQ asks before each "
                              "step)")])
         self._tick_widgets[0].setChecked(guided(self._settings))
+        if self._first_sitting:
+            # this sitting is guided whatever the tick says: the tick is not offered here; the
+            # setting stays in Preferences > Beta
+            self._tick_widgets[0].setEnabled(False)
+            self._tick_widgets[0].setToolTip(self.first_sitting_text())
         self._tick_widgets[0].toggled.connect(self._on_ask_toggled)
 
     def _unguided_start(self, body: str, notes) -> None:
@@ -4096,10 +4101,14 @@ class TableMeasureWindow(QFrame):
         """The job's question at its opening (TableJob.known_table): the connected table."""
         return table_known(self._settings, key)
 
-    def first_sitting_text(self) -> str:
-        return tr("ChromIQ has not yet completed a measurement on this table, so this "
-                  "measurement is guided step by step. Later measurements follow your setting "
-                  "in Preferences > Beta.")
+    def first_sitting_text(self, key_known: bool = True) -> str:
+        """The first sitting's notice. Without a key the table can never be put on the list,
+        so the sentence about later measurements is left out (it would not be true)."""
+        text = tr("ChromIQ has no record yet of a completed measurement on this table, so this "
+                  "measurement is guided step by step.")
+        if key_known:
+            text += " " + tr("Later measurements follow your setting in Preferences > Beta.")
+        return text
 
     def _keep_awake(self, on: bool) -> None:
         """Item 74, P5: the computer does not go to sleep while the table's session is open (a
@@ -6104,11 +6113,15 @@ class TableMeasureWindow(QFrame):
         try:
             if ev.get("event") != "first_sitting_guided":
                 return
+            if not ev.get("changed") and (guided(self._settings)
+                                          or (ev.get("key_known") and self._first_sitting)):
+                # guided by the setting, or the first page already said it: nothing to add
+                return
             self._first_sitting = True
             from core.app_log import line
             line("table guidance", now="guided", was="off", why="first_sitting_on_this_table",
                  at="opening", key_known=bool(ev.get("key_known")))
-            text = self.first_sitting_text()
+            text = self.first_sitting_text(bool(ev.get("key_known")))
             self.notice.emit(text)
             self._say(text)
         except Exception:      # noqa: BLE001 - a record, never in the way

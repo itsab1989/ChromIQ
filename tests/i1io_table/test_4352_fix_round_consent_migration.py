@@ -27,9 +27,9 @@ from ui import i1io_table_window as W
 from workflow import measurement_messages as M
 
 SENTENCE = ("It is now off by default. The box below shows your own setting: tick it if ChromIQ "
-            "should ask you before each step. The first measurement on a table ChromIQ has not "
-            "yet measured to the end is always guided. You can also change it later in "
-            "Preferences > Beta.")
+            "should ask you before each step. If ChromIQ has no record of a completed measurement "
+            "on a table, the first measurement on it is always guided. You can also change it "
+            "later in Preferences > Beta.")
 OLD_SENTENCE = ("This is switched on now, also if you had switched off the earlier question.")
 
 

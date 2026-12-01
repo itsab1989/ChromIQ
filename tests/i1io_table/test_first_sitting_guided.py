@@ -71,7 +71,10 @@ def test_an_unknown_table_with_the_guidance_off_gets_a_guided_sitting(
     assert win.presentation == W.PRESENTATION_PANEL
     assert p.page() == "prepare"                        # the first page, as a guided START
     assert tr(win.first_sitting_text()) in win._text.text()
-    assert not win._tick_widgets[0].isChecked()         # the tick shows the SETTING
+    assert not win._tick_widgets[0].isChecked()         # the tick shows the SETTING ...
+    assert not win._tick_widgets[0].isEnabled()         # ... and is not offered here
+    assert win._tick_widgets[0].toolTip() == win.first_sitting_text()
+    assert "no record yet of a completed measurement" in win.first_sitting_text()
     job = sim.jobs[0]
     assert job.guided is True
     # unticking (or ticking and unticking) the tick there does not make this sitting unguided
@@ -171,11 +174,168 @@ def test_the_check_at_the_opening_moves_nothing_and_a_table_without_a_key_is_gui
     job4.close()
 
 
-def test_an_unguided_sitting_that_was_stopped_does_not_make_a_table_known(tmp_path):
+# ---- the record's guards (second fix round, 2026-12-01: four mutations had survived) ---------
+
+def _complete_job():
+    """A job that looks like a sitting driven to the end: saved, every row of page 1 read."""
+    from workflow.i1io.table import spot as sp
     s = WindowSim()
     job = s.factory(small_sheet(), 0, None, "20261117-150000", False)
-    job.ended, job.stop_pressed = "saved", True
+    n = sp.rows_on_page(job.sheet, 0)
+    job.ended = "saved"
+    job.row_status = {0: {r: "read" for r in range(n)}}
+    assert job.sitting_completed() is True
+    return job
+
+
+@pytest.mark.parametrize("what,value", [
+    ("ended", "discarded"), ("ended", None), ("stop_pressed", True),
+    ("problems", [("wrong", "read_row", 10)]), ("stopped_by_person", "person_chose_back"),
+    ("creep_stopped", True), ("only_home", True), ("_fault_seen", "status")])
+def test_the_completion_needs_a_save_and_no_trouble(what, value):
+    job = _complete_job()
+    setattr(job, what, value)
+    assert job.sitting_completed() is False, what
+    assert what == "ended" or job._trouble_why() is not None
+
+
+def test_a_partial_page_is_not_a_completed_sitting():
+    job = _complete_job()
+    job.row_status[0][0] = "skipped"
     assert job.sitting_completed() is False
-    job.stop_pressed = False
-    job.row_status = {0: {0: "read"}}                  # one row of two: not a whole page
+    del job.row_status[0][0]
     assert job.sitting_completed() is False
+
+
+GUIDED_SCRIPT = {"front_choice": "Go forward carefully, my hands are away",
+                 "end_of_session": "Save and stop", "stopped_by_you": "Next step"}
+
+
+def _guided_window(qtbot, monkeypatch, tmp_path, settings, **kw):
+    _clear(settings)
+    win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, settings,
+                                                    guided=True, known_table="record", **kw)
+    p.script.update(GUIDED_SCRIPT)
+    return win, sim, run, p
+
+
+def _not_recorded(settings, sim):
+    """The sitting ended and its table was remembered as the one connected last (so the code
+    that writes the list ran), but the table is NOT on the list of tables driven to the end."""
+    key = sim_table_key()
+    assert sim.jobs[0].reach.key == key
+    assert settings.get(W.LAST_TABLE_KEY) == key
+    assert key not in str(settings.get(W.COMPLETED_KEY, "") or "").split(",")
+    assert not W.table_known(settings, key) or key in str(settings.get(W.ROWS_DONE_KEY, ""))
+
+
+def test_a_whole_guided_sitting_makes_the_table_known(qtbot, monkeypatch, tmp_path, settings):
+    """The control for the four below: the same sitting without the trouble is recorded."""
+    win, sim, run, p = _guided_window(qtbot, monkeypatch, tmp_path, settings)
+    p.drive_until("done")
+    assert sim.jobs[0].sitting_completed()
+    p.press("Close")
+    assert sim_table_key() in settings.get(W.COMPLETED_KEY, "").split(",")
+
+
+def test_a_sitting_with_a_stop_does_not_make_the_table_known(qtbot, monkeypatch, tmp_path,
+                                                            settings):
+    win, sim, run, p = _guided_window(qtbot, monkeypatch, tmp_path, settings)
+    p.drive_until("rows")
+    sim.transport.delay_s = 0.02
+    [b for b in win._buttons if b.text() == tr("Go")][0].click()
+    qtbot.waitUntil(lambda: win._busy, timeout=5000)
+    qtbot.wait(150)
+    win._stop_btn.click()                                # while the row runs
+    p.idle()
+    sim.transport.delay_s = 0.0
+    p.drive_until("done")
+    job = sim.jobs[0]
+    assert job.stop_pressed and job.ended == "saved", (job.ended, win.pages_shown[-8:])
+    assert all(v == "read" for v in job.row_status[0].values())   # every row read after all
+    p.press("Close")
+    _not_recorded(settings, sim)
+
+
+def test_a_sitting_with_a_problem_report_does_not_make_the_table_known(
+        qtbot, monkeypatch, tmp_path, settings):
+    win, sim, run, p = _guided_window(qtbot, monkeypatch, tmp_path, settings)
+    p.drive_until("rows")
+    win._on_problem()
+    assert win.pages_shown[-1] == "problem"
+    p.press("Something looks or sounds wrong")
+    # after a problem report the way on is to end (the unit check
+    # test_the_completion_needs_a_save_and_no_trouble[problems] isolates the guard itself)
+    for _ in range(100):
+        page = p.page()
+        if page == "done":
+            break
+        if page == "after_problem":                       # its one way on, whichever it is
+            p.press([b.text() for b in win._buttons if b.isEnabled()][0])
+            continue
+        p.answer_page(page)
+    job = sim.jobs[0]
+    assert job.problems, win.pages_shown[-8:]
+    p.press("Close")
+    _not_recorded(settings, sim)
+
+
+def test_a_sitting_with_a_skipped_row_does_not_make_the_table_known(
+        qtbot, monkeypatch, tmp_path, settings):
+    sim = WindowSim(faults={"read_loc": {"1-0": "dies"}})
+    win, sim, run, p = _guided_window(qtbot, monkeypatch, tmp_path, settings, sim=sim,
+                                      sheet=small_sheet([4, 4, 4]))
+    p.script.update({"row_failed": "Skip it"})
+    p.drive_until("done")
+    job = sim.jobs[0]
+    assert job.ended == "saved" and "skipped" in job.row_status[0].values(), job.row_status
+    p.press("Close")
+    _not_recorded(settings, sim)
+
+
+def test_a_sitting_whose_save_failed_does_not_make_the_table_known(
+        qtbot, monkeypatch, tmp_path, settings):
+    from workflow.i1io.table import measurement as ms
+    win, sim, run, p = _guided_window(qtbot, monkeypatch, tmp_path, settings)
+    p.script.pop("end_of_session")
+    p.drive_until("end_of_session")
+
+    def full_disk(*a, **k):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(ms, "file_into_run", full_disk)
+    p.press("Save and stop")
+    assert p.page() == "refused"
+    win._on_end_pressed()
+    p.idle()
+    if p.page() == "end_of_session":
+        p.press("Discard and stop")
+    while p.page() != "done":
+        p.leave_it_there()
+    job = sim.jobs[0]
+    assert job.ended != "saved", job.ended
+    assert all(v == "read" for v in job.row_status[0].values())
+    p.press("Close")
+    _not_recorded(settings, sim)
+
+
+def test_a_table_without_a_key_is_guided_and_the_notice_says_nothing_about_later(
+        qtbot, monkeypatch, tmp_path, settings):
+    """A table whose key cannot be worked out can never be put on the list: the notice leaves
+    out the sentence about later measurements."""
+    from workflow.i1io.table import reach as rc
+    monkeypatch.setattr(rc, "table_key", lambda ident, salt: None)
+    _clear(settings)
+    settings.set(W.LAST_TABLE_KEY, "00112233aabbccdd")
+    settings.set(W.COMPLETED_KEY, "00112233aabbccdd")
+    events: list = []
+    win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, settings,
+                                                    guided=False, known_table="record")
+    win.notice.connect(events.append)
+    p.script.update(GUIDED_SCRIPT)
+    p.script.update({"done": "Close"})
+    p.drive_until("done")
+    job = sim.jobs[0]
+    assert job.first_sitting_guided and job.reach.key is None
+    short = win.first_sitting_text(False)
+    assert short in events and "Later measurements" not in short, events
+    assert win.first_sitting_text(True) not in events
