@@ -2037,6 +2037,9 @@ class ChartCreator:
                 label_rule=str(getattr(params, "label_rule", "argyll")
                                or "argyll"),
                 ramps_per_strip=bool(getattr(params, "cal_target", False)),
+                # an i1iO chart is a landscape chart (the i1iO redesign);
+                # every other instrument ignores it
+                i1io_landscape=True,
                 **engine_kwargs)
         except Exception as exc:  # noqa: BLE001 — surface any engine failure
             log.exception("ChromIQ layout engine failed")

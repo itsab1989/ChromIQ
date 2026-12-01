@@ -292,6 +292,7 @@ def stamp_summary_line(instrument: str, paper: str, dpi: int, patches: int,
             f"{patches} patches" + (f" · seed {seed}" if randomize else ""))
 
 
+
 def _build_left(args: dict) -> "ChartResult":
     """`build_chart` for "Strip label position: Left" (*args*: its arguments).
 
@@ -560,6 +561,13 @@ def build_chart(
     barbieri_check_patches: "bool | None" = None,
     barbieri_marks: "bool | None" = None,
     barbieri_size: str = "",
+    #: i1iO only: hand the chart over as a LANDSCAPE chart (the i1iO redesign,
+    #: step 4): drawn upright as 4.3.83 drew it, its pages turned once, its
+    #: `.ti2` marked (`page_frame.FRAME_KEYWORD`). The app's builds ask for it
+    #: (`ChartCreator`, the patch set editor's Save); a direct call without it
+    #: draws the upright 4.3.83 page, which every engine test of that drawing
+    #: reads. A chart on disk without the mark is shown and measured as ever.
+    i1io_landscape: bool = False,
     #: Private: set only by `_build_left` (an i1iO chart with its strip labels
     #: on the left, decision B3): the pages are drawn upright, as 4.3.83 drew
     #: them, and turned once, a quarter turn clockwise, before they are saved.
@@ -599,6 +607,21 @@ def build_chart(
             # exactly the arguments
             _args = {k: v for k, v in locals().items() if k != "_strip_frame"}
             return _build_left(_args)
+    if instrument == "IO2" and i1io_landscape and not _landscape_pages:
+        from workflow.i1io.support import i1io_enabled as _io_on
+        if _io_on():
+            # AN i1iO CHART THE APP MAKES IS A LANDSCAPE CHART (the redesign,
+            # step 4): its values in the 4.3.83 frame's words (a recipe's
+            # `build_kwargs`, the chart creator, Restore Used Chart, the patch
+            # set editor's Save) are drawn as 4.3.83 drew them and the pages
+            # turned once (`_build_left`'s second half)
+            _args = {k: v for k, v in locals().items() if k != "_io_on"}
+            _args["i1io_landscape"] = False
+            _ti1, _out = _args.pop("ti1_path"), _args.pop("out_base")
+            _args["_landscape_pages"] = True
+            _result = build_chart(_ti1, _out, **_args)
+            mark_landscape(_result.ti2_path)
+            return _result
     from workflow.fd9.support import fd9_enabled
     # THE PAGE-OUTPUT BETA (#215). Its two values reach this function only
     # from a recipe the Beta wrote; with the Beta off they are refused with

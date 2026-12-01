@@ -2379,6 +2379,15 @@ class TiffPreview(QWidget):
         # rule's (every other chart) are always shown unturned.
         self._rotation_paths = list(paths)
         self._view_rotation = self._rule_rotation(paths)
+        # A LANDSCAPE i1iO CHART (the redesign) is scaled as its upright page and
+        # the scaled picture turned, losslessly: the very picture 4.3.83 showed,
+        # pixel for pixel (`_scaled_page`). Nothing else is scaled this way.
+        try:
+            from workflow.i1io.support import (chart_is_landscape,
+                                               i1io_enabled as _io_on)
+            self._scale_upright = bool(paths) and _io_on() and chart_is_landscape(paths)
+        except Exception:      # noqa: BLE001 - a display aid
+            self._scale_upright = False
         # a divided i1iO chart's pages have names ("Piece 3 of 4: ..."); every
         # other chart's none, and with i1iO support off nothing is read
         from workflow.i1io.support import page_names_for
@@ -4294,6 +4303,7 @@ class TiffPreview(QWidget):
         self._pixmap = None
         self._ink_channels = None
         self._rotation_paths = []
+        self._scale_upright = False
         self._view_rotation = 0
         self._rot_frame = None
         self._legend_label_off = None
@@ -5341,14 +5351,27 @@ class TiffPreview(QWidget):
         2026-10-23: "the fade ... sometimes does not look smooth"). The
         pixmap's cacheKey changes whenever its pixels do, so a new or
         repainted page is always scaled afresh."""
-        key = (self._pixmap.cacheKey(), int(w), int(h), float(dpr))
+        upright = bool(getattr(self, "_scale_upright", False))
+        key = (self._pixmap.cacheKey(), int(w), int(h), float(dpr), upright)
         if getattr(self, "_scaled_key", None) == key:
             return self._scaled_cache
-        scaled = self._pixmap.scaled(
-            int(w), int(h),
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
+        if upright:
+            # a landscape i1iO chart: scaled as the upright page 4.3.83 scaled, then
+            # turned back a quarter turn clockwise (both turns lossless), so the
+            # sheet on screen is 4.3.83's picture to the pixel
+            from PyQt6.QtGui import QTransform
+            fast = Qt.TransformationMode.FastTransformation
+            scaled = self._pixmap.transformed(QTransform().rotate(-90), fast).scaled(
+                int(h), int(w),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            ).transformed(QTransform().rotate(90), fast)
+        else:
+            scaled = self._pixmap.scaled(
+                int(w), int(h),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
         scaled.setDevicePixelRatio(dpr)
         self._scaled_cache = scaled
         self._scaled_key = key

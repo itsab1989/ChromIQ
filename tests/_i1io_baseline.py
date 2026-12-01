@@ -214,8 +214,11 @@ def digest(p: Path, fonts: bool = True) -> str:
     *fonts* False also without what a font decides."""
     data = p.read_bytes()
     if p.suffix in (".ti1", ".ti2"):
+        # ...and the frame's keyword of the redesign (a landscape chart is the
+        # 4.3.83 chart plus `CHROMIQ_I1IO_FRAME "landscape"`, page_frame)
         data = b"\n".join(ln for ln in data.replace(b"\r\n", b"\n").split(b"\n")
-                          if not ln.startswith(b"CREATED "))
+                          if not ln.startswith(b"CREATED ")
+                          and not ln.startswith(b"CHROMIQ_I1IO_FRAME"))
     elif p.suffix == ".json":
         doc = json.loads(data.decode("utf-8"))
         # the facts block names the facts behind a sheet, not the sheet
@@ -263,6 +266,7 @@ def marks_masked_digest(p: Path) -> str:
         data = b"\n".join(
             ln for ln in data.replace(b"\r\n", b"\n").split(b"\n")
             if not ln.startswith(b"CREATED ")
+            and not ln.startswith(b"CHROMIQ_I1IO_FRAME")
             and b"CHROMIQ_I1IO_AIM" not in ln)
     elif p.suffix == ".json":
         doc = _drop(json.loads(data.decode("utf-8")), MARK_KEYS + FONT_KEYS)

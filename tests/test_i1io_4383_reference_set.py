@@ -93,3 +93,17 @@ def test_the_chart_is_the_one_4383_made(name, qapp):
     assert diffs == []
     if skipped:
         pytest.skip("not compared in full here: " + "; ".join(skipped))
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", sorted(DOC["cases"]))
+def test_the_landscape_chart_the_app_makes_is_4383_s_turned(name, qapp):
+    """The i1iO redesign (step 4): the app hands an i1iO chart over as a landscape
+    chart. Every page is the 4.3.83 page turned a quarter turn clockwise, pixel for
+    pixel; the side file, the strips file and the channels file are 4.3.83's, the
+    `.ti2` too plus ``CHROMIQ_I1IO_FRAME "landscape"``; the preview shows the very
+    picture 4.3.83 showed; the simulated table is sent the same lines."""
+    diffs, skipped = R.compare_case(name, doc=DOC, landscape=True)
+    assert diffs == []
+    if skipped:
+        pytest.skip("not compared in full here: " + "; ".join(skipped))

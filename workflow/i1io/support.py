@@ -319,6 +319,21 @@ def page_names_for(paths: Any) -> "list[str]":
         return []
 
 
+def chart_is_landscape(paths: Any) -> bool:
+    """True when the first of *paths* is a page of an i1iO chart whose `.ti2` says
+    ``CHROMIQ_I1IO_FRAME "landscape"`` (`workflow.layout_engine.page_frame`): built by the
+    redesign, its pages are the landscape sheet. False for every chart of 4.3.83 and
+    earlier, and whenever it cannot be read. Never raises."""
+    try:
+        from workflow import print_frame
+        from workflow.layout_engine import page_frame
+        first = list(paths)[0]
+        ti2 = print_frame.chart_ti2_of_page(first)
+        return ti2 is not None and page_frame.chart_frame(ti2) == page_frame.LANDSCAPE
+    except Exception:      # noqa: BLE001
+        return False
+
+
 def display_rotation_for(paths: Any) -> int:
     """The angle to turn *paths* by on screen: DISPLAY_ROTATION for an i1iO
     chart's pages while i1iO support is on, 0 for every other chart. With
@@ -331,6 +346,9 @@ def display_rotation_for(paths: Any) -> int:
     if not i1io_enabled():
         return 0
     if not pages_are_i1io_chart(paths):
+        return 0
+    if chart_is_landscape(paths):
+        # a chart of the redesign: its pages ARE the sheet as it lies on the table
         return 0
     try:
         from core.file_manager import sheet_of_chart

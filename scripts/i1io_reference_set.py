@@ -30,7 +30,7 @@ parts are compared only where the environment is the one recorded (named in
 
     python scripts/i1io_reference_set.py record --ref NEW_FOLDER [--keep NEW_FOLDER]
     python scripts/i1io_reference_set.py compare [--ref tests/data/i1io_4383_reference]
-                                                 [--only GLOB]
+                                                 [--only GLOB] [--landscape]
 
 ``compare`` exits 1 on any difference and names every one. Settings are sandboxed: without
 ``CHROMIQ_SETTINGS_FILE`` the tool sets one inside a temporary folder it removes again.
@@ -235,13 +235,38 @@ def _table(sheet: dict, work: Path) -> dict:
             "violations": [str(v) for v in sim.violations]}
 
 
+#: the `.ti2` keyword of the redesign's landscape charts (`page_frame.FRAME_KEYWORD`)
+FRAME_KEYWORD = "CHROMIQ_I1IO_FRAME"
+
+
+def _frame_of_text(text: str) -> str:
+    for line in text.splitlines():
+        parts = line.strip().split(None, 1)
+        if len(parts) == 2 and parts[0] == FRAME_KEYWORD:
+            return parts[1].strip().strip('"')
+    return "upright"
+
+
+def _unmarked(text: str) -> str:
+    return "".join(ln for ln in text.splitlines(keepends=True)
+                   if not ln.startswith(FRAME_KEYWORD))
+
+
 def build_record(name: str, spec: dict, work: Path, keep: "Path | None" = None,
-                 tweak=None) -> "tuple[dict, dict]":
+                 tweak=None, landscape: bool = False) -> "tuple[dict, dict]":
     """Build case *name* in *work* (a new folder) and return (its record, its texts:
     the four text files and the table's lines)."""
     _paths()
     import _i1io_baseline as base
     out = work / "chart"
+    if landscape:
+        # as the app builds an i1iO chart: a landscape chart (the redesign)
+        inner = tweak
+
+        def tweak(kw, inner=inner):
+            kw = (inner(kw) or kw) if inner is not None else kw
+            kw["i1io_landscape"] = True
+            return kw
     files = base.build_case(name, spec, out, tweak)
     rec: dict = {"files": {}, "pages": []}
     texts: dict = {}
@@ -253,6 +278,16 @@ def build_record(name: str, spec: dict, work: Path, keep: "Path | None" = None,
         rec["files"][f] = {"full": base.digest(p, fonts=True),
                            "no_fonts": base.digest(p, fonts=False)}
         texts[f] = p.read_text(encoding="utf-8")
+        if f == "chart.ti2":
+            rec["frame"] = _frame_of_text(texts[f])
+            if rec["frame"] != "upright":
+                # the same digests with the frame's keyword taken out: a landscape
+                # chart of the redesign is the 4.3.83 chart plus that one line
+                plain = out / "unmarked.ti2"
+                plain.write_text(_unmarked(texts[f]), encoding="utf-8")
+                rec["files"][f]["full_unmarked"] = base.digest(plain, fonts=True)
+                rec["files"][f]["no_fonts_unmarked"] = base.digest(plain, fonts=False)
+                plain.unlink()
     tiffs = sorted(p for p in files if p.suffix.lower() in (".tif", ".tiff"))
     for t in tiffs:
         info, arr = _pixels(t)
@@ -405,23 +440,43 @@ def compare_record(name: str, want: dict, got: dict, env_ref: dict, env_now: dic
     if not same_pixels:
         skipped.append(f"{name}: page pixels and font-dependent file fields "
                        f"(Pillow/FreeType {env_now['pixels']} != {env_ref['pixels']})")
+    # A LANDSCAPE CHART OF THE REDESIGN against an upright reference (4.3.83): its pages
+    # must be the reference's turned a quarter turn clockwise, its `.ti2` the reference's
+    # plus the frame's keyword, its preview the same picture shown without a turn
+    turned = (got.get("frame", "upright") == "landscape"
+              and want.get("frame", "upright") == "upright")
     for f in TEXT_FILES:
         w, g = want["files"].get(f), got["files"].get(f)
         if (w is None) != (g is None):
             diffs.append(f"{name}: {f} {'missing' if g is None else 'appeared'}")
-        elif w is not None and w[key] != g[key]:
-            diffs.append(f"{name}: {f} differs ({key})")
+        elif w is not None:
+            wk = w.get(key + "_unmarked", w[key])
+            gk = g.get(key + "_unmarked", g[key])
+            if wk != gk:
+                diffs.append(f"{name}: {f} differs ({key})")
+    if got.get("frame", "upright") != want.get("frame", "upright") and not turned:
+        diffs.append(f"{name}: frame {got.get('frame')} != {want.get('frame')}")
     wp, gp = want["pages"], got["pages"]
     if [p["name"] for p in wp] != [p["name"] for p in gp]:
         diffs.append(f"{name}: pages {[p['name'] for p in gp]} != {[p['name'] for p in wp]}")
     for a, b in zip(wp, gp):
-        if a["shape"] != b["shape"] or a["dtype"] != b["dtype"]:
+        shape = list(a["shape"])
+        if turned:
+            shape[0], shape[1] = shape[1], shape[0]
+        if shape != b["shape"] or a["dtype"] != b["dtype"]:
             diffs.append(f"{name}: {a['name']} is {b['shape']} {b['dtype']}, "
                          f"was {a['shape']} {a['dtype']}")
-        elif same_pixels and a["pixels"] != b["pixels"]:
+        elif same_pixels and (a["pixels_rot90cw"] if turned else a["pixels"]) != b["pixels"]:
             diffs.append(f"{name}: {a['name']} pixels differ")
     if same_preview:
-        if want["preview"] != got["preview"]:
+        wv, gv = dict(want["preview"] or {}), dict(got["preview"] or {})
+        if turned:
+            # shown as it lies on the table either way: turned on screen (4.3.83)
+            # or turned in the file (the redesign); the picture is the same
+            wv.pop("rotation", None)
+            if gv.pop("rotation", 0) != 0:
+                diffs.append(f"{name}: a landscape chart is turned again on screen")
+        if wv != gv:
             diffs.append(f"{name}: preview differs: {got['preview']} != {want['preview']}")
     elif want["preview"] is not None:
         skipped.append(f"{name}: preview (Qt {env_now['preview']} != {env_ref['preview']})")
@@ -434,18 +489,22 @@ def compare_record(name: str, want: dict, got: dict, env_ref: dict, env_now: dic
 
 
 def compare_case(name: str, ref: Path = DEFAULT_REF, doc: "dict | None" = None,
-                 tweak=None) -> "tuple[list[str], list[str]]":
-    """Build case *name* in this tree and compare it with the reference."""
+                 tweak=None, landscape: bool = False) -> "tuple[list[str], list[str]]":
+    """Build case *name* in this tree and compare it with the reference. *landscape*:
+    built as the app builds an i1iO chart since the redesign (a landscape chart: the
+    reference's pages turned, its `.ti2` plus the frame's keyword, the same preview)."""
     _paths()
     _enable_i1io()
     doc = doc or load(ref)
     want = doc["cases"][name]
     with tempfile.TemporaryDirectory(prefix="chromiq-i1io-ref-") as tmp:
-        got, _texts = build_record(name, want["spec"], Path(tmp) / name, tweak=tweak)
+        got, _texts = build_record(name, want["spec"], Path(tmp) / name, tweak=tweak,
+                                   landscape=landscape)
     return compare_record(name, want, got, doc["environment"], environment())
 
 
-def compare(ref: Path = DEFAULT_REF, only: "str | None" = None, log=print) -> int:
+def compare(ref: Path = DEFAULT_REF, only: "str | None" = None, log=print,
+            landscape: bool = False) -> int:
     doc = load(ref)
     if doc.get("schema") != SCHEMA:
         log(f"reference schema {doc.get('schema')} is not {SCHEMA}")
@@ -456,7 +515,7 @@ def compare(ref: Path = DEFAULT_REF, only: "str | None" = None, log=print) -> in
     diffs: "list[str]" = [f"case list differs: {n}" for n in stray]
     skipped: "list[str]" = []
     for i, name in enumerate(names, 1):
-        d, s = compare_case(name, ref, doc)
+        d, s = compare_case(name, ref, doc, landscape=landscape)
         diffs += d
         skipped += s
         log(f"[{i}/{len(names)}] {name}: {'SAME' if not d else 'DIFFERS'}")
@@ -478,6 +537,8 @@ def main(argv=None) -> int:
     c = sub.add_parser("compare", help="build the set in this tree and compare")
     c.add_argument("--ref", type=Path, default=DEFAULT_REF)
     c.add_argument("--only", help="only the cases matching this pattern")
+    c.add_argument("--landscape", action="store_true",
+                   help="build as the app builds an i1iO chart since the redesign")
     a = ap.parse_args(argv)
     made = _sandbox_settings()
     try:
@@ -485,7 +546,7 @@ def main(argv=None) -> int:
             doc = record(a.ref.resolve(), a.keep.resolve() if a.keep else None, a.only)
             print(f"recorded {len(doc['cases'])} case(s) into {a.ref}")
             return 0
-        return compare(a.ref.resolve(), a.only)
+        return compare(a.ref.resolve(), a.only, landscape=a.landscape)
     finally:
         if made is not None:
             shutil.rmtree(made, ignore_errors=True)

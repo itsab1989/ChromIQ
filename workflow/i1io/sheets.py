@@ -398,6 +398,14 @@ def _compose(si: SheetInfo) -> "list[Path]":
     first = _page_tags(si.pages[0])
     dtype = np.dtype(first["dtype"])
     shape = first["shape"]
+    # A LANDSCAPE CHART OF THE REDESIGN: its pages are turned a quarter turn; the
+    # pieces go onto the sheet as the upright pages 4.3.83 put there
+    # (`page_frame.unturn_array`, lossless), so every sheet is 4.3.83's
+    from workflow.i1io.support import chart_is_landscape
+    from workflow.layout_engine import page_frame
+    landscape = chart_is_landscape(si.pages)
+    if landscape:
+        shape = (shape[1], shape[0]) + tuple(shape[2:])
     n = shape[2] if len(shape) == 3 else 1
     res = first["resolution"]
     res = res[0] / res[1] if isinstance(res, tuple) else float(res)
@@ -441,6 +449,8 @@ def _compose(si: SheetInfo) -> "list[Path]":
                 sheet[y:y + 512] = paper
             for page, place in si.pages_of(k):
                 arr = tifffile.imread(str(si.pages[page]))
+                if landscape:
+                    arr = page_frame.unturn_array(arr)
                 if arr.ndim == 2:
                     arr = arr[:, :, None]
                 if arr.shape != (shape[0], shape[1], n) or arr.dtype != dtype:

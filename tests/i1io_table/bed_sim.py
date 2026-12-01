@@ -95,6 +95,12 @@ class Laid:
             im.seek(frame)
             dpi = im.info.get("dpi") or (150.0, 150.0)
             px = np.asarray(im.convert("RGB"))
+        # a landscape chart of the redesign is PRINTED upright, as every print route
+        # hands it to the printer (`workflow.print_frame`, decision B1)
+        from workflow import print_frame
+        if print_frame.is_landscape_i1io_page(path):
+            from workflow.layout_engine import page_frame
+            px = page_frame.unturn_array(px)
         if size_mm is None:
             size_mm = (px.shape[1] / float(dpi[0]) * 25.4, px.shape[0] / float(dpi[1]) * 25.4)
         return cls(px, float(size_mm[0]), float(size_mm[1]))
