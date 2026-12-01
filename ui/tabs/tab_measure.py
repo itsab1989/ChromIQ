@@ -1530,6 +1530,19 @@ def guided_fixed_option_labels(all_opts) -> "list[str]":
     return [o.label for o in all_opts if o.key not in GUIDED_CHARTREAD_KEYS]
 
 
+def _sync_option_widget(opt) -> None:
+    """`_ChartreadOption.sync_widget_enabled` for any option row object (the
+    stand-in rows of older tests have only `checkbox` and `widget`)."""
+    w = getattr(opt, "widget", None)
+    cb = getattr(opt, "checkbox", None)
+    if w is None or cb is None:
+        return
+    try:
+        w.setEnabled(cb.isEnabled() and cb.isChecked())
+    except RuntimeError:          # a widget gone with its panel
+        pass
+
+
 @dataclass
 class _ChartreadOption:
     """One chartread option row with enable-checkbox and optional value widget."""
@@ -1563,6 +1576,21 @@ class _ChartreadOption:
         if val is None:
             return [self.flag]
         return [self.flag, str(val)]
+
+    def sync_widget_enabled(self, *_args) -> None:
+        """The value box is usable exactly when its checkbox is enabled AND
+        ticked, whatever path changed either of them.
+
+        Knut, 2026-12-01: on entering the Measure tab "Spectral filter type
+        (-F)" was unticked while its list beside it was enabled and clickable.
+        `TabMeasure._apply_cr30_dead_options` (every chart load, every
+        per-target settings load) gave the value box `setEnabled(True)` for
+        any non-CR30 chart whatever the tick said, and the Guided/Manual
+        mirror ticks a twin with its signals blocked, so its own `toggled`
+        never reached the box. Every such path now ends here instead of
+        setting the box itself (tests/test_an_option_value_follows_its_
+        checkbox.py)."""
+        _sync_option_widget(self)
 
     def _read_widget(self):
         if isinstance(self.widget, (QSpinBox, QDoubleSpinBox)):
@@ -2833,9 +2861,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 if opt.key not in self.CR30_DEAD_OPTIONS:
                     continue
                 opt.suppressed = is_cr30
-                for w in (opt.checkbox, opt.widget, opt.row_widget):
+                # The checkbox and the row follow the instrument; the value box
+                # follows its checkbox (Knut 2026-12-01: a `setEnabled(True)`
+                # here on the box itself left an unticked -F list clickable).
+                for w in (opt.checkbox, opt.row_widget):
                     if w is not None:
                         w.setEnabled(not is_cr30)
+                _sync_option_widget(opt)
                 if opt.checkbox is not None:
                     opt.checkbox.setToolTip(why if is_cr30 else "")
         if table_on:
@@ -3032,6 +3064,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         for _w, _why, opt in self._table_dead_widgets():
             if opt is not None and not is_cr30:
                 opt.suppressed = False
+            if opt is not None:
+                # the snapshot's value box state may predate a tick that a
+                # settings load changed meanwhile: it follows its checkbox
+                _sync_option_widget(opt)
 
     #: the table's OWN saved "-p" default (Save as Defaults with a table chart loaded, the
     #: offer after a clean strip measurement, Preferences > Beta); separate from the hand
@@ -4219,7 +4255,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
             if opt.widget is not None:
                 opt.widget.setEnabled(False)
-                cb.toggled.connect(opt.widget.setEnabled)
+                cb.toggled.connect(opt.sync_widget_enabled)
                 row.addWidget(cb, stretch=1)
                 row.addWidget(opt.widget)
             else:
@@ -4246,7 +4282,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 if opt.widget is not None:
                     opt.widget.setValue(
                         float(self._settings.get("measure_tolerance_value", 1.0)))
-                    opt.widget.setEnabled(opt.checkbox.isChecked())
+                    _sync_option_widget(opt)
             # NO `else: hide the row` HERE, deliberately. Every key in
             # GUIDED_CHARTREAD_KEYS gets a row, and `_collect_guided` builds
             # every option Guided owns — so hiding one would put a flag on the
@@ -4858,7 +4894,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             opt.checkbox = cb
             if opt.widget is not None:
                 opt.widget.setEnabled(False)
-                cb.toggled.connect(opt.widget.setEnabled)
+                cb.toggled.connect(opt.sync_widget_enabled)
                 row.addWidget(cb, stretch=1)
                 row.addWidget(opt.widget)
             else:
@@ -26588,6 +26624,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 continue
             _pair(opt.checkbox, twin.checkbox)
             _pair(opt.widget, twin.widget)
+            # The mirror ticks the twin with its signals blocked, so the
+            # twin's own `toggled` never reaches its value box: each tick
+            # re-checks the other module's box as well (Knut 2026-12-01).
+            if opt.checkbox is not None and twin.checkbox is not None:
+                opt.checkbox.toggled.connect(twin.sync_widget_enabled)
+                twin.checkbox.toggled.connect(opt.sync_widget_enabled)
 
     def _sync_overlay_checkboxes(self, checked: bool) -> None:
         """Keep the guided + manual 'Show overlay' boxes in step (#134)."""
