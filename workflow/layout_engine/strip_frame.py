@@ -27,6 +27,12 @@ from __future__ import annotations
 
 from typing import Iterable
 
+# THE ONE PLACE FOR THE QUARTER TURN: with Left the strip frame IS the upright page the
+# 4.3.83 i1iO build draws (decision B3), and the page is the landscape sheet, so every
+# Left formula below is `page_frame`'s; this module only says which applies (review of
+# the i1iO redesign, 2026-12-02: the turn was written out twice, here and there).
+from . import page_frame as _pf
+
 TOP = "top"
 LEFT = "left"
 #: the values of `Geom.strip_label_side` / `LayoutRecipe.strip_label_side`
@@ -35,9 +41,8 @@ DEFAULT = TOP
 
 _EDGES = ("top", "right", "bottom", "left")
 #: Left: the page edge a strip-frame edge lands on (a quarter turn clockwise)
-_PAGE_EDGE_OF_STRIP_EDGE = {"top": "right", "right": "bottom", "bottom": "left",
-                            "left": "top"}
-_STRIP_EDGE_OF_PAGE_EDGE = {v: k for k, v in _PAGE_EDGE_OF_STRIP_EDGE.items()}
+_PAGE_EDGE_OF_STRIP_EDGE = _pf.LANDSCAPE_EDGE_OF_UPRIGHT
+_STRIP_EDGE_OF_PAGE_EDGE = _pf.UPRIGHT_EDGE_OF_LANDSCAPE
 
 
 def side_of(value) -> str:
@@ -55,11 +60,6 @@ def _check(side) -> str:
     if side not in SIDES:
         raise ValueError(f"unknown strip label position {side!r}")
     return side
-
-
-def _neg(v: float) -> float:
-    # 0.0 - v, never -0.0 (a stored "-0.0" would read as a change)
-    return 0.0 - float(v)
 
 
 # ---- sizes ------------------------------------------------------------------------------
@@ -83,7 +83,7 @@ def page_point(side: str, x: float, y: float, w: float, h: float
     """Point (*x*, *y*) of a strip frame *w* x *h*, on the page."""
     if _check(side) == TOP:
         return x, y
-    return h - y, x
+    return _pf.landscape_of_upright(x, y, h)
 
 
 def strip_point(side: str, X: float, Y: float, w: float, h: float
@@ -91,7 +91,7 @@ def strip_point(side: str, X: float, Y: float, w: float, h: float
     """Page point (*X*, *Y*), in the strip frame *w* x *h* (the inverse of `page_point`)."""
     if _check(side) == TOP:
         return X, Y
-    return Y, h - X
+    return _pf.upright_of_landscape(X, Y, h)
 
 
 def page_rect(side: str, rect, w: float, h: float):
@@ -139,14 +139,14 @@ def page_move(side: str, dx: float, dy: float) -> "tuple[float, float]":
     """A move in the strip frame, as a move on the page."""
     if _check(side) == TOP:
         return dx, dy
-    return _neg(dy), float(dx)
+    return _pf.landscape_move_of_upright(dx, dy)
 
 
 def strip_move(side: str, dX: float, dY: float) -> "tuple[float, float]":
     """A move on the page, as a move in the strip frame."""
     if _check(side) == TOP:
         return dX, dY
-    return float(dY), _neg(dX)
+    return _pf.upright_move_of_landscape(dX, dY)
 
 
 # ---- edges and margins ------------------------------------------------------------------
@@ -173,16 +173,14 @@ def page_margins(side: str, margins: "Iterable[float]"):
     """Strip-frame margins (top, right, bottom, left) as page margins (same order)."""
     if _check(side) == TOP:
         return margins
-    m = dict(zip(_EDGES, margins))
-    return tuple(m[strip_edge(side, e)] for e in _EDGES)
+    return _pf.landscape_margins_of_upright(margins)
 
 
 def strip_margins(side: str, margins: "Iterable[float]"):
     """Page margins (top, right, bottom, left) as strip-frame margins (same order)."""
     if _check(side) == TOP:
         return margins
-    m = dict(zip(_EDGES, margins))
-    return tuple(m[page_edge(side, e)] for e in _EDGES)
+    return _pf.upright_margins_of_landscape(margins)
 
 
 # ---- build kwargs -----------------------------------------------------------------------
@@ -236,7 +234,9 @@ def page_px_rect(side: str, r: dict, strip_h_px: int) -> dict:
         return r
     out = dict(r)
     x, y, w, h = int(r["x"]), int(r["y"]), int(r["w"]), int(r["h"])
-    out["x"], out["y"], out["w"], out["h"] = int(strip_h_px) - (y + h), x, h, w
+    c0, r0, c1, r1 = _pf.landscape_px_box_of_upright((x, y, x + w, y + h),
+                                                     int(strip_h_px))
+    out["x"], out["y"], out["w"], out["h"] = c0, r0, c1 - c0, r1 - r0
     return out
 
 
