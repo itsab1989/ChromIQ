@@ -1165,7 +1165,16 @@ class _RunComboBox(_AnnouncingComboBox):
             self._order_note.link_activated.connect(self._on_order_link)
 
     def _on_order_link(self) -> None:
+        # The list is closed first, and the window opens from the event
+        # loop, never inside the click's own delivery to the popup (the
+        # preset note's link does the same, `_open_builtin_presets_shown_soon`):
+        # Change Order runs a modal exec(), and a nested event loop inside a
+        # popup child's mouseReleaseEvent is the crash class CLAUDE.md names.
         self.hidePopup()
+        from PyQt6.QtCore import QTimer
+        QTimer.singleShot(0, self._emit_order_requested)
+
+    def _emit_order_requested(self) -> None:
         self.order_requested.emit()
 
     def set_order_link(self, wanted: bool) -> None:

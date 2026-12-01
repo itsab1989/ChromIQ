@@ -748,6 +748,31 @@ def test_cancel_writes_nothing(bar, monkeypatch, qapp):
     assert _texts(b._run_combo)[0] == "Run 1 (overwrite)"
 
 
+def test_the_window_opens_after_the_click_not_inside_it(bar, monkeypatch,
+                                                         qapp):
+    """Change Order's modal window opens from the event loop once the list
+    has closed, never inside the click's own delivery to the popup (as the
+    preset note's link does: a nested exec() in a popup child's
+    mouseReleaseEvent is the crash class CLAUDE.md names)."""
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtTest import QTest
+    from ui.dialogs.run_order_dialog import RunOrderDialog
+    opened = []
+    monkeypatch.setattr(RunOrderDialog, "exec",
+                        lambda dlg: opened.append(1) or 0)
+    b, ctl, p = bar
+    c = b._run_combo
+    c.showPopup()
+    qapp.processEvents()
+    note = _note(b)
+    QTest.mouseClick(note, Qt.MouseButton.LeftButton,
+                     Qt.KeyboardModifier.NoModifier, _link_point(note))
+    assert opened == [], "the window opened inside the click's delivery"
+    assert not c.view().isVisible()                 # the list closed first
+    qapp.processEvents()
+    assert opened == [1]
+
+
 def test_apply_reorders_the_list_and_is_not_a_target_change(bar, monkeypatch,
                                                              qapp):
     b, ctl, p = bar
