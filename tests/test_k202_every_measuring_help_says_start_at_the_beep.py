@@ -19,9 +19,14 @@ import inspect
 
 def test_each_measuring_step_of_the_cards_carries_the_note():
     from ui.dialogs import welcome_dialog as W
-    src = inspect.getsource(W)
-    assert src.count("_beep_note())") == 3
+    # Counted on the cards rather than in the source (2026-12-02: the
+    # measuring steps now carry the instrument notes after it, so the call is
+    # no longer always the last item of its tuple).
     title, text = W._beep_note()
+    carrying = [wf["key"] for wf in W.WORKFLOWS for step in wf["steps"]
+                if len(step) > 3 and (title, text) in tuple(step[3])]
+    assert sorted(carrying) == ["first_profile", "measure_existing",
+                                "print_chart"]
     assert title == "When to start sliding"
     for name in ("i1Pro", "i1Pro 3", "ColorMunki", "CR30", "SpectroScan"):
         assert name in text

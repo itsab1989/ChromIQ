@@ -718,6 +718,116 @@ def _turned_rows():
     ]
 
 
+def _setting_on(key: str) -> bool:
+    """A Preferences switch, read lazily like `turned_export_on`; any trouble
+    reading it answers False, the guide as it was."""
+    try:
+        from core.settings import AppSettings
+        return bool(AppSettings().get(key, False))
+    except Exception:  # noqa: BLE001 — the guide must never fail on a setting
+        return False
+
+
+def _instrument_beta_rows():
+    """The files of the measurement-condition and instrument Betas, each
+    listed only while its switch is on (Knut, 2026-12-01: the help cards must
+    say where the files of each measure mode and instrument go). With every
+    switch off the guide is exactly 4.3.87's."""
+    rows = []
+    if _setting_on("i1pro3_conditions_beta"):
+        rows += [
+            ("conditions/<number>-M1.ti3, <number>-M2.ti3", "runs/runN/conditions",
+             tr("Beta, with “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
+                "from every scan” on. The same measurement in the two other "
+                "conditions: {name}.ti3 holds the one you chose (with the "
+                "i1Pro 2 dual scan always M0). The number is worked out from "
+                "the readings of {name}.ti3, so a pair always belongs to "
+                "exactly those readings. Build Profile's “Build from” "
+                "chooses which one the profile is built from. Verifications "
+                "keep theirs in runs/runN/verifications/conditions."),
+             tr("Measure tab (beta option)")),
+            ("dual_scan/{name}.passes.json", "runs/runN/dual_scan",
+             tr("Beta, i1Pro 2 dual scan only. The record of both passes of "
+                "every strip, which ChromIQ needs to continue the measurement "
+                "and to work out M1 and M2. It holds no serial number."),
+             tr("Measure tab (beta option)")),
+        ]
+    from workflow.i1io.support import i1io_enabled
+    if i1io_enabled():
+        rows += [
+            ("{name}.i1io.json", "runs/runN",
+             tr("Beta. The side file of a chart for the X-Rite i1iO table: "
+                "where every patch and every aiming mark lies on the sheet. "
+                "The table cannot measure the chart without it, so keep it "
+                "beside the chart."),
+             tr("Create Chart (beta option)")),
+            ("i1io-table/<date-time>/session.log …", "runs/runN/i1io-table",
+             tr("Beta. One folder for every start of the i1iO table, with the "
+                "table's raw readings and its session.log, the diagnostics "
+                "file ChromIQ asks you to send if anything went wrong. Not "
+                "in cache/, because the raw readings cannot be made "
+                "again."),
+             tr("Measure tab (beta option)")),
+        ]
+    from workflow.isis.support import isis_enabled
+    if isis_enabled():
+        rows += [
+            ("{name}.isis.json", "runs/runN",
+             tr("Beta. The side file of a chart for the X-Rite i1iSis: where "
+                "everything lies on each page, the grid and the bar code "
+                "text."),
+             tr("Create Chart (beta option)")),
+            ("{name}-i1profiler-isis.txf, -i1profiler-isis.order.json",
+             "runs/runN/exports",
+             tr("Beta. The chart for i1Profiler's Test Chart page, and the "
+                "order file with which the IMPORT module pairs i1Profiler's "
+                "measurement with the chart's patches."),
+             tr("Create Chart (beta option)")),
+        ]
+    from workflow.barbieri.support import barbieri_enabled
+    if barbieri_enabled():
+        rows += [
+            ("{name}.barbieri.json", "runs/runN",
+             tr("Beta. The side file of a chart for the Barbieri Spectro "
+                "100xy: every page's grid, the order in which the patches "
+                "are read, and the check patches. The IMPORT module needs it "
+                "to pair Spectro32's files with the chart."),
+             tr("Create Chart (beta option)")),
+        ]
+    try:
+        from workflow.fd9.support import fd9_enabled
+        fd9 = fd9_enabled()
+    except Exception:  # noqa: BLE001
+        fd9 = False
+    if fd9:
+        rows += [
+            ("fd9-sessions/<session>/", "runs/runN",
+             tr("Beta. What the FD-9 sent during each start: what a Resume "
+                "continues from, and what a fault is looked into with. A "
+                "session that saved nothing is removed, except the newest "
+                "one."),
+             tr("Measure tab (beta option)")),
+        ]
+    if _setting_on("ruler_check_beta"):
+        rows += [
+            ("ruler_diagnostics_*.json", "runs/runN/reports",
+             tr("Beta, with the Ruler Check on. One file for every "
+                "measurement session: the ruler data of each strip, to send "
+                "to the project. Nothing personal is in it."),
+             tr("Measure tab (beta option)")),
+        ]
+    if _setting_on("profile_engine_beta"):
+        rows += [
+            ("colprof-comparison.icc", "runs/runN",
+             tr("Beta, with the ChromIQ profile engine on. The profile "
+                "ArgyllCMS's colprof builds from the same measurement, kept "
+                "beside the engine's {name}.icc so you can compare the two. "
+                "Nothing installs it by itself."),
+             tr("Build Profile (beta option)")),
+        ]
+    return rows
+
+
 def _rows(turned: "bool | None" = None):
     """Groups of (file, folder, description, origin) rows, grouped by where
     they live (folder-first since #127). Lazily built so the tr() calls run
@@ -770,6 +880,7 @@ def _rows(turned: "bool | None" = None):
                     "pieces. Always safe to delete."),
                  tr("Create Chart, Print Chart (beta option)")),
             ]
+    beta_rows = _instrument_beta_rows()
     return [
         (tr("The three files that matter"), [
             ("{name}_01.tif, {name}_02.tif …", "runs/runN", tr("The printable chart pages. Print these."), tr("Create Chart")),
@@ -832,6 +943,8 @@ def _rows(turned: "bool | None" = None):
             ("{name}-verify.print.json", "runs/runN/verifications", tr("How that sheet was printed: through the profile or raw, with which rendering intent, by which route, and which profile file. ChromIQ writes one beside any chart you print, and on a verification run the Measurement Report reads it so that it can state how a check was produced rather than assuming it. A dated check keeps its own copy in that date's chart/ folder."), tr("Print Chart")),
             ("report_*.json", "runs/runN/verifications/<date>/reports", tr("The accuracy report for that one dated check. The Measurement Report tool trends the checks of a verification run over time, entirely separately from the profiling measurement above, so you can watch a profile hold up, or change, month after month."), tr("Measure tab (Run type = Verification)")),
         ]),
+        *([(tr("Measurement conditions and instrument Betas"), beta_rows)]
+          if beta_rows else []),
         (tr("Standards, limits and reference data, outside your projects"), [
             ("iso12647.json", "compliance/ (ChromIQ's settings folder)", tr("Your own ISO 12647-7 and 12647-8 limit values, if you hold a copy of the standards and typed them in. A number in it takes the place of the value ChromIQ ships for that row; a row that standard puts no limit on reads “–” in the Report limits table, and the file does not change that. Put it in place from the Report limits window, under “Reference values…”, which also writes you an empty template to fill in. Deleting it puts back what ChromIQ ships and changes nothing else."), tr("Reference values window")),
             ("FOGRA39 … FOGRA60, SOURCE.json", "(inside the ChromIQ application)", tr("The eleven Fogra reference sets ChromIQ ships, named FOGRA39_MW3_Subset.txt through FOGRA60_MW3_Subset.txt: tables of the colours a named printing condition aims for. SOURCE.json records where each one came from, the terms it travels under, and its checksum, which is re-read on every run so “distributed unmodified” is checkable rather than promised. These are reference data, not limits: a reference says what a colour should BE, a limit set says how far off it may be."), tr("Bundled with ChromIQ")),

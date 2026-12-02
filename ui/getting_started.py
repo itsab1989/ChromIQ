@@ -35,20 +35,28 @@ def getting_started_card_subtitle() -> str:
 # 1. The areas of the interface
 # ---------------------------------------------------------------------------
 
+def _run_list_sentence() -> str:
+    """The run list's descriptions (4.3.78) and its Change Order line
+    (4.3.83), in the words the list itself uses."""
+    return tr("The open “Profile run” list shows each run's description, "
+              "and its last line opens Change Order.")
+
+
 def _areas() -> "list[tuple[str, str, str]]":
     """(area, where it is, what it is for)."""
     return [
         (tr("Masthead"), tr("across the top"),
-         tr("ChromIQ's name in the middle. On the LEFT two buttons that act on "
-            "the whole app: “Open Project” and “Open Chart File (.ti2)” — "
-            "open a chart there and Create Chart, Print Chart and Measure all "
-            "show it. On the RIGHT “Tools”, “Preferences” and “?”, which opens "
-            "this window. The two on the left are unavailable while a "
-            "measurement is running.")),
+         tr("ChromIQ's name in the middle. On the LEFT three buttons that act "
+            "on the whole app: “Open Project”, “Open Chart File (.ti2)” "
+            "(open a chart there and Create Chart, Print Chart and Measure "
+            "all show it) and “Close Project”. On the RIGHT “Tools”, "
+            "“Preferences” and “?”, which opens this window. The buttons on "
+            "the left are unavailable while a measurement is running.")),
         (tr("Profile-run bar"), tr("in the middle of the masthead"),
          tr("The most important control in ChromIQ: it decides what every tab "
             "acts on. “Profile run”, “Run type”, “Verification”, an ⓘ, and the "
-            "“Restore Used Chart”, “Duplicate” and “Delete” buttons.")),
+            "“Restore Used Chart”, “Duplicate” and “Delete” buttons.")
+         + " " + _run_list_sentence()),
         (tr("Location being edited"), tr("just under the Profile-run bar"),
          tr("The exact folder the next action will write to. When you are not "
             "sure where something will land, read this line.")),
@@ -110,7 +118,9 @@ def _steps() -> "list[tuple[str, str]]":
                     "you hear the beep, not at the press of its button.")
          # Knut, #182 5980576263: red and yellow, in one sentence each.
          + " " + tr("A patch outlined in red may be a misread: read it again. One "
-                    "outlined in yellow is confirmed as real: keep it.")),
+                    "outlined in yellow is confirmed as real: keep it.")
+         + " " + tr("The i1Pro 2 dual scan and the instrument Betas: see "
+                    "the card “Measure a chart I already printed”.")),
         (tr("4. Build Profile"),
          tr("Turn the measurements into an ICC profile with “Build Profile”, "
             "then install it if you want to use it straight away.")),
@@ -150,8 +160,10 @@ def _alternatives() -> "list[tuple[str, str]]":
             "start, use “Re-read Individual Strips” for particular strips, or "
             "press “Continue Measurement” if you stopped part-way.")),
         (tr("Bring in a measurement from another program"),
-         tr("Tools ▸ “Convert i1Profiler → TI3”, or browse for a .ti3 file on "
-            "Build Profile or Check & Refine.")),
+         tr("The Measure tab's IMPORT module, which files it into the run "
+            "chosen in the Profile-run bar. Or Tools ▸ “Convert i1Profiler → "
+            "TI3”, or browse for a .ti3 file on Build Profile or Check & "
+            "Refine.")),
         (tr("Check a profile"),
          tr("Check & Refine ▸ “Analyse Profile Quality”, a verification run "
             "with its measurement report, or the independent checks under "

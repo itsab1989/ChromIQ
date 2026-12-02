@@ -335,6 +335,10 @@ HOOKED_FILES = {
     # (`workflow.i1io.left_layout.furniture_of`) in words only; it is asked only
     # for a chart whose recipe says "Strip label position" Left, the i1iO's
     "workflow/warning_frame.py",
+    # 2026-12-02 (Knut: the help cards carry the table's steps): the welcome
+    # window's i1iO note names the chart's side file, ".i1io.json", in its
+    # text. Text only; nothing there opens or reads it.
+    "ui/dialogs/welcome_dialog.py",
 }
 
 

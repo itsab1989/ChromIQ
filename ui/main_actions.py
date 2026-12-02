@@ -122,6 +122,8 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
         tr("Measure ▸ “Start Measurement”."),
         tr("Patch by patch, with that option ticked."),
         tr("Tools ▸ “Read single patches” for readings outside a chart."),
+        tr("The i1iO table and the FD-9 (Betas): “Start Measurement” "
+           "drives the device."),
     ]),
     (tr("Add to an existing measurement"), [
         tr("Tick “Refine / resume existing measurement (-r)” before you start."),
@@ -131,7 +133,8 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
     (tr("Bring in a measurement made elsewhere"), [
         tr("Tools ▸ “Convert i1Profiler → TI3”."),
         tr("Build Profile ▸ browse for a .ti3 file."),
-        tr("Check & Refine ▸ “Load Measurement”."),
+        tr("Check & Refine ▸ “.ti3 test data file:”."),
+        tr("Measure ▸ IMPORT (any run type but Calibration)."),
     ]),
     (tr("Build a profile"), [
         tr("Build Profile ▸ “Build Profile”."),
@@ -142,6 +145,10 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
         tr("A verification run, with its measurement report."),
         tr("Tools ▸ “Verify a profile (independent check)”, “Verify against reference” or “Inspect a "
         "profile”."),
+    ]),
+    (tr("Change the order of the runs"), [
+        tr("The last line of the open “Profile run” list. Run numbers and "
+           "folders stay as they are."),
     ]),
     (tr("Delete a run"), [
         tr("The Profile-run bar ▸ “Delete”, with Run type = Profiling."),
@@ -187,9 +194,6 @@ CANNOT_ROWS: "list[tuple[str, str]]" = [
     (tr("Rename a run, or a verification date"),
      tr("Run numbers and verification dates are what identify them, so they are "
      "not free text. Rename the project instead.")),
-    (tr("Reorder runs"),
-     tr("Run numbers follow their position, and are renumbered automatically when "
-     "one is deleted.")),
     (tr("Move a run into another project"),
      tr("Move the folder yourself in {manager}.").format(
          manager=file_manager_name())),

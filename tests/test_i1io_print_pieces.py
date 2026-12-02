@@ -500,8 +500,12 @@ def test_the_file_guide_lists_the_sheets_with_the_beta_only():
     with_it = names()
     assert "{name}-sheets.json" in with_it
     U.set_enabled_for_this_process(False)
+    # 2026-12-02: the guide's Beta group lists the table's side file and its
+    # session folders too, with the Beta only.
     assert with_it - names() == {"{name}-sheets.json",
-                                 "{name}-sheet_01.tif, {name}-sheet_02.tif …"}
+                                 "{name}-sheet_01.tif, {name}-sheet_02.tif …",
+                                 "{name}.i1io.json",
+                                 "i1io-table/<date-time>/session.log …"}
 
 
 # ---- only the chart that was opened (the final review, S1 and A2) --------------------------------
