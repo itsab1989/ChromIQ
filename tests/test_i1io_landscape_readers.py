@@ -187,6 +187,124 @@ def test_the_legend_keep_out_covers_the_same_pixels(qapp, charts, name):
             assert got == pytest.approx(want)
 
 
+# ---- the Measure tab's patch boxes and strip rects (safety review Q5) ----------------------
+
+def _boxes_of(folder: Path):
+    from ui.tabs.tab_measure import patch_boxes_from_sidecar
+    return patch_boxes_from_sidecar(folder / "chart.ti2", 1)[0]
+
+
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_the_patch_boxes_stand_on_the_same_printed_pixels(qapp, charts, name):
+    """Every patch box the Measure tab reads (the ring on an aimed patch, the row frame,
+    the re-read marks, the overlay, click-to-jump, the hover values) is the 4.3.83 box,
+    mirrored once onto a landscape chart's picture, and holds the same printed pixels."""
+    old, new = charts[name]
+    a_old, a_new = _array(old / "chart.tif"), _array(new / "chart.tif")
+    hp = a_old.shape[0]
+    b_old, b_new = _boxes_of(old), _boxes_of(new)
+    assert b_old and set(b_old) == set(b_new)
+    for loc, r in b_old.items():
+        c0, r0, c1, r1 = _box(r)
+        assert _box(b_new[loc]) == pf.landscape_px_box_of_upright((c0, r0, c1, r1), hp)
+        C0, R0, C1, R1 = _box(b_new[loc])
+        assert 0 <= C0 < C1 <= a_new.shape[1] and 0 <= R0 < R1 <= a_new.shape[0], loc
+        assert np.array_equal(pf.turn_array(a_old[r0:r1, c0:c1]), a_new[R0:R1, C0:C1])
+
+
+def test_the_patch_boxes_of_an_old_chart_are_4383s(qapp, charts):
+    """An old chart's boxes are its `.strips.json` as recorded, nothing turned."""
+    old, _new = charts["square_A4"]
+    rec = json.loads((old / "chart.strips.json").read_text(encoding="utf-8"))
+    want = {p["loc"]: (p["x"], p["y"], p["x"] + p["w"], p["y"] + p["h"])
+            for p in rec["patches"] if int(p["page"]) == 0}
+    assert {k: _box(v) for k, v in _boxes_of(old).items()} == want
+
+
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_the_strip_rects_stand_on_the_same_printed_pixels(qapp, charts, name, tmp_path):
+    from ui.tabs.tab_measure import (engine_strip_rects_from_sidecar,
+                                     strip_rects_from_strips_json)
+    old, new = charts[name]
+    hp = _array(old / "chart.tif").shape[0]
+    r_old = strip_rects_from_strips_json(old / "chart.ti2", 1)
+    r_new = strip_rects_from_strips_json(new / "chart.ti2", 1)
+    assert r_old and len(r_old[0]) == len(r_new[0])
+    rec = json.loads((old / "chart.strips.json").read_text(encoding="utf-8"))
+    assert [_box(r) for r in r_old[0]] == [
+        (s["x"], s["y"], s["x"] + s["w"], s["y"] + s["h"])
+        for s in sorted(rec["strips"], key=lambda d: int(d["pass"]))]
+    assert [_box(r) for r in r_new[0]] == [
+        pf.landscape_px_box_of_upright(_box(r), hp) for r in r_old[0]]
+    # the engine's channels.json (what Create Chart writes beside the chart; this
+    # build does not, so the strips are recorded in a copy as the engine records them)
+    import shutil
+    got = []
+    for src in (old, new):
+        d = tmp_path / src.parent.name / src.name
+        d.mkdir(parents=True)
+        for f in ("chart.ti2", "chart.tif", "chart.i1io.json"):
+            shutil.copyfile(src / f, d / f)
+        # (Create Chart folds the .strips.json into channels.json and removes it)
+        (d / "chart.channels.json").write_text(json.dumps(
+            {"layout": {"strips": rec["strips"], "patches": rec["patches"]}}),
+            encoding="utf-8")
+        got.append(engine_strip_rects_from_sidecar(d / "chart.channels.json", 1))
+        assert {k: _box(v) for k, v in _boxes_of(d).items()} == \
+            {k: _box(v) for k, v in _boxes_of(src).items()}
+    e_old, e_new = got
+    assert e_old is not None and e_new is not None and e_new[1:] == e_old[1:]
+    assert [_box(r) for r in e_old[0][0]] == [_box(r) for r in r_old[0]]
+    assert [_box(r) for r in e_new[0][0]] == [_box(r) for r in r_new[0]]
+
+
+@pytest.mark.parametrize("name", ["square_A4_no_marks", "square_A4"])
+def test_the_ring_and_the_row_frame_of_the_tab_stand_on_their_patches(qapp, charts, name):
+    """Through the tab's own readers: the ring for 'aim at patch ...' and the row frame
+    while the table reads (`_table_aim_on_preview`, `_table_row_cells`) lie on the printed
+    patch they name, in the landscape picture."""
+    from ui.tabs.tab_measure import TabMeasure
+    old, new = charts[name]
+    a_old, a_new = _array(old / "chart.tif"), _array(new / "chart.tif")
+    hp = a_old.shape[0]
+    t = _Tab(new)
+    t._patch_boxes = [_boxes_of(new)]
+    rings = []
+
+    class _Preview:
+        def current_page(self):
+            return 0
+
+        def show_page(self, _p):
+            pass
+
+        def highlight_stripe(self, _i):
+            pass
+
+        def highlight_patch(self, page, box, mark=False):
+            rings.append((page, box, mark))
+    t._preview = _Preview()
+    t._locate_patch = TabMeasure._locate_patch.__get__(t)
+    aim = TabMeasure._table_aim_on_preview.__get__(t)
+    cells = TabMeasure._table_row_cells.__get__(t)
+    old_boxes = _boxes_of(old)
+    for pg in t._table_sheet["pages"][0]["strips"]:
+        for q in pg["patches"][:2]:
+            rings.clear()
+            aim({"page": 1, "patch": q["loc"]})
+            (_page, box, mark), = rings
+            assert not mark
+            c0, r0, c1, r1 = _box(old_boxes[q["loc"]])
+            C0, R0, C1, R1 = _box(box)
+            assert np.array_equal(pf.turn_array(a_old[r0:r1, c0:c1]), a_new[R0:R1, C0:C1])
+    rows = cells(0)
+    assert rows and all(rows)
+    for row in rows:
+        for b in row:
+            C0, R0, C1, R1 = _box(b)
+            assert 0 <= C0 < C1 <= a_new.shape[1] and 0 <= R0 < R1 <= a_new.shape[0]
+
+
 # ---- the table's targets --------------------------------------------------------------------
 
 def _table_lines(sheet: dict, work: Path) -> "tuple[list, list]":

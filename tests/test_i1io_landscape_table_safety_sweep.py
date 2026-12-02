@@ -31,8 +31,9 @@ B. NEW (RULE 1) CHARTS AT THEIR EXTREMES. Margins at 0, large offsets, every ali
 C. Every door of the quarter turn (`page_frame`, `strip_frame`, `chart.to_table_mm`,
    `table.scan.sheet_table_mm`) is the same turn.
 
-D. (xfail, strict) the Measure tab's ring on an aimed corner PATCH of a landscape chart:
-   the MUST this review found; it flips to a pass, and fails as XPASS, once fixed.
+D. the Measure tab's ring on an aimed corner PATCH of a landscape chart stands on that
+   patch: the MUST this review found (a strict xfail until the patch boxes were mirrored
+   onto the landscape picture in `tab_measure.patch_boxes_from_sidecar`).
 """
 from __future__ import annotations
 
@@ -506,12 +507,6 @@ def test_every_door_of_the_quarter_turn_is_the_same_turn():
 
 # ---- D. the Measure tab's ring on a corner PATCH (charts without aiming marks) ---------------
 
-@pytest.mark.xfail(strict=True, reason=(
-    "MUST of the safety review (2026-12-02): on a landscape chart the Measure tab's patch "
-    "boxes (`tab_measure.patch_boxes_from_sidecar`, read from the `.strips.json`, which "
-    "stays in the 4.3.83 frame) are not mirrored into the picture, so the ring for "
-    "'aim at patch ...' (`_table_aim_on_preview` -> `_locate_patch`) lies off or beside "
-    "the printed patch; `_table_point_box` (brackets, outer corners) is mirrored"))
 def test_the_ring_on_an_aimed_corner_patch_stands_on_that_patch(qapp, tmp_path):
     from PIL import Image
 

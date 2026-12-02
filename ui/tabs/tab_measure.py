@@ -686,6 +686,55 @@ def _detect_stripe_rects(tiff_path: Path) -> list[QRect]:
         return []
 
 
+def landscape_rows_of_chart(chart_path: "Path | None", n_pages: int
+                            ) -> "list[int] | None":
+    """None for a chart whose pictures are the upright pages its recorded pixel boxes
+    (``.strips.json``, ``channels.json``) are in: every chart of 4.3.83 and earlier and
+    every chart of another instrument. For a landscape i1iO chart (its `.ti2` says
+    ``CHROMIQ_I1IO_FRAME "landscape"``, `workflow.layout_engine.page_frame`), per page the
+    upright page's height in pixels (= the landscape picture's width), which every recorded
+    box is mirrored by (`page_frame.landscape_px_box_of_upright`, safety review Q5: the
+    boxes stay in the 4.3.83 frame, the picture is turned). Read from the chart's own page
+    images, else from its side file. Never raises."""
+    try:
+        if chart_path is None or n_pages < 1:
+            return None
+        from workflow.layout_engine import page_frame as _pf
+        p = Path(chart_path)
+        name = p.name
+        for suf in (".channels.json", ".strips.json", ".ti2", ".ti1"):
+            if name.lower().endswith(suf):
+                name = name[:-len(suf)]
+                break
+        ti2 = p.with_name(name + ".ti2")
+        if _pf.chart_frame(ti2) != _pf.LANDSCAPE:
+            return None
+        from core.file_manager import stem_files
+        pages = sorted(stem_files(ti2.parent, name, "*.tif"))
+        rows: "list[int]" = []
+        if len(pages) >= n_pages:
+            from PIL import Image
+            for pg in pages[:n_pages]:
+                with Image.open(pg) as im:
+                    rows.append(int(im.size[0]))
+            return rows
+        sheet = json.loads(read_text(ti2.with_name(name + ".i1io.json")))
+        dpi = float((sheet.get("generation") or {}).get("dpi") or 0)
+        h = int(round(float(sheet["paper_mm"][1]) * dpi / 25.4))
+        return [h] * n_pages if h > 0 else None
+    except Exception:      # noqa: BLE001 - a drawing aid, never a blocker
+        log.debug("i1iO landscape frame of the chart not read", exc_info=True)
+        return None
+
+
+def _landscape_qrect(r: QRect, rows: int) -> QRect:
+    """*r* (upright picture pixels) as the box of the same pixels in the landscape picture."""
+    from workflow.layout_engine import page_frame as _pf
+    x0, y0, x1, y1 = _pf.landscape_px_box_of_upright(
+        (r.x(), r.y(), r.x() + r.width(), r.y() + r.height()), rows)
+    return QRect(x0, y0, x1 - x0, y1 - y0)
+
+
 def strip_rects_from_strips_json(ti2_path: "Path | None", n_pages: int
                                  ) -> "list[list[QRect]] | None":
     """Each page's strip rects (TIFF pixels, in strip order) from the layout
@@ -709,7 +758,14 @@ def strip_rects_from_strips_json(ti2_path: "Path | None", n_pages: int
                                      int(st["w"]), int(st["h"])))
     except Exception:      # noqa: BLE001 - no geometry, no rects
         return None
-    return per if all(per) else None
+    if not all(per):
+        return None
+    # a landscape i1iO chart: the recorded (upright) rects on its turned picture
+    rows = landscape_rows_of_chart(ti2_path, n_pages)
+    if rows is not None:
+        per = [[_landscape_qrect(r, rows[pg]) for r in rects]
+               for pg, rects in enumerate(per)]
+    return per
 
 
 def patch_boxes_from_sidecar(ti2_path: Path, n_pages: int
@@ -761,6 +817,15 @@ def patch_boxes_from_sidecar(ti2_path: Path, n_pages: int
             except Exception:
                 pass
     _apply_hex_stagger(ti2_path, out)
+    # A LANDSCAPE i1iO CHART (the redesign, safety review Q5): its boxes are recorded in
+    # the upright 4.3.83 frame and its picture is turned, so every box is mirrored onto
+    # the picture once, here, for every reader (the ring on an aimed patch, the row frame,
+    # the re-read marks, the overlay, click-to-jump, the hover values)
+    if any(out):
+        rows = landscape_rows_of_chart(ti2_path, n_pages)
+        if rows is not None:
+            out = [{loc: _landscape_qrect(r, rows[pg]) for loc, r in d.items()}
+                   for pg, d in enumerate(out)]
     return out
 
 
@@ -873,6 +938,10 @@ def patch_ink_top_px_from_sidecar(ti2_path: "Path | None") -> "dict[int, float]"
     the page itself is asked, by colour, which cannot answer with a letter.
     """
     if ti2_path is None:
+        return {}
+    if landscape_rows_of_chart(ti2_path, 1) is not None:
+        # a landscape i1iO chart: its first inked ROW is recorded in the upright frame,
+        # where it is a column of the turned picture; no line is better than a wrong one
         return {}
     import json
     channels = Path(ti2_path).with_suffix(".channels.json")
@@ -1144,6 +1213,11 @@ def engine_strip_rects_from_sidecar(sidecar: Path, n_pages: int):
         return None
     if any(not p for p in per_page):
         return None
+    # a landscape i1iO chart: the recorded (upright) rects on its turned picture
+    rows = landscape_rows_of_chart(sidecar, n_pages)
+    if rows is not None:
+        per_page = [[_landscape_qrect(r, rows[pg]) for r in rects]
+                    for pg, rects in enumerate(per_page)]
     return per_page, [len(p) for p in per_page], arrow_mode
 
 
