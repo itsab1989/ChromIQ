@@ -1093,9 +1093,44 @@ def follow_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
     (`table_facts.HEX_CLEAR_MM`: no runs)."""
     square = least_margins_mm({**kw, AIM_MARKS_KEY: True, HEX_KEY: False})
     if not hex_clear_of(kw):
-        return square
-    t, _r, b, _l = least_margins_mm(kw)
-    return (t, square[1], b, square[3])
+        out = square
+    else:
+        t, _r, b, _l = least_margins_mm(kw)
+        out = (t, square[1], b, square[3])
+    return _with_numbers_below_clip_ink(kw, out)
+
+
+def _with_numbers_below_clip_ink(kw: dict, margins
+                                 ) -> "tuple[float, float, float, float]":
+    """*margins* (upright t, r, b, l) with the clip-border side (upright left)
+    raised to what the patch numbers need below the clip border's content on a
+    rule-1 chart: the content's ink, Knut's 1 mm, the numbers, 1 mm to the
+    patches (`raster.apply_row_label_geometry`).
+
+    Since the numbers follow a typed margin (`ROW_LABELS_FOLLOW_MARGIN`, finding 3
+    of the 4.3.86 test), the engine no longer raises the margin for them; without
+    this a box nobody typed followed the clip band's floor alone, and a fresh
+    chart with clip-border text printed its numbers ON that text, with a warning
+    (review of the 4.3.86 fixes, 2026-12-02). Any other chart: as it is."""
+    kw = as_upright(kw)
+    if (not kw.get(CLIP_FLOOR_IS_WIDTH_KEY) or clip_width_of(kw) <= 0
+            or not margins_free(kw) or kw.get(GUIDED_KEY)):
+        return tuple(margins)
+    try:
+        from workflow.layout_engine import instruments, raster
+        fx = fixed_build_kwargs({**kw, "margins": tuple(margins)})
+        if not fx.get(raster.ROW_LABELS_CLEAR_CLIP_INK_ALWAYS):
+            return tuple(margins)
+        fx.pop(raster.ROW_LABELS_FOLLOW_MARGIN, None)
+        geom = instruments.geom_from_build_kwargs(fx)
+        need = float(raster.apply_furniture_reserves(geom, fx).margin_l)
+    except Exception:      # noqa: BLE001 - the band's floor, as before
+        import logging
+        logging.getLogger(__name__).debug(
+            "numbers below the clip content not worked out", exc_info=True)
+        return tuple(margins)
+    t, r, b, l_ = margins
+    return (t, r, b, max(l_, round(math.ceil(need * 10.0 - 1e-6) / 10.0, 1)))
 
 
 def base_margins_mm() -> "tuple[float, float, float, float]":
