@@ -2252,7 +2252,11 @@ def _clip_reach_key_of(geom, kw: dict, mode: str, area, dpi: int,
             rundescription=str(kw.get("rundescription") or ""),
             instrument=str(kw.get("instrument") or ""),
             paper=str(kw.get("paper") or ""), dpi=int(kw.get("dpi") or 300),
-            chart_date=str(kw.get("chart_date") or "2026-01-01"))
+            chart_date=str(kw.get("chart_date") or "2026-01-01"),
+            # measured with the words the page prints (the 4.3.86 test,
+            # finding 10: a rule-1 i1iO chart's notes say "landscape")
+            landscape=(str(kw.get("instrument") or "") == "IO2"
+                       and int(kw.get("i1io_rules") or 0) >= 1))
         ctx["page"] = "page 1/9"
     except Exception:      # noqa: BLE001
         ctx = {}

@@ -142,8 +142,8 @@ def text_placeholder_context(*, project: str = "", rundescription: str = "",
                              dpi: int = 300, patches: int = 0, pages: int = 1,
                              seed: int = 0, chart_date: str = "",
                              randomize: bool = True,
-                             patch_size_mm: "tuple[float, float] | None" = None
-                             ) -> dict:
+                             patch_size_mm: "tuple[float, float] | None" = None,
+                             landscape: bool = False) -> dict:
     """The values `{project}`, `{paper}`, `{seed}` and the rest resolve to.
 
     `{patchsize}` (4.3.45, jctay, forum post 150317) is *patch_size_mm*, the
@@ -181,7 +181,7 @@ def text_placeholder_context(*, project: str = "", rundescription: str = "",
         "project": project,
         "rundescription": rundescription,
         "instrument": friendly_instrument(instrument),
-        "paper": (_i1io_paper_name(paper) if instrument == "IO2"
+        "paper": (_i1io_paper_name(paper, landscape) if instrument == "IO2"
                   else papers.friendly_label(paper)) if paper else "",
         "dpi": f"{dpi} dpi",
         "patchcount": f"{patches} patches",
@@ -251,10 +251,31 @@ def laid_out_patch_size_mm(geom, paper_w_mm: float = 0.0,
     return (pw, ph) if pw > 0 and ph > 0 else None
 
 
-def _i1io_paper_name(paper: str) -> str:
+def _i1io_paper_name(paper: str, landscape: bool = False) -> str:
     """The paper an i1iO chart's notes name (review 6, nit): the app's own
     name where it has one ("A4 portrait"), A5 and 13 x 18 cm by name, any
-    other custom size by its millimetres, never the raw code ("148x210")."""
+    other custom size by its millimetres, never the raw code ("148x210").
+
+    *landscape*: the chart is a landscape chart (every i1iO chart begun since
+    the redesign, rule 1), so its notes name the sheet as it lies: "A4
+    landscape", a custom size long side first (the 4.3.86 test, finding 10: the
+    default Notes box printed "A4 portrait" on the landscape chart). An old
+    save keeps the words it printed."""
+    name = _i1io_paper_name_upright(paper)
+    if not landscape:
+        return name
+    if name.endswith(" portrait"):
+        return name[:-len(" portrait")] + " landscape"
+    try:
+        w, h = papers.dimensions_mm(paper)
+    except (ValueError, TypeError):
+        return name
+    if name == f"{w:g} × {h:g} mm":
+        return f"{max(w, h):g} × {min(w, h):g} mm"
+    return name
+
+
+def _i1io_paper_name_upright(paper: str) -> str:
     from data.patch_db import PAPER_LABELS
     if paper in PAPER_LABELS:
         return papers.friendly_label(paper)
@@ -1454,7 +1475,9 @@ def build_chart(
         dpi=dpi, patches=layout.total_patches, pages=layout.pages, seed=seed,
         chart_date=chart_date, randomize=randomize,
         # `{patchsize}` (4.3.45): the patch as laid out, after any fitting
-        patch_size_mm=_patch_size)
+        patch_size_mm=_patch_size,
+        # a rule-1 i1iO chart is a landscape chart: its notes say so
+        landscape=bool(_i1io and int(i1io_rules or 0) >= 1))
     if _i1io:
         _ctx.update(_i1io_chart.piece_contexts(_i1io_plan, layout))
         if int(i1io_limits or 0) >= _i1io_chart.LIMITS_NOW:
