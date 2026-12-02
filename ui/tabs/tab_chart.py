@@ -28072,6 +28072,19 @@ class TabChart(QWidget):
                         kw[CLIP_KEY] = True
                         kw["clip_border_width"] = float(
                             clip.get("width_mm") or 26.0)
+            from workflow.i1io.chart import margins_free
+            if margins_free(kw):
+                # THE NUMBER IN THE BOX (Basti, 2026-12-02): a rule-1 chart
+                # is judged against the margins Create Chart's boxes show
+                # for it when nobody typed them (the Instrument Limits row
+                # plus what its options need; T, B and the label size never
+                # count), not a floor worked out from B and the label size
+                # (4.3.87 said 18.8 beside a Bottom box of 15)
+                from core.settings import i1io_limits_row, i1io_row_upright
+                from workflow.i1io.chart import box_margins_mm
+                row = i1io_row_upright(i1io_limits_row(
+                    self._settings.get_margin_thresholds()))
+                return box_margins_mm(kw, row)
             return least_margins_mm(kw)
         except Exception:      # noqa: BLE001 - the plain minimums stand
             log.debug("i1iO margin minimums from the chart", exc_info=True)
