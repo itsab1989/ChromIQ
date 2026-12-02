@@ -470,6 +470,11 @@
     "is": "piece",
     "XRISIS": "piece"
    },
+   "clip_content_drawn_reach_mm: piece_mm_of": {
+    "calls": 1,
+    "is": "piece",
+    "XRISIS": "piece"
+   },
    "_clear_the_side_stamp: piece_mm_of": {
     "calls": 1,
     "is": "piece",
