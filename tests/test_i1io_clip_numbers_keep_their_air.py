@@ -17,6 +17,8 @@ margin rises for them, and the check reads the ink.
 """
 from __future__ import annotations
 
+import math
+
 import os
 from dataclasses import replace
 
@@ -77,6 +79,17 @@ def test_the_numbers_keep_1_mm_from_the_clip_content_and_the_patches(
     if t is not None:
         r = replace(r, text_edge_top_mm=t)
     f, found = _furniture_and_findings(r)
+    if t is not None and t > 10.0:
+        # T FAR DOWN THE BAND, THE TOP MARGIN AS IT WAS (the 4.3.86 test, finding 3):
+        # the clip content starts at T and its ink reaches past what the margin leaves
+        # for the numbers. The margin is no longer raised behind the person's back
+        # (no hidden floor): the numbers follow it and the check says so, and its own
+        # advice ("make Top larger by about ... mm") clears it.
+        near = [x for x in found if x.message == "numbers_near_clip"]
+        assert near, [(x.message, x.values) for x in found]
+        need = math.ceil(near[0].values["need"] * 10.0) / 10.0
+        r = replace(r, margin_top=r.margin_top + need)
+        f, found = _furniture_and_findings(r)
     assert found == [], [(x.message, x.values) for x in found]
     nb, area, ink = f["number_band"], f["patch_area"], f["clip_ink_reach_mm"]
     assert f["clip_content"][1] == pytest.approx(r.text_edge_top_mm)   # answer 3

@@ -785,6 +785,12 @@ def fixed_build_kwargs(kw: dict) -> dict:
         # could not be printed, measured or aimed at. The arm's reach stays a
         # hard floor. A margin at or above the floor leaves it as it was, so
         # the chart is byte for byte the one it was whenever nothing is lower.
+        # …and the patch numbers follow that margin (Knut, answer 3): never a
+        # floor of their own above the patches (the 4.3.86 test, finding 3: a
+        # Top margin of 8 mm stayed at 15.75); the Left chart's checks say when
+        # they then come closer to the edge than "T" or leave the paper
+        from workflow.layout_engine.raster import ROW_LABELS_FOLLOW_MARGIN
+        out[ROW_LABELS_FOLLOW_MARGIN] = True
         if any(a < m - 1e-9 for a, m in zip(asked, least)):
             t0, r0, b0, l0 = (min(m, a) for m, a in zip(least, asked))
             page_h = page_height_of(kw)
@@ -909,7 +915,9 @@ def fixed_build_kwargs(kw: dict) -> dict:
         if kw.get(CLIP_FLOOR_IS_WIDTH_KEY):
             # …kept from the content's INK wherever it ends (answer 5): with
             # T far down the band the content can reach past the band's inner
-            # edge, and the numbers follow it, the margin rising as needed
+            # edge, and the numbers follow it; where a typed Top margin does not
+            # hold them they follow the margin instead (ROW_LABELS_FOLLOW_MARGIN,
+            # set above) and the Left chart's check says they are near the clip
             from workflow.layout_engine.raster import (
                 ROW_LABELS_CLEAR_CLIP_INK_ALWAYS)
             out[ROW_LABELS_CLEAR_CLIP_INK_ALWAYS] = True

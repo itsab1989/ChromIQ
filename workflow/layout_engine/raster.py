@@ -2262,6 +2262,16 @@ def clip_content_reach_mm(geom, kw: dict) -> "float | None":
 #: rules sets it (the i1iO's own build settings); absent on every
 #: other chart, so nothing else moves.
 ROW_LABELS_CLEAR_CLIP_INK_ALWAYS = "row_labels_clear_clip_ink_always"
+#: THE ROW LABELS FOLLOW THE MARGIN on a chart that asks for it (the i1iO laid out
+#: by Knut's rules, answer 3: "the actual position of the strip and row tables will
+#: follow the margin settings, and not the T, B and Sides, but warnings will be given
+#: if the margins are set so that the strip and row labels start overlapping with
+#: the T, B and Sides values"). Where the labels' band does not fit between its
+#: floor and the margin asked for, the margin stays as asked and the band moves
+#: towards the paper edge instead (1 mm from the patches, as always); the chart's
+#: own checks then say that the labels come closer to the edge than the text
+#: distance asks, or leave the paper. Absent, §R1.5 as before: the margin rises.
+ROW_LABELS_FOLLOW_MARGIN = "row_labels_follow_margin"
 
 
 def apply_row_label_geometry(geom, kw: dict):
@@ -2464,6 +2474,10 @@ def apply_row_label_geometry(geom, kw: dict):
                 break
     needed = floor + measured + 1.0
     margin_l = max(asked_l, needed)
+    if kw.get(ROW_LABELS_FOLLOW_MARGIN) and needed > asked_l + 1e-9:
+        # the margin is the person's; the band stands just outside the patches
+        margin_l = asked_l
+        floor = asked_l - measured - 1.0
     out = replace(geom, rlwi=measured, margin_l=margin_l,
                   row_label_floor=floor, row_label_size_mm=settled)
     return _clear_the_side_stamp(out, kw, asked_l=asked_l, floor=floor,
