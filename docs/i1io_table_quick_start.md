@@ -1,7 +1,7 @@
 # The X-Rite i1iO table in ChromIQ: quick start (Beta)
 
 This page is for owners of an X-Rite i1iO scanning table who would like to try
-ChromIQ with it. It describes ChromIQ **4.3.84** (December 2026). The table
+ChromIQ with it. It describes ChromIQ **4.3.86** (December 2026). The table
 support is a **Beta**: it works, but it has been tried on very few real
 tables, so please read the "What has been tried" part before you start.
 
@@ -14,7 +14,7 @@ this, but it must be closed while ChromIQ uses the table.
 
 ## 1. Which tables are supported
 
-| Table | Instrument in the arm | In ChromIQ 4.3.84 |
+| Table | Instrument in the arm | In ChromIQ 4.3.86 |
 |---|---|---|
 | **i1iO 2** (USB id 0971:2004) | **i1Pro 2** | **Supported (Beta)** |
 | i1iO 2 | original i1Pro (first generation) | Not supported. ChromIQ stops before it reads anything, with "The instrument in the arm is not an i1Pro 2." |
@@ -69,7 +69,8 @@ Here is plainly what has run where, on real hardware:
 
 Everything in the latest versions (4.3.80 onwards: the corner brackets on
 square charts, the measurement without step questions, the firmware and
-self-description changes) has run on our **simulated table** only. Your test
+self-description changes, and 4.3.86's new chart layout) has run on our
+**simulated table** only. Your test
 is what tells us whether it works on a real one.
 
 **What the computer needs:**
@@ -118,35 +119,52 @@ settings. The defaults are right for a first test:
 
 1. Go to **Create Chart** and choose **"i1iO 2 + i1Pro 2"** as the
    instrument, in Guided or in Manual.
-2. The chart is printed on an upright (portrait) sheet, A4 or Letter by
-   default, and laid **across** the table, so that its strips run along the
-   arm.
-3. **Chart layout:** the standard layout has 10 x 8 mm patches (528 on A4);
+2. Since 4.3.86 an i1iO chart is an **ordinary landscape chart**: what the
+   preview shows is the sheet as it lies on the table, with the strips
+   running across it. ChromIQ hands the printer an upright (portrait) page,
+   A4 or Letter by default, as it does for any landscape chart.
+3. **"Strip label position"** reads **Left**: the strip letters stand to the
+   left of the patches, the patch numbers along the top, and the line with
+   the chart's name at the bottom.
+4. **The standard controls work as the preview shows the chart:** the
+   margins, the text distances **T** (top), **B** (bottom) and **Sides**
+   (left and right; it used to be called "Clip"), the label offset, the
+   letter alignment, the chart offset, the helper markers and "Measured from
+   Preview". "Prioritise chart area, then fit patches to it" works too.
+5. **Margins have no fixed minimum** on a new chart. Below ChromIQ's own
+   values you get a warning instead. Generate refuses only what would harm
+   the measurement or the table: a strip's run within 2 mm of the paper's
+   edge, or a corner mark in the printer's edge. ChromIQ's own values are in
+   **Preferences > Instrument Limits**, in the i1iO row, and "Use instrument
+   margins" uses them.
+6. **Chart layout:** the standard layout has 10 x 8 mm patches (528 on A4);
    **Compact** has 8 x 8 mm patches (638 on A4). In Manual you can choose any
    patch size from 5.5 mm. For a first test, the standard layout is the
    safest choice.
-4. **Patch shape:** "Square" (the default) or **"Hexagonal (patch by patch
-   only)"**. Hexagons fit together like a honeycomb and give about 10 to 14 %
-   more patches on a sheet. A hexagonal chart is always read patch by patch,
-   never as strips. Leave "Straight strips (turn the honeycomb 30°)" ticked.
-5. **Aiming marks:** **"Corner brackets"** (the default) prints a thin bracket,
+7. **Patch shape:** "Square" (the default) or **"Hexagonal (patch by patch
+   only)"**. Hexagons fit together like a honeycomb. A hexagonal chart is
+   always read patch by patch, never as strips, so a new one leaves out the
+   blank runs at the strip ends: **540 patches on A4 and 525 on Letter**.
+   Leave "Straight strips (turn the honeycomb 30°)" ticked.
+8. **Aiming marks:** **"Corner brackets"** (the default) prints a thin bracket,
    two short lines at a right angle, just outside three corners of the
    patches, with both lines pointing back along the patch edges. "No aiming
-   marks" leaves them off, and you aim at three corner patches instead. Hexagonal charts always have their brackets.
-6. **Paper:** A4, Letter, or any size the table takes. A larger sheet (A3, A2,
+   marks" leaves them off, and you aim at three corner patches instead.
+   Hexagonal charts always have their brackets.
+9. **Paper:** A4, Letter, or any size the table takes. A larger sheet (A3, A2,
    Tabloid, 13 x 19 inches) is printed whole and cut into pieces along grey
    lines; the table then reads one piece after the other, and each piece
    carries its number. Cut pieces have not yet been measured on a real table.
-7. Press **Generate Chart**.
+10. Press **Generate Chart**.
 
-![Create Chart in ChromIQ 4.3.84: i1iO 2, Aiming marks: Corner brackets, the preview shown as the sheet lies on the table](i1io_4384/1-create-chart-corner-brackets.png)
+![Create Chart in ChromIQ 4.3.86: i1iO 2, a square chart with 528 patches, "Strip label position: Left", the preview showing the sheet as it lies on the table](i1io_4386/1-create-chart-square.png)
 
-**Please note:** the Create Chart controls for i1iO charts are being reworked
-for the next version, so some of the names above may change.
+![Create Chart in ChromIQ 4.3.86: a new hexagonal chart, 540 patches on A4](i1io_4386/2-create-chart-hex.png)
 
-A chart printed with an older ChromIQ that used aiming **crosses** cannot be
-used on the table any more: make it again (Create Chart, Generate) and print
-it.
+**Charts you made before** keep building and measuring exactly as they were,
+including older hexagonal charts with their runs. A chart printed with an
+older ChromIQ that used aiming **crosses** cannot be used on the table any
+more: make it again (Create Chart, Generate) and print it.
 
 ---
 
@@ -158,8 +176,8 @@ it.
    tile, and **nothing on the bed except your sheet**.
 4. Set the arm's height for the paper, as X-Rite's guide for the table
    describes.
-5. Lay the sheet the way the Measure tab shows it (first strip at the top,
-   patch 1 at the top left, as seen in ChromIQ's preview).
+5. Lay the sheet the way the Measure tab shows it, as in ChromIQ's preview:
+   strip A at the top, patch 1 at the top left.
 
 ---
 
