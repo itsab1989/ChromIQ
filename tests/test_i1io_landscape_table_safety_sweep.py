@@ -534,3 +534,34 @@ def test_the_ring_on_an_aimed_corner_patch_stands_on_that_patch(qapp, tmp_path):
             f"the ring for {a['patch']} lies off the picture: {(x0, y0, x1, y1)}"
         mid = pic[(y0 + y1) // 2, (x0 + x1) // 2].astype(float)
         assert np.abs(mid - rgb[a["patch"]]).max() <= 2, a["patch"]
+
+
+# ---- E. a divided chart's printed sheets are 4.3.83's ----------------------------------------
+
+@pytest.mark.slow
+@pytest.mark.parametrize("fields", [{}, {"i1io_hex": True}], ids=["square", "hex"])
+def test_the_printed_sheets_of_a_divided_landscape_chart_are_the_upright_ones(fields,
+                                                                                tmp_path):
+    """A3 in pieces: the sheets composed for the printer from a landscape chart's pages
+    (`sheets.ensure`, which turns each piece back, `sheets._compose`) are pixel for pixel
+    the sheets of the same chart drawn upright. (The safety review's mutation M13, a piece
+    placed unturned, passed every other test.)"""
+    from PIL import Image
+
+    from workflow.i1io import sheets
+    from workflow.layout_engine import page_frame as pf
+    from workflow.layout_engine.presets import LayoutRecipe, default_recipe
+    old = replace(default_recipe("IO2", "A3"), **fields)
+    up = O.build(old, tmp_path / "upright", count=900)
+    assert not up["error"]
+    loaded = LayoutRecipe.from_dict(pf.old_recipe_to_landscape(old.to_dict()))
+    land = O.build(_panel_form(loaded, rules=0), tmp_path / "landscape", count=900)
+    assert not land["error"]
+    assert pf.chart_frame(tmp_path / "landscape" / "chart.ti2") == pf.LANDSCAPE
+    a = sheets.ensure(tmp_path / "upright" / "chart.ti2")
+    b = sheets.ensure(tmp_path / "landscape" / "chart.ti2")
+    assert a and len(a) == len(b)
+    for pa, pb in zip(a, b):
+        with Image.open(pa) as ia, Image.open(pb) as ib:
+            assert ia.size == ib.size
+            assert np.array_equal(np.asarray(ia.convert("RGB")), np.asarray(ib.convert("RGB")))
