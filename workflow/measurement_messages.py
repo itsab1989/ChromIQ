@@ -10142,6 +10142,13 @@ _I1IO_BRACKET_IN_PRINTER_EDGE = (
     "{mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could "
     "be missing. Make the margins larger, or choose Corner brackets under Aiming marks, which "
     "keeps the margins the brackets need.")
+#: ...and the same with Corner brackets chosen (every page has them): the advice above
+#: told the person to choose what they had chosen (the 4.3.86 test, finding 9)
+_I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE = (
+    "On page {page} the corner brackets you aim at would lie within {mm} mm of the paper's "
+    "edge, where many printers print nothing, so a point you aim at could be missing. The "
+    "brackets stand just outside the corner patches, so make the margins larger, or the "
+    "chart offset smaller, until they are at least {mm} mm from every edge.")
 #: Brackets close together on a narrow sheet (`chart.points_far_enough`): a warning
 _I1IO_BRACKETS_CLOSE = ("The corner brackets lie close together on this narrow sheet, so a "
                         "small aiming error can make ChromIQ refuse the alignment. Aim very "
@@ -10452,6 +10459,7 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_OVER_PER_SHEET, _I1IO_OVER_SHEETS,
                _I1IO_PATCH_OFF_SHEET,
                _I1IO_BRACKET_ON_PATCH, _I1IO_BRACKET_IN_PRINTER_EDGE,
+               _I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE,
                _I1IO_BRACKETS_CLOSE,
                _I1IO_BRACKETS_TOO_CLOSE,
                _I1IO_PAGE_GETS_BRACKETS, _I1IO_PAGE_NO_ROOM_BRACKETS,

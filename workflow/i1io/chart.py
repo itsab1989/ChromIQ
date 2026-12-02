@@ -1728,7 +1728,11 @@ def check_sheet(geom, layout, w: float, h: float,
         e = F.PRINTER_EDGE_MM.value
         if ink and not geom_is_hex(geom) and any(
                 r[0] < e or r[1] < e or r[2] > w - e or r[3] > h - e for r in ink):
-            raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_IN_PRINTER_EDGE).format(
+            # (with Corner brackets chosen, every page has them: the advice to
+            # choose them would name what is chosen, the 4.3.86 test, finding 9)
+            raise I1ioSheetRefused(tr(
+                _mm._I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE if brackets is True
+                else _mm._I1IO_BRACKET_IN_PRINTER_EDGE).format(
                 page=page + 1, mm=f"{e:g}"))
         # ...NOR A HONEYCOMB'S (challenge S8, 2026-12-01): its brackets hug
         # its block, which ChromIQ's own margins kept clear of the edge; the

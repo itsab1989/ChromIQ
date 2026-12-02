@@ -10215,6 +10215,7 @@ alone.
 > A patch would lie partly off the sheet. Make the margins, the chart offset or the patch size smaller.
 > A corner bracket for aiming would be printed on a patch or on the blank paper at the end of a strip. Make the margins larger or the chart offset smaller.
 > On page {page} ChromIQ has to print corner brackets to aim at, and they would lie within {mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could be missing. Make the margins larger, or choose Corner brackets under Aiming marks, which keeps the margins the brackets need.
+> On page {page} the corner brackets you aim at would lie within {mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could be missing. The brackets stand just outside the corner patches, so make the margins larger, or the chart offset smaller, until they are at least {mm} mm from every edge.
 > The corner brackets lie close together on this narrow sheet, so a small aiming error can make ChromIQ refuse the alignment. Aim very exactly at the corners of the brackets, or choose a wider sheet.
 > On page {page}, the corner brackets lie only {mm} mm apart, and the table needs its three aiming points at least 10 mm apart, so this chart could never be measured on the table. Choose a larger sheet.
 > Some pages get corner brackets although you chose No aiming marks: their strips are so narrow, or their patches so long, that aiming at the corner patches would not be safe. On those pages you aim at the brackets.
@@ -10243,6 +10244,8 @@ alone.
 *Revised 2026-12-01 (the i1iO redesign, step 8): the i1iO chart is a landscape chart, so the lines name the margins and controls as Create Chart's panel shows them on that sheet: the clip border with the top margin, the runs with the left or right margin, the patch numbers with the top margin, the chart offset Y and “T”, the name line with the bottom margin, the strip letters with “Label offset” (X) and the left margin, the ruler helper markers with “Sides (vertical)”. The lines the redesign's step 7 added (a run at the paper's edge, patches or a honeycomb's brackets in the printer's edge, margins below ChromIQ's own, the name line left off beside the brackets) are listed here too. Shown in the beta while awaiting approval (Knut, #182 6166519230).*
 
 *One line added 2026-12-02 (the 4.3.86 on-screen test, finding 7): the chart offset of a new i1iO chart moves the patches by the amount typed, taking the room from the margin on that side; where the table still needs the paper there (the run before or after every strip, the corner brackets beside the patches), the patch area is made smaller on that side and the build's log says so. Shown, as every proposed text, from the beta that proposes it.*
+
+*One line added 2026-12-02 (the 4.3.86 on-screen test, finding 9): with Corner brackets chosen, the refusal of brackets in the printer's edge no longer advises choosing Corner brackets; it says that the brackets stand just outside the corner patches and that larger margins or a smaller chart offset move them in. The line above it stays for a chart without aiming marks whose pages get brackets.*
 
 ### M-I1IO-FURNITURE-PARTS · PROPOSED · an i1iO chart's strip letters or patch numbers where a person's options put them, the build's log and Create Chart's "Measured from Preview"
 
