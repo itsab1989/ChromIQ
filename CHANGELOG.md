@@ -1,5 +1,26 @@
 # Changelog
 
+## v4.3.88
+
+**Help cards checked against the current app, with each instrument's own steps added to the existing cards, and clearer i1iO table logs (from a second table owner's test).**
+
+### Changed
+
+- **The help cards were checked against the current app.** Five statements that were no longer true are corrected (for example, there is no green status light to wait for, Change Order exists, and IMPORT works for every run type except Calibration).
+- **The cards now include each instrument's own steps** where the workflow differs, in the existing cards rather than new ones: the i1Pro 2 dual scan, the i1iO table, the i1iSis, the Barbieri and the FD-9. Notes about a Beta show only while that Beta is switched on.
+- **"Where are my files"** lists the extra files each Beta writes, while that Beta is on.
+- **i1iO table (Beta):** the minimum shown under "Measured from Preview" and its warnings now use the number in the margin box.
+
+### Fixed
+
+- **i1iO table (Beta):** the "reading options" log line now says when rows are read patch by patch, the aiming line says square or hexagonal patches as the chart has them, and the app log says how the rows are read.
+- **i1iO table (Beta):** strip readings now carry the same calibration-standard line (`DEVCALSTD "XRGA"`) as patch-by-patch readings. A measurement that mixes readings in different standards carries none.
+
+### Known issues
+
+- The new help-card texts are proposed and wait for approval, as usual.
+- The table changes are log lines and file headers only; nothing sent to the table changed.
+
 ## v4.3.87
 
 **i1iO table (Beta): fixes found by testing 4.3.86 on screen. Margins stay as you typed them, and the text distances, the chart offset and the warnings do what they say.**
