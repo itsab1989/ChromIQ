@@ -804,6 +804,7 @@ def fixed_build_kwargs(kw: dict) -> dict:
     # Generate refuses for touching a bracket.
     ox, oy = _mm(kw.get("offset_x"), 0.0), _mm(kw.get("offset_y"), 0.0)
     t_, r_, b_, l_ = least
+    offset_fit = offset_fit_margins_mm(kw, asked, least)
     if (not asked or kw.get(GUIDED_KEY)) and not bands:
         # 4.3.57 (item 29): THE AIMING MARKS NEVER MOVE A PATCH. Margins
         # nobody set (Guided has no margin boxes) are the brackets' own, so
@@ -814,8 +815,14 @@ def fixed_build_kwargs(kw: dict) -> dict:
             least, follow_margins_mm(kw)))
     least_fit = (t_ + max(0.0, -oy), r_ + max(0.0, ox),
                  b_ + max(0.0, oy), l_ + max(0.0, -ox))
-    margins = (tuple(max(a, m) for a, m in zip(asked, least_fit))
-               if asked and len(asked) == 4 else least_fit)
+    if offset_fit is not None:
+        # rule 1 (the 4.3.86 test, finding 7): the offset takes its room from
+        # the typed margin on the side it moves to, down to what the table
+        # itself needs there (`offset_fit_margins_mm`)
+        margins = offset_fit
+    else:
+        margins = (tuple(max(a, m) for a, m in zip(asked, least_fit))
+                   if asked and len(asked) == 4 else least_fit)
     strip_gap, inter_patch = F.gaps_mm(kw.get("strip_gap"),
                                        kw.get("inter_patch"))
     if hexed:
@@ -921,6 +928,86 @@ def fixed_build_kwargs(kw: dict) -> dict:
             from workflow.layout_engine.raster import (
                 ROW_LABELS_CLEAR_CLIP_INK_ALWAYS)
             out[ROW_LABELS_CLEAR_CLIP_INK_ALWAYS] = True
+    return out
+
+
+def table_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
+    """The margins ``(top, right, bottom, left)`` of the upright page below which
+    the TABLE could not use the chart *kw* (build kwargs, upright words), whatever
+    the text: on a square chart the blank run before and after every strip and
+    RUN_EDGE_MM of paper beyond it (top, bottom: `check_sheet` refuses a run end
+    nearer the edge), and at the sides the corner brackets, which stand just
+    outside the patches and must stay out of the printer's edge; on a honeycomb
+    its clear paper and the printer's edge all round; the clip border's band, its
+    brackets clear of it, on its side. The text (letters, numbers, the name line)
+    is not in it: where an option puts text too near, the chart's own checks say
+    so. Used by the chart offset of a rule-1 chart (`offset_fit_margins_mm`)."""
+    kw = as_upright(kw)
+    edge = F.PRINTER_EDGE_MM.value
+    if hex_of(kw):
+        ends = side = edge + F.HEX_CLEAR_MM
+        gap = BRACKET_GAP_MM
+    else:
+        ends = F.RUN_EDGE_MM.value + run_of_kw(kw)
+        gap = BRACKET_GAP_ACROSS_SQUARE_MM
+        side = round(edge + gap + BRACKET_LINE_MM + 0.05, 2)
+    left = side
+    clip = clip_width_of(kw)
+    if clip > 0:
+        left = max(left, round(clip + gap + BRACKET_LINE_MM + 0.05, 2))
+    return ends, side, ends, left
+
+
+def offset_fit_margins_mm(kw: dict, asked, least
+                          ) -> "tuple[float, float, float, float] | None":
+    """THE CHART OFFSET OF A RULE-1 CHART (the 4.3.86 test, finding 7; as on
+    every chart, an i1Pro's among them: the block is laid out in the margins
+    typed and then moved by the offset). The margins the block is laid out in,
+    upright ``(top, right, bottom, left)``, or None when the chart is not one
+    of the new margin rule with typed margins.
+
+    On the side the offset moves the block towards, the move takes its room from
+    the margin typed there, down to what the table needs (`table_margins_mm`):
+    only past that is the margin laid out larger (and the block shorter or
+    narrower, with fewer patches; `offset_notes` says so), so the block always
+    moves by the full amount typed. Every other side is the margin typed (or
+    ChromIQ's own where *least* is larger, never above the typed one under this
+    rule)."""
+    if not asked or len(asked) != 4 or not margins_free(kw) or kw.get(GUIDED_KEY):
+        return None
+    ox, oy = _mm(kw.get("offset_x"), 0.0), _mm(kw.get("offset_y"), 0.0)
+    push = (max(0.0, -oy), max(0.0, ox), max(0.0, oy), max(0.0, -ox))
+    hard = table_margins_mm(kw)
+    return tuple(max(a, m, (h + p) if p > 0 else 0.0)
+                 for a, m, h, p in zip(asked, least, hard, push))
+
+
+def offset_notes(kw: dict) -> "list[str]":
+    """The build log's line (translated) for every edge where the chart offset
+    of a rule-1 chart (`offset_fit_margins_mm`) had to lay the patch area out
+    smaller than the margin typed, so that the table still has the paper it
+    needs there: the edge as the landscape chart shows it, the move, and what
+    the table needs. *kw*: build kwargs as asked (upright words)."""
+    try:
+        asked = tuple(float(v) for v in (kw.get("margins") or ()))
+    except (TypeError, ValueError):
+        return []
+    if len(asked) != 4 or not margins_free(kw) or kw.get(GUIDED_KEY):
+        return []
+    ox, oy = _mm(kw.get("offset_x"), 0.0), _mm(kw.get("offset_y"), 0.0)
+    push = (max(0.0, -oy), max(0.0, ox), max(0.0, oy), max(0.0, -ox))
+    hard = table_margins_mm(kw)
+    from workflow import measurement_messages as _mm_
+    from workflow.layout_engine.page_frame import upright_margins_of_landscape
+    # upright (t, r, b, l) as the landscape chart names them (its margin boxes)
+    names = dict(zip(("t", "r", "b", "l"), upright_margins_of_landscape(
+        ("Top", "Right", "Bottom", "Left"))))
+    out = []
+    for key, a, h, p in zip(("t", "r", "b", "l"), asked, hard, push):
+        if p > 0 and h + p > a + 0.05:
+            out.append(tr(_mm_._I1IO_OFFSET_FIT).format(
+                edge=tr(names[key]), move=f"{p:.1f}", room=f"{a:.1f}",
+                need=f"{h:.1f}"))
     return out
 
 

@@ -10313,6 +10313,18 @@ _I1IO_HEX_BRACKET_IN_PRINTER_EDGE = (
     "On page {page} the corner brackets around the hexagons would lie within {mm} mm of the "
     "paper's edge, where many printers print nothing, so a point you aim at could be "
     "missing. Make the margins larger.")
+#: The chart offset of a new i1iO chart moves the patches by the full amount typed, taking
+#: the room from the margin on that side; where the table still needs paper there (the
+#: blank run before or after every strip, or the corner brackets beside the patches) the
+#: patch area is made smaller on that side instead (`chart.offset_notes`, the 4.3.86 test,
+#: finding 7). {edge}: the margin box's name; {move}, {room}, {need}: mm.
+_I1IO_OFFSET_FIT = (
+    "The chart offset asks to move the patches {move} mm towards the {edge} edge, but the "
+    "{edge} margin is {room} mm and the table needs at least {need} mm of paper there (the "
+    "blank run before or after each strip, or the corner brackets beside the patches). So "
+    "the patches stop at least {need} mm from that edge and the patch area is made smaller on that "
+    "side, which can leave room for fewer patches. To move them the whole way, make "
+    "\u201c{edge}\u201d under \u201cMargins (mm)\u201d larger, or the chart offset smaller.")
 #: ...and the one line the build log gets when a margin is below ChromIQ's own for the
 #: chart: {t} {r} {b} {l} the margins laid out, {t0} {r0} {b0} {l0} ChromIQ's own (mm)
 _I1IO_MARGINS_BELOW_OWN = ("Margins lower than ChromIQ's own for this chart: top {t}, right "
@@ -10448,6 +10460,7 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_RUN_NEAR_EDGE,
                _I1IO_RUN_AT_EDGE, _I1IO_PATCH_IN_PRINTER_EDGE,
                _I1IO_HEX_BRACKET_IN_PRINTER_EDGE, _I1IO_MARGINS_BELOW_OWN,
+               _I1IO_OFFSET_FIT,
                _I1IO_RUN_INTO_CLIP,
                _I1IO_CLIP_CONTENT_NEAR,
                _I1IO_EDGE_SPACERS,

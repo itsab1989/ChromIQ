@@ -10226,6 +10226,7 @@ alone.
 > Some patches lie within {mm} mm of the paper's edge, where many printers print nothing. They may come out short or missing and then be read as the wrong colour. Make the margins larger if your printer leaves an edge.
 > On page {page} the corner brackets around the hexagons would lie within {mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could be missing. Make the margins larger.
 > Margins lower than ChromIQ's own for this chart: top {t}, right {r}, bottom {b}, left {l} mm (ChromIQ's own: {t0}, {r0}, {b0}, {l0} mm). That is allowed; the warnings say what it may cost.
+> The chart offset asks to move the patches {move} mm towards the {edge} edge, but the {edge} margin is {room} mm and the table needs at least {need} mm of paper there (the blank run before or after each strip, or the corner brackets beside the patches). So the patches stop at least {need} mm from that edge and the patch area is made smaller on that side, which can leave room for fewer patches. To move them the whole way, make “{edge}” under “Margins (mm)” larger, or the chart offset smaller.
 > The blank paper at the end of a strip would run into the clip border. Make the clip border narrower, or the top margin larger.
 > The clip border's content would come too close to the patches. Make the clip border wider, or its text smaller.
 > Edge spacers print a spacer on the blank paper at both ends of every strip. Charts with edge spacers have not been tried on a table, and a spacer may be taken for a patch there. Switch “Edge spacers (bracket each strip)” off if a strip is read wrongly.
@@ -10240,6 +10241,8 @@ alone.
 *Two lines added 2026-11-29 (item 80d, safety review N-4): a honeycomb's corner bracket is checked as a cross is.*
 
 *Revised 2026-12-01 (the i1iO redesign, step 8): the i1iO chart is a landscape chart, so the lines name the margins and controls as Create Chart's panel shows them on that sheet: the clip border with the top margin, the runs with the left or right margin, the patch numbers with the top margin, the chart offset Y and “T”, the name line with the bottom margin, the strip letters with “Label offset” (X) and the left margin, the ruler helper markers with “Sides (vertical)”. The lines the redesign's step 7 added (a run at the paper's edge, patches or a honeycomb's brackets in the printer's edge, margins below ChromIQ's own, the name line left off beside the brackets) are listed here too. Shown in the beta while awaiting approval (Knut, #182 6166519230).*
+
+*One line added 2026-12-02 (the 4.3.86 on-screen test, finding 7): the chart offset of a new i1iO chart moves the patches by the amount typed, taking the room from the margin on that side; where the table still needs the paper there (the run before or after every strip, the corner brackets beside the patches), the patch area is made smaller on that side and the build's log says so. Shown, as every proposed text, from the beta that proposes it.*
 
 ### M-I1IO-FURNITURE-PARTS · PROPOSED · an i1iO chart's strip letters or patch numbers where a person's options put them, the build's log and Create Chart's "Measured from Preview"
 

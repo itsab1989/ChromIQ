@@ -1331,7 +1331,8 @@ def build_chart(
         # item 80d: a honeycomb is measured patch by patch only: said as a
         # note (M-I1IO-HEX-PATCH-BY-PATCH), not as a warning about the layout
         _i1io_narrow = [*_i1io_narrow, *_i1io_chart.hex_notes(_f),
-                        *_i1io_chart.margins_notes(_asked)]
+                        *_i1io_chart.margins_notes(_asked),
+                        *_i1io_chart.offset_notes(_asked)]
         # "Label offset" X held as on every chart, and the letters and the
         # numbers where the options put them: said, or refused when wholly
         # off the sheet (review 3, items 2 and 5)
