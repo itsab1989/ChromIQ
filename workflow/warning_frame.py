@@ -344,6 +344,11 @@ LEFT_MESSAGES = ("letters_on_patches", "letters_past_sides", "letters_on_markers
 #: what the 1 mm rule of Knut's answer 5 keeps between the patch numbers and their
 #: neighbours (the patches, the clip border)
 NUMBERS_CLEAR_MM = 1.0
+#: …read with the rounding of one printed pixel at 300 dpi (0.085 mm, taken as 0.1):
+#: the engine places the numbers and the clip content in whole pixels, so a gap laid
+#: out at 1 mm prints between 0.92 and 1.08 mm (the 4.3.86 test, finding 5; the pixel
+#: proofs of `test_i1io_clip_numbers_keep_their_air` accept the same pixel)
+NUMBERS_CLEAR_ROUNDING_MM = 0.1
 
 
 @dataclass(frozen=True)
@@ -443,7 +448,8 @@ def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
             ov = tef.strip_label_overlap(float(nb[1]), 0.0,
                                          ink + NUMBERS_CLEAR_MM, anchor_mm=0.0,
                                          ink_reach_mm=ink + NUMBERS_CLEAR_MM,
-                                         tol_mm=tol_mm)
+                                         tol_mm=max(float(tol_mm or 0.0),
+                                                    NUMBERS_CLEAR_ROUNDING_MM))
             if ov is not None:
                 add("row labels vs clip content (1 mm, answer 5)", "top",
                     "numbers_near_clip", ov, gap=float(nb[1]) - ink,

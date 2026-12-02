@@ -29216,10 +29216,13 @@ class TabChart(QWidget):
                 "⚠ The patch numbers keep only {gap:.1f} mm from the patches; they "
                 "need at least 1.0 mm. Make “Top” under “Margins (mm)” larger by "
                 "about {need:.1f} mm."),
+            # (4.3.86 test, finding 5: a narrower clip border never moved its
+            # text, so that advice could not clear it; lowering "T" does)
             "numbers_near_clip": tr(
-                "⚠ The patch numbers keep only {gap:.1f} mm from the clip border; "
-                "they need at least 1.0 mm. Make “Top” under “Margins (mm)” larger "
-                "by about {need:.1f} mm, or make the clip border narrower."),
+                "⚠ The patch numbers keep only {gap:.1f} mm from the clip border's "
+                "text; they need at least 1.0 mm. Make “Top” under “Margins (mm)” "
+                "larger by about {need:.1f} mm, or lower “T” under “Text distance "
+                "from edge (mm)”, where the clip border's text starts."),
             "clip_on_patches": tr(
                 "⚠ The clip border reaches {over:.1f} mm into the patch area at the "
                 "top. Make “Top” under “Margins (mm)” larger by about {over:.1f} "

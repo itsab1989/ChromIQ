@@ -331,11 +331,25 @@ def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int 
             "underline": underline, "letter_band": lband, "numbers": numbers,
             "number_band": hull(numbers),
             "clip_band": clip_band, "clip_content": pg(clip) if clip else None,
-            # how far down from the page's top edge the content's INK reaches (the
-            # engine's measure of the drawn strip, `Geom.clip_content_reach_mm`)
-            "clip_ink_reach_mm": (round(float(geom.clip_content_reach_mm), 4)
-                                  if clip and geom.clip_content_reach_mm >= 0
-                                  else None),
+            # how far down from the page's top edge the content's INK reaches, as
+            # the page draws it (centred across the band; the 4.3.86 test, finding
+            # 5: the uncentred reach the labels are laid out against said 19.7 mm
+            # where the ink ends at 17.1, and "only 0.9 mm" fired at every width)
+            "clip_ink_reach_mm": _drawn_clip_reach(geom, fixed) if clip else None,
             "sheet_text": {"rect": sheet_rect, "size_mm": round(size_mm, 4),
                            "text": plan.get("text", "")},
             "formula": formula}
+
+
+def _drawn_clip_reach(geom, fixed: Mapping) -> "float | None":
+    """The clip content's printed ink reach (mm from the page's top edge), or the
+    engine's laid-out reach when the drawn one cannot be measured."""
+    from workflow.layout_engine import raster
+    laid = float(getattr(geom, "clip_content_reach_mm", -1.0) or -1.0)
+    try:
+        drawn = raster.clip_content_drawn_reach_mm(geom, dict(fixed))
+    except Exception:      # noqa: BLE001 - the laid-out reach, as before
+        drawn = None
+    if drawn is None:
+        return round(laid, 4) if laid >= 0 else None
+    return round(float(drawn), 4)

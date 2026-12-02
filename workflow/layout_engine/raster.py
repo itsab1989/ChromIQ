@@ -2146,9 +2146,15 @@ ROW_LABEL_BAND_GAP_MM = 1.0
 
 
 @lru_cache(maxsize=256)
-def _clip_reach_cached(key: tuple) -> "float | None":
+def _clip_reach_cached(key: tuple, drawn_limit_px: float = -1.0
+                       ) -> "float | None":
+    """*drawn_limit_px* < 0: the reach of the uncentred placement (what the
+    labels are laid out against); >= 0: the reach of the ink `render_pages`
+    actually draws, centred across the band inside that limit
+    (`clip_content_drawn_reach_mm`)."""
     (mode, aw, ah, ax, dpi, text, font, size_mm, img, rot, scale, ox, oy,
      flip, ctx_items) = key
+    drawn = drawn_limit_px >= 0
     try:
         strip = render_clip_strip(
             mode, width_px=aw, height_px=ah, dpi=dpi, text=text,
@@ -2160,7 +2166,8 @@ def _clip_reach_cached(key: tuple) -> "float | None":
             # the row labels, the strip letters, the margin and the patch
             # count are held to where it reached before, so nothing but the
             # content moves. `render_pages` keeps the centred ink inside it.
-            centre_across=False)
+            centre_across=drawn,
+            inner_limit_px=(drawn_limit_px if drawn else 0.0))
     except Exception:      # noqa: BLE001 - unknown content holds the whole border
         log.debug("clip content could not be measured", exc_info=True)
         return None
@@ -2231,6 +2238,12 @@ def clip_content_reach_mm(geom, kw: dict) -> "float | None":
         return None
     if area is None or area[2] <= 0 or area[3] <= 0:
         return 0.0
+    return _clip_reach_cached(_clip_reach_key_of(geom, kw, mode, area, dpi,
+                                                 size_mm))
+
+
+def _clip_reach_key_of(geom, kw: dict, mode: str, area, dpi: int,
+                       size_mm: float) -> tuple:
     ax, _ay, aw, ah = area
     try:
         from .chart import text_placeholder_context
@@ -2253,7 +2266,46 @@ def clip_content_reach_mm(geom, kw: dict) -> "float | None":
            float(kw.get("clip_image_offset_y") or 0.0),
            bool(kw.get("clip_flip_180")),
            tuple(sorted((str(k), str(v)) for k, v in ctx.items())))
-    return _clip_reach_cached(key)
+    return key
+
+
+def clip_content_drawn_reach_mm(geom, kw: dict) -> "float | None":
+    """How far in from the LEFT page edge the clip border's content reaches AS
+    `render_pages` DRAWS IT (centred across the band, never past
+    `Geom.clip_content_reach_mm`), in mm; 0.0 when it prints nothing, None when
+    it cannot be measured.
+
+    `clip_content_reach_mm` measures the UNCENTRED placement, which is where the
+    labels are laid out against and can lie millimetres deeper than the ink on
+    the page: on an i1iO chart with a 20 mm band and one line of clip text it
+    said 19.7 mm where the page's ink ends at 17.1 mm, and a check of the 1 mm
+    between that ink and the patch numbers then said "only 0.9 mm" at every band
+    width (the 4.3.86 test, finding 5). A check of what is PRINTED reads this."""
+    mode = str(kw.get("clip_content_mode") or "off")
+    if mode == "off":
+        return 0.0
+    try:
+        from . import papers
+        pw, ph = papers.piece_mm_of(kw)
+        dpi = int(min(300, int(kw.get("dpi") or 300)))
+        lines = (len(clip_text_lines(kw.get("clip_text") or ""))
+                 if mode == "text" else 0)
+        size_mm = float(kw.get("clip_text_size_mm") or 0.0)
+        area = geometry.clip_area_px(geom, ph, dpi, pw, lines,
+                                     size_mm * 72.0 / 25.4)
+    except Exception:      # noqa: BLE001
+        log.debug("clip area could not be measured", exc_info=True)
+        return None
+    if area is None or area[2] <= 0 or area[3] <= 0:
+        return 0.0
+    ax, _ay, aw, ah = area
+    # (the same key `clip_content_reach_mm` builds, so the same strip is drawn)
+    uncentred = clip_content_reach_mm(geom, kw)
+    if uncentred is None:
+        return None
+    key = _clip_reach_key_of(geom, kw, mode, area, dpi, size_mm)
+    return _clip_reach_cached(
+        key, float(_clip_inner_limit_px(geom, ax, aw, dpi)))
 
 
 #: A build-kwargs key: True = the row labels keep their clearance from a clip
