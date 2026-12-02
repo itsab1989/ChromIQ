@@ -364,6 +364,11 @@
     "calls": 1,
     "is": "sheet",
     "XRISIS": "sheet"
+   },
+   "_i1io_paper_name_upright: dimensions_mm": {
+    "calls": 1,
+    "is": "sheet",
+    "XRISIS": "sheet"
    }
   },
   "workflow/layout_engine/geometry.py": {

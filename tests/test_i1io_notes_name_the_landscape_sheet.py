@@ -54,7 +54,9 @@ def _printed_paper(r, tmp_path, monkeypatch):
 def test_a_new_chart_s_notes_say_landscape(paper, want, tmp_path, monkeypatch):
     # (the Top margin the panel gives a clip border: its band and the brackets clear)
     r = _recipe(1, paper, margin_top=29.0)
-    assert _printed_paper(r, tmp_path, monkeypatch) == {want}
+    # (the engine also draws the strip once to measure how far the content reaches
+    # ACROSS the band, with stand-in words; the page itself is drawn with these)
+    assert want in _printed_paper(r, tmp_path, monkeypatch)
 
 
 def test_an_old_save_keeps_portrait(tmp_path, monkeypatch):
@@ -62,7 +64,8 @@ def test_an_old_save_keeps_portrait(tmp_path, monkeypatch):
     # a 4.3.83 save as it was written (upright words, no rule version)
     r = replace(default_recipe("IO2", "A4"), i1io_rules=0, i1io_clip_border=True, margin_left=45.0,
                 clip_content_mode="notes")
-    assert _printed_paper(r, tmp_path, monkeypatch) == {"A4 portrait"}
+    seen = _printed_paper(r, tmp_path, monkeypatch)
+    assert "A4 portrait" in seen and not any("landscape" in v for v in seen)
 
 
 def test_the_name_of_every_kind_of_paper():
