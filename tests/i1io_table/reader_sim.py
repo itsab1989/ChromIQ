@@ -740,7 +740,10 @@ class FakeHelperProc:
             lines = ["CTI3   ", "", 'DESCRIPTOR "Argyll Calibration Target chart information 3"',
                      'ORIGINATOR "Argyll chartread"', 'CREATED "simulated"',
                      'DEVICE_CLASS "OUTPUT"', 'COLOR_REP "RGB_XYZ"',
-                     'TARGET_INSTRUMENT "X-Rite i1 Pro 2"']
+                     'TARGET_INSTRUMENT "X-Rite i1 Pro 2"',
+                     # 4.3.88: as the real helper's chartread writer (save_ti3) does for an
+                     # i1Pro 2 reading reflectively in its native standard
+                     'DEVCALSTD "XRGA"']
             if not self.no_spectral:
                 lines += ['SPECTRAL_BANDS "36"', 'SPECTRAL_START_NM "380.000000"',
                           'SPECTRAL_END_NM "730.000000"']
