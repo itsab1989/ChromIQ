@@ -13,7 +13,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from tests.i1io_table.job_strip_wire_cases import STRIP_ARGS
+from tests.i1io_table.test_4350_dual_m1_m2_per_row import LATER, _read_all, _row1_m0_only
+from tests.i1io_table.test_4350_dual_m1_m2_per_row import _job as _dual_job
+from tests.i1io_table.test_4350_dual_m1_m2_per_row import _row_locs
+from tests.i1io_table.test_dual_table import _ready
+from tests.i1io_table.test_window import settings  # noqa: F401 (fixture)
+from workflow import i1pro3_conditions as ic
 from tests.i1io_table.test_job_ending import SECOND, _end, job_on, project
 from tests.i1io_table.test_job_reading import read_page, ready_to_read, small_sheet
 from workflow.i1io.table import measurement as ms
@@ -140,8 +148,85 @@ def test_an_older_strip_measurement_built_on_gets_the_line(tmp_path):
 
 def test_two_different_standards_are_never_written_as_one():
     head = ["CTI3", 'TARGET_INSTRUMENT "X-Rite i1 Pro 2"', 'KEYWORD "X"']
+    with_line = [head[0], head[1], LINE, head[2]]
     assert ms._with_calstd(head, ["XRGA", "XRDI"]) == head
+    assert ms._with_calstd(with_line, ["XRGA", "GMDI"]) == head        # the head's line goes
     assert ms._with_calstd(head, [None, None]) == head
-    assert ms._with_calstd(head, [None, "XRGA"]) == [head[0], head[1], LINE, head[2]]
+    assert ms._with_calstd(with_line, [None, "XRGA"]) == head          # one unknown: no claim
+    assert ms._with_calstd(head, ["XRGA", "XRGA"]) == with_line
     has = [head[0], head[1], 'DEVCALSTD "XRDI"', head[2]]
-    assert ms._with_calstd(has, ["XRGA"]) == has
+    assert ms._with_calstd(has, ["XRGA"]) == with_line                 # the rows' own standard
+
+
+def test_a_strip_file_without_the_line_counts_as_xrga_and_a_spot_file_without_it_does_not():
+    strip_old = 'CTI3\nTARGET_INSTRUMENT "X-Rite i1 Pro 2"\nKEYWORD "CUT_BY"\nCUT_BY "x"\n'
+    spot_old = 'CTI3\nORIGINATOR "Argyll chartread"\nTARGET_INSTRUMENT "X-Rite i1 Pro 2"\n'
+    assert ms._source_calstd(strip_old) == "XRGA"
+    assert ms._source_calstd(spot_old) is None
+    assert ms._source_calstd(spot_old + 'DEVCALSTD "GMDI"\n') == "GMDI"
+
+
+# ---- spot rows read with -A G / -A X together with strip rows ------------------------------------
+
+def _spot(a):
+    return ["-v", "-c", "1", "-p", "-A", a, "chart"]
+
+
+@pytest.mark.parametrize("old_base", [False, True], ids=["base_4388", "base_4387"])
+@pytest.mark.parametrize("a", ["G", "X", "A"])
+def test_spot_rows_with_another_standard_on_strip_rows_leave_no_line(tmp_path, a, old_base):
+    """M0: a strip measurement (with the line, or a 4.3.87 one without it) and one strip read
+    again patch by patch with -A <a>. Two standards: no line at all; one (-A A): XRGA."""
+    _proj, run = project(tmp_path)
+    _sitting(run, tmp_path / "a", STRIP_ARGS, SECOND)
+    if old_base:
+        _old_strip_file(run.measurement_ti3)
+    want = {q["loc"] for q in SHEET["pages"][0]["strips"][1]["patches"]}
+    _sitting(run, tmp_path / "b", _spot(a), "20261117-180000", chosen=want)
+    ti3 = run.measurement_ti3
+    assert classify(ti3, run.chart_ti2).state is Ti3State.COMPLETE
+    assert _calstd_lines(ti3) == ([] if a != "A" else [LINE])
+
+
+def test_a_whole_spot_sitting_with_a_g_keeps_its_own_line(tmp_path):
+    _proj, run = project(tmp_path)
+    _sitting(run, tmp_path / "a", _spot("G"), SECOND)
+    assert _after_target_instrument(run.measurement_ti3) == 'DEVCALSTD "GMDI"'
+    assert _calstd_lines(run.measurement_ti3) == ['DEVCALSTD "GMDI"']
+
+
+def test_a_base_whose_rows_are_all_read_again_does_not_count(tmp_path):
+    """The base's standard counts only for the rows it still gives the file."""
+    _proj, run = project(tmp_path)
+    _sitting(run, tmp_path / "a", _spot("G"), SECOND)
+    every = {q["loc"] for pg in SHEET["pages"] for st in pg["strips"] for q in st["patches"]}
+    _sitting(run, tmp_path / "b", STRIP_ARGS, "20261117-180000", chosen=every)
+    assert _calstd_lines(run.measurement_ti3) == [LINE]
+
+
+@pytest.mark.parametrize("old_base", [False, True], ids=["base_4388", "base_4387"])
+@pytest.mark.parametrize("a", ["G", "X", "A"])
+def test_condition_files_of_strip_and_spot_dual_rows(tmp_path, a, old_base):
+    """The dual scan: row 1 strip M0 only (its UV pass failed), row 2 strip M0/M1/M2; then
+    Continue Measurement reads row 1 again patch by patch with -A <a>. The main file and the
+    M1 / M2 files: no line when the standards differ, XRGA when they agree."""
+    job, _sim, _h, run, _p = _row1_m0_only(tmp_path)
+    assert job.save().ok
+    main = Path(run.measurement_ti3)
+    if old_base:
+        for f in [main] + [ic.partial_sibling_path(main, c) for c in ("M1", "M2")]:
+            _old_strip_file(Path(f))
+        assert _calstd_lines(main) == []
+    job2, _s2, _h2, _r2, p2, rep = _dual_job(
+        tmp_path, args=["-v", "-c", "1", "-p", "-r", "-A", a, "chart"], stamp=LATER)
+    assert rep.ok and set(job2.only_locs) == set(_row_locs(job, 1)), rep.detail
+    _ready(job2, p2)
+    assert all(r.ok for r in _read_all(job2, p2))
+    s = job2.save()
+    assert s.ok, (s.reason, s.detail)
+    want = [] if a != "A" else [LINE]
+    assert _calstd_lines(main) == want
+    for cond in ("M1", "M2"):
+        f = ic.condition_file(main, cond)
+        assert f is not None and sorted(ic._locs_of(f)) == sorted(ic._locs_of(main))
+        assert _calstd_lines(f) == want, cond

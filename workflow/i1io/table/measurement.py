@@ -211,7 +211,7 @@ def assemble(session_dirs, chart_ti2, out_ti3, base_ti3=None, cond: "str | None"
     rows: "dict[str, list[str]]" = {}
     rejected = []
     white = None                     # "own" / "stored": every row of a measurement alike
-    calstds = []                     # 4.3.88: DEVCALSTD of every file a row comes from
+    calstds: "dict[str, str | None]" = {}   # 4.3.88: each kept row's standard (by location)
     try:
         if base_ti3 is not None and Path(base_ti3).is_file():
             bf, brows, btext = _rows_by_loc(Path(base_ti3))
@@ -219,10 +219,10 @@ def assemble(session_dirs, chart_ti2, out_ti3, base_ti3=None, cond: "str | None"
             keep = _device_free(bf)
             fields = [bf[i] for i in keep]
             head = btext
+            bstd = _source_calstd(btext)
             for loc, parts in brows.items():
                 rows[loc] = [parts[i] for i in keep]
-            if brows:
-                calstds.append(_calstd_of(btext))
+                calstds[loc] = bstd
         for f, rec in row_records(session_dirs):
             name = rec.get("reader_ti3")
             accepted = rec.get("accepted") or []
@@ -259,12 +259,12 @@ def assemble(session_dirs, chart_ti2, out_ti3, base_ti3=None, cond: "str | None"
                     continue
                 row = [parts[i] for i in keep]
                 rows[loc] = _scaled(fields, row, scale) if scale else row
-                calstds.append(_calstd_of(rtext))
+                calstds[loc] = _source_calstd(rtext)
     except Refused as exc:
         return Assembly("refused", exc.reason, detail=exc.detail)
     if not rows:
         return Assembly("empty", "nothing_read", rejected=tuple(rejected))
-    text = _write_device_free(head, fields, rows, white == "stored", calstds)
+    text = _write_device_free(head, fields, rows, white == "stored", calstds.values())
     out_ti3.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_ti3.with_name(out_ti3.name + ".part")
     tmp.write_text(text, encoding="utf-8")
@@ -352,7 +352,7 @@ def _assemble_condition(session_dirs, chart_ti2, out_ti3, base_ti3, cond: str) -
     rows: "dict[str, list[str]]" = {}
     m0_only: "list[str]" = []
     white = None
-    calstds = []                     # 4.3.88: DEVCALSTD of every file a row comes from
+    calstds: "dict[str, str | None]" = {}   # 4.3.88: each kept row's standard (by location)
     try:
         src = m0_sources(session_dirs, base_ti3)
         base_rows: "dict[str, list[str]]" = {}
@@ -374,7 +374,7 @@ def _assemble_condition(session_dirs, chart_ti2, out_ti3, base_ti3, cond: str) -
             if kind[0] == "base":
                 if loc in base_rows:
                     rows[loc] = base_rows[loc]
-                    calstds.append(_calstd_of(head))
+                    calstds[loc] = _source_calstd(head)
                 else:
                     m0_only.append(loc)
                 continue
@@ -408,13 +408,13 @@ def _assemble_condition(session_dirs, chart_ti2, out_ti3, base_ti3, cond: str) -
                 raise Refused("readings_with_different_white_references", file=name)
             row = [rrows[loc][i] for i in keep]
             rows[loc] = _scaled(fields, row, scale) if scale else row
-            calstds.append(_calstd_of(rtext))
+            calstds[loc] = _source_calstd(rtext)
     except Refused as exc:
         return Assembly("refused", exc.reason, detail=exc.detail)
     detail = {"condition": cond, "m0_only": sorted(set(m0_only))}
     if not rows:
         return Assembly("empty", "nothing_read", detail=detail)
-    text = _write_device_free(head, fields, rows, white == "stored", calstds)
+    text = _write_device_free(head, fields, rows, white == "stored", calstds.values())
     out_ti3.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_ti3.with_name(out_ti3.name + ".part")
     tmp.write_text(text, encoding="utf-8")
@@ -495,6 +495,7 @@ def _scaled(fields, row, scale) -> "list[str]":
 
 
 _CALSTD_RE = re.compile(r'^DEVCALSTD\s+"?([^"\s]*)"?\s*$', re.M)
+_CUT_BY_RE = re.compile(r'^CUT_BY\s', re.M)
 
 
 def _calstd_of(text) -> "str | None":
@@ -503,19 +504,35 @@ def _calstd_of(text) -> "str | None":
     return m.group(1) if m else None
 
 
+def _source_calstd(text) -> "str | None":
+    """4.3.88: the calibration standard of the readings in a source file: its ``DEVCALSTD``
+    line; for a strip-row file written before strip rows carried that line (its header has
+    ``CUT_BY``, which only ChromIQ's strip writer writes) the i1Pro 2's native XRGA, the only
+    standard a strip reading can be in (no conversion, -A refused for strips); otherwise None
+    (unknown)."""
+    std = _calstd_of(text)
+    if std is not None:
+        return std
+    if _CUT_BY_RE.search(text or ""):
+        from .strip import DEVCALSTD
+        return DEVCALSTD
+    return None
+
+
 def _with_calstd(lines: "list[str]", calstds) -> "list[str]":
-    """4.3.88: the header *lines* with the ``DEVCALSTD`` line chartread writes, right after
-    ``TARGET_INSTRUMENT``, when the header lacks it (a file written before strip rows carried
-    it) and every source that declares one declares the same. Otherwise unchanged: a header
-    that has the line keeps its own, and two different standards are never written as one."""
-    known = {c for c in calstds if c}
-    if len(known) != 1 or any(_CALSTD_RE.match(ln.strip()) for ln in lines):
+    """4.3.88: the header *lines* with exactly the ``DEVCALSTD`` line chartread writes (right
+    after ``TARGET_INSTRUMENT``) when every row of the file is in one known standard, and with
+    NO such line when the rows are in different standards or any row's standard is unknown:
+    one file never claims one standard for readings in another."""
+    stds = set(calstds)
+    lines = [ln for ln in lines if not _CALSTD_RE.match(ln.strip())]
+    if len(stds) != 1 or None in stds:
         return lines
     at = next((i + 1 for i, ln in enumerate(lines)
                if re.match(r'^TARGET_INSTRUMENT\s', ln.strip())), None)
     if at is None:
         return lines
-    return lines[:at] + [f'DEVCALSTD "{known.pop()}"'] + lines[at:]
+    return lines[:at] + [f'DEVCALSTD "{stds.pop()}"'] + lines[at:]
 
 
 def _write_device_free(head_text: str, fields, rows, stored_white: bool = False,
