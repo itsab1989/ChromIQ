@@ -5275,7 +5275,44 @@ class LayoutOptionsPanel(QWidget):
                   MARGIN_RULE_KEY: int(getattr(self, "_i1io_rules", 1) or 0)}
         finally:
             self._i1io_instr_busy = busy
-        return kw
+        return self._i1io_margin_inputs_only(kw)
+
+    #: THE TEXT CONTROLS NEVER MOVE A MARGIN BOX (Basti and Knut, 2026-12-02,
+    #: findings 1, 2 and 8 of the 4.3.86 test): on a rule-1 chart the margins
+    #: are what the person types, and T, B, Sides, the label and sheet-text
+    #: styles and the ruler helper markers only place text (with a warning when
+    #: it crowds). So the margins the boxes follow are worked out with these at
+    #: a fresh chart's values. The shape, the paper, the aiming marks, the clip
+    #: border and the letters / numbers being on still count: a fresh chart
+    #: with those gets other margins, and a box nobody typed follows them.
+    _I1IO_TEXT_ONLY_KEYS = ("text_edge", "text_edge_top", "text_edge_clip")
+
+    def _i1io_margin_inputs_only(self, kw: dict) -> dict:
+        """*kw* with the text-only controls at a fresh chart's values, on a
+        rule-1 chart (`_I1IO_TEXT_ONLY_KEYS`); a 4.3.83 chart (rule 0) as it
+        is, so an old save keeps 4.3.83's floor."""
+        from workflow.i1io.chart import margin_rule_of, MARGIN_RULE_NOW
+        if margin_rule_of(kw) < MARGIN_RULE_NOW:
+            return kw
+        try:
+            from dataclasses import replace
+            from workflow.layout_engine.page_frame import recipe_to_landscape
+            from workflow.layout_engine.presets import default_recipe
+            fresh = recipe_to_landscape(default_recipe(
+                "IO2", kw.get("paper") or "A4"))
+            fresh = replace(fresh, strip_label_side="left",
+                            i1io_field_frame=1, i1io_rules=MARGIN_RULE_NOW)
+            neutral = fresh.build_kwargs()
+        except Exception:      # noqa: BLE001 - mid-construction: as it is
+            log.debug("i1iO fresh text values not worked out", exc_info=True)
+            return kw
+        out = dict(kw)
+        for k in self._I1IO_TEXT_ONLY_KEYS:
+            if k in neutral:
+                out[k] = neutral[k]
+            else:
+                out.pop(k, None)
+        return out
 
     def _i1io_marks_source(self) -> dict:
         """What the marks' (i) is worked out from: the recipe the build
