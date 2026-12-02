@@ -6313,9 +6313,22 @@ def _applog_table_opened(win) -> None:
              row_identity_check=_row_identity_check(),
              aim_at=getattr(win, "_aim_at", None) or getattr(job, "aim_at", None),
              patch_shape=_patch_shape_of(getattr(job, "sheet", None)),
+             rows_read=_rows_read_of(getattr(win, "_chart_args", None)),
              popups=bool(getattr(win, "_popups", False)))
     except Exception:      # noqa: BLE001
         pass
+
+
+def _rows_read_of(chart_args) -> str:
+    """4.3.88: how the rows are read, for the app log's "table session" line: "patch by patch"
+    when the Measure tab's "Patch-by-patch mode (-p)" is on, else "strip" (as
+    ``spot.options_from_chartread_args`` decides). The line is written before the options are
+    set, so it says what was asked; a hexagonal chart refuses strips right after. Never
+    raises."""
+    try:
+        return "patch by patch" if "-p" in [str(t) for t in (chart_args or [])] else "strip"
+    except Exception:      # noqa: BLE001
+        return "unknown"
 
 
 def _patch_shape_of(sheet) -> str:

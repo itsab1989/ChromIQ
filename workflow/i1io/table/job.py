@@ -3767,7 +3767,9 @@ class TableJob:
         self._step("d1_aims", *D1_CAPS)
         self.diag.log("DATA", f"page {self.page + 1}: aimed at " + {
             "crosses": "its three crosses",
-            "brackets": "the corner of each of its three corner brackets (hexagonal patches)",
+            # 4.3.88: square-patch charts have brackets too since 4.3.80, so the shape is the chart's
+            "brackets": "the corner of each of its three corner brackets ("
+                        + ("hexagonal" if self.hexagonal() else "square") + " patches)",
             "corners": "the outer corner of each of its three corner patches",
             "centres": "the centre of each of its three corner patches"}[aimed_way]
             # item 80d (2026-11-30): "Aim at" applies only to aims on corner patches; a bracket

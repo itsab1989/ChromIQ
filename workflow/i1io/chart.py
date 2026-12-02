@@ -1177,6 +1177,71 @@ def instrument_margins_mm(kw: dict, row: "dict | None" = None
     return (t, r, b_, l_)
 
 
+#: THE TEXT CONTROLS NEVER MOVE A MARGIN BOX (Basti and Knut, 2026-12-02,
+#: findings 1, 2 and 8 of the 4.3.86 test): on a rule-1 chart the margins are
+#: what the person types, and T, B, Sides, the label and sheet-text styles and
+#: the ruler helper markers only place text (with a warning when it crowds).
+#: So the margins the boxes follow are worked out with these at a fresh
+#: chart's values (`margin_inputs_only`). The shape, the paper, the aiming
+#: marks, the clip border and the letters / numbers being on still count.
+TEXT_ONLY_KEYS = (
+    "text_edge", "text_edge_top", "text_edge_clip",
+    "indicator_size_mm", "indicator_font", "indicator_bold",
+    "indicator_italic", "indicator_align", "strip_pattern",
+    "underline_mode", "underline_thickness_mm", "underline_gap_mm",
+    "strip_indicator_gap", "strip_label_offset_mm",
+    "strip_label_offset_x_mm", "chart_text_size_mm", "chart_text_font",
+    "chart_text_italic", "chart_text_bold", "i1io_text_bold",
+    "helper_markers", "helper_marker_edge", "helper_marker_len",
+    "helper_markers_sides", "helper_markers_top_bottom")
+
+
+def margin_inputs_only(kw: dict) -> dict:
+    """*kw* (build kwargs) with the text-only controls (`TEXT_ONLY_KEYS`) at a
+    fresh chart's values, on a rule-1 chart; a 4.3.83 chart (rule 0) as it is
+    (the same object), so an old save keeps 4.3.83's floor. One answer for
+    Create Chart's margin boxes (`LayoutOptionsPanel._i1io_margin_inputs_only`)
+    and the "min" column of "Measured from Preview" (`box_margins_mm`)."""
+    if margin_rule_of(kw) < MARGIN_RULE_NOW:
+        return kw
+    try:
+        from dataclasses import replace
+        from workflow.layout_engine.page_frame import recipe_to_landscape
+        from workflow.layout_engine.presets import default_recipe
+        fresh = recipe_to_landscape(default_recipe(
+            "IO2", kw.get("paper") or "A4"))
+        fresh = replace(fresh, strip_label_side="left",
+                        i1io_field_frame=1, i1io_rules=MARGIN_RULE_NOW)
+        neutral = fresh.build_kwargs()
+    except Exception:      # noqa: BLE001 - mid-construction: as it is
+        import logging
+        logging.getLogger(__name__).debug(
+            "i1iO fresh text values not worked out", exc_info=True)
+        return kw
+    out = dict(kw)
+    for k in TEXT_ONLY_KEYS:
+        if k in neutral:
+            out[k] = neutral[k]
+        else:
+            out.pop(k, None)
+    return out
+
+
+def box_margins_mm(kw: dict, row: "dict | None" = None
+                   ) -> "tuple[float, float, float, float]":
+    """THE NUMBER IN THE BOX (Basti, 2026-12-02): the margins (upright top,
+    right, bottom, left) Create Chart's margin boxes show for the rule-1 i1iO
+    chart *kw* when nobody typed them: the Instrument Limits row *row* (upright
+    words, `core.settings.i1io_row_upright`; None = its built-in values) plus
+    what the chart's own options need, with the text controls at a fresh
+    chart's values (`instrument_margins_mm` of `margin_inputs_only`). With the
+    row at its built-in values this is what a box nobody typed follows
+    (`follow_margins_mm`). The "min" column of "Measured from Preview" and its
+    warnings quote this, never a figure worked out from B or the label size
+    (16 / 12 / 15 / 21 mm on a default chart, where 4.3.87 said 18.8 at B 12)."""
+    return instrument_margins_mm(margin_inputs_only(kw), row)
+
+
 def page_height_of(kw: dict) -> "float | None":
     """The length (mm) of the page the chart *kw* is laid out on, along its
     strips; None when *kw* names no paper."""

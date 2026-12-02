@@ -39,6 +39,14 @@ CUT_BY = "position (first try)"
 #: 4.3.54: the reason of a row the row placement check (placement.py) did not confirm
 PLACEMENT_REASON = "strip_placement_not_confirmed"
 ROW_FILE_SUFFIX = ".ti3"
+#: 4.3.88 (Basti, 2026-12-02): the calibration standard line a patch-by-patch row's file has.
+#: ArgyllCMS's chartread writes ``DEVCALSTD "<std>"`` right after ``TARGET_INSTRUMENT`` for every
+#: reflective reading whose instrument reports a standard (chartread.c save_ti3; no KEYWORD
+#: line, the cgats writer leaves unknown keywords undeclared). For the i1Pro 2 that is its
+#: native standard, XRGA (i1pro_imp.c: Rev E native_calstd = xcalstd_xrga). The strip reading
+#: is that i1Pro 2's own table scan, which applies no XRGA conversion (-A is refused for strip
+#: rows, spot.REFUSED_STRIP), so its values are in the native XRGA and the line says so.
+DEVCALSTD = "XRGA"
 
 
 @dataclass
@@ -142,6 +150,7 @@ def write_row_file(path: str, cut: Cut, options: "sp.ReadOptions") -> None:
             f'CREATED "{created_stamp()}"',
             'KEYWORD "DEVICE_CLASS"', 'DEVICE_CLASS "OUTPUT"',
             'KEYWORD "TARGET_INSTRUMENT"', 'TARGET_INSTRUMENT "X-Rite i1 Pro 2"',
+            f'DEVCALSTD "{DEVCALSTD}"',
             'KEYWORD "INSTRUMENT_TYPE_REFLECTIVE"', 'INSTRUMENT_TYPE_REFLECTIVE "YES"',
             'KEYWORD "CUT_BY"', f'CUT_BY "{CUT_BY}"']
     if spec and cut.wavelengths:

@@ -849,7 +849,11 @@ def options_from_chartread_args(tokens) -> OptionsReport:
         if not t.startswith("-"):
             continue                       # the chart's base name
         if t == "-p":
+            # 4.3.88: said in "used" as "strip" is, so the "reading options" log line tells
+            # which way the rows are read
             patch_by_patch = True
+            if "-p" not in used:
+                used.append("-p")
             continue
         if t.startswith("-x"):
             refused[t] = REFUSED["-x"]
