@@ -112,6 +112,25 @@ def test_a_typed_margin_is_kept_through_the_text_controls(panel):
     assert _boxes(panel) == {"t": 30.0, "r": 12.0, "b": 9.0, "l": 21.0}
 
 
+def test_square_after_a_honeycomb_gets_the_fresh_square_margins(panel):
+    """Finding 8, the test drive's own steps: honeycomb, clip border + markers + 14 pt
+    and back (8 pt), Letter, Square: the square margins of a fresh Letter chart."""
+    _pick(panel.i1io_shape, "hex")
+    hexed = _boxes(panel)
+    assert hexed != DEFAULT
+    _pick(panel.clip_enable, "on")
+    panel.clip_width.setValue(14.0)
+    panel.helper_markers_cb.setChecked(True)
+    panel.indicator_size.setValue(14.0)
+    _pick(panel.clip_enable, "off")
+    panel.helper_markers_cb.setChecked(False)
+    panel.indicator_size.setValue(8.0)
+    assert _boxes(panel) == hexed
+    _pick(panel.paper, "Letter")
+    _pick(panel.i1io_shape, "square")
+    assert _boxes(panel) == DEFAULT
+
+
 def test_the_clip_border_still_sets_the_top_margin_of_a_box_nobody_typed(panel):
     """Knut, answer 3: the clip border's width is the distance to the patch area."""
     _pick(panel.clip_enable, "on")
