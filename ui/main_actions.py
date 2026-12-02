@@ -122,8 +122,6 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
         tr("Measure ▸ “Start Measurement”."),
         tr("Patch by patch, with that option ticked."),
         tr("Tools ▸ “Read single patches” for readings outside a chart."),
-        tr("The i1iO table and the FD-9 (Betas): “Start Measurement” "
-           "drives the device."),
     ]),
     (tr("Add to an existing measurement"), [
         tr("Tick “Refine / resume existing measurement (-r)” before you start."),
@@ -133,7 +131,7 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
     (tr("Bring in a measurement made elsewhere"), [
         tr("Tools ▸ “Convert i1Profiler → TI3”."),
         tr("Build Profile ▸ browse for a .ti3 file."),
-        tr("Check & Refine ▸ “.ti3 test data file:”."),
+        tr("Check & Refine ▸ the browse button on the “.ti3 test data file” row."),
         tr("Measure ▸ IMPORT (any run type but Calibration)."),
     ]),
     (tr("Build a profile"), [
@@ -147,8 +145,8 @@ ACTION_ROWS: "list[tuple[str, list[str]]]" = [
         "profile”."),
     ]),
     (tr("Change the order of the runs"), [
-        tr("The last line of the open “Profile run” list. Run numbers and "
-           "folders stay as they are."),
+        tr("The last line of the open “Profile run” list (two runs or more, "
+           "not in Calibration). Run numbers and folders stay as they are."),
     ]),
     (tr("Delete a run"), [
         tr("The Profile-run bar ▸ “Delete”, with Run type = Profiling."),
@@ -224,6 +222,19 @@ def _esc(text: str) -> str:
     return html.escape(tr(text), quote=False)
 
 
+_MEASURE_A_CHART = tr("Measure a chart")
+
+
+def action_rows() -> "list[tuple[str, list[str]]]":
+    """:data:`ACTION_ROWS` as shown now: the routes of the instrument Betas
+    that read a chart by themselves are added while their switch is on
+    (2026-12-02; with every Beta off the table is 4.3.87's)."""
+    from ui.help_beta_notes import main_action_routes
+    extra = main_action_routes()
+    return [(a, list(r) + extra if a == _MEASURE_A_CHART else list(r))
+            for a, r in ACTION_ROWS]
+
+
 def main_actions_html() -> str:
     """Both tables as HTML. Routes are lettered only when there is more than
     one — a single route needs no “(a)” in front of it (Knut)."""
@@ -234,7 +245,7 @@ def main_actions_html() -> str:
         '<table border="1" cellspacing="0" cellpadding="6">',
         f"<tr><th>#</th><th>{_esc('Action')}</th>"
         f"<th>{_esc('How to do it')}</th></tr>"]
-    for n, (action, routes) in enumerate(ACTION_ROWS, start=1):
+    for n, (action, routes) in enumerate(action_rows(), start=1):
         if len(routes) == 1:
             cell = _esc(routes[0])
         else:

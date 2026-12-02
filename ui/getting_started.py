@@ -38,8 +38,14 @@ def getting_started_card_subtitle() -> str:
 def _run_list_sentence() -> str:
     """The run list's descriptions (4.3.78) and its Change Order line
     (4.3.83), in the words the list itself uses."""
-    return tr("The open “Profile run” list shows each run's description, "
-              "and its last line opens Change Order.")
+    return tr("The open “Profile run” list shows each run's description. "
+              "With two runs or more, and “Run type” not set to "
+              "Calibration, its last line opens Change Order.")
+
+
+def _beta_measure_pointer() -> str:
+    from ui.help_beta_notes import getting_started_measure_tail
+    return getting_started_measure_tail()
 
 
 def _areas() -> "list[tuple[str, str, str]]":
@@ -119,8 +125,8 @@ def _steps() -> "list[tuple[str, str]]":
          # Knut, #182 5980576263: red and yellow, in one sentence each.
          + " " + tr("A patch outlined in red may be a misread: read it again. One "
                     "outlined in yellow is confirmed as real: keep it.")
-         + " " + tr("The i1Pro 2 dual scan and the instrument Betas: see "
-                    "the card “Measure a chart I already printed”.")),
+         # 2026-12-02: the Betas' steps, only while one is on (§9).
+         + _beta_measure_pointer()),
         (tr("4. Build Profile"),
          tr("Turn the measurements into an ICC profile with “Build Profile”, "
             "then install it if you want to use it straight away.")),

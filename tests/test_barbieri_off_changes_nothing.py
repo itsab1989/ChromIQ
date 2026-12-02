@@ -265,6 +265,13 @@ HOOKED_FILES = {
     "workflow/layout_engine/chart.py",
     "workflow/layout_engine/instruments.py",
     "workflow/layout_engine/presets.py",
+    # 2026-12-02: the help cards' Beta notes, each asked for only while this
+    # Beta's switch is on (tests/test_help_cards_beta_notes_follow_their_
+    # switch.py); nothing there reads a chart or a side file
+    "ui/help_beta_notes.py",
+    # 2026-12-02: the folder guide lists this Beta's files only while its
+    # switch is on (`file_guide._instrument_beta_rows`)
+    "ui/file_guide.py",
 }
 
 

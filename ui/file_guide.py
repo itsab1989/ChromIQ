@@ -718,12 +718,12 @@ def _turned_rows():
     ]
 
 
-def _setting_on(key: str) -> bool:
+def _setting_on(key: str, default: bool = False) -> bool:
     """A Preferences switch, read lazily like `turned_export_on`; any trouble
     reading it answers False, the guide as it was."""
     try:
         from core.settings import AppSettings
-        return bool(AppSettings().get(key, False))
+        return bool(AppSettings().get(key, default))
     except Exception:  # noqa: BLE001 — the guide must never fail on a setting
         return False
 
@@ -740,9 +740,10 @@ def _instrument_beta_rows():
              tr("Beta, with “X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
                 "from every scan” on. The same measurement in the two other "
                 "conditions: {name}.ti3 holds the one you chose (with the "
-                "i1Pro 2 dual scan always M0). The number is worked out from "
-                "the readings of {name}.ti3, so a pair always belongs to "
-                "exactly those readings. Build Profile's “Build from” "
+                "i1Pro 2 dual scan always M0). The number at the start of the "
+                "two file names is worked out from the readings of "
+                "{name}.ti3, so a pair always belongs to exactly those "
+                "readings. Build Profile's “Build from” "
                 "chooses which one the profile is built from. Verifications "
                 "keep theirs in runs/runN/verifications/conditions."),
              tr("Measure tab (beta option)")),
@@ -801,11 +802,11 @@ def _instrument_beta_rows():
         fd9 = False
     if fd9:
         rows += [
-            ("fd9-sessions/<session>/", "runs/runN",
+            ("fd9-sessions/<session>/", "runs/runN/fd9-sessions",
              tr("Beta. What the FD-9 sent during each start: what a Resume "
-                "continues from, and what a fault is looked into with. A "
-                "session that saved nothing is removed, except the newest "
-                "one."),
+                "continues from, and what helps to find the cause if "
+                "something went wrong. A session that saved nothing is "
+                "removed, except the newest one."),
              tr("Measure tab (beta option)")),
         ]
     if _setting_on("ruler_check_beta"):
@@ -816,7 +817,8 @@ def _instrument_beta_rows():
                 "to the project. Nothing personal is in it."),
              tr("Measure tab (beta option)")),
         ]
-    if _setting_on("profile_engine_beta"):
+    if _setting_on("profile_engine_beta") and _setting_on(
+            "profile_engine_colprof_comparison", default=True):
         rows += [
             ("colprof-comparison.icc", "runs/runN",
              tr("Beta, with the ChromIQ profile engine on. The profile "

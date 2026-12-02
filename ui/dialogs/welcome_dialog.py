@@ -377,30 +377,10 @@ def _scanner_cases_note() -> "tuple[str, str]":
 
 
 # ---------------------------------------------------------------------------
-# The steps that differ by instrument (Knut, 2026-12-01, 13:56 and 13:57)
+# The steps that differ by instrument (Knut, 2026-12-01, 13:56 and 13:57):
+# see `ui/help_beta_notes.py`, which writes each note from the texts the app
+# itself shows at that moment and asks each Beta's switch before showing it.
 # ---------------------------------------------------------------------------
-#
-# *"Identify exactly where the workflow has unique steps for particular cases
-# (dual scan, i1iO table, other instrument Betas) and add them to the existing
-# cards"*, and the Calibration Complete window's steps, which differ per
-# instrument, must agree with the cards. Basti: no card of its own for any
-# instrument. So each case is one closed note, shared by every card that
-# measures, written from the texts the app itself shows at that moment:
-#
-# * the hand instruments: `ui/ti2_loader.py` (measurement_instructions_html,
-#   patch_measurement_instructions_html) and M-CAL-DONE-UNDERLAY,
-#   M-CAL-DONE-STEPS-PATCH-SPECTROSCAN;
-# * the i1Pro 2 dual scan: M-CAL-DONE-DUAL-STEPS, M-DUAL-CAL-TILE and
-#   `docs/design/i1pro2_dual_scan.md` §2, §16;
-# * the conditions' files: `workflow/i1pro3_conditions.py`,
-#   `core/file_manager.Run.condition_ti3` / `dual_pass_record`;
-# * the i1iO table: M-I1IO-DRIVE-PREPARE, -CAL-PLACE, -SHEET-LAID, -AIM-*,
-#   -GO, -DONE and the 2026-12-01 redesign of `i1io_table_support.md`;
-# * the i1iSis, the Barbieri and the FD-9: M-ISIS-NOT-YET, M-BARBIERI-STEPS,
-#   M-FD9-INSERT-SHEET, M-FD9-NO-ADDRESS.
-#
-# When one of those texts changes, the note that repeats it changes with it
-# (`tests/test_help_cards_have_the_instrument_steps.py`).
 
 def _run_order_line() -> str:
     """The Profile run list's last line, as the list shows it (4.3.83)."""
@@ -408,249 +388,12 @@ def _run_order_line() -> str:
               "{click_here}.").format(click_here=tr("click here"))
 
 
-def _instrument_steps_note() -> "tuple[str, str]":
-    return (tr("How your instrument reads the chart"),
-            tr("After the calibration, the “Calibration Complete” window "
-               "shows the steps for your instrument, and the log below keeps "
-               "them. In short:\n"
-               "• i1Pro, i1Pro 2, i1Pro 3 and i1Pro 3 Plus: take the "
-               "instrument off its base and put it on the white paper just "
-               "before the strip's first patch. Press and hold its button, "
-               "and slide it along the whole strip at an even speed.\n"
-               "• ColorMunki, i1Studio and ColorChecker Studio: turn the dial "
-               "to the measurement position, then press, hold and slide in "
-               "the same way. This instrument has no reading board, so lay "
-               "the chart on a white, even surface, such as a stack of white "
-               "paper.\n"
-               "• CR30: take the magnetic cap off first. Stand the CR30 on "
-               "the patch highlighted in the preview and press its button. "
-               "ChromIQ moves on to the next patch by itself.\n"
-               "• SpectroScan: the table finds and reads every patch by "
-               "itself once you place the sheet on it. Patch by patch, bring "
-               "the measuring head over the highlighted patch and press "
-               "Return.\n"
-               "• Patch by patch with a hand-held instrument: put it on the "
-               "highlighted patch and press its button once. There is no "
-               "sliding.\n"
-               "The i1Pro 2 dual scan, the X-Rite i1iO table and the other "
-               "instrument Betas have notes of their own below."))
-
-
-def _dual_scan_note() -> "tuple[str, str]":
-    return (tr("X-Rite i1Pro 2 dual scan (Beta): two passes for each strip"),
-            tr("With “{dual}” switched on in {where}, an i1Pro 2 also "
-               "measures M1 and M2. Set to “{m1m2}”, the dual scan runs only "
-               "when you choose M1 or M2 under “{filter}” in the MANUAL "
-               "module, and GUIDED reads one pass. Set to “{always}”, every "
-               "strip is read twice.\n"
-               "1. Calibration: leave the instrument on its white tile until "
-               "ChromIQ says the calibration is complete. The tile is read "
-               "with the lamp and then with the UV light.\n"
-               "2. Put the i1Pro 2 on the ruler (the guide it slides along), "
-               "on the white paper just before the strip's first patch. "
-               "Without the ruler only M0 is measured.\n"
-               "3. Pass 1, with the lamp: press and hold the button, start "
-               "sliding when you hear the beep, and let go of the button on "
-               "the white paper after the last patch.\n"
-               "4. Pass 2, with the UV light: ChromIQ asks for pass 2 of 2. "
-               "Do not lift the instrument. Press and hold the button again "
-               "and read the same strip once more, from the white paper at "
-               "one end to the white paper at the other, in either "
-               "direction.\n"
-               "5. If pass 1 did not read, ChromIQ does not ask for pass 2. "
-               "Leave the instrument where it is, press its button once "
-               "(ChromIQ uses nothing from that press), then read pass 1 "
-               "again.\n\n"
-               "Between the two passes of a strip only the button press goes "
-               "on: f, b, n and a click in the preview do not move the "
-               "reader, a calibration (K) starts after pass 2, and d, Esc "
-               "and q wait for the press. Patch by patch, each press reads "
-               "the patch twice, first with the lamp and then with the UV "
-               "light: keep the instrument still until both readings are "
-               "taken.").format(
-                dual=_ui("X-Rite i1Pro 2: also M1 and M2, by a dual scan "
-                         "(beta, first try)"),
-                where=_ui("Preferences > Beta"),
-                m1m2=_ui("only for M1 or M2"), always=_ui("always"),
-                filter=_ui("Spectral filter type (-F)")))
-
-
-def _conditions_note() -> "tuple[str, str]":
-    return (tr("M0, M1 and M2: what is measured, and which file holds it"),
-            tr("Most instruments measure in one condition: the one chosen "
-               "under “{filter}”, or M0 when that is off. With “{keep}” "
-               "switched on in {where}, two keep all three from one "
-               "measurement: the i1Pro 3 from every scan, and the i1Pro 2 "
-               "with its dual scan.\n"
-               "• The run's .ti3 file, named after the project, is the "
-               "measurement, as always. From an i1Pro 3 it holds the "
-               "condition you chose; from the i1Pro 2 dual scan it always "
-               "holds M0, the lamp pass.\n"
-               "• The other conditions go into the run's “conditions” "
-               "folder, as two files ending in “-M1.ti3” and “-M2.ti3”. "
-               "Their names start with a number worked out from the readings "
-               "of the .ti3, so they always belong to exactly those "
-               "readings. A verification keeps its own in "
-               "“verifications/conditions”.\n"
-               "• A dual scan also keeps a record of both passes of every "
-               "strip in the run's “dual_scan” folder.\n"
-               "• On the Build Profile tab, “{build_from}” chooses the "
-               "condition the profile is built from. After a dual scan it "
-               "is set to the condition you chose, once every strip has both "
-               "passes.\n"
-               "You measure the chart once, not once for each "
-               "condition.").format(
-                filter=_ui("Spectral filter type (-F)"),
-                keep=_ui("X-Rite i1Pro 3 and i1Pro 2: keep M0, M1 and M2 "
-                         "from every scan"),
-                where=_ui("Preferences > Beta"),
-                build_from=_ui("Build from")))
-
-
-def _i1io_table_note() -> "tuple[str, str]":
-    return (tr("X-Rite i1iO table (Beta): the table reads the chart"),
-            tr("With “{i1io}” switched on in {where}, ChromIQ drives an i1iO "
-               "2 table with an i1Pro 2, in every run type. Make the chart "
-               "with “{label}” as the instrument, and keep the side file "
-               "ChromIQ writes beside it (its name ends in “.i1io.json”): it "
-               "tells the table where every patch and every aiming mark "
-               "lies.\n"
-               "1. Press “{start}”. The table's questions, what it is doing "
-               "and a red Stop appear on the Measure tab. The first time, "
-               "ChromIQ explains what it will do and asks you to agree.\n"
-               "2. Get ready as the list on the tab says: i1Profiler closed, "
-               "the table switched on with the arm at rest over its small "
-               "white tile, the arm's height set for your paper, and the page "
-               "laid on the table the way it was printed for it.\n"
-               "3. The i1Pro 2 calibrates on the table's white tile and stays "
-               "in the arm. On the table there is no “Calibration Complete” "
-               "window: the table's own pages lead on.\n"
-               "4. Aim: push the arm gently by hand until the cross hairs of "
-               "its sight sit on the mark the tab names (a corner bracket, "
-               "or a corner patch on a chart without aiming marks), then "
-               "press Aimed, or the i1Pro 2's own button. Do this for all "
-               "three marks.\n"
-               "5. Take your hands away when ChromIQ asks. The table reads "
-               "the rows by itself, patch by patch while “{pbp}” is ticked "
-               "(the default), and the preview marks each row as it is read. "
-               "For the next page ChromIQ asks you to lay it and aim again.\n\n"
-               "To stop the arm at once, switch the table off at its power "
-               "switch: that is always allowed. Every start keeps a folder in "
-               "the run's “i1io-table” folder; its session.log is the "
-               "diagnostics file ChromIQ asks you to send if anything was not "
-               "as you expected. A sheet you measured on the table in "
-               "i1Profiler is brought back with the IMPORT module "
-               "instead.").format(
-                i1io=_ui("X-Rite i1iO support (beta)"),
-                where=_ui("Preferences > Beta"),
-                label="i1iO 2 + i1Pro 2",
-                start=_ui("Start Measurement"),
-                pbp=_ui("Patch-by-patch mode (-p)")))
-
-
-def _other_betas_note() -> "tuple[str, str]":
-    return (tr("i1iSis, Barbieri Spectro 100xy and FD-9 (Betas)"),
-            tr("Each is switched on in {where}. ChromIQ then offers it as "
-               "the instrument on the Create Chart tab and lays the chart out "
-               "for it.\n"
-               "• X-Rite i1iSis: the chart is measured in X-Rite's "
-               "i1Profiler, and “{start}” shows the steps. In short: load "
-               "the chart file ChromIQ wrote into the run's exports folder "
-               "(its name ends in “-i1profiler-isis.txf”) on i1Profiler's "
-               "Test Chart page, check the columns, rows and pages it shows, "
-               "feed the sheet bar end first against the left guide, and "
-               "save the measurement. Then bring it back with the IMPORT "
-               "module on the Measure tab.\n"
-               "• Barbieri Spectro 100xy: the chart is measured in Barbieri's "
-               "program Spectro32, and “{start}” shows the grid numbers to "
-               "enter and where to aim the head. Bring back the files "
-               "Spectro32 saves (their names end in “_measurements.txt”, one "
-               "for each page) with the IMPORT module. Keep the side file "
-               "ChromIQ wrote beside the chart (its name ends in "
-               "“.barbieri.json”): it says in which order the patches were "
-               "read.\n"
-               "• Konica Minolta FD-9: ChromIQ measures over your network. "
-               "Enter the FD-9's address once with “{fd9_setup}”, press "
-               "“{start}”, and insert the sheet when asked: the end with the "
-               "arrow goes in first, with the printed side up. The FD-9 "
-               "reads the chart row by row, and for the next page ChromIQ "
-               "asks again.").format(
-                where=_ui("Preferences > Beta"),
-                start=_ui("Start Measurement"),
-                fd9_setup=_ui("FD-9 setup…")))
-
-
-def _beta_chart_note() -> "tuple[str, str]":
-    return (tr("Charts for the instrument Betas"),
-            tr("With an instrument Beta switched on in {where}, its device "
-               "appears in the instrument list here, and ChromIQ lays the "
-               "chart out for it.\n"
-               "• “{io}” (the X-Rite i1iO table): a landscape chart, as it "
-               "lies on the table and as the preview shows it. The strip "
-               "letters stand on the left (“{slp}” Left) and the patch "
-               "numbers along the top. “T” is the text distance from the top "
-               "edge, “B” from the bottom edge and “{sides}” from the left "
-               "and right edges. “{aim}” prints corner brackets to aim at, "
-               "and “{shape}” can be square or hexagonal (hexagons are read "
-               "patch by patch only).\n"
-               "• “{isis}”: laid out the way i1Profiler lays out its charts, "
-               "with a chart file for i1Profiler in the run's exports "
-               "folder.\n"
-               "• “{barbieri}” and “FD-9”: laid out on the grid the device "
-               "reads, with the marks it needs.\n"
-               "For the i1iO table and the i1iSis, a paper the device cannot "
-               "take is printed whole, as sheets with thin grey lines. Print "
-               "them at 100 %, without scaling, and cut along the lines: "
-               "each piece is one page of the chart.").format(
-                where=_ui("Preferences > Beta"),
-                io="i1iO 2 + i1Pro 2",
-                slp=_ui("Strip label position:").rstrip(":"),
-                sides=_ui("Sides"),
-                aim=_ui("Aiming marks (i1iO)"),
-                shape=_ui("Patch shape"),
-                isis="i1iSis family",
-                barbieri="Barbieri Spectro 100xy"))
-
-
-def _measure_notes() -> "tuple[tuple[str, str], ...]":
-    """The notes every card's main measuring step carries, after the beep
-    note: how each instrument reads, then each case with steps of its own."""
-    return (_instrument_steps_note(), _dual_scan_note(), _conditions_note(),
-            _i1io_table_note(), _other_betas_note())
-
-
-def _instrument_pointer_note() -> "tuple[str, str]":
-    """For the cards whose measuring step is not the main one: where the
-    instrument steps are, rather than all of them again on every sheet."""
-    return (tr("Measuring with a particular instrument"),
-            tr("Some instruments have steps of their own: the i1Pro 2 dual "
-               "scan reads each strip twice, the X-Rite i1iO table and the "
-               "FD-9 read the chart by themselves, and the i1iSis and the "
-               "Barbieri Spectro 100xy are measured in their maker's program "
-               "and brought back with IMPORT. The card “{card}” gives each "
-               "one's steps.").format(
-                card=_ui("Measure a chart I already printed")))
-
-
-def _verify_mode_note() -> "tuple[str, str]":
-    return (tr("The check starts in the profile's measurement mode"),
-            tr("A verification should be measured the way the profile's own "
-               "readings were measured, so the Measure tab starts on that "
-               "mode: M0, M1 or M2, and for an i1Pro 2 the dual scan. A line "
-               "on the tab names it. You can choose another mode: ChromIQ "
-               "then shows a short warning, and when you press “{start}” it "
-               "asks you once whether to go on.").format(
-                start=_ui("Start Measurement")))
-
-
-def _reread_note() -> "tuple[str, str]":
-    return (tr("Re-reading on the i1iO table, or with the dual scan"),
-            tr("On the X-Rite i1iO table (Beta), “{start}” reads only the "
-               "patches on the list, and every other reading stays as it "
-               "is. A measurement made with the i1Pro 2 dual scan is read "
-               "again with two passes for each strip, whatever is chosen "
-               "now: a measurement goes on the way it was started.").format(
-                start=_ui("Start Measurement")))
+# The notes themselves live in `ui.help_beta_notes`: every Beta sentence is
+# asked for there when a card is shown or printed, and is left out while its
+# switch is off (docs/adding_an_instrument.md §9; a Beta that is off changes
+# nothing). Live notes stay functions in the steps below; `LiveNotes`
+# resolves them each time a step's notes are read.
+from ui import help_beta_notes as _hb  # noqa: E402
 
 
 def _profiling_print_notes() -> "tuple[tuple[str, str], ...]":
@@ -700,7 +443,7 @@ WORKFLOWS: list[dict] = [
                   "the sheet, which is what lets you tell two printed charts "
                   "apart on the desk.").format(
                       example=RUN_DESCRIPTION_EXAMPLE)),
-              _beta_chart_note())),
+              _hb.beta_chart_note)),
             (2, tr("Move to the Print Chart tab, choose your printer and "
                 "media, check that the driver's colour management is OFF, "
                 "and click “Print All Pages”."),
@@ -738,7 +481,7 @@ WORKFLOWS: list[dict] = [
                   "quietly build a profile with colour casts. Nothing warns "
                   "you afterwards, because every patch was read "
                   "successfully; they were simply the wrong patches.")),
-              _beep_note(), _instrument_pointer_note())),
+              _beep_note(), _hb.pointer_note)),
             (4, tr("On the Build Profile tab the new .ti3 measurement is "
                 "already loaded. Click “Build Profile”."),
              False,
@@ -804,7 +547,7 @@ WORKFLOWS: list[dict] = [
                   "because thin stock lets a coloured desk bleed into every "
                   "reading. On macOS ChromIQ switches the colour management "
                   "off for you; elsewhere you do it in the driver's own "
-                  "dialog.")), _instrument_pointer_note())
+                  "dialog.")), _hb.pointer_note)
              + _print_notes(*_profiling_print_notes())),
             (4, tr("On the Build Profile tab click “Build Profile”, then in "
                 "the result popup (or in Check & Refine) click “← Use as "
@@ -900,7 +643,7 @@ WORKFLOWS: list[dict] = [
                   "instead of the printer and the refined profile is wrong "
                   "in a way nothing later can see. And the sheet on a white "
                   "backing, because thin stock lets a coloured surface bleed "
-                  "into every reading.")), _instrument_pointer_note())
+                  "into every reading.")), _hb.pointer_note)
              + _print_notes(_precond_note(), *_profiling_print_notes())),
             (4, tr("On the Build Profile tab the new .ti3 is already loaded. "
                 "Click “Build Profile”, then install the new .icc from the "
@@ -981,7 +724,7 @@ WORKFLOWS: list[dict] = [
                   "fixed-order chart the wrong mode can latch onto the wrong "
                   "strip and build a profile with colour casts, and every "
                   "patch will have been read successfully.")),
-              _beep_note(), _instrument_pointer_note())),
+              _beep_note(), _hb.pointer_note)),
             (4, tr("On the Build Profile tab the new .ti3 is already loaded. "
                 "Click “Build Profile”, then install the .icc from the "
                 "result popup or check it first on the Check & Refine tab."),
@@ -1027,14 +770,7 @@ WORKFLOWS: list[dict] = [
                   "Create Chart and Print Chart as well.")),)),
             (3, tr("Connect your instrument and switch it on."),
              False,
-             ((tr("You do not have to choose the instrument"),
-               tr("ChromIQ finds it by itself when you press “Start "
-                  "Measurement”, and first asks you to calibrate it. If the "
-                  "chart was made for another instrument, ChromIQ tells you "
-                  "before anything is read. The X-Rite i1iO table and the "
-                  "FD-9 (Betas) are connected the same way; the notes under "
-                  "“Start Measurement” below say what is different about "
-                  "them.")),)),
+             (_hb.connect_note,)),
             (3, tr("Leave the “Auto” box on the “Strip recognition” row "
                 "ticked."),
              False,
@@ -1053,7 +789,7 @@ WORKFLOWS: list[dict] = [
                   "Profile tab turns into an .icc. It is written when the "
                   "reading ends cleanly, so let the run finish rather than "
                   "closing the window part-way through.")),
-              _beep_note()) + _measure_notes()),
+              _beep_note()) + _hb.measure_notes()),
             (3, tr("Optional: tick “Play sounds during measurement” for "
                 "audible feedback as you read."),
                 True,
@@ -1186,7 +922,7 @@ WORKFLOWS: list[dict] = [
                   "patches that were already within threshold are kept "
                   "exactly as they were. The file grows more accurate in "
                   "place rather than being replaced.")),
-              _reread_note())),
+              _hb.table_reread_note, _hb.dual_reread_note)),
             (4, tr("Click “Build Profile” again, and repeat the cycle until "
                 "the worst outliers are below threshold.")),
         ],
@@ -1285,7 +1021,7 @@ WORKFLOWS: list[dict] = [
                   "calibrations to one report. The reports are named “Cal” "
                   "for one project's calibration, and “Multiple cals” or "
                   "“All cals” when calibrations of several projects are "
-                  "in one.")), _instrument_pointer_note())),
+                  "in one.")), _hb.calibration_pointer_note)),
             (4, tr("Go to the Calibration & Profiling tab and click “Create "
                 "Calibration File”."),
              False,
@@ -1478,14 +1214,8 @@ WORKFLOWS: list[dict] = [
                   "history. It never overwrites your profiling measurement "
                   "and it never builds a profile. Pick an earlier date "
                   "instead of “New verification” to re-measure that one.")),
-              (tr("Measured somewhere else? Import it"),
-               tr("If the sheet was measured in another program, for "
-                  "example in i1Profiler, the IMPORT module on this tab files "
-                  "that measurement in exactly the same way, so it joins the "
-                  "same history. The X-Rite i1iO table (Beta) needs no "
-                  "import: “Start Measurement” drives the table for a "
-                  "verification too.")),
-              _verify_mode_note(), _instrument_pointer_note())),
+              _hb.verify_import_note,
+              _hb.verify_mode_note, _hb.pointer_note)),
             (5, tr("Optional: on the Check & Refine tab, make sure “{ti3}” "
                 "shows this verification and “{icc}” the run's profile, then "
                 "click “{analyse}”.").format(
@@ -1942,7 +1672,7 @@ WORKFLOWS: list[dict] = [
 # abbreviation the app (and printer/scanner profiling generally) throws at a
 # newcomer, alphabetical, in plain language. Rendered by its own detail view
 # (no numbered steps).
-GLOSSARY: list[tuple[str, str]] = [
+GLOSSARY: list[tuple[str, str]] = _hb.LiveGlossary([
     (tr(".cht file"),
      tr("ArgyllCMS's recognition file: where every patch sits on a scanned target, so software can find them in the image.")),
     (tr(".cie file"),
@@ -2007,12 +1737,8 @@ GLOSSARY: list[tuple[str, str]] = [
     (tr("Matrix profile"),
      tr("A compact profile type: one tone curve per channel plus a 3×3 matrix. Great for well-behaved devices (monitors, scanners); ChromIQ's recommended type for scanner profiles.")),
     (tr("Measurement modes (M0/M1/M2)"),
-     tr("Standard instrument modes differing in UV content: M0 legacy, M1 includes UV (matches D50), M2 excludes UV ('UV-cut') — matters on OBA-rich papers.")
-     + " " + tr("Most instruments measure in one of them, chosen under "
-                "“Spectral filter type (-F)” on the Measure tab. An i1Pro 3, "
-                "and an i1Pro 2 with its dual scan, can keep all three from "
-                "one measurement (Preferences > Beta); the help card “Measure "
-                "a chart I already printed” says which file holds which.")),
+     lambda: tr("Standard instrument modes differing in UV content: M0 legacy, M1 includes UV (matches D50), M2 excludes UV ('UV-cut') — matters on OBA-rich papers.")
+     + " " + _hb.modes_glossary_tail()),
     (tr("Metamerism"),
      tr("Two colours matching under one light but not under another. The reason prints are judged under standard light (D50).")),
     (tr("OBA (optical brighteners)"),
@@ -2051,7 +1777,7 @@ GLOSSARY: list[tuple[str, str]] = [
      tr("The ArgyllCMS tool that designs a patch SET (which colours to print) before printtarg/the engine lays it out.")),
     (tr("White point"),
      tr("The colour of the paper itself — the lightest 'colour' a print can contain. Profiles measure and account for it.")),
-]
+])
 
 
 # App-workflow terms (Knut: "patch set, chart layout, layout engine, etc. —
@@ -2235,15 +1961,16 @@ GLOSSARY += [
         "any sheet, however it was printed. Its counterpart is “Judged "
         "relative to paper white”, explained in its own entry.")),
     (tr("Import a measurement (IMPORT module)"),
-     tr("A third module on the Measure tab, beside GUIDED and MANUAL, for "
-        "profiling and verification runs (a calibration cannot import). "
-        "Instead of measuring here, you hand ChromIQ a measurement made in "
-        "another program: i1Profiler (for example with an i1iO table or an "
-        "i1iSis), or Spectro32 for a Barbieri Spectro 100xy chart (Betas). "
-        "ChromIQ converts the file, checks patch for patch that it really "
-        "belongs to the run's chart, and files a copy exactly where a "
-        "measurement made here would go: the run's measurement, or a dated "
-        "verification folder. Your original file stays untouched.")),
+     lambda: tr("A third module on the Measure tab, beside GUIDED and MANUAL, "
+                "for profiling and verification runs (a calibration cannot "
+                "import). Instead of measuring here, you hand ChromIQ a "
+                "measurement made in another program, typically i1Profiler "
+                "with an i1iO table. ChromIQ converts the file, checks patch "
+                "for patch that it really belongs to the run's chart, and "
+                "files a copy exactly where a measurement made here would go: "
+                "the run's measurement, or a dated verification folder. Your "
+                "original file stays untouched.")
+     + _hb.import_glossary_tail()),
 ]
 
 
@@ -2281,9 +2008,10 @@ GLOSSARY += [
         "report of it is a Printing record of its profiling measurement, "
         "which is never judged.")
      + " " + tr("The open “Profile run” list shows each run's description "
-                "under its name. Its last line, “{line}”, opens Change "
-                "Order, where you choose the order the runs are listed in; "
-                "their numbers and folders stay as they are.").format(
+                "under its name. When the project has two runs or more, and "
+                "“Run type” is not Calibration, its last line, “{line}”, "
+                "opens Change Order, where you choose the order the runs are "
+                "listed in; their numbers and folders stay as they are.").format(
                     line=_run_order_line())),
     (tr("Verification run"),
      tr("The checks of one profile run's finished profile, made with “Run "
@@ -3102,6 +2830,15 @@ KEYBOARD_CARD: dict = {
     "kind": "shortcuts",
 }
 WORKFLOWS.append(KEYBOARD_CARD)
+
+# A step whose notes include a live note (a function in `ui.help_beta_notes`)
+# carries them as `LiveNotes`, which asks each live note every time the notes
+# are read: the window, the printed card and the tests see a Beta's note only
+# while its switch is on.
+for _wf in WORKFLOWS:
+    if _wf.get("steps"):
+        _wf["steps"] = [_hb.live_step(_s) for _s in _wf["steps"]]
+del _wf
 
 
 # ---------------------------------------------------------------------------
