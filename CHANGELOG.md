@@ -1,5 +1,23 @@
 # Changelog
 
+## v4.3.87
+
+**i1iO table (Beta): fixes found by testing 4.3.86 on screen. Margins stay as you typed them, and the text distances, the chart offset and the warnings do what they say.**
+
+### Fixed
+
+- **Margins on new i1iO charts stay as you typed them.** Changing B, the label size, or going from a hexagonal to a square chart no longer rewrites the margin boxes by itself.
+- **A small Top or Bottom margin is now laid out as typed, with a warning,** instead of being raised quietly. The patch numbers sit 1 mm above the patches.
+- **With the clip border on, the patch numbers keep clear of the clip text on a fresh chart.** The "too close" warning now measures the printed text, so it fires only when the two really are too close, and following its advice clears it.
+- **The chart offset moves the chart by the amount you type,** down to what the table needs at the edges.
+- **The advice is correct now when a corner bracket would fall in the printer's edge.**
+- **The Notes box says "landscape" on landscape charts.**
+
+### Known issues
+
+- The changed texts are proposed: they are shown in the app and wait for approval, as usual.
+- These fixes have been tested on the simulated table only, not yet on a real table.
+
 ## v4.3.86
 
 **i1iO table (Beta): i1iO charts are now ordinary landscape charts on ChromIQ's standard layout, and the standard controls work on them as the preview shows the chart (Knut).**
