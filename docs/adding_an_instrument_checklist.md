@@ -651,7 +651,9 @@ and the full session runs against the simulator. For a device that moves:
       new folders in `docs/dev_folder_layout.md`; `CHANGELOG.md` under
       `## Unreleased` (add the heading if it is missing).
 - [ ] **9.5** Optional: `ui/dialogs/welcome_dialog.py`, `ui/keyboard_help.py`,
-      only if a first-time user needs it.
+      only if a first-time user needs it. The instrument's own steps go into the
+      existing help cards through `ui/help_beta_notes.py`, shown only while its
+      Beta is on (no card of its own).
 - [ ] **9.6** The other places that may need to name the instrument, each
       behind the switch: a note on the Print tab when such a chart is loaded,
       for example how the sheet is printed and laid down

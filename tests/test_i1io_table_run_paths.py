@@ -126,12 +126,20 @@ def test_loading_a_project_is_unchanged(tmp_path):
         assert r.i1io_table_sessions() == [] and r.i1io_table_pending_markers() == []
 
 
+# 4.3.88: these only NAME the folder and its session.log in help text shown to the user (the
+# help cards' i1iO table note and the file guide's Beta row); they build no path.
+_HELP_TEXT_ONLY = {os.path.join("ui", "help_beta_notes.py"), os.path.join("ui", "file_guide.py")}
+
+
 def test_no_other_file_builds_a_table_session_path():
     root = Path(__file__).resolve().parent.parent
     hits = []
     for base in ("core", "ui", "workflow", "scripts"):
         for f in (root / base).rglob("*.py"):
             if f.name == "file_manager.py" and f.parent.name == "core":
+                continue
+            rel = os.fspath(f.relative_to(root))
+            if rel in _HELP_TEXT_ONLY:
                 continue
             text = f.read_text(encoding="utf-8", errors="ignore")
             if '"i1io-table"' in text or "'i1io-table'" in text or "session.log" in text:
