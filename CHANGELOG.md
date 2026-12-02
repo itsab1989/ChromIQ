@@ -30,7 +30,6 @@
 
 ### Fixed
 
-- **The white frame around a chart preview is unchanged.**
 - **The clip border's area and its content preview now show for i1iO charts.**
 
 ### Known issues
