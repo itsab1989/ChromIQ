@@ -86,6 +86,32 @@ def test_b_back_and_forth_keeps_the_bottom_margin_and_the_strips(panel):
         16.0, 12.0, 15.0, 21.0)
 
 
+@pytest.mark.parametrize("size", (20.0, 8.0, 14.0, 0.0))
+def test_the_label_size_never_moves_a_margin_box(panel, size):
+    """Finding 2: 8 -> 20 -> 8 pt (and auto) leaves the four boxes as they were."""
+    for v in (8.0, 20.0, size):
+        panel.indicator_size.setValue(v)
+        assert _boxes(panel) == DEFAULT, v
+
+
+def test_the_label_style_and_the_helper_markers_never_move_a_margin_box(panel):
+    panel.ind_bold.setChecked(True)
+    panel.ind_italic.setChecked(True)
+    _pick(panel.underline_mode, panel.underline_mode.itemData(
+        panel.underline_mode.count() - 1))
+    panel.helper_markers_cb.setChecked(True)
+    panel.chart_text_size.setValue(30.0)
+    assert _boxes(panel) == DEFAULT
+
+
+def test_a_typed_margin_is_kept_through_the_text_controls(panel):
+    panel.margins["b"].setValue(9.0)
+    panel.margins["t"].setValue(30.0)
+    panel.text_edge.setValue(14.0)
+    panel.indicator_size.setValue(20.0)
+    assert _boxes(panel) == {"t": 30.0, "r": 12.0, "b": 9.0, "l": 21.0}
+
+
 def test_the_clip_border_still_sets_the_top_margin_of_a_box_nobody_typed(panel):
     """Knut, answer 3: the clip border's width is the distance to the patch area."""
     _pick(panel.clip_enable, "on")

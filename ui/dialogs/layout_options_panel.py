@@ -5285,7 +5285,16 @@ class LayoutOptionsPanel(QWidget):
     #: a fresh chart's values. The shape, the paper, the aiming marks, the clip
     #: border and the letters / numbers being on still count: a fresh chart
     #: with those gets other margins, and a box nobody typed follows them.
-    _I1IO_TEXT_ONLY_KEYS = ("text_edge", "text_edge_top", "text_edge_clip")
+    _I1IO_TEXT_ONLY_KEYS = (
+        "text_edge", "text_edge_top", "text_edge_clip",
+        "indicator_size_mm", "indicator_font", "indicator_bold",
+        "indicator_italic", "indicator_align", "strip_pattern",
+        "underline_mode", "underline_thickness_mm", "underline_gap_mm",
+        "strip_indicator_gap", "strip_label_offset_mm",
+        "strip_label_offset_x_mm", "chart_text_size_mm", "chart_text_font",
+        "chart_text_italic", "chart_text_bold", "i1io_text_bold",
+        "helper_markers", "helper_marker_edge", "helper_marker_len",
+        "helper_markers_sides", "helper_markers_top_bottom")
 
     def _i1io_margin_inputs_only(self, kw: dict) -> dict:
         """*kw* with the text-only controls at a fresh chart's values, on a

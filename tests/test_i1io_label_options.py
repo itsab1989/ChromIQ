@@ -315,7 +315,6 @@ def _to(panel, code):
 
 
 def test_manual_wires_the_label_options(panel):
-    from workflow.i1io import chart as C
     _to(panel, "i1")
     panel.ct_bold.setChecked(False)
     _to(panel, "IO2")
@@ -329,19 +328,13 @@ def test_manual_wires_the_label_options(panel):
     assert panel.get_recipe().i1io_text_bold is None
     panel.ct_bold.setChecked(False)
     assert panel.get_recipe().i1io_text_bold is False
-    # the LEFT margin follows the letters' band (the landscape sheet: the
-    # strip letters stand on the left, the redesign, step 5)
-    from workflow.layout_engine.page_frame import landscape_margins_of_upright
+    # THE LABELS NEVER MOVE A MARGIN BOX on a new (rule-1) chart (the 4.3.86 test,
+    # findings 1, 2 and 8: the margins are what the person types; a label that then
+    # crowds is warned about, `test_i1io_text_controls_never_move_a_margin_box`)
     before = panel.margins["l"].value()
     panel.underline_mode.setCurrentIndex(panel.underline_mode.findData("black"))
-    r = panel.get_recipe()
-    least = landscape_margins_of_upright(
-        C.least_margins_mm({**r.build_kwargs(), "instrument": "IO2"}))
-    # (2026-12-01: the box offers everything from 0, Basti's "both
-    # directions"; below ChromIQ's own is the person's, with warnings)
     assert panel.margins["l"].minimum() == 0.0
-    assert panel.margins["l"].value() == pytest.approx(least[3], abs=0.05)
-    assert panel.margins["l"].value() > before
+    assert panel.margins["l"].value() == pytest.approx(before)
     panel.underline_mode.setCurrentIndex(panel.underline_mode.findData("off"))
     assert panel.margins["l"].value() == pytest.approx(before)
     _to(panel, "i1")
