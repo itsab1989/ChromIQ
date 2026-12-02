@@ -217,7 +217,14 @@ NAME_LINE_ON_PATCHES = {"clip_on_text_far", "grid_clip_5.5_9_5.5_9", "grid_hex_3
                         "230x320_no_marks_letters_off_runs_at_reach", "grid_clip_8_12_8_12",
                         "grid_hex_5.5_9_5.5_9", "grid_hex_6_6_6_6", "grid_hex_7_7_7_7",
                         "grid_hex_8_12_8_12", "grid_hex_no_marks_6",
-                        "grid_no_marks_8_12_8_12", "grid_square_8_12_8_12"}
+                        "grid_no_marks_8_12_8_12", "grid_square_8_12_8_12",
+                        # (the 4.3.86 on-screen test, 2026-12-02: the chart offset now moves
+                        # the patches by the amount typed, finding 7, so a block moved far
+                        # down reaches the name line's place; and a Top margin below the
+                        # numbers is laid out as typed, finding 3, so the honeycomb at
+                        # 10/4/10/4 is taller and reaches it too. Left off, as the rule says)
+                        "offset_far_right_down", "offset_far_right_down_zero",
+                        "hex_offset_far", "grid_hex_10_4_10_4"}
 
 #: how far from a patch's centre its colour is checked (mm): inside the table's 4.5 mm
 #: aperture, inside every patch the sweep builds
