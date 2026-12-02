@@ -1,5 +1,43 @@
 # Changelog
 
+## v4.3.86
+
+**i1iO table (Beta): i1iO charts are now ordinary landscape charts on ChromIQ's standard layout, and the standard controls work on them as the preview shows the chart (Knut).**
+
+### New
+
+- **i1iO charts are now laid out like every other chart (Knut).** An i1iO chart is an ordinary landscape chart, as it lies on the table and as the preview shows it. A new option, **"Strip label position"**, says where the strip letters go: **Left** for the i1iO, **Top** for every other instrument (unchanged). The standard controls now work on i1iO charts exactly as the preview shows the chart:
+  - the margins;
+  - the text distances T, B and Sides: the clip border text starts at T, and the strip letters stand at Sides;
+  - the label offset and the chart offset;
+  - the letter alignment ("Left" lines the letters up at Sides);
+  - the clip border on top, with its area and a preview of its content;
+  - the helper markers;
+  - the pointer, which counts from the top left;
+  - "Measured from Preview", which names the edges as you see them;
+  - all the warnings about text positions and overlaps.
+
+  A default chart looks the same as before and is shown the same way in the preview. Charts you made before keep building exactly as they were.
+- **"Prioritise chart area, then fit patches" now works for i1iO charts.**
+
+### Changed
+
+- **"Clip" is now called "Sides", for every instrument (Knut).** It is the text distance from the left and right page edges.
+- **Margins on new i1iO charts have no fixed minimum any more.** Below ChromIQ's own values you get a warning instead. Generate still refuses only what would harm a measurement or the table: a run within 2 mm of the paper edge, or a corner mark in the printer's edge. Preferences > Instrument Limits now has a row for the i1iO, and "Use instrument margins" works for it.
+- **New hexagonal i1iO charts leave out the blank runs at both ends,** which only strips need. An A4 chart now holds 540 patches instead of 500, a Letter chart 525 instead of 504. Hexagonal charts you made before keep their patches.
+- **The patch numbers keep at least 1 mm away from the clip border text and from the patches (Knut).**
+- **The line with the chart's name is now the standard sheet text at the bottom (B).** On new i1iO charts it is left off when it would touch the patches, and a notice says so and how to bring it back.
+
+### Fixed
+
+- **The white frame around a chart preview is unchanged.**
+- **The clip border's area and its content preview now show for i1iO charts.**
+
+### Known issues
+
+- The changed texts are proposed: they are shown in the app and wait for approval, as usual.
+- The new layout has been tested on the simulated table only, not yet on a real table.
+
 ## v4.3.85
 
 **ChromIQ is now under the AGPLv3, and it says plainly which of its parts come from ArgyllCMS (issue 218, raised by Graeme Gill, the author of ArgyllCMS).**
