@@ -376,6 +376,26 @@ def _scanner_cases_note() -> "tuple[str, str]":
                 scan_card=_ui("Profile my scanner or camera")))
 
 
+# ---------------------------------------------------------------------------
+# The steps that differ by instrument (Knut, 2026-12-01, 13:56 and 13:57):
+# see `ui/help_beta_notes.py`, which writes each note from the texts the app
+# itself shows at that moment and asks each Beta's switch before showing it.
+# ---------------------------------------------------------------------------
+
+def _run_order_line() -> str:
+    """The Profile run list's last line, as the list shows it (4.3.83)."""
+    return tr("To change the order of listed profile runs, "
+              "{click_here}.").format(click_here=tr("click here"))
+
+
+# The notes themselves live in `ui.help_beta_notes`: every Beta sentence is
+# asked for there when a card is shown or printed, and is left out while its
+# switch is off (docs/adding_an_instrument.md §9; a Beta that is off changes
+# nothing). Live notes stay functions in the steps below; `LiveNotes`
+# resolves them each time a step's notes are read.
+from ui import help_beta_notes as _hb  # noqa: E402
+
+
 def _profiling_print_notes() -> "tuple[tuple[str, str], ...]":
     """The notes every profiling card's first print step carries."""
     return (_print_how_note(), _print_raw_note(),
@@ -422,7 +442,8 @@ WORKFLOWS: list[dict] = [
                   "description in step 4. “Run 1 Chart Notes” is printed ON "
                   "the sheet, which is what lets you tell two printed charts "
                   "apart on the desk.").format(
-                      example=RUN_DESCRIPTION_EXAMPLE)))),
+                      example=RUN_DESCRIPTION_EXAMPLE)),
+              _hb.beta_chart_note)),
             (2, tr("Move to the Print Chart tab, choose your printer and "
                 "media, check that the driver's colour management is OFF, "
                 "and click “Print All Pages”."),
@@ -460,7 +481,7 @@ WORKFLOWS: list[dict] = [
                   "quietly build a profile with colour casts. Nothing warns "
                   "you afterwards, because every patch was read "
                   "successfully; they were simply the wrong patches.")),
-              _beep_note())),
+              _beep_note(), _hb.pointer_note)),
             (4, tr("On the Build Profile tab the new .ti3 measurement is "
                 "already loaded. Click “Build Profile”."),
              False,
@@ -526,7 +547,8 @@ WORKFLOWS: list[dict] = [
                   "because thin stock lets a coloured desk bleed into every "
                   "reading. On macOS ChromIQ switches the colour management "
                   "off for you; elsewhere you do it in the driver's own "
-                  "dialog.")),) + _print_notes(*_profiling_print_notes())),
+                  "dialog.")), _hb.pointer_note)
+             + _print_notes(*_profiling_print_notes())),
             (4, tr("On the Build Profile tab click “Build Profile”, then in "
                 "the result popup (or in Check & Refine) click “← Use as "
                 "Pre-conditioning”. ChromIQ jumps back to the Create Chart "
@@ -621,7 +643,7 @@ WORKFLOWS: list[dict] = [
                   "instead of the printer and the refined profile is wrong "
                   "in a way nothing later can see. And the sheet on a white "
                   "backing, because thin stock lets a coloured surface bleed "
-                  "into every reading.")),)
+                  "into every reading.")), _hb.pointer_note)
              + _print_notes(_precond_note(), *_profiling_print_notes())),
             (4, tr("On the Build Profile tab the new .ti3 is already loaded. "
                 "Click “Build Profile”, then install the new .icc from the "
@@ -702,7 +724,7 @@ WORKFLOWS: list[dict] = [
                   "fixed-order chart the wrong mode can latch onto the wrong "
                   "strip and build a profile with colour casts, and every "
                   "patch will have been read successfully.")),
-              _beep_note())),
+              _beep_note(), _hb.pointer_note)),
             (4, tr("On the Build Profile tab the new .ti3 is already loaded. "
                 "Click “Build Profile”, then install the .icc from the "
                 "result popup or check it first on the Check & Refine tab."),
@@ -746,14 +768,9 @@ WORKFLOWS: list[dict] = [
                   "with nothing, and ChromIQ has no way of noticing. Once it "
                   "is open the chart appears on the Measure tab, and on "
                   "Create Chart and Print Chart as well.")),)),
-            (3, tr("Connect and switch on the spectrophotometer, and wait for "
-                "the green status pill in the toolbar."),
+            (3, tr("Connect your instrument and switch it on."),
              False,
-             ((tr("You do not have to choose the instrument"),
-               tr("ChromIQ detects it by itself. The pill turning green is "
-                  "the signal that the instrument has been found and is "
-                  "ready; until then “Start Measurement” has nothing to talk "
-                  "to.")),)),
+             (_hb.connect_note,)),
             (3, tr("Leave the “Auto” box on the “Strip recognition” row "
                 "ticked."),
              False,
@@ -772,7 +789,7 @@ WORKFLOWS: list[dict] = [
                   "Profile tab turns into an .icc. It is written when the "
                   "reading ends cleanly, so let the run finish rather than "
                   "closing the window part-way through.")),
-              _beep_note())),
+              _beep_note()) + _hb.measure_notes()),
             (3, tr("Optional: tick “Play sounds during measurement” for "
                 "audible feedback as you read."),
                 True,
@@ -904,7 +921,8 @@ WORKFLOWS: list[dict] = [
                tr("The new readings are merged into the existing .ti3, and "
                   "patches that were already within threshold are kept "
                   "exactly as they were. The file grows more accurate in "
-                  "place rather than being replaced.")),)),
+                  "place rather than being replaced.")),
+              _hb.table_reread_note, _hb.dual_reread_note)),
             (4, tr("Click “Build Profile” again, and repeat the cycle until "
                 "the worst outliers are below threshold.")),
         ],
@@ -1003,7 +1021,7 @@ WORKFLOWS: list[dict] = [
                   "calibrations to one report. The reports are named “Cal” "
                   "for one project's calibration, and “Multiple cals” or "
                   "“All cals” when calibrations of several projects are "
-                  "in one.")),)),
+                  "in one.")), _hb.calibration_pointer_note)),
             (4, tr("Go to the Calibration & Profiling tab and click “Create "
                 "Calibration File”."),
              False,
@@ -1196,11 +1214,8 @@ WORKFLOWS: list[dict] = [
                   "history. It never overwrites your profiling measurement "
                   "and it never builds a profile. Pick an earlier date "
                   "instead of “New verification” to re-measure that one.")),
-              (tr("Measured somewhere else? Import it"),
-               tr("If the sheet was read elsewhere, for example on an i1iO "
-                  "table, the IMPORT module on this tab files that "
-                  "measurement in exactly the same way, so it joins the same "
-                  "history.")))),
+              _hb.verify_import_note,
+              _hb.verify_mode_note, _hb.pointer_note)),
             (5, tr("Optional: on the Check & Refine tab, make sure “{ti3}” "
                 "shows this verification and “{icc}” the run's profile, then "
                 "click “{analyse}”.").format(
@@ -1657,7 +1672,7 @@ WORKFLOWS: list[dict] = [
 # abbreviation the app (and printer/scanner profiling generally) throws at a
 # newcomer, alphabetical, in plain language. Rendered by its own detail view
 # (no numbered steps).
-GLOSSARY: list[tuple[str, str]] = [
+GLOSSARY: list[tuple[str, str]] = _hb.LiveGlossary([
     (tr(".cht file"),
      tr("ArgyllCMS's recognition file: where every patch sits on a scanned target, so software can find them in the image.")),
     (tr(".cie file"),
@@ -1722,7 +1737,8 @@ GLOSSARY: list[tuple[str, str]] = [
     (tr("Matrix profile"),
      tr("A compact profile type: one tone curve per channel plus a 3×3 matrix. Great for well-behaved devices (monitors, scanners); ChromIQ's recommended type for scanner profiles.")),
     (tr("Measurement modes (M0/M1/M2)"),
-     tr("Standard instrument modes differing in UV content: M0 legacy, M1 includes UV (matches D50), M2 excludes UV ('UV-cut') — matters on OBA-rich papers.")),
+     lambda: tr("Standard instrument modes differing in UV content: M0 legacy, M1 includes UV (matches D50), M2 excludes UV ('UV-cut') — matters on OBA-rich papers.")
+     + " " + _hb.modes_glossary_tail()),
     (tr("Metamerism"),
      tr("Two colours matching under one light but not under another. The reason prints are judged under standard light (D50).")),
     (tr("OBA (optical brighteners)"),
@@ -1761,7 +1777,7 @@ GLOSSARY: list[tuple[str, str]] = [
      tr("The ArgyllCMS tool that designs a patch SET (which colours to print) before printtarg/the engine lays it out.")),
     (tr("White point"),
      tr("The colour of the paper itself — the lightest 'colour' a print can contain. Profiles measure and account for it.")),
-]
+])
 
 
 # App-workflow terms (Knut: "patch set, chart layout, layout engine, etc. —
@@ -1945,13 +1961,16 @@ GLOSSARY += [
         "any sheet, however it was printed. Its counterpart is “Judged "
         "relative to paper white”, explained in its own entry.")),
     (tr("Import a measurement (IMPORT module)"),
-     tr("A third mode on the Measure tab, shown for verification runs: "
-        "instead of measuring here, you hand ChromIQ a measurement made in "
-        "another program — typically i1Profiler with an i1iO table. ChromIQ "
-        "converts the file, checks patch for patch that it really belongs to "
-        "this run's verification chart, and files a copy in its own dated "
-        "verification folder — exactly where a measurement made here would "
-        "go. Your original file stays untouched.")),
+     lambda: tr("A third module on the Measure tab, beside GUIDED and MANUAL, "
+                "for profiling and verification runs (a calibration cannot "
+                "import). Instead of measuring here, you hand ChromIQ a "
+                "measurement made in another program, typically i1Profiler "
+                "with an i1iO table. ChromIQ converts the file, checks patch "
+                "for patch that it really belongs to the run's chart, and "
+                "files a copy exactly where a measurement made here would go: "
+                "the run's measurement, or a dated verification folder. Your "
+                "original file stays untouched.")
+     + _hb.import_glossary_tail()),
 ]
 
 
@@ -1987,7 +2006,13 @@ GLOSSARY += [
         "can try again without losing earlier work. With “Run type” set to "
         "Profiling you work on the profile run itself, and a measurement "
         "report of it is a Printing record of its profiling measurement, "
-        "which is never judged.")),
+        "which is never judged.")
+     + " " + tr("The open “Profile run” list shows each run's description "
+                "under its name. When the project has two runs or more, and "
+                "“Run type” is not Calibration, its last line, “{line}”, "
+                "opens Change Order, where you choose the order the runs are "
+                "listed in; their numbers and folders stay as they are.").format(
+                    line=_run_order_line())),
     (tr("Verification run"),
      tr("The checks of one profile run's finished profile, made with “Run "
         "type” set to Verification. It belongs to its profile run and has the "
@@ -2805,6 +2830,15 @@ KEYBOARD_CARD: dict = {
     "kind": "shortcuts",
 }
 WORKFLOWS.append(KEYBOARD_CARD)
+
+# A step whose notes include a live note (a function in `ui.help_beta_notes`)
+# carries them as `LiveNotes`, which asks each live note every time the notes
+# are read: the window, the printed card and the tests see a Beta's note only
+# while its switch is on.
+for _wf in WORKFLOWS:
+    if _wf.get("steps"):
+        _wf["steps"] = [_hb.live_step(_s) for _s in _wf["steps"]]
+del _wf
 
 
 # ---------------------------------------------------------------------------

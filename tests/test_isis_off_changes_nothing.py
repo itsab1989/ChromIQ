@@ -270,6 +270,10 @@ HOOKED_FILES = {
     # the patch set editor names an i1iSis chart's paper as its side file
     # says (the sheet, never the piece); only when the .ti2 names the i1iSis
     "workflow/ti2_relayout.py",
+    # 2026-12-02: the help cards' Beta notes, each asked for only while this
+    # Beta's switch is on (tests/test_help_cards_beta_notes_follow_their_
+    # switch.py); nothing there reads a chart or a side file
+    "ui/help_beta_notes.py",
 }
 
 

@@ -335,6 +335,12 @@ HOOKED_FILES = {
     # (`workflow.i1io.left_layout.furniture_of`) in words only; it is asked only
     # for a chart whose recipe says "Strip label position" Left, the i1iO's
     "workflow/warning_frame.py",
+    # 2026-12-02 (Knut: the help cards carry the table's steps): the help
+    # cards' Beta notes. Each i1iO note is asked for only while i1io_enabled()
+    # answers True and is left out otherwise, so with the Beta off no card
+    # shows a word of it (tests/test_help_cards_beta_notes_follow_their_
+    # switch.py); nothing there opens or reads a chart's side file.
+    "ui/help_beta_notes.py",
 }
 
 
