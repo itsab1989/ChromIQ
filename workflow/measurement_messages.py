@@ -10527,6 +10527,15 @@ _I1IO_LINE_LEFT_OFF_BAND = ("The line with the chart's name and page number "
                             "stands, so it is left off rather than printed on "
                             "them. Make the bottom margin larger to bring it "
                             "back.")
+#: ...left off on a chart begun now (rule 1) because a lowered bottom margin or a large
+#: "B" would put it on the patches: never printed there (safety review, 2026-12-02)
+_I1IO_LINE_LEFT_OFF_ON_PATCHES = ("The line with the chart's name and page number "
+                                  "would be printed over the patches at the bottom "
+                                  "of this sheet, so it is left off: ink on a patch "
+                                  "makes the table read the wrong colour. To bring "
+                                  "it back, make “Bottom” under “Margins (mm)” "
+                                  "larger, or make “B” under “Text distance from "
+                                  "edge (mm)” smaller.")
 _I1IO_LINE_LEFT_OFF_SMALL = ("The line with the chart's name and page number "
                              "does not fit beside the patches on this small "
                              "sheet and is left off. Choose a larger sheet, "
@@ -10551,7 +10560,7 @@ M_I1IO_FURNITURE_PARTS = _m(
                _I1IO_LETTERS_PAST_EDGE, _I1IO_LETTERS_OFF_SHEET,
                _I1IO_NUMBERS_LEFT_OFF, _I1IO_NUMBERS_STAY,
                _I1IO_LINE_LEFT_OFF, _I1IO_LINE_LEFT_OFF_SMALL,
-               _I1IO_LINE_LEFT_OFF_BAND,
+               _I1IO_LINE_LEFT_OFF_BAND, _I1IO_LINE_LEFT_OFF_ON_PATCHES,
                _I1IO_ON_NAME_LINE,
                _I1IO_NUMBERS_ON_BRACKET, _I1IO_NUMBERS_PAST_EDGE,
                _I1IO_NUMBERS_OFF_SHEET)),

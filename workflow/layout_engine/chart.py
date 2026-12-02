@@ -1679,7 +1679,10 @@ def build_chart(
                     for k, pg in enumerate(_pages))
             except Exception:      # noqa: BLE001 - the plain note stands
                 _band_taken = False
-            _why = _tr(_mm._I1IO_LINE_LEFT_OFF_SMALL
+            _on_patches = any((pg.get("text_line") or {}).get("left_off")
+                              == _i1io_chart.LEFT_OFF_ON_PATCHES for pg in _lost)
+            _why = _tr(_mm._I1IO_LINE_LEFT_OFF_ON_PATCHES if _on_patches
+                       else _mm._I1IO_LINE_LEFT_OFF_SMALL
                        if any(pg.get("text_column_mm") for pg in _lost)
                        else _mm._I1IO_LINE_LEFT_OFF_BAND if _band_taken
                        else _mm._I1IO_LINE_LEFT_OFF)

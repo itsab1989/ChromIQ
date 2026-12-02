@@ -10259,12 +10259,15 @@ alone.
 > The line with the chart's name and page number has no free paper on this sheet and is left off. Make the bottom margin larger, or choose Corner brackets under Aiming marks.
 > The line with the chart's name and page number does not fit beside the patches on this small sheet and is left off. Choose a larger sheet, or write the name and the page number on the sheet by hand.
 > The line with the chart's name and page number has no free paper on this sheet: the patches reach into the paper beside the corner brackets where it stands, so it is left off rather than printed on them. Make the bottom margin larger to bring it back.
+> The line with the chart's name and page number would be printed over the patches at the bottom of this sheet, so it is left off: ink on a patch makes the table read the wrong colour. To bring it back, make “Bottom” under “Margins (mm)” larger, or make “B” under “Text distance from edge (mm)” smaller.
 > The patches, the strip letters or their underline would touch the line with the chart's name. Make the chart offset or “Label offset” smaller, or the bottom margin larger.
 > A patch number would touch a corner bracket. Change the chart offset or the margins.
 > The patch numbers would reach past the edge of the sheet, so part of them may not be printed. Change the chart offset or the margins.
 > The patch numbers would lie off the sheet. Change the chart offset or the margins.
 
 *Revised 2026-12-01 (the i1iO table Beta's corner brackets, Basti: the aiming crosses are gone from i1iO charts; "Aiming marks" is Corner brackets or No aiming marks): the words that named the crosses now name the brackets, or no aiming marks. Shown in the beta while awaiting approval.*
+
+*One line added 2026-12-02 (safety review of the i1iO redesign; coordinator decision, as the parked B1 rule): on a chart begun now the line with the chart's name stands at “B”; when a lowered bottom margin or a large “B” would put it on the patches, it is left off rather than printed on them, and this line says so and how to bring it back. Shown in the beta while awaiting approval (Knut, #182 6166519230).*
 
 *Revised 2026-12-01 (the i1iO redesign, step 8): the i1iO chart is a landscape chart, so the lines name the margins and controls as Create Chart's panel shows them on that sheet: the clip border with the top margin, the runs with the left or right margin, the patch numbers with the top margin, the chart offset Y and “T”, the name line with the bottom margin, the strip letters with “Label offset” (X) and the left margin, the ruler helper markers with “Sides (vertical)”. The lines the redesign's step 7 added (a run at the paper's edge, patches or a honeycomb's brackets in the printer's edge, margins below ChromIQ's own, the name line left off beside the brackets) are listed here too. Shown in the beta while awaiting approval (Knut, #182 6166519230).*
 

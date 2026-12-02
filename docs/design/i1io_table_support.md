@@ -3054,7 +3054,10 @@ wording and the details await confirmation.
   table's target area. Said, never refused: square patches within 5 mm of the edge
   (`_I1IO_PATCH_IN_PRINTER_EDGE`), letters or numbers pushed towards the edge, the name line
   left off when a lowered bottom margin brings the patches into its place (B1,
-  `chart.line_in_band`, `_I1IO_LINE_LEFT_OFF_BAND`).
+  `chart.line_in_band`, `_I1IO_LINE_LEFT_OFF_BAND`); on a chart begun now (rule 1, the line at
+  “B”) left off, never printed on the patches, when a lowered bottom margin or a large “B”
+  would put its ink on them (`chart.name_line_over_patches_mm`,
+  `_I1IO_LINE_LEFT_OFF_ON_PATCHES`, 2026-12-02).
 * **The row.** One row for every sheet and piece under the stable key `IO2|all`, listed only
   with the Beta on, its edges named as the landscape chart shows them, the same way round as
   Create Chart's margin boxes: Top 16 (the patch numbers, the clip border), Right 12 (the run

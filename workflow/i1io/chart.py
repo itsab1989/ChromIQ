@@ -3701,12 +3701,63 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
         if cx1 is not None:
             x1 = cx1
         y0, y1 = room
-        return add_note(plan, note, dpi, before=(head, extra), room=y1 - y0,
+        plan = add_note(plan, note, dpi, before=(head, extra), room=y1 - y0,
                         mid_y=h / 2.0,
                         top_y=y1, up=plan["line_x"] - x0,
                         down=x1 - plan["line_x"], style=style, align=align)
+        if bottom >= 0 and name_line_over_patches_mm(
+                geom, layout, w, h, page, plan, dpi, style) > 0.0:
+            # rule 1: a lowered bottom margin or a large "B" would put the line on the
+            # last strip's patches, and ink on a patch makes the table read the wrong
+            # colour; it is LEFT OFF and said (`_I1IO_LINE_LEFT_OFF_ON_PATCHES`), as the
+            # parked B1 rule leaves the band's line off (`line_in_band`)
+            return left_off_plan(note, reason=LEFT_OFF_ON_PATCHES)
+        return plan
     return no_marks_plan(geom, layout, w, h, page, head, extra, dpi,
                          labels, style=style, align=align, note=note)
+
+
+#: why a rule-1 name line was left off: it would have printed on patches
+LEFT_OFF_ON_PATCHES = "on_patches"
+
+
+def left_off_plan(note: str = "", reason: "str | None" = None) -> dict:
+    """The plan of a name line that is not printed (no text, no wordmark); *reason*, when
+    given, is recorded as ``left_off``."""
+    plan = {"line_x": 0.0, "group": (0.0, 0.0), "text": "",
+            "text_size_px": 1, "wordmark": None, "spot": None,
+            "kept": (), "name_whole": False, "name_small": False,
+            "text_baseline_x": 0.0, "text_y": 0.0, "note": "",
+            "note_whole": not note}
+    if reason:
+        plan["left_off"] = reason
+    return plan
+
+
+def name_line_over_patches_mm(geom, layout, w: float, h: float, page: int,
+                              plan: dict, dpi: int,
+                              style: "SheetTextStyle | None" = None) -> float:
+    """How far (mm) the ink of the name line *plan* (rule 1, placed by "B") would reach
+    over the patches of *page* towards the page's bottom edge (the upright right edge);
+    0.0 when it stays clear. The line's ink reaches from its middle (``line_x``) towards
+    the patches by the larger of its glyphs' measured reach (`sheet_text_reach_up_mm`)
+    and half the size of its largest part, the measure Create Chart's notice uses
+    (`left_layout.furniture_of`), so the build and the notice decide alike. Every patch of
+    the page counts, as the parked B1 rule counts them (`band_free`)."""
+    if not (plan.get("text") or plan.get("parts") or plan.get("wordmark")):
+        return 0.0
+    k = 25.4 / float(dpi)
+    sizes = [float(plan.get("text_size_px") or 0) * k]
+    sizes += [float(p.get("size_px") or 0) * k for p in plan.get("parts") or ()]
+    if plan.get("wordmark"):
+        sizes.append(float(plan["wordmark"].get("size_px") or 0) * k)
+    reach = max(sheet_text_reach_up_mm(style), max(sizes) / 2.0)
+    ink_x0 = float(plan["line_x"]) - reach
+    cells = page_patches(geom, layout, w, h, page)
+    if not cells:
+        return 0.0
+    over = max(c[5] for c in cells) - ink_x0
+    return round(over, 4) if over > 1e-6 else 0.0
 
 
 def no_marks_effects(kw: dict, name: str = "", sheet_text: str = "",
@@ -4084,6 +4135,9 @@ def preview_checks(kw: dict):
             if _said and plan.get("text") and _said not in warn:
                 warn.append(_said)
             # what the build records (`write_side_file`: the plan's text)
+            if plan.get("left_off") == LEFT_OFF_ON_PATCHES:
+                warn.append(tr(_mm._I1IO_LINE_LEFT_OFF_ON_PATCHES))
+                break
             if not plan.get("text"):
                 warn.append(tr(_mm._I1IO_LINE_LEFT_OFF_SMALL
                                if line_in_band(geom, layout, w, h, page,
@@ -4284,7 +4338,11 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
                  "aim_points": points,
                  "wordmark_mm": list(wm) if wm else None,
                  "text_line": {"text": plan.get("text", ""),
-                               "spot": plan.get("spot")}}
+                               "spot": plan.get("spot"),
+                               # rule 1 only: left off because it would print on
+                               # patches (the build's log says so)
+                               **({"left_off": plan["left_off"]}
+                                  if plan.get("left_off") else {})}}
         # WHAT i1Profiler's "MEASURE CHART" NEEDS (the import of 2026-11-15):
         # the grid to type and the three corner patches to aim at, derived
         # from these strips exactly as the importer derives them, so a chart

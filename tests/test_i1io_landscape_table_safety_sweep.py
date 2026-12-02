@@ -204,13 +204,24 @@ SWEEP["grid_A3_pieces_6"] = ("A3", {"margin_top": 6.0, "margin_right": 6.0,
 SWEEP["grid_Letter_two_pages_6"] = ("Letter", {"margin_top": 6.0, "margin_right": 6.0,
                                                "margin_bottom": 6.0, "margin_left": 6.0}, 2)
 
-#: KNOWN (safety review 2026-12-02, SHOULD for Basti), said in Create Chart
-#: (`warning_frame` "bottom_text_block_overlap" / name_on_patches) and built all the same,
-#: not a hazard to hands or the table: under rule 1 the name line stands at B whatever the
-#: bottom margin, so B far in, or the bottom margin lowered below the line, prints the
-#: line over patches of the last strip (4.3.83's floor and its no-cost rule kept it off)
+#: Under rule 1 the name line stands at B whatever the bottom margin, so B far in, or the
+#: bottom margin lowered below the line, would put it on patches of the last strip
+#: (safety review 2026-12-02, SHOULD; coordinator decision): it is LEFT OFF and said
+#: (`chart.name_line_over_patches_mm`, `_I1IO_LINE_LEFT_OFF_ON_PATCHES`), never printed
+#: on patches. These four cases reach that rule.
+#: (The review first counted 4, by the patch CENTRE's colour alone; the line's ink on a
+#: patch's edge, inside the 4.5 mm aperture, was not seen. Measured on the pages built
+#: with the line forced on: ink 0.0 to 2.8 mm from the centre on every case listed.)
 NAME_LINE_ON_PATCHES = {"clip_on_text_far", "grid_clip_5.5_9_5.5_9", "grid_hex_3_13_3_13",
-                        "grid_no_marks_3_13_3_13"}
+                        "grid_no_marks_3_13_3_13", "230x320_letters_off_8",
+                        "230x320_no_marks_letters_off_runs_at_reach", "grid_clip_8_12_8_12",
+                        "grid_hex_5.5_9_5.5_9", "grid_hex_6_6_6_6", "grid_hex_7_7_7_7",
+                        "grid_hex_8_12_8_12", "grid_hex_no_marks_6",
+                        "grid_no_marks_8_12_8_12", "grid_square_8_12_8_12"}
+
+#: how far from a patch's centre its colour is checked (mm): inside the table's 4.5 mm
+#: aperture, inside every patch the sweep builds
+INSIDE_MM = 1.5
 
 SWEEP.update({f"align_{a}": ("A4", {"i1io_align": a, "margin_top": 3.0, "margin_right": 3.0,
                                     "margin_bottom": 3.0, "margin_left": 3.0}, 1)
@@ -358,17 +369,20 @@ def test_a_new_chart_at_an_extreme_is_refused_or_measures_safely(name, tmp_path)
         for st in sheet["pages"][k]["strips"]:
             for q in st["patches"]:
                 cx, cy = q["centre_mm"]
-                px = got[int(cy * s), int(cx * s)].astype(float)
-                if np.abs(px - rgb[q["loc"]]).max() > 2:
-                    wrong.append((q["loc"], st["x_mm"]))
+                for dx, dy in ((0, 0), (INSIDE_MM, 0), (-INSIDE_MM, 0), (0, INSIDE_MM),
+                               (0, -INSIDE_MM)):
+                    px = got[int((cy + dy) * s), int((cx + dx) * s)].astype(float)
+                    if np.abs(px - rgb[q["loc"]]).max() > 2:
+                        wrong.append((q["loc"], st["x_mm"]))
+                        break
+        assert wrong == [], f"{name}: page {k + 1}, patches not their colour: {wrong}"
+        line = sheet["pages"][k].get("text_line") or {}
         if name in NAME_LINE_ON_PATCHES:
-            # only on the strip next to the line (the page's bottom = the upright right)
-            last = max(st["x_mm"] for st in sheet["pages"][k]["strips"])
-            assert wrong and all(x == last for _l, x in wrong), (name, wrong)
-            print(f"SWEEP {name}: KNOWN, the name line prints on {len(wrong)} patch(es) "
-                  f"of the last strip: {[loc for loc, _x in wrong]}")
+            assert line.get("left_off") == "on_patches" and not line.get("text"), \
+                (name, line)
+            print(f"SWEEP {name}: the name line is left off (it would print on patches)")
         else:
-            assert wrong == [], f"{name}: page {k + 1}, patches not their colour: {wrong}"
+            assert "left_off" not in line, (name, line)
         for r in sheet["pages"][k].get("bracket_ink_mm") or []:
             # (a 0.15 mm hairline: whole pixels, one either side)
             c0, r0 = max(0, int(r[0] * s) - 1), max(0, int(r[1] * s) - 1)
