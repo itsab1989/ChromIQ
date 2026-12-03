@@ -4268,7 +4268,9 @@ def ink_span_px(text: str, font) -> "tuple[int, int, int]":
     tw, th = max(1, bb[2] - bb[0]), max(1, bb[3] - bb[1])
     tile = Image.new("L", (tw, th), 0)
     ImageDraw.Draw(tile).text((-bb[0], -bb[1]), text, font=font, fill=255)
-    box = tile.getbbox()
+    # the ink a reader sees: pixels at least about 40 % covered, not the
+    # faint anti-aliased fringe a ruler or the pointer does not pick up
+    box = tile.point(lambda v: 255 if v >= 100 else 0).getbbox()
     out = (box[0], box[2], tw) if box else (0, tw, tw)
     if len(_INK_SPANS) > 4096:
         _INK_SPANS.clear()

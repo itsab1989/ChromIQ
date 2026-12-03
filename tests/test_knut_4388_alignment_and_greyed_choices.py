@@ -131,3 +131,21 @@ def test_the_layout_frame_has_one_field_column(panel, qapp, code, shape):
     assert len(ws) >= 4
     xs = {_x(panel, w) for w in ws}
     assert max(xs) - min(xs) <= 1, {type(w).__name__: _x(panel, w) for w in ws}
+
+
+def test_the_clip_border_and_its_brackets_are_said_on_top(panel, qapp):
+    """Review S2: Top below the clip border plus its corner brackets' clearance is
+    outlined with the reason, naming where the patches really start."""
+    _to(panel, qapp, "IO2")
+    panel.clip_enable.setCurrentIndex(panel.clip_enable.findData("on"))
+    panel.margins["t"].setValue(16.0)
+    qapp.processEvents()
+    panel._update_clip_margin_conflict()
+    need = panel._i1io_clip_top_need()
+    assert need is not None and need[1] > 0.05
+    tip = panel.margins["t"].toolTip()
+    assert f"{need[2]:.1f} mm" in tip and "corner" in tip, tip
+    panel.margins["t"].setValue(need[2] + 2.0)
+    qapp.processEvents()
+    panel._update_clip_margin_conflict()
+    assert "corner" not in panel.margins["t"].toolTip()

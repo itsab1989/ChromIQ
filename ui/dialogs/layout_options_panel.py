@@ -7221,6 +7221,11 @@ class LayoutOptionsPanel(QWidget):
             box = margins.get(k)
             if box is not None:
                 self._set_field_conflict(box, None)
+        top_text = getattr(self, "_i1io_top_conflict", None)
+        if top_text and margins.get("t") is not None:
+            # the i1iO's clip border and its brackets need more than Top
+            # (review S2, `_update_clip_margin_flags`)
+            self._set_field_conflict(margins["t"], top_text)
         problem = getattr(self, "_margin_room", None)
         if not problem:
             return
@@ -7245,6 +7250,7 @@ class LayoutOptionsPanel(QWidget):
           • equal, band OFF, or margins locked by "Use instrument margins" → no
             conflict; both fields shown normally.
         """
+        self._i1io_top_conflict = None
         if not (hasattr(self, "clip_width") and hasattr(self, "clip_side")):
             return
         m_l, m_r = self.margins.get("l"), self.margins.get("r")
@@ -7326,6 +7332,9 @@ class LayoutOptionsPanel(QWidget):
                 if locked or not side_margin.isEnabled():
                     self._set_field_hint(self.clip_width, text)
                 else:
+                    # kept for `_apply_margin_room_flags`, which clears Top
+                    # and Bottom right after this and puts it back
+                    self._i1io_top_conflict = text
                     self._set_field_conflict(side_margin, text)
                 return
         if abs(cw - mv) <= 1e-9:
