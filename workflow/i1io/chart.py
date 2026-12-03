@@ -1297,7 +1297,11 @@ def numbers_edge_of(kw: dict) -> float:
     v = kw.get(NUMBERS_EDGE_KEY)
     if v is None:
         return F.NUMBERS_EDGE_MM.value
-    # from 1 mm, as Manual's box offers it (0 would read as unset)
+    if margin_rule_of(kw) >= MARGIN_RULE_NOW:
+        # a chart of today's rules: "T" as typed (a 0 never reaches here,
+        # `left_layout._control` reads it as 4.0, as every chart does)
+        return max(0.0, _mm(v, F.NUMBERS_EDGE_MM.value))
+    # an old save: from 1 mm, as its box offered it (0 would read as unset)
     return max(1.0, _mm(v, F.NUMBERS_EDGE_MM.value))
 
 

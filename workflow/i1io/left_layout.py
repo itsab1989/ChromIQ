@@ -126,7 +126,13 @@ def _f(v, default: float) -> float:
 
 
 def _control(kw: Mapping, which: str) -> float:
-    return _f(kw.get(_CONTROL_KEY[which]), _BOX_DEFAULT_MM)
+    v = _f(kw.get(_CONTROL_KEY[which]), _BOX_DEFAULT_MM)
+    if rules_of(kw) >= RULES_KNUT and v <= 0:
+        # A TYPED 0 IS "NOT USED, 4.0 mm", as in every chart's boxes
+        # (`LayoutRecipe.effective_text_edge_*`, Knut 2026-12-03: one minimum
+        # for T, B and Sides). An old save (rule 0) reads its value as it did.
+        return _BOX_DEFAULT_MM
+    return v
 
 
 def upright_kwargs(kw: Mapping) -> dict:

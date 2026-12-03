@@ -90,7 +90,7 @@ ROW_ROTATION_HELP = (
     "ChromIQ keeps it to 85 % of the row's height; if you type a size that "
     "makes the labels longer than a row, a message under “Measured from "
     "Preview” tells you.\n\n"
-    "There is no Left / Centered / Right choice here, unlike for the strip "
+    "There is no Left / Centred / Right choice here, unlike for the strip "
     "letters: every row label is centred on the row it names, which is the "
     "one place that clearly belongs to that row. Turning the labels can "
     "change how wide the left margin has to be, and with it where the "
@@ -2587,6 +2587,11 @@ class LayoutOptionsPanel(QWidget):
         self.underline_mode.currentIndexChanged.connect(self._on_underline_changed)
         self.underline_thickness = small_mm(top=5.0)   # kept: cosmetic (item 39)
         self.underline_gap = small_mm(top=20.0)
+        # THE UNIT IN THE BOX, as every other length of "Patches & spacers"
+        # shows it (Knut, 2026-12-03); with the Units choice on these are
+        # LengthSpinBoxes, which turn " mm" into " in" by themselves.
+        for _ul in (self.underline_thickness, self.underline_gap):
+            _ul.setSuffix(" mm")
         add_row(sig3, 0, tr("Underline:"), self.underline_mode,
                 tip=TooltipButton(
                     tr("Underline"),
@@ -2625,7 +2630,7 @@ class LayoutOptionsPanel(QWidget):
         # A mutually-exclusive checkbox set (Left / Centered / Right); only active
         # when the rotation lays the label on its side, greyed out otherwise.
         self.ind_align_left = WrappingCheckBox(tr("Left"), self)
-        self.ind_align_center = WrappingCheckBox(tr("Centered"), self)
+        self.ind_align_center = WrappingCheckBox(tr("Centred"), self)
         self.ind_align_right = WrappingCheckBox(tr("Right"), self)
         self._align_group = QButtonGroup(self)
         self._align_group.setExclusive(True)
@@ -2640,17 +2645,17 @@ class LayoutOptionsPanel(QWidget):
                     tr("Indicator rotation"),
                     tr("Turns the little letter printed above each strip so it "
                        "reads in the direction you want. 0° is normal, upright "
-                       "text. 90° and 270° lay it on its side — useful when the "
+                       "text. 90° and 270° lay it on its side, useful when the "
                        "strips are very narrow (an upright letter would be wider "
                        "than the strip) or so the labels face you the way you "
                        "actually hold the sheet while measuring. 180° prints it "
                        "upside-down, for when you feed the page in from the other "
                        "end. If you're not sure, leave it at 0°.\n\n"
-                       "Left / Centered / Right (only available at 90° / 270°) "
+                       "Left / Centred / Right (only available at 90° / 270°) "
                        "set how a two-letter label lines up: Left keeps the first "
                        "letter on a fixed line nearest the patches so the label "
                        "grows away from them, Right anchors the last letter, and "
-                       "Centered splits the difference."), self))
+                       "Centred splits the difference."), self))
         # TWO BOXES ON ONE ROW, X FIRST (Basti, 2026-10-24: *"another spinbox
         # next to it that allows offset in x direction as well … The spinboxes
         # should be labeled so the user knows which does what"*). The Y box is
@@ -4754,12 +4759,12 @@ class LayoutOptionsPanel(QWidget):
                 saved["ranges"].append((cw, cw.minimum(), cw.maximum(),
                                         cw.value(), cw.specialValueText()))
                 cw.setMinimum(max(cw.minimum(), CLIP_MIN_MM.value))
-            # …now "T", the patch numbers' distance from the top edge
-            tec = getattr(self, "text_edge_top", None)
-            if tec is not None:
-                saved["ranges"].append((tec, tec.minimum(), tec.maximum(),
-                                        tec.value(), tec.specialValueText()))
-                tec.setMinimum(max(tec.minimum(), 1.0))
+            # "T" keeps the range of every chart, as "B" and "Sides" do (Knut,
+            # 2026-12-03: "T ... has minimum value 1.0mm, but B and Sides ...
+            # 0.5mm"): 0 is "not used, 4.0 mm printed", as on every chart
+            # (`left_layout._control`), and 0.5 mm the closest real distance.
+            # An old save (rule 0) still builds its numbers at least 1 mm in
+            # (`chart.numbers_edge_of`), as it always did.
             # "Use instrument margins" is the i1iO's own while it is chosen
             # (Basti, 2026-12-01: its row in Preferences > Instrument Limits):
             # its remembered tick, off for a new chart, and the previous
@@ -7909,17 +7914,23 @@ class LayoutOptionsPanel(QWidget):
             self._clear_clip_preview()
             return
         _x, _y, w_mm, h_mm = area
+        # the dims line names the sides as the sheet shows them; the picture
+        # is ALWAYS rendered as the band is drawn (short across, long along)
+        # and then laid down below, for every side
+        dw_mm, dh_mm = w_mm, h_mm
         if (self.clip_side.currentData() or "") == "top":
             # the i1iO's band along the top of the landscape sheet: its area
             # is worked out on the upright page it is drawn on (`_clip_band_
-            # build_kwargs`), so its two sides are named as the sheet shows
-            # them; the picture below is already shown lying along the top
-            w_mm, h_mm = h_mm, w_mm
+            # build_kwargs`). Only the WORDS are swapped: rendering the swapped
+            # size made a 266 x 22 mm strip, which the turn below stood on end
+            # and the width fit then blew up about forty times (Knut,
+            # 2026-12-03: "horribly wrong with very large text")
+            dw_mm, dh_mm = h_mm, w_mm
         dpi = int(self.dpi.value())
-        wp, hp = round(w_mm * dpi / 25.4), round(h_mm * dpi / 25.4)
+        wp, hp = round(dw_mm * dpi / 25.4), round(dh_mm * dpi / 25.4)
         self.clip_dims_label.setText(
             tr("{w:.0f} × {h:.0f} mm  ({wp} × {hp} px @ {dpi} dpi)").format(
-                w=w_mm, h=h_mm, wp=wp, hp=hp, dpi=dpi))
+                w=dw_mm, h=dh_mm, wp=wp, hp=hp, dpi=dpi))
         mode = self.clip_content_mode.currentData()
         if mode == "off":
             self._clear_clip_preview()
