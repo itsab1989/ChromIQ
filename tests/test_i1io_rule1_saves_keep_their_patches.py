@@ -54,7 +54,7 @@ def _positions(recipe, tmp_path):
     kw = {**recipe.build_kwargs(), "seed": 7, "chart_date": "2026-01-01", "dpi": 100}
     ti1 = base.write_ti1(tmp_path / "c.ti1", 400)
     chart.build_chart(ti1, tmp_path / "c", **kw)
-    side = json.loads((tmp_path / "c.i1io.json").read_text())
+    side = json.loads((tmp_path / "c.i1io.json").read_text(encoding="utf-8"))
     pos = [(s.get("x_mm"), s.get("y_mm")) for pg in side.get("pages", [])
            for s in pg.get("strips", [])]
     return hashlib.sha256(json.dumps(pos).encode()).hexdigest()
