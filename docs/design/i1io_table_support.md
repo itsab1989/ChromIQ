@@ -3114,6 +3114,10 @@ above that say otherwise.*
 * **Greyed choices.** "Strip label position" (Left only) and the clip border's "Side" (Top
   only) keep their other entries in the list, greyed (they now look greyed in every
   theme), with a tooltip on the box and a line in the (i) saying the instrument decides.
+* **Ruler helper markers on a honeycomb.** The patches of neighbouring strips are half a
+  patch apart along the strips, so only "Sides (vertical)" can line up with them; "Top/
+  bottom (horizontal)" is greyed with that reason on an i1iO chart of hexagons, as on every
+  honeycomb (it was offered, ticked, and printed nothing). A square chart keeps both.
 * **An old save** (rule 0, a chart set up with 4.3.85 or earlier) keeps its layout and
   builds as it was made. Create Chart shows "This i1iO chart keeps the layout of an earlier
   ChromIQ." with a button "Use the current layout" and an (i); only the button makes it a

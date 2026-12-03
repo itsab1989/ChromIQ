@@ -78,6 +78,21 @@ def test_the_button_converts_it(panel, qapp):
     assert [panel.margins[k].value() for k in "trbl"] == margins   # nothing moved
 
 
+def test_a_honeycomb_old_save_keeps_its_margins_too(panel, qapp):
+    """The boxes keep their numbers on conversion, also where today's rules would
+    let an untyped box follow the shape (a honeycomb's runs are gone)."""
+    _io2(panel)
+    panel.i1io_shape.setCurrentIndex(panel.i1io_shape.findData("hex"))
+    panel.i1io_shape.activated.emit(panel.i1io_shape.currentIndex())
+    panel.set_recipe(replace(panel.get_recipe(), i1io_rules=0))
+    qapp.processEvents()
+    margins = [panel.margins[k].value() for k in "trbl"]
+    panel._i1io_old_button.click()
+    qapp.processEvents()
+    assert panel.get_recipe().i1io_rules == 1
+    assert [panel.margins[k].value() for k in "trbl"] == margins
+
+
 def test_other_instruments_never_show_it(panel, qapp):
     _io2(panel)
     panel.set_recipe(replace(panel.get_recipe(), i1io_rules=0))

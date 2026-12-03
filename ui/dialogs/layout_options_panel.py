@@ -719,11 +719,10 @@ def i1io_old_layout_help() -> str:
         "layout rules of that version, so it is built exactly as it was made, "
         "and several options of today's i1iO layout do not apply to it: the "
         "margins cannot go below its old minimums, “Create layout” stays at "
-        "“Prioritise patch size”, and the ruler helper markers and “Label "
-        "offset” X have no effect.\n\n"
+        "“Prioritise patch size”, and “Label offset” X has no effect.\n\n"
         "Press “Use the current layout” to lay this chart out with today's "
         "rules instead: margins from 0, both ways of creating the layout, the "
-        "helper markers, the strip letters next to the strips with “Line "
+        "strip letters next to the strips with “Line "
         "distance” kept, and the clip border's content from “Sides” to "
         "“Sides”. The patches may then move, so check the preview before you "
         "print.\n\n"
@@ -4517,6 +4516,7 @@ class LayoutOptionsPanel(QWidget):
         if self._i1io_area_live():
             return
         self._i1io_rules = MARGIN_RULE_NOW
+        kept = {k: b.value() for k, b in self.margins.items()}
         for k in ("t", "r", "b", "l"):
             box = self.margins.get(k)
             if box is not None:
@@ -4524,6 +4524,20 @@ class LayoutOptionsPanel(QWidget):
         self._i1io_sync_area_live()
         if getattr(self, "_i1io_saved", None) is not None:
             self._i1io_show_what_applies()
+        # THE BOXES KEEP THEIR NUMBERS: today's rules would let a box nobody
+        # typed follow the shape's own margins, which moves the patches with
+        # nothing said; a person converting a chart sees the margins it had
+        # and lowers them if they want (they are free from 0 now)
+        for k, v in kept.items():
+            box = self.margins.get(k)
+            if box is not None and abs(box.value() - v) > 1e-9:
+                box.blockSignals(True)
+                box.setValue(v)
+                box.blockSignals(False)
+                refresh = getattr(box, "_refresh_inch", None)
+                if refresh is not None:
+                    refresh()
+        self._i1io_prev_least = None
         self._emit()
 
     def _i1io_sync_area_live(self) -> None:
@@ -7448,6 +7462,24 @@ class LayoutOptionsPanel(QWidget):
         if info is not None:
             info.setVisible(shown)
 
+    def _i1io_hex_chart(self) -> bool:
+        """An i1iO chart of hexagons is in the panel (Knut, 2026-12-03, point 7:
+        its "Top/bottom" ruler marks were ticked and printed nothing)."""
+        inst = (self.instr.currentData() if getattr(self, "instr", None)
+                is not None else getattr(self, "_inst", "")) or ""
+        return (inst == "IO2" and getattr(self, "_i1io_saved", None) is not None
+                and bool(getattr(self, "_i1io_hex_now", lambda: False)()))
+
+    def _i1io_top_bottom_survives(self) -> bool:
+        """Which comb an i1iO honeycomb carries, in the LANDSCAPE sheet's words:
+        with straight strips (the honeycomb turned, the default) the patches of
+        neighbouring strips are half a patch apart along the strips, so only
+        the side ("Sides (vertical)") comb lines up; with zigzag strips only the
+        top and bottom one (`geometry.helper_marker_edges`, on the upright page
+        it is drawn on, turned a quarter)."""
+        cb = getattr(self, "i1io_hex_turned_cb", None)
+        return not (cb is not None and cb.isChecked())
+
     def _area_is_turned_hex(self) -> bool:
         """Whether the honeycomb on screen is TURNED, from the live selectors.
 
@@ -9351,7 +9383,9 @@ class LayoutOptionsPanel(QWidget):
         # the only live box made the panel say "No dashes will be printed" while
         # the sheet printed a full comb, and the dashes that did print could not
         # be switched off at all.
-        self._hm_axis_is_top_bottom = bool(one_axis_only) and self._area_is_turned_hex()
+        self._hm_axis_is_top_bottom = bool(one_axis_only) and (
+            self._i1io_top_bottom_survives() if self._i1io_hex_chart()
+            else self._area_is_turned_hex())
         _live = (self.helper_markers_top_bottom if self._hm_axis_is_top_bottom
                  else self.helper_markers_sides)
         _dead = (self.helper_markers_sides if self._hm_axis_is_top_bottom

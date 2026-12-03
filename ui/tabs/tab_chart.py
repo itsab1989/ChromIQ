@@ -27982,6 +27982,10 @@ class TabChart(QWidget):
             # follows the SHAPE, not the device. The CR30 is simply the first
             # instrument after the SpectroScan to build one (#159).
             from workflow.layout_engine.instruments import hex_capable
+            # …and an i1iO chart of hexagons (Knut, 2026-12-03, point 7), whose
+            # shape has its own box ("Patch shape"), not the Mode
+            if getattr(panel, "_i1io_hex_chart", lambda: False)():
+                return True
             if panel.instr is not None and panel.mode is not None:
                 return (hex_capable(panel.instr.currentData() or "")
                         and panel.mode.currentData() == "hex")
