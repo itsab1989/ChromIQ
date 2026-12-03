@@ -435,10 +435,53 @@ def test_undescribed_rows_keep_the_stock_delegate_height(bar, qapp):
     qapp.processEvents()
     v = c.view()
     stock = b._type_combo.view().sizeHintForRow(0)
+    # Knut, 2026-12-03: in a list where some run has a description EVERY
+    # row keeps the same space under it, so an undescribed run never sits
+    # tight against its neighbours: the stock height plus BOTTOM_PX.
     for i in (1, 3):                                  # Run 2, New run
-        assert v.sizeHintForRow(i) == stock
+        assert v.sizeHintForRow(i) == stock + RunDescriptionDelegate.BOTTOM_PX
         assert v.sizeHintForRow(i) == d.base.sizeHint(
-            _view_opt(v), c.model().index(i, 0)).height()
+            _view_opt(v), c.model().index(i, 0)).height() \
+            + RunDescriptionDelegate.BOTTOM_PX
+    c.hidePopup()
+
+
+def test_a_list_without_descriptions_keeps_the_stock_rows(bar, qapp):
+    """No description anywhere: the rows are the box's own, unchanged."""
+    b, ctl, p = bar
+    for rid in ("run1", "run3"):
+        run = p.run(rid)
+        meta = run.load_meta()
+        meta.description = ""
+        run.save_meta(meta)
+    c = b._run_combo
+    c.showPopup()
+    qapp.processEvents()
+    v = c.view()
+    stock = b._type_combo.view().sizeHintForRow(0)
+    assert [v.sizeHintForRow(i) for i in range(c.count())] == \
+        [stock] * c.count()
+    c.hidePopup()
+
+
+def test_every_row_has_the_same_space_under_it(bar, qapp):
+    """Knut, 2026-12-03 (the list after Change Order): an undescribed run
+    between described ones gets the same gap under its name as the
+    described ones get under their description."""
+    from ui.measurement_target_bar import RunDescriptionDelegate
+    b, ctl, p = bar
+    c = b._run_combo
+    c.showPopup()
+    qapp.processEvents()
+    v = c.view()
+    d = v.itemDelegate()
+    fm = d._small_metrics(v.font())
+    stock = b._type_combo.view().sizeHintForRow(0)
+    for i in range(c.count()):
+        desc = d.description(c.model().index(i, 0))
+        n = len(d.description_lines(v.font(), desc)) if desc else 0
+        assert v.sizeHintForRow(i) - n * fm.lineSpacing() == \
+            stock + RunDescriptionDelegate.BOTTOM_PX, (i, desc)
     c.hidePopup()
 
 
@@ -462,7 +505,9 @@ def test_a_restyle_keeps_the_wrapper_and_a_live_stock_delegate(bar, qapp):
     assert d.base.metaObject().className().startswith("QCombo")
     c.showPopup()
     qapp.processEvents()
-    assert c.view().sizeHintForRow(1) == b._type_combo.view().sizeHintForRow(0)
+    assert c.view().sizeHintForRow(1) == (
+        b._type_combo.view().sizeHintForRow(0)
+        + RunDescriptionDelegate.BOTTOM_PX)
     c.hidePopup()
 
 
@@ -474,7 +519,7 @@ def test_rows_with_a_description_are_taller_and_capped_at_two_lines(bar, qapp):
     v = c.view()
     heights = [v.sizeHintForRow(i) for i in range(c.count())]
     plain = heights[1]
-    assert heights[3] == plain                       # New run unchanged
+    assert heights[3] == plain                       # New run as Run 2
     assert heights[2] > plain                        # one line
     assert heights[0] > heights[2]                   # two lines
     from ui.measurement_target_bar import RunDescriptionDelegate
