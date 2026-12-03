@@ -90,23 +90,25 @@ def test_the_rows_built_in_values_are_a_default_charts_margins():
 
 
 @pytest.mark.parametrize("paper", _papers())
-def test_the_formula_at_the_built_in_row_is_the_margins_a_chart_gets(paper):
-    """Every sheet x every option: the formula with the built-in row is exactly the margins
-    Manual's boxes follow (challenge N1: the right reference), and building with them gives
-    the margins a chart without them gets."""
+def test_the_row_is_copied_whatever_the_options(paper):
+    """Knut, 2026-12-03 (point 9): "Values in the Instrument Limits tab in preferences
+    shall be copied into the margin fields when Use instrument margins is ON ... Use same
+    functionality as other instruments." Every sheet x every option: the built-in row,
+    as it is (only the arm's reach may raise top and bottom of a sheet longer than it),
+    and the build lays the chart out in those margins (the clip border's edge: the wider
+    of the margin and the band, as on every chart)."""
     from workflow.i1io import chart as C
+    from workflow.i1io import table_facts as F
+    base = C.base_margins_mm()
     for name, extra in OPTIONS.items():
         kw = _kw(paper, **extra)
-        want = C.follow_margins_mm(kw)
         got = C.instrument_margins_mm(kw, {})
-        assert got == pytest.approx(want, abs=1e-6), (paper, name)
-        built = C.fixed_build_kwargs({**kw, "margins": got})["margins"]
-        typed = C.fixed_build_kwargs({**kw, "margins": want})["margins"]
-        assert built == pytest.approx(typed, abs=1e-9), (paper, name)
-        for ox, oy in ((5.0, -5.0), (-5.0, 5.0)):
-            a = C.fixed_build_kwargs({**kw, "margins": got, "offset_x": ox, "offset_y": oy})
-            b = C.fixed_build_kwargs({**kw, "margins": want, "offset_x": ox, "offset_y": oy})
-            assert a["margins"] == pytest.approx(b["margins"], abs=1e-9), (paper, name)
+        page_h = C.page_height_of(kw)
+        want = list(base)
+        if page_h is not None:
+            want[0], want[2] = F.run_ends_mm(page_h, base[0], base[2],
+                                             run=C.run_of_kw(kw))
+        assert got == pytest.approx(tuple(want), abs=1e-6), (paper, name)
 
 
 @pytest.mark.parametrize("paper", ("A4", "Letter", "4x6", "230x320"))
@@ -126,20 +128,30 @@ def test_a_square_charts_margins_are_todays_under_the_rule(paper):
             assert a["margins"] == b["margins"], name
 
 
-def test_the_row_moves_the_margins_edge_by_edge_and_the_chart_adds_its_own():
+def test_the_row_moves_the_margins_edge_by_edge_and_nothing_is_added():
     from workflow.i1io import chart as C
     row = {"T": 13.0, "R": 10.0, "B": 25.0, "L": 20.0}
     assert C.instrument_margins_mm(_kw(), row) == (13.0, 10.0, 25.0, 20.0)
-    # a clip border adds what it needs beyond a default chart on the left
-    clip = _kw(i1io_clip_border=True)
-    extra = C.follow_margins_mm(clip)[3] - C.base_margins_mm()[3]
-    assert extra > 10
-    assert C.instrument_margins_mm(clip, row)[3] == pytest.approx(20.0 + extra)
-    # letters off take their band away at the bottom
-    off = _kw(draw_indicators=False)
-    assert C.instrument_margins_mm(off, row)[2] < 25.0
+    # a clip border, letters off: the row as it is (Knut, 2026-12-03, point 9)
+    assert C.instrument_margins_mm(_kw(i1io_clip_border=True), row) == (
+        13.0, 10.0, 25.0, 20.0)
+    assert C.instrument_margins_mm(_kw(draw_indicators=False), row) == (
+        13.0, 10.0, 25.0, 20.0)
     # nothing below 0
-    assert min(C.instrument_margins_mm(off, {"T": 0, "R": 0, "B": 0, "L": 0})) >= 0.0
+    assert min(C.instrument_margins_mm(_kw(), {"T": 0, "R": 0, "B": 0, "L": 0})) >= 0.0
+
+
+def test_the_wider_of_the_margin_and_the_clip_band_is_reserved():
+    """As on every chart: a typed margin narrower than the clip border's band (and
+    its brackets' clearance) leaves the band's width on that edge; a wider margin is
+    the margin."""
+    from workflow.i1io import chart as C
+    kw = _kw(i1io_clip_border=True, **{C.CLIP_FLOOR_IS_WIDTH_KEY: True})
+    floor = C.least_margins_mm(kw)[3]
+    narrow = C.fixed_build_kwargs({**kw, "margins": (16.0, 12.0, 15.0, 5.0)})
+    assert narrow["margins"][3] == pytest.approx(floor)
+    wide = C.fixed_build_kwargs({**kw, "margins": (16.0, 12.0, 15.0, floor + 9.0)})
+    assert wide["margins"][3] == pytest.approx(floor + 9.0)
 
 
 def test_the_reach_stays_a_hard_floor():

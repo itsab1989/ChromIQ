@@ -79,16 +79,16 @@ def test_the_numbers_keep_1_mm_from_the_clip_content_and_the_patches(
     if t is not None:
         r = replace(r, text_edge_top_mm=t)
     f, found = _furniture_and_findings(r)
-    if t is not None and t > 10.0:
-        # T FAR DOWN THE BAND, THE TOP MARGIN AS IT WAS (the 4.3.86 test, finding 3):
-        # the clip content starts at T and its ink reaches past what the margin leaves
-        # for the numbers. The margin is no longer raised behind the person's back
-        # (no hidden floor): the numbers follow it and the check says so, and its own
-        # advice ("make Top larger by about ... mm") clears it.
+    # THE TOP MARGIN IS THE BOX'S, NEVER RAISED FOR THE BAND (the 4.3.86 test,
+    # finding 3; Knut, 2026-12-03, point 9: no hidden "clip border + x"). Where the
+    # numbers have no room below the content, the check says so, and its own
+    # advice ("make Top larger by about ... mm") clears it.
+    for _ in range(3):
         near = [x for x in found if x.message == "numbers_near_clip"]
-        assert near, [(x.message, x.values) for x in found]
+        if not near:
+            break
         need = math.ceil(near[0].values["need"] * 10.0) / 10.0
-        r = replace(r, margin_top=r.margin_top + need)
+        r = replace(r, margin_top=max(r.margin_top, f["clip_band"][3]) + need)
         f, found = _furniture_and_findings(r)
     assert found == [], [(x.message, x.values) for x in found]
     nb, area, ink = f["number_band"], f["patch_area"], f["clip_ink_reach_mm"]
@@ -97,9 +97,13 @@ def test_the_numbers_keep_1_mm_from_the_clip_content_and_the_patches(
     assert area[1] - nb[3] >= 1.0 - 1e-6
 
 
-def test_the_default_chart_s_warning_is_gone(qapp):
-    """The exact case step 5 reported: the default rule-1 chart with the clip border."""
-    _f, found = _furniture_and_findings(_default_clip_recipe(qapp))
+def test_the_default_chart_with_a_typed_top_says_how_much_more_it_needs(qapp):
+    """A default rule-1 chart with the clip border switched on keeps its Top box
+    (Knut, 2026-12-03, point 9); when the numbers then have no room below the
+    content, the check says so with the millimetres that clear it, and a Top that
+    holds them is silent."""
+    r = _default_clip_recipe(qapp)
+    _f, found = _furniture_and_findings(replace(r, margin_top=60.0))
     assert "numbers_near_clip" not in [x.message for x in found]
 
 

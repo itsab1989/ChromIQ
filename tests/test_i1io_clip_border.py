@@ -259,10 +259,11 @@ def _to(panel, code):
     panel.instr.setCurrentIndex(panel.instr.findData(code))
 
 
-def test_manual_offers_the_band_off_and_the_margins_follow(panel):
+def test_manual_offers_the_band_off_and_the_margins_stay(panel):
     """The band runs along the TOP of the landscape sheet (the redesign, step 5):
-    its side is "Top" (Left and Right greyed in the list), and the top margin
-    follows it."""
+    its side is "Top" (Left and Right greyed in the list). The top margin box no
+    longer follows it (Knut, 2026-12-03, point 9: no hidden "clip border + x");
+    the build reserves the wider of the two, as on every chart."""
     from workflow.i1io import chart as C
     from workflow.layout_engine.page_frame import landscape_margins_of_upright
     _to(panel, "IO2")
@@ -288,8 +289,8 @@ def test_manual_offers_the_band_off_and_the_margins_follow(panel):
     # (2026-12-01: the box offers everything from 0, Basti's "both
     # directions"; below ChromIQ's own is the person's, with warnings)
     assert panel.margins["t"].minimum() == 0.0
-    assert panel.margins["t"].value() == pytest.approx(least[0])
-    assert least[0] > top_off
+    assert panel.margins["t"].value() == pytest.approx(top_off)
+    assert least[0] > top_off            # the band is wider: it is reserved
     # the content kinds are live
     assert panel.clip_content_mode.isEnabled()
     panel.clip_content_mode.setCurrentIndex(

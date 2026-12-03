@@ -193,7 +193,8 @@ def test_the_tick_is_live_and_off_for_a_new_chart(chart_tab):
 
 def test_a_lowered_row_is_never_put_back_to_the_floor(chart_tab):
     """S5: tick on, row Right 9 / Bottom 10 (landscape); marks, clip border, labels, shape and a load of a
-    ticked recipe all keep the row's values (plus what the chart adds)."""
+    ticked recipe all keep the row's values, copied (Knut, 2026-12-03, point 9:
+    nothing is added for the shape, the labels or the clip border)."""
     tab, s = chart_tab
     _store_row(s, R=9.0, B=10.0)
     panel = _panel(tab)
@@ -209,7 +210,7 @@ def test_a_lowered_row_is_never_put_back_to_the_floor(chart_tab):
     shape = panel.i1io_shape
     shape.setCurrentIndex(shape.findData("hex"))
     r = panel.get_recipe()
-    assert r.i1io_hex and r.margin_right == pytest.approx(9.0 - 6.0)
+    assert r.i1io_hex and r.margin_right == pytest.approx(9.0)
     shape.setCurrentIndex(shape.findData("square"))
     r = panel.get_recipe()
     assert r.margin_right == 9.0

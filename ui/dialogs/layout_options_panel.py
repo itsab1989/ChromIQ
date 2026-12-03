@@ -367,14 +367,19 @@ def i1io_label_offset_help() -> str:
 
 
 def i1io_letter_align_help() -> str:
-    """The tooltip of the strip letters' Left / Centered / Right while the
-    i1iO is chosen (the landscape sheet's words; Knut, 20:32)."""
+    """The tooltip of the strip letters' Left / Centred / Right while the
+    i1iO is chosen (the landscape sheet's words; Knut, 2026-12-03, point 6:
+    the line keeps "Line distance" whatever the alignment)."""
     return tr(
         "For the i1iO, whose strip letters stand to the left of the strips: "
-        "Right puts each letter right next to its strip, which is the "
-        "default. Left lines the letters up at the “Sides” distance from the "
-        "left edge of the paper. Centered puts each letter in the middle of "
-        "the band.")
+        "the letters stand in a column as wide as the widest label, “Line "
+        "distance” from their underline, next to the strips. Right lines them "
+        "up against the line, which is the default. Left lines them up at the "
+        "column's left edge. Centred puts each letter in the middle of the "
+        "column. “Sides” does not move them: a message tells you when they come "
+        "closer to the left edge of the paper than “Sides”, and the “min” of "
+        "Left under “Measured from Preview” is the distance at which they start "
+        "exactly at “Sides”.")
 
 
 def i1io_margins_help() -> str:
@@ -692,6 +697,39 @@ def i1io_clip_side_help() -> str:
         "**i1iO:** the clip border always runs along the top of the sheet, so "
         "Left and Right are greyed. The instrument decides this (“Instrument” "
         "at the top of the panel).")
+
+
+def i1io_old_layout_line() -> str:
+    """The line above the Layout frame on an old i1iO save (Q1, 2026-12-03)."""
+    return tr("This i1iO chart keeps the layout of an earlier ChromIQ.")
+
+
+def i1io_old_layout_button() -> str:
+    return tr("Use the current layout")
+
+
+def i1io_old_layout_title() -> str:
+    return tr("Layout of an earlier ChromIQ")
+
+
+def i1io_old_layout_help() -> str:
+    """The (i) beside "Use the current layout" (Q1, 2026-12-03)."""
+    return tr(
+        "This chart was set up with ChromIQ 4.3.85 or earlier. It keeps the "
+        "layout rules of that version, so it is built exactly as it was made, "
+        "and several options of today's i1iO layout do not apply to it: the "
+        "margins cannot go below its old minimums, “Create layout” stays at "
+        "“Prioritise patch size”, and the ruler helper markers and “Label "
+        "offset” X have no effect.\n\n"
+        "Press “Use the current layout” to lay this chart out with today's "
+        "rules instead: margins from 0, both ways of creating the layout, the "
+        "helper markers, the strip letters next to the strips with “Line "
+        "distance” kept, and the clip border's content from “Sides” to "
+        "“Sides”. The patches may then move, so check the preview before you "
+        "print.\n\n"
+        "Nothing is changed on disk until you press Generate Chart. If you "
+        "change your mind before that, open the chart again and it is as it "
+        "was.")
 
 
 def i1io_side_stamp_reason() -> str:
@@ -1827,6 +1865,7 @@ class LayoutOptionsPanel(QWidget):
         # ---- Layout strategy (patch-first vs area-first, #93 / Knut) ----
         lg = QGroupBox(tr("Layout"), self)
         lgg = QGridLayout(lg)
+        self._layout_grid = lgg
         self.layout_mode = ElidingComboBox(self)
         self.layout_mode.addItem(
             tr("Prioritise chart area, then fit patches to it"), "area_first")
@@ -2075,10 +2114,10 @@ class LayoutOptionsPanel(QWidget):
         # SELECTORS, so they only appear when the panel owns them (#93); in
         # Settings the same selectors are provided by the tab itself.
         if getattr(self, "mode", None) is not None:
-            lgg.addWidget(self._mode_lbl, 5, 0)
+            lgg.addWidget(self._mode_lbl, 5, 0, _Qt.AlignmentFlag.AlignRight)
             lgg.addWidget(self.mode, 5, 1)
             lgg.addWidget(self._mode_tip, 5, 2)
-            lgg.addWidget(self._clip_enable_lbl, 6, 0)
+            lgg.addWidget(self._clip_enable_lbl, 6, 0, _Qt.AlignmentFlag.AlignRight)
             lgg.addWidget(self.clip_enable, 6, 1)
             lgg.addWidget(self._clip_enable_tip, 6, 2)
         # "Offset every second strip" is a ColorMunki layout option (printtarg's
@@ -2103,6 +2142,32 @@ class LayoutOptionsPanel(QWidget):
         _stagger_row = 7 if getattr(self, "mode", None) is not None else 6
         lgg.addWidget(self.cm_stagger_cb, _stagger_row, 1)
         lgg.addWidget(self._cm_stagger_tip, _stagger_row, 2)
+        # AN OLD i1iO SAVE CAN MOVE TO TODAY'S LAYOUT, ONLY WHEN A PERSON ASKS
+        # (Knut, 2026-12-03; the coordinator's ruling Q1): a line above the
+        # Layout frame with a button, shown only while an i1iO chart of the
+        # 4.3.83 rules is in the panel; built only with the i1iO Beta on, so
+        # with it off the panel is the panel it was
+        self._i1io_old_row = None
+        from workflow.i1io.support import i1io_enabled as _io_on_old
+        if _io_on_old():
+            row = QWidget(self)
+            _orl = QHBoxLayout(row)
+            _orl.setContentsMargins(0, 0, 0, 0)
+            _orl.setSpacing(8)
+            self._i1io_old_label = QLabel(i1io_old_layout_line(), row)
+            self._i1io_old_label.setWordWrap(True)
+            self._i1io_old_button = QPushButton(
+                i1io_old_layout_button(), row)
+            self._i1io_old_button.setObjectName("compact_input")
+            self._i1io_old_button.clicked.connect(self._i1io_use_current_layout)
+            self._i1io_old_tip = TooltipButton(
+                i1io_old_layout_title(), i1io_old_layout_help(), row)
+            _orl.addWidget(self._i1io_old_label, 1)
+            _orl.addWidget(self._i1io_old_button)
+            _orl.addWidget(self._i1io_old_tip)
+            row.setVisible(False)
+            self._i1io_old_row = row
+            _basic_v.addWidget(row)
         _basic_v.addWidget(lg)
 
         # ---- Patches & spacers (2-column: label | control) ----
@@ -2203,6 +2268,10 @@ class LayoutOptionsPanel(QWidget):
                        "patches per sheet but each is harder for the instrument to "
                        "read reliably — watch the warning if patches get too "
                        "small."), self))
+        # ONE LABEL COLUMN FOR THE WHOLE "Layout" FRAME (Knut, 2026-12-03,
+        # point 10): the patch rows, the area rows and the frame's own rows
+        # (Create layout, Mode, Clip border, the checkboxes) share one width
+        self._pin_area_label_column()
         add_row(g, 2, tr("Spacers:"), self.spacer_mode,
                 tip=TooltipButton(
                     tr("Spacers"),
@@ -4373,6 +4442,8 @@ class LayoutOptionsPanel(QWidget):
         audit (2026-11-13, DESIGN_NOTE §22) un-greyed the alignment, the
         spacer size, the spacer colours and the token menu."""
         return tuple(c for c in (
+            # the old save's "Use the current layout" (Q1, 2026-12-03)
+            getattr(self, "_i1io_old_button", None),
             self.dpi, getattr(self, "i1io_layout", None),
             getattr(self, "i1io_shape", None),
             getattr(self, "i1io_hex_turned_cb", None),
@@ -4425,10 +4496,41 @@ class LayoutOptionsPanel(QWidget):
         and stays so, greyed with its reason."""
         return int(getattr(self, "_i1io_rules", 0) or 0) >= 1
 
+    def _i1io_sync_old_layout_row(self) -> None:
+        """The old save's line and button: shown exactly while the i1iO is
+        chosen and the panel holds a chart of the 4.3.83 rules (rule 0)."""
+        row = getattr(self, "_i1io_old_row", None)
+        if row is None:
+            return
+        on = (getattr(self, "_i1io_saved", None) is not None
+              and not self._i1io_area_live())
+        row.setVisible(on)
+
+    def _i1io_use_current_layout(self) -> None:
+        """"Use the current layout" (Q1): the chart in the panel becomes a chart
+        of today's rules (rule 1). Nothing is written: the recipe the panel
+        gives from now on carries the new rule version, and only Generate
+        Chart makes a chart of it, so the saved chart stays as it was until
+        then. The margin boxes keep their numbers and lose their old floors;
+        "Prioritise chart area" becomes live."""
+        from workflow.i1io.chart import MARGIN_RULE_NOW
+        if self._i1io_area_live():
+            return
+        self._i1io_rules = MARGIN_RULE_NOW
+        for k in ("t", "r", "b", "l"):
+            box = self.margins.get(k)
+            if box is not None:
+                box.setMinimum(0.0)
+        self._i1io_sync_area_live()
+        if getattr(self, "_i1io_saved", None) is not None:
+            self._i1io_show_what_applies()
+        self._emit()
+
     def _i1io_sync_area_live(self) -> None:
         """While the i1iO is chosen, the layout choice and its area fields are
         live on a rule-1 chart and greyed (with their reason) on a rule-0
         one. What the i1iO found is kept for leaving (`_i1io_saved`)."""
+        self._i1io_sync_old_layout_row()
         saved = getattr(self, "_i1io_saved", None)
         if saved is None:
             return
@@ -4626,7 +4728,10 @@ class LayoutOptionsPanel(QWidget):
                 box = self.margins.get(k)
                 if box is not None:
                     old = prev.get(k)
-                    to = max(v, follow.get(k, v))
+                    # today's rules: the box follows only the shape's own
+                    # margins (`_i1io_follow_margins`), never a floor
+                    to = (follow.get(k, v) if free
+                          else max(v, follow.get(k, v)))
                     if ticked:
                         box.setMinimum(0.0)
                         continue
@@ -4642,7 +4747,8 @@ class LayoutOptionsPanel(QWidget):
                         # worked out half way through the load moved an old
                         # save's clip-border margin, 26 -> 21 mm, step 5)
                         box.setValue(to)
-            self._i1io_prev_least = {k: max(v, follow.get(k, v))
+            self._i1io_prev_least = {k: (follow.get(k, v) if free
+                                         else max(v, follow.get(k, v)))
                                      for k, v in want["margins"].items()}
             for name, data in (("layout_mode", want["layout_mode"]),
                                ("patch_align", want["patch_align"]),
@@ -4683,20 +4789,18 @@ class LayoutOptionsPanel(QWidget):
         """The margins Manual's boxes follow for the chart the panel holds
         (`workflow.i1io.chart.follow_margins_mm`: the brackets' bands, a
         honeycomb of the new rule without its runs)."""
-        from workflow.i1io.chart import follow_margins_mm
+        from workflow.i1io.chart import CLIP_KEY, follow_margins_mm
         from workflow.layout_engine.page_frame import (
             landscape_margins_of_upright)
-        return tuple(landscape_margins_of_upright(
-            follow_margins_mm(self._i1io_floor_kwargs())))
-
-    def _i1io_instr_tip_text(self) -> str:
-        return tr(
-            "Fill the four page margins from Preferences → Instrument Limits → "
-            "i1iO 2 + i1Pro 2 (Beta) and lock them. What this chart's own "
-            "options need (a clip border, the size of the letters and "
-            "numbers, hexagonal patches) is added on top, so with the starting "
-            "values the margins are exactly the ones an i1iO chart uses "
-            "anyway. Untick to type your own margins.")
+        kw = self._i1io_floor_kwargs()
+        if self._i1io_margins_free():
+            # NO HIDDEN "CLIP BORDER + x" (Knut, 2026-12-03, point 9): on a
+            # chart of today's rules the clip border never moves a margin box;
+            # as on every chart the wider of "Top" and the clip-border width is
+            # what the top edge reserves (`chart.fixed_build_kwargs`), and a
+            # crowded band is a warning
+            kw = {**kw, CLIP_KEY: False, "clip_border_width": 0.0}
+        return tuple(landscape_margins_of_upright(follow_margins_mm(kw)))
 
     def _sync_i1io_widgets(self, on: bool) -> None:
         """Enter or leave the i1iO's layout, ONLY ON A CHANGE: entering greys
@@ -4810,8 +4914,10 @@ class LayoutOptionsPanel(QWidget):
             saved["instr_tip"] = True
             tip = getattr(self, "_use_instr_tip", None)
             if tip is not None:
+                # the tooltip every instrument shows: the boxes are the
+                # Preferences row, copied (Knut, 2026-12-03, point 9)
                 tip.set_content(tr("Use instrument margins"),
-                                self._i1io_instr_tip_text())
+                                self._instr_tip_text())
             saved["shown"] = self._i1io_capture_shown()
             # THE OPTIONS JOB D OPENED ARE THE i1iO'S OWN (review 3, item 4):
             # the previous instrument's are kept here and given back on
@@ -4902,6 +5008,7 @@ class LayoutOptionsPanel(QWidget):
         self._i1io_set_checked(self.ct_bold, bool(was.get("ct_bold", False)))
         self._i1io_saved = None
         self._i1io_prev_least = None
+        self._i1io_sync_old_layout_row()
         self._i1io_hide_marks_slot(was)
         self._i1io_show_layout(False)
         for control, enabled, tip in was["controls"]:
@@ -7431,12 +7538,38 @@ class LayoutOptionsPanel(QWidget):
         # one, and the top line is cut in half. Giving every label the same
         # minimum width makes them all wide enough not to wrap, which is the
         # same alignment with none of the clipping. Bisected on screen.
+        # …AND THE REST OF THE "Layout" FRAME (Knut, 2026-12-03, point 10:
+        # "The two last checkboxes should have same indent as first box ...
+        # the input fields for Create layout, Mode and Clip border should also
+        # have same indent"): the patch rows sit in a nested grid with a label
+        # column of their own, so their fields started 17 px right of Create
+        # layout's and the checkboxes. Every label of column 0 in the three
+        # grids gets the same width, so every field and checkbox of column 1
+        # starts at one x.
+        others = []
+        for grid in (getattr(self, "_layout_grid", None),
+                     getattr(self, "_patch_fields_grid", None)):
+            if grid is None:
+                continue
+            for i in range(grid.count()):
+                r, c, _rs, _cs = grid.getItemPosition(i)
+                w = grid.itemAt(i).widget()
+                if c == 0 and _cs == 1 and isinstance(w, QLabel):
+                    others.append(w)
+                    widest = max(widest, QFontMetrics(w.font()).horizontalAdvance(
+                        w.text()))
         for attr in ("_area_row_method", "_area_row_minpatch", "_area_row_ratio",
                      "_area_row_cols", "_area_row_rows"):
             for w in (getattr(self, attr, None) or []):
                 if isinstance(w, QLabel):
                     w.setMinimumWidth(widest)
+        for w in others:
+            w.setMinimumWidth(widest)
         afg.invalidate()
+        for grid in (getattr(self, "_layout_grid", None),
+                     getattr(self, "_patch_fields_grid", None)):
+            if grid is not None:
+                grid.invalidate()
 
     def _hex_locked_rows(self) -> "list[tuple[list, bool, str]]":
         """``(row_widgets, locked, reason)`` for the two area-first boxes a

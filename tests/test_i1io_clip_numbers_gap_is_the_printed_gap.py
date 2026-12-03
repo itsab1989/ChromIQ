@@ -106,6 +106,17 @@ CASES = {
 def test_the_gap_is_read_off_the_ink_and_is_at_least_1_mm(name, tmp_path):
     r = _recipe(clip_content_mode="text", clip_text=TXT, **CASES[name])
     f = _furniture(r)
+    # Since 2026-12-03 (point 14) the content runs from Sides to Sides, so text
+    # fitted to the band may print larger and reach further down; where the Top
+    # box then leaves the numbers too near, the check says so and its advice
+    # clears it (as `test_numbers_really_too_near_are_said_and_the_advice_clears_it`)
+    for _ in range(3):
+        near = _near_clip(r, f)
+        if not near:
+            break
+        need = math.ceil(near[0].values["need"] * 10.0) / 10.0
+        r = replace(r, margin_top=r.margin_top + need)
+        f = _furniture(r)
     clip_end, numbers_top = _printed_gap(r, f, tmp_path)
     # the furniture is the page, within a pixel
     assert f["clip_ink_reach_mm"] == pytest.approx(clip_end, abs=PX_MM + 1e-6)

@@ -28084,7 +28084,21 @@ class TabChart(QWidget):
                 from workflow.i1io.chart import box_margins_mm
                 row = i1io_row_upright(i1io_limits_row(
                     self._settings.get_margin_thresholds()))
-                return box_margins_mm(kw, row)
+                out = box_margins_mm(kw, row)
+                # LEFT: WHERE THE LETTERS START AT "SIDES" (the coordinator
+                # for Knut, 2026-12-03, point 6): the letters hang next to the
+                # strips, so the Left margin that puts their ink exactly at
+                # Sides is Sides + the widest label + Line distance + the line
+                # + the strip-indicator gap (+ the run): that is its "min"
+                from workflow.i1io.chart import letters_left_need_mm
+                from workflow.layout_engine.page_frame import (
+                    landscape_margins_of_upright, upright_margins_of_landscape)
+                n = _number_of_sets(ti2) if ti2 is not None else None
+                need = letters_left_need_mm(kw, n) if n else None
+                if need is not None:
+                    t, r, b, l_ = landscape_margins_of_upright(out)
+                    out = tuple(upright_margins_of_landscape((t, r, b, need)))
+                return out
             return least_margins_mm(kw)
         except Exception:      # noqa: BLE001 - the plain minimums stand
             log.debug("i1iO margin minimums from the chart", exc_info=True)
