@@ -2962,15 +2962,14 @@ screen; the rulings quoted are its inputs and do not confirm it.*
   out around them (letter alignment Left lines them up at it, Knut 20:32), and it keeps
   any text on the right that far in.
 * "Label offset" X moves the strip letters to the right, Y down, as the preview shows the
-  sheet (Knut, 20:32). The letters' alignment: Right (the default) puts each letter next
-  to its strip, Left lines them up at the "Sides" distance from the left paper edge (Knut,
-  20:32: Sides no longer lays the chart out, but it is where Left aligns the letters; a
-  message only when they cannot stand there), Centered in the middle. The underline is
-  part of the strip letters.
+  sheet (Knut, 20:32). The letters' alignment and the underline: replaced on 2026-12-03,
+  see "Knut's check of 4.3.88" below (a column as wide as the widest label beside the
+  underline; 20:32's "Left at Sides" is withdrawn).
 * The clip border runs along the top; its width is the distance from the top edge to the
-  patch area (answer 3), and "Top" under "Margins (mm)" is never smaller than it. Its
-  content starts at T; the patch numbers keep at least 1 mm from it and from the patches
-  (answer 5).
+  patch area (answer 3) when it is the wider of the two: since 2026-12-03 the "Top" box is
+  never raised for it (see "Knut's check of 4.3.88" below). Its content starts at T; the
+  patch numbers keep at least 1 mm from it and from the patches (answer 5), and a message
+  says when a Top margin leaves them less.
 * Both layouts work on a new chart (answer 3): with "Prioritise patch size" the strip
   letters and patch numbers follow the margins and a warning is given where they cross T,
   B or Sides; "Prioritise chart area, then fit patches to it" is live. On a chart of the
@@ -3065,13 +3064,69 @@ wording and the details await confirmation.
   letters, the run before patch 1). Only edges that differ are stored; the paper box shows
   "Every sheet size"; a field below its built-in value is outlined in amber.
 * **"Use instrument margins"** is the i1iO's own tick (`i1io_instr_margins`), off for a new
-  chart: ticked, the margins are the row plus what the chart's own options need beyond a default
-  chart, edge by edge (`instrument_margins_mm`); at the built-in row exactly the margins the chart
-  gets anyway.
+  chart: ticked, the margins are the row, copied, since 2026-12-03 (see "Knut's check of 4.3.88"
+  below; until then the row plus what the chart's own options need).
 * **A honeycomb of a chart begun now has no runs.** It is read patch by patch only, so it keeps
   1 mm of clear paper (`table_facts.HEX_CLEAR_MM`, recorded in its `.ti2` as
   `CHROMIQ_I1IO_HEX_RUN_MM`), and its margins follow: A4 500 to 540 patches, Letter 504 to 525.
   An old honeycomb keeps its runs.
+
+## ⏳ Awaiting confirmation: Knut's check of 4.3.88 (2026-12-03, for 4.3.89)
+
+**Confirmed by:** *nobody yet.*
+
+*Written 2026-12-03 from Knut's 13 points on 4.3.88 (iMessage, 13:26), Basti's point 14
+and the coordinator's rulings on the two open questions (Basti delegated the technical
+calls). What follows is what the app does, verified by tests and on screen; the rulings
+quoted are its inputs and do not confirm it. It replaces the parts of the two sections
+above that say otherwise.*
+
+> Knut, point 9: "When Use instrument margins are OFF, all the set margins cannot move
+> below these values ... They should be free to change to any value. ... Use same
+> functionality as other instruments. Be consistent. ... Values in the Instrument Limits
+> tab in preferences shall be copied into the margin fields when Use instrument margins is
+> ON." Point 6: "The line should keep the distance to the labels right edge, set in Line
+> distance, regardless of defined thickness, Left, Centered and Right alignment, and also
+> if offset is moving the text in X direction." Points 3 and 5: "If this shall be locked
+> ... then the other option should be greyed. The tooltip and help would explain why".
+
+* **Margins.** "Use instrument margins" ticked: the four boxes are the i1iO row of
+  Preferences > Instrument Limits, copied (only the arm's reach can raise top and bottom of
+  a sheet longer than it). Unticked: the boxes are free from 0 and a clip border, a label
+  size or the text controls never move them. On the clip border's edge (the top) the wider
+  of "Top" and the band (with its corner brackets' clearance) is what the top edge
+  reserves, as on every chart; the smaller box is outlined in red, and a message says when
+  the patch numbers have less than 1 mm to the band's content or the patches.
+* **The strip letters.** They stand in a column as wide as the page's widest label, "Line
+  distance" from their underline, next to the strips: Right lines them up against the line
+  (the default), Left at the column's left edge, Centred in its middle. The line keeps its
+  distance whatever the alignment, thickness or label offset. The strip-indicator gap moves
+  the letters and the line away from the patches; the patches stay where the margins put
+  them (as on the i1Pro). "Sides" is a limit with a message. The "min" of Left under
+  "Measured from Preview" is the distance to the first patch at which the letters' ink
+  starts exactly at Sides (Sides + the widest label + Line distance + the line + the gap
+  + the run).
+* **The clip border's content** runs from "Sides" at the left edge to "Sides" at the right
+  edge (it stopped 21 mm and 10 mm in), and its preview under "Clip-border content" is the
+  band shrunk to the panel again.
+* **T, B and Sides** have one range, as on every chart: 0 is "not used, 4.0 mm", 0.5 mm the
+  closest real distance (T stopped at 1.0 mm).
+* **Greyed choices.** "Strip label position" (Left only) and the clip border's "Side" (Top
+  only) keep their other entries in the list, greyed (they now look greyed in every
+  theme), with a tooltip on the box and a line in the (i) saying the instrument decides.
+* **An old save** (rule 0, a chart set up with 4.3.85 or earlier) keeps its layout and
+  builds as it was made. Create Chart shows "This i1iO chart keeps the layout of an earlier
+  ChromIQ." with a button "Use the current layout" and an (i); only the button makes it a
+  chart of today's rules, never loading it, and nothing on disk changes until Generate.
+* Charts of today's rules saved by 4.3.86 to 4.3.88 lay their strip letters, the clip
+  border's content and, with the tick on, their margins out by these rules when they are
+  generated again.
+* Display, every instrument: a disabled entry of a list looks disabled; the preview draws a
+  hairline at the paper's edge when it adds a frame round a sheet whose ink reaches its
+  edge (the frame made the paper look wider, so the pointer seemed to read -4.4 mm at the
+  edge); the Profile run list gives every row the same space under it when any run has a
+  description; the Layout frame's fields and checkboxes start at one x; "Line thickness"
+  and "Line distance" show "mm"; "Centred" is spelled the app's British way.
 
 ## ⏳ Awaiting confirmation: every firmware of the i1iO 2 (2026-12-01)
 
