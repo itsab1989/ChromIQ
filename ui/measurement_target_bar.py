@@ -1058,10 +1058,28 @@ class RunDescriptionDelegate(QStyledItemDelegate):
         return left
 
     # -- Qt -----------------------------------------------------------------
+    @staticmethod
+    def list_has_descriptions(index) -> bool:
+        """Whether any row of *index*'s list has a description. Then EVERY
+        row gets the same space under it (Knut, 2026-12-03: a run without a
+        description sat tight against its neighbours); a list without any
+        description keeps the stock rows."""
+        model = index.model()
+        if model is None:
+            return False
+        for r in range(model.rowCount(index.parent())):
+            d = model.index(r, index.column(), index.parent()).data(
+                RUN_DESCRIPTION_ROLE)
+            if d and str(d).strip():
+                return True
+        return False
+
     def sizeHint(self, option, index):      # noqa: N802 (Qt override)
         hint = self._base_hint(option, index)
         desc = self.description(index)
         if not desc:
+            if self.list_has_descriptions(index):
+                return QSize(hint.width(), hint.height() + self.BOTTOM_PX)
             return hint
         lines = self.description_lines(option.font, desc)
         fm = self._small_metrics(option.font)
@@ -1076,11 +1094,11 @@ class RunDescriptionDelegate(QStyledItemDelegate):
 
     def paint(self, painter, option, index) -> None:
         desc = self.description(index)
-        if not desc:
+        if not desc and not self.list_has_descriptions(index):
             self._base_paint(painter, option, index)
             return
         from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem
-        lines = self.description_lines(option.font, desc)
+        lines = self.description_lines(option.font, desc) if desc else []
         name_h = self._base_hint(option, index).height()
         full = QRect(option.rect)
         # 1. The background of the WHOLE row, by the stock delegate: it paints

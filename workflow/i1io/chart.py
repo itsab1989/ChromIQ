@@ -549,6 +549,13 @@ class Labels:
     #: the band the layout reserves (`letter_band_for`) keeps `edge`, so
     #: Sides never moves a patch.
     align_edge: "float | None" = None
+    #: Rule 1 since Knut's check of 4.3.88 (2026-12-03, point 6): the letters
+    #: stand in a COLUMN as wide as the page's widest label, next to their
+    #: underline at "Line distance"; "Left", "Centred" and "Right" align each
+    #: label inside that column, so the line keeps its distance from the
+    #: widest label whatever the alignment, thickness or offset. Sides is a
+    #: limit (a warning), as on every chart. `align_edge` is then unused.
+    column: bool = False
 
     @property
     def face(self) -> str:
@@ -612,6 +619,7 @@ def label_wishes(kw: dict) -> Labels:
                   off_y=_mm(kw.get("strip_label_offset_mm"), 0.0),
                   off_x=_mm(kw.get("strip_label_offset_x_mm"), 0.0),
                   align_edge=align_edge,
+                  column=bool(kw.get(LETTER_COLUMN_KEY)),
                   pattern=("" if pattern == permutation.DEFAULT_STRIP_PATTERN
                            else pattern),
                   font="" if font == LETTER_FONT else font,
@@ -793,6 +801,13 @@ def fixed_build_kwargs(kw: dict) -> dict:
         out[ROW_LABELS_FOLLOW_MARGIN] = True
         if any(a < m - 1e-9 for a, m in zip(asked, least)):
             t0, r0, b0, l0 = (min(m, a) for m, a in zip(least, asked))
+            if clip_width_of(kw) > 0:
+                # THE WIDER OF THE TWO, AS ON EVERY CHART (Knut, 2026-12-03,
+                # point 9): on the clip border's edge (the landscape top, the
+                # upright left) the band and its brackets' clearance are
+                # reserved when the typed margin is narrower; the panel
+                # outlines the smaller box in red
+                l0 = max(l0, least[3])
             page_h = page_height_of(kw)
             if page_h is not None:
                 t0, b0 = F.run_ends_mm(page_h, t0, b0, run=run_of_kw(kw))
@@ -911,6 +926,15 @@ def fixed_build_kwargs(kw: dict) -> dict:
             # the content's bottom end where it was in 4.3.79 (clear of
             # cross 1 then, review R5), with marks or without
             text_edge=clip_bottom_mm(True))
+        if kw.get(CLIP_ENDS_KEY) is not None:
+            # rule 1 (Knut, 2026-12-03, Basti's point 14): the band's content
+            # runs the paper's width less "Sides" at both ends, as every
+            # chart's side texts keep "Sides" (answer 3). 4.3.83's 10 mm and
+            # 21 mm (the second clear of an aiming cross, gone since 1 Dec)
+            # stay on an old save.
+            ends = max(0.0, _mm(kw.get(CLIP_ENDS_KEY), F.CLIP_EDGE_MM.value))
+            out["text_edge_top"] = ends
+            out["text_edge"] = ends
         if kw.get(CLIP_CONTENT_EDGE_KEY) is not None:
             # rule 1: the content from the page's top edge at "T"
             out["text_edge_clip"] = _mm(kw.get(CLIP_CONTENT_EDGE_KEY),
@@ -1151,17 +1175,26 @@ def base_margins_landscape_mm() -> "tuple[float, float, float, float]":
 def instrument_margins_mm(kw: dict, row: "dict | None" = None
                           ) -> "tuple[float, float, float, float]":
     """THE MARGINS "USE INSTRUMENT MARGINS" GIVES AN i1iO CHART (Basti,
-    2026-12-01): the Instrument Limits row (*row*, {"T","R","B","L"}; a
-    missing edge is its built-in value, `base_margins_mm`) plus what this
-    chart's own options need beyond a default chart, edge by edge
-    (`follow_margins_mm` - `base_margins_mm`): a clip border, the size of the
-    letters and numbers, letters switched off, a honeycomb. With the row at
-    its built-in values this is `follow_margins_mm` exactly. Top and bottom
-    then keep the arm's reach (`table_facts.run_ends_mm`). One answer for the
-    panel, the recipe and the tests."""
+    2026-12-01; Knut, 2026-12-03): the Instrument Limits row (*row*,
+    {"T","R","B","L"}; a missing edge is its built-in value,
+    `base_margins_mm`), copied, as for every instrument. Top and bottom then
+    keep the arm's reach (`table_facts.run_ends_mm`, which changes nothing on
+    a sheet the arm spans). One answer for the panel, the recipe and the
+    tests. *kw* gives the paper (the arm's reach)."""
+    # THE ROW, COPIED (Knut, 2026-12-03, point 9: "Values in the Instrument
+    # Limits tab in preferences shall be copied into the margin fields when Use
+    # instrument margins is ON ... Use same functionality as other
+    # instruments"). Nothing is added for a clip border, the label size or a
+    # honeycomb any more; the numbers in the boxes are what the build uses.
     base = base_margins_mm()
-    follow = follow_margins_mm({**kw, MARGIN_RULE_KEY: MARGIN_RULE_NOW})
     row = row or {}
+    # AN OLD SAVE (rule 0) SHOWS WHAT ITS BUILD USES (review S4): 4.3.88's
+    # formula, the row plus what the chart's options need, which is the floor
+    # the 4.3.83 build lays it out on; the row copied would be numbers the
+    # build ignores
+    old_rule = margin_rule_of(kw) < MARGIN_RULE_NOW
+    follow = (follow_margins_mm({**kw, MARGIN_RULE_KEY: MARGIN_RULE_NOW})
+              if old_rule else base)
     out = []
     for key, b, f in zip(("T", "R", "B", "L"), base, follow):
         try:
@@ -1175,6 +1208,51 @@ def instrument_margins_mm(kw: dict, row: "dict | None" = None
         t, b_ = F.run_ends_mm(page_h, t, b_, run=run_of_kw(
             {**kw, MARGIN_RULE_KEY: MARGIN_RULE_NOW}))
     return (t, r, b_, l_)
+
+
+def clip_top_need_mm(kw: dict) -> "tuple[float, float, float] | None":
+    """``(clip border width, the corner brackets' clearance, what the top edge
+    needs)`` in mm for an i1iO chart of today's rules with its clip border on
+    (*kw*: build kwargs, landscape or upright words), else None. The build
+    reserves the wider of "Top" and this need (`fixed_build_kwargs`); the
+    panel says so where it is wider than "Top" (review S2, 2026-12-03)."""
+    up = as_upright(kw)
+    clip = clip_width_of(up)
+    if clip <= 0 or not up.get(CLIP_FLOOR_IS_WIDTH_KEY):
+        return None
+    need = float(least_margins_mm(up)[3])
+    return float(clip), round(max(0.0, need - clip), 2), round(need, 2)
+
+
+def letters_left_need_mm(kw: dict, patches: int) -> "float | None":
+    """THE LEFT MARGIN AT WHICH THE STRIP LETTERS START EXACTLY AT "SIDES" (the
+    coordinator for Knut, 2026-12-03, point 6): Sides plus the paper from the
+    letters' ink to the patch area, measured on the chart *kw* (build kwargs in
+    the landscape sheet's words, a rule-1 chart) with *patches* patches by the
+    very functions that draw it (`left_layout.furniture_of`): the widest
+    label, "Line distance", the line, the strip-indicator gap and the run.
+    None when the chart has no strip letters or cannot be worked out. The
+    "min" of "Measured from Preview" shows it for Left, so a person who sets
+    Left to it gets the letters starting at Sides."""
+    if margin_rule_of(kw) < MARGIN_RULE_NOW:
+        return None
+    if kw.get("draw_indicators") is False:
+        return None
+    try:
+        from workflow.i1io import left_layout
+        f = left_layout.furniture_of(kw, int(patches))
+        form = f.get("formula") or {}
+        top = form.get("label_ink_top_mm")
+        band = form.get("label_band_mm")
+        if top is None or band is None:
+            return None
+        sides = left_layout._control(kw, left_layout.SIDES)
+        return round(float(band) - float(top) + float(sides), 1)
+    except Exception:      # noqa: BLE001 - the plain minimum stands
+        import logging
+        logging.getLogger(__name__).debug("letters' need not worked out",
+                                          exc_info=True)
+        return None
 
 
 #: THE TEXT CONTROLS NEVER MOVE A MARGIN BOX (Basti and Knut, 2026-12-02,
@@ -1232,11 +1310,10 @@ def box_margins_mm(kw: dict, row: "dict | None" = None
     """THE NUMBER IN THE BOX (Basti, 2026-12-02): the margins (upright top,
     right, bottom, left) Create Chart's margin boxes show for the rule-1 i1iO
     chart *kw* when nobody typed them: the Instrument Limits row *row* (upright
-    words, `core.settings.i1io_row_upright`; None = its built-in values) plus
-    what the chart's own options need, with the text controls at a fresh
-    chart's values (`instrument_margins_mm` of `margin_inputs_only`). With the
-    row at its built-in values this is what a box nobody typed follows
-    (`follow_margins_mm`). The "min" column of "Measured from Preview" and its
+    words, `core.settings.i1io_row_upright`; None = its built-in values),
+    copied (Knut, 2026-12-03; an old save: plus what its options need, the
+    floor its build uses, review S4), with the text controls at a fresh
+    chart's values (`instrument_margins_mm` of `margin_inputs_only`). The "min" column of "Measured from Preview" and its
     warnings quote this, never a figure worked out from B or the label size
     (16 / 12 / 15 / 21 mm on a default chart, where 4.3.87 said 18.8 at B 12)."""
     return instrument_margins_mm(margin_inputs_only(kw), row)
@@ -1270,11 +1347,19 @@ NUMBERS_EDGE_KEY = "i1io_numbers_edge_mm"
 #: is the floor of the margin beside it (the numbers stand in the band, between
 #: its content and the patches, as on every other chart).
 CLIP_CONTENT_EDGE_KEY = "i1io_clip_content_edge_mm"
-#: …and the line the strip letters are aligned against ("Left" and "Centred"
-#: of "Letter alignment" in the landscape sheet's words): "Sides" from the
-#: page's left edge (Knut, 2026-12-01 20:32). Only the letters' place in
-#: their band; the band itself, and so every patch, keeps LETTER_EDGE_MM.
+#: Rule 1: where the clip border's content ends at the sheet's left and right
+#: edges (the landscape "Sides"; the upright page's top and bottom), Knut and
+#: Basti 2026-12-03. Absent on an old save, which keeps CLIP_EDGE_MM and
+#: CLIP_BOTTOM_MM.
+CLIP_ENDS_KEY = "i1io_clip_ends_mm"
+#: …and the line the strip letters were aligned against by 4.3.86 to 4.3.88
+#: ("Left" and "Centred" at "Sides", Knut 2026-12-01 20:32, withdrawn on
+#: 2026-12-03 for LETTER_COLUMN_KEY). Read only, never written any more.
 LETTERS_ALIGN_EDGE_KEY = "i1io_letters_align_edge_mm"
+#: Rule 1 (Knut, 2026-12-03, point 6): the strip letters stand in a column as
+#: wide as the page's widest label, beside the underline (`Labels.column`).
+#: Absent on an old save and on charts of 4.3.86 to 4.3.88's "Left at Sides".
+LETTER_COLUMN_KEY = "i1io_letter_column"
 NUMBERS_CLEAR_KEY = "i1io_numbers_clear_mm"
 CLIP_FLOOR_IS_WIDTH_KEY = "i1io_clip_floor_is_width"
 
@@ -1297,7 +1382,11 @@ def numbers_edge_of(kw: dict) -> float:
     v = kw.get(NUMBERS_EDGE_KEY)
     if v is None:
         return F.NUMBERS_EDGE_MM.value
-    # from 1 mm, as Manual's box offers it (0 would read as unset)
+    if margin_rule_of(kw) >= MARGIN_RULE_NOW:
+        # a chart of today's rules: "T" as typed (a 0 never reaches here,
+        # `left_layout._control` reads it as 4.0, as every chart does)
+        return max(0.0, _mm(v, F.NUMBERS_EDGE_MM.value))
+    # an old save: from 1 mm, as its box offered it (0 would read as unset)
     return max(1.0, _mm(v, F.NUMBERS_EDGE_MM.value))
 
 
@@ -4069,14 +4158,42 @@ def strip_letters(geom, layout, w: float, h: float, page: int, dpi: int,
     outer = h - (labels.edge if labels.align_edge is None
                  else labels.align_edge)
     out = []
-    for x, _y0, y1, col in letter_line(
-            geom, scan_strips(page_patches(geom, layout, w, h, page),
-                              run_mm_of(geom))):
-        text = str(name(col[0][0] // steps + 1)).strip()
-        bb = draw.textbbox((0, 0), text, font=font)
-        length = (bb[2] - bb[0]) / s
+    line = list(letter_line(geom, scan_strips(
+        page_patches(geom, layout, w, h, page), run_mm_of(geom))))
+    texts = [str(name(col[0][0] // steps + 1)).strip() for _x, _a, _b, col in line]
+    lengths = [(lambda bb: (bb[2] - bb[0]) / s)(draw.textbbox((0, 0), t, font=font))
+               for t in texts]
+    widest = max(lengths, default=0.0)
+    by_ink = column_by_ink(labels)
+    if labels.column:
+        # BY THE INK (review S3): the advance box of a monospaced face holds a
+        # cell of blank paper either side of the glyph, so the line stood
+        # "Line distance" plus about 0.2 mm from what Knut measures. Only
+        # where there IS a line: without one the letters stand where 4.3.83
+        # put them, so a default chart is 4.3.83's pixel for pixel
+        # (requirement 2 of the redesign)
+        inks = ([ink_span_px(t, font) for t in texts] if by_ink else
+                [(0, int(round(ln * s)), int(round(ln * s))) for ln in lengths])
+        ink_widest = (max(((b - a) / s for a, b, _tw in inks), default=0.0)
+                      if by_ink else widest)
+    for i, ((x, _y0, y1, col), text, length) in enumerate(zip(line, texts,
+                                                              lengths)):
         inner = y1 + F.LABEL_CLEAR_MM.value + labels.gap + labels.rule_mm
-        if labels.align == "right":
+        if labels.column:
+            # THE COLUMN (rule 1, Knut 2026-12-03): as wide as the widest
+            # label's INK, beside the line; each label's ink aligned inside it
+            # ("right" here is the landscape sheet's Left, at the column's
+            # outer edge). The text runs up the page from `start`: its ink
+            # lies between start - ink_end and start - ink_start
+            a, b, _tw = inks[i]
+            lead, end = ((a / s, b / s) if by_ink else (0.0, length))
+            if labels.align == "right":
+                start = inner + ink_widest + lead
+            elif labels.align == "center":
+                start = inner + ink_widest / 2.0 + (lead + end) / 2.0
+            else:
+                start = inner + end
+        elif labels.align == "right":
             start = max(outer, inner + length)
         elif labels.align == "center":
             start = max((inner + outer + length) / 2.0, inner + length)
@@ -4114,8 +4231,50 @@ def letter_boxes(geom, layout, w: float, h: float, page: int, dpi: int,
         bb = draw.textbbox((0, 0), text, font=font)
         across = (bb[3] - bb[1]) / s
         length = (bb[2] - bb[0]) / s
+        if column_by_ink(labels):
+            # the ink, as the column places it (review S3)
+            a, b, _tw = ink_span_px(text, font)
+            out.append((x - across / 2.0, start - b / s, x + across / 2.0,
+                        start - a / s))
+            continue
         out.append((x - across / 2.0, start - length, x + across / 2.0,
                     start))
+    return out
+
+
+def column_by_ink(labels: "Labels | None") -> bool:
+    """Whether the strip letters' column is placed by their INK (review S3):
+    on a chart of today's rules with an underline drawn, where "Line distance"
+    is measured from the letters."""
+    return bool(labels is not None and labels.column
+                and labels.underline in UNDERLINES
+                and float(labels.underline_mm or 0.0) > 0.0)
+
+
+_INK_SPANS: dict = {}
+
+
+def ink_span_px(text: str, font) -> "tuple[int, int, int]":
+    """``(first ink column, one past the last, advance width)`` in pixels of
+    *text* drawn in *font* the way `draw_furniture`'s turned tiles draw it
+    (from the advance box's left edge, along the reading direction)."""
+    key = (text, id(font), getattr(font, "size", 0), getattr(font, "path", ""))
+    hit = _INK_SPANS.get(key)
+    if hit is not None:
+        return hit
+    from PIL import Image, ImageDraw
+    d = ImageDraw.Draw(Image.new("L", (1, 1)))
+    bb = d.textbbox((0, 0), text, font=font)
+    tw, th = max(1, bb[2] - bb[0]), max(1, bb[3] - bb[1])
+    tile = Image.new("L", (tw, th), 0)
+    ImageDraw.Draw(tile).text((-bb[0], -bb[1]), text, font=font, fill=255)
+    # the ink a reader sees: pixels at least about 40 % covered, not the
+    # faint anti-aliased fringe a ruler or the pointer does not pick up
+    box = tile.point(lambda v: 255 if v >= 100 else 0).getbbox()
+    out = (box[0], box[2], tw) if box else (0, tw, tw)
+    if len(_INK_SPANS) > 4096:
+        _INK_SPANS.clear()
+    _INK_SPANS[key] = out
     return out
 
 

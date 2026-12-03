@@ -21572,6 +21572,12 @@ class TabChart(QWidget):
             if self._refuse_isis_record():                  # i1iSis (Beta)
                 return
             self._log_chart_build("Generate Chart", "targen")
+            # an explicit Generate is what "Use the current layout" waits for
+            # (the coordinator's ruling on review M1): from here on the panel's
+            # chart is laid out and written as usual
+            _pnl = getattr(self, "_manual_layout_panel", None)
+            if _pnl is not None:
+                _pnl._i1io_conversion_pending = False
             self._cancel_pending_auto_preview()
             # The boxes show the size this build uses (4.3.34 review r2, c).
             _panel = getattr(self, "_manual_layout_panel", None)
@@ -23880,6 +23886,14 @@ class TabChart(QWidget):
             out["engine_on"] = bool(
                 self._settings.get("use_chromiq_layout_engine", False))
             rec = self._manual_layout_panel.get_recipe()
+            if (rec is not None and getattr(self._manual_layout_panel,
+                                            "_i1io_conversion_pending", False)):
+                # "Use the current layout" pressed and Generate Chart not yet
+                # (review M1): the run keeps the old save's rule version, so
+                # leaving and coming back, or opening the run again, gives the
+                # chart that is on disk
+                from dataclasses import replace as _rp
+                rec = _rp(rec, i1io_rules=0)
             if rec is not None:
                 out["engine_recipe"] = rec.to_dict()
         except Exception:      # noqa: BLE001
@@ -27982,6 +27996,10 @@ class TabChart(QWidget):
             # follows the SHAPE, not the device. The CR30 is simply the first
             # instrument after the SpectroScan to build one (#159).
             from workflow.layout_engine.instruments import hex_capable
+            # …and an i1iO chart of hexagons (Knut, 2026-12-03, point 7), whose
+            # shape has its own box ("Patch shape"), not the Mode
+            if getattr(panel, "_i1io_hex_chart", lambda: False)():
+                return True
             if panel.instr is not None and panel.mode is not None:
                 return (hex_capable(panel.instr.currentData() or "")
                         and panel.mode.currentData() == "hex")
@@ -28084,7 +28102,21 @@ class TabChart(QWidget):
                 from workflow.i1io.chart import box_margins_mm
                 row = i1io_row_upright(i1io_limits_row(
                     self._settings.get_margin_thresholds()))
-                return box_margins_mm(kw, row)
+                out = box_margins_mm(kw, row)
+                # LEFT: WHERE THE LETTERS START AT "SIDES" (the coordinator
+                # for Knut, 2026-12-03, point 6): the letters hang next to the
+                # strips, so the Left margin that puts their ink exactly at
+                # Sides is Sides + the widest label + Line distance + the line
+                # + the strip-indicator gap (+ the run): that is its "min"
+                from workflow.i1io.chart import letters_left_need_mm
+                from workflow.layout_engine.page_frame import (
+                    landscape_margins_of_upright, upright_margins_of_landscape)
+                n = _number_of_sets(ti2) if ti2 is not None else None
+                need = letters_left_need_mm(kw, n) if n else None
+                if need is not None:
+                    t, r, b, l_ = landscape_margins_of_upright(out)
+                    out = tuple(upright_margins_of_landscape((t, r, b, need)))
+                return out
             return least_margins_mm(kw)
         except Exception:      # noqa: BLE001 - the plain minimums stand
             log.debug("i1iO margin minimums from the chart", exc_info=True)
@@ -29260,6 +29292,24 @@ class TabChart(QWidget):
             "numbers_off_sheet": tr(_mm._I1IO_NUMBERS_OFF_SHEET),
         })
         out = [words[x.message].format(**x.values) for x in found]
+        # WHERE THE PATCHES REALLY START WITH THE CLIP BORDER ON (review S2):
+        # the band and its corner brackets' clearance, when that is more than
+        # "Top", is what the top edge reserves; said, never raised in silence
+        try:
+            from workflow.i1io.chart import clip_top_need_mm
+            need = clip_top_need_mm({**kw, "instrument": "IO2"})
+        except Exception:      # noqa: BLE001 - a notice, never a blocker
+            need = None
+        if (need is not None and need[1] > 0.05
+                and float(r.margin_top) < need[2] - 1e-9):
+            out.append(tr(
+                "⚠ The patches start {need:.1f} mm from the top edge, not at "
+                "the {top:.1f} mm under “Top”: the clip border ({cw:.1f} mm) and "
+                "the {gap:.1f} mm its corner brackets keep from it come first. "
+                "Make “Top” under “Margins (mm)” {need:.1f} mm or more to see "
+                "that number in the box.").format(
+                    need=need[2], top=float(r.margin_top), cw=need[0],
+                    gap=need[1]))
         return list(out), list(out)
 
     def _engine_text_notes(self, report=None) -> "tuple[list[str], list[str]]":
@@ -33109,11 +33159,37 @@ class TabChart(QWidget):
             if timer is not None and timer.isActive():
                 timer.stop()
 
+    def _conversion_waits_for_generate(self) -> bool:
+        """"Use the current layout" was pressed on an old i1iO save and Generate
+        Chart has not been pressed since (review M1): the auto-update preview
+        writes nothing then, so the run's saved chart stays the old one until a
+        person asks for the new one. Said once in the log."""
+        pnl = getattr(self, "_manual_layout_panel", None)
+        if not getattr(pnl, "_i1io_conversion_pending", False):
+            return False
+        # a re-render queued before the press would lay the old chart out
+        # with the new rules a moment later: it is dropped too
+        timer = getattr(self, "_auto_preview_timer", None)
+        if timer is not None and timer.isActive():
+            timer.stop()
+        if not getattr(pnl, "_i1io_conversion_said", False):
+            pnl._i1io_conversion_said = True
+            try:
+                self._log.appendPlainText(tr(
+                    "The chart is laid out with the current rules when you "
+                    "press Generate Chart. Until then the saved chart stays as "
+                    "it was, and the preview does not update."))
+            except Exception:      # noqa: BLE001 - a log line never blocks
+                pass
+        return True
+
     def _maybe_schedule_auto_preview(self) -> None:
         """Start the debounce timer to re-render the preview, if auto-update is on,
         a chart already exists, nothing is running, and the layout actually
         changed since the last render."""
         if not bool(self._settings.get("auto_update_preview", False)):
+            return
+        if self._conversion_waits_for_generate():
             return
         # Manual mode only — ignored in Guided even if the option is on (Knut).
         if self._current_mode() != "manual":
@@ -33140,6 +33216,8 @@ class TabChart(QWidget):
         if (self._chart_build_in_flight()
                 or self._current_mode() != "manual"
                 or not bool(self._settings.get("auto_update_preview", False))):
+            return
+        if self._conversion_waits_for_generate():
             return
         # NOT IN CALIBRATION. The re-layout goes through `_generate_from_ti1`,
         # which builds into the bar's PROFILING run: with the calibration chart

@@ -85,18 +85,23 @@ def test_the_margins_follow_the_builds_turned_and_have_no_floor(panel):
     assert all(panel.margins[k].minimum() == 0.0 for k in ("t", "r", "b", "l"))
 
 
-def test_a_clip_border_raises_the_top_margin_not_the_left(panel):
+def test_a_clip_border_moves_no_margin_box_and_is_reserved_on_top(panel):
+    """Knut, 2026-12-03 (point 9): no hidden "clip border + x" on the Top box; as on
+    every chart the wider of "Top" and the clip-border width is what the top edge
+    reserves (answer 3: the band's width is the distance from the top edge to the
+    patches when it is the wider)."""
+    from workflow.i1io.chart import fixed_build_kwargs
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
     _to(panel, "IO2")
     before = _margins(panel.get_recipe())
     panel.clip_enable.setCurrentIndex(panel.clip_enable.findData("on"))
     r = panel.get_recipe()
     after = _margins(r)
-    # Knut's answer 3: the band's width is the distance from the top edge to
-    # the patches, so the top margin is never below it (and the corner
-    # brackets, just outside the patches, stay clear of the band)
-    assert after[0] >= r.clip_border_width_mm
-    assert after[0] > before[0]
-    assert after[1:] == before[1:]            # the other edges are unmoved
+    assert after == before                    # no box moved
+    built = landscape_margins_of_upright(
+        fixed_build_kwargs({**r.build_kwargs(), "instrument": "IO2"})["margins"])
+    assert built[0] >= r.clip_border_width_mm  # the band is reserved on top
+    assert tuple(built[1:]) == pytest.approx(tuple(after[1:]))
 
 
 # ---- the rows ------------------------------------------------------------------------------

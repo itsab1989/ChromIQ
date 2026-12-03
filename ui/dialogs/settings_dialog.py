@@ -8331,7 +8331,7 @@ class SettingsDialog(QDialog):
         g.addWidget(self._isty_rotation, 3, 1)
         g.addWidget(QLabel(tr("Alignment:"), self), 3, 2, Qt.AlignmentFlag.AlignRight)
         self._isty_align = NoScrollComboBox(self)
-        for _k, _lbl in (("left", tr("Left")), ("center", tr("Centered")),
+        for _k, _lbl in (("left", tr("Left")), ("center", tr("Centred")),
                          ("right", tr("Right"))):
             self._isty_align.addItem(_lbl, _k)
         g.addWidget(self._isty_align, 3, 3)

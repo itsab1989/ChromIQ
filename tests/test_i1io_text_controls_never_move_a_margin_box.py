@@ -131,10 +131,11 @@ def test_square_after_a_honeycomb_gets_the_fresh_square_margins(panel):
     assert _boxes(panel) == DEFAULT
 
 
-def test_the_clip_border_still_sets_the_top_margin_of_a_box_nobody_typed(panel):
-    """Knut, answer 3: the clip border's width is the distance to the patch area."""
+def test_the_clip_border_moves_no_box_either(panel):
+    """Knut, 2026-12-03 (point 9): the clip border, too, never moves a margin box
+    on a chart of today's rules (the build reserves the wider of Top and the band)."""
     _pick(panel.clip_enable, "on")
-    assert panel.margins["t"].value() > DEFAULT["t"]
+    assert _boxes(panel) == DEFAULT
     _pick(panel.clip_enable, "off")
     assert _boxes(panel) == DEFAULT
 

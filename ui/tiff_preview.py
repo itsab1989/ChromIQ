@@ -3260,6 +3260,32 @@ class TiffPreview(QWidget):
         except Exception:      # noqa: BLE001 — a frame is not worth an exception
             self._own_margin_frac = 0.0
 
+    #: The hairline at the paper's edge when a frame is added round the page.
+    PAPER_EDGE_RGBA = (128, 128, 128, 255)
+
+    def _draw_paper_edge(self, painter, x: float, y: float, w: float,
+                         h: float, border: float) -> None:
+        """THE PAPER'S EDGE, VISIBLE (Knut, 2026-12-03, point 6: the pointer read
+        -4.4 mm at the paper's left edge and 301 mm at its right). When the
+        sheet's own white margin is narrower than ``_BORDER``, `_border_px` adds
+        the shortfall as a frame, and that frame is painted in the paper's
+        white, so the sheet looked a frame wider on every side than the paper
+        the pointer measures. A hairline at the real edge shows where the
+        paper ends. Display only; the soft proof's tinted frame is the paper
+        white it simulates and keeps no line."""
+        if border <= 0 or self._frame_is_paper:
+            return
+        from PyQt6.QtGui import QPen
+        from PyQt6.QtCore import QRectF
+        painter.save()
+        pen = QPen(QColor(*self.PAPER_EDGE_RGBA))
+        pen.setWidthF(1.0)
+        pen.setCosmetic(True)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRect(QRectF(x - 1.0, y - 1.0, w + 1.0, h + 1.0))
+        painter.restore()
+
     def _border_px(self, disp_min_side: float) -> int:
         """The display frame to add, given how big the image is drawn.
 
@@ -5438,6 +5464,8 @@ class TiffPreview(QWidget):
         # Painter coordinates are logical (canvas has DPR set)
         painter = QPainter(canvas)
         painter.drawPixmap(B, B, scaled)
+        self._draw_paper_edge(painter, B, B, scaled.width() / dpr,
+                              scaled.height() / dpr, B)
         # Cursor→image mapping (#72): the centred canvas' top-left plus the
         # border offset, at the fitted scale.
         _cw = scaled.width() / dpr + 2 * B
@@ -7570,6 +7598,8 @@ class TiffPreview(QWidget):
         # through those numbers or it sits beside the picture it annotates.
         ix, iy = int(x), int(y)
         painter.drawPixmap(ix, iy, scaled)
+        self._draw_paper_edge(painter, ix, iy, scaled.width() / dpr,
+                              scaled.height() / dpr, B)
         # The canvas IS the (virtual) viewport, so nothing is centred. Set
         # BEFORE the overlay, as the fit path does: the overlay places the
         # legend chip through it, and a frame left from the last paint (an

@@ -1261,7 +1261,7 @@ def _rotated_indicator_ink_px(labels: "tuple[str, ...]", ind_px: int,
 
     Mirrors the draw loop in :func:`render_pages`: each label is its own tile,
     the band is as tall as the longest one, and a shorter tile is justified in
-    it by "Left" / "Centered" / "Right" (``_extra``). The answer is the
+    it by "Left" / "Centred" / "Right" (``_extra``). The answer is the
     highest ink top and the lowest ink bottom over every label printed.
     """
     f = _font(ind_px, fam, bold, italic)
