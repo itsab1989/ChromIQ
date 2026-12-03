@@ -7546,7 +7546,16 @@ class LayoutOptionsPanel(QWidget):
         # layout's and the checkboxes. Every label of column 0 in the three
         # grids gets the same width, so every field and checkbox of column 1
         # starts at one x.
-        others = []
+        # The area rows keep their own width (they show only with "Prioritise
+        # chart area" and their labels are the longest of the frame: giving
+        # all rows their width pushed the panel past its budget in seven
+        # languages); the patch rows and the frame's own rows share one.
+        for attr in ("_area_row_method", "_area_row_minpatch", "_area_row_ratio",
+                     "_area_row_cols", "_area_row_rows"):
+            for w in (getattr(self, attr, None) or []):
+                if isinstance(w, QLabel):
+                    w.setMinimumWidth(widest)
+        others, own = [], 0
         for grid in (getattr(self, "_layout_grid", None),
                      getattr(self, "_patch_fields_grid", None)):
             if grid is None:
@@ -7556,15 +7565,10 @@ class LayoutOptionsPanel(QWidget):
                 w = grid.itemAt(i).widget()
                 if c == 0 and _cs == 1 and isinstance(w, QLabel):
                     others.append(w)
-                    widest = max(widest, QFontMetrics(w.font()).horizontalAdvance(
+                    own = max(own, QFontMetrics(w.font()).horizontalAdvance(
                         w.text()))
-        for attr in ("_area_row_method", "_area_row_minpatch", "_area_row_ratio",
-                     "_area_row_cols", "_area_row_rows"):
-            for w in (getattr(self, attr, None) or []):
-                if isinstance(w, QLabel):
-                    w.setMinimumWidth(widest)
         for w in others:
-            w.setMinimumWidth(widest)
+            w.setMinimumWidth(own)
         afg.invalidate()
         for grid in (getattr(self, "_layout_grid", None),
                      getattr(self, "_patch_fields_grid", None)):
