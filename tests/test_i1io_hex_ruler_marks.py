@@ -11,9 +11,7 @@ chart keeps both.
 """
 from __future__ import annotations
 
-import tempfile
 from dataclasses import replace
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -68,7 +66,7 @@ def test_a_square_chart_keeps_both(panel):
     assert panel.helper_markers_sides.isEnabled()
 
 
-def _build(hexed, top_bottom, sides):
+def _build(t, hexed, top_bottom, sides):
     import _i1io_baseline as base
     from workflow.layout_engine import chart
     from workflow.layout_engine.page_frame import recipe_to_landscape
@@ -80,7 +78,6 @@ def _build(hexed, top_bottom, sides):
                 helper_markers_top_bottom=top_bottom, helper_markers_sides=sides)
     kw = {**r.build_kwargs(), "instrument": "IO2", "seed": 3,
           "chart_date": "2026-01-01", "dpi": 100}
-    t = Path(tempfile.mkdtemp())
     ti1 = base.write_ti1(t / "c.ti1", 300)
     chart.build_chart(ti1, t / "c", **kw)
     a = np.asarray(Image.open(sorted(t.glob("*.tif"))[0]).convert("L"))
@@ -88,6 +85,6 @@ def _build(hexed, top_bottom, sides):
     return {"left": int((a[:, :n] < 120).sum()), "right": int((a[:, -n:] < 120).sum())}
 
 
-def test_the_side_marks_print_on_a_honeycomb():
-    got = _build(True, False, True)
+def test_the_side_marks_print_on_a_honeycomb(tmp_path):
+    got = _build(tmp_path, True, False, True)
     assert got["left"] > 50 and got["right"] > 50, got
