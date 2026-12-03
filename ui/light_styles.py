@@ -334,6 +334,14 @@ QComboBox::item:selected {{
     color: #ffffff;
     padding-left: 0px;
 }}
+/* A DISABLED ENTRY OF A COMBO POPUP HAS TO *LOOK* DISABLED (Knut,
+   2026-12-03, the i1iO's "Strip label position" and clip border "Side": the
+   greyed choices were drawn in full black). The ::item:selected rule above
+   makes QStyleSheetStyle draw every row itself, and without this rule it
+   draws a disabled row in the normal text colour. */
+QComboBox::item:disabled {{
+    color: {LM_TEXT_FAINT};
+}}
 /* Buttons mirror the QComboBox drop-down: subcontrol-origin PADDING keeps them
    INSIDE the 1px border, so the focus ring stays a clean continuous rounded
    rectangle (origin: border made the buttons sit on the frame, leaving messy

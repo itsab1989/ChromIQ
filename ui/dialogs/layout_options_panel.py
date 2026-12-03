@@ -643,8 +643,20 @@ def strip_label_position_help() -> str:
         "come to the left edge; ChromIQ warns you when they come closer. "
         "“Label offset” moves them as the preview shows the sheet: X to the "
         "right, Y down.\n\n"
-        "For now only the i1iO offers this choice.\n\n"
+        "For now only the i1iO offers this row, and on the i1iO only Left can "
+        "be chosen: Top is greyed. The instrument decides this (“Instrument” "
+        "at the top of the panel).\n\n"
         "**Default:** Left for the i1iO.")
+
+
+def strip_label_left_only() -> str:
+    """The tooltip of the "Strip label position" box on the i1iO (Knut,
+    2026-12-03, point 5: why only one choice can be made, and what decides
+    it)."""
+    return tr(
+        "Only Left can be chosen for the i1iO. The instrument decides this: "
+        "the table's arm reads every strip in one move, so the strips must "
+        "run across the sheet.")
 
 
 def strip_label_top_refused() -> str:
@@ -663,6 +675,23 @@ def i1io_clip_side_reason() -> str:
         "holds the strip letters and the blank paper before patch 1, the right "
         "edge the blank paper after the last patch, and the bottom the line "
         "with the chart's name.")
+
+
+def i1io_clip_side_top_only() -> str:
+    """The tooltip of the clip border's "Side" box on the i1iO (Knut,
+    2026-12-03, point 3)."""
+    return tr(
+        "Only Top can be chosen for the i1iO. The instrument decides this: "
+        "choose another instrument under “Instrument” to place the clip "
+        "border on the left or right.")
+
+
+def i1io_clip_side_help() -> str:
+    """The i1iO's paragraph of "Clip border side" (Knut, 2026-12-03, point 3)."""
+    return tr(
+        "**i1iO:** the clip border always runs along the top of the sheet, so "
+        "Left and Right are greyed. The instrument decides this (“Instrument” "
+        "at the top of the panel).")
 
 
 def i1io_side_stamp_reason() -> str:
@@ -2697,6 +2726,7 @@ class LayoutOptionsPanel(QWidget):
                 _top.setEnabled(False)
                 _top.setToolTip(strip_label_top_refused())
             self.strip_side_box.setCurrentIndex(1)
+            self.strip_side_box.setToolTip(strip_label_left_only())
             self._strip_side_tip = TooltipButton(
                 tr("Strip label position"), strip_label_position_help(), self)
             self._strip_side_row = add_row(
@@ -3780,7 +3810,8 @@ class LayoutOptionsPanel(QWidget):
                        "shares an edge with: Left → the Left margin, Right → the "
                        "Right margin. On that edge the wider of the two (margin "
                        "or clip-border width) is what gets reserved; the smaller "
-                       "one is outlined in red to show it's overridden."), self))
+                       "one is outlined in red to show it's overridden.")
+                    + _i1io_para(i1io_clip_side_help), self))
         self._clip_text_row = add_row(
                 ccg, 2, tr("Text:"), cell_fill(self.clip_text, self.clip_insert_btn),
                 tip=TooltipButton(
@@ -5166,9 +5197,11 @@ class LayoutOptionsPanel(QWidget):
                         item.setEnabled(False)
                         item.setToolTip(why)
                 box.setCurrentIndex(i)
+                box.setToolTip(i1io_clip_side_top_only())
                 return
             if i < 0:
                 return
+            box.setToolTip("")
             box.removeItem(i)
             for k in range(box.count()):
                 item = model.item(k)
