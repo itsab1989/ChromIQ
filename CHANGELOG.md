@@ -1,5 +1,36 @@
 # Changelog
 
+## v4.3.89
+
+**The i1iO table chart layout, corrected from Knut's check of 4.3.88: strip letters keep the line distance, margins are the numbers in their boxes, greyed choices look greyed, and old i1iO charts can take the current layout.**
+
+### New
+
+- **i1iO table (Beta):** an i1iO chart made with an earlier ChromIQ shows a line in Create Chart with a "Use the current layout" button. Only the button moves the chart to today's layout rules, and nothing on disk changes until you press Generate Chart. Opening such a chart never converts it.
+
+### Changed
+
+- **i1iO table (Beta):** "Use instrument margins" now copies the Instrument Limits row from Preferences into the margin boxes exactly, as for the other instruments; unticked, the margins are free. The numbers in the boxes are what the layout uses. When the clip border and its corner brackets need more room at the top than the Top margin, the Top box is outlined in red and Measured from Preview says where the patches really start.
+- **i1iO table (Beta):** the strip letters stand in a column as wide as the widest label, and the underline keeps exactly the Line distance from the letters' visible ink for Left, Centred and Right. The strip-indicator gap moves the letters and the line, never the patches, as on the other instruments. The Left minimum shown under Measured from Preview is what puts the letters at the Sides distance.
+- **i1iO table (Beta):** T, B and Sides share one range, as on every chart (0 means not used, 4.0 mm). An older chart reaches "Prioritise chart area", the Top/Bottom markers and the free margins through "Use the current layout".
+- **i1iO table (Beta):** the clip border's content runs from Sides to Sides across the full width.
+- **"Centered" is now "Centred"**, the spelling the rest of the app uses. Line thickness and Line distance show their unit.
+- **Create Chart:** the Layout frame's fields and checkboxes line up.
+- **i1iO charts made with 4.3.86 to 4.3.88**, when generated again, keep their margins and patch positions; their strip letters (with an underline) and clip content are drawn at the new places.
+
+### Fixed
+
+- **i1iO table (Beta):** the preview of the clip border's content is a shrunk view of the band again (it was drawn about forty times too large).
+- **Every dropdown list:** greyed entries look greyed in every theme. On the i1iO, Side and Strip label position say why only one choice is possible.
+- **i1iO table (Beta):** honeycomb charts offered Top/bottom printer helper markers and printed nothing; that choice is now greyed with the reason (neighbouring strips are half a patch apart), and the side markers print.
+- **Preview:** a hairline marks the real paper edge when the sheet is framed, so the pointer readings at the edge are easy to match.
+- **Profile run list:** every run gets the same spacing when any run has a description.
+
+### Known issues
+
+- The new texts are proposed and wait for approval, as usual.
+- Nothing sent to the table changed; these are chart layout and display changes.
+
 ## v4.3.88
 
 **Help cards checked against the current app, with each instrument's own steps added to the existing cards, and clearer i1iO table logs (from a second table owner's test).**
