@@ -126,3 +126,30 @@ def test_an_old_save_keeps_its_placement():
     up = C.as_upright(kw)
     assert C.LETTER_COLUMN_KEY not in up
     assert C.label_wishes(C.fixed_build_kwargs(up)).column is False
+
+
+@pytest.mark.parametrize("word", list(ALIGNS))
+@pytest.mark.parametrize("thick,dist", [(1.0, 1.0), (2.0, 1.0), (1.0, 3.0)])
+def test_on_the_drawn_page_the_ink_keeps_line_distance(tmp_path, word, thick, dist):
+    """Review S3: on the TIFF itself, from the letters' INK to the line, within
+    0.1 mm, as Knut measures it with the pointer (300 dpi, small hexagons so the
+    labels have two widths)."""
+    import numpy as np
+    from PIL import Image
+    import _i1io_baseline as base
+    from workflow.layout_engine import chart
+    kw = {**_kw(ALIGNS[word], thick, dist, hexed=True, size=6.35),
+          "seed": 3, "chart_date": "2026-01-01", "dpi": 300, "project": "Ink"}
+    ti1 = base.write_ti1(tmp_path / "c.ti1", 1500)
+    chart.build_chart(ti1, tmp_path / "c", **kw)
+    a = np.asarray(Image.open(sorted(tmp_path.glob("c*.tif"))[0]).convert("RGB")).astype(int)
+    k = 25.4 / 300
+    h = a.shape[0]
+    band = a[int(h * 0.15):int(h * 0.97), :int(30 / k)]   # every strip letter, AA.. too
+    mx, mn = band.max(axis=2), band.min(axis=2)
+    dark = (mx < 160).any(axis=0)                   # letters' ink (anti-aliased edge in)
+    colour = ((mx - mn) > 60).mean(axis=0) > 0.5    # the line, coloured all the way down
+    line_x0 = int(np.argmax(colour))
+    ink_right = int(np.nonzero(dark[:line_x0])[0].max())
+    gap = (line_x0 - (ink_right + 1)) * k
+    assert gap == pytest.approx(dist, abs=0.1), (word, thick, dist, gap)

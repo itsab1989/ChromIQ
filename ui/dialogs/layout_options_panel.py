@@ -699,6 +699,18 @@ def i1io_clip_side_help() -> str:
         "at the top of the panel).")
 
 
+def i1io_clip_top_reserve_text() -> str:
+    """The tooltip of the box that loses on the i1iO's top edge when the clip
+    border and its corner brackets need more than "Top" (review S2)."""
+    return tr(
+        "The clip border ({cw:.1f} mm) and the {gap:.1f} mm its corner "
+        "brackets keep from it need {need:.1f} mm at the top edge, more than "
+        "the top margin ({mv:.1f} mm). On the top edge the wider of the two is "
+        "what gets reserved, so the patches start {need:.1f} mm from the top "
+        "edge. Make the top margin {need:.1f} mm or more to see that number in "
+        "the box, or make the clip border narrower.")
+
+
 def i1io_old_layout_line() -> str:
     """The line above the Layout frame on an old i1iO save (Q1, 2026-12-03)."""
     return tr("This i1iO chart keeps the layout of an earlier ChromIQ.")
@@ -726,9 +738,9 @@ def i1io_old_layout_help() -> str:
         "distance” kept, and the clip border's content from “Sides” to "
         "“Sides”. The patches may then move, so check the preview before you "
         "print.\n\n"
-        "Nothing is changed on disk until you press Generate Chart. If you "
-        "change your mind before that, open the chart again and it is as it "
-        "was.")
+        "Nothing is changed on disk until you press Generate Chart, and the "
+        "preview waits for it too. If you leave Create Chart or open the chart "
+        "again before that, it is as it was.")
 
 
 def i1io_side_stamp_reason() -> str:
@@ -2724,7 +2736,7 @@ class LayoutOptionsPanel(QWidget):
         self.indicator_rotation.setMinimumContentsLength(3)
         self.indicator_rotation.currentIndexChanged.connect(self._on_rotation_changed)
         # Reading-axis alignment for side-rotated (90°/270°) multi-letter labels.
-        # A mutually-exclusive checkbox set (Left / Centered / Right); only active
+        # A mutually-exclusive checkbox set (Left / Centred / Right); only active
         # when the rotation lays the label on its side, greyed out otherwise.
         self.ind_align_left = WrappingCheckBox(tr("Left"), self)
         self.ind_align_center = WrappingCheckBox(tr("Centred"), self)
@@ -4495,6 +4507,16 @@ class LayoutOptionsPanel(QWidget):
         and stays so, greyed with its reason."""
         return int(getattr(self, "_i1io_rules", 0) or 0) >= 1
 
+    def _i1io_clip_top_need(self) -> "tuple[float, float, float] | None":
+        """`workflow.i1io.chart.clip_top_need_mm` for the chart in the panel,
+        or None (no clip border, an old save, mid-construction)."""
+        try:
+            from workflow.i1io.chart import clip_top_need_mm
+            return clip_top_need_mm({**self.get_recipe().build_kwargs(),
+                                     "instrument": "IO2"})
+        except Exception:      # noqa: BLE001 - a hint, never a blocker
+            return None
+
     def _i1io_sync_old_layout_row(self) -> None:
         """The old save's line and button: shown exactly while the i1iO is
         chosen and the panel holds a chart of the 4.3.83 rules (rule 0)."""
@@ -4516,6 +4538,13 @@ class LayoutOptionsPanel(QWidget):
         if self._i1io_area_live():
             return
         self._i1io_rules = MARGIN_RULE_NOW
+        # NOTHING ON DISK UNTIL GENERATE CHART (review M1): the tab's auto-update
+        # preview would otherwise lay the run's chart out again at once and
+        # replace the saved one; it waits for this flag to clear
+        # (`TabChart._conversion_waits_for_generate`, cleared by Generate and by
+        # loading a recipe)
+        self._i1io_conversion_pending = True
+        self._i1io_conversion_said = False
         kept = {k: b.value() for k, b in self.margins.items()}
         for k in ("t", "r", "b", "l"):
             box = self.margins.get(k)
@@ -4693,7 +4722,11 @@ class LayoutOptionsPanel(QWidget):
         # (the margin rule is the recipe's rule version, `_i1io_rules`: an old
         # save keeps 4.3.83's floor whatever a person does here, decision B5;
         # a chart begun on the i1iO now has it, `_load_i1io_layout_values`)
-        return
+        # A PERSON'S TICK COPIES THE ROW (review S1): the only moments the
+        # boxes are filled from Preferences > Instrument Limits are this one,
+        # choosing the i1iO, another paper, and Preferences changing
+        # (`_sync_instr_margins`); a loaded chart keeps its saved numbers
+        self._i1io_fill_next = True
 
     def _i1io_margins_free(self) -> bool:
         """Whether the margins on screen are under the new margin rule
@@ -4790,9 +4823,9 @@ class LayoutOptionsPanel(QWidget):
             self._loading = was_loading
         if self._i1io_instr_on() and not getattr(self, "_i1io_refilling",
                                                   False):
-            # the i1iO row plus what this chart's options need, refilled
-            # whatever changed (marks, shape, clip border, labels, a load);
-            # `_sync_instr_margins` holds the greying, which comes back here
+            # the greying of the four boxes held (`_sync_instr_margins`); the
+            # numbers are filled only on a person's tick, a paper or instrument
+            # change, or Preferences (review S1): options never change them
             self._i1io_refilling = True
             try:
                 self._sync_instr_margins()
@@ -4958,6 +4991,7 @@ class LayoutOptionsPanel(QWidget):
                 # the boxes' lock follows the i1iO's own tick (another
                 # instrument's typed margins are not put back into them)
                 self._saved_margins = None
+                self._i1io_fill_next = True
                 self._sync_instr_margins()
             self._i1io_show_what_applies(raise_all=True)
             if not getattr(self, "_i1io_rows_wired", False):
@@ -6799,6 +6833,7 @@ class LayoutOptionsPanel(QWidget):
             self.use_instr_margins.setVisible(fn is not None)
             if hasattr(self, "_use_instr_tip"):
                 self._use_instr_tip.setVisible(fn is not None)
+            self._i1io_fill_next = True
             self._sync_instr_margins()
 
     def _current_instrument_paper(self) -> tuple[str, str]:
@@ -6931,14 +6966,23 @@ class LayoutOptionsPanel(QWidget):
             # a choice of today's rule
             for k in ("t", "r", "b", "l"):
                 self.margins[k].setMinimum(0.0)
+        _io_fill = getattr(self, "_i1io_fill_next", False)
+        self._i1io_fill_next = False
+        _io = getattr(self, "_i1io_saved", None) is not None
         if on:
             # Remember the user's typed margins the first time it's ticked, so
             # unticking can put them back.
             if not loading and getattr(self, "_saved_margins", None) is None:
                 self._saved_margins = {k: self.margins[k].value()
                                        for k in ("t", "r", "b", "l")}
-            for k, v in self._instrument_margins_now().items():
-                _set(k, v)
+            # THE i1iO: the boxes are what every calculation uses (Knut,
+            # point 9) and a loaded chart keeps the numbers it was saved with
+            # (review S1: a chart begun on 4.3.86 to 4.3.88, whose ticked
+            # margins were the row plus its options' needs, builds with its own
+            # patch positions); they are filled from the row only when asked
+            if not _io or _io_fill:
+                for k, v in self._instrument_margins_now().items():
+                    _set(k, v)
         else:
             saved = getattr(self, "_saved_margins", None)
             if saved is not None:        # restore what was there before ticking
@@ -7270,6 +7314,20 @@ class LayoutOptionsPanel(QWidget):
                 "it."
             ).format(cw=cw, base=base))
             return
+        if side == "top" and inst == "IO2":
+            # THE i1iO's CLIP BORDER AND ITS CORNER BRACKETS (review S2): what
+            # the top edge reserves is the band plus the clearance the corner
+            # brackets keep from it, so that is the number the boxes are
+            # compared with, and it is said, never raised in silence
+            need = self._i1io_clip_top_need()
+            if need is not None and need[1] > 0.05 and mv < need[2] - 1e-9:
+                text = i1io_clip_top_reserve_text().format(
+                    cw=need[0], gap=need[1], need=need[2], mv=mv)
+                if locked or not side_margin.isEnabled():
+                    self._set_field_hint(self.clip_width, text)
+                else:
+                    self._set_field_conflict(side_margin, text)
+                return
         if abs(cw - mv) <= 1e-9:
             return                         # equal → nothing to flag
         clip_wins = cw > mv
@@ -8902,12 +8960,12 @@ class LayoutOptionsPanel(QWidget):
 
     def _on_rotation_changed(self, *_a) -> None:
         """Reading-axis alignment only matters for the side rotations (90°/270°);
-        grey out the Left/Centered/Right checkboxes (and their labels) otherwise."""
+        grey out the Left/Centred/Right checkboxes (and their labels) otherwise."""
         self._hold_letter_align_live()
         self._emit()
 
     def _hold_letter_align_live(self) -> None:
-        """Left / Centered / Right live only for a side rotation; on an i1iO
+        """Left / Centred / Right live only for a side rotation; on an i1iO
         chart always (its letters stand upright on the landscape sheet, at the
         start of each strip, and the alignment places them in their band)."""
         rot = int(self.indicator_rotation.currentData() or 0)
@@ -8927,6 +8985,8 @@ class LayoutOptionsPanel(QWidget):
         self._turn_custom_upright_when_left()
         # Re-pull instrument margins for the new instrument/paper combo (#93).
         if hasattr(self, "use_instr_margins") and self.use_instr_margins.isChecked():
+            if not getattr(self, "_loading", False):
+                self._i1io_fill_next = True
             self._sync_instr_margins()
         self._emit()
 
@@ -9441,6 +9501,9 @@ class LayoutOptionsPanel(QWidget):
         `_on_instr_changed` closes its own loading window part way through. One
         batching window around the whole load makes it one.
         """
+        # a loaded recipe is its own rule version: a pending "Use the current
+        # layout" (review M1) belonged to the chart that was in the panel
+        self._i1io_conversion_pending = False
         with self._clip_preview_batched():
             try:
                 if r.instrument == "FD9" and self._fd9_support:
@@ -9972,7 +10035,10 @@ class LayoutOptionsPanel(QWidget):
             # fills the boxes.
             # Not the FD-9: its greyed margins are its own (the top one
             # follows the patch height), written by its own code.
-            if (r.use_instrument_margins and r.instrument != "FD9"
+            # Not the i1iO either: its boxes ARE what the build uses (filled
+            # from the row when a person ticks, kept as saved on a load,
+            # review S1), so the recipe takes the boxes.
+            if (r.use_instrument_margins and r.instrument not in ("FD9", "IO2")
                     and getattr(self, "_threshold_lookup", None) is not None
                     and not getattr(self, "_i1io_instr_busy", False)):
                 # ...and EXACTLY as the boxes show it (fix round, review F1):

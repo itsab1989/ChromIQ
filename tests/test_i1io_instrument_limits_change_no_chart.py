@@ -61,9 +61,9 @@ def test_a_recipe_saved_before_the_rule_is_the_chart_it_was(name, tmp_path):
 
 @pytest.mark.parametrize("name", MANUAL)
 def test_ticked_at_the_built_in_row_is_the_chart_manuals_boxes_make(name, tmp_path):
-    """The ticked margins at the built-in row are the row, copied (Knut, 2026-12-03,
-    point 9), and the ticked chart is the chart those typed margins make, under the old
-    rule too; where the recipe's own margins are those, it is 4.3.65's chart."""
+    """The formula at the built-in row is the margins Manual's boxes follow (challenge N1),
+    so the ticked chart is the chart those typed margins make, under the old rule too; where
+    the recipe's own margins are those, it is 4.3.65's chart."""
     from workflow.i1io import chart as C
     from workflow.layout_engine.presets import default_recipe
     from dataclasses import replace
@@ -71,18 +71,11 @@ def test_ticked_at_the_built_in_row_is_the_chart_manuals_boxes_make(name, tmp_pa
     recipe = replace(default_recipe("IO2", spec["paper"]), **spec["recipe"])
     kw = {**recipe.build_kwargs(), "instrument": "IO2"}
     t, r, b, l_ = C.instrument_margins_mm(kw, {})
-    assert (t, r, b, l_) == pytest.approx(C.base_margins_mm())
+    assert (t, r, b, l_) == pytest.approx(C.follow_margins_mm(kw))
     typed = _with(spec, i1io_rules=0, margin_top=t, margin_right=r,
                   margin_bottom=b, margin_left=l_)
     ticked = _with(spec, i1io_instr_margins=True, i1io_rules=1, margin_top=t,
                    margin_right=r, margin_bottom=b, margin_left=l_)
-    if tuple(C.follow_margins_mm(kw)) != pytest.approx((t, r, b, l_)):
-        # an option that asks for other margins than the row (a clip border, a
-        # label size, no letters): the ticked chart is laid out in the row's
-        # margins, the clip border's edge the wider of the two (point 9), and
-        # an old save typed with them is its own chart; it must simply build
-        base.build_case(name, ticked, tmp_path / "ticked")
-        return
     base.build_case(name, typed, tmp_path / "typed")
     base.build_case(name, ticked, tmp_path / "ticked")
     same_as_stored = (recipe.margin_top, recipe.margin_right, recipe.margin_bottom,

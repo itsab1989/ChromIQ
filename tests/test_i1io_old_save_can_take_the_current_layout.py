@@ -109,3 +109,31 @@ def test_the_texts():
     assert P.i1io_old_layout_button() == "Use the current layout"
     assert "Nothing is changed on disk until you press Generate Chart" in (
         P.i1io_old_layout_help())
+
+
+def test_a_ticked_old_save_shows_the_margins_its_build_uses(qapp, qtbot):
+    """Review S4: on an old save (rule 0) "Use instrument margins" shows 4.3.88's
+    numbers (the row plus what the chart's options need, the floor its build lays it
+    out on), not the row copied, which that build would ignore."""
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
+    from workflow.i1io.chart import follow_margins_mm, MARGIN_RULE_KEY
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
+    p = LayoutOptionsPanel(with_selectors=True)
+    qtbot.addWidget(p)
+    p.set_threshold_lookup(lambda inst, paper: (
+        {"T": 16.0, "R": 12.0, "B": 15.0, "L": 21.0} if inst == "IO2" else None))
+    p.show()
+    _io2(p)
+    p.i1io_shape.setCurrentIndex(p.i1io_shape.findData("hex"))
+    p.i1io_shape.activated.emit(p.i1io_shape.currentIndex())
+    p.set_recipe(replace(p.get_recipe(), i1io_rules=0))
+    qapp.processEvents()
+    p.use_instr_margins.setChecked(True)
+    qapp.processEvents()
+    kw = {**p.get_recipe().build_kwargs(), "instrument": "IO2"}
+    assert kw.get(MARGIN_RULE_KEY, 0) == 0
+    want = landscape_margins_of_upright(follow_margins_mm(
+        {**p._i1io_floor_kwargs(), MARGIN_RULE_KEY: 1}))
+    got = [p.margins[k].value() for k in "trbl"]
+    assert got == pytest.approx(list(want), abs=0.051)
+    assert got != [16.0, 12.0, 15.0, 21.0]        # not the row as it is
