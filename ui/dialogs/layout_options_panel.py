@@ -6810,9 +6810,9 @@ class LayoutOptionsPanel(QWidget):
         except Exception:
             thr = None
         if inst == "IO2" and getattr(self, "_i1io_saved", None) is not None:
-            # THE i1iO ROW (Basti, 2026-12-01): one row for every sheet, plus
-            # what this chart's own options need beyond a default chart
-            # (`workflow.i1io.chart.instrument_margins_mm`)
+            # THE i1iO ROW (Basti, 2026-12-01): one row for every sheet,
+            # copied as for every instrument (Knut, 2026-12-03, point 9;
+            # `workflow.i1io.chart.instrument_margins_mm`)
             # (the row and the boxes are the landscape sheet's words, the
             # formula the upright page's: `core.settings.i1io_limits_row`)
             from core.settings import i1io_row_upright
