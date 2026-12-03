@@ -911,6 +911,15 @@ def fixed_build_kwargs(kw: dict) -> dict:
             # the content's bottom end where it was in 4.3.79 (clear of
             # cross 1 then, review R5), with marks or without
             text_edge=clip_bottom_mm(True))
+        if kw.get(CLIP_ENDS_KEY) is not None:
+            # rule 1 (Knut, 2026-12-03, Basti's point 14): the band's content
+            # runs the paper's width less "Sides" at both ends, as every
+            # chart's side texts keep "Sides" (answer 3). 4.3.83's 10 mm and
+            # 21 mm (the second clear of an aiming cross, gone since 1 Dec)
+            # stay on an old save.
+            ends = max(0.0, _mm(kw.get(CLIP_ENDS_KEY), F.CLIP_EDGE_MM.value))
+            out["text_edge_top"] = ends
+            out["text_edge"] = ends
         if kw.get(CLIP_CONTENT_EDGE_KEY) is not None:
             # rule 1: the content from the page's top edge at "T"
             out["text_edge_clip"] = _mm(kw.get(CLIP_CONTENT_EDGE_KEY),
@@ -1270,6 +1279,11 @@ NUMBERS_EDGE_KEY = "i1io_numbers_edge_mm"
 #: is the floor of the margin beside it (the numbers stand in the band, between
 #: its content and the patches, as on every other chart).
 CLIP_CONTENT_EDGE_KEY = "i1io_clip_content_edge_mm"
+#: Rule 1: where the clip border's content ends at the sheet's left and right
+#: edges (the landscape "Sides"; the upright page's top and bottom), Knut and
+#: Basti 2026-12-03. Absent on an old save, which keeps CLIP_EDGE_MM and
+#: CLIP_BOTTOM_MM.
+CLIP_ENDS_KEY = "i1io_clip_ends_mm"
 #: …and the line the strip letters are aligned against ("Left" and "Centred"
 #: of "Letter alignment" in the landscape sheet's words): "Sides" from the
 #: page's left edge (Knut, 2026-12-01 20:32). Only the letters' place in

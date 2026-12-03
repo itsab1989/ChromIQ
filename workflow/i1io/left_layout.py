@@ -201,6 +201,8 @@ def upright_kwargs(kw: Mapping) -> dict:
         from workflow.i1io import chart as C
         if w["CLIP_CONTENT_START_FROM"] != "numbers edge":
             out[C.CLIP_CONTENT_EDGE_KEY] = _control(kw, w["CLIP_CONTENT_START_FROM"])
+            # …and it runs from "Sides" to "Sides" along the top (point 14)
+            out[C.CLIP_ENDS_KEY] = _control(kw, SIDES)
         if w["NUMBERS_CLEAR_MM"] != "4.3.83":
             out[C.NUMBERS_CLEAR_KEY] = float(w["NUMBERS_CLEAR_MM"])
             # the band's width is the floor beside it; the numbers stand in it

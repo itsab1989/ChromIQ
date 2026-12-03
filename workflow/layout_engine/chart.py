@@ -602,6 +602,7 @@ def build_chart(
     #: carries any of them.
     i1io_rules: int = 0,
     i1io_clip_content_edge_mm: "float | None" = None,
+    i1io_clip_ends_mm: "float | None" = None,
     i1io_letters_align_edge_mm: "float | None" = None,
     i1io_numbers_clear_mm: "float | None" = None,
     i1io_clip_floor_is_width: bool = False,
@@ -695,6 +696,7 @@ def build_chart(
         # rule 1's values (absent on every chart of 4.3.83)
         _i1io_rule1 = {k: v for k, v in (
             (_i1io_chart.CLIP_CONTENT_EDGE_KEY, i1io_clip_content_edge_mm),
+            (_i1io_chart.CLIP_ENDS_KEY, i1io_clip_ends_mm),
             (_i1io_chart.LETTERS_ALIGN_EDGE_KEY, i1io_letters_align_edge_mm),
             (_i1io_chart.NUMBERS_CLEAR_KEY, i1io_numbers_clear_mm),
             (_i1io_chart.CLIP_FLOOR_IS_WIDTH_KEY, i1io_clip_floor_is_width or None),
