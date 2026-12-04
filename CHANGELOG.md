@@ -1,5 +1,38 @@
 # Changelog
 
+## v4.3.92
+
+**ChromIQ can drive an X-Rite i1iSis itself, as a first try behind a Beta option that is off by default; i1iSis charts match i1Profiler more closely; the paper edge in the preview can be switched off; CR30 windows close cleanly.**
+
+### New
+
+- **i1iSis (Beta): measure with the i1iSis from ChromIQ (first try).** A new option under the i1iSis charts Beta in Preferences > Beta, off by default. With it on, START MEASUREMENT on an i1iSis chart drives the i1iSis over USB, without i1Profiler. With it off, START shows the i1Profiler steps exactly as before.
+  - A window opens only when you have to do something: to lay the sheet in, for a model ChromIQ has not seen, or when something went wrong. Return and Enter press the green answer, as in the i1iO table's windows.
+  - When you press START, the i1iSis starts up first: for a few seconds its head moves and its rollers turn backward to clear any sheet left inside. Lay the sheet in only when ChromIQ asks.
+  - While a sheet is read, the chart preview outlines the row being measured, marks the rows already read, and follows the page.
+  - A chart of several pages is read sheet after sheet. Finished pages are kept: if you stop or cancel on a later page, the next START offers to read only the missing pages. The measurement is saved when every patch is read, and it is filed like any other measurement (verification, calibration and averaging included).
+  - Stop ends as soon as the step under way is finished, and the sheet is fed back out. After a fault ChromIQ switches the lamp and motors off and feeds the sheet out where it can, and the window says what really happened. To stop at once, switch the i1iSis off at its power switch.
+  - Another i1iSis model or firmware is never refused: it is tried with the closest settings, and the app log says so. ChromIQ sends only the kinds of command seen in recordings of the i1iSis, never writes anything into it, and keeps the reading head over the width of the widest sheet the model takes.
+  - The app log keeps every command and answer (never the serial number), so a log is all we need when something looks wrong.
+- **Preferences > General: "Show the paper edge in the preview".** On by default. Untick it to hide the thin grey line at the paper's edge in the chart previews. It is only shown on screen and is never part of a chart file or the printed sheet.
+
+### Changed
+
+- **i1iSis charts (Beta):** an A4 chart's i1Profiler test chart (.txf) now names the real A4 page when i1Profiler finds the same grid on it. Other papers keep a custom page size, and Start now explains why i1Profiler shows it.
+- **i1iSis charts (Beta):** the printed column names follow i1Profiler past 26 columns: A to Z, then 2A, 2B and so on, instead of AA, AB. The patch names in the chart files and in i1Profiler's test chart are unchanged, so measurements pair as before. A chart generated again from an older save prints the new letters.
+
+### Fixed
+
+- **i1iO table (Beta):** on a honeycomb with "Prioritise chart area", "Auto" filled only part of the sheet and the message after Generate gave a wrong page capacity. Both now count the honeycomb the build really makes (2000 patches on an A4 sheet at 5.6 mm with 4 mm margins).
+- **CR30:** its background workers are now tidied up on the main thread, which avoids a rare hang of the kind found while testing 4.3.91 and a slow leak. Closing the CR30 learn window no longer crashes.
+
+### Known issues
+
+- Driving the i1iSis is built from two USB recordings of one i1iSis XL and has never run on a real device. Start with an A4 chart, and please send the app log of your first try.
+- How far the head travels on the widest sheets (A3+ and 13 x 19 in) is worked out from the model's sheet size, not recorded.
+- On Windows ChromIQ cannot install the USB driver the i1iSis needs yet.
+- The new texts are proposed and wait for approval, as usual.
+
 ## v4.3.91
 
 **The i1iO table chart from Knut's check of 4.3.90: the clip border can run along the bottom and be narrower, its text can be aligned, honeycombs follow the chart area settings, margins can go down to what the table really needs, and the Tab key follows the screen everywhere.**
