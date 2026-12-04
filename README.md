@@ -611,6 +611,10 @@ Measure tab can IMPORT Spectro32's files. Step-by-step instructions with
 pictures: [Charts for the Barbieri Spectro 100xy](docs/barbieri_spectro100xy.md).
 
 ### Measuring with an X-Rite i1iO 2 table (beta)
+> **See it in action:** [a video of ChromIQ measuring a chart on a real i1iO 2
+> table with an i1Pro 2](https://youtu.be/hNyISFHX8sY), recorded by
+> [printdata001](https://github.com/printdata001) on their own table. Thank you!
+
 The X-Rite i1iO 2 is a motorised measuring table: an i1Pro 2 clicks into a
 holder on its arm, the printed chart lies on the table, and the arm moves the
 instrument over the chart by itself. Switch on **Preferences → Beta → X-Rite
