@@ -4992,6 +4992,28 @@ class SettingsDialog(QDialog):
         ap.addWidget(_ap_cell(tr("Language:"), self._language_combo,
                               language_tip), 0, 1)
 
+        # The paper's edge in the chart previews (promised on the forum,
+        # 2026-12-04): on by default; display only, never printed.
+        self._paper_edge_cb = QCheckBox(
+            tr("Show the paper edge in the preview"), self)
+        from ui.tiff_preview import paper_edge_chosen
+        self._paper_edge_cb.setChecked(paper_edge_chosen())
+        paper_edge_tip = TooltipButton(
+            tr("Show the Paper Edge"),
+            tr("Draws a thin grey line where the paper ends in every chart "
+               "preview (Create Chart, Print Chart and Measure), so you can "
+               "see the sheet's real size when its white margin is narrow. "
+               "It is only shown on screen: the chart files and the printed "
+               "sheet never contain it. Untick it to hide the line."),
+            self, min_width=520)
+        pe_cell = QWidget(self)
+        pe_row = QHBoxLayout(pe_cell)
+        pe_row.setContentsMargins(0, 0, 0, 0)
+        pe_row.addWidget(self._paper_edge_cb)
+        pe_row.addStretch()
+        pe_row.addWidget(paper_edge_tip)
+        ap.addWidget(pe_cell, 2, 0)
+
         self._language_restart_hint = QLabel(
             tr("Takes effect after you restart ChromIQ."), self)
         _ink(self._language_restart_hint, "#e6a23c", " font-size: 11px;")
@@ -9474,6 +9496,10 @@ class SettingsDialog(QDialog):
         s.set("pdf_print_fallback",        self._pdf_fallback_check.isChecked())
         s.set("confirm_before_printing",   self._confirm_print_check.isChecked())
         s.set("appearance",                str(self._appearance_combo.currentData()))
+        if hasattr(self, "_paper_edge_cb"):
+            from ui.tiff_preview import paper_edge_chosen, set_paper_edge_chosen
+            if self._paper_edge_cb.isChecked() != paper_edge_chosen():
+                set_paper_edge_chosen(self._paper_edge_cb.isChecked())
         s.set("language",                  str(self._language_combo.currentData()))
         s.set("i1pro_default_preset",      str(self._i1pro_preset_combo.currentData()))
         s.set("i1pro_chromiq_clip_style",  self._chromiq_clip_check.isChecked())

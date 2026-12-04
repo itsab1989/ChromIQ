@@ -790,6 +790,10 @@ DEFAULTS: dict[str, Any] = {
     # white) is the beta-12 look. One choice for the whole app, switched by
     # the button inside the preview's open indicator. Nothing printed reads it.
     "preview_simulate_paper_white": False,
+    # The grey hairline at the paper's edge in every chart preview (Knut,
+    # 2026-12-03, point 6), switched in Preferences > General (promised on
+    # the forum, 2026-12-04): on by default. Display only, never in a TIFF.
+    "preview_paper_edge": True,
     # Ruler helper markers (#152, Knut): short dashes printed along all four
     # page edges so a ruler can be laid on the sheet while measuring. These are
     # printed into the chart, not a preview overlay.
