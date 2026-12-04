@@ -222,6 +222,20 @@ restores only what it found (`core/sound.py`, `workflow/preset_layout.py`), and 
 asks for the `automatic_gc` fixture. `tests/test_b8_1392_no_collection_inside_
 event_delivery.py` keeps it that way.
 
+**A WORKER QOBJECT IS NEVER DESTROYED ON ITS QTHREAD (the 4.3.91 gate hang,
+2026-12-04).** `thread.finished.connect(worker.deleteLater)` destroyed the Auto
+align worker on the worker thread; Qt then calls the sip QThread's
+`disconnectNotify` while holding a pooled signal/slot mutex, and sip asks for
+the GIL. The GUI thread held the GIL in a gc_guard collection that was deleting
+an older dialog and waited on the same pooled mutex: a deadlock that
+pytest-timeout (a Python thread) could not end. End the worker's `run` with
+`self.moveToThread(gui_thread)` and drop it on the GUI thread after
+`thread.wait()`; dropping it without moving it home leaks it.
+`tests/test_a_thread_worker_dies_on_the_gui_thread.py` keeps it that way.
+Likely also the unexplained end-of-gate stalls of 4.3.70 and 4.3.79 (not
+proven). The CR30 bridge (`workflow/cr30/measure_bridge.py::_reap`) has the same
+pattern with a narrow race and is queued, not changed (hardware path).
+
 `pytest.ini` scopes collection to `tests/` (via `testpaths`). Without it a
 bare `pytest` recurses into `.venv/` and — with `pytest-qt` active —
 collection appears to hang for many minutes. Anything far beyond the times
