@@ -182,3 +182,70 @@ def test_no_ti3_unless_every_patch_is_read(tmp_path, side):
     res, sim, _l, _a, _j = _run(tmp_path, side, stop_after="rows 3-4")
     assert res.ti3 is None and not (tmp_path / "chart.ti3").exists()
     assert res.raw and res.raw.is_file()
+
+
+# ---- the row being read, for the chart preview (Basti, 2026-12-04) ----------
+
+def _rows_seen(tmp_path, side, faults=(), stop_after=None, pages=None):
+    ti2 = write_ti2(tmp_path / "chart.ti2", side)
+    sim = SimIsis(faults=faults)
+    evs = []
+    stop = threading.Event()
+
+    def ask(kind, **kw):
+        sim.lay_sheet(side, page=kw.get("page", 1) - 1)
+        return True
+
+    def log(s):
+        if stop_after and stop_after in s:
+            stop.set()
+    job = PageJob(sim, ti2, side, ask=ask, log=log, stop=stop,
+                  progress=evs.append, pages=pages)
+    res = job.run()
+    return res, evs, sim
+
+
+def test_the_rows_in_order_with_their_directions(tmp_path, side):
+    """Every row, 1..36, announced before the move to it and done after its
+    spectra are in: odd rows forward (S g ... 0017), even rows backward
+    (ffe9), exactly as the recorded page reads them."""
+    res, evs, sim = _rows_seen(tmp_path, side)
+    assert res.ok
+    starts = [(e["row"], e["direction"]) for e in evs if e["event"] == "row_start"]
+    assert starts == [(r, "forward" if r % 2 else "backward")
+                      for r in range(1, 37)]
+    # start, end, start, end ... and every end "read"
+    assert [e["event"] for e in evs] == ["row_start", "row_end"] * 36
+    assert all(e["status"] == "read" for e in evs if e["event"] == "row_end")
+    assert all(e["page"] == 1 for e in evs)
+    # each row names its 28 patches, one per column, none twice
+    named = [loc for e in evs if e["event"] == "row_start" for loc in e["locs"]]
+    assert all(len(e["locs"]) == 28 for e in evs if e["event"] == "row_start")
+    assert len(named) == len(set(named)) == 1008
+    # and the sweeps sent agree: one forward / backward S g per row, in turn
+    sweeps = [t.split()[4] for t in sim.sent
+              if t.startswith("S g") and t.split()[4] in ("0017", "ffe9")]
+    row_sweeps = sweeps[-36:]      # the bar sweep (forward) comes first
+    assert len(sweeps) == 37
+    assert row_sweeps == ["0017" if r % 2 else "ffe9" for r in range(1, 37)]
+
+
+def test_a_fault_leaves_the_current_row_not_read(tmp_path, side):
+    res, evs, _sim = _rows_seen(tmp_path, side, stop_after="rows 3-4")
+    assert res.kind == "stopped"
+    ends = [e for e in evs if e["event"] == "row_end"]
+    assert [e["status"] for e in ends][-1] == "failed"
+    assert all(e["status"] == "read" for e in ends[:-1])
+    assert len(ends) == len([e for e in evs if e["event"] == "row_start"])
+
+
+def test_with_two_pages_the_rows_follow_the_page(tmp_path):
+    side = side_for(N=1500)
+    res, evs, _sim = _rows_seen(tmp_path, side)
+    assert res.ok
+    pages = [e["page"] for e in evs if e["event"] == "row_start"]
+    rows = int(side["rows"])
+    assert pages == [1] * rows + [2] * pages.count(2) and pages.count(2) > 0
+    second = [e for e in evs if e["event"] == "row_start" and e["page"] == 2]
+    per = int(side["columns"]) * rows
+    assert sum(len(e["locs"]) for e in second) == 1500 - per

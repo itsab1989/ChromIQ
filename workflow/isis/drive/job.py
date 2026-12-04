@@ -65,7 +65,7 @@ class ChartJob:
                  stop: "threading.Event | None" = None,
                  cache_dir: "str | Path | None" = None,
                  out_ti3: "str | Path | None" = None,
-                 first_open: bool = True):
+                 first_open: bool = True, progress=None):
         self.t = transport
         self.chart = Path(chart_ti2)
         self.side = side
@@ -80,6 +80,12 @@ class ChartJob:
         self.cache_dir = Path(cache_dir) if cache_dir else None
         self.out_ti3 = Path(out_ti3) if out_ti3 else None
         self.first_open = first_open
+        #: ``progress(event)``: the row being read, for the chart preview
+        #: (display only): {"event": "row_start", "page", "row" (1-based),
+        #: "direction": "forward" | "backward", "locs"}, then {"event":
+        #: "row_end", "page", "row", "status": "read" | "failed"}
+        self.progress = progress or (lambda _ev: None)
+        self._row_now: "tuple[int, int] | None" = None
         self.geo = T.ChartGeometry.from_side(side)
         self.session = Session(transport, log=self.log, stop=self.stop,
                                sheet_len_mm=self.geo.paper_h)
@@ -126,6 +132,7 @@ class ChartJob:
             return self._finish(expected)
         except StepFailed as exc:
             kind = exc.kind
+            self._row_end("failed")
             self.log(f"i1iSis: the measurement ended: {exc}")
             if moved:
                 self._safe_ending(sheet_inside)
@@ -189,6 +196,7 @@ class ChartJob:
         per = g.columns * g.rows
         for r0 in range(0, g.rows, 2):
             y0 = T.row_y(g, place, r0, prof.y_per_mm)
+            self._row_start(r0, "forward", locs, per)
             s.move(0, y0)
             s.lamp(None)
             dark = SP.mean_pixels(s.scan(F.DARK_WHITE_N.value).records)
@@ -198,17 +206,49 @@ class ChartJob:
             fw = s.scan(n, 0x0017, 0)
             self.scans.append((f"page {self.page + 1} row {r0 + 1}", fw))
             self._patches(fw, 1, r0, place, dark, white, locs, per)
+            self._row_end("read")
             if r0 + 1 < g.rows:
                 y1 = T.row_y(g, place, r0 + 1, prof.y_per_mm)
+                self._row_start(r0 + 1, "backward", locs, per)
                 s.move(x_back, y1)
                 s.send("L b 00")
                 bw = s.scan(n, 0xFFE9, 0)
                 self.scans.append((f"page {self.page + 1} row {r0 + 2}",
                                    bw))
                 self._patches(bw, -1, r0 + 1, place, dark, white, locs, per)
+                self._row_end("read")
             self.log(f"i1iSis: rows {r0 + 1}"
                      f"{'-' + str(r0 + 2) if r0 + 1 < g.rows else ''} of "
                      f"{g.rows} read")
+
+    def _row_locs(self, row: int, locs, per) -> "list[str]":
+        g = self.geo
+        out = []
+        for col in range(g.columns):
+            slot = self.page * per + col * g.rows + row
+            if slot < len(locs):
+                out.append(locs[slot])
+        return out
+
+    def _row_start(self, row: int, direction: str, locs, per) -> None:
+        self._row_now = (self.page, row)
+        self._tell({"event": "row_start", "page": self.page + 1,
+                    "row": row + 1, "direction": direction,
+                    "locs": self._row_locs(row, locs, per)})
+
+    def _row_end(self, status: str) -> None:
+        if self._row_now is None:
+            return
+        page, row = self._row_now
+        self._row_now = None
+        self._tell({"event": "row_end", "page": page + 1, "row": row + 1,
+                    "status": status})
+
+    def _tell(self, ev: dict) -> None:
+        try:
+            self.progress(ev)
+        except Exception:      # noqa: BLE001 - the preview never stops a page
+            pass
 
     def _patches(self, scan, direction, row, place, dark, white, locs, per):
         s, g = self.session, self.geo

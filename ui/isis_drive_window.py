@@ -126,6 +126,9 @@ class IsisDrive(QObject):
     asked = pyqtSignal(str, dict)
     #: the session is over (a :class:`DriveEnding`)
     ended = pyqtSignal(object)
+    #: the row being read, for the chart preview (the job's ``progress``
+    #: events: row_start / row_end)
+    progress = pyqtSignal(dict)
 
     def __init__(self, chart_ti2, side: dict, out_ti3, cache_dir, parent=None):
         super().__init__(parent)
@@ -188,7 +191,8 @@ class IsisDrive(QObject):
             self._log(f"i1iSis: opened ({usb_summary(t)})")
             job = ChartJob(t, self.chart, self.side, log=self._log,
                            ask=self._ask, stop=self.stop,
-                           cache_dir=self.cache_dir, out_ti3=self.out_ti3)
+                           cache_dir=self.cache_dir, out_ti3=self.out_ti3,
+                           progress=lambda ev: self.progress.emit(dict(ev)))
             res = job.run()
             ending = DriveEnding(res.kind, res.detail, res.measured,
                                  res.expected, res.ti3, res.raw,

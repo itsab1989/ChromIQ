@@ -277,3 +277,44 @@ def test_the_person_s_own_choices_open_no_window(monkeypatch):
                  "something new"):
         D.ending_window(None, D.DriveEnding(kind, "none"), "#56d6a5")
     assert len(shown) == 12 and all(shown)
+
+
+def test_the_preview_follows_the_row_being_read(win, drive, qtbot, monkeypatch):
+    """The row being read reaches the preview through the i1iO table's own
+    overlay (`_table_highlight_row`): current at its start, read at its end,
+    1..36 in order; the overlay is cleared when the chart is complete."""
+    tm = win._tab_measure
+    win._settings.set("isis_drive_beta", True)
+    _chart(win)
+    seen = []
+    real = type(tm)._table_highlight_row
+
+    def spy(self, page, row, locs, status=""):
+        seen.append((page, row, status or "current"))
+        return real(self, page, row, locs, status=status)
+    monkeypatch.setattr(type(tm), "_table_highlight_row", spy)
+    cleared = []
+    monkeypatch.setattr(type(tm), "_isis_clear_rows",
+                        lambda self: cleared.append(True))
+    assert tm._started_the_isis_drive() is True
+    _wait_ended(qtbot, tm)
+    want = []
+    for r in range(36):
+        want += [(0, r, "current"), (0, r, "read")]
+    assert seen == want
+    assert cleared == [True]
+
+
+def test_a_fault_shows_the_row_as_not_read(win, drive, qtbot, monkeypatch):
+    tm = win._tab_measure
+    win._settings.set("isis_drive_beta", True)
+    _chart(win)
+    drive["faults"] = ("garbled:S g 0154 0010 0017 0000",)
+    seen = []
+    monkeypatch.setattr(type(tm), "_table_highlight_row",
+                        lambda self, page, row, locs, status="":
+                        seen.append((row, status or "current")))
+    assert tm._started_the_isis_drive() is True
+    _wait_ended(qtbot, tm)
+    assert seen and seen[-1][1] == "failed"
+    assert drive["endings"] and drive["endings"][0] != "done"

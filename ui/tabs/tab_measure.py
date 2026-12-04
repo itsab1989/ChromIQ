@@ -8641,6 +8641,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                             self, "_table_sheet", None) or {}).get("sheet"), dict))))
 
     def _table_row_cells(self, page: int) -> list:
+        if getattr(self, "_isis_side", None) is not None \
+                and getattr(self, "_table_window", None) is None:
+            # the i1iSis drive: its rows from its own side file
+            return self._isis_row_cells(page)
         sheet = getattr(self, "_table_sheet", None) or {}
         boxes = self._patch_boxes[page] if 0 <= page < len(self._patch_boxes) else {}
         try:
@@ -9070,6 +9074,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         drive.said.connect(self._on_isis_said)
         drive.asked.connect(self._on_isis_asked)
         drive.ended.connect(self._on_isis_drive_ended)
+        drive.progress.connect(self._on_isis_progress)
+        # the row being read on the chart preview, with the i1iO table's own
+        # overlay (`_table_highlight_row`): rows from the side file's grid
+        self._isis_row_locs = None
+        self._table_rows_done = None
+        self._preview.set_table_rows(-1, None)
         self._isis_drive = drive
         self._set_settings_enabled(False)
         self._start_btn.setEnabled(False)
@@ -9094,6 +9104,52 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             pass
         drive.start()
         return True
+
+    def _on_isis_progress(self, ev: dict) -> None:
+        """The row the i1iSis reads, on the chart preview: the i1iO table's
+        own overlay (current in the accent, read in green, a row that could
+        not be read with its mark), following the page. Display only."""
+        try:
+            kind = ev.get("event")
+            page = int(ev.get("page") or 1) - 1
+            row = int(ev.get("row") or 0) - 1
+            if kind == "row_start":
+                self._table_highlight_row(page, row, ev.get("locs") or [])
+            elif kind == "row_end":
+                self._table_highlight_row(page, row, [],
+                                          status=str(ev.get("status") or "read"))
+        except Exception:      # noqa: BLE001 - the preview never stops a page
+            log.debug("i1iSis progress not shown on the preview", exc_info=True)
+
+    def _isis_row_cells(self, page: int) -> list:
+        """The rows of an i1iSis chart's *page* as the preview's patch rects:
+        a row is one sweep across every column (slot = page x C x R + column
+        x R + row, as the side file places them)."""
+        locs = getattr(self, "_isis_row_locs", None)
+        side = getattr(self, "_isis_side", None) or {}
+        if locs is None:
+            from workflow.isis.drive.job import chart_locs
+            chart = self._chart_file_for(self._ti1_path)
+            locs = self._isis_row_locs = chart_locs(chart, side)
+        cols, rows = int(side.get("columns") or 0), int(side.get("rows") or 0)
+        boxes = self._patch_boxes[page] if 0 <= page < len(self._patch_boxes) else {}
+        per = cols * rows
+        out = []
+        for r in range(rows):
+            cells = []
+            for c in range(cols):
+                slot = page * per + c * rows + r
+                b = boxes.get(locs[slot]) if slot < len(locs) else None
+                if b is not None:
+                    cells.append(QRect(b))
+            out.append(cells)
+        return out if any(out) else []
+
+    def _isis_clear_rows(self) -> None:
+        self._preview.set_table_rows(-1, None)
+        self._table_rows_done = None
+        self._isis_side = None
+        self._isis_row_locs = None
 
     def _on_isis_said(self, text: str) -> None:
         # the drive wrote it to the app log itself
@@ -9146,6 +9202,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             QTimer.singleShot(0, self.window().close)
             return
         if ending.kind == "done":
+            # every row is read: the measured patches show it
+            self._isis_clear_rows()
             self._isis_file(ending)
             return
         if ending.kind == "cancelled":
@@ -9156,7 +9214,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "Measurement not started: nothing was sent to the unknown "
                 "X-Rite device."))
         from ui.isis_drive_window import ending_window
+        # the rows read and the one that was not stay shown while the
+        # window says what happened, and go with it
         ending_window(self, ending, _TAB_COLOR)
+        self._isis_clear_rows()
 
     def _isis_file(self, ending, quiet: bool = False) -> None:
         """A complete i1iSis measurement into the run, as a chartread .ti3
