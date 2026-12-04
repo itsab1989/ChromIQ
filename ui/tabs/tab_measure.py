@@ -9127,9 +9127,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self.measurement_active.emit(True)
         self._log.appendPlainText(tr(
             "Measuring with the i1iSis (beta, a first try): ChromIQ drives the "
-            "i1iSis itself. A window opens when you need to do something; this "
-            "log shows what the i1iSis does. Stop ends after the row it is "
-            "reading. To stop it at once, switch the i1iSis off at its power "
+            "i1iSis itself. It starts up first: for some seconds the head "
+            "moves and the rollers turn, backward, to clear any sheet left "
+            "inside, so lay the sheet in only when ChromIQ asks. A window "
+            "opens when you need to do something; this log shows what the "
+            "i1iSis does. Stop ends as soon as the step under way is "
+            "finished. To stop it at once, switch the i1iSis off at its power "
             "switch."))
         try:
             from core.app_log import line
@@ -12618,13 +12621,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         drive = getattr(self, "_isis_drive", None)
         if drive is not None:
-            # the i1iSis drive: Stop ends after the row it is reading, and the
-            # sheet is fed out (no abort command is known)
+            # the i1iSis drive: Stop ends after the step under way, and a
+            # sheet taken in is fed out (no abort command is known)
             drive.request_stop()
             self._stop_btn.setEnabled(False)
             self._log.appendPlainText(tr(
-                "Stopping: the i1iSis finishes the row it is reading, then "
-                "feeds the sheet out."))
+                "Stopping: the i1iSis finishes the step under way, then feeds "
+                "out any sheet it has taken in."))
             return
         win = getattr(self, "_table_window", None)
         if win is not None:
@@ -12704,8 +12707,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             drive.request_stop()
             self._isis_quit_after = True
             self._log.appendPlainText(tr(
-                "ChromIQ closes after the i1iSis has finished the row it is "
-                "reading and fed the sheet out."))
+                "ChromIQ closes after the i1iSis has finished the step under "
+                "way and fed out any sheet it had taken in."))
             self._log.ensureCursorVisible()
             log.info("quit held: the i1iSis drive ends first")
             return False

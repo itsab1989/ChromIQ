@@ -42,6 +42,7 @@ def _run(tmp_path, side, faults=(), stop_after=None, firmware="03.00c",
     def ask(kind, **_kw):
         asked.append(kind)
         if kind == ASK_INSERT:
+            assert sim.lamp is None, "the lamp is on at the sheet question"
             if insert:
                 sim.lay_sheet(side)
             return insert

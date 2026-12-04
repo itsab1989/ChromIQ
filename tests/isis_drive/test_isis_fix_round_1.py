@@ -3,7 +3,7 @@ simulated i1iSis XL:
 
 * M1: any error inside a measurement still runs the safe ending (lamp off,
   sheet out, motors off), and the result says what really happened;
-* M4: the start-up feeds the whole length of a sheet backward, as recorded
+* M4: the start-up feeds the paper about 30 cm backward, as recorded
   (``M A 0000 d932``), so a sheet left inside comes out;
 * S1: the gate knows where the head is and refuses a sweep whose END lies
   outside the head's range; the sweep ends at the chart's last column plus
@@ -363,3 +363,73 @@ def test_the_ti3_names_its_condition_and_why(tmp_path, a4):
                        errors="replace", timeout=120)
     assert r.returncode == 0, r.stderr
     assert read_condition(out) in ("M2", None)
+
+
+# ---- fix round 2 (safety review, 2026-12-04) ---------------------------------
+
+def test_the_known_other_x_rite_instruments_are_never_offered():
+    from workflow.isis.drive.transport import NOT_ISIS_PIDS
+    for pid in (0x2000, 0x2001, 0x2003, 0x2004, 0x2005, 0x2007):
+        assert pid in NOT_ISIS_PIDS, hex(pid)
+    assert 0x2006 not in NOT_ISIS_PIDS
+
+
+@pytest.mark.parametrize("paper,n_patches", [((210, 297), 1008),
+                                             ((297, 420), 1500),
+                                             ((305, 457), 1500),
+                                             ((329, 483), 2000)])
+def test_the_lamp_is_off_at_every_sheet_question(tmp_path, paper,
+                                                  n_patches):
+    """B1: dark while the person lays the sheet in (every page)."""
+    side = side_for(N=n_patches, paper=paper)
+    sim = SimIsis()
+    states = []
+    write_ti2(tmp_path / "chart.ti2", side)
+
+    def ask(kind, **kw):
+        states.append((kind, sim.lamp, sim.motors))
+        sim.lay_sheet(side, page=kw["page"] - 1)
+        return True
+    job = ChartJob(sim, tmp_path / "chart.ti2", side, ask=ask,
+                   out_ti3=tmp_path / "chart.ti3")
+    res = job.run()
+    assert res.ok, res
+    assert states and all(k == ASK_INSERT and lamp is None and not motors
+                          for k, lamp, motors in states), states
+    assert not sim.violations
+
+
+def test_a_jam_still_ends_with_the_motors_off(tmp_path, a4):
+    """B2: the eject runs into the jam, the ending fails, and the recorded
+    motors-off (and lamp off) is sent anyway; the person is told to use the
+    power switch (ending_ok False)."""
+    sim = SimIsis(faults=("jam",))
+    job, _a, logs = _job(tmp_path, a4, sim)
+    res = job.run()
+    assert res.kind == "position" and res.sheet_was_inside
+    assert res.ending_ok is False
+    assert sim.motors is False and sim.lamp is None
+    assert sim.sent[-2:] == ["m T 0000 0000", "m F 0000 0000"]
+    assert any("motors off is tried anyway" in s for s in logs)
+    assert not sim.violations
+
+
+def test_a_lost_link_sends_nothing_more(tmp_path, a4):
+    sim = SimIsis(faults=("unplug_mid_sweep",))
+    job, _a, _l = _job(tmp_path, a4, sim)
+    res = job.run()
+    assert res.kind in ("link", "timeout") and not res.ending_ok
+
+
+def test_sweeps_stay_over_the_slot_and_the_usual_sheets_are_unchanged():
+    """B3: the XL box is the 330 mm slot from home (4,327 counts); A4, A3
+    and 305 x 457 sweep as before, A3+ is clamped and still runs past its
+    last column by more than MIN_RUN_OUT_MM."""
+    want = {(210, 297): (1008, 340), (297, 420): (1500, 460),
+            (305, 457): (1500, 468)}
+    for paper, (n_p, n_want) in want.items():
+        _g, box, n, _nb, _r = _sweep_numbers(paper, n_p)
+        assert box.x_max == 4327 and n == n_want, (paper, n)
+    _g, box, n, nb, run_out = _sweep_numbers((329, 483), 2000)
+    assert n == 480 and n * 9 == 4320 <= box.x_max
+    assert run_out >= 20.0

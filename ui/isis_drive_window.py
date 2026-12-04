@@ -404,6 +404,9 @@ def ending_window(parent, ending: DriveEnding, accent: str) -> None:
         else:
             title, body = M.M_ISIS_DRIVE_STOPPED_EARLY.render(sheet=sheet)
             msg = None
+        if msg is M.M_ISIS_DRIVE_STOPPED_BETWEEN:
+            sheet = M.isis_drive_sheet(ending.moved, False, ending.ending_ok,
+                                       between=True)
         if msg is not None:
             title, body = msg.render(sheet=sheet, n=ending.measured,
                                      total=ending.expected, saved=saved)

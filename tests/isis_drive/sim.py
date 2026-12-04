@@ -21,6 +21,8 @@ read. Faults are switched on by name (``faults``):
   "garbled:<text>"     the answer of *text* is garbled
   "bad_check"          the first row sweep has a broken record check
   "short_move"         the first move after the sheet is laid in ends 20 counts short
+  "jam"                from the 6th move with a sheet inside, every paper move
+                       stops a third of the way (the sheet is stuck)
   "unplug_mid_sweep"   the first row sweep stops half way and the link dies
   "no_bar"             the sheet has no bar (another chart)
   "dim_lamp"           the lamp gives half the light (the white is out of range)
@@ -293,6 +295,9 @@ class SimIsis:
             self._violate(f"X {x} outside the head's range")
         dt = max(abs(x - self.x) / X_MM / X_SPEED,
                  abs(y - self.y) / Y_MM / Y_SPEED) + 0.01
+        if self.sheet is not None and "jam" in self.faults \
+                and self.moves_with_sheet >= 5:
+            y = self.y + (y - self.y) // 3
         if self.sheet is not None and "short_move" in self.faults \
                 and self.moves_with_sheet == 0:
             y -= 20

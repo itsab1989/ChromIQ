@@ -402,6 +402,9 @@ class Session:
         self.move(F.X_WAIT.value, 0)
         self.clearing_runs()
         self.whole_length_feed()
+        # dark while the sheet question waits (safety review B1); the page
+        # lights it again (``L 0``, ``L 1 <level>``)
+        self.lamp(None)
 
     def check_white(self) -> float:
         s = self.scan(F.LEVEL_N.value)
@@ -480,15 +483,43 @@ class Session:
         backward, Y zero, home position, motors off. Runs even after Stop;
         each line is still gated and checked."""
         self._ending = True
+        first: "StepFailed | None" = None
+
+        def step(fn, *a):
+            nonlocal first
+            if first is not None:
+                return
+            try:
+                fn(*a)
+            except StepFailed as exc:
+                first = exc
         try:
-            self.lamp(None)
+            step(self.lamp, None)
             if not self.motors_on:
-                self.motors(True)
+                step(self.motors, True)
             if sheet_inside:
-                self.move(0, F.Y_EJECT_AFTER_PAGE.value)
-            self.zero_y()
-            self.send("L g 00")
-            self.move(0, 0)
-            self.motors(False)
+                step(self.move, 0, F.Y_EJECT_AFTER_PAGE.value)
+            step(self.zero_y)
+            step(self.send, "L g 00")
+            step(self.move, 0, 0)
+            # ALWAYS try the recorded motors-off, also after a failed step
+            # (a jam: the i1iSis answered but did not arrive), unless the
+            # USB link is gone (safety review B2). The lamp off is tried
+            # again first if the failure came before it.
+            if first is None or first.kind != "link":
+                if first is not None:
+                    self.log(f"the ending step failed ({first}); motors off "
+                             "is tried anyway")
+                    try:
+                        self.lamp(None)
+                    except StepFailed:
+                        pass
+                try:
+                    self.motors(False)
+                except StepFailed as exc:
+                    if first is None:
+                        first = exc
+            if first is not None:
+                raise first
         finally:
             self._ending = False

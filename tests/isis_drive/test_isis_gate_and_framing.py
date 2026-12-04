@@ -82,7 +82,10 @@ def test_a_memory_write_cannot_be_spelled_in_the_package():
 def test_the_box_of_the_standard_model_is_narrower():
     std = L.box_for(F.STANDARD_MAX_SHEET_W_MM.value, 297.0)
     assert std.x_max < BOX.x_max
-    assert std.x_max >= F.X_MAX_RECORDED.value
+    # safety review B3: the head stays over the slot (no 21 mm extra);
+    # the recorded 3,062 is the floor
+    assert std.x_max == F.X_MAX_RECORDED.value == 3062
+    assert L.box_for(F.XL_MAX_SHEET_W_MM.value, 297.0).x_max == 4327
     with pytest.raises(L.ForbiddenLine):
         L.check_text(f"M A {FR.hex16(std.x_max + 1)} 0000", std)
 
@@ -235,8 +238,9 @@ def test_the_gate_again_at_the_wire():
 
 def test_which_devices_are_opened():
     xl, pro, table, other = (_Dev(0x2006), _Dev(0x2000), _Dev(0x2004),
-                             _Dev(0x2007))
-    known, maybe, rest = candidates([pro, table, xl, other])
+                             _Dev(0x2008))
+    munki, huey = _Dev(0x2007), _Dev(0x2005)
+    known, maybe, rest = candidates([pro, table, xl, other, munki, huey])
     assert known == [xl] and maybe == [other] and rest == []
     assert shape_matches(other) == []
 

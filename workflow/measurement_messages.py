@@ -2091,11 +2091,13 @@ M_ISIS_CUSTOM_PAGE_NOTE = ("i1Profiler shows this chart's page as a custom "
 _ISIS_DRIVE_INSERT = (
     "The i1iSis is ready. Lay page {page} of {pages} of this chart into "
     "the i1iSis as printed: the bar end first, against the left guide. "
-    "Then press Continue: the i1iSis takes the sheet in, reads it row by "
+    "Then take your hands off the sheet and press Continue: the i1iSis "
+    "takes the sheet in at once, reads it row by "
     "row, and feeds it back out at the end. {takes}\n\n"
     "This is a first try of ChromIQ driving the i1iSis. To stop it at "
     "once, switch the i1iSis off at its power switch. Stop in the Measure "
-    "tab stops it after the row it is reading and feeds the sheet out.")
+    "tab stops it as soon as the step under way is finished, and feeds the "
+    "sheet out.")
 #: {takes} of M-ISIS-DRIVE-INSERT (:func:`isis_drive_takes`)
 _ISIS_DRIVE_TAKES_ONE = "This takes about a minute."
 _ISIS_DRIVE_TAKES_MANY = "This takes about {minutes} minutes."
@@ -2145,20 +2147,23 @@ M_ISIS_DRIVE_NOT_FOUND = _m(
 #: the i1iSis and the sheet (:func:`isis_drive_sheet`)
 _ISIS_DRIVE_SHEET_OUT = ("ChromIQ switched the lamp off, fed the sheet back "
                         "out and switched the motors off.")
-_ISIS_DRIVE_SHEET_NONE = ("No sheet was inside. ChromIQ switched the lamp "
-                         "and the motors off.")
+_ISIS_DRIVE_SHEET_NONE = ("ChromIQ had not taken a sheet in for this "
+                         "measurement. It switched the lamp and the motors "
+                         "off.")
+_ISIS_DRIVE_SHEET_BETWEEN = ("The last sheet read had already been fed out. "
+                            "ChromIQ switched the lamp and the motors off.")
 _ISIS_DRIVE_NOTHING_MOVED = ("Nothing had moved yet and the lamp was not on: "
                             "ChromIQ was still asking the i1iSis what it "
                             "is.")
 _ISIS_DRIVE_ENDING_UNANSWERED = (
-    "ChromIQ could not finish ending the measurement, because the i1iSis "
-    "no longer answered. Its lamp and motors may still be on, and a sheet "
-    "may still be inside. Switch the i1iSis off at its power switch, then "
-    "on again, and press START MEASUREMENT: when ChromIQ starts the "
-    "i1iSis, it first feeds the whole length of a sheet backward, as "
-    "i1Profiler does, which should bring a sheet left inside out. If it "
-    "does not, open the i1iSis as its manual describes. Never pull a "
-    "sheet out by force.")
+    "ChromIQ could not finish ending the measurement: the i1iSis stopped "
+    "answering, or did not arrive where ChromIQ sent it, so a sheet may be "
+    "stuck. Its lamp or motors may still be on, and a sheet may still be "
+    "inside. Switch the i1iSis off at its power switch, then on again, and "
+    "press START MEASUREMENT: when ChromIQ starts the i1iSis, it first "
+    "feeds the paper about 30 cm backward, as i1Profiler does, which "
+    "should bring a sheet left inside out. If it does not, open the i1iSis "
+    "as its manual describes. Never pull a sheet out by force.")
 #: {saved} of the same windows (:func:`isis_drive_saved`)
 _ISIS_DRIVE_NOTHING_SAVED = "Nothing was saved as a measurement."
 _ISIS_DRIVE_ONLY_WHOLE = ("They are not saved as a measurement: this first "
@@ -2207,14 +2212,17 @@ def isis_drive_pages(nums) -> str:
 
 
 def isis_drive_sheet(moved: bool, sheet_was_inside: bool,
-                     ending_ok: bool) -> str:
-    """{sheet}: what became of the i1iSis and the sheet, as it happened."""
+                     ending_ok: bool, between: bool = False) -> str:
+    """{sheet}: what became of the i1iSis and the sheet, as it happened.
+    *between*: no sheet inside because the last one was already fed out."""
     if not moved:
         return tr(_ISIS_DRIVE_NOTHING_MOVED)
     if not ending_ok:
         return tr(_ISIS_DRIVE_ENDING_UNANSWERED)
     if sheet_was_inside:
         return tr(_ISIS_DRIVE_SHEET_OUT)
+    if between:
+        return tr(_ISIS_DRIVE_SHEET_BETWEEN)
     return tr(_ISIS_DRIVE_SHEET_NONE)
 
 

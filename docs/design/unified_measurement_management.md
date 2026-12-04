@@ -4450,15 +4450,15 @@ jobs, which is allowed and should be.*
 
 > **Lay the sheet into the i1iSis**
 >
-> The i1iSis is ready. Lay page {page} of {pages} of this chart into the i1iSis as printed: the bar end first, against the left guide. Then press Continue: the i1iSis takes the sheet in, reads it row by row, and feeds it back out at the end. {takes}
+> The i1iSis is ready. Lay page {page} of {pages} of this chart into the i1iSis as printed: the bar end first, against the left guide. Then take your hands off the sheet and press Continue: the i1iSis takes the sheet in at once, reads it row by row, and feeds it back out at the end. {takes}
 >
-> This is a first try of ChromIQ driving the i1iSis. To stop it at once, switch the i1iSis off at its power switch. Stop in the Measure tab stops it after the row it is reading and feeds the sheet out.
+> This is a first try of ChromIQ driving the i1iSis. To stop it at once, switch the i1iSis off at its power switch. Stop in the Measure tab stops it as soon as the step under way is finished, and feeds the sheet out.
 
 With one page:
 
-> The i1iSis is ready. Lay the printed chart into the i1iSis: the bar end first, against the left guide. Then press Continue: the i1iSis takes the sheet in, reads it row by row, and feeds it back out at the end. {takes}
+> The i1iSis is ready. Lay the printed chart into the i1iSis: the bar end first, against the left guide. Then take your hands off the sheet and press Continue: the i1iSis takes the sheet in at once, reads it row by row, and feeds it back out at the end. {takes}
 >
-> This is a first try of ChromIQ driving the i1iSis. To stop it at once, switch the i1iSis off at its power switch. Stop in the Measure tab stops it after the row it is reading and feeds the sheet out.
+> This is a first try of ChromIQ driving the i1iSis. To stop it at once, switch the i1iSis off at its power switch. Stop in the Measure tab stops it as soon as the step under way is finished, and feeds the sheet out.
 
 {takes} is "This takes about a minute." or "This takes about {minutes} minutes." (fix round 1: the singular).
 
@@ -4494,7 +4494,7 @@ With one page:
 
 ### M-ISIS-DRIVE-ENDED · PROPOSED · an i1iSis measurement ended by a fault, Measure
 
-*New 2026-12-04 (ChromIQ drives the i1iSis, a sub-option of the i1iSis Beta, a first try; Basti 2026-12-04: no step-by-step mode, pop-ups only where the person must act). Shown by `ui/isis_drive_window.py`. Return and Enter press the filled answer, as in the i1iO table's windows.* *Revised 2026-12-04 (fix round 1, review M1/M4/S3): {sheet} and {saved} say what really happened.*
+*New 2026-12-04 (ChromIQ drives the i1iSis, a sub-option of the i1iSis Beta, a first try; Basti 2026-12-04: no step-by-step mode, pop-ups only where the person must act). Shown by `ui/isis_drive_window.py`. Return and Enter press the filled answer, as in the i1iO table's windows.* *Revised 2026-12-04 (fix round 1, review M1/M4/S3): {sheet} and {saved} say what really happened; revised again by the safety review, T1/T2/T3/T6.*
 
 > **The i1iSis measurement ended**
 >
@@ -4509,9 +4509,9 @@ With one page:
 {sheet}, by what happened:
 
 * a sheet was inside and the ending was answered: "ChromIQ switched the lamp off, fed the sheet back out and switched the motors off."
-* no sheet was inside: "No sheet was inside. ChromIQ switched the lamp and the motors off."
+* no sheet had been taken in: "ChromIQ had not taken a sheet in for this measurement. It switched the lamp and the motors off."
 * nothing had moved yet: "Nothing had moved yet and the lamp was not on: ChromIQ was still asking the i1iSis what it is."
-* the i1iSis did not answer the ending: "ChromIQ could not finish ending the measurement, because the i1iSis no longer answered. Its lamp and motors may still be on, and a sheet may still be inside. Switch the i1iSis off at its power switch, then on again, and press START MEASUREMENT: when ChromIQ starts the i1iSis, it first feeds the whole length of a sheet backward, as i1Profiler does, which should bring a sheet left inside out. If it does not, open the i1iSis as its manual describes. Never pull a sheet out by force."
+* the ending could not finish (no answer, or a jam): "ChromIQ could not finish ending the measurement: the i1iSis stopped answering, or did not arrive where ChromIQ sent it, so a sheet may be stuck. Its lamp or motors may still be on, and a sheet may still be inside. Switch the i1iSis off at its power switch, then on again, and press START MEASUREMENT: when ChromIQ starts the i1iSis, it first feeds the paper about 30 cm backward, as i1Profiler does, which should bring a sheet left inside out. If it does not, open the i1iSis as its manual describes. Never pull a sheet out by force."
 
 {saved}: "Nothing was saved as a measurement.", or for a chart of several pages with pages read completely: "The pages read completely are kept: {done}. Still to read: {missing}. Press START MEASUREMENT when you are ready: ChromIQ then asks only for the missing pages, and saves the measurement when every page is read." ({done} / {missing}: "page {n}" or "pages {list} and {last}").
 
@@ -4536,6 +4536,8 @@ With one page:
 > The measurement was stopped between two sheets. {sheet} {n} of {total} patches were read.
 >
 > {saved}
+
+{sheet} here is "The last sheet read had already been fed out. ChromIQ switched the lamp and the motors off." (or the could-not-finish sentence of M-ISIS-DRIVE-ENDED).
 
 ### M-ISIS-DRIVE-STOPPED-EARLY · PROPOSED · Stop before the i1iSis took any sheet in, Measure
 

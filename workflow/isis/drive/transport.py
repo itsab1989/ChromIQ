@@ -167,7 +167,24 @@ class FtdiIsis(Transport):
 KNOWN_PIDS = {F.PID_XL.value: "i1iSis XL"}
 #: other X-Rite devices on vendor id 0971 that are NOT an i1iSis and are
 #: never opened here: the i1Pro family and the i1iO table
-NOT_ISIS_PIDS = {0x2000: "i1Pro / i1Pro 2", 0x2004: "i1iO table"}
+def _known_other_xrite() -> "dict[int, str]":
+    """The X-Rite instruments that are known NOT to be an i1iSis (the
+    i1iO table, and every X-Rite product id ArgyllCMS knows,
+    `core.argyll_instruments.ARGYLL_USB_IDS`): never offered as an i1iSis
+    (safety review, 2026-12-04)."""
+    out = {0x2004: "i1iO table"}
+    try:
+        from core.argyll_instruments import ARGYLL_USB_IDS
+        out.update({pid: name for (vid, pid), name in ARGYLL_USB_IDS.items()
+                    if vid == F.VID.value and pid not in KNOWN_PIDS})
+    except Exception:      # noqa: BLE001 - the two recorded ones at least
+        out[0x2000] = "i1Pro / i1Pro 2"
+    return out
+
+
+#: never opened here: the i1Pro family, the i1iO table, the other X-Rite
+#: instruments ArgyllCMS knows (i1 Monitor, i1 Display 2, Huey, ColorMunki)
+NOT_ISIS_PIDS = _known_other_xrite()
 
 
 def shape_matches(dev) -> "list[str]":

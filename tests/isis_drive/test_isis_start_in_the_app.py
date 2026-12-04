@@ -7,7 +7,7 @@ act), driving the simulated i1iSis XL:
   drive is never started;
 * on: the sheet question, the page read, the measurement filed beside the
   chart as a chartread one is, the usual completion window, the tab unlocked;
-* Stop ends after the row and feeds the sheet out, nothing filed;
+* Stop ends after the step under way and feeds the sheet out, nothing filed;
 * no i1iSis: a window says so, nothing sent;
 * the pop-ups: Return and Enter press the filled (green) answer, once per
   press, through the table's own mechanism (4.3.68).
@@ -433,9 +433,10 @@ def test_the_ending_texts_say_what_really_happened(qapp, monkeypatch):
     assert "only a whole chart" in inside
     assert "could not finish ending" in unanswered
     assert "fed the sheet back" not in unanswered
-    assert "feeds the whole length of a sheet backward" in unanswered
+    assert "feeds the paper about 30 cm backward" in unanswered
     assert "Nothing had moved yet" in unmoved
     assert "between two sheets" in between and "page 1" in between
+    assert "already been fed out" in between
     assert "Still to read: page 2" in between
     assert "page 2" in kept and "pages 2 and 3" in kept
     for _h, t in shown:

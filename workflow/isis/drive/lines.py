@@ -84,8 +84,11 @@ class Box:
 def box_for(max_sheet_w_mm: float, sheet_len_mm: float) -> Box:
     """The box of a model that takes sheets up to *max_sheet_w_mm* wide,
     with a sheet *sheet_len_mm* long (or the longest the model takes)."""
-    x_max = round((F.X_HOME_LEFT_OF_PAPER_MM.value + max_sheet_w_mm
-                   + F.X_PAST_SHEET_MM.value) * F.X_PER_MM.value)
+    # the head stays over the slot: the widest sheet the model takes, from
+    # home (safety review B3, 2026-12-04: nothing supports travel past it;
+    # the recorded 3,062 is kept as the floor)
+    x_max = round((F.X_HOME_LEFT_OF_PAPER_MM.value + max_sheet_w_mm)
+                  * F.X_PER_MM.value)
     x_max = max(x_max, F.X_MAX_RECORDED.value)
     y_max = round((sheet_len_mm + F.Y_MARGIN_MM.value) * F.Y_PER_MM.value)
     y_min = -max(round((sheet_len_mm + F.Y_MARGIN_MM.value)
