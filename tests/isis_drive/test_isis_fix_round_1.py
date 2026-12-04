@@ -359,6 +359,7 @@ def test_the_ti3_names_its_condition_and_why(tmp_path, a4):
         pytest.skip("ArgyllCMS not installed")
     out = tmp_path / "x.ti3"
     r = subprocess.run([spec2cie, str(res.ti3), str(out)],
-                       capture_output=True, text=True, timeout=120)
+                       capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", timeout=120)
     assert r.returncode == 0, r.stderr
     assert read_condition(out) in ("M2", None)
