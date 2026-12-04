@@ -2093,8 +2093,24 @@ def check_sheet(geom, layout, w: float, h: float,
         # bracket inside it is said, with the margin box to make larger and
         # by how much; the chart is still made. FOR THE SAFETY REVIEW: such a
         # chart sends the arm to aim at a bracket closer to the paper's edge.
+        # A CHART OF RULE 0 OR 1 IS REFUSED AS 4.3.90 REFUSED IT (the review of
+        # 4.3.91, S2): it builds as it was built, at the built-in edge.
         e = printer_edge_mm()
-        if ink and (not geom_is_hex(geom) or run_mm_of(geom) < F.RUN_MM.value):
+        if ink and int(getattr(geom, "i1io_rules", 0) or 0) < RULES_V2:
+            e0 = F.PRINTER_EDGE_MM.value
+            if any(r[0] < e0 or r[1] < e0 or r[2] > w - e0 or r[3] > h - e0
+                   for r in ink):
+                if not geom_is_hex(geom):
+                    raise I1ioSheetRefused(tr(
+                        _mm._I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE
+                        if brackets is True
+                        else _mm._I1IO_BRACKET_IN_PRINTER_EDGE).format(
+                            page=page + 1, mm=f"{e0:g}"))
+                if run_mm_of(geom) < F.RUN_MM.value:
+                    raise I1ioSheetRefused(tr(
+                        _mm._I1IO_HEX_BRACKET_IN_PRINTER_EDGE).format(
+                            page=page + 1, mm=f"{e0:g}"))
+        elif ink and (not geom_is_hex(geom) or run_mm_of(geom) < F.RUN_MM.value):
             for box, have in near_edges(ink, w, h, e, landscape):
                 risky(tr(_mm._I1IO_BRACKET_NEAR_PRINTER_EDGE).format(
                     page=page + 1, have=f"{have:.1f}", mm=f"{e:g}",

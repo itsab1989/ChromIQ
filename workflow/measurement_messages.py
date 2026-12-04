@@ -10135,6 +10135,21 @@ _I1IO_PATCH_OFF_SHEET = ("A patch would lie partly off the sheet. Make the margi
 _I1IO_BRACKET_ON_PATCH = ("A corner bracket for aiming would be printed on a patch or on the "
                           "blank paper at the end of a strip. Make the margins larger or the "
                           "chart offset smaller.")
+#: A page's brackets in the edge a printer may not print (a no-marks page at Manual's floor that
+#: gets its brackets): refused at Generate on a chart of rule 0 or 1 (it builds as it was built;
+#: rule 2 says `_I1IO_BRACKET_NEAR_PRINTER_EDGE` instead). {page}, {mm} the printer's edge
+_I1IO_BRACKET_IN_PRINTER_EDGE = (
+    "On page {page} ChromIQ has to print corner brackets to aim at, and they would lie within "
+    "{mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could "
+    "be missing. Make the margins larger, or choose Corner brackets under Aiming marks, which "
+    "keeps the margins the brackets need.")
+#: ...and the same with Corner brackets chosen (every page has them): the advice above
+#: told the person to choose what they had chosen (the 4.3.86 test, finding 9)
+_I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE = (
+    "On page {page} the corner brackets you aim at would lie within {mm} mm of the paper's "
+    "edge, where many printers print nothing, so a point you aim at could be missing. The "
+    "brackets stand just outside the corner patches, so make the margins larger, or the "
+    "chart offset smaller, until they are at least {mm} mm from every edge.")
 #: A corner bracket closer to the paper's edge than the printer prints
 #: (Preferences > Printing, "Printer's unprinted edge"): a warning that names
 #: the margin box and how much more it needs (Knut's check of 4.3.90, point 9;
@@ -10313,6 +10328,11 @@ _I1IO_PATCH_IN_PRINTER_EDGE = ("Some patches lie within {mm} mm of the paper's e
                                "many printers print nothing. They may come out short or "
                                "missing and then be read as the wrong colour. Make the "
                                "margins larger if your printer leaves an edge.")
+#: ...a honeycomb's brackets (they hug its block) in the printer's edge: refused on rule 0/1, {page} {mm}
+_I1IO_HEX_BRACKET_IN_PRINTER_EDGE = (
+    "On page {page} the corner brackets around the hexagons would lie within {mm} mm of the "
+    "paper's edge, where many printers print nothing, so a point you aim at could be "
+    "missing. Make the margins larger.")
 #: The chart offset of a new i1iO chart moves the patches by the full amount typed, taking
 #: the room from the margin on that side; where the table still needs paper there (the
 #: blank run before or after every strip, or the corner brackets beside the patches) the
@@ -10451,7 +10471,9 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_OVER_PER_STRIP, _I1IO_OVER_STRIPS,
                _I1IO_OVER_PER_SHEET, _I1IO_OVER_SHEETS,
                _I1IO_PATCH_OFF_SHEET,
-               _I1IO_BRACKET_ON_PATCH, _I1IO_BRACKET_NEAR_PRINTER_EDGE,
+               _I1IO_BRACKET_ON_PATCH, _I1IO_BRACKET_IN_PRINTER_EDGE,
+               _I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE,
+               _I1IO_BRACKET_NEAR_PRINTER_EDGE,
                _I1IO_BRACKETS_CLOSE,
                _I1IO_BRACKETS_TOO_CLOSE,
                _I1IO_PAGE_GETS_BRACKETS, _I1IO_PAGE_NO_ROOM_BRACKETS,
@@ -10459,7 +10481,7 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_PATCH_IN_CLIP,
                _I1IO_RUN_NEAR_EDGE,
                _I1IO_RUN_AT_EDGE, _I1IO_PATCH_IN_PRINTER_EDGE,
-               _I1IO_MARGINS_BELOW_OWN,
+               _I1IO_HEX_BRACKET_IN_PRINTER_EDGE, _I1IO_MARGINS_BELOW_OWN,
                _I1IO_OFFSET_FIT,
                _I1IO_RUN_INTO_CLIP,
                _I1IO_CLIP_CONTENT_NEAR,
