@@ -97,7 +97,11 @@ class ChartJob:
             ident = s.identify()
             if ident.choice.first_try and ident.choice.profile.key.startswith(
                     "closest:"):
-                width = self.ask(ASK_MODEL_WIDTH)
+                pid = ident.usb_pid
+                width = self.ask(ASK_MODEL_WIDTH,
+                                 usb_id=(f"0971:{pid:04x}" if pid is not None
+                                         else "?"),
+                                 firmware=ident.firmware)
                 if width:
                     s.identify(sheet_w_mm=float(width))
             moved = True

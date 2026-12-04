@@ -4277,6 +4277,22 @@ class SettingsDialog(QDialog):
         _isisrow.addWidget(isis_charts_tip)
         _beta.addLayout(_isisrow)
         _beta.addWidget(self._isis_charts_restart_hint)
+        # ...and its sub-option (a first try, 2026-12-04): START on an i1iSis
+        # chart drives the i1iSis from ChromIQ. Off (the default) changes
+        # nothing; greyed, its value shown, while the i1iSis box is unticked.
+        self._isis_drive_check = QCheckBox(
+            tr("Measure with the i1iSis from ChromIQ (first try)"), self)
+        self._isis_drive_check.setObjectName("isis_drive_check")
+        self._isis_drive_tip = TooltipButton(
+            tr("Measure with the i1iSis from ChromIQ (first try)"),
+            isis_drive_help(), self, min_width=680)
+        _isisdrive = QHBoxLayout()
+        _isisdrive.setContentsMargins(28, 0, 0, 0)
+        _isisdrive.addWidget(self._isis_drive_check)
+        _isisdrive.addStretch()
+        _isisdrive.addWidget(self._isis_drive_tip)
+        _beta.addLayout(_isisdrive)
+        self._isis_charts_check.toggled.connect(self._isis_drive_follows)
 
         # Barbieri Spectro 100xy charts (ChromIQ's layout, measured in
         # Barbieri's own program). Restart to apply, like the i1iSis
@@ -7421,6 +7437,9 @@ class SettingsDialog(QDialog):
         self._isis_charts_check.setChecked(
             bool(s.get("isis_charts_beta", False)))
         self._isis_charts_toggled()
+        if getattr(self, "_isis_drive_check", None) is not None:
+            self._isis_drive_check.setChecked(bool(s.get("isis_drive_beta", False)))
+            self._isis_drive_follows()
         self._barbieri_charts_check.setChecked(
             bool(s.get("barbieri_chart_beta", False)))
         self._barbieri_charts_toggled()
@@ -7861,6 +7880,13 @@ class SettingsDialog(QDialog):
         keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
         if box.exec() != QMessageBox.StandardButton.Ok:
             self._i1io_support_check.setChecked(False)
+
+    def _isis_drive_follows(self, *_a) -> None:
+        """The i1iSis drive's row is greyed, its value shown, while the i1iSis
+        box is unticked; and only then."""
+        on = self._isis_charts_check.isChecked()
+        for w in (self._isis_drive_check, self._isis_drive_tip):
+            w.setEnabled(on)
 
     def _isis_charts_toggled(self, *_a) -> None:
         """i1iSis charts are restart-to-apply (`workflow.isis.support`): say
@@ -9265,6 +9291,11 @@ class SettingsDialog(QDialog):
             if abs(_f - _cf(s.get("i1io_table_row_speed_factor", 1.0))) > 1e-9:
                 s.set("i1io_table_row_speed_factor", _f)
         s.set("isis_charts_beta", self._isis_charts_check.isChecked())
+        # written only when it differs, so no new key appears unasked
+        if getattr(self, "_isis_drive_check", None) is not None and \
+                self._isis_drive_check.isChecked() != bool(
+                    s.get("isis_drive_beta", False)):
+            s.set("isis_drive_beta", self._isis_drive_check.isChecked())
         # Written only when it differs from the store, so Preferences closed
         # with OK leaves no new key behind for anyone who never ticks it.
         if self._barbieri_charts_check.isChecked() != bool(
@@ -11716,6 +11747,10 @@ def isis_charts_help() -> str:
            "expect exactly the sheet ChromIQ printed. You measure the sheet "
            "in i1Profiler and bring the measurement back into ChromIQ with "
            "Import Measurement."),
+        tr("The exception is its sub-option “Measure with the i1iSis from "
+           "ChromIQ (first try)”, off by default: ticked, ChromIQ does talk "
+           "to the i1iSis and measures the chart itself. Its own help says "
+           "how."),
         tr("What turning this on adds, after a restart of ChromIQ:\n"
            "  •  Create Chart: “i1iSis family” in the Instrument list of "
            "Guided and of Manual, with a choice for the XL models' wider "
@@ -11904,6 +11939,29 @@ def barbieri_consent_text() -> str:
            "what you saw in the project's GitHub issues. Every report "
            "helps."),
         tr("Would you like to switch it on?")))
+
+
+def isis_drive_help() -> str:
+    """The help of "Measure with the i1iSis from ChromIQ (first try)"."""
+    return tr(
+        "**Measure with the i1iSis from ChromIQ (first try)**\n\n"
+        "With this on, START MEASUREMENT on an i1iSis chart lets ChromIQ "
+        "drive the i1iSis itself, over USB, without i1Profiler. A window "
+        "opens only when you need to do something: lay the sheet in, or "
+        "when something went wrong. The Measure tab's log shows what the "
+        "i1iSis does, and the app log keeps every command and answer (never "
+        "the serial number).\n\n"
+        "**This is a first try.** It was built from recordings of one i1iSis "
+        "XL and has not yet measured on a real i1iSis. ChromIQ sends only "
+        "commands it has seen in those recordings, never writes anything "
+        "into the i1iSis, and keeps the reading head inside the sheet's "
+        "area. Another model or firmware is tried with the closest settings, "
+        "and the app log says so. The readings are turned into spectra by "
+        "ChromIQ's own calculation.\n\n"
+        "Stop ends after the row being read and feeds the sheet out. To stop "
+        "at once, switch the i1iSis off at its power switch.\n\n"
+        "**Off (the default):** START on an i1iSis chart shows the steps for "
+        "measuring it in i1Profiler, exactly as before.")
 
 
 def isis_consent_text() -> str:

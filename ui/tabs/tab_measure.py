@@ -8996,6 +8996,206 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             "be read. The window says what you can do."))
         return True
 
+    # ---- the i1iSis drive (Beta sub-option, a first try, 2026-12-04) -------
+    def _started_the_isis_drive(self) -> bool:
+        """True when START is answered by ChromIQ driving the i1iSis: the
+        i1iSis Beta on, its sub-option "Measure with the i1iSis from ChromIQ"
+        ticked, the loaded chart an i1iSis chart with its side file. The hand
+        path's guards first (a run that exists, the laid-out chart, the
+        replace question); the measurement is written beside the chart only
+        when every patch is read, and the one it replaces is archived then,
+        as on the hand path. Basti, 2026-12-04: no step-by-step mode, the
+        regular interface with pop-ups where the person must act."""
+        from workflow.isis.support import isis_enabled
+        if not isis_enabled() or not self._ti1_path:
+            return False
+        try:
+            from workflow.isis.drive.support import drive_enabled
+            if not drive_enabled(self._settings):
+                return False
+            from workflow.isis.support import chart_names_isis, read_side_file
+            chart = self._chart_file_for(self._ti1_path)
+            if chart_names_isis(chart) is not True:
+                return False
+            side = read_side_file(chart)
+        except Exception:      # noqa: BLE001 - never block a read on this
+            log.debug("i1iSis drive: chart not read", exc_info=True)
+            return False
+        if not side:
+            return False
+        if self._runner.is_running or getattr(self, "_isis_drive", None) is not None \
+                or getattr(self, "_table_window", None) is not None:
+            return True
+        if self._blocked_by_new_run() or self._blocked_by_missing_chart_file():
+            return True
+        from ui.i1io_table_window import table_place
+        run = table_place(Path(chart))
+        if run is None:
+            return False
+        if run.run_type == "verification":
+            block = self._verification_guard()
+            if block:
+                self._show_verification_guard(block)
+                return True
+        if self._read_builds_on_existing():
+            # this first try reads a whole chart; it cannot add to readings
+            self._log.appendPlainText(tr(
+                "Measurement not started: measuring with the i1iSis from "
+                "ChromIQ reads the whole chart and cannot add to the readings "
+                "you have. Untick \"Refine / resume existing measurement "
+                "(-r)\" to read the chart again."))
+            return True
+        if not self._snapshot_verification_chart():
+            return True
+        if not self._confirm_replacing_measurement():
+            return True
+        self.save_target_settings()
+        from core.file_manager import CACHE_DIRNAME
+        from ui.isis_drive_window import IsisDrive
+        cache = Path(chart).parent / CACHE_DIRNAME
+        out_tmp = cache / "isis-measurement.ti3"
+        try:
+            if out_tmp.exists():
+                out_tmp.unlink()
+        except OSError:
+            pass
+        self._isis_run_type = run.run_type
+        self._verify_run = run.run_type == "verification"
+        self._guided_refinement_active = False
+        self._table_refining = False
+        self._isis_quit_after = False
+        self._isis_out_tmp = out_tmp
+        self._isis_side = side
+        drive = IsisDrive(chart, side, out_tmp, cache, parent=self)
+        drive.said.connect(self._on_isis_said)
+        drive.asked.connect(self._on_isis_asked)
+        drive.ended.connect(self._on_isis_drive_ended)
+        self._isis_drive = drive
+        self._set_settings_enabled(False)
+        self._start_btn.setEnabled(False)
+        for b in (getattr(self, "_guided_btn", None), getattr(self, "_manual_btn", None),
+                  getattr(self, "_import_btn", None)):
+            if b is not None:
+                b.setEnabled(False)
+        self._stop_btn.setEnabled(True)
+        self.measurement_active.emit(True)
+        self._log.appendPlainText(tr(
+            "Measuring with the i1iSis (beta, a first try): ChromIQ drives the "
+            "i1iSis itself. A window opens when you need to do something; this "
+            "log shows what the i1iSis does. Stop ends after the row it is "
+            "reading. To stop it at once, switch the i1iSis off at its power "
+            "switch."))
+        try:
+            from core.app_log import line
+            line("isis drive start", run_type=run.run_type,
+                 pages=int(side.get("pages") or 1),
+                 patches=int(side.get("patches") or 0))
+        except Exception:      # noqa: BLE001
+            pass
+        drive.start()
+        return True
+
+    def _on_isis_said(self, text: str) -> None:
+        # the drive wrote it to the app log itself
+        self._log.append_logged_elsewhere(str(text))
+        self._log.ensureCursorVisible()
+
+    def _on_isis_asked(self, kind: str, kw: dict) -> None:
+        from ui.isis_drive_window import question
+        drive = getattr(self, "_isis_drive", None)
+        if drive is None:
+            return
+        try:
+            value = question(self, kind, kw, getattr(self, "_isis_side", {}) or {},
+                             _TAB_COLOR)
+        except Exception:      # noqa: BLE001 - a question that fails is a no
+            log.exception("i1iSis: the question could not be shown")
+            value = False
+        try:
+            from core.app_log import line
+            line("isis drive answer", question=kind, answer=value)
+        except Exception:      # noqa: BLE001
+            pass
+        drive.answer(value)
+
+    def _on_isis_drive_ended(self, ending) -> None:
+        """The worker let go of the i1iSis: unlock the tab, file a complete
+        measurement where the hand path files one, say any other ending."""
+        drive, self._isis_drive = getattr(self, "_isis_drive", None), None
+        if drive is not None:
+            drive.deleteLater()
+        self._set_settings_enabled(True)
+        self._start_btn.setEnabled(True)
+        self._stop_btn.setEnabled(False)
+        for b in (getattr(self, "_guided_btn", None), getattr(self, "_manual_btn", None),
+                  getattr(self, "_import_btn", None)):
+            if b is not None:
+                b.setEnabled(True)
+        self.measurement_active.emit(False)
+        try:
+            from core.app_log import line
+            line("isis drive end", kind=ending.kind, measured=ending.measured,
+                 expected=ending.expected, first_try_model=ending.first_try_model)
+        except Exception:      # noqa: BLE001
+            pass
+        if getattr(self, "_isis_quit_after", False):
+            self._isis_quit_after = False
+            # the measurement is not filed on a quit unless it is complete
+            if ending.kind == "done":
+                self._isis_file(ending, quiet=True)
+            QTimer.singleShot(0, self.window().close)
+            return
+        if ending.kind == "done":
+            self._isis_file(ending)
+            return
+        if ending.kind == "cancelled":
+            self._log.appendPlainText(tr(
+                "Measurement not started: no sheet was laid into the i1iSis."))
+        elif ending.kind == "declined_device":
+            self._log.appendPlainText(tr(
+                "Measurement not started: nothing was sent to the unknown "
+                "X-Rite device."))
+        from ui.isis_drive_window import ending_window
+        ending_window(self, ending, _TAB_COLOR)
+
+    def _isis_file(self, ending, quiet: bool = False) -> None:
+        """A complete i1iSis measurement into the run, as a chartread .ti3
+        is: the one it replaces archived first, then the hand path's own
+        finishing code by run type."""
+        tmp = Path(getattr(self, "_isis_out_tmp", "") or "")
+        if self._ti1_path is None or not tmp.is_file():
+            self._log.appendPlainText(tr(
+                "[ERROR] The i1iSis measurement file was not found, so nothing "
+                "was saved."))
+            return
+        dest = Path(self._ti1_path).with_suffix(".ti3")
+        self._archive_measurement_before_replacing()
+        try:
+            import os as _os
+            _os.replace(tmp, dest)
+        except OSError as exc:
+            self._log.appendPlainText(tr(
+                "[ERROR] The i1iSis measurement could not be saved: {why}").format(
+                    why=exc))
+            return
+        if getattr(self, "_isis_run_type", "profile") == "verification":
+            self._verify_run = False
+            self._finalize_verification(dest, quiet=quiet)
+            return
+        self._log.appendPlainText(
+            "\n" + tr("[OK] Measurement complete.") + f"\nSaved: {dest}")
+        self._log.ensureCursorVisible()
+        self.measure_finished.emit(dest)
+        if quiet:
+            return
+        is_cal = (getattr(self, "_isis_run_type", "profile") == "calibration"
+                  and bool(self._settings.get("calibration_mode", False)))
+        if self._settings.get("averaging_enabled", False) and not is_cal:
+            self._handle_measure_complete(dest)
+        else:
+            self._isis_done_n = int(ending.measured)
+            self._show_all_stripes_done(table=True)
+
     def _refused_as_an_isis_chart(self) -> bool:
         """True, with M-ISIS-NOT-YET shown, when i1iSis charts are on and the
         loaded chart is an i1iSis chart. Reads the chart's header only while
@@ -10769,6 +10969,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # instrument, so Start explains the i1Profiler way (M-ISIS-NOT-YET)
         # BEFORE anything is recovered, armed or written. Off, nothing is
         # read here (`_blocked_by_unusable_target_instrument` says it).
+        # An X-Rite i1iSis chart with "Measure with the i1iSis from ChromIQ"
+        # on (a sub-option of the i1iSis Beta, a first try): ChromIQ drives
+        # the i1iSis itself. Off, nothing of the drive is read or imported.
+        if self._started_the_isis_drive():
+            return
         if self._refused_as_an_isis_chart():
             return
         # A Barbieri Spectro 100xy chart with its Beta on: ChromIQ cannot talk
@@ -12297,6 +12502,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 pass
             self._stop_fd9_measurement()
             return
+        drive = getattr(self, "_isis_drive", None)
+        if drive is not None:
+            # the i1iSis drive: Stop ends after the row it is reading, and the
+            # sheet is fed out (no abort command is known)
+            drive.request_stop()
+            self._stop_btn.setEnabled(False)
+            self._log.appendPlainText(tr(
+                "Stopping: the i1iSis finishes the row it is reading, then "
+                "feeds the sheet out."))
+            return
         win = getattr(self, "_table_window", None)
         if win is not None:
             # the i1iO table's quiet mode: the tab's Stop is the table's Stop
@@ -12335,6 +12550,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return True
         if getattr(self, "_table_window", None) is not None:
             return True
+        if getattr(self, "_isis_drive", None) is not None:
+            return True
         return bool(getattr(self, "_session_live", False)) and \
             bool(self._runner.is_running)
 
@@ -12365,6 +12582,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         """
         if not self.a_measurement_is_running():
             return True
+        drive = getattr(self, "_isis_drive", None)
+        if drive is not None:
+            # THE i1iSis DRIVE: never killed in the middle of a step. Stop,
+            # and ChromIQ closes itself once the sheet is fed out and the USB
+            # let go (`_on_isis_drive_ended`)
+            drive.request_stop()
+            self._isis_quit_after = True
+            self._log.appendPlainText(tr(
+                "ChromIQ closes after the i1iSis has finished the row it is "
+                "reading and fed the sheet out."))
+            self._log.ensureCursorVisible()
+            log.info("quit held: the i1iSis drive ends first")
+            return False
         # THE i1iO TABLE (Beta; review 10, B-1): its own ending, in its own
         # panel, with the same questions as its End measurement and nothing
         # moving without the hands-off GO. The quit waits: the panel quits
@@ -18261,7 +18491,27 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setSpacing(16)
         layout.setContentsMargins(24, 20, 24, 20)
 
-        if table and not refining and not is_cal:
+        # THE i1iSis DRIVE (Beta sub-option, a first try): the same window,
+        # its own words (the i1iSis, not the table, read the chart)
+        isis_n = getattr(self, "_isis_done_n", None) if table else None
+        self._isis_done_n = None
+        if isis_n is not None and not is_cal:
+            import html as _ihtml
+            from workflow import measurement_messages as _MMi
+            _it, _ib = _MMi.M_ISIS_DRIVE_DONE.render(
+                n=isis_n, tab=self._profile_tab_name())
+            dlg.setWindowTitle(_it)
+            msg = QLabel(_ihtml.escape(_ib).replace("\n", "<br>"), dlg)
+        elif isis_n is not None:
+            dlg.setWindowTitle(tr("Calibration Measurement Complete"))
+            msg = QLabel(tr(
+                "<b>The i1iSis has read every patch of your calibration chart, "
+                "and the measurement is saved.</b><br><br>"
+                "The next step is to turn it into a <b>calibration file "
+                "(.cal)</b>: click <b>Create Calibration File</b> to go directly "
+                "to the <b>{tab}</b> tab, where the file path is already filled "
+                "in and ready to go.").format(tab=self._profile_tab_name()), dlg)
+        elif table and not refining and not is_cal:
             dlg.setWindowTitle(tr("All Patches Read"))
             msg = QLabel(tr(
                 "<b>The table has read every patch of your chart, and the "

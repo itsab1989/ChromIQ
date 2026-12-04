@@ -2086,6 +2086,109 @@ M_ISIS_CUSTOM_PAGE_NOTE = ("i1Profiler shows this chart's page as a custom "
                            "i1Profiler expect exactly the sheet ChromIQ "
                            "printed. Feed your printed sheet as usual.\n")
 
+# ---- driving the i1iSis from ChromIQ (Beta sub-option, first try, issue 219) ----
+
+_ISIS_DRIVE_INSERT = (
+    "The i1iSis is ready. Lay page {page} of {pages} of this chart into "
+    "the i1iSis as printed: the bar end first, against the left guide. "
+    "Then press Continue: the i1iSis takes the sheet in, reads it row by "
+    "row, and feeds it back out at the end. This takes about {minutes} "
+    "minutes.\n\n"
+    "This is a first try of ChromIQ driving the i1iSis. To stop it at "
+    "once, switch the i1iSis off at its power switch. Stop in the Measure "
+    "tab stops it after the row it is reading and feeds the sheet out.")
+M_ISIS_DRIVE_INSERT = _m(
+    "M-ISIS-DRIVE-INSERT",
+    "Lay the sheet into the i1iSis",
+    _ISIS_DRIVE_INSERT,
+    approved=False,
+    body_one=_ISIS_DRIVE_INSERT.replace(
+        "Lay page {page} of {pages} of this chart into the i1iSis as "
+        "printed", "Lay the printed chart into the i1iSis"),
+    count_key="pages")
+
+M_ISIS_DRIVE_MODEL_WIDTH = _m(
+    "M-ISIS-DRIVE-MODEL-WIDTH",
+    "How wide a sheet does this i1iSis take?",
+    "ChromIQ found an i1iSis it has not driven before (USB id {usb_id}, "
+    "firmware {firmware}). It will measure with what it learned on the "
+    "i1iSis XL, as a first try.\n\n"
+    "So that the reading head never goes further than this model can, "
+    "please say how wide a sheet it takes. If you are not sure, choose the "
+    "narrower one: a chart that fits it is read the same way.\n\n"
+    "Please send the app log afterwards, so this model can get its own "
+    "settings.",
+    approved=False)
+
+M_ISIS_DRIVE_OTHER_DEVICE = _m(
+    "M-ISIS-DRIVE-OTHER-DEVICE",
+    "Is this an i1iSis?",
+    "ChromIQ found an X-Rite device on USB that it does not know (USB id "
+    "{usb_id}). If it is an i1iSis, press It is an i1iSis, and ChromIQ "
+    "tries it with what it learned on the i1iSis XL. If it is something "
+    "else, press Cancel: nothing is sent to it.",
+    approved=False)
+
+M_ISIS_DRIVE_NOT_FOUND = _m(
+    "M-ISIS-DRIVE-NOT-FOUND",
+    "ChromIQ cannot reach the i1iSis",
+    "No X-Rite i1iSis could be opened on USB ({detail}). Check that it is "
+    "switched on and connected, and that no other program is using it "
+    "(i1Profiler, for example, keeps it while it is open). Then press "
+    "START MEASUREMENT again.\n\n"
+    "Nothing was sent to the i1iSis.",
+    approved=False)
+
+#: {what} of M-ISIS-DRIVE-ENDED, by the step's fault (plain strings, tr())
+ISIS_DRIVE_WHAT = {
+    "timeout": "The i1iSis did not answer in time.",
+    "answer": "The i1iSis answered in a way ChromIQ does not know yet.",
+    "position": "The i1iSis did not arrive where ChromIQ sent it. The "
+                "sheet may be stuck or laid in crooked.",
+    "white": "The i1iSis's lamp reading is outside what ChromIQ has seen "
+             "before.",
+    "bar": "ChromIQ could not find this chart on the sheet. Check that it "
+           "is the chart loaded in ChromIQ, laid in straight, bar end "
+           "first.",
+    "link": "The USB connection to the i1iSis was lost.",
+    "forbidden": "ChromIQ stopped before a movement it does not allow.",
+    "incomplete": "Not every patch of the chart could be read.",
+    "other": "Something unexpected happened, so ChromIQ ended the "
+             "measurement.",
+}
+
+M_ISIS_DRIVE_ENDED = _m(
+    "M-ISIS-DRIVE-ENDED",
+    "The i1iSis measurement ended",
+    "{what}\n\n"
+    "ChromIQ stopped the i1iSis, switched its lamp off and fed the sheet "
+    "back out as far as it could. Nothing was saved as a measurement.\n\n"
+    "If the sheet is still inside, switch the i1iSis off and on again and "
+    "press START MEASUREMENT: the i1iSis feeds a sheet left inside back "
+    "out when ChromIQ starts it. If that does not free it, open the i1iSis "
+    "as its manual describes. Never pull a sheet out by force.\n\n"
+    "Please send the app log: it shows every step.",
+    approved=False)
+
+M_ISIS_DRIVE_STOPPED = _m(
+    "M-ISIS-DRIVE-STOPPED",
+    "Measurement stopped",
+    "The i1iSis stopped after the row it was reading and fed the sheet back "
+    "out. {n} of {total} patches were read. They are not saved as a "
+    "measurement: this first try saves only a whole chart.\n\n"
+    "Press START MEASUREMENT to read the chart again.",
+    approved=False)
+
+M_ISIS_DRIVE_DONE = _m(
+    "M-ISIS-DRIVE-DONE",
+    "All patches read",
+    "The i1iSis has read every patch of your chart ({n} patches), and the "
+    "measurement is saved.\n\n"
+    "The readings were turned into spectra by ChromIQ itself, a first try. "
+    "If anything in the measurement looks wrong, please send the app log.\n\n"
+    "Click Go to {tab} Tab to go straight to that tab, the next step.",
+    approved=False)
+
 #: Start pressed on an X-Rite i1iSis chart while the Beta is off.
 _ISIS_SUPPORT_OFF_TEXT = (
     "This chart was made for the X-Rite i1iSis with the Beta option "
