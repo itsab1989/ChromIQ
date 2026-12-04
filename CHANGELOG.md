@@ -1,5 +1,29 @@
 # Changelog
 
+## v4.3.90
+
+**"Use instrument margins" now works the same for every instrument: the margin boxes are what the chart is built from, and a saved chart keeps its margins. Fixes for the i1iSis and Barbieri chart Betas from a check against the lessons of 4.3.89.**
+
+### Changed
+
+- **Use instrument margins, every instrument:** the four margin boxes are what the chart is built from. A chart you open keeps the margins it was saved with. The boxes copy your Preferences > Instrument Limits row when you tick the box, choose another instrument or paper, change the row in Preferences, or start something new (the Chart Layout preset, Reset, your saved defaults). The greyed boxes say whether they show your row or numbers saved with the chart. Until now a ticked chart was laid out on today's row when it was opened, whatever its boxes showed; the i1iO has worked the new way since 4.3.89. A ticked chart saved before its row was changed now builds with its saved margins.
+- **Preferences > Instrument Limits:** a row you have not set shows the built-in values that "Use instrument margins" uses (it showed 0 / 0 / 0 / 0). Nothing is stored until you change a number. A changed row reaches ticked margin boxes as soon as Preferences closes.
+- **i1iSis chart (Beta):** T, B and the sheet text's font, size, bold, italic and alignment are greyed with the reason (the i1iSis prints its own texts in its name line).
+- **Barbieri Spectro 100xy chart (Beta):** "Mode" (one entry) is greyed with its reason, and "Check patches at the corners" is greyed on a calibration run.
+- **Default charts of every instrument are unchanged.**
+
+### Fixed
+
+- **Barbieri Spectro 100xy chart (Beta):** strip letters switched on with Size "auto" printed 0.34 mm tall. They now start from 3 mm, fit the column and the space above the first row, and Line distance is measured from the letters' ink (1.0 mm printed as 0.43 mm). When they cannot fit, the chart says so. Strip letters stay off by default.
+- **i1iSis chart (Beta):** Line distance under the strip letters is measured from their ink (it was up to 0.21 mm more).
+- **Barbieri Spectro 100xy chart (Beta):** when Gateway's limit of 99 patches across or down leaves part of the page empty, the Right or Bottom margin box is outlined in red and says by how much.
+- **Labels:** the first change to the label style (for example Bold) shows in the auto-update preview at once. A greyed Bold or Italic says why.
+
+### Known issues
+
+- The new texts are proposed and wait for approval, as usual.
+- The "Use instrument margins" change replaces an earlier agreed behaviour (#93); the specification marks it as awaiting confirmation.
+
 ## v4.3.89
 
 **The i1iO table chart layout, corrected from Knut's check of 4.3.88: strip letters keep the line distance, margins are the numbers in their boxes, greyed choices look greyed, and old i1iO charts can take the current layout.**
