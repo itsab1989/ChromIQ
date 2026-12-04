@@ -505,6 +505,13 @@ CLIP_BORDER = Fact(False, "ours: the owner's ruling, off by default", OURS)
 #: would hold next to nothing.
 CLIP_MIN_MM = Fact(20.0, "ours: 10 mm of content past the 10 mm text edge",
                    OURS)
+#: …and since rule version 2 (Knut, 2026-12-04, point 5; Basti's ruling Q3):
+#: the narrowest band every other chart allows. Its content starts at "T"
+#: (4 mm by default) since rule 1, not at 10 mm, and the table holds the
+#: sheet itself, so the band holds no clip; 20 mm stays for older saves.
+#: (A plain number, not a Fact: every Fact is written into each chart's
+#: sidecar, and a chart of rule 0 or 1 must keep its bytes.)
+CLIP_MIN_RULE2_MM = 10.0
 #: The band's content keeps this far from the page's top and bottom edges
 #: (the table's right and left edges), as the name line does.
 CLIP_EDGE_MM = Fact(10.0, "ours: = TEXT_EDGE_MM, past every printer edge "

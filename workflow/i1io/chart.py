@@ -94,7 +94,11 @@ READ_RECIPE_FIELDS = frozenset((
     "i1io_hex", "i1io_hex_turned", "i1io_instr_margins",
     # the redesign (step 5): T and Sides are the chart's own on a landscape
     # recipe (T the patch numbers' edge, Sides the strip letters' limit)
-    "text_edge_top_mm", "text_edge_clip_mm"))
+    "text_edge_top_mm", "text_edge_clip_mm",
+    # Knut's check of 4.3.90 (rule 2): the layout summary at the bottom, the
+    # clip border at the top or the bottom, the clip text's Alignment and its
+    # centring on the logo's letters
+    "stamp_command", "clip_side", "clip_text_align", "clip_text_rule"))
 
 
 def comparable_recipe_values(d: dict) -> dict:
@@ -165,6 +169,26 @@ LIMITS_NOW = 2
 #: A chart begun on the i1iO now carries 1; every save up to 4.3.84 none.)
 MARGIN_RULE_KEY = "i1io_rules"
 MARGIN_RULE_NOW = 1
+#: RULE VERSION 2 (Knut's check of 4.3.90, 2026-12-04): what a chart begun on
+#: the i1iO gets from now on. On top of rule 1 (MARGIN_RULE_NOW, which stays
+#: the threshold of the margin rule):
+#:
+#: * "Prioritise chart area" on a honeycomb honours "Calculation method" and
+#:   "Minimum patch width" (`hex_area_size_mm`, point 2);
+#: * the clip border may be as narrow as on every other chart, 10 mm
+#:   (`clip_width_of`, point 5);
+#: * "Logo move" X and Y move the logo along the landscape page's width and
+#:   height (`left_layout.upright_kwargs`, point 7);
+#: * with a clip border the patch numbers stand next to the patches, not at the
+#:   band's edge (`left_layout.WIRING`, point 9);
+#: * the bottom edge carries the standard Sheet text and the layout summary
+#:   instead of the fixed line with the chart's name, and the clip border may
+#:   run along the bottom (point 3).
+#:
+#: A recipe of rule 0 or 1 builds exactly as it did (L1 of the guide).
+RULES_V2 = 2
+#: The rule version a chart begun on the i1iO now gets.
+RULES_NOW = RULES_V2
 #: "Use instrument margins" ticked for an i1iO chart (Preferences > Instrument
 #: Limits > the i1iO row, `instrument_margins_mm`). Its own field: the shared
 #: `use_instrument_margins`, which `default_recipe` and Guided write True, was
@@ -686,6 +710,27 @@ def hex_area_size_mm(kw: dict) -> "float | None":
         return None
     (alo, ahi), (clo, chi) = F.patch_limits_mm()
     lo, hi = max(alo, clo), min(ahi, chi)
+    cols = rows = 0
+    if _rules_of(kw) >= RULES_V2:
+        # RULE 2 (Knut, 2026-12-04, point 2): the honeycomb follows the
+        # calculation method, as every area-first chart does
+        # (`area_fit.derive_area_patch_size`): "By patch width" makes the
+        # minimum a floor that grows to fill the area (a count the floor
+        # cannot hold on one page takes more pages); "By columns/rows"
+        # gives the largest hexagon with at least the strips and the patches
+        # per strip asked for. Rule 1 ignored both.
+        if str(kw.get("area_method") or "by_width") == "by_grid":
+            try:
+                cols = max(0, int(kw.get("area_cols") or 0))
+                rows = max(0, int(kw.get("area_rows") or 0))
+            except (TypeError, ValueError):
+                cols = rows = 0
+        else:
+            try:
+                min_w = float(kw.get("area_min_patch") or 0.0)
+            except (TypeError, ValueError):
+                min_w = 0.0
+            lo = min(hi, max(lo, min_w))
     base = {k: v for k, v in kw.items() if k != "area_target_count"}
     base.update(layout_mode="patch_first", instrument="IO2")
     w, h = pieces.piece_mm_of(base)
@@ -694,6 +739,10 @@ def hex_area_size_mm(kw: dict) -> "float | None":
         try:
             g = instruments.geom_from_build_kwargs({**base, "patch_w": size,
                                                     "patch_h": size})
+            if cols or rows:
+                lay = geometry.compute(g, w, h, 100_000)
+                return ((not cols or lay.strips_per_page >= cols)
+                        and (not rows or lay.pprow >= rows))
             return geometry.patches_per_sheet(g, w, h) >= n
         except geometry.LayoutError:   # (a strip of it does not fit at all)
             return False
@@ -807,7 +856,10 @@ def fixed_build_kwargs(kw: dict) -> dict:
                 # upright left) the band and its brackets' clearance are
                 # reserved when the typed margin is narrower; the panel
                 # outlines the smaller box in red
-                l0 = max(l0, least[3])
+                if clip_on_right(kw):
+                    r0 = max(r0, least[1])     # rule 2: the band at the bottom
+                else:
+                    l0 = max(l0, least[3])
             page_h = page_height_of(kw)
             if page_h is not None:
                 t0, b0 = F.run_ends_mm(page_h, t0, b0, run=run_of_kw(kw))
@@ -920,7 +972,9 @@ def fixed_build_kwargs(kw: dict) -> dict:
         # without the band is built exactly as before.
         mode = str(kw.get("clip_content_mode") or "off")
         out.update(
-            clip_band=clip, clip_border_width=clip, clip_side="left",
+            clip_band=clip, clip_border_width=clip,
+            # rule 2: along the landscape bottom, the upright RIGHT edge
+            clip_side="right" if clip_on_right(kw) else "left",
             clip_content_mode=mode if mode != "off" else "notes",
             text_edge_top=F.CLIP_EDGE_MM.value,
             # the content's bottom end where it was in 4.3.79 (clear of
@@ -943,6 +997,9 @@ def fixed_build_kwargs(kw: dict) -> dict:
             # rule 1: the numbers' air to that content (Knut: 1 mm)
             out["row_label_clip_clearance_mm"] = _mm(kw.get(NUMBERS_CLEAR_KEY),
                                                      CLIP_TO_NUMBERS_MM)
+        if kw.get(NUMBERS_HUG_KEY):
+            from workflow.layout_engine.raster import ROW_LABELS_HUG_PATCHES
+            out[ROW_LABELS_HUG_PATCHES] = True
         if kw.get(CLIP_FLOOR_IS_WIDTH_KEY):
             # …kept from the content's INK wherever it ends (answer 5): with
             # T far down the band the content can reach past the band's inner
@@ -976,10 +1033,15 @@ def table_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
         gap = BRACKET_GAP_ACROSS_SQUARE_MM
         side = round(edge + gap + BRACKET_LINE_MM + 0.05, 2)
     left = side
+    right = side
     clip = clip_width_of(kw)
     if clip > 0:
-        left = max(left, round(clip + gap + BRACKET_LINE_MM + 0.05, 2))
-    return ends, side, ends, left
+        need = round(clip + gap + BRACKET_LINE_MM + 0.05, 2)
+        if clip_on_right(kw):
+            right = max(right, need)
+        else:
+            left = max(left, need)
+    return ends, right, ends, left
 
 
 def offset_fit_margins_mm(kw: dict, asked, least
@@ -1043,11 +1105,21 @@ def least_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
     margins with this, and Manual's margin boxes offer nothing below it."""
     kw = as_upright(kw)    # a Left chart's landscape words: its 4.3.83 form
     labels = label_wishes(kw)
+    on_right = clip_on_right(kw)
     top, right, bottom, left = F.margins_mm(
         labels.rows, labels.size, numbers=labels.columns,
-        brackets=reserves_bands(kw), clip_mm=clip_width_of(kw),
+        brackets=reserves_bands(kw),
+        clip_mm=0.0 if on_right else clip_width_of(kw),
         letter_band=letter_band_for(labels), numbers_edge=numbers_edge_of(kw),
         hex_clear=hex_clear_of(kw))
+    if on_right and clip_width_of(kw) > 0:
+        # rule 2: the band along the landscape bottom (the upright right),
+        # the corner brackets beside the last patches clear of it
+        gap = (BRACKET_GAP_MM if hex_of(kw) else BRACKET_GAP_ACROSS_SQUARE_MM)
+        right = max(right, round(clip_width_of(kw)
+                                 + (gap + BRACKET_LINE_MM + 0.05
+                                    if marked_of(kw) else F.LABEL_CLEAR_MM.value),
+                                 2))
     if kw.get("sheet_text_bottom_mm") is not None:
         # rule 1 (Knut, answer 6): the Sheet text stands B from the page's bottom
         # edge (the upright right edge); the margin there keeps its room, the
@@ -1164,6 +1236,23 @@ def base_margins_mm() -> "tuple[float, float, float, float]":
     return tuple(float(v) for v in F.margins_mm())
 
 
+def base_margins_hex_mm() -> "tuple[float, float, float, float]":
+    """The built-in values of the i1iO's patch-by-patch row (top, right, bottom,
+    left, upright page; Knut's check of 4.3.90, point 9): the margins of a
+    default honeycomb chart of the new margin rule (`table_facts.margins_mm`
+    with *hex_clear*): no blank paper before and after the strips, only the
+    printer's edge, 1 mm of clear paper for the corner brackets, the strip
+    letters and the patch numbers."""
+    return tuple(float(v) for v in F.margins_mm(hex_clear=True))
+
+
+def base_margins_hex_landscape_mm() -> "tuple[float, float, float, float]":
+    """`base_margins_hex_mm` as the landscape chart shows them."""
+    from workflow.layout_engine.page_frame import landscape_margins_of_upright
+    return tuple(float(v) for v in landscape_margins_of_upright(
+        base_margins_hex_mm()))
+
+
 def base_margins_landscape_mm() -> "tuple[float, float, float, float]":
     """`base_margins_mm` as the landscape chart shows them (top, right,
     bottom, left as the preview and the table show the sheet): the values of
@@ -1188,6 +1277,13 @@ def instrument_margins_mm(kw: dict, row: "dict | None" = None
     # honeycomb any more; the numbers in the boxes are what the build uses.
     base = base_margins_mm()
     row = row or {}
+    if hex_clear_of(kw):
+        # A HONEYCOMB TAKES THE PATCH-BY-PATCH ROW (Knut's check of 4.3.90,
+        # point 9): read patch by patch, it has no blank paper before and
+        # after its strips (`core.settings.I1IO_HEX_LIMITS_KEY`)
+        base = base_margins_hex_mm()
+        hx = row.get("hex") if isinstance(row.get("hex"), dict) else None
+        row = hx if hx is not None else {}
     # AN OLD SAVE (rule 0) SHOWS WHAT ITS BUILD USES (review S4): 4.3.88's
     # formula, the row plus what the chart's options need, which is the floor
     # the 4.3.83 build lays it out on; the row copied would be numbers the
@@ -1361,6 +1457,10 @@ LETTERS_ALIGN_EDGE_KEY = "i1io_letters_align_edge_mm"
 #: Absent on an old save and on charts of 4.3.86 to 4.3.88's "Left at Sides".
 LETTER_COLUMN_KEY = "i1io_letter_column"
 NUMBERS_CLEAR_KEY = "i1io_numbers_clear_mm"
+#: Rule 2 (Knut's check of 4.3.90, point 9): with a clip border, the patch
+#: numbers stand `table_facts.ROW_LABEL_GAP_MM` from the patches
+#: (`raster.ROW_LABELS_HUG_PATCHES`); rule 1 stood them at the band's edge.
+NUMBERS_HUG_KEY = "i1io_numbers_hug"
 CLIP_FLOOR_IS_WIDTH_KEY = "i1io_clip_floor_is_width"
 
 
@@ -1457,6 +1557,15 @@ def side_file_is_hex(sheet: "dict | None") -> bool:
 CLIP_KEY = "i1io_clip_border"
 
 
+def clip_on_right(kw: dict) -> bool:
+    """Whether the clip border of the i1iO chart *kw* (upright words) runs down
+    the upright page's RIGHT edge: the landscape sheet's BOTTOM (rule 2, Knut's
+    check of 4.3.90, point 3; `left_layout.upright_kwargs` turns "bottom"
+    into "right"). Every older chart has it on the left (the top)."""
+    return (margin_rule_of(kw) >= RULES_V2
+            and str(kw.get("clip_side") or "") == "right")
+
+
 def clip_width_of(kw: dict) -> float:
     """The clip border's width in mm when *kw* asks for one (CLIP_KEY), at
     least `table_facts.CLIP_MIN_MM`; 0.0 when it is off (the default)."""
@@ -1467,6 +1576,10 @@ def clip_width_of(kw: dict) -> float:
         width = float(kw.get("clip_border_width") or 26.0)
     except (TypeError, ValueError):
         width = 26.0
+    if margin_rule_of(kw) >= RULES_V2:
+        # rule 2 (Knut, 2026-12-04, point 5; Basti's ruling Q3): as narrow as
+        # on every other chart; the content shrinks with the band
+        return max(width, F.CLIP_MIN_RULE2_MM)
     return max(width, F.CLIP_MIN_MM.value)
 
 
@@ -1493,19 +1606,26 @@ def clip_area(geom, w: float, h: float
     edge to the band's inner edge, or None without one."""
     from workflow.layout_engine import geometry
     area = geometry.clip_area_mm(geom, h, w)
-    band = clip_band_mm(geom)
+    band = clip_band_mm(geom, w)
     if area is None or band is None:
         return None
     x, y, aw, ah = area
+    if getattr(geom, "clip_side", "left") == "right":
+        return (min(band[0], x), y, band[1], y + ah)
     return (band[0], y, max(band[1], x + aw), y + ah)
 
 
-def clip_band_mm(geom) -> "tuple[float, float] | None":
+def clip_band_mm(geom, w: "float | None" = None
+                 ) -> "tuple[float, float] | None":
     """``(x0, x1)`` on the page of the clip border *geom* lays out (the paper
-    edge to its width), or None without one."""
+    edge to its width), or None without one. A band on the right edge (rule 2,
+    the landscape bottom) needs the page width *w*."""
     if float(getattr(geom, "lbord", 0.0) or 0.0) <= 0:
         return None
-    return (0.0, float(geom.lbord) + float(geom.border))
+    width = float(geom.lbord) + float(geom.border)
+    if (getattr(geom, "clip_side", "left") == "right" and w is not None):
+        return (float(w) - width, float(w))
+    return (0.0, width)
 
 #: The build-kwargs key for Manual's "Patch area alignment" chosen for the
 #: i1iO (`Recipe.i1io_align`); absent or "" = the i1iO's own default.
@@ -1852,9 +1972,56 @@ def check_maxima(layout, hexagonal: bool = False) -> None:
             refuse(_mm._I1IO_OVER_PER_SHEET, count, m["per_page"])
 
 
+#: Preferences > Printing: the edge the person's printer leaves unprinted, in
+#: mm (Basti's ruling Q4 of 2026-12-04). The table's checks warn when a corner
+#: bracket or a patch comes closer to the paper's edge than this.
+PRINTER_EDGE_SETTING = "printer_unprinted_edge_mm"
+
+
+def printer_edge_mm() -> float:
+    """"Printer's unprinted edge" from Preferences > Printing, in mm; the
+    built-in `table_facts.PRINTER_EDGE_MM` (5 mm) when it was never set or
+    cannot be read."""
+    try:
+        from core.settings import AppSettings
+        v = AppSettings().get(PRINTER_EDGE_SETTING, None)
+        if v in (None, ""):
+            return F.PRINTER_EDGE_MM.value
+        return max(0.0, float(v))
+    except Exception:      # noqa: BLE001 - the built-in edge
+        return F.PRINTER_EDGE_MM.value
+
+
+#: The margin box (landscape sheet) each upright paper edge belongs to: the
+#: upright left edge is the landscape top, its top the landscape right, its
+#: right the landscape bottom, its bottom the landscape left
+#: (`page_frame.landscape_margins_of_upright`).
+_LANDSCAPE_BOX = {"left": "Top", "top": "Right", "right": "Bottom",
+                  "bottom": "Left"}
+_UPRIGHT_BOX = {"left": "Left", "top": "Top", "right": "Right",
+                "bottom": "Bottom"}
+
+
+def near_edges(rects, w: float, h: float, e: float,
+               landscape: bool) -> "list[tuple[str, float]]":
+    """``(margin box name in English, distance mm)`` for each paper edge that
+    one of *rects* (upright mm) comes closer to than *e*, the closest
+    distance per edge; named as Create Chart's margin boxes are on the sheet
+    as shown (*landscape*: the i1iO's landscape chart)."""
+    names = _LANDSCAPE_BOX if landscape else _UPRIGHT_BOX
+    near: "dict[str, float]" = {}
+    for r in rects:
+        for side, d in (("left", r[0]), ("top", r[1]), ("right", w - r[2]),
+                        ("bottom", h - r[3])):
+            if d < e - 1e-6:
+                near[side] = min(near.get(side, d), d)
+    return [(names[s], max(0.0, d)) for s, d in near.items()]
+
+
 def check_sheet(geom, layout, w: float, h: float,
                 brackets: "bool | list" = True,
-                reach: "float | None" = None) -> "list[str]":
+                reach: "float | None" = None,
+                landscape: bool = False) -> "list[str]":
     """Refuse a layout that could not be printed or read at all, and return
     the reasons a layout is merely risky (Job D, the owner 2026-11-13: "our
     defaults should be safe but advanced users should be able to tweak as
@@ -1889,7 +2056,8 @@ def check_sheet(geom, layout, w: float, h: float,
     if band is not None and (reach is None or reach < 0):
         reach = getattr(geom, "clip_content_reach_mm", None)
         if reach is None or reach < 0:       # not measured: the whole band
-            reach = band[2]
+            reach = (w - band[0] if getattr(geom, "clip_side", "left") == "right"
+                     else band[2])
     for page in range(layout.pages):
         cells = page_patches(geom, layout, w, h, page)
         ink = (bracket_rects_mm(geom, layout, w, h, page)
@@ -1914,24 +2082,23 @@ def check_sheet(geom, layout, w: float, h: float,
         # (one strip, a pale corner) would have them where many printers print nothing, and the
         # aimed point would be missing. Refused in words, as `narrow_strip_notes` refuses. (A
         # honeycomb's brackets hug its block, inside its margins, as since 4.3.74.)
-        e = F.PRINTER_EDGE_MM.value
-        if ink and not geom_is_hex(geom) and any(
-                r[0] < e or r[1] < e or r[2] > w - e or r[3] > h - e for r in ink):
-            # (with Corner brackets chosen, every page has them: the advice to
-            # choose them would name what is chosen, the 4.3.86 test, finding 9)
-            raise I1ioSheetRefused(tr(
-                _mm._I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE if brackets is True
-                else _mm._I1IO_BRACKET_IN_PRINTER_EDGE).format(
-                page=page + 1, mm=f"{e:g}"))
-        # ...NOR A HONEYCOMB'S (challenge S8, 2026-12-01): its brackets hug
-        # its block, which ChromIQ's own margins kept clear of the edge; the
-        # new margin rule lets a margin go below them, so its brackets are
-        # held to the same edge (a honeycomb of the rule records it,
-        # `run_mm_of`; one made before is built as it was)
-        if ink and geom_is_hex(geom) and run_mm_of(geom) < F.RUN_MM.value and any(
-                r[0] < e or r[1] < e or r[2] > w - e or r[3] > h - e for r in ink):
-            raise I1ioSheetRefused(tr(_mm._I1IO_HEX_BRACKET_IN_PRINTER_EDGE).format(
-                page=page + 1, mm=f"{e:g}"))
+        # …NOR A HONEYCOMB'S (challenge S8, 2026-12-01): its brackets hug its
+        # block, which ChromIQ's own margins kept clear of the edge.
+        #
+        # A WARNING THAT NAMES THE MARGIN, NOT A REFUSAL (Knut's check of
+        # 4.3.90, point 9; Basti's ruling Q4, 2026-12-04): the edge is the
+        # PRINTER's, not the table's (the arm reaches every point of the
+        # sheet), so it is a value in Preferences > Printing ("Printer's
+        # unprinted edge", default 5 mm: the same edge as before), and a
+        # bracket inside it is said, with the margin box to make larger and
+        # by how much; the chart is still made. FOR THE SAFETY REVIEW: such a
+        # chart sends the arm to aim at a bracket closer to the paper's edge.
+        e = printer_edge_mm()
+        if ink and (not geom_is_hex(geom) or run_mm_of(geom) < F.RUN_MM.value):
+            for box, have in near_edges(ink, w, h, e, landscape):
+                risky(tr(_mm._I1IO_BRACKET_NEAR_PRINTER_EDGE).format(
+                    page=page + 1, have=f"{have:.1f}", mm=f"{e:g}",
+                    box=tr(box), more=f"{e - have + 0.05:.1f}"))
         if ink:
             legs_refused(geom, layout, w, h, page)
             if not points_far_enough([bracket_points(
@@ -1945,9 +2112,12 @@ def check_sheet(geom, layout, w: float, h: float,
                 raise I1ioSheetRefused(tr(_mm._I1IO_PATCH_IN_CLIP))
         # PATCHES IN THE PRINTER'S EDGE (the new margin rule): said, never
         # refused (ChromIQ's own margins keep every square patch 5 mm in)
-        if not geom_is_hex(geom) and any(
-                c[3] < e - 1e-6 or c[4] < e - 1e-6 or c[5] > w - e + 1e-6
-                or c[6] > h - e + 1e-6 for c in cells):
+        if any(c[3] < e - 1e-6 or c[4] < e - 1e-6 or c[5] > w - e + 1e-6
+               or c[6] > h - e + 1e-6 for c in cells) and (
+                not geom_is_hex(geom) or e > F.PRINTER_EDGE_MM.value + 1e-6):
+            # (a honeycomb's patches, inside its brackets, are said only when
+            # the person's printer edge is wider than the built-in one: its
+            # brackets are said first)
             risky(tr(_mm._I1IO_PATCH_IN_PRINTER_EDGE).format(mm=f"{e:g}"))
         for _x, y_start, y_end, col in scan_strips(cells, run_mm_of(geom)):
             if y_start < edge - 1e-6 or y_end > h - edge + 1e-6:
@@ -1967,7 +2137,12 @@ def check_sheet(geom, layout, w: float, h: float,
                 risky(tr(_mm._I1IO_RUN_INTO_CLIP))
         if band is not None:
             if reach is not None and cells:
-                left = min(c[3] for c in cells)
+                if getattr(geom, "clip_side", "left") == "right":
+                    # rule 2's band at the bottom: the content's reach from
+                    # the right edge against the last strip
+                    left = w - max(c[5] for c in cells)
+                else:
+                    left = min(c[3] for c in cells)
                 if reach > left + 1e-6:
                     raise I1ioSheetRefused(tr(_mm._I1IO_CLIP_CONTENT_NEAR))
                 if reach + F.LABEL_CLEAR_MM.value > left + 1e-6:
@@ -2493,7 +2668,7 @@ def brackets_fit(geom, layout, w: float, h: float, page: int,
     always were; 0: merely on the sheet), off every patch and run, and out of
     the clip border (`check_sheet` refuses a page with brackets off the sheet
     or on a patch)."""
-    band = clip_band_mm(geom)
+    band = clip_band_mm(geom, w)
     cells = page_patches(geom, layout, w, h, page)
     runs = [(col[0][3], y0, col[0][5], y1)
             for _x, y0, y1, col in scan_strips(cells, run_mm_of(geom))]
@@ -3192,7 +3367,8 @@ def sheet_text_line_x(w: float, dpi: int, style: "SheetTextStyle | None",
 
 def text_line_plan(w: float, h: float, full: str, dpi: int,
                    align: str = "", room: "tuple | None" = None,
-                   line_x: "float | None" = None) -> dict:
+                   line_x: "float | None" = None,
+                   wordmark_on: bool = True) -> dict:
     """Where the text line goes on a page, in mm (page x is the table's
     vertical, page y its horizontal, the text running UP the page):
 
@@ -3250,7 +3426,9 @@ def text_line_plan(w: float, h: float, full: str, dpi: int,
 
     full = str(full or "")
     chosen, label = None, full
-    size = F.WORDMARK_MM.value
+    # *wordmark_on* False (rule 2): no logo of its own, only what the Sheet
+    # text asks for (`{logo}`)
+    size = F.WORDMARK_MM.value if wordmark_on else -1.0
     while size >= F.WORDMARK_MIN_MM.value - 1e-9:
         wm = wordmark(size)
         left = room - wm["length"] - (WORDMARK_GAP_MM if full else 0.0)
@@ -3352,7 +3530,8 @@ def styled_line_plan(w: float, h: float, head: str, extra: str, dpi: int,
                      style: SheetTextStyle, align: str = "",
                      room: "tuple | None" = None,
                      line_x: "float | None" = None,
-                     col_x1: "float | None" = None) -> dict:
+                     col_x1: "float | None" = None,
+                     wordmark_on: bool = True) -> dict:
     """`text_line_plan` with the sheet text *extra* set in its own *style*:
     the same room in the right-hand band, the same order (the sheet text is
     shortened first, then the logo shrinks), every part's visual middle on
@@ -3449,7 +3628,7 @@ def styled_line_plan(w: float, h: float, head: str, extra: str, dpi: int,
                 "length": chrom + kern + iq}
 
     chosen = None
-    size = F.WORDMARK_MM.value
+    size = F.WORDMARK_MM.value if wordmark_on else -1.0
     while size >= F.WORDMARK_MIN_MM.value - 1e-9:
         wm = wordmark(size)
         left = room - wm["length"] - WORDMARK_GAP_MM
@@ -3621,7 +3800,7 @@ def free_spots(geom, layout, w: float, h: float, page: int,
           else min(c[3] for c in cells)) - clear
     x0 = edge
     band = clip_band_mm(geom)
-    if band is not None:
+    if band is not None and getattr(geom, "clip_side", "left") != "right":
         # a clip border holds that edge: only the paper past it is free,
         # and with the patch numbers on there is none (they follow it)
         x0 = max(edge, band[1] + clear)
@@ -3968,6 +4147,16 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
     pages = layout.pages
     head, extra = page_line_parts(name, page, pages, sheet_text, text_ctx)
     note = page_note(page, pages, text_ctx)
+    # RULE 2 (Knut's check of 4.3.90, point 3): the bottom edge carries the
+    # standard Sheet text and nothing it did not ask for: no chart name, page
+    # number or logo of its own (a new chart's Sheet text starts as
+    # `I1IO_SHEET_TEXT_DEFAULT`, which prints them, and a person may change
+    # or clear it). Nothing to print is no line, and nothing is said.
+    rule2 = int(getattr(geom, "i1io_rules", 0) or 0) >= RULES_V2
+    if rule2:
+        head = ""
+        if not extra and not note:
+            return left_off_plan(reason=LEFT_OFF_NOTHING)
     # rule 1 (Knut, answer 6): the line is the Sheet text, "B" from the page's
     # bottom edge (the upright page's right edge), on every chart: a honeycomb
     # and a chart without aiming marks too (their margin keeps its room,
@@ -3979,7 +4168,11 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
         cx1 = (w - bottom) if bottom >= 0 else None
         if style is not None and extra:
             plan = styled_line_plan(w, h, head, extra, dpi, style, align,
-                                    room=room, line_x=lx, col_x1=cx1)
+                                    room=room, line_x=lx, col_x1=cx1,
+                                    wordmark_on=not rule2)
+        elif rule2:
+            plan = text_line_plan(w, h, extra, dpi, align, room=room,
+                                  line_x=lx, wordmark_on=False)
         else:
             plan = text_line_plan(w, h, page_line_text(
                 name, page, pages, sheet_text, text_ctx), dpi, align,
@@ -4005,8 +4198,16 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
                          labels, style=style, align=align, note=note)
 
 
+#: The Sheet text a new i1iO chart starts with (rule 2, Basti's ruling Q1 of
+#: 2026-12-04): what the fixed line printed until then, the logo, the chart's
+#: name and the page; a person may change or clear it like any Sheet text.
+I1IO_SHEET_TEXT_DEFAULT = "{logo} {project} {page}"
+
 #: why a rule-1 name line was left off: it would have printed on patches
 LEFT_OFF_ON_PATCHES = "on_patches"
+#: …and a rule-2 bottom line that has nothing to print (the Sheet text
+#: cleared, no summary, no chart notes): no line, and nothing is said
+LEFT_OFF_NOTHING = "nothing"
 
 
 def left_off_plan(note: str = "", reason: "str | None" = None) -> dict:
@@ -4339,6 +4540,12 @@ def _number_boxes(geom, layout, w: float, h: float, page: int, dpi: int,
     floor = float(getattr(geom, "row_label_floor", 0.0) or 0.0)
     right = min(floor + band, cells[0][3] - 1.0) if floor > 0 else (
         cells[0][3] - 1.0)
+    if getattr(geom, "row_labels_hug", False):
+        # rule 2 (Knut's check of 4.3.90, point 9): next to the patches, never
+        # closer to the clip content than the floor, as `raster.render_pages`
+        # draws them
+        right = (max(cells[0][3] - 1.0, floor + band) if floor > 0
+                 else cells[0][3] - 1.0)
     s = dpi / 25.4
     size = raster.effective_row_label_size_mm(geom, dpi, labels.face,
                                               float(labels.size or 0.0))
@@ -4480,6 +4687,7 @@ def preview_checks(kw: dict):
         from workflow import measurement_messages as _mm
         _cr = marked_of(fixed)
         _ctx = {NOTES_CTX: str(kw.get("i1io_notes") or ""), LOGO_CTX: True}
+        _r2 = _rules_of(kw) >= RULES_V2
         for page in range(layout.pages):
             plan = line_plan(geom, layout, w, h, page,
                              name=str(kw.get("project") or "chart"),
@@ -4487,14 +4695,17 @@ def preview_checks(kw: dict):
                              band=line_in_band(geom, layout, w, h, page, _cr),
                              **({"sheet_text": str(kw.get("chart_text") or ""),
                                  "style": text_style_of(kw), "text_ctx": _ctx}
-                                if _ctx[NOTES_CTX] else {}))
+                                if (_ctx[NOTES_CTX] or _r2) else {}))
+            if plan.get("left_off") == LEFT_OFF_NOTHING:
+                continue
             _said = note_said(plan.get("text") or "",
                               page_note(page, layout.pages, _ctx))
             if _said and plan.get("text") and _said not in warn:
                 warn.append(_said)
             # what the build records (`write_side_file`: the plan's text)
             if plan.get("left_off") == LEFT_OFF_ON_PATCHES:
-                warn.append(tr(_mm._I1IO_LINE_LEFT_OFF_ON_PATCHES))
+                warn.append(tr(_mm._I1IO_SHEET_TEXT_LEFT_OFF_ON_PATCHES if _r2
+                               else _mm._I1IO_LINE_LEFT_OFF_ON_PATCHES))
                 break
             if not plan.get("text"):
                 warn.append(tr(_mm._I1IO_LINE_LEFT_OFF_SMALL
@@ -4629,9 +4840,15 @@ def wordmark_box(geom, layout, w: float, h: float, page: int,
 def _clip_record(geom, w: float, h: float, content: str) -> "dict | None":
     """The side file's "clip_border": None without one."""
     area = clip_area(geom, w, h)
-    band = clip_band_mm(geom)
+    band = clip_band_mm(geom, w)
     if area is None or band is None:
         return None
+    if getattr(geom, "clip_side", "left") == "right":
+        # rule 2's band along the landscape bottom (a key only such a chart
+        # writes, so every older side file is byte for byte as it was)
+        return {"side": "right", "width_mm": round(band[1] - band[0], 4),
+                "content": str(content or "off"),
+                "area_mm": [round(v, 4) for v in area]}
     return {"side": "left", "width_mm": round(band[1], 4),
             "content": str(content or "off"),
             "area_mm": [round(v, 4) for v in area]}

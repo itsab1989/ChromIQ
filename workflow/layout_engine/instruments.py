@@ -243,6 +243,14 @@ class Geom:
     # clamp used to be the page edge, which is what let a three-digit label
     # print 1.4 mm from the paper's edge against a 4 mm limit. 0 = not set.
     row_label_floor: float = 0.0
+    # The row labels are drawn next to the patch block, whatever room the floor
+    # leaves (`raster.ROW_LABELS_HUG_PATCHES`, the i1iO of rule version 2).
+    # False on every other chart, which draws exactly as before.
+    row_labels_hug: bool = False
+    # The i1iO chart's rule version (`workflow.i1io.chart.RULES_V2`): rule 2
+    # prints the standard Sheet text at the bottom instead of the fixed line
+    # with the chart's name. 0 on every other chart.
+    i1io_rules: int = 0
     # §R8: the size "auto" SETTLED ON for the row labels, after being walked
     # down to fit the left margin the user typed. 0 = nothing was settled, so
     # the automatic size stands as `effective_row_label_size_mm` derives it.
@@ -1032,6 +1040,12 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
         geom = replace(geom, strip_label_side=_side)
     if kw.get("sheet_text_bottom_mm") is not None:
         geom = replace(geom, sheet_text_bottom_mm=float(kw["sheet_text_bottom_mm"]))
+    try:
+        _rules = int(kw.get("i1io_rules") or 0)
+    except (TypeError, ValueError):
+        _rules = 0
+    if _rules >= 2 and str(kw.get("instrument") or "") == "IO2":
+        geom = replace(geom, i1io_rules=_rules)
     return geom
 
 

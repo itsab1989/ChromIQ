@@ -51,6 +51,8 @@ _BOX_DEFAULT_MM = 4.0
 # ---- THE WIRING (one line each) -----------------------------------------------------------
 RULES_4383 = 0
 RULES_KNUT = 1
+#: Knut's check of 4.3.90 (2026-12-04): `workflow.i1io.chart.RULES_V2`
+RULES_V2 = 2
 #: the strip letters' edge: a control (it MOVES the letters) or LETTERS_FOLLOW_STRIPS
 LETTERS_FOLLOW_STRIPS = "follow the strips"
 
@@ -73,7 +75,24 @@ WIRING = {
         # column as wide as the widest label beside the underline
         "LETTERS_ALIGNED_AT": "column",
     },
+    # Knut's check of 4.3.90 (2026-12-04): as rule 1, and with a clip border
+    # the patch numbers stand next to the patches (point 9: they sat at the
+    # band's edge, touching its text and far from the patches); the bottom
+    # edge carries the standard Sheet text and layout summary (point 3)
+    RULES_V2: {
+        "LETTERS_EDGE_FROM": LETTERS_FOLLOW_STRIPS,
+        "NUMBERS_EDGE_FROM": TOP,
+        "CLIP_CONTENT_START_FROM": TOP,
+        "NUMBERS_CLEAR_MM": 1.0,
+        "SHEET_TEXT_FROM": BOTTOM,
+        "LETTERS_ALIGNED_AT": "column",
+        "NUMBERS_NEXT_TO_PATCHES": True,
+        "BOTTOM_TEXT": "sheet text",
+    },
 }
+for _old in (RULES_4383, RULES_KNUT):
+    WIRING[_old].setdefault("NUMBERS_NEXT_TO_PATCHES", False)
+    WIRING[_old].setdefault("BOTTOM_TEXT", "name line")
 #: What the build lays out today, per choice: the values it can honour. A choice set to
 #: anything else is refused where it applies (`check_wiring`).
 BUILT = {
@@ -83,6 +102,8 @@ BUILT = {
     "NUMBERS_CLEAR_MM": ("4.3.83", 1.0),
     "SHEET_TEXT_FROM": ("strips", BOTTOM),
     "LETTERS_ALIGNED_AT": ("letters edge", SIDES, "column"),
+    "NUMBERS_NEXT_TO_PATCHES": (False, True),
+    "BOTTOM_TEXT": ("name line", "sheet text"),
 }
 #: the choices that matter only with the clip border on
 _CLIP_ONLY = ("CLIP_CONTENT_START_FROM", "NUMBERS_CLEAR_MM")
@@ -173,6 +194,33 @@ def upright_kwargs(kw: Mapping) -> dict:
         out["helper_markers_sides"] = bool(kw.get("helper_markers_top_bottom", True))
     if str(kw.get("clip_side") or "") == "top":
         out["clip_side"] = "left"
+    if kw.get("clip_text_align") in ("left", "right"):
+        # the clip text's Alignment in the landscape page's words (point 6):
+        # the landscape left is the upright bottom, its right the upright top
+        out["clip_text_align"] = {"left": "bottom", "right": "top"}[
+            kw["clip_text_align"]]
+    _bottom_band = (rules_of(kw) >= RULES_V2 and bool(kw.get("i1io_clip_border"))
+                    and str(kw.get("clip_side") or "") == "bottom")
+    if _bottom_band:
+        # RULE 2: THE CLIP BORDER ALONG THE BOTTOM (Knut's check of 4.3.90,
+        # point 3): the upright page's right edge. The engine turns a right
+        # band's content half a turn; the quarter turn to the landscape sheet
+        # then stands it on its head, so it is turned back here and reads the
+        # right way up as the sheet lies on the table
+        out["clip_side"] = "right"
+        out["clip_flip_180"] = not bool(kw.get("clip_flip_180"))
+    if rules_of(kw) >= RULES_V2 and ("clip_image_offset_x" in kw
+                                     or "clip_image_offset_y" in kw):
+        # "LOGO MOVE" IN THE LANDSCAPE PAGE'S WORDS (Knut, 2026-12-04, point
+        # 7): X moves the logo to the right, Y down, as the sheet lies on the
+        # table. The upright band (along the upright page's left edge) takes X
+        # across it and Y along it, and the quarter turn makes the upright X
+        # the landscape Y and the upright Y the landscape -X. A rule-0 or
+        # rule-1 save keeps the meaning it was saved with.
+        lx = _f(kw.get("clip_image_offset_x"), 0.0)
+        ly = _f(kw.get("clip_image_offset_y"), 0.0)
+        out["clip_image_offset_x"] = ly
+        out["clip_image_offset_y"] = -lx
     # THE WIRING: the 4.3.83 build reads the letters' edge from `text_edge` and the
     # numbers' edge from `i1io_numbers_edge_mm` (None = its 10 mm); it overwrites
     # `text_edge_top` and `text_edge_clip` whatever they say
@@ -203,7 +251,18 @@ def upright_kwargs(kw: Mapping) -> dict:
     if w["SHEET_TEXT_FROM"] != "strips":
         # the line with the chart's name is the Sheet text, "B" from the bottom
         out["sheet_text_bottom_mm"] = _control(kw, w["SHEET_TEXT_FROM"])
-    if kw.get("i1io_clip_border"):
+        if _bottom_band:
+            # …from the band's inner edge when the clip border is at the bottom
+            from workflow.i1io import chart as C
+            out["sheet_text_bottom_mm"] += C.clip_width_of(
+                {**kw, "i1io_rules": rules_of(kw)})
+    if kw.get("i1io_clip_border") and _bottom_band:
+        # the content from "B" at the paper's bottom edge, and from "Sides"
+        # at both ends, as the top band's from "T"
+        from workflow.i1io import chart as C
+        out[C.CLIP_CONTENT_EDGE_KEY] = _control(kw, BOTTOM)
+        out[C.CLIP_ENDS_KEY] = _control(kw, SIDES)
+    if kw.get("i1io_clip_border") and not _bottom_band:
         from workflow.i1io import chart as C
         if w["CLIP_CONTENT_START_FROM"] != "numbers edge":
             out[C.CLIP_CONTENT_EDGE_KEY] = _control(kw, w["CLIP_CONTENT_START_FROM"])
@@ -213,6 +272,9 @@ def upright_kwargs(kw: Mapping) -> dict:
             out[C.NUMBERS_CLEAR_KEY] = float(w["NUMBERS_CLEAR_MM"])
             # the band's width is the floor beside it; the numbers stand in it
             out[C.CLIP_FLOOR_IS_WIDTH_KEY] = True
+        if w["NUMBERS_NEXT_TO_PATCHES"]:
+            # rule 2: …next to the patches, never further out than that
+            out[C.NUMBERS_HUG_KEY] = True
     return out
 
 
@@ -259,6 +321,14 @@ def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int 
     from workflow.i1io import chart as C
     from workflow.layout_engine import geometry, instruments, papers
     from workflow.layout_engine import strip_frame as sf
+    if not kw.get("area_target_count") and int(patches or 0) > 0:
+        # THE CHART THAT IS BUILT, NOT ANOTHER ONE (Knut's check of 4.3.90,
+        # point 9): "Prioritise chart area" sizes the patches by the count
+        # (`chart.py` gives the build `area_target_count`), and a honeycomb
+        # without it was modelled at the patch-first size, 3 mm further in:
+        # "the strip letters are printed over the patches" fired with 2 mm of
+        # white between them, and letters moved past "Sides" said nothing
+        kw = {**kw, "area_target_count": int(patches)}
     up = upright_kwargs(kw) if sf.side_of(kw.get(sf.KEY)) == sf.LEFT else dict(kw)
     up["instrument"] = "IO2"
     dpi = int(dpi or up.get("dpi") or 300)
@@ -287,8 +357,8 @@ def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int 
     # the content's own rectangle (the engine's, `geometry.clip_area_mm`)
     area = geometry.clip_area_mm(geom, h, w)
     clip = ((area[0], area[1], area[0] + area[2], area[1] + area[3])
-            if area is not None and C.clip_band_mm(geom) else None)
-    band = C.clip_band_mm(geom)
+            if area is not None and C.clip_band_mm(geom, w) else None)
+    band = C.clip_band_mm(geom, w)
     clip_band = pg((band[0], 0.0, band[1], h)) if band else None
     plan = C.line_plan(geom, layout, w, h, page, name=str(up.get("project") or ""),
                        sheet_text=str(up.get("chart_text") or ""), dpi=dpi,
@@ -309,6 +379,15 @@ def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int 
     formula = {"margins": tuple(round(v, 4) for v in fm),
                "label_anchor_mm": round(float(fm[0]), 4),
                "anchored_by_margin": True}
+    if getattr(geom, "row_labels_hug", False):
+        # rule 2 (Knut's check of 4.3.90): the numbers stand next to the
+        # patches, so only moving the patches moves them; the "Top" typed is
+        # what a person changes (the landscape page's own words)
+        formula["numbers_hug"] = True
+        try:
+            formula["typed_top_mm"] = float((kw.get("margins") or (0.0,))[0])
+        except (TypeError, ValueError, IndexError):
+            pass
     if letters:
         tops = [ftop(b) for b in letters]
         formula["label_ink_top_mm"] = round(min(t[0] for t in tops), 4)

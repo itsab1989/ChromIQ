@@ -10135,20 +10135,18 @@ _I1IO_PATCH_OFF_SHEET = ("A patch would lie partly off the sheet. Make the margi
 _I1IO_BRACKET_ON_PATCH = ("A corner bracket for aiming would be printed on a patch or on the "
                           "blank paper at the end of a strip. Make the margins larger or the "
                           "chart offset smaller.")
-#: A page's brackets in the edge a printer may not print (a no-marks page at Manual's floor that
-#: gets its brackets): refused at Generate. {page}, {mm} the printer's edge ChromIQ keeps clear
-_I1IO_BRACKET_IN_PRINTER_EDGE = (
-    "On page {page} ChromIQ has to print corner brackets to aim at, and they would lie within "
-    "{mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could "
-    "be missing. Make the margins larger, or choose Corner brackets under Aiming marks, which "
-    "keeps the margins the brackets need.")
-#: ...and the same with Corner brackets chosen (every page has them): the advice above
-#: told the person to choose what they had chosen (the 4.3.86 test, finding 9)
-_I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE = (
-    "On page {page} the corner brackets you aim at would lie within {mm} mm of the paper's "
-    "edge, where many printers print nothing, so a point you aim at could be missing. The "
-    "brackets stand just outside the corner patches, so make the margins larger, or the "
-    "chart offset smaller, until they are at least {mm} mm from every edge.")
+#: A corner bracket closer to the paper's edge than the printer prints
+#: (Preferences > Printing, "Printer's unprinted edge"): a warning that names
+#: the margin box and how much more it needs (Knut's check of 4.3.90, point 9;
+#: Basti's ruling Q4). {page}; {have}, {mm}, {more}: mm; {box}: Top, Right,
+#: Bottom or Left, as the margin boxes are named.
+_I1IO_BRACKET_NEAR_PRINTER_EDGE = (
+    "On page {page} a corner bracket you aim at comes {have} mm from the edge "
+    "of the paper at “{box}”, closer than the {mm} mm your printer leaves "
+    "unprinted, so it may not be printed and then cannot be aimed at. Make "
+    "“{box}” under “Margins (mm)” larger by about {more} mm. If your printer "
+    "prints closer to the edge, set “Printer's unprinted edge” in "
+    "Preferences, Printing.")
 #: Brackets close together on a narrow sheet (`chart.points_far_enough`): a warning
 _I1IO_BRACKETS_CLOSE = ("The corner brackets lie close together on this narrow sheet, so a "
                         "small aiming error can make ChromIQ refuse the alignment. Aim very "
@@ -10315,11 +10313,6 @@ _I1IO_PATCH_IN_PRINTER_EDGE = ("Some patches lie within {mm} mm of the paper's e
                                "many printers print nothing. They may come out short or "
                                "missing and then be read as the wrong colour. Make the "
                                "margins larger if your printer leaves an edge.")
-#: ...a honeycomb's brackets (they hug its block) in the printer's edge: refused, {page} {mm}
-_I1IO_HEX_BRACKET_IN_PRINTER_EDGE = (
-    "On page {page} the corner brackets around the hexagons would lie within {mm} mm of the "
-    "paper's edge, where many printers print nothing, so a point you aim at could be "
-    "missing. Make the margins larger.")
 #: The chart offset of a new i1iO chart moves the patches by the full amount typed, taking
 #: the room from the margin on that side; where the table still needs paper there (the
 #: blank run before or after every strip, or the corner brackets beside the patches) the
@@ -10458,8 +10451,7 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_OVER_PER_STRIP, _I1IO_OVER_STRIPS,
                _I1IO_OVER_PER_SHEET, _I1IO_OVER_SHEETS,
                _I1IO_PATCH_OFF_SHEET,
-               _I1IO_BRACKET_ON_PATCH, _I1IO_BRACKET_IN_PRINTER_EDGE,
-               _I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE,
+               _I1IO_BRACKET_ON_PATCH, _I1IO_BRACKET_NEAR_PRINTER_EDGE,
                _I1IO_BRACKETS_CLOSE,
                _I1IO_BRACKETS_TOO_CLOSE,
                _I1IO_PAGE_GETS_BRACKETS, _I1IO_PAGE_NO_ROOM_BRACKETS,
@@ -10467,7 +10459,7 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_PATCH_IN_CLIP,
                _I1IO_RUN_NEAR_EDGE,
                _I1IO_RUN_AT_EDGE, _I1IO_PATCH_IN_PRINTER_EDGE,
-               _I1IO_HEX_BRACKET_IN_PRINTER_EDGE, _I1IO_MARGINS_BELOW_OWN,
+               _I1IO_MARGINS_BELOW_OWN,
                _I1IO_OFFSET_FIT,
                _I1IO_RUN_INTO_CLIP,
                _I1IO_CLIP_CONTENT_NEAR,
@@ -10557,6 +10549,13 @@ _I1IO_LINE_LEFT_OFF_ON_PATCHES = ("The line with the chart's name and page numbe
                                   "it back, make “Bottom” under “Margins (mm)” "
                                   "larger, or make “B” under “Text distance from "
                                   "edge (mm)” smaller.")
+#: …the same on a chart of rule 2, whose bottom line is the Sheet text
+#: (Knut's check of 4.3.90, point 3)
+_I1IO_SHEET_TEXT_LEFT_OFF_ON_PATCHES = (
+    "The Sheet text would be printed over the patches at the bottom of this "
+    "sheet, so it is left off: ink on a patch makes the table read the wrong "
+    "colour. To bring it back, make “Bottom” under “Margins (mm)” larger, or "
+    "make “B” under “Text distance from edge (mm)” smaller.")
 _I1IO_LINE_LEFT_OFF_SMALL = ("The line with the chart's name and page number "
                              "does not fit beside the patches on this small "
                              "sheet and is left off. Choose a larger sheet, "
@@ -10582,6 +10581,7 @@ M_I1IO_FURNITURE_PARTS = _m(
                _I1IO_NUMBERS_LEFT_OFF, _I1IO_NUMBERS_STAY,
                _I1IO_LINE_LEFT_OFF, _I1IO_LINE_LEFT_OFF_SMALL,
                _I1IO_LINE_LEFT_OFF_BAND, _I1IO_LINE_LEFT_OFF_ON_PATCHES,
+               _I1IO_SHEET_TEXT_LEFT_OFF_ON_PATCHES,
                _I1IO_ON_NAME_LINE,
                _I1IO_NUMBERS_ON_BRACKET, _I1IO_NUMBERS_PAST_EDGE,
                _I1IO_NUMBERS_OFF_SHEET)),
