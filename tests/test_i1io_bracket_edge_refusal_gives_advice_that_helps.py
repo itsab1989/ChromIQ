@@ -4,8 +4,11 @@
 Until 4.3.90 such a chart was refused, first with advice to choose what was chosen, then
 with "make the margins larger" without saying which. The edge is the printer's, not the
 table's: it is a value in Preferences > Printing ("Printer's unprinted edge", 5 mm unless
-set), and a bracket inside it is a warning that names the margin box and by how much
-(`_I1IO_BRACKET_NEAR_PRINTER_EDGE`). The chart is made.
+set), and on a chart of rule 2 a bracket inside it is a warning that names the margin box
+and by how much (`_I1IO_BRACKET_NEAR_PRINTER_EDGE`). The chart is made.
+
+A chart saved under rule 0 or 1 builds as it was built, so it is still refused, with the
+4.3.90 advice (the review of 4.3.91, S2).
 """
 from __future__ import annotations
 
@@ -28,7 +31,7 @@ def _recipe(**fields):
     from workflow.layout_engine.presets import default_recipe
     r = recipe_to_landscape(default_recipe("IO2", "A4"))
     r = replace(r, i1io_field_frame=1, strip_label_side="left", clip_side="top",
-                i1io_numbers_edge_mm=None, i1io_rules=1)
+                i1io_numbers_edge_mm=None, i1io_rules=2)
     return replace(r, **fields)
 
 
@@ -66,6 +69,22 @@ def test_the_message_is_a_part_of_the_catalogued_check():
     from workflow import measurement_messages as mm
     assert mm._I1IO_BRACKET_NEAR_PRINTER_EDGE in mm.M_I1IO_SHEET_CHECK_PARTS.body
     assert "\u2014" not in mm._I1IO_BRACKET_NEAR_PRINTER_EDGE
-    for gone in ("_I1IO_BRACKET_IN_PRINTER_EDGE", "_I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE",
+    for kept in ("_I1IO_BRACKET_IN_PRINTER_EDGE", "_I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE",
                  "_I1IO_HEX_BRACKET_IN_PRINTER_EDGE"):
-        assert not hasattr(mm, gone)
+        assert getattr(mm, kept) in mm.M_I1IO_SHEET_CHECK_PARTS.body
+
+
+@pytest.mark.parametrize("fields", [dict(margin_top=3.0), dict(margin_bottom=3.0),
+                                    dict(margin_top=4.0, margin_bottom=4.0)])
+def test_an_older_save_is_refused_as_4390_refused_it(fields, tmp_path):
+    """Rule 1 (and 0): the 4.3.90 refusal, with brackets chosen not advising to choose
+    them (the 4.3.86 test, finding 9)."""
+    import _i1io_oracle as O
+    from core.i18n import tr
+    from workflow import measurement_messages as mm
+    r = replace(_recipe(**fields), i1io_rules=1)
+    assert r.i1io_crosses is not False
+    res = O.build(r, tmp_path / "c")
+    want = tr(mm._I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE).format(page=1, mm="5")
+    assert res["error"] == "I1ioSheetRefused: " + want
+    assert "choose Corner brackets" not in res["error"]

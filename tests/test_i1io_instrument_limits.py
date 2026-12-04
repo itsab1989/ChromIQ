@@ -271,15 +271,27 @@ def test_square_patches_in_the_printers_edge_are_said():
     assert hit
 
 
-def test_brackets_in_the_printers_edge_are_said_square_and_honeycomb():
-    """Basti's ruling Q4 of 2026-12-04 (Knut's check of 4.3.90, point 9): the edge
-    is the printer's, not the table's, so a bracket inside it is a warning that
-    names the margin box to make larger, never a refusal."""
-    warn = _checks(_kw(margins=(12.0, 4.0, 21.0, 16.0)))
+def test_brackets_in_the_printers_edge_are_refused_square_and_honeycomb():
+    """A chart of rule 0 or 1 builds as it was built: refused as 4.3.90 refused it
+    (the review of 4.3.91, S2)."""
+    from workflow.i1io import chart as C
+    with pytest.raises(C.I1ioSheetRefused) as e:
+        _checks(_kw(margins=(12.0, 4.0, 21.0, 16.0)))
+    assert "corner brackets" in str(e.value)
+    # S8: a honeycomb of the rule too
+    with pytest.raises(C.I1ioSheetRefused) as e:
+        _checks(_kw(margins=(1.0, 15.0, 12.0, 16.0), i1io_hex=True))
+    assert str(e.value) == _said("_I1IO_HEX_BRACKET_IN_PRINTER_EDGE", page=1, mm="5")
+
+
+def test_brackets_in_the_printers_edge_are_said_on_rule_2_square_and_honeycomb():
+    """Basti's ruling Q4 of 2026-12-04 (Knut's check of 4.3.90, point 9): on a
+    chart of rule 2 the edge is the printer's, not the table's, so a bracket
+    inside it is a warning that names the margin box to make larger."""
+    warn = _checks(_kw(margins=(12.0, 4.0, 21.0, 16.0), i1io_rules=2))
     said = [w for w in warn if "your printer leaves" in w]
     assert said and all("{" not in w for w in said)
-    # S8: a honeycomb of the rule too; its upright top is the landscape Right
-    warn = _checks(_kw(margins=(1.0, 15.0, 12.0, 16.0), i1io_hex=True))
+    warn = _checks(_kw(margins=(1.0, 15.0, 12.0, 16.0), i1io_hex=True, i1io_rules=2))
     assert any("“Top”" in w or "“Right”" in w for w in warn
                if "your printer leaves" in w)
 

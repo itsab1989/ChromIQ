@@ -231,7 +231,7 @@ def test_the_frozen_numbers_are_those_of_4379():
 # ---- the safety review: a fallback page's brackets never in the printer's edge ---------------
 
 @pytest.mark.parametrize("paper", ("Letter",))
-def test_a_no_marks_page_whose_brackets_would_lie_in_the_printers_edge_is_said(tmp_path,
+def test_a_no_marks_page_whose_brackets_would_lie_in_the_printers_edge_is_refused(tmp_path,
                                                                                    paper):
     """A chart without aiming marks at Manual's floor margins whose only page holds ONE strip
     gets its brackets; on Letter they would lie within the printer's 5 mm edge: refused at
@@ -239,12 +239,12 @@ def test_a_no_marks_page_whose_brackets_would_lie_in_the_printers_edge_is_said(t
     its brackets well inside. (On A4 the 4.3.81 bracket's shorter arm across leaves 5.025 mm:
     built, `test_on_a4_the_floor_ones_brackets_now_fit`.)"""
     from tests.test_i1io_aiming_marks import _build
-    # SAID, NOT REFUSED since Knut's check of 4.3.90 (Basti's ruling Q4): the
-    # edge is the printer's; the build's warning names the margin box
-    res = _build(tmp_path / "floor", 20, paper=paper, i1io_crosses=False)
-    warns = list(getattr(res, "warnings", None) or [])
-    assert any("your printer leaves" in w for w in warns), warns
-    assert list((tmp_path / "floor").glob("*.i1io.json"))
+    from workflow import measurement_messages as M
+    with pytest.raises(C.I1ioSheetRefused) as e:
+        _build(tmp_path / "floor", 20, paper=paper, i1io_crosses=False)
+    assert str(e.value) == M._I1IO_BRACKET_IN_PRINTER_EDGE.format(page=1, mm="5")
+    assert "Make the margins larger, or choose Corner brackets" in str(e.value)
+    assert not list((tmp_path / "floor").glob("*.i1io.json"))
     import json
     from workflow.layout_engine import chart as lchart
     from tests.test_i1io_chart import _ti1
@@ -257,6 +257,17 @@ def test_a_no_marks_page_whose_brackets_would_lie_in_the_printers_edge_is_said(t
     for pg in side["pages"]:
         for r in pg.get("bracket_ink_mm") or []:
             assert min(r[0], r[1], w - r[2], h - r[3]) >= F.PRINTER_EDGE_MM.value
+
+
+@pytest.mark.parametrize("paper", ("Letter",))
+def test_on_rule_2_the_same_page_is_said(tmp_path, paper):
+    """Knut's check of 4.3.90 (Basti's ruling Q4): on a chart of rule 2 the edge is
+    the printer's, and the build's warning names the margin box; the chart is made."""
+    from tests.test_i1io_aiming_marks import _build
+    res = _build(tmp_path / "floor", 20, paper=paper, i1io_crosses=False, i1io_rules=2)
+    warns = list(getattr(res, "warnings", None) or [])
+    assert any("your printer leaves" in w for w in warns), warns
+    assert list((tmp_path / "floor").glob("*.i1io.json"))
 
 
 def test_on_a4_the_floor_ones_brackets_now_fit(tmp_path):
