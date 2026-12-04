@@ -7022,12 +7022,28 @@ class LayoutOptionsPanel(QWidget):
                 for k in ("t", "r", "b", "l"):
                     _set(k, saved[k])
                 self._saved_margins = None
+        # WHAT THE GREYED BOXES ARE (review S4): a copy of the row, or, on a
+        # chart opened with numbers of its own (F4), those numbers, which
+        # the chart is built from either way
+        tip = ""
+        if on:
+            row = {k: self._as_box_shows(k, v)
+                   for k, v in self._instrument_margins_now().items()}
+            same = all(abs(self.margins[k].value() - v) < 0.05
+                       for k, v in row.items())
+            tip = tr(
+                "Filled from your Instrument Limits row because “Use "
+                "instrument margins” is ticked, and the chart is built from "
+                "exactly these numbers. Untick it to type your own margins."
+            ) if same else tr(
+                "Saved with this chart: these margins are not your current "
+                "Instrument Limits row for this instrument and paper, and the "
+                "chart is built from them. Untick and tick “Use instrument "
+                "margins” again to copy the row. Measured from Preview warns "
+                "where a margin is below your instrument's minimum.")
         for k in ("t", "r", "b", "l"):
             self.margins[k].setEnabled(not on)
-            self.margins[k].setToolTip(tr(
-                "Locked to your instrument's minimum margins because "
-                "“Use instrument margins” is ticked. Untick it to type your "
-                "own margins.") if on else "")
+            self.margins[k].setToolTip(tip)
         # The clip-border width is NOT one of the four page margins, so
         # "Use instrument margins" must never lock it — you can always change
         # the clip-border width (Knut).
@@ -7253,12 +7269,18 @@ class LayoutOptionsPanel(QWidget):
         try:
             if self.instr is None or self.instr.currentData() != "B100XY":
                 return {}
-            from workflow.barbieri.chart import cap_margin_needs
+            from workflow.barbieri.chart import (cap_margin_needs, letters_fit,
+                                                 letters_fit_text)
             from core.i18n import decimal_text
-            needs = cap_margin_needs(self.get_recipe().build_kwargs())
+            _kw = self.get_recipe().build_kwargs()
+            needs = cap_margin_needs(_kw)
+            fit = letters_fit(_kw)
         except Exception:      # noqa: BLE001 - a notice, never a blocker
             return {}
         out: dict = {}
+        if fit is not None and not fit["fits"]:
+            # the strip letters and their line reach the first row (S2)
+            out["t"] = letters_fit_text(fit)
         for k, (n, cap, extra) in needs.items():
             mm = decimal_text(f"{extra:.1f}")
             if k == "r":
@@ -9599,10 +9621,12 @@ class LayoutOptionsPanel(QWidget):
         A ticked "Use instrument margins" KEEPS THE RECIPE'S OWN NUMBERS
         (lessons audit 2026-12-04, F4, Basti: every instrument, as the i1iO
         since 4.3.89): the boxes are what the chart was saved with and what
-        the build uses. *fill_instrument_margins* is for a load that is the
-        app's own starting point for an instrument and paper (the layout
-        preset of Preferences > Chart Layout, Reset, a person switching
-        back to an instrument): then the boxes are the Preferences >
+        the build uses, and a load never refills them by itself (review S3:
+        no guess from the numbers). *fill_instrument_margins* is said by the
+        caller for a load that starts a new chart (the layout preset of
+        Preferences > Chart Layout, Reset, the saved defaults, a person
+        switching back to an instrument, a recipe moved onto another
+        instrument or paper): then the boxes are the Preferences >
         Instrument Limits row, as before.
 
         Loading touches ~60 controls, and each change used to redraw the strip —
@@ -9665,8 +9689,7 @@ class LayoutOptionsPanel(QWidget):
                     r, _said = with_own_sizes(r)
                     if _said:
                         self.notice.emit(_said)
-                self._fill_instr_on_load = bool(
-                    fill_instrument_margins or self._is_a_starting_point(r))
+                self._fill_instr_on_load = bool(fill_instrument_margins)
                 try:
                     self._set_recipe_impl(r)
                 finally:
@@ -9708,27 +9731,6 @@ class LayoutOptionsPanel(QWidget):
                 # they had open before.
                 self._loading = False
                 self._custom_turn_held = False
-
-    @staticmethod
-    def _is_a_starting_point(r) -> bool:
-        """Whether *r* is the app's own starting point for its instrument and
-        paper rather than a chart somebody saved: nobody chose its layout or
-        its margins (`layout_explicit`, `margins_explicit`) and its margins
-        are `default_recipe`'s. A ticked "Use instrument margins" is then
-        filled from the Preferences row, as for a new chart (F4 keeps only
-        numbers a chart was saved with)."""
-        if (bool(getattr(r, "layout_explicit", False))
-                or bool(getattr(r, "margins_explicit", False))):
-            return False
-        try:
-            from workflow.layout_engine.presets import default_recipe
-            d = default_recipe(r.instrument, r.paper)
-        except Exception:      # noqa: BLE001 - in doubt, keep the numbers
-            return False
-        return ((r.margin_top, r.margin_right, r.margin_bottom,
-                 r.margin_left)
-                == (d.margin_top, d.margin_right, d.margin_bottom,
-                    d.margin_left))
 
     def _set_recipe_impl(self, r: LayoutRecipe) -> None:
         # WHO OVERWROTE THE PANEL? Sebastian watched his spacer and gap

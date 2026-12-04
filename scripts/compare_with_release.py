@@ -208,7 +208,10 @@ def compare_chart(a: Path, b: Path) -> str:
         return ("DIFFERENT files: only in release "
                 f"{sorted(set(fa) - set(fb))}, only here "
                 f"{sorted(set(fb) - set(fa))}")
-    soft = []
+    soft, hard = [], []
+    # EVERY differing file is named (review S1, 2026-12-04): stopping at the
+    # first one in name order let a side file's clock hash
+    # (`chart.barbieri.json`) hide a real pixel change in `chart.tif`
     for name in sorted(fa):
         if _digest(fa[name]) == _digest(fb[name]):
             continue
@@ -217,7 +220,9 @@ def compare_chart(a: Path, b: Path) -> str:
                 _pixels(fa[name]) == _pixels(fb[name]):
             soft.append(name)
             continue
-        return f"DIFFERENT {name}" + _json_keys(fa[name], fb[name])
+        hard.append(name + _json_keys(fa[name], fb[name]))
+    if hard:
+        return "DIFFERENT " + "; ".join(hard)
     return ("same pixels, TIFF metadata differs: " + ", ".join(soft)) \
         if soft else "same"
 

@@ -1410,10 +1410,20 @@ def build_chart(
                 _b_labs, len(target.patches), _b_grids)
         _ti2_geom = _replace(geom, extra_keywords=tuple(geom.extra_keywords)
                              + ((_b_chart.HEAD_KEYWORD, _b_head.key),))
+        _b_kw = dict(_geom_kw(len(target.patches)),
+                     strip_pattern=strip_pattern,
+                     strip_label_offset_mm=strip_label_offset_mm)
         _b_warnings = _b_chart.option_notes(
-            _geom_kw(len(target.patches)),
+            _b_kw,
             widest=max((g.cols for g in _b_grids), default=0),
             tallest=max((g.rows for g in _b_grids), default=0))
+        # THE LETTERS FIT ABOVE THE GRID (review S2): "auto" is set smaller
+        # until the letters, their line and some white end above the first
+        # row; off by default, so a default chart is untouched
+        _b_fit = _b_chart.letters_fit(
+            _b_kw, max((g.cols for g in _b_grids), default=0) or None)
+        if _b_fit is not None and _b_fit["auto"]:
+            indicator_size_mm = float(_b_fit["size"])
     # R7 (4.3.39): no near-black patch straight next to a near-white one on
     # a chart in fixed order. Through the same one slot list as the i1iO's
     # order, so the .ti2, the pages, the side files and the .cht agree; None

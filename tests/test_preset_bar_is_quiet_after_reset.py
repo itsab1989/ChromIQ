@@ -75,10 +75,13 @@ def test_the_spellings_compare_equal_and_real_values_do_not(tab):
     from dataclasses import replace
     from workflow.layout_engine.presets import LayoutRecipe
     a = LayoutRecipe(instrument="i1", paper="A4")
-    b = replace(a, area_ratio=1.0, clip_content_when_on="notes",
-                margin_top=a.margin_top + 20)
+    b = replace(a, area_ratio=1.0, clip_content_when_on="notes")
     assert a.use_instrument_margins is True
     assert tab._layout_recipe_values(a) == tab._layout_recipe_values(b)
+    # TICKED MARGINS COUNT since the lessons fixes (review S5, F4): the
+    # boxes are what is built under the tick too
+    assert (tab._layout_recipe_values(replace(a, margin_top=a.margin_top + 20))
+            != tab._layout_recipe_values(a))
     c = replace(a, use_instrument_margins=False)
     d = replace(c, margin_top=c.margin_top + 20)
     assert tab._layout_recipe_values(c) != tab._layout_recipe_values(d)

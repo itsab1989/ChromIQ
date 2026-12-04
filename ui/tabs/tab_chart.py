@@ -3570,9 +3570,9 @@ def _locked_margins_note(r) -> str:
         # literal, and one character apart is a fourteenth key nobody
         # translated.
         return " " + tr(
-            "Locked to your instrument's minimum margins because "
-            "“Use instrument margins” is ticked. Untick it to type your "
-            "own margins.")
+            "Filled from your Instrument Limits row because “Use "
+            "instrument margins” is ticked, and the chart is built from "
+            "exactly these numbers. Untick it to type your own margins.")
     except Exception:          # noqa: BLE001 - a sentence, never a blocker
         return ""
 
@@ -9406,8 +9406,15 @@ class TabChart(QWidget):
         if not self._manual_panel_inited:
             self._init_manual_layout_panel()
         try:
+            _cur = panel.get_recipe()
+            _new = self._printtarg_as_engine_recipe(_cur)
+            # the conversion may move a ticked recipe onto printtarg's other
+            # instrument or paper: then the tick copies THAT row (review M1)
             self._set_engine_recipe(
-                self._printtarg_as_engine_recipe(panel.get_recipe()))
+                _new, fill_instrument_margins=bool(
+                    getattr(_new, "use_instrument_margins", False)
+                    and (_new.instrument, _new.paper)
+                    != (_cur.instrument, _cur.paper)))
             if (getattr(panel, "pages", None) is not None
                     and self._manual_pages_spin is not None):
                 panel.pages.setValue(int(self._manual_pages_spin.value()))
@@ -10134,7 +10141,11 @@ class TabChart(QWidget):
                             self._pt_margin_at_switch = int(round(float(_m)))
                     except (TypeError, ValueError):
                         pass
-                self._set_engine_recipe(rec)
+                # SAVED DEFAULTS ARE A STARTING POINT, NOT AN ANSWER (§4c D-4;
+                # review M1): a ticked "Use instrument margins" copies the row
+                # of the instrument and paper the panel opens on, also when the
+                # recipe was saved for another one (`_retargeted`)
+                self._set_engine_recipe(rec, fill_instrument_margins=True)
                 return
             except Exception as exc:  # noqa: BLE001 — fall back to the preset
                 log.warning("restore engine layout defaults failed: %s", exc)
@@ -10630,14 +10641,11 @@ class TabChart(QWidget):
             d["clip_content_when_on"] = "notes"
         if "spacer_mode" in d:
             d["spacer_on"] = d.get("spacer_mode") != "none"
-        # (Not here for the i1iO: its own tick, `i1io_instr_margins`, drops
-        # them in `comparable_recipe_values` below; the shared one is never
-        # read for it.)
-        if d.get("use_instrument_margins") \
-                and getattr(r, "instrument", None) != "IO2":
-            for k in ("margin_top", "margin_right", "margin_bottom",
-                      "margin_left"):
-                d.pop(k, None)
+        # TICKED MARGINS COUNT (review S5): since the lessons fixes (F4) the
+        # boxes are what a chart is built from, also under the tick, so a
+        # preset with other ticked numbers is a different layout. (The
+        # layout preset of Preferences is filled from the row when it is
+        # loaded; `_layout_preset_status` compares it as that.)
         if getattr(r, "instrument", None) == "IO2":
             from workflow.i1io.support import i1io_enabled
             if i1io_enabled():
@@ -10653,6 +10661,19 @@ class TabChart(QWidget):
         try:
             cur = self._current_layout_recipe()
             preset = self._layout_store().get(cur.instrument, cur.paper, cur.mode())
+            panel = getattr(self, "_manual_layout_panel", None)
+            if (bool(getattr(preset, "use_instrument_margins", False))
+                    and cur.instrument not in ("FD9", "IO2")
+                    and panel is not None):
+                # loaded, the layout preset copies the row (F4, IM-4)
+                from dataclasses import replace as _rp
+                row = {k: panel._as_box_shows(k, v)
+                       for k, v in panel.instrument_row_now().items()}
+                preset = _rp(preset,
+                             margin_top=row.get("t", preset.margin_top),
+                             margin_right=row.get("r", preset.margin_right),
+                             margin_bottom=row.get("b", preset.margin_bottom),
+                             margin_left=row.get("l", preset.margin_left))
         except Exception:
             return None
         modified = (self._layout_recipe_values(cur)

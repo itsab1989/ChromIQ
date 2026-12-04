@@ -7294,6 +7294,17 @@ class SettingsDialog(QDialog):
         if not any(vals.values()) and not desc and not ruler:
             self._margin_table.pop(key, None)
             return
+        if key not in self._margin_table and not desc and not ruler:
+            # THE BUILT-IN VALUES AN EMPTY ROW SHOWS ARE NOT STORED (review M2):
+            # OK, or a number typed and put back, leaves the row empty, so a
+            # later change of a built-in value still reaches this person and
+            # Measured from Preview judges against no row of theirs
+            builtin = self._builtin_margin_row()
+            if builtin is not None and all(
+                    abs(round(float(vals[k]), 1)
+                        - round(float(builtin[k]), 1)) < 0.05
+                    for k in vals):
+                return
         entry = {k: v for k, v in vals.items()}
         entry["desc"] = desc
         if ruler:

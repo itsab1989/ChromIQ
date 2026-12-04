@@ -197,7 +197,7 @@ def test_margins_left_by_unticking_instrument_margins_are_default(app):
     instrument's own margins in the boxes, which the app wrote, not a person:
     still default, so #93 seeds them."""
     p = _panel()
-    p.set_recipe(default_recipe("CM", "483x329"))
+    p.set_recipe(default_recipe("CM", "483x329"), fill_instrument_margins=True)
     assert p.use_instr_margins.isChecked()
     p.use_instr_margins.click()
     assert _margins(p) == (33.0, 6.0, 10.0, 6.0)

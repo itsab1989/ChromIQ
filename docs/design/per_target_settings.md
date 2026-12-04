@@ -1024,16 +1024,17 @@ For every instrument, as for the i1iO since 4.3.89:
 |---|---|
 | **IM-1** | Ticked, the four margin boxes are a copy of the Preferences > Instrument Limits row of this instrument and paper, or of the instrument's built-in values when no row is stored (`instruments.builtin_instrument_margins`; Preferences shows those values for an empty row, F3). |
 | **IM-2** | They are filled only by a person's action: the tick, choosing the instrument (also switching back to it), choosing another paper, or a changed row when Preferences closes (F2; an unchanged row, Cancel included, leaves them alone). |
-| **IM-3** | Loading a chart, a preset, a target's settings, Save as Defaults or a patch-set editor carry-back keeps the numbers it was saved with; the chart is built from exactly the numbers in the boxes. |
-| **IM-4** | The app's own starting point is filled from the row, as a new chart: the layout preset of Preferences > Chart Layout and Reset (`_set_engine_recipe(..., fill_instrument_margins=True)`), and any recipe nobody chose whose margins are `default_recipe`'s. |
+| **IM-3** | Loading a chart (its own record, Restore Used Chart), a preset picked by name, a target's settings or a patch-set editor carry-back keeps the numbers it was saved with, whatever they are; no load refills the boxes by itself, and none guesses from the numbers (review S3). The chart is built from exactly the numbers in the boxes. |
+| **IM-4** | A load that starts a new chart is filled from the row, said by its caller (`_set_engine_recipe(..., fill_instrument_margins=True)`): the layout preset of Preferences > Chart Layout, Reset, the saved defaults ("Save as Defaults", at start-up, ticking the engine on, a new target), a person switching back to an instrument, and a recipe the engine-on conversion moves onto another instrument or paper. This is §4c D-4: saved defaults are the app's own starting point, not an answer, so they copy the row of the instrument and paper they open on, the same one or another (review M1: an i1Pro / A4 recipe opened on a ColorMunki / A4 builds the ColorMunki row). |
 | **IM-5** | Not the FD-9: its greyed margins are its own. |
+| **IM-6** | The greyed boxes say what they are: "Filled from your Instrument Limits row" when they are the row, "Saved with this chart ... Untick and tick again to copy the row" when a loaded chart holds other numbers (review S4). A preset's "modified" state counts ticked margins (review S5). |
 
 What builds differently than in 4.3.89 (only a ticked chart, never a default one):
-a ticked chart saved while the row held other numbers than today (the row was
-changed after the save), and a ticked recipe whose numbers never were the row
-(a chart laid out in the patch set editor, whose panel has no row, carried back
-to Manual). Both now build with their saved numbers, where 4.3.89 built
-today's row. A ticked save whose numbers are the row builds byte for byte as
+a ticked chart, preset or target saved while the row held other numbers than
+today (the row was changed after the save), and a ticked recipe whose numbers
+never were the row (a chart laid out in the patch set editor, whose panel has no
+row, carried back to Manual). Both now build with their saved numbers, where
+4.3.89 built today's row. Saved defaults build as in 4.3.89 (IM-4). A ticked save whose numbers are the row builds byte for byte as
 before (`tests/test_lessons_4390_margins_are_the_boxes.py`).
 
 ### 4d. The stamp is off on a new target

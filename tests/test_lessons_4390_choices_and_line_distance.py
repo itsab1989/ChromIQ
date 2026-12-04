@@ -277,6 +277,60 @@ def test_barbieri_letters_keep_the_line_distance_from_their_ink(
     assert abs(got - gap) <= 0.1, (gap, align, thick, got)
 
 
+@pytest.mark.parametrize("paper", ("A4R", "A4"))
+@pytest.mark.parametrize("gap,thick", ((2.0, 1.0), (3.0, 1.0), (2.0, 0.5)))
+def test_barbieri_auto_letters_and_line_end_above_the_patches(
+        tmp_path, paper, gap, thick):
+    """Review S2: with Size "auto" the letters are set smaller until the
+    letters, the line and white end above the first row, and the line keeps
+    its distance from the ink."""
+    import numpy as np
+    mm = 25.4 / 300
+    a, grid = _barbieri_page(tmp_path, f"fit{gap}{thick}", paper=paper,
+                             show_strip_indicators=True,
+                             underline_mode="black", underline_gap_mm=gap,
+                             underline_thickness_mm=thick)
+    dark = a[: int((grid[1] + 0.5) / mm),
+             int((grid[0] + 0.3) / mm):int((grid[2] - 0.3) / mm)] < 128
+    frac = dark.mean(axis=1)
+    line = np.where(frac > 0.6)[0]
+    grid_top = int(round(grid[1] / mm))
+    line = line[line < grid_top - 1]
+    assert len(line), "no underline above the grid"
+    white = (grid_top - (line.max() + 1)) * mm
+    assert white >= 0.4, f"only {white:.2f} mm between line and patches"
+    letters = np.where((frac > 0) & (frac <= 0.6))[0]
+    letters = letters[letters < line.min()]
+    assert (letters.max() + 1 - letters.min()) * mm >= 1.0
+    got = (line.min() - letters.max() - 1) * mm
+    assert abs(got - gap) <= 0.1, got
+
+
+def test_barbieri_letters_that_cannot_fit_are_said(qapp, tmp_path):
+    """A typed size too large for the top margin is kept, and the build and
+    the Top margin box say so."""
+    from workflow.barbieri.chart import letters_fit
+    from workflow.layout_engine.presets import default_recipe
+    r = default_recipe("B100XY", "A4R")
+    r.show_strip_indicators = True
+    r.underline_mode = "black"
+    r.underline_gap_mm = 2.0
+    r.indicator_size_mm = 6.0
+    kw = r.build_kwargs()
+    fit = letters_fit(kw)
+    assert fit is not None and not fit["auto"] and not fit["fits"]
+    from workflow.barbieri.chart import option_notes
+    assert any("touch or overlap the first row" in t
+               for t in option_notes(kw))
+    p = _panel()
+    p.set_recipe(r)
+    p.use_instr_margins.setChecked(False)
+    p._check_margin_room()
+    assert "first row" in p.margins["t"].toolTip()
+    r.indicator_size_mm = 0.0                     # auto: fits, nothing said
+    assert letters_fit(r.build_kwargs())["fits"]
+
+
 def test_barbieri_default_chart_prints_no_letters(tmp_path):
     """Off by default, and the default page is the page it was."""
     import numpy as np

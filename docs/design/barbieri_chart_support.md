@@ -88,8 +88,12 @@ project owns a Spectro 100xy; no ChromIQ chart has been read by one.*
   bottom margin in the build, that box gets a red outline with the reason
   and the millimetres. The strip letters stay off by default; switched on
   with Size "auto" they start from 3.0 mm and fit the column
-  (`chart_facts.LETTER_TEXT_MM`; they printed 0.34 mm tall), and "Line
-  distance" is measured from their ink for every alignment.
+  (`chart_facts.LETTER_TEXT_MM`; they printed 0.34 mm tall), set smaller
+  (to the 1.5 mm floor) until the letters, their line and 0.5 mm of white end
+  above the first row; a typed size is kept and a chart where they do not fit
+  says so in its warnings and on an open Top box (review S2). "Line
+  distance" is measured from their ink for every alignment. The 99-column
+  outline (F5) is on an open box only; a greyed box keeps the warning line.
 
 ### Beside the chart, at Start and in the log
 
