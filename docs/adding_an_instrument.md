@@ -1595,8 +1595,10 @@ the simulators keep their own copies of the steps). Run them all with
   and its first proof pictures were thrown away.
 - **Exactly one Stop**, red, always in the same place; the tab's controls that have no function
   while the device drives are hidden or locked.
-- **The first measurement asks after each step** how it went. After one that ended cleanly the
-  person is offered to stop being asked; later measurements are quiet, and their questions come
+- **Every measurement, the first one included, goes through the normal START**, with pop-ups
+  only where the person must act, each confirmable with Enter like every other instrument. No
+  step-by-step confirmation unless Basti asks for it for a particular device: the i1iO table's
+  guided first sitting was a one-off, not the pattern (Basti, 2026-12-04). The questions come
   as small pop-ups (`ui/i1io_table_window.py::TablePopup`) that open only while nothing moves,
   never over the preview, built with the app's shared helpers
   (`ui/default_button.py::mark_destructive`, `ui/widgets.py::tint_dialog_primary`) and the same

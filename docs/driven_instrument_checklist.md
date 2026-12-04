@@ -52,8 +52,10 @@ Every line was missing from the first brief of the i1iO 2 table drive and cost a
 
 - [ ] In the Measure tab under START, like a hand measurement; never a blocking window over
       the tab; nothing covers the preview; exactly one red Stop.
-- [ ] The first measurement asks after each step; later ones quiet, their questions in pop-ups
-      built through the app's shared dialog helpers.
+- [ ] Every measurement, the first one too, through the normal START: pop-ups only where the
+      user must act, confirmable with Enter, built through the app's shared dialog helpers. No
+      step-by-step confirmation unless Basti asks for it for that device (the i1iO table's
+      guided first sitting was a one-off, Basti 2026-12-04).
 - [ ] A choice needed once is asked once and remembered (changeable in Preferences).
 - [ ] Same as the hand path, reusing its code: every run type saved by its own rules, the
       START guards, the completion window, the lock (quit, close box, shortcuts, tab switch,
