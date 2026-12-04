@@ -920,8 +920,8 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
     if kw.get("instrument") == "IO2" and _i1io_on():
         # What an i1iO chart fixes, for the capacity estimate exactly as for
         # the build (`workflow.i1io.chart.fixed_build_kwargs`).
-        from workflow.i1io.chart import fixed_build_kwargs
-        kw = fixed_build_kwargs(kw)
+        from workflow.i1io.chart import fixed_build_kwargs, with_capacity_count
+        kw = fixed_build_kwargs(with_capacity_count(kw))
     if kw.get("instrument") == "XRISIS" and _isis_on():
         # What an i1iSis chart fixes, for the capacity estimate exactly as
         # for the build (`workflow.isis.chart.fixed_build_kwargs`).
