@@ -1969,7 +1969,7 @@ def isis_cannot_check_kw(why: str) -> dict:
 #: charts" is on: ChromIQ cannot talk to the instrument, the chart is
 #: measured in i1Profiler (PROPOSAL v2 §10). {cut_or_not} is
 #: `workflow.isis.chart.cut_instruction`, {multipage_note} empty or
-#: M_ISIS_MULTIPAGE_NOTE.
+#: M_ISIS_MULTIPAGE_NOTE and / or M_ISIS_CUSTOM_PAGE_NOTE.
 _ISIS_NOT_YET_BODY = (
     "ChromIQ cannot talk to the X-Rite i1iSis family, so this chart is "
     "measured in X-Rite's i1Profiler and the measurement is brought back "
@@ -2076,6 +2076,15 @@ M_ISIS_MULTIPAGE_NOTE = ("This chart has {pages} pages. Measure all of "
                          "them in one go in i1Profiler, in the order of their "
                          "page numbers, and save them as one measurement: "
                          "that one file is what ChromIQ brings back.\n")
+
+#: Also through {multipage_note} of M-ISIS-NOT-YET (F1, 2026-12-04): the
+#: chart's i1Profiler test chart has a custom page, not the paper's size, so
+#: i1Profiler's own preview shows another page size than the sheet.
+M_ISIS_CUSTOM_PAGE_NOTE = ("i1Profiler shows this chart's page as a custom "
+                           "size of {w} x {h} mm instead of your paper's "
+                           "size. That is intended: this page makes "
+                           "i1Profiler expect exactly the sheet ChromIQ "
+                           "printed. Feed your printed sheet as usual.\n")
 
 #: Start pressed on an X-Rite i1iSis chart while the Beta is off.
 _ISIS_SUPPORT_OFF_TEXT = (

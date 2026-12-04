@@ -9043,9 +9043,26 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             cut_or_not=cut_instruction_of(side),
             txf=txf_name(stem), cols=side.get("columns", "?"),
             rows=side.get("rows", "?"), pages=pages,
-            multipage_note=(tr(M.M_ISIS_MULTIPAGE_NOTE).format(pages=pages)
-                            if pages > 1 else ""))
+            multipage_note=self._isis_page_notes(side, pages))
         self._i1io_window(title, body)
+
+    @staticmethod
+    def _isis_page_notes(side: dict, pages: int) -> str:
+        """{multipage_note} of M-ISIS-NOT-YET: the several-pages note, and
+        the custom-page note when the test chart's page is not the paper
+        (F1: it is the real A4 when i1Profiler finds the same grid on it)."""
+        from workflow import measurement_messages as M
+        note = (tr(M.M_ISIS_MULTIPAGE_NOTE).format(pages=pages)
+                if pages > 1 else "")
+        try:
+            from workflow.isis.export import design_for
+            d = design_for(side)
+        except Exception:      # noqa: BLE001 - an old side file: no note
+            return note
+        if d.paper_format == "Custom":
+            note += tr(M.M_ISIS_CUSTOM_PAGE_NOTE).format(
+                w=f"{d.page_w:.0f}", h=f"{d.page_h:.0f}")
+        return note
 
     def _refused_as_a_barbieri_chart(self) -> bool:
         """True, with M-BARBIERI-STEPS shown, when Barbieri charts are on and

@@ -88,6 +88,24 @@ class TxfDesign:
     columns: int
     rows: int
     pages: int
+    # "Custom" (the page half a patch larger than the grid) or "2" (A4,
+    # i1Profiler's own code, F1 2026-12-04): A4 when the chart is printed on
+    # A4 and i1Profiler's rule gives the same grid on the real A4 page.
+    paper_format: str = "Custom"
+
+
+# i1Profiler's own A4 page (its handheld files, portrait).
+A4_PAGE_MM = (210.06, 296.93)
+
+
+def _is_a4(side: dict) -> bool:
+    if isinstance(side.get("sheet"), dict):
+        return False          # pieces: the page is a piece, never A4
+    try:
+        w, h = (float(v) for v in side["paper_mm"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return abs(w - 210.0) <= 0.5 and abs(h - 297.0) <= 0.5
 
 
 def design_for(side: dict) -> TxfDesign:
@@ -107,10 +125,20 @@ def design_for(side: dict) -> TxfDesign:
     page_w = margins[1] + margins[3] + 2 * side_mm + (C + 0.5) * pw
     page_h = (margins[0] + margins[2]
               + i1profiler_overhead_mm(header, barcode) + (R + 0.5) * ph)
-    return TxfDesign(device=str(side.get("device") or "i1iSis"),
-                     page_w=page_w, page_h=page_h, margins=margins,
-                     pw=pw, ph=ph, header=header, tight=tight,
-                     barcode=barcode, columns=C, rows=R, pages=P)
+    d = TxfDesign(device=str(side.get("device") or "i1iSis"),
+                  page_w=page_w, page_h=page_h, margins=margins,
+                  pw=pw, ph=ph, header=header, tight=tight,
+                  barcode=barcode, columns=C, rows=R, pages=P)
+    if _is_a4(side):
+        # F1: the real paper, when i1Profiler's rule finds the same grid on
+        # it; otherwise the custom page, which always forces the grid.
+        from dataclasses import replace
+        a4 = replace(d, page_w=A4_PAGE_MM[0], page_h=A4_PAGE_MM[1],
+                     paper_format="2")
+        n = int(side.get("patches") or C * R * P)
+        if i1profiler_grid(a4, n) == (C, R, P):
+            return a4
+    return d
 
 
 def i1profiler_grid(design: TxfDesign, n: int) -> "tuple[int, int, int]":
@@ -177,7 +205,8 @@ def write_txf(ti2: Path, side: dict, out: Path, title: str,
                  [(pos, vals) for pos, (_sid, _loc, vals)
                   in enumerate(order, start=1)])
     opt = WorkflowOptions(
-        device=d.device, measurement_mode=1, paper_format=0,
+        device=d.device, measurement_mode=1,
+        paper_format=2 if d.paper_format == "2" else 0,
         paper_orientation="Portrait", page_width_mm=d.page_w,
         page_height_mm=d.page_h, columns=d.columns, rows=d.rows,
         pages=d.pages, patch_w_mm=d.pw, patch_h_mm=d.ph,
@@ -194,7 +223,7 @@ def write_txf(ti2: Path, side: dict, out: Path, title: str,
     # below so the file reads truthfully.
     text = out.read_text(encoding="utf-8")
     mt, mr, mb, ml = d.margins
-    for name, value in (("PaperFormat", "Custom"),
+    for name, value in (("PaperFormat", d.paper_format),
                         ("PrintMarginTop", _fmt(mt)),
                         ("PrintMarginRight", _fmt(mr)),
                         ("PrintMarginBottom", _fmt(mb)),
@@ -313,6 +342,9 @@ def write_isis_export(ti2: "str | Path", out_dir: "str | Path",
             "device": d.device, "columns": d.columns, "rows": d.rows,
             "pages": d.pages, "patches": len(order),
             "txf_page_mm": [round(d.page_w, 3), round(d.page_h, 3)],
+            # F1: only an A4 test chart says so (other files as before)
+            **({"txf_paper_format": d.paper_format}
+               if d.paper_format != "Custom" else {}),
             "order": [dict({"sample_id": sid, "loc": loc},
                            **({"pad": True} if loc in pads else {}))
                       for sid, loc, _v in order],

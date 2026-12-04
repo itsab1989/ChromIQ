@@ -11,6 +11,12 @@ file) are compared with the stored ones of release 4.3.67
 left out. The import verdicts of every one-page case (randomised or not, read
 right and every wrong way, with and without the order file) must be the same
 word for word; several pages are what the work changes.
+
+F1 (2026-12-04, the first real i1iSis XL test): on A4 the ``.txf`` names the
+real A4 page when i1Profiler finds the same grid on it, and the order file
+says so. Those two digests of the A4 cases are in
+``tests/data/isis_baseline_f1_a4.json``; every other file of every case is
+still the one 4.3.67 made.
 """
 from __future__ import annotations
 
@@ -26,6 +32,11 @@ import _isis_baseline as base     # noqa: E402
 
 STORED = json.loads((Path(__file__).parent / "data"
                      / "isis_baseline_4367.json").read_text(encoding="utf-8"))
+F1_A4 = json.loads((Path(__file__).parent / "data"
+                    / "isis_baseline_f1_a4.json").read_text(
+                        encoding="utf-8"))["cases"]
+F1_FILES = {"exports/chart-i1profiler-isis.txf",
+            "exports/chart-i1profiler-isis.order.json"}
 
 
 @pytest.fixture(autouse=True)
@@ -46,7 +57,12 @@ def test_the_chart_is_the_one_4367_made(name, tmp_path):
     d = tmp_path / "c"
     base.build_case(name, base.cases()[name], d)
     got = {f: base.digest(d / f, fonts=False) for f in base.geometry_files(d)}
-    assert got == STORED["cases"][name]
+    assert got == {**STORED["cases"][name], **F1_A4.get(name, {})}
+
+
+def test_f1_changes_only_the_two_i1profiler_files_of_a4_cases():
+    assert all("_A4" in n for n in F1_A4)
+    assert all(set(v) <= F1_FILES for v in F1_A4.values())
 
 
 def test_a_tenth_of_a_millimetre_is_seen(tmp_path):
