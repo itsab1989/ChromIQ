@@ -21603,6 +21603,8 @@ class TabChart(QWidget):
                 return
             if self._refuse_isis_record():                  # i1iSis (Beta)
                 return
+            if self._refuse_two_instruments():              # Knut 4.3.90 p.10
+                return
             self._log_chart_build("Generate Chart", "targen")
             # an explicit Generate is what "Use the current layout" waits for
             # (the coordinator's ruling on review M1): from here on the panel's
@@ -22738,7 +22740,9 @@ class TabChart(QWidget):
     def _run_description_tooltip(self) -> str:
         """The help for "Run N Description". Knut reviewed the first wording in
         the specification (#130 §7a); on 2026-12-01 he asked for a fuller
-        example, and his naming scheme is offered here as one suggestion."""
+        example, and his naming scheme is offered here as one suggestion. On
+        2026-12-04 he split "quality" in two: the print quality in the printer
+        driver (point 5) and the quality the profile is built at (point 7)."""
         return tr(
             "Optional, and empty unless you fill it in.\n\n"
             "A project usually holds several runs, and they are easy to confuse "
@@ -22752,10 +22756,11 @@ class TabChart(QWidget):
             "    2. paper type\n"
             "    3. paper weight\n"
             "    4. media setting in the printer driver\n"
-            "    5. print quality\n"
+            "    5. print quality in the printer driver\n"
             "    6. measure mode (M0, M1 or M2)\n"
-            "    7. number of patches\n"
-            "    8. date\n\n"
+            "    7. quality setting used when building the profile\n"
+            "    8. number of patches\n"
+            "    9. date\n\n"
             "For example:\n\n"
             "    {example}\n\n"
             "This is only a suggestion. Any text works, so leave out what you "
@@ -23223,14 +23228,14 @@ class TabChart(QWidget):
             # Safe because ChromIQ is the only writer of this key while the
             # project is open; the disk comparison stays as the backstop for
             # the first write after a load, when there is nothing remembered.
-            # §4a N-1: SEED THE NEW-RUN BLOCK FROM THIS TARGET, ONCE.
+            # §4a N-1: SEED THE NEW-RUN BLOCK FROM THIS TARGET, EVERY TIME.
             #
             # Done here because this runs on the pulldown-open trigger, while
             # the loaded target is still the selected one — the only moment its
-            # settings are the ones on screen. Only when the block does not
-            # already exist: re-seeding on every click would overwrite the
-            # user's own New-run setup the moment they flicked to another run
-            # and back, silently.
+            # settings are the ones on screen. Knut's ruling of 2026-12-04: a
+            # New run starts from the run that is active when it is chosen, so
+            # the block is written again on every visit (it used to be written
+            # once and then kept, which kept a stale FD-9 setup).
             self._seed_new_run_block(store, wanted)
             # The non-parameter controls travel in the same write (Knut's
             # beta.3 bug-test): module, Guided shared settings, engine
@@ -23455,9 +23460,16 @@ class TabChart(QWidget):
             try:
                 from workflow.per_target_settings import apply
                 apply(self, held)
-                return True
             finally:
                 self._loading_target_settings = False
+            # THE PANEL SHOWS THE INSTRUMENT THE BLOCK HOLDS (Knut,
+            # 2026-12-04, point 10). The block holds the parameter rows only
+            # (§4a N-6), so its instrument row moved while the layout panel
+            # stayed on the run's instrument: the screen said "i1iO 2 + i1Pro 2"
+            # and Generate built an FD-9 chart. Whatever the block says, the
+            # panel now says it too, before anything is built.
+            self._align_panel_to_row_instrument("New-run block")
+            return True
         try:
             stored = getattr(store.load_meta(), "create_chart_settings", None)
         except Exception:      # noqa: BLE001
@@ -23786,8 +23798,13 @@ class TabChart(QWidget):
             seed = Path(folder) / "cache" / NEW_RUN_FILENAME
             if not Path(folder).is_dir():
                 return                      # deleted; do not recreate it
-            if seed.exists():
-                return                      # it is the user's now (N-1)
+            # N-1 AS KNUT RULED IT (2026-12-04, on 4.3.90's point 10):
+            # *"Whenever 'New run' is selected, the settings available and set
+            # at that time for the currently active run, should be used as
+            # basis."* So the block is written from the run on screen EVERY
+            # time, never kept from an earlier visit: a block written once
+            # kept an FD-9 setup after run 10 had become an i1iO chart, and
+            # "New run" + Generate made an FD-9 chart.
             from core.file_manager import write_json_atomically
             write_json_atomically(seed, seed_for_new_run(snapshot_now))
         except Exception:      # noqa: BLE001 — a seed is never worth a crash
@@ -23925,7 +23942,8 @@ class TabChart(QWidget):
                 # leaving and coming back, or opening the run again, gives the
                 # chart that is on disk
                 from dataclasses import replace as _rp
-                rec = _rp(rec, i1io_rules=0)
+                rec = _rp(rec, i1io_rules=int(getattr(
+                    self._manual_layout_panel, "_i1io_rules_before", 0) or 0))
             if rec is not None:
                 out["engine_recipe"] = rec.to_dict()
         except Exception:      # noqa: BLE001
@@ -32846,6 +32864,102 @@ class TabChart(QWidget):
         if panel is not None and getattr(panel, "_page_beta", False):
             from ui.dialogs import page_output_panel as _pop
             _pop.refresh_readout(panel)
+
+    def _align_panel_to_row_instrument(self, why: str) -> bool:
+        """Put the layout panel on printtarg's -i when the two disagree and the
+        panel offers -i's instrument (any instrument, not only the engine-only
+        ones `_align_panel_to_engine_only_instrument` moves). True when it
+        moved the panel. Used after a New-run block is put on screen (point 10
+        of Knut's 4.3.90 check), where -i is the block's and the panel was the
+        run's."""
+        panel = getattr(self, "_manual_layout_panel", None)
+        if panel is None or getattr(panel, "instr", None) is None:
+            return False
+        try:
+            instr = str(self._manual_get("printtarg", "-i", "i1") or "")
+        except Exception:      # noqa: BLE001 — a half-built tab
+            return False
+        eng = {"3p": "p3"}.get(instr, instr)
+        if not eng or str(panel.instr.currentData() or "") == eng:
+            return False
+        if panel.instr.findData(eng) < 0:
+            return False
+        log.info("%s: the layout panel stood on %s while printtarg's -i is %s: "
+                 "the panel is put on %s, so what is shown is what is built",
+                 why, panel.instr.currentData(), eng, eng)
+        self._sync_engine_panel_selection(
+            eng, str(self._manual_get("printtarg", "-p", "A4") or "A4"))
+        return True
+
+    def _instruments_disagree(self) -> "tuple[str, str] | None":
+        """``(panel's instrument, -i)`` when Manual's layout panel lays the
+        chart out and shows another instrument than printtarg's -i, else
+        None."""
+        if self._mode_name() != "manual":
+            return None
+        panel = getattr(self, "_manual_layout_panel", None)
+        if panel is None or getattr(panel, "instr", None) is None:
+            return None
+        try:
+            if not _panel_lays_out_on(self):
+                return None
+            instr = str(self._manual_get("printtarg", "-i", "i1") or "")
+        except Exception:      # noqa: BLE001 — a half-built tab
+            return None
+        eng = {"3p": "p3"}.get(instr, instr)
+        shown = str(panel.instr.currentData() or "")
+        if not eng or not shown or eng == shown:
+            return None
+        # ONLY WHERE THE BUILD WOULD FOLLOW -i: an instrument only the engine
+        # lays out, whose build moves the panel to it on its own
+        # (`_align_panel_to_engine_only_instrument`). Any other -i is built
+        # as the panel shows it, and a built-in preset's own chart (a
+        # prebuilt sheet, a reflected one) is not the panel's at all.
+        from workflow.chart_creator import ENGINE_ONLY_INSTRUMENTS
+        if eng not in ENGINE_ONLY_INSTRUMENTS:
+            return None
+        if any(getattr(self, a, False) for a in (
+                "_prebuilt_active", "_reflected_active", "_applied_active")):
+            return None
+        return shown, eng
+
+    def _refuse_two_instruments(self) -> bool:
+        """NEVER BUILD AN INSTRUMENT THE SCREEN DOES NOT SHOW SILENTLY (Knut,
+        2026-12-04, point 10). Where the layout panel on screen shows another
+        instrument than -i (an instrument only the engine lays out, which the
+        build would follow, `_align_panel_to_engine_only_instrument`), the
+        panel is put on -i first and the log says so in words, so what is
+        shown is what is built and nobody is surprised by it. The New-run
+        block, which caused it, already puts the panel on its instrument
+        (`_align_panel_to_row_instrument`), so this should not be seen.
+        Never refuses (False): B8-1360's alignment stays, now said."""
+        pair = self._instruments_disagree()
+        if pair is None:
+            return False
+        panel = self._manual_layout_panel
+        try:
+            if not panel.isVisibleTo(self):
+                return False
+        except RuntimeError:      # gone with the tab
+            return False
+        shown, built = pair
+
+        def instrument_label(code: str) -> str:
+            i = panel.instr.findData(code)
+            return panel.instr.itemText(i) if i >= 0 else code
+        said = tr(
+            "The layout settings showed {shown}, but the instrument chosen is "
+            "{built}. The layout settings now show {built}, and the chart is "
+            "made for {built}.").format(
+                shown=instrument_label(shown), built=instrument_label(built))
+        log.warning("Generate: the layout panel showed %s and -i is %s: the "
+                    "panel is put on %s before the build", shown, built, built)
+        self._align_panel_to_row_instrument("Generate Chart")
+        try:
+            self._on_log_line(said)
+        except Exception:      # noqa: BLE001 - the log line is a courtesy
+            pass
+        return False
 
     def _refuse_isis_record(self) -> bool:
         """True, with M-ISIS-PIECES-REFUSED shown, when Manual's recipe is an

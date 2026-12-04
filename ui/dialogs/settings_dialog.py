@@ -4991,6 +4991,11 @@ class SettingsDialog(QDialog):
         self._tabs.addTab(self._scroll_wrap(self._build_licences_tab()),
                           tr("Licences"))
         self._tabs.addTab(self._scroll_wrap(self._beta_page), tr("Beta"))
+        # THE TAB KEY FOLLOWS THE PAGE, TOP TO BOTTOM (Knut's check of 4.3.90,
+        # point 4), on every page of this window (`ui.tab_order`)
+        from ui.tab_order import order_by_layout
+        for _i in range(self._tabs.count()):
+            order_by_layout(self._tabs.widget(_i))
         # Run the (deferred) Chart Layout estimate the first time that tab is
         # actually opened — it's suspended during build to keep the window quick.
         self._tabs.currentChanged.connect(self._on_settings_tab_changed)
@@ -6900,9 +6905,14 @@ class SettingsDialog(QDialog):
         # never under the shown name (challenge S1)
         from workflow.i1io.support import i1io_enabled
         if i1io_enabled():
-            from core.settings import I1IO_LIMITS_FLAG
+            from core.settings import I1IO_HEX_LIMITS_FLAG, I1IO_LIMITS_FLAG
             self._margin_instr.addItem(tr("i1iO 2 + i1Pro 2 (Beta)"),
                                        I1IO_LIMITS_FLAG)
+            # …and its row for charts read patch by patch (hexagonal patches,
+            # Knut's check of 4.3.90, point 9)
+            self._margin_instr.addItem(
+                tr("i1iO 2 + i1Pro 2, hexagonal patches (Beta)"),
+                I1IO_HEX_LIMITS_FLAG)
         sel.addWidget(self._margin_instr, 0, 1)
         sel.addWidget(QLabel(tr("Paper size:"), self), 0, 2)
         self._margin_paper = NoScrollComboBox(self)
@@ -7030,8 +7040,48 @@ class SettingsDialog(QDialog):
         return page
 
     def _margin_is_i1io(self) -> bool:
-        from core.settings import I1IO_LIMITS_FLAG
-        return self._margin_instr.currentData() == I1IO_LIMITS_FLAG
+        """Either i1iO row (strips or hexagonal patches)."""
+        from core.settings import I1IO_HEX_LIMITS_FLAG, I1IO_LIMITS_FLAG
+        return self._margin_instr.currentData() in (I1IO_LIMITS_FLAG,
+                                                    I1IO_HEX_LIMITS_FLAG)
+
+    def _margin_is_i1io_hex(self) -> bool:
+        """The i1iO's row for charts of hexagonal patches."""
+        from core.settings import I1IO_HEX_LIMITS_FLAG
+        return self._margin_instr.currentData() == I1IO_HEX_LIMITS_FLAG
+
+    def _i1io_row_base(self) -> "dict[str, float]":
+        """The built-in values of the i1iO row shown (landscape edges)."""
+        from workflow.i1io.chart import (base_margins_hex_landscape_mm,
+                                         base_margins_landscape_mm)
+        vals = (base_margins_hex_landscape_mm() if self._margin_is_i1io_hex()
+                else base_margins_landscape_mm())
+        return dict(zip(("T", "R", "B", "L"), vals))
+
+    @staticmethod
+    def _i1io_hex_limits_help() -> str:
+        return tr(
+            "These are the four margins of an i1iO chart of hexagonal "
+            "patches, named as Create Chart's preview shows the sheet and as "
+            "it lies on the table.\n\n"
+            "**A chart of hexagonal patches is read patch by patch.** The arm "
+            "goes to the middle of each patch and reads it standing still, so "
+            "it needs no blank paper before and after the strips, and this "
+            "row can be smaller than the row for square patches:\n"
+            "• **Top**: the patch numbers, and the clip border when it is on.\n"
+            "• **Bottom**: the corner brackets beside the last row of "
+            "patches, and the Sheet text.\n"
+            "• **Left**: the strip letters.\n"
+            "• **Right**: the corner brackets beside the last patches.\n\n"
+            "**The starting values** (Top 16, Right 6, Bottom 6, Left 12 mm) "
+            "keep the corner brackets at least 5 mm from the edge of the "
+            "sheet, which most printers print.\n\n"
+            "**You can go lower.** The arm reaches every point of an A4 or "
+            "Letter sheet. What limits you is your printer: a bracket in the "
+            "edge your printer leaves white cannot be aimed at. Set that edge "
+            "under “Printer's unprinted edge” in the Printing tab, and Create "
+            "Chart warns you when a bracket or a patch comes closer to the "
+            "edge than that.")
 
     @staticmethod
     def _i1io_limits_help() -> str:
@@ -7049,11 +7099,9 @@ class SettingsDialog(QDialog):
             "**The starting values are the margins ChromIQ's i1iO charts use "
             "today** (Top 16, Right 12, Bottom 15, Left 21 mm). They work well "
             "on a real table, and they are the same for every sheet size.\n\n"
-            "**Your chart adds what it needs by itself.** A clip border, "
-            "larger or smaller letters and numbers, letters switched off or "
-            "hexagonal patches change how much paper an i1iO chart needs. With "
-            "“Use instrument margins” ticked in Create Chart, ChromIQ adds or "
-            "takes away that difference on top of the values here.\n\n"
+            "**Charts of hexagonal patches have their own row**, “i1iO 2 + "
+            "i1Pro 2, hexagonal patches”: they are read patch by patch and "
+            "need no blank paper before and after the strips.\n\n"
             "**You can go higher or lower.** Higher leaves more blank paper "
             "and fits fewer patches. Lower fits more patches, and Create Chart "
             "tells you what may happen:\n"
@@ -7068,10 +7116,10 @@ class SettingsDialog(QDialog):
             "paper, move towards the edge of the sheet, and part of them may "
             "not be printed (Create Chart says so).\n"
             "• Bottom lower: the corner brackets come closer to the edge, "
-            "where many printers print nothing. ChromIQ does not make a chart "
-            "whose brackets would lie within 5 mm of the edge. The line with "
-            "the chart's name moves out of the way of the patches, or is left "
-            "off.\n"
+            "where many printers print nothing. Create Chart warns you when a "
+            "bracket comes closer than “Printer's unprinted edge” in the "
+            "Printing tab (5 mm unless you change it). The text at the bottom "
+            "moves out of the way of the patches, or is left off.\n"
             "• Top or Bottom lower without brackets: patches very close to the "
             "edge may not print fully. Top lower: the patch numbers may be "
             "left off (they are only there for you).\n\n"
@@ -7114,10 +7162,7 @@ class SettingsDialog(QDialog):
         """A field of the i1iO row below its built-in value is outlined in
         amber and says so: allowed, with what it may cost behind the (i)."""
         on = self._margin_is_i1io()
-        base = {}
-        if on:
-            from workflow.i1io.chart import base_margins_landscape_mm as base_margins_mm
-            base = dict(zip(("T", "R", "B", "L"), base_margins_mm()))
+        base = self._i1io_row_base() if on else {}
         for key, sb in self._margin_fields.items():
             low = on and sb.value() < base.get(key, 0.0) - 1e-6
             sb.setStyleSheet(
@@ -7129,7 +7174,10 @@ class SettingsDialog(QDialog):
             ).format(mm=f"{base.get(key, 0.0):g}") if low else "")
 
     def _current_margin_key(self) -> str:
-        from core.settings import I1IO_LIMITS_KEY, margin_combo_key
+        from core.settings import (I1IO_HEX_LIMITS_KEY, I1IO_LIMITS_KEY,
+                                   margin_combo_key)
+        if self._margin_is_i1io_hex():
+            return I1IO_HEX_LIMITS_KEY
         if self._margin_is_i1io():
             return I1IO_LIMITS_KEY
 
@@ -7220,7 +7268,8 @@ class SettingsDialog(QDialog):
         """The i1iO row: the stored edges, else the built-in values
         (`core.settings.i1io_limits_row`); its strip length is not used."""
         from core.settings import i1io_limits_row
-        row = i1io_limits_row(self._margin_table)
+        row = i1io_limits_row(self._margin_table,
+                              hexagonal=self._margin_is_i1io_hex())
         self._margin_desc.setText(str(row.get("desc", "")))
         for key, sb in self._margin_fields.items():
             sb.setValue(round(float(row[key]), 1))
@@ -7231,6 +7280,11 @@ class SettingsDialog(QDialog):
             "Not used for the i1iO table: the arm's reach decides, and ChromIQ "
             "keeps every strip inside it."))
         self._margin_i1io_tip.setVisible(True)
+        self._margin_i1io_tip.set_content(
+            tr("i1iO table margins, hexagonal patches")
+            if self._margin_is_i1io_hex() else tr("i1iO table margins"),
+            self._i1io_hex_limits_help() if self._margin_is_i1io_hex()
+            else self._i1io_limits_help())
         self._tint_i1io_fields()
 
     def _commit_i1io_margin_row(self) -> None:
@@ -7238,9 +7292,10 @@ class SettingsDialog(QDialog):
         values, and the description; nothing when nothing differs, so a later
         change of a built-in value reaches this person too (challenge S2).
         0 is a value like any other."""
-        from core.settings import I1IO_LIMITS_KEY
-        from workflow.i1io.chart import base_margins_landscape_mm as base_margins_mm
-        base = dict(zip(("T", "R", "B", "L"), base_margins_mm()))
+        from core.settings import I1IO_HEX_LIMITS_KEY, I1IO_LIMITS_KEY
+        if self._margin_is_i1io_hex():
+            I1IO_LIMITS_KEY = I1IO_HEX_LIMITS_KEY      # noqa: N806
+        base = self._i1io_row_base()
         entry: dict = {}
         for key, sb in self._margin_fields.items():
             v = round(float(sb.value()), 1)
@@ -9147,9 +9202,49 @@ class SettingsDialog(QDialog):
         self._edge_printer_combo.currentIndexChanged.connect(show_for)
         self._edge_spin.valueChanged.connect(keep)
         show_for()
-        row.addWidget(QLabel(tr("Printer:"), grp))
-        row.addWidget(self._edge_printer_combo, stretch=1)
-        row.addWidget(self._edge_spin)
+        from PyQt6.QtWidgets import QVBoxLayout
+        outer = QVBoxLayout()
+        outer.setContentsMargins(0, 0, 0, 0)
+        row.addLayout(outer, stretch=1)
+        first = QHBoxLayout()
+        outer.addLayout(first)
+        first.addWidget(QLabel(tr("Printer:"), grp))
+        first.addWidget(self._edge_printer_combo, stretch=1)
+        first.addWidget(self._edge_spin)
+        # THE EDGE AN i1iO CHART ASSUMES (Basti's ruling Q4, 2026-12-04, on
+        # Knut's check of 4.3.90, point 9): Create Chart does not know which
+        # printer will print, so the table's corner brackets and patches are
+        # checked against this one value; 5 mm, ChromIQ's edge so far, unless
+        # set. Shown only while the i1iO table Beta is on.
+        self._i1io_edge_spin = None
+        from workflow.i1io.support import i1io_enabled
+        if i1io_enabled():
+            from workflow.i1io.chart import PRINTER_EDGE_SETTING, printer_edge_mm
+            second = QHBoxLayout()
+            outer.addLayout(second)
+            second.addWidget(QLabel(tr("Printer's unprinted edge:"), grp))
+            second.addStretch(1)
+            self._i1io_edge_spin = NoScrollDoubleSpinBox(grp)
+            self._i1io_edge_spin.setRange(0.0, 20.0)
+            self._i1io_edge_spin.setDecimals(1)
+            self._i1io_edge_spin.setSingleStep(0.5)
+            self._i1io_edge_spin.setSuffix(" mm")
+            self._i1io_edge_spin.setMinimumWidth(200)
+            self._i1io_edge_spin.setValue(printer_edge_mm())
+            self._i1io_edge_setting = PRINTER_EDGE_SETTING
+            second.addWidget(self._i1io_edge_spin)
+            second.addWidget(TooltipButton(
+                tr("Printer's unprinted edge"),
+                tr("The edge of the paper your printer leaves white, in "
+                   "millimetres, as Create Chart assumes it for i1iO table "
+                   "charts. Create Chart does not know yet which printer "
+                   "will print the chart, so it uses this one value.\n\n"
+                   "When a corner bracket you aim at, or a patch, comes "
+                   "closer to the edge of the paper than this, Create Chart "
+                   "warns you and says which margin to make larger. The "
+                   "chart is still made: if your printer prints closer to "
+                   "the edge, set a smaller value here.\n\n"
+                   "**Default:** 5.0 mm."), grp))
         row.addWidget(TooltipButton(
             tr("Edge this printer does not print"),
             tr("Many printers leave a narrow band along the edges of the paper "
@@ -9181,6 +9276,9 @@ class SettingsDialog(QDialog):
                  getattr(self, "_edge_values", {}).items()}, sort_keys=True))
         except Exception:      # noqa: BLE001 - never block OK
             log.debug("printer edge values not saved", exc_info=True)
+        if getattr(self, "_i1io_edge_spin", None) is not None:
+            s.set(self._i1io_edge_setting,
+                  round(float(self._i1io_edge_spin.value()), 1))
         s.set("argyll_bin_path",       self._argyll_edit.text().strip())
         s.set("custom_output_path",    self._folder_edit.text().strip())
         s.set("restore_last_tab",          self._restore_tab_check.isChecked())

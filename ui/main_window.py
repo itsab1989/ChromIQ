@@ -363,6 +363,12 @@ class MainWindow(QMainWindow):
         self._tabs.addTab(self._tab_measure, tr("3. Measure"))
         self._tabs.addTab(self._tab_profile, tr("4. Build Profile"))
         self._tabs.addTab(self._tab_check,   tr("5. Check & Refine"))
+        # THE TAB KEY FOLLOWS THE PAGE, TOP TO BOTTOM (Knut's check of 4.3.90,
+        # point 4): each tab's fields in the order they are laid out, never in
+        # the order they were made (`ui.tab_order`)
+        from ui.tab_order import order_by_layout
+        for _i in range(self._tabs.count()):
+            order_by_layout(self._tabs.widget(_i))
 
         # Gradient wash — left panel only for splitter tabs, full pane for the rest
         from ui.styles import TAB_COLORS
