@@ -654,6 +654,21 @@ class LayoutRecipe:
     # this lets the user turn any clip the other way so its text reads the same
     # direction as the bottom stamp (Knut).
     clip_flip_180: bool = False
+    # WHERE THE CLIP BORDER'S TEXT STANDS ALONG THE BAND (Knut's check of
+    # 4.3.90, point 6): "" = centred in the space beside the logo (every chart
+    # before the option, and the default); "left"/"right" on a band along the
+    # top or bottom, "top"/"bottom" on a band down a side: against the logo
+    # (3.5 mm) when the logo is at that end, else at the text distance from
+    # the paper edge; "available": centred between the text distances;
+    # "margins": centred between the margins. Written only when chosen, so
+    # every saved recipe and built-in preset is byte for byte as it was.
+    clip_text_align: str = ""
+    # HOW THE CLIP BORDER'S TEXT IS CENTRED ACROSS THE BAND BESIDE A LOGO
+    # (point 8): 0 = on its ink, as the logo is on its whole ink (the tail of
+    # the "Q" included), as every chart before; 1 = the text's capitals on the
+    # middle of the logo's letters. Set by the panel when a person changes the
+    # clip border's content, never on a load, so a saved chart builds as built.
+    clip_text_rule: int = 0
     # WHICH CLIP-BORDER RULE THIS RECIPE LAYS OUT BY (Basti, 2026-10-25:
     # "leave the current presets as they are. he can give new ones if he
     # wants to"). True: the 4.3.14 rule, §R1.3a of row_label_geometry.md, the
@@ -718,6 +733,10 @@ class LayoutRecipe:
             d.pop("i1io_numbers_edge_mm", None)
         if self.instrument != "IO2" or not self.i1io_text_align:
             d.pop("i1io_text_align", None)
+        if not self.clip_text_align:
+            d.pop("clip_text_align", None)
+        if not self.clip_text_rule:
+            d.pop("clip_text_rule", None)
         if self.instrument != "IO2" or not self.i1io_limits:
             d.pop("i1io_limits", None)
         if self.instrument != "IO2" or not self.i1io_field_frame:
@@ -942,6 +961,8 @@ class LayoutRecipe:
             clip_image_offset_x_mm=float(d.get("clip_image_offset_x") or 0.0),
             clip_image_offset_y_mm=float(d.get("clip_image_offset_y") or 0.0),
             clip_flip_180=bool(d.get("clip_flip_180", False)),
+            clip_text_align=str(d.get("clip_text_align") or ""),
+            clip_text_rule=int(d.get("clip_text_rule") or 0),
             nolimit=bool(d.get("nolimit", False)),
             strip_pattern=d.get("strip_pattern") or permutation.DEFAULT_STRIP_PATTERN,
             patch_pattern=d.get("patch_pattern") or permutation.DEFAULT_PATCH_PATTERN,
@@ -1253,6 +1274,12 @@ class LayoutRecipe:
                 _v = getattr(self, _f)
                 if _v != _dflt:
                     kw[_f] = _v
+        # Points 6 and 8 of Knut's check of 4.3.90: only when used, so every
+        # other chart's kwargs stay as they were.
+        if self.clip_text_align:
+            kw["clip_text_align"] = str(self.clip_text_align)
+        if self.clip_text_rule:
+            kw["clip_text_rule"] = int(self.clip_text_rule)
         # Only when it moves anything, so the kwargs of every chart that does
         # not use it are the ones it had before the field existed.
         if self.strip_label_offset_x_mm:

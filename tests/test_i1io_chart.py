@@ -371,7 +371,7 @@ def test_manuals_boxes_offer_only_what_the_i1io_prints(qapp, qtbot):
         box.setValue(1.0)
         assert box.minimum() == 0.0 and box.value() == 1.0, k
     r = panel.get_recipe()
-    assert r.i1io_rules == 1 and r.margin_top == 1.0
+    assert r.i1io_rules == 2 and r.margin_top == 1.0   # rule 2 since Knut's check of 4.3.90
     assert min(least.values()) > 1.0
     panel.indicator_size.setValue(72.0)
     assert panel.indicator_size.value() == pytest.approx(

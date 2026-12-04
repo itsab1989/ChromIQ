@@ -105,6 +105,10 @@ KEPT = {
     "clip_text_font": "JetBrains Mono",
     "clip_text_size_mm": 3.0,
     "clip_flip_180": True,
+    # Knut's check of 4.3.90, points 6 and 8: the clip text's Alignment along
+    # the top band, and the text centred on the logo's letters
+    "clip_text_align": "right",
+    "clip_text_rule": 1,
     "nolimit": True,
     "strip_pattern": "1-9, 1-9",
     "patch_pattern": "A-Z;1-999",
@@ -463,10 +467,12 @@ def test_guided_keeps_its_chart_layout(chart_tab):
 def test_the_preset_bar_compares_every_option():
     from workflow.i1io.chart import READ_RECIPE_FIELDS
     assert set(KEPT) <= READ_RECIPE_FIELDS
-    # greyed and shown-only fields are not compared
+    # greyed and shown-only fields are not compared ("Stamp layout summary"
+    # is live since rule 2, Knut's check of 4.3.90, point 3, and compared)
+    assert "stamp_command" in READ_RECIPE_FIELDS
     for name in ("patch_area_align", "chart_text_bold", "chart_text_align",
                  "use_instrument_margins", "pscale",
-                 "layout_mode", "area_ratio", "stamp_command"):
+                 "layout_mode", "area_ratio"):
         assert name not in READ_RECIPE_FIELDS
 
 
@@ -492,7 +498,8 @@ NEEDS = {k: {"i1io_clip_border": True} for k in (
     "clip_border_width_mm", "clip_content_mode", "clip_flip_180")}
 NEEDS.update({k: {"i1io_clip_border": True, "clip_content_mode": "text",
                   "clip_text": "x"}
-              for k in ("clip_text", "clip_text_font", "clip_text_size_mm")})
+              for k in ("clip_text", "clip_text_font", "clip_text_size_mm",
+                        "clip_text_align", "clip_text_rule")})
 # item 80d: the honeycomb's turn means something only for hexagons
 NEEDS["i1io_hex_turned"] = {"i1io_hex": True}
 

@@ -888,8 +888,12 @@ def row_label_area_mm(geom: Geom, kw: dict | None = None
     # carries no floor, and the renderer then keeps its own older placement
     # (`_band_right = _rx`). Mirror that rather than inventing a floor of 0,
     # which would report the labels against the paper edge.
-    band_right = (min(floor + band, margin_l - 1.0) if floor > 0
-                  else margin_l - 1.0)
+    if getattr(geom, "row_labels_hug", False):
+        band_right = (max(margin_l - 1.0, floor + band) if floor > 0
+                      else margin_l - 1.0)
+    else:
+        band_right = (min(floor + band, margin_l - 1.0) if floor > 0
+                      else margin_l - 1.0)
     widest = max(0.0, band - 1.0)
     if kw is not None:
         measured = _widest_row_label_mm(geom, kw)

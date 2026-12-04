@@ -1320,19 +1320,34 @@ def canonical_paper_name(w_mm: float, h_mm: float) -> "str | None":
 #: i1iO table Beta is on; with it off it stays in the blob, untouched.
 I1IO_LIMITS_KEY = "IO2|all"
 I1IO_LIMITS_FLAG = "IO2"
+#: …AND ITS ROW FOR PATCH-BY-PATCH CHARTS (Knut's check of 4.3.90, point 9): a
+#: chart of hexagonal patches is read patch by patch and has no blank paper
+#: before and after its strips, so it can use smaller margins than a chart
+#: read in strips. Its own row, under its own stable key, used for honeycomb
+#: charts only (`workflow.i1io.chart.instrument_margins_mm`); stored, like the
+#: other, only once changed and only the edges that differ.
+I1IO_HEX_LIMITS_KEY = "IO2hex|all"
+I1IO_HEX_LIMITS_FLAG = "IO2hex"
 
 
-def i1io_limits_row(table: "dict[str, dict[str, Any]] | None"
-                    ) -> "dict[str, Any]":
+def i1io_limits_row(table: "dict[str, dict[str, Any]] | None",
+                    hexagonal: bool = False) -> "dict[str, Any]":
     """The i1iO row as Create Chart reads it: ``{"T","R","B","L","desc"}``,
     each edge the stored value or the built-in one. THE EDGES ARE THE
     LANDSCAPE CHART'S (the i1iO redesign): Top, Right, Bottom and Left as the
     preview shows the sheet and as it lies on the table, like Create Chart's
-    margin boxes (`workflow.i1io.chart.base_margins_landscape_mm`)."""
-    from workflow.i1io.chart import base_margins_landscape_mm
-    t, r, b, l_ = base_margins_landscape_mm()
+    margin boxes (`workflow.i1io.chart.base_margins_landscape_mm`).
+
+    *hexagonal*: the row for patch-by-patch (honeycomb) charts. The strip row
+    carries that row too, under "hex" (edges only), so one lookup answers for
+    either shape."""
+    from workflow.i1io.chart import (base_margins_hex_landscape_mm,
+                                     base_margins_landscape_mm)
+    t, r, b, l_ = (base_margins_hex_landscape_mm() if hexagonal
+                   else base_margins_landscape_mm())
     out: dict[str, Any] = {"T": t, "R": r, "B": b, "L": l_, "desc": ""}
-    stored = (table or {}).get(I1IO_LIMITS_KEY)
+    stored = (table or {}).get(I1IO_HEX_LIMITS_KEY if hexagonal
+                               else I1IO_LIMITS_KEY)
     if isinstance(stored, dict):
         for k in ("T", "R", "B", "L"):
             try:
@@ -1341,6 +1356,9 @@ def i1io_limits_row(table: "dict[str, dict[str, Any]] | None"
             except (TypeError, ValueError):
                 pass
         out["desc"] = str(stored.get("desc") or "")
+    if not hexagonal:
+        hx = i1io_limits_row(table, hexagonal=True)
+        out["hex"] = {k: hx[k] for k in ("T", "R", "B", "L")}
     return out
 
 
@@ -1351,12 +1369,18 @@ def i1io_row_upright(row: "dict[str, Any] | None") -> "dict[str, Any]":
     from workflow.layout_engine.page_frame import upright_margins_of_landscape
     row = row or {}
     keys = ("T", "R", "B", "L")
+    hx = row.get("hex") if isinstance(row.get("hex"), dict) else None
     if not all(k in row for k in keys):
         from workflow.i1io.chart import base_margins_landscape_mm
         base = dict(zip(keys, base_margins_landscape_mm()))
         row = {**base, **{k: row[k] for k in keys if k in row}}
     up = upright_margins_of_landscape(tuple(float(row[k]) for k in keys))
-    return dict(zip(keys, (float(v) for v in up)))
+    out: "dict[str, Any]" = dict(zip(keys, (float(v) for v in up)))
+    if hx is not None and all(k in hx for k in keys):
+        # the patch-by-patch row (point 9 of Knut's 4.3.90 check), likewise
+        hup = upright_margins_of_landscape(tuple(float(hx[k]) for k in keys))
+        out["hex"] = dict(zip(keys, (float(v) for v in hup)))
+    return out
 
 
 def thresholds_for_combo(

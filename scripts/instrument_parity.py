@@ -107,7 +107,8 @@ CANDIDATES: dict[str, Any] = {
     "text_edge_mm": 6.0, "clip_border_width_mm": 30.0,
     "clip_content_mode": "text", "clip_text": "Paper: Hahnemuehle",
     "clip_text_font": "JetBrains Mono", "clip_text_size_mm": 3.0,
-    "clip_flip_180": True, "nolimit": True, "strip_pattern": "1-9, 1-9",
+    "clip_flip_180": True, "clip_text_align": "available", "clip_text_rule": 1,
+    "nolimit": True, "strip_pattern": "1-9, 1-9",
     "patch_pattern": "A-Z;1-999",
     # the options of one instrument family each
     "i1io_crosses": False, "i1io_align": "center", "i1io_clip_border": True,

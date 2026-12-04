@@ -547,7 +547,9 @@ def test_a_bracket_is_checked_as_a_cross_is(charts):
     try:
         with pytest.raises(C.I1ioSheetRefused) as e:
             C.check_sheet(g, lay, w, h, brackets=True)
-        assert str(e.value) == MM.tr(MM._I1IO_BRACKET_OFF_SHEET)
+        # named, with how much more (Knut's pass of 4.3.91, S1)
+        assert str(e.value).startswith(MM.tr(MM._I1IO_BRACKET_OFF_SHEET_AT).format(
+            page=1, over="1.0", box=MM.tr("Left"), more="1.0")), str(e.value)
     finally:
         C.bracket_rects_mm = real
     band = C.clip_area

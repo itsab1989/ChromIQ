@@ -60,7 +60,7 @@ def _boxes(p):
 
 
 def test_a_new_i1io_chart_starts_at_its_own_margins(panel):
-    assert panel.get_recipe().i1io_rules == 1
+    assert panel.get_recipe().i1io_rules == 2   # rule 2 since Knut's check of 4.3.90
     assert _boxes(panel) == DEFAULT
 
 

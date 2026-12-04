@@ -1054,7 +1054,9 @@ def clip_lines_cut_across(geom, kw: dict, lines: "list[str]",
         length = ah
         if mode == "branding":
             g = _wordmark_geometry(aw, ah, dpi,
-                                   float(kw.get("clip_image_scale") or 100.0))
+                                   float(kw.get("clip_image_scale") or 100.0),
+                                   clip_band_width_mm(geom),
+                                   smooth_narrow_band(geom))
             length = _branding_box_len(
                 g, max(1, ah), dpi,
                 float(kw.get("clip_image_offset_y") or 0.0) * mm2px)
@@ -2162,7 +2164,7 @@ def _clip_reach_cached(key: tuple, drawn_limit_px: float = -1.0
     actually draws, centred across the band inside that limit
     (`clip_content_drawn_reach_mm`)."""
     (mode, aw, ah, ax, dpi, text, font, size_mm, img, rot, scale, ox, oy,
-     flip, ctx_items) = key
+     flip, ctx_items, band_mm, smooth) = key
     drawn = drawn_limit_px >= 0
     try:
         strip = render_clip_strip(
@@ -2170,6 +2172,7 @@ def _clip_reach_cached(key: tuple, drawn_limit_px: float = -1.0
             font_family=font, text_size_mm=size_mm, image_path=img,
             ctx=dict(ctx_items), image_rotation=rot, image_scale=scale,
             image_offset_x_mm=ox, image_offset_y_mm=oy, anchor_far=flip,
+            band_mm=band_mm, smooth_band=smooth,
             # THE PLACEMENT THE LABELS WERE LAID OUT AGAINST (Basti,
             # 2026-10-25): the content is now centred across the band, and
             # the row labels, the strip letters, the margin and the patch
@@ -2274,7 +2277,8 @@ def _clip_reach_key_of(geom, kw: dict, mode: str, area, dpi: int,
            float(kw.get("clip_image_offset_x") or 0.0),
            float(kw.get("clip_image_offset_y") or 0.0),
            bool(kw.get("clip_flip_180")),
-           tuple(sorted((str(k), str(v)) for k, v in ctx.items())))
+           tuple(sorted((str(k), str(v)) for k, v in ctx.items())),
+           clip_band_width_mm(geom), smooth_narrow_band(geom))
     return key
 
 
@@ -2323,6 +2327,13 @@ def clip_content_drawn_reach_mm(geom, kw: dict) -> "float | None":
 #: rules sets it (the i1iO's own build settings); absent on every
 #: other chart, so nothing else moves.
 ROW_LABELS_CLEAR_CLIP_INK_ALWAYS = "row_labels_clear_clip_ink_always"
+#: THE ROW LABELS STAND NEXT TO THE PATCHES on a chart that asks for it (the
+#: table chart's rule version 2, Knut's check of 4.3.90, point 9): the clip border's
+#: content still decides how much room they need (the margin rises for it as
+#: before), but they are drawn 1 mm from the patch block, not at the band's
+#: edge, so a wide margin never leaves them touching the band's text and far
+#: from the patches. Absent on every other chart.
+ROW_LABELS_HUG_PATCHES = "row_labels_hug_patches"
 #: THE ROW LABELS FOLLOW THE MARGIN on a chart that asks for it (the i1iO laid out
 #: by Knut's rules, answer 3: "the actual position of the strip and row tables will
 #: follow the margin settings, and not the T, B and Sides, but warnings will be given
@@ -2540,7 +2551,9 @@ def apply_row_label_geometry(geom, kw: dict):
         margin_l = asked_l
         floor = asked_l - measured - 1.0
     out = replace(geom, rlwi=measured, margin_l=margin_l,
-                  row_label_floor=floor, row_label_size_mm=settled)
+                  row_label_floor=floor, row_label_size_mm=settled,
+                  **({"row_labels_hug": True}
+                     if kw.get(ROW_LABELS_HUG_PATCHES) else {}))
     return _clear_the_side_stamp(out, kw, asked_l=asked_l, floor=floor,
                                  typed_size=typed_size)
 
@@ -2782,8 +2795,22 @@ def render_clip_strip(mode: str, *, width_px: int, height_px: int, dpi: int,
                       text_size_mm: float = 0.0,
                       anchor_far: bool = False,
                       centre_across: bool = True,
-                      inner_limit_px: float = 0.0) -> Image.Image:
+                      inner_limit_px: float = 0.0,
+                      along: str = "",
+                      along_centre_px: "float | None" = None,
+                      caps_on_logo: bool = False,
+                      band_mm: float = 0.0,
+                      smooth_band: bool = False) -> Image.Image:
     """Render the left clip-strip content as a ``width_px × height_px`` image.
+
+    *along* (Knut's check of 4.3.90, point 6), in the strip's own words, the
+    strip's START being the end the logo stands at: "" = the text centred in
+    the space beside the logo (every chart before); "start" = against the
+    logo, `_BRANDING_TEXT_GAP_MM` from it (without a logo: at the strip's
+    start); "end" = at the strip's other end; "at" = centred on
+    *along_centre_px* (px from the strip's start: the middle of the text
+    distances or of the margins), never over the logo. *caps_on_logo*
+    (point 8): the text's capitals centred on the logo's letters.
 
     **CENTRED ACROSS THE BAND (Basti, 2026-10-25, on Knut's forum post
     149832).** The text lines and the wordmark share one centre line, half
@@ -2808,6 +2835,7 @@ def render_clip_strip(mode: str, *, width_px: int, height_px: int, dpi: int,
     strip = Image.new("RGB", (max(1, width_px), max(1, height_px)), (255, 255, 255))
 
     if mode == "image" and (image_path or image_obj is not None):
+        _image_mid = None
         try:
             # A pre-loaded (and possibly downscaled) image lets the panel preview
             # stay smooth on a big file; generation passes the path = full quality.
@@ -2824,6 +2852,12 @@ def render_clip_strip(mode: str, *, width_px: int, height_px: int, dpi: int,
             cx = (width_px - nw) // 2 + round(image_offset_x_mm * mm2px)
             cy = (height_px - nh) // 2 + round(image_offset_y_mm * mm2px)
             strip.paste(logo, (cx, cy), logo)
+            if caps_on_logo:
+                # point 8: the text's capitals on the image's visible middle
+                # (across the band, which is the strip's x)
+                _bb = logo.getbbox()
+                _image_mid = (cx + ((_bb[0] + _bb[2]) / 2.0 if _bb
+                                    else nw / 2.0))
         except Exception:  # pragma: no cover - bad/missing image falls back blank
             pass
         # AN IMPORTED IMAGE MAY CARRY TEXT TOO (#164, Knut: *"Content option
@@ -2835,7 +2869,9 @@ def render_clip_strip(mode: str, *, width_px: int, height_px: int, dpi: int,
             overlay = _vtext("\n".join(lines), font_family, width_px, height_px,
                              size_px=(text_size_mm * mm2px) if text_size_mm else 0.0,
                              dpi=dpi, centre_across=centre_across,
-                             inner_limit_px=inner_limit_px)
+                             inner_limit_px=inner_limit_px,
+                             along=along, along_centre_px=along_centre_px,
+                             caps_centre_px=_image_mid)
             strip.paste(overlay, (0, 0), overlay)
         return strip
 
@@ -2855,7 +2891,10 @@ def render_clip_strip(mode: str, *, width_px: int, height_px: int, dpi: int,
                                  offset_y_px=image_offset_y_mm * mm2px,
                                  dpi=dpi, anchor_far=anchor_far,
                                  centre_across=centre_across,
-                                 inner_limit_px=inner_limit_px)
+                                 inner_limit_px=inner_limit_px,
+                                 along=along, along_centre_px=along_centre_px,
+                                 caps_on_logo=caps_on_logo, band_mm=band_mm,
+                                 smooth=smooth_band)
         except Exception:  # noqa: BLE001 — a blank band, never a crashed slot
             # The imported-image branch above has always swallowed its failures;
             # the branding one could not fail until it gained a scale, and then
@@ -2876,9 +2915,51 @@ def render_clip_strip(mode: str, *, width_px: int, height_px: int, dpi: int,
                      size_px=(text_size_mm * mm2px) if text_size_mm else 0.0,
                      dpi=dpi, anchor_far=anchor_far,
                      centre_across=centre_across,
-                     inner_limit_px=inner_limit_px)
+                     inner_limit_px=inner_limit_px,
+                     along=along, along_centre_px=along_centre_px)
     strip.paste(overlay, (0, 0), overlay)
     return strip
+
+
+def clip_text_placement(align: str, rule: int, *, geom, flipped: bool,
+                        area_y_px: int, area_h_px: int, dpi: float,
+                        page_h_mm: float = 0.0) -> dict:
+    """`render_clip_strip`'s *along*, *along_centre_px* and *caps_on_logo*
+    for the clip border's Alignment *align* in the UPRIGHT page's words (an
+    table chart's landscape words are turned in its own layout module)
+    and its text rule *rule*: {} for a chart that uses neither, so every
+    other chart is drawn exactly as before.
+
+    The strip's start is the end its logo stands at: the page's bottom on a
+    strip that is not turned (*flipped* False), its top when it is turned
+    half a turn (a right-hand band, or Flip 180)."""
+    out: dict = {}
+    if rule:
+        out["caps_on_logo"] = True
+    a = str(align or "")
+    if not a:
+        return out
+    start_end = "top" if flipped else "bottom"
+    if a in ("top", "bottom"):
+        out["along"] = "start" if a == start_end else "end"
+        return out
+    mm2px = float(dpi) / 25.4
+    if a == "available":
+        out["along"], out["along_centre_px"] = "at", area_h_px / 2.0
+        return out
+    if a == "margins":
+        h_px = area_h_px
+        page_h = float(page_h_mm or 0.0)
+        top = float(getattr(geom, "margin_t", 0.0) or 0.0) * mm2px
+        bottom_mm = float(getattr(geom, "margin_b", 0.0) or 0.0)
+        if page_h > 0:
+            mid_page = (top + (page_h - bottom_mm) * mm2px) / 2.0
+        else:
+            mid_page = area_y_px + h_px / 2.0
+        # px from the strip's start (its bottom, or its top when turned)
+        c = (mid_page - area_y_px) if flipped else (area_y_px + h_px - mid_page)
+        out["along"], out["along_centre_px"] = "at", max(0.0, min(h_px, c))
+    return out
 
 
 def _italic_tile(text: str, font, fill: tuple, stroke_w: int = 0,
@@ -2937,8 +3018,32 @@ _BRANDING_TEXT_GAP_MM = 3.5
 _BRANDING_MAX_LEN_FRAC = 0.35
 
 
+#: Below this clip border width (mm) the ChromIQ logo and the lines beside it
+#: shrink together with the band (Knut's check of 4.3.90, point 5; the review
+#: of 4.3.91, S4). From this width up nothing changes, byte for byte.
+CLIP_NARROW_BAND_MM = 20.0
+
+
+def clip_band_width_mm(geom) -> float:
+    """The clip border's full width from the paper edge (mm), 0 without one."""
+    lb = float(getattr(geom, "lbord", 0.0) or 0.0)
+    return lb + float(getattr(geom, "border", 0.0) or 0.0) if lb > 0 else 0.0
+
+
+def _narrow_band(band_mm: float) -> bool:
+    return 0.0 < float(band_mm or 0.0) < CLIP_NARROW_BAND_MM - 1e-9
+
+
+def smooth_narrow_band(geom) -> bool:
+    """True where a narrow clip border's content shrinks SMOOTHLY with the
+    band (Knut's pass of 4.3.91, S4): the i1iO's rule-2 charts only, so every
+    other chart and every older save keeps the logo it was built with."""
+    return int(getattr(geom, "i1io_rules", 0) or 0) >= 2
+
+
 def _wordmark_geometry(width_px: int, height_px: int, dpi: float,
-                       scale: float = 100.0) -> dict:
+                       scale: float = 100.0, band_mm: float = 0.0,
+                       smooth: bool = False) -> dict:
     """What `_vwordmark` draws, measured: its size, the end pad and the length
     of its ink along the band. ONE PLACE, because Create Chart's "too long for
     the page" check (B8-1391) asks how much of the band the wordmark leaves
@@ -2956,7 +3061,23 @@ def _wordmark_geometry(width_px: int, height_px: int, dpi: float,
     f_ref = _font(ref, WORDMARK_FONT)
     wm_ref = (d.textlength("Chrom", font=f_ref)
               + d.textlength("IQ", font=f_ref) * 1.25) or 1.0
-    size = min(max(1.0, T - 2 * pad) * 0.74,
+    across = T - 2 * pad
+    if _narrow_band(band_mm) and smooth:
+        # A NARROW BAND KEEPS A LOGO, AND IT SHRINKS SMOOTHLY (Knut's pass of
+        # 4.3.91, S4; rule-2 i1iO charts): below 20 mm the end pads shrink in
+        # step with the content area, keeping the share of it they take at
+        # 20 mm, so the logo follows the room it has without a jump at 20 mm
+        # or a collapse below.
+        t20 = T + (CLIP_NARROW_BAND_MM - float(band_mm)) * mm2px
+        across = T * max(0.0, t20 - 2 * pad) / max(1.0, t20)
+    elif _narrow_band(band_mm):
+        # A NARROW BAND KEEPS A LOGO (S4): the end pads, 2 mm each, ate the
+        # whole of a 14 mm band's content area and left the 8 px minimum
+        # beside a line of text at its full floor size. Below 20 mm the logo
+        # takes at least half the band's thickness and shrinks with it; at the
+        # widths where the pads leave more than half, this is the same number.
+        across = max(across, T * 0.5)
+    size = min(max(1.0, across) * 0.74,
                (L * _BRANDING_MAX_LEN_FRAC) * ref / wm_ref)
     sc = max(0.05, float(scale or 100.0) / 100.0)
     if sc != 1.0:
@@ -3005,12 +3126,14 @@ def _paint_wordmark(layer: Image.Image, x: float, baseline: float,
 
 def branding_text_box_px(width_px: int, height_px: int, dpi: float,
                          scale: float = 100.0,
-                         offset_y_px: float = 0.0) -> "tuple[int, int]":
+                         offset_y_px: float = 0.0,
+                         band_mm: float = 0.0,
+                         smooth: bool = False) -> "tuple[int, int]":
     """``(box length, wordmark size)`` in px: the length of the box the
     branding's lines are drawn in (the band past the wordmark, its end pad and
     the K58 gap, following the wordmark wherever Offset Y moves it, B8-1402)
     and the wordmark's size, which caps the lines in auto."""
-    g = _wordmark_geometry(width_px, height_px, dpi, scale)
+    g = _wordmark_geometry(width_px, height_px, dpi, scale, band_mm, smooth)
     return _branding_box_len(g, max(1, height_px), dpi, offset_y_px), int(g["size"])
 
 
@@ -3028,7 +3151,10 @@ def _vwordmark(extra_lines: list[str], width_px: int, height_px: int,
                scale: float = 100.0, offset_x_px: float = 0.0,
                offset_y_px: float = 0.0, dpi: float = 200.0,
                anchor_far: bool = False, centre_across: bool = False,
-               inner_limit_px: float = 0.0) -> Image.Image:
+               inner_limit_px: float = 0.0, along: str = "",
+               along_centre_px: "float | None" = None,
+               caps_on_logo: bool = False,
+               band_mm: float = 0.0, smooth: bool = False) -> Image.Image:
     """The masthead "ChromIQ" wordmark — Instrument Serif, "Chrom" near-black,
     "IQ" italic in magenta — AT THE END OF THE BAND, and the user's lines in
     the box that is left, read up the strip (K58).
@@ -3060,7 +3186,7 @@ def _vwordmark(extra_lines: list[str], width_px: int, height_px: int,
     wordmark wherever the scale leaves its end.
     """
     L, T = max(1, height_px), max(1, width_px)       # length x thickness (px)
-    g = _wordmark_geometry(width_px, height_px, dpi, scale)
+    g = _wordmark_geometry(width_px, height_px, dpi, scale, band_mm, smooth)
     pad, size, f = g["pad"], g["size"], g["font"]
     asc, desc = g["asc"], g["desc"]
     iq_tile, iq_base, iq_left = g["iq_tile"], g["iq_base"], g["iq_left"]
@@ -3074,6 +3200,7 @@ def _vwordmark(extra_lines: list[str], width_px: int, height_px: int,
         _paint_wordmark(mark, x, baseline, g)
     except Exception:  # pragma: no cover - default font without anchor
         md.text((x, 0), "ChromIQ", font=f, fill=WORDMARK_RGB + (255,))
+    _mark_dy = 0
     if centre_across:
         # ON ITS INK, NOT ITS EM BOX (Basti, 2026-10-25): the baseline above
         # centres the font's box, which put the ink 0.2 to 0.5 mm off the
@@ -3087,6 +3214,18 @@ def _vwordmark(extra_lines: list[str], width_px: int, height_px: int,
                 _moved = Image.new("RGBA", mark.size, (0, 0, 0, 0))
                 _moved.paste(mark, (0, _dy), mark)
                 mark = _moved
+                _mark_dy = int(_dy)
+    # THE MIDDLE OF THE LOGO'S LETTERS (Knut's check of 4.3.90, point 8): the
+    # capitals of "Chrom", half their height above the baseline, where the
+    # wordmark now stands; the "Q"'s long tail is decoration and does not
+    # count. The lines beside it put their own capitals' middle here.
+    _logo_mid = None
+    if caps_on_logo:
+        try:
+            _cap = -float(f.getbbox("H", anchor="ls")[1])
+        except Exception:  # noqa: BLE001 - a font without anchors
+            _cap = float(asc) * 0.7
+        _logo_mid = baseline + _mark_dy - _cap / 2.0 + round(offset_x_px)
     mark = mark.rotate(90, expand=True)              # T x L, the start at the bottom
     out = Image.new("RGBA", (T, L), (0, 0, 0, 0))
     out.paste(mark, (round(offset_x_px), round(offset_y_px)), mark)
@@ -3114,11 +3253,31 @@ def _vwordmark(extra_lines: list[str], width_px: int, height_px: int,
                 across = T * 0.98 / (1.2 * len(extra_lines))
                 if across < floor:
                     fixed = max(1.0, across)
+            _at, _along = None, along
+            if along == "at" and along_centre_px is not None:
+                # from the strip's start (the logo's end) into the box, which
+                # begins (L - box_len) px from it
+                _at = float(along_centre_px) - (L - box_len)
+            elif along == "start":
+                # AGAINST THE LOGO'S DRAWN INK (point 6): the box was measured
+                # by the 4.3.43 wordmark, which ends a little later than the
+                # one the masthead draws; with "start" the box begins the K58
+                # gap after the ink on the page, wherever Logo move put it
+                _mb = mark.getbbox()      # turned: the length runs down it
+                if _mb:
+                    _ink_end = L - _mb[1] - round(offset_y_px)
+                    box_len = int(max(1, min(L, L - (
+                        _ink_end + _BRANDING_TEXT_GAP_MM * dpi / 25.4))))
             txt = _vtext("\n".join(extra_lines), font_family, T, box_len,
                          size_px=fixed, dpi=dpi,
                          anchor_far=anchor_far, max_size_px=float(size),
                          centre_across=centre_across,
-                         inner_limit_px=inner_limit_px)
+                         inner_limit_px=inner_limit_px,
+                         along=_along, along_centre_px=_at,
+                         caps_centre_px=_logo_mid,
+                         # in a narrow band the lines shrink WITH the logo,
+                         # below the auto floor if the logo is smaller (S4)
+                         cap_below_floor=_narrow_band(band_mm))
             out.paste(txt, (0, 0), txt)
     return out
 
@@ -3141,11 +3300,25 @@ def _vtext(text: str, font_family: str, width_px: int, height_px: int,
            size_px: float = 0.0, dpi: float = 200.0,
            anchor_far: bool = False,
            max_size_px: float = 0.0, centre_across: bool = False,
-           inner_limit_px: float = 0.0) -> Image.Image:
+           inner_limit_px: float = 0.0, along: str = "",
+           along_centre_px: "float | None" = None,
+           caps_centre_px: "float | None" = None,
+           cap_below_floor: bool = False) -> Image.Image:
     """A transparent ``width_px × height_px`` overlay with *text* read up the strip.
+
+    *along* (Knut's check of 4.3.90, point 6): "" centres every line along the
+    strip (as always); "start" puts the lines' beginning at the strip's start
+    (the canvas's left, the end beside a logo); "end" their end at the other
+    end; "at" centres them on *along_centre_px*, held inside the strip.
+    *caps_centre_px* (point 8): the block is moved across the strip so the
+    middle of its capitals (half their height above the baseline, from the
+    first line's capitals to the last line's baseline) lies there; descenders
+    never move it.
 
     *max_size_px* (> 0) caps the AUTOMATIC size only: the branding's lines are
     never drawn larger than its wordmark unless a size is typed (K58).
+    *cap_below_floor*: that cap holds below the auto floor too (a narrow clip
+    border, where logo and lines shrink together: the review of 4.3.91, S4).
 
     ``size_px`` (>0) fixes the font size the user chose instead of auto-fitting
     to the strip width (#125, Knut — manual clip-text size).
@@ -3173,6 +3346,9 @@ def _vtext(text: str, font_family: str, width_px: int, height_px: int,
     from workflow import text_edge_fit
     floor_px = text_edge_fit.pt_to_px(text_edge_fit.AUTO_SHRINK_FLOOR_PT, dpi)
     fixed = bool(size_px and size_px > 0)
+    if (cap_below_floor and not fixed and max_size_px
+            and 0 < max_size_px < floor_px):
+        floor_px = max(1, int(max_size_px))
     if fixed:
         # A TYPED SIZE IS NOT SHRUNK AND NOT FLOORED. It used to be clamped up
         # to 8 px and then stepped down by the loop below until it fitted, so
@@ -3249,11 +3425,62 @@ def _vtext(text: str, font_family: str, width_px: int, height_px: int,
     ys = [start + line_h * (i + 0.5) for i in range(n)]
     cx = (height_px * 0.04 if valign == "top" else height_px / 2)
     anchor = "lm" if valign == "top" else "mm"
+    if valign != "top" and along:
+        widest_now = max((d.textlength(ln, font=f) for ln in lines), default=0)
+        if along == "start":
+            cx, anchor = 0.0, "lm"
+        elif along == "end":
+            cx, anchor = float(height_px), "rm"
+        elif along == "at" and along_centre_px is not None:
+            half = widest_now / 2.0
+            lo, hi = half, max(half, height_px - half)
+            cx = min(hi, max(lo, float(along_centre_px)))
+    if caps_centre_px is not None and valign != "top":
+        # the capitals' middle of the block on *caps_centre_px*: each line is
+        # drawn by its middle ("m"), whose baseline lies (ascent - descent)/2
+        # below it; the capitals stand `cap` above the baseline
+        _asc, _desc = f.getmetrics()
+        try:
+            _cap = -float(f.getbbox("H", anchor="ls")[1])
+        except Exception:  # noqa: BLE001 - a font without anchors
+            _cap = float(_asc) * 0.7
+        _to_base = (_asc - _desc) / 2.0
+        _first_mid = ys[0] + _to_base - _cap / 2.0
+        _last_mid = ys[-1] + _to_base - _cap / 2.0
+        _shift = float(caps_centre_px) - (_first_mid + _last_mid) / 2.0
+        _top = ys[0] - line_h / 2.0 + _shift
+        _bottom = ys[-1] + line_h / 2.0 + _shift
+        # held inside the strip
+        if _top < 0:
+            _shift -= _top
+        elif _bottom > width_px:
+            _shift -= (_bottom - width_px)
+        ys = [y + _shift for y in ys]
+        _centred = False
     for ln, y in zip(lines, ys):
         try:
             d.text((cx, y), ln, font=f, fill=(0, 0, 0, 255), anchor=anchor)
         except Exception:  # pragma: no cover
             d.text((cx, y), ln, font=f, fill=(0, 0, 0, 255))
+    if along and valign != "top":
+        # ALONG THE STRIP BY THE INK (point 6): the glyphs' side bearings put
+        # the first ink up to a few tenths of a millimetre past the anchor;
+        # "start" and "end" are measured from the ink, "at" centres it
+        _bx = canvas.getbbox()
+        if _bx:
+            if along == "start":
+                _dx = -_bx[0]
+            elif along == "end":
+                _dx = height_px - _bx[2]
+            elif along == "at" and along_centre_px is not None:
+                _dx = round(float(along_centre_px) - (_bx[0] + _bx[2]) / 2.0)
+                _dx = max(-_bx[0], min(int(_dx), height_px - _bx[2]))
+            else:
+                _dx = 0
+            if _dx:
+                _moved = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+                _moved.paste(canvas, (int(_dx), 0), canvas)
+                canvas = _moved
     if _centred:
         # ON THE INK, LIKE THE WORDMARK (review of 4.3.15): the line boxes
         # carry the font's descender room, so a box-centred block sat up to
@@ -3630,6 +3857,8 @@ def render_pages(
     clip_image_offset_x_mm: float = 0.0,
     clip_image_offset_y_mm: float = 0.0,
     clip_flip_180: bool = False,
+    clip_text_align: str = "",
+    clip_text_rule: int = 0,
     strip_label_offset_mm: float = 0.0,
     strip_label_offset_x_mm: float = 0.0,
     text_ctx: "dict | None" = None,
@@ -4129,6 +4358,12 @@ def render_pages(
                 _floor_px = px(getattr(geom, "row_label_floor", 0.0) or 0.0)
                 _band_right = (min(_floor_px + _row_band_px, _rx)
                                if _floor_px > 0 else _rx)
+                if getattr(geom, "row_labels_hug", False):
+                    # a table chart's rule 2: next to the patch block, but
+                    # never closer to the clip border's content than its
+                    # floor allows (`ROW_LABELS_HUG_PATCHES`)
+                    _band_right = (max(_rx, _floor_px + _row_band_px)
+                                   if _floor_px > 0 else _rx)
                 _row_rot = int(getattr(geom, "row_label_rotation", 0) or 0)
                 for _j in range(len(col_slots)):
                     # ...AND FOLLOW THE STRIP THIS LABEL BELONGS TO. `_ry` was
@@ -4446,7 +4681,20 @@ def render_pages(
                     # Centred across the band, but never past where the
                     # uncentred content reached, which is what the labels
                     # beside it were placed against (Basti, 2026-10-25).
-                    inner_limit_px=_clip_inner_limit_px(geom, _ax, _aw, dpi))
+                    inner_limit_px=_clip_inner_limit_px(geom, _ax, _aw, dpi),
+                    # a narrow band shrinks the logo and its lines together
+                    # (the review of 4.3.91, S4; 20 mm and wider unchanged)
+                    band_mm=clip_band_width_mm(geom),
+                    smooth_band=smooth_narrow_band(geom),
+                    # WHERE THE TEXT STANDS ALONG THE BAND (Knut's check of
+                    # 4.3.90, point 6), in the strip's own words, and the
+                    # text centred on the logo's letters (point 8)
+                    **clip_text_placement(
+                        clip_text_align, clip_text_rule, geom=geom,
+                        flipped=(getattr(geom, "clip_side", "left") == "right")
+                        ^ bool(clip_flip_180),
+                        area_y_px=_ay, area_h_px=_ah, dpi=dpi,
+                        page_h_mm=paper_h_mm))
                 # On the right edge the band sits on the far side of the sheet, so
                 # turn the content 180° to keep it the right way up for the reader
                 # (Knut, #93). The user can override with clip_flip_180 (XOR), e.g.

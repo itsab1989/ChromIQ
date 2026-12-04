@@ -52,7 +52,7 @@ def _default_clip_recipe(qapp, paper="A4", hexed=False):
         r = p.get_recipe()
     finally:
         p.deleteLater()
-    assert r.i1io_rules == 1 and r.i1io_clip_border
+    assert r.i1io_rules == 2 and r.i1io_clip_border   # rule 2 since Knut's check of 4.3.90
     return r
 
 
@@ -82,14 +82,24 @@ def test_the_numbers_keep_1_mm_from_the_clip_content_and_the_patches(
     # THE TOP MARGIN IS THE BOX'S, NEVER RAISED FOR THE BAND (the 4.3.86 test,
     # finding 3; Knut, 2026-12-03, point 9: no hidden "clip border + x"). Where the
     # numbers have no room below the content, the check says so, and its own
-    # advice ("make Top larger by about ... mm") clears it.
-    for _ in range(3):
+    # advice ("make Top larger by about ... mm") clears it. (Since rule 2, Knut's
+    # check of 4.3.90, the numbers stand next to the patches, which a centred
+    # block moves by part of what Top gains: "about" may take a step or two more.)
+    for _ in range(8):
         near = [x for x in found if x.message == "numbers_near_clip"]
-        if not near:
+        short = 1.0 - (f["number_band"][1] - f["clip_ink_reach_mm"])
+        if not near and short <= 1e-6:
             break
-        need = math.ceil(near[0].values["need"] * 10.0) / 10.0
+        need = (near[0].values["need"] if near else
+                short + max(0.0, f["patch_area"][1] - r.margin_top))
+        need = math.ceil(need * 10.0) / 10.0
         r = replace(r, margin_top=max(r.margin_top, f["clip_band"][3]) + need)
         f, found = _furniture_and_findings(r)
+    # a text distance that leaves the logo and the text less than 4 mm of the
+    # band is said (Knut's pass of 4.3.91, S4), and nothing else is
+    small = [x for x in found if x.message == "clip_room_small"]
+    found = [x for x in found if x.message != "clip_room_small"]
+    assert bool(small) == (t is not None and 20.0 - t < 4.0), small
     assert found == [], [(x.message, x.values) for x in found]
     nb, area, ink = f["number_band"], f["patch_area"], f["clip_ink_reach_mm"]
     assert f["clip_content"][1] == pytest.approx(r.text_edge_top_mm)   # answer 3
@@ -146,7 +156,10 @@ def test_on_the_printed_page_there_is_white_between_content_and_numbers(
 
     import _i1io_baseline as base
     import _i1io_frame_helpers as H
-    r = _default_clip_recipe(qapp)
+    # the rule-1 chart, whose numbers stand 1 mm from the content (since rule 2,
+    # Knut's check of 4.3.90, they stand next to the patches and the check says
+    # when the content then comes closer than 1 mm: the test above)
+    r = replace(_default_clip_recipe(qapp), i1io_rules=1)
     if t is not None:
         r = replace(r, text_edge_top_mm=t)
     f, _found = _furniture_and_findings(r)
@@ -157,7 +170,10 @@ def test_on_the_printed_page_there_is_white_between_content_and_numbers(
     nb = f["number_band"]
     lo = int(round(f["clip_content"][1] * px))
     hi = int(round(nb[3] * px))
-    rows = (page[lo:hi, int(x0 * px):int(min(x1, f["page_mm"][0]) * px)] < 200).any(axis=1)
+    # the middle of the content's width: the corner brackets beside the first
+    # strip stand at its ends, next to the numbers since rule 2
+    xa, xb = x0 + (x1 - x0) * 0.3, x0 + (x1 - x0) * 0.7
+    rows = (page[lo:hi, int(xa * px):int(min(xb, f["page_mm"][0]) * px)] < 200).any(axis=1)
     inked = np.nonzero(rows)[0] + lo
     # the inked rows in runs: the last run is the numbers, the one before it the
     # bottom of the clip content

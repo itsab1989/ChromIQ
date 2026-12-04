@@ -1506,6 +1506,24 @@ value the moment a real device has answered (`tests/i1io_table/test_ownerfix_m1_
 is that test now). A simulator that is too kind hides faults in the same way: one that returned
 identical values on a re-read let "a refinement keeps the old readings" survive a whole round.
 
+### Step 4a. One family, one implementation: models as profiles
+
+Instruments come in families: the i1iSis, i1iSis XL, i1iSis 2 and i1iSis 2 XL; the i1iO 2 and i1iO 3 tables. The models of one family mostly do the same things in the same order and differ in their commands, their replies and what they can do. So a driven instrument is built in two parts (Sebastian, 2026-12-04):
+
+- **A family layer, written once:** the whole session flow (connect, recognise the model, calibrate, feed a sheet or move the arm, read, collect the results, handle errors, end safely) and every safety rule of Step 5. It talks to the device only through a model profile.
+- **One profile per model:** its command table, how its replies are read, and its capabilities (paper width, measurement conditions such as M0, M1 and M2, speeds, limits), chosen by the model's own identity answer. Each profile comes with that model's recordings, replayed as its tests.
+
+Adding a model of a known family then means adding a profile and its recordings, not a new implementation. A model without its own profile is never refused (Basti's ruling): it is driven with the closest profile as an honest first try, its model and firmware are written to the app log, and the user is asked to send that log. The probe records the model (the X-Rite probe records every i1iSis model in the same format), so its own profile can be made.
+
+A driven instrument goes straight into the normal Measure tab START, with pop-ups only where the user must act, each confirmable with Enter like every other instrument. The i1iO table's guided first sitting was a one-off, not the pattern (Basti, 2026-12-04).
+
+Two limits, so nobody builds castles in the air:
+
+- **Draw the line from real recordings, not from guesses.** Which parts are the same across a family is only known once two models have been recorded. Build the first model with the split in mind, and settle the profile interface when the second one arrives.
+- **A model whose flow differs** (another calibration sequence, another way of moving) needs a small adapter beside its profile, still inside the family layer.
+
+**Today:** the i1iO table code (`workflow/i1io/table/`) is built for one model, the i1iO 2, with its firmware versions handled inside. Its job flow, the row placement and identity checks (`workflow/i1io/table/placement.py`, `workflow/i1io/table/identity.py`), the reach (`workflow/i1io/table/reach.py`) and the safe ending (`workflow/i1io/table/session_end.py`) are table-generic; the commands and replies (`workflow/i1io/table/session_table.py`, `workflow/i1io/table/usb_system.py`, `workflow/i1io/table/spot.py`, `workflow/i1io/table/strip.py`) belong to the i1iO 2. When a second table arrives, the code is split into a family layer, an i1iO 2 profile and the new profile. The i1iO 2 must then send exactly the same commands as before, proved by replaying its recordings, and the split gets a safety review like any change to what a moving device is sent. A table from another maker reuses the family layer's flow and safety rules and probably needs more than a profile, but still far less than a new implementation.
+
 ### Step 5. Safety rules that held up through seven reviews
 
 These come on top of sections 12 and 12a. Each was found missing by a review at least once.
@@ -1577,8 +1595,10 @@ the simulators keep their own copies of the steps). Run them all with
   and its first proof pictures were thrown away.
 - **Exactly one Stop**, red, always in the same place; the tab's controls that have no function
   while the device drives are hidden or locked.
-- **The first measurement asks after each step** how it went. After one that ended cleanly the
-  person is offered to stop being asked; later measurements are quiet, and their questions come
+- **Every measurement, the first one included, goes through the normal START**, with pop-ups
+  only where the person must act, each confirmable with Enter like every other instrument. No
+  step-by-step confirmation unless Basti asks for it for a particular device: the i1iO table's
+  guided first sitting was a one-off, not the pattern (Basti, 2026-12-04). The questions come
   as small pop-ups (`ui/i1io_table_window.py::TablePopup`) that open only while nothing moves,
   never over the preview, built with the app's shared helpers
   (`ui/default_button.py::mark_destructive`, `ui/widgets.py::tint_dialog_primary`) and the same

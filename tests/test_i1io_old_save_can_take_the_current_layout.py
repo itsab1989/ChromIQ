@@ -49,7 +49,7 @@ def _io2(panel):
 
 def test_a_new_chart_shows_no_line(panel):
     _io2(panel)
-    assert panel.get_recipe().i1io_rules == 1
+    assert panel.get_recipe().i1io_rules == 2   # rule 2 since Knut's check of 4.3.90
     assert panel._i1io_old_row.isHidden()
 
 
@@ -71,7 +71,7 @@ def test_the_button_converts_it(panel, qapp):
     panel._i1io_old_button.click()
     qapp.processEvents()
     r = panel.get_recipe()
-    assert r.i1io_rules == 1
+    assert r.i1io_rules == 2   # rule 2 since Knut's check of 4.3.90
     assert panel._i1io_old_row.isHidden()
     assert panel.layout_mode.isEnabled()
     assert all(panel.margins[k].minimum() == 0.0 for k in "trbl")
@@ -89,7 +89,7 @@ def test_a_honeycomb_old_save_keeps_its_margins_too(panel, qapp):
     margins = [panel.margins[k].value() for k in "trbl"]
     panel._i1io_old_button.click()
     qapp.processEvents()
-    assert panel.get_recipe().i1io_rules == 1
+    assert panel.get_recipe().i1io_rules == 2   # rule 2 since Knut's check of 4.3.90
     assert [panel.margins[k].value() for k in "trbl"] == margins
 
 

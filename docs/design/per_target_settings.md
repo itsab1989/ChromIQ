@@ -763,7 +763,7 @@ Making a new run is nearly always *"like the last one, with one change"*.
 
 | # | Rule | Why |
 |---|---|---|
-| **N-1** | The block is seeded **only when it is empty** | Re-seeding on every click would overwrite the user's own New-run setup the moment they flicked to another run and back — silently |
+| **N-1** | The block is written from the run that is active **every time** "New run" is chosen from it (until 4.3.90: only when it was empty) | Knut, 2026-12-04 (ruling, on his check of 4.3.90, point 10): *"Whenever 'New run' is selected, the settings available and set at that time for the currently active run, should be used as basis. This was the intention when we designed this feature I think."* A block written once kept an FD-9 setup after the run had become an i1iO chart, and "New run" + Generate made an FD-9 chart. (The earlier reason, not to overwrite a New-run setup made on screen, is given up by this ruling: the basis is the active run.) |
 | **N-2** | The six rows in `_CAL_VALUES` are **stripped** from the seed | Seeding while Run type = Calibration would copy a calibration sheet's patch set into a profiling run |
 | **N-3** | **Generate Chart** copies it into the new run and **clears** it | Otherwise the run after next inherits a stale copy instead of the run actually loaded |
 | **N-4** | It lives in **`<target>/cache/new_run.json`** | Knut, 2026-08-07: *"always … in the cache/ folder for the runN/ runN/verifications/ or cal/ folders"*. The layout already documents `cache/` as "always safe to delete", which is exactly this file's nature — an orphaned block after a restart costs nothing, because the New run simply seeds fresh |
@@ -771,7 +771,9 @@ Making a new run is nearly always *"like the last one, with one change"*.
 | **N-6** | **A calibration never seeds the block at all** — no `new_run.json` is written into `cal/` | Knut, 2026-08-08: the seeding *"should only work for profiling and verification runs"*. N-2 alone did not achieve this: stripping the six `_CAL_VALUES` rows still left **34** others, among them paper, instrument and printtarg's own layout knobs (patch scale, spacer scale, margin), which a later New run would have started from. (This clause used to end "the whole layout recipe", which is wrong and was corrected on 2026-09-10 after being measured: `seed_for_new_run` filters `snapshot()`, which is **parameter rows only**, so the engine's layout recipe has never been in the block. It lives in `create_chart_ui` and travels by another road. The rule is unaffected; only the reason given for it was.) **The rule is Knut's; that the code now obeys it is ⏳ awaiting confirmation — see below** |
 
 **Status:** built and wired (v3.14.8-beta.204); ⏳ awaiting confirmation that the
-behaviour is right.
+behaviour is right. N-1 as ruled on 2026-12-04 is built for 4.3.91; its behaviour is
+described, awaiting confirmation, in "⏳ Awaiting confirmation: point 10 of Knut's check
+of 4.3.90" below.
 
 ### ⏳ Awaiting confirmation — observed on screen 2026-08-08, not yet confirmed by a human
 
@@ -1455,3 +1457,32 @@ target: it is worked out at Generate and stored with the chart. Tests:
 - [`unified_measurement_management.md`](unified_measurement_management.md) — the model these all sit inside
 - [`per_target_settings_test_plan.md`](per_target_settings_test_plan.md) — **the test plan for this document** (R1–R6 worked out)
 - [`dev_folder_layout.md`](../dev_folder_layout.md) — where `meta.json` and the chart sidecars live
+
+
+## ⏳ Awaiting confirmation: point 10 of Knut's check of 4.3.90 (2026-12-04, for 4.3.91)
+
+**Confirmed by:** *nobody yet.*
+
+*Written 2026-12-04 from Knut's point 10 ("Having selected the above run 10, if I select
+Profile run = New run, and then Generate Chart, I get a chart for FD9, not the currently
+loaded setup I had. This is wrong.") and his ruling on N-1 quoted in §4a. What follows is
+what the app does, verified by tests and on screen with his own run folder; it is not
+confirmed by the ruling.*
+
+* **The block follows the active run.** Leaving a profiling or verification run writes
+  its settings into `<run>/cache/new_run.json` every time (`TabChart._seed_new_run_block`),
+  so a block an earlier version wrote and kept (his run 10 held an FD-9 block from
+  00:24 after the run had become an i1iO chart at 12:55) is replaced the next time the run
+  is left.
+* **The screen never shows one instrument while another is built.** The block holds the
+  parameter rows only, so choosing "New run" used to move the instrument row and leave the
+  ChromIQ layout panel on the run's instrument. The panel is now put on the block's
+  instrument as soon as the block is on screen (`_align_panel_to_row_instrument`).
+* **A disagreement is never built silently.** If the visible layout panel still shows
+  another instrument than an instrument only the layout engine lays out (the FD-9, the
+  CR30, the i1iO, the i1iSis, the Barbieri), Generate Chart puts the panel on that
+  instrument first and the log says so in words: "The layout settings showed …, but the
+  instrument chosen is …" (`_refuse_two_instruments`, which never refuses: the build
+  followed -i before too, B8-1360, only without a word). A built-in preset's own sheet is
+  not checked by it.
+
