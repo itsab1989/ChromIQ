@@ -21,6 +21,8 @@ Every line was missing from the first brief of the i1iO 2 table drive and cost a
 
 ## Building it into the app
 
+- [ ] A family layer plus one profile per model (guide, section 12b, Step 4a); a model without
+      its own profile uses the closest profile as a first try and is never refused.
 - [ ] A job with no UI (steps return ids and the true state, never sentences, never answer
       their own questions) and a thin panel; one replaceable factory as the seam for tests.
 - [ ] Wire-identity tests: the job sends byte for byte what the reviewed tester program sent.
