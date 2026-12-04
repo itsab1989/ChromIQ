@@ -7137,9 +7137,10 @@ class SettingsDialog(QDialog):
             "• Top or Bottom lower without brackets: patches very close to the "
             "edge may not print fully. Top lower: the patch numbers may be "
             "left off (they are only there for you).\n\n"
-            "**Nothing here can send the arm off the sheet.** Before it "
-            "measures, START checks that every place on the chart lies on the "
-            "sheet, and the table never goes past the area it has checked.")
+            "**Nothing here can send the arm off the sheet.** Create Chart "
+            "does not make a chart with a patch, a corner bracket or a strip's "
+            "blank paper off the sheet, and START never sends the arm past "
+            "the area it has checked.")
 
     def _sync_margin_paper_for_instr(self, *_a) -> None:
         """The paper box for the instrument chosen: the i1iO has one entry,

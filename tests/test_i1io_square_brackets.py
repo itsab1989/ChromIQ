@@ -266,7 +266,7 @@ def test_on_rule_2_the_same_page_is_said(tmp_path, paper):
     from tests.test_i1io_aiming_marks import _build
     res = _build(tmp_path / "floor", 20, paper=paper, i1io_crosses=False, i1io_rules=2)
     warns = list(getattr(res, "warnings", None) or [])
-    assert any("your printer leaves" in w for w in warns), warns
+    assert any("set as your printer's unprinted edge" in w for w in warns), warns
     assert list((tmp_path / "floor").glob("*.i1io.json"))
 
 

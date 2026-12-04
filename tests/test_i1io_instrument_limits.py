@@ -289,11 +289,11 @@ def test_brackets_in_the_printers_edge_are_said_on_rule_2_square_and_honeycomb()
     chart of rule 2 the edge is the printer's, not the table's, so a bracket
     inside it is a warning that names the margin box to make larger."""
     warn = _checks(_kw(margins=(12.0, 4.0, 21.0, 16.0), i1io_rules=2))
-    said = [w for w in warn if "your printer leaves" in w]
+    said = [w for w in warn if "set as your printer's unprinted edge" in w]
     assert said and all("{" not in w for w in said)
     warn = _checks(_kw(margins=(1.0, 15.0, 12.0, 16.0), i1io_hex=True, i1io_rules=2))
     assert any("“Top”" in w or "“Right”" in w for w in warn
-               if "your printer leaves" in w)
+               if "set as your printer's unprinted edge" in w)
 
 
 def test_a_lowered_margin_is_said_in_the_log():

@@ -776,9 +776,9 @@ def logo_move_help() -> str:
         "  • On a clip border down the side of the sheet, X moves it across "
         "the clip border (towards the paper edge or towards the patches) and "
         "Y moves it along it (up or down the sheet).\n"
-        "  • On an i1iO chart, whose clip border runs along the top, X moves "
-        "it to the right and Y moves it down, as the sheet lies on the "
-        "table.\n\n"
+        "  • On an i1iO chart made with the current layout (clip border along "
+        "the top or the bottom), X moves it to the right and Y moves it "
+        "down, as the sheet lies on the table.\n\n"
         "Both start at 0. Watch the Preview: what leaves the clip border is "
         "not printed.")
 

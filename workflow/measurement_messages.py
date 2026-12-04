@@ -10157,8 +10157,8 @@ _I1IO_CHOSEN_BRACKET_IN_PRINTER_EDGE = (
 #: Bottom or Left, as the margin boxes are named.
 _I1IO_BRACKET_NEAR_PRINTER_EDGE = (
     "On page {page} a corner bracket you aim at comes {have} mm from the edge "
-    "of the paper at “{box}”, closer than the {mm} mm your printer leaves "
-    "unprinted, so it may not be printed and then cannot be aimed at. Make "
+    "of the paper at “{box}”, closer than the {mm} mm set as your printer's "
+    "unprinted edge, so it may not be printed and then cannot be aimed at. Make "
     "“{box}” under “Margins (mm)” larger by about {more} mm. If your printer "
     "prints closer to the edge, set “Printer's unprinted edge” in "
     "Preferences, Printing.")
@@ -10309,12 +10309,14 @@ _I1IO_SIZE_LABELS = "Size of the letters and numbers"
 _I1IO_SIZE_COUNTS = ("patches on a full sheet: {now} (an earlier ChromIQ: "
                      "{before})")
 _I1IO_PATCH_IN_CLIP = ("A patch would lie in the clip border. Make the clip border "
-                       "narrower, or the top margin larger.")
+                       "narrower, or the margin on the clip border's side (Top or "
+                       "Bottom) larger.")
 #: item 80d (safety review N-4): a corner bracket off the sheet
 _I1IO_BRACKET_OFF_SHEET = ("A corner bracket for aiming would lie partly off the sheet. Make "
                            "the margins larger.")
 _I1IO_BRACKET_IN_CLIP = ("A corner bracket for aiming would lie in the clip border. Make the "
-                         "clip border narrower, or the top margin larger.")
+                         "clip border narrower, or the margin on the clip border's "
+                         "side (Top or Bottom) larger.")
 #: The new margin rule (Basti, 2026-12-01): a strip's blank run would come
 #: within RUN_EDGE_MM of the sheet's edge or past it. Refused at Generate (the
 #: instrument may catch the edge, START refuses a run off the page): {mm}
@@ -10354,8 +10356,8 @@ _I1IO_RUN_NEAR_EDGE = ("A strip has too little blank paper before its first or a
                        "last patch. They may not be read whole when the sheet lies a "
                        "little off. Make the left or right margin larger.")
 _I1IO_RUN_INTO_CLIP = ("The blank paper at the end of a strip would run into the "
-                       "clip border. Make the clip border narrower, or the top "
-                       "margin larger.")
+                       "clip border. Make the clip border narrower, or the margin "
+                       "on the clip border's side (Top or Bottom) larger.")
 _I1IO_CLIP_CONTENT_NEAR = ("The clip border's content would come too close to the "
                            "patches. Make the clip border wider, or its text smaller.")
 _I1IO_EDGE_SPACERS = ("Edge spacers print a spacer on the blank paper at both ends "

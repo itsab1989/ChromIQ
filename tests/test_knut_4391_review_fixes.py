@@ -148,7 +148,7 @@ def test_s2_an_older_save_is_refused_as_it_was(io_on, tmp_path):
 
 def test_s2_a_rule_2_chart_is_built_and_warned(io_on, tmp_path):
     res, _side = K._build(tmp_path, _edge_recipe(2), "new")
-    assert any("closer than the 5 mm your printer leaves unprinted" in w
+    assert any("closer than the 5 mm set as your printer's unprinted edge" in w
                for w in res.warnings)
 
 

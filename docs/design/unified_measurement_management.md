@@ -10221,19 +10221,19 @@ alone.
 > Some pages get corner brackets although you chose No aiming marks: their strips are so narrow, or their patches so long, that aiming at the corner patches would not be safe. On those pages you aim at the brackets.
 > On page {page} the corner patches cannot be aimed at safely (the strips are too narrow or the patches too long), so the page needs its corner brackets, and the margins you set leave no room for them. Make the margins larger.
 > Spacers under {size} mm have not been tried on a table yet. They leave less of an edge between two patches for a row to be placed by.
-> A patch would lie in the clip border. Make the clip border narrower, or the top margin larger.
+> A patch would lie in the clip border. Make the clip border narrower, or the margin on the clip border's side (Top or Bottom) larger.
 > A strip has too little blank paper before its first or after its last patch. They may not be read whole when the sheet lies a little off. Make the left or right margin larger.
 > The blank paper the arm reads before or after a strip would come closer than {mm} mm to the edge of the sheet, or go past it. The instrument could catch the edge of the paper there (on a cut piece, the cut edge), or the table could not measure the chart at all, so the chart is not made. Make the left or right margin larger.
 > Some patches lie within {mm} mm of the paper's edge, where many printers print nothing. They may come out short or missing and then be read as the wrong colour. Make the margins larger if your printer leaves an edge.
 > On page {page} the corner brackets around the hexagons would lie within {mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could be missing. Make the margins larger.
 > Margins lower than ChromIQ's own for this chart: top {t}, right {r}, bottom {b}, left {l} mm (ChromIQ's own: {t0}, {r0}, {b0}, {l0} mm). That is allowed; the warnings say what it may cost.
 > The chart offset asks to move the patches {move} mm towards the {edge} edge, but the {edge} margin is {room} mm and the table needs at least {need} mm of paper there (the blank run before or after each strip, or the corner brackets beside the patches). So the patches stop at least {need} mm from that edge and the patch area is made smaller on that side, which can leave room for fewer patches. To move them the whole way, make “{edge}” under “Margins (mm)” larger, or the chart offset smaller.
-> The blank paper at the end of a strip would run into the clip border. Make the clip border narrower, or the top margin larger.
+> The blank paper at the end of a strip would run into the clip border. Make the clip border narrower, or the margin on the clip border's side (Top or Bottom) larger.
 > The clip border's content would come too close to the patches. Make the clip border wider, or its text smaller.
 > Edge spacers print a spacer on the blank paper at both ends of every strip. Charts with edge spacers have not been tried on a table, and a spacer may be taken for a patch there. Switch “Edge spacers (bracket each strip)” off if a strip is read wrongly.
 > The ruler helper markers along the left and right edges print on the blank paper at the ends of every strip. The table may take them for a patch; switch off “Sides (vertical)” for the markers if a strip is read wrongly.
 > A corner bracket for aiming would lie partly off the sheet. Make the margins larger.
-> A corner bracket for aiming would lie in the clip border. Make the clip border narrower, or the top margin larger.
+> A corner bracket for aiming would lie in the clip border. Make the clip border narrower, or the margin on the clip border's side (Top or Bottom) larger.
 
 *Revised 2026-12-01 (the i1iO table Beta's corner brackets, Basti: the aiming crosses are gone from i1iO charts; "Aiming marks" is Corner brackets or No aiming marks): the words that named the crosses now name the brackets, or no aiming marks. Shown in the beta while awaiting approval.*
 

@@ -57,7 +57,7 @@ def test_the_bracket_in_the_printers_edge_is_said_with_its_margin(fields, box, t
     from workflow.layout_engine import geometry
     lay = geometry.compute(geom, w, h, res["count"])
     warn = C.check_sheet(geom, lay, w, h, C.marked_of(up), landscape=True)
-    said = [x for x in warn if "your printer leaves" in x]
+    said = [x for x in warn if "set as your printer's unprinted edge" in x]
     assert said
     if box:
         assert any("“" + box + "”" in x for x in said), said
