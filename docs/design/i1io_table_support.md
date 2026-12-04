@@ -3216,9 +3216,10 @@ rule version in the run while it waits.
   honeycomb chart of the margin rule read this row; the square chart's row is unchanged.
 * **"Printer's unprinted edge"** (Preferences > Printing, i1iO Beta only, default 5.0 mm):
   a corner bracket or a patch closer to the paper's edge than this is a WARNING that names
-  the margin box and how much more it needs (`_I1IO_BRACKET_NEAR_PRINTER_EDGE`); until
-  4.3.90 a bracket there refused the chart. The default leaves every chart as it was; the
-  three refusal texts are gone.
+  the margin box and how much more it needs (`_I1IO_BRACKET_NEAR_PRINTER_EDGE`), on a
+  chart of rule 2. A chart of rule 0 or 1 is refused as 4.3.90 refused it, at the built-in
+  5 mm, with the same three texts (it builds as it was built). The default leaves every
+  chart as it was.
 * **The strip letters are checked on the chart that is built** (`left_layout.furniture_of`
   is given the patch count): "the strip letters are printed over the patches" no longer
   fires with 2 mm of white between them, and letters moved past "Sides" are said.
@@ -3238,8 +3239,8 @@ as before). The built-in values stay as they were.
 ### For the safety review (what the table is sent or where it reads)
 
 1. A honeycomb chart's margins may now be taken down to its own row (Right and Bottom 6 mm
-   built in, lower by hand) and a bracket inside the printer's edge no longer refuses the
-   chart: the aim points 2 and 3 and the corner patches can lie closer to the paper's edge
+   built in, lower by hand) and, on a chart of rule 2 only, a bracket inside the printer's
+   edge no longer refuses the chart (rule 0 and 1 saves are still refused at 5 mm): the aim points 2 and 3 and the corner patches can lie closer to the paper's edge
    than any chart before. Nothing new is sent; the targets stay inside what the person
    aims at (`table/reach.py`), and an unknown front is approached with the careful creep.
 2. Rule 2's larger honeycomb patches (point 2) and the Bottom clip band move patches; the
