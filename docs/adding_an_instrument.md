@@ -719,6 +719,20 @@ costs patches can be an option. If the sheet lies turned on the instrument,
 show it turned on screen, never by turning the files. Print the chart's name
 and page number on every sheet, so sheets can be told apart.
 
+**Text spacing is measured from the ink, in a fixed column.** A distance a
+person sets between a text and a line or a mark (for example "Line distance"
+between strip letters and their underline) is measured from the visible ink
+of the text, not from the font's box, and the texts of one kind stand in a
+column as wide as the widest of them. Left, Centred and Right then move each
+text inside its column and never change the distance that was set. The i1iO
+strip letters are the example since 4.3.89:
+`workflow/i1io/chart.py::strip_letters` places them in such a column,
+`workflow/i1io/chart.py::letters_left_need_mm` is the room the column needs,
+and `tests/test_i1io_letter_column.py` measures on the drawn page that the
+ink keeps the Line distance for every alignment, line thickness and offset.
+Before it, the letters were aligned against the paper edge, and a Line
+distance of 1.0 mm printed as 7.8 mm with Left and 1.3 mm with Right.
+
 *In [the checklist](adding_an_instrument_checklist.md): stages 0 and 2.*
 
 ## 7. Options stay open, and everything is saved
@@ -772,6 +786,39 @@ recipe stays byte for byte as it was.
 instrument, every field gets the instrument's stored or default value; but a
 value the person has chosen, by hand or with a preset, is never overwritten
 (`docs/design/per_target_settings.md` §4c).
+
+**"Use instrument margins" is a copy, never a formula.** Ticked, the four
+margin boxes hold exactly the instrument's row of Preferences > Instrument
+Limits, with nothing added for the chart's options. They are filled only by a
+person's action: ticking the box, choosing the instrument, choosing another
+paper, or changing that row in Preferences. Loading a chart, a preset or a
+target never refills them; it keeps the numbers that were saved. **The
+numbers in the boxes are the numbers the build uses.** When the hardware
+needs more on an edge than a box gives (a clip border and the room its
+corner marks keep, for example), the build may reserve it, but it says so: the
+box gets a red outline with a tooltip naming the need, and "Measured from
+Preview" warns where the patches really start. It is never added in
+silence. The i1iO is the example since 4.3.89:
+`workflow/i1io/chart.py::instrument_margins_mm` is the copy,
+`ui/dialogs/layout_options_panel.py::LayoutOptionsPanel._sync_instr_margins`
+decides when the boxes are filled, and
+`ui/dialogs/layout_options_panel.py::LayoutOptionsPanel._update_clip_margin_conflict`
+draws the red outline; tests `tests/test_i1io_instrument_limits.py` and
+`tests/test_i1io_rule1_saves_keep_their_patches.py`.
+
+**Every choice that is offered does something on every chart shape it is
+offered on.** When the instrument has more than one chart shape (square and
+honeycomb patches, a sheet in one piece or cut into pieces, a film frame),
+walk the options shape by shape. A choice that prints nothing on one shape is
+greyed there with its reason, like any unavailable control. On the i1iO's
+honeycomb the Top/bottom ruler helper markers could be ticked and printed
+nothing; since 4.3.89 they are greyed there with the honeycomb's reason,
+while "Sides" stays live and prints
+(`ui/dialogs/layout_options_panel.py::LayoutOptionsPanel._i1io_top_bottom_survives`,
+`tests/test_i1io_hex_ruler_marks.py`). A quick way to find such a choice:
+change each open control on each shape, one at a time, and compare the page's
+pixels before and after. A page that did not change is either a control that
+should be greyed or a fault.
 
 *In [the checklist](adding_an_instrument_checklist.md): stage 3.*
 
@@ -1046,6 +1093,23 @@ must still build exactly as that version built it.**
   the panel holds now.
 - **A chart records what it was made with**, and a chart without the record
   reads as "unknown", never as a guess.
+
+**An old save that keeps its old rules has a way to today's rules, and only a
+person takes it.** When charts saved by an older version keep the layout
+rules they were made with (a rule version in the recipe), Create Chart says
+so on such a chart and offers one explicit action that moves it to the
+current rules. It never happens on load, and nothing is written to disk
+before the person presses Generate Chart: not by the auto-update preview, and
+not by the target's settings that are written when Create Chart is left.
+The example is the i1iO since 4.3.89: the line "This i1iO chart keeps the
+layout of an earlier ChromIQ." with its button "Use the current layout"
+(`ui/dialogs/layout_options_panel.py::LayoutOptionsPanel._i1io_use_current_layout`);
+until Generate the tab writes nothing
+(`ui/tabs/tab_chart.py::TabChart._conversion_waits_for_generate`). Tests:
+`tests/test_i1io_old_save_can_take_the_current_layout.py` and
+`tests/test_i1io_use_current_layout_writes_nothing.py`, which uses a real
+run folder with auto-update on and compares every file's SHA-256 and
+modification time before and after.
 
 *In [the checklist](adding_an_instrument_checklist.md): stage 5.*
 
@@ -1734,6 +1798,13 @@ tests.
    a scratch output folder, the switch on and off. Never print to a real
    printer from a script, and never take the keyboard from a person who is
    typing.
+   The proof includes the preview's pointer ("Show measurement coordinates
+   on pointer" under "Measured from Preview"): at the paper's left and right
+   edges it reads 0 and the paper's width, and nothing around the preview
+   makes the sheet look bigger than it is. When the preview puts a frame
+   round a sheet whose ink reaches its edge, a hairline marks the real paper
+   edge (`ui/tiff_preview.py::TiffPreview._draw_paper_edge`,
+   `tests/test_preview_paper_edge_visible.py`, since 4.3.89).
 5. **One green gate** of the full suite on the final tree, inside the
    project's `.venv` (set up as `CLAUDE.md` describes, with ArgyllCMS 3.5.0):
 
@@ -1750,6 +1821,14 @@ tests.
    `$NAME:r` (a zsh modifier, plain text in bash) means something else in the
    other shell. When in doubt, use the redirect above and nothing cleverer. The checklist's stage 10 has the quicker checks
    to run first, and the Windows command.
+6. **A tester's report: first find out whether the chart is an old save.**
+   Before analysing what a tester saw, check whether their chart was made
+   under today's layout rules or is an old save that keeps earlier ones (the
+   recipe's rule version, and the version that made the run), and say which
+   in the answer. In the review of 4.3.88 several points (margins that would
+   not go below a floor, a locked "Create layout", an X offset that moved
+   nothing) came from one old i1iO save in a project begun on an earlier
+   version: the new code was right, and the chart was not new.
 
 *In [the checklist](adding_an_instrument_checklist.md): stage 10.*
 

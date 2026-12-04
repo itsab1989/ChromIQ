@@ -263,6 +263,14 @@ Layout:
       (`workflow/chart_integrity.py::assess_profiling_chart`); Build Profile
       says which parts are missing (`ui/tabs/tab_profile.py`), each behind the
       switch.
+- [ ] **2.19** Text spacing (guide, section 6): a distance set between a
+      text and its line or mark (for example "Line distance" under strip
+      letters) is measured from the text's visible ink, and texts of one kind
+      stand in a column as wide as the widest, so Left, Centred and Right
+      never change it (example `workflow/i1io/chart.py::strip_letters`).
+      *Check:* a test measures the drawn page for every alignment, thickness
+      and offset and finds the set distance within 0.1 mm (model
+      `tests/test_i1io_letter_column.py`).
 
 **Done means:** a fresh window with the switch on offers the instrument in
 Guided, Manual and Preferences > Chart Layout, Generate makes a chart that
@@ -339,6 +347,29 @@ passes the sheet check, and the four nets of Stage 1 are still green.
       pull request lists the entries you added or changed, and no entry of
       another instrument was edited except where your change really changed
       that instrument (and then the pull request says why).
+- [ ] **3.13** "Use instrument margins" (guide, section 7): ticked, the four
+      boxes are the Preferences > Instrument Limits row copied exactly,
+      nothing added; they are filled only by a person's action (the tick,
+      choosing the instrument, another paper, the row changed in
+      Preferences), never on loading a chart, preset or target; the numbers
+      in the boxes are what the build uses; anything more the hardware needs
+      on an edge is shown (red outline with its reason, a "Measured from
+      Preview" warning), never added in silence (example
+      `workflow/i1io/chart.py::instrument_margins_mm`).
+      *Check:* a test ticks the box for every chart shape and option set and
+      compares the boxes with the row, changes the row and sees the boxes
+      follow, loads a saved chart with a different row and sees its numbers
+      kept, and builds a chart whose patches start where the boxes say
+      (models `tests/test_i1io_instrument_limits.py`,
+      `tests/test_i1io_rule1_saves_keep_their_patches.py`); on screen, a
+      photograph of the Preferences row beside the ticked boxes.
+- [ ] **3.14** Every open choice does something on every chart shape it is
+      offered on (square and honeycomb, one sheet and pieces, film frames);
+      otherwise it is greyed there with its reason (example
+      `ui/dialogs/layout_options_panel.py::LayoutOptionsPanel._i1io_top_bottom_survives`).
+      *Check:* for each shape, each open control is changed once and the
+      page pixels compared before and after; every unchanged page is either
+      greyed or a fault (model `tests/test_i1io_hex_ruler_marks.py`).
 
 **Done means:** the options table complete, every "unavailable" justified by
 3.2, the table-driven test green, and tests/test_instrument_parity.py green.
@@ -389,9 +420,21 @@ passes the sheet check, and the four nets of Stage 1 are still green.
       file lying beside it).
 - [ ] **5.7** Recipes, presets and a project saved by the previous release
       build byte-identical charts with the branch (Stage 10).
+- [ ] **5.8** An old save that keeps old layout rules (a rule version) has
+      one explicit way to today's rules, said on the chart and taken only by
+      a person (example
+      `ui/dialogs/layout_options_panel.py::LayoutOptionsPanel._i1io_use_current_layout`);
+      never on load, and nothing written to disk before Generate Chart, also
+      not by the auto-update preview or by the target's settings written
+      when Create Chart is left
+      (`ui/tabs/tab_chart.py::TabChart._conversion_waits_for_generate`).
+      *Check:* a test with a real run folder and auto-update on records
+      every file's SHA-256 and modification time before and after the
+      action, a further change and leaving the tab, and finds them equal
+      (model `tests/test_i1io_use_current_layout_writes_nothing.py`).
 
-**Done means:** 5.1 to 5.6 each covered by a test, and 5.7 shown by the
-comparison output in the pull request.
+**Done means:** 5.1 to 5.6 and 5.8 each covered by a test, and 5.7 shown by
+the comparison output in the pull request.
 
 ## Stage 6. Loading charts and their files
 
@@ -588,6 +631,11 @@ with the simulator or the real device reaches the end window on screen.
       shipped.
 - [ ] **8.10** Testers: the consent window, the ⓘ's list of checks, small
       steps each ending with a report.
+- [ ] **8.10b** Before a tester's report is analysed, the chart it is about
+      is checked for being an old save (the recipe's rule version, the
+      version that made the run), and the answer says which (guide, section
+      14). *Check:* the analysis of every tester report names the chart's
+      rule version or says it is a chart made now.
 
 For a device that moves (guide, section 12a):
 
@@ -771,8 +819,16 @@ request.
 - [ ] **10.12** Every number written for people to reproduce (a patch count,
       a size) was reproduced by hand in the app, or by a driver that presses
       only what a person can press.
+- [ ] **10.13** The preview's pointer ("Show measurement coordinates on
+      pointer") is part of the on-screen proof: at the paper's left and right
+      edges it reads 0 and the paper's width, and no frame round the preview
+      makes the sheet look bigger (example
+      `ui/tiff_preview.py::TiffPreview._draw_paper_edge`). *Check:* the
+      pull request gives the two readings and a photograph of a chart whose
+      ink reaches the paper edge (model
+      `tests/test_preview_paper_edge_visible.py`).
 
-**Done means:** 10.1 to 10.12 all done, with their evidence in the pull
+**Done means:** 10.1 to 10.13 all done, with their evidence in the pull
 request.
 
 ## Stage 11. The pull request
@@ -822,6 +878,12 @@ request.
 | "Open the maker's program" while a move may be waiting | 8.16 |
 | A simulator that imports the constants it should check | 8.17 |
 | A tester program offered without a safety review | 8.18 |
+| Ticked margin boxes showing one number while the build used another | 3.13 |
+| A choice that prints nothing on one chart shape (the i1iO honeycomb's Top/bottom markers) | 3.14 |
+| An old save moved to new rules on load, or written before Generate | 5.8 |
+| A text's distance to its line changed by its alignment | 2.19 |
+| A tester's report analysed on an old save without saying so | 8.10b |
+| A preview frame that makes the sheet look bigger than the paper | 10.13 |
 | A typed value changed silently | 9.8 |
 | A thousands comma or decimal point in the wrong language | 9.9 |
 | A control named as another tool calls it | 9.10 |
