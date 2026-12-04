@@ -7154,11 +7154,25 @@ class SettingsDialog(QDialog):
         self._tint_i1io_fields()
         entry = self._margin_table.get(self._current_margin_key(), {})
         self._margin_desc.setText(str(entry.get("desc", "")))
+        # AN EMPTY ROW SHOWS WHAT THE TICK USES (lessons audit 2026-12-04,
+        # F3): with no row stored, Create Chart's "Use instrument margins"
+        # takes the instrument's built-in values, and this row showed
+        # 0 / 0 / 0 / 0. Shown only: nothing is stored until a number is
+        # changed, so a later change of a built-in value still reaches you.
+        builtin = None if entry else self._builtin_margin_row()
         for key, sb in self._margin_fields.items():
             try:
-                sb.setValue(round(float(entry.get(key, 0)), 1))
-            except (TypeError, ValueError):
+                if builtin is not None:
+                    sb.setValue(round(float(builtin[key]), 1))
+                else:
+                    sb.setValue(round(float(entry.get(key, 0)), 1))
+            except (TypeError, ValueError, KeyError):
                 sb.setValue(0.0)
+        self._margin_desc.setPlaceholderText(
+            tr("Built-in values: no margins of your own are stored for this "
+               "instrument and paper. Change a number to store your own.")
+            if builtin is not None else
+            tr("e.g. which ruler / jig these margins are for"))
         # Strip-length limit: show the EFFECTIVE value — the user's override
         # if set, otherwise the instrument's own built-in ruler (240 mm i1Pro,
         # 220 mm i1Pro 3+, None for ColorMunki / SpectroScan). No hidden
@@ -7174,6 +7188,33 @@ class SettingsDialog(QDialog):
         self._margin_ruler.setSpecialValueText(tr("None"))
         self._margin_ruler.setValue(override if override > 0 else default_ruler)
         self._loading_margin_combo = False
+
+    def _builtin_margin_row(self) -> "dict | None":
+        """``{"T","R","B","L"}`` the selected instrument and paper use when no
+        row is stored (`instruments.builtin_instrument_margins`, the values
+        Create Chart's "Use instrument margins" then fills in), or None when
+        they cannot be worked out."""
+        from core.settings import THRESHOLD_INSTR_LABEL, _CANON_PAPER_BY_DIMS
+        from workflow.layout_engine import papers
+        from workflow.layout_engine.instruments import \
+            builtin_instrument_margins
+        label = self._margin_instr.currentText()
+        code = next((c for c, lbl in THRESHOLD_INSTR_LABEL.items()
+                     if lbl == label), None)
+        parts = self._margin_paper.currentText().rsplit(" ", 1)
+        if code is None or len(parts) != 2:
+            return None
+        dims = next((d for d, n in _CANON_PAPER_BY_DIMS.items()
+                     if n == parts[0]), None)
+        if dims is None:
+            return None
+        short, long_ = dims
+        w, h = (long_, short) if parts[1] == "Landscape" else (short, long_)
+        try:
+            m = builtin_instrument_margins(code, papers.code_of((w, h)))
+        except Exception:      # noqa: BLE001 - shown as before
+            return None
+        return {"T": m["t"], "R": m["r"], "B": m["b"], "L": m["l"]}
 
     def _load_i1io_margin_row(self) -> None:
         """The i1iO row: the stored edges, else the built-in values

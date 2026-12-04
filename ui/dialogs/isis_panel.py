@@ -44,6 +44,13 @@ def isis_greyed_why() -> dict:
                    "(Beta)”), and the content options here fill it."),
         "markers": tr("No ruler: the black bar and the diamonds take the "
                       "ruler helper markers' place on an i1iSis chart."),
+        "texts": tr("The i1iSis chart prints its own texts in its text "
+                    "band: the chart text goes into the name line, in that "
+                    "line's own size, typeface and place, so the distance "
+                    "from the edge and the chart text's size, typeface, "
+                    "bold, italic and alignment have nothing to change on "
+                    "this chart. What you type under “Custom text” is "
+                    "printed."),
         "letter_gap": tr("The strip letters of an i1iSis chart sit in their "
                          "own place, the text band or the trailer, away from "
                          "the patches, so there is no gap to the strips to "
@@ -71,6 +78,11 @@ ISIS_GREYED = {
     "nolimit": "nolimit",
     **dict.fromkeys(("clip_enable", "clip_width", "clip_side",
                      "text_edge_clip"), "clip"),
+    # the chart prints its own texts (lessons audit 2026-12-04, F6: these
+    # were open and printed nothing on an i1iSis chart)
+    **dict.fromkeys(("text_edge_top", "text_edge", "chart_text_font",
+                     "chart_text_size", "ct_bold", "ct_italic",
+                     "chart_text_align"), "texts"),
     **dict.fromkeys(("helper_markers_cb", "helper_marker_edge",
                      "helper_marker_len", "helper_marker_per_patch",
                      "helper_markers_top_bottom", "helper_markers_sides"),

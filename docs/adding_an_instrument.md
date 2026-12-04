@@ -798,7 +798,13 @@ needs more on an edge than a box gives (a clip border and the room its
 corner marks keep, for example), the build may reserve it, but it says so: the
 box gets a red outline with a tooltip naming the need, and "Measured from
 Preview" warns where the patches really start. It is never added in
-silence. The i1iO is the example since 4.3.89:
+silence. Since the lessons audit of 2026-12-04 this holds for every
+instrument but the FD-9 (a load keeps its saved numbers, a changed row reaches
+ticked boxes when Preferences closes through
+`LayoutOptionsPanel.refill_instrument_margins`, an empty row shows the
+built-in values `instruments.builtin_instrument_margins` gives, and the
+Barbieri's 99-column cap outlines its right box,
+`tests/test_lessons_4390_margins_are_the_boxes.py`). The i1iO is the example since 4.3.89:
 `workflow/i1io/chart.py::instrument_margins_mm` is the copy,
 `ui/dialogs/layout_options_panel.py::LayoutOptionsPanel._sync_instr_margins`
 decides when the boxes are filled, and

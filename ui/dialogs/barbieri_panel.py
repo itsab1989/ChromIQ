@@ -41,6 +41,9 @@ def barbieri_greyed_why() -> dict:
                    "Spectro32 gets one pitch in whole 0.1 mm steps. The "
                    "ready-made sizes in the group “Barbieri Spectro 100xy "
                    "chart (Beta)” fill the common areas."),
+        "modes": tr("A Barbieri chart has one mode, so there is nothing "
+                    "to choose here. Its own options are in the group "
+                    "“Barbieri Spectro 100xy chart (Beta)”."),
         "shape": tr("Spectro32 and Gateway read a rectangular grid with one "
                     "pitch across and one down, so offset strips and "
                     "hexagons cannot be read."),
@@ -68,6 +71,8 @@ BARBIERI_GREYED = {
                      "edge_spacers_cb"), "spacers"),
     **dict.fromkeys(("pscale", "sscale"), "scale"),
     "layout_mode": "mode",
+    # one entry, "Default" (lessons audit 2026-12-04, F7)
+    "mode": "modes",
     **dict.fromkeys(("cm_stagger_cb", "hex_flat_top_cb"), "shape"),
     "nolimit": "nolimit",
     **dict.fromkeys(("helper_markers_cb", "helper_marker_edge",
@@ -75,6 +80,13 @@ BARBIERI_GREYED = {
                      "helper_markers_top_bottom", "helper_markers_sides"),
                     "markers"),
 }
+
+
+def check_patches_on_calibration_reason() -> str:
+    """Why "Check patches at the corners" is greyed on a calibration run."""
+    return tr("Not used on a calibration chart: its ramps each take a "
+              "column, and a ramp shows by itself which way the sheet lay. "
+              "Your choice is kept for the next profiling chart.")
 
 
 def head_choice_label(key: str) -> str:
@@ -352,6 +364,19 @@ class BarbieriPanelMixin:
         for c, why in BarbieriPanelMixin._barbieri_greyed_controls(self):
             c.setEnabled(False)
             c.setToolTip(barbieri_greyed_reason(why))
+        BarbieriPanelMixin._barbieri_sync_check_for_run(self)
+
+    def _barbieri_sync_check_for_run(self) -> None:
+        """"Check patches at the corners" does nothing on a calibration chart
+        (`layout_engine.chart`: not when the ramps each take a column), so on
+        a calibration run it is greyed with that reason (lessons audit
+        2026-12-04, F7). Its tick is kept and saved as it is."""
+        box = getattr(self, "barbieri_check", None)
+        if box is None:
+            return
+        cal = bool(getattr(self, "_calibration_chart", False))
+        box.setEnabled(not cal)
+        box.setToolTip(check_patches_on_calibration_reason() if cal else "")
 
     # ---- entering and leaving ------------------------------------------------
 
@@ -457,6 +482,7 @@ class BarbieriPanelMixin:
             for c, why in BarbieriPanelMixin._barbieri_greyed_controls(self):
                 c.setEnabled(False)
                 c.setToolTip(barbieri_greyed_reason(why))
+            BarbieriPanelMixin._barbieri_sync_check_for_run(self)
             return
         self._barbieri_saved = None
         self._barbieri_own_patch = (self.patch_x.value(), self.patch_y.value())

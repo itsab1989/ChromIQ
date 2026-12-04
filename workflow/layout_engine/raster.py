@@ -397,6 +397,15 @@ def effective_indicator_size_mm(geom, dpi: int, font: str, size_mm: float) -> fl
         return float(size_mm)
     mm2px = dpi / 25.4
     target = geom.txhisl
+    if target <= 0 and getattr(geom, "key", "") == "B100XY":
+        # THE BARBIERI HAS NO LABEL BAND OF ITS OWN (``txhisl`` 0: no run-up,
+        # the margins are the law), so "auto" fitted the letters to nothing
+        # and they printed 0.34 mm tall (lessons audit 2026-12-04, F9). Its
+        # letters start from their own size and are fitted to the column as
+        # every chart's are. Only the Barbieri: every other geometry, and a
+        # typed size, are as they were.
+        from workflow.barbieri.chart_facts import LETTER_TEXT_MM
+        target = float(LETTER_TEXT_MM.value)
     try:
         widest2 = (2.0 * _widest_upper_px(max(6, round(target * mm2px)), font) / mm2px
                    + INDICATOR_LETTER_SPACING * target)   # + one inter-letter gap
@@ -3837,6 +3846,17 @@ def render_pages(
         label_band_h = _indicator_tile(_longest, font, _spc, _rot).height
     else:
         label_band_h = ind_px
+    # WHERE THE UNDERLINE HANGS FROM, below the band's top line. Every chart
+    # hangs it from the band (the nominal font size). A Barbieri chart hangs it
+    # from the letters' INK, so "Line distance" is the white between the
+    # lowest ink of this chart's letters and the line, for every alignment
+    # (lessons audit 2026-12-04, F9: 1.0 mm printed as 0.43 mm). Only the
+    # Barbieri: every other instrument's pixels are as they were.
+    _ul_from = label_band_h
+    if (draw_indicators and underline_on
+            and getattr(geom, "key", "") == "B100XY"):
+        _ul_from = _label_ink_bottom(_longest if _is_side else _drawn_letters,
+                                     font, _spc, _rot, label_band_h)
 
     # Strip-label vertical position: leader_top is where the band sits; a user
     # offset (mm) nudges the labels up (negative, toward the top margin) or down,
@@ -4014,7 +4034,7 @@ def render_pages(
                     _collect_rotated_label(_cx, _y, _off, _lbl, _tile,
                                            indicator_rotation)
                 if underline_on and underline_mode == "cycle":   # one accent / strip
-                    _ly = _y + label_band_h + ul_gap
+                    _ly = _y + _ul_from + ul_gap
                     _acc = ACCENT_RGB[global_strip % len(ACCENT_RGB)]
                     # The rule belongs to the label band, so it rides with the
                     # letters: it sits BELOW them and is the first thing a
@@ -4314,7 +4334,7 @@ def render_pages(
         # "black" is a single plain line. ("cycle" is drawn per strip above.)
         if (draw_indicators and underline_mode in ("segments", "black")
                 and n_passes > 0):
-            _ly = _lbl_top + label_band_h + ul_gap
+            _ly = _lbl_top + _ul_from + ul_gap
             _yb = _ly + ul_th - 1
             x_left = px(place.x_of(0))
             x_right = px(place.x_of(n_passes - 1) + place.pwid) - 1

@@ -10156,7 +10156,7 @@ class TabChart(QWidget):
             recipe = replace(recipe, patch_w_mm=width, patch_h_mm=height,
                              fd9_gap_mm=None, inter_patch_mm=along,
                              strip_gap_mm=across, layout_mode="patch_first")
-        self._set_engine_recipe(recipe)
+        self._set_engine_recipe(recipe, fill_instrument_margins=True)
 
     def _stored_defaults_recipe(self) -> "dict | None":
         """The layout recipe "Save as Defaults" stored, or None when there is
@@ -10680,7 +10680,7 @@ class TabChart(QWidget):
         except Exception as exc:
             log.warning("reset-to-preset failed: %s", exc)
             return
-        self._set_engine_recipe(preset)
+        self._set_engine_recipe(preset, fill_instrument_margins=True)
         self._refresh_manual_command_preview()
         # Manual's "Reset" puts the layout back to the stored preset. That is
         # the app writing the widgets, not the user, so it must not re-render.
@@ -10712,11 +10712,14 @@ class TabChart(QWidget):
                     tabs.setCurrentIndex(i)
                     break
         preset_before = self.i1pro_preset()
+        row_before = self.instrument_row_before_preferences()
         accepted = dlg.exec() == QDialog.DialogCode.Accepted
+        self.refill_instrument_margins_after_preferences(row_before)
         if accepted and self._editing_fd9_layout():
             inst, paper, mode = self.current_layout_combo()
             self._set_engine_recipe(self._layout_store().get(inst, paper, mode),
-                                    for_guided=self._current_mode() == "guided")
+                                    for_guided=self._current_mode() == "guided",
+                                    fill_instrument_margins=True)
             self._update_patch_count()
         # The same Preferences, so the same rule (B8-1284, B8-1285): this door
         # used to apply a changed i1Pro preset nowhere at all.
@@ -11024,6 +11027,14 @@ class TabChart(QWidget):
         Calibration twice must not overwrite the originals with calibration
         values (#137 R1), which is what the ``is not None`` guard below is for.
         """
+        # the layout panel greys what does nothing on a calibration chart
+        # (the Barbieri's check patches, lessons audit 2026-12-04, F7)
+        _panel = getattr(self, "_manual_layout_panel", None)
+        if _panel is not None and hasattr(_panel, "set_calibration_chart"):
+            try:
+                _panel.set_calibration_chart(bool(on))
+            except Exception:      # noqa: BLE001 - a greying, never a blocker
+                log.debug("calibration greying not applied", exc_info=True)
         if on:
             if self._pre_cal_snapshot is not None:
                 return                      # already in calibration state (R1)
@@ -31826,7 +31837,8 @@ class TabChart(QWidget):
         except Exception:      # noqa: BLE001 — never break a preset selection
             log.debug("could not clear the fixed-seed tick", exc_info=True)
 
-    def _set_engine_recipe(self, recipe, *, for_guided: bool = False) -> None:
+    def _set_engine_recipe(self, recipe, *, for_guided: bool = False,
+                           fill_instrument_margins: bool = False) -> None:
         """Apply *recipe* to the Manual layout panel **and to the controls that
         show part of it elsewhere on screen**.
 
@@ -31882,6 +31894,12 @@ class TabChart(QWidget):
                 from PyQt6.QtCore import QSignalBlocker
                 with QSignalBlocker(panel):
                     panel.set_recipe(recipe)
+            elif fill_instrument_margins:
+                # the app's own starting point for this instrument and paper
+                # (the layout preset, Reset): a ticked "Use instrument
+                # margins" is the Preferences row, as for a new chart; every
+                # other load keeps the numbers it was saved with (F4)
+                panel.set_recipe(recipe, fill_instrument_margins=True)
             else:
                 panel.set_recipe(recipe)
         finally:
@@ -32377,6 +32395,26 @@ class TabChart(QWidget):
             mode = "clip" if instr in ("i1", "p3") else (
                 "freehand" if instr == "CM" else "flat")
         return (instr, paper, mode)
+
+    def instrument_row_before_preferences(self) -> "dict | None":
+        """What the layout panel's "Use instrument margins" stands for before
+        Preferences opens (`refill_instrument_margins_after_preferences`)."""
+        panel = getattr(self, "_manual_layout_panel", None)
+        try:
+            return panel.instrument_row_now() if panel is not None else None
+        except Exception:      # noqa: BLE001 - a refresh, never a blocker
+            return None
+
+    def refill_instrument_margins_after_preferences(self, before) -> None:
+        """Preferences closed: a ticked "Use instrument margins" copies the
+        Instrument Limits row again when it changed (F2)."""
+        panel = getattr(self, "_manual_layout_panel", None)
+        if panel is None:
+            return
+        try:
+            panel.refill_instrument_margins(before)
+        except Exception:      # noqa: BLE001 - a refresh, never a blocker
+            log.warning("instrument margins not refilled", exc_info=True)
 
     def refresh_margin_inspector_settings(self) -> None:
         """Re-read the Create-Chart preview-panel settings after the Preferences

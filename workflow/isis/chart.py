@@ -1746,6 +1746,64 @@ def _label_box(cx: float, cy: float, size: float, text: str,
     return (cx - w / 2.0, cy - h / 2.0, w, h)
 
 
+def _letter_ink_below(texts, size: float, o, box_h: float, text: str
+                      ) -> float:
+    """How far below the top of its box (``_label_box``) the INK of strip
+    letter *text* ends, in mm, drawn exactly as `draw_page` draws it and
+    measured in pixels: an upright label has the top of a capital at its
+    box's top, and the row's lowest ink (a ``Q`` tail, a ``J``) is taken for
+    every label of the row, so the line under them is one straight line at
+    one distance from the letters, whatever their alignment; a turned label
+    is drawn centred in its box. "Line distance" is measured from here
+    (lessons audit 2026-12-04, F10: it was measured from the box, 0.01 to
+    0.21 mm too far)."""
+    rot = int(o.letter_rotation or 0) % 360
+    fam = o.letter_font or "Inter"
+    if rot == 0:
+        return max((_ink_bottom_mm(t, size, fam, o.letter_bold,
+                                   o.letter_italic, 0, box_h)
+                    for t in texts), default=0.0)
+    return _ink_bottom_mm(text, size, fam, o.letter_bold, o.letter_italic,
+                          rot, box_h)
+
+
+def _ink_bottom_mm(text: str, size: float, family: str, bold: bool,
+                   italic: bool, rotation: int, box_h: float) -> float:
+    """`_letter_ink_below` for one label, measured at `_MEASURE_DPI`."""
+    key = ("ink_below", text, round(size, 4), family, bold, italic,
+           rotation, round(box_h, 4))
+    hit = _TEXT_MEASURE_CACHE.get(key)
+    if hit is not None:
+        return hit
+    from PIL import Image, ImageDraw
+    s = _MEASURE_DPI / 25.4
+    size_px = max(6, int(round(size / 0.73 * s)))
+    font, _path, _var = _font(size_px, bold=bold, family=family,
+                              italic=italic)
+    probe = ImageDraw.Draw(Image.new("L", (4, 4)))
+    bb = probe.textbbox((0, 0), text, font=font)
+    if rotation == 0:
+        # as `draw_page.text`: the top of an "H" on the box's top line
+        cbb = probe.textbbox((0, 0), "H", font=font)
+        w = max(8, bb[2] - bb[0] + 8)
+        h = max(8, bb[3] + 8)
+        tile = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(tile).text((4 - bb[0], 0), text, font=font, fill=255)
+        ib = tile.getbbox()
+        out = ((ib[3] if ib else bb[3]) - cbb[1]) / s
+    else:
+        # as `draw_page.turned`: the tile centred in the box
+        tw, th = max(1, bb[2] - bb[0]), max(1, bb[3] - bb[1])
+        tile = Image.new("L", (tw, th), 0)
+        ImageDraw.Draw(tile).text((-bb[0], -bb[1]), text, font=font,
+                                  fill=255)
+        tile = tile.rotate(rotation, expand=True)
+        ib = tile.getbbox() or (0, 0, 0, tile.height)
+        out = box_h / 2.0 + (ib[3] - tile.height / 2.0) / s
+    _remember_measure(key, out)
+    return out
+
+
 def _plan_letters(sheet: Sheet, page: int, patterns, z0: float, z1: float):
     o, g = sheet.opts, sheet.grid
     items, off = [], []
@@ -1755,12 +1813,19 @@ def _plan_letters(sheet: Sheet, page: int, patterns, z0: float, z1: float):
     size = o.letter_size or min(3.0, max(1.2, o.pw * 0.5))
     texts = [strip_name(sheet, page, c, patterns) for c in range(g.C)]
 
+    def reach(sz, t, h):
+        # what the label and its line take down the zone: the line hangs
+        # from the ink (F10), the box is the label's own room
+        if not ul:
+            return h
+        return max(h, _letter_ink_below(texts, sz, o, h, t) + ul_room)
+
     def fits(sz):
         for t in texts:
             x, y, w, h = _label_box(0, 0, sz, t, o.letter_rotation,
                                      o.letter_font, o.letter_bold,
                                      o.letter_italic)
-            if w > o.pw + 1e-6 or h + ul_room > room_h + 1e-6:
+            if w > o.pw + 1e-6 or reach(sz, t, h) > room_h + 1e-6:
                 return False
         return True
     while size > LABEL_MIN_MM and not fits(size):
@@ -1780,8 +1845,9 @@ def _plan_letters(sheet: Sheet, page: int, patterns, z0: float, z1: float):
             lx = col0 + (o.pw - w) / 2.0
         # the offsets move the letters, held inside their column and zone
         lx = min(max(lx + o.label_offset_x, col0), col0 + o.pw - w)
-        ly = z0 + (room_h - h - ul_room) / 2.0 + o.label_offset_y
-        ly = min(max(ly, z0), z1 - h - ul_room)
+        need = reach(size, t, h)
+        ly = z0 + (room_h - need) / 2.0 + o.label_offset_y
+        ly = min(max(ly, z0), z1 - need)
         items.append(Item("text", (lx, ly, w, h), text=t, size=size,
                           role="strip_letter", family=o.letter_font,
                           bold=o.letter_bold, italic=o.letter_italic,
@@ -1791,7 +1857,8 @@ def _plan_letters(sheet: Sheet, page: int, patterns, z0: float, z1: float):
                    if o.underline == "cycle" else (0, 0, 0))
             uw = o.pw if o.underline == "segments" else w
             ux = col0 if o.underline == "segments" else lx
-            items.append(Item("rect", (ux, ly + h + o.underline_gap, uw,
+            ink = _letter_ink_below(texts, size, o, h, t)
+            items.append(Item("rect", (ux, ly + ink + o.underline_gap, uw,
                                        o.underline_mm), role="underline",
                               rgb=rgb))
     return items, off

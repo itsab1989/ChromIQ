@@ -81,6 +81,15 @@ project owns a Spectro 100xy; no ChromIQ chart has been read by one.*
 * **Greyed in Manual, each with its reason:** spacers and edge spacers, the
   patch scale, the layout mode, offset strips and hexagons, the strip-limit
   switch, the ruler helper markers. Everything else stays open.
+* ⏳ *Awaiting confirmation (lessons audit 2026-12-04, F5, F7, F9;
+  **Confirmed by:** nobody yet):* the one-entry "Mode" is greyed with its
+  reason too, and "Check patches at the corners" is greyed on a calibration
+  run (its tick kept). When the 99 patches across or down widen the right or
+  bottom margin in the build, that box gets a red outline with the reason
+  and the millimetres. The strip letters stay off by default; switched on
+  with Size "auto" they start from 3.0 mm and fit the column
+  (`chart_facts.LETTER_TEXT_MM`; they printed 0.34 mm tall), and "Line
+  distance" is measured from their ink for every alignment.
 
 ### Beside the chart, at Start and in the log
 

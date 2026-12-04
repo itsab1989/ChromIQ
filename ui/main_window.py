@@ -2732,7 +2732,18 @@ class MainWindow(QMainWindow):
                          if hasattr(self._tab_chart, "i1pro_preset") else None)
         dlg = SettingsDialog(self._settings, self, margin_combo=margin_combo,
                              layout_combo=layout_combo)
+        row_before = (self._tab_chart.instrument_row_before_preferences()
+                      if hasattr(self._tab_chart,
+                                 "instrument_row_before_preferences")
+                      else None)
         accepted = dlg.exec() == QDialog.DialogCode.Accepted
+        # A CHANGED INSTRUMENT LIMITS ROW REACHES THE TICKED BOXES (lessons
+        # audit 2026-12-04, F2): they are a copy of the row, and a changed
+        # row in Preferences is one of the four moments they are filled
+        if hasattr(self._tab_chart,
+                   "refill_instrument_margins_after_preferences"):
+            self._tab_chart.refill_instrument_margins_after_preferences(
+                row_before)
         self._check_argyll_binaries()
         self._apply_calibration_mode()
         self._tab_print.apply_native_dialog_mode()

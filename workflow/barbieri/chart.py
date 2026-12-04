@@ -271,6 +271,31 @@ def _cap_columns(kw: dict, notes: list) -> dict:
     return out
 
 
+def cap_margin_needs(kw: dict) -> "dict[str, tuple[int, int, float]]":
+    """The page margins Gateway's 99 makes wider than the boxes say, by edge:
+    ``{"r": (columns that would fit, 99, extra mm), "b": (rows ..., 99,
+    extra mm)}``, only for an edge that is affected. The build already does
+    it (`_cap_columns`, the engine's ``mxpprow``); this is what the margin
+    boxes show it with (lessons audit 2026-12-04, F5). Nothing is built."""
+    from workflow.layout_engine import instruments
+    out: dict = {}
+    cap = int(F.MAX_PER_SIDE.value)
+    try:
+        fixed = fixed_build_kwargs(kw)
+        g = instruments.geom_from_build_kwargs(fixed)
+    except Exception:   # noqa: BLE001 - a notice, never a failure
+        return out
+    for note in fixed.get(NOTES_KEY, ()):
+        if note[0] == "columns":
+            out["r"] = (int(note[1]), cap,
+                        (int(note[1]) - cap) * float(g.rrsp))
+    rows = _rows_that_would_fit(kw)
+    if rows > cap:
+        pitch = float(g.plen) + float(g.pspa or 0.0)
+        out["b"] = (int(rows), cap, (rows - cap) * pitch)
+    return out
+
+
 def _rows_that_would_fit(kw: dict) -> int:
     """Rows a page of *kw* would hold without Gateway's 99 (0 if unknown)."""
     from dataclasses import replace as _rp

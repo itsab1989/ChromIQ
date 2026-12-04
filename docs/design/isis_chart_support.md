@@ -104,7 +104,12 @@ read; a target made with the Beta on keeps its stored values untouched.
   offset strips and hexagons (the i1iSis reads a plain grid), "Don't cap
   strip length" (the page decides the rows), the side clip band and "Sides" (once "Clip")
   (the band is the header or the trailer), the ruler helper markers (no
-  ruler). Area-first, and the engine's own "Show strip indicators" and
+  ruler), and (⏳ lessons audit 2026-12-04, F6, **Confirmed by:** nobody
+  yet) T and B under "Text distance from edge" and the chart text's
+  typeface, size, bold, italic and alignment, which print nothing on this
+  chart (the chart text goes into the name line in that line's own style);
+  "Line distance" under the strip letters is measured from their ink (F10).
+  Area-first, and the engine's own "Show strip indicators" and
   "Show row indicators" with their face, size, rotation, alignment,
   underline and offsets, draw the strip letters (top or trailer) and the
   row numbers, held inside their zone: clamped, or left off and said
@@ -167,6 +172,22 @@ compatibility with earlier i1iSis charts; no extra choice):
   before a run's results are moved aside, with the way out "Make a new
   chart on today's layout". Manual keeps a restored division until the
   paper or the model changes.
+* **Decision, Basti, 2026-12-04 (lessons audit, F1 dropped): an earlier
+  i1iSis chart opened through its run's own settings is redrawn in today's
+  layout, accepted; no refusal or upgrade path is built for that route.**
+  The check above runs for the four routes it names. Opening a project,
+  coming back to Create Chart, a layout change with Auto-update preview on
+  and Generate Chart take the run's stored settings without it, so an
+  i1iSis chart of an earlier version (for example a standard-model A3 chart
+  made before the pieces of 4.3.67) is laid out again in today's pieces and
+  written to the run before Generate, and Generate shows no
+  M-ISIS-PIECES-REFUSED (measured on screen by the audit,
+  `~/Desktop/ChromIQ-work/2026-12-04_lessons_isis_barbieri/AUDIT.md`, L1).
+  Basti's reason: nobody has used the i1iSis Beta yet, so no earlier i1iSis
+  chart is in anyone's hands. Checklist 5.8 is therefore not applied to the
+  i1iSis on this route. Should an earlier i1iSis chart ever matter, the
+  audit's F1 (judge the per-target recipe with `pieces.recipe_token` and
+  hold the auto-update until a person chooses) is the way to do it.
 * Guided offers, after the sheets a model takes: A3, 11 x 17 in, B4,
   12 x 18 in, A2, 17 x 22 in, 18 x 24 in (XL: 13 x 19 in, A2, 17 x 22 in,
   18 x 24 in); 11 x 17 in is one code in both lists. Counts: sheets and
