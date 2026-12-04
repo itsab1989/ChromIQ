@@ -2103,7 +2103,7 @@ def check_sheet(geom, layout, w: float, h: float,
                 over=_dt(math.ceil(over * 10.0 - 1e-6) / 10.0, 1),
                 more=_dt(math.ceil(over * 10.0 - 1e-6) / 10.0, 1))
                 for box, over in off]
-            if not geom_is_hex(geom) and any(
+            if landscape and not geom_is_hex(geom) and any(
                     box in ("Left", "Right") for box, _o in off):
                 said.append(tr(_mm._I1IO_BRACKET_OFF_SHEET_SQUARE))
             raise I1ioSheetRefused(" ".join(said))
