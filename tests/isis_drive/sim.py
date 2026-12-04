@@ -150,6 +150,10 @@ class SimIsis:
                                         else 1.0)
         self.row_sweeps = 0
         self.moves_with_sheet = 0
+        #: how far the sheet is in the feed (counts; the sim's model: it
+        #: comes out when the paper has run back past where it was laid)
+        self.sheet_depth = 0
+        self.fed_out = 0
         if hello:
             self._emit(b"DSCA\r\n", 0.15)
 
@@ -209,6 +213,12 @@ class SimIsis:
     def lay_sheet(self, side, page=0, offset_mm=(0.0, 0.0)):
         self.sheet = Sheet(side, page, offset_mm,
                            bar="no_bar" not in self.faults)
+        self.sheet_depth = 0
+
+    def leave_inside(self, side, depth_counts):
+        """A sheet left inside (a jam, a lost link): *depth_counts* in."""
+        self.lay_sheet(side)
+        self.sheet_depth = depth_counts
 
     # ---- commands -----------------------------------------------------------
     def _do(self, text):
@@ -288,6 +298,10 @@ class SimIsis:
             y -= 20
         if self.sheet is not None:
             self.moves_with_sheet += 1
+            self.sheet_depth += y - self.y
+            if y < self.y and self.sheet_depth <= 0:
+                self.sheet = None          # out at the entry
+                self.fed_out += 1
         self.x, self.y = x, y
         self._line("AM")
         self._line("ZM", dt)
@@ -372,3 +386,5 @@ class SimIsis:
             self.x = x0 + direction * (n - 2) * 9
         if vy_s == 9 and not direction:
             self.y = y0 + int(round((total - 7) * 21.9))
+            if self.sheet is not None:
+                self.sheet_depth += self.y - y0

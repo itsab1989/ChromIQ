@@ -236,9 +236,41 @@ def test_the_gate_again_at_the_wire():
 def test_which_devices_are_opened():
     xl, pro, table, other = (_Dev(0x2006), _Dev(0x2000), _Dev(0x2004),
                              _Dev(0x2007))
-    known, maybe = candidates([pro, table, xl, other])
-    assert known == [xl] and maybe == [other]
+    known, maybe, rest = candidates([pro, table, xl, other])
+    assert known == [xl] and maybe == [other] and rest == []
     assert shape_matches(other) == []
+
+
+class _OtherIntf(_Intf):
+    """Another interface class, the same two bulk endpoints plus one."""
+    bInterfaceClass = 0x02
+
+    def endpoints(self):
+        return [_Ep(0x02), _Ep(0x81), _Ep(0x83)]
+
+
+class _NoBulk(_Intf):
+    def endpoints(self):
+        return [_Ep(0x83)]
+
+
+def test_a_device_of_another_shape_is_offered_a_first_try_never_none():
+    """Review S7: an X-Rite device shaped differently from the recorded
+    XL is offered (as a possible i1iSis, the person decides) as long as it
+    has the two bulk endpoints the drive talks through; one without them is
+    listed for the log, never silently dropped."""
+    from workflow.isis.drive.transport import seen_line
+    odd_cls = type("OddDev", (_Dev,), {"__getitem__":
+                                       lambda self, i: [_OtherIntf()]})
+    nob_cls = type("NoBulkDev", (_Dev,), {"__getitem__":
+                                          lambda self, i: [_NoBulk()]})
+    odd, nob = odd_cls(0x2008), nob_cls(0x2009)
+    known, maybe, rest = candidates([odd, nob, _Dev(0x2000)])
+    assert known == [] and maybe == [odd] and rest == [nob]
+    assert shape_matches(odd)                      # it does differ ...
+    line = seen_line(odd)
+    assert line.startswith("0971:2008") and "shape differs" in line
+    assert "0971:2000 (i1Pro / i1Pro 2)" in seen_line(_Dev(0x2000))
 
 
 # ---- models ----------------------------------------------------------------------

@@ -29,6 +29,14 @@ from . import facts as F
 
 BANDS = F.BANDS_NM.value
 XYZ_METHOD = "ChromIQ i1iSis first try: W x (patch - dark) / (white - dark)"
+#: The measurement condition the conversion represents (review S6): its
+#: spectra agree with i1Profiler's M2 export of the same sheet (400 to
+#: 700 nm, mean difference +0.001, RMS 0.012; ANALYSIS.md section 6). It is
+#: not known from the device itself that its lamp has no UV; the file says so.
+CONDITION = "M2"
+CONDITION_BASIS = ("M2 because the readings agree with i1Profiler's M2 "
+                   "readings of the same chart; the i1iSis's own UV handling "
+                   "is not known")
 
 
 def mean_pixels(records) -> "list[float]":
@@ -132,6 +140,11 @@ def write_ti3(chart_ti2: "str | Path", spectra_by_loc: "dict[str, list]",
              'KEYWORD "CHROMIQ_ISIS_FIRMWARE"',
              f'CHROMIQ_ISIS_FIRMWARE "{firmware}"',
              'KEYWORD "CHROMIQ_XYZ_METHOD"', f'CHROMIQ_XYZ_METHOD "{XYZ_METHOD}"',
+             # review S6: the condition this conversion represents, and why
+             'KEYWORD "MEASUREMENT_CONDITION"',
+             f'MEASUREMENT_CONDITION "{CONDITION}"',
+             'KEYWORD "CHROMIQ_CONDITION_BASIS"',
+             f'CHROMIQ_CONDITION_BASIS "{CONDITION_BASIS}"',
              f'SPECTRAL_BANDS "{len(BANDS)}"',
              f'SPECTRAL_START_NM "{BANDS[0]:.6f}"',
              f'SPECTRAL_END_NM "{BANDS[-1]:.6f}"', "",

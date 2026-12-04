@@ -23,8 +23,8 @@ import threading
 from dataclasses import dataclass, field
 
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
-from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QLabel, QPushButton,
-                             QVBoxLayout)
+from PyQt6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QLabel,
+                             QPushButton, QVBoxLayout)
 
 from core.i18n import tr
 from ui.i1io_table_window import AcceptDefaultButtonBox, AnswerKeyOnce
@@ -65,6 +65,14 @@ class DriveEnding:
     raw: "object | None" = None
     first_try_model: bool = False
     extra: dict = field(default_factory=dict)
+    #: a sheet was inside when it ended; the safe ending ran to its end;
+    #: the i1iSis had been set moving
+    sheet_was_inside: bool = False
+    ending_ok: bool = True
+    moved: bool = False
+    #: several pages: the pages (1-based) kept for a later START, of *pages*
+    pages_kept: list = field(default_factory=list)
+    pages: int = 1
 
 
 class IsisPopup(AnswerKeyOnce, QDialog):
@@ -116,6 +124,21 @@ class IsisPopup(AnswerKeyOnce, QDialog):
         self.value = self._esc_value
         super().reject()
 
+    def done(self, r) -> None:     # review S5: the app filter goes with it
+        app = QApplication.instance()
+        if app is not None:
+            app.removeEventFilter(self)
+        super().done(r)
+
+
+def _ask_popup(dlg: IsisPopup):
+    """Show *dlg*, take its answer, and delete it (review S5)."""
+    try:
+        dlg.exec()
+        return dlg.value
+    finally:
+        dlg.deleteLater()
+
 
 class IsisDrive(QObject):
     """One START: the worker thread, the stop, the questions."""
@@ -130,8 +153,11 @@ class IsisDrive(QObject):
     #: events: row_start / row_end)
     progress = pyqtSignal(dict)
 
-    def __init__(self, chart_ti2, side: dict, out_ti3, cache_dir, parent=None):
+    def __init__(self, chart_ti2, side: dict, out_ti3, cache_dir, parent=None,
+                 pages: "list[int] | None" = None):
         super().__init__(parent)
+        #: the pages to read (0-based), None: every page
+        self.pages = pages
         self.chart = chart_ti2
         self.side = side
         self.out_ti3 = out_ti3
@@ -192,11 +218,17 @@ class IsisDrive(QObject):
             job = ChartJob(t, self.chart, self.side, log=self._log,
                            ask=self._ask, stop=self.stop,
                            cache_dir=self.cache_dir, out_ti3=self.out_ti3,
+                           pages=self.pages,
                            progress=lambda ev: self.progress.emit(dict(ev)))
             res = job.run()
             ending = DriveEnding(res.kind, res.detail, res.measured,
                                  res.expected, res.ti3, res.raw,
-                                 res.first_try_model)
+                                 res.first_try_model,
+                                 sheet_was_inside=res.sheet_was_inside,
+                                 ending_ok=res.ending_ok, moved=res.moved,
+                                 pages_kept=list(res.pages_kept),
+                                 pages=res.pages,
+                                 extra={"page": res.page_at_end})
         except Exception as exc:      # noqa: BLE001 - said, never a crash
             log.exception("i1iSis drive: unexpected error")
             ending = DriveEnding("other", f"{type(exc).__name__}: {exc}")
@@ -215,22 +247,27 @@ class IsisDrive(QObject):
         try:
             return opener(allow_unknown_model=False)
         except NotFound as exc:
+            for line in getattr(exc, "seen", None) or []:
+                self._log(f"i1iSis: X-Rite device on USB: {line}")
             if exc.problem != "maybe-other-model":
                 self._log(f"i1iSis: not opened ({exc.problem}"
                           f"{': ' + exc.detail if exc.detail else ''})")
-                return DriveEnding("not_found", exc.problem)
+                return DriveEnding("not_found", exc.problem,
+                                   extra={"ids": exc.detail})
             if not self._ask("other_device", usb_id=f"0971:{exc.detail}"):
                 self._log(f"i1iSis: the unknown X-Rite device 0971:{exc.detail}"
                           " was left alone (the person said it is not an "
                           "i1iSis)")
                 return DriveEnding("declined_device", exc.detail)
             self._log(f"i1iSis: trying the unknown X-Rite device "
-                      f"0971:{exc.detail} as an i1iSis (the person said so)")
+                      f"0971:{exc.detail} as an i1iSis (the person said so), "
+                      "with the closest profile, a first try")
             try:
                 return opener(allow_unknown_model=True)
             except NotFound as exc2:
                 self._log(f"i1iSis: not opened ({exc2.problem})")
-                return DriveEnding("not_found", exc2.problem)
+                return DriveEnding("not_found", exc2.problem,
+                                   extra={"ids": exc2.detail})
 
 
 def minutes_for(side: dict) -> int:
@@ -246,7 +283,7 @@ def question(parent, kind: str, kw: dict, side: dict, accent: str):
         pages = int(kw.get("pages") or 1)
         title, body = M.M_ISIS_DRIVE_INSERT.render(
             page=int(kw.get("page") or 1), pages=pages,
-            minutes=minutes_for(side))
+            takes=M.isis_drive_takes(minutes_for(side)))
         dlg = IsisPopup(parent, title, body,
                         [(tr("Cancel"), False, False),
                          (tr("Continue"), True, True)],
@@ -269,12 +306,37 @@ def question(parent, kind: str, kw: dict, side: dict, accent: str):
     else:      # a question this version does not know: the safe answer
         log.warning("i1iSis: unknown question %r answered with no", kind)
         return False
-    dlg.exec()
-    return dlg.value
+    return _ask_popup(dlg)
 
 
-def not_found_detail(problem: str, platform: str) -> str:
+#: the answers of :func:`resume_question`
+RESUME_MISSING, RESUME_ALL = "missing", "all"
+
+
+def resume_question(parent, kept: "list[int]", pages: int, accent: str):
+    """START on a chart of several pages, some of them read and kept by an
+    earlier START: read only the missing pages (RESUME_MISSING, the filled
+    answer), the whole chart again (RESUME_ALL), or nothing (None)."""
+    from workflow import measurement_messages as M
+    missing = [p for p in range(1, pages + 1) if p not in kept]
+    title, body = M.M_ISIS_DRIVE_RESUME.render(
+        done=M.isis_drive_pages(kept), missing=M.isis_drive_pages(missing),
+        kept=len(kept))
+    return _ask_popup(IsisPopup(
+        parent, title, body,
+        [(tr("Cancel"), None, False),
+         (tr("Read the whole chart again"), RESUME_ALL, False),
+         (tr("Read the missing pages"), RESUME_MISSING, True)],
+        esc_value=None, accent=accent))
+
+
+def not_found_detail(problem: str, platform: str, ids: str = "") -> str:
     """{detail} of M-ISIS-DRIVE-NOT-FOUND, by ``NotFound.problem``."""
+    if problem == "other-shape":
+        return tr("an X-Rite device was found ({ids}), but ChromIQ cannot "
+                  "talk to it the way it talks to the i1iSis XL. Please send "
+                  "the app log: it lists the device, so that it can be "
+                  "added").format(ids=ids or "?")
     why = {
         "none": tr("no i1iSis was found"),
         "several": tr("more than one i1iSis is connected: please connect only one"),
@@ -303,25 +365,52 @@ def what_of(kind: str) -> str:
         "link": tr("The USB connection to the i1iSis was lost."),
         "forbidden": tr("ChromIQ stopped before a movement it does not allow."),
         "incomplete": tr("Not every patch of the chart could be read."),
+        "save": tr("Every patch was read, but the measurement could not be "
+                   "written to disk."),
     }.get(kind) or tr("Something unexpected happened, so ChromIQ ended the "
                       "measurement.")
 
 
 def ending_window(parent, ending: DriveEnding, accent: str) -> None:
     """The pop-up for an ending that is not a complete chart (a complete one
-    ends in the Measure tab's own completion window). Cancelled at the sheet
-    question and a device left alone need none: the person chose it."""
+    ends in the Measure tab's own completion window). Every text says what
+    really happened: whether a sheet was inside, whether the ending was
+    answered, what is kept. Cancelled at the first sheet question and a
+    device left alone need none: the person chose it, and nothing is kept."""
     import sys
     from workflow import measurement_messages as M
     if ending.kind in ("done", "cancelled", "declined_device"):
         return
+    sheet = M.isis_drive_sheet(ending.moved, ending.sheet_was_inside,
+                               ending.ending_ok)
     if ending.kind == "not_found":
         title, body = M.M_ISIS_DRIVE_NOT_FOUND.render(
-            detail=not_found_detail(ending.detail, sys.platform))
+            detail=not_found_detail(ending.detail, sys.platform,
+                                    str(ending.extra.get("ids") or "")))
+    elif ending.kind == "cancelled_later":
+        title, body = M.M_ISIS_DRIVE_PAGES_KEPT.render(
+            page=int(ending.extra.get("page") or
+                     (max(ending.pages_kept or [0]) + 1)),
+            kept=M.isis_drive_kept(ending.pages_kept, ending.pages)
+            if ending.pages_kept else M.isis_drive_saved(
+                [], ending.pages, stopped=False))
     elif ending.kind == "stopped":
-        title, body = M.M_ISIS_DRIVE_STOPPED.render(n=ending.measured,
-                                                    total=ending.expected)
+        saved = M.isis_drive_saved(ending.pages_kept, ending.pages,
+                                   stopped=True)
+        if ending.sheet_was_inside:
+            msg = M.M_ISIS_DRIVE_STOPPED
+        elif ending.measured or ending.pages_kept:
+            msg = M.M_ISIS_DRIVE_STOPPED_BETWEEN
+        else:
+            title, body = M.M_ISIS_DRIVE_STOPPED_EARLY.render(sheet=sheet)
+            msg = None
+        if msg is not None:
+            title, body = msg.render(sheet=sheet, n=ending.measured,
+                                     total=ending.expected, saved=saved)
     else:
-        title, body = M.M_ISIS_DRIVE_ENDED.render(what=what_of(ending.kind))
-    IsisPopup(parent, title, body, [(tr("OK"), True, True)],
-              esc_value=True, accent=accent).exec()
+        title, body = M.M_ISIS_DRIVE_ENDED.render(
+            what=what_of(ending.kind), sheet=sheet,
+            saved=M.isis_drive_saved(ending.pages_kept, ending.pages,
+                                     stopped=False))
+    _ask_popup(IsisPopup(parent, title, body, [(tr("OK"), True, True)],
+                         esc_value=True, accent=accent))

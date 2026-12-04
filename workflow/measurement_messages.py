@@ -2092,11 +2092,13 @@ _ISIS_DRIVE_INSERT = (
     "The i1iSis is ready. Lay page {page} of {pages} of this chart into "
     "the i1iSis as printed: the bar end first, against the left guide. "
     "Then press Continue: the i1iSis takes the sheet in, reads it row by "
-    "row, and feeds it back out at the end. This takes about {minutes} "
-    "minutes.\n\n"
+    "row, and feeds it back out at the end. {takes}\n\n"
     "This is a first try of ChromIQ driving the i1iSis. To stop it at "
     "once, switch the i1iSis off at its power switch. Stop in the Measure "
     "tab stops it after the row it is reading and feeds the sheet out.")
+#: {takes} of M-ISIS-DRIVE-INSERT (:func:`isis_drive_takes`)
+_ISIS_DRIVE_TAKES_ONE = "This takes about a minute."
+_ISIS_DRIVE_TAKES_MANY = "This takes about {minutes} minutes."
 M_ISIS_DRIVE_INSERT = _m(
     "M-ISIS-DRIVE-INSERT",
     "Lay the sheet into the i1iSis",
@@ -2139,29 +2141,136 @@ M_ISIS_DRIVE_NOT_FOUND = _m(
     "Nothing was sent to the i1iSis.",
     approved=False)
 
+#: {sheet} of M-ISIS-DRIVE-ENDED and M-ISIS-DRIVE-STOPPED: what became of
+#: the i1iSis and the sheet (:func:`isis_drive_sheet`)
+_ISIS_DRIVE_SHEET_OUT = ("ChromIQ switched the lamp off, fed the sheet back "
+                        "out and switched the motors off.")
+_ISIS_DRIVE_SHEET_NONE = ("No sheet was inside. ChromIQ switched the lamp "
+                         "and the motors off.")
+_ISIS_DRIVE_NOTHING_MOVED = ("Nothing had moved yet and the lamp was not on: "
+                            "ChromIQ was still asking the i1iSis what it "
+                            "is.")
+_ISIS_DRIVE_ENDING_UNANSWERED = (
+    "ChromIQ could not finish ending the measurement, because the i1iSis "
+    "no longer answered. Its lamp and motors may still be on, and a sheet "
+    "may still be inside. Switch the i1iSis off at its power switch, then "
+    "on again, and press START MEASUREMENT: when ChromIQ starts the "
+    "i1iSis, it first feeds the whole length of a sheet backward, as "
+    "i1Profiler does, which should bring a sheet left inside out. If it "
+    "does not, open the i1iSis as its manual describes. Never pull a "
+    "sheet out by force.")
+#: {saved} of the same windows (:func:`isis_drive_saved`)
+_ISIS_DRIVE_NOTHING_SAVED = "Nothing was saved as a measurement."
+_ISIS_DRIVE_ONLY_WHOLE = ("They are not saved as a measurement: this first "
+                         "try saves only a whole chart. Press START "
+                         "MEASUREMENT to read the chart again.")
+_ISIS_DRIVE_PAGES_KEPT_TEXT = (
+    "The pages read completely are kept: {done}. Still to read: "
+    "{missing}. Press START MEASUREMENT when you are ready: ChromIQ then "
+    "asks only for the missing pages, and saves the measurement when every "
+    "page is read.")
+#: {done} / {missing}: "page 2", "pages 1 and 2", "pages 1, 2 and 3"
+_ISIS_DRIVE_PAGE_ONE = "page {n}"
+_ISIS_DRIVE_PAGE_MANY = "pages {list} and {last}"
+
 #: {what} of M-ISIS-DRIVE-ENDED: one sentence by the step's fault, from
 #: `ui.isis_drive_window.what_of`
 M_ISIS_DRIVE_ENDED = _m(
     "M-ISIS-DRIVE-ENDED",
     "The i1iSis measurement ended",
-    "{what}\n\n"
-    "ChromIQ stopped the i1iSis, switched its lamp off and fed the sheet "
-    "back out as far as it could. Nothing was saved as a measurement.\n\n"
-    "If the sheet is still inside, switch the i1iSis off and on again and "
-    "press START MEASUREMENT: the i1iSis feeds a sheet left inside back "
-    "out when ChromIQ starts it. If that does not free it, open the i1iSis "
-    "as its manual describes. Never pull a sheet out by force.\n\n"
+    "{what}\n\n{sheet}\n\n{saved}\n\n"
     "Please send the app log: it shows every step.",
     approved=False)
 
 M_ISIS_DRIVE_STOPPED = _m(
     "M-ISIS-DRIVE-STOPPED",
     "Measurement stopped",
-    "The i1iSis stopped after the row it was reading and fed the sheet back "
-    "out. {n} of {total} patches were read. They are not saved as a "
-    "measurement: this first try saves only a whole chart.\n\n"
-    "Press START MEASUREMENT to read the chart again.",
+    "The measurement was stopped while the i1iSis was reading a sheet; it "
+    "finished the step it was on. {sheet} {n} of {total} patches were "
+    "read.\n\n{saved}",
     approved=False)
+
+def isis_drive_takes(minutes: int) -> str:
+    """{takes} of M-ISIS-DRIVE-INSERT."""
+    if int(minutes) <= 1:
+        return tr(_ISIS_DRIVE_TAKES_ONE)
+    return tr(_ISIS_DRIVE_TAKES_MANY).format(minutes=int(minutes))
+
+
+def isis_drive_pages(nums) -> str:
+    """"page 2", "pages 1 and 2", "pages 1, 2 and 3" (1-based numbers)."""
+    nums = [str(int(n)) for n in nums]
+    if len(nums) == 1:
+        return tr(_ISIS_DRIVE_PAGE_ONE).format(n=nums[0])
+    return tr(_ISIS_DRIVE_PAGE_MANY).format(list=", ".join(nums[:-1]),
+                                            last=nums[-1])
+
+
+def isis_drive_sheet(moved: bool, sheet_was_inside: bool,
+                     ending_ok: bool) -> str:
+    """{sheet}: what became of the i1iSis and the sheet, as it happened."""
+    if not moved:
+        return tr(_ISIS_DRIVE_NOTHING_MOVED)
+    if not ending_ok:
+        return tr(_ISIS_DRIVE_ENDING_UNANSWERED)
+    if sheet_was_inside:
+        return tr(_ISIS_DRIVE_SHEET_OUT)
+    return tr(_ISIS_DRIVE_SHEET_NONE)
+
+
+def isis_drive_kept(pages_kept, pages: int) -> str:
+    """The kept-pages sentence (several pages, some read completely)."""
+    missing = [p for p in range(1, int(pages) + 1) if p not in pages_kept]
+    return tr(_ISIS_DRIVE_PAGES_KEPT_TEXT).format(
+        done=isis_drive_pages(pages_kept), missing=isis_drive_pages(missing))
+
+
+def isis_drive_saved(pages_kept, pages: int, *, stopped: bool) -> str:
+    """{saved}: what is kept of an ending that saved no measurement."""
+    if pages_kept:
+        return isis_drive_kept(pages_kept, pages)
+    return tr(_ISIS_DRIVE_ONLY_WHOLE if stopped else _ISIS_DRIVE_NOTHING_SAVED)
+
+
+#: Stop between two sheets (the last one already fed out)
+M_ISIS_DRIVE_STOPPED_BETWEEN = _m(
+    "M-ISIS-DRIVE-STOPPED-BETWEEN",
+    "Measurement stopped",
+    "The measurement was stopped between two sheets. {sheet} {n} of "
+    "{total} patches were read.\n\n{saved}",
+    approved=False)
+
+#: Stop before the i1iSis took any sheet in
+M_ISIS_DRIVE_STOPPED_EARLY = _m(
+    "M-ISIS-DRIVE-STOPPED-EARLY",
+    "Measurement stopped",
+    "The measurement was stopped before the i1iSis took a sheet in. {sheet} "
+    "Nothing was read.\n\n"
+    "Press START MEASUREMENT when you are ready.",
+    approved=False)
+
+#: Cancel at the sheet question of a later page: the pages read are kept
+M_ISIS_DRIVE_PAGES_KEPT = _m(
+    "M-ISIS-DRIVE-PAGES-KEPT",
+    "The finished pages are kept",
+    "No sheet was laid in for page {page}, so the i1iSis stopped there and "
+    "switched its lamp and motors off.\n\n{kept}",
+    approved=False)
+
+#: START on a chart of several pages some of which an earlier START read
+M_ISIS_DRIVE_RESUME = _m(
+    "M-ISIS-DRIVE-RESUME",
+    "Read only the missing pages?",
+    "An earlier measurement of this chart read {done} completely, and "
+    "ChromIQ kept them. Still to read: {missing}.\n\n"
+    "Read only the missing pages now, or the whole chart again? Reading "
+    "the whole chart again discards the kept pages.",
+    approved=False,
+    body_one="An earlier measurement of this chart read {done} completely, "
+             "and ChromIQ kept it. Still to read: {missing}.\n\n"
+             "Read only the missing pages now, or the whole chart again? "
+             "Reading the whole chart again discards the kept page.",
+    count_key="kept")
 
 M_ISIS_DRIVE_DONE = _m(
     "M-ISIS-DRIVE-DONE",
@@ -17194,7 +17303,8 @@ CATALOGUE = {m.id: m for m in (
     M_ISIS_NOT_YET, M_ISIS_SUPPORT_OFF, M_ISIS_SHEET_CHECK, M_ISIS_NO_TXF,
     M_ISIS_DRIVE_INSERT, M_ISIS_DRIVE_MODEL_WIDTH, M_ISIS_DRIVE_OTHER_DEVICE,
     M_ISIS_DRIVE_NOT_FOUND, M_ISIS_DRIVE_ENDED, M_ISIS_DRIVE_STOPPED,
-    M_ISIS_DRIVE_DONE,
+    M_ISIS_DRIVE_STOPPED_BETWEEN, M_ISIS_DRIVE_STOPPED_EARLY,
+    M_ISIS_DRIVE_PAGES_KEPT, M_ISIS_DRIVE_RESUME, M_ISIS_DRIVE_DONE,
     M_ISIS_ROW_NUMBERS_NO_ROOM,
     M_ISIS_PIECES_INFO, M_ISIS_PIECES_REFUSED, M_ISIS_PRINT_PIECES,
     M_BARBIERI_STEPS, M_BARBIERI_SUPPORT_OFF,

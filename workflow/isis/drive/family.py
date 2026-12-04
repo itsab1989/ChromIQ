@@ -158,7 +158,7 @@ class Session:
         if self.stop.is_set() and not getattr(self, "_ending", False):
             raise Stopped()
         try:
-            check_text(text, self.box)
+            check_text(text, self.box, at=(self.x, self.y))
         except ForbiddenLine as exc:
             self.log(f"REFUSED by the gate, not sent: {exc}")
             raise StepFailed("forbidden", str(exc)) from None
@@ -401,6 +401,7 @@ class Session:
         self.send("L g 00")
         self.move(F.X_WAIT.value, 0)
         self.clearing_runs()
+        self.whole_length_feed()
 
     def check_white(self) -> float:
         s = self.scan(F.LEVEL_N.value)
@@ -444,6 +445,21 @@ class Session:
         self.motors(False)
         self.motors(True)
         self.move(0, b)
+        self.motors(False)
+
+    def whole_length_feed(self) -> None:
+        """R2, the later opens: i1Profiler's start-up feeds the whole length
+        of a sheet backward (``M A 0000 d932``, 301 mm, from a fresh Y
+        zero), so a sheet left inside by a jam, a lost link or a program
+        that ended comes out. Recorded order: ``m Y``, ``M A 05ee 0000``,
+        ``M A 0000 d932``, ``m Y``, ``M A 05ee 0000``, motors off. With no
+        sheet inside the rollers turn and nothing else happens."""
+        self.motors(True)
+        self.zero_y()
+        self.move(F.X_PAGE_CENTRE.value, 0)
+        self.move(0, F.Y_EJECT_WHOLE_PAGE.value)
+        self.zero_y()
+        self.move(F.X_PAGE_CENTRE.value, 0)
         self.motors(False)
 
     def idle_check(self) -> float:

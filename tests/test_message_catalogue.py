@@ -127,6 +127,10 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-ISIS-DRIVE-ENDED",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-STOPPED",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-DONE",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
+    "M-ISIS-DRIVE-STOPPED-BETWEEN",  # 2026-12-04, i1iSis drive fix round 1
+    "M-ISIS-DRIVE-STOPPED-EARLY",  # 2026-12-04, i1iSis drive fix round 1
+    "M-ISIS-DRIVE-PAGES-KEPT",  # 2026-12-04, i1iSis drive fix round 1
+    "M-ISIS-DRIVE-RESUME",  # 2026-12-04, i1iSis drive fix round 1
     "M-CHART-STRIP-LABELS-PAST-SIDES-LEFT",  # 2026-12-01, the i1iO redesign: Left twin of PAST-T
     "M-CHART-STRIP-LABELS-Y-HELD-EDGE-LEFT",  # 2026-12-01, the i1iO redesign: Left twin of X-HELD-EDGE
     "M-CHART-STRIP-LABELS-Y-NEAR-NEIGHBOUR-LEFT",  # 2026-12-01, the i1iO redesign: Left twin of X-NEAR-NEIGHBOUR

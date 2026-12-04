@@ -142,7 +142,9 @@ def test_on_a_whole_chart_is_read_and_filed(win, drive, qtbot):
     # the commands are in the app log only, never in the tab's log
     assert "i1iSis: > " not in log
     # the raw scans are kept in the run's cache
-    assert (ti2.parent / "cache" / "isis-raw-scans.json").is_file()
+    raws = list((ti2.parent / "cache").glob("isis-raw-scans-*.json"))
+    assert len(raws) == 1, raws          # one per START, named by its time
+    assert f"raw scans kept in {raws[0].name}" in log
 
 
 def test_stop_feeds_the_sheet_out_and_files_nothing(win, drive, qtbot):
@@ -318,3 +320,158 @@ def test_a_fault_shows_the_row_as_not_read(win, drive, qtbot, monkeypatch):
     _wait_ended(qtbot, tm)
     assert seen and seen[-1][1] == "failed"
     assert drive["endings"] and drive["endings"][0] != "done"
+
+
+# ---- fix round 1 (independent review, 2026-12-04) ---------------------------------
+
+def test_averaging_again_sees_the_drive_as_a_running_read(win, drive, qtbot):
+    """Review M3: "Measure again to average" moved the measurement into
+    reads/read1.ti3 and started the drive. While the drive runs nothing is
+    restored or archived (the drive is a running session, as the i1iO
+    table's is); a drive that ends without a measurement copies read1 back."""
+    tm = win._tab_measure
+    win._settings.set("isis_drive_beta", True)
+    run, side, ti2 = _chart(win)
+    dest = Path(run.measurement_ti3)
+    dest.write_text("CTI3\n", encoding="utf-8")
+    first = run.promote_measurement_to_read()
+    assert not dest.exists() and first.is_file()
+    tm._averaging_active = True
+    drive["insert"] = False
+    assert tm.table_session_open() is False
+    tm._start_averaging_read()
+    # started, not yet ended (the ending is delivered by the event loop)
+    assert getattr(tm, "_isis_drive", None) is not None
+    assert tm.table_session_open() is True
+    assert not dest.exists() and first.is_file()
+    _wait_ended(qtbot, tm)
+    assert drive["endings"] == ["cancelled"]
+    assert dest.is_file() and first.is_file()          # a COPY back
+    tm._averaging_active = False
+
+
+def test_a_cancel_at_page_two_keeps_page_one_and_start_reads_the_rest(
+        win, drive, qtbot, monkeypatch):
+    import ui.isis_drive_window as D
+    tm = win._tab_measure
+    win._settings.set("isis_drive_beta", True)
+    run, side, ti2 = _chart(win, n=1500)
+    assert side["pages"] == 2
+    answers = iter([True, False])
+
+    def question(parent, kind, kw, side_, accent):
+        drive["asked"].append((kind, kw.get("page")))
+        ok = next(answers, True)
+        if ok:
+            drive["sim"].lay_sheet(side_, page=int(kw.get("page", 1)) - 1)
+        return ok
+    monkeypatch.setattr(D, "question", question)
+    assert tm._started_the_isis_drive() is True
+    _wait_ended(qtbot, tm)
+    assert drive["endings"] == ["cancelled_later"]
+    assert "Measurement paused" in tm._log.toPlainText()
+    assert not Path(run.measurement_ti3).exists()
+    offered = []
+    monkeypatch.setattr(D, "resume_question",
+                        lambda parent, kept, pages, accent:
+                        offered.append((kept, pages)) or D.RESUME_MISSING)
+    drive["asked"].clear()
+    assert tm._started_the_isis_drive() is True
+    _wait_ended(qtbot, tm)
+    assert offered == [([1], 2)]
+    assert drive["asked"] == [("insert", 2)]
+    assert Path(run.measurement_ti3).is_file()
+    assert "NUMBER_OF_SETS 1500" in Path(run.measurement_ti3).read_text(
+        encoding="utf-8")
+
+
+def test_cancel_at_the_offer_starts_nothing(win, drive, qtbot, monkeypatch):
+    import ui.isis_drive_window as D
+    from workflow.isis.drive import job as J
+    tm = win._tab_measure
+    win._settings.set("isis_drive_beta", True)
+    run, side, ti2 = _chart(win, n=1500)
+    cache = ti2.parent / "cache"
+    J.save_kept(cache, ti2, side, [0], {})
+    monkeypatch.setattr(D, "resume_question",
+                        lambda *a, **k: None)
+    assert tm._started_the_isis_drive() is True
+    assert getattr(tm, "_isis_drive", None) is None and drive["sim"] is None
+    assert "still kept" in tm._log.toPlainText()
+    assert (cache / J.KEPT_NAME).is_file()
+
+
+def _texts(monkeypatch):
+    import ui.isis_drive_window as D
+    shown = []
+    monkeypatch.setattr(D.IsisPopup, "exec",
+                        lambda self: shown.append(
+                            (self.windowTitle(),
+                             self.findChild(D.QLabel).text())) or 0)
+    return D, shown
+
+
+def test_the_ending_texts_say_what_really_happened(qapp, monkeypatch):
+    D, shown = _texts(monkeypatch)
+    E = D.DriveEnding
+    D.ending_window(None, E("stopped", moved=True, sheet_was_inside=False,
+                            measured=0, expected=1008), "#56d6a5")
+    D.ending_window(None, E("stopped", moved=True, sheet_was_inside=True,
+                            measured=56, expected=1008), "#56d6a5")
+    D.ending_window(None, E("position", moved=True, sheet_was_inside=True,
+                            ending_ok=False), "#56d6a5")
+    D.ending_window(None, E("timeout", moved=False), "#56d6a5")
+    D.ending_window(None, E("stopped", moved=True, sheet_was_inside=False,
+                            measured=1008, expected=1500, pages_kept=[1],
+                            pages=2), "#56d6a5")
+    D.ending_window(None, E("cancelled_later", moved=True, pages_kept=[1],
+                            pages=3, extra={"page": 2}), "#56d6a5")
+    early, inside, unanswered, unmoved, between, kept = [t for _h, t in shown]
+    assert "before the i1iSis took a sheet in" in early
+    assert "fed the sheet" not in early and "Nothing was read" in early
+    assert "fed the sheet back out" in inside and "56 of 1008" in inside
+    assert "only a whole chart" in inside
+    assert "could not finish ending" in unanswered
+    assert "fed the sheet back" not in unanswered
+    assert "feeds the whole length of a sheet backward" in unanswered
+    assert "Nothing had moved yet" in unmoved
+    assert "between two sheets" in between and "page 1" in between
+    assert "Still to read: page 2" in between
+    assert "page 2" in kept and "pages 2 and 3" in kept
+    for _h, t in shown:
+        assert "{" not in t and "—" not in t
+
+
+def test_the_minutes_have_their_singular(qapp, monkeypatch):
+    D, shown = _texts(monkeypatch)
+    small = dict(side_for(), rows=4)
+    D.question(None, "insert", {"page": 1, "pages": 1}, small, "#56d6a5")
+    D.question(None, "insert", {"page": 1, "pages": 1}, side_for(), "#56d6a5")
+    assert "about a minute." in shown[0][1]
+    assert "about 4 minutes." in shown[1][1]
+
+
+def test_a_popup_is_deleted_and_lets_go_of_the_keys(qapp, qtbot, monkeypatch):
+    """Review S5: each pop-up is deleted after its answer, and its
+    application-wide key filter goes with done()."""
+    from PyQt6 import sip
+    from PyQt6.QtCore import QCoreApplication, QEvent, QTimer
+    import ui.isis_drive_window as D
+    made = []
+    real_init = D.IsisPopup.__init__
+
+    def init(self, *a, **k):
+        real_init(self, *a, **k)
+        made.append(self)
+        QTimer.singleShot(0, lambda: self._answer(True))
+    monkeypatch.setattr(D.IsisPopup, "__init__", init)
+    removed = []
+    real_remove = qapp.removeEventFilter
+    monkeypatch.setattr(type(qapp), "removeEventFilter",
+                        lambda app, obj: removed.append(obj)
+                        or real_remove(obj))
+    assert D.question(None, "other_device", {"usb_id": "0971:2007"},
+                      side_for(), "#56d6a5") is True
+    assert removed == made
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+    assert sip.isdeleted(made[0])

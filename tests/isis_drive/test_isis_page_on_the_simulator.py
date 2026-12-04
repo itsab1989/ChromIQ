@@ -1,7 +1,14 @@
 """A whole page of the tester's chart (A4, 28 x 36 patches of 6 mm) measured
 by driving the simulated i1iSis XL: every patch read, the spectra as the
 sheet has them, nothing sent outside the gate, the safe ending at the end,
-and the faults ending cleanly with the sheet fed out."""
+and the faults ending cleanly with the sheet fed out.
+
+The simulator (`sim.py`) shares some of the drive's beliefs (the backward
+sweep's X offset, the record lag, where the bar lands, the head's range), so
+these tests cannot catch an error in them. The independent check is a real
+recording replayed through the drive's own code: run
+``python3 -I scripts/isis_drive_replay.py RECORDING.pcap CHART.isis.json``
+before every release that changes ``workflow/isis/drive/`` (review S11)."""
 from __future__ import annotations
 
 import threading

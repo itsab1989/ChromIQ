@@ -190,22 +190,42 @@ def column_x(geo: ChartGeometry, placement: Placement, col: int,
 
 
 def sweep_samples(geo: ChartGeometry, x_per_mm: float,
-                  home_left_mm: float) -> int:
-    """Samples in a row sweep from X 0: to the right marker's edge plus the
-    recorded 33 mm (R2: 340 for the A4 chart)."""
-    end_mm = (geo.right_marker_edge + F.SWEEP_PAST_RIGHT_MARKER_MM.value
-              + home_left_mm)
-    return math.ceil(end_mm * x_per_mm / F.X_RECORD_COUNTS.value - 1e-6)
+                  home_left_mm: float, x_max: "int | None" = None) -> int:
+    """Samples in a row sweep from X 0: to the chart's last column plus the
+    recorded run-out (R2: 43 mm past it, 340 samples for the A4 chart),
+    never to a fixed width. With *x_max* (the head's range, from the
+    model's spec) the sweep ends there when the recorded run-out would go
+    further, as long as it still passes the last column by
+    `MIN_RUN_OUT_MM`; otherwise ``TrackingError``."""
+    last = geo.grid_x + geo.columns * geo.pw + home_left_mm
+    per = F.X_RECORD_COUNTS.value
+    end_mm = last + F.SWEEP_PAST_LAST_PATCH_MM.value
+    n = math.ceil(end_mm * x_per_mm / per - 1e-6)
+    if x_max is not None and n * per > x_max:
+        n = int(x_max // per)
+        if n * per < (last + F.MIN_RUN_OUT_MM.value) * x_per_mm:
+            raise TrackingError(
+                f"the chart's last column ends {last:.0f} mm from home; the "
+                f"head may go {x_max / x_per_mm:.0f} mm, which leaves less "
+                f"than {F.MIN_RUN_OUT_MM.value:.0f} mm after it")
+    return n
+
+
+def sweep_run_out_mm(geo: ChartGeometry, n: int, x_per_mm: float,
+                     home_left_mm: float) -> float:
+    """How far a sweep of *n* samples goes past the chart's last column."""
+    last = geo.grid_x + geo.columns * geo.pw + home_left_mm
+    return n * F.X_RECORD_COUNTS.value / x_per_mm - last
 
 
 def bar_sweep_samples(geo: ChartGeometry, x_per_mm: float,
-                      home_left_mm: float) -> int:
+                      home_left_mm: float, x_max: "int | None" = None) -> int:
     """Samples in the bar sweep from X 0: to the bar's right end plus the
     recorded 41 mm (R2: 337, 0x151, for a bar ending at 188 mm), never past
     the row sweep."""
     end_mm = geo.bar_x + geo.bar_w + home_left_mm + 41.0
     n = math.ceil(end_mm * x_per_mm / F.X_RECORD_COUNTS.value)
-    return max(min(n, sweep_samples(geo, x_per_mm, home_left_mm)), 10)
+    return max(min(n, sweep_samples(geo, x_per_mm, home_left_mm, x_max)), 10)
 
 
 def record_x(scan, record, direction: int) -> float:

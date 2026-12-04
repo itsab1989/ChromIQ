@@ -9,7 +9,12 @@ also after a fault or Stop: lamp off, the sheet fed back out, motors off.
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 import threading
+import time
+import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -38,6 +43,21 @@ class PageResult:
     expected: int = 0
     first_try_model: bool = False
     findings: list = field(default_factory=list)
+    #: a sheet was inside when the job ended (fed out by the safe ending
+    #: when ``ending_ok``)
+    sheet_was_inside: bool = False
+    #: the safe ending ran to its end (lamp off, sheet out, motors off), or
+    #: nothing had been moved; False: the i1iSis did not answer it
+    ending_ok: bool = True
+    #: pages (1-based) whose readings are kept for a later START (several
+    #: pages only), and the chart's page count
+    pages_kept: list = field(default_factory=list)
+    pages: int = 1
+    #: the i1iSis had been set moving (False: the fault came while it was
+    #: being identified, nothing moved and the lamp was never lit)
+    moved: bool = True
+    #: the page (1-based) the job was on when it ended
+    page_at_end: int = 1
 
 
 def chart_locs(chart_ti2: "str | Path", side: dict) -> "list[str]":
@@ -65,7 +85,8 @@ class ChartJob:
                  stop: "threading.Event | None" = None,
                  cache_dir: "str | Path | None" = None,
                  out_ti3: "str | Path | None" = None,
-                 first_open: bool = True, progress=None):
+                 first_open: bool = True, progress=None,
+                 keep_pages: bool = True):
         self.t = transport
         self.chart = Path(chart_ti2)
         self.side = side
@@ -91,13 +112,32 @@ class ChartJob:
                                sheet_len_mm=self.geo.paper_h)
         self.scans: list = []
         self.spectra: "dict[str, list[float]]" = {}
+        #: pages (0-based) read in this job or kept from an earlier START
+        self.pages_done: "list[int]" = []
+        self.n_pages = n_pages
+        #: a chart of several pages keeps each finished page in the run's
+        #: cache, so a later START can read only the pages still missing
+        self.keep_pages = bool(keep_pages and n_pages > 1
+                               and self.cache_dir is not None)
+        if self.keep_pages and set(self.pages) >= set(range(n_pages)):
+            # every page is read again: what an earlier START kept is void
+            drop_kept(self.cache_dir)
+        elif self.keep_pages:
+            kept = load_kept(self.cache_dir, self.chart, side)
+            if kept is not None:
+                done, spectra = kept
+                for p in done:
+                    if p not in self.pages:
+                        self.pages_done.append(p)
+                        for loc in self._page_locs(p, spectra):
+                            self.spectra[loc] = spectra[loc]
+        self.raw_name = time.strftime("isis-raw-scans-%Y%m%d-%H%M%S.json")
 
     # ------------------------------------------------------------------------
     def run(self) -> PageResult:
         s = self.session
-        sheet_inside = False
+        self._sheet_inside = False
         moved = False
-        expected = sum(self._expected(p) for p in self.pages)
         try:
             s.wait_hello()
             ident = s.identify()
@@ -114,32 +154,82 @@ class ChartJob:
             s.start_up(self.first_open)
             for k, page in enumerate(self.pages):
                 self.page = page
+                # Stop pressed while the last sheet was fed out: no question
+                if self.stop.is_set():
+                    raise Stopped()
                 if not self.ask(ASK_INSERT, page=page + 1,
-                                pages=int(self.side.get("pages") or 1),
-                                nth=k + 1, of=len(self.pages)):
+                                pages=self.n_pages, nth=k + 1,
+                                of=len(self.pages)):
                     s.ending(sheet_inside=False)
-                    return PageResult(False, "cancelled",
-                                      "no sheet was laid in",
-                                      expected=expected,
-                                      measured=len(self.spectra),
-                                      raw=self._save_raw(),
-                                      first_try_model=self._first_try())
-                sheet_inside = True
+                    return self._result(False, "cancelled_later" if k else
+                                        "cancelled", "no sheet was laid in")
+                self._sheet_inside = True
                 self._page()
                 s.ending(sheet_inside=True)
-                sheet_inside = False
+                self._sheet_inside = False
+                self._page_finished(page)
                 self.log(f"i1iSis: page {page + 1} read and fed out")
-            return self._finish(expected)
         except StepFailed as exc:
-            kind = exc.kind
-            self._row_end("failed")
-            self.log(f"i1iSis: the measurement ended: {exc}")
-            if moved:
-                self._safe_ending(sheet_inside)
-            return PageResult(False, kind, exc.detail, expected=expected,
-                              measured=len(self.spectra),
-                              raw=self._save_raw(),
-                              first_try_model=self._first_try())
+            return self._failed(exc.kind, exc.detail, str(exc), moved)
+        except Exception as exc:      # noqa: BLE001 - M1: never without the ending
+            self.log("i1iSis: unexpected error, the safe ending follows:\n"
+                     + traceback.format_exc())
+            return self._failed("other", f"{type(exc).__name__}: {exc}",
+                                f"{type(exc).__name__}: {exc}", moved)
+        # every chosen page is read and the i1iSis has let go of the sheet:
+        # writing the file comes after the ending (a disk error ejects
+        # nothing twice)
+        try:
+            return self._finish()
+        except Exception as exc:      # noqa: BLE001 - said, the device is idle
+            self.log("i1iSis: the measurement could not be written:\n"
+                     + traceback.format_exc())
+            return self._result(False, "save", f"{type(exc).__name__}: {exc}")
+
+    def _failed(self, kind: str, detail: str, said: str, moved: bool
+                ) -> PageResult:
+        inside = self._sheet_inside
+        self._row_end("failed")
+        self.log(f"i1iSis: the measurement ended: {said}")
+        ending_ok = True
+        if moved:
+            self.log("i1iSis: the safe ending is attempted: lamp off, "
+                     + ("eject the sheet, " if inside else "")
+                     + "motors off")
+            ending_ok = self._safe_ending(inside)
+        self._sheet_inside = False
+        return self._result(False, kind, detail, sheet_was_inside=inside,
+                            ending_ok=ending_ok, moved=moved)
+
+    def _result(self, ok: bool, kind: str, detail: str = "", **kw
+                ) -> PageResult:
+        return PageResult(ok, kind, detail, expected=self._expected_all(),
+                          measured=len(self.spectra), raw=self._save_raw(),
+                          first_try_model=self._first_try(),
+                          pages_kept=([p + 1 for p in sorted(self.pages_done)]
+                                      if self.keep_pages else []),
+                          pages=self.n_pages, page_at_end=self.page + 1,
+                          **kw)
+
+    def _expected_all(self) -> int:
+        return sum(self._expected(p) for p in
+                   sorted(set(self.pages) | set(self.pages_done)))
+
+    def _page_locs(self, page: int, pool) -> "list[str]":
+        locs = chart_locs(self.chart, self.side)
+        per = self.geo.columns * self.geo.rows
+        return [loc for loc in locs[page * per:(page + 1) * per]
+                if loc in pool]
+
+    def _page_finished(self, page: int) -> None:
+        if page not in self.pages_done:
+            self.pages_done.append(page)
+        if self.keep_pages:
+            try:
+                save_kept(self.cache_dir, self.chart, self.side,
+                          self.pages_done, self.spectra)
+            except OSError as exc:
+                self.log(f"i1iSis: the finished page could not be kept: {exc}")
 
     def _first_try(self) -> bool:
         c = self.session.info.choice
@@ -151,11 +241,15 @@ class ChartJob:
         total = int(self.side.get("patches") or per * g.pages)
         return max(0, min(per, total - page * per))
 
-    def _safe_ending(self, sheet_inside: bool) -> None:
+    def _safe_ending(self, sheet_inside: bool) -> bool:
+        """True when the ending ran to its end."""
         try:
             self.session.ending(sheet_inside)
-        except StepFailed as exc:
+            self.log("i1iSis: the safe ending finished")
+            return True
+        except Exception as exc:      # noqa: BLE001 - said, never raised
             self.log(f"i1iSis: the safe ending could not finish: {exc}")
+            return False
 
     # ------------------------------------------------------------------------
     def _page(self) -> None:
@@ -175,7 +269,19 @@ class ChartJob:
             raise StepFailed("bar", str(exc)) from None
         self.log(f"i1iSis: bar found at Y {top}..{bottom}")
         s.move(0, (top + bottom) // 2)
-        nb = T.bar_sweep_samples(g, prof.x_per_mm, prof.home_left_of_paper_mm)
+        try:
+            n = T.sweep_samples(g, prof.x_per_mm, prof.home_left_of_paper_mm,
+                                s.box.x_max)
+            nb = T.bar_sweep_samples(g, prof.x_per_mm,
+                                     prof.home_left_of_paper_mm, s.box.x_max)
+        except T.TrackingError as exc:
+            raise StepFailed("forbidden", str(exc)) from None
+        run_out = T.sweep_run_out_mm(g, n, prof.x_per_mm,
+                                     prof.home_left_of_paper_mm)
+        if run_out < F.SWEEP_PAST_LAST_PATCH_MM.value - 1.0:
+            self.log(f"i1iSis: FIRST WIDE SHEET: the row sweep ends at the "
+                     f"head's range, {run_out:.0f} mm past the last column "
+                     f"(recorded: {F.SWEEP_PAST_LAST_PATCH_MM.value:.0f} mm)")
         bs = s.scan(nb, 0x0017, 0)
         self.scans.append((f"page {self.page + 1} bar-sweep", bs))
         try:
@@ -187,11 +293,10 @@ class ChartJob:
         self.log(f"i1iSis: bar X {left}..{right}")
         if problems:
             raise StepFailed("bar", "; ".join(problems))
-        n = T.sweep_samples(g, prof.x_per_mm, prof.home_left_of_paper_mm)
         x_back = n * F.X_RECORD_COUNTS.value
-        if x_back > s.box.x_max:
-            raise StepFailed("forbidden", "the row sweep would go past the "
-                             "head's range")
+        self.log(f"i1iSis: row sweeps of {n} samples, X 0..{x_back} "
+                 f"({run_out:.0f} mm past the last column; the head may go "
+                 f"to X {s.box.x_max})")
         locs = chart_locs(self.chart, self.side)
         per = g.columns * g.rows
         for r0 in range(0, g.rows, 2):
@@ -272,26 +377,80 @@ class ChartJob:
         if self.cache_dir is None or not self.scans:
             return None
         try:
-            return SP.save_raw(self.cache_dir, "isis-raw-scans.json",
-                               self.scans)
+            out = SP.save_raw(self.cache_dir, self.raw_name, self.scans)
+            self.log(f"i1iSis: raw scans kept in {out.name}")
+            return out
         except OSError as exc:
             self.log(f"i1iSis: the raw scans could not be kept: {exc}")
             return None
 
-    def _finish(self, expected: int) -> PageResult:
-        raw = self._save_raw()
+    def _finish(self) -> PageResult:
+        expected = self._expected_all()
         got = len(self.spectra)
-        res = PageResult(got == expected, "done" if got == expected
-                         else "incomplete", expected=expected, measured=got,
-                         raw=raw, first_try_model=self._first_try())
-        if self.out_ti3 is not None and got == expected and got:
+        complete = got == expected and got > 0 and (
+            not self.keep_pages
+            or set(self.pages_done) >= set(range(self.n_pages)))
+        res = self._result(complete, "done" if complete else "incomplete")
+        if complete and self.out_ti3 is not None:
             info = self.session.info
             res.ti3 = SP.write_ti3(self.chart, self.spectra, self.out_ti3,
                                    model=info.choice.profile.name
                                    if info.choice else "i1iSis",
                                    firmware=info.firmware)
+            if self.keep_pages:
+                drop_kept(self.cache_dir)
+                res.pages_kept = []
         self.log(f"i1iSis: {got} of {expected} patches measured")
         return res
+
+
+# ---- the finished pages of a chart of several pages --------------------------
+#
+# Kept in the run's cache (never a measurement file): the chart's own sha256
+# and patch count, the pages read, their spectra. A later START offers to read
+# only the pages still missing; a changed chart makes the file void.
+
+KEPT_NAME = "isis-pages-kept.json"
+
+
+def _chart_key(chart_ti2: Path, side: dict) -> str:
+    h = hashlib.sha256(Path(chart_ti2).read_bytes())
+    h.update(str(side.get("patches")).encode())
+    return h.hexdigest()
+
+
+def save_kept(cache_dir, chart_ti2, side, pages_done, spectra) -> Path:
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    out = cache_dir / KEPT_NAME
+    doc = {"what": "ChromIQ i1iSis: the finished pages of a chart (a first "
+                   "try); not a measurement",
+           "chart": _chart_key(Path(chart_ti2), side),
+           "pages_done": sorted(int(p) for p in pages_done),
+           "spectra": spectra}
+    tmp = out.with_suffix(".tmp")
+    tmp.write_text(json.dumps(doc), encoding="utf-8")
+    os.replace(tmp, out)
+    return out
+
+
+def load_kept(cache_dir, chart_ti2, side
+              ) -> "tuple[list[int], dict] | None":
+    """(pages done, 0-based; spectra) for this very chart, or None."""
+    try:
+        doc = json.loads((Path(cache_dir) / KEPT_NAME).read_text("utf-8"))
+        if doc.get("chart") != _chart_key(Path(chart_ti2), side):
+            return None
+        return [int(p) for p in doc["pages_done"]], dict(doc["spectra"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def drop_kept(cache_dir) -> None:
+    try:
+        (Path(cache_dir) / KEPT_NAME).unlink()
+    except OSError:
+        pass
 
 
 #: one page (tests, the development script)

@@ -90,6 +90,14 @@ X_MAX_RECORDED = Fact(3062, "R2: highest X (0x0BF6), about 231 mm from the "
                       "paper edge on an A4 sheet", "known")
 X_PAST_SHEET_MM = Fact(21.0, "R2: the head went 21 mm past the A4 sheet's "
                        "right edge (231 - 210)", "known")
+SWEEP_PAST_LAST_PATCH_MM = Fact(43.0, "R2/C1: the row sweeps ended 231 mm "
+                                "from the paper edge, 43 mm past the right "
+                                "edge of the chart's last column (188 mm)",
+                                "known")
+MIN_RUN_OUT_MM = Fact(10.0, "first try: where the head's range (the box) is "
+                      "shorter than the recorded run-out, a sweep still ends "
+                      "at least this far past the last column (the readings "
+                      "lag the head by about 5 mm, R2)", "first-try")
 SWEEP_PAST_RIGHT_MARKER_MM = Fact(33.0, "R2/C1: the row sweeps (340 samples, "
                                   "3060 counts = 231 mm from the paper "
                                   "edge) ended 33 mm right of the right "

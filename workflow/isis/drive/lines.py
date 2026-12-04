@@ -13,8 +13,9 @@ So the gate has three kinds of entries:
 * **fixed forms**, byte for byte as recorded;
 * **computed forms** with bounds: ``M A x y`` (the head within the model's
   box, the paper within the sheet or as an eject), ``S g n 0010 vx vy``
-  (a sweep that stays within the same box), ``L 1 lvl`` (the recorded lamp
-  range), ``S t n`` (the recorded range);
+  (a sweep no longer than the box; and, given where the head is, a sweep
+  whose END is inside the box too), ``L 1 lvl`` (the recorded lamp range),
+  ``S t n`` (the recorded range);
 * the **memory read** ``b 2 <offset> 0080`` with the 64 recorded offsets.
   No other ``b`` form exists anywhere in this package: a memory write cannot
   be sent because it cannot be spelled.
@@ -96,8 +97,12 @@ def _forbid(text: str, why: str):
     raise ForbiddenLine(f"{text!r}: {why}")
 
 
-def check_text(text: str, box: Box) -> None:
-    """Raise ForbiddenLine unless *text* is an allowed command."""
+def check_text(text: str, box: Box,
+               at: "tuple[int, int] | None" = None) -> None:
+    """Raise ForbiddenLine unless *text* is an allowed command. *at*: where
+    the head (X) and the paper (Y) are now, as the device last said; with
+    it, a sweep's or a Y scan's END must lie inside the box as well (the
+    single writer passes it; the wire check, which has no state, does not)."""
     if text in FIXED:
         return
     m = _MOVE.match(text)
@@ -125,12 +130,22 @@ def check_text(text: str, box: Box) -> None:
                 feed = (n + F.EXTRA_RECORDS.value) * F.Y_SCAN_COUNTS.value
                 if feed > box.y_max - box.y_min:
                     _forbid(text, "a Y scan longer than the sheet")
+                if at is not None and not (
+                        box.y_min <= at[1] + feed <= box.y_max):
+                    _forbid(text, f"a Y scan from Y {at[1]} would end at "
+                            f"{at[1] + feed}, outside {box.y_min}.."
+                            f"{box.y_max}")
             else:
                 _forbid(text, "a paper speed never recorded with the head "
                         "at rest")
         else:
             if travel > box.x_max - box.x_min:
                 _forbid(text, "a sweep wider than the head may go")
+            if at is not None:
+                end = sweep_x_end(at[0], n, VX[vx])
+                if not box.x_min <= end <= box.x_max:
+                    _forbid(text, f"a sweep from X {at[0]} would end at "
+                            f"{end}, outside {box.x_min}..{box.x_max}")
             if vy != 0 and abs(signed16(vy)) < VY_MIN_SKEW:
                 _forbid(text, "a skew steeper than recorded")
         return

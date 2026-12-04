@@ -8509,8 +8509,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         fit_log_height(self._log)
 
     def table_session_open(self) -> bool:
-        """A table session (the i1iO table, Beta) is open in this tab."""
-        return getattr(self, "_table_window", None) is not None
+        """A session of an instrument ChromIQ drives itself is open in this
+        tab: the i1iO table (Beta) or the i1iSis (Beta sub-option). Such a
+        session is the read under way though no reader process is live, so
+        the averaging path, the tab shortcuts and Preferences treat it as a
+        running measurement (review of the i1iSis drive, M3)."""
+        return (getattr(self, "_table_window", None) is not None
+                or getattr(self, "_isis_drive", None) is not None)
 
     def _on_table_progress(self, ev: dict) -> None:
         """The table job's progress on the chart preview, with the hand
@@ -9049,14 +9054,44 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "you have. Untick \"Refine / resume existing measurement "
                 "(-r)\" to read the chart again."))
             return True
+        from core.file_manager import CACHE_DIRNAME
+        cache = Path(chart).parent / CACHE_DIRNAME
+        # a chart of several pages some of which an earlier START read and
+        # kept: offer to read only the missing ones (owner: not overly
+        # cautious, keep finished pages)
+        read_pages = None
+        n_pages = int(side.get("pages") or 1)
+        if n_pages > 1:
+            from workflow.isis.drive.job import load_kept
+            kept = load_kept(cache, chart, side)
+            done = sorted(p + 1 for p in (kept[0] if kept else [])
+                          if 0 <= p < n_pages)
+            if done and len(done) < n_pages:
+                from ui.isis_drive_window import (RESUME_ALL, RESUME_MISSING,
+                                                  resume_question)
+                choice = resume_question(self, done, n_pages, _TAB_COLOR)
+                try:
+                    from core.app_log import line
+                    line("isis drive kept pages", kept=done, pages=n_pages,
+                         answer=choice)
+                except Exception:      # noqa: BLE001
+                    pass
+                if choice is None:
+                    self._log.appendPlainText(tr(
+                        "Measurement not started. The pages already read "
+                        "are still kept."))
+                    return True
+                if choice == RESUME_MISSING:
+                    read_pages = [p for p in range(n_pages)
+                                  if p + 1 not in done]
+                elif choice != RESUME_ALL:
+                    return True
         if not self._snapshot_verification_chart():
             return True
         if not self._confirm_replacing_measurement():
             return True
         self.save_target_settings()
-        from core.file_manager import CACHE_DIRNAME
         from ui.isis_drive_window import IsisDrive
-        cache = Path(chart).parent / CACHE_DIRNAME
         out_tmp = cache / "isis-measurement.ti3"
         try:
             if out_tmp.exists():
@@ -9070,7 +9105,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._isis_quit_after = False
         self._isis_out_tmp = out_tmp
         self._isis_side = side
-        drive = IsisDrive(chart, side, out_tmp, cache, parent=self)
+        drive = IsisDrive(chart, side, out_tmp, cache, parent=self,
+                          pages=read_pages)
         drive.said.connect(self._on_isis_said)
         drive.asked.connect(self._on_isis_asked)
         drive.ended.connect(self._on_isis_drive_ended)
@@ -9099,6 +9135,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             from core.app_log import line
             line("isis drive start", run_type=run.run_type,
                  pages=int(side.get("pages") or 1),
+                 reading=("all" if read_pages is None
+                          else [p + 1 for p in read_pages]),
                  patches=int(side.get("patches") or 0))
         except Exception:      # noqa: BLE001
             pass
@@ -9194,6 +9232,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                  expected=ending.expected, first_try_model=ending.first_try_model)
         except Exception:      # noqa: BLE001
             pass
+        # an averaging set whose next read (this drive) kept nothing must not
+        # leave the run without a measurement, as on the hand path and the
+        # i1iO table (review M3): read1 is copied back beside the chart
+        if ending.kind != "done" and self._averaging_active \
+                and self._ti1_path is not None \
+                and not Path(self._ti1_path).with_suffix(".ti3").exists():
+            self._restore_a_read_when_the_set_lost_its_measurement(
+                Path(self._ti1_path).with_suffix(".ti3"))
         if getattr(self, "_isis_quit_after", False):
             self._isis_quit_after = False
             # the measurement is not filed on a quit unless it is complete
@@ -9209,6 +9255,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         if ending.kind == "cancelled":
             self._log.appendPlainText(tr(
                 "Measurement not started: no sheet was laid into the i1iSis."))
+        elif ending.kind == "cancelled_later" and ending.pages_kept:
+            from workflow import measurement_messages as _MM
+            self._log.appendPlainText(tr(
+                "Measurement paused: the i1iSis has read {done}, which ChromIQ "
+                "keeps. Press START MEASUREMENT to read the missing pages."
+            ).format(done=_MM.isis_drive_pages(ending.pages_kept)))
         elif ending.kind == "declined_device":
             self._log.appendPlainText(tr(
                 "Measurement not started: nothing was sent to the unknown "
@@ -11032,7 +11084,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # read here (`_blocked_by_unusable_target_instrument` says it).
         # An X-Rite i1iSis chart with "Measure with the i1iSis from ChromIQ"
         # on (a sub-option of the i1iSis Beta, a first try): ChromIQ drives
-        # the i1iSis itself. Off, nothing of the drive is read or imported.
+        # the i1iSis itself. Off, only its switch is read; nothing that talks
+        # to a device is imported.
         if self._started_the_isis_drive():
             return
         if self._refused_as_an_isis_chart():
@@ -22495,8 +22548,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # of every session, so it is already False; forcing it would be the one
         # way this could corrupt a session that really is live.
         self._on_start()
-        # (the i1iO table, Beta: a table session that START opened is the read
-        # under way, though no reader process is live)
+        # (the i1iO table or the i1iSis drive, Beta: a session that START
+        # opened is the read under way, though no reader process is live)
         if not getattr(self, "_session_live", False) and not self.table_session_open():
             self._restore_a_read_when_the_set_lost_its_measurement(
                 self._ti1_path.with_suffix(".ti3"))

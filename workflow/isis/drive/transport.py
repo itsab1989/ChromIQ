@@ -27,10 +27,14 @@ class NotFound(Exception):
     """No i1iSis could be opened; *problem* says why (for the log and the
     message id), *candidates* what was seen."""
 
-    def __init__(self, problem: str, detail: str = ""):
+    def __init__(self, problem: str, detail: str = "",
+                 seen: "list[str] | None" = None):
         super().__init__(f"{problem}: {detail}" if detail else problem)
         self.problem = problem
         self.detail = detail
+        #: every X-Rite device seen on USB, for the log ("0971:2007, shape:
+        #: ..."); never a serial number
+        self.seen = list(seen or [])
 
 
 class Transport:
@@ -189,21 +193,47 @@ def shape_matches(dev) -> "list[str]":
     return problems
 
 
-def candidates(devices) -> "tuple[list, list]":
-    """(known i1iSis devices, possible other i1iSis models) among pyusb
-    *devices*. A possible model is an X-Rite FTDI device of the recorded
-    shape that is not a known other X-Rite device: it is opened only when
-    the person says it is an i1iSis (never refused, never assumed)."""
-    known, maybe = [], []
+def can_talk_to(dev) -> bool:
+    """The part of the shape the drive needs: bulk OUT 0x02 and bulk IN 0x81
+    on interface 0 (a different interface class or count is tried)."""
+    try:
+        eps = {(e.bEndpointAddress, e.bmAttributes & 3)
+               for e in list(dev[0])[0].endpoints()}
+    except Exception:     # noqa: BLE001
+        return False
+    return {(0x02, 2), (0x81, 2)} <= eps
+
+
+def seen_line(dev) -> str:
+    """One X-Rite device for the log: its ids and how its shape differs."""
+    pid = getattr(dev, "idProduct", 0) or 0
+    shape = shape_matches(dev)
+    return (f"0971:{pid:04x}"
+            + (f" ({NOT_ISIS_PIDS[pid]})" if pid in NOT_ISIS_PIDS else "")
+            + (f", shape differs: {'; '.join(shape)}" if shape else
+               ", shaped like the recorded i1iSis XL"))
+
+
+def candidates(devices) -> "tuple[list, list, list]":
+    """(known i1iSis devices, possible other i1iSis models, other X-Rite
+    devices) among pyusb *devices*. A possible model is an X-Rite device
+    that is not a known other X-Rite device and has the two bulk endpoints
+    the drive talks through (its shape may otherwise differ): it is opened
+    only when the person says it is an i1iSis (never refused, never
+    assumed). The third list holds the X-Rite devices the drive cannot talk
+    to, for the log and the message."""
+    known, maybe, other = [], [], []
     for d in devices:
         if getattr(d, "idVendor", None) != F.VID.value:
             continue
         pid = getattr(d, "idProduct", None)
         if pid in KNOWN_PIDS:
             known.append(d)
-        elif pid not in NOT_ISIS_PIDS and not shape_matches(d):
+        elif pid not in NOT_ISIS_PIDS and can_talk_to(d):
             maybe.append(d)
-    return known, maybe
+        elif pid not in NOT_ISIS_PIDS:
+            other.append(d)
+    return known, maybe, other
 
 
 def open_isis(allow_unknown_model: bool = False,
@@ -223,14 +253,22 @@ def open_isis(allow_unknown_model: bool = False,
                                      backend=tb.backend))
     except Exception as exc:        # noqa: BLE001 - said by its problem word
         raise NotFound("find", type(exc).__name__) from None
-    known, maybe = candidates(devices)
+    known, maybe, other = candidates(devices)
+    seen = [seen_line(d) for d in devices
+            if getattr(d, "idVendor", None) == F.VID.value]
     chosen = known + (maybe if allow_unknown_model else [])
     if not chosen:
-        raise NotFound("maybe-other-model" if maybe else "none",
-                       ", ".join(f"{getattr(d, 'idProduct', 0):04x}"
-                                 for d in maybe))
+        if maybe:
+            raise NotFound("maybe-other-model",
+                           ", ".join(f"{getattr(d, 'idProduct', 0):04x}"
+                                     for d in maybe), seen)
+        if other:
+            raise NotFound("other-shape",
+                           ", ".join(f"0971:{getattr(d, 'idProduct', 0):04x}"
+                                     for d in other), seen)
+        raise NotFound("none", "", seen)
     if len(chosen) > 1:
-        raise NotFound("several", str(len(chosen)))
+        raise NotFound("several", str(len(chosen)), seen)
     dev = chosen[0]
     t = FtdiIsis(dev, usb.core, usb.util,
                  timeout_codes=usb_library.LIBUSB0_TIMEOUT_CODES
@@ -239,7 +277,7 @@ def open_isis(allow_unknown_model: bool = False,
         t.setup()
     except TransportError as exc:
         t.close()
-        raise NotFound("claim", str(exc)) from None
+        raise NotFound("claim", str(exc), seen) from None
     except BaseException:
         t.close()
         raise
