@@ -210,3 +210,26 @@ def test_the_gate_still_keeps_one_file_per_worker():
     opts = _addopts()
     assert "--dist loadfile" in opts
     assert "--maxprocesses=12" in opts
+
+
+def test_a_deadlock_that_holds_the_gil_still_ends_the_run():
+    """The 4.3.91 gate hang: the GUI thread held the GIL inside a C-level
+    deadlock, so pytest-timeout's thread (a Python thread) never fired and the
+    gate sat silent. faulthandler's timer is a C thread that needs no GIL; it
+    must END the worker, and only after pytest-timeout had its chance."""
+    import configparser
+    import pathlib
+    ini = pathlib.Path(__file__).resolve().parent.parent / "pytest.ini"
+    cp = configparser.ConfigParser()
+    cp.read(ini, encoding="utf-8")
+    sec = cp["pytest"]
+    assert sec.get("faulthandler_exit_on_timeout", "").strip().lower() == "true", (
+        "pytest.ini no longer ends the worker at faulthandler_timeout: a test "
+        "stuck with the GIL held (pytest-timeout cannot fire) hangs the gate "
+        "silently again")
+    fh = float(sec.get("faulthandler_timeout", "0"))
+    to = float(sec.get("timeout", "0"))
+    assert to < fh <= to + 120, (
+        f"faulthandler_timeout ({fh}) must come just after pytest-timeout's "
+        f"timeout ({to}): before it, it would kill tests pytest-timeout would "
+        f"have ended with a proper report; far after it, a stuck gate waits")
