@@ -3167,3 +3167,82 @@ How the ruling above is built (`workflow/i1io/table/session_table.py::table_firm
   the time.
 
 Tests: `tests/i1io_table/test_4382_any_firmware_of_the_i1io2.py`.
+
+## ⏳ Awaiting confirmation: Knut's check of 4.3.90, rule version 2 (2026-12-04, for 4.3.91)
+
+**Confirmed by:** *nobody yet.*
+
+*Written 2026-12-04 from Knut's 11 points on 4.3.90 (iMessage, 12:36) and Basti's rulings
+Q1 to Q6 of the same day (relayed by the coordinator). What follows is what the app does,
+verified by tests and on screen; the rulings quoted are its inputs and do not confirm it. It
+replaces the parts of the sections above that say otherwise, for charts of rule version 2.*
+
+> Knut, point 3: "the current hard coded bottom text should be removed, and the normal
+> manner of adding bottom text should be made to work. If the user want a logo at top or
+> bottom, then the Clip border feature must be used, however, the Clip border content
+> settings does not allow Side=Bottom, which it should." Point 9: "I expect thus that the
+> minimum instrument margins for the i1iO should be Top=7.0mm Right=4.0mm Bottom=4.0mm and
+> Left=7.5mm ... This is relevant only for patch-by-patch measurement mode, when the
+> instrument does not need white space to start or end on." Basti, Q1: the bottom Sheet text
+> of a new chart is pre-filled with what the fixed line printed; Q3: the clip border goes
+> down to 10 mm like every other instrument; Q4: the 5 mm printer edge is a Preferences
+> value, a value below it a warning, not a refusal.
+
+### Rule version 2
+
+A chart begun on the i1iO now carries `i1io_rules = 2` (`workflow.i1io.chart.RULES_NOW`;
+`MARGIN_RULE_NOW` stays 1, the threshold of the margin rule). A save of rule 0 or 1 builds
+exactly as it was built; its one way to rule 2 is "Use the current layout", which is now
+offered for a rule-1 save too, writes nothing before Generate Chart, and keeps the save's
+rule version in the run while it waits.
+
+### What rule 2 changes
+
+| | rule 1 (up to 4.3.90) | rule 2 |
+|---|---|---|
+| "Prioritise chart area" on a honeycomb | the largest hexagon holding the patches; Minimum patch width and the calculation method ignored | By patch width: the minimum is a floor that grows to fill, a count it cannot hold on one page takes more pages; By columns/rows: the largest hexagon with at least the strips and patches per strip asked for (`hex_area_size_mm`) |
+| the bottom edge | a fixed line: the logo, the chart's name, page N/M, the Sheet text | the standard Sheet text only (`line_plan`), starting as `{logo} {project} {page}` (`I1IO_SHEET_TEXT_DEFAULT`), changed or cleared like any Sheet text; "Stamp layout summary along the bottom" live, printed on that line after the Sheet text; nothing to print is no line and no warning |
+| the clip border's side | Top | Top or Bottom (Left and Right greyed with their reason); a Bottom band is the upright page's right band, its content turned to read the right way up, the brackets' clearance reserved on the bottom margin, the Sheet text "B" from the band's inner edge |
+| the narrowest clip border | 20 mm | 10 mm, as on every other chart |
+| "Logo move" X / Y | across / along the band (on the landscape sheet: down / left) | X to the right, Y down, as the sheet lies on the table |
+| the patch numbers with a clip border | at the band's edge, 1 mm from its content | 1 mm from the patches (`raster.ROW_LABELS_HUG_PATCHES`); the content's room still raises the margin when it needs to |
+
+### For every rule version
+
+* **The honeycomb's own Instrument Limits row** ("i1iO 2 + i1Pro 2, hexagonal patches
+  (Beta)", stable key `IO2hex|all`): built-in values Top 16, Right 6, Bottom 6, Left 12 mm
+  (the honeycomb floor of `table_facts.margins_mm`: no runs, the printer's edge and 1 mm of
+  clear paper for the brackets). "Use instrument margins" and the "min" column of a
+  honeycomb chart of the margin rule read this row; the square chart's row is unchanged.
+* **"Printer's unprinted edge"** (Preferences > Printing, i1iO Beta only, default 5.0 mm):
+  a corner bracket or a patch closer to the paper's edge than this is a WARNING that names
+  the margin box and how much more it needs (`_I1IO_BRACKET_NEAR_PRINTER_EDGE`); until
+  4.3.90 a bracket there refused the chart. The default leaves every chart as it was; the
+  three refusal texts are gone.
+* **The strip letters are checked on the chart that is built** (`left_layout.furniture_of`
+  is given the patch count): "the strip letters are printed over the patches" no longer
+  fires with 2 mm of white between them, and letters moved past "Sides" are said.
+
+### Knut's 4 mm (iMessage 2026-12-04 14:20)
+
+> "I think the i1iO does not need the wide margins previously set, and the minimum of 4mm
+> on all edges to either text or patch area is most probably sufficient and gives higher
+> patch count."
+
+Every margin, both Instrument Limits rows and the text distances may be 4 mm or less; a
+honeycomb with 4 mm on every edge is built (its brackets then stand 3 to 5 mm from the
+edges and are said against "Printer's unprinted edge"); a chart read in strips keeps the
+blank paper its strips are read over (a run end nearer than 2 mm to the edge is refused,
+as before). The built-in values stay as they were.
+
+### For the safety review (what the table is sent or where it reads)
+
+1. A honeycomb chart's margins may now be taken down to its own row (Right and Bottom 6 mm
+   built in, lower by hand) and a bracket inside the printer's edge no longer refuses the
+   chart: the aim points 2 and 3 and the corner patches can lie closer to the paper's edge
+   than any chart before. Nothing new is sent; the targets stay inside what the person
+   aims at (`table/reach.py`), and an unknown front is approached with the careful creep.
+2. Rule 2's larger honeycomb patches (point 2) and the Bottom clip band move patches; the
+   table reads them by the chart's own side file, as every chart.
+
+Nothing else in this section changes a command, a move or a reading.
