@@ -161,7 +161,11 @@ def check_bytes(line: bytes, box: Box) -> None:
         text = text_of(bytes(line))
     except (ValueError, UnicodeDecodeError):
         raise ForbiddenLine("not one command line") from None
-    if command(text) != bytes(line):
+    try:
+        same = command(text) == bytes(line)
+    except ValueError:
+        same = False
+    if not same:
         raise ForbiddenLine("not one command line")
     check_text(text, box)
 

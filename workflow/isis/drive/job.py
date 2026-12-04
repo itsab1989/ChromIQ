@@ -140,7 +140,7 @@ class PageJob:
         ys = s.scan(F.Y_SCAN_N.value, 0, 0x0009)
         self.scans.append(("y-scan", ys))
         try:
-            top, bottom = T.find_bar_y(ys)
+            top, bottom = T.find_bar_y(ys, g.bar_h * prof.y_per_mm)
         except T.TrackingError as exc:
             raise StepFailed("bar", str(exc)) from None
         self.log(f"i1iSis: bar found at Y {top}..{bottom}")
@@ -149,7 +149,7 @@ class PageJob:
         bs = s.scan(nb, 0x0017, 0)
         self.scans.append(("bar-sweep", bs))
         try:
-            left, right = T.find_bar_x(bs)
+            left, right = T.find_bar_x(bs, g.bar_w * prof.x_per_mm)
         except T.TrackingError as exc:
             raise StepFailed("bar", str(exc)) from None
         place = T.Placement(top, bottom, left, right)

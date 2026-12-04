@@ -94,6 +94,10 @@ SWEEP_PAST_RIGHT_MARKER_MM = Fact(33.0, "R2/C1: the row sweeps (340 samples, "
                                   "3060 counts = 231 mm from the paper "
                                   "edge) ended 33 mm right of the right "
                                   "marker's edge (198 mm)", "fit")
+ROW_Y_OFFSET = Fact(11, "R2: i1Profiler's 36 row positions sat 5 to 16 "
+                    "counts (mean 11) below the rows worked out from the bar "
+                    "edge as ChromIQ finds it; with this, within 6 counts "
+                    "(0.2 mm)", "fit")
 REVERSE_X_OFFSET = Fact(-12, "C1: a backward sweep's patches sit best at "
                         "X = start - travelled - 12", "fit")
 X_WAIT = Fact(0x0200, "R1: the waiting place after start-up", "known")

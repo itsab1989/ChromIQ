@@ -35,29 +35,58 @@ def brightness(record, dark: "list[float] | None" = None) -> float:
     return sum(vals) / len(vals)
 
 
-def dark_run(values: "list[float]", min_len: int) -> "tuple[int, int]":
-    """The longest run of values below half way between the darkest and the
-    median, as (first, last) index; TrackingError when there is none of at
-    least *min_len*."""
+def dark_runs(values: "list[float]") -> "list[tuple[int, int]]":
+    """Every run of values below half way between the darkest and the
+    brightest, as (first, last) index, in order; TrackingError when the
+    readings have no dark part at all."""
     if not values:
         raise TrackingError("no readings")
-    s = sorted(values)
-    med = s[len(s) // 2]
-    low = s[0]
-    if med <= 0 or (med - low) < 0.5 * med:
+    low, high = min(values), max(values)
+    if high <= 0 or (high - low) < 0.5 * high:
         raise TrackingError("no dark bar in the readings")
-    cut = (low + med) / 2.0
-    best, cur = None, None
+    cut = (low + high) / 2.0
+    runs, cur = [], None
     for i, v in enumerate(values):
         if v < cut:
             cur = (cur[0], i) if cur else (i, i)
-            if best is None or cur[1] - cur[0] > best[1] - best[0]:
-                best = cur
         else:
+            if cur:
+                runs.append(cur)
             cur = None
-    if best is None or best[1] - best[0] + 1 < min_len:
-        raise TrackingError("the dark run is too short to be the bar")
-    return best
+    if cur:
+        runs.append(cur)
+    return runs
+
+
+def _crossing(pos, vals, i, j, cut) -> float:
+    """Where the readings cross *cut* between records i and j (linear)."""
+    if not (0 <= i < len(vals) and 0 <= j < len(vals)):
+        return float(pos[max(0, min(len(pos) - 1, j))])
+    vi, vj = vals[i], vals[j]
+    if vi == vj:
+        return float(pos[j])
+    f = (cut - vi) / (vj - vi)
+    return pos[i] + f * (pos[j] - pos[i])
+
+
+def edges(pos, vals, run) -> "tuple[float, float]":
+    """A dark run's two edges, between records, where the readings cross
+    half way."""
+    a, b = run
+    cut = (min(vals) + max(vals)) / 2.0
+    return (_crossing(pos, vals, a - 1, a, cut),
+            _crossing(pos, vals, b + 1, b, cut))
+
+
+def first_run_of(positions: "list[float]", runs, length: float,
+                 tolerance: float) -> "tuple[int, int]":
+    """The first dark run whose extent (in the units of *positions*) is
+    *length* within *tolerance*: the bar comes before the patches, and a
+    dark patch next to another can make a longer run."""
+    for a, b in runs:
+        if abs((positions[b] - positions[a]) - length) <= tolerance:
+            return a, b
+    raise TrackingError("no dark band of the bar's size was found")
 
 
 @dataclass(frozen=True)
@@ -102,24 +131,27 @@ class Placement:
     bar_right_x: "int | None" = None
 
 
-def find_bar_y(scan, y_scan_counts: float = F.Y_SCAN_COUNTS.value
-               ) -> "tuple[int, int]":
+def find_bar_y(scan, bar_h_counts: float) -> "tuple[int, int]":
     """The bar's top and bottom Y (counts) from the Y scan down the page
     centre (head at rest, paper moving): the start Y plus each record's Y
-    travelled."""
+    travelled; the first dark band as high as the bar (within 2 mm)."""
     vals = [brightness(r) for r in scan.records]
-    min_len = 2
-    a, b = dark_run(vals, min_len)
     ys = [scan.start_y + r.y for r in scan.records]
-    return ys[a], ys[b]
+    run = first_run_of(ys, dark_runs(vals), bar_h_counts,
+                       2.0 * F.Y_PER_MM.value)
+    top, bottom = edges(ys, vals, run)
+    return round(top), round(bottom)
 
 
-def find_bar_x(scan) -> "tuple[int, int]":
-    """The bar's left and right X (counts) from a forward sweep along it."""
+def find_bar_x(scan, bar_w_counts: float) -> "tuple[int, int]":
+    """The bar's left and right X (counts) from a forward sweep along it:
+    the first dark band as wide as the bar (within 3 mm)."""
     vals = [brightness(r) for r in scan.records]
-    a, b = dark_run(vals, 10)
     xs = [scan.start_x + r.x for r in scan.records]
-    return xs[a], xs[b]
+    run = first_run_of(xs, dark_runs(vals), bar_w_counts,
+                       3.0 * F.X_PER_MM.value)
+    left, right = edges(xs, vals, run)
+    return round(left), round(right)
 
 
 def check_bar(geo: ChartGeometry, placement: Placement, x_per_mm: float,
@@ -143,7 +175,8 @@ def row_y(geo: ChartGeometry, placement: Placement, row: int,
           y_per_mm: float) -> int:
     """The Y (counts) of row *row*'s centre (0-based)."""
     mm = geo.grid_y - geo.bar_y + (row + 0.5) * geo.ph
-    return round(placement.bar_top_y + mm * y_per_mm)
+    return round(placement.bar_top_y + mm * y_per_mm
+                 + F.ROW_Y_OFFSET.value)
 
 
 def column_x(geo: ChartGeometry, placement: Placement, col: int,

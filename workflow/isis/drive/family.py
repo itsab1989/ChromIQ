@@ -327,6 +327,7 @@ class Session:
         for off in F.MEMORY_BLOCKS.value:
             text = f"b 2 {off:04x} 0080"
             self._write(text)
+            self.log(f"> {text}")
             deadline = self.t.now() + F.SIMPLE_TIMEOUT_S.value
             m = self._next(deadline)
             want = f"Ab:{F.MEMORY_BASE.value + off:08X}:0080"
@@ -337,6 +338,7 @@ class Session:
             end = self._line(deadline)
             if end.strip() != "Zb":
                 raise StepFailed("answer", f"{text}: no Zb after the block")
+            self.log(f"< {m.text} (128 bytes, not logged) Zb")
             out += m.data
         self.log(f"memory read: {len(out)} bytes (kept in memory only, not "
                  "logged)")
