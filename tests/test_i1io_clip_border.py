@@ -270,9 +270,11 @@ def test_manual_offers_the_band_off_and_the_margins_stay(panel):
     assert not panel.clip_enable.isHidden()
     assert panel.clip_enable.isEnabled()
     assert panel.clip_enable.currentData() == "off"
-    assert panel.clip_side.currentData() == "top"   # always the top edge
+    assert panel.clip_side.currentData() == "top"   # the top edge unless chosen
+    # Top and, on a chart of rule 2, Bottom (Knut's check of 4.3.90, point 3)
     others = [k for k in range(panel.clip_side.count())
-              if panel.clip_side.itemData(k) != "top"]
+              if panel.clip_side.itemData(k) not in ("top", "bottom")]
+    assert panel.clip_side.model().item(panel.clip_side.findData("bottom")).isEnabled()
     assert others and not any(panel.clip_side.model().item(k).isEnabled()
                               for k in others)
     r = panel.get_recipe()

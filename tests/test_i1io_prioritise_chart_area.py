@@ -49,7 +49,7 @@ def test_a_chart_begun_on_the_i1io_offers_it(panel, qapp):
     qapp.processEvents()
     assert panel.area_method.isEnabled()
     r = panel.get_recipe()
-    assert (r.i1io_rules, r.layout_mode) == (1, "area_first")
+    assert (r.i1io_rules, r.layout_mode) == (2, "area_first")   # rule 2 since Knut's check of 4.3.90
 
 
 def test_the_engine_lays_it_out_and_fills_the_area(panel, qapp, tmp_path):

@@ -129,18 +129,22 @@ def test_the_block_is_seeded_when_the_target_is_written(tab_and_run):
     assert json.loads(seed.read_text(encoding="utf-8"))["targen-g"]["value"] == "seeded"
 
 
-def test_it_is_not_re_seeded_over_the_users_own_edits(tab_and_run):
-    """§4a N-1 — the trap in the literal design."""
+def test_it_is_seeded_again_from_the_active_run_every_time(tab_and_run):
+    """§4a N-1 as Knut ruled it on 2026-12-04: *"Whenever 'New run' is
+    selected, the settings available and set at that time for the currently
+    active run, should be used as basis."* A block written earlier (his run 10
+    kept an FD-9 block after it had become an i1iO chart) is replaced by the
+    run as it is now."""
     import json
     tab, run, _proj = tab_and_run
     tab.save_target_settings()
     seed = new_run_seed_path(run)
-    seed.write_text(json.dumps({"targen-g": {"enabled": True, "value": "MINE"}}), encoding="utf-8")
+    seed.write_text(json.dumps({"targen-g": {"enabled": True, "value": "OLD"}}), encoding="utf-8")
 
     tab._widgets["targen"][0].set_value("something else")
     tab.save_target_settings()
-    assert json.loads(seed.read_text(encoding="utf-8"))["targen-g"]["value"] == "MINE", (
-        "re-seeding overwrote what the user had set up for the New run"
+    assert json.loads(seed.read_text(encoding="utf-8"))["targen-g"]["value"] == "something else", (
+        "the New-run block kept an earlier copy instead of the active run's settings"
     )
 
 
@@ -273,12 +277,12 @@ def test_the_refresh_writes_the_block_and_never_another_runs_meta(
     assert not seed.exists(), "the block outlived the run it specified (N-3)"
 
 
-def test_the_block_is_still_never_re_seeded_from_a_run(tab_with_a_stale_block):
-    """N-1 is untouched: only the New run's own screen may overwrite a block,
-    and `_seed_new_run_block` still refuses to."""
+def test_a_stale_block_is_replaced_from_the_run(tab_with_a_stale_block):
+    """Knut's ruling of 2026-12-04 (N-1): seeding from a run always writes the
+    run's settings, so a stale block never survives a visit to the run."""
     import json
     tab, run1, _proj, seed = tab_with_a_stale_block
     tab._seed_new_run_block(run1, {"printtarg-i": {"enabled": True,
                                                    "value": "ELSEWHERE"}})
     assert json.loads(seed.read_text(encoding="utf-8"))[
-        "printtarg-i"]["value"] == "CM"
+        "printtarg-i"]["value"] == "ELSEWHERE"

@@ -183,7 +183,7 @@ def test_the_tick_is_live_and_off_for_a_new_chart(chart_tab):
     um = panel.use_instr_margins
     assert um.isEnabled() and not um.isChecked()
     r = panel.get_recipe()
-    assert r.i1io_instr_margins is False and r.i1io_rules == 1
+    assert r.i1io_instr_margins is False and r.i1io_rules == 2   # rule 2 since Knut's check of 4.3.90
     um.setChecked(True)
     r = panel.get_recipe()
     assert r.i1io_instr_margins is True
@@ -273,7 +273,7 @@ def test_a_new_chart_takes_any_margin_without_a_floor(chart_tab, tmp_path):
         assert panel.margins[k].minimum() == 0.0
     panel.margins["t"].setValue(8.0)          # below the numbers' 16 mm
     r = panel.get_recipe()
-    assert r.i1io_rules == 1 and r.margin_top == 8.0
+    assert r.i1io_rules == 2 and r.margin_top == 8.0   # rule 2 since Knut's check of 4.3.90
     from workflow.i1io import chart as C
     from workflow.i1io.left_layout import upright_kwargs
     kw = {**r.build_kwargs(), "instrument": "IO2"}

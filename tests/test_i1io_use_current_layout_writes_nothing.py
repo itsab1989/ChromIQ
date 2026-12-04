@@ -69,7 +69,7 @@ def test_the_button_with_auto_update_on_writes_nothing(win, qapp):
     before = fingerprint(run1.dir)
     p._i1io_old_button.click()
     qapp.processEvents()
-    assert p.get_recipe().i1io_rules == 1          # the panel converted
+    assert p.get_recipe().i1io_rules == 2          # the panel converted
     tc._maybe_schedule_auto_preview()
     assert not tc._auto_preview_timer.isActive()   # nothing scheduled
     tc._auto_regenerate_preview()                   # nor run when asked directly
