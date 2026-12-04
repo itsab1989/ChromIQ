@@ -214,6 +214,24 @@ margins, barcode, the patch list in placement order with ChromIQ's names) and
 `<stem>-i1profiler-isis.order.json`; the `.pxf` beside every chart names the
 device i1Profiler writes. RGB charts only for the `.txf` in this version.
 
+### Page format and column names from the first real i1iSis XL test (2026-12-04, ⏳ awaiting confirmation)
+
+**Confirmed by:** *nobody yet.*
+
+- **F1:** on A4 (no pieces) the `.txf` names the real A4 page (i1Profiler's
+  own A4, code `2`, 210.06 x 296.93 mm) when i1Profiler's rule finds
+  ChromIQ's grid on it; otherwise, and on every other paper, the custom page
+  above. The order file then carries `txf_paper_format: "2"`. When the page
+  is custom, the Start steps (M-ISIS-NOT-YET) add M-ISIS-CUSTOM-PAGE: why
+  i1Profiler shows a custom page size.
+- **F2:** the printed column letters and cell names follow i1Profiler's
+  naming: A to Z, then 2A to 2Z, 3A and so on (i1Profiler's own preview of
+  the tester's 28-column chart: corners A1 / 2B1 / A36 / 2B36). A chosen
+  strip pattern other than the default is kept. The chart file's
+  `SAMPLE_LOC`, the `.txf` `SampleName` and the order file keep the chart's
+  names (AA after Z), so measurements and reports inside ChromIQ are named as
+  before; only past 26 columns does the sheet differ from them.
+
 ### On: Measure and import
 
 Start shows M-ISIS-NOT-YET before anything is armed: the i1Profiler steps, the

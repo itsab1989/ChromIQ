@@ -1147,7 +1147,28 @@ def cell_name(sheet: Sheet, page: int, col: int, row: int,
     sp, pp, rule = patterns or (permutation.DEFAULT_STRIP_PATTERN,
                                 permutation.DEFAULT_PATCH_PATTERN,
                                 permutation.ARGYLL)
+    if _i1profiler_columns(sp):
+        strip, patch = divmod(slot, g.R)
+        return (isis_column_label(strip + 1)
+                + permutation.make_labeller(pp, rule)(patch + 1))
     return permutation.location_label(slot, g.R, sp, pp, rule)
+
+
+def isis_column_label(n: int) -> str:
+    """Column *n* (1-based) as i1Profiler names an i1iSis chart's columns
+    (F2, 2026-12-04, its own preview of the first real i1iSis XL chart:
+    corners A1 / 2B1 / A36 / 2B36): A to Z, then 2A to 2Z, 3A and so on."""
+    if n < 1:
+        raise ValueError("columns are counted from 1")
+    rnd, k = divmod(n - 1, 26)
+    return ("" if rnd == 0 else str(rnd + 1)) + chr(ord("A") + k)
+
+
+def _i1profiler_columns(strip_pattern: str) -> bool:
+    """The printed column names follow i1Profiler (2A after Z) when the
+    chart uses the default strip letters; a chosen pattern is kept."""
+    from workflow.layout_engine import permutation
+    return strip_pattern == permutation.DEFAULT_STRIP_PATTERN
 
 
 def _patterns(patterns: "tuple | None"):
@@ -1162,6 +1183,8 @@ def strip_name(sheet: Sheet, page: int, col: int,
     columns continue over the pages."""
     from workflow.layout_engine import permutation
     sp, _pp, rule = _patterns(patterns)
+    if _i1profiler_columns(sp):
+        return isis_column_label(page * sheet.grid.C + col + 1)
     return permutation.make_labeller(sp, rule)(
         page * sheet.grid.C + col + 1)
 
