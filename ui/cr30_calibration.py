@@ -35,7 +35,7 @@ Measure tab:
 """
 from __future__ import annotations
 
-from PyQt6.QtCore import QObject, Qt, pyqtSignal
+from PyQt6.QtCore import QObject, Qt, pyqtSignal, pyqtSlot
 from PyQt6.QtWidgets import QApplication, QCheckBox
 
 from core.i18n import tr
@@ -204,12 +204,17 @@ class Cr30CalibrationMixin:
                 super().__init__()
                 self._black = black
 
+            @pyqtSlot()
             def run(self) -> None:
+                from core.worker_home import go_home
                 try:
-                    reader.calibrate(black=self._black)
-                except Exception as exc:      # noqa: BLE001 — reported below
-                    result["error"] = str(exc) or type(exc).__name__
-                self.done.emit()
+                    try:
+                        reader.calibrate(black=self._black)
+                    except Exception as exc:  # noqa: BLE001 — reported below
+                        result["error"] = str(exc) or type(exc).__name__
+                    self.done.emit()
+                finally:
+                    go_home(self)    # dies on the GUI thread, not leaked
 
         def _run_calibration(black: bool) -> None:
             thread, worker = QThread(self), _Worker(black)
@@ -402,13 +407,18 @@ class Cr30CalibrationMixin:
         class _BlackWorker(QObject):
             done = pyqtSignal()
 
+            @pyqtSlot()
             def run(self) -> None:
+                from core.worker_home import go_home
                 try:
-                    reader.calibrate(black=True)
-                    result["zero"] = reader.read_zero()
-                except Exception as exc:      # noqa: BLE001 — reported below
-                    result["error"] = str(exc) or type(exc).__name__
-                self.done.emit()
+                    try:
+                        reader.calibrate(black=True)
+                        result["zero"] = reader.read_zero()
+                    except Exception as exc:  # noqa: BLE001 — reported below
+                        result["error"] = str(exc) or type(exc).__name__
+                    self.done.emit()
+                finally:
+                    go_home(self)    # dies on the GUI thread, not leaked
 
         thread, worker = QThread(self), _BlackWorker()
         worker.moveToThread(thread)
@@ -833,15 +843,20 @@ class Cr30CalibrationMixin:
             done = pyqtSignal()
             pressed = pyqtSignal(int)
 
+            @pyqtSlot()
             def run(self) -> None:
+                from core.worker_home import go_home
                 try:
-                    result.update(reader.learn_tile(
-                        timeout=90.0,
-                        cancelled=lambda: stop["asked"],
-                        on_press=self.pressed.emit))
-                except Exception as exc:   # noqa: BLE001 — reported below
-                    result["error"] = str(exc) or type(exc).__name__
-                self.done.emit()
+                    try:
+                        result.update(reader.learn_tile(
+                            timeout=90.0,
+                            cancelled=lambda: stop["asked"],
+                            on_press=self.pressed.emit))
+                    except Exception as exc:  # noqa: BLE001 — reported below
+                        result["error"] = str(exc) or type(exc).__name__
+                    self.done.emit()
+                finally:
+                    go_home(self)    # dies on the GUI thread, not leaked
 
         heard_count = {"n": 0}
 
@@ -922,6 +937,10 @@ class Cr30CalibrationMixin:
 
             def _forget(_t=thread):
                 if self._learn_thread is _t:
+                    try:
+                        _t.wait()    # really gone before the worker is let go
+                    except RuntimeError:
+                        pass         # the window, and its thread, are gone
                     self._learn_thread = self._learn_worker = None
 
             thread.finished.connect(_forget)
