@@ -694,6 +694,37 @@ def _rules_of(kw: dict) -> int:
     return margin_rule_of(kw)
 
 
+#: The count a capacity question asks a honeycomb for: more than any sheet
+#: holds, so "Prioritise chart area" sizes the hexagons as small as the
+#: chart allows (`hex_area_size_mm`), which is the honeycomb a full sheet has.
+CAPACITY_COUNT = 10 ** 9
+
+
+def with_capacity_count(kw: dict) -> dict:
+    """*kw* for a question about how many patches a sheet holds (no
+    ``area_target_count``): a rule-1 or rule-2 honeycomb in "Prioritise chart
+    area" is given `CAPACITY_COUNT`, so it is laid out with the hexagons a full
+    sheet of it has, as the build lays it out for that many patches. Without
+    a count the honeycomb's size was left open and the engine's generic
+    area fit measured square patches: "Auto" filled 513 of the 1960 places
+    of an A4 honeycomb at 5.6 mm, and the last-page hint said "the page holds
+    about 513" (the showcase chart of 4.3.91). Every other chart, and every
+    call that has a count (the build), is returned as it is."""
+    if kw.get("area_target_count") or not honeycomb_fills_area(kw):
+        return kw
+    return {**kw, "area_target_count": CAPACITY_COUNT}
+
+
+def honeycomb_fills_area(kw: dict) -> bool:
+    """True for a rule-1 or rule-2 i1iO honeycomb in "Prioritise chart area":
+    its hexagons are sized by the patch count, so a question about a built
+    chart's sheet must ask with that chart's count (`with_capacity_count` for
+    a full sheet)."""
+    return (str(kw.get("instrument") or "IO2") == "IO2"
+            and kw.get("layout_mode") == "area_first"
+            and hex_of(kw) and _rules_of(kw) >= 1)
+
+
 def hex_area_size_mm(kw: dict) -> "float | None":
     """Rule 1, "Prioritise chart area" on a honeycomb: the largest hexagon size
     (across its flats, inside the i1iO's patch limits) whose honeycomb holds

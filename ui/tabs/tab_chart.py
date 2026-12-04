@@ -5229,6 +5229,26 @@ def _targen_args_for(p, count: int, stem: str) -> "list[str]":
     return ChartCreator._build_targen_args(_Args(), p, count)
 
 
+def _built_count_kwargs(rec, ti2: Path) -> dict:
+    """*rec*'s build kwargs for a question about the sheet the build made:
+    an i1iO honeycomb in "Prioritise chart area" sizes its hexagons by the
+    chart's patch count, so it is asked with the count of *ti2*, as the
+    build was (the showcase chart of 4.3.91: 1960 patches on one full A4
+    page were told "the page holds about 513"). Every other chart as
+    before."""
+    kw = rec.build_kwargs()
+    try:
+        from workflow.i1io.chart import honeycomb_fills_area
+        if honeycomb_fills_area(kw):
+            m = re.search(r"NUMBER_OF_SETS\s+(\d+)",
+                          read_text(Path(ti2), lenient=True))
+            if m and int(m.group(1)) > 0:
+                kw = {**kw, "area_target_count": int(m.group(1))}
+    except Exception:      # noqa: BLE001 - the recipe's own kwargs stand
+        pass
+    return kw
+
+
 def _auto_patches_from_registry(reg) -> "bool | None":
     """Was "Auto patch count" ticked, read from a record that predates the
     tick being stored (B8-1363)? None when the record cannot say.
@@ -32633,7 +32653,8 @@ class TabChart(QWidget):
             rec = LayoutRecipe.from_channels_json(ch)
             if rec is None:
                 return 0
-            geom = instruments.geom_from_build_kwargs(rec.build_kwargs())
+            geom = instruments.geom_from_build_kwargs(
+                _built_count_kwargs(rec, ti2))
             w_mm, h_mm = papers.piece_mm_of(rec)
             return max(0, int(geometry.patches_per_sheet(geom, w_mm, h_mm)))
         except Exception as exc:  # noqa: BLE001 — never block a hint
@@ -32682,7 +32703,8 @@ class TabChart(QWidget):
             if not m:
                 return None
             total = int(m.group(1))
-            geom = instruments.geom_from_build_kwargs(rec.build_kwargs())
+            geom = instruments.geom_from_build_kwargs(
+                _built_count_kwargs(rec, ti2))
             w_mm, h_mm = papers.piece_mm_of(rec)
             per = geometry.patches_per_sheet(geom, w_mm, h_mm)
             if per <= 0 or total <= 0:
