@@ -1836,7 +1836,12 @@ def _ink_bottom_mm(text: str, size: float, family: str, bold: bool,
         ImageDraw.Draw(tile).text((-bb[0], -bb[1]), text, font=font,
                                   fill=255)
         tile = tile.rotate(rotation, expand=True)
-        ib = tile.getbbox() or (0, 0, 0, tile.height)
+        # only ink that shows: the turned tile's antialiased fringe has rows
+        # of a few levels of cover that print as paper white (F2's labels
+        # moved a turned label by a part of a pixel, and a fringe row of
+        # cover 1 or 2 then set the line one pixel lower than the ink)
+        ib = (tile.point(lambda v: 255 if v > 5 else 0).getbbox()
+              or (0, 0, 0, tile.height))
         if box_top is None:
             out = box_h / 2.0 + (ib[3] - tile.height / 2.0) / s
         else:

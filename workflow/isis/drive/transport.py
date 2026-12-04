@@ -2,8 +2,9 @@
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """The i1iSis on USB: an FTDI serial chip, opened as i1Profiler opens it.
 
-The FTDI packet handling and the pyusb error handling are the i1iO table's
-(`workflow.i1io.table.session_table`); the set-up is the i1iSis's own,
+The FTDI packet handling and the pyusb error handling follow the i1iO
+table's (its own copy: the app never imports the table package); the set-up
+is the i1iSis's own,
 byte for byte as recorded (`facts.SETUP`, `facts.DTR_PULSE`).
 
 Every write passes the gate once more here, at the wire (`lines.check_bytes`)
@@ -55,17 +56,22 @@ class Transport:
 
 
 def _strip_ftdi(packet: bytes) -> bytes:
-    from workflow.i1io.table.session_table import strip_ftdi
-    return strip_ftdi(packet)
+    """FTDI puts two status bytes before every 64-byte packet's payload
+    (the same chip as the i1iO table's; its own copy, so the app never
+    imports the table package)."""
+    return b"".join(packet[i + 2:i + 64] for i in range(0, len(packet), 64))
+
+
+#: FTDI line-status bits that mean bytes were lost or damaged on the serial
+#: side: overrun 0x02, parity 0x04, framing 0x08, break 0x10, RX FIFO 0x80.
+LINE_ERROR_BITS = 0x9E
 
 
 def _check_line_status(packet: bytes) -> None:
-    from workflow.i1io.table.session_table import (
-        TransportError as TableTransportError, check_line_status)
-    try:
-        check_line_status(packet)
-    except TableTransportError as exc:
-        raise TransportError(str(exc).replace("table", "i1iSis")) from None
+    for i in range(0, len(packet), 64):
+        if len(packet) > i + 1 and packet[i + 1] & LINE_ERROR_BITS:
+            raise TransportError(f"the i1iSis's USB chip reports a line "
+                                 f"error (status 0x{packet[i + 1]:02x})")
 
 
 class FtdiIsis(Transport):
