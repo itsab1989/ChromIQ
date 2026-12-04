@@ -272,6 +272,10 @@ HOOKED_FILES = {
     # 2026-12-02: the folder guide lists this Beta's files only while its
     # switch is on (`file_guide._instrument_beta_rows`)
     "ui/file_guide.py",
+    # 2026-12-04 (lessons audit, F9): the strip letters' auto size and the
+    # underline from their ink, asked of a geometry whose key is "B100XY",
+    # which exists only while the switch is on (`instruments.build`)
+    "workflow/layout_engine/raster.py",
 }
 
 

@@ -3191,6 +3191,146 @@
    "expected": 7.3,
    "reference_shows": 4.0,
    "reason": "A chart begun on the i1iO now puts the line with its name B from the bottom edge (Knut's answer 6), and its default B of 7.3 mm puts that line exactly where 4.3.83 printed it (Requirement 2)."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "XRISIS",
+   "item": "panel.chart_text_align",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "XRISIS",
+   "item": "panel.chart_text_font",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "XRISIS",
+   "item": "panel.chart_text_size",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "XRISIS",
+   "item": "panel.ct_bold",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "XRISIS",
+   "item": "panel.text_edge",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "XRISIS",
+   "item": "panel.text_edge_top",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual",
+   "instrument": "B100XY",
+   "item": "panel.mode",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "A Barbieri chart has one mode (the list holds only \"Default\"), so the box is greyed with that reason, as the i1iSis's is (lessons audit 2026-12-04, F7)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "XRISIS",
+   "item": "panel.chart_text_align",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "XRISIS",
+   "item": "panel.chart_text_font",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "XRISIS",
+   "item": "panel.chart_text_size",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "XRISIS",
+   "item": "panel.ct_bold",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "XRISIS",
+   "item": "panel.text_edge",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "XRISIS",
+   "item": "panel.text_edge_top",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "The i1iSis chart prints its own texts in its text band (the chart text in the name line, in that line's style), so T, B and the chart text's style print nothing and are greyed with that reason (lessons audit 2026-12-04, F6)."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": "B100XY",
+   "item": "panel.mode",
+   "aspect": "enabled",
+   "expected": false,
+   "reference_shows": true,
+   "reason": "A Barbieri chart has one mode (the list holds only \"Default\"), so the box is greyed with that reason, as the i1iSis's is (lessons audit 2026-12-04, F7)."
   }
  ],
  "known_to_review": [

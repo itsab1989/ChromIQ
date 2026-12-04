@@ -848,6 +848,46 @@ def _row_rotation(v) -> int:
     return d if d in (0, 90, 180, 270) else 0
 
 
+def builtin_instrument_margins(inst: str, paper: str, *,
+                               i1io_crosses: "bool | None" = None
+                               ) -> "dict[str, float]":
+    """The margins "Use instrument margins" stands for when Preferences >
+    Instrument Limits holds no row for *inst* and *paper* (keys "t", "r",
+    "b", "l", mm): the instrument's own. ONE ANSWER for the Create Chart
+    boxes (`LayoutOptionsPanel._instrument_margins_now`) and the empty row
+    Preferences shows (lessons audit 2026-12-04, F3: it showed 0 / 0 / 0 / 0
+    while the tick used these).
+
+    * the i1iSis (a Beta): i1Profiler's 5 mm page margins
+      (`workflow.isis.chart_facts.MARGIN_DEFAULT_MM`);
+    * the Barbieri (a Beta): `workflow.barbieri.chart.default_margins`, 15 mm
+      left for the table, the patch area kept inside the reading area;
+    * every other instrument: its engine geometry's margins;
+    * 6 mm on every side when none of these can be worked out."""
+    fb = {"t": 6.0, "r": 6.0, "b": 6.0, "l": 6.0}
+    try:
+        _fkw = {"instrument": inst, "paper": paper,
+                "layout_mode": "patch_first"}
+        if inst == "IO2" and i1io_crosses is not None:
+            _fkw["i1io_crosses"] = bool(i1io_crosses)
+        if inst == "XRISIS":
+            from workflow.isis.chart_facts import MARGIN_DEFAULT_MM as _IM
+            return dict.fromkeys(("t", "r", "b", "l"), float(_IM.value))
+        if inst == "B100XY":
+            from workflow.barbieri.chart import default_margins
+            from workflow.layout_engine import papers as _pp
+            _w, _h = _pp.dimensions_mm(paper or "A4R")
+            _t, _r, _b, _l = default_margins(_w, _h)
+            return {"t": float(_t), "r": float(_r), "b": float(_b),
+                    "l": float(_l)}
+        g = geom_from_build_kwargs(_fkw)
+        fb = {"t": g.margin_t, "r": g.margin_r,
+              "b": g.margin_b, "l": g.margin_l}
+    except Exception:      # noqa: BLE001 - the 6 mm fallback
+        pass
+    return {k: float(v) for k, v in fb.items()}
+
+
 def geom_from_build_kwargs(kw: dict) -> Geom:
     """Build a :class:`Geom` from a recipe ``build_kwargs()`` dict using every
     geometry-affecting key, so capacity estimates can never silently drift from

@@ -73,7 +73,7 @@ def _fresh_cm(p, *, locked=False):
     """A fresh panel, ColorMunki picked by hand, High. A fresh recipe starts
     with "Use instrument margins" ticked; `locked=False` unticks it the way
     the challenge did, leaving the instrument's own margins behind."""
-    p.set_recipe(default_recipe("CM", "A4"))
+    p.set_recipe(default_recipe("CM", "A4"), fill_instrument_margins=True)
     _pick(p.instr, "CM")
     _pick(p.mode, "high")
     if not locked and p.use_instr_margins.isChecked():

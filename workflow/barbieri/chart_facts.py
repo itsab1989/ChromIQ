@@ -125,6 +125,14 @@ SECONDS_PER_PATCH = Fact(1.9, "D '~7 min / 220 patches'", VERIFIED)
 DEFAULT_MARGIN_MM = Fact(10.0, "OURS: room for the corner marks and the "
                          "aim ticks", OURS)
 
+#: The size the strip letters start from when "Size" is auto (they are off by
+#: default). The engine fits them to the column width from here, never below
+#: its legibility floor (`raster.effective_indicator_size_mm`). A Barbieri
+#: geometry has no label band of its own (``txhisl`` 0), and auto fell to
+#: nothing: letters 0.34 mm tall (lessons audit 2026-12-04, F9).
+LETTER_TEXT_MM = Fact(3.0, "OURS: readable at arm's length and inside the "
+                      "10 mm top margin with an underline", OURS)
+
 # ---- the marks (all in the margins, outside the patch grid) -----------------
 
 #: Thin line of a corner mark and an aim tick.

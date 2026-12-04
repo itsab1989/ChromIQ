@@ -1055,6 +1055,14 @@ class LayoutOptionsPanel(QWidget):
     # off nothing of the i1iSis is loaded (tests/test_isis_off_changes_
     # nothing.py).
 
+    def set_calibration_chart(self, on: bool) -> None:
+        """The run the chart is made for is a calibration run (*on*) or not.
+        Only the controls that do nothing on a calibration chart read it:
+        the Barbieri's "Check patches at the corners" (lessons audit
+        2026-12-04, F7). Nothing built changes."""
+        self._calibration_chart = bool(on)
+        self._barbieri_call("_barbieri_sync_check_for_run")
+
     def _isis_call(self, name: str, *args):
         if not getattr(self, "_isis_support", False):
             return None
@@ -6062,7 +6070,10 @@ class LayoutOptionsPanel(QWidget):
             if restore is not None:
                 self._restoring_on_switch = True
                 try:
-                    self.set_recipe(restore)
+                    # a person chose the instrument: "Use instrument
+                    # margins" is the row again (F4 keeps only loads)
+                    self.set_recipe(restore,
+                                    fill_instrument_margins=(new != "IO2"))
                 finally:
                     self._restoring_on_switch = False
                 if new == "IO2":
@@ -6754,8 +6765,17 @@ class LayoutOptionsPanel(QWidget):
         user's answer.
         """
         if not self._loading:
+            was_inert = self._label_style_inert is not None
             self._label_style_touched = True
             self._label_style_inert = None
+            if was_inert:
+                # THE FIRST ANSWER REACHES THE PREVIEW TOO (lessons audit
+                # 2026-12-04, F8): every label-style control is connected to
+                # `_emit` BEFORE this slot, so the change it announced was read
+                # while the chart still kept the style it was loaded with (Bold
+                # pressed, the auto-update preview stayed regular until
+                # Generate). Now the chart owns the style, so say it again.
+                self._emit()
 
     def _seed_label_style_from_defaults(self) -> None:
         """Show Preferences' label style in the controls, without claiming the
@@ -6818,11 +6838,18 @@ class LayoutOptionsPanel(QWidget):
 
     @staticmethod
     def _instr_tip_text() -> str:
-        return tr("Fill the four page margins from the per-instrument minimums set "
-                  "in Preferences → Instrument Limits for this instrument and "
-                  "paper, and lock them so the patch area always clears your "
-                  "reading jig. They refill automatically when you change "
-                  "instrument or paper. Untick to type your own margins.")
+        # (lessons audit 2026-12-04, F2 to F4: when the boxes are filled, and
+        # that a chart opened keeps its numbers, for every instrument)
+        return tr("Fill the four page margins with your row in Preferences → "
+                  "Instrument Limits for this instrument and paper (or with "
+                  "the instrument's built-in values when you have stored "
+                  "none), and lock them so the patch area always clears your "
+                  "reading jig. The boxes are filled when you tick this, "
+                  "choose another instrument or paper, or change the row in "
+                  "Preferences. A chart, preset or target you open keeps the "
+                  "margins it was saved with, and every chart is built from "
+                  "exactly the numbers in the boxes. Untick to type your own "
+                  "margins.")
 
     def set_threshold_lookup(self, fn) -> None:
         """Wire a callable ``fn(instrument, paper_code) -> {L,R,T,B}|None`` that
@@ -6882,51 +6909,50 @@ class LayoutOptionsPanel(QWidget):
             # margins showing (Knut). Fall back to this instrument's own
             # default margins from the engine geometry, so the four boxes
             # always update the moment you pick a different instrument.
-            fb = {"t": 6.0, "r": 6.0, "b": 6.0, "l": 6.0}
-            try:
-                from workflow.layout_engine import instruments as _ins
-                _fkw = {"instrument": inst, "paper": paper,
-                        "layout_mode": "patch_first"}
-                _cb = getattr(self, "i1io_marks_box", None)
-                if inst == "IO2" and _cb is not None:
-                    # THE i1iO'S MINIMUM FOLLOWS ITS AIMING MARKS (review
-                    # 3, item 7): without them the right margin may be
-                    # smaller, and a reopened chart made without them
-                    # was locked to the margins WITH them (552 patches
-                    # became 528; 4.3.33 too). A honeycomb's floors are
-                    # those without (its brackets hug the block).
-                    _fkw["i1io_crosses"] = (bool(_cb.isChecked())
-                                            and not _cb.is_hex())
-                if inst == "XRISIS":
-                    # the i1iSis's own: i1Profiler's 5 mm page margins
-                    # (its geometry's margins place the grid, they are
-                    # no page margins, `workflow.isis.chart`)
-                    from workflow.isis.chart_facts import \
-                        MARGIN_DEFAULT_MM as _IM
-                    raise LookupError(_IM.value)
-                if inst == "B100XY":
-                    # the Barbieri's own (a Beta): 15 mm left for the
-                    # table, 10 mm elsewhere, the patch area kept inside
-                    # the datasheet reading area (`workflow.barbieri.chart.
-                    # default_margins`); its geometry has no margins of its
-                    # own, they are the law
-                    from workflow.barbieri.chart import default_margins
-                    from workflow.layout_engine import papers as _pp
-                    _w, _h = _pp.dimensions_mm(paper or "A4R")
-                    _t, _r, _b, _l = default_margins(_w, _h)
-                    raise LookupError({"t": _t, "r": _r, "b": _b, "l": _l})
-                g = _ins.geom_from_build_kwargs(_fkw)
-                fb = {"t": g.margin_t, "r": g.margin_r,
-                      "b": g.margin_b, "l": g.margin_l}
-            except LookupError as _own:
-                fb = (dict(_own.args[0]) if isinstance(_own.args[0], dict)
-                      else dict.fromkeys(("t", "r", "b", "l"),
-                                         float(_own.args[0])))
-            except Exception:
-                pass
+            _cb = getattr(self, "i1io_marks_box", None)
+            _cross = None
+            if inst == "IO2" and _cb is not None:
+                # THE i1iO'S MINIMUM FOLLOWS ITS AIMING MARKS (review
+                # 3, item 7): without them the right margin may be
+                # smaller, and a reopened chart made without them
+                # was locked to the margins WITH them (552 patches
+                # became 528; 4.3.33 too). A honeycomb's floors are
+                # those without (its brackets hug the block).
+                _cross = bool(_cb.isChecked()) and not _cb.is_hex()
+            from workflow.layout_engine.instruments import \
+                builtin_instrument_margins
+            fb = builtin_instrument_margins(inst, paper, i1io_crosses=_cross)
             for k, v in fb.items():
                 out[k] = float(v)
         return out
+
+    def instrument_row_now(self) -> "dict[str, float]":
+        """The numbers "Use instrument margins" stands for now (the
+        Preferences > Instrument Limits row of this instrument and paper, or
+        the instrument's built-in values), for a caller that asks whether the
+        row changed (`refill_instrument_margins`)."""
+        return dict(self._instrument_margins_now())
+
+    def refill_instrument_margins(self, before: "dict | None") -> bool:
+        """Preferences closed: when the row behind a ticked "Use instrument
+        margins" changed (*before* is `instrument_row_now` from before the
+        window opened), the boxes copy the new row, as a person's tick
+        would, and the chart follows (lessons audit 2026-12-04, F2: the boxes
+        kept the old numbers until the next tick, paper or instrument change).
+        An unchanged row leaves the boxes alone, so a loaded chart keeps its
+        saved numbers. True when the boxes were filled."""
+        um = getattr(self, "use_instr_margins", None)
+        if (um is None or not um.isChecked()
+                or getattr(self, "_threshold_lookup", None) is None
+                or self._current_instrument_paper()[0] == "FD9"):
+            return False
+        now = self.instrument_row_now()
+        if before is not None and now == dict(before):
+            return False
+        self._i1io_fill_next = True
+        self._sync_instr_margins()
+        self._emit()
+        return True
 
     def _as_box_shows(self, k: str, v: float) -> float:
         """``v`` as margin box ``k`` would hold it after ``setValue(v)``: Qt
@@ -6980,7 +7006,14 @@ class LayoutOptionsPanel(QWidget):
             # (review S1: a chart begun on 4.3.86 to 4.3.88, whose ticked
             # margins were the row plus its options' needs, builds with its own
             # patch positions); they are filled from the row only when asked
-            if not _io or _io_fill:
+            # EVERY OTHER INSTRUMENT, the same since the lessons audit of
+            # 2026-12-04 (F4, Basti): a chart, preset or target being loaded
+            # keeps the numbers it was saved with (`set_recipe`); a person's
+            # tick, instrument, paper or Preferences change fills them
+            _keep = (not _io and not _io_fill
+                     and getattr(self, "_keeping_loaded_margins", False)
+                     and self._current_instrument_paper()[0] != "FD9")
+            if (not _io or _io_fill) and not _keep:
                 for k, v in self._instrument_margins_now().items():
                     _set(k, v)
         else:
@@ -6989,12 +7022,38 @@ class LayoutOptionsPanel(QWidget):
                 for k in ("t", "r", "b", "l"):
                     _set(k, saved[k])
                 self._saved_margins = None
+        # WHAT THE GREYED BOXES ARE (review S4): a copy of the row, or, on a
+        # chart opened with numbers of its own (F4), those numbers, which
+        # the chart is built from either way
+        tip = ""
+        if on:
+            row = {k: self._as_box_shows(k, v)
+                   for k, v in self._instrument_margins_now().items()}
+            same = all(abs(self.margins[k].value() - v) < 0.05
+                       for k, v in row.items())
+            try:
+                _i, _pp = self._current_instrument_paper()
+                has_row = bool(self._threshold_lookup(_i, _pp))
+            except Exception:      # noqa: BLE001 - a tooltip, never a blocker
+                has_row = True
+            tip = (tr(
+                "Filled from your Instrument Limits row because “Use "
+                "instrument margins” is ticked, and the chart is built from "
+                "exactly these numbers. Untick it to type your own margins."
+            ) if has_row else tr(
+                "Filled from the built-in values for this instrument and "
+                "paper, because “Use instrument margins” is ticked and your "
+                "Instrument Limits row is not set. The chart is built from "
+                "exactly these numbers. Untick it to type your own margins."
+            )) if same else tr(
+                "Saved with this chart: these margins are not your current "
+                "Instrument Limits row for this instrument and paper, and the "
+                "chart is built from them. Untick and tick “Use instrument "
+                "margins” again to copy the row. Measured from Preview warns "
+                "where a margin is below your instrument's minimum.")
         for k in ("t", "r", "b", "l"):
             self.margins[k].setEnabled(not on)
-            self.margins[k].setToolTip(tr(
-                "Locked to your instrument's minimum margins because "
-                "“Use instrument margins” is ticked. Untick it to type your "
-                "own margins.") if on else "")
+            self.margins[k].setToolTip(tip)
         # The clip-border width is NOT one of the four page margins, so
         # "Use instrument margins" must never lock it — you can always change
         # the clip-border width (Knut).
@@ -7206,7 +7265,51 @@ class LayoutOptionsPanel(QWidget):
 
     def _check_margin_room(self) -> None:
         self._margin_room = self._margin_room_problem()
+        self._barbieri_caps = self._barbieri_cap_flags()
         self._update_clip_margin_conflict()
+
+    def _barbieri_cap_flags(self) -> "dict[str, str]":
+        """The margin boxes a Barbieri chart builds wider than they say,
+        with the reason (Gateway reads at most 99 patches across and down;
+        `workflow.barbieri.chart.cap_margin_needs`), by box key. Empty for
+        every other instrument and with the Barbieri Beta off (lessons audit
+        2026-12-04, F5: the build said it only in the warning line)."""
+        if not getattr(self, "_barbieri_support", False):
+            return {}
+        try:
+            if self.instr is None or self.instr.currentData() != "B100XY":
+                return {}
+            from workflow.barbieri.chart import (cap_margin_needs, letters_fit,
+                                                 letters_fit_text)
+            from core.i18n import decimal_text
+            _kw = self.get_recipe().build_kwargs()
+            needs = cap_margin_needs(_kw)
+            fit = letters_fit(_kw)
+        except Exception:      # noqa: BLE001 - a notice, never a blocker
+            return {}
+        out: dict = {}
+        if fit is not None and not fit["fits"]:
+            # the strip letters and their line reach the first row (S2)
+            out["t"] = letters_fit_text(fit)
+        for k, (n, cap, extra) in needs.items():
+            mm = decimal_text(f"{extra:.1f}")
+            if k == "r":
+                out[k] = tr(
+                    "Barbieri Gateway reads at most {cap} patches across a "
+                    "page. This page would hold {n}, so the patches end "
+                    "{mm} mm further from the right edge than this margin "
+                    "says, and that strip of the page stays empty. Make the "
+                    "patches larger or the page narrower to use it."
+                ).format(cap=cap, n=n, mm=mm)
+            else:
+                out[k] = tr(
+                    "Barbieri Gateway reads at most {cap} patches down a "
+                    "page. This page would hold {n}, so the patches end "
+                    "{mm} mm further from the bottom edge than this margin "
+                    "says, and that strip of the page stays empty. Make the "
+                    "patches larger or the page shorter to use it."
+                ).format(cap=cap, n=n, mm=mm)
+        return out
 
     def _apply_margin_room_flags(self) -> None:
         """Outline the margin boxes that leave no room for a patch, with the
@@ -7226,6 +7329,13 @@ class LayoutOptionsPanel(QWidget):
             # the i1iO's clip border and its brackets need more than Top
             # (review S2, `_update_clip_margin_flags`)
             self._set_field_conflict(margins["t"], top_text)
+        caps = getattr(self, "_barbieri_caps", None) or {}
+        for k, text in caps.items():
+            # the Barbieri's 99 across and down widen these edges in the
+            # build: said on the box itself (F5); never on a greyed box
+            box = margins.get(k)
+            if box is not None and box.isEnabled():
+                self._set_field_conflict(box, text)
         problem = getattr(self, "_margin_room", None)
         if not problem:
             return
@@ -8772,10 +8882,22 @@ class LayoutOptionsPanel(QWidget):
         has_bold, has_italic = font_supports(combo.currentData() or "")
         bold.setEnabled(has_bold)
         italic.setEnabled(has_italic)
+        # A GREYED BOX SAYS WHY (lessons audit 2026-12-04, F8): "Italic" was
+        # greyed for every bundled typeface with an empty tooltip.
+        bold.setToolTip("" if has_bold else tr(
+            "This typeface has no bold style, so “Bold” cannot be used with "
+            "it. Choose another typeface under “Font” to print in bold."))
+        italic.setToolTip("" if has_italic else tr(
+            "This typeface has no italic style, so “Italic” cannot be used "
+            "with it. Choose another typeface under “Font” to print in "
+            "italics."))
         if not has_bold:
             bold.setChecked(False)
         if not has_italic:
             italic.setChecked(False)
+        # what an instrument greys for itself stays greyed, with its reason
+        if getattr(self, "_isis_saved", None) is not None:
+            self._isis_call("_isis_hold_greyed")
 
     @staticmethod
     def _populate_font_combo(combo) -> None:
@@ -9502,8 +9624,20 @@ class LayoutOptionsPanel(QWidget):
             if not prev:
                 self._refresh_clip_preview()
 
-    def set_recipe(self, r: LayoutRecipe) -> None:
+    def set_recipe(self, r: LayoutRecipe, *,
+                   fill_instrument_margins: bool = False) -> None:
         """Load *r* into every control, redrawing the clip preview once.
+
+        A ticked "Use instrument margins" KEEPS THE RECIPE'S OWN NUMBERS
+        (lessons audit 2026-12-04, F4, Basti: every instrument, as the i1iO
+        since 4.3.89): the boxes are what the chart was saved with and what
+        the build uses, and a load never refills them by itself (review S3:
+        no guess from the numbers). *fill_instrument_margins* is said by the
+        caller for a load that starts a new chart (the layout preset of
+        Preferences > Chart Layout, Reset, the saved defaults, a person
+        switching back to an instrument, a recipe moved onto another
+        instrument or paper): then the boxes are the Preferences >
+        Instrument Limits row, as before.
 
         Loading touches ~60 controls, and each change used to redraw the strip —
         three surviving redraws even after the `_loading` guard, because
@@ -9565,7 +9699,11 @@ class LayoutOptionsPanel(QWidget):
                     r, _said = with_own_sizes(r)
                     if _said:
                         self.notice.emit(_said)
-                self._set_recipe_impl(r)
+                self._fill_instr_on_load = bool(fill_instrument_margins)
+                try:
+                    self._set_recipe_impl(r)
+                finally:
+                    self._fill_instr_on_load = False
                 self._i1io_label_wish = (None, None)     # the recipe's own
                 self._hold_fd9_greying()          # review r1 F5
                 # a loaded recipe's margins are its own: they are raised to
@@ -9767,7 +9905,14 @@ class LayoutOptionsPanel(QWidget):
                 _tick = bool(getattr(r, "use_instrument_margins", False))
             self.use_instr_margins.setChecked(_tick)
             self.use_instr_margins.blockSignals(False)
-            self._sync_instr_margins()     # fill from thresholds when ticked
+            # A LOADED CHART KEEPS ITS NUMBERS (F4): filled from the row only
+            # when this load is the app's own starting point
+            self._keeping_loaded_margins = not getattr(
+                self, "_fill_instr_on_load", False)
+            try:
+                self._sync_instr_margins()
+            finally:
+                self._keeping_loaded_margins = False
         self._border = r.border        # preserve base margin across the round-trip
         self.dpi.setValue(r.dpi)
         self.nolimit.setChecked(r.nolimit)
@@ -10035,32 +10180,18 @@ class LayoutOptionsPanel(QWidget):
         r.margin_left = self.margins["l"].value()
         if hasattr(self, "use_instr_margins"):
             r.use_instrument_margins = self.use_instr_margins.isChecked()
-            # THE GREYED BOXES DO NOT COUNT (4.3.57, item 38, seen on screen):
-            # with the tick on, the four boxes are disabled and say they are
-            # locked to the instrument's margins, but a value written into
-            # them anyway (a preset or restore that sets them, a driver) went
-            # straight into the chart. The tick is the person's choice, so the
-            # recipe takes what the tick stands for, from the same lookup that
-            # fills the boxes.
-            # Not the FD-9: its greyed margins are its own (the top one
-            # follows the patch height), written by its own code.
-            # Not the i1iO either: its boxes ARE what the build uses (filled
-            # from the row when a person ticks, kept as saved on a load,
-            # review S1), so the recipe takes the boxes.
-            if (r.use_instrument_margins and r.instrument not in ("FD9", "IO2")
-                    and getattr(self, "_threshold_lookup", None) is not None
-                    and not getattr(self, "_i1io_instr_busy", False)):
-                # ...and EXACTLY as the boxes show it (fix round, review F1):
-                # the raw lookup is not what a box can hold (SpectroScan left
-                # 11.249333 shows as 11.2, CR30 14.466667 as 14.5), and 4.3.56
-                # built the box's value. Each value goes through its own box's
-                # rounding and range, so the chart is what the boxes say.
-                want = {k: self._as_box_shows(k, v) for k, v in
-                        self._instrument_margins_now().items()}
-                r.margin_top = want.get("t", r.margin_top)
-                r.margin_right = want.get("r", r.margin_right)
-                r.margin_bottom = want.get("b", r.margin_bottom)
-                r.margin_left = want.get("l", r.margin_left)
+            # THE BOXES ARE THE MARGINS, for every instrument (lessons audit
+            # 2026-12-04, F4, Basti), as for the i1iO since 4.3.89. Until then
+            # a ticked chart was built from today's Preferences row whatever
+            # the greyed boxes showed (4.3.57, item 38), so the boxes could
+            # say one thing while the chart used another, and a chart saved
+            # with an older row was laid out on the new one when it was
+            # opened. Under the tick the boxes are written only by the copy
+            # of the row (`_sync_instr_margins`: a person's tick, instrument,
+            # paper, or a changed row in Preferences) and by a load, which
+            # keeps the numbers its chart was saved with (`set_recipe`); the
+            # Extra-high seed and the Barbieri's starting margins leave a
+            # ticked box alone. Not the FD-9: its greyed margins are its own.
         # Preserve the chart's base margin (printtarg -m; drives the clip-holder
         # width lbord = clip_width − border). The panel has no separate control
         # for it, so re-deriving it from min(margins) silently changed it on a

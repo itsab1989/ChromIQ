@@ -271,6 +271,122 @@ def _cap_columns(kw: dict, notes: list) -> dict:
     return out
 
 
+def cap_margin_needs(kw: dict) -> "dict[str, tuple[int, int, float]]":
+    """The page margins Gateway's 99 makes wider than the boxes say, by edge:
+    ``{"r": (columns that would fit, 99, extra mm), "b": (rows ..., 99,
+    extra mm)}``, only for an edge that is affected. The build already does
+    it (`_cap_columns`, the engine's ``mxpprow``); this is what the margin
+    boxes show it with (lessons audit 2026-12-04, F5). Nothing is built."""
+    from workflow.layout_engine import instruments
+    out: dict = {}
+    cap = int(F.MAX_PER_SIDE.value)
+    try:
+        fixed = fixed_build_kwargs(kw)
+        g = instruments.geom_from_build_kwargs(fixed)
+    except Exception:   # noqa: BLE001 - a notice, never a failure
+        return out
+    for note in fixed.get(NOTES_KEY, ()):
+        if note[0] == "columns":
+            out["r"] = (int(note[1]), cap,
+                        (int(note[1]) - cap) * float(g.rrsp))
+    rows = _rows_that_would_fit(kw)
+    if rows > cap:
+        pitch = float(g.plen) + float(g.pspa or 0.0)
+        out["b"] = (int(rows), cap, (rows - cap) * pitch)
+    return out
+
+
+def letters_fit(kw: dict, columns: "int | None" = None) -> "dict | None":
+    """Whether the strip letters and their line fit above the patch grid
+    (lessons review 2026-12-04, S2: at Line distance 2.0 the line ran onto
+    the first row). The letters hang from the top text distance
+    (`geometry.strip_label_leader_top_mm`, the margins are the law on this
+    chart) and must end, with their line and `geometry.
+    LABEL_INK_CLEARANCE_MM` of white, above the grid. With Size "auto" the
+    letters are set smaller until they do, never below the engine's
+    legibility floor; a typed size is kept.
+
+    ``{"size": mm to draw at, "auto": bool, "fits": bool, "end": mm where
+    the line (or the letters) end from the paper's top, "top": mm where
+    the patches begin}``, or None with the letters off."""
+    if not kw.get("draw_indicators"):
+        return None
+    from workflow.layout_engine import geometry, instruments, papers
+    from workflow.layout_engine import permutation
+    from workflow.layout_engine import raster as R
+    try:
+        fixed = fixed_build_kwargs(kw)
+        g = instruments.geom_from_build_kwargs(fixed)
+        if columns is None:
+            w, h = papers.dimensions_mm(kw.get("paper") or "A4")
+            lay = geometry.compute(g, w, h, 1_000_000)
+            columns = (lay.patches_per_page // lay.steps_in_pass
+                       if lay.steps_in_pass else 1)
+        label = permutation.make_labeller(str(
+            kw.get("strip_pattern") or permutation.DEFAULT_STRIP_PATTERN))
+        text = "".join(sorted({c for i in range(max(1, int(columns)))
+                               for c in label(i + 1)})) or "A"
+    except Exception:   # noqa: BLE001 - a check, never a failure
+        return None
+    dpi = int(kw.get("dpi") or 300)
+    mm2px = dpi / 25.4
+    fam = kw.get("indicator_font") or R.DEFAULT_INDICATOR_FONT
+    bold, ital = bool(kw.get("indicator_bold")), bool(kw.get("indicator_italic"))
+    rot = int(kw.get("indicator_rotation") or 0) % 360
+    rule = 0.0
+    if kw.get("underline_mode", "off") in ("segments", "cycle", "black",
+                                           "colored"):
+        rule = (max(0.0, float(kw.get("underline_gap_mm") or 0.0))
+                + max(1, round(float(kw.get("underline_thickness_mm") or 0.5)
+                               * mm2px)) / mm2px)
+    lead = (geometry.strip_label_leader_top_mm(g)
+            + float(kw.get("strip_label_offset_mm") or 0.0))
+    top = float(g.margin_t) + float(getattr(g, "offset_y", 0.0) or 0.0)
+    clear = float(geometry.LABEL_INK_CLEARANCE_MM)
+
+    def end_at(size_mm: float) -> float:
+        px = max(6, round(size_mm * mm2px))
+        font = R._font(px, fam, bold, ital)
+        spc = max(1, round(px * R.INDICATOR_LETTER_SPACING))
+        band = (R._indicator_tile(text, font, spc, rot).height
+                if rot in (90, 270) else px)
+        ink = R._label_ink_bottom(text, font, spc, rot, band)
+        return lead + ink / mm2px + rule
+
+    asked = float(kw.get("indicator_size_mm") or 0.0)
+    auto = asked <= 0
+    size = asked if not auto else R.effective_indicator_size_mm(
+        g, dpi, fam, 0.0)
+    if auto:
+        floor = float(R.INDICATOR_MIN_LEGIBLE_MM)
+        while size > floor + 1e-9 and end_at(size) + clear > top + 1e-9:
+            size = max(floor, round(size - 0.1, 2))
+    end = end_at(size)
+    return {"size": size, "auto": auto, "fits": end + clear <= top + 1e-9,
+            "end": end, "top": top}
+
+
+def letters_fit_text(fit: dict) -> str:
+    """The warning when the letters and their line do not fit (translated):
+    with some white left, how much; with none, that they touch or overlap."""
+    from workflow.layout_engine import geometry
+    white = float(fit["top"]) - float(fit["end"])
+    if white > 0.05:
+        return tr("The strip letters and their line reach {end} mm from the "
+                  "top edge of the paper, and the patches begin at {top} mm, "
+                  "which leaves only {white} mm of white between them where "
+                  "{need} mm is needed. Make the top margin larger, “Line "
+                  "distance” smaller or the letters smaller.").format(
+            end=_mm_text(fit["end"], 1), top=_mm_text(fit["top"], 1),
+            white=_mm_text(white, 1),
+            need=_mm_text(geometry.LABEL_INK_CLEARANCE_MM, 1))
+    return tr("The strip letters and their line reach {end} mm from the top "
+              "edge of the paper, and the patches begin at {top} mm, so they "
+              "touch or overlap the first row. Make the top margin larger, "
+              "“Line distance” smaller or the letters smaller.").format(
+        end=_mm_text(fit["end"], 1), top=_mm_text(fit["top"], 1))
+
+
 def _rows_that_would_fit(kw: dict) -> int:
     """Rows a page of *kw* would hold without Gateway's 99 (0 if unknown)."""
     from dataclasses import replace as _rp
@@ -316,6 +432,9 @@ def option_notes(kw: dict, widest: "int | None" = None,
         rows = _rows_that_would_fit(kw)
         if rows > cap:
             out.append(tr(_mm._BARBIERI_ROW_CAP).format(rows=rows, cap=cap))
+    fit = letters_fit(kw, widest)
+    if fit is not None and not fit["fits"]:
+        out.append(letters_fit_text(fit))
     head = head_of(kw.get(HEAD_KEY))
     smallest = min(float(fixed["patch_w"]), float(fixed["patch_h"]))
     need = head.aperture_mm + 2 * F.EDGE_ALLOWANCE_MM.value
