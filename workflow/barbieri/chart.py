@@ -367,7 +367,19 @@ def letters_fit(kw: dict, columns: "int | None" = None) -> "dict | None":
 
 
 def letters_fit_text(fit: dict) -> str:
-    """The warning when the letters and their line do not fit (translated)."""
+    """The warning when the letters and their line do not fit (translated):
+    with some white left, how much; with none, that they touch or overlap."""
+    from workflow.layout_engine import geometry
+    white = float(fit["top"]) - float(fit["end"])
+    if white > 0.05:
+        return tr("The strip letters and their line reach {end} mm from the "
+                  "top edge of the paper, and the patches begin at {top} mm, "
+                  "which leaves only {white} mm of white between them where "
+                  "{need} mm is needed. Make the top margin larger, “Line "
+                  "distance” smaller or the letters smaller.").format(
+            end=_mm_text(fit["end"], 1), top=_mm_text(fit["top"], 1),
+            white=_mm_text(white, 1),
+            need=_mm_text(geometry.LABEL_INK_CLEARANCE_MM, 1))
     return tr("The strip letters and their line reach {end} mm from the top "
               "edge of the paper, and the patches begin at {top} mm, so they "
               "touch or overlap the first row. Make the top margin larger, "

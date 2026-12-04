@@ -7031,11 +7031,21 @@ class LayoutOptionsPanel(QWidget):
                    for k, v in self._instrument_margins_now().items()}
             same = all(abs(self.margins[k].value() - v) < 0.05
                        for k, v in row.items())
-            tip = tr(
+            try:
+                _i, _pp = self._current_instrument_paper()
+                has_row = bool(self._threshold_lookup(_i, _pp))
+            except Exception:      # noqa: BLE001 - a tooltip, never a blocker
+                has_row = True
+            tip = (tr(
                 "Filled from your Instrument Limits row because “Use "
                 "instrument margins” is ticked, and the chart is built from "
                 "exactly these numbers. Untick it to type your own margins."
-            ) if same else tr(
+            ) if has_row else tr(
+                "Filled from the built-in values for this instrument and "
+                "paper, because “Use instrument margins” is ticked and your "
+                "Instrument Limits row is not set. The chart is built from "
+                "exactly these numbers. Untick it to type your own margins."
+            )) if same else tr(
                 "Saved with this chart: these margins are not your current "
                 "Instrument Limits row for this instrument and paper, and the "
                 "chart is built from them. Untick and tick “Use instrument "

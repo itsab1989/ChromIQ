@@ -384,3 +384,20 @@ def test_the_layout_preset_status_counts_ticked_margins(qapp, tmp_path):
     finally:
         tab.close()
         tab.deleteLater()
+
+
+def test_the_greyed_tooltip_names_where_the_numbers_come_from(qapp):
+    """Re-check: with no row stored the boxes hold the built-in values and
+    say so; with a row they say it is the row."""
+    rows = {}
+    p = _panel(None)
+    p.set_threshold_lookup(lambda i, pp: dict(rows[i]) if i in rows else None)
+    _pick(p, "XRISIS")
+    p.use_instr_margins.setChecked(False)
+    p.use_instr_margins.setChecked(True)
+    assert "built-in values" in p.margins["t"].toolTip()
+    rows["XRISIS"] = {"T": 12.0, "R": 7.0, "B": 9.0, "L": 4.0}
+    p.use_instr_margins.setChecked(False)
+    p.use_instr_margins.setChecked(True)
+    assert "your Instrument Limits row" in p.margins["t"].toolTip()
+    assert "built-in" not in p.margins["t"].toolTip()

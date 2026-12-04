@@ -394,3 +394,14 @@ def test_isis_underline_keeps_the_line_distance_from_the_ink(rot, dpi):
                         got = (yl - (deepest if rot == 0 else inkb)) / s
                         worst = max(worst, abs(got - gap))
     assert worst <= 0.1, worst
+
+
+def test_the_fit_warning_says_what_is_left():
+    """Re-check: with white left but under 0.5 mm the warning says how much;
+    with none it says the letters touch or overlap the first row."""
+    from workflow.barbieri.chart import letters_fit_text
+    near = letters_fit_text({"end": 9.8, "top": 10.0})
+    assert "only 0.2 mm of white" in near and "0.5 mm is needed" in near
+    assert "touch or overlap" not in near
+    over = letters_fit_text({"end": 10.3, "top": 10.0})
+    assert "touch or overlap the first row" in over
