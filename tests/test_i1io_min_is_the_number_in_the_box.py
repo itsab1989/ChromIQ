@@ -57,7 +57,7 @@ def test_the_min_is_what_the_boxes_show(chart_tab, tmp_path, change):
     tab, _s = chart_tab
     panel = _panel(tab)
     rec = panel.get_recipe()
-    assert rec.i1io_rules == 1
+    assert rec.i1io_rules == 2   # rule 2 since Knut's check of 4.3.90
     rec = replace(rec, **change)
     got = _min_landscape(tab, _write_chart(tmp_path, rec))
     assert got == (16.0, 12.0, 15.0, 21.0) == _boxes(panel)

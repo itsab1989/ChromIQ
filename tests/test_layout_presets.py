@@ -84,6 +84,7 @@ def test_all_fields_persist_through_named_dict(instrument):
         clip_image_rotation=90, clip_image_scale=140.0,
         clip_image_offset_x_mm=2.5, clip_image_offset_y_mm=-3.5,
         clip_flip_180=True, clip_side="right", clip_text_size_mm=4.5,
+        clip_text_align="top", clip_text_rule=1,
         clip_border_free_space=False, row_indicator_rotation=90,
         avoid_dark_light_neighbours=True,
         text_edge_mm=5.0, text_edge_top_mm=6.0, text_edge_clip_mm=7.0,

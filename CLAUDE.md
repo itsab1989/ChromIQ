@@ -169,7 +169,7 @@ it simply cannot be read as a test failure, and cannot be a pass.
 | what you see | what it is |
 |---|---|
 | `Fatal Python error: …` and `[gwN] node down` | a worker DIED. The banner fires, the run exits non-zero, and any test in the FAILED list is a bystander — re-run it alone before believing it |
-| `Timeout (0:0X:XX)!` then a thread dump, and the run goes on | `faulthandler_timeout` on a test that was merely slow. Harmless. No banner, no failure |
+| `Timeout (0:0X:XX)!` then a thread dump, and the run goes on | before 2026-12-04: `faulthandler_timeout` (300 s) on a test that was merely slow. Since then that timer is at 960 s and ENDS the worker, so this line no longer occurs from it (see next row) |
 | `Timeout` then a thread dump, then `[gwN] node down` | a stuck test (or a failed test's stuck teardown) was ENDED by a watchdog. The banner fires and the run is red; the dump names the blocked frame |
 
 A reviewer read the second as the first, in a GREEN run, and reported that "the
@@ -179,6 +179,13 @@ in the suite is `test_engine_v2_options.py::test_spectral_physics_flag_runs_chal
 at **83 s**, so 90 left it seven seconds of headroom and the dump fired on any
 loaded run — 7 of the 20 gate logs on disk. 300 is 3.6x the slowest test and
 still names a genuine hang inside five minutes.
+
+**SINCE 2026-12-04 IT IS 960 s WITH `faulthandler_exit_on_timeout = true`.** The
+4.3.91 gate hung in a GIL/Qt-mutex deadlock: pytest-timeout's thread needs the
+GIL and never fired, while faulthandler's C timer (no GIL) printed its 300 s
+dump and let the worker sit. Now that timer comes just after pytest-timeout's
+900 s and ends the worker: dump, `[gwN] node down`, banner, red
+(`tests/test_a_dead_worker_is_never_a_green_gate.py` pins it; pytest >= 9.0).
 
 **AND THE CRASH WAS OURS, IN SHIPPED CODE.** `ui/fade_scroll.py` connected a
 scroll bar's `rangeChanged` to a lambda capturing `self`. PyQt6 6.11 faults
@@ -214,6 +221,20 @@ automatic collection on in app code**; code that holds it off for a while
 restores only what it found (`core/sound.py`, `workflow/preset_layout.py`), and a test that must measure CPython's own collector
 asks for the `automatic_gc` fixture. `tests/test_b8_1392_no_collection_inside_
 event_delivery.py` keeps it that way.
+
+**A WORKER QOBJECT IS NEVER DESTROYED ON ITS QTHREAD (the 4.3.91 gate hang,
+2026-12-04).** `thread.finished.connect(worker.deleteLater)` destroyed the Auto
+align worker on the worker thread; Qt then calls the sip QThread's
+`disconnectNotify` while holding a pooled signal/slot mutex, and sip asks for
+the GIL. The GUI thread held the GIL in a gc_guard collection that was deleting
+an older dialog and waited on the same pooled mutex: a deadlock that
+pytest-timeout (a Python thread) could not end. End the worker's `run` with
+`self.moveToThread(gui_thread)` and drop it on the GUI thread after
+`thread.wait()`; dropping it without moving it home leaks it.
+`tests/test_a_thread_worker_dies_on_the_gui_thread.py` keeps it that way.
+Likely also the unexplained end-of-gate stalls of 4.3.70 and 4.3.79 (not
+proven). The CR30 bridge (`workflow/cr30/measure_bridge.py::_reap`) has the same
+pattern with a narrow race and is queued, not changed (hardware path).
 
 `pytest.ini` scopes collection to `tests/` (via `testpaths`). Without it a
 bare `pytest` recurses into `.venv/` and — with `pytest-qt` active —

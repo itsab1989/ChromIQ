@@ -86,7 +86,12 @@ def test_the_rows_built_in_values_are_a_default_charts_margins():
     assert (row["T"], row["R"], row["B"], row["L"]) == (16.0, 12.0, 15.0, 21.0)
     assert C.base_margins_landscape_mm() == (16.0, 12.0, 15.0, 21.0)
     from core.settings import i1io_row_upright
-    assert i1io_row_upright(row) == {"T": 12.0, "R": 15.0, "B": 21.0, "L": 16.0}
+    up = i1io_row_upright(row)
+    assert {k: up[k] for k in "TRBL"} == {"T": 12.0, "R": 15.0, "B": 21.0, "L": 16.0}
+    # …and the row for honeycomb charts (Knut's check of 4.3.90, point 9): read
+    # patch by patch, no blank paper before and after the strips
+    assert (row["hex"]["T"], row["hex"]["R"], row["hex"]["B"], row["hex"]["L"]) == \
+        C.base_margins_hex_landscape_mm() == (16.0, 6.0, 6.0, 12.0)
 
 
 @pytest.mark.parametrize("paper", _papers())
@@ -99,11 +104,13 @@ def test_the_row_is_copied_whatever_the_options(paper):
     of the margin and the band, as on every chart)."""
     from workflow.i1io import chart as C
     from workflow.i1io import table_facts as F
-    base = C.base_margins_mm()
     for name, extra in OPTIONS.items():
         kw = _kw(paper, **extra)
         got = C.instrument_margins_mm(kw, {})
         page_h = C.page_height_of(kw)
+        # a honeycomb takes its own row (Knut's check of 4.3.90, point 9)
+        base = (C.base_margins_hex_mm() if C.hex_clear_of(kw)
+                else C.base_margins_mm())
         want = list(base)
         if page_h is not None:
             want[0], want[2] = F.run_ends_mm(page_h, base[0], base[2],
@@ -265,6 +272,8 @@ def test_square_patches_in_the_printers_edge_are_said():
 
 
 def test_brackets_in_the_printers_edge_are_refused_square_and_honeycomb():
+    """A chart of rule 0 or 1 builds as it was built: refused as 4.3.90 refused it
+    (the review of 4.3.91, S2)."""
     from workflow.i1io import chart as C
     with pytest.raises(C.I1ioSheetRefused) as e:
         _checks(_kw(margins=(12.0, 4.0, 21.0, 16.0)))
@@ -273,6 +282,18 @@ def test_brackets_in_the_printers_edge_are_refused_square_and_honeycomb():
     with pytest.raises(C.I1ioSheetRefused) as e:
         _checks(_kw(margins=(1.0, 15.0, 12.0, 16.0), i1io_hex=True))
     assert str(e.value) == _said("_I1IO_HEX_BRACKET_IN_PRINTER_EDGE", page=1, mm="5")
+
+
+def test_brackets_in_the_printers_edge_are_said_on_rule_2_square_and_honeycomb():
+    """Basti's ruling Q4 of 2026-12-04 (Knut's check of 4.3.90, point 9): on a
+    chart of rule 2 the edge is the printer's, not the table's, so a bracket
+    inside it is a warning that names the margin box to make larger."""
+    warn = _checks(_kw(margins=(12.0, 4.0, 21.0, 16.0), i1io_rules=2))
+    said = [w for w in warn if "set as your printer's unprinted edge" in w]
+    assert said and all("{" not in w for w in said)
+    warn = _checks(_kw(margins=(1.0, 15.0, 12.0, 16.0), i1io_hex=True, i1io_rules=2))
+    assert any("“Top”" in w or "“Right”" in w for w in warn
+               if "set as your printer's unprinted edge" in w)
 
 
 def test_a_lowered_margin_is_said_in_the_log():

@@ -2535,6 +2535,46 @@ class NoScrollComboBox(QComboBox):
         else:
             event.ignore()
 
+    def showPopup(self) -> None:  # noqa: N802 (Qt override)
+        grey_disabled_items(self)
+        super().showPopup()
+
+
+#: The data role a greyed entry's colour is written under by
+#: :func:`grey_disabled_items`, so it is taken off again when the entry is
+#: enabled and never touches a colour somebody else set.
+_GREYED_MARK_ROLE = int(Qt.ItemDataRole.UserRole) + 0x6E7
+
+
+def grey_disabled_items(combo) -> None:
+    """Give every DISABLED entry of *combo*'s list the palette's disabled
+    text colour, and take it off an entry that is enabled again.
+
+    Knut, 2026-12-04 (point 3, on 4.3.90): the i1iO's greyed "Left" and
+    "Right" under the clip border's Side were still drawn in full black. The
+    4.3.89 style-sheet rule (``QComboBox::item:disabled``) does not reach a
+    combo that carries its own style sheet, which every NoScrollComboBox does
+    (`_input_bg_qss`); measured on screen. The colour is written into the
+    entry itself, which every delegate honours."""
+    from PyQt6.QtGui import QBrush, QPalette
+    model = combo.model()
+    if model is None:
+        return
+    grey = combo.palette().color(QPalette.ColorGroup.Disabled,
+                                 QPalette.ColorRole.Text)
+    for row in range(model.rowCount()):
+        idx = model.index(row, combo.modelColumn())
+        if not idx.isValid():
+            continue
+        enabled = bool(model.flags(idx) & Qt.ItemFlag.ItemIsEnabled)
+        ours = bool(model.data(idx, _GREYED_MARK_ROLE))
+        if not enabled and not ours:
+            model.setData(idx, QBrush(grey), Qt.ItemDataRole.ForegroundRole)
+            model.setData(idx, True, _GREYED_MARK_ROLE)
+        elif enabled and ours:
+            model.setData(idx, None, Qt.ItemDataRole.ForegroundRole)
+            model.setData(idx, False, _GREYED_MARK_ROLE)
+
 
 class ElidingComboBox(NoScrollComboBox):
     """A combo whose MINIMUM width is a few characters, not its longest item.

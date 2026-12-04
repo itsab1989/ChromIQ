@@ -32,6 +32,15 @@ def test_the_box_starts_at_what_the_build_uses(qapp, qtbot):
     qtbot.addWidget(p)
     other_min = p.clip_width.minimum()
     p.instr.setCurrentIndex(p.instr.findData("IO2"))
+    # a chart begun now is of rule 2 (Knut's check of 4.3.90, point 5; Basti's
+    # ruling Q3): as narrow as on every other chart, 10 mm
+    from workflow.i1io.table_facts import CLIP_MIN_RULE2_MM
+    assert p.clip_width.minimum() == CLIP_MIN_RULE2_MM
+    p.clip_width.setValue(8.0)
+    assert p.clip_width.value() == CLIP_MIN_RULE2_MM
+    # …an older save keeps the 20 mm its build uses
+    from dataclasses import replace
+    p.set_recipe(replace(p.get_recipe(), i1io_rules=1))
     assert p.clip_width.minimum() == CLIP_MIN_MM.value
     p.clip_width.setValue(12.0)
     assert p.clip_width.value() == CLIP_MIN_MM.value

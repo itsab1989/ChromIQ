@@ -478,6 +478,10 @@ def build_chart(
     clip_image_offset_x: float = 0.0,
     clip_image_offset_y: float = 0.0,
     clip_flip_180: bool = False,
+    #: Knut's check of 4.3.90, points 6 and 8 (`LayoutRecipe.clip_text_align`,
+    #: `clip_text_rule`): absent on every chart that does not use them
+    clip_text_align: str = "",
+    clip_text_rule: int = 0,
     # False only for a recipe saved before 4.3.14: the clip border keeps
     # 4.3.13's rules (`instruments.old_clip_border_rule`).
     clip_border_free_space: bool = True,
@@ -607,6 +611,8 @@ def build_chart(
     i1io_letter_column: bool = False,
     i1io_numbers_clear_mm: "float | None" = None,
     i1io_clip_floor_is_width: bool = False,
+    #: rule 2 (Knut's check of 4.3.90): the patch numbers next to the patches
+    i1io_numbers_hug: bool = False,
     sheet_text_bottom_mm: "float | None" = None,
     #: Private: set only by `_build_left` (an i1iO chart with its strip labels
     #: on the left, decision B3): the pages are drawn upright, as 4.3.83 drew
@@ -702,11 +708,19 @@ def build_chart(
             (_i1io_chart.LETTER_COLUMN_KEY, i1io_letter_column or None),
             (_i1io_chart.NUMBERS_CLEAR_KEY, i1io_numbers_clear_mm),
             (_i1io_chart.CLIP_FLOOR_IS_WIDTH_KEY, i1io_clip_floor_is_width or None),
+            (_i1io_chart.NUMBERS_HUG_KEY, i1io_numbers_hug or None),
             ("sheet_text_bottom_mm", sheet_text_bottom_mm),
             ("i1io_rules", int(i1io_rules) or None),
             # "Prioritise chart area" is a rule-1 layout of the i1iO (Knut,
             # answer 3); a 4.3.83 chart was always patch-first
-            ("layout_mode", layout_mode if int(i1io_rules or 0) >= 1 else None))
+            ("layout_mode", layout_mode if int(i1io_rules or 0) >= 1 else None),
+            # rule 2 (Knut's check of 4.3.90, point 2): a honeycomb laid out
+            # "Prioritise chart area" follows the calculation method
+            *((("area_method", area_method), ("area_min_patch", area_min_patch),
+               ("area_cols", area_cols), ("area_rows", area_rows),
+               # …and its clip border may run along the bottom (point 3)
+               ("clip_side", clip_side))
+              if int(i1io_rules or 0) >= 2 else ()))
             if v is not None}
         _asked = {
             "paper": paper, _i1io_chart.LIMITS_KEY: i1io_limits,
@@ -770,6 +784,9 @@ def build_chart(
                     _tr(_mm._I1IO_PIECES_PIXELS))
             # inches: the paper code holds the size, which is what is divided
             page_size = _page_px = None
+        # what Manual asked for the layout summary: rule 2 prints it on the
+        # bottom line with the Sheet text (Knut's check of 4.3.90, point 3)
+        _i1io_stamp_asked = bool(stamp_command)
         (patch_w, patch_h, pscale, sscale, spacer_on, spacer_mode,
          spacer_width, inter_patch, strip_gap, edge_spacers, margins,
          use_instrument_margins, layout_mode, patch_area_align,
@@ -1207,7 +1224,8 @@ def build_chart(
         # The table must be able to read this layout at all: refused BEFORE
         # anything is written (and again below if calibration ramps re-lay it).
         _i1io_chart.check_sheet(geom, layout, w_mm, h_mm,
-                                        brackets=_i1io_marked)
+                                        brackets=_i1io_marked,
+                                        landscape=bool(_landscape_pages))
 
     def _refuse_off_sheet(geom_now, layout_now) -> None:
         # NOTHING OFF THE PAPER, SAID IN WORDS (4.3.57, limits round 2): the
@@ -1272,7 +1290,8 @@ def build_chart(
                 _refuse_unreadable_patterns(layout)
                 if _i1io:
                     _i1io_chart.check_sheet(geom, layout, w_mm, h_mm,
-                                        brackets=_i1io_marked)
+                                        brackets=_i1io_marked,
+                                        landscape=bool(_landscape_pages))
                 _refuse_off_sheet(geom, layout)
                 if _isis:
                     _isis_sheet = _isis_check(layout, len(target.patches))
@@ -1348,7 +1367,8 @@ def build_chart(
         _i1io_narrow = _i1io_chart.narrow_strip_notes(
             geom, layout, w_mm, h_mm, _i1io_marked, _i1io_pages)
         _i1io_warnings = list(_i1io_chart.check_sheet(
-            geom, layout, w_mm, h_mm, brackets=_i1io_pages))
+            geom, layout, w_mm, h_mm, brackets=_i1io_pages,
+            landscape=bool(_landscape_pages)))
         # 4.3.57 (item 30): pages aimed at corner patches that lie close
         _i1io_warnings += _i1io_chart.corner_warnings(geom, layout, w_mm, h_mm,
                                                       _i1io_pages)
@@ -1497,10 +1517,22 @@ def build_chart(
         if int(i1io_limits or 0) >= _i1io_chart.LIMITS_NOW:
             _ctx[_i1io_chart.LOGO_CTX] = True
             _ctx[_i1io_chart.NOTES_CTX] = str(i1io_notes or "")
-    stamp_text = (stamp_summary_line(instrument, paper, dpi,
-                                     layout.total_patches, seed,
-                                     randomize=randomize)
+    _summary_line = stamp_summary_line(instrument, paper, dpi,
+                                       layout.total_patches, seed,
+                                       randomize=randomize)
+    stamp_text = (_summary_line
                   if (stamp_command or (_isis and _isis_stamp)) else "")
+    if (_i1io and int(i1io_rules or 0) >= 2
+            and _i1io_stamp_asked):
+        # RULE 2 OF THE i1iO (Knut's check of 4.3.90, point 3; Basti's ruling
+        # Q1): "Stamp layout summary along the bottom" is printed on the
+        # bottom line, after the Sheet text, where the i1iO prints its text
+        # (the engine's own bottom line would land on the strip letters of
+        # the turned page)
+        # the i1iO's sheet is the landscape page (its notes say so too)
+        _summary = _summary_line.replace(" portrait", " landscape")
+        _i1io_sheet_text = _i1io_chart.TEXT_SEP.join(
+            t for t in (str(_i1io_sheet_text or "").strip(), _summary) if t)
     # an i1iSis chart draws the summary in its own trailer (draw_furniture)
     _isis_stamp_text = stamp_text if _isis else ""
     if _isis:
@@ -1548,6 +1580,7 @@ def build_chart(
         clip_image_offset_x_mm=clip_image_offset_x,
         clip_image_offset_y_mm=clip_image_offset_y,
         clip_flip_180=clip_flip_180,
+        clip_text_align=clip_text_align, clip_text_rule=clip_text_rule,
         text_ctx=_ctx,
         # CMYK / CMYK+N targets get a device-native separated TIFF (Tier D, #72);
         # RGB/CMY/Gray keep the exact display-RGB raster. n>=4 ⇒ the display path
@@ -1698,7 +1731,10 @@ def build_chart(
         except (OSError, ValueError):
             _pages = []
         _lost = [pg for pg in _pages
-                 if not (pg.get("text_line") or {}).get("text")]
+                 if not (pg.get("text_line") or {}).get("text")
+                 # a rule-2 bottom line with nothing to print is no loss
+                 and (pg.get("text_line") or {}).get("left_off")
+                 != _i1io_chart.LEFT_OFF_NOTHING]
         if _lost:
             from workflow import measurement_messages as _mm
             from core.i18n import tr as _tr
@@ -1719,7 +1755,9 @@ def build_chart(
                 _band_taken = False
             _on_patches = any((pg.get("text_line") or {}).get("left_off")
                               == _i1io_chart.LEFT_OFF_ON_PATCHES for pg in _lost)
-            _why = _tr(_mm._I1IO_LINE_LEFT_OFF_ON_PATCHES if _on_patches
+            _why = _tr(_mm._I1IO_SHEET_TEXT_LEFT_OFF_ON_PATCHES
+                       if (_on_patches and int(i1io_rules or 0) >= 2)
+                       else _mm._I1IO_LINE_LEFT_OFF_ON_PATCHES if _on_patches
                        else _mm._I1IO_LINE_LEFT_OFF_SMALL
                        if any(pg.get("text_column_mm") for pg in _lost)
                        else _mm._I1IO_LINE_LEFT_OFF_BAND if _band_taken

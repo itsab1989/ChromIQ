@@ -259,6 +259,17 @@ def test_a_no_marks_page_whose_brackets_would_lie_in_the_printers_edge_is_refuse
             assert min(r[0], r[1], w - r[2], h - r[3]) >= F.PRINTER_EDGE_MM.value
 
 
+@pytest.mark.parametrize("paper", ("Letter",))
+def test_on_rule_2_the_same_page_is_said(tmp_path, paper):
+    """Knut's check of 4.3.90 (Basti's ruling Q4): on a chart of rule 2 the edge is
+    the printer's, and the build's warning names the margin box; the chart is made."""
+    from tests.test_i1io_aiming_marks import _build
+    res = _build(tmp_path / "floor", 20, paper=paper, i1io_crosses=False, i1io_rules=2)
+    warns = list(getattr(res, "warnings", None) or [])
+    assert any("set as your printer's unprinted edge" in w for w in warns), warns
+    assert list((tmp_path / "floor").glob("*.i1io.json"))
+
+
 def test_on_a4_the_floor_ones_brackets_now_fit(tmp_path):
     """4.3.81: the square bracket's arm across is 1.4 mm (its corner 2.4 mm out), so the same A4
     chart at Manual's floor, which 4.3.80 refused (ink 4.3 mm from the edge), now builds with

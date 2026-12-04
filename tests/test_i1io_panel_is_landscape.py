@@ -61,7 +61,7 @@ def test_a_chart_begun_on_the_i1io_is_written_in_landscape_words(panel):
     r = panel.get_recipe()
     assert r.strip_label_side == "left"
     assert r.i1io_field_frame == 1
-    assert r.i1io_rules == 1                    # Knut's rules for a new chart
+    assert r.i1io_rules == 2                    # Knut's rules for a new chart
     assert r.clip_side == "top"
     assert r.i1io_numbers_edge_mm is None       # "T" holds the numbers' distance
     # DESIGN 2.2: the i1iO's margins in landscape words (page L16 T12 R15 B21)
@@ -130,7 +130,8 @@ def test_the_clip_border_side_is_top_for_the_i1io_only(panel):
     assert side.currentData() == "top"
     for k in range(side.count()):
         item = side.model().item(k)
-        if side.itemData(k) == "top":
+        if side.itemData(k) in ("top", "bottom"):
+            # Bottom too on a chart begun now (Knut's check of 4.3.90, point 3)
             assert item.isEnabled()
         else:
             assert not item.isEnabled()
@@ -365,7 +366,7 @@ def _old_and_new(panel, paper, tmp_path, **asked):
         new = fresh.get_recipe()
     finally:
         fresh.deleteLater()
-    assert as_4383.i1io_rules == 0 and new.i1io_rules == 1
+    assert as_4383.i1io_rules == 0 and new.i1io_rules == 2   # rule 2 since Knut's check of 4.3.90
     return (H.build_recipe(as_4383, tmp_path / "old"),
             H.build_recipe(new, tmp_path / "new"), new)
 
@@ -387,12 +388,28 @@ def test_a_default_square_chart_begun_now_is_4383_s_pixel_for_pixel(
 
     import _i1io_frame_helpers as H
     a, b, new = _old_and_new(panel, paper, tmp_path)
-    from workflow.i1io.chart import DEFAULT_SHEET_TEXT_B_MM
+    from workflow.i1io.chart import DEFAULT_SHEET_TEXT_B_MM, I1IO_SHEET_TEXT_DEFAULT
     assert new.text_edge_mm == DEFAULT_SHEET_TEXT_B_MM
-    assert H.geometry_bytes(a) == H.geometry_bytes(b)
+    # RULE 2 (Knut's check of 4.3.90, point 3; Basti's ruling Q1): the line at the
+    # bottom is the Sheet text, which a chart begun now fills with what the
+    # fixed line printed. Every patch, mark and label is where 4.3.83 put it; only
+    # the bottom line is drawn as Sheet text now.
+    assert new.chart_text == I1IO_SHEET_TEXT_DEFAULT
+    import json
+    sa = json.loads((a / "chart.i1io.json").read_text(encoding="utf-8"))
+    sb = json.loads((b / "chart.i1io.json").read_text(encoding="utf-8"))
+    for side in (sa, sb):
+        for pg in side["pages"]:
+            pg.pop("text_line", None)
+            pg.pop("wordmark_mm", None)
+    assert sa["pages"] == sb["pages"]
     pa = np.asarray(Image.open(a / "chart.tif"))
     pb = np.asarray(Image.open(b / "chart.tif"))
-    assert pa.shape == pb.shape and (pa == pb).all()
+    assert pa.shape == pb.shape
+    rows = np.where((pa != pb).reshape(pa.shape[0], -1).any(axis=1))[0]
+    import _i1io_baseline as base
+    bottom_px = pa.shape[0] - new.margin_bottom * base.DPI / 25.4
+    assert rows.size == 0 or rows.min() >= bottom_px - 2
 
 
 @pytest.mark.parametrize("paper,old_n,new_n", [("A4", 500, 540), ("Letter", 504, 525)])
@@ -418,7 +435,7 @@ def test_a_default_honeycomb_begun_now_has_no_runs(panel, tmp_path, paper, old_n
         new = fresh.get_recipe()
     finally:
         fresh.deleteLater()
-    assert new.i1io_rules == 1 and new.i1io_hex
+    assert new.i1io_rules == 2 and new.i1io_hex   # rule 2 since Knut's check of 4.3.90
     new_kw = {**new.build_kwargs(), "instrument": "IO2"}
     assert C.capacity(old_kw, True) == old_n
     assert C.capacity(new_kw, True) == new_n

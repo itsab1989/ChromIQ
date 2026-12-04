@@ -363,6 +363,12 @@ class MainWindow(QMainWindow):
         self._tabs.addTab(self._tab_measure, tr("3. Measure"))
         self._tabs.addTab(self._tab_profile, tr("4. Build Profile"))
         self._tabs.addTab(self._tab_check,   tr("5. Check & Refine"))
+        # THE TAB KEY FOLLOWS THE PAGE, TOP TO BOTTOM (Knut's check of 4.3.90,
+        # point 4): each tab's fields in the order they are laid out, never in
+        # the order they were made (`ui.tab_order`)
+        from ui.tab_order import order_by_layout
+        for _i in range(self._tabs.count()):
+            order_by_layout(self._tabs.widget(_i))
 
         # Gradient wash — left panel only for splitter tabs, full pane for the rest
         from ui.styles import TAB_COLORS
@@ -3426,6 +3432,20 @@ class MainWindow(QMainWindow):
             log.warning("the build quit question failed; closing anyway",
                         exc_info=True)
             return True
+
+    def focusNextPrevChild(self, next: bool) -> bool:  # noqa: A002 - Qt's name
+        """THE TAB KEY FOLLOWS THE SCREEN, worked out when it is pressed
+        (Knut's check of 4.3.90, point 4; the review of 4.3.91, S3): the next
+        visible input in layout order (`ui.tab_order`), so fields made after
+        the window was built stand where they are shown. Qt's own chain
+        decides only for a widget the layout order does not know."""
+        from ui.tab_order import focus_next_in_layout
+        try:
+            if focus_next_in_layout(self, bool(next)):
+                return True
+        except RuntimeError:          # a widget gone while it was walked
+            pass
+        return super().focusNextPrevChild(next)
 
     def closeEvent(self, event) -> None:
         # ASK FIRST, BEFORE ANYTHING HERE IS DONE OR UNDONE.
