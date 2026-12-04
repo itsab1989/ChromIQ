@@ -274,6 +274,10 @@ HOOKED_FILES = {
     # Beta's switch is on (tests/test_help_cards_beta_notes_follow_their_
     # switch.py); nothing there reads a chart or a side file
     "ui/help_beta_notes.py",
+    # 2026-12-04: ChromIQ drives the i1iSis (a sub-option of this Beta, off
+    # by default); imported only by `_started_the_isis_drive` after the
+    # switch and the sub-option are both on
+    "ui/isis_drive_window.py",
 }
 
 

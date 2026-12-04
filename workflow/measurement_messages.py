@@ -2134,29 +2134,13 @@ M_ISIS_DRIVE_NOT_FOUND = _m(
     "ChromIQ cannot reach the i1iSis",
     "No X-Rite i1iSis could be opened on USB ({detail}). Check that it is "
     "switched on and connected, and that no other program is using it "
-    "(i1Profiler, for example, keeps it while it is open). Then press "
+    "(close i1Profiler, for example, while ChromIQ measures). Then press "
     "START MEASUREMENT again.\n\n"
     "Nothing was sent to the i1iSis.",
     approved=False)
 
-#: {what} of M-ISIS-DRIVE-ENDED, by the step's fault (plain strings, tr())
-ISIS_DRIVE_WHAT = {
-    "timeout": "The i1iSis did not answer in time.",
-    "answer": "The i1iSis answered in a way ChromIQ does not know yet.",
-    "position": "The i1iSis did not arrive where ChromIQ sent it. The "
-                "sheet may be stuck or laid in crooked.",
-    "white": "The i1iSis's lamp reading is outside what ChromIQ has seen "
-             "before.",
-    "bar": "ChromIQ could not find this chart on the sheet. Check that it "
-           "is the chart loaded in ChromIQ, laid in straight, bar end "
-           "first.",
-    "link": "The USB connection to the i1iSis was lost.",
-    "forbidden": "ChromIQ stopped before a movement it does not allow.",
-    "incomplete": "Not every patch of the chart could be read.",
-    "other": "Something unexpected happened, so ChromIQ ended the "
-             "measurement.",
-}
-
+#: {what} of M-ISIS-DRIVE-ENDED: one sentence by the step's fault, from
+#: `ui.isis_drive_window.what_of`
 M_ISIS_DRIVE_ENDED = _m(
     "M-ISIS-DRIVE-ENDED",
     "The i1iSis measurement ended",
@@ -17208,6 +17192,9 @@ CATALOGUE = {m.id: m for m in (
     M_IMPORT_I1IO_PAGE_FILED, M_IMPORT_I1IO_PAGE_FILED_PARTS,
     M_PROFILE_I1IO_PAGES_MISSING, M_I1IO_PAGES_PANEL,
     M_ISIS_NOT_YET, M_ISIS_SUPPORT_OFF, M_ISIS_SHEET_CHECK, M_ISIS_NO_TXF,
+    M_ISIS_DRIVE_INSERT, M_ISIS_DRIVE_MODEL_WIDTH, M_ISIS_DRIVE_OTHER_DEVICE,
+    M_ISIS_DRIVE_NOT_FOUND, M_ISIS_DRIVE_ENDED, M_ISIS_DRIVE_STOPPED,
+    M_ISIS_DRIVE_DONE,
     M_ISIS_ROW_NUMBERS_NO_ROOM,
     M_ISIS_PIECES_INFO, M_ISIS_PIECES_REFUSED, M_ISIS_PRINT_PIECES,
     M_BARBIERI_STEPS, M_BARBIERI_SUPPORT_OFF,

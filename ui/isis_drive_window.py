@@ -269,22 +269,38 @@ def question(parent, kind: str, kw: dict, side: dict, accent: str):
     return dlg.value
 
 
-#: {detail} of M-ISIS-DRIVE-NOT-FOUND, by NotFound.problem (plain, tr())
-NOT_FOUND_WHY = {
-    "none": "no i1iSis was found",
-    "several": "more than one i1iSis is connected: please connect only one",
-    "no-usb": "ChromIQ's USB library could not be loaded",
-    "find": "the list of USB devices could not be read",
-    "claim": "the i1iSis was found but could not be opened",
-}
-
-
 def not_found_detail(problem: str, platform: str) -> str:
-    why = tr(NOT_FOUND_WHY.get(problem, "the i1iSis could not be opened"))
+    """{detail} of M-ISIS-DRIVE-NOT-FOUND, by ``NotFound.problem``."""
+    why = {
+        "none": tr("no i1iSis was found"),
+        "several": tr("more than one i1iSis is connected: please connect only one"),
+        "no-usb": tr("ChromIQ's USB library could not be loaded"),
+        "find": tr("the list of USB devices could not be read"),
+        "claim": tr("the i1iSis was found but could not be opened"),
+    }.get(problem) or tr("the i1iSis could not be opened")
     if platform == "win32" and problem in ("none", "claim", "find"):
-        why += tr(". On Windows the i1iSis needs the libusb-win32 driver, "
-                  "which this first try cannot install yet")
+        why = tr("{why}. On Windows the i1iSis needs the libusb-win32 driver, "
+                 "which this first try cannot install yet").format(why=why)
     return why
+
+
+def what_of(kind: str) -> str:
+    """{what} of M-ISIS-DRIVE-ENDED, by the step's fault."""
+    return {
+        "timeout": tr("The i1iSis did not answer in time."),
+        "answer": tr("The i1iSis answered in a way ChromIQ does not know yet."),
+        "position": tr("The i1iSis did not arrive where ChromIQ sent it. The "
+                       "sheet may be stuck or laid in crooked."),
+        "white": tr("The i1iSis's lamp reading is outside what ChromIQ has "
+                    "seen before."),
+        "bar": tr("ChromIQ could not find this chart on the sheet. Check that "
+                  "it is the chart loaded in ChromIQ, laid in straight, bar "
+                  "end first."),
+        "link": tr("The USB connection to the i1iSis was lost."),
+        "forbidden": tr("ChromIQ stopped before a movement it does not allow."),
+        "incomplete": tr("Not every patch of the chart could be read."),
+    }.get(kind) or tr("Something unexpected happened, so ChromIQ ended the "
+                      "measurement.")
 
 
 def ending_window(parent, ending: DriveEnding, accent: str) -> None:
@@ -302,7 +318,6 @@ def ending_window(parent, ending: DriveEnding, accent: str) -> None:
         title, body = M.M_ISIS_DRIVE_STOPPED.render(n=ending.measured,
                                                     total=ending.expected)
     else:
-        what = M.ISIS_DRIVE_WHAT.get(ending.kind, M.ISIS_DRIVE_WHAT["other"])
-        title, body = M.M_ISIS_DRIVE_ENDED.render(what=tr(what))
+        title, body = M.M_ISIS_DRIVE_ENDED.render(what=what_of(ending.kind))
     IsisPopup(parent, title, body, [(tr("OK"), True, True)],
               esc_value=True, accent=accent).exec()
