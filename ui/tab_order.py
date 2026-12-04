@@ -30,8 +30,9 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView,
                              QAbstractSlider, QAbstractSpinBox, QComboBox,
                              QFormLayout, QGridLayout, QLayout, QLineEdit,
-                             QPlainTextEdit, QScrollArea, QStackedWidget,
-                             QTabBar, QTabWidget, QTextEdit, QWidget)
+                             QPlainTextEdit, QScrollArea, QSplitter,
+                             QStackedWidget, QTabBar, QTabWidget, QTextEdit,
+                             QWidget)
 
 #: The widgets that take input from the keyboard: the chain's members.
 _INPUTS = (QAbstractButton, QAbstractSpinBox, QComboBox, QLineEdit,
@@ -90,14 +91,27 @@ def _walk_widget(w: QWidget, out: list, seen: set) -> None:
         for i in range(w.count()):
             _walk_widget(w.widget(i), out, seen)
         return
+    if isinstance(w, QSplitter):
+        # its panes in the order they stand on screen (the review of 4.3.91,
+        # S3: the preview pane was made first and came before the panel)
+        for i in range(w.count()):
+            _walk_widget(w.widget(i), out, seen)
+        return
     lay = w.layout()
     if lay is not None:
         _walk_layout(lay, out, seen)
-    # children that are in no layout (placed by hand): after the laid-out
-    # ones, in their creation order, so they are not lost from the chain
-    for child in w.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly):
-        if id(child) not in seen and not child.isWindow():
-            _walk_widget(child, out, seen)
+    # children that are in no layout (placed by hand, such as the preview's
+    # buttons over the page): after the laid-out ones, top to bottom and left
+    # to right where they stand (the review of 4.3.91, S3)
+    for child in _unlaid_children(w, seen):
+        _walk_widget(child, out, seen)
+
+
+def _unlaid_children(w: QWidget, seen: set) -> "list[QWidget]":
+    kids = [c for c in w.findChildren(
+        QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)
+        if id(c) not in seen and not c.isWindow()]
+    return sorted(kids, key=lambda c: (c.y(), c.x()))
 
 
 def _walk_layout(layout: QLayout, out: list, seen: set) -> None:
@@ -114,16 +128,15 @@ def inputs_in_layout_order(root: QWidget) -> "list[QWidget]":
     """Every keyboard input under *root*, in the order a person reads them."""
     out: list = []
     seen: set = set()
-    if isinstance(root, (QScrollArea, QTabWidget, QStackedWidget)):
+    if isinstance(root, (QScrollArea, QTabWidget, QStackedWidget, QSplitter)):
         _walk_widget(root, out, seen)
         return out
     seen.add(id(root))
     lay = root.layout()
     if lay is not None:
         _walk_layout(lay, out, seen)
-    for child in root.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly):
-        if id(child) not in seen and not child.isWindow():
-            _walk_widget(child, out, seen)
+    for child in _unlaid_children(root, seen):
+        _walk_widget(child, out, seen)
     return out
 
 
@@ -137,3 +150,60 @@ def order_by_layout(root: QWidget) -> int:
         except RuntimeError:          # a widget already gone
             continue
     return len(chain)
+
+
+# ---- the Tab key, worked out when it is pressed -------------------------------
+
+def tab_stops(window: QWidget) -> "list[QWidget]":
+    """The inputs the Tab key stops at in *window* NOW: in layout order,
+    visible, enabled and taking the Tab focus. Worked out when the key is
+    pressed, so a field made after the window was built (the Measure tab's
+    "Only these strips", an instrument's own rows) stands where it is shown
+    (the review of 4.3.91, S3)."""
+    out = []
+    for w in inputs_in_layout_order(window):
+        try:
+            if (w.window() is window and w.isVisible() and w.isEnabled()
+                    and _takes_tab(w)):
+                out.append(w)
+        except RuntimeError:          # a widget already gone
+            continue
+    return out
+
+
+def next_tab_stop(window: QWidget, current: "QWidget | None",
+                  forward: bool = True) -> "QWidget | None":
+    """The input after (*forward*) or before *current* in *window*'s
+    `tab_stops`, wrapping at the ends; None when *current* is not one of them
+    or inside one (then Qt's own chain decides)."""
+    stops = tab_stops(window)
+    if not stops or current is None:
+        return None
+    index = {id(w): i for i, w in enumerate(stops)}
+    w = current
+    while w is not None and id(w) not in index:
+        if w is window:
+            return None
+        w = w.parentWidget()
+    if w is None:
+        return None
+    i = index[id(w)]
+    return stops[(i + (1 if forward else -1)) % len(stops)]
+
+
+def focus_next_in_layout(window: QWidget, forward: bool) -> bool:
+    """Move the focus of *window* to the next (or previous) input in layout
+    order, scrolled into view; False when the layout order does not know
+    the focused widget (the caller then lets Qt decide). For
+    `focusNextPrevChild` overrides (MainWindow, Preferences)."""
+    target = next_tab_stop(window, window.focusWidget(), forward)
+    if target is None:
+        return False
+    target.setFocus(Qt.FocusReason.TabFocusReason if forward
+                    else Qt.FocusReason.BacktabFocusReason)
+    p = target.parentWidget()
+    while p is not None and p is not window:
+        if isinstance(p, QScrollArea):
+            p.ensureWidgetVisible(target)
+        p = p.parentWidget()
+    return True

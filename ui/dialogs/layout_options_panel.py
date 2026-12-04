@@ -4646,7 +4646,7 @@ class LayoutOptionsPanel(QWidget):
 
     def _i1io_use_current_layout(self) -> None:
         """"Use the current layout" (Q1): the chart in the panel becomes a chart
-        of today's rules (rule 1). Nothing is written: the recipe the panel
+        of today's rules (`RULES_NOW`). Nothing is written: the recipe the panel
         gives from now on carries the new rule version, and only Generate
         Chart makes a chart of it, so the saved chart stays as it was until
         then. The margin boxes keep their numbers and lose their old floors;
@@ -4687,6 +4687,16 @@ class LayoutOptionsPanel(QWidget):
                 refresh = getattr(box, "_refresh_inch", None)
                 if refresh is not None:
                     refresh()
+        # THE BOTTOM LINE STAYS (Knut's check of 4.3.90, review M2): an older
+        # chart printed its name and page number on a fixed bottom line; under
+        # rule 2 that line is the Sheet text, so an empty one is filled with
+        # what the fixed line printed. Visible and editable, and nothing is on
+        # disk before Generate Chart.
+        text = getattr(self, "chart_text", None)
+        if text is not None and not text.text().strip():
+            text.blockSignals(True)
+            text.setText(_i1io_sheet_text_default())
+            text.blockSignals(False)
         self._i1io_prev_least = None
         self._emit()
 
@@ -5549,9 +5559,14 @@ class LayoutOptionsPanel(QWidget):
         holds (`_i1io_rules`: the loaded recipe's, so a re-save never changes
         the next build; 1 for a chart begun on the i1iO now)."""
         from dataclasses import replace
+        rules = int(getattr(self, "_i1io_rules", 1))
+        # a rule-2 chart keeps the Bottom the person chose (Knut's check of
+        # 4.3.90, point 3); every older i1iO chart is Top, as it was built
+        side = ("bottom" if rules >= 2 and getattr(r, "clip_side", "") == "bottom"
+                else "top")
         return replace(r, i1io_field_frame=1, strip_label_side="left",
-                       clip_side="top", i1io_numbers_edge_mm=None,
-                       i1io_rules=int(getattr(self, "_i1io_rules", 1)))
+                       clip_side=side, i1io_numbers_edge_mm=None,
+                       i1io_rules=rules)
 
     def _i1io_show_marks_slot(self, saved: dict) -> None:
         """While the i1iO is chosen, its "Aiming marks" row (label, combo
@@ -8655,6 +8670,8 @@ class LayoutOptionsPanel(QWidget):
         ph = max(1, round(h_mm * pdpi / 25.4))
         img = raster.render_clip_strip(
             mode, width_px=pw, height_px=ph, dpi=pdpi,
+            # what a narrow band does to the logo and its lines (S4)
+            band_mm=float(self.clip_width.value()),
             text=self._resolve_sample(self.clip_text.toPlainText()),
             font_family=self.clip_text_font.currentData() or "Inter",
             image_path=self.clip_image_path.text().strip(),
@@ -8724,6 +8741,7 @@ class LayoutOptionsPanel(QWidget):
             content = raster.render_clip_strip(
                 self.clip_content_mode.currentData(),
                 width_px=w_px, height_px=h_px, dpi=dpi,
+                band_mm=float(self.clip_width.value()),
                 text=self._resolve_sample(self.clip_text.toPlainText()),
                 font_family=self.clip_text_font.currentData() or "Inter",
                 image_path=self.clip_image_path.text().strip(),

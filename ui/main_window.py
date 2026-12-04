@@ -3432,6 +3432,20 @@ class MainWindow(QMainWindow):
                         exc_info=True)
             return True
 
+    def focusNextPrevChild(self, next: bool) -> bool:  # noqa: A002 - Qt's name
+        """THE TAB KEY FOLLOWS THE SCREEN, worked out when it is pressed
+        (Knut's check of 4.3.90, point 4; the review of 4.3.91, S3): the next
+        visible input in layout order (`ui.tab_order`), so fields made after
+        the window was built stand where they are shown. Qt's own chain
+        decides only for a widget the layout order does not know."""
+        from ui.tab_order import focus_next_in_layout
+        try:
+            if focus_next_in_layout(self, bool(next)):
+                return True
+        except RuntimeError:          # a widget gone while it was walked
+            pass
+        return super().focusNextPrevChild(next)
+
     def closeEvent(self, event) -> None:
         # ASK FIRST, BEFORE ANYTHING HERE IS DONE OR UNDONE.
         #

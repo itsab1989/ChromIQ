@@ -10590,7 +10590,12 @@ class TabChart(QWidget):
                 from workflow.layout_engine.page_frame import recipe_to_landscape
                 if not getattr(r, "i1io_field_frame", 0):
                     r = recipe_to_landscape(r)
-                r = replace(r, strip_label_side="left", clip_side="top",
+                r = replace(r, strip_label_side="left",
+                            # a rule-2 chart's Bottom is its own layout
+                            # (Knut's check of 4.3.90, point 3)
+                            clip_side=("bottom" if (
+                                int(getattr(r, "i1io_rules", 0) or 0) >= 2
+                                and r.clip_side == "bottom") else "top"),
                             i1io_numbers_edge_mm=None)
                 _io_landscape = True
         overlay = getattr(self._settings, "apply_indicator_style", None)
@@ -23756,9 +23761,14 @@ class TabChart(QWidget):
     _pending_settings: dict = {}
 
     def _seed_new_run_block(self, store, snapshot_now: dict) -> None:
-        """Copy this target's settings into the New-run block if it has none.
+        """Copy this target's settings into the New-run block, every time.
 
-        §4a N-1 and N-2: seeded once, with the six rows Run type = Calibration
+        §4a N-1 as Knut ruled on 2026-12-04 ("Whenever 'New run' is
+        selected, the settings available and set at that time for the
+        currently active run, should be used as basis"): the block is written
+        again from the active run whenever that run's settings are saved, so a
+        change made on "New run" itself is replaced by the active run's
+        settings the next time another run is visited. N-2: with the six rows Run type = Calibration
         owns stripped out, so a New run never starts from a calibration
         sheet's patch set.
 
@@ -23771,9 +23781,9 @@ class TabChart(QWidget):
         other rows (paper, instrument, margins, the whole layout recipe), any
         of which a later New run would have started from.
 
-        The block is written once and then left alone (N-1), so whether a
-        particular value actually leaked depended on *when* the block happened
-        to be written. That is why this is guarded structurally rather than by
+        Until 4.3.90 the block was written once and then left alone, so
+        whether a particular value leaked depended on *when* it happened to be
+        written. That is why this is guarded structurally rather than by
         widening the strip list: a rule that holds only depending on timing is
         not a rule.
         """
@@ -30859,7 +30869,8 @@ class TabChart(QWidget):
                                 float(getattr(r, "clip_image_scale", 100.0)
                                       or 100.0),
                                 float(getattr(r, "clip_image_offset_y_mm", 0.0)
-                                      or 0.0) * _px3)
+                                      or 0.0) * _px3,
+                                _ras3.clip_band_width_mm(geom))
                             _typed = float(getattr(r, "clip_text_size_mm", 0.0)
                                            or 0.0)
                             if _typed > 0:
