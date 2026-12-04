@@ -131,3 +131,119 @@ def test_no_moved_worker_is_deleted_by_its_threads_finished():
     assert not offenders, (
         "a worker moved to a QThread is deleted on that thread:\n  "
         + "\n  ".join(offenders))
+
+
+# ---------------------------------------------------------------------------
+# The CR30 workers (4.3.92): the same rule, through core/worker_home.go_home.
+# Behaviour toward the instrument is untouched: go_home runs in a `finally`
+# AFTER the last signal of `run`, so every reader call, every signal and their
+# order are what they were. These tests drive the real classes with a fake
+# reader and only watch where the worker dies.
+# ---------------------------------------------------------------------------
+def _witness(died_on):
+    from PyQt6.QtCore import QObject, pyqtSlot
+
+    class _Witness(QObject):
+        @pyqtSlot()
+        def seen(self):
+            died_on.append(threading.get_ident())
+    return _Witness()
+
+
+def _spin(qapp, until, seconds=30.0):
+    deadline = time.monotonic() + seconds
+    while not until() and time.monotonic() < deadline:
+        qapp.processEvents()
+        time.sleep(0.005)
+    qapp.processEvents()
+
+
+def test_the_cr30_bridge_read_worker_dies_on_the_gui_thread(qapp):
+    from PyQt6.QtCore import Qt
+    from workflow.cr30 import measure_bridge as mb
+
+    release = threading.Event()
+    calls: list = []
+
+    def reader(*a):
+        calls.append(threading.get_ident())
+        release.wait(30)
+        return (10.0, 20.0, 30.0)
+
+    bridge = mb.Cr30MeasureBridge(send=lambda cmd: None, reader=reader)
+    bridge._start_read("A1")
+    assert bridge._threads, "no read thread was started"
+    thread, worker = bridge._threads[-1]
+    died_on: list[int] = []
+    wit = _witness(died_on)
+    worker.destroyed.connect(wit.seen, Qt.ConnectionType.DirectConnection)
+    del worker, thread
+    release.set()
+    _spin(qapp, lambda: bool(died_on) and not bridge._threads)
+    assert calls and calls[0] != threading.main_thread().ident, (
+        "the reading was not taken on the worker thread")
+    assert died_on == [threading.main_thread().ident], (
+        f"the CR30 read worker died on {died_on or 'no thread (leaked)'}, "
+        "not on the GUI thread")
+
+
+def test_the_cr30_spot_loop_worker_dies_on_the_gui_thread(qapp):
+    from PyQt6.QtCore import Qt
+    import workflow.cr30_spot_manager as sm
+    from workflow.cr30.device import DeviceLost
+
+    release = threading.Event()
+
+    class _Reader:
+        button_timeout_s = 0
+
+        def __call__(self):
+            release.wait(30)
+            raise DeviceLost("the test unplugged it")
+
+        # Present, so the manager's teardown logs no traceback: a logged
+        # traceback's frames would hold the worker past the test.
+        def disarm_trigger(self):
+            pass
+
+        def cancel(self):
+            pass
+
+    mgr = sm.Cr30SpotManager()
+    mgr._reader = _Reader()
+    mgr.start(None, lambda line: None)
+    thread, worker = mgr._thread, mgr._worker
+    assert worker is not None, "no read loop was started"
+    died_on: list[int] = []
+    wit = _witness(died_on)
+    worker.destroyed.connect(wit.seen, Qt.ConnectionType.DirectConnection)
+    release.set()
+    _spin(qapp, thread.isFinished)
+    thread.wait()
+    # the manager's own hold and `_LIVE`'s, let go the way the app lets go
+    mgr._worker = mgr._thread = None
+    sm._LIVE[:] = [(t, w) for (t, w) in sm._LIVE if w is not worker]
+    del worker, thread
+    _spin(qapp, lambda: bool(died_on), seconds=5.0)
+    assert died_on == [threading.main_thread().ident], (
+        f"the CR30 spot loop worker died on {died_on or 'no thread (leaked)'}, "
+        "not on the GUI thread")
+
+
+_MOVED = re.compile(r"\bworker\.moveToThread\(\s*thread\s*\)")
+_HOME = re.compile(r"\bgo_home\(\s*self\s*\)|self\.moveToThread\(\s*gui_thread\s*\)")
+
+
+def test_every_worker_moved_to_a_thread_goes_home():
+    """Each `worker.moveToThread(thread)` in app code has a worker whose `run`
+    moves it home again (core/worker_home.go_home)."""
+    short = []
+    for top in ("ui", "workflow", "core"):
+        for path in sorted((ROOT / top).rglob("*.py")):
+            text = path.read_text(encoding="utf-8")
+            moved = len(_MOVED.findall(text))
+            if moved and len(_HOME.findall(text)) < moved:
+                short.append(f"{path.relative_to(ROOT)}: {moved} moved, "
+                             f"{len(_HOME.findall(text))} sent home")
+    assert not short, ("a worker moved to a QThread does not move home at the "
+                       "end of its run:\n  " + "\n  ".join(short))

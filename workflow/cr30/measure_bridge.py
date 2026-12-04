@@ -49,7 +49,7 @@ from __future__ import annotations
 
 import logging
 
-from PyQt6.QtCore import QObject, QThread, pyqtSignal
+from PyQt6.QtCore import QObject, QThread, pyqtSignal, pyqtSlot
 
 log = logging.getLogger(__name__)
 
@@ -173,7 +173,18 @@ class _ReadWorker(QObject):
         # hidden behind a three-minute wait.
         self._generation = generation
 
+    @pyqtSlot()
     def run(self) -> None:
+        # Home before the thread ends (core/worker_home.py, the 4.3.91 gate
+        # hang): `_reap` deletes this worker, and it must die on the GUI
+        # thread. After the last signal, so nothing the instrument sees moves.
+        from core.worker_home import go_home
+        try:
+            self._run()
+        finally:
+            go_home(self)
+
+    def _run(self) -> None:
         try:
             xyz = (self._reader(self._generation)
                    if self._generation is not None else self._reader())
@@ -514,6 +525,9 @@ class Cr30MeasureBridge(QObject):
     def _reap(self, thread, worker) -> None:
         self._threads = [(t, w) for (t, w) in self._threads if t is not thread]
         _LIVE[:] = [(t, w) for (t, w) in _LIVE if t is not thread]
+        # The worker lives on the GUI thread again (end of `run`), so this
+        # deleteLater runs HERE; `wait` first, so the thread is really gone.
+        thread.wait()
         worker.deleteLater()
         thread.deleteLater()
 
