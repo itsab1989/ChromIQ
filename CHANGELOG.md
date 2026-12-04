@@ -1,5 +1,58 @@
 # Changelog
 
+## v4.3.91
+
+**The i1iO table chart from Knut's check of 4.3.90: the clip border can run along the bottom and be narrower, its text can be aligned, honeycombs follow the chart area settings, margins can go down to what the table really needs, and the Tab key follows the screen everywhere.**
+
+### New
+
+- **Clip border text Alignment:** a new "Alignment" choice under Font and Size places your own text in the clip border: Centre beside the logo (the placement so far), against the Left or Right margin (Top or Bottom on a band down the side), Centre of available space, or Centre between the margins. Once you change the clip border's content, the text's capitals line up with the middle of the logo's letters.
+- **i1iO table (Beta):** Preferences, Printing has "Printer's unprinted edge for i1iO charts" (5 mm). A corner bracket closer to the paper edge than this is a warning that names the margin box to make larger and by how much. It is a separate setting from the edge of each printer, because a chart is laid out before a printer is chosen.
+- **i1iO table (Beta):** Preferences, Instrument Limits has a second i1iO row for hexagonal patches (16 / 6 / 6 / 12 mm), used for honeycomb charts. The Instrument Limits fields now read Top, Right, Bottom, Left, as in Create Chart.
+- **The Tab key** moves from field to field in the order they are shown on screen, on every main tab, in the Manual panels and on every Preferences page.
+
+### Changed
+
+- **i1iO table (Beta), new charts:**
+  - The line at the bottom of the sheet is the standard Sheet text, filled in with `{logo} {project} {page}` for a new chart. "Stamp layout summary" can be printed after it.
+  - `{page}` prints "page 1/2", as on every other chart.
+  - The clip border can run along the bottom of the sheet, and can be as narrow as 10 mm.
+  - The patch numbers stand next to the patches.
+  - "Logo move" X moves right and Y moves down, as the sheet lies on the table.
+- **i1iO table (Beta):** on a honeycomb, "Prioritise chart area" follows the calculation method. "By patch width" treats the width as a minimum. "By columns / rows" gives the largest hexagon that holds at least the strips and patches asked for.
+- **i1iO table (Beta):** every margin, the Instrument Limits rows and the text distances can go down to 4 mm and below. A honeycomb with 4 mm on every edge builds and tells you which brackets come close to the paper edge. A chart read in strips keeps the blank paper the arm needs before and after each strip.
+- **i1iO table (Beta):** "Patch shape" (Rectangular or Hexagonal) and "Straight strips" sit where the CR30 has its shape choice, in both layout choices. Mode and Patch scale are no longer shown for the i1iO and the FD-9, which offer only one choice.
+- **"Content move" is now "Logo move".** It moves the logo or the imported image. Your own text keeps its place, except with "Centre beside the logo". Once you have changed the clip border's content in this version, a move across the clip border also takes the text with it. A chart saved earlier keeps its text where it was.
+- **Clip border narrower than 20 mm:** on new i1iO charts the logo shrinks smoothly with the room it has. When the text distance leaves little or no room in the band, the warnings field says so and names the clip width and T or B.
+- **Run Description help:** item 5 is the print quality set in the printer driver, and a new item 7 is the quality setting used when building the profile.
+- **Measured from Preview:** an edge within one printed pixel of the margin you typed shows the typed number. The Left minimum on an i1iO chart explains in its tooltip why it can differ from Preferences.
+- **Translations:** every new and changed text is in all 13 languages.
+- **i1iO charts made with earlier versions** build as they were built. "Use the current layout" now also brings a 4.3.89 or 4.3.90 chart to today's rules, and nothing on disk changes until you press Generate Chart.
+
+### Fixed
+
+- **New run:** after a run changed instrument, "New run" then Generate Chart made a chart for the old instrument. A new run now starts from the active run's settings.
+- **i1iO table (Beta):** with the clip border at the bottom, the warnings spoke about Top with impossible numbers and the patch numbers stayed at the top. The warnings now name the side the band is on, and the numbers stand next to the patches.
+- **i1iO table (Beta):** "By columns / rows" on a honeycomb always gave the smallest hexagon. It now gives the largest one that fits.
+- **i1iO table (Beta):** a chart with a corner bracket off the sheet is refused with the margin box to make larger and by how much. A square-patch chart also says why it needs more paper at Left and Right than a honeycomb.
+- **i1iO table (Beta):** a Sheet text left off for lack of room is said in the warnings field, as on the other instruments.
+- **i1iO table (Beta):** "The strip letters are printed over the patches" was shown on a honeycomb with room to spare. Letters past "Sides" are now said.
+- **i1iO table (Beta):** no more red warnings for text 0.1 mm past its text distance, which came from placing text in whole printed pixels.
+- **i1iO table (Beta):** "Use the current layout" no longer leaves an empty Sheet text, and a clip border chosen at the Bottom stays at the Bottom.
+- **Clip border:** the Alignment list now matches the band after you switch instrument.
+- **Every dropdown list:** greyed entries look greyed, including the report-type headings in Preferences.
+
+### For contributors
+
+- The guide for adding an instrument has a new Step 4a: one implementation per instrument family with a profile per model, a model without its own profile is driven with the closest one and never refused, and a driven instrument uses the normal START with pop-ups only where the user must act.
+
+### Known issues
+
+- The new and changed texts are proposed and wait for approval, as usual.
+- Margins of 4 mm have not been tried on a real i1iO table yet.
+- A hexagon has one size, so on a honeycomb "By columns / rows" is exact in one direction only. The other direction gets as many patches as fit.
+- Nothing sent to the table changed. These are chart layout, warning and display changes.
+
 ## v4.3.90
 
 **"Use instrument margins" now works the same for every instrument: the margin boxes are what the chart is built from, and a saved chart keeps its margins. Fixes for the i1iSis and Barbieri chart Betas from a check against the lessons of 4.3.89.**
