@@ -1,0 +1,250 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
+"""The i1iSis on USB: an FTDI serial chip, opened as i1Profiler opens it.
+
+The FTDI packet handling and the pyusb error handling are the i1iO table's
+(`workflow.i1io.table.session_table`); the set-up is the i1iSis's own,
+byte for byte as recorded (`facts.SETUP`, `facts.DTR_PULSE`).
+
+Every write passes the gate once more here, at the wire (`lines.check_bytes`)
+with the session's box, whoever called it.
+"""
+from __future__ import annotations
+
+import sys
+import time
+
+from . import facts as F
+from .lines import Box, ForbiddenLine, check_bytes
+
+
+class TransportError(Exception):
+    """The USB link failed. Nothing more is sent."""
+
+
+class NotFound(Exception):
+    """No i1iSis could be opened; *problem* says why (for the log and the
+    message id), *candidates* what was seen."""
+
+    def __init__(self, problem: str, detail: str = ""):
+        super().__init__(f"{problem}: {detail}" if detail else problem)
+        self.problem = problem
+        self.detail = detail
+
+
+class Transport:
+    """What the session needs from a link: write one line, read bytes."""
+
+    box: "Box | None" = None
+    usb_pid: "int | None" = None
+
+    def write(self, data: bytes) -> None:
+        raise NotImplementedError
+
+    def read(self, timeout: float) -> bytes:
+        raise NotImplementedError
+
+    def now(self) -> float:
+        return time.monotonic()
+
+    def sleep(self, s: float) -> None:
+        time.sleep(s)
+
+    def close(self) -> None:
+        pass
+
+
+def _strip_ftdi(packet: bytes) -> bytes:
+    from workflow.i1io.table.session_table import strip_ftdi
+    return strip_ftdi(packet)
+
+
+def _check_line_status(packet: bytes) -> None:
+    from workflow.i1io.table.session_table import (
+        TransportError as TableTransportError, check_line_status)
+    try:
+        check_line_status(packet)
+    except TableTransportError as exc:
+        raise TransportError(str(exc).replace("table", "i1iSis")) from None
+
+
+class FtdiIsis(Transport):
+    """The real i1iSis through pyusb."""
+
+    def __init__(self, dev, usb_core, usb_util, timeout_codes=()):
+        self.dev, self._core, self._util = dev, usb_core, usb_util
+        self._timeout_error = getattr(usb_core, "USBTimeoutError", None)
+        self._timeout_codes = tuple(timeout_codes)
+        self._claimed = False
+        self._closed = False
+        self.usb_pid = getattr(dev, "idProduct", None)
+
+    def _is_timeout(self, exc) -> bool:
+        if (self._timeout_error is not None
+                and isinstance(exc, self._timeout_error)):
+            return True
+        if getattr(exc, "errno", None) in (60, 110):
+            return True
+        return bool(self._timeout_codes) and getattr(
+            exc, "backend_error_code", None) in self._timeout_codes
+
+    def setup(self) -> None:
+        """Claim the interface and send the recorded FTDI set-up and DTR
+        pulse. No i1iSis command is sent here."""
+        USBError = self._core.USBError
+        try:
+            try:
+                self.dev.get_active_configuration()
+            except USBError as exc:
+                if "Configuration not set" not in str(exc):
+                    raise
+                self.dev.set_configuration()
+            self._util.claim_interface(self.dev, 0)
+            self._claimed = True
+            for req, val, idx in F.SETUP.value:
+                self.dev.ctrl_transfer(0x40, req, val, idx, None, 1000)
+            for (req, val, idx), wait in F.DTR_PULSE.value:
+                self.dev.ctrl_transfer(0x40, req, val, idx, None, 1000)
+                if wait:
+                    time.sleep(wait)
+        except USBError as exc:
+            err = TransportError("could not set up the i1iSis's USB link ("
+                                 f"{getattr(exc, 'strerror', None) or type(exc).__name__})")
+            err.usb_error = exc
+            raise err from None
+
+    def write(self, data: bytes) -> None:
+        if self.box is None:
+            raise ForbiddenLine("no box: the session has not set one")
+        check_bytes(data, self.box)          # the gate again, at the wire
+        try:
+            n = self.dev.write(F.EP_OUT.value, data, 1000)
+        except self._core.USBError as exc:
+            raise TransportError("USB write failed ("
+                                 f"{getattr(exc, 'strerror', None) or type(exc).__name__})") from None
+        if n != len(data):
+            raise TransportError(f"USB write sent {n} of {len(data)} bytes")
+
+    def read(self, timeout: float) -> bytes:
+        try:
+            raw = bytes(self.dev.read(F.EP_IN.value, 4096,
+                                      max(1, int(timeout * 1000))))
+        except self._core.USBError as exc:
+            if self._is_timeout(exc):
+                return b""
+            raise TransportError("USB read failed ("
+                                 f"{getattr(exc, 'strerror', None) or type(exc).__name__})") from None
+        _check_line_status(raw)
+        return _strip_ftdi(raw)
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        steps = [lambda: self._util.dispose_resources(self.dev)]
+        if self._claimed:
+            steps.insert(0, lambda: self._util.release_interface(self.dev, 0))
+        for step in steps:
+            try:
+                step()
+            except Exception:      # noqa: BLE001 - closing never raises
+                pass
+
+
+# ---- finding the i1iSis -------------------------------------------------------
+
+#: i1iSis models by USB product id (only the XL is recorded)
+KNOWN_PIDS = {F.PID_XL.value: "i1iSis XL"}
+#: other X-Rite devices on vendor id 0971 that are NOT an i1iSis and are
+#: never opened here: the i1Pro family and the i1iO table
+NOT_ISIS_PIDS = {0x2000: "i1Pro / i1Pro 2", 0x2004: "i1iO table"}
+
+
+def shape_matches(dev) -> "list[str]":
+    """The recorded i1iSis XL's USB shape (one vendor interface, bulk 0x02
+    and 0x81 of 64 bytes); the list of what differs. Reads cached
+    descriptors only, never the serial number."""
+    problems = []
+    try:
+        intfs = list(dev[0])
+        if len(intfs) != 1:
+            problems.append(f"{len(intfs)} interfaces")
+        intf = intfs[0]
+        cls = (intf.bInterfaceClass, intf.bInterfaceSubClass,
+               intf.bInterfaceProtocol)
+        if cls != (0xFF, 0xFF, 0xFF):
+            problems.append(f"interface class {cls}")
+        eps = sorted((e.bEndpointAddress, e.bmAttributes & 3,
+                      e.wMaxPacketSize) for e in intf.endpoints())
+        if eps != [(0x02, 2, 64), (0x81, 2, 64)]:
+            problems.append(f"endpoints {eps}")
+    except Exception as exc:     # noqa: BLE001
+        problems.append(f"descriptors unreadable ({type(exc).__name__})")
+    return problems
+
+
+def candidates(devices) -> "tuple[list, list]":
+    """(known i1iSis devices, possible other i1iSis models) among pyusb
+    *devices*. A possible model is an X-Rite FTDI device of the recorded
+    shape that is not a known other X-Rite device: it is opened only when
+    the person says it is an i1iSis (never refused, never assumed)."""
+    known, maybe = [], []
+    for d in devices:
+        if getattr(d, "idVendor", None) != F.VID.value:
+            continue
+        pid = getattr(d, "idProduct", None)
+        if pid in KNOWN_PIDS:
+            known.append(d)
+        elif pid not in NOT_ISIS_PIDS and not shape_matches(d):
+            maybe.append(d)
+    return known, maybe
+
+
+def open_isis(allow_unknown_model: bool = False,
+              system: "str | None" = None) -> FtdiIsis:
+    """Find and open the i1iSis through ChromIQ's own USB route (the one
+    the i1iO table uses: the bundled libusb-1.0, or on Windows libusb0).
+    Sends only the FTDI set-up. Raises NotFound with a problem word."""
+    import core.usb_library as usb_library
+    system = system or sys.platform
+    tb = usb_library.table_backend(system)
+    if tb.backend is None:
+        raise NotFound("no-usb", tb.problem or "no backend")
+    import usb.core
+    import usb.util
+    try:
+        devices = list(usb.core.find(find_all=True, idVendor=F.VID.value,
+                                     backend=tb.backend))
+    except Exception as exc:        # noqa: BLE001 - said by its problem word
+        raise NotFound("find", type(exc).__name__) from None
+    known, maybe = candidates(devices)
+    chosen = known + (maybe if allow_unknown_model else [])
+    if not chosen:
+        raise NotFound("maybe-other-model" if maybe else "none",
+                       ", ".join(f"{getattr(d, 'idProduct', 0):04x}"
+                                 for d in maybe))
+    if len(chosen) > 1:
+        raise NotFound("several", str(len(chosen)))
+    dev = chosen[0]
+    t = FtdiIsis(dev, usb.core, usb.util,
+                 timeout_codes=usb_library.LIBUSB0_TIMEOUT_CODES
+                 if tb.kind == "libusb0" else ())
+    try:
+        t.setup()
+    except TransportError as exc:
+        t.close()
+        raise NotFound("claim", str(exc)) from None
+    except BaseException:
+        t.close()
+        raise
+    return t
+
+
+def usb_summary(t: Transport) -> str:
+    """For the log: USB ids and chip revision; never the serial number."""
+    dev = getattr(t, "dev", None)
+    if dev is None:
+        return "simulated i1iSis"
+    return (f"USB {getattr(dev, 'idVendor', 0):04x}:"
+            f"{getattr(dev, 'idProduct', 0):04x}, bcdDevice "
+            f"{getattr(dev, 'bcdDevice', 0):04x}")
