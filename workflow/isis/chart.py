@@ -1339,7 +1339,8 @@ def text_width_mm(text: str, size: float, bold: bool = False,
 def plan_page(sheet: Sheet, page: int, *, name: str = "",
               sheet_text: str = "", patterns: "tuple | None" = None,
               title: str = "", stamp_text: str = "",
-              band_shows: "frozenset | set" = frozenset()
+              band_shows: "frozenset | set" = frozenset(),
+              dpi: "int | None" = None
               ) -> "tuple[list[Item], list[str]]":
     """Everything drawn on *page* (0-based) besides the patches, and the
     reasons a label was left off (M-ISIS-KEEP-OUT). Pure: no pixels.
@@ -1408,7 +1409,7 @@ def plan_page(sheet: Sheet, page: int, *, name: str = "",
         else:
             z1 = sheet.y0 + sheet.height - F.TRAILER_TEXT_MM.value - 0.25
             z0 = z1 - TRAILER_LINE_MM + 0.5
-        items_l, off = _plan_letters(sheet, page, patterns, z0, z1)
+        items_l, off = _plan_letters(sheet, page, patterns, z0, z1, dpi)
         items += items_l
         left_off += off
     # row numbers right of the right diamonds, 3 mm clear, in the same style
@@ -1746,8 +1747,9 @@ def _label_box(cx: float, cy: float, size: float, text: str,
     return (cx - w / 2.0, cy - h / 2.0, w, h)
 
 
-def _letter_ink_below(texts, size: float, o, box_h: float, text: str
-                      ) -> float:
+def _letter_ink_below(texts, size: float, o, box_h: float, text: str,
+                      dpi: "int | None" = None,
+                      box_top: "float | None" = None) -> float:
     """How far below the top of its box (``_label_box``) the INK of strip
     letter *text* ends, in mm, drawn exactly as `draw_page` draws it and
     measured in pixels: an upright label has the top of a capital at its
@@ -1756,27 +1758,35 @@ def _letter_ink_below(texts, size: float, o, box_h: float, text: str
     one distance from the letters, whatever their alignment; a turned label
     is drawn centred in its box. "Line distance" is measured from here
     (lessons audit 2026-12-04, F10: it was measured from the box, 0.01 to
-    0.21 mm too far)."""
+    0.21 mm too far). Measured at the page's own *dpi* when it is known: a
+    tail's pixels differ between resolutions. With *box_top* (mm) the
+    page's own pixel rounding is followed too, so the line lands on the
+    pixel row the set distance asks for."""
     rot = int(o.letter_rotation or 0) % 360
     fam = o.letter_font or "Inter"
     if rot == 0:
         return max((_ink_bottom_mm(t, size, fam, o.letter_bold,
-                                   o.letter_italic, 0, box_h)
+                                   o.letter_italic, 0, box_h, dpi, box_top)
                     for t in texts), default=0.0)
     return _ink_bottom_mm(text, size, fam, o.letter_bold, o.letter_italic,
-                          rot, box_h)
+                          rot, box_h, dpi, box_top)
 
 
 def _ink_bottom_mm(text: str, size: float, family: str, bold: bool,
-                   italic: bool, rotation: int, box_h: float) -> float:
-    """`_letter_ink_below` for one label, measured at `_MEASURE_DPI`."""
+                   italic: bool, rotation: int, box_h: float,
+                   dpi: "int | None" = None,
+                   box_top: "float | None" = None) -> float:
+    """`_letter_ink_below` for one label, measured at *dpi* (the page's),
+    else at `_MEASURE_DPI`."""
+    dpi = int(dpi or _MEASURE_DPI)
     key = ("ink_below", text, round(size, 4), family, bold, italic,
-           rotation, round(box_h, 4))
+           rotation, round(box_h, 4), dpi,
+           None if box_top is None else round(box_top, 4))
     hit = _TEXT_MEASURE_CACHE.get(key)
     if hit is not None:
         return hit
     from PIL import Image, ImageDraw
-    s = _MEASURE_DPI / 25.4
+    s = dpi / 25.4
     size_px = max(6, int(round(size / 0.73 * s)))
     font, _path, _var = _font(size_px, bold=bold, family=family,
                               italic=italic)
@@ -1790,7 +1800,12 @@ def _ink_bottom_mm(text: str, size: float, family: str, bold: bool,
         tile = Image.new("L", (w, h), 0)
         ImageDraw.Draw(tile).text((4 - bb[0], 0), text, font=font, fill=255)
         ib = tile.getbbox()
-        out = ((ib[3] if ib else bb[3]) - cbb[1]) / s
+        below = (ib[3] if ib else bb[3]) - cbb[1]
+        if box_top is None:
+            out = below / s
+        else:
+            # `draw_page.text`: the "H" top on the pixel row px(box_top)
+            out = (int(round(box_top * s)) + below) / s - box_top
     else:
         # as `draw_page.turned`: the tile centred in the box
         tw, th = max(1, bb[2] - bb[0]), max(1, bb[3] - bb[1])
@@ -1799,12 +1814,18 @@ def _ink_bottom_mm(text: str, size: float, family: str, bold: bool,
                                   fill=255)
         tile = tile.rotate(rotation, expand=True)
         ib = tile.getbbox() or (0, 0, 0, tile.height)
-        out = box_h / 2.0 + (ib[3] - tile.height / 2.0) / s
+        if box_top is None:
+            out = box_h / 2.0 + (ib[3] - tile.height / 2.0) / s
+        else:
+            # `draw_page.turned`: centred on the pixel px(box centre)
+            cy = int(round((box_top + box_h / 2.0) * s))
+            out = (cy - tile.height // 2 + ib[3]) / s - box_top
     _remember_measure(key, out)
     return out
 
 
-def _plan_letters(sheet: Sheet, page: int, patterns, z0: float, z1: float):
+def _plan_letters(sheet: Sheet, page: int, patterns, z0: float, z1: float,
+                  dpi: "int | None" = None):
     o, g = sheet.opts, sheet.grid
     items, off = [], []
     room_h = z1 - z0
@@ -1818,7 +1839,7 @@ def _plan_letters(sheet: Sheet, page: int, patterns, z0: float, z1: float):
         # from the ink (F10), the box is the label's own room
         if not ul:
             return h
-        return max(h, _letter_ink_below(texts, sz, o, h, t) + ul_room)
+        return max(h, _letter_ink_below(texts, sz, o, h, t, dpi) + ul_room)
 
     def fits(sz):
         for t in texts:
@@ -1857,7 +1878,8 @@ def _plan_letters(sheet: Sheet, page: int, patterns, z0: float, z1: float):
                    if o.underline == "cycle" else (0, 0, 0))
             uw = o.pw if o.underline == "segments" else w
             ux = col0 if o.underline == "segments" else lx
-            ink = _letter_ink_below(texts, size, o, h, t)
+            ink = _letter_ink_below(texts, size, o, h, t, dpi,
+                                    ly if dpi else None)
             items.append(Item("rect", (ux, ly + ink + o.underline_gap, uw,
                                        o.underline_mm), role="underline",
                               rgb=rgb))
@@ -2288,7 +2310,8 @@ def draw_furniture(render, sheet: Sheet, dpi: int, *, name: str,
             shows = shows | s_
         items, off = plan_page(sheet, index, name=name, sheet_text=sheet_text,
                                patterns=patterns, title=title,
-                               stamp_text=stamp_text, band_shows=shows)
+                               stamp_text=stamp_text, band_shows=shows,
+                               dpi=dpi)
         for why in off:
             if why not in left_off:
                 left_off.append(why)

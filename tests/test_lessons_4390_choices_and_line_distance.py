@@ -288,27 +288,31 @@ def test_barbieri_default_chart_prints_no_letters(tmp_path):
 
 # ---- F10: i1iSis line from the ink ------------------------------------------
 
+@pytest.mark.parametrize("dpi", (300, 600))
 @pytest.mark.parametrize("rot", (0, 90, 180, 270))
-def test_isis_underline_keeps_the_line_distance_from_the_ink(rot):
+def test_isis_underline_keeps_the_line_distance_from_the_ink(rot, dpi):
+    """At the page's own resolution (a Q tail's pixels differ between 300
+    and 600 dpi: 0.17 mm on a 3 mm label, measured on screen), and on a
+    chart whose columns run to AB, so a Q is among them."""
     import numpy as np
     from PIL import Image
 
     from workflow.isis import chart as C
-    dpi = 600
     s = dpi / 25.4
     worst = 0.0
     for size in (0.0, 2.0, 3.0):
         for gap in (0.0, 0.5, 1.0, 2.0):
             for align in ("left", "center", "right"):
                 for place in ("top", "bottom"):
-                    kw = {C.COUNT_KEY: 300, C.MODEL_KEY: "",
+                    kw = {C.COUNT_KEY: 1008, C.MODEL_KEY: "",
                           "draw_indicators": True, C.LETTERS_KEY: place,
                           "underline_mode": "black", "underline_gap_mm": gap,
                           "underline_thickness_mm": 0.5,
                           "indicator_align": align, "indicator_rotation": rot,
                           "indicator_size_mm": size}
-                    _o, _g, sheet = C.layout_for(300, 210.0, 297.0, kw)
-                    items, _off = C.plan_page(sheet, 0, name="x", title="x")
+                    _o, _g, sheet = C.layout_for(1008, 210.0, 297.0, kw)
+                    items, _off = C.plan_page(sheet, 0, name="x", title="x",
+                                              dpi=dpi)
                     lets = [i for i in items if i.role == "strip_letter"]
                     uls = [i for i in items if i.role == "underline"]
                     if not lets:
@@ -317,11 +321,14 @@ def test_isis_underline_keeps_the_line_distance_from_the_ink(rot):
                                             int(297 * s) + 2),
                                     (255, 255, 255))
                     C.draw_page(img, None, sheet, lets, dpi)
-                    a = np.asarray(img.convert("L")) < 128
+                    # any visible ink, the antialiased edge included
+                    a = np.asarray(img.convert("L")) < 250
                     meas = []
                     for L, U in zip(lets, uls):
-                        x0 = int(L.box[0] * s) + 1
-                        x1 = int((L.box[0] + L.box[2]) * s) - 1
+                        # the whole column: a turned label's ink may be
+                        # wider than its box (columns are 6 mm apart)
+                        x0 = int((L.box[0] - 0.8) * s)
+                        x1 = int((L.box[0] + L.box[2] + 0.8) * s)
                         y0 = int((L.box[1] - 1) * s)
                         yl = int(round(U.box[1] * s))
                         rows = np.where(a[y0:yl, x0:x1].any(axis=1))[0]
