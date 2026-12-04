@@ -156,3 +156,29 @@ def test_another_model_uses_the_closest_profile(tmp_path, side):
     text = "\n".join(logs)
     assert "no profile for USB id 2007" in text
     assert "sheets up to 230 mm" in text
+
+
+def test_a_chart_of_two_pages_is_read_sheet_after_sheet(tmp_path):
+    side = side_for(N=1500)
+    assert side["pages"] == 2
+    ti2 = write_ti2(tmp_path / "chart.ti2", side)
+    sim = SimIsis()
+    asked = []
+
+    def ask(kind, **kw):
+        asked.append((kind, kw.get("page"), kw.get("pages")))
+        sim.lay_sheet(side, page=kw["page"] - 1)
+        return True
+    job = PageJob(sim, ti2, side, ask=ask, out_ti3=tmp_path / "c.ti3")
+    res = job.run()
+    assert res.ok and res.measured == res.expected == 1500, res
+    assert asked == [(ASK_INSERT, 1, 2), (ASK_INSERT, 2, 2)]
+    assert "NUMBER_OF_SETS 1500" in res.ti3.read_text(encoding="utf-8")
+    assert not sim.violations
+    _ended_safely(sim)
+
+
+def test_no_ti3_unless_every_patch_is_read(tmp_path, side):
+    res, sim, _l, _a, _j = _run(tmp_path, side, stop_after="rows 3-4")
+    assert res.ti3 is None and not (tmp_path / "chart.ti3").exists()
+    assert res.raw and res.raw.is_file()

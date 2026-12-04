@@ -507,6 +507,11 @@ DEFAULTS: dict[str, Any] = {
     #: for everybody (`data.patch_db.REMOVED_INSTRUMENT_CODES`). Restart to
     #: apply (`workflow.isis.support`).
     "isis_charts_beta":          False,
+    #: Beta sub-option of "X-Rite i1iSis charts" (Preferences > Beta):
+    #: START on an i1iSis chart drives the i1iSis from ChromIQ (a first try,
+    #: issue 219). Off = START shows the i1Profiler steps as before. Read at
+    #: START (`workflow.isis.drive.support`).
+    "isis_drive_beta":           False,
     #: Beta (Settings -> Beta): Barbieri Spectro 100xy charts, laid out by
     #: ChromIQ and measured in Barbieri's own program (Spectro32 or
     #: Gateway). Off = no Barbieri entry anywhere, nothing of it loaded.

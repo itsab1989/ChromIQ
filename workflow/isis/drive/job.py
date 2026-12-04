@@ -52,9 +52,16 @@ def chart_locs(chart_ti2: "str | Path", side: dict) -> "list[str]":
                            patterns if all(patterns) else None)
 
 
-class PageJob:
+class ChartJob:
+    """Every page of a chart (or the pages in *pages*), one sheet after
+    another, in one session: the start-up once, then for each page the
+    person lays the sheet in (``ask(ASK_INSERT, page=, pages=)``), the page
+    is read and the sheet fed back out. The ``.ti3`` is written only when
+    every patch of the chosen pages is read."""
+
     def __init__(self, transport: Transport, chart_ti2: "str | Path",
-                 side: dict, *, page: int = 0, log=None, ask=None,
+                 side: dict, *, page: "int | None" = None,
+                 pages: "list[int] | None" = None, log=None, ask=None,
                  stop: "threading.Event | None" = None,
                  cache_dir: "str | Path | None" = None,
                  out_ti3: "str | Path | None" = None,
@@ -62,7 +69,11 @@ class PageJob:
         self.t = transport
         self.chart = Path(chart_ti2)
         self.side = side
-        self.page = page
+        n_pages = max(1, int(side.get("pages") or 1))
+        if pages is None:
+            pages = [page] if page is not None else list(range(n_pages))
+        self.pages = [p for p in pages if 0 <= p < n_pages]
+        self.page = self.pages[0] if self.pages else 0
         self.log = log or (lambda _s: None)
         self.ask = ask or (lambda _kind, **_kw: True)
         self.stop = stop or threading.Event()
@@ -80,8 +91,7 @@ class PageJob:
         s = self.session
         sheet_inside = False
         moved = False
-        g = self.geo
-        expected = self._expected()
+        expected = sum(self._expected(p) for p in self.pages)
         try:
             s.wait_hello()
             ident = s.identify()
@@ -92,18 +102,27 @@ class PageJob:
                     s.identify(sheet_w_mm=float(width))
             moved = True
             s.start_up(self.first_open)
-            if not self.ask(ASK_INSERT):
-                s.ending(sheet_inside=False)
-                return PageResult(False, "cancelled", "no sheet was laid in",
-                                  expected=expected)
-            sheet_inside = True
-            self._page()
-            s.ending(sheet_inside=True)
-            sheet_inside = False
+            for k, page in enumerate(self.pages):
+                self.page = page
+                if not self.ask(ASK_INSERT, page=page + 1,
+                                pages=int(self.side.get("pages") or 1),
+                                nth=k + 1, of=len(self.pages)):
+                    s.ending(sheet_inside=False)
+                    return PageResult(False, "cancelled",
+                                      "no sheet was laid in",
+                                      expected=expected,
+                                      measured=len(self.spectra),
+                                      raw=self._save_raw(),
+                                      first_try_model=self._first_try())
+                sheet_inside = True
+                self._page()
+                s.ending(sheet_inside=True)
+                sheet_inside = False
+                self.log(f"i1iSis: page {page + 1} read and fed out")
             return self._finish(expected)
         except StepFailed as exc:
             kind = exc.kind
-            self.log(f"i1iSis: the page ended: {exc}")
+            self.log(f"i1iSis: the measurement ended: {exc}")
             if moved:
                 self._safe_ending(sheet_inside)
             return PageResult(False, kind, exc.detail, expected=expected,
@@ -115,11 +134,11 @@ class PageJob:
         c = self.session.info.choice
         return bool(c and c.first_try)
 
-    def _expected(self) -> int:
+    def _expected(self, page: int) -> int:
         g = self.geo
         per = g.columns * g.rows
         total = int(self.side.get("patches") or per * g.pages)
-        return max(0, min(per, total - self.page * per))
+        return max(0, min(per, total - page * per))
 
     def _safe_ending(self, sheet_inside: bool) -> None:
         try:
@@ -138,7 +157,7 @@ class PageJob:
             s.move(F.X_PAGE_CENTRE.value, y)
         s.send("L b 00")
         ys = s.scan(F.Y_SCAN_N.value, 0, 0x0009)
-        self.scans.append(("y-scan", ys))
+        self.scans.append((f"page {self.page + 1} y-scan", ys))
         try:
             top, bottom = T.find_bar_y(ys, g.bar_h * prof.y_per_mm)
         except T.TrackingError as exc:
@@ -147,7 +166,7 @@ class PageJob:
         s.move(0, (top + bottom) // 2)
         nb = T.bar_sweep_samples(g, prof.x_per_mm, prof.home_left_of_paper_mm)
         bs = s.scan(nb, 0x0017, 0)
-        self.scans.append(("bar-sweep", bs))
+        self.scans.append((f"page {self.page + 1} bar-sweep", bs))
         try:
             left, right = T.find_bar_x(bs, g.bar_w * prof.x_per_mm)
         except T.TrackingError as exc:
@@ -173,14 +192,15 @@ class PageJob:
             white = SP.mean_pixels(s.scan(F.DARK_WHITE_N.value).records)
             s.send("L b 00")
             fw = s.scan(n, 0x0017, 0)
-            self.scans.append((f"row {r0 + 1}", fw))
+            self.scans.append((f"page {self.page + 1} row {r0 + 1}", fw))
             self._patches(fw, 1, r0, place, dark, white, locs, per)
             if r0 + 1 < g.rows:
                 y1 = T.row_y(g, place, r0 + 1, prof.y_per_mm)
                 s.move(x_back, y1)
                 s.send("L b 00")
                 bw = s.scan(n, 0xFFE9, 0)
-                self.scans.append((f"row {r0 + 2}", bw))
+                self.scans.append((f"page {self.page + 1} row {r0 + 2}",
+                                   bw))
                 self._patches(bw, -1, r0 + 1, place, dark, white, locs, per)
             self.log(f"i1iSis: rows {r0 + 1}"
                      f"{'-' + str(r0 + 2) if r0 + 1 < g.rows else ''} of "
@@ -208,8 +228,7 @@ class PageJob:
         if self.cache_dir is None or not self.scans:
             return None
         try:
-            return SP.save_raw(self.cache_dir,
-                               f"isis-raw-page{self.page + 1}.json",
+            return SP.save_raw(self.cache_dir, "isis-raw-scans.json",
                                self.scans)
         except OSError as exc:
             self.log(f"i1iSis: the raw scans could not be kept: {exc}")
@@ -221,12 +240,15 @@ class PageJob:
         res = PageResult(got == expected, "done" if got == expected
                          else "incomplete", expected=expected, measured=got,
                          raw=raw, first_try_model=self._first_try())
-        if self.out_ti3 is not None and self.spectra:
+        if self.out_ti3 is not None and got == expected and got:
             info = self.session.info
             res.ti3 = SP.write_ti3(self.chart, self.spectra, self.out_ti3,
                                    model=info.choice.profile.name
                                    if info.choice else "i1iSis",
                                    firmware=info.firmware)
-        self.log(f"i1iSis: page {self.page + 1}: {got} of {expected} patches "
-                 "measured")
+        self.log(f"i1iSis: {got} of {expected} patches measured")
         return res
+
+
+#: one page (tests, the development script)
+PageJob = ChartJob
