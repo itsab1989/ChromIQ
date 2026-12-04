@@ -1969,7 +1969,7 @@ def isis_cannot_check_kw(why: str) -> dict:
 #: charts" is on: ChromIQ cannot talk to the instrument, the chart is
 #: measured in i1Profiler (PROPOSAL v2 §10). {cut_or_not} is
 #: `workflow.isis.chart.cut_instruction`, {multipage_note} empty or
-#: M_ISIS_MULTIPAGE_NOTE.
+#: M_ISIS_MULTIPAGE_NOTE and / or M_ISIS_CUSTOM_PAGE_NOTE.
 _ISIS_NOT_YET_BODY = (
     "ChromIQ cannot talk to the X-Rite i1iSis family, so this chart is "
     "measured in X-Rite's i1Profiler and the measurement is brought back "
@@ -2076,6 +2076,219 @@ M_ISIS_MULTIPAGE_NOTE = ("This chart has {pages} pages. Measure all of "
                          "them in one go in i1Profiler, in the order of their "
                          "page numbers, and save them as one measurement: "
                          "that one file is what ChromIQ brings back.\n")
+
+#: Also through {multipage_note} of M-ISIS-NOT-YET (F1, 2026-12-04): the
+#: chart's i1Profiler test chart has a custom page, not the paper's size, so
+#: i1Profiler's own preview shows another page size than the sheet.
+M_ISIS_CUSTOM_PAGE_NOTE = ("i1Profiler shows this chart's page as a custom "
+                           "size of {w} x {h} mm instead of your paper's "
+                           "size. That is intended: this page makes "
+                           "i1Profiler expect exactly the sheet ChromIQ "
+                           "printed. Feed your printed sheet as usual.\n")
+
+# ---- driving the i1iSis from ChromIQ (Beta sub-option, first try, issue 219) ----
+
+_ISIS_DRIVE_INSERT = (
+    "The i1iSis is ready. Lay page {page} of {pages} of this chart into "
+    "the i1iSis as printed: the bar end first, against the left guide. "
+    "Then take your hands off the sheet and press Continue: the i1iSis "
+    "takes the sheet in at once, reads it row by "
+    "row, and feeds it back out at the end. {takes}\n\n"
+    "This is a first try of ChromIQ driving the i1iSis. To stop it at "
+    "once, switch the i1iSis off at its power switch. Stop in the Measure "
+    "tab stops it as soon as the step under way is finished, and feeds the "
+    "sheet out.")
+#: {takes} of M-ISIS-DRIVE-INSERT (:func:`isis_drive_takes`)
+_ISIS_DRIVE_TAKES_ONE = "This takes about a minute."
+_ISIS_DRIVE_TAKES_MANY = "This takes about {minutes} minutes."
+M_ISIS_DRIVE_INSERT = _m(
+    "M-ISIS-DRIVE-INSERT",
+    "Lay the sheet into the i1iSis",
+    _ISIS_DRIVE_INSERT,
+    approved=False,
+    body_one=_ISIS_DRIVE_INSERT.replace(
+        "Lay page {page} of {pages} of this chart into the i1iSis as "
+        "printed", "Lay the printed chart into the i1iSis"),
+    count_key="pages")
+
+M_ISIS_DRIVE_MODEL_WIDTH = _m(
+    "M-ISIS-DRIVE-MODEL-WIDTH",
+    "How wide a sheet does this i1iSis take?",
+    "ChromIQ found an i1iSis it has not driven before (USB id {usb_id}, "
+    "firmware {firmware}). It will measure with what it learned on the "
+    "i1iSis XL, as a first try.\n\n"
+    "So that the reading head never goes further than this model can, "
+    "please say how wide a sheet it takes. If you are not sure, choose the "
+    "narrower one: a chart that fits it is read the same way.\n\n"
+    "Please send the app log afterwards, so this model can get its own "
+    "settings.",
+    approved=False)
+
+M_ISIS_DRIVE_OTHER_DEVICE = _m(
+    "M-ISIS-DRIVE-OTHER-DEVICE",
+    "Is this an i1iSis?",
+    "ChromIQ found an X-Rite device on USB that it does not know (USB id "
+    "{usb_id}). If it is an i1iSis, press It is an i1iSis, and ChromIQ "
+    "tries it with what it learned on the i1iSis XL. If it is something "
+    "else, press Cancel: nothing is sent to it.",
+    approved=False)
+
+M_ISIS_DRIVE_NOT_FOUND = _m(
+    "M-ISIS-DRIVE-NOT-FOUND",
+    "ChromIQ cannot reach the i1iSis",
+    "No X-Rite i1iSis could be opened on USB ({detail}). Check that it is "
+    "switched on and connected, and that no other program is using it "
+    "(close i1Profiler, for example, while ChromIQ measures). Then press "
+    "START MEASUREMENT again.\n\n"
+    "Nothing was sent to the i1iSis.",
+    approved=False)
+
+#: {sheet} of M-ISIS-DRIVE-ENDED and M-ISIS-DRIVE-STOPPED: what became of
+#: the i1iSis and the sheet (:func:`isis_drive_sheet`)
+_ISIS_DRIVE_SHEET_OUT = ("ChromIQ switched the lamp off, fed the sheet back "
+                        "out and switched the motors off.")
+_ISIS_DRIVE_SHEET_NONE = ("ChromIQ had not taken a sheet in for this "
+                         "measurement. It switched the lamp and the motors "
+                         "off.")
+_ISIS_DRIVE_SHEET_BETWEEN = ("The last sheet read had already been fed out. "
+                            "ChromIQ switched the lamp and the motors off.")
+_ISIS_DRIVE_NOTHING_MOVED = ("Nothing had moved yet and the lamp was not on: "
+                            "ChromIQ was still asking the i1iSis what it "
+                            "is.")
+_ISIS_DRIVE_ENDING_UNANSWERED = (
+    "ChromIQ could not finish ending the measurement: the i1iSis stopped "
+    "answering, or did not arrive where ChromIQ sent it, so a sheet may be "
+    "stuck. Its lamp or motors may still be on, and a sheet may still be "
+    "inside. Switch the i1iSis off at its power switch, then on again, and "
+    "press START MEASUREMENT: when ChromIQ starts the i1iSis, it first "
+    "feeds the paper about 30 cm backward, as i1Profiler does, which "
+    "should bring a sheet left inside out. If it does not, open the i1iSis "
+    "as its manual describes. Never pull a sheet out by force.")
+#: {saved} of the same windows (:func:`isis_drive_saved`)
+_ISIS_DRIVE_NOTHING_SAVED = "Nothing was saved as a measurement."
+_ISIS_DRIVE_ONLY_WHOLE = ("They are not saved as a measurement: this first "
+                         "try saves only a whole chart. Press START "
+                         "MEASUREMENT to read the chart again.")
+_ISIS_DRIVE_PAGES_KEPT_TEXT = (
+    "The pages read completely are kept: {done}. Still to read: "
+    "{missing}. Press START MEASUREMENT when you are ready: ChromIQ then "
+    "asks only for the missing pages, and saves the measurement when every "
+    "page is read.")
+#: {done} / {missing}: "page 2", "pages 1 and 2", "pages 1, 2 and 3"
+_ISIS_DRIVE_PAGE_ONE = "page {n}"
+_ISIS_DRIVE_PAGE_MANY = "pages {list} and {last}"
+
+#: {what} of M-ISIS-DRIVE-ENDED: one sentence by the step's fault, from
+#: `ui.isis_drive_window.what_of`
+M_ISIS_DRIVE_ENDED = _m(
+    "M-ISIS-DRIVE-ENDED",
+    "The i1iSis measurement ended",
+    "{what}\n\n{sheet}\n\n{saved}\n\n"
+    "Please send the app log: it shows every step.",
+    approved=False)
+
+M_ISIS_DRIVE_STOPPED = _m(
+    "M-ISIS-DRIVE-STOPPED",
+    "Measurement stopped",
+    "The measurement was stopped while the i1iSis was reading a sheet; it "
+    "finished the step it was on. {sheet} {n} of {total} patches were "
+    "read.\n\n{saved}",
+    approved=False)
+
+def isis_drive_takes(minutes: int) -> str:
+    """{takes} of M-ISIS-DRIVE-INSERT."""
+    if int(minutes) <= 1:
+        return tr(_ISIS_DRIVE_TAKES_ONE)
+    return tr(_ISIS_DRIVE_TAKES_MANY).format(minutes=int(minutes))
+
+
+def isis_drive_pages(nums) -> str:
+    """"page 2", "pages 1 and 2", "pages 1, 2 and 3" (1-based numbers)."""
+    nums = [str(int(n)) for n in nums]
+    if len(nums) == 1:
+        return tr(_ISIS_DRIVE_PAGE_ONE).format(n=nums[0])
+    return tr(_ISIS_DRIVE_PAGE_MANY).format(list=", ".join(nums[:-1]),
+                                            last=nums[-1])
+
+
+def isis_drive_sheet(moved: bool, sheet_was_inside: bool,
+                     ending_ok: bool, between: bool = False) -> str:
+    """{sheet}: what became of the i1iSis and the sheet, as it happened.
+    *between*: no sheet inside because the last one was already fed out."""
+    if not moved:
+        return tr(_ISIS_DRIVE_NOTHING_MOVED)
+    if not ending_ok:
+        return tr(_ISIS_DRIVE_ENDING_UNANSWERED)
+    if sheet_was_inside:
+        return tr(_ISIS_DRIVE_SHEET_OUT)
+    if between:
+        return tr(_ISIS_DRIVE_SHEET_BETWEEN)
+    return tr(_ISIS_DRIVE_SHEET_NONE)
+
+
+def isis_drive_kept(pages_kept, pages: int) -> str:
+    """The kept-pages sentence (several pages, some read completely)."""
+    missing = [p for p in range(1, int(pages) + 1) if p not in pages_kept]
+    return tr(_ISIS_DRIVE_PAGES_KEPT_TEXT).format(
+        done=isis_drive_pages(pages_kept), missing=isis_drive_pages(missing))
+
+
+def isis_drive_saved(pages_kept, pages: int, *, stopped: bool) -> str:
+    """{saved}: what is kept of an ending that saved no measurement."""
+    if pages_kept:
+        return isis_drive_kept(pages_kept, pages)
+    return tr(_ISIS_DRIVE_ONLY_WHOLE if stopped else _ISIS_DRIVE_NOTHING_SAVED)
+
+
+#: Stop between two sheets (the last one already fed out)
+M_ISIS_DRIVE_STOPPED_BETWEEN = _m(
+    "M-ISIS-DRIVE-STOPPED-BETWEEN",
+    "Measurement stopped",
+    "The measurement was stopped between two sheets. {sheet} {n} of "
+    "{total} patches were read.\n\n{saved}",
+    approved=False)
+
+#: Stop before the i1iSis took any sheet in
+M_ISIS_DRIVE_STOPPED_EARLY = _m(
+    "M-ISIS-DRIVE-STOPPED-EARLY",
+    "Measurement stopped",
+    "The measurement was stopped before the i1iSis took a sheet in. {sheet} "
+    "Nothing was read.\n\n"
+    "Press START MEASUREMENT when you are ready.",
+    approved=False)
+
+#: Cancel at the sheet question of a later page: the pages read are kept
+M_ISIS_DRIVE_PAGES_KEPT = _m(
+    "M-ISIS-DRIVE-PAGES-KEPT",
+    "The finished pages are kept",
+    "No sheet was laid in for page {page}, so the i1iSis stopped there and "
+    "switched its lamp and motors off.\n\n{kept}",
+    approved=False)
+
+#: START on a chart of several pages some of which an earlier START read
+M_ISIS_DRIVE_RESUME = _m(
+    "M-ISIS-DRIVE-RESUME",
+    "Read only the missing pages?",
+    "An earlier measurement of this chart read {done} completely, and "
+    "ChromIQ kept them. Still to read: {missing}.\n\n"
+    "Read only the missing pages now, or the whole chart again? Reading "
+    "the whole chart again discards the kept pages.",
+    approved=False,
+    body_one="An earlier measurement of this chart read {done} completely, "
+             "and ChromIQ kept it. Still to read: {missing}.\n\n"
+             "Read only the missing pages now, or the whole chart again? "
+             "Reading the whole chart again discards the kept page.",
+    count_key="kept")
+
+M_ISIS_DRIVE_DONE = _m(
+    "M-ISIS-DRIVE-DONE",
+    "All patches read",
+    "The i1iSis has read every patch of your chart ({n} patches), and the "
+    "measurement is saved.\n\n"
+    "The readings were turned into spectra by ChromIQ itself, a first try. "
+    "If anything in the measurement looks wrong, please send the app log.\n\n"
+    "Click Go to {tab} Tab to go straight to that tab, the next step.",
+    approved=False)
 
 #: Start pressed on an X-Rite i1iSis chart while the Beta is off.
 _ISIS_SUPPORT_OFF_TEXT = (
@@ -17134,6 +17347,10 @@ CATALOGUE = {m.id: m for m in (
     M_IMPORT_I1IO_PAGE_FILED, M_IMPORT_I1IO_PAGE_FILED_PARTS,
     M_PROFILE_I1IO_PAGES_MISSING, M_I1IO_PAGES_PANEL,
     M_ISIS_NOT_YET, M_ISIS_SUPPORT_OFF, M_ISIS_SHEET_CHECK, M_ISIS_NO_TXF,
+    M_ISIS_DRIVE_INSERT, M_ISIS_DRIVE_MODEL_WIDTH, M_ISIS_DRIVE_OTHER_DEVICE,
+    M_ISIS_DRIVE_NOT_FOUND, M_ISIS_DRIVE_ENDED, M_ISIS_DRIVE_STOPPED,
+    M_ISIS_DRIVE_STOPPED_BETWEEN, M_ISIS_DRIVE_STOPPED_EARLY,
+    M_ISIS_DRIVE_PAGES_KEPT, M_ISIS_DRIVE_RESUME, M_ISIS_DRIVE_DONE,
     M_ISIS_ROW_NUMBERS_NO_ROOM,
     M_ISIS_PIECES_INFO, M_ISIS_PIECES_REFUSED, M_ISIS_PRINT_PIECES,
     M_BARBIERI_STEPS, M_BARBIERI_SUPPORT_OFF,

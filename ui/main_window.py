@@ -629,7 +629,8 @@ class MainWindow(QMainWindow):
         return getattr(tab, attr, None) if attr else None
 
     def _table_session_open(self) -> bool:
-        """A session of the i1iO table (Beta) is open in the Measure tab."""
+        """A session of an instrument ChromIQ drives (the i1iO table or the
+        i1iSis, Beta) is open in the Measure tab."""
         ask = getattr(getattr(self, "_tab_measure", None), "table_session_open", None)
         try:
             # exactly True: a stand-in window of the tests answers anything else
@@ -646,7 +647,7 @@ class MainWindow(QMainWindow):
         ⌘1…⌘5 must not take it off the screen (review 10, M-1; QTabWidget
         makes even a DISABLED tab current when asked)."""
         if MainWindow._table_session_open(self) and not self._tabs.isTabEnabled(i):
-            log.info("tab shortcut ignored: the i1iO table is measuring")
+            log.info("tab shortcut ignored: a driven instrument (Beta) is measuring")
             return
         self._tabs.setCurrentIndex(i)
         self._tabs.tabBar().setFocus(Qt.FocusReason.ShortcutFocusReason)
@@ -2720,7 +2721,7 @@ class MainWindow(QMainWindow):
         # could not be pressed while the arm moves. The masthead's button is
         # greyed then; ⌘, obeys it, as ⌘T and ⌘O obey theirs.
         if MainWindow._table_session_open(self):
-            log.info("Preferences shortcut ignored: the i1iO table is measuring")
+            log.info("Preferences shortcut ignored: a driven instrument (Beta) is measuring")
             return
         # SettingsDialog tints its own tooltip ⓘ icons to the dialog's neutral
         # indicator colour (see SettingsDialog.__init__).

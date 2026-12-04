@@ -236,7 +236,10 @@ def test_only_the_selftest_uses_it_yet():
     assert sorted(set(users)) == ["core/selftest.py", "core/usb_driver_installer.py",
                                   "ui/i1io_table_window.py",
                                   "workflow/i1io/table/session_table.py",
-                                  "workflow/i1io/table/usb_system.py"]
+                                  "workflow/i1io/table/usb_system.py",
+                                  # 2026-12-04: the i1iSis drive opens the i1iSis through
+                                  # the same library (a Beta sub-option, read at START)
+                                  "workflow/isis/drive/transport.py"]
 
 
 def test_the_windows_driver_installer_never_targets_the_table_without_the_explicit_choice():

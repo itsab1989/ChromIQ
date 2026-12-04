@@ -285,6 +285,34 @@ def set_paper_white_chosen(on: bool) -> None:
     print_view_notifier().changed.emit()
 
 
+#: Show the paper edge (Preferences > General, 2026-12-04): the hairline
+#: `_draw_paper_edge` draws; on by default. Display only.
+PREVIEW_PAPER_EDGE_KEY = "preview_paper_edge"
+_PAPER_EDGE_CHOSEN: "bool | None" = None
+
+
+def paper_edge_chosen() -> bool:
+    """True when the chart previews show the paper's edge (the default)."""
+    global _PAPER_EDGE_CHOSEN
+    if _PAPER_EDGE_CHOSEN is None:
+        try:
+            from core.settings import AppSettings
+            _PAPER_EDGE_CHOSEN = bool(
+                AppSettings().get(PREVIEW_PAPER_EDGE_KEY, True))
+        except Exception:      # noqa: BLE001 - a preference, never worth a crash
+            return True
+    return _PAPER_EDGE_CHOSEN
+
+
+def set_paper_edge_chosen(on: bool) -> None:
+    """Remember the choice and redraw every chart preview."""
+    global _PAPER_EDGE_CHOSEN
+    from core.settings import AppSettings
+    AppSettings().set(PREVIEW_PAPER_EDGE_KEY, bool(on))
+    _PAPER_EDGE_CHOSEN = bool(on)
+    print_view_notifier().changed.emit()
+
+
 class PrintProof:
     """A page soft-proofed for the screen (workflow/print_preview.py): *key*
     names it in the preview's pixmap cache, *pixels* is the (h, w, 3) uint8
@@ -3273,7 +3301,7 @@ class TiffPreview(QWidget):
         the pointer measures. A hairline at the real edge shows where the
         paper ends. Display only; the soft proof's tinted frame is the paper
         white it simulates and keeps no line."""
-        if border <= 0 or self._frame_is_paper:
+        if border <= 0 or self._frame_is_paper or not paper_edge_chosen():
             return
         from PyQt6.QtGui import QPen
         from PyQt6.QtCore import QRectF

@@ -193,7 +193,10 @@ def test_the_i1profiler_files_name_the_device_and_force_the_grid(tmp_path):
     assert attr["MeasurementDevice"] == "i1iSis XL"
     assert attr["TightMarginsEnabled"] == "True"
     assert attr["BarCodeEnabled"] == "False"
-    assert attr["PaperFormat"] == "Custom"
+    # F1 (2026-12-04): an A4 chart whose grid i1Profiler finds on the real
+    # A4 page names A4 (code "2"); the custom page otherwise
+    assert attr["PaperFormat"] == X.design_for(side).paper_format
+    assert attr["PaperFormat"] in ("2", "Custom")
     assert attr["UsePatchSettingDefaults"] == "False"
     assert attr["ScramblePatches"] == "False"
     assert float(attr["PatchSizeWidthPercent"]) == pytest.approx(

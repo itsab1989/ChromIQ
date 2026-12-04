@@ -35,7 +35,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from PyQt6.QtCore import QObject, QThread, pyqtSignal
+from PyQt6.QtCore import QObject, QThread, pyqtSignal, pyqtSlot
 
 from core.logger import get_logger
 
@@ -486,7 +486,19 @@ class _ReadLoop(QObject):
     def stop(self) -> None:
         self._stop = True
 
+    @pyqtSlot()
     def run(self) -> None:
+        # Home before the thread ends (core/worker_home.py): `_LIVE` drops this
+        # worker on the GUI thread once the thread has finished, and it must
+        # die there, not leak as a deleteLater posted to a dead thread. After
+        # the last signal, so nothing the instrument sees moves.
+        from core.worker_home import go_home
+        try:
+            self._run()
+        finally:
+            go_home(self)
+
+    def _run(self) -> None:
         from workflow.cr30.device import DeviceLost
         from workflow.cr30.measurement import MagnetGated, MeasurementError
         code = 0

@@ -1,0 +1,232 @@
+{
+ "cases": {
+  "guided_standard_203by254": {
+   "chart.isis.json": "3f1dac20ae899dd08074fd42f6e3ced1315252be2c61dcaab9e117c0784dca44"
+  },
+  "guided_standard_A4": {
+   "chart.isis.json": "79ef209528e4284524c953554e2e0079ea944c75ce609e7e8dd6925b0134db51",
+   "exports/chart-i1profiler-isis.order.json": "7c00ed917172129f9a3dc21ce88f106c0cf8dfcdd34fa1225133bf19d883d6d2",
+   "exports/chart-i1profiler-isis.txf": "5447e9615cb7399199ac7be8a8652877219a12e0a35417867acf187e2cac2cb7"
+  },
+  "guided_standard_A4_notes": {
+   "chart.isis.json": "d32729e81242c259b0affd143b847b56fbadb25aea82f26be7ca3ac2a6de2ab4",
+   "exports/chart-i1profiler-isis.order.json": "d0e2f4830da08b30c86730d948cef3aeae01b690b149259b0fa8ccbea911a189",
+   "exports/chart-i1profiler-isis.txf": "d486e75bd4ce04eb60b426aefe7e98f7fcc68793f22044ee1cdc087e9b7daefd"
+  },
+  "guided_standard_A4_ordered": {
+   "chart.isis.json": "79ef209528e4284524c953554e2e0079ea944c75ce609e7e8dd6925b0134db51",
+   "exports/chart-i1profiler-isis.order.json": "34a34b97f110267a839ce6ec1196d1a2c3cc814b6311740324e7725232226e36",
+   "exports/chart-i1profiler-isis.txf": "ce689b586d34f656167285a8a2672d275be8be4d8513155aedd3d08785b73ecb"
+  },
+  "guided_standard_A4_ordered_two_pages": {
+   "chart.isis.json": "b4de5b39483076d09043e5f6751dba5733fdc730a16e21b396db346f5a431c97",
+   "exports/chart-i1profiler-isis.order.json": "20872b6bbff0c7cfddf9e53f0b563494eabd957a3e9b9329302c85a953224749",
+   "exports/chart-i1profiler-isis.txf": "ef41ba78d2c9997cc749f2dd6c77cbb83ebaef468ec66efdde0e967be9d339d2"
+  },
+  "guided_standard_A4_two_pages": {
+   "chart.isis.json": "b4de5b39483076d09043e5f6751dba5733fdc730a16e21b396db346f5a431c97",
+   "exports/chart-i1profiler-isis.order.json": "7f2dd1d9547f5b0f8e91a86a53bbf3863ab8819381be91a1ab1e654f13323982",
+   "exports/chart-i1profiler-isis.txf": "513016f3f1dde5732ae2f0aa8cf9b9a05934f094ff55bc363666783edc8e517a"
+  },
+  "guided_standard_Letter": {
+   "chart.isis.json": "1e480056a8457af78a31c7ffe4dcf14c10f437cecaffca40c1a1a362687bee2d"
+  },
+  "guided_standard_Letter_notes": {
+   "chart.isis.json": "5791d349d0df4c8426b6e201fbf709f5e58eb157ee0a4a5d374e3be3dfbf3c62"
+  },
+  "guided_standard_Letter_ordered": {
+   "chart.isis.json": "1e480056a8457af78a31c7ffe4dcf14c10f437cecaffca40c1a1a362687bee2d"
+  },
+  "guided_standard_Letter_ordered_two_pages": {
+   "chart.isis.json": "e3b630dbe38990d9b749f3553b5eb78453ae7559874da69dbad52b785eecefe5"
+  },
+  "guided_standard_Letter_two_pages": {
+   "chart.isis.json": "e3b630dbe38990d9b749f3553b5eb78453ae7559874da69dbad52b785eecefe5"
+  },
+  "guided_xl_203by254": {
+   "chart.isis.json": "23226bd28b3dd8f6067da369aa1c0f08ae97fc8c30e354d6cef6535c0f3618a0"
+  },
+  "guided_xl_279by432": {
+   "chart.isis.json": "0ec57976e9644af5f8f9d83743e0417dfb794561618cbf0d9d6941a57d0606ef"
+  },
+  "guided_xl_329by483": {
+   "chart.isis.json": "29ffa51fa76bddb1b371753fd1a0ec2778ec701540c67978c48e2095aa8018c9"
+  },
+  "guided_xl_A3": {
+   "chart.isis.json": "29e464b30a1d98b2e63ff65db898d70200d16b34e96d9c30075ac510ff5524a3"
+  },
+  "guided_xl_A4": {
+   "chart.isis.json": "d5d8be5b41e27781e0e3b590ba3bb288ce2f94b5821c53934d78f7ec7e9109d8",
+   "exports/chart-i1profiler-isis.order.json": "3a2392e19058937a1acef793a4d294875bec57732b384fece2f89e543432383a",
+   "exports/chart-i1profiler-isis.txf": "d0290652c83e7d0caf9160accc2afe4368a33a4089e8735a43629354bad7e5fa"
+  },
+  "guided_xl_A4_notes": {
+   "chart.isis.json": "a608a1fd29d30f00658342150c021e2134ed6d9fd0103e521cd7967b1d7333f3",
+   "exports/chart-i1profiler-isis.order.json": "eb2aa98e4d12216c6609bfd437fa8a21aefb4f1f0f593cb634bbbac11bd4a909",
+   "exports/chart-i1profiler-isis.txf": "7d1536a4db59befb3a8017f27e2b8e8f04f980434c649c89cdd3160561581bc2"
+  },
+  "guided_xl_A4_ordered": {
+   "chart.isis.json": "d5d8be5b41e27781e0e3b590ba3bb288ce2f94b5821c53934d78f7ec7e9109d8",
+   "exports/chart-i1profiler-isis.order.json": "051433272a8f49c0c11920ec1b7619fea9434d903ec1d101d32d1899d63628d7",
+   "exports/chart-i1profiler-isis.txf": "f1b7dc675512b36b568417518adc49a860d57919474e4a80ea3071b82318bab8"
+  },
+  "guided_xl_A4_ordered_two_pages": {
+   "chart.isis.json": "87801e079ccc1abd9de7ef91270376da39bc995bd1349bed7fcfbf6120d4456c",
+   "exports/chart-i1profiler-isis.order.json": "02139e7a603c9efd592680be80acb7fccfd05ca3ec5478b3185517589bb5c9b1",
+   "exports/chart-i1profiler-isis.txf": "065d4c19216622b4c2b9a91bd984983d1aa430e2de5897bf915cdebaa3b05f41"
+  },
+  "guided_xl_A4_two_pages": {
+   "chart.isis.json": "87801e079ccc1abd9de7ef91270376da39bc995bd1349bed7fcfbf6120d4456c",
+   "exports/chart-i1profiler-isis.order.json": "f9d7265308a965acece756265916b47966d9445396447bae4f63da14619e991e",
+   "exports/chart-i1profiler-isis.txf": "b4f4079114d474c2adbc0ab14c0043f71c6bd7feeb487db79176ff9b6504fd9d"
+  },
+  "guided_xl_Letter": {
+   "chart.isis.json": "3e861b30a5fe07b24006e11aa93045d96a69e9b25f07f348f6f27692b80b94ed"
+  },
+  "guided_xl_Letter_notes": {
+   "chart.isis.json": "715db5fd8c89b3da1405ea8b87b2c9e92a39af5405aee096c36d19543b22c376"
+  },
+  "guided_xl_Letter_ordered": {
+   "chart.isis.json": "3e861b30a5fe07b24006e11aa93045d96a69e9b25f07f348f6f27692b80b94ed"
+  },
+  "guided_xl_Letter_ordered_two_pages": {
+   "chart.isis.json": "fdbfb828d1df9633a189488d25a73b6c3da8b915f936fc27c827af8cc52b333a"
+  },
+  "guided_xl_Letter_two_pages": {
+   "chart.isis.json": "fdbfb828d1df9633a189488d25a73b6c3da8b915f936fc27c827af8cc52b333a"
+  },
+  "manual_standard_203by254": {
+   "chart.isis.json": "59382c10323fa5efb8c11874c5df7d5c5a91998fc792b52d2804b575f73db24e"
+  },
+  "manual_standard_A4": {
+   "chart.isis.json": "933f985f1fda18edcc28868dbdc20576ee4fe199b1866752ce045fbc0f4dc29a",
+   "exports/chart-i1profiler-isis.order.json": "7c00ed917172129f9a3dc21ce88f106c0cf8dfcdd34fa1225133bf19d883d6d2",
+   "exports/chart-i1profiler-isis.txf": "5447e9615cb7399199ac7be8a8652877219a12e0a35417867acf187e2cac2cb7"
+  },
+  "manual_standard_A4_16bit": {
+   "chart.isis.json": "2e32e858ced9f45925aa10a9c9e26432b78fe1d5db569d0b1c396c3dd5326360",
+   "exports/chart-i1profiler-isis.order.json": "cc558955ec6712d64eeb12ea1e183d46fe1bce91ab6fdbd60bd129db72d470e5",
+   "exports/chart-i1profiler-isis.txf": "bd2a08099c894e3ddeb768ff5a872a31608e4c6d3a020fa18d852ce700a76ae6"
+  },
+  "manual_standard_A4_8mm": {
+   "exports/chart-i1profiler-isis.order.json": "406960e25aec36219d6e19fa9e5d25e6cf9bbd90aa3d7a97d0a723a5bbaf1d37",
+   "exports/chart-i1profiler-isis.txf": "4e4ffc3364bde2b26459e96c3d183224bcc3c2d04cc8e176bd032b94e03ac8d0"
+  },
+  "manual_standard_A4_barcode": {
+   "chart.isis.json": "496b4a7ab7e002fda2e61ec65d83fd705c3fdbc5fac881e53b81c76b94da2b8e",
+   "exports/chart-i1profiler-isis.order.json": "f0602fe91077f96a75fa2f82e57d3b89e2787a77e4289f66a68627dda2ba2f72",
+   "exports/chart-i1profiler-isis.txf": "d814e6302071065bf7e339847428f9c674576dd90e7e989e636f0cc72c8e03ed"
+  },
+  "manual_standard_A4_calibration": {
+   "exports/chart-i1profiler-isis.order.json": "dd3b4d988077f219dbaabc345fe8933eb3c964f73f6f02a9edc6dc4d9300b7da",
+   "exports/chart-i1profiler-isis.txf": "efdf8a1103d3db41e9f7c3bc65882e3403726cab1525925dda1857788e8776e8"
+  },
+  "manual_standard_A4_cmyk": {
+   "chart.isis.json": "399cdc211c827f7480795aa36cc57cb1ea07b888871932773f08ebafcffbc93f"
+  },
+  "manual_standard_A4_ordered_three_pages": {
+   "chart.isis.json": "e664eb1ab7c29d778c23c4619f85e06276b106f882a0da913957951f6c6906a4",
+   "exports/chart-i1profiler-isis.order.json": "9514ca186f8190b643962f90499fba92205a32ad68e87d5fa0690f5e795367e2",
+   "exports/chart-i1profiler-isis.txf": "feb0c1252759c55d6f5488521a3bd7674235aeecab06b3832e3ae3206d7ef60e"
+  },
+  "manual_standard_A4_tight": {
+   "chart.isis.json": "a5823754d4df32cffdf0cc71c86775242df79f6c7b7d2b1276580acbabb7b603",
+   "exports/chart-i1profiler-isis.order.json": "d0e2f4830da08b30c86730d948cef3aeae01b690b149259b0fa8ccbea911a189",
+   "exports/chart-i1profiler-isis.txf": "29e872be26d540bb438ed97809137e4937bfe581ec076c8ddab709177f943903"
+  },
+  "manual_standard_Legal": {
+   "chart.isis.json": "3383e1704f40d89ec3c8c9ecefaff165b5c47ae0fc45b68e15e3d483cb931350"
+  },
+  "manual_standard_Letter": {
+   "chart.isis.json": "cd4fac223c2c35edbccbbe82efbe4ae91a7a92406a556d28a43789f9c06a4665"
+  },
+  "manual_standard_Letter_16bit": {
+   "chart.isis.json": "d399eb9cb6c21671e2cbadcabd2bd1d1d060b52dcbde929988924d9714f609d5"
+  },
+  "manual_standard_Letter_barcode": {
+   "chart.isis.json": "60671dfd6b55a6e13aad632ff27e5c3b0556fec2430fb6b8d99df2d077fac001"
+  },
+  "manual_standard_Letter_cmyk": {
+   "chart.isis.json": "fc5025674134ea92cab71b3940635c9352d8584d40fa8750077763a18720031f"
+  },
+  "manual_standard_Letter_ordered_three_pages": {
+   "chart.isis.json": "9533e8716df408c63202dc1e5b5d5c04fdd968cdf08f0644ff75b08a76ef8047"
+  },
+  "manual_standard_Letter_tight": {
+   "chart.isis.json": "6bbc9b70153d6fb741710af9edd634867cdfa901f3540d024627239419ff6da9"
+  },
+  "manual_xl_203by254": {
+   "chart.isis.json": "6aaa165dfe2bf87581581c534991f881a5a6b5edfc3c9d01bed5d5b122e6a8de"
+  },
+  "manual_xl_279by432": {
+   "chart.isis.json": "8508544361bbe22e620460e5a9af2dca99ee3b351b46ba3e02926f304b12aa5a"
+  },
+  "manual_xl_305by457": {
+   "chart.isis.json": "3bce8b91c9d12092092d0b4769f1ea496957203a5bbceff5aedf54534f52d952"
+  },
+  "manual_xl_329by483": {
+   "chart.isis.json": "7d1452b24952274db69ba62b39cb345d189567e00745966659edefa41d775444"
+  },
+  "manual_xl_A3": {
+   "chart.isis.json": "aafdd5637f956b6ccf9d3b70862d9715dbeba50fa30a346408b68b67c0cbfd67"
+  },
+  "manual_xl_A4": {
+   "chart.isis.json": "9d75681434de686c6a835d8025f310b84fcd3572f9590e9dea3387018a195b11",
+   "exports/chart-i1profiler-isis.order.json": "3a2392e19058937a1acef793a4d294875bec57732b384fece2f89e543432383a",
+   "exports/chart-i1profiler-isis.txf": "d0290652c83e7d0caf9160accc2afe4368a33a4089e8735a43629354bad7e5fa"
+  },
+  "manual_xl_A4_16bit": {
+   "chart.isis.json": "9fad5f9be716ee8704343ce1b277008fd292c988ba8d983088dc890c8d2caa2e",
+   "exports/chart-i1profiler-isis.order.json": "ca2054abad415a557a414daae9f055961ac8995c45e6d53e3fdc43a44d5c5527",
+   "exports/chart-i1profiler-isis.txf": "3cd8159b3cebeb7a32647315c1436b1a343cdfb0d7928636a3ce47a0594f08df"
+  },
+  "manual_xl_A4_8mm": {
+   "exports/chart-i1profiler-isis.order.json": "0f051b3a0d394f4cc110bff609fd7701f46813292e2fee645cf8eba15c30920a",
+   "exports/chart-i1profiler-isis.txf": "5fa13b0bf222ca06aceaf3035e86e6865d57427caee4257bc864bc35ee271ae3"
+  },
+  "manual_xl_A4_barcode": {
+   "chart.isis.json": "0e4cd04e50f933ec8ffabd0adc075a90991261b8ebeb9227ac05a0e1c19ad1a4",
+   "exports/chart-i1profiler-isis.order.json": "9c7464f53d1509e8a79e798e831d3efe4fda557a336d6b24f373cba62c962864",
+   "exports/chart-i1profiler-isis.txf": "510623ad735cc32dbc4500c260c18f8614e07939d6d4dda2057ea99a2b8870c0"
+  },
+  "manual_xl_A4_calibration": {
+   "exports/chart-i1profiler-isis.order.json": "516f04ad856268d447080e5d802addc3b408ff3e20695120c3012adcd5e73320",
+   "exports/chart-i1profiler-isis.txf": "dba346b816f99a31a1020e388440624713ba138d3ddcf5324df8e7a8f3393a4c"
+  },
+  "manual_xl_A4_cmyk": {
+   "chart.isis.json": "af9ea4a78a53f844c8db984329758b09827a2ad169595851fcdbb1a17a831c74"
+  },
+  "manual_xl_A4_ordered_three_pages": {
+   "chart.isis.json": "8a42ea75a1c9957436b09908b29f517c3eebf7a13f6747f166983e19d67fdcff",
+   "exports/chart-i1profiler-isis.order.json": "d03d05c23a1c244d9034d3c89e9ccc9c20d407e459a9661e2725de41ba1b18ce",
+   "exports/chart-i1profiler-isis.txf": "c380a1435e682041e47dd4c25457551d146a94d7d909c9df3a98b5a9565a53fe"
+  },
+  "manual_xl_A4_tight": {
+   "chart.isis.json": "fa945e372d62245691d7e18d3831c27eb886ecf5b1bc697adfecbecd7ac3c1f6",
+   "exports/chart-i1profiler-isis.order.json": "eb2aa98e4d12216c6609bfd437fa8a21aefb4f1f0f593cb634bbbac11bd4a909",
+   "exports/chart-i1profiler-isis.txf": "b9967b02da2800a87d25943736297c3303727e6d8ab6fa3492b22b03825d73e8"
+  },
+  "manual_xl_Legal": {
+   "chart.isis.json": "53a1890387bf59110f06fd58829ebc1e47ebbb5dcbb70f83cea38f3f63d55d94"
+  },
+  "manual_xl_Letter": {
+   "chart.isis.json": "e27f905722e64cd99b2b8dd12db5cda7d126f9cc380b2943423c68cda0eac95f"
+  },
+  "manual_xl_Letter_16bit": {
+   "chart.isis.json": "88541ca8ab8b6c8afd3aced16cc1f726a117eaf59677923f539f431d144c3fca"
+  },
+  "manual_xl_Letter_barcode": {
+   "chart.isis.json": "b7cb7d25290d88e99e4c0fe6a2474450b91600e728cc6090a310fb5a8c688a8a"
+  },
+  "manual_xl_Letter_cmyk": {
+   "chart.isis.json": "9630cb1ff47610b3b1757dbd7269402e65edebd986bc0ec0f697a4e05655ec97"
+  },
+  "manual_xl_Letter_ordered_three_pages": {
+   "chart.isis.json": "9ca2b9ed2229dd18d33c5cc5c01e01d641398a8c728980445efac7319d1bf35e"
+  },
+  "manual_xl_Letter_tight": {
+   "chart.isis.json": "86a83f13a858a0ccc0686aead7eeae4f770554305a7d59b122b6cd505386c36d"
+  }
+ },
+ "what": "The release after 4.3.91 (i1iSis drive work, 2026-12-04). F1: an A4 case's .txf names the real A4 page (PaperFormat 2) when i1Profiler finds the same grid on it, and its order file says so. F2: a chart of more than 26 columns names its columns as i1Profiler does (2A after Z), which changes the side file's corner names. Proved when written: with F2 switched off every case is exactly F1's files, and F2 changes nothing but the side file. Every other file of every case is the one 4.3.67 made."
+}
