@@ -337,9 +337,19 @@ def side_of_recipe(recipe_or_kw) -> str:
 #: TabChart._left_chart_text_notes`, as `tr()` literals, so the catalogues find them).
 LEFT_MESSAGES = ("letters_on_patches", "letters_past_sides", "letters_on_markers",
                  "numbers_past_t", "numbers_near_patches", "numbers_near_clip",
-                 "clip_on_patches", "name_past_b", "name_on_patches",
+                 "clip_on_patches", "clip_on_patches_bottom", "name_past_b", "name_left_off", "clip_no_room", "clip_room_small", "name_on_patches",
                  "letters_held", "letters_near_neighbour", "letters_off_sheet",
                  "numbers_off_sheet")
+
+#: Below this much room (mm across the band) for a clip border's logo and text,
+#: the chart says that they print very small (Knut's pass of 4.3.91, S4)
+CLIP_ROOM_SMALL_MM = 4.0
+
+#: How far a Left chart's text may come past "Sides", "T" or "B" before it is
+#: said: about one printed pixel at 200 dpi (0.127 mm) and the rounding of the
+#: number shown. A text placed in whole pixels by a margin typed to the tenth
+#: came 0.1 mm past and was said in red (Knut's pass of 4.3.91, S7)
+EDGE_DISTANCE_TOL_MM = 0.15
 
 #: what the 1 mm rule of Knut's answer 5 keeps between the patch numbers and their
 #: neighbours (the patches, the clip border)
@@ -388,6 +398,7 @@ def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
     dist = formula_distances(LEFT, t, b, sides)
     area = furniture.get("patch_area")
     measured = formula_report(LEFT, report)
+    edge_tol = max(float(tol_mm or 0.0), EDGE_DISTANCE_TOL_MM)
 
     def add(check, edge, message, answer, **values):
         out.append(Finding(check, edge, control_of_formula_edge(
@@ -408,7 +419,7 @@ def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
                 add("strip_label_overlap", "left", "letters_on_patches", ov,
                     over=ov.overlap_mm)
         cross = tef.strip_letters_above_text_edge(float(f["label_ink_top_mm"]),
-                                                  dist["top"], tol_mm=tol_mm)
+                                                  dist["top"], tol_mm=edge_tol)
         if cross is not None:
             add("strip_letters_above_text_edge", "left", "letters_past_sides", cross,
                 ink=cross.ink_top_mm, limit=cross.text_edge_mm)
@@ -422,9 +433,14 @@ def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
     # --- the patch numbers and the clip border: the page top, T (SIDE_TEXT) -------------------
     nb = furniture.get("number_band")
     clip = furniture.get("clip_band")
+    # A BAND ALONG THE BOTTOM (rule 2; Knut's pass of 4.3.91, B1) is checked at
+    # the bottom, against "Bottom" and "B"; the patch numbers stay at the top,
+    # beside no band, so only T holds them there
+    clip_at_bottom = clip is not None and furniture.get("clip_edge") == "bottom"
+    top_clip = None if clip_at_bottom else clip
     if nb is not None:
         # the numbers' ink against T, as a strip letter against its edge
-        cross = tef.strip_letters_above_text_edge(float(nb[1]), float(t), tol_mm=tol_mm)
+        cross = tef.strip_letters_above_text_edge(float(nb[1]), float(t), tol_mm=edge_tol)
         if cross is not None:
             add("side_text_edge_mm", "top", "numbers_past_t", cross,
                 ink=cross.ink_top_mm, limit=cross.text_edge_mm)
@@ -439,12 +455,12 @@ def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
                 add("row labels: margin widened / held (apply_row_label_geometry)",
                     "top", "numbers_near_patches", ov,
                     gap=float(area[1]) - float(nb[3]), need=ov.overlap_mm)
-        if clip is not None and rules >= 1:
+        if top_clip is not None and rules >= 1:
             # against what the clip border PRINTS (its content's ink, answer 5: "the
             # clip-border text content"), not the band it may use: the numbers stand
             # in the band's free part, as beside a side clip border on every chart
             ink = furniture.get("clip_ink_reach_mm")
-            ink = float(clip[3]) if ink is None else float(ink)
+            ink = float(top_clip[3]) if ink is None else float(ink)
             ov = tef.strip_label_overlap(float(nb[1]), 0.0,
                                          ink + NUMBERS_CLEAR_MM, anchor_mm=0.0,
                                          ink_reach_mm=ink + NUMBERS_CLEAR_MM,
@@ -461,19 +477,46 @@ def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
                 add("row labels vs clip content (1 mm, answer 5)", "top",
                     "numbers_near_clip", ov, gap=float(nb[1]) - ink,
                     need=need)
-    if clip is not None and area is not None:
+    if top_clip is not None and area is not None:
         # the band against the margin on its own edge (formula right = page top)
         ov = tef.clip_content_overlap(formula_edge(LEFT, "top"), float(area[1]),
-                                      float(clip[3]), float(t), tol_mm=tol_mm)
+                                      float(top_clip[3]), float(t), tol_mm=tol_mm)
         if ov is not None:
             add("clip_content_overlap", "top", "clip_on_patches", ov,
+                over=float(getattr(ov, "overlap_mm", 0.0) or 0.0))
+    # NO ROOM, OR VERY LITTLE, FOR WHAT THE BAND PRINTS (Knut's pass of 4.3.91,
+    # S4): the content keeps "T" (a bottom band: "B") from the paper's edge,
+    # so a band not much wider than that has little or nothing left; said,
+    # never left to vanish under "Margins: OK"
+    if clip is not None and furniture.get("clip_prints"):
+        edge_b = furniture.get("clip_edge") == "bottom"
+        cw = (float(clip[3]) - float(clip[1]))
+        cc = furniture.get("clip_content")
+        if cc is not None:
+            room = max(0.0, float(cc[3]) - float(cc[1]))
+            keep = (H - float(cc[3])) if edge_b else float(cc[1])
+        else:
+            room, keep = 0.0, float(b if edge_b else t)
+        if room < CLIP_ROOM_SMALL_MM - 1e-6:
+            add("clip content room (raster._wordmark_geometry)",
+                "bottom" if edge_b else "top",
+                "clip_no_room" if room <= 0.05 else "clip_room_small", None,
+                cw=cw, keep=keep, room=room, ctl="B" if edge_b else "T")
+    if clip_at_bottom and area is not None:
+        # …and a bottom band against the patches' end, measured up from the
+        # bottom edge (formula left = page bottom)
+        ov = tef.clip_content_overlap(formula_edge(LEFT, "bottom"),
+                                      H - float(area[3]), H - float(clip[1]),
+                                      float(b), tol_mm=tol_mm)
+        if ov is not None:
+            add("clip_content_overlap", "bottom", "clip_on_patches_bottom", ov,
                 over=float(getattr(ov, "overlap_mm", 0.0) or 0.0))
 
     # --- the line with the chart's name: the Sheet text at the page bottom, B (PAGE) ----------
     st = (furniture.get("sheet_text") or {}).get("rect")
     if st is not None:
         below = H - float(st[3])
-        cross = tef.strip_letters_above_text_edge(below, float(b), tol_mm=tol_mm)
+        cross = tef.strip_letters_above_text_edge(below, float(b), tol_mm=edge_tol)
         if cross is not None:
             add("sheet_text_bottom_mm", "bottom", "name_past_b", cross,
                 ink=cross.ink_top_mm, limit=cross.text_edge_mm)
@@ -484,6 +527,11 @@ def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
             if ov is not None:
                 add("bottom_text_block_overlap", "bottom", "name_on_patches", ov,
                     over=ov.overlap_mm)
+    # …and a line the build leaves off because it would stand on the patches
+    # (`chart.line_plan`), said where the other sheet-text notices are (Knut's
+    # pass of 4.3.91, S3: only the log said it)
+    if (furniture.get("sheet_text") or {}).get("left_off") == "on_patches":
+        add("sheet text left off (chart.line_plan)", "bottom", "name_left_off", None)
     # --- the build's own three: Label offset held, a letter near its neighbour, ink off
     # the sheet (A's `furniture_of`: `chart.held_letters`, `chart.furniture_warnings`,
     # the same decisions the Top chart's raster makes) --------------------------------------

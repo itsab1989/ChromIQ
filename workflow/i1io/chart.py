@@ -741,7 +741,13 @@ def hex_area_size_mm(kw: dict) -> "float | None":
                                                     "patch_h": size})
             if cols or rows:
                 lay = geometry.compute(g, w, h, 100_000)
-                return ((not cols or lay.strips_per_page >= cols)
+                # the strips a full page holds: its patches over the patches
+                # per strip (`strips_per_page` is the engine's count of strip
+                # BLOCKS, 1 on every honeycomb, so "By columns / rows" was
+                # never met and always gave the smallest hexagon; Knut's pass
+                # of 4.3.91, B2)
+                strips = int(lay.patches_per_page) // max(1, int(lay.pprow))
+                return ((not cols or strips >= cols)
                         and (not rows or lay.pprow >= rows))
             return geometry.patches_per_sheet(g, w, h) >= n
         except geometry.LayoutError:   # (a strip of it does not fit at all)
@@ -2018,6 +2024,22 @@ def near_edges(rects, w: float, h: float, e: float,
     return [(names[s], max(0.0, d)) for s, d in near.items()]
 
 
+def off_edges(rects, w: float, h: float,
+              landscape: bool) -> "list[tuple[str, float]]":
+    """``(margin box name in English, mm past the edge)`` for each paper edge
+    one of *rects* (upright mm) reaches past, the most per edge; named as
+    `near_edges` names them."""
+    names = _LANDSCAPE_BOX if landscape else _UPRIGHT_BOX
+    past: "dict[str, float]" = {}
+    for r in rects:
+        for side, d in (("left", r[0]), ("top", r[1]), ("right", w - r[2]),
+                        ("bottom", h - r[3])):
+            if d < -1e-9:
+                past[side] = max(past.get(side, 0.0), -d)
+    order = ("left", "top", "right", "bottom")
+    return [(names[s], past[s]) for s in order if s in past]
+
+
 def check_sheet(geom, layout, w: float, h: float,
                 brackets: "bool | list" = True,
                 reach: "float | None" = None,
@@ -2069,6 +2091,22 @@ def check_sheet(geom, layout, w: float, h: float,
         runs = ([] if geom_is_hex(geom) else
                 [(col[0][3], y0, col[0][5], y1)
                  for _x, y0, y1, col in scan_strips(cells, run_mm_of(geom))])
+        off = off_edges(ink, w, h, landscape)
+        if off:
+            # NAMED, WITH HOW MUCH MORE (Knut's pass of 4.3.91, S1): which
+            # margin box to make larger, and by about how much
+            # (one number, rounded up to the tenth, for how far and how much
+            # more: "0.5 mm past ... larger by about 0.6 mm" read as a slip)
+            from core.i18n import decimal_text as _dt
+            said = [tr(_mm._I1IO_BRACKET_OFF_SHEET_AT).format(
+                page=page + 1, box=tr(box),
+                over=_dt(math.ceil(over * 10.0 - 1e-6) / 10.0, 1),
+                more=_dt(math.ceil(over * 10.0 - 1e-6) / 10.0, 1))
+                for box, over in off]
+            if not geom_is_hex(geom) and any(
+                    box in ("Left", "Right") for box, _o in off):
+                said.append(tr(_mm._I1IO_BRACKET_OFF_SHEET_SQUARE))
+            raise I1ioSheetRefused(" ".join(said))
         for r in ink:
             if r[0] < 0 or r[1] < 0 or r[2] > w or r[3] > h:
                 raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_OFF_SHEET))
@@ -3195,10 +3233,14 @@ def page_context(text_ctx: "dict | None", index: int) -> dict:
 
 
 def page_line_parts(name, index: int, pages: int, sheet_text: str = "",
-                    text_ctx: "dict | None" = None) -> "tuple[str, str]":
+                    text_ctx: "dict | None" = None,
+                    page_word: bool = False) -> "tuple[str, str]":
     """The text line of page *index* in its two parts: ``(head, extra)``,
     the page "N/M" (more than one page) with the chart's name, and Manual's
-    sheet text with its fields filled in (the chart notes are `page_note`)."""
+    sheet text with its fields filled in (the chart notes are `page_note`).
+    *page_word* (rule 2): `{page}` says "page N/M", as on every other chart
+    (`raster.render_pages`) and in the Sheet text's Preview line (Knut's pass
+    of 4.3.91, S2); an older chart keeps "N/M"."""
     head = str(name or "")
     text_ctx = page_context(text_ctx, index)
     if pages > 1:
@@ -3214,7 +3256,8 @@ def page_line_parts(name, index: int, pages: int, sheet_text: str = "",
         for key, value in text_ctx.items():
             if not key.startswith("_"):
                 extra = extra.replace("{" + key + "}", str(value))
-        extra = extra.replace("{page}", f"{index + 1}/{pages}").strip()
+        extra = extra.replace("{page}", (f"page {index + 1}/{pages}" if page_word
+                                         else f"{index + 1}/{pages}")).strip()
     if "{logo}" in extra and not text_ctx.get(LOGO_CTX):
         # a chart of an earlier ChromIQ: `{logo}` was not drawn on it, and it
         # is drawn again as it was printed
@@ -4161,7 +4204,9 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
     sheet text is fitted as a part of its own (`styled_line_plan`); the
     page number, the chart name and the logo keep theirs."""
     pages = layout.pages
-    head, extra = page_line_parts(name, page, pages, sheet_text, text_ctx)
+    head, extra = page_line_parts(
+        name, page, pages, sheet_text, text_ctx,
+        page_word=int(getattr(geom, "i1io_rules", 0) or 0) >= RULES_V2)
     note = page_note(page, pages, text_ctx)
     # RULE 2 (Knut's check of 4.3.90, point 3): the bottom edge carries the
     # standard Sheet text and nothing it did not ask for: no chart name, page
@@ -4283,7 +4328,9 @@ def no_marks_effects(kw: dict, name: str = "", sheet_text: str = "",
     plan = line_plan(geom, layout, w, h, 0, name=name, sheet_text=sheet_text,
                      dpi=dpi, labels=labels, band=False,
                      style=text_style_of(kw), align=text_align_of(kw))
-    head, extra = page_line_parts(name, 0, layout.pages, sheet_text, None)
+    head, extra = page_line_parts(
+        name, 0, layout.pages, sheet_text, None,
+        page_word=int(getattr(geom, "i1io_rules", 0) or 0) >= RULES_V2)
     kept = plan.get("kept", ())
     from workflow.layout_engine import permutation
     patterns = (str(kw.get("strip_pattern")

@@ -10233,6 +10233,8 @@ alone.
 > Edge spacers print a spacer on the blank paper at both ends of every strip. Charts with edge spacers have not been tried on a table, and a spacer may be taken for a patch there. Switch “Edge spacers (bracket each strip)” off if a strip is read wrongly.
 > The ruler helper markers along the left and right edges print on the blank paper at the ends of every strip. The table may take them for a patch; switch off “Sides (vertical)” for the markers if a strip is read wrongly.
 > A corner bracket for aiming would lie partly off the sheet. Make the margins larger.
+> On page {page} a corner bracket for aiming would lie {over} mm past the edge of the paper at “{box}”, so part of it would not be printed. Make “{box}” under “Margins (mm)” larger by about {more} mm.
+> A chart of square patches needs more paper at “Left” and “Right” than a chart of hexagons: the arm reads blank paper before and after every strip, and the corner brackets stand beyond it.
 > A corner bracket for aiming would lie in the clip border. Make the clip border narrower, or the margin on the clip border's side (Top or Bottom) larger.
 
 *Revised 2026-12-01 (the i1iO table Beta's corner brackets, Basti: the aiming crosses are gone from i1iO charts; "Aiming marks" is Corner brackets or No aiming marks): the words that named the crosses now name the brackets, or no aiming marks. Shown in the beta while awaiting approval.*

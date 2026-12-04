@@ -1224,7 +1224,8 @@ def build_chart(
         # The table must be able to read this layout at all: refused BEFORE
         # anything is written (and again below if calibration ramps re-lay it).
         _i1io_chart.check_sheet(geom, layout, w_mm, h_mm,
-                                        brackets=_i1io_marked)
+                                        brackets=_i1io_marked,
+                                        landscape=bool(_landscape_pages))
 
     def _refuse_off_sheet(geom_now, layout_now) -> None:
         # NOTHING OFF THE PAPER, SAID IN WORDS (4.3.57, limits round 2): the
@@ -1289,7 +1290,8 @@ def build_chart(
                 _refuse_unreadable_patterns(layout)
                 if _i1io:
                     _i1io_chart.check_sheet(geom, layout, w_mm, h_mm,
-                                        brackets=_i1io_marked)
+                                        brackets=_i1io_marked,
+                                        landscape=bool(_landscape_pages))
                 _refuse_off_sheet(geom, layout)
                 if _isis:
                     _isis_sheet = _isis_check(layout, len(target.patches))

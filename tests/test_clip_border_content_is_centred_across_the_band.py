@@ -44,7 +44,10 @@ def _strip(g, area, text, scale, centre=True, mode="branding"):
         font_family="JetBrains Mono", text_size_mm=2.12, image_scale=scale,
         centre_across=centre,
         inner_limit_px=(raster._clip_inner_limit_px(g, ax, aw, DPI)
-                        if centre else 0.0))
+                        if centre else 0.0),
+        # the band's width, as the page passes it: below 20 mm the logo and
+        # the lines shrink with the band (S4, Knut's pass of 4.3.91)
+        band_mm=raster.clip_band_width_mm(g))
 
 
 def _cols(img):

@@ -1055,7 +1055,8 @@ def clip_lines_cut_across(geom, kw: dict, lines: "list[str]",
         if mode == "branding":
             g = _wordmark_geometry(aw, ah, dpi,
                                    float(kw.get("clip_image_scale") or 100.0),
-                                   clip_band_width_mm(geom))
+                                   clip_band_width_mm(geom),
+                                   smooth_narrow_band(geom))
             length = _branding_box_len(
                 g, max(1, ah), dpi,
                 float(kw.get("clip_image_offset_y") or 0.0) * mm2px)
@@ -2163,7 +2164,7 @@ def _clip_reach_cached(key: tuple, drawn_limit_px: float = -1.0
     actually draws, centred across the band inside that limit
     (`clip_content_drawn_reach_mm`)."""
     (mode, aw, ah, ax, dpi, text, font, size_mm, img, rot, scale, ox, oy,
-     flip, ctx_items, band_mm) = key
+     flip, ctx_items, band_mm, smooth) = key
     drawn = drawn_limit_px >= 0
     try:
         strip = render_clip_strip(
@@ -2171,7 +2172,7 @@ def _clip_reach_cached(key: tuple, drawn_limit_px: float = -1.0
             font_family=font, text_size_mm=size_mm, image_path=img,
             ctx=dict(ctx_items), image_rotation=rot, image_scale=scale,
             image_offset_x_mm=ox, image_offset_y_mm=oy, anchor_far=flip,
-            band_mm=band_mm,
+            band_mm=band_mm, smooth_band=smooth,
             # THE PLACEMENT THE LABELS WERE LAID OUT AGAINST (Basti,
             # 2026-10-25): the content is now centred across the band, and
             # the row labels, the strip letters, the margin and the patch
@@ -2277,7 +2278,7 @@ def _clip_reach_key_of(geom, kw: dict, mode: str, area, dpi: int,
            float(kw.get("clip_image_offset_y") or 0.0),
            bool(kw.get("clip_flip_180")),
            tuple(sorted((str(k), str(v)) for k, v in ctx.items())),
-           clip_band_width_mm(geom))
+           clip_band_width_mm(geom), smooth_narrow_band(geom))
     return key
 
 
@@ -2798,7 +2799,8 @@ def render_clip_strip(mode: str, *, width_px: int, height_px: int, dpi: int,
                       along: str = "",
                       along_centre_px: "float | None" = None,
                       caps_on_logo: bool = False,
-                      band_mm: float = 0.0) -> Image.Image:
+                      band_mm: float = 0.0,
+                      smooth_band: bool = False) -> Image.Image:
     """Render the left clip-strip content as a ``width_px × height_px`` image.
 
     *along* (Knut's check of 4.3.90, point 6), in the strip's own words, the
@@ -2891,7 +2893,8 @@ def render_clip_strip(mode: str, *, width_px: int, height_px: int, dpi: int,
                                  centre_across=centre_across,
                                  inner_limit_px=inner_limit_px,
                                  along=along, along_centre_px=along_centre_px,
-                                 caps_on_logo=caps_on_logo, band_mm=band_mm)
+                                 caps_on_logo=caps_on_logo, band_mm=band_mm,
+                                 smooth=smooth_band)
         except Exception:  # noqa: BLE001 — a blank band, never a crashed slot
             # The imported-image branch above has always swallowed its failures;
             # the branding one could not fail until it gained a scale, and then
@@ -3031,8 +3034,16 @@ def _narrow_band(band_mm: float) -> bool:
     return 0.0 < float(band_mm or 0.0) < CLIP_NARROW_BAND_MM - 1e-9
 
 
+def smooth_narrow_band(geom) -> bool:
+    """True where a narrow clip border's content shrinks SMOOTHLY with the
+    band (Knut's pass of 4.3.91, S4): the i1iO's rule-2 charts only, so every
+    other chart and every older save keeps the logo it was built with."""
+    return int(getattr(geom, "i1io_rules", 0) or 0) >= 2
+
+
 def _wordmark_geometry(width_px: int, height_px: int, dpi: float,
-                       scale: float = 100.0, band_mm: float = 0.0) -> dict:
+                       scale: float = 100.0, band_mm: float = 0.0,
+                       smooth: bool = False) -> dict:
     """What `_vwordmark` draws, measured: its size, the end pad and the length
     of its ink along the band. ONE PLACE, because Create Chart's "too long for
     the page" check (B8-1391) asks how much of the band the wordmark leaves
@@ -3051,7 +3062,15 @@ def _wordmark_geometry(width_px: int, height_px: int, dpi: float,
     wm_ref = (d.textlength("Chrom", font=f_ref)
               + d.textlength("IQ", font=f_ref) * 1.25) or 1.0
     across = T - 2 * pad
-    if _narrow_band(band_mm):
+    if _narrow_band(band_mm) and smooth:
+        # A NARROW BAND KEEPS A LOGO, AND IT SHRINKS SMOOTHLY (Knut's pass of
+        # 4.3.91, S4; rule-2 i1iO charts): below 20 mm the end pads shrink in
+        # step with the content area, keeping the share of it they take at
+        # 20 mm, so the logo follows the room it has without a jump at 20 mm
+        # or a collapse below.
+        t20 = T + (CLIP_NARROW_BAND_MM - float(band_mm)) * mm2px
+        across = T * max(0.0, t20 - 2 * pad) / max(1.0, t20)
+    elif _narrow_band(band_mm):
         # A NARROW BAND KEEPS A LOGO (S4): the end pads, 2 mm each, ate the
         # whole of a 14 mm band's content area and left the 8 px minimum
         # beside a line of text at its full floor size. Below 20 mm the logo
@@ -3108,12 +3127,13 @@ def _paint_wordmark(layer: Image.Image, x: float, baseline: float,
 def branding_text_box_px(width_px: int, height_px: int, dpi: float,
                          scale: float = 100.0,
                          offset_y_px: float = 0.0,
-                         band_mm: float = 0.0) -> "tuple[int, int]":
+                         band_mm: float = 0.0,
+                         smooth: bool = False) -> "tuple[int, int]":
     """``(box length, wordmark size)`` in px: the length of the box the
     branding's lines are drawn in (the band past the wordmark, its end pad and
     the K58 gap, following the wordmark wherever Offset Y moves it, B8-1402)
     and the wordmark's size, which caps the lines in auto."""
-    g = _wordmark_geometry(width_px, height_px, dpi, scale, band_mm)
+    g = _wordmark_geometry(width_px, height_px, dpi, scale, band_mm, smooth)
     return _branding_box_len(g, max(1, height_px), dpi, offset_y_px), int(g["size"])
 
 
@@ -3134,7 +3154,7 @@ def _vwordmark(extra_lines: list[str], width_px: int, height_px: int,
                inner_limit_px: float = 0.0, along: str = "",
                along_centre_px: "float | None" = None,
                caps_on_logo: bool = False,
-               band_mm: float = 0.0) -> Image.Image:
+               band_mm: float = 0.0, smooth: bool = False) -> Image.Image:
     """The masthead "ChromIQ" wordmark — Instrument Serif, "Chrom" near-black,
     "IQ" italic in magenta — AT THE END OF THE BAND, and the user's lines in
     the box that is left, read up the strip (K58).
@@ -3166,7 +3186,7 @@ def _vwordmark(extra_lines: list[str], width_px: int, height_px: int,
     wordmark wherever the scale leaves its end.
     """
     L, T = max(1, height_px), max(1, width_px)       # length x thickness (px)
-    g = _wordmark_geometry(width_px, height_px, dpi, scale, band_mm)
+    g = _wordmark_geometry(width_px, height_px, dpi, scale, band_mm, smooth)
     pad, size, f = g["pad"], g["size"], g["font"]
     asc, desc = g["asc"], g["desc"]
     iq_tile, iq_base, iq_left = g["iq_tile"], g["iq_base"], g["iq_left"]
@@ -4665,6 +4685,7 @@ def render_pages(
                     # a narrow band shrinks the logo and its lines together
                     # (the review of 4.3.91, S4; 20 mm and wider unchanged)
                     band_mm=clip_band_width_mm(geom),
+                    smooth_band=smooth_narrow_band(geom),
                     # WHERE THE TEXT STANDS ALONG THE BAND (Knut's check of
                     # 4.3.90, point 6), in the strip's own words, and the
                     # text centred on the logo's letters (point 8)

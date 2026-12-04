@@ -262,6 +262,11 @@ def upright_kwargs(kw: Mapping) -> dict:
         from workflow.i1io import chart as C
         out[C.CLIP_CONTENT_EDGE_KEY] = _control(kw, BOTTOM)
         out[C.CLIP_ENDS_KEY] = _control(kw, SIDES)
+        if w["NUMBERS_NEXT_TO_PATCHES"]:
+            # …and the patch numbers stand next to the patches at the top, as
+            # beside a top band (Knut's pass of 4.3.91, B1: they stayed where
+            # a top band would have put them, about 15 mm above the patches)
+            out[C.NUMBERS_HUG_KEY] = True
     if kw.get("i1io_clip_border") and not _bottom_band:
         from workflow.i1io import chart as C
         if w["CLIP_CONTENT_START_FROM"] != "numbers edge":
@@ -424,13 +429,26 @@ def furniture_of(kw: Mapping, patches: int, dpi: "int | None" = None, page: int 
             "underline": underline, "letter_band": lband, "numbers": numbers,
             "number_band": hull(numbers),
             "clip_band": clip_band, "clip_content": pg(clip) if clip else None,
+            # which page edge the band runs along: "top", or "bottom" (rule 2,
+            # the upright page's right edge; Knut's pass of 4.3.91, B1: a bottom
+            # band was checked as if it were at the top and named "Top")
+            "clip_edge": ("bottom" if band and str(getattr(geom, "clip_side", "left"))
+                          == "right" else "top"),
+            # whether the band is asked to print anything (a logo, text)
+            "clip_prints": bool(band) and str(fixed.get("clip_content_mode")
+                                              or "off") != "off",
             # how far down from the page's top edge the content's INK reaches, as
             # the page draws it (centred across the band; the 4.3.86 test, finding
             # 5: the uncentred reach the labels are laid out against said 19.7 mm
             # where the ink ends at 17.1, and "only 0.9 mm" fired at every width)
-            "clip_ink_reach_mm": _drawn_clip_reach(geom, fixed) if clip else None,
+            "clip_ink_reach_mm": (_drawn_clip_reach(geom, fixed)
+                                  if clip and str(getattr(geom, "clip_side", "left"))
+                                  != "right" else None),
             "sheet_text": {"rect": sheet_rect, "size_mm": round(size_mm, 4),
-                           "text": plan.get("text", "")},
+                           "text": plan.get("text", ""),
+                           # why the build leaves it off (`chart.LEFT_OFF_*`),
+                           # "" when it is printed (Knut's pass of 4.3.91, S3)
+                           "left_off": str(plan.get("left_off") or "")},
             "formula": formula}
 
 

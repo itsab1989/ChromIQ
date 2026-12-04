@@ -10160,7 +10160,7 @@ _I1IO_BRACKET_NEAR_PRINTER_EDGE = (
     "of the paper at “{box}”, closer than the {mm} mm set as your printer's "
     "unprinted edge, so it may not be printed and then cannot be aimed at. Make "
     "“{box}” under “Margins (mm)” larger by about {more} mm. If your printer "
-    "prints closer to the edge, set “Printer's unprinted edge” in "
+    "prints closer to the edge, set “Printer's unprinted edge for i1iO charts” in "
     "Preferences, Printing.")
 #: Brackets close together on a narrow sheet (`chart.points_far_enough`): a warning
 _I1IO_BRACKETS_CLOSE = ("The corner brackets lie close together on this narrow sheet, so a "
@@ -10314,6 +10314,19 @@ _I1IO_PATCH_IN_CLIP = ("A patch would lie in the clip border. Make the clip bord
 #: item 80d (safety review N-4): a corner bracket off the sheet
 _I1IO_BRACKET_OFF_SHEET = ("A corner bracket for aiming would lie partly off the sheet. Make "
                            "the margins larger.")
+#: …and the same with the margin box named and how much more it needs (Knut's
+#: pass of 4.3.91, S1, as point 9 asked): {page}; {over}, {more}: mm; {box}: Top,
+#: Right, Bottom or Left, as the margin boxes are named
+_I1IO_BRACKET_OFF_SHEET_AT = (
+    "On page {page} a corner bracket for aiming would lie {over} mm past the edge of "
+    "the paper at “{box}”, so part of it would not be printed. Make “{box}” under "
+    "“Margins (mm)” larger by about {more} mm.")
+#: …said after it on a chart of square patches when the box is Left or Right:
+#: the strips' blank paper takes room there that a honeycomb does not need
+_I1IO_BRACKET_OFF_SHEET_SQUARE = (
+    "A chart of square patches needs more paper at “Left” and “Right” than a chart "
+    "of hexagons: the arm reads blank paper before and after every strip, and the "
+    "corner brackets stand beyond it.")
 _I1IO_BRACKET_IN_CLIP = ("A corner bracket for aiming would lie in the clip border. Make the "
                          "clip border narrower, or the margin on the clip border's "
                          "side (Top or Bottom) larger.")
@@ -10489,7 +10502,8 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_CLIP_CONTENT_NEAR,
                _I1IO_EDGE_SPACERS,
                _I1IO_TOP_MARKERS,
-               _I1IO_BRACKET_OFF_SHEET, _I1IO_BRACKET_IN_CLIP)),
+               _I1IO_BRACKET_OFF_SHEET, _I1IO_BRACKET_IN_CLIP,
+               _I1IO_BRACKET_OFF_SHEET_AT, _I1IO_BRACKET_OFF_SHEET_SQUARE)),
     approved=False)
 M_I1IO_SMALL_PATCH = _m(
     "M-I1IO-SMALL-PATCH",

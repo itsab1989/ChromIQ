@@ -109,7 +109,9 @@ def test_b_limits_the_name_line_at_the_bottom(b):
     f, found = _found(_left(text_edge_mm=b))
     W, H = f["page_mm"]
     below = H - f["sheet_text"]["rect"][3]
-    twin = tef.strip_letters_above_text_edge(below, b)
+    # read with the tolerance of a printed pixel and the number shown (Knut's
+    # pass of 4.3.91, S7): 0.07 mm past B is not said
+    twin = tef.strip_letters_above_text_edge(below, b, tol_mm=wf.EDGE_DISTANCE_TOL_MM)
     hit = _by(found, "name_past_b")
     assert bool(hit) == (twin is not None)
     if hit:

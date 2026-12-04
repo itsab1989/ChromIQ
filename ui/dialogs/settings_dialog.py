@@ -6280,6 +6280,10 @@ class SettingsDialog(QDialog):
         # never the pulldown being filled from the stored settings.
         self._report_type_default_combo.activated.connect(
             self._on_default_type_chosen)
+        # its heading and refused entries drawn grey, as every list's (point
+        # 3a; Knut's pass of 4.3.91, N4)
+        from ui.widgets import grey_disabled_items
+        grey_disabled_items(self._report_type_default_combo)
         _type_row.addWidget(self._report_type_default_combo, 1)
         _type_row.addWidget(TooltipButton(
             tr("Report type, default"),
@@ -6949,9 +6953,11 @@ class SettingsDialog(QDialog):
         # ---- L/R/T/B value table (1-decimal mm, #85) ----
         grid = QGridLayout()
         self._margin_fields: dict[str, NoScrollDoubleSpinBox] = {}
+        # in Create Chart's order, Top, Right, Bottom, Left (Knut's pass of
+        # 4.3.91, N3); the keys, and so what is stored, are unchanged
         for col, (key, label) in enumerate(
-                (("L", tr("Left")), ("R", tr("Right")),
-                 ("T", tr("Top")), ("B", tr("Bottom")))):
+                (("T", tr("Top")), ("R", tr("Right")),
+                 ("B", tr("Bottom")), ("L", tr("Left")))):
             grid.addWidget(QLabel(label, self), 0, col, Qt.AlignmentFlag.AlignHCenter)
             sb = NoScrollDoubleSpinBox(self)
             # No cap but the largest page ChromIQ makes (4.3.57): these are
@@ -7093,7 +7099,7 @@ class SettingsDialog(QDialog):
             "**You can go lower.** The arm reaches every point of an A4 or "
             "Letter sheet. What limits you is your printer: a bracket in the "
             "edge your printer leaves white cannot be aimed at. Set that edge "
-            "under “Printer's unprinted edge” in the Printing tab, and Create "
+            "under “Printer's unprinted edge for i1iO charts” in the Printing tab, and Create "
             "Chart warns you when a bracket or a patch comes closer to the "
             "edge than that.")
 
@@ -7131,7 +7137,7 @@ class SettingsDialog(QDialog):
             "not be printed (Create Chart says so).\n"
             "• Bottom lower: the corner brackets come closer to the edge, "
             "where many printers print nothing. Create Chart warns you when a "
-            "bracket comes closer than “Printer's unprinted edge” in the "
+            "bracket comes closer than “Printer's unprinted edge for i1iO charts” in the "
             "Printing tab (5 mm unless you change it). The text at the bottom "
             "moves out of the way of the patches, or is left off.\n"
             "• Top or Bottom lower without brackets: patches very close to the "
@@ -9237,7 +9243,10 @@ class SettingsDialog(QDialog):
             from workflow.i1io.chart import PRINTER_EDGE_SETTING, printer_edge_mm
             second = QHBoxLayout()
             outer.addLayout(second)
-            second.addWidget(QLabel(tr("Printer's unprinted edge:"), grp))
+            second.addWidget(QLabel(tr("Printer's unprinted edge for i1iO charts:"), grp))
+            # (the (i) beside its label and the box under the one above, the
+            # same width: Knut's pass of 4.3.91, S6)
+            _i1io_tip_slot = second.count()
             second.addStretch(1)
             self._i1io_edge_spin = NoScrollDoubleSpinBox(grp)
             self._i1io_edge_spin.setRange(0.0, 20.0)
@@ -9248,12 +9257,14 @@ class SettingsDialog(QDialog):
             self._i1io_edge_spin.setValue(printer_edge_mm())
             self._i1io_edge_setting = PRINTER_EDGE_SETTING
             second.addWidget(self._i1io_edge_spin)
-            second.addWidget(TooltipButton(
-                tr("Printer's unprinted edge"),
+            second.insertWidget(_i1io_tip_slot, TooltipButton(
+                tr("Printer's unprinted edge for i1iO charts"),
                 tr("The edge of the paper your printer leaves white, in "
                    "millimetres, as Create Chart assumes it for i1iO table "
                    "charts. Create Chart does not know yet which printer "
-                   "will print the chart, so it uses this one value.\n\n"
+                   "will print the chart, so it uses this one value. It is "
+                   "not the edge set for a printer above, which belongs to "
+                   "that printer and is used once it is chosen to print.\n\n"
                    "When a corner bracket you aim at, or a patch, comes "
                    "closer to the edge of the paper than this, Create Chart "
                    "warns you and says which margin to make larger. The "

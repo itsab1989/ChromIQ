@@ -301,7 +301,7 @@ def test_point9_the_letters_are_modelled_on_the_chart_that_is_built(io_on):
 def test_point9_a_bracket_in_the_printer_edge_is_a_warning_that_names_the_box(io_on, tmp_path):
     from core.i18n import tr
     res, _side = _build(tmp_path, _knut_recipe(margin_bottom=4.0, margin_right=4.0), "edge")
-    said = [w for w in res.warnings if "your printer leaves" in w]
+    said = [w for w in res.warnings if "set as your printer's" in w]
     assert said, res.warnings
     assert any("“" + tr("Bottom") + "”" in w for w in said)
 

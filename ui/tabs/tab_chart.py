@@ -9052,6 +9052,10 @@ class TabChart(QWidget):
         # The i1iO's "Aiming marks" (i) names the chart and its pages (a
         # bound method, as above).
         self._manual_layout_panel.i1io_context = self._manual_i1io_context
+        # …and the Sheet text's Preview line names the project (a bound method)
+        self._manual_layout_panel.project_name_lookup = self._manual_project_name
+        self._manual_target_name_edit.textChanged.connect(
+            self._manual_layout_panel._update_text_preview)
         # …and the recipe the build really uses (Preferences' label style
         # overlaid while the recipe has none of its own, as for every
         # instrument), so the i1iO's margin minimums are the build's (F2)
@@ -28176,6 +28180,7 @@ class TabChart(QWidget):
                 if need is not None:
                     t, r, b, l_ = landscape_margins_of_upright(out)
                     out = tuple(upright_margins_of_landscape((t, r, b, need)))
+                    self._i1io_left_min_is_letters = True
                 return out
             return least_margins_mm(kw)
         except Exception:      # noqa: BLE001 - the plain minimums stand
@@ -28307,6 +28312,7 @@ class TabChart(QWidget):
                     _crosses = True
             _t, _r, _b, _l = margins_mm(brackets=_crosses)
             # …and with the chart's own clip border and labels (review F7)
+            self._i1io_left_min_is_letters = False
             _t, _r, _b, _l = self._i1io_chart_minimums(
                 _crosses, (_t, _r, _b, _l))
             # "source": structural, never translated (the inspector names
@@ -28318,6 +28324,17 @@ class TabChart(QWidget):
                 from workflow.margin_inspector import landscape_thresholds
                 thresholds = landscape_thresholds(thresholds)
             thresholds["source"] = "i1io"
+            if (getattr(self, "_i1io_left_min_is_letters", False)
+                    and self._chart_is_landscape()):
+                # WHY LEFT'S MIN IS NOT THE PREFERENCES ROW (Knut's pass of
+                # 4.3.91, S7): it is where the letters start at "Sides"
+                thresholds["tips"] = {"L": tr(
+                    "On an i1iO chart the minimum for Left is the margin at "
+                    "which the strip letters start exactly at “Sides”: "
+                    "“Sides”, plus the widest strip letter, the line beside "
+                    "the letters and the gap to the strips. It is worked out "
+                    "from this chart, so it can differ from Left in "
+                    "Preferences, Instrument Limits.")}
 
         # Strip-length (ruler) limit: the per-combo value configured in
         # Preferences → Instrument Limits wins; else the instrument's built-in ruler
@@ -28334,6 +28351,12 @@ class TabChart(QWidget):
             self._ruler_over_mm = _eff_ruler
 
         violations = check_violations(report, thresholds)
+        if (thresholds or {}).get("source") == "i1io" and violations:
+            # THE NUMBER TYPED, NOT ITS PIXEL (Knut's pass of 4.3.91, S7): an
+            # edge measured within one printed pixel of the margin typed for it
+            # says the typed value ("Bottom margin 3.9 mm" stood beside a box
+            # holding 4.0)
+            violations = self._i1io_typed_violations(violations, report)
         # THE REPORT THE FRAME IS SHOWING, KEPT WHERE THE ⓘ CAN REACH IT.
         # Knut's ruling of 2026-09-15 makes every text notice a measurement of
         # this sheet, and the ⓘ under "Sheet text" prints the same notices
@@ -28401,7 +28424,9 @@ class TabChart(QWidget):
             warns = list(warns) + [_alike[0]]
             overlaps = list(overlaps or []) + [_alike[1]]
         panel.update_report(
-            report, violations,
+            (self._i1io_typed_report(report)
+             if (thresholds or {}).get("source") == "i1io" else report),
+            violations,
             thresholds_defined=bool(thresholds),
             notify=bool(self._settings.get("margin_violation_notify", True)),
             thresholds=thresholds,
@@ -29272,6 +29297,59 @@ class TabChart(QWidget):
             log.debug("printer edge note not worked out", exc_info=True)
             return None
 
+    def _i1io_typed_violations(self, violations, report):
+        """*violations* with each measured margin replaced by the margin typed
+        for its edge where the two lie within one printed pixel (0.15 mm at
+        least); a margin that really is lower is kept as measured."""
+        from dataclasses import replace as _replace
+        try:
+            r = self._current_layout_recipe()
+            typed = {"Top": float(r.margin_top), "Right": float(r.margin_right),
+                     "Bottom": float(r.margin_bottom), "Left": float(r.margin_left)}
+        except Exception:      # noqa: BLE001 - the measured values stand
+            return violations
+        dpi = float(getattr(report, "dpi", None) or 0.0)
+        tol = max(0.15, 25.4 / dpi if dpi > 0 else 0.0)
+        out = []
+        for v in violations:
+            want = typed.get(v.edge)
+            if want is not None and abs(float(v.measured_mm) - want) <= tol:
+                if want >= float(v.threshold_mm) - 1e-9:
+                    continue          # the typed margin meets the minimum
+                v = _replace(v, measured_mm=want)
+            out.append(v)
+        return out
+
+    def _i1io_typed_report(self, report):
+        """*report* as the "Measured from Preview" table shows it on an i1iO
+        chart: an edge within one printed pixel of the margin typed for it reads
+        the typed number, as its warning does (S7: the table said 3.9 beside a
+        warning and a box saying 4.0). The guides keep the measured report."""
+        from dataclasses import replace as _replace
+        try:
+            r = self._current_layout_recipe()
+            dpi = float(getattr(report, "dpi", None) or 0.0)
+            tol = max(0.15, 25.4 / dpi if dpi > 0 else 0.0)
+            snap = {}
+            for field, want in (("top_mm", r.margin_top), ("right_mm", r.margin_right),
+                                ("bottom_mm", r.margin_bottom),
+                                ("left_mm", r.margin_left)):
+                got = getattr(report, field, None)
+                if got is not None and abs(float(got) - float(want)) <= tol:
+                    snap[field] = float(want)
+            return _replace(report, **snap) if snap else report
+        except Exception:      # noqa: BLE001 - the measured values stand
+            return report
+
+    def _manual_project_name(self) -> str:
+        """The name in Manual's target-name box, for the Sheet text's
+        Preview line ("" when there is none)."""
+        edit = getattr(self, "_manual_target_name_edit", None)
+        try:
+            return edit.text().strip() if edit is not None else ""
+        except RuntimeError:
+            return ""
+
     def _left_chart_text_notes(self, r, report=None
                                ) -> "tuple[list[str], list[str]]":
         """The notices of a chart with "Strip label position" Left (the i1iO
@@ -29332,6 +29410,10 @@ class TabChart(QWidget):
                 "⚠ The clip border reaches {over:.1f} mm into the patch area at the "
                 "top. Make “Top” under “Margins (mm)” larger by about {over:.1f} "
                 "mm, or make the clip border narrower."),
+            "clip_on_patches_bottom": tr(
+                "⚠ The clip border reaches {over:.1f} mm into the patch area at the "
+                "bottom. Make “Bottom” under “Margins (mm)” larger by about "
+                "{over:.1f} mm, or make the clip border narrower."),
             "name_past_b": tr(
                 "⚠ The line with the chart's name comes {ink:.1f} mm from the "
                 "bottom edge of the paper, closer than the {limit:.1f} mm that “B” "
@@ -29349,9 +29431,27 @@ class TabChart(QWidget):
             "letters_near_neighbour": tr(
                 _mm.M_CHART_STRIP_LABELS_Y_NEAR_NEIGHBOUR_LEFT.body),
             "letters_off_sheet": tr(_mm._I1IO_LETTERS_OFF_SHEET),
+            "clip_no_room": tr(
+                "⚠ The clip border is {cw:.1f} mm wide and its content keeps "
+                "{keep:.1f} mm from the paper's edge (“{ctl}” under “Text "
+                "distance from edge (mm)”), so there is no room left for the "
+                "logo and the text, and nothing is printed in it. Make the clip "
+                "border wider, or lower “{ctl}”."),
+            "clip_room_small": tr(
+                "⚠ The clip border is {cw:.1f} mm wide and its content keeps "
+                "{keep:.1f} mm from the paper's edge (“{ctl}” under “Text "
+                "distance from edge (mm)”), so only {room:.1f} mm is left for "
+                "the logo and the text, and they are printed very small. Make "
+                "the clip border wider, or lower “{ctl}”."),
+            "name_left_off": tr(
+                _mm._I1IO_SHEET_TEXT_LEFT_OFF_ON_PATCHES
+                if int(getattr(r, "i1io_rules", 0) or 0) >= 2
+                else _mm._I1IO_LINE_LEFT_OFF_ON_PATCHES),
             "numbers_off_sheet": tr(_mm._I1IO_NUMBERS_OFF_SHEET),
         })
-        out = [words[x.message].format(**x.values) for x in found]
+        out = [words[x.message].format(**{
+            **x.values, **({"ctl": tr(x.values["ctl"])} if "ctl" in x.values
+                           else {})}) for x in found]
         # WHERE THE PATCHES REALLY START WITH THE CLIP BORDER ON (review S2):
         # the band and its corner brackets' clearance, when that is more than
         # "Top", is what the top edge reserves; said, never raised in silence
@@ -30870,7 +30970,8 @@ class TabChart(QWidget):
                                       or 100.0),
                                 float(getattr(r, "clip_image_offset_y_mm", 0.0)
                                       or 0.0) * _px3,
-                                _ras3.clip_band_width_mm(geom))
+                                _ras3.clip_band_width_mm(geom),
+                                _ras3.smooth_narrow_band(geom))
                             _typed = float(getattr(r, "clip_text_size_mm", 0.0)
                                            or 0.0)
                             if _typed > 0:

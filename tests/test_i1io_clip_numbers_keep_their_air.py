@@ -95,6 +95,11 @@ def test_the_numbers_keep_1_mm_from_the_clip_content_and_the_patches(
         need = math.ceil(need * 10.0) / 10.0
         r = replace(r, margin_top=max(r.margin_top, f["clip_band"][3]) + need)
         f, found = _furniture_and_findings(r)
+    # a text distance that leaves the logo and the text less than 4 mm of the
+    # band is said (Knut's pass of 4.3.91, S4), and nothing else is
+    small = [x for x in found if x.message == "clip_room_small"]
+    found = [x for x in found if x.message != "clip_room_small"]
+    assert bool(small) == (t is not None and 20.0 - t < 4.0), small
     assert found == [], [(x.message, x.values) for x in found]
     nb, area, ink = f["number_band"], f["patch_area"], f["clip_ink_reach_mm"]
     assert f["clip_content"][1] == pytest.approx(r.text_edge_top_mm)   # answer 3

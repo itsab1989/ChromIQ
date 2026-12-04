@@ -772,7 +772,11 @@ def logo_move_help() -> str:
     logo or the imported image, so it is named for what it moves)."""
     return tr(
         "Moves the logo or the imported image inside the clip border, in "
-        "millimetres. Your own text is not moved by it.\n\n"
+        "millimetres. Your own text keeps its place, except where its place "
+        "is taken from the logo: its capitals stay centred on the logo's "
+        "letters across the clip border, so a move across the clip border "
+        "takes the text with it, and with “Centre beside the logo” it stays "
+        "beside the logo.\n\n"
         "  • On a clip border down the side of the sheet, X moves it across "
         "the clip border (towards the paper edge or towards the patches) and "
         "Y moves it along it (up or down the sheet).\n"
@@ -6294,6 +6298,10 @@ class LayoutOptionsPanel(QWidget):
                     self._restoring_on_switch = False
                 if new == "IO2":
                     self._give_back_the_turned_note()
+            # THE ALIGNMENT LIST FOLLOWS THE BAND THE NEW INSTRUMENT SHOWS
+            # (Knut's pass of 4.3.91, S5): the switch sets Side without its
+            # signal, and the list kept the other band's entries
+            self._clip_side_for_align()
         finally:
             self._instr_changing = False
             self._panel_inst = (self.instr.currentData()
@@ -6804,6 +6812,12 @@ class LayoutOptionsPanel(QWidget):
             box.setCurrentIndex(max(0, box.findData(cur)))
         finally:
             box.blockSignals(was)
+
+    def _smooth_clip_band(self) -> bool:
+        """The logo shrinks smoothly in a narrow clip border on a rule-2 i1iO
+        chart (`raster.smooth_narrow_band`), so the preview draws it the same."""
+        return (self._current_instrument_code() == "IO2"
+                and int(getattr(self, "_i1io_rules", 0) or 0) >= 2)
 
     def _clip_side_for_align(self, *_a) -> None:
         side = getattr(self, "clip_side", None)
@@ -8672,6 +8686,7 @@ class LayoutOptionsPanel(QWidget):
             mode, width_px=pw, height_px=ph, dpi=pdpi,
             # what a narrow band does to the logo and its lines (S4)
             band_mm=float(self.clip_width.value()),
+            smooth_band=self._smooth_clip_band(),
             text=self._resolve_sample(self.clip_text.toPlainText()),
             font_family=self.clip_text_font.currentData() or "Inter",
             image_path=self.clip_image_path.text().strip(),
@@ -8742,6 +8757,7 @@ class LayoutOptionsPanel(QWidget):
                 self.clip_content_mode.currentData(),
                 width_px=w_px, height_px=h_px, dpi=dpi,
                 band_mm=float(self.clip_width.value()),
+                smooth_band=self._smooth_clip_band(),
                 text=self._resolve_sample(self.clip_text.toPlainText()),
                 font_family=self.clip_text_font.currentData() or "Inter",
                 image_path=self.clip_image_path.text().strip(),
@@ -9146,8 +9162,17 @@ class LayoutOptionsPanel(QWidget):
         _porient = (" landscape" if "Landscape" in _plabel
                     else " portrait" if "Portrait" in _plabel else "")
         _pages = self.get_pages()
+        # the project's own name where the tab gives one (Knut's pass of
+        # 4.3.91, S2), else a sample like the other values here
+        _project = ""
+        _lookup = getattr(self, "project_name_lookup", None)
+        if callable(_lookup):
+            try:
+                _project = str(_lookup() or "").strip()
+            except Exception:      # noqa: BLE001 - the sample stands
+                _project = ""
         ctx = {
-            "project": "MyChart", "page": f"page 1/{_pages}",
+            "project": _project or "MyChart", "page": f"page 1/{_pages}",
             "date": time.strftime("%Y-%m-%d"),
             "paper": f"{_pname}{_porient}",
             "instrument": friendly_instrument(inst),

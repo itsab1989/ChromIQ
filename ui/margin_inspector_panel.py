@@ -598,6 +598,9 @@ class MarginInspectorPanel(QGroupBox):
                 self._thr_labels[key].setText("—" if raw in (None, "") else decimal_text(float(raw), 1))
             except (TypeError, ValueError):
                 self._thr_labels[key].setText("—")
+            # why a minimum is what it is, where the caller says (the i1iO's Left)
+            _tips = (thresholds or {}).get("tips") or {}
+            self._thr_labels[key].setToolTip(str(_tips.get(key, "")))
 
         if report.strip_width_mm is not None:
             self._strip_mm.setText(decimal_text(report.strip_width_mm, 1))
