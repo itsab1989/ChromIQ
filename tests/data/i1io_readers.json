@@ -50,11 +50,6 @@
     "is": "sheet",
     "XRISIS": "sheet"
    },
-   "_instrument_margins_now: dimensions_mm": {
-    "calls": 1,
-    "is": "never divided",
-    "XRISIS": "not an i1iSis reader"
-   },
    "_show_isis_pieces: patches_on_a_sheet": {
     "calls": 1,
     "is": "count",
@@ -383,6 +378,11 @@
     "calls": 1,
     "is": "piece",
     "XRISIS": "piece"
+   },
+   "builtin_instrument_margins: dimensions_mm": {
+    "calls": 1,
+    "is": "never divided",
+    "XRISIS": "not an i1iSis reader"
    }
   },
   "workflow/layout_engine/papers.py": {

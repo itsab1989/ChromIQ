@@ -122,7 +122,7 @@ def _isis_page(tmp_path, name, **changes):
             "CTI1\n\nDESCRIPTOR \"x\"\nCOLOR_REP \"RGB\"\n\nNUMBER_OF_FIELDS 7"
             "\nBEGIN_DATA_FORMAT\nSAMPLE_ID RGB_R RGB_G RGB_B XYZ_X XYZ_Y "
             "XYZ_Z\nEND_DATA_FORMAT\n\nNUMBER_OF_SETS 200\nBEGIN_DATA\n%s\n"
-            "END_DATA\n" % "\n".join(rows))
+            "END_DATA\n" % "\n".join(rows), encoding="utf-8")
     r = default_recipe("XRISIS", "A4")
     r.chart_text = "Sheet text {page}"
     for k, v in changes.items():
@@ -232,7 +232,7 @@ def _barbieri_page(tmp_path, name, **changes):
             "CTI1\n\nDESCRIPTOR \"x\"\nCOLOR_REP \"RGB\"\n\nNUMBER_OF_FIELDS 7"
             "\nBEGIN_DATA_FORMAT\nSAMPLE_ID RGB_R RGB_G RGB_B XYZ_X XYZ_Y "
             "XYZ_Z\nEND_DATA_FORMAT\n\nNUMBER_OF_SETS 300\nBEGIN_DATA\n%s\n"
-            "END_DATA\n" % "\n".join(rows))
+            "END_DATA\n" % "\n".join(rows), encoding="utf-8")
     paper = changes.pop("paper", "A4R")
     r = default_recipe("B100XY", paper)
     for k, v in changes.items():
@@ -243,7 +243,7 @@ def _barbieri_page(tmp_path, name, **changes):
     tif = sorted(tmp_path.glob(f"{name}*.tif"))[0]
     import json
     side = json.loads(sorted(tmp_path.glob(f"{name}*.barbieri.json"))[0]
-                      .read_text())
+                      .read_text(encoding="utf-8"))
     grid = side["pages_detail"][0]["grid_mm"]
     return np.asarray(Image.open(tif).convert("L")), grid
 

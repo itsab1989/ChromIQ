@@ -210,7 +210,11 @@ Layout:
 - [ ] **2.8** Settings fixed for the instrument are applied at one chokepoint
       (example `workflow/i1io/chart.py::fixed_build_kwargs`, applied in
       `workflow/layout_engine/instruments.py::geom_from_build_kwargs` and
-      `workflow/layout_engine/chart.py::build_chart`).
+      `workflow/layout_engine/chart.py::build_chart`). Only what the shared
+      renderer must draw differently is asked of the geometry's key there
+      (example: the Barbieri's automatic letter size and its underline from
+      the ink, `workflow/layout_engine/raster.py::effective_indicator_size_mm`),
+      and every other instrument's pixels stay as they were.
 - [ ] **2.9** Engine routing: `workflow/chart_creator.py::ENGINE_INSTRUMENTS`,
       `workflow/chart_creator.py::ENGINE_ONLY_INSTRUMENTS` when `printtarg`
       cannot lay it out (not in `workflow/ti2_relayout.py::PRINTTARG_INSTRUMENTS`;
