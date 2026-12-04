@@ -6452,7 +6452,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         it returns the placement the user could see, never a half-finished
         stage they never saw and could not name.
         """
-        from PyQt6.QtCore import QObject, QThread
+        from PyQt6.QtCore import QObject, QThread, pyqtSlot
         from core.resource_path import argyll_binary
         from workflow import measurement_messages as M
         from workflow.cht_parser import ChtParseError, parse_cht
@@ -6542,6 +6542,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         class _Worker(QObject):
             done = pyqtSignal(object)
 
+            # A DECORATED slot, so `thread.started` connects straight to it.
+            # An undecorated method would get a PyQtSlotProxy living on the
+            # worker thread, a second QObject whose teardown could run there.
+            @pyqtSlot()
             def run(self) -> None:
                 # All three steps happen HERE, off the GUI thread. The
                 # reshaping used to run in the slot with the window frozen for
@@ -6555,6 +6559,13 @@ class ScannerProfileDialog(_ToolDialogBase):
                 except Exception:  # noqa: BLE001 — a probe must not kill the tool
                     log.warning("auto align failed", exc_info=True)
                     r = None
+                # HOME BEFORE THE THREAD ENDS (the 4.3.91 gate hang). Only the
+                # object's own thread may move it, so it goes back here. Left
+                # on the worker thread, its C++ teardown ran THERE (PyQt turns
+                # a Python release of a foreign-thread QObject into
+                # deleteLater), with Qt's signal/slot mutex held while sip
+                # asked for the GIL; see `_release_align_thread`.
+                self.moveToThread(gui_thread)
                 self.done.emit(r)
 
         note = tr("Looking for the patches…")
@@ -6563,6 +6574,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._set_busy(True)
         self._set_busy_note(note)
         self._auto_align_btn.setEnabled(False)
+        gui_thread = QThread.currentThread()      # read in `_Worker.run`
         thread, worker = QThread(self), _Worker()
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
@@ -6571,7 +6583,18 @@ class ScannerProfileDialog(_ToolDialogBase):
         # SIGSEGV), and a bound receiver lets Qt sever the connection instead.
         worker.done.connect(self._auto_align_done)
         worker.done.connect(thread.quit)
-        thread.finished.connect(worker.deleteLater)
+        # NO deleteLater of the worker from `thread.finished` (the 4.3.91 gate
+        # hang). That deleted the worker ON THE WORKER THREAD, and
+        # hang). That deleted the worker ON THE WORKER THREAD, and
+        # `QObject::~QObject` calls the sender's `disconnectNotify` for every
+        # connection still pointing at it (here `thread.started`) while it
+        # holds Qt's signal/slot mutex. The sender is a sip-wrapped QThread, so
+        # that call asks for the GIL. A GUI thread that held the GIL and was
+        # deleting widgets (a gc_guard collection, or any Python `del`) waited
+        # for the same pooled mutex: a GIL/mutex inversion, a silent hang, and
+        # the pytest-timeout thread could not fire either. The worker moves
+        # itself back to the GUI thread at the end of `run` and is released by
+        # `_release_align_thread`, on the GUI thread, after the thread ended.
         # Keep BOTH referenced until finished: a QThread collected while
         # running takes the process with it.
         self._align_thread = (thread, worker)
@@ -6579,10 +6602,20 @@ class ScannerProfileDialog(_ToolDialogBase):
         thread.start()
 
     def _release_align_thread(self) -> None:
+        """Runs on the GUI thread (queued from `finished`). Wait for the
+        thread to be really gone (`wait` releases the GIL, and nothing in a
+        finishing QThread needs it), then drop the worker HERE. It already
+        lives on this thread again (end of `run`), so PyQt deletes it at
+        once rather than by deleteLater, and its C++ teardown and every
+        `disconnectNotify` it triggers run on the thread that holds the GIL."""
         pair = self._align_thread
         self._align_thread = None
         if pair is not None:
-            pair[0].deleteLater()
+            thread, worker = pair
+            pair = None
+            thread.wait()
+            del worker          # the last reference: destroyed right here
+            thread.deleteLater()
 
     def _align_reference_row(self) -> str:
         """The row on screen that holds this chart's known colours, named the

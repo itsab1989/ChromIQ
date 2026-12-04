@@ -14,7 +14,7 @@
 #
 # Run the suite:  QT_QPA_PLATFORM=offscreen pytest   (see CLAUDE.md)
 
-pytest>=8.0,<9.2   # 9.2.0 was the version of the failing fresh install (2026-11-29);
+pytest>=9.0,<9.2   # >=9.0 for faulthandler_exit_on_timeout (pytest.ini); 9.2.0 was the version of the failing fresh install (2026-11-29);
                    # the cap is precaution until the tier is green on it
 pytest-qt>=4.4      # provides the `qapp` fixture used across the UI tests
 pytest-xdist>=3.8   # parallel runs: -n 8 --dist loadfile. loadfile keeps a
