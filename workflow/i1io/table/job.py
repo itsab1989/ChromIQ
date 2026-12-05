@@ -3283,9 +3283,10 @@ class TableJob:
             if got is not None and _near(got, target):
                 self._learn(got, "motor", target)
 
-    def _visited(self, p) -> bool:
+    def _visited(self, p, driven=None) -> bool:
+        """*driven*: the driven rectangles to test (default: all of ``self.driven``)."""
         return (any(box.contains(p) for box in geo.DRIVEN)
-                or any(_rect_contains(r, p) for r in self.driven)
+                or any(_rect_contains(r, p) for r in (self.driven if driven is None else driven))
                 or self._known_ground(p))
 
     def _known_ground(self, p) -> bool:
@@ -3307,11 +3308,41 @@ class TableJob:
         return right <= x <= left and geo.AREA_RAW.ymin <= y <= front
 
     def _seg_visited(self, a, b) -> bool:
+        """Whether every point of the 1 mm grid over the swept rectangle of a move from *a* to
+        *b* is visited (:meth:`_visited`: a recorded box, a part driven or confirmed in this
+        sitting, or this table's known ground).
+
+        4.3.95 (speed, the same answer): before, every grid point was tested against every
+        rectangle of ``self.driven``, which grows by one with every move, so a move cost
+        points x moves and a sitting grew quadratically. Now, with the same answer for every
+        input (tests/i1io_table/test_4395_the_move_check_gives_the_same_answers.py holds the
+        old code verbatim and compares):
+        * when ONE region (a recorded box, one driven rectangle, or the known ground, each an
+          axis-aligned rectangle closed at its edges) holds both corners of the swept
+          rectangle, it holds every grid point, which all lie inside that rectangle: True;
+        * otherwise every grid point is tested as before, in the same order, but only
+          against the driven rectangles that reach the swept rectangle at all (one that does
+          not cannot hold any of its points)."""
         x0, x1 = sorted((int(a[0]), int(b[0])))
         y0, y1 = sorted((int(a[1]), int(b[1])))
+        lo, hi = (x0, y0), (x1, y1)
+        for box in geo.DRIVEN:
+            if box.contains(lo) and box.contains(hi):
+                return True
+        if self._known_ground(lo) and self._known_ground(hi):
+            return True
+        near = []
+        for r in self.driven:
+            (p, q) = r
+            rx0, rx1 = min(p[0], q[0]), max(p[0], q[0])
+            ry0, ry1 = min(p[1], q[1]), max(p[1], q[1])
+            if rx0 <= x0 and x1 <= rx1 and ry0 <= y0 and y1 <= ry1:
+                return True
+            if rx0 <= x1 and x0 <= rx1 and ry0 <= y1 and y0 <= ry1:
+                near.append(r)
         xs = sorted(set(list(range(x0, x1 + 1, 10)) + [x1]))
         ys = sorted(set(list(range(y0, y1 + 1, 10)) + [y1]))
-        return all(self._visited((x, y)) for x in xs for y in ys)
+        return all(self._visited((x, y), near) for x in xs for y in ys)
 
     def _arrived_at(self, target) -> None:
         t = (int(target[0]), int(target[1]))
