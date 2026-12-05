@@ -236,3 +236,29 @@ def test_each_builds_as_its_name_says(beta, key, tmp_path):
     ti2 = (out / "chart.ti2").read_text(encoding="utf-8")
     assert f"NUMBER_OF_SETS {int(m.group(1))}" in ti2
     assert len(sorted(out.glob("chart*.tif"))) == int(m.group(2))
+
+
+# ---- Q2 keeps S7 ----------------------------------------------------------------------
+
+def test_own_margins_still_show_the_typed_number():
+    """Q2 judges an i1iO chart against its own margins; the S7 rule (an edge
+    within one printed pixel of the typed margin reads the typed number, and is
+    no violation) still holds there. Found by the speed proof of 2026-12-05:
+    Knut's 1271 showed Right 12.1 beside a box holding 12.0."""
+    import inspect
+    from types import SimpleNamespace
+    from ui.tabs.tab_chart import TabChart
+    from workflow.margin_inspector import MarginReport, Violation
+    src = inspect.getsource(TabChart._update_margin_inspector)
+    assert "or bool(_i1io_own)" in src
+    assert "self._i1io_typed_report(report) if _i1io_typed else report" in src
+    rec = SimpleNamespace(margin_top=25.0, margin_right=12.0, margin_bottom=7.5,
+                          margin_left=21.0)
+    stand = SimpleNamespace(_current_layout_recipe=lambda: rec)
+    rep = MarginReport(left_mm=21.156, right_mm=12.065, top_mm=26.67,
+                       bottom_mm=7.44, strip_width_mm=None, page_w_mm=297.0,
+                       page_h_mm=210.0)
+    shown = TabChart._i1io_typed_report(stand, rep)
+    assert (shown.right_mm, shown.bottom_mm) == (12.0, 7.5)
+    v = [Violation(edge="Bottom", measured_mm=7.44, threshold_mm=7.5)]
+    assert TabChart._i1io_typed_violations(stand, v, rep) == []

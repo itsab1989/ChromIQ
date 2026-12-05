@@ -28667,7 +28667,13 @@ class TabChart(QWidget):
             self._ruler_over_mm = _eff_ruler
 
         violations = check_violations(report, thresholds)
-        if (thresholds or {}).get("source") == "i1io" and violations:
+        # S7 below holds on EVERY i1iO chart of the redesign, also one judged
+        # against its own margins (Q2): there the minimum IS the typed number,
+        # and a pixel's rounding must not read as a margin below it (found by
+        # the speed proof of 2026-12-05, before against after)
+        _i1io_typed = ((thresholds or {}).get("source") == "i1io"
+                       or bool(_i1io_own))
+        if _i1io_typed and violations:
             # THE NUMBER TYPED, NOT ITS PIXEL (Knut's pass of 4.3.91, S7): an
             # edge measured within one printed pixel of the margin typed for it
             # says the typed value ("Bottom margin 3.9 mm" stood beside a box
@@ -28740,8 +28746,7 @@ class TabChart(QWidget):
             warns = list(warns) + [_alike[0]]
             overlaps = list(overlaps or []) + [_alike[1]]
         panel.update_report(
-            (self._i1io_typed_report(report)
-             if (thresholds or {}).get("source") == "i1io" else report),
+            (self._i1io_typed_report(report) if _i1io_typed else report),
             violations,
             thresholds_defined=bool(thresholds),
             notify=bool(self._settings.get("margin_violation_notify", True)),
