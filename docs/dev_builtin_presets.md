@@ -829,6 +829,16 @@ change moved is pinned in `tests/data/b8_1590_geometry_435_beta2.json`.
   refused BEFORE it is built (`_refuse_cal_inks_for_patch_set`,
   M-PATCHSET-CAL-INKS) and stays applied, so "Edit patch recipe (override
   preset)" is there to tick.
+- **A built-in needs a certificate, and a Beta-gated one too (4.3.94).**
+  `python scripts/make_preset_certificates.py` writes
+  `data/preset_certificates.json` (keyed by `preset_hash(chart, recipe)`, one
+  `code_version` for the file). It certifies every built-in listed with every
+  Beta off, then each group in `ui.tabs.tab_chart.beta_gated_preset_groups()`
+  (today the i1iO hexagon family) with THAT Beta on for that group only, so
+  nothing else in the file changes. A new group that `_BuiltinGroups` hides
+  behind a Beta goes into `beta_gated_preset_groups()` as well, or it ships
+  with no certificate. `tests/test_k45_presets_are_certified_from_profile_gamut.py`
+  checks both states; `--check` (the release gate's slowest test) covers them.
 
 ---
 

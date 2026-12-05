@@ -12665,6 +12665,269 @@
     }
    }
   },
+  "39a52773296242a4b3b7601c6001430b521d13362f14cb5ba77fbf0cb6e1956b": {
+   "preset": "__chromiq_knut_i1io_a4_1850p_1page_landscape_w5_5mm_hexagonal_uniform_11x11x11_corner_emphasis_with_clip_border__",
+   "label": "A4-1850p-1page-Landscape-w5.5mm-Hexagonal-Uniform 11x11x11-Corner Emphasis-With Clip-border",
+   "answered": 14,
+   "values": {
+    "all_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "best95_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "worst5_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "all_de00_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "all_de00_p95": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "grey_balance_neutral_ramp_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": [
+      "printing_unrecorded"
+     ]
+    },
+    "grey_balance_neutral_ramp_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": [
+      "printing_unrecorded"
+     ]
+    },
+    "ramps_30_70_dl_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "substrate_de00_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": [
+      "paper_against_profile"
+     ]
+    },
+    "solids_de00_max": {
+     "value": null,
+     "reason": "needs_reference_file",
+     "graded": null,
+     "notes": []
+    },
+    "cmy_solids_dhab_max": {
+     "value": null,
+     "reason": "needs_reference_file",
+     "graded": null,
+     "notes": []
+    },
+    "control_strip_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "control_strip_de00_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "control_strip_de00_p95": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "surface_gamut_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "outer_gamut_226_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "repeat_patches_de00_max": {
+     "value": null,
+     "reason": "not_computed",
+     "graded": null,
+     "notes": []
+    },
+    "repeat_measurement_de00_max": {
+     "value": null,
+     "reason": "not_computed",
+     "graded": null,
+     "notes": []
+    },
+    "uniformity_sd": {
+     "value": null,
+     "reason": "evenness_page_coverage_too_small",
+     "graded": null,
+     "notes": []
+    },
+    "uniformity_de00_max_from_mean": {
+     "value": null,
+     "reason": "evenness_page_coverage_too_small",
+     "graded": null,
+     "notes": []
+    }
+   },
+   "gamut": {
+    "answered": 16,
+    "patches": 1850,
+    "values": {
+     "all_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "best95_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "worst5_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "all_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "all_de00_p95": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "grey_balance_neutral_ramp_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "grey_balance_neutral_ramp_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "ramps_30_70_dl_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "substrate_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "solids_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": [
+       "solids_predicted"
+      ]
+     },
+     "cmy_solids_dhab_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": [
+       "solids_predicted"
+      ]
+     },
+     "control_strip_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "control_strip_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "control_strip_de00_p95": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "surface_gamut_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "outer_gamut_226_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "repeat_patches_de00_max": {
+      "value": null,
+      "reason": "not_computed",
+      "graded": null,
+      "notes": []
+     },
+     "repeat_measurement_de00_max": {
+      "value": null,
+      "reason": "not_computed",
+      "graded": null,
+      "notes": []
+     },
+     "uniformity_sd": {
+      "value": null,
+      "reason": "evenness_page_coverage_too_small",
+      "graded": null,
+      "notes": []
+     },
+     "uniformity_de00_max_from_mean": {
+      "value": null,
+      "reason": "evenness_page_coverage_too_small",
+      "graded": null,
+      "notes": []
+     }
+    }
+   }
+  },
   "39d0fb4b5494a4a6bf44984a048de19c3ab96475dbb5885e0ff6f12cf4dabba7": {
    "preset": "__chromiq_knut_fls_i1pro_a4_484p_1page_portrait__",
    "label": "A4-484p-1page-Portrait-w7.5mm-Uniform 7x7x7 · Full layout setup",
@@ -17054,6 +17317,269 @@
       "area_effective": 85,
       "area_pages": 2,
       "area_pages_left": []
+     }
+    }
+   }
+  },
+  "51f525f2cbc20f2f319589a5edca3938cff2ca8bcae734b7c116ee13581bde07": {
+   "preset": "__chromiq_knut_i1io_a4_3700p_2pages_landscape_w5_5mm_hexagonal_uniform_14x14x14_edge_and_corner_emphasis_with_clip_border__",
+   "label": "A4-3700p-2pages-Landscape-w5.5mm-Hexagonal-Uniform 14x14x14-Edge and Corner Emphasis-With Clip-border",
+   "answered": 14,
+   "values": {
+    "all_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "best95_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "worst5_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "all_de00_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "all_de00_p95": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "grey_balance_neutral_ramp_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": [
+      "printing_unrecorded"
+     ]
+    },
+    "grey_balance_neutral_ramp_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": [
+      "printing_unrecorded"
+     ]
+    },
+    "ramps_30_70_dl_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "substrate_de00_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": [
+      "paper_against_profile"
+     ]
+    },
+    "solids_de00_max": {
+     "value": null,
+     "reason": "needs_reference_file",
+     "graded": null,
+     "notes": []
+    },
+    "cmy_solids_dhab_max": {
+     "value": null,
+     "reason": "needs_reference_file",
+     "graded": null,
+     "notes": []
+    },
+    "control_strip_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "control_strip_de00_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "control_strip_de00_p95": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "surface_gamut_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "outer_gamut_226_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "repeat_patches_de00_max": {
+     "value": null,
+     "reason": "not_computed",
+     "graded": null,
+     "notes": []
+    },
+    "repeat_measurement_de00_max": {
+     "value": null,
+     "reason": "not_computed",
+     "graded": null,
+     "notes": []
+    },
+    "uniformity_sd": {
+     "value": null,
+     "reason": "evenness_page_coverage_too_small",
+     "graded": null,
+     "notes": []
+    },
+    "uniformity_de00_max_from_mean": {
+     "value": null,
+     "reason": "evenness_page_coverage_too_small",
+     "graded": null,
+     "notes": []
+    }
+   },
+   "gamut": {
+    "answered": 16,
+    "patches": 3700,
+    "values": {
+     "all_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "best95_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "worst5_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "all_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "all_de00_p95": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "grey_balance_neutral_ramp_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "grey_balance_neutral_ramp_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "ramps_30_70_dl_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "substrate_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "solids_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": [
+       "solids_predicted"
+      ]
+     },
+     "cmy_solids_dhab_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": [
+       "solids_predicted"
+      ]
+     },
+     "control_strip_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "control_strip_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "control_strip_de00_p95": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "surface_gamut_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "outer_gamut_226_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "repeat_patches_de00_max": {
+      "value": null,
+      "reason": "not_computed",
+      "graded": null,
+      "notes": []
+     },
+     "repeat_measurement_de00_max": {
+      "value": null,
+      "reason": "not_computed",
+      "graded": null,
+      "notes": []
+     },
+     "uniformity_sd": {
+      "value": null,
+      "reason": "evenness_page_coverage_too_small",
+      "graded": null,
+      "notes": []
+     },
+     "uniformity_de00_max_from_mean": {
+      "value": null,
+      "reason": "evenness_page_coverage_too_small",
+      "graded": null,
+      "notes": []
      }
     }
    }
@@ -41545,6 +42071,301 @@
       "area_max": 168,
       "area_effective": 132,
       "area_pages": 6,
+      "area_pages_left": []
+     }
+    }
+   }
+  },
+  "c4c171f20a9bb4c2cdcea21a25c90c5b7371a688094e541285379cbb68d8ae23": {
+   "preset": "__chromiq_knut_i1io_a4_1872p_1page_landscape_w5_5mm_hexagonal_uniform_11x11x11_corner_emphasis_maximised_no_clip_border__",
+   "label": "A4-1872p-1page-Landscape-w5.5mm-Hexagonal-Uniform 11x11x11-Corner Emphasis-Maximised-No Clip-border",
+   "answered": 16,
+   "values": {
+    "all_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "best95_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "worst5_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "all_de00_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "all_de00_p95": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "grey_balance_neutral_ramp_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": [
+      "printing_unrecorded"
+     ]
+    },
+    "grey_balance_neutral_ramp_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": [
+      "printing_unrecorded"
+     ]
+    },
+    "ramps_30_70_dl_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "substrate_de00_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": [
+      "paper_against_profile"
+     ]
+    },
+    "solids_de00_max": {
+     "value": null,
+     "reason": "needs_reference_file",
+     "graded": null,
+     "notes": []
+    },
+    "cmy_solids_dhab_max": {
+     "value": null,
+     "reason": "needs_reference_file",
+     "graded": null,
+     "notes": []
+    },
+    "control_strip_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "control_strip_de00_max": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "control_strip_de00_p95": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "surface_gamut_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "outer_gamut_226_de00_avg": {
+     "value": 0.0,
+     "reason": null,
+     "graded": null,
+     "notes": []
+    },
+    "repeat_patches_de00_max": {
+     "value": null,
+     "reason": "not_computed",
+     "graded": null,
+     "notes": []
+    },
+    "repeat_measurement_de00_max": {
+     "value": null,
+     "reason": "not_computed",
+     "graded": null,
+     "notes": []
+    },
+    "uniformity_sd": {
+     "value": 0.345,
+     "reason": null,
+     "graded": null,
+     "notes": [
+      "evenness_causes"
+     ],
+     "noise_p95": 0.484,
+     "area_min": 208,
+     "area_max": 208,
+     "area_effective": 208,
+     "area_pages": 1,
+     "area_pages_left": []
+    },
+    "uniformity_de00_max_from_mean": {
+     "value": 0.153,
+     "reason": null,
+     "graded": null,
+     "notes": [
+      "evenness_causes"
+     ],
+     "noise_p95": 0.284,
+     "area_min": 208,
+     "area_max": 208,
+     "area_effective": 208,
+     "area_pages": 1,
+     "area_pages_left": []
+    }
+   },
+   "gamut": {
+    "answered": 18,
+    "patches": 1872,
+    "values": {
+     "all_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "best95_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "worst5_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "all_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "all_de00_p95": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "grey_balance_neutral_ramp_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "grey_balance_neutral_ramp_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "ramps_30_70_dl_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "substrate_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "solids_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": [
+       "solids_predicted"
+      ]
+     },
+     "cmy_solids_dhab_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": [
+       "solids_predicted"
+      ]
+     },
+     "control_strip_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "control_strip_de00_max": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "control_strip_de00_p95": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "surface_gamut_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "outer_gamut_226_de00_avg": {
+      "value": 0.0,
+      "reason": null,
+      "graded": null,
+      "notes": []
+     },
+     "repeat_patches_de00_max": {
+      "value": null,
+      "reason": "not_computed",
+      "graded": null,
+      "notes": []
+     },
+     "repeat_measurement_de00_max": {
+      "value": null,
+      "reason": "not_computed",
+      "graded": null,
+      "notes": []
+     },
+     "uniformity_sd": {
+      "value": 0.345,
+      "reason": null,
+      "graded": null,
+      "notes": [
+       "evenness_causes"
+      ],
+      "noise_p95": 0.484,
+      "area_min": 208,
+      "area_max": 208,
+      "area_effective": 208,
+      "area_pages": 1,
+      "area_pages_left": []
+     },
+     "uniformity_de00_max_from_mean": {
+      "value": 0.153,
+      "reason": null,
+      "graded": null,
+      "notes": [
+       "evenness_causes"
+      ],
+      "noise_p95": 0.284,
+      "area_min": 208,
+      "area_max": 208,
+      "area_effective": 208,
+      "area_pages": 1,
       "area_pages_left": []
      }
     }
