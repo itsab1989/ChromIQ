@@ -205,7 +205,9 @@ def _ink_rows(img: np.ndarray) -> tuple[int, int]:
     take furniture) — used only to focus the column projection. The cut is
     adaptive (half the densest row) so a patch block narrower than the page
     still bounds correctly, while label/title text rows stay excluded."""
-    nonwhite = (img.min(axis=2) < 240)
+    # the same mask as img.min(axis=2) < 240, faster (speed audit S1a)
+    nonwhite = (np.minimum(np.minimum(img[..., 0], img[..., 1]), img[..., 2])
+                < 240)
     frac = nonwhite.mean(axis=1)
     thresh = max(0.02, 0.5 * float(frac.max()))
     rows = np.where(frac >= thresh)[0]

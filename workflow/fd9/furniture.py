@@ -229,7 +229,9 @@ def artwork_ink(art):
     import numpy as np
     from PIL import Image
     a = np.asarray(art.convert("RGB"))
-    return Image.fromarray((a.min(axis=2) < PAPER_LEVEL).astype(np.uint8) * 255
+    # the same mask as a.min(axis=2) < PAPER_LEVEL, faster (speed audit S1a)
+    on = np.minimum(np.minimum(a[..., 0], a[..., 1]), a[..., 2]) < PAPER_LEVEL
+    return Image.fromarray(on.astype(np.uint8) * 255
                            ).convert("1")
 
 

@@ -375,6 +375,14 @@ def _ink_mm(tiff_path: "str | Path", frame: int = 0):
     return got
 
 
+def ink_mask(arr, below: int):
+    """Pixels darker than *below* in at least one channel of an (h, w, 3)
+    array: ``arr.min(axis=2) < below``, written as two element-wise minimums,
+    which numpy does many times faster than a reduction over the last axis."""
+    import numpy as np
+    return np.minimum(np.minimum(arr[..., 0], arr[..., 1]), arr[..., 2]) < below
+
+
 def _read_ink_mm(tiff_path: "str | Path", frame: int = 0):
     """`_ink_mm` without the kept page: decodes the file."""
     import numpy as np
@@ -390,7 +398,10 @@ def _read_ink_mm(tiff_path: "str | Path", frame: int = 0):
         from workflow.page_geometry import read_tiff_dimensions_points
         w_pt, _h = read_tiff_dimensions_points(Path(tiff_path))
         dpi = arr.shape[1] / (w_pt / 72.0)
-    ink, mm = arr.min(axis=2) < INK_BELOW, 25.4 / float(dpi)
+    # np.minimum over the three planes, not arr.min(axis=2): the same mask,
+    # about ten times faster on a page (the speed audit of 2026-12-05, S1a;
+    # tests/test_the_ink_masks_are_unchanged.py)
+    ink, mm = ink_mask(arr, INK_BELOW), 25.4 / float(dpi)
     _without_cut_lines(ink, mm, tiff_path)
     return ink, mm
 

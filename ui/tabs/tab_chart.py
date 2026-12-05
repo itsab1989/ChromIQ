@@ -25496,8 +25496,11 @@ class TabChart(QWidget):
         self._gamut_empty_lbl.setVisible(False)
         v.addWidget(self._gamut_empty_lbl)
 
+        # A BOUND METHOD, NOT A LAMBDA CAPTURING self: a child's signal into a
+        # self-capturing closure is the crash class of ui/fade_scroll.py
+        # (CLAUDE.md; flagged by the speed audit of 2026-12-05)
         self._gamut_count_spin.valueChanged.connect(
-            lambda _v: self._update_gamut_count_line())
+            self._on_gamut_count_spin_changed)
         self._gamut_count_user_set = False
         self._gamut_count_seeding = False
         self._gamut_count_spin.valueChanged.connect(self._on_gamut_count_edited)
@@ -25741,6 +25744,11 @@ class TabChart(QWidget):
             profile,
             self._gamut_margin_combo.currentData() or "safe",
             self._gamut_intent_combo.currentData() or "absolute")
+
+    def _on_gamut_count_spin_changed(self, _value: int) -> None:
+        """The gamut count box changed: refresh its line (a named slot, see
+        where it is connected)."""
+        self._update_gamut_count_line()
 
     def _update_gamut_count_line(self) -> None:
         """The live figures of #133 §10: coverage (which needs the profile) and
