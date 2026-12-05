@@ -126,7 +126,7 @@ def test_old_saves_build_byte_for_byte_and_new_ones_change_only_the_print(
     from workflow.layout_engine import raster
     old = H.build_recipe(_hex(ps=6.0), tmp_path / "old", count=300)
     new = H.build_recipe(_hex(ps=6.0, fit=True), tmp_path / "new", count=300)
-    monkeypatch.setattr(raster, "_i1io_number_fit", lambda g, d, f, s: s)
+    monkeypatch.setattr(raster, "_turned_number_fit", lambda g, d, f, s: s)
     before = H.build_recipe(_hex(ps=6.0, fit=True), tmp_path / "before",
                             count=300)
     tifs = sorted(p.name for p in old.glob("chart*.tif"))

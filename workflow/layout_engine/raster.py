@@ -2130,20 +2130,20 @@ def effective_row_label_size_mm(geom, dpi: int, font: str,
     settled = float(getattr(geom, "row_label_size_mm", 0.0) or 0.0)
     if settled > 0:
         # §R8: auto, already walked down to fit
-        return _i1io_number_fit(geom, dpi, font, settled)
-    return _i1io_number_fit(geom, dpi, font,
+        return _turned_number_fit(geom, dpi, font, settled)
+    return _turned_number_fit(geom, dpi, font,
                             _row_label_auto_mm(geom, font, size))
 
 
-#: The smallest size `_i1io_number_fit` sets the i1iO's patch numbers at: the
+#: The smallest size `_turned_number_fit` sets the i1iO's patch numbers at: the
 #: i1iO's own "smallest size that still reads well in print"
-#: (`workflow.i1io.table_facts.LABEL_SIZE_MM`, 2.5 mm). Never reached by a
+#: (the table facts' LABEL_SIZE_MM, 2.5 mm). Never reached by a
 #: chart the i1iO can build (its patches are at least 5.5 mm, a zigzag pitch
 #: of 4.76 mm, which fits 2.89 mm), so no number is ever left out.
 I1IO_NUMBER_MIN_MM = 2.5
 
 
-def _i1io_number_fit(geom, dpi: int, font: str, size: float) -> float:
+def _turned_number_fit(geom, dpi: int, font: str, size: float) -> float:
     """*size* (the automatic patch-number size), on an i1iO chart begun from
     4.3.95 on (`Geom.i1io_number_fit`), never so large that two neighbouring
     numbers run together: the #93 rule ("AA AB" must not read as "A AA B",
