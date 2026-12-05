@@ -3,20 +3,9 @@
 tests/test_4391_release_review.py."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def test_the_version_is_4392_everywhere():
-    from core.version import APP_VERSION
-    assert APP_VERSION == "4.3.92"
-    assert "badge/version-4.3.92-" in (ROOT / "README.md").read_text(encoding="utf-8")
-    assert '"softwareVersion": "4.3.92"' in (ROOT / "docs/index.html").read_text(
-        encoding="utf-8")
-    certs = json.loads((ROOT / "data/preset_certificates.json").read_text(encoding="utf-8"))
-    assert certs["code_version"].startswith("4.3.92/")
 
 
 def test_the_4392_changelog_names_the_changes():

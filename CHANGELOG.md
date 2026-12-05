@@ -1,5 +1,43 @@
 # Changelog
 
+## v4.3.93
+
+**On Windows, ChromIQ can now give the i1iSis the USB driver it needs, from the Instrument drivers window, as part of the i1iSis Beta; START checks the driver before it sends anything; the paper edge in the preview is now off by default; several texts now say exactly what is known.**
+
+### New
+
+- **i1iSis (Beta) on Windows: the USB driver.** When the i1iSis charts Beta and its "measure with the i1iSis from ChromIQ" option are both on, the Instrument drivers window in Preferences lists a connected i1iSis in its own section, with its own button: "Install / Reinstall Driver for the i1iSis".
+  - Nothing is installed until you press that button and answer "It is my i1iSis". The button installs the driver (libusb-win32, the one ArgyllCMS uses) for the i1iSis only; your other instruments keep the drivers they have.
+  - Windows asks for permission with its security prompt; click Yes.
+  - While the i1iSis has this driver, i1Profiler cannot use it. The window describes the way back to X-Rite's driver through Device Manager, as ArgyllCMS's installation guide describes it for instruments.
+  - An X-Rite device that ChromIQ does not know (perhaps an i1iSis model it has not met yet) is listed as "possibly an i1iSis", with its numbers. Before anything is installed for it, ChromIQ asks you about each such device on its own, so one answer never covers another device. When more than one is connected, the question says how to tell them apart: unplug the others and open the window again. In Device Manager it then appears as "X-Rite device" followed by its numbers.
+  - With the options off, the Instrument drivers window is exactly as before.
+- **i1iSis (Beta) on Windows: START checks first.** Before ChromIQ sends anything to the i1iSis, START checks:
+  - whether this Windows build of ChromIQ can drive a USB instrument on this computer at all (the x64 build on an ARM computer cannot) and says so first;
+  - whether the i1iSis has the driver, and offers to open the Instrument drivers window when it does not;
+  - whether the driver's file is in place, and offers to install it again when it is missing;
+  - whether an X-Rite device ChromIQ does not know is connected without the driver. This is offered only when no usable i1iSis was found, so a working i1iSis is always tried first.
+  The numbers of every device found go into the app log.
+
+### Changed
+
+- **Preferences > General: "Show the paper edge in the preview" is now off by default.** Tick it to show the thin grey line at the paper's edge in the chart previews. It is only shown on screen and is never part of a chart file or the printed sheet.
+- **Truer texts:**
+  - The i1iSis charts consent window and help now say what really happened: a tester has measured ChromIQ i1iSis charts on a real i1iSis XL with i1Profiler; other models and paper sizes have not been tried yet. The same correction is in the "Not yet" message, the Create Chart Instrument note and the strip letter help.
+  - The consent window says that the option on its own sends nothing to the instrument; only the "measure with the i1iSis from ChromIQ" option does.
+  - The README's i1iO introduction now describes what ChromIQ does with the table today.
+  - The chart summary for an i1iO chart names the sheet as it is printed: "A4 landscape", or for example "A3, 2 pieces" when a larger sheet is cut into pieces.
+
+### For contributors
+
+- The GitHub test workflow (started by hand only) fetches the pinned wdi-simple from the v4.3.92 release, checks its SHA-256, and runs the Windows test that the i1iSis driver can be extracted. A mismatch or a download problem gives a warning and skips the check instead of failing the run.
+
+### Known issues
+
+- Installing the driver for the i1iSis has not yet been tried with a real i1iSis on Windows, and driving the i1iSis has still never run on a real device. Please send the app log of your first try.
+- On GitHub, the Windows ARM64 test job cannot install one Python package. This is a problem of the test setup there, not of ChromIQ.
+- The new texts are proposed and wait for approval, as usual.
+
 ## v4.3.92
 
 **ChromIQ can drive an X-Rite i1iSis itself, as a first try behind a Beta option that is off by default; i1iSis charts match i1Profiler more closely; the paper edge in the preview can be switched off; CR30 windows close cleanly.**
