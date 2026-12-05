@@ -3364,3 +3364,28 @@ run-plus-edge and bracket checks at Generate and the reach of `table/reach.py` a
 * **Not on the i1iO, but the same day (P8):** "Straight strips" is offered for the
   SpectroScan's honeycombs too, read patch by patch only; recorded with Basti's rulings in
   `issue_182_answers.md` §3.
+
+### ⏳ Awaiting confirmation: the column numbers on zigzag honeycombs (4.3.95, 2026-12-05)
+
+**Confirmed by:** *nobody yet.* (Basti ruled on 2026-12-05 that it is fixed in 4.3.95 for new charts only.)
+
+* On a zigzag honeycomb the printed patch numbers ("1 2 3 ... 53") stood only 1.0 to 1.65 mm
+  apart, about twice the gap between the two digits of one number, so "10 11 12 13" ran
+  together on the preview. Their automatic size was fitted to the hexagon's width across its
+  corners, while they stand at the pitch along the row (0.866 of it).
+* A chart begun from 4.3.95 on carries `i1io_number_fit` (as `i1io_page_number`, written for a
+  new chart and on "Use the current layout"): its automatic numbers keep the #93 rule (a
+  two-character label fills at most 80 % of its pitch) against the pitch they stand at. This
+  holds for ANY shape whose numbers would otherwise stand too close (Basti, 2026-12-05): a zigzag
+  honeycomb, and a rectangular chart whose patches are shorter along the row than across
+  (8 mm across, 6 mm along: 4.96 mm numbers become 4.35 mm). On a zigzag honeycomb it prints them
+  the size a Straight strip chart of the same patch prints (2.96 mm at 5.5 mm, 3.23 mm at
+  6.0 mm). Measured on the TIFF: 1.52 to 2.16 mm between numbers against at most
+  0.76 mm inside one. Never below 2.5 mm; no i1iO chart reaches that, so every column keeps its
+  number. A typed size is printed as typed.
+* Print only: patch places, the count, the `.ti2` and the side file do not change. A save
+  without the marker (4.3.94 or before) builds byte for byte as it did. A chart whose numbers
+  already have room prints them as before, marker or not: the default rectangular chart (8 x 10)
+  and Straight strip honeycombs at their default sizes. Knut's three built-in i1iO presets carry
+  the marker (Basti, 2026-12-05); they are Straight strip charts with a typed size, so they print
+  as before.

@@ -171,6 +171,10 @@ NOT_AN_I1IO_OPTION = {
                           "ruling P7 of 2026-12-05), read only by the panel "
                           "on a change of shape; its round trip through a "
                           "save is in tests/test_knut_4391_i1io_fixes.py",
+    "i1io_number_fit": "bookkeeping: a chart begun from 4.3.95 on fits its "
+                       "patch numbers to their pitch, written by the panel, "
+                       "never a person's option; "
+                       "tests/test_i1io_column_numbers_4395.py",
     "i1io_page_number": "bookkeeping: a chart begun from 4.3.93 on prints its "
                         "page number (Q3, N3), written by the panel, never a "
                         "person's option; tests/test_knut_4391_i1io_fixes.py",

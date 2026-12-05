@@ -254,6 +254,9 @@ class Geom:
     #: i1iO: a chart begun from 4.3.93 on (`LayoutRecipe.i1io_page_number`):
     #: an empty Sheet text on two pages or more prints the page number
     i1io_page_number: bool = False
+    #: i1iO: a chart begun from 4.3.95 on (`LayoutRecipe.i1io_number_fit`):
+    #: its automatic patch numbers keep the #93 rule against their own pitch
+    i1io_number_fit: bool = False
     # §R8: the size "auto" SETTLED ON for the row labels, after being walked
     # down to fit the left margin the user typed. 0 = nothing was settled, so
     # the automatic size stands as `effective_row_label_size_mm` derives it.
@@ -1059,6 +1062,9 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
         geom = replace(geom, i1io_rules=_rules)
         if kw.get("i1io_page_number") is True:
             geom = replace(geom, i1io_page_number=True)
+    if str(kw.get("instrument") or "") == "IO2" and kw.get(
+            "i1io_number_fit") is True:
+        geom = replace(geom, i1io_number_fit=True)
     return geom
 
 
