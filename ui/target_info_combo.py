@@ -1,0 +1,260 @@
+"""The editable lists of Create Chart's "Target information" group (4.3.94).
+
+Each field is an editable combobox whose list is built each time it opens:
+
+* what this computer offers (installed printers; the chosen printer's media
+  types from its driver), which cannot be removed;
+* what the person typed before (`workflow.target_info.history`), newest
+  first, each with a visible × that forgets it. Delete or Backspace on a
+  highlighted typed entry does the same (Basti, 2026-12-05: removing a typo
+  or a printer no longer used must be obvious and easy). Forgetting only
+  edits the remembered list; no run, chart or preset is touched, and the text
+  in the field stays as it is;
+* "Other ... (type it)", which empties the field and puts the cursor in it.
+
+Section titles are disabled rows; nothing here can raise into the tab.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Callable
+
+from PyQt6.QtCore import QEvent, QRect, Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QFont, QStandardItem, QStandardItemModel
+from PyQt6.QtWidgets import QComboBox, QStyledItemDelegate, QStyle
+
+from core.i18n import tr
+from ui.widgets import NoScrollComboBox
+from workflow import target_info as TI
+
+log = logging.getLogger(__name__)
+
+#: The role an entry's kind is kept under: "header", "offered", "typed",
+#: "other".
+KIND_ROLE = int(Qt.ItemDataRole.UserRole) + 0x7A1
+
+#: Width of the × at the end of a typed entry, in px.
+X_WIDTH = 26
+
+
+class _TypedEntryDelegate(QStyledItemDelegate):
+    """Draws the list as Qt does, and a × at the right end of every typed
+    entry (magenta when the row is highlighted)."""
+
+    def paint(self, painter, option, index):      # noqa: D401 - Qt override
+        super().paint(painter, option, index)
+        if index.data(KIND_ROLE) != "typed":
+            return
+        r = x_rect(option.rect)
+        painter.save()
+        hot = bool(option.state & QStyle.StateFlag.State_Selected)
+        painter.setPen(QColor("#ff4573") if hot else QColor("#8a8578"))
+        f = QFont(option.font)
+        f.setPointSizeF(max(8.0, f.pointSizeF() * 1.15))
+        painter.setFont(f)
+        painter.drawText(r, int(Qt.AlignmentFlag.AlignCenter), "×")
+        painter.restore()
+
+
+def x_rect(row: QRect) -> QRect:
+    """Where the × of a typed entry is drawn in a list row *row*."""
+    return QRect(row.right() - X_WIDTH, row.top(), X_WIDTH, row.height())
+
+
+class TargetInfoCombo(NoScrollComboBox):
+    """One field of the Target information group.
+
+    *offered* () -> list[str] gives what this computer offers right now (it
+    is asked each time the list opens). *offered_title* and *other_label*
+    are the section title above them and the "Other" entry's text.
+    ``committed`` is emitted with the text when the person has finished with
+    the field (Enter, leaving it, or picking an entry)."""
+
+    committed = pyqtSignal(str)
+
+    def __init__(self, field: str, settings, parent=None, *,
+                 offered: "Callable[[], list[str]] | None" = None,
+                 offered_title: str = "", other_label: str = ""):
+        super().__init__(parent)
+        self.field = field
+        self._settings = settings
+        self._offered = offered
+        self._offered_title = offered_title
+        self._other_label = other_label or tr("Other (type it)…")
+        self.setEditable(True)
+        self.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.setModel(QStandardItemModel(self))
+        self.setItemDelegate(_TypedEntryDelegate(self))
+        self.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.setMinimumContentsLength(12)
+        # no completer: it would offer the section titles and the Other row
+        self.setCompleter(None)
+        self.lineEdit().editingFinished.connect(self._on_editing_finished)
+        self.activated.connect(self._on_activated)
+        self.view().viewport().installEventFilter(self)
+        self.view().installEventFilter(self)
+        self._last_offered: list[str] = []
+
+    # ------------------------------------------------------------ value --
+    def value(self) -> str:
+        return " ".join(self.currentText().split())
+
+    def set_value(self, text: str) -> None:
+        was = self.blockSignals(True)
+        try:
+            self.setCurrentIndex(-1)
+            self.setEditText(str(text or ""))
+        finally:
+            self.blockSignals(was)
+        self.lineEdit().setCursorPosition(0)
+
+    # ------------------------------------------------------------- list --
+    def offered_now(self) -> list[str]:
+        if self._offered is None:
+            return []
+        try:
+            return [str(v) for v in (self._offered() or []) if str(v).strip()]
+        except Exception:      # noqa: BLE001 - a list is never worth a failure
+            log.debug("target information: offered list failed",
+                      exc_info=True)
+            return []
+
+    def rebuild(self) -> None:
+        """Fill the list from what is offered and what was typed, keeping the
+        text in the field exactly as it is."""
+        text = self.currentText()
+        offered = self.offered_now()
+        self._last_offered = offered
+        typed = [t for t in TI.history(self._settings).get(self.field, [])
+                 if t.casefold() not in {o.casefold() for o in offered}]
+        model: QStandardItemModel = self.model()
+        was = self.blockSignals(True)
+        try:
+            model.clear()
+
+            def header(title: str) -> None:
+                it = QStandardItem(title.upper())
+                it.setFlags(Qt.ItemFlag.NoItemFlags)
+                it.setData("header", KIND_ROLE)
+                f = QFont(self.font())
+                f.setPointSizeF(max(7.0, f.pointSizeF() * 0.82))
+                f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 104)
+                it.setFont(f)
+                it.setForeground(QColor("#8a8578"))
+                model.appendRow(it)
+
+            if offered and self._offered_title:
+                header(self._offered_title)
+            for v in offered:
+                it = QStandardItem(v)
+                it.setData("offered", KIND_ROLE)
+                model.appendRow(it)
+            if typed:
+                header(tr("Typed before (× removes)"))
+                for v in typed:
+                    it = QStandardItem(v)
+                    it.setData("typed", KIND_ROLE)
+                    it.setToolTip(tr("Click × or press Delete to forget this "
+                                     "entry. Charts and runs that use it keep "
+                                     "it."))
+                    model.appendRow(it)
+            other = QStandardItem(self._other_label)
+            other.setData("other", KIND_ROLE)
+            other.setForeground(QColor("#ff4573"))
+            model.appendRow(other)
+            self.setCurrentIndex(-1)
+            self.setEditText(text)
+        finally:
+            self.blockSignals(was)
+
+    def showPopup(self) -> None:      # noqa: N802 - Qt override
+        self.rebuild()
+        super().showPopup()
+        # the entry that is in the field, highlighted
+        t = self.value().casefold()
+        for row in range(self.model().rowCount()):
+            it = self.model().item(row)
+            if it.data(KIND_ROLE) in ("offered", "typed") and \
+                    it.text().casefold() == t:
+                self.view().setCurrentIndex(self.model().index(row, 0))
+                break
+
+    def kind_at(self, row: int) -> str:
+        it = self.model().item(row) if row >= 0 else None
+        return str(it.data(KIND_ROLE) or "") if it is not None else ""
+
+    def forget_row(self, row: int) -> bool:
+        """Forget the typed entry in *row* (only a typed one)."""
+        if self.kind_at(row) != "typed":
+            return False
+        value = self.model().item(row).text()
+        text = self.currentText()
+        TI.forget(self._settings, self.field, value)
+        was = self.blockSignals(True)
+        try:
+            self.model().removeRow(row)
+            # no typed entry left: the title goes too
+            kinds = [self.kind_at(r) for r in range(self.model().rowCount())]
+            if "typed" not in kinds:
+                for r, k in enumerate(kinds):
+                    if k == "header" and r + 1 < len(kinds) and \
+                            kinds[r + 1] == "other":
+                        self.model().removeRow(r)
+                        break
+            self.setCurrentIndex(-1)
+            self.setEditText(text)
+        finally:
+            self.blockSignals(was)
+        return True
+
+    # ----------------------------------------------------------- events --
+    def eventFilter(self, obj, event):      # noqa: N802 - Qt override
+        try:
+            view = self.view()
+            et = event.type()
+            if obj is view.viewport() and et in (
+                    QEvent.Type.MouseButtonPress,
+                    QEvent.Type.MouseButtonRelease,
+                    QEvent.Type.MouseButtonDblClick):
+                pos = event.position().toPoint()
+                idx = view.indexAt(pos)
+                if idx.isValid() and idx.data(KIND_ROLE) == "typed" and \
+                        x_rect(view.visualRect(idx)).contains(pos):
+                    if et == QEvent.Type.MouseButtonRelease:
+                        self.forget_row(idx.row())
+                    return True      # never picks the entry
+            if obj is view and et == QEvent.Type.KeyPress and event.key() in (
+                    Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
+                idx = view.currentIndex()
+                if idx.isValid() and idx.data(KIND_ROLE) == "typed":
+                    row = idx.row()
+                    self.forget_row(row)
+                    # the next entry is highlighted, so several can go
+                    nxt = min(row, self.model().rowCount() - 1)
+                    if nxt >= 0:
+                        view.setCurrentIndex(self.model().index(nxt, 0))
+                    return True
+        except Exception:      # noqa: BLE001
+            log.debug("target information: list event", exc_info=True)
+        return super().eventFilter(obj, event)
+
+    def _on_activated(self, row: int) -> None:
+        kind = self.kind_at(row)
+        if kind == "other":
+            self.set_value("")
+            self.lineEdit().setFocus()
+            return
+        if kind == "header":
+            return
+        self.committed.emit(self.value())
+
+    def _on_editing_finished(self) -> None:
+        self.committed.emit(self.value())
+
+    def remember_typed(self) -> bool:
+        """Remember what is in the field, unless this computer offers it
+        anyway (an installed printer, a driver's media)."""
+        offered = self._last_offered or self.offered_now()
+        return TI.remember(self._settings, self.field, self.value(),
+                           not_typed=offered)

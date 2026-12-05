@@ -9389,6 +9389,15 @@ class LayoutOptionsPanel(QWidget):
             # other values here; the chart prints the size it is laid out with
             "patchsize": self._sample_patch_size(),
         }
+        # `{printer}`, `{ink}`, `{paper_type}`, `{media}` (4.3.94): the tab's
+        # Target information where it gives one, else empty as on the sheet
+        from workflow.target_info import placeholder_values
+        _ti_lookup = getattr(self, "target_info_lookup", None)
+        try:
+            _ti = _ti_lookup() if callable(_ti_lookup) else None
+        except Exception:      # noqa: BLE001 - the sample stands
+            _ti = None
+        ctx.update(placeholder_values(_ti))
         if self._i1io_chosen():
             plan = self._i1io_plan()
             ctx["sheet"] = ""
