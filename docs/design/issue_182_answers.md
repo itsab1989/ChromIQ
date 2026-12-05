@@ -379,6 +379,20 @@ not being made on our own judgement.
   instruments share 6 mm. *"in guided the user can't influence the margin but i
   think it is ok if you set it to 5 for this."*
 * The ISO rule in §1.
+* 2026-12-05: "Straight strips" is offered for **SpectroScan** honeycombs too, replacing
+  his "in this case no for the spectrosscan" of 2026-09-09. ⏳ *Built as follows, awaiting
+  confirmation (nobody yet):* offered in Manual > Expert Options the way the CR30 has it,
+  off by default; Guided does not turn a SpectroScan honeycomb (the CR30's Guided turn of
+  2026-09-10 is unchanged), so the default build and every existing SpectroScan chart are
+  byte-identical. A SpectroScan recipe saved before 4.3.93 that carries a tick left over
+  from a CR30 is read with the turn off (`presets.SS_TURN_KEY`). **Read patch by patch
+  only:** the table's own sheet reading (ArgyllCMS `spectro/ss.c`, the XY loop) puts every
+  odd patch of a strip half a strip across, which is the standard honeycomb; on a turned
+  one the strips are straight and every second strip is half a patch further along, so
+  the head would come down between two patches. The Measure tab therefore ticks and greys
+  "Patch-by-patch" for such a chart, as for a CR30, with its reason. Read patch by patch,
+  the order is the `.ti2`'s (A1, A2, ... down the straight strip A, then B1 half a patch
+  lower), which the preview's patch boxes follow.
 
 ---
 

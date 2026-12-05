@@ -3038,6 +3038,11 @@ margins" no longer locked. Knut (2026-12-01, 20:32): "All margins still have a b
 which they should not have." What follows is how that is built on the landscape i1iO chart; the
 wording and the details await confirmation.
 
+> **Partly replaced 2026-12-05** (Basti's rulings Q2 and Q5, section "Knut's test of 4.3.91"
+> at the end): with "Use instrument margins" off the chart is judged only against its own
+> margins, and the row's built-in values are Knut's. Where this section says otherwise, that
+> section wins.
+
 * **Which charts.** Only a chart laid out by Knut's rules (the recipe's rule version
   `i1io_rules` 1: every chart begun on the i1iO in Create Chart now). An old save (projects,
   presets, per-target settings and pieces up to 4.3.84, rule 0) keeps 4.3.83's floor and runs and
@@ -3247,3 +3252,85 @@ as before). The built-in values stay as they were.
    table reads them by the chart's own side file, as every chart.
 
 Nothing else in this section changes a command, a move or a reading.
+
+## ⏳ Awaiting confirmation: Knut's test of 4.3.91 (2026-12-05, for 4.3.93)
+
+**Confirmed by:** *nobody yet.*
+
+*Written 2026-12-05 from Knut's report on 4.3.91 (iMessage and his six presets), the
+analysis of it, and Basti's rulings Q2, Q3, Q5, Q6 and the SpectroScan ruling of the same
+day (relayed by the coordinator). What follows is what the app does, verified by tests and
+on screen; the rulings quoted are its inputs and do not confirm it. It replaces the parts of
+the sections above that say otherwise.*
+
+### Basti's rulings of 2026-12-05 (ruling index)
+
+* **Q2, replacing his ruling of 2026-12-01** (the i1iO judged against its Instrument Limits
+  row): with "Use instrument margins" OFF, an i1iO chart is judged like every other
+  instrument, only against its own margins, with no instrument-limit warnings. Only the
+  table's real hardware rules stay: a strip's blank run plus 2 mm from the edge (12 mm on a
+  chart of rectangular patches), and the aiming marks.
+* **Q3:** a new i1iO chart starts with an EMPTY Sheet text. Saved charts and presets keep
+  theirs. (It replaces Q1 of 2026-12-04 for new charts; "Use the current layout" on an old
+  save still carries the line the old chart printed.)
+* **Q5:** the two built-in Instrument Limits rows take Knut's values. People who changed
+  their rows keep their own edges.
+* **Q6:** Knut's three HEXAGON presets become built-ins, shown only while the i1iO Beta is
+  on; not his rectangular ones.
+* **Q4 is not in scope:** the 12 mm rule (10 mm run plus 2 mm) stays, and nothing new is
+  sent to the table.
+
+### What the app does now
+
+* **Speed (P1, K6a/K7/K11).** The Sheet text's depth and reach are measured once per text
+  style (`chart._sheet_text_half_depth_mm`, `_sheet_text_reach_up_mm`, kept with the logo
+  size, the cap height and the font they depend on), and the area-first derivation of an
+  i1iO chart is kept like any other chart's (its labels were a dataclass the cache could
+  not key, `area_fit._dataclass_value`). Measured on screen on Knut's presets: preset load
+  11.7 s to 1.6 s (1470), 26.0 s to 2.9 s (1872), 26.0 s to 3.4 s (3700); one margin step
+  2.15 s to 0.18 s; Hex to Rect 4.8 s to 0.5 s; every chart byte-identical (.ti2 without its
+  date, TIFF pixels) before and after, with a fixed seed.
+* **Two decimals (P2, K9)** for Spacer width, the patch sizes and Minimum patch width on
+  the i1iO (0.75 mm round-trips); one decimal for every other instrument, as before.
+* **"Landscape" in the suggested name (P3, K5)** of an i1iO chart, in Create Chart and in
+  the patch set editor.
+* **The margin warning names where its number comes from (P4, K2/K4):** "set for it in
+  Preferences, Instrument Limits, row …" (the square or the hexagonal row), or for Left
+  "the margin at which the strip letters start exactly at “Sides”". With Q2 this shows
+  only with "Use instrument margins" on.
+* **The "patches start 26.6 mm" line is information (P5, K10):** no warning sign, not
+  counted in "N warnings", shown in plain ink under the verdict.
+* **Left or Right below the run plus its edge (P6, K8)** is said on the margin box as it
+  is typed (red outline and its reason, `_I1IO_RUN_EDGE_LIVE` in §M-PROPOSED), on a chart
+  of rectangular patches. Generate still refuses such a chart, as before. Not in
+  "Measured from Preview": that panel describes the chart generated and updates on
+  Generate only (Knut's ruling of 2026-09-15, `issue_182_answers.md` §2x).
+* **A change of shape (P7, K6b).** "Use instrument margins" off: a change between square
+  and hexagonal patches never moves a margin box (so a honeycomb begun now keeps the
+  boxes it started with, 16 / 12 / 15 / 21, and A4 holds 500 patches rather than 540).
+  On: the boxes fill from the new shape's row.
+* **The rows (Q5).** Square patches: Top 10 (without a clip border; Knut's rectangular
+  presets), Right 12 (the run plus 2 mm, the hardware minimum; Knut asked for 11), Bottom
+  7.5, Left 21. Hexagonal patches: Top 8 (25 with his 24 mm clip border, where the band's
+  width decides the top), Right 6, Bottom 6, Left 8 (his 1872 preset). Until 4.3.92 the
+  rows were the default chart's floors, 16 / 12 / 15 / 21 and 16 / 6 / 6 / 12, and an old
+  save's "Use instrument margins" still measures from those (`instrument_margins_mm`).
+  Only edges that differ from the built-in value are stored, so an edge a person never
+  changed moves to the new value.
+* **The built-ins (Q6).** A group "i1iO 2 + i1Pro 2" (token "i1iO") with Knut's A4
+  1850p (clip border), 1872p (no clip border, maximised) and 3700p (2 pages, clip border),
+  5.5 mm hexagons, area-first, spacer 1.0 mm, with an empty Sheet text, his test clip
+  text cleared and the stray `area_first_hides_patch_controls` key left out
+  (`assets/charts/knut/rgb/i1io/`). Hidden with the Beta off: the lists, the curated
+  choices and the certificates are as in 4.3.92. They are in the shipped "shown"
+  list; a choice stored while the Beta is off never hides them.
+
+### For the safety review (what the table is sent or where it reads)
+
+Nothing here changes a command, a move, a reading or a refusal. The new row values let
+"Use instrument margins" put patches nearer the edges than before (Bottom 7.5, Top 10 on a
+square chart; Left 8, Top 8 on a honeycomb), within what the person could already type; the
+run-plus-edge and bracket checks at Generate and the reach of `table/reach.py` are unchanged.
+* **Not on the i1iO, but the same day (P8):** "Straight strips" is offered for the
+  SpectroScan's honeycombs too, read patch by patch only; recorded with Basti's rulings in
+  `issue_182_answers.md` §3.
