@@ -135,11 +135,11 @@ def _set_cube(dlg, on, n=8):
 
 def test_the_window_offers_ten_and_keeps_its_defaults(dlg):
     assert G.EDGES_PER_GAP_MAX == 10
-    assert (dlg._gen_edges_n.minimum(), dlg._gen_edges_n.maximum()) == (0, 10)
     assert dlg._GEN_FACTORY["sp"]["edges_n"] == 1
     assert dlg._GEN_FACTORY["sp"]["edges_faces"] == 0
     _set_cube(dlg, False)
-    assert dlg._gen_edges_faces.maximum() == 10
+    for w in (dlg._gen_edges_n, dlg._gen_edges_faces):
+        assert (w.minimum(), w.maximum()) == (0, 10)
     # A saved state with values above the old cap loads as saved (cube off),
     # and an old one with 0-5 loads as it always did.
     for b, f in ((8, 10), (10, 6), (3, 5), (0, 0)):
@@ -152,25 +152,31 @@ def test_the_window_offers_ten_and_keeps_its_defaults(dlg):
 
 
 @pytest.mark.parametrize("n,top", sorted(_FACES_MAX.items()))
-def test_the_faces_top_follows_the_cube(dlg, n, top):
+def test_the_top_follows_the_cube(dlg, n, top):
+    """Both boxes: the edge patches are spaced like the face lattice."""
     _set_cube(dlg, True, n)
     assert dlg._gen_edges_faces.maximum() == top
-    assert dlg._gen_edges_n.maximum() == 10           # 'between' is not tied
+    assert dlg._gen_edges_n.maximum() == top
     _set_cube(dlg, False, n)
     assert dlg._gen_edges_faces.maximum() == 10
+    assert dlg._gen_edges_n.maximum() == 10
 
 
 def test_a_value_above_the_top_is_clamped_when_the_cube_changes(dlg):
     _set_cube(dlg, False)
     dlg._gen_edges.setChecked(True)
     dlg._gen_edges_faces.setValue(10)
+    dlg._gen_edges_n.setValue(9)
     _set_cube(dlg, True, 8)
     assert dlg._gen_edges_faces.value() == 6
+    assert dlg._gen_edges_n.value() == 6
     _set_cube(dlg, True, 12)
     assert dlg._gen_edges_faces.value() == 5
+    assert dlg._gen_edges_n.value() == 5
     _set_cube(dlg, False)                     # the top opens; the value stays
     assert (dlg._gen_edges_faces.maximum(), dlg._gen_edges_faces.value()) \
         == (10, 5)
+    assert (dlg._gen_edges_n.maximum(), dlg._gen_edges_n.value()) == (10, 5)
 
 
 @pytest.mark.parametrize("window_cube_on", [True, False])
@@ -179,25 +185,28 @@ def test_a_saved_state_loads_clamped_to_its_own_cube(dlg, window_cube_on):
     before the load (the spins are set before the checkboxes)."""
     _set_cube(dlg, window_cube_on, 8)
     dlg._apply_gen_sets({"cb": {"edges": True, "cube": False},
-                         "sp": {"cube_n": 8, "edges_n": 1, "edges_faces": 10}})
-    assert dlg._gen_edges_faces.value() == 10
+                         "sp": {"cube_n": 8, "edges_n": 9, "edges_faces": 10}})
+    assert (dlg._gen_edges_n.value(), dlg._gen_edges_faces.value()) == (9, 10)
     dlg._apply_gen_sets({"cb": {"edges": True, "cube": True},
-                         "sp": {"cube_n": 8, "edges_n": 1, "edges_faces": 10}})
+                         "sp": {"cube_n": 8, "edges_n": 9, "edges_faces": 10}})
     assert (dlg._gen_edges_faces.maximum(), dlg._gen_edges_faces.value()) \
         == (6, 6)
+    assert (dlg._gen_edges_n.maximum(), dlg._gen_edges_n.value()) == (6, 6)
     dlg._apply_gen_sets({"cb": {"edges": True, "cube": True},
-                         "sp": {"cube_n": 12, "edges_n": 1, "edges_faces": 5}})
-    assert dlg._gen_edges_faces.value() == 5            # 4.3.93's value kept
+                         "sp": {"cube_n": 12, "edges_n": 5, "edges_faces": 5}})
+    assert (dlg._gen_edges_n.value(), dlg._gen_edges_faces.value()) \
+        == (5, 5)                                      # 4.3.93's values kept
 
 
 def test_the_cube_row_promises_what_ticking_it_adds(dlg):
-    """With faces 10 and the cube off, ticking the cube clamps faces to 6; the
-    cube row's struck number must already count with 6, not 10."""
+    """With between 10 / faces 10 and the cube off, ticking the cube clamps
+    both to 6; the cube row's struck number must already count with 6."""
     for n in dlg._GEN_CHECKS:
         getattr(dlg, f"_gen_{n}").setChecked(False)
     _set_cube(dlg, False, 8)
     dlg._gen_edges.setChecked(True)
     dlg._gen_edges_faces.setValue(10)
+    dlg._gen_edges_n.setValue(10)
     dlg._update_gen_counts()
     before = len(dlg._build_generated_program())
     promised = int(dlg._gen_cube_count.text().split()[0])
@@ -205,14 +214,16 @@ def test_the_cube_row_promises_what_ticking_it_adds(dlg):
     assert len(dlg._build_generated_program()) == before + promised
 
 
+@pytest.mark.parametrize("which", ["both", "between", "faces"])
 @pytest.mark.parametrize("n", range(2, 10))
-def test_at_the_top_nothing_is_moved_and_it_is_quick(n):
+def test_at_the_top_nothing_is_moved_and_it_is_quick(n, which):
     """At each N whose top is above 4.3.93's 5 or equal to it by the rule
     (N = 2..9), "Ensure unique colours" moves no patch (they stay on the
     faces) and takes well under 2 s. N >= 10 keeps 4.3.93's 5, unchanged."""
     import time
     top = _FACES_MAX[n]
-    prog = _program(True, n, 1, top)
+    b, f = {"both": (top, top), "between": (top, 1), "faces": (1, top)}[which]
+    prog = _program(True, n, b, f)
     t = time.perf_counter()
     out = G.enforce_min_distance(prog, 2.0)
     assert time.perf_counter() - t < 2.0

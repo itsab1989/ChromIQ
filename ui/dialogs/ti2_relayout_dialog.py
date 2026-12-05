@@ -2105,14 +2105,15 @@ class _NewChartDialog(QDialog):
         without those can reuse it."""
         st = self._migrate_legacy_gen_sets(st)
         sp = st.get("sp") or {}
-        # The faces box's top depends on the cube (`_edges_faces_max`), and the
+        # The between / faces boxes' top depends on the cube (`_edges_faces_max`), and the
         # cube's checkbox is set only AFTER the spins below: open the box fully
         # while loading so a saved value is not clamped against the cube state
         # the window had BEFORE the load, then clamp once against the loaded one.
         self._loading_gen_sets = True
-        faces_w = getattr(self, "_gen_edges_faces", None)
-        if faces_w is not None:
-            faces_w.setMaximum(G.EDGES_PER_GAP_MAX)
+        for w in (getattr(self, "_gen_edges_n", None),
+                  getattr(self, "_gen_edges_faces", None)):
+            if w is not None:
+                w.setMaximum(G.EDGES_PER_GAP_MAX)
         try:
             self._apply_gen_sets_values(st, sp)
         finally:
@@ -3235,7 +3236,9 @@ class _NewChartDialog(QDialog):
         return self._gen_cube_n.value() if self._gen_cube.isChecked() else 2
 
     def _edges_faces_max(self) -> int:
-        """The top of the Saturated edges 'faces' box for the current cube.
+        """The top of the Saturated edges 'between' AND 'faces' boxes for the
+        current cube ('between' follows the same rule, because the edge
+        patches have the same spacing along the edges).
 
         'faces' fills each cube square with a lattice of spacing
         100 / ((N-1)(faces+1)). Finer than the de-dup's minimum distance
@@ -3255,6 +3258,13 @@ class _NewChartDialog(QDialog):
         fit = (int(100.0 / _GEN_MIN_DIST) - 1) // (n - 1) - 1
         return max(5, min(G.EDGES_PER_GAP_MAX, fit))
 
+    def _edges_between_value(self) -> int:
+        """'between' as built, held to the same top as 'faces': the edge
+        patches sit 100 / ((N-1)(between+1)) apart, the same spacing rule, so
+        a finer value would be moved off the edges by the de-dup (661 of 1,352
+        at N=8 with between 10, measured)."""
+        return min(self._gen_edges_n.value(), self._edges_faces_max())
+
     def _edges_faces_value(self) -> int:
         """'faces' as built: the box's value, held to the current cube's top
         (the box clamps itself, but the "what would ticking the cube add"
@@ -3262,18 +3272,20 @@ class _NewChartDialog(QDialog):
         return min(self._gen_edges_faces.value(), self._edges_faces_max())
 
     def _sync_edges_faces_max(self) -> None:
-        """Give the faces box its top for the current cube; Qt clamps a value
-        above it. Signals are held so this cannot re-enter the count refresh."""
-        w = getattr(self, "_gen_edges_faces", None)
-        if w is None or getattr(self, "_loading_gen_sets", False):
+        """Give the between and faces boxes their top for the current cube; Qt
+        clamps a value above it. Signals are held so this cannot re-enter the
+        count refresh."""
+        if (getattr(self, "_gen_edges_faces", None) is None
+                or getattr(self, "_loading_gen_sets", False)):
             return
         top = self._edges_faces_max()
-        if w.maximum() != top:
-            w.blockSignals(True)
-            try:
-                w.setMaximum(top)
-            finally:
-                w.blockSignals(False)
+        for w in (self._gen_edges_n, self._gen_edges_faces):
+            if w.maximum() != top:
+                w.blockSignals(True)
+                try:
+                    w.setMaximum(top)
+                finally:
+                    w.blockSignals(False)
 
     def _edges_need_corners(self) -> bool:
         """Saturated edges should include the 8 corner tips when the 3D cube
@@ -3324,12 +3336,12 @@ class _NewChartDialog(QDialog):
             # the order the user sees them.
             (self._gen_edges,
              lambda: (G.gamut_edges_between(self._edges_cube_n(),
-                                            self._gen_edges_n.value(),
+                                            self._edges_between_value(),
                                             self._edges_need_corners())
                       + G.gamut_faces_between(self._edges_cube_n(),
                                               self._edges_faces_value())),
              lambda: (G.gamut_edges_between_count(self._edges_cube_n(),
-                                                  self._gen_edges_n.value(),
+                                                  self._edges_between_value(),
                                                   self._edges_need_corners())
                       + G.gamut_faces_between_count(self._edges_cube_n(),
                                                     self._edges_faces_value())),
