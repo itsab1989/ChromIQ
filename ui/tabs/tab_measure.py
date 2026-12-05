@@ -1044,7 +1044,7 @@ def patch_ink_top_px_from_sidecar(ti2_path: "Path | None") -> "dict[int, float]"
         return {}
 
 
-def hex_flat_top_on_page(chart_path: "Path | str | None") -> bool:
+def honeycomb_flat_on_page(chart_path: "Path | str | None") -> bool:
     """Whether the chart's honeycomb stands FLAT-TOP ON ITS PAGE IMAGE, which
     is the frame the preview draws its hexagons in (the patch outline, the
     expected-vs-measured split and its seam, the row frame, the click test).
@@ -7293,8 +7293,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             chart_is_hexagonal(self._ti1_path),
             # The same route, off the same sidecar, so the overlay and the
             # ink cannot disagree about which way up the honeycomb is: as it
-            # stands ON THE PAGE (4.3.94, see `hex_flat_top_on_page`)
-            flat_top=hex_flat_top_on_page(self._ti1_path))
+            # stands ON THE PAGE (4.3.94, see `honeycomb_flat_on_page`)
+            flat_top=honeycomb_flat_on_page(self._ti1_path))
         # A CR30 chart has no swipe either, so the arrow goes — but its patches
         # are square, so it must NOT borrow the hex zigzag to achieve that
         # (#159). Read from the chart, like everything else on this path — via

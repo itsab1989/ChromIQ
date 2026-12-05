@@ -2816,23 +2816,44 @@ class TiffPreview(QWidget):
                                  QPointF(cx + r * 0.7, cy - r * 0.7))
         painter.restore()
 
-    def _draw_hex_row_frame(self, painter, cells, s, sy, ox, oy, accent) -> None:
-        """The table's row being read on a honeycomb: the row's hexagon outline
-        (`_hex_column_points`, the cells top to bottom) grown 3 px outward on
-        screen (`grow_polygon`), filled and stroked exactly as the rectangle of a
-        square chart is (alpha-45 accent fill, a 7 px white halo, a 4 px accent
-        pen with mitred joins)."""
-        from PyQt6.QtGui import QPen, QPolygonF
-        col = sorted(cells, key=lambda r: (r.y(), r.x()))
-        pts = [(x * s + ox, y * sy + oy)
-               for x, y in self._hex_column_points(col, self._hex_flat_top)]
-        poly = QPolygonF([QPointF(x, y) for x, y in grow_polygon(pts, 3.0)])
+    @staticmethod
+    def _hex_row_outline(cells, s, sy, ox, oy, flat: bool, grow: float = 0.0) -> QPainterPath:
+        """The outer outline, on screen, of the hexagons of *cells* (one row of a honeycomb),
+        grown *grow* px outward: the union of the very hexagons the preview draws
+        (`_patch_hexagon`, the same orientation), so it follows the row whichever way it runs
+        across the page and whichever way its hexagons stand.
+
+        4.3.94 (Basti, on the drive of 5 Dec 2026: the current row "horrible", a saw-tooth
+        double line running into the next row). The row frame was walked with
+        `_hex_column_points`, which takes its cells as a COLUMN, top to bottom, and goes down
+        one side and up the other: right for a SpectroScan strip, which runs down the page,
+        and a zigzag of crossing lines for an i1iO row, which runs across it."""
+        from PyQt6.QtGui import QPainterPathStroker
         path = QPainterPath()
-        # winding, not the default odd-even: where the 3 px offset crosses itself in a
-        # shallow notch between two hexagons at a small zoom, the little loop stays filled
         path.setFillRule(Qt.FillRule.WindingFill)
-        path.addPolygon(poly)
-        path.closeSubpath()
+        for b in cells:
+            hexp = TiffPreview._patch_hexagon(b, s, ox, oy, flat, sy)
+            # a hair larger, so two hexagons that touch share area and not only an edge
+            # (the union of two shapes that only touch keeps the seam between them)
+            st = QPainterPathStroker()
+            st.setWidth(1.0)
+            st.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+            path = path.united(hexp.united(st.createStroke(hexp)))
+        if grow > 0:
+            st = QPainterPathStroker()
+            st.setWidth(2.0 * grow)
+            st.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+            path = path.united(st.createStroke(path))
+        return path.simplified()
+
+    def _draw_hex_row_frame(self, painter, cells, s, sy, ox, oy, accent) -> None:
+        """The table's row being read on a honeycomb: the outer outline of the
+        row's own hexagons (`_hex_row_outline`) grown 3 px outward on screen,
+        filled and stroked exactly as the rectangle of a square chart is
+        (alpha-45 accent fill, a 7 px white halo, a 4 px accent pen with mitred
+        joins)."""
+        from PyQt6.QtGui import QPen
+        path = self._hex_row_outline(cells, s, sy, ox, oy, self._hex_flat_top, 3.0)
         fill = QColor(accent)
         fill.setAlpha(45)
         painter.fillPath(path, fill)

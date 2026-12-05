@@ -5,7 +5,7 @@ The preview draws each patch's outline, its expected-vs-measured split and the s
 `TiffPreview._patch_hexagon(box, flat_top=...)`. The orientation came from
 `hex_support.chart_is_flat_top`, which answers in the frame the chart was LAID OUT in; an i1iO
 honeycomb on the landscape sheet is written onto its page turned a quarter, so the preview drew
-flat-top hexagons over pointy-top ink: twelve-pointed stars. `tab_measure.hex_flat_top_on_page`
+flat-top hexagons over pointy-top ink: twelve-pointed stars. `tab_measure.honeycomb_flat_on_page`
 answers on the page.
 
 The proof is on the drawn page itself: for every patch, points just inside the corners of the
@@ -92,11 +92,11 @@ def built(tmp_path_factory):
 
 @pytest.mark.parametrize("inst,turned,want", CASES)
 def test_the_orientation_on_the_page(built, inst, turned, want):
-    from ui.tabs.tab_measure import hex_flat_top_on_page
+    from ui.tabs.tab_measure import honeycomb_flat_on_page
     from workflow.hex_support import chart_is_flat_top, chart_is_hexagonal
     ti2 = built[(inst, turned)] / "c.ti2"
     assert chart_is_hexagonal(ti2)
-    assert hex_flat_top_on_page(ti2) is want
+    assert honeycomb_flat_on_page(ti2) is want
     if inst != "IO2":                      # every other chart: the layout frame IS the page
         assert chart_is_flat_top(ti2) is want
     else:                                  # the readers in the layout frame keep its answer
@@ -107,7 +107,7 @@ def test_the_orientation_on_the_page(built, inst, turned, want):
 def test_the_drawn_hexagon_lies_on_the_printed_one(built, inst, turned, want):
     from PIL import Image
     from PyQt6.QtCore import QPointF
-    from ui.tabs.tab_measure import hex_flat_top_on_page, patch_boxes_from_sidecar
+    from ui.tabs.tab_measure import honeycomb_flat_on_page, patch_boxes_from_sidecar
     from ui.tiff_preview import TiffPreview
     d = built[(inst, turned)]
     ti2 = d / "c.ti2"
@@ -115,7 +115,7 @@ def test_the_drawn_hexagon_lies_on_the_printed_one(built, inst, turned, want):
     a = np.asarray(Image.open(tif).convert("RGB")).astype(int)
     boxes = patch_boxes_from_sidecar(ti2, 1)[0]
     assert len(boxes) > 50
-    flat = hex_flat_top_on_page(ti2)
+    flat = honeycomb_flat_on_page(ti2)
     bad = 0
     tried = 0
     for box in boxes.values():
@@ -210,3 +210,61 @@ def test_another_piece_on_the_sheet_keeps_its_own_column():
           for r, o in zip(rows, outer)]
     assert len({round(x, 3) for x in xs[:6]}) == 1 and len({round(x, 3) for x in xs[6:]}) == 1
     assert 850 < xs[6] < 900 and xs[0] < 100
+
+
+def test_every_hexagon_the_preview_draws_or_hit_tests_takes_the_one_orientation():
+    """The patch outline, the split and its seam, the red / yellow outlines of a likely misread
+    (drawn on the same path, in a second pass), the hover and row frames, the "Only these strips"
+    marks and the click test: every call that makes or tests a hexagon in the preview takes
+    `self._hex_flat_top`, and the Measure tab sets that only from `honeycomb_flat_on_page`."""
+    import inspect
+    import re
+    import ui.tiff_preview as TP
+    import ui.tabs.tab_measure as TM
+    src = inspect.getsource(TP)
+    calls = re.findall(r"self\._(?:patch_hexagon|in_hexagon|hex_column_points)\((?:[^()]|\([^()]*\))*\)",
+                       src, re.S)
+    assert len(calls) >= 8
+    for c in calls:
+        assert "self._hex_flat_top" in c, c
+    assert len(re.findall(r"self\._hex_flat_top(?:: bool)? = ", src)) == 2   # default, setter
+    tm = inspect.getsource(TM)
+    assert tm.count("set_hex_zigzag(") == 1
+    i = tm.index("set_hex_zigzag(")
+    assert "flat_top=honeycomb_flat_on_page(" in tm[i:i + 400]
+
+
+# ---- the current row's frame (Basti: "horrible", a saw-tooth into the next row) -------------
+
+@pytest.mark.parametrize("inst,turned", [("IO2", True), ("IO2", False),
+                                         ("IO2-portrait", True), ("IO2-portrait", False)])
+def test_the_row_frame_is_one_clean_band_around_exactly_its_row(built, inst, turned, qapp):
+    from PyQt6.QtCore import QPointF
+    from ui.tabs.tab_measure import honeycomb_flat_on_page, patch_boxes_from_sidecar
+    from ui.tiff_preview import TiffPreview
+    ti2 = built[(inst, turned)] / "c.ti2"
+    boxes = patch_boxes_from_sidecar(ti2, 1)[0]
+    rows = _rows_of(boxes)
+    flat = honeycomb_flat_on_page(ti2)
+    s = 0.5
+    for k in (0, 3):
+        row, other = rows[k], rows[k + 1]
+        path = TiffPreview._hex_row_outline(row, s, s, 0.0, 0.0, flat, 3.0)
+        polys = path.toFillPolygons()
+        assert len(polys) == 1, len(polys)                 # one band, no stray loops
+        for b in row:                                     # every hexagon of the row inside
+            hp = TiffPreview._patch_hexagon(b, s, 0.0, 0.0, flat, s)
+            assert path.contains(hp)
+        for b in other:                                   # no centre of the next row inside
+            c = QPointF((b.x() + b.width() / 2.0) * s, (b.y() + b.height() / 2.0) * s)
+            assert not path.contains(c)
+        # and its area is the row's hexagons and a thin border, not a zigzag sheet over the
+        # neighbours: at most 1.6 times the hexagons' own
+        area_hex = sum(_area(TiffPreview._patch_hexagon(b, s, 0.0, 0.0, flat, s)
+                             .toFillPolygon()) for b in row)
+        assert _area(polys[0]) < 1.6 * area_hex
+
+
+def _area(poly):
+    pts = [poly.at(i) for i in range(poly.count())]
+    return abs(sum(a.x() * b.y() - b.x() * a.y() for a, b in zip(pts, pts[1:] + pts[:1]))) / 2
