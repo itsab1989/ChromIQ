@@ -346,7 +346,15 @@ def tab(qapp, tmp_path):
 def test_the_group_and_the_chart_notes_insert_button_exist(tab):
     w, _ctl, _p = tab
     assert set(w._target_info_combos) == set(TI.FIELDS)
-    assert w._target_info_grp.is_collapsed() is False
+    grp = w._target_info_grp
+    assert grp.is_collapsed() is True          # collapsed when the app starts
+    w._set_target_info(None)
+    assert grp.collapsed_title() == "Target information (empty)"
+    w._set_target_info({"printer": "Epson SC-P900", "ink": "OEM"})
+    assert grp.collapsed_title() == ("Target information: Epson SC-P900, "
+                                     "OEM")
+    grp.set_collapsed(False)
+    assert grp.title() == "Target information"
     assert w._manual_chart_notes_insert_btn.menu() is not None
 
 

@@ -8591,7 +8591,8 @@ class TabChart(QWidget):
         # Target information (4.3.94, pharmacist's forum post 150610): the
         # printer, inks, paper and media the chart is printed with, printed
         # on the Notes box's lines and in {printer} / {ink} / {paper_type} /
-        # {media}. Collapsible and open, like Output above.
+        # {media}. Collapsible, collapsed at start (its title then says what
+        # is filled in).
         layout.addWidget(self._make_target_info_group(w, _OUTPUT_LBL_W))
 
         # Presets
@@ -24237,9 +24238,15 @@ class TabChart(QWidget):
         """Create Chart > Manual > "Target information": the printer, the
         inks, the paper and the media setting the chart is printed with
         (`workflow.target_info`). Four editable lists (`TargetInfoCombo`),
-        each with its (i). Collapsible, open by default, like Output."""
-        from ui.target_info_combo import TargetInfoCombo
-        grp = CollapsibleGroupBox(tr("Target information"), parent)
+        each with its (i). Collapsible, collapsed when the app starts."""
+        from ui.target_info_combo import TargetInfoCombo, TargetInfoGroup
+        # COLLAPSED WHEN THE APP STARTS (Basti, 2026-12-05); folded or open
+        # it stays so for the session, as Output and Presets do. Collapsed,
+        # its title names what is filled in, so nothing is hidden.
+        grp = TargetInfoGroup(
+            tr("Target information"), parent,
+            summary=lambda: [v for v in self._current_target_info().values()
+                             if v])
         self._target_info_grp = grp
         lay = QVBoxLayout(grp.body)
         rows = (
@@ -24296,6 +24303,7 @@ class TabChart(QWidget):
             combo.lineEdit().setPlaceholderText(tr("not set: a line to write on"))
             combo.committed.connect(self._on_target_info_committed)
             combo.editTextChanged.connect(self._on_chart_settings_touched)
+            combo.editTextChanged.connect(grp.refresh_title)
             row.addWidget(combo, stretch=1)
             row.addWidget(TooltipButton(label.rstrip(":"),
                                         help_text + "\n\n" + common,

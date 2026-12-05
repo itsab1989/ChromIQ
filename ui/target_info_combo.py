@@ -21,10 +21,11 @@ from typing import Callable
 
 from PyQt6.QtCore import QEvent, QRect, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QStandardItem, QStandardItemModel
-from PyQt6.QtWidgets import QComboBox, QStyledItemDelegate, QStyle
+from PyQt6.QtWidgets import QComboBox, QGroupBox, QStyledItemDelegate, QStyle
 
 from core.i18n import tr
-from ui.widgets import NoScrollComboBox
+from ui.styles import POPUP_HL_TEXT
+from ui.widgets import CollapsibleGroupBox, NoScrollComboBox
 from workflow import target_info as TI
 
 log = logging.getLogger(__name__)
@@ -34,7 +35,7 @@ log = logging.getLogger(__name__)
 KIND_ROLE = int(Qt.ItemDataRole.UserRole) + 0x7A1
 
 #: Width of the × at the end of a typed entry, in px.
-X_WIDTH = 26
+X_WIDTH = 30
 
 
 class _TypedEntryDelegate(QStyledItemDelegate):
@@ -48,12 +49,24 @@ class _TypedEntryDelegate(QStyledItemDelegate):
         r = x_rect(option.rect)
         painter.save()
         hot = bool(option.state & QStyle.StateFlag.State_Selected)
-        painter.setPen(QColor("#ff4573") if hot else QColor("#8a8578"))
+        painter.setPen(QColor(POPUP_HL_TEXT) if hot else QColor("#ff4573"))
         f = QFont(option.font)
-        f.setPointSizeF(max(8.0, f.pointSizeF() * 1.15))
+        # in PIXELS, from the row: the app's style sheet sets pixel fonts,
+        # whose point size reads as -1
+        f.setPixelSize(max(12, round(option.rect.height() * 0.72)))
+        f.setBold(True)
         painter.setFont(f)
         painter.drawText(r, int(Qt.AlignmentFlag.AlignCenter), "×")
         painter.restore()
+
+    def sizeHint(self, option, index):      # noqa: N802 - Qt override
+        # a little air between the rows, so the × is an easy target
+        sz = super().sizeHint(option, index)
+        if index.data(KIND_ROLE) == "header":
+            sz.setHeight(sz.height() + 6)
+        else:
+            sz.setHeight(sz.height() + 8)
+        return sz
 
 
 def x_rect(row: QRect) -> QRect:
@@ -137,8 +150,10 @@ class TargetInfoCombo(NoScrollComboBox):
                 it = QStandardItem(title.upper())
                 it.setFlags(Qt.ItemFlag.NoItemFlags)
                 it.setData("header", KIND_ROLE)
+                from PyQt6.QtGui import QFontInfo
                 f = QFont(self.font())
-                f.setPointSizeF(max(7.0, f.pointSizeF() * 0.82))
+                f.setPixelSize(max(10, round(
+                    QFontInfo(self.font()).pixelSize() * 0.8)))
                 f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 104)
                 it.setFont(f)
                 it.setForeground(QColor("#8a8578"))
@@ -258,3 +273,50 @@ class TargetInfoCombo(NoScrollComboBox):
         offered = self._last_offered or self.offered_now()
         return TI.remember(self._settings, self.field, self.value(),
                            not_typed=offered)
+
+
+class TargetInfoGroup(CollapsibleGroupBox):
+    """The "Target information" frame: collapsed when the app starts (Basti,
+    2026-12-05), and while it is collapsed its title says what is filled in,
+    shortened to fit ("Target information: Epson SC-P900, OEM UltraChrome
+    PRO10, …"), or that nothing is ("Target information (empty)"), so values
+    filled in for the person are never hidden. Open, it is the plain title.
+
+    *summary* () -> list[str] gives the filled values in the group's order."""
+
+    def __init__(self, title: str, parent=None, *, summary=None):
+        self._summary = summary
+        super().__init__(title, parent, collapsed=True)
+        # the frame as a collapsed one is drawn (`set_collapsed`)
+        self.setFlat(True)
+
+    def collapsed_title(self) -> str:
+        vals: list = []
+        if self._summary is not None:
+            try:
+                vals = [v for v in (self._summary() or []) if v]
+            except Exception:      # noqa: BLE001 - a title never fails
+                vals = []
+        if not vals:
+            return tr("Target information (empty)")
+        return tr("Target information: {summary}").format(
+            summary=", ".join(vals))
+
+    def _render_title(self) -> None:
+        if not getattr(self, "_collapsed", False):
+            super()._render_title()
+            return
+        text = "▶  " + self.collapsed_title()
+        room = self.width() - 40
+        if room > 80:
+            text = self.fontMetrics().elidedText(
+                text, Qt.TextElideMode.ElideRight, room)
+        QGroupBox.setTitle(self, text)
+
+    def refresh_title(self, *_a) -> None:
+        self._render_title()
+
+    def resizeEvent(self, event) -> None:      # noqa: N802 - Qt override
+        super().resizeEvent(event)
+        if getattr(self, "_collapsed", False):
+            self._render_title()
