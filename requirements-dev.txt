@@ -25,7 +25,7 @@ pytest-timeout>=2.3  # pytest.ini's `timeout`: a test that never ends ends the r
                     # also the @pytest.mark.timeout marks of the table tests (they did nothing
                     # without it). Already in the dev venv, declared 2026-11-22.
 pypdf>=4.0          # test-only: parses the vector-PDF export for fidelity checks
-pymupdf ; not (sys_platform == "win32" and platform_machine == "ARM64")  # scripts/make_workflow_diagram.py
+pymupdf ; sys_platform != "win32" or platform_machine != "ARM64"  # scripts/make_workflow_diagram.py
                     # (diagram generation only) and the tests that read a PDF back; PyPI has no
                     # Windows ARM64 wheel and the source build fails there, so those tests skip.
 pypdfium2>=4.30      # test-only: tests/test_i1io_notes_and_logo.py renders the exported PDF
