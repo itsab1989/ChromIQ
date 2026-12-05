@@ -116,7 +116,7 @@ def _panel_paper(tab, code, dims=None):
 def _expected(settings, sel):
     """(heading, ticked keys, count under the arrow) for every group the rule
     lists on the Paper field entry *sel*: every group filtered, Scanner too."""
-    shown = cp.shown_keys(settings, TC.BUILTIN_PRESET_KEYS)
+    shown = cp.shown_keys(settings, TC._all_builtin_keys())
     out = []
     for h, es in TC.BUILTIN_PRESET_GROUPS:
         keys = [k for *_x, k in es

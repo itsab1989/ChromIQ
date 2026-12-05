@@ -181,12 +181,12 @@ def test_the_built_in_repick_is_as_in_4334():
     import inspect
     from ui.tabs.tab_chart import TabChart
     src = inspect.getsource(TabChart._on_preset_activated)
-    assert "not in BUILTIN_PRESET_KEYS" in src
+    assert "not in _all_builtin_keys()" in src.replace("\n", " ")  # i1iO too
     assert "_preset_reloading" in src
     sel = inspect.getsource(TabChart._on_preset_selected)
     # the no-rebuild guard sits only on the saved presets' auto_run branch
     guard = sel.index('getattr(self, "_preset_reloading", False)')
-    assert sel.index("if data in BUILTIN_PRESET_KEYS:") < guard
+    assert sel.index("if data in _all_builtin_keys():") < guard
     assert sel.index('pdata.get("auto_run")') < guard
 
 

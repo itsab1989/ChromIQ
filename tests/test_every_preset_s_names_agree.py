@@ -110,7 +110,7 @@ def test_the_known_wrong_designs_are_still_wrong():
 def test_the_shown_by_default_list_names_real_presets():
     doc = json.loads(resource_path("data/preset_defaults.json")
                      .read_text(encoding="utf-8"))
-    unknown = set(doc.get("shown", {})) - set(T.BUILTIN_PRESET_KEYS)
+    unknown = set(doc.get("shown", {})) - set(T._all_builtin_keys())  # the i1iO family too
     assert not unknown, unknown
 
 
