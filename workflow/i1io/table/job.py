@@ -5526,6 +5526,15 @@ class TableJob:
             self.row_status.setdefault(self.page, {})[k] = "nothing_to_read"
             return self._result(step, Kind.OK, "", row=row, status="nothing_to_read")
         if self._calibration_due_for(len(plan.patches)):
+            # 4.3.95: the white would run out during this row, so a new one is DUE: the flag is
+            # what the window's next step reads (home, a new white, the aims, then this row).
+            # Until 4.3.94 it was not set here, and the window asked for the same row again
+            # every 10 ms (crismi2's sitting of 5 Dec: about row 39 of a honeycomb)
+            if not self.calibration_due:
+                self.diag.log("INST", f"row {row}: the white has {self.calibration_left_s():.0f} s "
+                                      f"left, less than the row needs; a new white is due "
+                                      "before it (nothing moved)")
+            self.calibration_due = True
             return self._result(step, Kind.REFUSED, "calibration_due", row=row,
                                 left_s=self.calibration_left_s())
         if plan.kind == "strip" and self.strip_calibration is None and \
@@ -5692,6 +5701,7 @@ class TableJob:
                 ans = "patch by patch"
             if ans == "patch by patch":
                 if self._calibration_due_for(len(plan.patches)):
+                    self.calibration_due = True       # 4.3.95: as at read_row's own refusal
                     raise StageFailed("calibration_due", row=plan.index + 1)
                 go = yield Ask(Confirm.GO, {"step": "read_row", "page": self.page + 1,
                                             "row": plan.index + 1, "again": True})
@@ -5708,6 +5718,7 @@ class TableJob:
                 continue
             if ans == "again":
                 if self._calibration_due_for(len(plan.patches)):
+                    self.calibration_due = True       # 4.3.95: as at read_row's own refusal
                     raise StageFailed("calibration_due", row=plan.index + 1)
                 # the reviewer's recommended variant: the arm moves right after "again", so
                 # the hands-off GO is asked first, in both modes
