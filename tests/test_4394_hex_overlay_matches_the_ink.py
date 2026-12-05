@@ -263,6 +263,48 @@ def test_the_row_frame_is_one_clean_band_around_exactly_its_row(built, inst, tur
         area_hex = sum(_area(TiffPreview._patch_hexagon(b, s, 0.0, 0.0, flat, s)
                              .toFillPolygon()) for b in row)
         assert _area(polys[0]) < 1.6 * area_hex
+    # AND ON THE INK (review of 4.3.94): at the page's own scale the band holds every printed
+    # pixel of its row, and what else it holds is only the thin border's share of the
+    # neighbours, never a neighbour patch
+    import numpy as np
+    from PIL import Image
+    ink = np.asarray(Image.open(sorted(built[(inst, turned)].glob("c*.tif"))[0])
+                     .convert("L")) < 245
+    for k in (0, 3):
+        row = rows[k]
+        band = _mask(TiffPreview._hex_row_outline(row, 1.0, 1.0, 0.0, 0.0, flat, 3.0),
+                     ink.shape)
+        own = np.zeros(ink.shape, bool)
+        for b in row:
+            own |= _mask(TiffPreview._patch_hexagon(b, 1.0, 0.0, 0.0, flat, 1.0), ink.shape)
+        own_ink = ink & own
+        assert (own_ink & band).sum() >= 0.995 * own_ink.sum()
+        worst = 0.0
+        for b in boxes.values():
+            if b in row or not band[int(b.y() + b.height() / 2) - 40:
+                                    int(b.y() + b.height() / 2) + 40].any():
+                continue
+            hx = _mask(TiffPreview._patch_hexagon(b, 1.0, 0.0, 0.0, flat, 1.0), ink.shape)
+            if (ink & hx).sum() > 0.5 * hx.sum():          # a printed patch, not paper white
+                worst = max(worst, (ink & hx & band).sum() / (ink & hx).sum())
+        assert worst < 0.2, worst          # a neighbour is touched by the border, never covered
+
+
+def _mask(path, shape):
+    """`path` filled into a boolean image of `shape` (rows, columns)."""
+    import numpy as np
+    from PyQt6.QtGui import QImage, QPainter, QColor
+    from PyQt6.QtCore import Qt
+    img = QImage(shape[1], shape[0], QImage.Format.Format_Grayscale8)
+    img.fill(0)
+    p = QPainter(img)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+    p.fillPath(path, QColor(255, 255, 255))
+    p.end()
+    ptr = img.constBits()
+    ptr.setsize(img.sizeInBytes())
+    a = np.frombuffer(ptr, np.uint8).reshape(shape[0], img.bytesPerLine())[:, :shape[1]]
+    return a > 127
 
 
 def _area(poly):
@@ -272,13 +314,13 @@ def _area(poly):
 
 # ---- the row marks never cover a row label, however long (Basti: AA, AB, "0 22") ----------
 
-def _label_chart(tmp_path, strip_pattern, n, size_mm):
+def _label_chart(tmp_path, strip_pattern, n, size_mm, paper="A4", turned=True):
     import _i1io_baseline as base
     from workflow.layout_engine import chart
     from workflow.layout_engine.page_frame import recipe_to_landscape
     from workflow.layout_engine.presets import default_recipe
-    r = recipe_to_landscape(default_recipe("IO2", "A4"))
-    r = replace(r, i1io_field_frame=1, i1io_rules=1, i1io_hex=True, i1io_hex_turned=True,
+    r = recipe_to_landscape(default_recipe("IO2", paper))
+    r = replace(r, i1io_field_frame=1, i1io_rules=1, i1io_hex=True, i1io_hex_turned=turned,
                 patch_w_mm=size_mm, patch_h_mm=size_mm, strip_pattern=strip_pattern)
     kw = {**r.build_kwargs(), "instrument": "IO2", "i1io_landscape": True, "seed": 3,
           "chart_date": "2026-01-01", "dpi": 150, "project": "Labels"}
@@ -295,31 +337,40 @@ def _rows_in_order(ti2, boxes):
     return [sorted(r, key=lambda b: b.x()) for _k, r in sorted(rows.items())]
 
 
-@pytest.mark.parametrize("pattern,n,size", [
-    ("A-Z, A-Z", 2000, 6.0),                  # more than 26 rows: AA, AB ...
-    (" ,0-9,@-9", 1200, 7.0),                 # the tester's spaced names: "0 1" ... "19 22"
-    ("A-Z,A-Z,A-Z", 2000, 6.0),               # three letters where there are more
+@pytest.mark.parametrize("pattern,n,size,paper,turned", [
+    ("A-Z, A-Z", 2000, 6.0, "A4", True),      # more than 26 rows: AA, AB ...
+    (" ,0-9,@-9", 1200, 7.0, "A4", True),     # the tester's spaced names: "0 1" ... "19 22"
+    ("A-Z,A-Z,A-Z", 2000, 6.0, "A4", True),   # three letters where there are more
+    # ZIGZAG strips (Straight strips off), review of 4.3.94 MUST-1: the hexagon's own tip
+    # stands past its box, and the label walk began on it
+    ("A-Z, A-Z", 1500, 6.0, "Letter", False),
+    ("A-Z, A-Z", 2000, 6.0, "A4", False),
+    ("A-Z, A-Z", 2000, 6.0, "A3", False),     # pieces on one sheet
+    ("A-Z, A-Z", 2000, 6.0, "A3", True),
 ])
-def test_no_mark_covers_any_row_label(tmp_path, qapp, pattern, n, size):
+def test_no_mark_covers_any_row_label(tmp_path, qapp, pattern, n, size, paper, turned):
     from PIL import Image
     from ui.tabs.tab_measure import patch_boxes_from_sidecar
     from ui.tiff_preview import TiffPreview
-    ti2, tif = _label_chart(tmp_path, pattern, n, size)
-    boxes = patch_boxes_from_sidecar(ti2, 1)[0]
-    rows = _rows_in_order(ti2, boxes)
+    ti2, tif = _label_chart(tmp_path, pattern, n, size, paper, turned)
+    tifs = sorted(tmp_path.glob("c*.tif"))
+    boxes = patch_boxes_from_sidecar(ti2, len(tifs))[0]
+    rows = _rows_of(boxes) if pattern == "A-Z, A-Z" else _rows_in_order(ti2, boxes)
     assert len(rows) >= 20
-    if pattern.startswith("A-Z, A-Z"):
+    if pattern == "A-Z, A-Z":
         assert len(rows) > 26
     pv = TiffPreview()
     pv.load_tiff([tif])
     pv._update_display()
     assert pv._pixmap is not None
-    pv._hex_zigzag = True
+    from ui.tabs.tab_measure import honeycomb_flat_on_page
+    pv.set_hex_zigzag(True, flat_top=honeycomb_flat_on_page(ti2))   # as the Measure tab does
     extra = pv._table_rows_mark_extra(rows, 1.0, 1.0)
     a = np.asarray(Image.open(tif).convert("L")).astype(int)
     marks = [TiffPreview._table_row_mark_at(r, 1.0, 1.0, 0.0, 0.0, e) for r, e in zip(rows, extra)]
     xs = [cx for cx, _cy, _m in marks]
-    assert max(xs) - min(xs) < 1.0                       # one column
+    if paper != "A3":                                    # one column (A3: one per piece)
+        assert max(xs) - min(xs) < 1.0
     for cx, cy, m in marks:                              # and no ink under any mark
         r = m / 2.0 + 1.0
         y0, y1 = int(cy - r), int(cy + r) + 1

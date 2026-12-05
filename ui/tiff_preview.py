@@ -2702,8 +2702,32 @@ class TiffPreview(QWidget):
             return edge
         horizontal = bool(d[0])
         sign = d[0] or d[1]
-        reach, far, along_px = [], [], []
+        # WHERE THE PRINTED HEXAGONS END, NOT THE BOXES (review of 4.3.94, MUST-1). A hexagon
+        # stands past its recorded box along the row on a zigzag strip (its apex), about 6 px
+        # at 150 dpi: a walk begun at the box edge began on the patch's own tip, met the gap
+        # to the label, and stopped, so AA..AD were covered. So every row's walk starts past
+        # the outermost drawn first hexagon of its neighbourhood (`_patch_hexagon`, the same
+        # shape and orientation the preview draws).
+        tips: "list[float | None]" = []
         for cells, e in zip(rows, edge):
+            if e is None:
+                tips.append(None)
+                continue
+            poly = self._patch_hexagon(cells[0], 1.0, 0.0, 0.0, self._hex_flat_top,
+                                       1.0).toFillPolygon()
+            tips.append(max(poly.at(k).x() * d[0] + poly.at(k).y() * d[1]
+                            for k in range(poly.count())))
+        edge_reach: "list[float | None]" = []      # each row's own box edge
+        for cells, e in zip(rows, edge):
+            if e is None:
+                edge_reach.append(None)
+                continue
+            f0 = cells[0]
+            al = f0.width() if horizontal else f0.height()
+            edge_reach.append((f0.x() + f0.width() / 2.0) * d[0]
+                              + (f0.y() + f0.height() / 2.0) * d[1] + al / 2.0)
+        reach, far, along_px = [], [], []
+        for i, (cells, e) in enumerate(zip(rows, edge)):
             if e is None:
                 reach.append(None)
                 far.append(None)
@@ -2715,6 +2739,10 @@ class TiffPreview(QWidget):
             along = first.width() if horizontal else first.height()
             r = fx * d[0] + fy * d[1] + along / 2.0
             top = r + e                       # the neighbourhood's outermost patch edge
+            # ... or its outermost printed tip, whichever is further out
+            top = max([top] + [q for q, rq in zip(tips, edge_reach)
+                               if q is not None and rq is not None
+                               and abs(rq - r) <= 0.75 * along])
             reach.append(r)
             along_px.append(along)
             look = 4.0 * along                # how far out a label is looked for
@@ -2742,6 +2770,8 @@ class TiffPreview(QWidget):
                     if dist < 0:
                         continue
                     if prof[idx]:
+                        if not began and dist <= 1.0:
+                            continue                  # the last anti-aliased pixel of a tip
                         if not began and dist > along / 2.0:
                             break                     # nothing near the edge: no label
                         began, last_ink, gap = True, dist, 0
@@ -2921,7 +2951,17 @@ class TiffPreview(QWidget):
         (alpha-45 accent fill, a 7 px white halo, a 4 px accent pen with mitred
         joins)."""
         from PyQt6.QtGui import QPen
-        path = self._hex_row_outline(cells, s, sy, ox, oy, self._hex_flat_top, 3.0)
+        # The union is rebuilt only when the row or the view changes, not on every
+        # repaint (a hover repaints often; review of 4.3.94, SHOULD-1). One entry: the
+        # active row is the only one framed.
+        key = (tuple((c.x(), c.y(), c.width(), c.height()) for c in cells),
+               s, sy, ox, oy, bool(self._hex_flat_top))
+        held = getattr(self, "_hex_row_frame_cache", None)
+        if held is not None and held[0] == key:
+            path = held[1]
+        else:
+            path = self._hex_row_outline(cells, s, sy, ox, oy, self._hex_flat_top, 3.0)
+            self._hex_row_frame_cache = (key, path)
         fill = QColor(accent)
         fill.setAlpha(45)
         painter.fillPath(path, fill)
