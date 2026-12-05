@@ -25,8 +25,8 @@ import pytest
 
 import core.usb_driver_installer as udi
 
-pytestmark = pytest.mark.skipif(sys.platform != "win32",
-                                reason="wdi_simple.exe is a Windows program")
+windows_only = pytest.mark.skipif(sys.platform != "win32",
+                                  reason="wdi_simple.exe is a Windows program")
 
 
 def _binary() -> Path:
@@ -60,6 +60,7 @@ def extract_only_option(usage: str) -> "str | None":
     return None
 
 
+@windows_only
 def test_the_bundled_wdi_simple_starts_and_answers_its_help():
     binary = _binary()
     usage = _help(binary)
@@ -67,6 +68,7 @@ def test_the_bundled_wdi_simple_starts_and_answers_its_help():
         assert option in usage, f"{binary} --help does not offer {option}:\n{usage}"
 
 
+@windows_only
 def test_it_extracts_the_libusb_win32_driver_for_the_isis_without_installing(
         tmp_path, monkeypatch):
     binary = _binary()
@@ -84,12 +86,39 @@ def test_it_extracts_the_libusb_win32_driver_for_the_isis_without_installing(
     except subprocess.TimeoutExpired:
         pytest.fail(f"wdi-simple did not finish extracting in 300 s: {cmdline}")
     out = (r.stdout + r.stderr).decode("utf-8", "replace")
+    # wdi-simple names the .inf "usb_device.inf" unless --inf is given (its INF_NAME), for an
+    # install exactly as for an extraction: the file name says nothing about the device
     infs = sorted(dest.rglob("*.inf"))
     assert infs, f"no .inf written to {dest} (exit {r.returncode}):\n{cmdline}\n{out}"
-    named = [p for p in infs
-             if "VID_0971&PID_2006" in p.read_text(encoding="utf-8", errors="replace").upper()]
-    assert named, (f"no .inf in {dest} names VID_0971&PID_2006: "
-                   f"{[p.name for p in infs]}\n{out}")
-    text = named[0].read_text(encoding="utf-8", errors="replace")
+    texts = {p: inf_text(p) for p in infs}
+    # what Windows binds the driver to is the hardware id line, which libwdi fills from
+    # --vid / --pid ("VID_%04X&PID_%04X") in wdi_prepare_driver, the step an install runs too
+    named = [p for p, t in texts.items()
+             if re.search(r'^\s*DeviceID\s*=\s*"VID_0971&PID_2006"\s*$', t, re.I | re.M)]
+    assert named, (f"no .inf in {dest} has DeviceID = \"VID_0971&PID_2006\": "
+                   f"{[p.name for p in infs]}\n{out}\n"
+                   + "\n".join(t[:600] for t in texts.values()))
+    text = texts[named[0]]
+    # the name Device Manager shows is the one ChromIQ passed with --name
+    assert re.search(r'^\s*DeviceName\s*=\s*"' + re.escape(target.name) + '"', text, re.M), \
+        text[:2000]
     # libusb-win32's own service: the driver ArgyllCMS and the i1iSis drive open
     assert re.search(r"^\s*AddService\s*=\s*libusb0\b", text, re.I | re.M), text[:2000]
+
+
+def inf_text(path: Path) -> str:
+    """An .inf as Windows reads it. libwdi writes it in UTF-16 with a byte order mark
+    ("Converting to UTF-16 is the only way to get devices using a non-English locale to display
+    properly in device manager", libwdi.c), so reading it as UTF-8 finds nothing."""
+    raw = path.read_bytes()
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return raw.decode("utf-16")
+    return raw.decode("utf-8-sig", "replace")
+
+
+def test_an_inf_is_read_as_windows_reads_it(tmp_path):
+    """Runs everywhere: the helper above reads libwdi's UTF-16 file and a plain one alike."""
+    line = 'DeviceID   = "VID_0971&PID_2006"\r\n'
+    (tmp_path / "w.inf").write_bytes(b"\xff\xfe" + line.encode("utf-16-le"))
+    (tmp_path / "a.inf").write_bytes(line.encode("ascii"))
+    assert inf_text(tmp_path / "w.inf") == inf_text(tmp_path / "a.inf") == line
