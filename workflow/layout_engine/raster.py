@@ -2130,8 +2130,9 @@ def effective_row_label_size_mm(geom, dpi: int, font: str,
     settled = float(getattr(geom, "row_label_size_mm", 0.0) or 0.0)
     if settled > 0:
         # §R8: auto, already walked down to fit
-        return _i1io_number_fit(geom, font, settled)
-    return _i1io_number_fit(geom, font, _row_label_auto_mm(geom, font, size))
+        return _i1io_number_fit(geom, dpi, font, settled)
+    return _i1io_number_fit(geom, dpi, font,
+                            _row_label_auto_mm(geom, font, size))
 
 
 #: The smallest size `_i1io_number_fit` sets the i1iO's patch numbers at: the
@@ -2142,7 +2143,7 @@ def effective_row_label_size_mm(geom, dpi: int, font: str,
 I1IO_NUMBER_MIN_MM = 2.5
 
 
-def _i1io_number_fit(geom, font: str, size: float) -> float:
+def _i1io_number_fit(geom, dpi: int, font: str, size: float) -> float:
     """*size* (the automatic patch-number size), on an i1iO chart begun from
     4.3.95 on (`Geom.i1io_number_fit`), never so large that two neighbouring
     numbers run together: the #93 rule ("AA AB" must not read as "A AA B",
@@ -2151,9 +2152,10 @@ def _i1io_number_fit(geom, font: str, size: float) -> float:
     (`effective_indicator_size_mm`), which on a zigzag honeycomb is the
     hexagon across its corners while the numbers stand 0.866 of it apart:
     "10 11 12 13" printed with 1.0 to 1.65 mm between numbers against
-    0.5 to 0.76 mm inside one (Basti, 2026-12-05). Fitted here, a widest
-    two-digit number fills at most 80 % of its pitch, the size a Straight
-    strip chart of the same patch already prints. Never larger than *size*,
+    0.5 to 0.76 mm inside one (Basti, 2026-12-05). Fitted here by the same
+    rule the strip labels keep (the widest two-letter label fills at most
+    `INDICATOR_FIT_FRAC` of the pitch), they print the size a Straight strip
+    chart of the same patch already prints. Never larger than *size*,
     never below `I1IO_NUMBER_MIN_MM` unless *size* is. Print only: the band
     the layout reserves was measured before (`geom_from_build_kwargs` sets
     the flag after `apply_furniture_reserves`), so no patch moves. Every
@@ -2162,17 +2164,23 @@ def _i1io_number_fit(geom, font: str, size: float) -> float:
         return size
     pitch = (float(getattr(geom, "plen", 0.0) or 0.0)
              + float(getattr(geom, "pspa", 0.0) or 0.0))
-    if pitch <= 0 or int(getattr(geom, "row_label_rotation", 0) or 0) in (90, 270):
+    if pitch <= 0 or int(getattr(geom, "row_label_rotation", 0) or 0) not in (
+            90, 270):
+        # upright numbers stand one above the other, so their HEIGHT meets
+        # the pitch and the 85 % rule already holds them apart; turned (every
+        # i1iO chart's), their LENGTH runs along the pitch, next to the next
         return size
-    ref = 100
+    # THE #93 RULE ITSELF (`effective_indicator_size_mm`), asked about the
+    # pitch the numbers stand at instead of the patch width: on a Straight
+    # strip chart the two are the hexagon's two widths the other way round,
+    # so a zigzag chart's numbers come out the size a Straight chart of the
+    # same patch already prints, and its gaps with them
+    from dataclasses import replace as _rp
     try:
-        f = _font(ref, font)
-        per_mm = 2.0 * max(f.getlength(d) for d in "0123456789") / ref
+        fit = effective_indicator_size_mm(_rp(geom, pwid=pitch), dpi, font,
+                                          0.0)
     except Exception:
         return size
-    if per_mm <= 0:
-        return size
-    fit = pitch * INDICATOR_FIT_FRAC / per_mm
     return min(size, max(fit, min(size, I1IO_NUMBER_MIN_MM)))
 
 
