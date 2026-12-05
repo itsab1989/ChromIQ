@@ -619,24 +619,34 @@ The X-Rite i1iO 2 is a motorised measuring table: an i1Pro 2 clicks into a
 holder on its arm, the printed chart lies on the table, and the arm moves the
 instrument over the chart by itself. Switch on **Preferences → Beta → X-Rite
 i1iO support (beta)** and restart ChromIQ, and Create Chart offers **i1iO 2 +
-i1Pro 2** in its Instrument list: a chart laid out for the table, with three
-small numbered aiming crosses in its corners. You can then measure it in two
-ways:
+i1Pro 2** in its Instrument list: a landscape chart laid out for the table, as
+the sheet lies on it. **Aiming marks** decides how you show the table where the
+chart is: **Corner brackets** (the default) prints a thin bracket, two short
+lines at a right angle, just outside three corners of the patches; **No aiming
+marks** leaves them off, and you aim at three corner patches instead. A
+hexagonal chart always has its brackets. Charts printed with the aiming crosses
+of ChromIQ before 4.3.80 cannot be used on the table any more: make them again.
+You can then measure the chart in two ways:
 
 - **In X-Rite i1Profiler**, as before: measure the chart there and bring the
   measurement back with **IMPORT** in the Measure tab.
 - **New in 4.3.45: ChromIQ drives the table itself**, without i1Profiler.
   Press **START MEASUREMENT** in the Measure tab. Before the first drive, a
   window explains what ChromIQ will do and asks for your consent. You push the
-  arm by hand until its sight sits on each of the three marks and confirm each
-  one, on screen or with the button on the i1Pro 2. Before the arm moves after
-  any question, ChromIQ asks you to take your hands away from the table and
-  waits until you confirm it. Then it reads the chart patch by patch (the
-  default, and the careful way), or each row as a strip, which is much faster
-  and a first try. Profile, refinement, calibration and verification runs can
-  all be measured this way. Your first table measurement asks you to confirm
-  every step; after a clean one you can switch that off, and later
-  measurements are meant to run largely by themselves. **Stop** and **Report a
+  arm by hand until the cross hairs of its sight sit on each of the three
+  points, top left, then bottom left, then bottom right: the corner of each
+  bracket, where its two lines meet, or on a chart without aiming marks the
+  corner patches (their centres, or their outer corners, as the Measure tab's
+  **Aim at** says). Confirm each one with **Aimed** on screen or with the
+  button on the i1Pro 2. Before the arm moves after any question, ChromIQ asks
+  you to take your hands away from the table and waits until you confirm it.
+  Then it reads the chart patch by patch (the default, and the careful way),
+  or each row as a strip, which is much faster and a first try; a row that
+  cannot be read as a strip is, by default, read again patch by patch by
+  itself. Profile, refinement, calibration and verification runs can all be
+  measured this way.
+  After a Stop, a problem report or a fault, ChromIQ asks you before every
+  further step for the rest of that sitting. **Stop** and **Report a
   problem** are on screen the whole time. To stop the arm at once, switch the
   table off at its power switch.
 

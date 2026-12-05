@@ -12270,8 +12270,14 @@ def isis_consent_text() -> str:
     return "\n\n".join((
         tr("You are switching on charts for the X-Rite i1iSis family. Here "
            "is what that means, in plain words."),
-        tr("ChromIQ makes the charts, and i1Profiler measures them. ChromIQ "
-           "sends nothing to the instrument."),
+        tr("ChromIQ makes the charts, and i1Profiler measures them. This "
+           "option on its own sends nothing to the instrument."),
+        # Truthful since the drive sub-option exists (4.3.93 review): the
+        # charts alone send nothing; the sub-option, ticked as well, does.
+        tr("Its sub-option “Measure with the i1iSis from ChromIQ (first "
+           "try)”, off by default, is different: only when you tick that as "
+           "well does ChromIQ talk to the i1iSis over USB and measure the "
+           "chart itself, without i1Profiler. Its own help says how."),
         tr("•  The layout follows X-Rite's published chart design rules and "
            "the layout i1Profiler 3.8.8 computes for the same settings. Both "
            "were checked carefully, but without an instrument.\n\n"
