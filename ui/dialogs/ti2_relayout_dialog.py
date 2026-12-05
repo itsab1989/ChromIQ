@@ -2105,6 +2105,21 @@ class _NewChartDialog(QDialog):
         without those can reuse it."""
         st = self._migrate_legacy_gen_sets(st)
         sp = st.get("sp") or {}
+        # The faces box's top depends on the cube (`_edges_faces_max`), and the
+        # cube's checkbox is set only AFTER the spins below: open the box fully
+        # while loading so a saved value is not clamped against the cube state
+        # the window had BEFORE the load, then clamp once against the loaded one.
+        self._loading_gen_sets = True
+        faces_w = getattr(self, "_gen_edges_faces", None)
+        if faces_w is not None:
+            faces_w.setMaximum(G.EDGES_PER_GAP_MAX)
+        try:
+            self._apply_gen_sets_values(st, sp)
+        finally:
+            self._loading_gen_sets = False
+        self._sync_edges_faces_max()
+
+    def _apply_gen_sets_values(self, st: dict, sp: dict) -> None:
         for n in self._GEN_SPINS:
             w = getattr(self, f"_gen_{n}", None)
             val = sp.get(n, self._GEN_FACTORY["sp"].get(n))
@@ -3219,6 +3234,47 @@ class _NewChartDialog(QDialog):
         so edges/faces stay even and locked to the cube it sits with (Knut, #78)."""
         return self._gen_cube_n.value() if self._gen_cube.isChecked() else 2
 
+    def _edges_faces_max(self) -> int:
+        """The top of the Saturated edges 'faces' box for the current cube.
+
+        'faces' fills each cube square with a lattice of spacing
+        100 / ((N-1)(faces+1)). Finer than the de-dup's minimum distance
+        (`_GEN_MIN_DIST`, 2.0) every face patch is too close to its
+        neighbours: "Ensure unique colours" then moves each one, off the face,
+        and the window froze for 17-25 s at N=8 with faces 10 (measured
+        2026-12-05, EDGES10.md). So the box offers only what stays at or above
+        that distance, never less than 4.3.93's 5 and never more than 10:
+        cube off (N=2) 10, N=8 6, N >= 10 5 (exactly as before).
+
+        STRICTLY wider than the distance, not equal: at N=6 with faces 9 the
+        spacing is exactly 2.0 and rounding put 2,616 patches a hair under
+        it, so they were moved. The largest faces with
+        (N-1)(faces+1) < 100 / distance (= 50) is (49 // (N-1)) - 1.
+        """
+        n = self._edges_cube_n()
+        fit = (int(100.0 / _GEN_MIN_DIST) - 1) // (n - 1) - 1
+        return max(5, min(G.EDGES_PER_GAP_MAX, fit))
+
+    def _edges_faces_value(self) -> int:
+        """'faces' as built: the box's value, held to the current cube's top
+        (the box clamps itself, but the "what would ticking the cube add"
+        estimate asks with the cube ticked before the box has moved)."""
+        return min(self._gen_edges_faces.value(), self._edges_faces_max())
+
+    def _sync_edges_faces_max(self) -> None:
+        """Give the faces box its top for the current cube; Qt clamps a value
+        above it. Signals are held so this cannot re-enter the count refresh."""
+        w = getattr(self, "_gen_edges_faces", None)
+        if w is None or getattr(self, "_loading_gen_sets", False):
+            return
+        top = self._edges_faces_max()
+        if w.maximum() != top:
+            w.blockSignals(True)
+            try:
+                w.setMaximum(top)
+            finally:
+                w.blockSignals(False)
+
     def _edges_need_corners(self) -> bool:
         """Saturated edges should include the 8 corner tips when the 3D cube
         isn't on to supply them — restoring the old behaviour Nelson relied on
@@ -3271,12 +3327,12 @@ class _NewChartDialog(QDialog):
                                             self._gen_edges_n.value(),
                                             self._edges_need_corners())
                       + G.gamut_faces_between(self._edges_cube_n(),
-                                              self._gen_edges_faces.value())),
+                                              self._edges_faces_value())),
              lambda: (G.gamut_edges_between_count(self._edges_cube_n(),
                                                   self._gen_edges_n.value(),
                                                   self._edges_need_corners())
                       + G.gamut_faces_between_count(self._edges_cube_n(),
-                                                    self._gen_edges_faces.value())),
+                                                    self._edges_faces_value())),
              self._gen_edges_count),
             # Gamut-corner emphasis (edge patches) sits third — matching its panel
             # row — so the de-dup spaces it against the cube/edges boundary above.
@@ -3619,6 +3675,7 @@ class _NewChartDialog(QDialog):
     def _update_gen_counts(self, *_a) -> None:
         """Refresh each generator's patch count + the running total, and gate
         the per-row spin boxes on their checkbox."""
+        self._sync_edges_faces_max()
         on = self._gen_sets_active()
         self._gen_panel.setEnabled(on)
         state = self._nch_state()

@@ -97,36 +97,123 @@ def test_eight_and_ten_build_sound_edges_and_faces(cube_on, cube_n, per_gap):
     assert len(set(rounded)) == len(rounded), "a patch is repeated"
 
 
-def test_the_window_offers_ten_and_keeps_its_defaults():
+class _S:
+    def __init__(self):
+        self.d = {}
+
+    def get(self, k, default=None):
+        return self.d.get(k, default)
+
+    def set(self, k, v):
+        self.d[k] = v
+
+
+@pytest.fixture
+def dlg():
     from PyQt6.QtWidgets import QApplication
     QApplication.instance() or QApplication([])
     from ui.dialogs.ti2_relayout_dialog import _AddPatchesDialog
+    d = _AddPatchesDialog(_S())
+    d._add_mode_gen.setChecked(True)
+    d._refresh_add_mode()
+    yield d
+    d.deleteLater()
 
-    class _S:
-        def __init__(self):
-            self.d = {}
 
-        def get(self, k, default=None):
-            return self.d.get(k, default)
+# The faces box's top per cube N, cube off counting as N = 2 (`_edges_cube_n`):
+# the largest faces whose lattice stays wider than the de-dup distance 2.0,
+# never below 4.3.93's 5, never above 10.
+_FACES_MAX = {2: 10, 3: 10, 4: 10, 5: 10, 6: 8, 7: 7, 8: 6, 9: 5, 10: 5,
+              11: 5, 12: 5, 20: 5, 30: 5}
 
-        def set(self, k, v):
-            self.d[k] = v
 
-    dlg = _AddPatchesDialog(_S())
-    try:
-        assert G.EDGES_PER_GAP_MAX == 10
-        for w in (dlg._gen_edges_n, dlg._gen_edges_faces):
-            assert (w.minimum(), w.maximum()) == (0, 10)
-        assert dlg._GEN_FACTORY["sp"]["edges_n"] == 1
-        assert dlg._GEN_FACTORY["sp"]["edges_faces"] == 0
-        # A saved state from 4.3.94 with values above the old cap loads as
-        # saved, and an old one with 0-5 loads as it always did.
-        for b, f in ((8, 10), (10, 6), (3, 5), (0, 0)):
-            dlg._apply_gen_sets({"cb": {"edges": True},
-                                 "sp": {"edges_n": b, "edges_faces": f}})
-            assert (dlg._gen_edges_n.value(), dlg._gen_edges_faces.value()) \
-                == (b, f)
-            assert dlg._collect_gen_sets()["sp"]["edges_n"] == b
-            assert dlg._collect_gen_sets()["sp"]["edges_faces"] == f
-    finally:
-        dlg.deleteLater()
+def _set_cube(dlg, on, n=8):
+    dlg._gen_cube_n.setValue(n)
+    dlg._gen_cube.setChecked(on)
+    dlg._update_gen_counts()
+
+
+def test_the_window_offers_ten_and_keeps_its_defaults(dlg):
+    assert G.EDGES_PER_GAP_MAX == 10
+    assert (dlg._gen_edges_n.minimum(), dlg._gen_edges_n.maximum()) == (0, 10)
+    assert dlg._GEN_FACTORY["sp"]["edges_n"] == 1
+    assert dlg._GEN_FACTORY["sp"]["edges_faces"] == 0
+    _set_cube(dlg, False)
+    assert dlg._gen_edges_faces.maximum() == 10
+    # A saved state with values above the old cap loads as saved (cube off),
+    # and an old one with 0-5 loads as it always did.
+    for b, f in ((8, 10), (10, 6), (3, 5), (0, 0)):
+        dlg._apply_gen_sets({"cb": {"edges": True},
+                             "sp": {"edges_n": b, "edges_faces": f}})
+        assert (dlg._gen_edges_n.value(), dlg._gen_edges_faces.value()) \
+            == (b, f)
+        assert dlg._collect_gen_sets()["sp"]["edges_n"] == b
+        assert dlg._collect_gen_sets()["sp"]["edges_faces"] == f
+
+
+@pytest.mark.parametrize("n,top", sorted(_FACES_MAX.items()))
+def test_the_faces_top_follows_the_cube(dlg, n, top):
+    _set_cube(dlg, True, n)
+    assert dlg._gen_edges_faces.maximum() == top
+    assert dlg._gen_edges_n.maximum() == 10           # 'between' is not tied
+    _set_cube(dlg, False, n)
+    assert dlg._gen_edges_faces.maximum() == 10
+
+
+def test_a_value_above_the_top_is_clamped_when_the_cube_changes(dlg):
+    _set_cube(dlg, False)
+    dlg._gen_edges.setChecked(True)
+    dlg._gen_edges_faces.setValue(10)
+    _set_cube(dlg, True, 8)
+    assert dlg._gen_edges_faces.value() == 6
+    _set_cube(dlg, True, 12)
+    assert dlg._gen_edges_faces.value() == 5
+    _set_cube(dlg, False)                     # the top opens; the value stays
+    assert (dlg._gen_edges_faces.maximum(), dlg._gen_edges_faces.value()) \
+        == (10, 5)
+
+
+@pytest.mark.parametrize("window_cube_on", [True, False])
+def test_a_saved_state_loads_clamped_to_its_own_cube(dlg, window_cube_on):
+    """Clamped against the cube the STATE carries, not the one the window had
+    before the load (the spins are set before the checkboxes)."""
+    _set_cube(dlg, window_cube_on, 8)
+    dlg._apply_gen_sets({"cb": {"edges": True, "cube": False},
+                         "sp": {"cube_n": 8, "edges_n": 1, "edges_faces": 10}})
+    assert dlg._gen_edges_faces.value() == 10
+    dlg._apply_gen_sets({"cb": {"edges": True, "cube": True},
+                         "sp": {"cube_n": 8, "edges_n": 1, "edges_faces": 10}})
+    assert (dlg._gen_edges_faces.maximum(), dlg._gen_edges_faces.value()) \
+        == (6, 6)
+    dlg._apply_gen_sets({"cb": {"edges": True, "cube": True},
+                         "sp": {"cube_n": 12, "edges_n": 1, "edges_faces": 5}})
+    assert dlg._gen_edges_faces.value() == 5            # 4.3.93's value kept
+
+
+def test_the_cube_row_promises_what_ticking_it_adds(dlg):
+    """With faces 10 and the cube off, ticking the cube clamps faces to 6; the
+    cube row's struck number must already count with 6, not 10."""
+    for n in dlg._GEN_CHECKS:
+        getattr(dlg, f"_gen_{n}").setChecked(False)
+    _set_cube(dlg, False, 8)
+    dlg._gen_edges.setChecked(True)
+    dlg._gen_edges_faces.setValue(10)
+    dlg._update_gen_counts()
+    before = len(dlg._build_generated_program())
+    promised = int(dlg._gen_cube_count.text().split()[0])
+    _set_cube(dlg, True, 8)
+    assert len(dlg._build_generated_program()) == before + promised
+
+
+@pytest.mark.parametrize("n", range(2, 10))
+def test_at_the_top_nothing_is_moved_and_it_is_quick(n):
+    """At each N whose top is above 4.3.93's 5 or equal to it by the rule
+    (N = 2..9), "Ensure unique colours" moves no patch (they stay on the
+    faces) and takes well under 2 s. N >= 10 keeps 4.3.93's 5, unchanged."""
+    import time
+    top = _FACES_MAX[n]
+    prog = _program(True, n, 1, top)
+    t = time.perf_counter()
+    out = G.enforce_min_distance(prog, 2.0)
+    assert time.perf_counter() - t < 2.0
+    assert out == [tuple(float(c) for c in p) for p in prog]
