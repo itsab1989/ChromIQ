@@ -1,6 +1,7 @@
 """Tab 3: Measure Chart."""
 from __future__ import annotations
 
+import contextlib
 import html
 import json
 import shlex
@@ -8591,6 +8592,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         measurement's own highlights: the row being read (strip mode) or the
         patch (patch by patch, -p), each reading as it arrives, and while the
         person aims, the mark the arm should point at (display only)."""
+        once = getattr(self, "_chart_labels_once", None)    # a stand-in tab has none
+        with (once() if once is not None else contextlib.nullcontext()):
+            TabMeasure._on_table_progress_event(self, ev)
+
+    def _on_table_progress_event(self, ev: dict) -> None:
         kind = ev.get("event")
         try:
             if kind == "aim":
@@ -23327,7 +23333,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _chart_labels(self):
         """The strip and patch labels of the chart on screen: ArgyllCMS's
         grammar for both, letters or numbers on either side, or ChromIQ's old
-        rule on a chart printed with it (`workflow.layout_engine.labels`)."""
+        rule on a chart printed with it (`workflow.layout_engine.labels`).
+
+        Inside `_chart_labels_once` the labels asked for at its start are
+        answered again without going to the disk (4.3.94)."""
+        held = getattr(self, "_labels_held", None)
+        if held is not None:
+            return held
         from workflow.layout_engine.labels import labels_for_chart
         try:
             return labels_for_chart(
@@ -23335,6 +23347,27 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001 — labels never block the tab
             from workflow.layout_engine.labels import ChartLabels
             return ChartLabels()
+
+    @contextlib.contextmanager
+    def _chart_labels_once(self):
+        """ONE LOOK AT THE CHART FILE PER EVENT (4.3.94, crismi2's stalled
+        table run). `_chart_labels` asks the ``.ti2`` on disk (an ``is_file``
+        and a ``stat``) to know whether its labels changed. Called once per
+        patch of the chart from the read map, that was about 15,800
+        file-system calls per reading on a 1960-patch honeycomb: 70-110 ms
+        here, seconds on a slow disk, and the GUI fell behind the table. Inside
+        this block the labels are asked once and every later call gets the
+        same answer; a chart changed on disk is seen at the next event, as
+        before it was seen at the next call. Nests: an inner block keeps the
+        outer one's answer."""
+        if getattr(self, "_labels_held", None) is not None:
+            yield
+            return
+        self._labels_held = self._chart_labels()
+        try:
+            yield
+        finally:
+            self._labels_held = None
 
     def _strip_index(self, label: str) -> int:
         """0-based strip of a strip label, or -1."""
@@ -24527,12 +24560,28 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             from workflow.measurement_state import (expected_patches,
                                                     progress_percent)
             _ti3, ti2 = self._progress_files()
-            total = expected_patches(ti2)
+            total = self._expected_total(ti2, expected_patches)
             preview.set_measurement_progress(
                 progress_percent(self._progress_measured(total), total),
                 tracking=True)
         except Exception:      # noqa: BLE001
             log.debug("could not refresh the progress bar", exc_info=True)
+
+    def _expected_total(self, ti2, expected_patches):
+        """`expected_patches` of the chart, read again only when the ``.ti2``
+        changed (its path, size and modification time; 4.3.94). It read the
+        whole file twice on every reading."""
+        try:
+            st = Path(ti2).stat()
+            key = (str(ti2), st.st_size, st.st_mtime_ns)
+        except (OSError, TypeError):
+            return expected_patches(ti2)
+        cached = getattr(self, "_expected_total_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        total = expected_patches(ti2)
+        self._expected_total_cache = (key, total)
+        return total
 
     def _on_strip_measured(self, ev: dict) -> None:
         letter = str(ev.get("strip", ""))
@@ -27703,17 +27752,58 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         got = self._engine_patch_read
         if not got:
             return set()
-        need: "dict[str, int]" = {}
-        have: "dict[str, int]" = {}
-        for boxes in self._patch_boxes:
-            for loc in boxes:
-                letter = self._strip_of(loc)
-                if not letter:
-                    continue
-                need[letter] = need.get(letter, 0) + 1
-                if loc in got:
-                    have[letter] = have.get(letter, 0) + 1
-        return {s for s, n in need.items() if n and have.get(s, 0) >= n}
+        g = self._read_map_geometry()
+        # THE READ PATCHES ARE COUNTED PER STRIP AS THEY ARRIVE (4.3.94): only
+        # the patches new since the last call are looked up. The set only
+        # grows while a chart is loaded; anything else (a new set, a patch
+        # taken out by a dropped row) starts the count again from the set.
+        if g["got"] is not got or not g["counted"] <= got:
+            g["got"], g["counted"], g["have"] = got, set(), {}
+        new = got - g["counted"]
+        if new:
+            have, where = g["have"], g["where"]
+            for loc in new:
+                w = where.get(loc)
+                if w is not None:
+                    have[w[0]] = have.get(w[0], 0) + w[1]
+            g["counted"] |= new
+        have = g["have"]
+        return {s for s, n in g["need"].items() if n and have.get(s, 0) >= n}
+
+    def _read_map_geometry(self) -> dict:
+        """Each patch's strip, worked out ONCE per chart (4.3.94): the strip
+        of every location the chart has a box for, how many boxes each strip
+        has, and the letters. Kept for the labels and the patch boxes it was
+        made from, and made again when either is replaced (a new chart, a
+        reloaded sidecar, a ``.ti2`` changed on disk)."""
+        cl = self._chart_labels()
+        boxes = self._patch_boxes
+        sig = tuple((id(b), len(b)) for b in boxes)
+        g = getattr(self, "_read_geo", None)
+        if g is not None and g["cl"] is cl and g["boxes"] is boxes \
+                and g["sig"] == sig:
+            return g
+        with self._chart_labels_once():
+            need: "dict[str, int]" = {}
+            where: "dict[str, list]" = {}
+            letters = set()
+            for page_boxes in boxes:
+                for loc in page_boxes:
+                    letter = self._strip_of(loc)
+                    letters.add(letter)
+                    if not letter:
+                        continue
+                    need[letter] = need.get(letter, 0) + 1
+                    w = where.get(loc)
+                    if w is None:
+                        where[loc] = [letter, 1]
+                    else:
+                        w[1] += 1
+        g = {"cl": cl, "boxes": boxes, "sig": sig, "need": need,
+             "where": where, "letters": letters,
+             "got": None, "counted": set(), "have": {}}
+        self._read_geo = g
+        return g
 
     def _strip_letters(self) -> list:
         """Every strip this chart has, from the engine's map or the geometry.
@@ -27725,10 +27815,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         "Show only measured patches" on blanked a sheet whose every patch had
         been measured.
         """
-        letters = {self._strip_name(s.get("strip", ""))
-                   for s in self._engine_strips}
-        letters |= {self._strip_of(loc)
-                    for boxes in self._patch_boxes for loc in boxes}
+        with self._chart_labels_once():
+            letters = {self._strip_name(s.get("strip", ""))
+                       for s in self._engine_strips}
+            letters |= self._read_map_geometry()["letters"]
         return sorted(l for l in letters if l)
 
     def _update_engine_read_map(self, page: "int | None" = None) -> None:
@@ -27742,6 +27832,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         spot read starts filling them in, reading strip A on sheet 1 would have
         un-blanked strip H on sheet 2.
         """
+        with self._chart_labels_once():
+            self._update_engine_read_map_held(page)
+
+    def _update_engine_read_map_held(self, page: "int | None") -> None:
         page = self._preview.current_page() if page is None else int(page)
         done = self._letters_fully_read()
         # NORMALISED, because the engine's keys are whatever the session map
