@@ -286,21 +286,21 @@ def set_paper_white_chosen(on: bool) -> None:
 
 
 #: Show the paper edge (Preferences > General, 2026-12-04): the hairline
-#: `_draw_paper_edge` draws; on by default. Display only.
+#: `_draw_paper_edge` draws; off by default since 4.3.93 (`core.settings.DEFAULTS`). Display only.
 PREVIEW_PAPER_EDGE_KEY = "preview_paper_edge"
 _PAPER_EDGE_CHOSEN: "bool | None" = None
 
 
 def paper_edge_chosen() -> bool:
-    """True when the chart previews show the paper's edge (the default)."""
+    """True when the chart previews show the paper's edge (off by default)."""
     global _PAPER_EDGE_CHOSEN
     if _PAPER_EDGE_CHOSEN is None:
         try:
             from core.settings import AppSettings
             _PAPER_EDGE_CHOSEN = bool(
-                AppSettings().get(PREVIEW_PAPER_EDGE_KEY, True))
+                AppSettings().get(PREVIEW_PAPER_EDGE_KEY, False))
         except Exception:      # noqa: BLE001 - a preference, never worth a crash
-            return True
+            return False
     return _PAPER_EDGE_CHOSEN
 
 

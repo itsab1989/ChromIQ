@@ -2143,6 +2143,50 @@ M_ISIS_DRIVE_NOT_FOUND = _m(
     "Nothing was sent to the i1iSis.",
     approved=False)
 
+# 2026-12-05 (Basti: "isnt it mostly the same as for the other devices? then add this"): on
+# Windows the i1iSis gets libusb-win32 from the Instrument drivers window, as the i1iO table does;
+# START offers that window when a known i1iSis is connected without it (the table's
+# M-I1IO-DRIVE-TABLE-DRIVER, in the i1iSis's words). The way back as ArgyllCMS's guide documents
+# it for instruments (doc/Installing_MSWindows.html), not tried with an i1iSis, and said so.
+M_ISIS_DRIVE_DRIVER = _m(
+    "M-ISIS-DRIVE-DRIVER",
+    "The i1iSis does not have the driver ChromIQ uses on Windows",
+    "On Windows, ChromIQ reaches the i1iSis through the same driver it uses for your "
+    "measuring instruments (libusb-win32), and the i1iSis does not have it yet. ChromIQ can "
+    "install it for the i1iSis the same way as for an instrument.\n\n"
+    "\u201c{install}\u201d opens the window \u201c{window}\u201d, where the i1iSis has a "
+    "section and a button of its own, \u201c{button}\u201d. Nothing is installed until you "
+    "press that button and allow it when Windows asks for your permission. It installs the "
+    "driver for the i1iSis only; your instruments keep the drivers they have. When the driver "
+    "is installed, press START MEASUREMENT again.\n\n"
+    "As with any X-Rite instrument that has this driver: while the i1iSis has it, X-Rite's own "
+    "driver no longer holds the i1iSis, so i1Profiler cannot use it until X-Rite's driver is "
+    "put back. ArgyllCMS's installation guide describes the way back for instruments: in "
+    "Device Manager, right-click the i1iSis, choose \u201cUpdate Driver Software...\u201d, "
+    "then \u201clet me pick from a list of device drivers on my computer\u201d, and choose "
+    "X-Rite's driver from the list. ChromIQ has not yet tried these steps with an i1iSis. The "
+    "window \u201c{window}\u201d describes them in full.\n\n"
+    "\u201cNot now\u201d installs nothing. Nothing was sent to the i1iSis. You can also "
+    "measure the chart in i1Profiler and use IMPORT.",
+    approved=False)
+
+# 2026-12-05: Windows lists the i1iSis with libusb-win32, but the driver's libusb0.dll is
+# missing (the table's M-I1IO-DRIVE-TABLE-DRIVER-FILE, in the i1iSis's words)
+M_ISIS_DRIVE_DRIVER_FILE = _m(
+    "M-ISIS-DRIVE-DRIVER-FILE",
+    "The i1iSis's driver is installed, but ChromIQ could not use it",
+    "Windows lists the i1iSis with the driver ChromIQ uses (libusb-win32), but ChromIQ could "
+    "not open the i1iSis through it: the driver's file libusb0.dll, which the driver's "
+    "installation puts into Windows, is missing. Nothing was sent to the i1iSis.\n\n"
+    "\u201c{install}\u201d opens the window \u201c{window}\u201d. The i1iSis is shown there "
+    "as \u201cdriver installed\u201d, because Windows still lists the driver, and its button "
+    "is \u201c{button}\u201d. Installing the driver again should put the missing file back. "
+    "Nothing is installed until you press that button and allow it when Windows asks for your "
+    "permission. Then press START MEASUREMENT again.\n\n"
+    "\u201cNot now\u201d installs nothing. You can also measure the chart in i1Profiler and "
+    "use IMPORT.",
+    approved=False)
+
 #: {sheet} of M-ISIS-DRIVE-ENDED and M-ISIS-DRIVE-STOPPED: what became of
 #: the i1iSis and the sheet (:func:`isis_drive_sheet`)
 _ISIS_DRIVE_SHEET_OUT = ("ChromIQ switched the lamp off, fed the sheet back "
@@ -17348,7 +17392,8 @@ CATALOGUE = {m.id: m for m in (
     M_PROFILE_I1IO_PAGES_MISSING, M_I1IO_PAGES_PANEL,
     M_ISIS_NOT_YET, M_ISIS_SUPPORT_OFF, M_ISIS_SHEET_CHECK, M_ISIS_NO_TXF,
     M_ISIS_DRIVE_INSERT, M_ISIS_DRIVE_MODEL_WIDTH, M_ISIS_DRIVE_OTHER_DEVICE,
-    M_ISIS_DRIVE_NOT_FOUND, M_ISIS_DRIVE_ENDED, M_ISIS_DRIVE_STOPPED,
+    M_ISIS_DRIVE_NOT_FOUND, M_ISIS_DRIVE_DRIVER, M_ISIS_DRIVE_DRIVER_FILE,
+    M_ISIS_DRIVE_ENDED, M_ISIS_DRIVE_STOPPED,
     M_ISIS_DRIVE_STOPPED_BETWEEN, M_ISIS_DRIVE_STOPPED_EARLY,
     M_ISIS_DRIVE_PAGES_KEPT, M_ISIS_DRIVE_RESUME, M_ISIS_DRIVE_DONE,
     M_ISIS_ROW_NUMBERS_NO_ROOM,

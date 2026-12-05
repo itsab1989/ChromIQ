@@ -260,8 +260,19 @@ def open_isis(allow_unknown_model: bool = False,
     Sends only the FTDI set-up. Raises NotFound with a problem word."""
     import core.usb_library as usb_library
     system = system or sys.platform
+    driver = windows_driver_state() if system == "win32" else None
+    if driver is not None and driver_missing(*driver):
+        # Windows: a known i1iSis is here and libusb-win32 does not hold it (X-Rite's driver,
+        # or none). Said before anything is opened, as the i1iO table does
+        # (`session_table.open_table`); the Instrument drivers window can install it.
+        raise NotFound("driver-missing", driver[0])
     tb = usb_library.table_backend(system)
     if tb.backend is None:
+        if driver is not None and driver[0] == "libusb0" \
+                and tb.problem == "no-libusb0-dll":
+            # Windows lists the driver, but its libusb0.dll is missing: installing it again
+            # puts the file back (the table's M-I1IO-DRIVE-TABLE-DRIVER-FILE case)
+            raise NotFound("driver-file", tb.problem)
         raise NotFound("no-usb", tb.problem or "no backend")
     import usb.core
     import usb.util
@@ -299,6 +310,26 @@ def open_isis(allow_unknown_model: bool = False,
         t.close()
         raise
     return t
+
+
+def windows_driver_state() -> "tuple[str, dict]":
+    """The i1iSis's driver on this Windows computer, as the Instrument drivers window reads it
+    (`core.usb_driver_installer.isis_driver_state_now`; read only, never raises)."""
+    try:
+        import core.usb_driver_installer as inst
+        return inst.isis_driver_state_now()
+    except Exception as exc:      # noqa: BLE001 - cannot tell: the opening decides
+        return "cannot_tell", {"why": type(exc).__name__}
+
+
+def driver_missing(state: str, detail: dict) -> bool:
+    """True when a known i1iSis is connected without libusb-win32: X-Rite's driver (or another)
+    holds it, or it has none. Not when it is not connected, or Windows could not be asked: then
+    the opening itself says what it finds."""
+    if state == "vendor_driver":
+        return True
+    return (state == "none" and bool(detail.get("seen"))
+            and detail.get("present", True) is not False)
 
 
 def usb_summary(t: Transport) -> str:

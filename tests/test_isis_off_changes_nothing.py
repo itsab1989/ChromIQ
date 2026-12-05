@@ -278,6 +278,10 @@ HOOKED_FILES = {
     # by default); imported only by `_started_the_isis_drive` after the
     # switch and the sub-option are both on
     "ui/isis_drive_window.py",
+    # 2026-12-05 (4.3.93): the i1iSis in the Instrument drivers window on
+    # Windows, as the i1iO table; listed only when the window passes
+    # include_isis, which it does only with the drive sub-option on
+    "core/usb_driver_installer.py",
 }
 
 

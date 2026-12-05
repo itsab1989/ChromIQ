@@ -13,6 +13,14 @@ import numpy as np
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def _the_edge_is_chosen(monkeypatch):
+    """The line is off by default since 4.3.93 (Preferences > General); these
+    tests are about where it is drawn when it is on."""
+    import ui.tiff_preview as TP
+    monkeypatch.setattr(TP, "_PAPER_EDGE_CHOSEN", True)
+
+
 def _grab(prev):
     img = prev._img_label.grab().toImage()
     from PyQt6.QtGui import QImage

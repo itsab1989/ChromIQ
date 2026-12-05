@@ -344,10 +344,50 @@ def not_found_detail(problem: str, platform: str, ids: str = "") -> str:
         "find": tr("the list of USB devices could not be read"),
         "claim": tr("the i1iSis was found but could not be opened"),
     }.get(problem) or tr("the i1iSis could not be opened")
-    if platform == "win32" and problem in ("none", "claim", "find"):
-        why = tr("{why}. On Windows the i1iSis needs the libusb-win32 driver, "
-                 "which this first try cannot install yet").format(why=why)
+    if platform == "win32" and problem == "no-usb" \
+            and ids == "libusb0-does-not-load-arm64":
+        # the x64 build on a Windows for ARM computer (the i1iO table's rule)
+        return tr("this copy of ChromIQ is the version for Intel and AMD "
+                  "processors (x64), and on this Windows for ARM computer it "
+                  "cannot reach the i1iSis. Use the ARM64 version of ChromIQ, "
+                  "the download named ChromIQ-Windows-arm64")
+    if platform == "win32" and problem in ("none", "claim", "find", "no-usb"):
+        # 2026-12-05: ChromIQ installs the driver for the i1iSis, as for the
+        # i1iO table, in the Instrument drivers window
+        why = tr("{why}. On Windows the i1iSis needs the libusb-win32 driver: "
+                 "if it is connected and switched on, \u201c{opener}\u201d in "
+                 "Preferences lists it and can install that driver"
+                 ).format(why=why, opener=tr("Instrument drivers\u2026"))
     return why
+
+
+#: the answer of the driver offer that opens the Instrument drivers window
+INSTALL_DRIVER = "install_driver"
+
+
+def driver_offer(parent, problem: str, accent: str):
+    """Windows, 2026-12-05: START found a known i1iSis without libusb-win32
+    ("driver-missing") or the driver's libusb0.dll missing ("driver-file").
+    Offers the Instrument drivers window as the i1iO table's START does
+    (`ui.i1io_table_window._show_driver_offer`): "Not now" installs nothing,
+    the install answer returns INSTALL_DRIVER and the Measure tab opens that
+    window, where nothing is installed until the person presses the i1iSis's
+    own button and allows Windows' permission prompt. Nothing was sent."""
+    from workflow import measurement_messages as M
+    if problem == "driver-file":
+        msg = M.M_ISIS_DRIVE_DRIVER_FILE
+        install = tr("Install the driver for the i1iSis again")
+        button = tr("Reinstall Driver for the i1iSis")
+    else:
+        msg = M.M_ISIS_DRIVE_DRIVER
+        install = tr("Install the driver for the i1iSis now")
+        button = tr("Install Driver for the i1iSis")
+    title, body = msg.render(install=install, window=tr("Instrument drivers"),
+                             button=button)
+    return _ask_popup(IsisPopup(
+        parent, title, body,
+        [(tr("Not now"), None, False), (install, INSTALL_DRIVER, True)],
+        esc_value=None, accent=accent))
 
 
 def what_of(kind: str) -> str:
@@ -371,7 +411,7 @@ def what_of(kind: str) -> str:
                       "measurement.")
 
 
-def ending_window(parent, ending: DriveEnding, accent: str) -> None:
+def ending_window(parent, ending: DriveEnding, accent: str):
     """The pop-up for an ending that is not a complete chart (a complete one
     ends in the Measure tab's own completion window). Every text says what
     really happened: whether a sheet was inside, whether the ending was
@@ -380,7 +420,11 @@ def ending_window(parent, ending: DriveEnding, accent: str) -> None:
     import sys
     from workflow import measurement_messages as M
     if ending.kind in ("done", "cancelled", "declined_device"):
-        return
+        return None
+    if ending.kind == "not_found" and ending.detail in ("driver-missing",
+                                                        "driver-file"):
+        # Windows only (`transport.open_isis`); returns INSTALL_DRIVER or None
+        return driver_offer(parent, ending.detail, accent)
     sheet = M.isis_drive_sheet(ending.moved, ending.sheet_was_inside,
                                ending.ending_ok)
     if ending.kind == "not_found":
@@ -417,3 +461,4 @@ def ending_window(parent, ending: DriveEnding, accent: str) -> None:
                                      stopped=False))
     _ask_popup(IsisPopup(parent, title, body, [(tr("OK"), True, True)],
                          esc_value=True, accent=accent))
+    return None

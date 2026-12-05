@@ -124,6 +124,8 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-ISIS-DRIVE-MODEL-WIDTH",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-OTHER-DEVICE",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-NOT-FOUND",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
+    "M-ISIS-DRIVE-DRIVER",  # 2026-12-05, the i1iSis in the Instrument drivers window (Windows)
+    "M-ISIS-DRIVE-DRIVER-FILE",  # 2026-12-05, the i1iSis in the Instrument drivers window (Windows)
     "M-ISIS-DRIVE-ENDED",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-STOPPED",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-DONE",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
