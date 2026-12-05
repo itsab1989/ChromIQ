@@ -154,10 +154,11 @@ That last row is Knut's ruling on §4 below: *"measure tab must be included."*
 |---|---|---|
 | Printer, Inks used, Paper brand / type, Media / resolution | the target's `create_chart_ui["target_info"]` (a run, a verification, the calibration), written only when any field is filled | the §2 / §3 events of `create_chart_ui`; a record without it opens EMPTY (§4, never the previous run's values); a New run and a duplicate carry it with `create_chart_ui` |
 | the same, as the chart was made | the chart's `.channels.json` → `target_info`, written at Generate only when any field is filled | §2.2: the chart wins; a chart that has it replaces the fields, a chart without it (every chart before 4.3.94) leaves them (the Chart Notes rule, T4.1 / T4.2) |
-| user presets | the preset's `target_info` | loaded only when the preset has the key |
+| user presets | the preset's `target_info`, saved only when any field is filled | loaded only when the preset has the key, so a preset saved with the fields empty never empties a run's |
 | Save as Defaults, Restore Factory Defaults | **not** saved as a default; Restore Factory Defaults empties the four fields on screen and never touches a run | like the Chart Notes |
 | the entries typed before | global, AppSettings `target_info_history` (15 per field, newest first) | §1.1, "your setup"; forgetting one (× or Delete in the open list) edits only that list, never a run, chart or preset |
-| a run with no chart yet and nothing typed | Printer and Media are filled from the run's own Print Chart settings (§5a), when known | never for a run that has a chart, so what its chart prints cannot change |
+| a run with nothing typed | the four fields open EMPTY; nothing is filled in automatically and nothing is written to `meta.json` until the person types or picks a value | **no link to Print Chart** (Basti, 2026-12-05): nothing reads the Print Chart tab or a run's `print_settings` (§5a); the Media list offers the driver media of the printer chosen in this group's own Printer field |
+| Guided | the fields are not shown and a Guided chart does not carry them | the group is Manual only (Basti, 2026-12-05) |
 
 ### 1.3 ⏳ Awaiting confirmation: one setting belongs to the PROJECT (4.3.5 beta 2)
 

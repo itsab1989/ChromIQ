@@ -183,6 +183,13 @@ def _patchsize_help() -> str:
     return patchsize_help()
 
 
+def target_info_tokens_help() -> str:
+    """The `{printer}` / `{ink}` / `{paper_type}` / `{media}` paragraph the
+    Sheet text's help has (4.3.94)."""
+    from ui.dialogs.layout_options_panel import target_info_tokens_help as h
+    return h()
+
+
 def _number_of_sets(path) -> int | None:
     """``NUMBER_OF_SETS`` from a CGATS .ti1/.ti2, or None if unreadable."""
     try:
@@ -8469,7 +8476,8 @@ class TabChart(QWidget):
             "exactly as it is everywhere else: in the project, in the chart's "
             "files and in the reports. On a chart in fixed order {seed} is "
             "left out, as in the Sheet text.")
-            + "\n\n" + _patchsize_help(),
+            + "\n\n" + _patchsize_help()
+            + "\n\n" + target_info_tokens_help(),
             self._manual_chart_notes_row,
             min_width=540,
         ))
@@ -24289,7 +24297,12 @@ class TabChart(QWidget):
             "The names you type are remembered for next time. To forget "
             "one, open the list and click the × at the end of it, or "
             "highlight it and press Delete. That only takes it off the list: "
-            "runs and charts that use it keep it.")
+            "runs and charts that use it keep it.") + "\n\n" + tr(
+            "Only a chart laid out by the ChromIQ layout engine has the Notes "
+            "box: a chart laid out by ArgyllCMS printtarg keeps its own lines "
+            "to write on, and an FD-9 chart prints none of this. The fields "
+            "are for Manual charts: a chart made in Guided does not carry "
+            "them.")
         for key, label, title, other, offered, help_text in rows:
             row = QHBoxLayout()
             lbl = QLabel(label, grp.body)

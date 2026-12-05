@@ -291,6 +291,19 @@ def patchsize_help() -> str:
         "only one strip on each of its pages.")
 
 
+def target_info_tokens_help() -> str:
+    """The paragraph on the four target-information placeholders (4.3.94) in
+    the help of the Sheet text, the clip border's text and the Chart Notes:
+    one text, so the three say the same."""
+    return tr(
+        "{printer}, {ink}, {paper_type} and {media} print what is filled in "
+        "under “Target information” (Create Chart, Manual): the printer, the "
+        "inks used, the paper brand or type, and the media or resolution "
+        "setting. While a field is empty, its placeholder is printed exactly "
+        "as you typed it, braces included, so a text you saved before "
+        "prints as it always did.")
+
+
 # Font sizes are shown to the user in points (Word/PowerPoint/PDF units) but
 # stored and rendered by the engine in mm. A font drawn at S mm becomes
 # S·dpi/25.4 px, i.e. a point size of S·72/25.4 — so pt = mm · 72/25.4 (Knut).
@@ -3788,6 +3801,7 @@ class LayoutOptionsPanel(QWidget):
                         "where ChromIQ does not draw it: in the clip border's "
                         "own text.")
                     + "\n\n" + patchsize_help()
+                    + "\n\n" + target_info_tokens_help()
                     + _i1io_para(i1io_sheet_text_help),
                     self))
         add_row(stg, 1, tr("Preview:"), self.text_preview)
@@ -4122,7 +4136,8 @@ class LayoutOptionsPanel(QWidget):
                        "Put several in a row for a longer line; they join with no gap unless you type a space "
                        "between them. Handy for a hand-written date or paper name.\n\n"
                        "The font and size below apply to this text.")
-                    + "\n\n" + patchsize_help(),
+                    + "\n\n" + patchsize_help()
+                    + "\n\n" + target_info_tokens_help(),
                     self))
         _clip_font_w = QWidget(self)
         _cf = QHBoxLayout(_clip_font_w)

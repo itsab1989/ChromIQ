@@ -404,18 +404,19 @@ This section does not touch T2, T3, T4 or T8: the notes field, `meta.json`, the 
 
 **Confirmed by:** *nobody yet.* Asked for by a forum tester (pharmacist, printerknowledge forum post 150610); the owner chose the design (way D, stage 1) and the Insert button on 2026-12-05. What awaits confirmation is the behaviour as built and described here.
 
-Create Chart > Manual has a collapsible group "Target information" under Output, open by default: Printer, Inks used, Paper brand / type, Media / resolution. Each is an editable list (installed printers; the chosen printer's driver media types; the entries typed before, each with a × that forgets it, Delete on a highlighted one does the same; "Other … (type it)…").
+Create Chart > Manual has a collapsible group "Target information" under Output, **collapsed by default**; while it is collapsed its title says what is filled in ("Target information: Epson SC-P900, …") or "Target information (empty)". Printer, Inks used, Paper brand / type, Media / resolution. Each is an editable list: the printer list holds the printers installed on this computer; the media list holds the media types the driver of the printer chosen IN THIS GROUP offers, when the driver says (on Windows most inkjet drivers do not); both hold the entries typed before, each with a × that forgets it (Delete on a highlighted one does the same; installed printers and driver media cannot be forgotten, and forgetting never changes a run, chart or preset), and "Other … (type it)…". **Nothing is read from the Print Chart tab or a run's print settings** (Basti, 2026-12-05: no link between the two tabs), and nothing is filled in automatically: a field has a value only when the person picks or types it.
 
 | # | Case | Printed |
 |---|---|---|
-| T7.17 | a field filled, the clip border's Notes box on | the value after its label on the band's line ("printer: Epson SC-P900"); a value over 60 characters ends in "…" on the band only |
-| T7.18 | a field empty | the label and its line to write on, as before; all four empty = every chart file byte-identical to 4.3.93 |
-| T7.19 | `{printer}`, `{ink}`, `{paper_type}`, `{media}` in the Sheet text, the clip border's text, the Chart Notes or an i1iO chart's name line | the value, or nothing when the field is empty (T7.4's rule); `{paper}` stays the paper size |
-| T7.20 | a text typed before 4.3.94 that contains one of those four names in braces | now filled in (before, the braces were printed as typed) |
-| T7.21 | an FD-9 chart | the four tokens are not filled in (its code is not changed) |
+| T7.17 | a field filled, a Manual chart laid out by the ChromIQ layout engine with the clip border's Notes box | the value after its label on the band's line ("printer: Epson SC-P900"). The band's text keeps the size it has without the values (the date, the profile name and row 1 never shrink for them); a value longer than its line has room for is shortened with "…" in that line only, the longest first, and never over 60 characters. The full text stays in the run's record and the chart's `.channels.json`. A character the band's font lacks (Japanese, Chinese) is drawn in a system CJK face, or as "?" where the system has none |
+| T7.18 | every field empty | the labels and their lines to write on, as before; every chart file byte-identical to 4.3.93 (standard, clip text with the vector PDF, a 148 mm page, CMYK, SpectroScan hex, i1iO, i1iSis notes band: tested through Generate against files 4.3.93 wrote) |
+| T7.19 | `{printer}`, `{ink}`, `{paper_type}`, `{media}` in the Sheet text, the clip border's text, the Chart Notes or an i1iO chart's name line, the field filled | the value; `{paper}` stays the paper size |
+| T7.20 | one of those four tokens, its field EMPTY (a text typed before 4.3.94, or a new one) | printed exactly as typed, braces included, as 4.3.93 printed it |
+| T7.21 | an FD-9 chart, a chart laid out by ArgyllCMS printtarg (engine off), a Guided chart | no target information: FD-9 and printtarg charts have no Notes band (printtarg's left clip keeps its own lines to write on), and a Guided chart does not carry the fields (the group is Manual only, Basti 2026-12-05). The field's (i) help says so |
 
-* The four tokens are in the Insert ▾ menu of the Sheet text and the clip border's text, and the Chart Notes now have the same Insert ▾ button. Each menu entry reads "{token}: what it prints" (a colon where an em dash stood).
+* The four tokens are in the Insert ▾ menu of the Sheet text and the clip border's text, and the Chart Notes now have the same Insert ▾ button. Each menu entry reads "{token}: what it prints" (a colon where an em dash stood). The help of all three texts names the four tokens and the T7.20 rule.
 * The UI says "Inks used", because "ink set" means the chart's ink channels elsewhere in ChromIQ; the band's printed label stays "ink set:" (changing it would change every chart with the Notes box).
+* With "Auto-update preview" ticked, finishing an entry in a field redraws the preview, as any other Create Chart field does.
 * Tests: `tests/test_4394_target_information.py`.
 
 ---
