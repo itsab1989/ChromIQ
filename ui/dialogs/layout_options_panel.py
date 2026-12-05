@@ -6412,6 +6412,15 @@ class LayoutOptionsPanel(QWidget):
         was_loading = self._loading
         self._loading = True
         inst = self.instr.currentData() or "i1"
+        # A SPECTROSCAN NEVER INHERITS ANOTHER INSTRUMENT'S TURN (review M2 of
+        # 2026-12-05): "Straight strips" is the CR30's too, and a tick left
+        # there by a CR30 chart made the SpectroScan chart turned and read
+        # patch by patch without anyone asking. A person's switch into the
+        # SpectroScan starts it unticked, as in 4.3.92; a recipe or a save
+        # being loaded brings its own (`presets.SS_TURN_KEY`).
+        _turn = getattr(self, "hex_flat_top_cb", None)
+        if not was_loading and inst == "SS" and _turn is not None:
+            _turn.setChecked(False)
         # The row-number box follows the instrument until somebody chooses.
         self._sync_row_indicators_to_instrument(inst)
         prev_paper = self.paper.currentData()

@@ -44,7 +44,7 @@ def _builtin_presets_with_recipes():
                 # an i1iO chart is laid out by its own pipeline (workflow.i1io),
                 # which this file's generic geometry does not know; its three
                 # built-ins are built for real and judged by the app's own check
-                # in tests/test_knut_4391_i1io_fixes.py
+                # in tests/test_i1io_builtins_say_nothing.py
                 if p.layout_recipe and p.instrument != "IO2":
                     seen.setdefault(p.slug, p)
     return sorted(seen.items())

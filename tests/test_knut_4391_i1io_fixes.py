@@ -262,3 +262,103 @@ def test_own_margins_still_show_the_typed_number():
     assert (shown.right_mm, shown.bottom_mm) == (12.0, 7.5)
     v = [Violation(edge="Bottom", measured_mm=7.44, threshold_mm=7.5)]
     assert TabChart._i1io_typed_violations(stand, v, rep) == []
+
+
+# ---- M1 (review of 2026-12-05): an old save keeps 4.3.92's boxes -----------------------
+
+def test_an_old_save_ticked_shows_4392s_boxes(panel, qapp):
+    """A rule-0 i1iO save (before 4.3.88), the Preferences row never changed
+    (so it holds Knut's new values, Q5): ticking "Use instrument margins" shows
+    what its build uses, 16 / 12 / 15 / 21, as in 4.3.92, not 10 / 7.5."""
+    from workflow.i1io import chart as C
+    from workflow.layout_engine.presets import LayoutRecipe
+    rec = LayoutRecipe(instrument="IO2", paper="A4")
+    assert C.margin_rule_of(rec.build_kwargs()) == 0
+    panel.set_recipe(rec)
+    qapp.processEvents()
+    panel.use_instr_margins.setChecked(False)
+    qapp.processEvents()
+    panel.use_instr_margins.setChecked(True)
+    qapp.processEvents()
+    assert _boxes(panel) == (16.0, 12.0, 15.0, 21.0)
+
+
+def test_an_old_save_keeps_an_edge_the_person_changed():
+    """...while an edge the person changed in Preferences still counts."""
+    from workflow.i1io import chart as C
+    from workflow.layout_engine.presets import LayoutRecipe
+    kw = {**LayoutRecipe(instrument="IO2", paper="A4").build_kwargs(),
+          "instrument": "IO2"}
+    now = C.base_margins_mm()
+    row = dict(zip("TRBL", now))
+    plain = C.instrument_margins_mm(kw, row)
+    assert plain == C.instrument_margins_mm(kw, None)
+    row["B"] = float(now[2]) + 3.0
+    assert C.instrument_margins_mm(kw, row)[2] != plain[2]
+
+
+# ---- M2 (review of 2026-12-05): a CR30 turn never reaches the SpectroScan ---------------
+
+def test_a_cr30_straight_tick_does_not_carry_into_the_spectroscan(qapp, qtbot):
+    """Knut's CR30 Hexagonal-Straight built-in, then the person picks
+    SpectroScan: the standard honeycomb, as in 4.3.92 (no turn, no
+    `ss_hex_turned`, so no forced patch-by-patch reading)."""
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
+    from ui.tabs.tab_chart import KNUT_PRESETS
+    from workflow.layout_engine import presets as P
+    p = LayoutOptionsPanel(with_selectors=True)
+    qtbot.addWidget(p)
+    straight = next(q for q in KNUT_PRESETS
+                    if q.instrument == "CR30" and q.name.endswith("-Straight"))
+    p.set_recipe(P.LayoutRecipe.from_dict(dict(straight.layout_recipe)))
+    qapp.processEvents()
+    assert p.get_recipe().hex_flat_top is True
+    assert p.get_recipe().instrument == "CR30"
+    _pick(p, p.instr, "SS")
+    qapp.processEvents()
+    r = p.get_recipe()
+    assert r.instrument == "SS" and r.hflag
+    assert r.hex_flat_top is False
+    assert P.SS_TURN_KEY not in r.to_dict()
+    assert not r.build_kwargs().get("hex_flat_top")
+
+
+def test_a_spectroscan_save_with_the_turn_still_loads_turned(qapp, qtbot):
+    """...while loading a turned SpectroScan recipe keeps its turn."""
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
+    from workflow.layout_engine import presets as P
+    p = LayoutOptionsPanel(with_selectors=True)
+    qtbot.addWidget(p)
+    d = P.LayoutRecipe(instrument="SS", paper="A4", hflag=True,
+                       hex_flat_top=True).to_dict()
+    assert d.get(P.SS_TURN_KEY)
+    p.set_recipe(P.LayoutRecipe.from_dict(d))
+    qapp.processEvents()
+    assert p.get_recipe().hex_flat_top is True
+
+
+# ---- M3 (review of 2026-12-05): no "nothing needs to change" beside a top fault ----------
+
+@pytest.mark.parametrize("top,fault", [(25.0, False), (10.0, True)])
+def test_the_clip_top_information_never_contradicts_a_warning(beta, top, fault):
+    """Knut's 1850 built-in: Top 25 says nothing; Top 10 keeps the patch
+    numbers 0.7 mm from the clip border's text. Then the warning names the Top
+    to type (25.0 mm), and the information line ("nothing needs to change")
+    is left out."""
+    from dataclasses import replace
+    from types import SimpleNamespace
+    from ui.margin_inspector_panel import InfoNote
+    from ui.tabs.tab_chart import I1IO_PRESETS, TabChart
+    from workflow.layout_engine.presets import LayoutRecipe
+    rec = replace(LayoutRecipe.from_dict(dict(I1IO_PRESETS[0].layout_recipe)),
+                  margin_top=top)
+    stand = SimpleNamespace(_estimate_patch_total=lambda: 1850)
+    warns, _over = TabChart._left_chart_text_notes(stand, rec, None)
+    infos = [w for w in warns if isinstance(w, InfoNote)]
+    near = [w for w in warns if "clip border's text" in w]
+    if not fault:
+        assert not near
+        return
+    assert near and "25.0 mm or more" in near[0], near
+    assert "larger by about" not in near[0]
+    assert not infos, infos

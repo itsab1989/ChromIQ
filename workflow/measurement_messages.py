@@ -10623,9 +10623,10 @@ _I1IO_RUN_AT_EDGE = ("The blank paper the arm reads before or after a strip woul
                      "the cut edge), or the table could not measure the chart at all, so "
                      "the chart is not made. Make the left or right margin larger.")
 #: ...THE SAME, SAID BEFORE GENERATE (P6, Knut's test of 4.3.91, K8: only a
-#: window after an 8 s Generate said it): under "Measured from Preview" while
-#: "Left" or "Right" of a chart of rectangular patches is below the run and
-#: RUN_EDGE_MM. {box}: Left or Right, as the margin boxes are named; {mm} the
+#: window after an 8 s Generate said it): on the "Left" or "Right" margin box
+#: itself (red outline, this text as its tooltip) while it is below the run
+#: and RUN_EDGE_MM on a chart of rectangular patches; not in "Measured from
+#: Preview", which updates on Generate only. {box}: Left or Right, as the margin boxes are named; {mm} the
 #: box's value, {run} {edge} {need}: mm
 _I1IO_RUN_EDGE_LIVE = (
     "\u26a0 \u201c{box}\u201d under \u201cMargins (mm)\u201d is {mm} mm. On a chart of "

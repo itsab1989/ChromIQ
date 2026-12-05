@@ -469,14 +469,18 @@ def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
             if ov is not None:
                 need = float(ov.overlap_mm)
                 fml = furniture.get("formula") or {}
+                target = None
                 if fml.get("numbers_hug") and area is not None and \
                         fml.get("typed_top_mm") is not None:
                     # rule 2: the numbers follow the patches, so "Top" has to
                     # reach where the patches stand now, and then this much more
                     need += max(0.0, float(area[1]) - float(fml["typed_top_mm"]))
+                    # ...said as the number to type (review M3 of 2026-12-05:
+                    # "larger by about 15 mm" from 10 meant 25)
+                    target = float(fml["typed_top_mm"]) + need
                 add("row labels vs clip content (1 mm, answer 5)", "top",
                     "numbers_near_clip", ov, gap=float(nb[1]) - ink,
-                    need=need)
+                    need=need, target=target)
     if top_clip is not None and area is not None:
         # the band against the margin on its own edge (formula right = page top)
         ov = tef.clip_content_overlap(formula_edge(LEFT, "top"), float(area[1]),

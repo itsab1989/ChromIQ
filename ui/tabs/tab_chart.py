@@ -28719,8 +28719,13 @@ class TabChart(QWidget):
         # enough: *"an ⓘ is only read if it is asked for"*. The contradiction
         # is between two numbers a reader sees at once, so the sentence that
         # reconciles them has to be where they are.
+        # (information alone, P5's `InfoNote`, is no notice to reconcile:
+        # review S6 of 2026-12-05)
+        from ui.margin_inspector_panel import InfoNote as _Info
+        _notices = [w for w in list(warns or []) + list(overlaps or [])
+                    if not isinstance(w, _Info)]
         _preamble = (self._judged_elsewhere_note()
-                     if (warns or overlaps)
+                     if _notices
                      and self._notes_are_about_another_page(report, _judged_on)
                      else None)
         if getattr(self, "_ruler_over_mm", None):
@@ -29770,7 +29775,20 @@ class TabChart(QWidget):
                 else _mm._I1IO_LINE_LEFT_OFF_ON_PATCHES),
             "numbers_off_sheet": tr(_mm._I1IO_NUMBERS_OFF_SHEET),
         })
-        out = [words[x.message].format(**{
+        # "numbers_near_clip" names the Top to type when it is known (review
+        # M3 of 2026-12-05)
+        words["numbers_near_clip_target"] = tr(
+            "⚠ The patch numbers keep only {gap:.1f} mm from the clip border's "
+            "text; they need at least 1.0 mm. Make “Top” under “Margins (mm)” "
+            "{target:.1f} mm or more, or lower “T” under “Text distance from "
+            "edge (mm)”, where the clip border's text starts.")
+
+        def _word_of(x):
+            if (x.message == "numbers_near_clip"
+                    and x.values.get("target") is not None):
+                return words["numbers_near_clip_target"]
+            return words[x.message]
+        out = [_word_of(x).format(**{
             **x.values, **({"ctl": tr(x.values["ctl"])} if "ctl" in x.values
                            else {})}) for x in found]
         # WHERE THE PATCHES REALLY START WITH THE CLIP BORDER ON (review S2):
@@ -29781,7 +29799,12 @@ class TabChart(QWidget):
             need = clip_top_need_mm({**kw, "instrument": "IO2"})
         except Exception:      # noqa: BLE001 - a notice, never a blocker
             need = None
-        if (need is not None and need[1] > 0.05
+        # ...and NOT while the top has a fault of its own (review M3 of
+        # 2026-12-05): beside "the patch numbers keep only 0.7 mm from the
+        # clip border's text", "nothing needs to change" was untrue
+        _top_fault = any(x.message in ("numbers_near_clip", "clip_on_patches")
+                         for x in found)
+        if (need is not None and need[1] > 0.05 and not _top_fault
                 and float(r.margin_top) < need[2] - 1e-9):
             # INFORMATION, NOT A WARNING (P5, Knut's test of 4.3.91, K10):
             # the chart is laid out right; shown under the verdict without a

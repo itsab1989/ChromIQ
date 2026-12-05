@@ -1344,7 +1344,14 @@ def instrument_margins_mm(kw: dict, row: "dict | None" = None
         # (`table_facts.margins_mm`), which that formula was written against.
         # Knut's values (Q5, 2026-12-05) are the row of TODAY's charts; on an
         # old save they would shift every edge by the difference.
+        # An edge that holds TODAY's built-in value is one the person never
+        # set (`core.settings.i1io_limits_row` fills every edge, and stores
+        # only edges that differ from it), so it counts as not set and takes
+        # the old base (review M1 of 2026-12-05)
+        now = base
         base = tuple(float(v) for v in F.margins_mm(hex_clear=hex_clear_of(kw)))
+        row = {k: v for k, v in row.items() if k not in ("T", "R", "B", "L")
+               or not _is_builtin_edge(v, now[("T", "R", "B", "L").index(k)])}
     out = []
     for key, b, f in zip(("T", "R", "B", "L"), base, follow):
         try:
@@ -1358,6 +1365,15 @@ def instrument_margins_mm(kw: dict, row: "dict | None" = None
         t, b_ = F.run_ends_mm(page_h, t, b_, run=run_of_kw(
             {**kw, MARGIN_RULE_KEY: MARGIN_RULE_NOW}))
     return (t, r, b_, l_)
+
+
+def _is_builtin_edge(v, builtin: float) -> bool:
+    """*v* is the built-in row value *builtin* (within the 0.04 mm the
+    Preferences row stores to, `_commit_i1io_margin_row`)."""
+    try:
+        return abs(float(v) - float(builtin)) <= 0.04
+    except (TypeError, ValueError):
+        return False
 
 
 def clip_top_need_mm(kw: dict) -> "tuple[float, float, float] | None":
@@ -4279,9 +4295,10 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
     note = page_note(page, pages, text_ctx)
     # RULE 2 (Knut's check of 4.3.90, point 3): the bottom edge carries the
     # standard Sheet text and nothing it did not ask for: no chart name, page
-    # number or logo of its own (a new chart's Sheet text starts as
-    # `I1IO_SHEET_TEXT_DEFAULT`, which prints them, and a person may change
-    # or clear it). Nothing to print is no line, and nothing is said.
+    # number or logo of its own (a new chart's Sheet text starts EMPTY since
+    # Basti's ruling Q3 of 2026-12-05; "Use the current layout" on an old save
+    # still carries `I1IO_SHEET_TEXT_DEFAULT`, the line it printed, and a
+    # person may type any). Nothing to print is no line, and nothing is said.
     rule2 = int(getattr(geom, "i1io_rules", 0) or 0) >= RULES_V2
     if rule2:
         head = ""
@@ -4328,9 +4345,10 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
                          labels, style=style, align=align, note=note)
 
 
-#: The Sheet text a new i1iO chart starts with (rule 2, Basti's ruling Q1 of
-#: 2026-12-04): what the fixed line printed until then, the logo, the chart's
-#: name and the page; a person may change or clear it like any Sheet text.
+#: What the fixed line of an older i1iO chart printed, the logo, the chart's
+#: name and the page (Basti's ruling Q1 of 2026-12-04): carried by "Use the
+#: current layout" on an old save. A NEW chart starts with an empty Sheet text
+#: since his ruling Q3 of 2026-12-05.
 I1IO_SHEET_TEXT_DEFAULT = "{logo} {project} {page}"
 
 #: why a rule-1 name line was left off: it would have printed on patches
