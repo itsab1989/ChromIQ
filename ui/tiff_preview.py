@@ -2648,21 +2648,60 @@ class TiffPreview(QWidget):
             out.append(max(q for q in reach if q is not None and r <= q <= r + 0.75 * w) - r)
         return out
 
+    def _ink_profile(self, rect, horizontal: bool):
+        """Which image-pixel columns (*horizontal*) or rows of *rect* on the page image hold
+        printed ink (grey < 200), as a numpy bool array from ``rect``'s left / top, or None.
+        Cached per page image, like `_ink_box`."""
+        from PyQt6.QtCore import QRect
+        pm = self._pixmap
+        if pm is None:
+            return None
+        rr = QRect(int(rect.x()), int(rect.y()), int(rect.width()) + 1,
+                   int(rect.height()) + 1).intersected(pm.rect())
+        if rr.isEmpty():
+            return None
+        key = ("profile", self._current, pm.cacheKey(), rr.x(), rr.y(), rr.width(),
+               rr.height(), horizontal)
+        cache = getattr(self, "_legend_ink_cache", None)
+        if cache is None:
+            cache = self._legend_ink_cache = {}
+        if key in cache:
+            return cache[key]
+        prof = None
+        try:
+            import numpy as np
+            from PyQt6.QtGui import QImage
+            img = pm.copy(rr).toImage().convertToFormat(QImage.Format.Format_Grayscale8)
+            w, h, bpl = img.width(), img.height(), img.bytesPerLine()
+            ptr = img.constBits()
+            ptr.setsize(bpl * h)
+            a = np.frombuffer(ptr, np.uint8).reshape(h, bpl)[:, :w] < 200
+            prof = (a.any(axis=0) if horizontal else a.any(axis=1)), rr
+        except Exception:      # noqa: BLE001 - a display aid
+            prof = None
+        cache[key] = prof
+        return prof
+
     def _table_rows_mark_extra(self, rows, s, sy) -> "list[float | None]":
         """For each of *rows* of a honeycomb page: how much further out than its own first
-        patch (on screen) its mark goes, so that the marks of neighbouring rows stand in one
-        column clear of the patches and of the row letters.
+        patch (on screen) its mark goes, so that the marks of a piece's rows stand in ONE
+        column, clear of the patches and of the WIDEST row label of that piece.
 
-        In image pixels: the outermost first-patch edge of the neighbourhood
-        (`_table_rows_outermost_start`), then the far edge of the ink printed beyond it on
-        each row's line within one patch (the letters, found in the page image itself by
-        `_ink_box`, as the legend chip finds the printed text), the outermost of the
-        neighbourhood. None where `_table_rows_outermost_start` gives none."""
+        In image pixels: the outermost first-patch edge of the row's neighbourhood
+        (`_table_rows_outermost_start`), then, on each row's line, the ink printed beyond it,
+        read in the page image itself: the run that starts within half a patch of that edge
+        and goes on until a gap of a third of a patch (a label of one, two or three characters,
+        "A", "AB", "0 22", and its underline when there is one). The rows are then grouped
+        (rows whose edges lie within three quarters of a patch of one another, transitively:
+        one piece of the sheet) and every row of a group takes the group's outermost ink.
+        None where `_table_rows_outermost_start` gives none."""
         from PyQt6.QtCore import QRectF
         edge = self._table_rows_outermost_start(rows, 1.0, 1.0, 0.0, 0.0)
         d = self._rows_direction(rows, 1.0, 1.0)
         if d is None:
             return edge
+        horizontal = bool(d[0])
+        sign = d[0] or d[1]
         reach, far, along_px = [], [], []
         for cells, e in zip(rows, edge):
             if e is None:
@@ -2673,37 +2712,66 @@ class TiffPreview(QWidget):
             first = cells[0]
             fx = first.x() + first.width() / 2.0
             fy = first.y() + first.height() / 2.0
-            along = first.width() if d[0] else first.height()
+            along = first.width() if horizontal else first.height()
             r = fx * d[0] + fy * d[1] + along / 2.0
             top = r + e                       # the neighbourhood's outermost patch edge
             reach.append(r)
             along_px.append(along)
-            # one patch beyond it, on this row's line (60 % of the row across)
-            if d[0]:
+            look = 4.0 * along                # how far out a label is looked for
+            a0 = top * sign                   # the edge, in image px along the axis
+            a1 = a0 + sign * look
+            if horizontal:
                 hh = first.height() * 0.3
-                x0 = top * d[0]
-                x1 = x0 + d[0] * along
-                rect = QRectF(min(x0, x1), fy - hh, abs(x1 - x0), 2 * hh)
+                rect = QRectF(min(a0, a1), fy - hh, look, 2 * hh)
             else:
                 ww = first.width() * 0.3
-                y0 = top * d[1]
-                y1 = y0 + d[1] * along
-                rect = QRectF(fx - ww, min(y0, y1), 2 * ww, abs(y1 - y0))
-            box = self._ink_box(rect)
+                rect = QRectF(fx - ww, min(a0, a1), 2 * ww, look)
             f = top
-            if box is not None:
-                c = (box.left(), box.right()) if d[0] else (box.top(), box.bottom())
-                f = max(top, max(v * (d[0] or d[1]) for v in c))
+            got = self._ink_profile(rect, horizontal)
+            if got is not None:
+                prof, rr = got
+                start = rr.x() if horizontal else rr.y()
+                n = len(prof)
+                # walk outwards from the edge: index of each pixel along the row's way out
+                order = range(n - 1, -1, -1) if sign < 0 else range(n)
+                gap_max = along / 3.0
+                last_ink, gap, began = None, 0, False
+                for idx in order:
+                    pos = start + idx + (1 if sign < 0 else 0)
+                    dist = (pos * sign) - top          # how far beyond the edge
+                    if dist < 0:
+                        continue
+                    if prof[idx]:
+                        if not began and dist > along / 2.0:
+                            break                     # nothing near the edge: no label
+                        began, last_ink, gap = True, dist, 0
+                    elif began:
+                        gap += 1
+                        if gap > gap_max:
+                            break
+                if last_ink is not None:
+                    f = top + last_ink + 1.0
             far.append(f)
-        k = s if d[0] else sy
+        # ONE COLUMN PER PIECE: group rows whose edges chain within 3/4 patch
+        idx = sorted((q, i) for i, q in enumerate(reach) if q is not None)
+        group = {}
+        g = 0
+        prev = None
+        for q, i in idx:
+            if prev is not None and q - prev > 0.75 * along_px[i]:
+                g += 1
+            group[i] = g
+            prev = q
+        col = {}
+        for i, gi in group.items():
+            col[gi] = max(col.get(gi, far[i]), far[i])
+        k = s if horizontal else sy
         out: "list[float | None]" = []
-        for r, w in zip(reach, along_px):
+        for i, r in enumerate(reach):
             if r is None:
                 out.append(None)
                 continue
-            col = max(f for q, f in zip(reach, far)
-                      if q is not None and r - 0.75 * w <= q <= r + 0.75 * w)
-            out.append(max(0.0, col - r) * k)
+            out.append(max(0.0, col[group[i]] - r) * k)
         return out
 
     @staticmethod

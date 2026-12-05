@@ -268,3 +268,64 @@ def test_the_row_frame_is_one_clean_band_around_exactly_its_row(built, inst, tur
 def _area(poly):
     pts = [poly.at(i) for i in range(poly.count())]
     return abs(sum(a.x() * b.y() - b.x() * a.y() for a, b in zip(pts, pts[1:] + pts[:1]))) / 2
+
+
+# ---- the row marks never cover a row label, however long (Basti: AA, AB, "0 22") ----------
+
+def _label_chart(tmp_path, strip_pattern, n, size_mm):
+    import _i1io_baseline as base
+    from workflow.layout_engine import chart
+    from workflow.layout_engine.page_frame import recipe_to_landscape
+    from workflow.layout_engine.presets import default_recipe
+    r = recipe_to_landscape(default_recipe("IO2", "A4"))
+    r = replace(r, i1io_field_frame=1, i1io_rules=1, i1io_hex=True, i1io_hex_turned=True,
+                patch_w_mm=size_mm, patch_h_mm=size_mm, strip_pattern=strip_pattern)
+    kw = {**r.build_kwargs(), "instrument": "IO2", "i1io_landscape": True, "seed": 3,
+          "chart_date": "2026-01-01", "dpi": 150, "project": "Labels"}
+    ti1 = base.write_ti1(tmp_path / "c.ti1", n)
+    chart.build_chart(ti1, tmp_path / "c", **kw)
+    return tmp_path / "c.ti2", sorted(tmp_path.glob("c*.tif"))[0]
+
+
+def _rows_in_order(ti2, boxes):
+    """The rows as the chart orders them (by their first patch's line, top to bottom)."""
+    rows: dict = {}
+    for b in boxes.values():
+        rows.setdefault(round((b.y() + b.height() / 2.0) / 4.0), []).append(b)
+    return [sorted(r, key=lambda b: b.x()) for _k, r in sorted(rows.items())]
+
+
+@pytest.mark.parametrize("pattern,n,size", [
+    ("A-Z, A-Z", 2000, 6.0),                  # more than 26 rows: AA, AB ...
+    (" ,0-9,@-9", 1200, 7.0),                 # the tester's spaced names: "0 1" ... "19 22"
+    ("A-Z,A-Z,A-Z", 2000, 6.0),               # three letters where there are more
+])
+def test_no_mark_covers_any_row_label(tmp_path, qapp, pattern, n, size):
+    from PIL import Image
+    from ui.tabs.tab_measure import patch_boxes_from_sidecar
+    from ui.tiff_preview import TiffPreview
+    ti2, tif = _label_chart(tmp_path, pattern, n, size)
+    boxes = patch_boxes_from_sidecar(ti2, 1)[0]
+    rows = _rows_in_order(ti2, boxes)
+    assert len(rows) >= 20
+    if pattern.startswith("A-Z, A-Z"):
+        assert len(rows) > 26
+    pv = TiffPreview()
+    pv.load_tiff([tif])
+    pv._update_display()
+    assert pv._pixmap is not None
+    pv._hex_zigzag = True
+    extra = pv._table_rows_mark_extra(rows, 1.0, 1.0)
+    a = np.asarray(Image.open(tif).convert("L")).astype(int)
+    marks = [TiffPreview._table_row_mark_at(r, 1.0, 1.0, 0.0, 0.0, e) for r, e in zip(rows, extra)]
+    xs = [cx for cx, _cy, _m in marks]
+    assert max(xs) - min(xs) < 1.0                       # one column
+    for cx, cy, m in marks:                              # and no ink under any mark
+        r = m / 2.0 + 1.0
+        y0, y1 = int(cy - r), int(cy + r) + 1
+        x0, x1 = int(cx - r), int(cx + r) + 1
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        inside = (yy - cy) ** 2 + (xx - cx) ** 2 <= r * r
+        patch = a[y0:y1, x0:x1]
+        assert (patch[inside] >= 200).all(), (cx, cy)
+    pv.deleteLater()
