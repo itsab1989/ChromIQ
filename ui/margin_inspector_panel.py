@@ -776,7 +776,9 @@ class MarginInspectorPanel(QGroupBox):
             self._apply_warning_fold()
             return
         self._apply_warning_fold()          # nothing to fold: header off
-        if [w for w in text_warnings if not isinstance(w, InfoNote)]:
+        # information (P5) is no notice the verdict must yield to
+        text_warnings = [w for w in text_warnings if not isinstance(w, InfoNote)]
+        if text_warnings:
             # NO GREEN "Margins: OK" WHILE A TEXT NOTICE IS LIVE. The margins
             # really are within their thresholds, so the verdict would not be
             # untrue — but a green headline over a red notice reads as approval

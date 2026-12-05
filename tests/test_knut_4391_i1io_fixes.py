@@ -180,8 +180,8 @@ def test_a_saved_chart_keeps_its_sheet_text(panel):
 # ---- Q6 -------------------------------------------------------------------------------
 
 def _i1io_keys():
-    from ui.tabs.tab_chart import KNUT_PRESETS
-    return [p.key for p in KNUT_PRESETS if p.instrument == "IO2"]
+    from ui.tabs.tab_chart import I1IO_PRESETS
+    return [p.key for p in I1IO_PRESETS]
 
 
 def test_three_hexagon_built_ins_none_rectangular():
@@ -199,7 +199,12 @@ def test_three_hexagon_built_ins_none_rectangular():
 
 @pytest.mark.parametrize("beta", [False], indirect=True)
 def test_with_the_beta_off_the_lists_are_as_before(beta):
-    from ui.tabs.tab_chart import BUILTIN_PRESET_GROUPS
+    from ui.tabs.tab_chart import (_all_builtin_keys, BUILTIN_PRESET_GROUPS,
+                                   BUILTIN_PRESET_KEYS, KNUT_PRESETS)
+    # a registry of its own: every count is 4.3.92's, yet each is a built-in
+    assert not set(_i1io_keys()) & BUILTIN_PRESET_KEYS
+    assert not [p for p in KNUT_PRESETS if p.instrument == "IO2"]
+    assert set(_i1io_keys()) <= _all_builtin_keys()
     listed = {k for _h, e in BUILTIN_PRESET_GROUPS for _c, _o, k in e}
     assert not set(_i1io_keys()) & listed
     assert not any("i1iO" in h for h, _e in BUILTIN_PRESET_GROUPS)

@@ -3545,24 +3545,6 @@
   {
    "check": "control",
    "mode": "manual",
-   "instrument": "IO2",
-   "item": "panel.chart_text",
-   "aspect": "value",
-   "expected": "{logo} {project} {page}",
-   "reason": "A new i1iO chart's Sheet text starts with what its fixed bottom line printed (Basti's ruling Q1, 2026-12-04, Knut's check of 4.3.90, point 3)."
-  },
-  {
-   "check": "control",
-   "mode": "manual_engine_off",
-   "instrument": "IO2",
-   "item": "panel.chart_text",
-   "aspect": "value",
-   "expected": "{logo} {project} {page}",
-   "reason": "A new i1iO chart's Sheet text starts with what its fixed bottom line printed (Basti's ruling Q1, 2026-12-04, Knut's check of 4.3.90, point 3)."
-  },
-  {
-   "check": "control",
-   "mode": "manual",
    "instrument": [
     "IO2",
     "XRISIS",

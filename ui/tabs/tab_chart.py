@@ -2285,7 +2285,6 @@ _I1IO_HEX_BASE: dict = {
     'pscale': 0.95,
     'randomize': True,
     'seed': None,
-    'seed_fixed': None,
     'show_row_indicators': None,
     'show_strip_indicators': True,
     'spacer_mode': 'colored',
@@ -3353,9 +3352,17 @@ KNUT_PRESETS: list[_Ti1Preset] = [
     _p3_preset("p3_a3_2016p_6pages_portrait_w16_0mm",
                "A3-2016p-6pages-Portrait-w16.0mm-11x11x11-Corner Emphasis-Plus",
                "A3", 16, 21, 2016, 6, 2, 2),
+]
+KNUT_PRESETS_BY_KEY: dict[str, _Ti1Preset] = {p.key: p for p in KNUT_PRESETS}
+KNUT_PRESET_KEYS = frozenset(KNUT_PRESETS_BY_KEY)
 
-    # --- i1iO hexagon family (Knut, 2026-12-05; Basti's ruling Q6) --------
-    # Shown only while the i1iO Beta is on (`_BuiltinGroups`).
+#: The i1iO hexagon family (Knut, 2026-12-05; Basti's ruling Q6), ITS OWN
+#: REGISTRY: shown only while the i1iO Beta is on (`_BuiltinGroups`), and kept
+#: out of `KNUT_PRESETS`, `KNUT_PRESET_KEYS` and `BUILTIN_PRESET_KEYS`, so with
+#: the Beta off every count, list, export and certificate is 4.3.92's. A key of
+#: it is a built-in all the same (`_all_builtin_keys`, `_is_knut_key`), and it
+#: is looked up like any of Knut's (`KNUT_PRESETS_BY_KEY`).
+I1IO_PRESETS: list[_Ti1Preset] = [
     _i1io_hex_preset(
         "i1io_a4_1850p_1page_landscape_w5_5mm_hexagonal_uniform_11x11x11_corner_emphasis_with_clip_border",
         "A4-1850p-1page-Landscape-w5.5mm-Hexagonal-Uniform 11x11x11-Corner Emphasis-With Clip-border",
@@ -3369,8 +3376,14 @@ KNUT_PRESETS: list[_Ti1Preset] = [
         "A4-3700p-2pages-Landscape-w5.5mm-Hexagonal-Uniform 14x14x14-Edge and Corner Emphasis-With Clip-border",
         3700, 2, 1, 1),
 ]
-KNUT_PRESETS_BY_KEY: dict[str, _Ti1Preset] = {p.key: p for p in KNUT_PRESETS}
-KNUT_PRESET_KEYS = frozenset(KNUT_PRESETS_BY_KEY)
+I1IO_PRESET_KEYS = frozenset(p.key for p in I1IO_PRESETS)
+KNUT_PRESETS_BY_KEY.update({p.key: p for p in I1IO_PRESETS})
+
+
+def _is_knut_key(key) -> bool:
+    """A key of one of Knut's built-ins, the i1iO family included."""
+    return key in KNUT_PRESET_KEYS or key in I1IO_PRESET_KEYS
+
 
 #: Every note a BUILT-IN preset writes into the Chart Notes box.
 #:
@@ -4136,6 +4149,15 @@ BUILTIN_PRESET_SEED_FIXED = False
 # Every built-in (non-deletable) preset key. Used to protect them from the
 # delete button and to keep disk presets from shadowing them.
 BUILTIN_PRESET_KEYS = frozenset(PREBUILT_PRESETS) | KNUT_PRESET_KEYS
+
+
+def _all_builtin_keys() -> frozenset:
+    """`BUILTIN_PRESET_KEYS` and the i1iO family (`I1IO_PRESETS`): what "is
+    this a built-in" asks, never what is counted or listed. Read at call time,
+    so a registry patched for a test (`tests/_prebuilt_fixture.py`) counts."""
+    return BUILTIN_PRESET_KEYS | I1IO_PRESET_KEYS
+
+
 BUILTIN_PRESET_LABELS = frozenset({p.combo_label for p in KNUT_PRESETS})
 
 # Built-in presets grouped by the instrument they target — the single source of
@@ -4182,7 +4204,8 @@ def _preset_sort_key(q: "_Ti1Preset", group: str = "") -> tuple:
 
 _KNUT_GROUP_ENTRIES = {
     grp: [(p.combo_label, p.overlay_label, p.key)
-          for p in sorted((q for q in KNUT_PRESETS if q.file_group == grp),
+          for p in sorted((q for q in (*KNUT_PRESETS, *I1IO_PRESETS)
+                           if q.file_group == grp),
                           key=lambda q, _g=grp: _preset_sort_key(q, _g))]
     for grp in ("ColorMunki", "i1Pro", _P3_GROUP, _CR30_GROUP, _I1IO_GROUP,
                 "Scanner", "Red River Paper")
@@ -4621,7 +4644,7 @@ def preset_dropdown_groups(
     *"user saved presets go to the very top of the whole list for every
     instrument"*. Then the built-ins, grouped by instrument exactly as
     :data:`BUILTIN_PRESET_GROUPS` has them. For a user preset all three slots
-    are its name; tell it from a built-in with ``key in BUILTIN_PRESET_KEYS``.
+    are its name; tell it from a built-in with ``key in _all_builtin_keys()``.
 
     Basti, beta 41: the "Compare with profile" pulldown kept its own copy of
     this list and put the user's presets LAST under a "Custom presets" heading,
@@ -4629,7 +4652,7 @@ def preset_dropdown_groups(
     Create Chart. One function now answers the order for both.
     """
     user = [(str(n), str(n), str(n)) for n in presets
-            if n not in BUILTIN_PRESET_LABELS and n not in BUILTIN_PRESET_KEYS]
+            if n not in BUILTIN_PRESET_LABELS and n not in _all_builtin_keys()]
     return [(USER_PRESET_GROUP, user),
             *((instr, list(entries)) for instr, entries in BUILTIN_PRESET_GROUPS)]
 
@@ -4651,14 +4674,14 @@ def comparable_presets(settings) -> list[tuple[str, list[tuple[str, "Path"]]]]:
     # after its arrow. This list has no arrow (Knut named only the pulldown
     # and the Built-in presets list), so it shows every row, in that order.
     from core.curated_presets import shown_keys, split_group
-    shown = shown_keys(settings, BUILTIN_PRESET_KEYS)
+    shown = shown_keys(settings, _all_builtin_keys())
     for heading, entries in preset_dropdown_groups(presets):
         if heading != USER_PRESET_GROUP:
             top, rest = split_group(entries, shown)
             entries = top + rest
         items: list[tuple[str, Path]] = []
         for _combo, label, key in entries:
-            if key not in BUILTIN_PRESET_KEYS:
+            if key not in _all_builtin_keys():
                 data = presets.get(key)
                 if not (isinstance(data, dict) and data.get("attached_ti1")):
                     continue
@@ -14287,7 +14310,7 @@ class TabChart(QWidget):
         """True only for user presets (Default and built-ins can't be deleted)."""
         from core.curated_presets import is_not_a_preset
         data = self._preset_combo.itemData(index)
-        return data is not None and data not in BUILTIN_PRESET_KEYS \
+        return data is not None and data not in _all_builtin_keys() \
             and not is_not_a_preset(data)
 
     def _add_builtin_group_heading(self, heading: str) -> None:
@@ -14509,7 +14532,7 @@ class TabChart(QWidget):
         # window's double-click); the rest are only hidden and disabled until
         # the arrow is opened. core/curated_presets.py says what is ticked.
         from core.curated_presets import MORE_ROW_PREFIX, shown_keys, split_group
-        shown = shown_keys(self._settings, BUILTIN_PRESET_KEYS)
+        shown = shown_keys(self._settings, _all_builtin_keys())
         for instr, entries in groups:
             if instr == USER_PRESET_GROUP:
                 continue
@@ -14764,7 +14787,7 @@ class TabChart(QWidget):
         # the ChromIQ folder (Knut, #182 5831246553, B8-1101).
         dlg = BuiltinPresetsShownDialog(
             self._curated_dialog_groups(),
-            shown_keys(self._settings, BUILTIN_PRESET_KEYS), self,
+            shown_keys(self._settings, _all_builtin_keys()), self,
             facts=builtin_preset_facts(),
             folder=self._file_mgr.root_dir(),
             paper_filter=paper_filter_on(self._settings))
@@ -14796,7 +14819,7 @@ class TabChart(QWidget):
 
     def _builtin_tooltip(self, key: str) -> str:
         """Combo/overlay tooltip for any built-in preset (per its kind)."""
-        if key in KNUT_PRESET_KEYS:
+        if _is_knut_key(key):
             return self._knut_tooltip(key)
         return self._prebuilt_tooltip(_prebuilt_paper(key),
                                       PREBUILT_PRESET_NOTES.get(key, ""))
@@ -15284,7 +15307,7 @@ class TabChart(QWidget):
         # The same split as the "Select preset" pulldown (#182 5818659478):
         # the ticked presets of a group, then an arrow over the rest.
         from core.curated_presets import shown_keys, split_group
-        shown = shown_keys(self._settings, BUILTIN_PRESET_KEYS)
+        shown = shown_keys(self._settings, _all_builtin_keys())
         groups = []
         more: dict[str, list[tuple[str, str]]] = {}
         # The paper filter (#182 5832303551): only the presets on the paper
@@ -15879,7 +15902,7 @@ class TabChart(QWidget):
         Basti's ruling is about the built-ins, so only they re-dispatch.
         """
         if index == self._last_preset_index \
-                and self._preset_combo.itemData(index) not in BUILTIN_PRESET_KEYS:
+                and self._preset_combo.itemData(index) not in _all_builtin_keys():
             # A SAVED PRESET PICKED AGAIN LOADS AGAIN WHEN THE SCREEN NO
             # LONGER MATCHES IT (Basti, 2026-11-14, agreed to the question
             # of the small-fixes round): margins, paper and the rest come
@@ -15990,7 +16013,7 @@ class TabChart(QWidget):
             # name — selecting a preset is a *chart-layout* choice and never changes
             # the profile name the user typed (#70, Knut's model). The preset's own
             # default name is only a fallback used when the name field is still empty.
-            if data in BUILTIN_PRESET_KEYS:
+            if data in _all_builtin_keys():
                 if self._runner.is_running:
                     log.warning("Built-in preset: a process is already running")
                     self._revert_preset_combo()
@@ -16030,7 +16053,7 @@ class TabChart(QWidget):
                 # Switching away from a TC9.18+Spyderprint preset clears its printtarg
                 # overrides; picking another one of them re-seeds cleanly, so only
                 # reset when the new pick isn't itself one of them.
-                if self._knut_active and data not in KNUT_PRESET_KEYS:
+                if self._knut_active and not _is_knut_key(data):
                     self._reset_knut_overrides()
                     self._knut_active = False
                     self._knut_targen_sig = None
@@ -16101,14 +16124,14 @@ class TabChart(QWidget):
                 # panel on the FD-9, because -i still said FD9 and the panel
                 # follows an engine-only -i, B8-1360).
                 self._leave_engine_only_for_builtin(data)
-                if (data in KNUT_PRESET_KEYS
+                if (_is_knut_key(data)
                         and self._mode_name() == "gamut"):
                     # FROM PROFILE GAMUT: the preset's LAYOUT only, filled
                     # from the profile's gamut (Basti, #182 6036695078).
                     applied = self._apply_knut_layout_for_gamut(data, name)
                 elif data == TC918_PRESET_KEY:
                     applied = self._apply_tc918_preset(name)
-                elif data in KNUT_PRESET_KEYS:
+                elif _is_knut_key(data):
                     applied = self._apply_knut_preset(data, name)
                 elif data in PREBUILT_PRESETS:
                     applied = self._apply_prebuilt_preset(data, name)
@@ -16327,7 +16350,7 @@ class TabChart(QWidget):
             # A user preset flagged "generate on select" (▶) generates straight away
             # under the current Printer-profile name (#70) — the values are already
             # loaded above. The preset name is never written into the profile field.
-            if data is not None and data not in BUILTIN_PRESET_KEYS:
+            if data is not None and data not in _all_builtin_keys():
                 presets = self._load_presets_from_settings()
                 pdata = presets.get(data, {})
                 if isinstance(pdata, dict) and pdata.get("auto_run"):
@@ -16459,7 +16482,7 @@ class TabChart(QWidget):
         generated = self._suggest_target_name().strip()
         cur_key = self._preset_combo.currentData()
         selected_preset = (str(cur_key)
-                           if cur_key is not None and cur_key not in BUILTIN_PRESET_KEYS
+                           if cur_key is not None and cur_key not in _all_builtin_keys()
                            else "")
         name = generated or selected_preset
         existing = self._load_presets_from_settings().get(name)
@@ -19996,7 +20019,7 @@ class TabChart(QWidget):
             if (self._preset_ti1_targen_sig is None
                     or self._targen_signature() == self._preset_ti1_targen_sig):
                 cur = self._preset_combo.currentData()
-                if cur is not None and cur not in BUILTIN_PRESET_KEYS:
+                if cur is not None and cur not in _all_builtin_keys():
                     return str(cur)
         return None
 
@@ -20020,7 +20043,7 @@ class TabChart(QWidget):
             return self._reflected_ti2.stem
         if getattr(self, "_preset_ti1_path", None) is not None:
             cur = self._preset_combo.currentData()
-            if cur is not None and cur not in BUILTIN_PRESET_KEYS:
+            if cur is not None and cur not in _all_builtin_keys():
                 return str(cur)
         ti1 = getattr(self, "_current_ti1_path", None)
         if ti1 is not None:

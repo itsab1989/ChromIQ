@@ -110,7 +110,10 @@ def test_the_shipped_file_is_what_the_beta_rule_gives():
 
 
 def test_every_shipped_key_is_a_built_in():
-    assert set(_shipped_doc()["shown"]) <= BUILTIN_PRESET_KEYS
+    # the i1iO family (Basti's ruling Q6) is a built-in outside the counted
+    # registry, listed only while its Beta is on
+    from ui.tabs.tab_chart import _all_builtin_keys
+    assert set(_shipped_doc()["shown"]) <= _all_builtin_keys()
 
 
 def test_the_beta_rule_keeps_knuts_words():
