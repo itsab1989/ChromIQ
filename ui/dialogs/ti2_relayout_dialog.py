@@ -2700,8 +2700,10 @@ class _NewChartDialog(QDialog):
                                    "or 0 for edges only. Because the spacing is tied "
                                    "to the cube, the fill stays even at any setting "
                                    "(1 is one patch midway between each cube dot)."))
-        self._gen_edges_n = _spin(0, 5, 1)
-        self._gen_edges_faces = _spin(0, 5, 0)
+        # Both up to 10 since 4.3.94 (Nelson, forum 150616; Basti approved):
+        # the cap of 5 came from 3.11.9 and the generators never needed it.
+        self._gen_edges_n = _spin(0, G.EDGES_PER_GAP_MAX, 1)
+        self._gen_edges_faces = _spin(0, G.EDGES_PER_GAP_MAX, 0)
         self._gen_edges_count = _count_label()
         gg.addWidget(self._gen_edges, 6, 0)
         gg.addWidget(QLabel(tr("between:")), 6, 1)

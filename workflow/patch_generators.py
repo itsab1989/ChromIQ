@@ -637,6 +637,12 @@ def gamut_faces_count(per_face: int) -> int:
 # patches already placed, so the cube and its boundary fill stay locked together
 # by construction. Pass ``cube_n = 2`` when the cube is off (fill between the two
 # corners only).
+# The largest 'between' / 'faces' value the window offers for Saturated edges.
+# 5 from 3.11.9 to 4.3.93; 10 since 4.3.94 (Nelson, forum post 150616, Basti
+# approved). The generators below take any value; this is only the box's top.
+EDGES_PER_GAP_MAX = 10
+
+
 def _interior_fracs(per_gap: int) -> list[float]:
     """``per_gap`` evenly spaced fractions strictly inside the unit interval
     (excluding both ends): 1 → [0.5]; 2 → [1/3, 2/3]; 3 → [0.25, 0.5, 0.75]…"""
