@@ -2,7 +2,7 @@
 
 ## v4.3.94
 
-**Charts whose patch names contain a space can now be measured, on the i1iO table and patch by patch by hand; the Measure tab draws honeycomb patches the right way round; Create Chart has a new "Target information" group for the printer, inks, paper and media; Saturated edges go up to 10; the Instrument drivers window on Windows explains the way back to the previous driver.**
+**Charts whose patch names contain a space can now be measured, on the i1iO table and patch by patch by hand; the Measure tab draws honeycomb patches the right way round; Create Chart has a new "Target information" group for the printer, inks, paper and media; Saturated edges go up to 10; measuring large charts no longer lags; the Instrument drivers window on Windows explains the way back to the previous driver.**
 
 ### New
 
@@ -25,6 +25,7 @@
   - It says "instrument" instead of "colorimeter" ("Connected instrument", "No instrument detected", the Zadig steps and the Zadig windows).
   - "What this changes" now describes the way back: in Device Manager, Uninstall device, tick "Attempt to remove the driver for this device", then scan for hardware changes or plug the instrument in again. It also says why "Roll Back Driver" can be greyed out.
   - Windows' security prompt shows the installer wdi_simple.exe with the publisher "Unknown". The window now says that this is expected: the installer program is not signed with a publisher certificate, while the driver it installs is.
+- **Measuring is faster on large charts.** For every reading, the Measure tab went through the whole chart, about twice, and checked the chart file on disk at each patch. On a chart of 1960 patches that was about 15,800 file checks per reading; on a slow disk or a cloud folder the window could fall behind the i1iO table, so the table waited and the preview lagged. Each patch's row is now worked out once per chart, so a reading costs about 13 file checks on any chart (68 ms down to about 1.4 ms per reading on the 1960-patch chart here). The marks, the progress and the saved measurement are exactly as before.
 - **Accessibility:** the buttons at the top of the main window (Preferences, Tools, Help, Open Project, Open Chart File, Close Project) now have names that screen readers can announce.
 
 ### Fixed

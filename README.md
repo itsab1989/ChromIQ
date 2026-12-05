@@ -768,8 +768,8 @@ are not judged.
 >   instrument is offered only once ChromIQ is listening for it.
 > - New in 4.3.94: charts whose patch names contain a space can now be
 >   measured, the Measure tab draws i1iO honeycomb patches as printed, Create Chart
->   has a "Target information" group for printer, inks, paper and media, and
->   Saturated edges go up to 10.
+>   has a "Target information" group for printer, inks, paper and media,
+>   Saturated edges go up to 10, and measuring large charts no longer lags.
 > - New in 4.3.93: on Windows the Instrument drivers window can give the i1iSis
 >   its USB driver (Beta), i1iO charts are much faster to edit and follow Knut's
 >   test with three of his charts as built-in presets, and the preview's paper
