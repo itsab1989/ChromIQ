@@ -143,7 +143,8 @@ def text_placeholder_context(*, project: str = "", rundescription: str = "",
                              seed: int = 0, chart_date: str = "",
                              randomize: bool = True,
                              patch_size_mm: "tuple[float, float] | None" = None,
-                             landscape: bool = False) -> dict:
+                             landscape: bool = False,
+                             target_info: "dict | None" = None) -> dict:
     """The values `{project}`, `{paper}`, `{seed}` and the rest resolve to.
 
     `{patchsize}` (4.3.45, jctay, forum post 150317) is *patch_size_mm*, the
@@ -177,7 +178,11 @@ def text_placeholder_context(*, project: str = "", rundescription: str = "",
     takes the separator in front of it away with it.
     """
     import time as _time
+    # `{printer}`, `{ink}`, `{paper_type}`, `{media}` (4.3.94): the run's
+    # target information, "" when unknown (`workflow.target_info`)
+    from workflow.target_info import placeholder_values
     return {
+        **placeholder_values(target_info),
         "project": project,
         "rundescription": rundescription,
         "instrument": friendly_instrument(instrument),
@@ -457,6 +462,10 @@ def build_chart(
     # that comes back is stamped with the day it was restored rather than the
     # day it was measured (Knut, #130 2026-08-01).
     chart_date: str = "",
+    # The run's target information (4.3.94, `workflow.target_info`): fills
+    # the Notes box's lines and `{printer}` / `{ink}` / `{paper_type}` /
+    # `{media}`. None or all empty prints exactly what a chart without it did.
+    target_info: "dict | None" = None,
     nolpcbord: bool = False,
     nolimit: bool = False,
     clip_border_width: float = 26.0,
@@ -1515,7 +1524,8 @@ def build_chart(
         # `{patchsize}` (4.3.45): the patch as laid out, after any fitting
         patch_size_mm=_patch_size,
         # a rule-1 i1iO chart is a landscape chart: its notes say so
-        landscape=bool(_i1io and int(i1io_rules or 0) >= 1))
+        landscape=bool(_i1io and int(i1io_rules or 0) >= 1),
+        target_info=target_info)
     if _i1io:
         _ctx.update(_i1io_chart.piece_contexts(_i1io_plan, layout))
         if int(i1io_limits or 0) >= _i1io_chart.LIMITS_NOW:
