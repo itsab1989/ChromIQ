@@ -2056,23 +2056,41 @@ the rule awaits his confirmation.)
   hexagonal patches (item 80d), so on a honeycomb no row is ever vouched for. M-I1IO-DRIVE-ROW-FAILED
   tells the person the rows read before are kept.
 * **What.** At End this step after a failed row, on a chart the page blend check can never judge
-  (hexagonal patches, or the check switched off), the rows of the page read on the present aims
-  whose row identity check JUDGED them and said "ok" are kept, and are not read again. A row the
-  identity check did not judge, or asked about (also one the person then confirmed), is emptied
-  and read again after the new aims, as before. The failed row's own readings before the failure
-  are handled as before. The detailed table log names the kept rows
-  (`kept_the_page_check_cannot_judge_this_chart`).
+  (hexagonal patches), the rows of the page read on the present aims whose row identity check
+  JUDGED them and said "ok" are kept, and are not read again. A row the identity check did not
+  judge, or asked about (also one the person then confirmed), is emptied and read again after the
+  new aims, as before. The failed row's own readings before the failure are handled as before.
+  The detailed table log names the kept rows (`kept_the_page_check_cannot_judge_this_chart`).
+* **Only after a failure unrelated to where the sheet lies** (table safety review of 5 Dec 2026,
+  B1). Rows are kept only when the failed row was not dropped beside its place and its reason is
+  on an allow list (`KEEP_ROWS_AFTER` in `workflow/i1io/table/job.py`): the ARM arrived beside
+  its target twice (`arrived_beside_the_target_again`, the owner's case) or its reading place was
+  not confirmed, or the INSTRUMENT or its reading program failed (no reading, an error, a
+  timeout, a calibration asked for or failed, another instrument, the wavelength scale, the dual
+  scan's tile, UV pass or M1 / M2 files). After any other reason the rows are emptied as before
+  (F2): the row identity check's own veto (`row_not_in_its_place`, `row_not_of_this_piece`), the
+  page check's (`page_not_where_aimed`), a placement refusal, an implausible reading (a reading
+  beside the sheet gives one), and any reason not named on the list, also one added later. Such a
+  failure says the sheet may have moved, and the rows read before it may lie as the failed row
+  did. Measured on the simulated bed: a honeycomb that creeps 3.5 mm along after row 2 reads
+  rows 3 to 5 as "ok" at about 21 to 25 dE76 median, and is refused at row 6 when it reaches
+  5 mm; End then empties rows 1 to 5, as before this change.
+* **Not the check "switched off".** That is a ship constant no person can change; a build with
+  the check off keeps F2 on every chart, square ones included.
 * **Unchanged.** On a chart the page check can judge (square patches with expected colours), F2
   is as it was: rows a passing check judged stay, rows it has not judged yet (too few rows, or
   neighbours too alike) are emptied, and a page the check judged and refused keeps nothing.
-* **What it does not cover.** The risk F2 closes is a sheet that lies a few millimetres ACROSS
-  the rows from its aims. The row identity check does not see that (it ranks colours; it does not
-  see a shift of less than a patch): measured on the simulated bed on an 8 mm honeycomb laid
-  2.5, 3.5 and 4.0 mm across, every row read, every row "ok" (own score 0.64 to 0.99), no row
-  failed. On a honeycomb nothing finds such a sheet, with or without a failed row: a sitting
-  without a failure keeps every row anyway. Option A makes the sitting with a failed row behave
-  as the sitting without one; it does not close the across gap on honeycombs, which stays open
-  until a page check is proved on them (item 80d).
+* **What it does not cover (a known gap, not new and not fixed here).** On a honeycomb, a sheet
+  that lies about half a row pitch ACROSS the rows from its aims (3 to 4 mm on an 8 mm honeycomb),
+  or up to about half a patch ALONG the row (3 to 4 mm), passes the row identity check as "ok"
+  while its readings are 10 to 35 dE76 (median) off; measured on the simulated bed (the identity
+  check ranks colours, it does not see a shift of less than about half a patch or row). A full
+  row pitch across makes the identity check ask (those rows are never kept by this rule), and
+  about half a patch along or more makes it refuse the row. Nothing else finds such a sheet on a
+  honeycomb, because the page blend check does not judge hexagons (item 80d). So a honeycomb
+  sitting WITHOUT a failed row keeps such rows anyway; this rule makes a sitting whose failure is
+  unrelated to the sheet behave the same way. It does not close the gap, which stays open until a
+  page check is proved on honeycombs.
 * **Arm.** Nothing new is sent: the failing sitting's wire, the homing included, is the same
   line for line with and without the change (simulated table). Fewer rows are read again
   afterwards.

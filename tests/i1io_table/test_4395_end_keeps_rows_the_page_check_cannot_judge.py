@@ -5,10 +5,14 @@ A real owner's honeycomb (issue 129, 5 Dec 2026): rows 1 to 36 read, each "ok" b
 check, row 37 failed, End this step: safety review 81c's F2 emptied all 36 rows (1764 readings) as
 ``not_vouched_for_by_the_page_check``, because the page blend check never judges hexagons
 (item 80d) and so never vouches for a row. M-I1IO-DRIVE-ROW-FAILED tells the person the rows read
-before are kept. Now, on a chart the check can NEVER judge (hexagonal patches, or the check switched
-off), the rows whose identity check judged them "ok" stay; a row it did not judge, or asked about,
-goes as before. Where the check can judge (square charts), F2 is untouched: judged and passed rows
-stay, unjudged rows go, a judged and failed page goes whole.
+before are kept. Now, on a chart the check can NEVER judge (hexagonal patches), the rows whose
+identity check judged them "ok" stay; a row it did not judge, or asked about, goes as before. Where
+the check can judge (square charts), F2 is untouched: judged and passed rows stay, unjudged rows go,
+a judged and failed page goes whole.
+
+KEEPROWS95 safety review, B1: only after a failure that says nothing about where the sheet lies
+(``J.KEEP_ROWS_AFTER``, an allow list). After the identity check's own veto (the sheet crept along
+the row, rows before it read "ok" but 20 dE76 off) the rows are emptied as before.
 
 Nothing new is sent: the wire of the failing sitting is the same, line for line, old and new."""
 from __future__ import annotations
@@ -38,6 +42,7 @@ def _job(tmp_path, *, hexed: bool, shift=(0.0, 0.0), count=300):
     p = H.Person(job, sim, {J.Confirm.ROW_FAILED: "stop", J.Confirm.ROW_FAILED_STRIP: "stop",
                             J.Confirm.ROW_IDENTITY: "right"})
     p.events = []
+    p.bed = bed                  # the sheet as it lies; the bed simulator reads it live
     job.on_progress = p.events.append
     ready_to_read(job, p)
     return job, sim, p
@@ -186,3 +191,113 @@ def test_the_job_names_the_reason_of_every_failed_row_end():
     ends = src.split('event="row_end"')[1:]
     failed = [e[:160] for e in ends if 'status="failed"' in e[:60]]
     assert len(failed) == 4 and all("why=" in e for e in failed), failed
+
+
+# ---- KEEPROWS95 safety review (B1, S1, S2) -------------------------------------------------------
+
+def _dropped_unvouched(job):
+    return sorted(x["row"] for x in _records(job) if x.get("dropped_later") == J.UNVOUCHED)
+
+
+def test_a_honeycomb_that_crept_along_keeps_nothing_after_the_identity_veto(tmp_path):
+    """B1, the reviewer's creep case: rows 1 and 2 read in place; the sheet creeps 3.5 mm ALONG
+    the row; rows 3 to 5 still pass their identity check as "ok" (about 20 dE76 off on the bed);
+    it creeps to 5 mm and row 6 is refused by the identity check (``row_not_in_its_place``); End
+    this step. The failure says the sheet moved, so rows 1 to 5 are emptied as on master (F2) and
+    read again after the new aims."""
+    job, sim, p = _job(tmp_path, hexed=True)
+    for i in range(5):
+        if i == 2:
+            p.bed.shift_mm = (3.5, 0.0)
+        r = p.drive(job.read_row())
+        assert r.ok and r.detail["status"] == "read", (i, r.reason, r.detail)
+    p.bed.shift_mm = (5.0, 0.0)
+    r = p.drive(job.read_row())
+    assert (r.kind, r.reason) == (J.Kind.REFUSED, "stopped_after_a_failed_row"), (r.reason,
+                                                                                r.detail)
+    failed = [d for _s, c, d, *_r in p.asked if c == J.Confirm.ROW_FAILED]
+    assert failed and failed[-1]["why"] == "row_not_in_its_place"
+    recs = _records(job)
+    # the trap is real: rows 3 to 5 passed as "ok" although the sheet had moved
+    assert [x["identity"]["verdict"] for x in recs if x["row"] in (1, 2, 3, 4, 5)] == ["ok"] * 5
+    assert _kept_rows(job, 6) == []
+    assert _dropped_unvouched(job) == [1, 2, 3, 4, 5]
+    assert J.KEPT_UNJUDGED not in _log(job)
+    assert not [e for e in p.events if e.get("event") == "rows_kept_unjudged"]
+    assert job.rows_left()[0] == 1
+
+
+def test_a_honeycomb_row_confirmed_at_the_identity_question_is_not_kept(tmp_path):
+    """S1, without a monkeypatch: rows 1 and 2 read in place, the sheet moves about 6 mm ACROSS
+    (one row pitch); the next row's identity check asks, the person answers "right", the rows
+    after it pass on that answer. Then an unrelated arrival failure, End this step: rows 1 and 2
+    (judged "ok") are kept, every row read after the move (asked about, then confirmed) is
+    emptied and read again."""
+    job, sim, p = _job(tmp_path, hexed=True)
+    for _ in range(2):
+        r = p.drive(job.read_row())
+        assert r.ok and r.detail["status"] == "read", (r.reason, r.detail)
+    p.bed.shift_mm = (0.0, 6.0)
+    for _ in range(3):
+        r = p.drive(job.read_row())
+        assert r.ok and r.detail["status"] == "read", (r.reason, r.detail)
+    assert [c for _s, c, *_r in p.asked].count(J.Confirm.ROW_IDENTITY) >= 1
+    recs = _records(job)
+    assert [x["identity"]["verdict"] for x in recs if x["row"] in (1, 2)] == ["ok", "ok"]
+    assert all(x["identity"]["verdict"] != "ok" for x in recs if x["row"] in (3, 4, 5))
+    _arrive_beside(sim, 2, 0, -7, reads=4)
+    r = p.drive(job.read_row())
+    assert (r.kind, r.reason) == (J.Kind.REFUSED, "stopped_after_a_failed_row"), (r.reason,
+                                                                                r.detail)
+    assert _kept_rows(job, 6) == [1, 2]
+    assert _dropped_unvouched(job) == [3, 4, 5]
+    ev = [e for e in p.events if e.get("event") == "rows_kept_unjudged"]
+    assert ev and ev[0]["rows"] == [1, 2] and ev[0]["dropped"] == [3, 4, 5]
+
+
+def test_a_square_chart_with_the_page_check_switched_off_keeps_f2(tmp_path, monkeypatch):
+    """S2: the page check "switched off" is a ship constant no person can change; a build with
+    it off does not relax F2 on square charts: the rows are emptied as before."""
+    from workflow.i1io.table import page_blend as pb
+    monkeypatch.setattr(pb, "PAGE_BLEND_CHECK", False)
+    job, sim, p = _job(tmp_path, hexed=False, count=192)
+    _read_then_fail(job, sim, p, 3)
+    assert job._page_check_cannot_judge() is None
+    assert _kept_rows(job, 4) == []
+    assert _dropped_unvouched(job) == [1, 2, 3]
+    assert J.KEPT_UNJUDGED not in _log(job)
+
+
+@pytest.mark.parametrize("why,beside", [
+    ("row_not_in_its_place", False), ("strip_row_not_in_its_place", False),
+    ("row_not_of_this_piece", False), ("page_not_where_aimed", False),
+    ("strip_placement_not_confirmed", False), ("reading_implausible", False),
+    ("something_added_later", False), (None, False),
+    ("arrived_beside_the_target_again", True)])
+def test_a_failure_about_the_sheet_keeps_nothing(tmp_path, why, beside):
+    """B1 at the unit: after a reason not on the allow list (the identity and page checks'
+    vetoes, a placement refusal, an implausible reading, an unknown reason, none), or a row
+    dropped beside its place, F2 empties the honeycomb's rows as before."""
+    job, sim, p = _job(tmp_path, hexed=True)
+    for _ in range(3):
+        assert p.drive(job.read_row()).ok
+    assert {r for (_pg, r) in job._aim_identity_ok} == {0, 1, 2}
+    plan = type("Plan", (), {"page": 0, "index": 3})()
+    job._drop_unvouched_rows(plan, why=why, beside=beside)
+    assert _dropped_unvouched(job) == [1, 2, 3]
+    assert J.KEPT_UNJUDGED not in _log(job)
+
+
+def test_the_allow_list_names_no_reason_about_the_sheet():
+    """KEEP_ROWS_AFTER never holds a position reason, and every name on it is a reason the table
+    code can really give (no typo that would quietly turn option A off)."""
+    import pathlib
+    from workflow.i1io.table import identity as idn
+    from workflow.i1io.table import strip as stp
+    assert not J.KEEP_ROWS_AFTER & {*idn.REASONS, *J.PLACE_REASONS, stp.PLACEMENT_REASON,
+                                    "reading_implausible"}
+    assert "arrived_beside_the_target_again" in J.KEEP_ROWS_AFTER
+    src = "\n".join(f.read_text(encoding="utf-8")
+                    for f in pathlib.Path(J.__file__).parent.glob("*.py"))
+    for name in J.KEEP_ROWS_AFTER:
+        assert src.count(f'"{name}"') >= 2, name     # on the list, and where it is given

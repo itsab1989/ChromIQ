@@ -274,6 +274,28 @@ UNVOUCHED = "not_vouched_for_by_the_page_check"
 #: vouched for it: the page blend check cannot judge this chart, and the row passed its own row
 #: identity check (said in the detailed table log)
 KEPT_UNJUDGED = "kept_the_page_check_cannot_judge_this_chart"
+#: 4.3.95 (KEEPROWS95 safety review, B1): the failed-row reasons that say NOTHING about where the
+#: sheet lies; only after one of them does option A keep rows at End this step. An ALLOW list on
+#: purpose: a reason not named here (the row identity and page checks' own vetoes, idn.REASONS,
+#: the placement refusals, PLACE_REASONS, an implausible reading, which a reading beside the sheet
+#: gives, every strip refusal of the readings, and any reason added later) counts as a reason
+#: about the sheet's place, and F2 empties the rows as before. A honeycomb is read patch by patch
+#: only, so these are the patch by patch reasons:
+#: * the ARM (the table's own position reading, not the sheet): it arrived beside its target
+#:   twice, or the reading place was not confirmed after the move;
+#: * the INSTRUMENT or its reading program: no reading, an error, a timeout, a calibration asked
+#:   for or failed, another instrument, a reader that reported another patch, the wavelength
+#:   scale, the dual scan's tile, UV pass or M1 / M2 files.
+KEEP_ROWS_AFTER = frozenset((
+    "arrived_beside_the_target_again", "reading_off_target",
+    "reading_failed", "reading_without_values", "reading_timed_out", "reader_died",
+    "reader_error", "reader_did_not_get_ready", "reader_did_not_go_to_patch",
+    "reader_chart_refused", "reading_of_another_patch", "instrument_not_found",
+    "instrument_busy", "instrument_asks_for_calibration", "calibration_not_done",
+    "calibration_failed", "strip_reader_did_not_open", "wrong_instrument",
+    "row_wavelength_factory", "row_wavelength_again", "dual_calibration_other_wavelength",
+    "dual_calibration_not_kept", "dual_conditions_not_written", "dual_conditions_missing",
+    "uv_spot_failed"))
 
 
 def _files_in(folder) -> "set[Path]":
@@ -5748,7 +5770,8 @@ class TableJob:
                 self._grant_for_row(plan)
             # safety review 81c, F2: the rows on these aims that no passing page check has
             # judged go too; they are read again after the new aims
-            self._drop_unvouched_rows(plan)
+            # (4.3.95, B1: the failure's reason decides whether option A may keep rows)
+            self._drop_unvouched_rows(plan, why=rec.get("why"), beside=beside)
             raise PersonStopped("stopped_after_a_failed_row", row=plan.index + 1)
         out = {"row": plan.index + 1, "page": self.page + 1, "status": rec["status"],
                "read": len(rec["accepted"]), "patches": len(plan.patches),
@@ -7052,39 +7075,46 @@ class TableJob:
 
     def _page_check_cannot_judge(self) -> "str | None":
         """4.3.95 (option A, Basti 2026-12-05): why the page blend check can NEVER judge a row of
-        this chart, whatever is read (its own chart-level "not judged" reasons: switched off,
-        hexagonal patches), else None. Not "too few rows yet" and not "neighbours too alike":
-        those are a page's state, not the chart's, and F2 stays as it was for them. A chart
-        without expected colours is not named either: its row identity check cannot judge, so
-        no row of it passed one. Never raises."""
+        this chart, whatever is read: hexagonal patches (item 80d), else None. Not "too few rows
+        yet" and not "neighbours too alike": those are a page's state, not the chart's, and F2
+        stays as it was for them. Not the check "switched off" either (KEEPROWS95 safety review,
+        S2): that is a ship constant (``page_blend.PAGE_BLEND_CHECK``) no person can change, and
+        a build with it off must not quietly relax F2 on square charts too. A chart without
+        expected colours is not named: its row identity check cannot judge, so no row of it
+        passed one. Never raises."""
         try:
-            if not pb.PAGE_BLEND_CHECK:
-                return "switched off"
             if self.hexagonal():
                 return "hexagonal patches"
         except Exception:      # noqa: BLE001 - then F2 as it was
             return None
         return None
 
-    def _drop_unvouched_rows(self, plan) -> None:
+    def _drop_unvouched_rows(self, plan, why: "str | None" = None, beside: bool = False) -> None:
         """Safety review 81c, F2: End this step after a failed row: every other row of this page
         read on the present aims that no passing page check has judged (too few rows to judge
         yet, or a row confirmed at the identity question) is emptied, and read again after the new
         aims. Rows a passing check judged stay.
 
         4.3.95 (option A, Basti 2026-12-05): on a chart the page check can never judge
-        (:meth:`_page_check_cannot_judge`: hexagonal patches, or the check switched off) no row
-        can ever be vouched for, so F2 emptied the whole page (a real honeycomb: 36 rows, 1764
-        readings) while M-I1IO-DRIVE-ROW-FAILED says the rows read before are kept. There the rows
-        whose row identity check judged them "ok" stay; a row it did not judge, or asked about,
-        goes as before. Nothing else changes: on a chart the check can judge, F2 is as it was.
-        Never raises."""
+        (:meth:`_page_check_cannot_judge`: hexagonal patches) no row can ever be vouched for, so
+        F2 emptied the whole page (a real honeycomb: 36 rows, 1764 readings) while
+        M-I1IO-DRIVE-ROW-FAILED says the rows read before are kept. There the rows whose row
+        identity check judged them "ok" stay; a row it did not judge, or asked about, goes as
+        before. Only when the failure says nothing about where the sheet lies (KEEPROWS95 safety
+        review, B1): the failed row was not dropped beside its place (*beside*) and its reason
+        *why* is one of :data:`KEEP_ROWS_AFTER`. A veto of the identity or page check, a
+        placement refusal, or any reason not on that list says the sheet may have moved: the
+        rows read before may lie as the failed row did, and F2 empties them as before (no reason
+        given: as before too). Nothing else changes: on a chart the check can judge, F2 is as it
+        was. Never raises."""
         folder = getattr(self.diag, "folder", None)
         rows = sorted(r for (pg, r) in self._aim_readings
                       if pg == plan.page and r != plan.index
                       and (pg, r) not in self._aim_vouched
                       and self.row_status.get(pg, {}).get(r) == "read")
-        cannot = self._page_check_cannot_judge() if rows else None
+        about_the_sheet = (beside or why not in KEEP_ROWS_AFTER
+                           or why in (*idn.REASONS, *PLACE_REASONS))
+        cannot = self._page_check_cannot_judge() if rows and not about_the_sheet else None
         if cannot is not None:
             kept = [r for r in rows if (plan.page, r) in self._aim_identity_ok]
             rows = [r for r in rows if r not in kept]
