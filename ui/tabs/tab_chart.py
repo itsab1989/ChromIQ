@@ -4243,6 +4243,17 @@ class _BuiltinGroups(list):
             yield heading, entries
 
 
+def beta_gated_preset_groups() -> list:
+    """``(heading, switch)`` for every built-in group `_BuiltinGroups` hides
+    while its Beta is off; ``switch`` is the Beta's
+    ``set_enabled_for_this_process``. For the release's certificates
+    (`scripts/make_preset_certificates.py`): they certify such a group with
+    its Beta on for that group only, as a user with the Beta on lays it out,
+    so the rest of the file stays what it was with the Beta off."""
+    from workflow.i1io import support as i1io
+    return [(_group_heading(_I1IO_GROUP), i1io)]
+
+
 BUILTIN_PRESET_GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = _BuiltinGroups([
     (_group_heading("ColorMunki"), [
         *_KNUT_GROUP_ENTRIES["ColorMunki"],

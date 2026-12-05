@@ -29,13 +29,28 @@ ROOT = Path(__file__).resolve().parents[1]
 SHIPPED = ROOT / "data" / "preset_certificates.json"
 
 
-@pytest.fixture()
-def rows(qapp):
+def _builtin_rows(i1io_on: bool) -> list:
+    """The built-in rows the presets window lists, with the i1iO Beta (the
+    one Beta that gates a built-in group) set for this process; the value it
+    had is put back."""
     from core.settings import AppSettings
     from ui.tabs.tab_chart import verification_preset_rows
+    from workflow.i1io import support
+    before = support._latched
+    support.set_enabled_for_this_process(i1io_on)
     PE.clear_cache()
-    yield [r for r in verification_preset_rows(AppSettings())
-           if r.builtin and r.chart is not None]
+    try:
+        return [r for r in verification_preset_rows(AppSettings())
+                if r.builtin and r.chart is not None]
+    finally:
+        support._latched = before
+        PE.clear_cache()
+
+
+@pytest.fixture()
+def rows(qapp):
+    """With every Beta off: the counts below are those of a user with none."""
+    yield _builtin_rows(False)
     PE.clear_cache()
 
 
@@ -172,3 +187,57 @@ def test_without_a_certificate_the_window_says_so(qapp):
     b = PresetRow(group="g", label="built-in", chart=Path("/x.ti1"),
                   patches=10, pages=1, builtin=True)
     assert gamut_column(b) == "Unknown"
+
+
+def _i1io_keys() -> set:
+    from ui.tabs.tab_chart import I1IO_PRESETS
+    return {p.key for p in I1IO_PRESETS}
+
+
+def test_with_the_i1io_beta_on_every_listed_preset_is_certified(qapp):
+    """4.3.94 (Basti, 2026-12-05): Knut's three i1iO hexagon presets are
+    listed only while the i1iO Beta is on, and the release script used to run
+    with it off, so they shipped with no certificate and a user with the Beta
+    on had them worked out on their own machine. Now the script certifies a
+    Beta-gated group with its Beta on: every row listed with the Beta on has
+    a certificate with a From Profile Gamut answer."""
+    data = json.loads(SHIPPED.read_text(encoding="utf-8"))
+    on = _builtin_rows(True)
+    listed = {r.key for r in on}
+    assert _i1io_keys() <= listed
+    missing = [r.key for r in on
+               if PC.preset_hash(r.chart, r.recipe) not in data["certificates"]]
+    assert not missing, missing
+    for r in on:
+        if r.key in _i1io_keys():
+            cert = data["certificates"][PC.preset_hash(r.chart, r.recipe)]
+            assert cert["preset"] == r.key
+            assert r.relayoutable and cert.get("gamut"), r.key
+            assert cert["gamut"]["patches"] == r.patches, r.key
+
+
+def test_with_the_i1io_beta_off_nothing_changes(qapp):
+    """With the Beta off the list is 4.3.92's and so are its certificates:
+    the shipped file holds exactly the presets listed with every Beta off,
+    plus the i1iO group's three, and nothing else."""
+    data = json.loads(SHIPPED.read_text(encoding="utf-8"))
+    off = _builtin_rows(False)
+    assert not {r.key for r in off} & _i1io_keys()
+    off_digests = {PC.preset_hash(r.chart, r.recipe) for r in off}
+    extra = {d: c["preset"] for d, c in data["certificates"].items()
+             if d not in off_digests}
+    assert sorted(extra.values()) == sorted(_i1io_keys())
+
+
+def test_the_release_script_certifies_every_beta_gated_group():
+    """The script asks the one registry of Beta-gated groups, switches each
+    Beta on for its own group only, and puts it back."""
+    from ui.tabs.tab_chart import _I1IO_GROUP, _group_heading, \
+        beta_gated_preset_groups
+    assert [h for h, _b in beta_gated_preset_groups()] == [
+        _group_heading(_I1IO_GROUP)]
+    src = (ROOT / "scripts" / "make_preset_certificates.py").read_text(
+        encoding="utf-8")
+    assert "beta_gated_preset_groups()" in src
+    assert "set_enabled_for_this_process(True)" in src
+    assert "certify(heading)" in src
