@@ -7112,8 +7112,9 @@ class TableJob:
                       if pg == plan.page and r != plan.index
                       and (pg, r) not in self._aim_vouched
                       and self.row_status.get(pg, {}).get(r) == "read")
-        about_the_sheet = (beside or why not in KEEP_ROWS_AFTER
-                           or why in (*idn.REASONS, *PLACE_REASONS))
+        # (KEEP_ROWS_AFTER holds none of idn.REASONS / PLACE_REASONS: pinned by
+        # tests/i1io_table/test_4395_end_keeps_rows_the_page_check_cannot_judge.py)
+        about_the_sheet = beside or why not in KEEP_ROWS_AFTER
         cannot = self._page_check_cannot_judge() if rows and not about_the_sheet else None
         if cannot is not None:
             kept = [r for r in rows if (plan.page, r) in self._aim_identity_ok]
