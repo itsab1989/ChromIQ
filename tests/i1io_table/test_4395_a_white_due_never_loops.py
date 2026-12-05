@@ -157,3 +157,144 @@ def test_the_repeated_refusal_is_written_to_the_app_log_a_few_times_only(qtbot):
     rep = [s for s in lines if s.startswith("table result repeated:")]
     assert len(rep) == 1 and "times_not_written=7" in rep[0]
     assert any(s.startswith("table result:") and "step=home" in s for s in lines)
+
+
+# ---- CALLOOP95 safety review: MUST-1 / SHOULD-2 (the job's two StageFailed sites) -------------
+
+import pytest  # noqa: E402
+
+from workflow.i1io.table import job as J  # noqa: E402
+
+
+@pytest.mark.parametrize("answer", ["again", "patch by patch"])
+def test_a_white_due_at_the_failed_row_question_sets_the_flag_and_drops_the_unvouched_rows(
+        tmp_path, monkeypatch, answer):
+    """The white becomes due WHILE the failed-row question is open, and the person answers
+    "Read it again" / "Read it patch by patch": the job refuses calibration_due with nothing
+    sent after the answer (SHOULD-2), sets its flag, and gives up the present aims as End this
+    step does (MUST-1, safety review 81c F2): row 1, read alone and judged by no page check, is
+    emptied and read again after the new aims, instead of being saved."""
+    from tests.i1io_table.test_4369_the_page_blend_check import (_fail_row, _job,
+                                                                 _read_whole_page, _records)
+    job, sim, helper, p, ch, bed = _job(tmp_path, "standard", "strip", (0.0, 0.0),
+                                        script={J.Confirm.ROW_FAILED_STRIP: answer})
+    _fail_row(monkeypatch, 2)
+    at_ask = {}
+    inner = p.on_ask
+
+    def on_ask(person, res):
+        inner(person, res)
+        if res.confirm == J.Confirm.ROW_FAILED_STRIP and not at_ask:
+            assert res.detail["again_allowed"] is True      # not due when the question opened
+            sim.clock = job.calibration["t"] + sp.CAL_VALID_S - sp.CAL_MARGIN_S - 5
+            at_ask["n"] = len(sim.received)
+    p.on_ask = on_ask
+    out = _read_whole_page(job, p)
+    r = out[-1]
+    assert (r.kind, r.reason) == (J.Kind.REFUSED, "calibration_due"), (r.kind, r.reason)
+    assert r.detail.get("row") == 2
+    assert job.calibration_due is True
+    assert len(sim.received) == at_ask["n"]                   # nothing sent after the answer
+    recs = _records(job)
+    assert [a for rec in recs if rec["row"] == 1 for a in rec["accepted"]] == []
+    assert any(rec.get("dropped_later") == J.UNVOUCHED for rec in recs)
+    assert 0 not in job.row_status.get(0, {})                 # row 1 is read again
+    assert [e for e in p.events if e["event"] == "row_dropped"]
+    # the way on is the existing one: home, a new white, the aims, then the rows
+    for s in ("home", "calibrate", "align"):
+        assert p.drive(getattr(job, s)()).ok, s
+    assert job.calibration_due is False
+
+
+def test_a_white_due_at_the_question_gives_up_a_row_read_beside_its_place_as_the_stop_does():
+    """A row dropped by the row identity check (beside its place): its failed status is taken
+    off so it is read first after the new aims, it brings its allowance, and the unvouched rows
+    are dropped, exactly as on the stop path."""
+    calls = []
+
+    class Plan:
+        index, page = 4, 0
+
+    class Fake:
+        page = 0
+        calibration_due = False
+        row_status = {0: {4: "failed", 1: "read"}}
+        rows_again = {}
+        _give_up_these_aims = J.TableJob._give_up_these_aims
+
+        def _grant_for_row(self, plan):
+            calls.append(("grant", plan.index))
+
+        def _drop_unvouched_rows(self, plan):
+            calls.append(("drop", plan.index))
+
+    f = Fake()
+    J.TableJob._white_due_at_the_question(f, Plan(), True)
+    assert f.calibration_due is True and f.row_status == {0: {1: "read"}}
+    assert f.rows_again == {0: 1} and calls == [("grant", 4), ("drop", 4)]
+    f2 = Fake()
+    f2.row_status = {0: {4: "failed"}}
+    calls.clear()
+    J.TableJob._white_due_at_the_question(f2, Plan(), False)
+    assert f2.row_status == {0: {4: "failed"}} and calls == [("drop", 4)]
+
+
+def test_a_keep_measuring_row_refused_for_a_white_due_is_read_after_it(
+        qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
+    """SHOULD-1: _ReadRow takes a Keep measuring row off the list before its call; a
+    calibration_due refusal of that row puts it back first, so it is read after the new white
+    and aims. Any other result, or another row, leaves the list as it is."""
+    from workflow.i1io.table.job import StepResult
+    win, sim, run, p, saved, finished = open_window(qtbot, monkeypatch, tmp_path, settings,
+                                                    guided=False)
+    monkeypatch.setattr(win, "_on_refused", lambda res: None)
+    monkeypatch.setattr(win, "_after_ok", lambda res: None)
+
+    def refused(row, reason="calibration_due"):
+        return StepResult("read_row", "refused", reason, None, None, detail={"row": row})
+
+    win._again_rows = [3, 5]
+    W._ReadRow(win, 3).prepare()
+    assert win._again_rows == [5] and win._again_taken == 3
+    win._dispatch(refused(3))
+    assert win._again_rows == [3, 5] and win._again_taken is None
+    W._ReadRow(win, 3).prepare()
+    win._dispatch(refused(3, "rows_read_again_limit"))       # another refusal: as before
+    assert win._again_rows == [5]
+    win._again_taken = 3
+    win._dispatch(refused(4))                                # another row: as before
+    assert win._again_rows == [5]
+    win._again_taken = 3
+    win._dispatch(StepResult("read_row", "ok", "", None, None, detail={"row": 3}))
+    assert win._again_rows == [5] and win._again_taken is None
+
+
+def test_the_count_of_left_out_refusals_is_written_when_the_window_finishes(qtbot):
+    """NIT-2: the count is written by _flush_result_repeats (called by _finish) too, not only
+    when another result follows; and only once."""
+    import logging
+
+    from workflow.i1io.table.job import StepResult
+
+    class Win:
+        job = None
+    win = Win()
+    lines = []
+
+    class H(logging.Handler):
+        def emit(self, rec):
+            lines.append(rec.getMessage())
+    h = H()
+    lg = logging.getLogger("chromiq.events")
+    lg.addHandler(h)
+    try:
+        ref = StepResult("read_row", "refused", "calibration_due", None, None,
+                         detail={"row": 39})
+        for _ in range(6):
+            W._applog_table_result(win, ref)
+        W._flush_result_repeats(win)
+        W._flush_result_repeats(win)
+    finally:
+        lg.removeHandler(h)
+    rep = [s for s in lines if s.startswith("table result repeated:")]
+    assert len(rep) == 1 and "times_not_written=3" in rep[0]

@@ -2126,6 +2126,10 @@ class TableMeasureWindow(QFrame):
         #: 4.3.95: a row was refused because a new white is due, and nothing a person answered
         #: and no row read has come since (the second such refusal stops, see _on_refused)
         self._cal_due_refused = False
+        #: 4.3.95 (CALLOOP95 review, SHOULD-1): the Keep measuring row _ReadRow took off
+        #: _again_rows for the call now running; put back when that call is refused because a
+        #: new white is due, so it is read after the white and the new aims
+        self._again_taken: "int | None" = None
         self._finished = False
         self._closed_job = False
         self._ending_open = False
@@ -4066,6 +4070,13 @@ class TableMeasureWindow(QFrame):
     def _dispatch(self, res) -> None:
         if res.kind == OK and res.step == "read_row":
             self._cal_due_refused = False      # 4.3.95: a row was read, so no loop
+        taken = None
+        if res.step == "read_row":
+            taken, self._again_taken = self._again_taken, None
+        if taken is not None and res.kind == REFUSED and res.reason == "calibration_due" \
+                and (res.detail or {}).get("row") == taken and taken not in self._again_rows:
+            # SHOULD-1: the Keep measuring row is read first after the new white and aims
+            self._again_rows.insert(0, taken)
         if res.kind == OK:
             self._after_ok(res)
             return
@@ -5869,6 +5880,7 @@ class TableMeasureWindow(QFrame):
     def _finish(self, why: str) -> None:
         if self._finished:
             return
+        _flush_result_repeats(self)            # 4.3.95 (review NIT-2): the count is not lost
         self._alarm_stop("finished")
         self.notice.emit("")
         self._finished = True
@@ -6180,6 +6192,7 @@ class _ReadRow:
     def prepare(self) -> None:
         if self.win._again_rows and self.win._again_rows[0] == self.row:
             self.win._again_rows.pop(0)
+            self.win._again_taken = self.row
 
     def fire(self):
         return self.job.read_row(self.row)
@@ -6418,7 +6431,6 @@ def _table_result_repeats(win, res) -> bool:
     """True: this result is the same refusal as the ones just written (not written again).
     Only refusals are counted; every other result is always written, and first says how many
     refusals were left out."""
-    from core.app_log import line
     if res.kind == "refused":
         key = (res.step, res.reason, (getattr(res, "detail", None) or {}).get("row"))
     else:
@@ -6428,11 +6440,23 @@ def _table_result_repeats(win, res) -> bool:
         n += 1
         win._result_repeat = (key, n)
         return n > _REPEAT_LINES
-    if last is not None and n > _REPEAT_LINES:
-        line("table result repeated", step=last[0], reason=last[1], row=last[2],
-             times_not_written=n - _REPEAT_LINES, _level=logging.WARNING)
+    _flush_result_repeats(win)
     win._result_repeat = (key, 1) if key is not None else (None, 0)
     return False
+
+
+def _flush_result_repeats(win) -> None:
+    """Writes the count of the refusals left out of the app log, if any (when another result
+    follows, and when the window finishes, so a count is never lost). Never raises."""
+    try:
+        from core.app_log import line
+        last, n = getattr(win, "_result_repeat", (None, 0))
+        if last is not None and n > _REPEAT_LINES:
+            line("table result repeated", step=last[0], reason=last[1], row=last[2],
+                 times_not_written=n - _REPEAT_LINES, _level=logging.WARNING)
+        win._result_repeat = (None, 0)
+    except Exception:      # noqa: BLE001 - logging only
+        pass
 
 
 def _applog_table_result(win, res) -> None:
