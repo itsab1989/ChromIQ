@@ -42,6 +42,7 @@ from core.resource_path import argyll_tool_path
 from core.strip_utils import letter_to_idx, parse_passes_per_page
 from core.text_io import read_text
 from workflow.overhang import writes_chart_pages
+from core.cgats_row import split_row
 
 log = get_logger(__name__)
 
@@ -1307,7 +1308,7 @@ def _read_ti2_strips(ti2_path: Path) -> list["np.ndarray"]:
     for l in lines[data_i + 1:]:
         if l.strip() == "END_DATA":
             break
-        p = l.split()
+        p = split_row(l)
         if len(p) <= max_ix:
             continue
         loc_txt = p[loc_ix].strip('"')

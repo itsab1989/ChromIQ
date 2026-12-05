@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from core.argyll_runner import ArgyllRunner
 
 from core.logger import get_logger
+from core.cgats_row import split_row
 
 log = get_logger(__name__)
 
@@ -383,7 +384,7 @@ def sanitize_ti3(text: str) -> tuple[str, int, int]:
     out_rows: list[str] = []
     for li in range(db + 1, de):
         raw = lines[li]
-        toks = raw.split()
+        toks = split_row(raw)
         if len(toks) != len(fields):
             out_rows.append(raw)                       # leave odd lines alone
             continue
@@ -552,7 +553,7 @@ def parse_val(path: Path) -> "dict[str, tuple[float, float, float]] | None":
         return None
     out: dict[str, tuple[float, float, float]] = {}
     for line in lines[ds + 1:de]:
-        row = line.split()
+        row = split_row(line)
         if len(row) <= max(cid, *crgb):
             continue
         try:

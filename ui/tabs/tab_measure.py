@@ -174,6 +174,7 @@ from core.i18n import decimal_text, tr
 from core.text_io import read_text
 from core.platform_paths import default_output_root
 from ui.warning_sign import inform, set_warning_icon, warn
+from core.cgats_row import split_row
 
 if TYPE_CHECKING:
     from core.argyll_runner import ArgyllRunner
@@ -8434,7 +8435,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             li = fields.index("SAMPLE_LOC")
             out = {}
             for ln in lines:
-                parts = ln.split()
+                parts = split_row(ln)
                 if len(parts) >= len(fields):
                     out[parts[li].strip('"')] = [float(parts[i]) for i in ix]
             return out

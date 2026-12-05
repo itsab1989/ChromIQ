@@ -68,9 +68,9 @@ BLEND_MAX_OFF = 0.25
 #: One patch line of profcheck -v2: "[ΔE] <SAMPLE_ID> @ <SAMPLE_LOC>: ...",
 #: the " @ <SAMPLE_LOC>" left out when the file has no locations
 #: (profcheck.c 1189). Groups: ΔE, id, location (or None).
-_ROW = re.compile(r"^\s*\[([\d.]+)\]\s+([^\s:]+)(?:\s+@\s+([^\s:]+))?:")
+_ROW = re.compile(r"^\s*\[([\d.]+)\]\s+([^\s:]+)(?:\s+@\s+([^:\n]*?[^\s:]))?:")
 _PATCH_LINE = re.compile(
-    r"^\s*\[([\d.]+)\]\s+([^\s:]+)(?:\s+@\s+([^\s:]+))?:\s+[^>]*->\s+"
+    r"^\s*\[([\d.]+)\]\s+([^\s:]+)(?:\s+@\s+([^:\n]*?[^\s:]))?:\s+[^>]*->\s+"
     r"(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+should be\s+"
     r"(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*$")
 _LOC = re.compile(r"^([A-Za-z]+)(\d+)$")

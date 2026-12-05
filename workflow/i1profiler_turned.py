@@ -192,6 +192,7 @@ def file_tag(family: str) -> str:
 #: Where the files live (``core.file_manager``, so all path construction stays
 #: in one place).
 from core.file_manager import I1ProfilerTurnedFiles as TurnedFiles  # noqa: E402
+from core.cgats_row import split_row
 
 
 def sha256_of(path: "str | Path") -> str:
@@ -1801,7 +1802,7 @@ def reorder_turned_measurement(ti3_path: "str | Path",
     chart_pos = {r[0]: k for k, r in enumerate(_read_ti2(chart_ti2).rows)}
     new_rows = []
     for ln in rows:
-        parts = ln.split()
+        parts = split_row(ln)
         j = int(parts[sid_i].strip('"'))
         csid = m.order.sample_ids[j - 1]
         parts[sid_i] = csid

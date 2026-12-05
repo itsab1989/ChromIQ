@@ -151,6 +151,7 @@ from pathlib import Path
 
 from core.logger import get_logger
 from core.text_io import read_text
+from core.cgats_row import split_row
 from workflow.measurement_report import (CONTROL_STRIP_MIN,
                                          CONTROL_STRIP_P95_MIN,
                                          CONTROL_STRIP_SIDECAR,
@@ -298,7 +299,7 @@ def chart_device_values(path: "str | Path") -> "dict[str, tuple[float, float, fl
     out: "dict[str, tuple[float, float, float]]" = {}
     biggest = 0.0
     for ln in lines[start + 1:end]:
-        parts = ln.split()
+        parts = split_row(ln)
         if len(parts) <= max(cols):
             continue
         sid = parts[cols[0]].strip('"')

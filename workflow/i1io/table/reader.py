@@ -29,6 +29,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -37,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 HELPER_NAME = "chromiq-chartread"
-HELPER_BUILD = "2026-11-29b"      # ChromIQ's helper: the table scan (2026-11-17a) + the button wait (17b)
+HELPER_BUILD = "2026-12-05a"      # ChromIQ's helper: the table scan (2026-11-17a) + the button wait (17b)
 #                                    + the i1Pro 2 dual-scan conditions (18a, nothing for the table)
 #                                    + the dual scan's resume rule (18b, nothing for the table)
 #                                    + the dual scan's device side (18c, nothing for the table yet)
@@ -76,6 +77,9 @@ HELPER_BUILD = "2026-11-29b"      # ChromIQ's helper: the table scan (2026-11-17
 #                                      read with, and a row reader whose filters lie more than
 #                                      0.20 nm from it does not take it up (29b, item 49:
 #                                      files only, nothing sent changes)
+#                                    + a JSON goto takes the whole patch name (12-05a, 4.3.94,
+#                                      crismi2 #129: "0 22" was cut to "0"; the label is only
+#                                      compared with the chart, nothing sent changes)
 #: the build token of the helper's button wait (--i1io-press-wait, round B). A helper without it
 #: (2026-11-17a and older) is simply not asked: the panel's Aimed button always works.
 PRESS_WAIT_TOKEN = "+i1io-press-wait"
@@ -445,6 +449,11 @@ class _Proc:
                 pass
 
 
+#: one field of a CGATS data row: a quoted value whole (spaces and all), else a run of
+#: non-space characters (core.cgats_row's pattern; test_cgats_row pins that they agree)
+_CGATS_FIELD = re.compile(r'(?:"[^"]*"|[^\s"]+|")+')
+
+
 def write_ti2(path: Path, patches) -> None:
     """A chart file for the reader: one patch per (sample_id, loc), in reading order. The values
     are placeholders (the reader only needs the patch list); no colour is assumed."""
@@ -483,7 +492,10 @@ def read_ti3_spectra(path: Path) -> "tuple[list[float], dict]":
         if mode == "f":
             fields += s.split()
         elif mode == "d" and s:
-            vals = s.replace('"', " ").split()
+            # 4.3.94 (crismi2, #129): a quoted patch name is ONE field ("0 22"), as the
+            # helper's CGATS reader takes it; the same rule as core.cgats_row.split_row, kept
+            # here because this module reaches ChromIQ only for the helper's path
+            vals = [v.strip('"') for v in _CGATS_FIELD.findall(s)]
             if len(vals) < len(fields):
                 continue
             row = dict(zip(fields, vals))

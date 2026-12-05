@@ -63,6 +63,7 @@ from typing import Callable, Sequence
 
 from core.logger import get_logger
 from core.resource_path import resource_path
+from core.cgats_row import split_row
 
 log = get_logger(__name__)
 
@@ -1530,7 +1531,7 @@ def read_colorimetric_reference(path: Path) -> "dict | None":
             fields += s.split()
             continue
         if in_data:
-            cells = s.split()
+            cells = split_row(s)
             if len(cells) != len(fields):
                 continue
             row = dict(zip(fields, cells))

@@ -47,6 +47,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.i18n import tr
+from core.cgats_row import split_row
 
 log = logging.getLogger(__name__)
 
@@ -613,7 +614,7 @@ def _one_device_value_for_all(ti3: Path, chart_ti2: Path) -> "bool | None":
           if f.startswith(("RGB_", "CMYK_"))]
     if not di:
         return False
-    vals = {tuple(ln.split()[i] for i in di if i < len(ln.split()))
+    vals = {tuple(split_row(ln)[i] for i in di if i < len(split_row(ln)))
             for ln in rows}
     if len(vals) != 1 or not rows:
         return False
@@ -623,7 +624,7 @@ def _one_device_value_for_all(ti3: Path, chart_ti2: Path) -> "bool | None":
     cf, cr = c
     ci = [i for i, f in enumerate(cf) if f.startswith(("RGB_", "CMYK_"))]
     try:
-        chart_vals = {tuple(round(float(ln.split()[i]), 2) for i in ci)
+        chart_vals = {tuple(round(float(split_row(ln)[i]), 2) for i in ci)
                       for ln in cr}
         mine = tuple(round(float(v), 2) for v in next(iter(vals)))
     except (ValueError, IndexError):

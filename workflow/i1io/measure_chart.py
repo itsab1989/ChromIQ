@@ -58,6 +58,7 @@ from pathlib import Path
 import numpy as np
 
 from core.logger import get_logger
+from core.cgats_row import split_row
 
 log = get_logger(__name__)
 
@@ -331,7 +332,7 @@ def _ti2_facts(chart_ti2) -> "tuple[dict, dict, int, int]":
           if f not in ("SAMPLE_ID", "SAMPLE_LOC", "SAMPLE_NAME", "INDEX")
           and not f.startswith(("XYZ_", "LAB_", "SPEC_", "STDEV_", "D_"))]
     for ln in rows:
-        p = ln.split()
+        p = split_row(ln)
         try:
             s = int(p[si].strip('"'))
         except (ValueError, IndexError):
@@ -938,7 +939,7 @@ def complete(converted_ti3, chart_ti2, verdict: McVerdict) -> int:
     new_fields = [fields[i] for i in keep]
     new_rows = []
     for ln, sid in zip(rows, verdict.sample_of_row):
-        p = ln.split()
+        p = split_row(ln)
         p[li] = f'"{locs[sid]}"'
         new_rows.append(" ".join(p[i] for i in keep))
     out, state = [], "head"

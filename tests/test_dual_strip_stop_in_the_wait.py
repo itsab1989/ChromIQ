@@ -401,6 +401,6 @@ def test_h_the_paths_without_a_stop_send_what_4370_sent(exe, chart, tmp_path):
 
 def test_i_the_build_string_names_the_change():
     ext = (HELPER_SRC / "chromiq_ext.h").read_text(encoding="utf-8")
-    assert '"chromiq-chartread 2026-11-29b ' in ext and "+dual-stop-waits-for-press" in ext
+    assert '"chromiq-chartread 2026-12-05a ' in ext and "+dual-stop-waits-for-press" in ext
     data = (ROOT / "native" / "chromiq-chartread").read_bytes()
-    assert b"chromiq-chartread 2026-11-29b " in data and b"dual_press_to_end" in data
+    assert b"chromiq-chartread 2026-12-05a " in data and b"dual_press_to_end" in data

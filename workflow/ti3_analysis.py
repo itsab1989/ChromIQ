@@ -32,6 +32,7 @@ import numpy as np
 from workflow import cie_data
 from workflow.icc_info import xyz_to_lab
 from core.text_io import read_text
+from core.cgats_row import split_row
 
 # Reference white for the file's native (D50) Lab — matches xyz_to_lab's default.
 _D50_REF = (0.96422, 1.0, 0.82521)
@@ -252,7 +253,7 @@ def parse_ti3(path: str | Path) -> Ti3Data:
         raise Ti3ParseError(
             "Not a CGATS measurement file (missing DATA_FORMAT / DATA).") from exc
 
-    rows = [ln.split() for ln in lines[data_start + 1:data_end] if ln.strip()]
+    rows = [split_row(ln) for ln in lines[data_start + 1:data_end] if ln.strip()]
     if not rows:
         raise Ti3ParseError("The measurement table is empty.")
 
@@ -861,7 +862,7 @@ def parse_reference_labs(path: str | Path) -> dict[str, tuple[float, float, floa
         de = next(i for i, ln in enumerate(lines) if ln.strip() == "END_DATA")
     except (StopIteration, IndexError) as exc:
         raise Ti3ParseError("Not a CGATS file (missing DATA_FORMAT / DATA).") from exc
-    rows = [ln.split() for ln in lines[ds + 1:de] if ln.strip()]
+    rows = [split_row(ln) for ln in lines[ds + 1:de] if ln.strip()]
 
     def col(name: str) -> int | None:
         return fields.index(name) if name in fields else None
