@@ -6602,7 +6602,9 @@ def _applog_table_row(win, ev) -> None:
             sl.decided(rid, "kept" if st == "read" else str(st or "?"), path="table",
                        read_as=getattr(win, "_applog_row_kind", None),
                        patch_by_patch_because=getattr(win, "_applog_row_why", None),
-                       failed_at=ev.get("loc") if st != "read" else None)
+                       failed_at=ev.get("loc") if st != "read" else None,
+                       # 4.3.95: the reason the job already knows (log only)
+                       why=ev.get("why") if st != "read" else None)
             win._applog_row_why = None
     except Exception:      # noqa: BLE001
         pass

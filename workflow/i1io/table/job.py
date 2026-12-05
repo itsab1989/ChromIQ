@@ -270,6 +270,10 @@ AUTO_PATCH_MARK = "strip_refused:"
 #: safety review 81c, F2: the reason a row read on the present aims is emptied when the step ends
 #: after a failed row before any passing page check judged it (it is read again after new aims)
 UNVOUCHED = "not_vouched_for_by_the_page_check"
+#: 4.3.95 (option A, Basti 2026-12-05): why a row is KEPT at that End although no page check
+#: vouched for it: the page blend check cannot judge this chart, and the row passed its own row
+#: identity check (said in the detailed table log)
+KEPT_UNJUDGED = "kept_the_page_check_cannot_judge_this_chart"
 
 
 def _files_in(folder) -> "set[Path]":
@@ -1121,6 +1125,11 @@ class TableJob:
         #: safety review 81c, F2: the rows (page, row) a PASSING page check has judged on the
         #: present aims; emptied with _aim_readings
         self._aim_vouched: "set[tuple[int, int]]" = set()
+        #: 4.3.95 (option A, Basti 2026-12-05): the rows (page, row) read on the present aims whose
+        #: row identity check JUDGED them and said "ok" (not a row the person confirmed at the
+        #: identity question); emptied with _aim_readings. Read only by _drop_unvouched_rows, and
+        #: only on a chart the page blend check cannot judge (:meth:`_page_check_cannot_judge`)
+        self._aim_identity_ok: "set[tuple[int, int]]" = set()
         self.front_need: "int | None" = None
         #: 4.3.50: the alignment whose front question was answered "go on" (its creep asks no
         #: GO and no first visit before its first step); None: none
@@ -3711,6 +3720,7 @@ class TableJob:
         self.alignment = None
         self._aim_readings = {}
         self._aim_vouched = set()
+        self._aim_identity_ok = set()
         self._aims_refused = set()
         self.aims_void = False
         self.front_need = None
@@ -3849,6 +3859,7 @@ class TableJob:
         self.aims_void = False
         self._aim_readings = {}
         self._aim_vouched = set()
+        self._aim_identity_ok = set()
         self._aims_refused.discard(self.page)
         self.colours_refused.discard(self.page)
         fit = page_fit(sheet, self.page, al)
@@ -5952,7 +5963,8 @@ class TableJob:
             rec["status"] = "read"
             self._progress(event="row_end", row=plan.index + 1, status="read")
         except _RowFailed as f:
-            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc)
+            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc,
+                           why=f.reason)
             rec.update(status="failed", why=f.reason, failed_loc=f.loc)
         except PersonStopped as exc:
             rec.update(status="stopped", why=exc.reason)
@@ -5989,7 +6001,7 @@ class TableJob:
                     rec.update(status="failed", why=NOT_WRITTEN if self._dual_not_written(
                         reader) else "dual_conditions_missing")
                     self._progress(event="row_end", row=plan.index + 1, status="failed",
-                                   loc=None)
+                                   loc=None, why=rec["why"])
             self.diag.write_json(f"{self._block['folder']}/{name}{ms.ROW_RECORD_SUFFIX}", rec)
             self._write_readings(folder, name, readings + rec["failed"])
             self._settled(judging)
@@ -6494,7 +6506,8 @@ class TableJob:
             rec["status"] = "read"
             self._progress(event="row_end", row=plan.index + 1, status="read")
         except _RowFailed as f:
-            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc)
+            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc,
+                           why=f.reason)
             rec.update(status="failed", why=f.reason, failed_loc=f.loc or None)
         except PersonStopped as exc:
             rec.update(status="stopped", why=exc.reason)
@@ -6786,7 +6799,8 @@ class TableJob:
             elif f.reason not in ("lamp_pass_timing_off", *PLACE_REASONS) and getattr(
                     results.get("lamp"), "kind", None) == "done":
                 self._keep_lamp_pass(rec, plan, lamp, folder, name, f.reason)
-            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc)
+            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc,
+                           why=f.reason)
             rec.update(status="failed", why=f.reason, failed_loc=f.loc or None)
         except PersonStopped as exc:
             rec.update(status="stopped", why=exc.reason)
@@ -6875,6 +6889,11 @@ class TableJob:
         if verdict == "ask" and plan.page in self.identity_confirmed:
             rec["identity"]["confirmed_by_the_person"] = True
             verdict = None
+        # 4.3.95 (option A): this attempt's verdict replaces an earlier attempt's; only a row the
+        # check judged "ok" by itself counts as passed (a confirmed "ask" does not)
+        self._aim_identity_ok.discard((plan.page, plan.index))
+        if v["judged"] and v["verdict"] == "ok":
+            self._aim_identity_ok.add((plan.page, plan.index))
         text = idn.summary(v)
         key = (f"not judged: {v['why']}" if not v["judged"]
                else "confirmed" if rec["identity"].get("confirmed_by_the_person")
@@ -7031,16 +7050,57 @@ class TableJob:
         except Exception:      # noqa: BLE001 - the preview's matter
             pass
 
+    def _page_check_cannot_judge(self) -> "str | None":
+        """4.3.95 (option A, Basti 2026-12-05): why the page blend check can NEVER judge a row of
+        this chart, whatever is read (its own chart-level "not judged" reasons: switched off,
+        hexagonal patches), else None. Not "too few rows yet" and not "neighbours too alike":
+        those are a page's state, not the chart's, and F2 stays as it was for them. A chart
+        without expected colours is not named either: its row identity check cannot judge, so
+        no row of it passed one. Never raises."""
+        try:
+            if not pb.PAGE_BLEND_CHECK:
+                return "switched off"
+            if self.hexagonal():
+                return "hexagonal patches"
+        except Exception:      # noqa: BLE001 - then F2 as it was
+            return None
+        return None
+
     def _drop_unvouched_rows(self, plan) -> None:
         """Safety review 81c, F2: End this step after a failed row: every other row of this page
         read on the present aims that no passing page check has judged (too few rows to judge
         yet, or a row confirmed at the identity question) is emptied, and read again after the new
-        aims. Rows a passing check judged stay. Never raises."""
+        aims. Rows a passing check judged stay.
+
+        4.3.95 (option A, Basti 2026-12-05): on a chart the page check can never judge
+        (:meth:`_page_check_cannot_judge`: hexagonal patches, or the check switched off) no row
+        can ever be vouched for, so F2 emptied the whole page (a real honeycomb: 36 rows, 1764
+        readings) while M-I1IO-DRIVE-ROW-FAILED says the rows read before are kept. There the rows
+        whose row identity check judged them "ok" stay; a row it did not judge, or asked about,
+        goes as before. Nothing else changes: on a chart the check can judge, F2 is as it was.
+        Never raises."""
         folder = getattr(self.diag, "folder", None)
         rows = sorted(r for (pg, r) in self._aim_readings
                       if pg == plan.page and r != plan.index
                       and (pg, r) not in self._aim_vouched
                       and self.row_status.get(pg, {}).get(r) == "read")
+        cannot = self._page_check_cannot_judge() if rows else None
+        if cannot is not None:
+            kept = [r for r in rows if (plan.page, r) in self._aim_identity_ok]
+            rows = [r for r in rows if r not in kept]
+            if kept:
+                try:
+                    self.diag.log("DATA", f"page {plan.page + 1}: the step ended after a failed "
+                                          f"row; the page blend check cannot judge this chart "
+                                          f"({cannot}), so the {len(kept)} rows read on these "
+                                          "aims that passed their row identity check are kept "
+                                          f"({KEPT_UNJUDGED}: rows "
+                                          f"{', '.join(str(r + 1) for r in kept)})")
+                    self._progress(event="rows_kept_unjudged", page=plan.page + 1,
+                                   rows=[r + 1 for r in kept], why=KEPT_UNJUDGED,
+                                   cannot=cannot, dropped=[r + 1 for r in rows])
+                except Exception:      # noqa: BLE001 - a record only
+                    pass
         for r in rows:
             try:
                 kept = (empty_row_records(folder, plan.page + 1, r + 1, UNVOUCHED,

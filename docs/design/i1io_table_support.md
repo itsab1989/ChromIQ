@@ -2044,6 +2044,41 @@ review.
   4.6 dE76 median) is not found. Patch by patch, a sheet off ALONG the row is not covered (the
   opening sees mostly the spacer there): a study item.
 
+### ⏳ Awaiting confirmation: End this step on a chart the page check cannot judge (4.3.95, option A)
+
+**Confirmed by:** *nobody yet.* (Basti chose the direction on 2026-12-05, option A; the text of
+the rule awaits his confirmation.)
+
+* **Why.** A table owner's honeycomb (issue 129, 5 Dec 2026): rows 1 to 36 read, each judged "ok"
+  by its row identity check, row 37 failed (arrived beside its target), End this step. The rule of
+  safety review 81c, F2 (above: the rows no passing page check has judged are emptied) emptied all
+  36 rows, 1764 readings, as `not_vouched_for_by_the_page_check`: the page blend check never judges
+  hexagonal patches (item 80d), so on a honeycomb no row is ever vouched for. M-I1IO-DRIVE-ROW-FAILED
+  tells the person the rows read before are kept.
+* **What.** At End this step after a failed row, on a chart the page blend check can never judge
+  (hexagonal patches, or the check switched off), the rows of the page read on the present aims
+  whose row identity check JUDGED them and said "ok" are kept, and are not read again. A row the
+  identity check did not judge, or asked about (also one the person then confirmed), is emptied
+  and read again after the new aims, as before. The failed row's own readings before the failure
+  are handled as before. The detailed table log names the kept rows
+  (`kept_the_page_check_cannot_judge_this_chart`).
+* **Unchanged.** On a chart the page check can judge (square patches with expected colours), F2
+  is as it was: rows a passing check judged stay, rows it has not judged yet (too few rows, or
+  neighbours too alike) are emptied, and a page the check judged and refused keeps nothing.
+* **What it does not cover.** The risk F2 closes is a sheet that lies a few millimetres ACROSS
+  the rows from its aims. The row identity check does not see that (it ranks colours; it does not
+  see a shift of less than a patch): measured on the simulated bed on an 8 mm honeycomb laid
+  2.5, 3.5 and 4.0 mm across, every row read, every row "ok" (own score 0.64 to 0.99), no row
+  failed. On a honeycomb nothing finds such a sheet, with or without a failed row: a sitting
+  without a failure keeps every row anyway. Option A makes the sitting with a failed row behave
+  as the sitting without one; it does not close the across gap on honeycombs, which stays open
+  until a page check is proved on them (item 80d).
+* **Arm.** Nothing new is sent: the failing sitting's wire, the homing included, is the same
+  line for line with and without the change (simulated table). Fewer rows are read again
+  afterwards.
+* **Logs.** The app log's line for a failed row (`strip: ... result=failed failed_at=...`) also
+  names the reason the job knows (`why=`, for example `arrived_beside_the_target_again`).
+
 ### ⏳ Awaiting confirmation: Aim at, the outer patch corners (2026-11-29, Beta, after 4.3.70)
 
 **Confirmed by:** *nobody yet.*
