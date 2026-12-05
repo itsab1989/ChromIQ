@@ -166,7 +166,7 @@ def _saved_entries(dlg, folder: Path):
 def _everything(s, ti3, qapp, tmp_path, tag, monkeypatch):
     """For every saved report: its "Report shown" text, its page text and
     the text of its PDF, as the window gives them."""
-    import pymupdf
+    pymupdf = pytest.importorskip("pymupdf", reason="pymupdf has no Windows ARM64 wheel and is not installed there")
     from PyQt6.QtGui import QDesktopServices
 
     import ui.widgets as W

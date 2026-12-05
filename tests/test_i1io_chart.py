@@ -418,7 +418,7 @@ def test_a_landscape_or_oversized_sheet_is_refused():
 
 
 def test_the_pdf_carries_the_marks_too(tmp_path):
-    import fitz
+    fitz = pytest.importorskip("fitz", reason="fitz (pymupdf) has no Windows ARM64 wheel and is not installed there")
     result, side = _build(tmp_path, 40, export_pdf=True)
     with fitz.open(result.pdf_path) as pdf:
         pix = pdf[0].get_pixmap(dpi=100)

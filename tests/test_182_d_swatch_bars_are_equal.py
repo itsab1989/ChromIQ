@@ -81,7 +81,7 @@ def _raster(body: str, dpr: int, edge: str):
 
 
 def _pdf(body: str, path, edge: str):
-    import pymupdf
+    pymupdf = pytest.importorskip("pymupdf", reason="pymupdf has no Windows ARM64 wheel and is not installed there")
     from PyQt6.QtCore import QMarginsF
     from PyQt6.QtGui import QColor, QPageSize, QPainter, QPdfWriter
     d = _doc(body)

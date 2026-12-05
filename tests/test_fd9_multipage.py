@@ -5,7 +5,6 @@ import json
 from types import SimpleNamespace
 
 import pytest
-import fitz
 from tests.test_fd9_chart_creation import ti1
 from tests.test_fd9_partial import setup
 from tests.test_fd9_normal_measurement import tab
@@ -18,6 +17,9 @@ from workflow.fd9.independent import CaptureFailed
 
 
 def make_chart(tmp_path, count=12):
+    # export_pdf=True makes workflow/fd9/chart.py import fitz
+    pytest.importorskip(
+        "fitz", reason="fitz (pymupdf) has no Windows ARM64 wheel and is not installed there")
     source, _ = ti1(tmp_path, rep="RGB", tokens=("R", "G", "B"), count=count)
     return build_chart(source, tmp_path/'multi', paper='137x170', dpi=72,
                        patch_mm=30, patch_height_mm=30, export_pdf=True,
@@ -25,6 +27,8 @@ def make_chart(tmp_path, count=12):
 
 
 def test_pages_share_one_ti2_and_use_normal_print_artifacts(tmp_path):
+    fitz = pytest.importorskip(
+        "fitz", reason="fitz (pymupdf) has no Windows ARM64 wheel and is not installed there")
     result = make_chart(tmp_path)
     _, layout, locations = checked_chart(result.ti2_path)
     from workflow.fd9.chart import chart_pages

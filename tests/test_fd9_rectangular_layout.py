@@ -31,7 +31,7 @@ from workflow.layout_engine.presets import LayoutRecipe
 def test_rectangles_and_gaps_match_every_printed_cell_and_sidecar(
     tmp_path, width, height, gap, dpi
 ):
-    import fitz
+    fitz = pytest.importorskip("fitz", reason="fitz (pymupdf) has no Windows ARM64 wheel and is not installed there")
 
     paper = "A4"
     total = capacity(paper, width, height, gap, dpi)
