@@ -21,7 +21,7 @@ log = get_logger(__name__)
 _SUMMARY_RE   = re.compile(r"max\.\s*=\s*([\d.]+).*?avg\.\s*=\s*([\d.]+)", re.IGNORECASE)
 #: "[ΔE] <SAMPLE_ID> @ <SAMPLE_LOC>:", or "[ΔE] <SAMPLE_ID>:" for a file
 #: without locations (profcheck.c 1189). Groups: ΔE, id, location or None.
-_PATCH_RE     = re.compile(r"^\s*\[([\d.]+)\]\s+([^\s:]+)(?:\s+@\s+([^\s:]+))?:",
+_PATCH_RE     = re.compile(r"^\s*\[([\d.]+)\]\s+([^\s:]+)(?:\s+@\s+([^:\n]*?[^\s:]))?:",
                            re.MULTILINE)
 _STRIP_LETTER = re.compile(r"^([A-Za-z]+)")
 

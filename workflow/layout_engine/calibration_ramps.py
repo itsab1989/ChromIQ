@@ -30,6 +30,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from core.cgats_row import split_row
 
 #: Device values closer than this are the same value. targen writes four to
 #: six significant digits; a ramp step is never closer than 0.1 %.
@@ -221,7 +222,7 @@ def ramps_in_ti1_text(text: str) -> "RampSet | None":
     rows = []
     try:
         for ln in lines:
-            toks = ln.split()
+            toks = split_row(ln)
             if len(toks) < len(fields):
                 return None
             rows.append(tuple(float(toks[i]) for i in dev))
@@ -254,7 +255,7 @@ def rewrite_ti1_text(text: str, order: "list[int]") -> str:
     sid = fields.index("SAMPLE_ID") if "SAMPLE_ID" in fields else None
     out = []
     for n, idx in enumerate(order, 1):
-        toks = lines[idx].split()
+        toks = split_row(lines[idx])
         if sid is not None:
             toks[sid] = str(n)
         out.append(" ".join(toks) + " ")

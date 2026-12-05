@@ -939,6 +939,13 @@ AWAITING_APPROVAL: "set[str]" = {
                                  # any reader starts. Our words, waiting here.
                                  "M-CHART-PATTERN-REFUSED",
                                  "M-CHART-LOCATIONS-UNREADABLE",
+                                 # 4.3.94 (crismi2 #129, review S1 and S3):
+                                 # patch names the reader cannot follow.
+                                 "M-CHART-NAME-TOO-LONG",
+                                 "M-CHART-NAMES-SPACED-HAND",
+                                 # re-review R1: its engine run ended, and
+                                 # stock chartread is never tried on it.
+                                 "M-CHART-NAMES-SPACED-ENDED",
                                  # …and Knut's Q2 (#182 5965589190): a sheet
                                  # printed with ChromIQ's old labels is read by
                                  # the engine; stock chartread users are told.
@@ -1574,6 +1581,7 @@ WINDOW_SOURCES = [
     ("ui.tabs.tab_measure", "TabMeasure", "_on_chart_unreadable"),
     ("ui.tabs.tab_measure", "TabMeasure", "_chart_legacy_stock_window"),
     ("ui.tabs.tab_measure", "TabMeasure", "_on_legacy_chart_read_ended"),
+    ("ui.tabs.tab_measure", "TabMeasure", "_on_spaced_names_read_ended"),
     ("ui.tabs.tab_chart", "TabChart", "_refresh_pattern_gate"),
     # #182 5958921500: Continue to next / Jump to unread.
     ("ui.tabs.tab_measure", "TabMeasure", "_unread_choice_window"),

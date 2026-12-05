@@ -96,6 +96,7 @@ from workflow.chart_creator import (
 )
 from workflow.tiff_metadata import ALLOWED_LEFT_CLIP_PAPERS
 from workflow.overhang import writes_chart_pages
+from core.cgats_row import split_row
 
 if TYPE_CHECKING:
     from core.argyll_runner import ArgyllRunner
@@ -5424,7 +5425,7 @@ def _ti1_device_rows(text: str) -> "list[tuple[str, ...]] | None":
     rows = []
     try:
         for line in data.group(1).splitlines():
-            parts = line.split()
+            parts = split_row(line)
             if not parts:
                 continue
             if len(parts) < len(fields):

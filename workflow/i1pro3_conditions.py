@@ -32,6 +32,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Any
+from core.cgats_row import split_row
 
 #: The AppSettings key (``core.settings.DEFAULTS``: False).
 SETTING = "i1pro3_conditions_beta"
@@ -210,7 +211,7 @@ def _locs_of(path: "str | Path") -> "list[str]":
         return []
     out = []
     for ln in data.splitlines():
-        tok = ln.split()
+        tok = split_row(ln)
         if len(tok) == len(fields):
             out.append(tok[li].strip('"'))
     return out

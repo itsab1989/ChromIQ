@@ -419,6 +419,13 @@ class MeasureParams:
     #: 4.3.3-beta.7 (Knut, #182 5965589190 Q2). Set by the tab from its
     #: pre-check; every fallback to stock chartread is withheld.
     stock_cannot_read_chart: str = ""
+    #: 4.3.94 (crismi2 #129, re-review R1): the first patch name with a space
+    #: in it, when the chart has one. Such a chart is started by hand only
+    #: patch by patch with the engine (M-CHART-NAMES-SPACED-HAND), because
+    #: ArgyllCMS chartread could file the readings under the wrong patches;
+    #: so when the engine stops, none of the three fallbacks to stock
+    #: chartread is made (M-CHART-NAMES-SPACED-ENDED). Set by the tab.
+    stock_cannot_follow_names: str = ""
 
 
 def _labels_or_default(cl):
@@ -526,6 +533,10 @@ class MeasureManager(QObject):
     # A sheet only the engine can read (stock_cannot_read_chart) ended its
     # engine run with an error; there is no second reader. Carries the reason.
     legacy_chart_read_ended = pyqtSignal(str)
+    # A chart with spaced patch names (stock_cannot_follow_names) ended its
+    # engine run with an error; stock chartread is never tried on it.
+    # Carries (the first spaced name, the reason).
+    spaced_names_read_ended = pyqtSignal(str, str)
     # A failed calibration is being retried automatically: (attempt, of_total).
     calibration_retrying   = pyqtSignal(int, int)
     calibration_done       = pyqtSignal()    # emitted when instrument calibration completes
@@ -898,6 +909,7 @@ class MeasureManager(QObject):
         #: the engine's typed event (forum report, 2026-10-03), or None.
         self._chart_unreadable: "str | None" = None
         self._stock_cannot_read_chart: str = ""
+        self._stock_cannot_follow_names: str = ""
         self._engine_progress: bool = False
         self._engine_saw_event: bool = False
         self._engine_fallback_used: bool = False
@@ -1107,6 +1119,8 @@ class MeasureManager(QObject):
         self._chart_unreadable = None
         self._stock_cannot_read_chart = str(
             getattr(params, "stock_cannot_read_chart", "") or "")
+        self._stock_cannot_follow_names = str(
+            getattr(params, "stock_cannot_follow_names", "") or "")
         #: The helper's own last error sentence, printed as PROSE on stderr and
         #: outside the JSON channel. Nothing captured it, which is why the log
         #: said "(unknown error)" while the helper had said exactly what was
@@ -1194,9 +1208,26 @@ class MeasureManager(QObject):
                 self.legacy_chart_read_ended.emit(reason)
                 on_finish(code)
                 return
+            spaced = getattr(self, "_stock_cannot_follow_names", "")
+            if (was_engine and spaced and not self._user_quit
+                    and (code != 0 or self._engine_mode_fallback)):
+                # 4.3.94, re-review R1: a chart whose patch names contain a
+                # space was started only because the engine reads it patch
+                # by patch (M-CHART-NAMES-SPACED-HAND). Stock chartread could
+                # file the readings under the wrong patches, so none of the
+                # three fallbacks below (whole-sheet mode, the mid-run -r
+                # resume, the immediate restart) may run. The engine's
+                # autosave keeps every patch already read on disk.
+                reason = self._engine_failure_reason()
+                log.warning("engine run on a chart with spaced patch names "
+                            "ended (%s), not falling back", reason)
+                self.spaced_names_read_ended.emit(spaced, reason)
+                on_finish(code)
+                return
             if (was_engine and self._engine_mode_fallback
                     and not self._stock_reader_cannot_read
-                    and not self._stock_cannot_read_chart):
+                    and not self._stock_cannot_read_chart
+                    and not getattr(self, "_stock_cannot_follow_names", "")):
                 # XY/chart mode with the engine opt-in off: silently re-run on
                 # stock chartread (over a PTY, where those modes' console
                 # prompts work). Not an error — no scary wording.
@@ -1876,6 +1907,8 @@ class MeasureManager(QObject):
             return False
         if self._chart_unreadable is not None or self._stock_cannot_read_chart:
             return False        # stock chartread reads the chart the same way
+        if getattr(self, "_stock_cannot_follow_names", ""):
+            return False        # 4.3.94 R1: spaced names, the engine only
         return self._engine_fatal is not None or not self._engine_saw_event
 
     def _on_autosave_failed(self, ev: dict, on_line) -> None:
@@ -1982,6 +2015,8 @@ class MeasureManager(QObject):
             return False
         if self._chart_unreadable is not None or self._stock_cannot_read_chart:
             return False        # the resume would read the same chart
+        if getattr(self, "_stock_cannot_follow_names", ""):
+            return False        # 4.3.94 R1: spaced names, the engine only
         return self._engine_fatal is not None and self._engine_progress
 
     def _backup_partial_ti3(self, ti3: Path) -> None:

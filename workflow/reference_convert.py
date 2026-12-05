@@ -26,6 +26,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+
+from core.cgats_row import split_row
 from typing import Callable, Iterator
 
 from core.proc_text import run_text
@@ -1214,7 +1216,7 @@ def _xyz_scale_verdict(lines: "list[str]", fields: "list[str]",
     paper_y = None             # the lightest NO-INK patch
     seen = False
     for i in body:
-        parts = lines[i].split()
+        parts = split_row(lines[i])
         # ONE TOKEN PER FIELD, OR NOTHING IS DECIDED. Everything below works by
         # column POSITION, so a row that does not hold every column must stop
         # this dead rather than be indexed into (a short row) or have its
@@ -1261,7 +1263,7 @@ def _spectral_verdict(lines: "list[str]", fields: "list[str]",
     best_y = 0.0
     spec_peak = 0.0
     for i in body:
-        parts = lines[i].split()
+        parts = split_row(lines[i])
         try:
             vals = [float(parts[c]) for c in spec]
             y = float(parts[y_col])
@@ -1413,7 +1415,7 @@ def _rescale_xyz_columns(p: Path, lines: list, fields: list,
         return ""
     cols = [fields.index(f"XYZ_{c}") for c in "XYZ"]
     for i in body:
-        parts = lines[i].split()
+        parts = split_row(lines[i])
         for c in cols:
             parts[c] = f"{float(parts[c]) * 100.0:.6f}"
         lines[i] = " ".join(parts)

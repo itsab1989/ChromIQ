@@ -19,6 +19,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from core.text_io import read_text
+from core.cgats_row import split_row
 
 # Columns that are not device colorant channels.
 _NON_DEVICE = {"SAMPLE_ID", "SAMPLE_LOC", "INDEX", "SAMPLE_NAME"}
@@ -84,7 +85,7 @@ def read_ti1(path: str | Path) -> ColorTarget:
 
     patches: list[tuple[tuple[float, ...], tuple[float, float, float]]] = []
     for line in data_m.group(1).splitlines():
-        toks = line.split()
+        toks = split_row(line)
         if len(toks) < len(fields):
             continue
         dev = tuple(float(toks[i]) for i in dev_idx)

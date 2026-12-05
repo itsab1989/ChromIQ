@@ -28,6 +28,7 @@ import numpy as np
 
 from workflow.profile_engine.icc_writer import BRADFORD
 from core.text_io import read_text
+from core.cgats_row import split_row
 
 D50_XYZ100 = np.array([96.42, 100.0, 82.49])
 
@@ -340,7 +341,7 @@ def read_ti3(path: Path | str) -> Ti3Measurement:
         raise Ti3Error(f"{p.name}: not a CGATS measurement file "
                        "(missing DATA_FORMAT / DATA block).")
     fields = fm.group(1).split()
-    rows = [ln.split() for ln in dm.group(1).splitlines() if ln.strip()]
+    rows = [split_row(ln) for ln in dm.group(1).splitlines() if ln.strip()]
     if not rows:
         raise Ti3Error(f"{p.name}: the measurement table is empty.")
 

@@ -29,6 +29,7 @@ from enum import Enum
 from pathlib import Path
 
 from core.logger import get_logger
+from core.cgats_row import split_row
 
 log = get_logger(__name__)
 
@@ -205,7 +206,7 @@ def _padding_rows(path: "Path | str") -> int:
                     flags=re.MULTILINE)[0]
     n = 0
     for ln in body.splitlines():
-        fields = ln.split()
+        fields = split_row(ln)
         if fields and fields[0] == "0":
             n += 1
     return n
@@ -236,7 +237,7 @@ def padding_locations(path: "Path | str") -> "set[str]":
     ii = fields.index("SAMPLE_ID") if "SAMPLE_ID" in fields else 0
     body = re.split(r"^\s*END_DATA\s*$", parts[1], maxsplit=1,
                     flags=re.MULTILINE)[0]
-    rows = [ln.split() for ln in body.splitlines() if ln.strip()]
+    rows = [split_row(ln) for ln in body.splitlines() if ln.strip()]
     rows = [r for r in rows if len(r) > max(li, ii)]
     return {r[li].strip('"') for r in rows if r[ii].strip('"') == "0"}
 
@@ -280,7 +281,7 @@ def _engine_fill_up_rows(path: "Path | str", text: str, body: str) -> int:
     """
     if not _ENGINE_ORIGINATOR_RE.search(text):
         return 0
-    rows = [ln.split() for ln in body.splitlines() if ln.strip()]
+    rows = [split_row(ln) for ln in body.splitlines() if ln.strip()]
     if not rows:
         return 0
     try:
@@ -703,7 +704,7 @@ def drop_locations(ti3_path: "Path | str", locs) -> int:
     body = text[begin.end():end.start()]
     kept, dropped = [], 0
     for ln in body.splitlines(keepends=True):
-        f = ln.split()
+        f = split_row(ln)
         if len(f) > li and f[li].strip('"') in want:
             dropped += 1
             continue

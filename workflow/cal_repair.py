@@ -58,6 +58,7 @@ TABLE_TOLERANCE = 1e-5
 #: How far a device value may sit from the chart's before the chart counts
 #: as a different chart. Shared with the calibration-mode rules.
 from workflow.printer_calibration import DEVICE_TOLERANCE  # noqa: E402
+from core.cgats_row import split_row
 
 _HEADER_RE = re.compile(r"^(CTI1|CTI2|CTI3|CAL)[ \t]*\r?$", re.M)
 
@@ -137,7 +138,7 @@ def _parse_table(block: str) -> "_Table | None":
     if not (fm and dm):
         return None
     fields = fm.group(1).split()
-    rows = [ln.split() for ln in dm.group(1).splitlines() if ln.strip()]
+    rows = [split_row(ln) for ln in dm.group(1).splitlines() if ln.strip()]
     return _Table(fields, rows)
 
 

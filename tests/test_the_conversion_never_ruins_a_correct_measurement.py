@@ -460,3 +460,38 @@ def test_no_verdict_is_a_third_answer_and_not_a_false(tmp_path):
 
     faulty = ti3(BRIGHT, cie=True, cie_scale=0.01)
     assert _xyz_scale_verdict(*_table(faulty))[0] is True
+
+
+# ---------------------------------------------------------------------------
+# 4.3.94 (crismi2, #129; review S2): our own chart's names, with a space
+# ---------------------------------------------------------------------------
+
+def _spaced(text: str) -> str:
+    """The same file with every patch name given a space, as txt2ti3 writes the names of a
+    ChromIQ chart built with a Strip pattern like " ,0-9,@-9": quoted, kept whole."""
+    import re
+    return re.sub(r'"A(\d+)"', r'"0 \1"', text)
+
+
+def test_an_export_on_the_0_1_scale_with_spaced_names_is_still_found_and_repaired(tmp_path):
+    """Before, each row held one token too many, the verdict gave up (None) and the hundredfold
+    repair, and the warning on a file already on disk, silently did not happen."""
+    p = _write(tmp_path, _spaced(ti3(BRIGHT, cie=True, cie_scale=0.01)))
+    assert '"0 1"' in p.read_text(encoding="utf-8")
+    assert cie_columns_are_unscaled(p) is True            # the warning on a file on disk
+    assert "0..1 scale" in repair_converted_cie(p, _ARGYLL)
+    text = p.read_text(encoding="utf-8")
+    assert '"0 1"' in text and '"0 4"' in text             # the names kept whole
+    assert cie_columns_are_unscaled(p) is False
+    lines, fields, body = _table(text)
+    y = fields.index("XYZ_Y")
+    from core.cgats_row import split_row
+    assert abs(float(split_row(lines[body[0]])[y]) - 88.0) < 1e-3
+
+
+def test_a_correct_export_with_spaced_names_is_left_alone(tmp_path):
+    p = _write(tmp_path, _spaced(ti3(BRIGHT, cie=True)))
+    before = _sha(p)
+    assert cie_columns_are_unscaled(p) is False
+    assert repair_converted_cie(p, _ARGYLL) == ""
+    assert _sha(p) == before

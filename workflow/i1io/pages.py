@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core.logger import get_logger
+from core.cgats_row import split_row
 
 log = get_logger(__name__)
 
@@ -446,7 +447,7 @@ def _chart_order(chart_ti2) -> "list[str]":
     if t is None or "SAMPLE_ID" not in t[0]:
         return []
     i = t[0].index("SAMPLE_ID")
-    return [ln.split()[i].strip('"') for ln in t[1]]
+    return [split_row(ln)[i].strip('"') for ln in t[1]]
 
 
 _DROP_KEYS = (PAGE_KEYWORD, SOURCE_KEYWORD, DEVICE_KEYWORD,
@@ -496,7 +497,7 @@ def merge_pages(run, chart_ti2, out_ti3, staged=None) -> int:
             return 0
         si = flds.index("SAMPLE_ID")
         for ln in rows:
-            sid = ln.split()[si].strip('"')
+            sid = split_row(ln)[si].strip('"')
             if sid in rows_by_id:
                 return 0
             rows_by_id[sid] = ln

@@ -6875,6 +6875,78 @@ M_CHART_LOCATIONS_UNREADABLE = _m(
     "strips and 0-9,@-9,@-9;1-999 for patches) and print it again.",
     approved=False)
 
+# --- PROPOSED: a patch name the engine cannot go to (4.3.94) ----------------
+#: Review of 4.3.94 (S1): ChromIQ's chart-reading engine, which also reads for
+#: the i1iO table, keeps a patch name it is asked to go to in 16 bytes, so a
+#: longer name is cut and a jump can land on another patch. Checked before any
+#: reader starts (`alphix.location_name_facts`): the i1iO table always, a hand
+#: measurement when the engine reads it. {name} is the first such name, {limit}
+#: the longest that works.
+M_CHART_NAME_TOO_LONG = _m(
+    "M-CHART-NAME-TOO-LONG",
+    "A patch name on this chart is too long",
+    "The patch name “{name}” on this chart is longer than {limit} characters. "
+    "A letter with an accent, such as é, and most signs that are not plain "
+    "English letters or digits count as two or more. "
+    "ChromIQ's chart-reading engine, which also measures for the i1iO table, "
+    "can only go to patch names of up to {limit} characters, so it could land "
+    "on the wrong patch. So ChromIQ has not started a measurement, and nothing "
+    "has been changed.\n\n"
+    "To measure this chart, generate it again with shorter strip and patch "
+    "patterns (the defaults are A-Z, A-Z for strips and 0-9,@-9,@-9;1-999 for "
+    "patches) and print it again.",
+    approved=False)
+
+# --- PROPOSED: patch names with a space, read by hand (4.3.94) --------------
+#: crismi2, #129: a Strip or Patch pattern with a space makes names like
+#: "0 22". ChromIQ's chart-reading engine reads them whole patch by patch;
+#: strip by strip, the strip labels end in a space that the hand path does not
+#: keep (review of 4.3.94, S3), and how ArgyllCMS chartread's prompts are
+#: followed with such names is not proven. Checked before any reader starts.
+#: {name} is the first name with a space.
+M_CHART_NAMES_SPACED_HAND = _m(
+    "M-CHART-NAMES-SPACED-HAND",
+    "Measure this chart patch by patch",
+    "The patch names on this chart contain a space (for example “{name}”). "
+    "By hand, ChromIQ can measure such a chart only patch by patch with "
+    "ChromIQ's own chart-reading engine, which takes every name as a whole. "
+    "Read strip by strip, or with ArgyllCMS chartread, the readings could be "
+    "filed under the wrong patches. So ChromIQ has not started a measurement, "
+    "and nothing has been changed.\n\n"
+    "To measure it, tick “Patch-by-patch mode (-p)” and turn on “ChromIQ "
+    "chart-reading engine” in Preferences → Measurement. Or generate the chart "
+    "again with strip and patch patterns without a space (the defaults are "
+    "A-Z, A-Z for strips and 0-9,@-9,@-9;1-999 for patches) and print it again. "
+    "If the engine is already switched on and you still see this, it is not "
+    "available on this system, so generating the chart again is the way to "
+    "measure it.",
+    approved=False)
+
+# --- PROPOSED: that chart's engine run ended, and stock is never tried ------
+#: 4.3.94, re-review R1: a chart with spaced patch names is started by hand
+#: only patch by patch with the engine (M-CHART-NAMES-SPACED-HAND). When the
+#: engine stops, none of the three fallbacks to ArgyllCMS chartread is made
+#: (`MeasureParams.stock_cannot_follow_names`); the engine's autosave keeps
+#: every patch already read. The log and the status line, as
+#: M-CHART-LEGACY-ENDED. {name} is the first name with a space, {reason} the
+#: engine's own sentence.
+M_CHART_NAMES_SPACED_ENDED = _m(
+    "M-CHART-NAMES-SPACED-ENDED",
+    "The measurement stopped",
+    "Reading this chart has stopped before it finished.\n\n"
+    "The patch names on this chart contain a space (for example “{name}”). "
+    "Only ChromIQ's own chart-reading engine, reading patch by patch, can "
+    "follow such names. With ArgyllCMS chartread the readings could be filed "
+    "under the wrong patches, so ChromIQ has not switched to it.\n\n"
+    "Nothing you have already measured is lost: every patch that was read is "
+    "on disk. To carry on with the engine, tick “Refine / resume existing "
+    "measurement (-r)” and press Start again. If the engine keeps stopping, "
+    "generate the chart again with strip and patch patterns without a space "
+    "(the defaults are A-Z, A-Z for strips and 0-9,@-9,@-9;1-999 for patches) "
+    "and print it again.\n\n"
+    "What went wrong: {reason}",
+    approved=False)
+
 # --- PROPOSED: a sheet only ChromIQ's engine can read, on stock chartread ----
 #: Knut, #182 5965589190 Q2: a sheet printed with ChromIQ's labels from
 #: before 4.3.3-beta.7 is read by ChromIQ's own engine as printed, and a user
@@ -17383,7 +17455,8 @@ CATALOGUE = {m.id: m for m in (
     M_REFINE_VERIFY_DONE_PATCHES,
     M_REFINE_DONE_NEXT, M_REFINE_DONE_NEXT_PATCHES,
     M_ENGINE_FELL_BACK,
-    M_CHART_PATTERN_REFUSED, M_CHART_LOCATIONS_UNREADABLE,
+    M_CHART_PATTERN_REFUSED, M_CHART_LOCATIONS_UNREADABLE, M_CHART_NAME_TOO_LONG,
+    M_CHART_NAMES_SPACED_HAND, M_CHART_NAMES_SPACED_ENDED,
     M_CHART_LEGACY_STOCK, M_CHART_LEGACY_ENDED,
     M_AUTOSAVE_NOT_SAVED,
     M_BUILD_ENGINE_FALLBACK, M_QUIT_DURING_BUILD,
