@@ -939,6 +939,10 @@ AWAITING_APPROVAL: "set[str]" = {
                                  # any reader starts. Our words, waiting here.
                                  "M-CHART-PATTERN-REFUSED",
                                  "M-CHART-LOCATIONS-UNREADABLE",
+                                 # 4.3.94 (crismi2 #129, review S1 and S3):
+                                 # patch names the reader cannot follow.
+                                 "M-CHART-NAME-TOO-LONG",
+                                 "M-CHART-NAMES-SPACED-HAND",
                                  # …and Knut's Q2 (#182 5965589190): a sheet
                                  # printed with ChromIQ's old labels is read by
                                  # the engine; stock chartread users are told.

@@ -494,7 +494,9 @@ def read_ti3_spectra(path: Path) -> "tuple[list[float], dict]":
         elif mode == "d" and s:
             # 4.3.94 (crismi2, #129): a quoted patch name is ONE field ("0 22"), as the
             # helper's CGATS reader takes it; the same rule as core.cgats_row.split_row, kept
-            # here because this module reaches ChromIQ only for the helper's path
+            # here because this module reaches ChromIQ only for the helper's path. An empty
+            # quoted value ("") is now one empty field; the old quote-to-space split dropped it
+            # and read every later column one place along (review of 4.3.94, N4)
             vals = [v.strip('"') for v in _CGATS_FIELD.findall(s)]
             if len(vals) < len(fields):
                 continue

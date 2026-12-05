@@ -533,3 +533,34 @@ def chart_locations_problem(ti2: "str | Path") -> "str | None":
             return tr("“{a}” and “{b}” would be read as the same patch").format(a=seen[o], b=loc)
         seen[o] = loc
     return None
+
+
+#: The longest patch name ChromIQ's measuring engine (the helper, which also reads for the
+#: i1iO table) can jump to: its goto label buffers hold 16 bytes with the terminator
+#: (``chromiq_json.c`` ``gl[16]``, ``cq_goto_label[16]``; ``chromiq_chartread.c``
+#: ``cq_goto_target[16]``). A longer name is cut to its first 15 bytes and a jump can land on
+#: another patch whose name is exactly that beginning (review of 4.3.94, S1).
+ENGINE_NAME_MAX_BYTES = 15
+
+
+@dataclass(frozen=True)
+class NameFacts:
+    """What the patch names of a chart mean for the readers (4.3.94, crismi2 #129)."""
+    spaced: str = ""          # the first name with a space in it ("" when none)
+    too_long: str = ""        # the first name longer than ENGINE_NAME_MAX_BYTES ("" when none)
+
+
+def location_name_facts(ti2: "str | Path") -> NameFacts:
+    """The first patch name with whitespace in it and the first one the engine cannot jump to,
+    from the chart's own ``SAMPLE_LOC`` values (read as ArgyllCMS reads them, a quoted name
+    whole). Empty facts when the chart cannot be read: other guards say that."""
+    from core.text_io import read_text
+    from .labels import read_chart_text
+    try:
+        _kw, locs = read_chart_text(read_text(Path(ti2), lenient=True))
+    except Exception:          # noqa: BLE001 - unreadable is another guard's job
+        return NameFacts()
+    spaced = next((loc for loc in locs if any(c.isspace() for c in loc)), "")
+    too_long = next((loc for loc in locs
+                     if len(loc.encode("utf-8")) > ENGINE_NAME_MAX_BYTES), "")
+    return NameFacts(spaced, too_long)

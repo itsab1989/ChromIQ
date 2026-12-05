@@ -614,8 +614,8 @@ def _one_device_value_for_all(ti3: Path, chart_ti2: Path) -> "bool | None":
           if f.startswith(("RGB_", "CMYK_"))]
     if not di:
         return False
-    vals = {tuple(split_row(ln)[i] for i in di if i < len(split_row(ln)))
-            for ln in rows}
+    split = [split_row(ln) for ln in rows]          # once per row (review of 4.3.94, N3)
+    vals = {tuple(parts[i] for i in di if i < len(parts)) for parts in split}
     if len(vals) != 1 or not rows:
         return False
     c = table(chart_ti2)
@@ -624,8 +624,8 @@ def _one_device_value_for_all(ti3: Path, chart_ti2: Path) -> "bool | None":
     cf, cr = c
     ci = [i for i, f in enumerate(cf) if f.startswith(("RGB_", "CMYK_"))]
     try:
-        chart_vals = {tuple(round(float(split_row(ln)[i]), 2) for i in ci)
-                      for ln in cr}
+        chart_vals = {tuple(round(float(parts[i]), 2) for i in ci)
+                      for parts in (split_row(ln) for ln in cr)}
         mine = tuple(round(float(v), 2) for v in next(iter(vals)))
     except (ValueError, IndexError):
         return True

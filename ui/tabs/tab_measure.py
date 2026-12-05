@@ -7937,6 +7937,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return True
         if self._blocked_by_new_run() or self._blocked_by_missing_chart_file():
             return True
+        # 4.3.94 (review S1): a patch name longer than the engine can go to; the table always
+        # reads through ChromIQ's engine. Before the window: nothing is opened or written.
+        if self._blocked_by_patch_names(chart, table=True):
+            return True
         # THE HAND PATH'S GUARDS THAT MATTER FOR THE TABLE (review 10, M-5).
         # #211: the job resumes and adopts by SAMPLE_LOC and attaches the
         # chart's device values, so a partial measurement laid out for an
@@ -10630,6 +10634,55 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._chart_unreadable_window(detail)
         return True
 
+    def _blocked_by_patch_names(self, chart=None, *, table: bool = False) -> bool:
+        """True, and the reason shown, when the chart's patch names are ones the
+        reader about to start cannot follow (4.3.94, crismi2 #129; review S1, S3).
+
+        * A name longer than ``alphix.ENGINE_NAME_MAX_BYTES``: ChromIQ's
+          chart-reading engine keeps a name it goes to in 16 bytes, so a jump
+          could land on another patch (M-CHART-NAME-TOO-LONG). The i1iO table
+          always reads through the engine; a hand read only when the engine
+          reads it. ArgyllCMS chartread has no such limit.
+        * A name with a space, by hand: only patch by patch with the engine,
+          which takes every name whole (M-CHART-NAMES-SPACED-HAND). Strip by
+          strip the strip labels end in a space the hand path does not keep;
+          the table reads such charts as they are.
+
+        Charts without such names pass unchanged: nothing else is read.
+        """
+        if chart is None:
+            if not self._ti1_path:
+                return False
+            chart = self._chart_file_for(self._ti1_path)
+        try:
+            from workflow.layout_engine.alphix import (ENGINE_NAME_MAX_BYTES,
+                                                       location_name_facts)
+            facts = location_name_facts(chart)
+        except Exception:      # noqa: BLE001 - never block a read on this check
+            log.debug("could not check the chart's patch names", exc_info=True)
+            return False
+        if not facts.spaced and not facts.too_long:
+            return False
+        engine = table
+        if not table:
+            try:
+                from workflow import chartread_engine
+                engine = self._engine_selected() and chartread_engine.is_available()
+            except Exception:      # noqa: BLE001
+                engine = False
+        from workflow import measurement_messages as M
+        if facts.too_long and engine:
+            title, body = M.M_CHART_NAME_TOO_LONG.render(
+                name=facts.too_long, limit=ENGINE_NAME_MAX_BYTES)
+        elif facts.spaced and not table and not (engine and self._is_pbp_checked()):
+            title, body = M.M_CHART_NAMES_SPACED_HAND.render(name=facts.spaced)
+        else:
+            return False
+        self._log.appendPlainText(f"[{title}]\n{body}")
+        self._log.ensureCursorVisible()
+        self._say_on_screen(title, body)
+        return True
+
     def _starts_a_refinement(self, params) -> bool:
         """Whether this start re-reads a FINISHED measurement of a run that
         already has a profile: guided refinement from Check & Refine, or the
@@ -11167,6 +11220,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # …and when the chart's own locations do not fit its strip and patch
         # patterns, which no reader can measure (forum report, 2026-10-03).
         if self._blocked_by_unreadable_locations():
+            return
+        # …and when its patch names are ones this reader cannot follow: a name
+        # with a space read strip by strip or by ArgyllCMS chartread, or one
+        # longer than ChromIQ's engine can go to (4.3.94, crismi2 #129).
+        if self._blocked_by_patch_names():
             return
         # …and stop here when the chart names an instrument ArgyllCMS cannot
         # use. The CR30 check comes FIRST: "CR30" is a name ChromIQ knows, so
