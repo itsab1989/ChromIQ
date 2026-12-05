@@ -67,10 +67,8 @@ settings migration, i18n, the message catalogue, the specifications).
   timing, so it is deterministic. Re-make the snapshot from a FULL gate run
   with `--junitxml=full.xml`: `python scripts/gate_tier.py --snapshot full.xml
   --measured "<date, machine, count, wall>"`.
-* **A release** still takes the three consecutive green `--runslow` gates
-  below. When `gate_tier.py` says FULL, at least one of them is a FULL gate
-  (`--runslow --runengine`) on the same tree. Whether all three must then be
-  FULL is Basti's call and has not been made (2026-11-11).
+* **A release** takes ONE green gate on the final tree (see below). When
+  `gate_tier.py` says FULL, that gate is a FULL gate (`--runslow --runengine`).
 * `.github/workflows/tests.yml` has an `engine` input, **off by default**.
 * The FULL gate collects exactly what `--runslow` collected before the tier
   existed: 32,125 ids on a27a3a0ad and on this branch, identical sets.
@@ -103,13 +101,14 @@ is the next lever if the gate must go well under 10 minutes.
 The suite is two-tiered: ~20 heavy end-to-end profile-build tests carry
 `@pytest.mark.slow` and are skipped by a plain `pytest` run; `--runslow`
 includes them. **Any merge decision requires a green `--runslow` run** — the
-everyday tier alone is not a gate. **A RELEASE (beta or stable) requires THREE
-CONSECUTIVE green `--runslow` gates on the final, version-bumped tree**, each
+everyday tier alone is not a gate. **A RELEASE (beta or stable) requires ONE green
+gate on the final, version-bumped tree** (FULL when `gate_tier.py` says so):
 `N passed` with no `failed`, exit 0 read from pytest itself (not through a
-pipe), and no source edit in between. This was the practice for months ("and
-then the three gates") but the text above said one; Basti asked on 2026-10-02
-whether it still held. One green run can hide an intermittent worker crash;
-three in a row is what this project has trusted.
+pipe), and no source edit while it runs. Basti, 2026-12-05 (4.3.94): *"i feel
+lately you have only done one gate per release which is enough for me"*. It
+was three consecutive gates before, because one green run can hide an
+intermittent worker crash; the crash banner and the watchdogs below now turn
+such a crash red. A red gate is never waved off: find the cause, fix, re-run.
 
 **THE SUITE PAINTS THROUGH FUSION, BECAUSE THE APP DOES.** `main.py:147` runs
 `app.setStyle(WinButtonLayoutStyle("Fusion"))` before it builds a window, on
