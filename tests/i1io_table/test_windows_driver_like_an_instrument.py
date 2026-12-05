@@ -260,7 +260,7 @@ def test_with_only_the_table_the_window_does_not_call_it_a_colorimeter(
     with ModalDriver(look_then_close) as drv:
         dialog._show_usb_installer()
     said = drv.text_of(0)
-    assert "Connected colorimeter" not in said
+    assert "Connected colorimeter" not in said and "Connected instrument" not in said
     assert "so ArgyllCMS can talk to it" not in said
     assert "Connected table:" in said and "X-Rite i1iO 2 table: driver not installed" in said
     assert "ChromIQ drives the table itself" in said
@@ -335,7 +335,35 @@ def test_beta_off_the_window_is_byte_identical_to_4_3_45(
     got = json.loads(json.dumps({"asked": asked, "installed": installed, "seen": drv.seen}))
     golden = json.loads((Path(__file__).resolve().parents[1] / "data"
                          / "instrument_drivers_beta_off_4_3_45.json").read_text(encoding="utf-8"))
-    assert got == golden[f"{case}__{press}"]
+    want = golden[f"{case}__{press}"]
+    want["seen"] = [[s[0]] + [_with_4_3_94_texts(t) for t in s[1:]] for s in want["seen"]]
+    assert got == want
+
+
+#: The publisher sentence as the window's plain text shows it (4.3.94).
+_PUBLISHER = (
+    " That prompt names the program wdi_simple.exe and shows its publisher as Unknown. That is "
+    "expected for this installer: wdi-simple is the small driver installer from libwdi, the "
+    "same tooling ArgyllCMS's own driver installer is built on, and its program file is "
+    "not signed with a publisher certificate, so Windows cannot show who made it. This is about "
+    "the installer program only; the driver it installs is signed, as described below.")
+
+
+def _with_4_3_94_texts(text: str) -> str:
+    """The 4.3.45 recording with the ONLY text changes made since, and nothing else (the real
+    Windows driver test of 2026-12-05): "colorimeter" became "instrument", and the paragraph
+    that runs the installer says what Windows' permission prompt shows (publisher Unknown)."""
+    for old, new in (
+            ("Connected colorimeter", "Connected instrument"),
+            ("No colorimeter detected.Make sure your device is plugged in",
+             "No instrument detected.Make sure your instrument is plugged in"),
+            ("Click Yes to continue.Only the instruments",
+             "Click Yes to continue." + _PUBLISHER + "Only the instruments"),
+            ("to run the installer again.Besides",
+             "to run the installer again.A Windows security prompt will appear. Click Yes to "
+             "continue." + _PUBLISHER + "Besides")):
+        text = text.replace(old, new)
+    return text
 
 
 def test_the_x64_build_on_an_arm64_pc_is_not_offered_an_install_for_the_table(

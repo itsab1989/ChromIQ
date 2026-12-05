@@ -286,6 +286,35 @@ def _cr30_zadig_warning() -> str:
 # deleting the certificate afterwards leaves the driver working — is written as
 # what we expect, and the last paragraph says so in as many words.
 
+def usb_unknown_publisher_sentence() -> str:
+    """What Windows' permission prompt shows when ChromIQ's driver installer starts.
+
+    MEASURED on Windows 11 (the i1Studio test in the VM, 2026-12-05, photo
+    13_uac_install_before.png): the prompt names `wdi_simple.exe` and says
+    "Publisher: Unknown" on a yellow band. A careful user stops there, and is
+    right to. So the window says before the click what they will see and why,
+    and claims no more than the fact: the program file carries no publisher
+    signature, so Windows cannot name who made it. It is NOT about the driver,
+    which is signed (the certificate paragraph says how), and the sentence keeps
+    the two apart.
+    """
+    return tr(
+        "That prompt names the program <b>wdi_simple.exe</b> and shows its "
+        "publisher as <b>Unknown</b>. That is expected for this installer: "
+        "wdi-simple is the small driver installer from libwdi, the same "
+        "tooling ArgyllCMS's own driver installer is built on, and its "
+        "program file is not signed with a publisher certificate, so Windows "
+        "cannot show who made it. This is about the installer program only; "
+        "the driver it installs is signed, as described below.")
+
+
+def usb_unknown_publisher_line() -> str:
+    """The same sentence for the paragraph that offers to run the installer again."""
+    return "<br><br>" + tr(
+        "A Windows security prompt will appear. Click Yes to continue.") \
+        + " " + usb_unknown_publisher_sentence()
+
+
 def usb_certificate_notice_line() -> str:
     """The paragraph the user reads BEFORE the driver is installed.
 
@@ -369,8 +398,8 @@ def usb_certificate_details_text() -> str:
              "second; a different instrument gets its own.<br><br>"
              "<b>It stays behind.</b> Removing the driver later does not "
              "remove the certificate, and it stops being valid at the start of "
-             "2029. If you want it gone sooner, the steps are at the end of "
-             "this window. We have not tested removing it from a working "
+             "2029. If you want it gone sooner, the steps are under <b>How to "
+             "remove it</b> below. We have not tested removing it from a working "
              "instrument, so we can tell you what we expect (that the "
              "instrument keeps working), but not that we have proved it.")
         + "<br><br>"
@@ -413,6 +442,8 @@ def usb_certificate_details_text() -> str:
              "install again installs the driver, and its certificate, from the "
              "start.")
         + "<br><br>"
+        + usb_driver_way_back_text()
+        + "<br><br>"
         + tr("<b>What was measured, and what was not.</b> This was measured on "
              "Windows 11 on ARM64, installing the libusb-win32 driver (the "
              "only driver ChromIQ installs) for one instrument. It is how the "
@@ -421,6 +452,43 @@ def usb_certificate_details_text() -> str:
              "and restarting was not tested, which is why the paragraph above "
              "says what we expect rather than what we have proved.")
     )
+
+
+def usb_driver_way_back_text() -> str:
+    """The way back to the driver the instrument had before (`What this changes…`).
+
+    MEASURED on Windows 11 (German) in the VM, 2026-12-05, with an i1Studio that
+    had no driver before ChromIQ's: after the install Device Manager lists it
+    under "libusb-win32 devices"; Roll Back Driver ("Vorheriger Treiber") is
+    greyed out (photo 20); Uninstall device with the box ticked ("Es wird
+    versucht, den Treiber für dieses Gerät zu entfernen.", English Windows 11:
+    "Attempt to remove the driver for this device.", photo 21) and a scan for
+    hardware changes left it under Other devices without a driver (Code 28,
+    photo 22), as it was before; ChromIQ then said "driver not installed". The
+    case with an earlier driver (X-Rite's) is NOT measured and is said as what
+    we expect. The opening is worded as the i1iSis and table sections' way back.
+    """
+    return tr(
+        "<b>The way back to the driver your instrument had before.</b> Open "
+        "Device Manager (right-click the Start button and choose Device Manager, "
+        "or Control Panel > Hardware and Sound > Device Manager) and find your "
+        "instrument in the list; with this driver it is under <i>libusb-win32 "
+        "devices</i>.<br>"
+        "&nbsp;&nbsp;1. Right-click the instrument and choose <b>Uninstall "
+        "device</b><br>"
+        "&nbsp;&nbsp;2. Tick <b>Attempt to remove the driver for this "
+        "device</b> (on some versions of Windows: <b>Delete the driver software "
+        "for this device</b>) and click <b>Uninstall</b><br>"
+        "&nbsp;&nbsp;3. Choose <b>Action > Scan for hardware changes</b>, or "
+        "unplug the instrument and plug it in again<br>"
+        "If your instrument had no driver before, it is then listed under "
+        "<i>Other devices</i> without a driver again, as it was before; that is "
+        "what we saw on Windows 11. If it had another driver before, for example "
+        "X-Rite's, we expect Windows to give it that driver again, as long as "
+        "that driver is still on the computer; we have not tested that case. "
+        "<b>Roll Back Driver</b> on the instrument's Driver tab is greyed out "
+        "when the instrument had no driver before, so it is no help here. The "
+        "certificate described above stays either way.")
 
 
 def usb_shows_certificate_details(devices, wdi_available: bool) -> bool:
@@ -499,8 +567,11 @@ def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]"
             # section; it is called "Check again" now. Naming it through
             # `_label_check_again()` rather than in the sentence is what keeps
             # that true in German as well as in English.
-            tr("<b>No colorimeter detected.</b><br><br>"
-               "Make sure your device is plugged in via USB, "
+            # "instrument", not "colorimeter" (the Windows driver test of 2026-12-05): this
+            # half lists spectrophotometers too, and the section is "Instruments that
+            # ArgyllCMS reads over USB".
+            tr("<b>No instrument detected.</b><br><br>"
+               "Make sure your instrument is plugged in via USB, "
                "then click <b>{check_again}</b>.").format(
                    check_again=_label_check_again()),
             None,
@@ -552,7 +623,9 @@ def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]"
             tr("The driver is already installed for the devices above. "
                "If ChromIQ or Argyll still can't open your instrument, click "
                "<b>{button}</b> to run the installer again.")
-        ).format(button=btn_label) + usb_certificate_notice_line()
+        ).format(button=btn_label) \
+            + (usb_unknown_publisher_line() if wdi_available else "") \
+            + usb_certificate_notice_line()
     elif wdi_available:
         # "click Yes" is the Windows permission prompt's button, and Windows
         # IS translated — German Windows says "Ja". It belongs inside the key,
@@ -615,7 +688,7 @@ def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]"
         action_text = tr(
             "Click <b>{button}</b> and ChromIQ will install the USB driver "
             "your instrument needs, so ArgyllCMS can talk to it. A Windows "
-            "security prompt will appear. Click Yes to continue.<br><br>"
+            "security prompt will appear. Click Yes to continue.{publisher}<br><br>"
             "<i>Only the instruments marked <b>{state}</b> above are touched. "
             "If Windows already shows one of them a driver, this replaces that "
             "driver; no other device is changed. Earlier versions of ChromIQ "
@@ -627,7 +700,9 @@ def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]"
             "ArgyllCMS reads instruments through. It is signed, so Windows "
             "needs no special mode, and it works on x64 and ARM64.</i>"
         ).format(button=_label_install_driver(),
-                 state=tr("driver not installed")) + usb_certificate_notice_line()
+                 state=tr("driver not installed"),
+                 publisher=" " + usb_unknown_publisher_sentence()) \
+            + usb_certificate_notice_line()
         btn_label = _label_install_driver()
     else:
         # STEP 3 SAID WinUSB, AND WinUSB IS THE ONE DRIVER THAT CANNOT WORK.
@@ -657,7 +732,7 @@ def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]"
             "Click <b>{button}</b> and ChromIQ will launch <b>Zadig</b>, a free "
             "USB driver tool. In Zadig:<br>"
             "&nbsp;&nbsp;1. Click <b>Options → List All Devices</b><br>"
-            "&nbsp;&nbsp;2. Find your colorimeter in the dropdown<br>"
+            "&nbsp;&nbsp;2. Find your instrument in the dropdown<br>"
             "&nbsp;&nbsp;3. Select <b>libusb-win32</b> as the driver and click "
             "<b>Install Driver</b>"
         ).format(button=_label_open_zadig()) + _cr30_zadig_warning() \
@@ -665,8 +740,8 @@ def usb_installer_text(devices, wdi_available: bool) -> "tuple[str, str | None]"
         btn_label = _label_open_zadig()
 
     msg_text = (
-        (tr("<b>Connected colorimeter:</b><br>") if len(lines) == 1
-         else tr("<b>Connected colorimeters:</b><br>"))
+        (tr("<b>Connected instrument:</b><br>") if len(lines) == 1
+         else tr("<b>Connected instruments:</b><br>"))
         + "<br>".join(lines)
         + "<br><br>"
         + action_text
@@ -1140,7 +1215,9 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
 
     if zadig_status == "launched":
         return (
-            tr("Zadig is open. Select your colorimeter, choose libusb-win32, "
+            # "instrument", as everywhere else in this window (the Windows driver test of
+            # 2026-12-05): Zadig lists spectrophotometers and tables too.
+            tr("Zadig is open. Select your instrument, choose libusb-win32, "
                "then click Install Driver.") + _cr30_zadig_warning(),
             False,
         )
@@ -1149,7 +1226,7 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
             tr("Zadig isn't bundled with this build, so its download page "
                "has been opened in your browser.<br>"
                "Download and run <b>Zadig</b>, then: Options → List All Devices → "
-               "select your colorimeter → choose libusb-win32 → Install Driver."
+               "select your instrument → choose libusb-win32 → Install Driver."
                ) + _cr30_zadig_warning(),
             False,
         )
@@ -1169,7 +1246,7 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
         tr("Could not open Zadig or its download page. Visit "
            "<b>{url}</b> manually, or try running ChromIQ "
            "as Administrator.<br>Then, in Zadig: Options → List All Devices → "
-           "select your colorimeter → choose libusb-win32 → Install Driver."
+           "select your instrument → choose libusb-win32 → Install Driver."
            ).format(url=ZADIG_SITE)
         + _cr30_zadig_warning(),
         False,

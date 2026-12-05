@@ -52,8 +52,8 @@ SPYDER = "Datacolor SpyderX"
 def test_nothing_attached_asks_for_a_cable_and_offers_no_primary_button():
     msg, btn = sd.usb_installer_text([], wdi_available=True)
     assert msg == (
-        "<b>No colorimeter detected.</b><br><br>"
-        "Make sure your device is plugged in via USB, "
+        "<b>No instrument detected.</b><br><br>"
+        "Make sure your instrument is plugged in via USB, "
         "then click <b>Check again</b>."
     )
     assert btn is None, "there is nothing to install for, so no primary button"
@@ -102,12 +102,20 @@ def test_one_device_without_a_driver_and_wdi_simple_present():
     """
     msg, btn = sd.usb_installer_text([dev(I1PRO, False)], wdi_available=True)
     assert msg == (
-        "<b>Connected colorimeter:</b><br>"
+        "<b>Connected instrument:</b><br>"
         f"&nbsp;&nbsp;• {I1PRO} — <i>driver not installed</i>"
         "<br><br>"
         "Click <b>Install Driver</b> and ChromIQ will install the USB driver "
         "your instrument needs, so ArgyllCMS can talk to it. A Windows "
-        "security prompt will appear. Click Yes to continue.<br><br>"
+        "security prompt will appear. Click Yes to continue. "
+        # 4.3.94 (the real Windows driver test, 2026-12-05): what the prompt shows
+        "That prompt names the program <b>wdi_simple.exe</b> and shows its "
+        "publisher as <b>Unknown</b>. That is expected for this installer: "
+        "wdi-simple is the small driver installer from libwdi, the same "
+        "tooling ArgyllCMS's own driver installer is built on, and its "
+        "program file is not signed with a publisher certificate, so Windows "
+        "cannot show who made it. This is about the installer program only; "
+        "the driver it installs is signed, as described below.<br><br>"
         "<i>Only the instruments marked <b>driver not installed</b> above "
         "are touched. If Windows already shows one of them a driver, this "
         "replaces that driver; no other device is changed. Earlier "
@@ -147,13 +155,13 @@ def test_one_device_without_a_driver_and_wdi_simple_present():
 def test_one_device_without_a_driver_and_no_wdi_simple_falls_back_to_zadig():
     msg, btn = sd.usb_installer_text([dev(I1PRO, False)], wdi_available=False)
     assert msg == (
-        "<b>Connected colorimeter:</b><br>"
+        "<b>Connected instrument:</b><br>"
         f"&nbsp;&nbsp;• {I1PRO} — <i>driver not installed</i>"
         "<br><br>"
         "Click <b>Open Zadig</b> and ChromIQ will launch <b>Zadig</b>, a free "
         "USB driver tool. In Zadig:<br>"
         "&nbsp;&nbsp;1. Click <b>Options → List All Devices</b><br>"
-        "&nbsp;&nbsp;2. Find your colorimeter in the dropdown<br>"
+        "&nbsp;&nbsp;2. Find your instrument in the dropdown<br>"
         "&nbsp;&nbsp;3. Select <b>libusb-win32</b> as the driver and click "
         "<b>Install Driver</b>"
         "<br><br><b>If you own a CR30:</b> do not pick the USB-serial "
@@ -194,12 +202,13 @@ def test_one_device_that_already_works_offers_a_repair_not_an_install():
     """
     msg, btn = sd.usb_installer_text([dev(I1PRO, True)], wdi_available=True)
     assert msg == (
-        "<b>Connected colorimeter:</b><br>"
+        "<b>Connected instrument:</b><br>"
         f"&nbsp;&nbsp;• {I1PRO} — <i>driver installed ✓</i>"
         "<br><br>"
         "The driver is already installed for the device above. "
         "If ChromIQ or Argyll still can't open your instrument, click "
         "<b>Reinstall Driver</b> to run the installer again."
+        + sd.usb_unknown_publisher_line()
         # AND THE CERTIFICATE PARAGRAPH, WHICH THIS BRANCH DID NOT CARRY.
         # `Reinstall Driver` runs `install_winusb` over every detected device
         # and libwdi mints a fresh certificate on every run, so the repair path
@@ -215,13 +224,14 @@ def test_two_working_devices_switch_every_word_to_the_plural():
     msg, btn = sd.usb_installer_text(
         [dev(I1PRO, True), dev(SPYDER, True)], wdi_available=True)
     assert msg == (
-        "<b>Connected colorimeters:</b><br>"
+        "<b>Connected instruments:</b><br>"
         f"&nbsp;&nbsp;• {I1PRO} — <i>driver installed ✓</i><br>"
         f"&nbsp;&nbsp;• {SPYDER} — <i>driver installed ✓</i>"
         "<br><br>"
         "The driver is already installed for the devices above. "
         "If ChromIQ or Argyll still can't open your instrument, click "
         "<b>Reinstall Driver</b> to run the installer again."
+        + sd.usb_unknown_publisher_line()
         + sd.usb_certificate_notice_line()
     )
     assert btn == "Reinstall Driver"
@@ -231,7 +241,7 @@ def test_a_mixed_pair_is_treated_as_needing_an_install():
     """One working, one not: the header pluralises, the action does not soften."""
     msg, btn = sd.usb_installer_text(
         [dev(I1PRO, True), dev(SPYDER, False)], wdi_available=True)
-    assert msg.startswith("<b>Connected colorimeters:</b><br>")
+    assert msg.startswith("<b>Connected instruments:</b><br>")
     assert f"• {I1PRO} — <i>driver installed ✓</i>" in msg
     assert f"• {SPYDER} — <i>driver not installed</i>" in msg
     assert "Click <b>Install Driver</b>" in msg
@@ -468,7 +478,7 @@ def test_zadig_launched_repeats_the_cr30_warning():
         stopped_watching=False, ran_ok=False, still_unbound_names=[],
         zadig_status="launched", driver_was_missing=True)
     assert text == (
-        "Zadig is open. Select your colorimeter, choose libusb-win32, "
+        "Zadig is open. Select your instrument, choose libusb-win32, "
         "then click Install Driver."
         "<br><br><b>If you own a CR30:</b> do not pick the USB-serial "
         "device (CH340) in Zadig. That instrument is reached "
@@ -487,7 +497,7 @@ def test_the_zadig_download_page_repeats_the_cr30_warning_too():
         "Zadig isn't bundled with this build, so its download page "
         "has been opened in your browser.<br>"
         "Download and run <b>Zadig</b>, then: Options → List All Devices → "
-        "select your colorimeter → choose libusb-win32 → Install Driver."
+        "select your instrument → choose libusb-win32 → Install Driver."
         "<br><br><b>If you own a CR30:</b> do not pick the USB-serial "
         "device (CH340) in Zadig. That instrument is reached "
         "through its COM port, and replacing its driver (with any of the "
@@ -505,7 +515,7 @@ def test_zadig_failing_entirely_falls_back_to_the_website():
         "Could not open Zadig or its download page. Visit "
         "<b>https://zadig.akeo.ie</b> manually, or try running ChromIQ "
         "as Administrator.<br>Then, in Zadig: Options → List All Devices → "
-        "select your colorimeter → choose libusb-win32 → Install Driver."
+        "select your instrument → choose libusb-win32 → Install Driver."
         "<br><br><b>If you own a CR30:</b> do not pick the USB-serial "
         "device (CH340) in Zadig. That instrument is reached "
         "through its COM port, and replacing its driver (with any of the "
@@ -579,7 +589,7 @@ def test_the_whole_chain_turns_a_ghost_into_no_colorimeter_detected():
     present = {r"USB\VID_1A86&PID_7523\7&3B74C78&0&1"}   # only the bridge
     msg, btn = sd.usb_installer_text(
         udi.attached_devices(remembered, present), wdi_available=True)
-    assert msg.startswith("<b>No colorimeter detected.</b>")
+    assert msg.startswith("<b>No instrument detected.</b>")
     assert "i1 Studio" not in msg
     assert btn is None
 
@@ -1602,12 +1612,12 @@ def test_the_whole_window_is_one_language_or_the_other(in_language):
     """
     in_language("de")
     msg, _btn = sd.usb_installer_text([], wdi_available=True)
-    assert "No colorimeter detected" not in msg
-    assert "Make sure your device is plugged in" not in msg
-    assert "Kein Farbmessgerät gefunden" in msg
+    assert "No instrument detected" not in msg
+    assert "Make sure your instrument is plugged in" not in msg
+    assert "Kein Instrument gefunden" in msg
 
     listed, _btn = sd.usb_installer_text([dev(I1PRO, False)], wdi_available=True)
-    assert "Connected colorimeter" not in listed
+    assert "Connected instrument" not in listed
     assert "driver not installed" not in listed
 
     ok, _ = sd.usb_install_outcome(wdi_available=True, ran_ok=True,
@@ -2315,7 +2325,7 @@ def test_the_driver_window_appears(dialog, on_windows, monkeypatch):
     with ModalDriver(lambda w: _button(w, "Close").click()) as drv:
         dialog._show_usb_installer()
     assert drv.modal_count == 1
-    assert "No colorimeter detected" in drv.text_of(0)
+    assert "No instrument detected" in drv.text_of(0)
 
 
 def test_long_prose_scrolls_instead_of_being_cut_off(dialog):
