@@ -3615,11 +3615,21 @@ def notes_rows(c: dict) -> tuple:
     right1 = f"{c['page']}  ·  strips on page: {c['strips']}"
     if c.get("per_strip"):
         right1 += f"  ·  patches per strip: {c['per_strip']}"
-    row2 = [("text", f"date: {c['date']}"), ("rule", "printer:"),
-            ("rule", "ink set:"), ("rule", "paper brand / type:")]
-    row3 = [("rule", "media / resolution setting:"),
+    row2 = [("text", f"date: {c['date']}"), _notes_field(c, "printer", "printer:"),
+            _notes_field(c, "ink", "ink set:"),
+            _notes_field(c, "paper_type", "paper brand / type:")]
+    row3 = [_notes_field(c, "media", "media / resolution setting:"),
             ("text", f"profile name: {c['project']}")]
     return left1, right1, row2, row3
+
+
+def _notes_field(c: dict, key: str, label: str) -> tuple:
+    """One of the four target-information places on the band (4.3.94,
+    `workflow.target_info`): the value after its label when the chart has
+    one, else the label with its line to write on, exactly as before."""
+    from workflow.target_info import band_value
+    v = band_value(c.get(key, ""))
+    return ("text", f"{label} {v}") if v else ("rule", label)
 
 
 def _notes_metrics(d, L: int, T: int, mm2px: float, c: dict,
@@ -3650,9 +3660,12 @@ def _notes_metrics(d, L: int, T: int, mm2px: float, c: dict,
 
     def _need(font) -> float:
         n1 = d.textlength(left1, font=font) + gap + d.textlength(right1, font=font)
+        # a minimum line for each place still left to write on (all four
+        # when the chart has no target information, as before 4.3.94)
         n2 = sum(d.textlength(s, font=font) + gap for _, s in row2) \
-            + 3 * min_line
-        n3 = sum(d.textlength(s, font=font) + gap for _, s in row3) + min_line
+            + sum(1 for k, _ in row2 if k == "rule") * min_line
+        n3 = sum(d.textlength(s, font=font) + gap for _, s in row3) \
+            + sum(1 for k, _ in row3 if k == "rule") * min_line
         return max(n1, n2, n3)
 
     size = max(8, int(row_h * 0.46))

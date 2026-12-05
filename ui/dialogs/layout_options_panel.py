@@ -176,12 +176,101 @@ SHEET_TOKENS = (
     ("dpi", tr("Resolution (with “dpi”)")),
     # 4.3.45 (jctay, forum post 150317): the patch as laid out
     ("patchsize", tr("Patch size in mm, e.g. “7.0x7.4”")),
+    # 4.3.94 (pharmacist, forum post 150610): the run's target information,
+    # typed under Create Chart > Target information (`workflow.target_info`)
+    ("printer", tr("The printer, as typed under “Target information”")),
+    ("ink", tr("The inks used, as typed under “Target information”")),
+    ("paper_type", tr("The paper brand and type, as typed under "
+                      "“Target information”")),
+    ("media", tr("The driver's media and resolution setting, as typed "
+                 "under “Target information”")),
 )
 #: `{logo}` (4.3.44), in the Sheet text's menu only: the clip band's text
 #: does not draw it.
 LOGO_TOKEN_ENTRY = (
     ("logo", tr("The ChromIQ logo, as tall as the text")),
 )
+
+
+def token_menu_label(token: str, description: str) -> str:
+    """One entry of the Insert ▾ menu: the placeholder, a colon, and what it
+    prints (4.3.94: a colon, as the `{sheet}` entry always had, where an em
+    dash stood before)."""
+    return f"{{{token}}}: {description}"
+
+
+def insert_at_cursor(target, text: str) -> None:
+    """Insert *text* at the cursor of a QLineEdit OR a QPlainTextEdit."""
+    if hasattr(target, "insertPlainText"):      # QPlainTextEdit (multi-line)
+        target.insertPlainText(text)
+    else:                                       # QLineEdit (single line)
+        target.insert(text)
+    target.setFocus()
+
+
+def make_insert_button(parent, target, *, multiline: bool = False,
+                       logo: bool = False, sheet_visible=None):
+    """A compact "Insert ▾" token menu that inserts into *target* at its
+    cursor: every Sheet-text placeholder with a plain description, `{logo}`
+    when *logo*, the underline runs, and a new line when *multiline*.
+
+    ONE BUILDER FOR EVERY FIELD THAT TAKES PLACEHOLDERS: the Sheet text and
+    the clip border's text (this panel) and, since 4.3.94, the Chart Notes
+    on Create Chart, so a token added to `SHEET_TOKENS` is offered in all of
+    them. Curly brackets are hard to type on some keyboards (German: Option+8
+    / AltGr+7); the menu means they never have to be typed.
+
+    *sheet_visible* () -> bool shows the `{sheet}` entry each time the menu
+    opens (only an i1iO sheet in pieces has it); None never shows it.
+
+    Qt's own menu-indicator arrow is hidden so the single "▾" in the label
+    is the only arrow (and stays aligned with the text).
+    """
+    btn = QToolButton(parent)
+    btn.setText(tr("Insert ▾"))
+    btn.setObjectName("compact_input")
+    btn.setStyleSheet("QToolButton::menu-indicator { image: none; width: 0; }")
+    btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+    menu = QMenu(btn)
+    for tok, desc in SHEET_TOKENS + (LOGO_TOKEN_ENTRY if logo else ()):
+        act = menu.addAction(token_menu_label(tok, desc))
+        act.triggered.connect(functools.partial(
+            _insert_text, target, "{%s}" % tok))
+    sheet = menu.addAction(token_menu_label(
+        "sheet", tr("This printed sheet, e.g. “2/2”")))
+    sheet.setVisible(False)
+    sheet.triggered.connect(functools.partial(_insert_text, target,
+                                              "{sheet}"))
+    if sheet_visible is not None:
+        menu.aboutToShow.connect(functools.partial(
+            _show_if, sheet, sheet_visible))
+    # Underline runs — a blank line to hand-write on (Knut). Insert several
+    # in a row for a longer line; they join with no gap unless you type a
+    # space between them.
+    menu.addSeparator()
+    for label, run in ((tr("Underline — long (10 “_”)"), "_" * 10),
+                       (tr("Underline — short (5 “_”)"), "_" * 5)):
+        act = menu.addAction(label)
+        act.triggered.connect(functools.partial(_insert_text, target, run))
+    # A newline — only for a multi-line target (the clip text), so a record
+    # can be built line by line from the menu (Knut).
+    if multiline:
+        menu.addSeparator()
+        act = menu.addAction(tr("New line"))
+        act.triggered.connect(functools.partial(_insert_text, target, "\n"))
+    btn.setMenu(menu)
+    return btn
+
+
+def _insert_text(target, text: str, *_checked) -> None:
+    insert_at_cursor(target, text)
+
+
+def _show_if(act, predicate) -> None:
+    try:
+        act.setVisible(bool(predicate()))
+    except Exception:      # noqa: BLE001 - a menu entry is never worth a failure
+        act.setVisible(False)
 
 
 def patchsize_help() -> str:
@@ -9065,47 +9154,12 @@ class LayoutOptionsPanel(QWidget):
     def _make_insert_button(self, target, *, multiline: bool = False,
                             logo: bool = False):
         """A compact "Insert ▾" token menu that inserts into *target* (a QLineEdit
-        or, when *multiline*, a QPlainTextEdit).
-
-        Qt's own menu-indicator arrow is hidden so the single "▾" in the label
-        is the only arrow (and stays aligned with the text).
-        """
-        btn = QToolButton(self)
-        btn.setText(tr("Insert ▾"))
-        btn.setObjectName("compact_input")
-        btn.setStyleSheet("QToolButton::menu-indicator { image: none; width: 0; }")
-        btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        menu = QMenu(btn)
-        for tok, desc in SHEET_TOKENS + (LOGO_TOKEN_ENTRY if logo else ()):
-            act = menu.addAction(f"{{{tok}}} — {desc}")
-            act.triggered.connect(
-                lambda _c=False, t=tok, tgt=target: self._insert_token_into(tgt, t))
-        # only while an i1iO sheet is cut into pieces (`piece_contexts`)
-        sheet = menu.addAction("{sheet}: " + tr(
-            "This printed sheet, e.g. “2/2”"))
-        sheet.setVisible(False)
-        sheet.triggered.connect(
-            lambda _c=False, tgt=target: self._insert_token_into(tgt, "sheet"))
-        menu.aboutToShow.connect(functools.partial(self._show_sheet_token,
-                                                   sheet))
-        # Underline runs — a blank line to hand-write on (Knut). Insert several
-        # in a row for a longer line; they join with no gap unless you type a
-        # space between them.
-        menu.addSeparator()
-        for label, run in ((tr("Underline — long (10 “_”)"), "_" * 10),
-                           (tr("Underline — short (5 “_”)"), "_" * 5)):
-            act = menu.addAction(label)
-            act.triggered.connect(
-                lambda _c=False, r=run, tgt=target: self._insert_literal_into(tgt, r))
-        # A newline — only for a multi-line target (the clip text), so a record
-        # can be built line by line from the menu (Knut).
-        if multiline:
-            menu.addSeparator()
-            act = menu.addAction(tr("New line"))
-            act.triggered.connect(
-                lambda _c=False, tgt=target: self._insert_literal_into(tgt, "\n"))
-        btn.setMenu(menu)
-        return btn
+        or, when *multiline*, a QPlainTextEdit): `make_insert_button`, with
+        this panel's `{sheet}` entry (shown only while an i1iO sheet is cut
+        into pieces)."""
+        return make_insert_button(
+            self, target, multiline=multiline, logo=logo,
+            sheet_visible=lambda: self._i1io_plan() is not None)
 
     @staticmethod
     def _style_swatch(btn) -> None:
