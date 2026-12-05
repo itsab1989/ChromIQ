@@ -5557,6 +5557,15 @@ class TableJob:
             self.row_status.setdefault(self.page, {})[k] = "nothing_to_read"
             return self._result(step, Kind.OK, "", row=row, status="nothing_to_read")
         if self._calibration_due_for(len(plan.patches)):
+            # 4.3.95: the white would run out during this row, so a new one is DUE: the flag is
+            # what the window's next step reads (home, a new white, the aims, then this row).
+            # Until 4.3.94 it was not set here, and the window asked for the same row again
+            # every 10 ms (crismi2's sitting of 5 Dec: about row 39 of a honeycomb)
+            if not self.calibration_due:
+                self.diag.log("INST", f"row {row}: the white has {self.calibration_left_s():.0f} s "
+                                      f"left, less than the row needs; a new white is due "
+                                      "before it (nothing moved)")
+            self.calibration_due = True
             return self._result(step, Kind.REFUSED, "calibration_due", row=row,
                                 left_s=self.calibration_left_s())
         if plan.kind == "strip" and self.strip_calibration is None and \
@@ -5723,6 +5732,7 @@ class TableJob:
                 ans = "patch by patch"
             if ans == "patch by patch":
                 if self._calibration_due_for(len(plan.patches)):
+                    self._white_due_at_the_question(plan, beside)
                     raise StageFailed("calibration_due", row=plan.index + 1)
                 go = yield Ask(Confirm.GO, {"step": "read_row", "page": self.page + 1,
                                             "row": plan.index + 1, "again": True})
@@ -5739,6 +5749,7 @@ class TableJob:
                 continue
             if ans == "again":
                 if self._calibration_due_for(len(plan.patches)):
+                    self._white_due_at_the_question(plan, beside)
                     raise StageFailed("calibration_due", row=plan.index + 1)
                 # the reviewer's recommended variant: the arm moves right after "again", so
                 # the hands-off GO is asked first, in both modes
@@ -5761,14 +5772,7 @@ class TableJob:
                 rec["status"] = "skipped"
                 break
             self.row_status[self.page][plan.index] = "failed"
-            if beside:
-                # B1 / S4: the person ended the step: new aims, then this row first
-                self.row_status[self.page].pop(plan.index)
-                self.rows_again[self.page] = self.rows_again.get(self.page, 0) + 1
-                self._grant_for_row(plan)
-            # safety review 81c, F2: the rows on these aims that no passing page check has
-            # judged go too; they are read again after the new aims
-            self._drop_unvouched_rows(plan)
+            self._give_up_these_aims(plan, beside)
             raise PersonStopped("stopped_after_a_failed_row", row=plan.index + 1)
         out = {"row": plan.index + 1, "page": self.page + 1, "status": rec["status"],
                "read": len(rec["accepted"]), "patches": len(plan.patches),
@@ -5790,6 +5794,29 @@ class TableJob:
         if self._calibration_due_for(n_next):
             out["calibration_due_before_next_row"] = True
         return out
+
+    def _give_up_these_aims(self, plan, beside: bool) -> None:
+        """A failed row's question ends with the present aims given up (the homing that follows
+        clears them): a row dropped beside its place (B1 / S4) is read first after the new aims,
+        and the rows on these aims that no passing page check has judged go too (safety review
+        81c, F2). The stop path and the white-due path (4.3.95) both come here."""
+        if beside:
+            # B1 / S4: new aims, then this row first
+            self.row_status[self.page].pop(plan.index, None)
+            self.rows_again[self.page] = self.rows_again.get(self.page, 0) + 1
+            self._grant_for_row(plan)
+        # safety review 81c, F2: the rows on these aims that no passing page check has
+        # judged go too; they are read again after the new aims
+        self._drop_unvouched_rows(plan)
+
+    def _white_due_at_the_question(self, plan, beside: bool) -> None:
+        """4.3.95 (CALLOOP95 safety review, MUST-1): the person answered "Read it again" or
+        "Read it patch by patch", and the white became due while the question was open. The
+        flag sends the window home for a new white and new aims (as read_row's own refusal
+        does), and the homing clears the aim records, so the rows on these aims are given up
+        first, exactly as on the stop path: otherwise rows F2 drops would be saved."""
+        self.calibration_due = True
+        self._give_up_these_aims(plan, beside)
 
     def _auto_patch_due(self, plan, rec: dict, offer_rest: bool, beside: bool) -> bool:
         """Item 80b: whether this failed row is read patch by patch by itself now. Only with the

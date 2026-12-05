@@ -2123,6 +2123,13 @@ class TableMeasureWindow(QFrame):
         self._then = None
         self._last = None
         self._again_rows: "list[int]" = []
+        #: 4.3.95: a row was refused because a new white is due, and nothing a person answered
+        #: and no row read has come since (the second such refusal stops, see _on_refused)
+        self._cal_due_refused = False
+        #: 4.3.95 (CALLOOP95 review, SHOULD-1): the Keep measuring row _ReadRow took off
+        #: _again_rows for the call now running; put back when that call is refused because a
+        #: new white is due, so it is read after the white and the new aims
+        self._again_taken: "int | None" = None
         self._finished = False
         self._closed_job = False
         self._ending_open = False
@@ -4061,6 +4068,15 @@ class TableMeasureWindow(QFrame):
         self._dispatch(res)
 
     def _dispatch(self, res) -> None:
+        if res.kind == OK and res.step == "read_row":
+            self._cal_due_refused = False      # 4.3.95: a row was read, so no loop
+        taken = None
+        if res.step == "read_row":
+            taken, self._again_taken = self._again_taken, None
+        if taken is not None and res.kind == REFUSED and res.reason == "calibration_due" \
+                and (res.detail or {}).get("row") == taken and taken not in self._again_rows:
+            # SHOULD-1: the Keep measuring row is read first after the new white and aims
+            self._again_rows.insert(0, taken)
         if res.kind == OK:
             self._after_ok(res)
             return
@@ -4578,6 +4594,7 @@ class TableMeasureWindow(QFrame):
     def _window_answered(self, page_id: str, what: str = "") -> None:
         """Final fix round, M-1: one of the panel's own questions was answered while the table
         is open and nothing runs: the next movement asks the hands-off GO first."""
+        self._cal_due_refused = False          # 4.3.95: the person answered
         j = self.job
         if j is None or j.phase != "open" or self._busy:
             return
@@ -4591,6 +4608,7 @@ class TableMeasureWindow(QFrame):
         return _Answer(self, value).fire
 
     def answer(self, value: str) -> None:
+        self._cal_due_refused = False          # 4.3.95: the person answered
         kind = self._pending_kind
         job = self.job
         # round B: the panel's answer was given; a press arriving after it is not taken
@@ -4774,6 +4792,16 @@ class TableMeasureWindow(QFrame):
             self._show_note()
             return
         if reason == "calibration_due":
+            # 4.3.95: the job has set its calibration_due flag, so _next brings the arm home and
+            # makes a new white (then the aims, then the row). The same refusal a second time
+            # with no answer of the person's and no row read in between is never asked again
+            # by itself: the refused page is shown and the window waits (crismi2's sitting of
+            # 5 Dec 2026 looped here every 10 ms until 4.3.94)
+            if self._cal_due_refused:
+                self._cal_due_refused = False
+                self._show_refusal(res)
+                return
+            self._cal_due_refused = True
             self._next()
             return
         if reason == "stored_white_refused_later":
@@ -5852,6 +5880,7 @@ class TableMeasureWindow(QFrame):
     def _finish(self, why: str) -> None:
         if self._finished:
             return
+        _flush_result_repeats(self)            # 4.3.95 (review NIT-2): the count is not lost
         self._alarm_stop("finished")
         self.notice.emit("")
         self._finished = True
@@ -6163,6 +6192,7 @@ class _ReadRow:
     def prepare(self) -> None:
         if self.win._again_rows and self.win._again_rows[0] == self.row:
             self.win._again_rows.pop(0)
+            self.win._again_taken = self.row
 
     def fire(self):
         return self.job.read_row(self.row)
@@ -6391,6 +6421,44 @@ def _applog_row_identity_total(job) -> None:
         pass
 
 
+#: 4.3.95: the same refusal (step, reason, row) this many times in a row is written to the app
+#: log; the rest only as a count when something else follows (a loop must never fill the log:
+#: crismi2's sitting of 5 Dec 2026 wrote about 50,000 such lines in 19 minutes)
+_REPEAT_LINES = 3
+
+
+def _table_result_repeats(win, res) -> bool:
+    """True: this result is the same refusal as the ones just written (not written again).
+    Only refusals are counted; every other result is always written, and first says how many
+    refusals were left out."""
+    if res.kind == "refused":
+        key = (res.step, res.reason, (getattr(res, "detail", None) or {}).get("row"))
+    else:
+        key = None
+    last, n = getattr(win, "_result_repeat", (None, 0))
+    if key is not None and key == last:
+        n += 1
+        win._result_repeat = (key, n)
+        return n > _REPEAT_LINES
+    _flush_result_repeats(win)
+    win._result_repeat = (key, 1) if key is not None else (None, 0)
+    return False
+
+
+def _flush_result_repeats(win) -> None:
+    """Writes the count of the refusals left out of the app log, if any (when another result
+    follows, and when the window finishes, so a count is never lost). Never raises."""
+    try:
+        from core.app_log import line
+        last, n = getattr(win, "_result_repeat", (None, 0))
+        if last is not None and n > _REPEAT_LINES:
+            line("table result repeated", step=last[0], reason=last[1], row=last[2],
+                 times_not_written=n - _REPEAT_LINES, _level=logging.WARNING)
+        win._result_repeat = (None, 0)
+    except Exception:      # noqa: BLE001 - logging only
+        pass
+
+
 def _applog_table_result(win, res) -> None:
     try:
         from core.app_log import flat, line
@@ -6405,6 +6473,8 @@ def _applog_table_result(win, res) -> None:
                  _level=logging.WARNING)
             return
         if not hasattr(res, "step") or not hasattr(res, "kind"):
+            return
+        if _table_result_repeats(win, res):
             return
         detail = {k: v for k, v in (getattr(res, "detail", None) or {}).items()
                   if k not in _TABLE_RESULT_SKIP}
