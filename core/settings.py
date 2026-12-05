@@ -792,8 +792,11 @@ DEFAULTS: dict[str, Any] = {
     "preview_simulate_paper_white": False,
     # The grey hairline at the paper's edge in every chart preview (Knut,
     # 2026-12-03, point 6), switched in Preferences > General (promised on
-    # the forum, 2026-12-04): on by default. Display only, never in a TIFF.
-    "preview_paper_edge": True,
+    # the forum, 2026-12-04). OFF by default since 4.3.93 (Basti, 2026-12-05):
+    # a 4.3.92 install that never touched the box stored nothing (Preferences
+    # writes it only when it changes), so it reads off; a value the person
+    # saved stays as they set it. Display only, never in a TIFF.
+    "preview_paper_edge": False,
     # Ruler helper markers (#152, Knut): short dashes printed along all four
     # page edges so a ruler can be laid on the sheet while measuring. These are
     # printed into the chart, not a preview overlay.

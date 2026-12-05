@@ -9268,11 +9268,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._log.appendPlainText(tr(
                 "Measurement not started: nothing was sent to the unknown "
                 "X-Rite device."))
-        from ui.isis_drive_window import ending_window
+        from ui.isis_drive_window import INSTALL_DRIVER, ending_window
         # the rows read and the one that was not stay shown while the
         # window says what happened, and go with it
-        ending_window(self, ending, _TAB_COLOR)
+        answer = ending_window(self, ending, _TAB_COLOR)
         self._isis_clear_rows()
+        if answer == INSTALL_DRIVER:
+            # Windows, 2026-12-05: the i1iSis has no libusb-win32; the same
+            # Instrument drivers window as the i1iO table's offer opens, and
+            # installs nothing by itself
+            self._log.appendPlainText(tr(
+                "Measurement not started: the Instrument drivers window opens. When the "
+                "driver is installed, press START MEASUREMENT again."))
+            QTimer.singleShot(0, self._open_instrument_drivers)
 
     def _isis_file(self, ending, quiet: bool = False) -> None:
         """A complete i1iSis measurement into the run, as a chartread .ti3

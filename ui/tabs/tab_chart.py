@@ -4131,19 +4131,21 @@ def isis_instrument_bullet() -> str:
         "  •  i1iSis family (X-Rite i1iSis, i1iSis 2 and their XL models): "
         "automatic sheet-fed chart readers. You feed the printed sheet into "
         "the instrument, and it finds the black bar at the top and a small "
-        "black diamond at both ends of every row by itself. ChromIQ cannot "
-        "talk to these instruments: it lays the chart out to X-Rite's chart "
-        "rules, exactly as i1Profiler 3.8.8 lays out the same settings, and "
-        "saves an i1Profiler test chart (.txf) with it, so you measure the "
-        "printed sheet in i1Profiler and bring the measurement back with "
-        "Import Measurement. Choose “XL models” for sheets wider than A4 or "
+        "black diamond at both ends of every row by itself. ChromIQ lays "
+        "the chart out to X-Rite's chart rules, exactly as i1Profiler 3.8.8 "
+        "lays out the same settings, and saves an i1Profiler test chart "
+        "(.txf) with it. With the sub-option “Measure with the i1iSis from "
+        "ChromIQ (first try)” on (Preferences → Beta), ChromIQ drives the "
+        "i1iSis itself, a first try; with it off, you measure the printed "
+        "sheet in i1Profiler and bring the measurement back with Import "
+        "Measurement. Choose “XL models” for sheets wider than A4 or "
         "Letter. The defaults give i1Profiler's own default chart: 6 × 6 mm "
         "patches without gaps, 5 mm margins, the chart in the top-left "
         "corner of the page. In Manual nearly every layout option stays "
         "open; only gaps, spacers, offset strips and hexagons are greyed, "
         "because the instrument cannot read them. Nobody on the team owns "
-        "an i1iSis, so no ChromIQ chart has been read by one yet. i1iSis "
-        "charts are a beta (Preferences → Beta).")
+        "an i1iSis; a tester has measured ChromIQ charts on a real i1iSis "
+        "XL with i1Profiler. i1iSis charts are a beta (Preferences → Beta).")
 
 
 def i1io_instrument_bullet() -> str:
@@ -20489,6 +20491,35 @@ class TabChart(QWidget):
             return None
 
     @staticmethod
+    def _recipe_paper_words(r) -> str:
+        """The paper of the summary line, with the orientation the chart really
+        has. An i1iO table chart keeps an upright paper code ("A4") for its
+        files and printing, but it is a landscape chart, laid out as the sheet
+        lies on the table (4.3.86), so it is named by its landscape label, as
+        the paper list names it (`workflow.i1io.chart.i1io_paper_label`):
+        "A4 landscape", never "A4 portrait" (review of 4.3.93). Every other
+        recipe is named as before. Never raises."""
+        from workflow.layout_engine import papers
+        if getattr(r, "instrument", None) == "IO2":
+            try:
+                from workflow.i1io.chart import i1io_paper_label
+                lab = i1io_paper_label(r.paper)
+                # a sheet cut into pieces is named as the paper list names it,
+                # "A3, 2 pieces" (its dimensions dropped); it carries no
+                # orientation word, and none is invented for it
+                name = re.sub(r" \([^)]*\)", "", lab).strip()
+                if lab.endswith(" Landscape"):
+                    # a named size keeps its name ("A3 landscape"), a custom
+                    # one its landscape dimensions
+                    from data.patch_db import PAPER_LABELS
+                    own = PAPER_LABELS.get(str(r.paper), "").split(" (")[0]
+                    return (own or name.removesuffix(" Landscape")) + " landscape"
+                return name
+            except Exception:      # noqa: BLE001 - a summary, never a blocker
+                pass
+        return papers.friendly_label(r.paper)
+
+    @staticmethod
     def _engine_info_line_from_recipe(r) -> str:
         """One-line summary of what the engine will build, read straight from
         the live layout recipe (Manual mode's source of truth).
@@ -20496,9 +20527,8 @@ class TabChart(QWidget):
         The printtarg widgets do NOT drive the engine here, so the info box has
         to reflect the recipe's own margins / patch size / clip border / etc.,
         otherwise it shows stale printtarg values (#93)."""
-        from workflow.layout_engine import papers
         bits = [tr("ChromIQ layout engine"), r.instrument,
-                papers.friendly_label(r.paper), f"{r.dpi} dpi"]
+                TabChart._recipe_paper_words(r), f"{r.dpi} dpi"]
         # Margins — collapse to one value when all four agree, else show them.
         m = (r.margin_top, r.margin_right, r.margin_bottom, r.margin_left)
         if len(set(m)) == 1:

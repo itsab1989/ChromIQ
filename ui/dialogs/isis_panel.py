@@ -143,8 +143,11 @@ def isis_option_help(which: str) -> str:
             "the log says so. “Show row indicators” prints the row numbers "
             "to the right of the right diamonds, with 3 mm of blank paper "
             "between, inside the chart's outline (the chart grows wider to "
-            "hold them when the paper allows). Neither has been read by a "
-            "real i1iSis yet. **Default:** top text band; both off."),
+            "hold them when the paper allows). A tester has measured "
+            "ChromIQ i1iSis charts on a real i1iSis XL with i1Profiler; "
+            "whether a chart with either of these has been read is not known "
+            "yet, and other models and paper sizes have not been tried. "
+            "**Default:** top text band; both off."),
         "band": tr(
             "A band for notes in the header (the header grows by the band's "
             "height, up to 80 mm) or in the trailer (the trailer grows). It "

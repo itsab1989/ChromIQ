@@ -339,6 +339,48 @@ jobs:
           grep -v 'pycups' requirements.txt > requirements-win.txt
           pip install -r requirements-win.txt -r requirements-dev.txt
 
+      # The shipped wdi-simple, for the tests that run it (4.3.93, Basti asked for
+      # Windows tests of the driver installer: tests/test_wdi_simple_extracts_
+      # the_isis_driver.py, and the usage-snapshot check in tests/test_the_driver_
+      # installer_speaks_wdi_simples_language.py). It is not in the source tree
+      # (build-windows.yml compiles it from libwdi), so it is taken from a PINNED
+      # release's Windows x64 zip and checked against its sha256 (review of 4.3.93,
+      # S1): a known binary, never "whatever the newest release has". Bump the tag
+      # and the checksum together, on purpose, when build-windows.yml changes
+      # libwdi. The x64 one runs on ARM64 Windows under emulation, as the app ships
+      # it. If the asset is missing or its checksum differs, the step WARNS and the
+      # wdi tests skip: the rest of the Windows job still runs. CHROMIQ_CI_WDI_REQUIRED
+      # is set only once the checked binary is in place. Nothing is installed: no
+      # test hands it a device or lets it install.
+      - name: Fetch the shipped wdi-simple (pinned, checked)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WDI_TAG: v4.3.92
+          WDI_SHA256: 973abd6a9c4a0cb44f5149e3c99a65ed37f5b0baa7c5ce41bd8724c0b92dcd82
+        run: |
+          set -uo pipefail
+          if ! gh release download "$WDI_TAG" --repo "${{ github.repository }}" --pattern "ChromIQ-Windows-x64_${WDI_TAG}.zip" --dir "$RUNNER_TEMP/rel"; then
+            echo "::warning::ChromIQ-Windows-x64_${WDI_TAG}.zip could not be downloaded: the wdi-simple tests skip"
+            exit 0
+          fi
+          if ! 7z x -y -o"$RUNNER_TEMP/rel/x" "$RUNNER_TEMP/rel/ChromIQ-Windows-x64_${WDI_TAG}.zip" > /dev/null; then
+            echo "::warning::the ${WDI_TAG} Windows zip could not be unpacked: the wdi-simple tests skip"
+            exit 0
+          fi
+          exe=$(find "$RUNNER_TEMP/rel/x" -iname wdi_simple.exe | head -n 1)
+          if [ -z "$exe" ]; then
+            echo "::warning::no wdi_simple.exe in the ${WDI_TAG} Windows zip: the wdi-simple tests skip"
+            exit 0
+          fi
+          if ! echo "${WDI_SHA256}  ${exe}" | sha256sum -c -; then
+            echo "::warning::wdi_simple.exe of ${WDI_TAG} does not have the pinned sha256: not used, the wdi-simple tests skip"
+            exit 0
+          fi
+          exe=$(cygpath -w "$exe")
+          echo "wdi-simple: $exe"
+          echo "CHROMIQ_WDI_SIMPLE=$exe" >> "$GITHUB_ENV"
+          echo "CHROMIQ_CI_WDI_REQUIRED=1" >> "$GITHUB_ENV"
+
       # The toolchains the Windows release build uses: mingw-w64 on x64,
       # LLVM-mingw on ARM64 (mingw-w64 has no ARM64 host compiler).
       - name: Build the native helpers (x64)

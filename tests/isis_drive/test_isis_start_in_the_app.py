@@ -177,6 +177,40 @@ def test_no_i1isis_says_so(win, drive, qtbot, monkeypatch):
     assert tm._start_btn.isEnabled()
 
 
+@pytest.mark.parametrize("answer", ["install_driver", None])
+def test_windows_without_the_driver_offers_the_instrument_drivers_window(
+        win, drive, qtbot, monkeypatch, answer):
+    """4.3.93: a known i1iSis without libusb-win32 on Windows (`open_isis` says
+    "driver-missing" before opening anything). The install answer opens the
+    same Instrument drivers window as the i1iO table's offer, after the drive
+    let go; "Not now" opens nothing."""
+    import ui.isis_drive_window as D
+    from workflow.isis.drive.transport import NotFound
+
+    def opener(allow_unknown_model=False):
+        raise NotFound("driver-missing", "vendor_driver")
+    monkeypatch.setattr(D, "OPENER", opener)
+    seen = []
+    monkeypatch.setattr(D, "ending_window",
+                        lambda parent, e, accent: seen.append(e.detail) or answer)
+    tm = win._tab_measure
+    opened = []
+    monkeypatch.setattr(type(tm), "_open_instrument_drivers",
+                        lambda self: opened.append(True))
+    win._settings.set("isis_drive_beta", True)
+    _chart(win)
+    assert tm._started_the_isis_drive() is True
+    _wait_ended(qtbot, tm)
+    assert seen == ["driver-missing"]
+    if answer:
+        qtbot.waitUntil(lambda: opened == [True], timeout=5000)
+        assert "the Instrument drivers window opens" in tm._log.toPlainText()
+    else:
+        qtbot.wait(50)
+        assert opened == []
+    assert tm._start_btn.isEnabled() and drive["sim"] is None
+
+
 def test_cancel_at_the_sheet_question(win, drive, qtbot):
     tm = win._tab_measure
     win._settings.set("isis_drive_beta", True)

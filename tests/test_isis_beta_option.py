@@ -74,6 +74,12 @@ def test_the_help_and_the_consent_say_what_this_is():
         assert "—" not in text
         assert "own risk" in text
     assert "sends nothing" in help_ and "sends nothing" in consent
+    # 4.3.93: the drive sub-option talks to the i1iSis, so the consent window
+    # no longer says ChromIQ as a whole sends nothing; it names the sub-option
+    assert "ChromIQ sends nothing to the instrument" not in consent
+    assert "This option on its own sends nothing to the instrument" in consent
+    assert "Measure with the i1iSis from ChromIQ (first try)" in consent
+    assert "over USB" in consent
     assert "Default:** off" in help_
     assert "nothing else changes" in help_
 

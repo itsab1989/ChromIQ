@@ -786,6 +786,137 @@ def usb_table_text(devices, tables_not_offered=(), button: "str | None" = None,
     return text
 
 
+def _is_the_isis(device) -> bool:
+    """The i1iSis among the window's devices (any object with ``vid`` / ``pid``): a known
+    i1iSis, or an X-Rite device listed as possibly an i1iSis model ChromIQ does not know
+    (review of 4.3.93, M2; only listed with the drive sub-option on)."""
+    from core.usb_driver_installer import is_isis, possible_isis
+    vid, pid = getattr(device, "vid", ""), getattr(device, "pid", "")
+    return is_isis(vid, pid) or (bool(getattr(device, "unknown_model", False))
+                                 and possible_isis(vid, pid))
+
+
+def _isis_line_name(device) -> str:
+    """How the i1iSis section names a device: a known i1iSis by its name, an X-Rite device
+    ChromIQ does not know by its USB ids, as possibly an i1iSis."""
+    if getattr(device, "unknown_model", False):
+        return tr("X-Rite device {ids}, possibly an i1iSis (model not known yet)").format(
+            ids=f"{device.vid}:{device.pid}")
+    return device.name
+
+
+def possible_isis_question_text(ids: "list[str]", more_than_one: bool = False) -> str:
+    """The question the i1iSis's install button asks first when the section lists an X-Rite
+    device ChromIQ does not know (review of 4.3.93, M2): only the person can say that it is
+    their i1iSis."""
+    return "\n\n".join((
+        tr("Is this X-Rite device your i1iSis: {ids}?").format(ids=", ".join(ids)),
+        tr("ChromIQ does not know this device. It is listed because it is an X-Rite device "
+           "that is not one of the X-Rite instruments ChromIQ knows, so it may be an i1iSis "
+           "model ChromIQ has not met yet. ChromIQ cannot tell more than that from Windows' "
+           "list."),
+        # safety review T1: asked once per device; with several, how to tell them apart
+        *((tr("More than one X-Rite device that ChromIQ does not know is connected. If you "
+              "are not sure which numbers are your i1iSis, choose Cancel, switch off or "
+              "unplug the other X-Rite devices and open this window again: then only the "
+              "i1iSis is listed."),) if more_than_one else ()),
+        tr("Answer \u201cIt is my i1iSis\u201d only if the device with these numbers is "
+           "your i1iSis. Then the driver is installed for it alone, as for the i1iSis XL, "
+           "after Windows asks for your permission, and while it has this driver, i1Profiler "
+           "cannot use it until X-Rite's driver is put back. If it is another device, or you "
+           "are not sure, choose Cancel: nothing is installed and nothing is sent to it."),
+        tr("Its numbers are written into the app log. Please send the log, so that a later "
+           "version of ChromIQ can know this model.")))
+
+
+def usb_isis_button_label(isis, wdi_available: bool) -> "str | None":
+    """The i1iSis's OWN button in the Instrument drivers window, as the table's
+    (`usb_table_button_label`): a choice of its own. None when no i1iSis is listed."""
+    if not isis:
+        return None
+    if not wdi_available:
+        return _label_open_zadig()
+    if all(getattr(d, "has_winusb", False) for d in isis):
+        return tr("Reinstall Driver for the i1iSis")
+    return tr("Install Driver for the i1iSis")
+
+
+def usb_isis_text(devices, isis_not_offered=(), button: "str | None" = None,
+                  with_certificate_line: bool = False) -> str:
+    """The i1iSis's own section of the Instrument drivers window (the sub-option "Measure with
+    the i1iSis from ChromIQ (first try)" on); "" when there is nothing to say.
+
+    2026-12-05 (Basti: "isnt it mostly the same as for the other devices? then add this"): the
+    i1iSis is helped to libusb-win32 exactly as the i1iO table is (`usb_table_text`): its own
+    section, line and button, never part of the instruments' install, the same certificate
+    disclosure (*with_certificate_line* when no section above carries it), the same truthful
+    words about i1Profiler and the same way back, from ArgyllCMS's guide. *isis_not_offered*:
+    the x64 build on a Windows for ARM computer, which cannot drive the i1iSis through libusb0
+    (the same reason as the table's)."""
+    isis = [d for d in devices if _is_the_isis(d)]
+    parts = []
+    if isis:
+        lines = "<br>".join(
+            "&nbsp;&nbsp;\u2022 {name}: <i>{state}</i>".format(
+                name=_isis_line_name(d),
+                state=(tr("driver installed") + " \u2713" if d.has_winusb
+                       else tr("driver not installed")))
+            for d in isis)
+        parts.append(tr("<b>Connected i1iSis:</b>") + "<br>" + lines)
+        if any(getattr(d, "unknown_model", False) for d in isis):
+            # review of 4.3.93, M2: never refuse a model, never install on a guess
+            parts.append(tr(
+                "A device listed as \u201cpossibly an i1iSis\u201d is an X-Rite device that "
+                "is not one of the X-Rite instruments ChromIQ knows. It may be an i1iSis model "
+                "ChromIQ does not know yet. Before its driver is installed, the button asks you "
+                "whether it is your i1iSis, and nothing is installed for it unless you say "
+                "so. After the driver is installed, Device Manager lists it under the name "
+                "ChromIQ gives it, \u201cX-Rite device\u201d followed by these numbers; that "
+                "is the entry the way back below means."))
+        parts.append(tr(
+            "The i1iSis is listed because the beta option \u201cMeasure with the i1iSis from "
+            "ChromIQ (first try)\u201d is on. ChromIQ drives the i1iSis itself, through the same "
+            "USB driver (libusb-win32) that ArgyllCMS reads your instruments through. Giving the "
+            "i1iSis this driver is a choice of its own: <b>{button}</b> is for the i1iSis alone, "
+            "and ChromIQ never includes the i1iSis when it installs the driver for your "
+            "instruments. A Windows security prompt will appear when you press it. Click Yes to "
+            "continue.").format(button=button or _label_install_driver()))
+        # the truth about i1Profiler, as the table's text says it (review 446, W-M2)
+        parts.append(tr(
+            "While the i1iSis has this driver, X-Rite's own driver no longer holds it, so "
+            "i1Profiler cannot use the i1iSis until X-Rite's driver is put back, as with any "
+            "X-Rite instrument that has this driver."))
+        # THE WAY BACK, AS ArgyllCMS's OWN GUIDE DOCUMENTS IT, quoted as in `usb_table_text`
+        # (doc/Installing_MSWindows.html of ArgyllCMS 3.5.0, "Using Argyll drivers with existing
+        # OEM drivers"); the Windows 10 / 11 search step worded as there (review WIN2, F-S2).
+        # Not tried with an i1iSis, and said so.
+        parts.append(tr(
+            "The way back to i1Profiler is the one ArgyllCMS's installation guide describes for "
+            "instruments on Windows 8, 8.1, 10 and 11: open Device Manager (Control Panel > "
+            "Hardware and Sound > Device Manager) and find the i1iSis in the list; it may be "
+            "underneath one of the top-level entries. Right-click it, choose \u201cUpdate "
+            "Driver Software...\u201d, then \u201clet me pick from a list of device drivers on "
+            "my computer\u201d, choose X-Rite's driver from the list, and finish with Next and "
+            "Close. These names are the ones in that guide; Windows 10 and 11 may word them a "
+            "little differently. If Windows asks how you want to search for drivers before it "
+            "offers the choice to pick from a list, choose \u201cBrowse my computer for "
+            "drivers\u201d first (on some versions \u201cBrowse my computer for driver "
+            "software\u201d); that step is not in the guide. ChromIQ has not yet tried these "
+            "steps with an i1iSis."))
+    if isis_not_offered:
+        parts.append(tr(
+            "<b>The i1iSis</b> is connected, but this copy of ChromIQ is the version for Intel "
+            "and AMD processors (x64), and on this Windows for ARM computer it cannot drive the "
+            "i1iSis, so no driver is offered for it here. Use the ARM64 version of ChromIQ on "
+            "this computer instead, the download named ChromIQ-Windows-arm64: it lists the "
+            "i1iSis here and can install its driver. Measuring in i1Profiler and IMPORT still "
+            "work."))
+    text = "<br><br>".join(parts)
+    if text and isis and with_certificate_line:
+        text += usb_certificate_notice_line()
+    return text
+
+
 def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
                         still_unbound_names: "list[str]",
                         zadig_status: "str | None",
@@ -4993,7 +5124,7 @@ class SettingsDialog(QDialog):
                               language_tip), 0, 1)
 
         # The paper's edge in the chart previews (promised on the forum,
-        # 2026-12-04): on by default; display only, never printed.
+        # 2026-12-04): off by default since 4.3.93; display only, never printed.
         self._paper_edge_cb = QCheckBox(
             tr("Show the paper edge in the preview"), self)
         from ui.tiff_preview import paper_edge_chosen
@@ -5004,7 +5135,8 @@ class SettingsDialog(QDialog):
                "preview (Create Chart, Print Chart and Measure), so you can "
                "see the sheet's real size when its white margin is narrow. "
                "It is only shown on screen: the chart files and the printed "
-               "sheet never contain it. Untick it to hide the line."),
+               "sheet never contain it. Off by default: tick it to show the "
+               "line."),
             self, min_width=520)
         pe_cell = QWidget(self)
         pe_row = QHBoxLayout(pe_cell)
@@ -10117,6 +10249,28 @@ class SettingsDialog(QDialog):
                     pass
         return attempts
 
+    def _confirm_possible_isis(self, ids: "list[str]", more_than_one: bool = False) -> bool:
+        """The question before an X-Rite device ChromIQ does not know gets the i1iSis's driver
+        (`possible_isis_question_text`): True only for "It is my i1iSis"; Cancel (the default)
+        and Escape install nothing."""
+        from PyQt6.QtWidgets import QMessageBox
+        box = QMessageBox(self)
+        box.setWindowTitle(tr("Is this your i1iSis?"))
+        box.setIcon(QMessageBox.Icon.NoIcon)
+        box.setText(possible_isis_question_text(ids, more_than_one))
+        box.setStandardButtons(QMessageBox.StandardButton.Ok
+                               | QMessageBox.StandardButton.Cancel)
+        ok_btn = box.button(QMessageBox.StandardButton.Ok)
+        ok_btn.setText(tr("It is my i1iSis"))
+        from ui.default_button import mark_destructive
+        mark_destructive(ok_btn)
+        box.button(QMessageBox.StandardButton.Cancel).setText(tr("Cancel"))
+        box.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        box.setEscapeButton(QMessageBox.StandardButton.Cancel)
+        from ui.widgets import keep_message_box_inside_the_work_area
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        return box.exec() == QMessageBox.StandardButton.Ok
+
     def _show_usb_installer(self) -> None:
         if _sys.platform != "win32":
             return
@@ -10141,15 +10295,25 @@ class SettingsDialog(QDialog):
             QWidget,
         )
         from core.usb_driver_installer import (
-            TABLE_CHOICE_WORDS, ExplicitTableChoice, InstallAttempt, enumerate_connected,
-            install_winusb, launch_zadig, table_device_for, table_driver_can_help,
-            unbound_targets,
+            ISIS_CHOICE_WORDS, TABLE_CHOICE_WORDS, ExplicitIsisChoice, ExplicitTableChoice,
+            InstallAttempt, enumerate_connected, install_winusb, isis_device_for, launch_zadig,
+            table_device_for, table_driver_can_help, unbound_targets,
         )
         # THE i1iO TABLE, LISTED LIKE AN INSTRUMENT (owner's ruling, 2026-11-18), only with
         # the Beta "X-Rite i1iO support" on: Beta off, this window is exactly as before.
         from workflow.i1io.support import i1io_enabled as _i1io_on
         _with_table = bool(_i1io_on())
         _table_can_help = table_driver_can_help() if _with_table else False
+        # THE i1iSis THE SAME WAY (2026-12-05), only with the sub-option "Measure with the i1iSis
+        # from ChromIQ (first try)" on: off, this window is exactly as before. It is opened
+        # through libusb0 as the table is, so the table's x64-on-ARM rule holds for it too.
+        try:
+            from workflow.isis.drive.support import drive_enabled as _isis_drive_on
+            _with_isis = bool(_isis_drive_on(self._settings))
+        except Exception:      # noqa: BLE001 - cannot tell: off, the window as before
+            _with_isis = False
+        _isis_can_help = (_table_can_help if _with_table else table_driver_can_help()) \
+            if _with_isis else False
         from core.resource_path import resource_path as _rp
         from ui.widgets import tint_dialog_primary
 
@@ -10162,6 +10326,7 @@ class SettingsDialog(QDialog):
         _SERIAL_NOT_LISTED = 6
         _WINUSB_CERT = 7
         _TABLE = 8         # the i1iO table's own install button (review 446, W-S1)
+        _ISIS = 9          # the i1iSis's own install button (2026-12-05)
 
         offer_anyway = False
 
@@ -10170,8 +10335,13 @@ class SettingsDialog(QDialog):
             # registry remembers — it filters against cfgmgr32's PRESENT list
             # itself, so this window names no hardware the user does not own.
             # Beta off: the very call this window always made
-            devices = (enumerate_connected(include_table=True) if _with_table
-                       else enumerate_connected())
+            # Beta off: the very call this window always made (no keyword at all)
+            _kw = {}
+            if _with_table:
+                _kw["include_table"] = True
+            if _with_isis:
+                _kw["include_isis"] = True
+            devices = enumerate_connected(**_kw)
             # a Windows for ARM computer: the table cannot be driven there, so it is not
             # offered an install that cannot help (said in one sentence instead)
             tables_not_offered = [] if _table_can_help or not _with_table else \
@@ -10184,6 +10354,16 @@ class SettingsDialog(QDialog):
                 [d for d in devices if _is_the_table(d)]
             if _with_table:
                 devices = [d for d in devices if not _is_the_table(d)]
+            # the i1iSis: its own section and button, as the table (never in `devices`)
+            # only a KNOWN i1iSis is named "The i1iSis" there (safety review S3); a possible
+            # one gets no offer on x64-on-ARM either, and is simply left out
+            from core.usb_driver_installer import is_isis as _known_isis
+            isis_not_offered = [] if _isis_can_help or not _with_isis else \
+                [d for d in devices if _known_isis(d.vid, d.pid)]
+            isis_devices = [] if isis_not_offered or not _with_isis else \
+                [d for d in devices if _is_the_isis(d)]
+            if _with_isis:
+                devices = [d for d in devices if not _is_the_isis(d)]
             needs_install = [d for d in devices if not d.has_winusb]
             states = self._serial_states()
 
@@ -10264,6 +10444,37 @@ class SettingsDialog(QDialog):
                     table_lay.addLayout(row)
                 body_lay.addWidget(table_grp)
 
+            # --- the i1iSis, its own section (the drive sub-option on, 2026-12-05) ----
+            if isis_devices or isis_not_offered:
+                isis_grp = QGroupBox(tr("The i1iSis (beta)"), dlg)
+                isis_lay = QVBoxLayout(isis_grp)
+                isis_lay.setSpacing(12)
+                isis_btn_label = usb_isis_button_label(isis_devices, _wdi_available)
+                # the certificate disclosure only when no section above carries it
+                _first_install_section = not devices and not table_devices
+                isis_msg = QLabel(usb_isis_text(
+                    isis_devices, isis_not_offered, button=isis_btn_label,
+                    with_certificate_line=_first_install_section), isis_grp)
+                isis_msg.setWordWrap(True)
+                isis_msg.setTextFormat(Qt.TextFormat.RichText)
+                isis_lay.addWidget(isis_msg)
+                if isis_btn_label is not None:
+                    row = QHBoxLayout()
+                    row.addStretch()
+                    if _first_install_section and usb_shows_certificate_details(
+                            isis_devices, _wdi_available):
+                        cert_btn = QPushButton(_label_what_this_changes(), isis_grp)
+                        cert_btn.clicked.connect(
+                            lambda _c=False, d=dlg: d.done(_WINUSB_CERT))
+                        row.addWidget(cert_btn)
+                    isis_btn = QPushButton(isis_btn_label, isis_grp)
+                    isis_btn.setObjectName("primary")
+                    isis_btn.clicked.connect(
+                        lambda _c=False, d=dlg: d.done(_ISIS))
+                    row.addWidget(isis_btn)
+                    isis_lay.addLayout(row)
+                body_lay.addWidget(isis_grp)
+
             # --- the COM-port half ------------------------------------------
             serial_grp = QGroupBox(
                 tr("Instruments that are read through a COM port"), dlg)
@@ -10342,6 +10553,35 @@ class SettingsDialog(QDialog):
                 targets = [table_device_for(ExplicitTableChoice(TABLE_CHOICE_WORDS), d)
                            for d in table_devices]
                 driver_was_missing = any(not d.has_winusb for d in table_devices)
+            elif result == _ISIS and isis_devices:
+                # THE PERSON'S CHOICE FOR THE i1iSis, attached here and nowhere else (its own
+                # button was pressed); only the listed i1iSis is a target. Without the choice
+                # `install_winusb` refuses it.
+                chosen = [d for d in isis_devices if not getattr(d, "unknown_model", False)]
+                unknown = [d for d in isis_devices if getattr(d, "unknown_model", False)]
+                confirmed_unknown = []
+                if unknown:
+                    # REVIEW OF 4.3.93, M2: an X-Rite device ChromIQ does not know is a target
+                    # only after the person confirmed it is their i1iSis; its ids are logged.
+                    # SAFETY REVIEW B1: asked ONCE PER DEVICE, so one answer never covers another
+                    log.info("Instrument drivers: listed as possibly an i1iSis (X-Rite, not "
+                             "known): %s", ", ".join(f"{d.vid}:{d.pid}" for d in unknown))
+                    for d in unknown:
+                        one = f"{d.vid}:{d.pid}"
+                        ok = self._confirm_possible_isis([one],
+                                                         more_than_one=len(unknown) > 1)
+                        log.info("Instrument drivers: the person %s that %s is their i1iSis",
+                                 "confirmed" if ok else "did not confirm", one)
+                        if ok:
+                            confirmed_unknown.append(d)
+                chosen += confirmed_unknown
+                if not chosen:
+                    continue    # nothing confirmed: back to the window, nothing installed
+                targets = [isis_device_for(
+                    ExplicitIsisChoice(ISIS_CHOICE_WORDS,
+                                       model_confirmed=any(d is c for c in confirmed_unknown)),
+                    d) for d in chosen]
+                driver_was_missing = any(not d.has_winusb for d in chosen)
             elif result != _WINUSB or not devices:
                 break   # Close button, or nothing to act on
             else:
@@ -11918,8 +12158,9 @@ def isis_charts_help() -> str:
            "later version; measuring such a chart in i1Profiler already "
            "works."),
         tr("Please read this part carefully. Nobody on the ChromIQ team owns "
-           "an i1iSis, and no ChromIQ chart has been read by a real i1iSis "
-           "yet. Every number was checked against X-Rite's rules and against "
+           "an i1iSis. A tester has measured ChromIQ charts on a real i1iSis "
+           "XL with i1Profiler; other models and paper sizes have not been "
+           "tried yet. Every number was checked against X-Rite's rules and against "
            "charts i1Profiler drew, without an instrument. If you own one, "
            "the most useful test is to print the default chart, load its "
            ".txf in i1Profiler, measure it and tell us in the project's "
@@ -12125,14 +12366,21 @@ def isis_consent_text() -> str:
     return "\n\n".join((
         tr("You are switching on charts for the X-Rite i1iSis family. Here "
            "is what that means, in plain words."),
-        tr("ChromIQ makes the charts, and i1Profiler measures them. ChromIQ "
-           "sends nothing to the instrument."),
+        tr("ChromIQ makes the charts, and i1Profiler measures them. This "
+           "option on its own sends nothing to the instrument."),
+        # Truthful since the drive sub-option exists (4.3.93 review): the
+        # charts alone send nothing; the sub-option, ticked as well, does.
+        tr("Its sub-option “Measure with the i1iSis from ChromIQ (first "
+           "try)”, off by default, is different: only when you tick that as "
+           "well does ChromIQ talk to the i1iSis over USB and measure the "
+           "chart itself, without i1Profiler. Its own help says how."),
         tr("•  The layout follows X-Rite's published chart design rules and "
            "the layout i1Profiler 3.8.8 computes for the same settings. Both "
            "were checked carefully, but without an instrument.\n\n"
-           "•  Nobody on the ChromIQ team owns an i1iSis, so no ChromIQ chart "
-           "has been read by a real i1iSis yet. Owners who try it are the "
-           "first to test it.\n\n"
+           "•  Nobody on the ChromIQ team owns an i1iSis. A tester has "
+           "measured ChromIQ charts on a real i1iSis XL with i1Profiler; other "
+           "models and paper sizes have not been tried yet, and owners who try "
+           "them are the first to test them.\n\n"
            "•  You can switch this off again at any time, and ChromIQ then "
            "works as before."),
         tr("Please read this part carefully: this is a beta, and using it is "

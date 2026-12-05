@@ -1,5 +1,6 @@
 """Preferences > General: "Show the paper edge in the preview" (promised on
-the forum, 2026-12-04). On by default; off hides the grey hairline that
+the forum, 2026-12-04). Off by default since 4.3.93 (Basti, 2026-12-05);
+off hides the grey hairline that
 `TiffPreview._draw_paper_edge` draws at the paper's edge (Knut, 2026-12-03,
 point 6). Display only: the chart's TIFF never carries it."""
 from __future__ import annotations
@@ -10,13 +11,19 @@ from .test_preview_paper_edge_visible import _grab, _show
 
 
 @pytest.fixture
-def edge_setting():
+def edge_setting(monkeypatch, tmp_path):
+    """Every test here works on a settings store of its OWN (review of 4.3.93, S3):
+    every `AppSettings()` built during the test (this file's, Preferences', the
+    preview's) opens a fresh ini in tmp_path, so Preferences' save (which writes
+    every key) never touches the worker's shared store."""
+    import core.settings as cs
     import ui.tiff_preview as TP
-    from core.settings import AppSettings
-    s = AppSettings()
-    before = s.get(TP.PREVIEW_PAPER_EDGE_KEY, True)
+    from PyQt6.QtCore import QSettings
+    ini = str(tmp_path / "paper-edge-settings.ini")
+    monkeypatch.setattr(cs, "QSettings",
+                        lambda *_a, **_k: QSettings(ini, QSettings.Format.IniFormat))
+    TP._PAPER_EDGE_CHOSEN = None
     yield TP
-    s.set(TP.PREVIEW_PAPER_EDGE_KEY, before)
     TP._PAPER_EDGE_CHOSEN = None
 
 
@@ -33,10 +40,42 @@ def _edge_pixels(qapp, tmp_path):
     return TiffPreview.PAPER_EDGE_RGBA[:3] in near
 
 
-def test_on_by_default(edge_setting):
+def test_off_by_default(edge_setting):
     from core.settings import DEFAULTS
-    assert DEFAULTS["preview_paper_edge"] is True
+    assert DEFAULTS["preview_paper_edge"] is False
     assert edge_setting.PREVIEW_PAPER_EDGE_KEY == "preview_paper_edge"
+
+
+def test_no_stored_value_reads_off_and_a_saved_one_stays(edge_setting):
+    """4.3.93 (Basti, 2026-12-05): a 4.3.92 install that never touched the box
+    has no stored value (Preferences writes it only when it changes): it reads
+    off, through the normal default. A value the person saved stays as set."""
+    from core.settings import AppSettings
+    TP = edge_setting
+    s = AppSettings()
+    s._qs.remove(TP.PREVIEW_PAPER_EDGE_KEY)
+    TP._PAPER_EDGE_CHOSEN = None
+    assert TP.paper_edge_chosen() is False
+    for saved in (True, False):
+        s.set(TP.PREVIEW_PAPER_EDGE_KEY, saved)
+        TP._PAPER_EDGE_CHOSEN = None
+        assert TP.paper_edge_chosen() is saved
+
+
+def test_preferences_open_and_saved_untouched_store_nothing(qapp, edge_setting):
+    """Opening Preferences and saving without touching the box writes no value,
+    so the default keeps deciding."""
+    from core.settings import AppSettings
+    from ui.dialogs.settings_dialog import SettingsDialog
+    TP = edge_setting
+    s = AppSettings()
+    s._qs.remove(TP.PREVIEW_PAPER_EDGE_KEY)
+    TP._PAPER_EDGE_CHOSEN = None
+    dlg = SettingsDialog(s)
+    assert not dlg._paper_edge_cb.isChecked()
+    dlg._save_and_close()
+    assert not s._qs.contains(TP.PREVIEW_PAPER_EDGE_KEY)
+    dlg.deleteLater()
 
 
 def test_off_hides_the_line_and_on_shows_it(qapp, tmp_path, edge_setting):

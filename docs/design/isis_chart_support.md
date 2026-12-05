@@ -15,8 +15,11 @@ the first version, off by default; every layout option open unless it has no
 meaning or makes the chart unreadable) and the study
 `ChromIQ-work/2026-11-14_isis_chart_study` (REQUIREMENTS v2, PROPOSAL v2, the
 challenge and the response). What the app does, verified by tests and on
-screen without an instrument. Nobody on the project owns an i1iSis; no
-ChromIQ chart has been read by one.*
+screen without an instrument. Nobody on the project owns an i1iSis. Since
+2026-12-04 a tester has measured ChromIQ i1iSis charts on a real i1iSis XL with
+i1Profiler (the measurement the drive was built from; see "Page format and column
+names from the first real i1iSis XL test" below); other models and paper sizes
+have not been tried.*
 
 ### The option
 
@@ -25,6 +28,14 @@ ChromIQ chart has been read by one.*
 * Ticking it opens a consent window first (no icon, "Keep it off" the
   default, "Turn it on" marked as the risky choice). Cancel leaves it off;
   unticking asks nothing; ticking again asks again.
+* Its text (revised 2026-12-05 for 4.3.93, PROPOSED, shown in the app):
+  "This option on its own sends nothing to the instrument", followed by a
+  paragraph that names the sub-option "Measure with the i1iSis from ChromIQ
+  (first try)", off by default, as the one that talks to the i1iSis over USB
+  when it is ticked as well. Until 4.3.92 it said "ChromIQ sends nothing to the
+  instrument", which stopped being true when the drive sub-option arrived
+  (`settings_dialog.isis_consent_text`). This is a Preferences window, not a
+  §M measurement message, so it has no catalogue id.
 
 ### Off: ChromIQ is 4.3.37, with one deliberate exception
 
