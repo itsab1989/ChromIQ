@@ -167,6 +167,10 @@ NOT_AN_I1IO_OPTION = {
                           "replaces the four margins KEPT walks, so it is "
                           "walked through every path on its own in "
                           "tests/test_i1io_instrument_limits_panel.py",
+    "i1io_margins_typed": "which margin boxes a person typed into (Basti's "
+                          "ruling P7 of 2026-12-05), read only by the panel "
+                          "on a change of shape; its round trip through a "
+                          "save is in tests/test_knut_4391_i1io_fixes.py",
     "fd9_gap_mm": "FD-9 only",
     "fd9_clip_border": "FD-9 only",
     "layout_mode": "area-first sizing; greyed for the i1iO (engine work)",

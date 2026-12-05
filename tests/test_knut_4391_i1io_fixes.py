@@ -6,7 +6,8 @@ P4  the i1iO margin warning names where its number comes from (K2/K4);
 P5  the "patches start 26.6 mm" line is information, not a counted warning (K10);
 P6  a note on the Left / Right box before Generate when the table's run plus
     its edge does not fit (K8);
-P7  "Use instrument margins" off: a change of shape never moves a margin box;
+P7  "Use instrument margins" off: a change of shape moves only the margin boxes
+    nobody typed into (Basti's ruling of 2026-12-05, "untyped boxes follow");
     on: the boxes fill from the new shape's row (K6b);
 Q2  with the tick off an i1iO chart is judged against its own margins only;
 Q3  a new i1iO chart starts with an empty Sheet text;
@@ -145,12 +146,59 @@ def test_a_side_box_below_the_run_says_so_before_generate(panel, qapp):
 
 # ---- P7 -------------------------------------------------------------------------------
 
-def test_tick_off_a_change_of_shape_moves_no_box(panel):
-    before = _boxes(panel)
+def test_tick_off_untyped_boxes_follow_the_shape(panel):
+    """Basti's ruling of 2026-12-05: a box nobody typed into follows the new
+    shape (4.3.92's behaviour), there and back."""
+    square = _boxes(panel)
     _pick(panel, panel.i1io_shape, "hex")
-    assert _boxes(panel) == before
+    hexed = _boxes(panel)
+    assert hexed != square
     _pick(panel, panel.i1io_shape, "square")
-    assert _boxes(panel) == before
+    assert _boxes(panel) == square
+    _pick(panel, panel.i1io_shape, "hex")
+    assert _boxes(panel) == hexed
+
+
+def _type(panel, k, v):
+    box = panel.margins[k]
+    box.setValue(v + 0.5)          # as typing goes through other numbers
+    box.setValue(v)
+
+
+def test_knuts_typed_right_6_stays_on_hex_to_rect(panel):
+    """K6b: Knut typed Right 6 on a honeycomb and chose Rectangular; his 6
+    stays, the boxes he did not type into follow."""
+    square = _boxes(panel)
+    _pick(panel, panel.i1io_shape, "hex")
+    _type(panel, "r", 6.0)
+    _pick(panel, panel.i1io_shape, "square")
+    t, r, b, l = _boxes(panel)
+    assert r == 6.0
+    assert (t, b, l) == (square[0], square[2], square[3])
+    assert panel.get_recipe().i1io_margins_typed == "r"
+
+
+def test_a_typed_box_stays_on_rect_to_hex(panel):
+    _type(panel, "t", 20.0)
+    _pick(panel, panel.i1io_shape, "hex")
+    assert _boxes(panel)[0] == 20.0
+    _pick(panel, panel.i1io_shape, "square")
+    assert _boxes(panel)[0] == 20.0
+
+
+def test_a_saved_typed_box_stays_after_loading(panel):
+    _pick(panel, panel.i1io_shape, "hex")
+    _type(panel, "r", 6.0)
+    saved = panel.get_recipe()
+    assert saved.to_dict()["i1io_margins_typed"] == "r"
+    from workflow.layout_engine.presets import LayoutRecipe
+    panel.set_recipe(LayoutRecipe.from_dict(saved.to_dict()))
+    _pick(panel, panel.i1io_shape, "square")
+    assert _boxes(panel)[1] == 6.0
+
+
+def test_nothing_typed_writes_no_key(panel):
+    assert "i1io_margins_typed" not in panel.get_recipe().to_dict()
 
 
 def test_tick_on_the_boxes_follow_the_new_shapes_row(panel, qapp):
@@ -362,3 +410,37 @@ def test_the_clip_top_information_never_contradicts_a_warning(beta, top, fault):
     assert near and "25.0 mm or more" in near[0], near
     assert "larger by about" not in near[0]
     assert not infos, infos
+
+
+# ---- Q3, page number (Basti's ruling of 2026-12-05) ------------------------------------
+
+def _built_pages(tmp_path, preset_i, count):
+    import json
+    import tests._i1io_frame_helpers as H
+    from ui.tabs.tab_chart import I1IO_PRESETS
+    from workflow.layout_engine.presets import LayoutRecipe
+    rec = LayoutRecipe.from_dict(dict(I1IO_PRESETS[preset_i].layout_recipe))
+    out = H.build_recipe(rec, tmp_path / f"p{preset_i}", count=count)
+    side = json.loads((out / "chart.i1io.json").read_text(encoding="utf-8"))
+    return [p["text_line"] for p in side["pages"]]
+
+
+def test_a_two_page_chart_with_no_sheet_text_prints_its_page(beta, tmp_path):
+    """Knut's 3700 two-page built-in: the Sheet text is empty, yet each sheet
+    prints "page N/2" where the Sheet text goes, and it is not left off."""
+    lines = _built_pages(tmp_path, 2, 3700)
+    assert [x["text"] for x in lines] == ["page 1/2", "page 2/2"]
+    assert not any(x.get("left_off") for x in lines)
+
+
+def test_a_one_page_chart_with_no_sheet_text_prints_nothing(beta, tmp_path):
+    lines = _built_pages(tmp_path, 0, 1850)
+    assert [x["text"] for x in lines] == [""]
+
+
+def test_a_typed_sheet_text_is_printed_as_typed(beta):
+    from workflow.i1io.chart import MULTI_PAGE_SHEET_TEXT, sheet_text_on_page
+    assert sheet_text_on_page("Proof {page}", 2, 2) == "Proof {page}"
+    assert sheet_text_on_page("", 2, 2) == MULTI_PAGE_SHEET_TEXT
+    assert sheet_text_on_page("", 1, 2) == ""
+    assert sheet_text_on_page("", 2, 1) == ""      # an older chart, as it was

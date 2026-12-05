@@ -3277,6 +3277,13 @@ the sections above that say otherwise.*
   their rows keep their own edges.
 * **Q6:** Knut's three HEXAGON presets become built-ins, shown only while the i1iO Beta is
   on; not his rectangular ones.
+* **P7, "untyped boxes follow"** (answered after the review): on a change of patch shape
+  with "Use instrument margins" off, a margin box nobody typed into follows the new shape's
+  values (a new default A4 honeycomb holds 540 again, as in 4.3.92); a box a person typed
+  into is never moved.
+* **Q3, page number** (answered after the review): new i1iO charts still start with an
+  empty Sheet text, but a chart of two pages or more prints a small page number so the
+  sheets can be told apart; Knut's 3700p built-in too. A chart of one page prints nothing.
 * **Q4 is not in scope:** the 12 mm rule (10 mm run plus 2 mm) stays, and nothing new is
   sent to the table.
 
@@ -3306,9 +3313,19 @@ the sections above that say otherwise.*
   "Measured from Preview": that panel describes the chart generated and updates on
   Generate only (Knut's ruling of 2026-09-15, `issue_182_answers.md` §2x).
 * **A change of shape (P7, K6b).** "Use instrument margins" off: a change between square
-  and hexagonal patches never moves a margin box (so a honeycomb begun now keeps the
-  boxes it started with, 16 / 12 / 15 / 21, and A4 holds 500 patches rather than 540).
-  On: the boxes fill from the new shape's row.
+  and hexagonal patches moves only the margin boxes nobody typed into, as in 4.3.92 (a
+  honeycomb begun now holds 540 patches on A4 and 525 on Letter); a box a person typed into
+  is never moved (Knut's typed Right 6 stays 6 on Hex to Rect). The typed edges are kept
+  in the save (`LayoutRecipe.i1io_margins_typed`, written only for an i1iO recipe and only
+  when a box was typed into); a save without them follows only where a box still holds
+  the previous shape's own value. On: the boxes fill from the new shape's row.
+* **The page number (Q3).** An i1iO chart of today's rules with an empty Sheet text and
+  two pages or more prints "page N/M" where the Sheet text goes (`chart.sheet_text_on_page`,
+  the Sheet text's own `{page}`), small (2 mm, regular Inter, `chart.AUTO_PAGE_STYLE`,
+  placed and judged by its own letters), "B" from the bottom edge and left off with its
+  notice like any Sheet text when it would stand on a patch. Knut's 3700p built-in prints
+  "page 1/2" and "page 2/2" and "Measured from Preview" says "Margins: OK". One page, a
+  typed Sheet text or a chart of an older rule: as before.
 * **The rows (Q5).** Square patches: Top 10 (without a clip border; Knut's rectangular
   presets), Right 12 (the run plus 2 mm, the hardware minimum; Knut asked for 11), Bottom
   7.5, Left 21. Hexagonal patches: Top 8 (25 with his 24 mm clip border, where the band's

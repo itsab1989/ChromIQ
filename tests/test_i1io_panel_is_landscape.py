@@ -413,13 +413,11 @@ def test_a_default_square_chart_begun_now_is_4383_s_pixel_for_pixel(
     assert rows.size == 0 or rows.min() >= bottom_px - 2
 
 
-@pytest.mark.parametrize("paper,old_n,new_n", [("A4", 500, 500), ("Letter", 504, 504)])
+@pytest.mark.parametrize("paper,old_n,new_n", [("A4", 500, 540), ("Letter", 504, 525)])
 def test_a_default_honeycomb_begun_now_has_no_runs(panel, tmp_path, paper, old_n, new_n):
-    # P7 of Knut's test of 4.3.91 (K6b): with "Use instrument margins" off a change
-    # of shape never moves a margin box, so a honeycomb begun now keeps the square
-    # chart's boxes and its patch count (it was 540 / 525 when the boxes followed
-    # the shape). With the tick on it takes the hexagonal row: see
-    # tests/test_knut_4391_i1io_fixes.py.
+    # P7 (Basti's ruling of 2026-12-05, "untyped boxes follow"): boxes nobody typed
+    # into follow the new shape, so a default honeycomb holds 540 / 525 as in
+    # 4.3.92; a typed box is never moved (tests/test_knut_4391_i1io_fixes.py).
     """THE ONE INTENDED DIFFERENCE OF A NEW HONEYCOMB (DESIGN.md section 10, Basti): a
     chart of hexagons is read patch by patch only, so one begun now keeps 1 mm of clear
     paper instead of the 10 mm runs (its `.ti2` says so, CHROMIQ_I1IO_HEX_RUN_MM) and its

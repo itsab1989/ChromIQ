@@ -176,6 +176,10 @@ NOT_A_CANDIDATE = {
                           "replaces the four margins the walk compares, so it is "
                           "walked on its own (tests/test_i1io_instrument_limits_"
                           "panel.py)",
+    "i1io_margins_typed": "which i1iO margin boxes a person typed into (Basti's "
+                          "ruling P7 of 2026-12-05), bookkeeping the panel "
+                          "writes, never an option a person sets; round trip in "
+                          "tests/test_knut_4391_i1io_fixes.py",
     "instrument": "the instrument itself",
     "seed": "the shuffle seed of one build",
     "seed_fixed": "kept by the randomisation row",

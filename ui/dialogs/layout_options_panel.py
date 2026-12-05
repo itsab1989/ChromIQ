@@ -1339,6 +1339,12 @@ class LayoutOptionsPanel(QWidget):
         #: replace margins nobody chose and never ones somebody did (Basti,
         #: 2026-09-24, B8-965).
         self._margins_chosen = False
+        #: The margin boxes a PERSON typed into, by edge ("t", "r", "b", "l";
+        #: Basti's ruling P7 of 2026-12-05, "untyped boxes follow"): on an
+        #: i1iO change of patch shape with "Use instrument margins" off, only
+        #: these are never moved (`_i1io_show_what_applies`). Kept in an i1iO
+        #: recipe (`LayoutRecipe.i1io_margins_typed`).
+        self._i1io_typed_edges: "set[str]" = set()
         #: The same question for "Patch area alignment": True once a PERSON
         #: picked it, or a recipe somebody chose was loaded. The Extra-high
         #: seed moves the block to centre-left only while this is False
@@ -4333,6 +4339,10 @@ class LayoutOptionsPanel(QWidget):
         signals blocked."""
         if not self._loading:
             self._margins_chosen = True
+            box = self.sender()
+            for k, b in (getattr(self, "margins", None) or {}).items():
+                if b is box:
+                    self._i1io_typed_edges.add(k)
 
     def _margins_at_default(self) -> bool:
         """Whether the four margins are still the DEFAULT, which is what the
@@ -4932,8 +4942,7 @@ class LayoutOptionsPanel(QWidget):
         return bool(um is not None and um.isChecked()
                     and getattr(self, "_threshold_lookup", None) is not None)
 
-    def _i1io_show_what_applies(self, raise_all: bool = False,
-                                shape_change: bool = False) -> None:
+    def _i1io_show_what_applies(self, raise_all: bool = False) -> None:
         want = self._i1io_fixed_shown()
         was_loading = self._loading
         self._loading = True
@@ -4977,8 +4986,13 @@ class LayoutOptionsPanel(QWidget):
                     if not free and box.value() < v - 1e-9:
                         box.setValue(v)
                         continue
+                    # P7 (Basti's ruling of 2026-12-05, "untyped boxes
+                    # follow"): on a chart of today's rules a box a person
+                    # typed into is never moved (Knut's Right 6 stays 6 on
+                    # Hex -> Rect); one nobody typed into follows the shape,
+                    # so a new default A4 honeycomb holds 540 as in 4.3.92
                     if (old is not None and not was_loading
-                            and not (shape_change and free)
+                            and not (free and k in self._i1io_typed_edges)
                             and abs(box.value() - old) < 1e-6):
                         # (never while a recipe is being loaded: a loaded
                         # margin is the recipe's own, and following a floor
@@ -5410,13 +5424,14 @@ class LayoutOptionsPanel(QWidget):
         if getattr(self, "_i1io_saved", None) is not None:
             # the margins a box follows are the shape's own (a honeycomb of
             # a chart begun now has no runs: `chart.follow_margins_mm`)
-            # P7 (Knut's test of 4.3.91, K6b): with "Use instrument margins"
-            # off a shape change never moves a box (Right went 6 -> 12 on
-            # Hex -> Rect without a word); ticked, the boxes copy the new
+            # P7 (Knut's test of 4.3.91, K6b; Basti's ruling of 2026-12-05):
+            # with "Use instrument margins" off a shape change moves only a
+            # box nobody typed into (Knut's typed Right 6 went to 12 on Hex
+            # -> Rect without a word); ticked, the boxes copy the new
             # shape's row in Preferences, Instrument Limits
             if self._i1io_instr_on():
                 self._i1io_fill_next = True
-            self._i1io_show_what_applies(shape_change=True)
+            self._i1io_show_what_applies()
         self._emit()
 
     def _i1io_sync_shape(self) -> None:
@@ -6415,11 +6430,16 @@ class LayoutOptionsPanel(QWidget):
         # A SPECTROSCAN NEVER INHERITS ANOTHER INSTRUMENT'S TURN (review M2 of
         # 2026-12-05): "Straight strips" is the CR30's too, and a tick left
         # there by a CR30 chart made the SpectroScan chart turned and read
-        # patch by patch without anyone asking. A person's switch into the
-        # SpectroScan starts it unticked, as in 4.3.92; a recipe or a save
-        # being loaded brings its own (`presets.SS_TURN_KEY`).
+        # patch by patch without anyone asking. A person's switch from the
+        # CR30 into the SpectroScan starts it unticked, as in 4.3.92; from any
+        # other instrument the SpectroScan's own tick is kept (the tick is
+        # hidden there), and a recipe or a save being loaded brings its own
+        # (`presets.SS_TURN_KEY`).
+        _from = getattr(self, "_turn_last_inst", None)
+        self._turn_last_inst = inst
         _turn = getattr(self, "hex_flat_top_cb", None)
-        if not was_loading and inst == "SS" and _turn is not None:
+        if (not was_loading and inst == "SS" and _from == "CR30"
+                and _turn is not None):
             _turn.setChecked(False)
         # The row-number box follows the instrument until somebody chooses.
         self._sync_row_indicators_to_instrument(inst)
@@ -10445,6 +10465,9 @@ class LayoutOptionsPanel(QWidget):
         # them chosen (B8-965): typed 6/6/6/6 is still typed tomorrow.
         _lx = bool(getattr(r, "layout_explicit", False))
         self._margins_chosen = _lx or bool(getattr(r, "margins_explicit", False))
+        # P7 (Basti, 2026-12-05): the boxes the save's person typed into
+        self._i1io_typed_edges = set(str(getattr(r, "i1io_margins_typed", "")
+                                         or ""))
         self._align_chosen = _lx or bool(getattr(r, "align_explicit", False))
         if bool(getattr(r, "layout_explicit", False)):
             self._layout_answered.update(self.INSTRUMENT_DEFAULTED)
@@ -10722,6 +10745,10 @@ class LayoutOptionsPanel(QWidget):
         # Written only where `layout_explicit` does not already say it, so a
         # recipe that owns its whole layout is not recorded twice.
         r.margins_explicit = bool(self._margins_chosen and not r.layout_explicit)
+        # P7 (Basti, 2026-12-05): which boxes a person typed into, i1iO only
+        r.i1io_margins_typed = ("".join(k for k in "trbl"
+                                        if k in self._i1io_typed_edges)
+                                if r.instrument == "IO2" else "")
         r.align_explicit = bool(self._align_chosen and not r.layout_explicit)
         # WHOSE STYLE IS THIS? False until a person answers (or a recipe that
         # already owned its style was loaded) — see LayoutRecipe.

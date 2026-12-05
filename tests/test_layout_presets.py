@@ -155,6 +155,9 @@ def test_the_full_recipe_really_is_full():
         # ...and the i1iO's own "Use instrument margins" tick (2026-12-01): round
         # trips in tests/test_i1io_instrument_limits.py
         "i1io_instr_margins",
+        # ...and which i1iO margin boxes a person typed into (P7, 2026-12-05):
+        # tests/test_knut_4391_i1io_fixes.py
+        "i1io_margins_typed",
         # ...and the i1iO's patch shape and its turn (item 80d; written only for
         # an "IO2" recipe): tests/test_i1io_every_option_persists.py.
         "i1io_hex", "i1io_hex_turned",

@@ -3429,6 +3429,9 @@ def _line_fonts(dpi: int, style: "SheetTextStyle | None") -> list:
     """The fonts of the line with the chart's name: Inter at TEXT_CAP_MM, the
     logo at its full size and the sheet text's own face and size."""
     s = dpi / 25.4
+    if style is not None and style.alone:
+        return [_font(_style_px(style, s), style.family, style.italic,
+                      style.bold)[0]]
     fonts = []
     probe_font, _p, _v = _font(200, "Inter")
     text_px = max(1, int(round(200 * (TEXT_CAP_MM * s) / _cap_mm(probe_font, 1.0))))
@@ -3616,6 +3619,11 @@ class SheetTextStyle:
     bold: bool = False
     italic: bool = False
     size_mm: float = 0.0
+    #: The sheet text is the line's only part and nothing else is drawn on
+    #: it (`AUTO_PAGE_STYLE`): the line is measured on this face alone, not
+    #: on the name's and the logo's, which a chart of today's rules never
+    #: draws there. False for every style a person sets.
+    alone: bool = False
 
 
 #: The build-kwargs key for the sheet text's Bold on an i1iO chart: False
@@ -3791,7 +3799,9 @@ def styled_line_plan(w: float, h: float, head: str, extra: str, dpi: int,
              + (WORDMARK_GAP_MM if chosen and label else 0.0) + text_len)
     start = room_y1 if align == "start" else mid_y + total / 2.0
     out = {"line_x": line_x, "group": (start - total, start), "text": label,
-           "text_size_px": text_px, "wordmark": None}
+           # the line's only part (`SheetTextStyle.alone`): its own size
+           "text_size_px": xpx if style.alone and not ht else text_px,
+           "wordmark": None}
     y = start
     if chosen is not None:
         cap = _cap_mm(chosen["font"], s)
@@ -4275,6 +4285,32 @@ def no_marks_plan(geom, layout, w: float, h: float, page: int, head: str,
                     down=at["x1"] - best["line_x"], style=style, align=align)
 
 
+#: What the bottom line of a chart of today's rules prints when its Sheet text
+#: is empty and it has two pages or more (Basti's ruling of 2026-12-05, Q3 of
+#: Knut's test of 4.3.91): the page, "page N/M", so the sheets can be told
+#: apart. A chart of one page prints nothing. It is the Sheet text's own
+#: `{page}`, drawn and judged as a Sheet text is ("B" from the bottom edge,
+#: left off and said when it would stand on a patch), in `AUTO_PAGE_STYLE`.
+MULTI_PAGE_SHEET_TEXT = "{page}"
+
+#: The automatic page number's face: small (2 mm), regular Inter, and the
+#: line's only part, so it is placed and judged by its own letters and fits
+#: the bottom margin Knut's built-ins keep (6 mm with "B" 4 mm). Nothing
+#: was printed there before the ruling, so no chart's line moves.
+AUTO_PAGE_STYLE = SheetTextStyle(family="Inter", bold=False, italic=False,
+                                 size_mm=2.0, alone=True)
+
+
+def sheet_text_on_page(sheet_text: str, pages: int, rules: int) -> str:
+    """The Sheet text a page of a chart of rule *rules* with *pages* pages
+    prints: its own, or `MULTI_PAGE_SHEET_TEXT` for an empty one on a chart
+    of today's rules and two pages or more."""
+    if (int(rules or 0) >= RULES_V2 and int(pages or 1) > 1
+            and not one_line(sheet_text)):
+        return MULTI_PAGE_SHEET_TEXT
+    return sheet_text
+
+
 def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
               sheet_text: str = "", text_ctx: "dict | None" = None,
               dpi: int = 300, labels: "Labels | None" = None,
@@ -4289,6 +4325,11 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
     sheet text is fitted as a part of its own (`styled_line_plan`); the
     page number, the chart name and the logo keep theirs."""
     pages = layout.pages
+    own = sheet_text
+    sheet_text = sheet_text_on_page(sheet_text, pages,
+                                    int(getattr(geom, "i1io_rules", 0) or 0))
+    if sheet_text != own:
+        style = AUTO_PAGE_STYLE           # the automatic page number
     head, extra = page_line_parts(
         name, page, pages, sheet_text, text_ctx,
         page_word=int(getattr(geom, "i1io_rules", 0) or 0) >= RULES_V2)
@@ -4298,7 +4339,9 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
     # number or logo of its own (a new chart's Sheet text starts EMPTY since
     # Basti's ruling Q3 of 2026-12-05; "Use the current layout" on an old save
     # still carries `I1IO_SHEET_TEXT_DEFAULT`, the line it printed, and a
-    # person may type any). Nothing to print is no line, and nothing is said.
+    # person may type any). An empty one on a chart of two pages or more is
+    # the page (`sheet_text_on_page`, the same ruling). Nothing to print is no
+    # line, and nothing is said.
     rule2 = int(getattr(geom, "i1io_rules", 0) or 0) >= RULES_V2
     if rule2:
         head = ""
@@ -4416,7 +4459,9 @@ def no_marks_effects(kw: dict, name: str = "", sheet_text: str = "",
                      dpi=dpi, labels=labels, band=False,
                      style=text_style_of(kw), align=text_align_of(kw))
     head, extra = page_line_parts(
-        name, 0, layout.pages, sheet_text, None,
+        name, 0, layout.pages,
+        sheet_text_on_page(sheet_text, layout.pages,
+                           int(getattr(geom, "i1io_rules", 0) or 0)), None,
         page_word=int(getattr(geom, "i1io_rules", 0) or 0) >= RULES_V2)
     kept = plan.get("kept", ())
     from workflow.layout_engine import permutation

@@ -261,6 +261,13 @@ def edge_spacers_effect(recipe: "LayoutRecipe") -> str:
 
 
 
+def margins_typed_of(value) -> str:
+    """`LayoutRecipe.i1io_margins_typed` read from a store: the edges "t",
+    "r", "b", "l" it names, in that order; anything else is none."""
+    text = str(value or "") if isinstance(value, str) else ""
+    return "".join(k for k in "trbl" if k in text)
+
+
 def _strip_side_of(value) -> str:
     """A stored "Strip label position" as "top" or "left" (`strip_frame.side_of`)."""
     from .strip_frame import side_of
@@ -390,6 +397,14 @@ class LayoutRecipe:
     #: Preferences > Instrument Limits. The shared `use_instrument_margins` is
     #: never read for the i1iO. Written only for "IO2" and only when True.
     i1io_instr_margins: bool = False
+    #: The margin boxes a PERSON typed into ("t", "r", "b", "l", in that
+    #: order; Basti's ruling P7 of 2026-12-05, "untyped boxes follow"): on a
+    #: change of patch shape with "Use instrument margins" off, a box not
+    #: listed follows the new shape's values, a listed one is never moved.
+    #: Read only by Manual's panel, never by a build. Written only for "IO2"
+    #: and only when a box was typed into; an older save has none and its
+    #: boxes follow only while they hold the previous shape's own values.
+    i1io_margins_typed: str = ""
     #: i1iO: which pieces a sheet larger than the table is divided into, "" =
     #: automatic. A STORED CHART's recipe holds the division it was made with
     #: (`workflow.i1io.pieces.Plan.token`); read from a chart without one it is
@@ -753,6 +768,8 @@ class LayoutRecipe:
             d.pop("i1io_rules", None)
         if self.instrument != "IO2" or not self.i1io_instr_margins:
             d.pop("i1io_instr_margins", None)
+        if self.instrument != "IO2" or not self.i1io_margins_typed:
+            d.pop("i1io_margins_typed", None)
         if self.instrument != "IO2" or not str(
                 self.i1io_pieces or "").startswith("v1;"):
             d.pop("i1io_pieces", None)
@@ -816,6 +833,8 @@ class LayoutRecipe:
             kw["i1io_instr_margins"] = kw["i1io_instr_margins"] is True
         if "i1io_pieces" in kw:
             kw["i1io_pieces"] = str(kw["i1io_pieces"] or "")
+        if "i1io_margins_typed" in kw:
+            kw["i1io_margins_typed"] = margins_typed_of(kw["i1io_margins_typed"])
         if "strip_label_side" in kw:
             kw["strip_label_side"] = _strip_side_of(kw["strip_label_side"])
         # a division is read back only from a chart's record (`from_stored`),
@@ -895,6 +914,7 @@ class LayoutRecipe:
             i1io_limits=_limits_of(d.get("i1io_limits")),
             i1io_instr_margins=d.get("i1io_instr_margins") is True,
             i1io_pieces=str(d.get("i1io_pieces") or ""),
+            i1io_margins_typed=margins_typed_of(d.get("i1io_margins_typed")),
             # build kwargs are in the upright page's words (a landscape
             # recipe hands its 4.3.83 form on, `build_kwargs`) UNLESS they say
             # "Strip label position" Left: those are the landscape sheet's own
