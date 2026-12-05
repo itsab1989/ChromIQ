@@ -633,7 +633,8 @@ i1Pro 2** in its Instrument list: a landscape chart laid out for the table, as
 the sheet lies on it. **Aiming marks** decides how you show the table where the
 chart is: **Corner brackets** (the default) prints a thin bracket, two short
 lines at a right angle, just outside three corners of the patches; **No aiming
-marks** leaves them off, and you aim at three corner patches instead. A
+marks** leaves them off, and you aim at three corner patches instead; a page
+whose corner patches cannot be aimed at safely still gets its brackets. A
 hexagonal chart always has its brackets. Charts printed with the aiming crosses
 of ChromIQ before 4.3.80 cannot be used on the table any more: make them again.
 You can then measure the chart in two ways:
@@ -767,7 +768,8 @@ are not judged.
 >   instrument is offered only once ChromIQ is listening for it.
 > - New in 4.3.92: ChromIQ can drive the i1iSis itself from START MEASUREMENT
 >   (Beta, first try, off by default, not yet run on a real device), i1iSis charts
->   follow i1Profiler's page and column names, and the preview's paper edge can be hidden.
+>   follow i1Profiler's page and column names, and the preview can show the paper edge
+>   (Preferences, General; off by default since 4.3.93).
 > - New in 4.3.91: on the i1iO table (Beta) the clip border can run along the bottom
 >   and down to 10 mm with aligned text, honeycombs follow the chart area settings,
 >   margins go down to 4 mm, and the Tab key follows the screen everywhere.

@@ -234,8 +234,15 @@ measuring it in i1Profiler instead, and **IMPORT** brings the measurement back.
   never run on a real i1iSis.** It was built from USB recordings of an i1iSis XL and
   tested against those recordings and a simulated instrument. If you try it, stay beside the instrument; the power
   switch stops it at once.
-- **On Windows the i1iSis drive needs a USB driver, which is being added for the next
-  release.** Until then, measure i1iSis charts in i1Profiler and use IMPORT.
+- **On Windows the i1iSis drive needs the libusb-win32 driver (since 4.3.93 ChromIQ
+  installs it).** With the sub-option on, Preferences > **Instrument drivers…** lists the
+  i1iSis in a section of its own and installs the driver only when you press its button
+  and allow Windows' permission prompt; START MEASUREMENT offers that window when the
+  driver is missing. An X-Rite device ChromIQ does not know is listed as "possibly an
+  i1iSis", and the button asks you first whether it is yours. While the i1iSis has this
+  driver, i1Profiler cannot use it until X-Rite's driver is put back; the window describes
+  the way back. This has not yet been tried with a real i1iSis on Windows. The x64 ChromIQ
+  on a Windows for ARM computer cannot drive the i1iSis: use the ARM64 download there.
 - **ChromIQ i1iSis charts have been measured on a real i1iSis XL with i1Profiler**, by
   a tester; that measurement is what the drive was built from. Other models and paper
   sizes have not been tried yet.

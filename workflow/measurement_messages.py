@@ -2187,6 +2187,31 @@ M_ISIS_DRIVE_DRIVER_FILE = _m(
     "use IMPORT.",
     approved=False)
 
+# 2026-12-05, review of 4.3.93 (M2, never refuse a model): on Windows no known i1iSis, but an
+# X-Rite device ChromIQ does not know is connected without libusb-win32; the Instrument drivers
+# window lists it as possibly an i1iSis and installs only after the person confirms it
+M_ISIS_DRIVE_DRIVER_UNKNOWN = _m(
+    "M-ISIS-DRIVE-DRIVER-UNKNOWN",
+    "An X-Rite device ChromIQ does not know is connected",
+    "No i1iSis that ChromIQ knows was found, but Windows lists an X-Rite device that "
+    "ChromIQ does not know ({ids}), and it does not have the driver ChromIQ uses on "
+    "Windows (libusb-win32). It may be an i1iSis model ChromIQ has not met yet. If it "
+    "is not your i1iSis, choose \u201cNot now\u201d. Nothing was sent to it.\n\n\u201c{install}\u201d opens "
+    "the window \u201c{window}\u201d, where the device is listed in the i1iSis's section as "
+    "possibly an i1iSis, with the button \u201c{button}\u201d. That button first asks you "
+    "whether the device is your i1iSis, and nothing is installed unless you say so "
+    "and then allow it when Windows asks for your permission. It installs the driver "
+    "for that device only; your instruments keep the drivers they have. When the "
+    "driver is installed, press START MEASUREMENT again: if the device can be talked "
+    "to the way ChromIQ talks to the i1iSis XL, ChromIQ asks you once more before it "
+    "tries it as an i1iSis.\n\nAs with any X-Rite instrument that has this driver: "
+    "while the device has it, X-Rite's own driver no longer holds it, so i1Profiler "
+    "cannot use it until X-Rite's driver is put back. The window \u201c{window}\u201d describes "
+    "the way back.\n\n\u201cNot now\u201d installs nothing. The device's numbers are in the app "
+    "log: please send the log, so that a later version of ChromIQ can know this "
+    "model. You can also measure the chart in i1Profiler and use IMPORT.",
+    approved=False)
+
 #: {sheet} of M-ISIS-DRIVE-ENDED and M-ISIS-DRIVE-STOPPED: what became of
 #: the i1iSis and the sheet (:func:`isis_drive_sheet`)
 _ISIS_DRIVE_SHEET_OUT = ("ChromIQ switched the lamp off, fed the sheet back "
@@ -17393,6 +17418,7 @@ CATALOGUE = {m.id: m for m in (
     M_ISIS_NOT_YET, M_ISIS_SUPPORT_OFF, M_ISIS_SHEET_CHECK, M_ISIS_NO_TXF,
     M_ISIS_DRIVE_INSERT, M_ISIS_DRIVE_MODEL_WIDTH, M_ISIS_DRIVE_OTHER_DEVICE,
     M_ISIS_DRIVE_NOT_FOUND, M_ISIS_DRIVE_DRIVER, M_ISIS_DRIVE_DRIVER_FILE,
+    M_ISIS_DRIVE_DRIVER_UNKNOWN,
     M_ISIS_DRIVE_ENDED, M_ISIS_DRIVE_STOPPED,
     M_ISIS_DRIVE_STOPPED_BETWEEN, M_ISIS_DRIVE_STOPPED_EARLY,
     M_ISIS_DRIVE_PAGES_KEPT, M_ISIS_DRIVE_RESUME, M_ISIS_DRIVE_DONE,

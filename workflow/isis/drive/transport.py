@@ -15,8 +15,12 @@ from __future__ import annotations
 import sys
 import time
 
+from core.logger import get_logger
+
 from . import facts as F
 from .lines import Box, ForbiddenLine, check_bytes
+
+log = get_logger(__name__)
 
 
 class TransportError(Exception):
@@ -186,6 +190,32 @@ def _known_other_xrite() -> "dict[int, str]":
 #: instruments ArgyllCMS knows (i1 Monitor, i1 Display 2, Huey, ColorMunki)
 NOT_ISIS_PIDS = _known_other_xrite()
 
+#: X-Rite's two USB vendor ids: 0971 (the i1iSis XL's) and 0765 (X-Rite's newer one, the
+#: i1Pro 3's). An i1iSis model ChromIQ does not know may carry either (review of 4.3.93, M2:
+#: never refuse a model), so both are looked at; only 0971:2006 is a KNOWN i1iSis.
+XRITE_VIDS = (F.VID.value, 0x0765)
+
+
+def _known_other_xrite_ids() -> "dict[tuple[int, int], str]":
+    """`NOT_ISIS_PIDS` by (vendor id, product id), for both X-Rite vendor ids: every X-Rite id
+    ArgyllCMS knows (on 0765 the i1Pro 3, i1Studio, i1Display Pro, Huey, DTPs) and the table."""
+    out = {(F.VID.value, pid): name for pid, name in NOT_ISIS_PIDS.items()}
+    try:
+        from core.argyll_instruments import ARGYLL_USB_IDS
+        out.update({(vid, pid): name for (vid, pid), name in ARGYLL_USB_IDS.items()
+                    if vid in XRITE_VIDS
+                    and not (vid == F.VID.value and pid in KNOWN_PIDS)})
+    except Exception:      # noqa: BLE001 - the 0971 ones at least
+        pass
+    return out
+
+
+NOT_ISIS_IDS = _known_other_xrite_ids()
+
+
+def _ids(dev) -> "tuple[int, int]":
+    return (getattr(dev, "idVendor", None), getattr(dev, "idProduct", None))
+
 
 def shape_matches(dev) -> "list[str]":
     """The recorded i1iSis XL's USB shape (one vendor interface, bulk 0x02
@@ -223,10 +253,11 @@ def can_talk_to(dev) -> bool:
 
 def seen_line(dev) -> str:
     """One X-Rite device for the log: its ids and how its shape differs."""
+    vid = getattr(dev, "idVendor", None) or F.VID.value
     pid = getattr(dev, "idProduct", 0) or 0
     shape = shape_matches(dev)
-    return (f"0971:{pid:04x}"
-            + (f" ({NOT_ISIS_PIDS[pid]})" if pid in NOT_ISIS_PIDS else "")
+    return (f"{vid:04x}:{pid:04x}"
+            + (f" ({NOT_ISIS_IDS[(vid, pid)]})" if (vid, pid) in NOT_ISIS_IDS else "")
             + (f", shape differs: {'; '.join(shape)}" if shape else
                ", shaped like the recorded i1iSis XL"))
 
@@ -241,14 +272,14 @@ def candidates(devices) -> "tuple[list, list, list]":
     to, for the log and the message."""
     known, maybe, other = [], [], []
     for d in devices:
-        if getattr(d, "idVendor", None) != F.VID.value:
+        vid, pid = _ids(d)
+        if vid not in XRITE_VIDS:
             continue
-        pid = getattr(d, "idProduct", None)
-        if pid in KNOWN_PIDS:
+        if vid == F.VID.value and pid in KNOWN_PIDS:
             known.append(d)
-        elif pid not in NOT_ISIS_PIDS and can_talk_to(d):
+        elif (vid, pid) not in NOT_ISIS_IDS and can_talk_to(d):
             maybe.append(d)
-        elif pid not in NOT_ISIS_PIDS:
+        elif (vid, pid) not in NOT_ISIS_IDS:
             other.append(d)
     return known, maybe, other
 
@@ -260,12 +291,26 @@ def open_isis(allow_unknown_model: bool = False,
     Sends only the FTDI set-up. Raises NotFound with a problem word."""
     import core.usb_library as usb_library
     system = system or sys.platform
+    if system == "win32" and usb_library.table_drive_impossible_here():
+        # REVIEW OF 4.3.93, M1: the x64 ChromIQ on a Windows for ARM PC cannot load the ARM64
+        # libusb0.dll, whatever driver the i1iSis has, so no driver offer can help: said FIRST,
+        # before the driver check, as the i1iO table does (`job.py`, review WIN2 F-S1)
+        raise NotFound("no-usb", "libusb0-does-not-load-arm64")
     driver = windows_driver_state() if system == "win32" else None
     if driver is not None and driver_missing(*driver):
         # Windows: a known i1iSis is here and libusb-win32 does not hold it (X-Rite's driver,
         # or none). Said before anything is opened, as the i1iO table does
         # (`session_table.open_table`); the Instrument drivers window can install it.
         raise NotFound("driver-missing", driver[0])
+    if driver is not None and driver[0] != "libusb0":
+        # No known i1iSis with libusb-win32. An X-Rite device ChromIQ does not know, connected
+        # without that driver, may be another i1iSis model (review of 4.3.93, M2): its ids go
+        # into the app log, and the Instrument drivers window lists it as possibly an i1iSis
+        unknown = windows_unknown_without_driver()
+        if unknown:
+            log.info("i1iSis drive: X-Rite devices ChromIQ does not know, connected without "
+                     "libusb-win32: %s", ", ".join(unknown))
+            raise NotFound("driver-missing-unknown", ", ".join(unknown))
     tb = usb_library.table_backend(system)
     if tb.backend is None:
         if driver is not None and driver[0] == "libusb0" \
@@ -277,22 +322,24 @@ def open_isis(allow_unknown_model: bool = False,
     import usb.core
     import usb.util
     try:
-        devices = list(usb.core.find(find_all=True, idVendor=F.VID.value,
-                                     backend=tb.backend))
+        devices = [d for vid in XRITE_VIDS
+                   for d in usb.core.find(find_all=True, idVendor=vid, backend=tb.backend)]
     except Exception as exc:        # noqa: BLE001 - said by its problem word
         raise NotFound("find", type(exc).__name__) from None
     known, maybe, other = candidates(devices)
     seen = [seen_line(d) for d in devices
-            if getattr(d, "idVendor", None) == F.VID.value]
+            if getattr(d, "idVendor", None) in XRITE_VIDS]
     chosen = known + (maybe if allow_unknown_model else [])
     if not chosen:
         if maybe:
             raise NotFound("maybe-other-model",
-                           ", ".join(f"{getattr(d, 'idProduct', 0):04x}"
+                           ", ".join(f"{getattr(d, 'idVendor', 0):04x}:"
+                                     f"{getattr(d, 'idProduct', 0):04x}"
                                      for d in maybe), seen)
         if other:
             raise NotFound("other-shape",
-                           ", ".join(f"0971:{getattr(d, 'idProduct', 0):04x}"
+                           ", ".join(f"{getattr(d, 'idVendor', 0):04x}:"
+                                     f"{getattr(d, 'idProduct', 0):04x}"
                                      for d in other), seen)
         raise NotFound("none", "", seen)
     if len(chosen) > 1:
@@ -320,6 +367,17 @@ def windows_driver_state() -> "tuple[str, dict]":
         return inst.isis_driver_state_now()
     except Exception as exc:      # noqa: BLE001 - cannot tell: the opening decides
         return "cannot_tell", {"why": type(exc).__name__}
+
+
+def windows_unknown_without_driver() -> "list[str]":
+    """The connected X-Rite devices that may be an i1iSis model ChromIQ does not know and lack
+    libusb-win32, as "vid:pid" (`core.usb_driver_installer.possible_isis_without_driver_now`;
+    read only, never raises; empty when Windows could not say what is connected)."""
+    try:
+        import core.usb_driver_installer as inst
+        return list(inst.possible_isis_without_driver_now())
+    except Exception:      # noqa: BLE001 - nothing claimed: the opening decides
+        return []
 
 
 def driver_missing(state: str, detail: dict) -> bool:

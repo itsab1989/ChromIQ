@@ -15,8 +15,11 @@ the first version, off by default; every layout option open unless it has no
 meaning or makes the chart unreadable) and the study
 `ChromIQ-work/2026-11-14_isis_chart_study` (REQUIREMENTS v2, PROPOSAL v2, the
 challenge and the response). What the app does, verified by tests and on
-screen without an instrument. Nobody on the project owns an i1iSis; no
-ChromIQ chart has been read by one.*
+screen without an instrument. Nobody on the project owns an i1iSis. Since
+2026-12-04 a tester has measured ChromIQ i1iSis charts on a real i1iSis XL with
+i1Profiler (the measurement the drive was built from; see "Page format and column
+names from the first real i1iSis XL test" below); other models and paper sizes
+have not been tried.*
 
 ### The option
 

@@ -332,10 +332,51 @@ def table_driver_state_now() -> "tuple[str, dict]":
 # refuses an i1iSis device that does not carry the person's choice. Sub-option off: the window is
 # exactly as before. Every id the drive's profiles know is listed (the family rule: never refuse
 # a model; `tests/isis_drive/test_isis_windows_driver.py` keeps this in step with
-# `workflow.isis.drive.profiles`). An i1iSis model with an id no profile knows yet cannot be
-# named from the registry; the drive still tries it on the person's word once it has the driver.
-# UNTESTED ON REAL WINDOWS HARDWARE WITH AN i1iSis.
+# `workflow.isis.drive.profiles`). AN i1iSis MODEL WITH AN ID NO PROFILE KNOWS (review of 4.3.93,
+# M2, the coordinator's option (a)): with the sub-option on, an X-Rite device (vendor 0971 or
+# 0765) that is NOT a known non-i1iSis instrument is listed too, as "possibly an i1iSis (model not
+# known yet)" (`possible_isis`), and is installable only after the person confirmed that it is
+# their i1iSis (`ExplicitIsisChoice(..., model_confirmed=True)`); the same guard, button and
+# disclosure. UNTESTED ON REAL WINDOWS HARDWARE WITH AN i1iSis.
 ISIS_DEVICE: "dict[tuple[str, str], str]" = {("0971", "2006"): "X-Rite i1iSis XL"}
+
+#: X-Rite's two USB vendor ids (0971 the older GretagMacbeth one the i1iSis XL uses, 0765 the
+#: newer X-Rite one, e.g. the i1Pro 3): an i1iSis model ChromIQ does not know may carry either
+ISIS_VENDOR_IDS = ("0971", "0765")
+
+#: Windows services that an i1iSis never has (its one interface is vendor class): a device
+#: driven by one of them is a keyboard-like (HID), a storage, an audio or video device, or the
+#: parent of a composite device, and is never offered as a possible i1iSis
+NOT_AN_ISIS_SERVICES = frozenset({"hidusb", "usbccgp", "usbstor", "usbaudio", "usbvideo",
+                                  "wudfrd"})
+
+
+def _known_not_isis() -> "set[tuple[str, str]]":
+    """Every X-Rite (vid, pid) known NOT to be an i1iSis: the instruments of the Instrument
+    drivers window (`KNOWN_COLORIMETERS`), the i1iO table, and every X-Rite id ArgyllCMS knows
+    (`core.argyll_instruments.ARGYLL_USB_IDS`, the list the drive itself excludes,
+    `workflow.isis.drive.transport.NOT_ISIS_IDS`)."""
+    out = set(KNOWN_COLORIMETERS) | set(TABLE_DEVICE)
+    try:
+        from core.argyll_instruments import ARGYLL_USB_IDS
+        out |= {(f"{v:04x}", f"{p:04x}") for (v, p) in ARGYLL_USB_IDS}
+    except Exception:      # noqa: BLE001 - the window's own lists at least
+        pass
+    return {(v.lower(), p.lower()) for v, p in out}
+
+
+def possible_isis(vid: str, pid: str) -> bool:
+    """An X-Rite device that may be an i1iSis model ChromIQ does not know yet: X-Rite's vendor
+    id, not a known i1iSis, not a known other instrument (by its ids alone; the listing also
+    leaves out the services an i1iSis never has, `NOT_AN_ISIS_SERVICES`)."""
+    key = (str(vid).lower(), str(pid).lower())
+    return (key[0] in ISIS_VENDOR_IDS and key not in ISIS_DEVICE
+            and key not in _known_not_isis())
+
+
+def possible_isis_name(vid: str, pid: str) -> str:
+    """The listed name of a possible i1iSis (the window adds its own translated words)."""
+    return f"X-Rite device {str(vid).lower()}:{str(pid).lower()}"
 
 #: the i1iSis's driver states: the table's words, read the same way (`isis_driver_state`)
 ISIS_DRIVER_NONE = TABLE_DRIVER_NONE
@@ -353,22 +394,30 @@ class ExplicitIsisChoice:
     i1iSis's own install button (`ui/dialogs/settings_dialog.py::_show_usb_installer`); nothing in
     ChromIQ builds one by itself."""
 
-    def __init__(self, words: str):
+    def __init__(self, words: str, model_confirmed: bool = False):
         if words != ISIS_CHOICE_WORDS:
             raise ValueError("not the explicit choice for the i1iSis's driver")
         self.words = words
+        #: True only when the person also confirmed that an X-Rite device ChromIQ does not
+        #: know (`possible_isis`) IS their i1iSis (the window's own question)
+        self.model_confirmed = model_confirmed is True
 
 
 class IsisUsbDevice(UsbDevice):
     """The i1iSis as an install target: only from `isis_device_for`, which attaches the person's
-    choice (`choice`). Built any other way it carries none, and `install_winusb` refuses it."""
+    choice (`choice`). Built any other way it carries none, and `install_winusb` refuses it.
+    `unknown_model`: listed as a possible i1iSis (`possible_isis`), not by a known id."""
+    unknown_model: bool = False
 
 
 def _isis_choice_holds(device) -> bool:
     choice = getattr(device, "choice", None)
-    return (isinstance(choice, ExplicitIsisChoice) and choice.words == ISIS_CHOICE_WORDS
-            and getattr(choice, "for_device", None) == (device.vid, device.pid)
-            and (device.vid, device.pid) in ISIS_DEVICE)
+    if not (isinstance(choice, ExplicitIsisChoice) and choice.words == ISIS_CHOICE_WORDS
+            and getattr(choice, "for_device", None) == (device.vid, device.pid)):
+        return False
+    if (device.vid, device.pid) in ISIS_DEVICE:
+        return True
+    return possible_isis(device.vid, device.pid) and choice.model_confirmed is True
 
 
 def isis_device_for(choice: ExplicitIsisChoice, listed) -> "UsbDevice":
@@ -377,9 +426,18 @@ def isis_device_for(choice: ExplicitIsisChoice, listed) -> "UsbDevice":
     if not isinstance(choice, ExplicitIsisChoice) or choice.words != ISIS_CHOICE_WORDS:
         raise ValueError("the i1iSis's driver needs the person's explicit choice")
     vid, pid = str(listed.vid).lower(), str(listed.pid).lower()
-    if (vid, pid) not in ISIS_DEVICE:
+    if (vid, pid) in ISIS_DEVICE:
+        device = IsisUsbDevice(vid=vid, pid=pid, name=ISIS_DEVICE[(vid, pid)], has_winusb=False)
+    elif possible_isis(vid, pid) and choice.model_confirmed is True:
+        # a model ChromIQ does not know, on the person's word that it is their i1iSis; its ids
+        # go into the app log so that a later version can know it
+        log.info("i1iSis driver: the person confirmed that X-Rite device %s:%s is their "
+                 "i1iSis (a model ChromIQ does not know yet)", vid, pid)
+        device = IsisUsbDevice(vid=vid, pid=pid, name=possible_isis_name(vid, pid),
+                               has_winusb=False)
+        device.unknown_model = True
+    else:
         raise ValueError("the i1iSis's driver is only for the i1iSis")
-    device = IsisUsbDevice(vid=vid, pid=pid, name=ISIS_DEVICE[(vid, pid)], has_winusb=False)
     choice.for_device = (vid, pid)
     device.choice = choice
     return device
@@ -391,8 +449,41 @@ def is_isis(vid: str, pid: str) -> bool:
 
 def isis_driver_state(entries: "list[tuple[str, list[tuple[str, str]]]] | None",
                       present_instances: "set[str] | None") -> "tuple[str, dict]":
-    """The i1iSis's driver right now, read exactly as the table's (`table_driver_state`)."""
+    """The i1iSis's driver right now, read exactly as the table's (`table_driver_state`).
+
+    EXCEPT WHEN WINDOWS COULD NOT SAY WHAT IS CONNECTED (review of 4.3.93, S2): then every
+    instance the registry remembers would speak, and an i1iSis once held by X-Rite's driver at
+    another port, or not connected at all, would block START with "the driver is missing".
+    It is "cannot tell" instead, and the opening decides."""
+    if entries is not None and present_instances is None:
+        return ISIS_DRIVER_CANNOT_TELL, {"why": "Windows could not say what is connected"}
     return _driver_state_of(entries, present_instances, is_isis)
+
+
+def possible_isis_without_driver(entries: "list[tuple[str, list[tuple[str, str]]]] | None",
+                                 present_instances: "set[str] | None") -> "list[str]":
+    """The CONNECTED X-Rite devices that may be an i1iSis model ChromIQ does not know
+    (`possible_isis`, never one with a service an i1iSis never has) and do not have libusb-win32,
+    as "vid:pid" words, for START's offer and the app log. Empty when Windows could not say what
+    is connected: then nothing is claimed. Pure, read only."""
+    if entries is None or present_instances is None:
+        return []
+    out = []
+    for dev in attached_devices(entries, present_instances, include_isis=True):
+        if getattr(dev, "unknown_model", False) and not dev.has_winusb:
+            out.append(f"{dev.vid}:{dev.pid}")
+    return out
+
+
+def possible_isis_without_driver_now() -> "list[str]":
+    """`possible_isis_without_driver` on this computer (Windows only; read only, never raises)."""
+    if sys.platform != "win32":
+        return []
+    try:
+        return possible_isis_without_driver(_registry_usb_entries(),
+                                            present_usb_instance_ids())
+    except Exception:      # noqa: BLE001 - read only: nothing claimed
+        return []
 
 
 def isis_driver_state_now() -> "tuple[str, dict]":
@@ -591,9 +682,16 @@ def attached_devices(
         is_the_table = False
         if name is None and include_table and (vid, pid) in TABLE_DEVICE:
             name, is_the_table = TABLE_DEVICE[(vid, pid)], True
-        is_the_isis = False
+        is_the_isis = unknown_model = False
         if name is None and include_isis and (vid, pid) in ISIS_DEVICE:
             name, is_the_isis = ISIS_DEVICE[(vid, pid)], True
+        elif (name is None and include_isis and len(parts) == 2
+              and possible_isis(vid, pid)
+              and not any(str(svc).strip().lower() in NOT_AN_ISIS_SERVICES
+                          for _, svc in instances)):
+            # an X-Rite device ChromIQ does not know, possibly another i1iSis model (M2);
+            # only a whole device (no "&MI_xx" interface of a composite one)
+            name, is_the_isis, unknown_model = possible_isis_name(vid, pid), True, True
         if name is None:
             continue
 
@@ -634,7 +732,10 @@ def attached_devices(
             for _, service in live)
         kind = (TableUsbDevice if is_the_table
                 else IsisUsbDevice if is_the_isis else UsbDevice)
-        found.append(kind(vid=vid, pid=pid, name=name, has_winusb=has_winusb))
+        dev = kind(vid=vid, pid=pid, name=name, has_winusb=has_winusb)
+        if unknown_model:
+            dev.unknown_model = True
+        found.append(dev)
 
     # Composite USB devices register multiple keys per VID/PID (parent + MI_xx
     # interface children). Keep only the first occurrence of each (vid, pid).
@@ -1219,7 +1320,10 @@ def install_winusb(device: UsbDevice, *,
         return InstallAttempt.REFUSED
     # THE i1iSis THE SAME WAY (2026-12-05): only an `isis_device_for(ExplicitIsisChoice(...))`
     # device, which the Instrument drivers window builds after the i1iSis's own button.
-    if is_isis(device.vid, device.pid) and not _isis_choice_holds(device):
+    # And an X-Rite device that may be an i1iSis model ChromIQ does not know: only with that
+    # choice AND the person's confirmation that it is their i1iSis (review of 4.3.93, M2).
+    if (is_isis(device.vid, device.pid) or possible_isis(device.vid, device.pid)) \
+            and not _isis_choice_holds(device):
         log.error("refusing to install a driver on the i1iSis (%s:%s) without the "
                   "person's explicit choice", device.vid, device.pid)
         return InstallAttempt.REFUSED
@@ -1322,7 +1426,7 @@ def unbound_targets(targets: list[UsbDevice]) -> list[UsbDevice]:
     # the table is re-read only when it was a target (its own entry, behind the Beta)
     with_table = any(is_table(t.vid, t.pid) for t in targets)
     # the i1iSis likewise (its own entry, behind its sub-option); no keyword when neither
-    with_isis = any(is_isis(t.vid, t.pid) for t in targets)
+    with_isis = any(is_isis(t.vid, t.pid) or possible_isis(t.vid, t.pid) for t in targets)
     kw = {}
     if with_table:
         kw["include_table"] = True

@@ -21,7 +21,6 @@ def _line(**kw):
 @pytest.mark.parametrize("paper, words", [
     ("A4", "A4 landscape"),
     ("Letter", "Letter landscape"),
-    ("A3", "A3 landscape"),
     ("148x210", "A5 landscape"),
     ("300x200", "300 × 200 mm landscape"),
 ])
@@ -29,6 +28,20 @@ def test_an_i1io_chart_is_summarised_as_the_landscape_sheet_it_is(paper, words):
     line = _line(instrument="IO2", paper=paper, i1io_limits=2)
     assert f" · {words} · " in line, line
     assert "portrait" not in line.lower(), line
+
+
+def test_a_larger_sheet_is_named_as_the_paper_list_names_it(monkeypatch):
+    """A3 is landscape when the table reaches over it, and cut into pieces when it does not
+    (`workflow.i1io.pieces.plan_for`, which depends on the table's reach): either way the
+    line follows the paper list's own label and never says portrait."""
+    from workflow.i1io import pieces
+    line = _line(instrument="IO2", paper="A3", i1io_limits=2)
+    assert "portrait" not in line.lower(), line
+    monkeypatch.setattr(pieces, "plan_for", lambda wh: None)
+    assert " · A3 landscape · " in _line(instrument="IO2", paper="A3", i1io_limits=2)
+    monkeypatch.setattr(pieces, "plan_for", lambda wh: type("P", (), {"count": 2})())
+    line = _line(instrument="IO2", paper="A3", i1io_limits=2)
+    assert " · A3, 2 pieces · " in line, line
 
 
 @pytest.mark.parametrize("instr", ["i1", "p3", "CM", "SS"])

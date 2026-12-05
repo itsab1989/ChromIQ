@@ -177,7 +177,10 @@ def test_only_the_instrument_drivers_window_builds_the_choice():
     src = (root / "ui/dialogs/settings_dialog.py").read_text(encoding="utf-8")
     assert src.count("ExplicitIsisChoice(") == 1
     at = src.index("ExplicitIsisChoice(")
-    assert "result == _ISIS and isis_devices" in src[at - 600:at]
+    branch = src[src.index("result == _ISIS and isis_devices"):at]
+    assert len(branch) < 2500                         # inside that branch
+    # an unknown model's confirmation comes only from the person's answer (review M2)
+    assert "confirmed = self._confirm_possible_isis(ids)" in branch
 
 
 # ---- 3. the driver states -------------------------------------------------------------------
@@ -201,7 +204,11 @@ def test_the_isis_driver_states(entries, present, state):
 def test_the_isis_and_the_table_are_read_apart():
     entries = [("VID_0971&PID_2006", [("6&c&0&3", "libusb0")]),
                ("VID_0971&PID_2004", [("6&a&0&1", "xrite")])]
-    assert inst.isis_driver_state(entries, None)[0] == "libusb0"
+    present = {"USB\\VID_0971&PID_2006\\6&C&0&3", "USB\\VID_0971&PID_2004\\6&A&0&1"}
+    assert inst.isis_driver_state(entries, present)[0] == "libusb0"
+    assert inst.table_driver_state(entries, present)[0] == "vendor_driver"
+    # review of 4.3.93, S2: without presence the i1iSis is "cannot tell" (the table as before)
+    assert inst.isis_driver_state(entries, None)[0] == "cannot_tell"
     assert inst.table_driver_state(entries, None)[0] == "vendor_driver"
 
 

@@ -11,17 +11,19 @@ from .test_preview_paper_edge_visible import _grab, _show
 
 
 @pytest.fixture
-def edge_setting():
+def edge_setting(monkeypatch, tmp_path):
+    """Every test here works on a settings store of its OWN (review of 4.3.93, S3):
+    every `AppSettings()` built during the test (this file's, Preferences', the
+    preview's) opens a fresh ini in tmp_path, so Preferences' save (which writes
+    every key) never touches the worker's shared store."""
+    import core.settings as cs
     import ui.tiff_preview as TP
-    from core.settings import AppSettings
-    s = AppSettings()
-    had = s._qs.contains(TP.PREVIEW_PAPER_EDGE_KEY)
-    before = s.get(TP.PREVIEW_PAPER_EDGE_KEY)
+    from PyQt6.QtCore import QSettings
+    ini = str(tmp_path / "paper-edge-settings.ini")
+    monkeypatch.setattr(cs, "QSettings",
+                        lambda *_a, **_k: QSettings(ini, QSettings.Format.IniFormat))
+    TP._PAPER_EDGE_CHOSEN = None
     yield TP
-    if had:
-        s.set(TP.PREVIEW_PAPER_EDGE_KEY, before)
-    else:
-        s._qs.remove(TP.PREVIEW_PAPER_EDGE_KEY)
     TP._PAPER_EDGE_CHOSEN = None
 
 

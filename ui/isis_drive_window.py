@@ -254,13 +254,13 @@ class IsisDrive(QObject):
                           f"{': ' + exc.detail if exc.detail else ''})")
                 return DriveEnding("not_found", exc.problem,
                                    extra={"ids": exc.detail})
-            if not self._ask("other_device", usb_id=f"0971:{exc.detail}"):
-                self._log(f"i1iSis: the unknown X-Rite device 0971:{exc.detail}"
+            if not self._ask("other_device", usb_id=str(exc.detail)):
+                self._log(f"i1iSis: the unknown X-Rite device {exc.detail}"
                           " was left alone (the person said it is not an "
                           "i1iSis)")
                 return DriveEnding("declined_device", exc.detail)
             self._log(f"i1iSis: trying the unknown X-Rite device "
-                      f"0971:{exc.detail} as an i1iSis (the person said so), "
+                      f"{exc.detail} as an i1iSis (the person said so), "
                       "with the closest profile, a first try")
             try:
                 return opener(allow_unknown_model=True)
@@ -356,7 +356,9 @@ def not_found_detail(problem: str, platform: str, ids: str = "") -> str:
         # i1iO table, in the Instrument drivers window
         why = tr("{why}. On Windows the i1iSis needs the libusb-win32 driver: "
                  "if it is connected and switched on, \u201c{opener}\u201d in "
-                 "Preferences lists it and can install that driver"
+                 "Preferences lists it and can install that driver (a model "
+                 "ChromIQ does not know yet is listed as an X-Rite device, "
+                 "possibly an i1iSis, and you confirm it is yours first)"
                  ).format(why=why, opener=tr("Instrument drivers\u2026"))
     return why
 
@@ -365,7 +367,7 @@ def not_found_detail(problem: str, platform: str, ids: str = "") -> str:
 INSTALL_DRIVER = "install_driver"
 
 
-def driver_offer(parent, problem: str, accent: str):
+def driver_offer(parent, problem: str, accent: str, ids: str = ""):
     """Windows, 2026-12-05: START found a known i1iSis without libusb-win32
     ("driver-missing") or the driver's libusb0.dll missing ("driver-file").
     Offers the Instrument drivers window as the i1iO table's START does
@@ -374,16 +376,23 @@ def driver_offer(parent, problem: str, accent: str):
     window, where nothing is installed until the person presses the i1iSis's
     own button and allows Windows' permission prompt. Nothing was sent."""
     from workflow import measurement_messages as M
+    fill = {}
     if problem == "driver-file":
         msg = M.M_ISIS_DRIVE_DRIVER_FILE
         install = tr("Install the driver for the i1iSis again")
         button = tr("Reinstall Driver for the i1iSis")
+    elif problem == "driver-missing-unknown":
+        # review of 4.3.93, M2: an X-Rite device ChromIQ does not know, without the driver
+        msg = M.M_ISIS_DRIVE_DRIVER_UNKNOWN
+        install = tr("Open the Instrument drivers window")
+        button = tr("Install Driver for the i1iSis")
+        fill["ids"] = ids or "?"
     else:
         msg = M.M_ISIS_DRIVE_DRIVER
         install = tr("Install the driver for the i1iSis now")
         button = tr("Install Driver for the i1iSis")
     title, body = msg.render(install=install, window=tr("Instrument drivers"),
-                             button=button)
+                             button=button, **fill)
     return _ask_popup(IsisPopup(
         parent, title, body,
         [(tr("Not now"), None, False), (install, INSTALL_DRIVER, True)],
@@ -422,9 +431,11 @@ def ending_window(parent, ending: DriveEnding, accent: str):
     if ending.kind in ("done", "cancelled", "declined_device"):
         return None
     if ending.kind == "not_found" and ending.detail in ("driver-missing",
-                                                        "driver-file"):
+                                                        "driver-file",
+                                                        "driver-missing-unknown"):
         # Windows only (`transport.open_isis`); returns INSTALL_DRIVER or None
-        return driver_offer(parent, ending.detail, accent)
+        return driver_offer(parent, ending.detail, accent,
+                            ids=str((ending.extra or {}).get("ids") or ""))
     sheet = M.isis_drive_sheet(ending.moved, ending.sheet_was_inside,
                                ending.ending_ok)
     if ending.kind == "not_found":

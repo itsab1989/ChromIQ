@@ -4142,8 +4142,8 @@ def isis_instrument_bullet() -> str:
         "corner of the page. In Manual nearly every layout option stays "
         "open; only gaps, spacers, offset strips and hexagons are greyed, "
         "because the instrument cannot read them. Nobody on the team owns "
-        "an i1iSis, so no ChromIQ chart has been read by one yet. i1iSis "
-        "charts are a beta (Preferences → Beta).")
+        "an i1iSis; a tester has measured ChromIQ charts on a real i1iSis "
+        "XL with i1Profiler. i1iSis charts are a beta (Preferences → Beta).")
 
 
 def i1io_instrument_bullet() -> str:
@@ -20502,7 +20502,10 @@ class TabChart(QWidget):
             try:
                 from workflow.i1io.chart import i1io_paper_label
                 lab = i1io_paper_label(r.paper)
-                name = lab.split(" (")[0]
+                # a sheet cut into pieces is named as the paper list names it,
+                # "A3, 2 pieces" (its dimensions dropped); it carries no
+                # orientation word, and none is invented for it
+                name = re.sub(r" \([^)]*\)", "", lab).strip()
                 if lab.endswith(" Landscape"):
                     # a named size keeps its name ("A3 landscape"), a custom
                     # one its landscape dimensions
