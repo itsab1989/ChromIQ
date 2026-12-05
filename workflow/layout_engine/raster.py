@@ -2129,7 +2129,56 @@ def effective_row_label_size_mm(geom, dpi: int, font: str,
         return size                      # explicit: their choice stands
     settled = float(getattr(geom, "row_label_size_mm", 0.0) or 0.0)
     if settled > 0:
-        return settled                   # §R8: auto, already walked down to fit
+        # §R8: auto, already walked down to fit
+        return _i1io_number_fit(geom, font, settled)
+    return _i1io_number_fit(geom, font, _row_label_auto_mm(geom, font, size))
+
+
+#: The smallest size `_i1io_number_fit` sets the i1iO's patch numbers at: the
+#: i1iO's own "smallest size that still reads well in print"
+#: (`workflow.i1io.table_facts.LABEL_SIZE_MM`, 2.5 mm). Never reached by a
+#: chart the i1iO can build (its patches are at least 5.5 mm, a zigzag pitch
+#: of 4.76 mm, which fits 2.89 mm), so no number is ever left out.
+I1IO_NUMBER_MIN_MM = 2.5
+
+
+def _i1io_number_fit(geom, font: str, size: float) -> float:
+    """*size* (the automatic patch-number size), on an i1iO chart begun from
+    4.3.95 on (`Geom.i1io_number_fit`), never so large that two neighbouring
+    numbers run together: the #93 rule ("AA AB" must not read as "A AA B",
+    `INDICATOR_FIT_FRAC`) against the pitch the numbers STAND AT, the patch
+    pitch along the row. The automatic size was fitted to the patch WIDTH
+    (`effective_indicator_size_mm`), which on a zigzag honeycomb is the
+    hexagon across its corners while the numbers stand 0.866 of it apart:
+    "10 11 12 13" printed with 1.0 to 1.65 mm between numbers against
+    0.5 to 0.76 mm inside one (Basti, 2026-12-05). Fitted here, a widest
+    two-digit number fills at most 80 % of its pitch, the size a Straight
+    strip chart of the same patch already prints. Never larger than *size*,
+    never below `I1IO_NUMBER_MIN_MM` unless *size* is. Print only: the band
+    the layout reserves was measured before (`geom_from_build_kwargs` sets
+    the flag after `apply_furniture_reserves`), so no patch moves. Every
+    other chart, and an i1iO save of 4.3.94 or before: *size* untouched."""
+    if not getattr(geom, "i1io_number_fit", False):
+        return size
+    pitch = (float(getattr(geom, "plen", 0.0) or 0.0)
+             + float(getattr(geom, "pspa", 0.0) or 0.0))
+    if pitch <= 0 or int(getattr(geom, "row_label_rotation", 0) or 0) in (90, 270):
+        return size
+    ref = 100
+    try:
+        f = _font(ref, font)
+        per_mm = 2.0 * max(f.getlength(d) for d in "0123456789") / ref
+    except Exception:
+        return size
+    if per_mm <= 0:
+        return size
+    fit = pitch * INDICATOR_FIT_FRAC / per_mm
+    return min(size, max(fit, min(size, I1IO_NUMBER_MIN_MM)))
+
+
+def _row_label_auto_mm(geom, font: str, size: float) -> float:
+    """The automatic row-label size before §R8 and the i1iO number fit
+    (the body `effective_row_label_size_mm` had until 4.3.94)."""
     pitch = (float(getattr(geom, "plen", 0.0) or 0.0)
              + float(getattr(geom, "pspa", 0.0) or 0.0))
     if pitch <= 0:

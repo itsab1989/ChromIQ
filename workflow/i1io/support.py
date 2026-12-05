@@ -153,7 +153,9 @@ CHART_RECIPE_KEYS = ("instrument", "paper", "border", "margin_top",
                      "clip_side", "i1io_instr_margins",
                      # 4.3.93: the boxes a person typed into (P7) and the page
                      # number of a chart begun now (Q3, N3)
-                     "i1io_margins_typed", "i1io_page_number")
+                     "i1io_margins_typed", "i1io_page_number",
+                     # 4.3.95: the patch numbers fitted to their pitch
+                     "i1io_number_fit")
 
 
 def target_names_i1io(stored_params: "dict | None",

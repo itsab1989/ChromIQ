@@ -412,6 +412,13 @@ class LayoutRecipe:
     #: 4.3.91 or 4.3.92 has no such key and prints nothing there, as it did.
     #: Written only for "IO2" and only when True.
     i1io_page_number: bool = False
+    #: A chart begun on the i1iO from 4.3.95 on (Basti's ruling of
+    #: 2026-12-05): its automatic patch numbers keep the #93 rule against the
+    #: pitch they stand at, so on a zigzag honeycomb "10 11 12" no longer runs
+    #: together (`raster.effective_row_label_size_mm`). A save of 4.3.94 or
+    #: before has no such key and prints its numbers as it did. Print only:
+    #: no patch moves. Written only for "IO2" and only when True.
+    i1io_number_fit: bool = False
     #: i1iO: which pieces a sheet larger than the table is divided into, "" =
     #: automatic. A STORED CHART's recipe holds the division it was made with
     #: (`workflow.i1io.pieces.Plan.token`); read from a chart without one it is
@@ -779,6 +786,8 @@ class LayoutRecipe:
             d.pop("i1io_margins_typed", None)
         if self.instrument != "IO2" or not self.i1io_page_number:
             d.pop("i1io_page_number", None)
+        if self.instrument != "IO2" or not self.i1io_number_fit:
+            d.pop("i1io_number_fit", None)
         if self.instrument != "IO2" or not str(
                 self.i1io_pieces or "").startswith("v1;"):
             d.pop("i1io_pieces", None)
@@ -846,6 +855,8 @@ class LayoutRecipe:
             kw["i1io_margins_typed"] = margins_typed_of(kw["i1io_margins_typed"])
         if "i1io_page_number" in kw:
             kw["i1io_page_number"] = kw["i1io_page_number"] is True
+        if "i1io_number_fit" in kw:
+            kw["i1io_number_fit"] = kw["i1io_number_fit"] is True
         if "strip_label_side" in kw:
             kw["strip_label_side"] = _strip_side_of(kw["strip_label_side"])
         # a division is read back only from a chart's record (`from_stored`),
@@ -927,6 +938,7 @@ class LayoutRecipe:
             i1io_pieces=str(d.get("i1io_pieces") or ""),
             i1io_margins_typed=margins_typed_of(d.get("i1io_margins_typed")),
             i1io_page_number=d.get("i1io_page_number") is True,
+            i1io_number_fit=d.get("i1io_number_fit") is True,
             # build kwargs are in the upright page's words (a landscape
             # recipe hands its 4.3.83 form on, `build_kwargs`) UNLESS they say
             # "Strip label position" Left: those are the landscape sheet's own
@@ -1308,6 +1320,8 @@ class LayoutRecipe:
             kw["i1io_rules"] = int(self.i1io_rules)
         if self.instrument == "IO2" and self.i1io_page_number:
             kw["i1io_page_number"] = True
+        if self.instrument == "IO2" and self.i1io_number_fit:
+            kw["i1io_number_fit"] = True
         # The i1iSis chart's own options, only those that differ from its
         # defaults (see the fields).
         if self.instrument == "XRISIS":

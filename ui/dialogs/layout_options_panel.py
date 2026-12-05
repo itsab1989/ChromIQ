@@ -4792,9 +4792,13 @@ class LayoutOptionsPanel(QWidget):
         self._i1io_rules_before = int(getattr(self, "_i1io_rules", 0) or 0)
         self._i1io_page_number_before = bool(getattr(self, "_i1io_page_number",
                                                      False))
+        self._i1io_number_fit_before = bool(getattr(self, "_i1io_number_fit",
+                                                    False))
         self._i1io_rules = RULES_NOW
         # a chart of today's rules from 4.3.93 on (N3): its page number
         self._i1io_page_number = True
+        # ...and from 4.3.95 on its patch numbers fitted to their pitch
+        self._i1io_number_fit = True
         self._i1io_sync_clip_min()
         # NOTHING ON DISK UNTIL GENERATE CHART (review M1): the tab's auto-update
         # preview would otherwise lay the run's chart out again at once and
@@ -5718,7 +5722,9 @@ class LayoutOptionsPanel(QWidget):
                        clip_side=side, i1io_numbers_edge_mm=None,
                        i1io_rules=rules,
                        i1io_page_number=bool(rules >= 2 and getattr(
-                           self, "_i1io_page_number", False)))
+                           self, "_i1io_page_number", False)),
+                       i1io_number_fit=bool(getattr(
+                           self, "_i1io_number_fit", False)))
 
     def _i1io_show_marks_slot(self, saved: dict) -> None:
         """While the i1iO is chosen, its "Aiming marks" row (label, combo
@@ -6016,6 +6022,10 @@ class LayoutOptionsPanel(QWidget):
         # prints the page (Basti's ruling Q3 of 2026-12-05; N3: only a chart
         # begun now, `LayoutRecipe.i1io_page_number`)
         self._i1io_page_number = True
+        # begun from 4.3.95 on: the patch numbers keep the #93 rule against
+        # their own pitch (Basti's ruling of 2026-12-05, only new charts,
+        # `LayoutRecipe.i1io_number_fit`)
+        self._i1io_number_fit = True
         self._i1io_sync_clip_min()
         # …and its strip letters stand next to the strips, as on every i1iO
         # chart: on the landscape sheet that is "Right" (4.3.83's "Left" in
@@ -10263,6 +10273,10 @@ class LayoutOptionsPanel(QWidget):
                     # chart begun from 4.3.93 on)
                     self._i1io_page_number = bool(
                         getattr(r, "i1io_page_number", False))
+                    # ...and whether its numbers are fitted to their pitch
+                    # (only a chart begun from 4.3.95 on)
+                    self._i1io_number_fit = bool(
+                        getattr(r, "i1io_number_fit", False))
                     # the clip border box takes what this rule version builds
                     # (before its value is put back, so it is not clamped)
                     self._i1io_sync_clip_min()
