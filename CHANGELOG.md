@@ -17,9 +17,12 @@
 
 ### Changed
 
-- **Patch set editor: Saturated edges up to 10.** "Between" and "faces" now go up to 10 (they stopped at 5). With the colour cube ticked, the highest value offered follows the cube size, so the patches stay evenly spaced and "Ensure unique colours" does not have to move them (at the default cube size 8 the top is 6). A saved set or preset with higher values loads with the value lowered to that top. Values 0 to 5 build exactly the same patches as before.
+- **Patch set editor: Saturated edges up to 10.** With the colour cube off, "between" and "faces" now go up to 10 (they stopped at 5).
+  - With the cube ticked, the highest value offered follows the cube size, so the patches stay evenly spaced and "Ensure unique colours" does not have to move them: 10 for cubes up to 5 per side, then 8, 7 and 6 for 6, 7 and 8, and 5, as before, for 9 and larger.
+  - A saved set or preset with a higher value than its cube allows loads with the value lowered to that top.
+  - Values 0 to 5 build exactly the same patches as before.
 - **Instrument drivers window (Windows):**
-  - It says "instrument" instead of "colorimeter" ("Connected instrument", "No instrument detected").
+  - It says "instrument" instead of "colorimeter" ("Connected instrument", "No instrument detected", the Zadig steps and the Zadig windows).
   - "What this changes" now describes the way back: in Device Manager, Uninstall device, tick "Attempt to remove the driver for this device", then scan for hardware changes or plug the instrument in again. It also says why "Roll Back Driver" can be greyed out.
   - Windows' security prompt shows the installer wdi_simple.exe with the publisher "Unknown". The window now says that this is expected: the installer program is not signed with a publisher certificate, while the driver it installs is.
 - **Accessibility:** the buttons at the top of the main window (Preferences, Tools, Help, Open Project, Open Chart File, Close Project) now have names that screen readers can announce.
