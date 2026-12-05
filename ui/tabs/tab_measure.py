@@ -1044,6 +1044,50 @@ def patch_ink_top_px_from_sidecar(ti2_path: "Path | None") -> "dict[int, float]"
         return {}
 
 
+def hex_flat_top_on_page(chart_path: "Path | str | None") -> bool:
+    """Whether the chart's honeycomb stands FLAT-TOP ON ITS PAGE IMAGE, which
+    is the frame the preview draws its hexagons in (the patch outline, the
+    expected-vs-measured split and its seam, the row frame, the click test).
+
+    `hex_support.chart_is_flat_top` answers in the frame the chart was LAID
+    OUT in, and keeps doing so for its other readers (`_apply_hex_stagger`,
+    the SpectroScan patch-by-patch check). For every chart but one the two
+    frames are the same. The exception is an i1iO honeycomb on the LANDSCAPE
+    sheet (`page_frame.LANDSCAPE`, the 4.3.86 redesign): it is laid out with
+    its strips as columns and written onto the page with them as rows, so the
+    page shows it turned a quarter: "Straight strips" (flat-top in the strip
+    frame) prints POINTY-top hexagons, the zigzag strips flat-top ones.
+
+    Before 4.3.94 the preview took the layout frame's answer, and drew a
+    flat-top hexagon of 118 x 102 px into each recorded cell of pointy ink
+    118 x 136: twelve-pointed stars, the split's seam a diamond (Basti, on the
+    drive of 5 Dec 2026). An i1iO chart of 4.3.83 and earlier is portrait,
+    shown turned as a whole, and keeps the layout frame's answer.
+    """
+    from workflow.hex_support import chart_is_flat_top, i1io_side_shape
+    flat = chart_is_flat_top(chart_path)
+    if not chart_path:
+        return flat
+    try:
+        side = i1io_side_shape(chart_path)
+        if side is None or not side[0]:
+            return flat
+        from workflow.layout_engine import page_frame
+        from core.stem_paths import artefact, without_ext
+        ti2 = Path(chart_path)
+        if not ti2.name.lower().endswith(".ti2"):     # by name: stems may hold a dot
+            for ext in (".ti1", ".ti3", ".channels.json"):
+                if ti2.name.lower().endswith(ext):
+                    ti2 = without_ext(ti2, ext)
+                    break
+            ti2 = artefact(ti2, ".ti2")
+        if ti2.is_file() and page_frame.chart_frame(ti2) == page_frame.LANDSCAPE:
+            return not side[1]
+    except Exception:      # noqa: BLE001 - a display aid: the layout frame's answer
+        return flat
+    return flat
+
+
 def hex_ring_px_from_sidecar(ti2_path: "Path | None") -> float:
     """The paper ring between a honeycomb's hexagons (image px), or 0 (B8-318).
 
@@ -7244,12 +7288,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # zigzag (staggered hexagons) instead of a straight rect that would spill
         # into the neighbouring column, and the swipe arrow is hidden — an XY
         # table reads patch-by-patch, so there's nothing to swipe (Knut/Basti).
-        from workflow.hex_support import chart_is_hexagonal, chart_is_flat_top
+        from workflow.hex_support import chart_is_hexagonal
         self._preview.set_hex_zigzag(
             chart_is_hexagonal(self._ti1_path),
             # The same route, off the same sidecar, so the overlay and the
-            # ink cannot disagree about which way up the honeycomb is.
-            flat_top=chart_is_flat_top(self._ti1_path))
+            # ink cannot disagree about which way up the honeycomb is: as it
+            # stands ON THE PAGE (4.3.94, see `hex_flat_top_on_page`)
+            flat_top=hex_flat_top_on_page(self._ti1_path))
         # A CR30 chart has no swipe either, so the arrow goes — but its patches
         # are square, so it must NOT borrow the hex zigzag to achieve that
         # (#159). Read from the chart, like everything else on this path — via

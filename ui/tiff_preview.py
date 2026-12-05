@@ -2597,6 +2597,136 @@ class TiffPreview(QWidget):
             self._table_ring = bool(on)
             self._schedule_refresh()
 
+    @staticmethod
+    def _rows_direction(rows, s, sy) -> "tuple[float, float] | None":
+        """The rows' common direction on screen, from their last patches to their first: the
+        axis nearest to the sum of every row's own, so a zigzag strip's slant does not count."""
+        sx_, sy_ = 0.0, 0.0
+        for cells in rows:
+            if not cells or len(cells) < 2:
+                continue
+            first, last = cells[0], cells[-1]
+            sx_ += ((first.x() + first.width() / 2.0) - (last.x() + last.width() / 2.0)) * s
+            sy_ += ((first.y() + first.height() / 2.0) - (last.y() + last.height() / 2.0)) * sy
+        if not (sx_ or sy_):
+            return None
+        # ON THE AXIS IT IS NEAREST: a chart's rows run along its page (the view turns whole
+        # pages only), and a slanted direction would mix each row's height into its reach
+        if abs(sx_) >= abs(sy_):
+            return (1.0 if sx_ > 0 else -1.0, 0.0)
+        return (0.0, 1.0 if sy_ > 0 else -1.0)
+
+    @staticmethod
+    def _table_rows_outermost_start(rows, s, sy, ox, oy) -> "list[float | None]":
+        """For each of *rows*: how far it must reach out along the rows (on screen, measured
+        along their common direction, `_rows_direction`) so that its mark stands with those of
+        its NEIGHBOURHOOD: the outermost first-patch edge of the rows whose own edge is at most
+        three quarters of a patch beyond this row's (a honeycomb's stagger is half a patch).
+        Only the neighbourhood, so the rows of another piece on the same sheet, which start
+        somewhere else, never move these marks. None for a row of fewer than two patches, and
+        for every row when no direction can be found."""
+        d = TiffPreview._rows_direction(rows, s, sy)
+        reach: "list[float | None]" = []
+        size: "list[float]" = []
+        for cells in rows:
+            if d is None or not cells or len(cells) < 2:
+                reach.append(None)
+                size.append(0.0)
+                continue
+            first = cells[0]
+            fx = (first.x() + first.width() / 2.0) * s + ox
+            fy = (first.y() + first.height() / 2.0) * sy + oy
+            along = max(abs(d[0]) * first.width() * s, abs(d[1]) * first.height() * sy)
+            reach.append(fx * d[0] + fy * d[1] + along / 2.0)
+            size.append(along)
+        out: "list[float | None]" = []
+        for r, w in zip(reach, size):
+            if r is None:
+                out.append(None)
+                continue
+            # how much further out than this row's own edge the neighbourhood's reaches
+            out.append(max(q for q in reach if q is not None and r <= q <= r + 0.75 * w) - r)
+        return out
+
+    def _table_rows_mark_extra(self, rows, s, sy) -> "list[float | None]":
+        """For each of *rows* of a honeycomb page: how much further out than its own first
+        patch (on screen) its mark goes, so that the marks of neighbouring rows stand in one
+        column clear of the patches and of the row letters.
+
+        In image pixels: the outermost first-patch edge of the neighbourhood
+        (`_table_rows_outermost_start`), then the far edge of the ink printed beyond it on
+        each row's line within one patch (the letters, found in the page image itself by
+        `_ink_box`, as the legend chip finds the printed text), the outermost of the
+        neighbourhood. None where `_table_rows_outermost_start` gives none."""
+        from PyQt6.QtCore import QRectF
+        edge = self._table_rows_outermost_start(rows, 1.0, 1.0, 0.0, 0.0)
+        d = self._rows_direction(rows, 1.0, 1.0)
+        if d is None:
+            return edge
+        reach, far, along_px = [], [], []
+        for cells, e in zip(rows, edge):
+            if e is None:
+                reach.append(None)
+                far.append(None)
+                along_px.append(0.0)
+                continue
+            first = cells[0]
+            fx = first.x() + first.width() / 2.0
+            fy = first.y() + first.height() / 2.0
+            along = first.width() if d[0] else first.height()
+            r = fx * d[0] + fy * d[1] + along / 2.0
+            top = r + e                       # the neighbourhood's outermost patch edge
+            reach.append(r)
+            along_px.append(along)
+            # one patch beyond it, on this row's line (60 % of the row across)
+            if d[0]:
+                hh = first.height() * 0.3
+                x0 = top * d[0]
+                x1 = x0 + d[0] * along
+                rect = QRectF(min(x0, x1), fy - hh, abs(x1 - x0), 2 * hh)
+            else:
+                ww = first.width() * 0.3
+                y0 = top * d[1]
+                y1 = y0 + d[1] * along
+                rect = QRectF(fx - ww, min(y0, y1), 2 * ww, abs(y1 - y0))
+            box = self._ink_box(rect)
+            f = top
+            if box is not None:
+                c = (box.left(), box.right()) if d[0] else (box.top(), box.bottom())
+                f = max(top, max(v * (d[0] or d[1]) for v in c))
+            far.append(f)
+        k = s if d[0] else sy
+        out: "list[float | None]" = []
+        for r, w in zip(reach, along_px):
+            if r is None:
+                out.append(None)
+                continue
+            col = max(f for q, f in zip(reach, far)
+                      if q is not None and r - 0.75 * w <= q <= r + 0.75 * w)
+            out.append(max(0.0, col - r) * k)
+        return out
+
+    @staticmethod
+    def _table_row_mark_at(cells, s, sy, ox, oy, outer=None) -> "tuple[float, float, float]":
+        """(*cx*, *cy*, *size*) on screen of the mark of the row of *cells*: beyond its first
+        patch, along the row; *outer* (`_table_rows_outermost_start`, a honeycomb page) moves it
+        that much further out, so the marks of neighbouring rows stand in one column."""
+        first, last = cells[0], cells[-1]
+        fx = (first.x() + first.width() / 2.0) * s + ox
+        fy = (first.y() + first.height() / 2.0) * sy + oy
+        lx = (last.x() + last.width() / 2.0) * s + ox
+        ly = (last.y() + last.height() / 2.0) * sy + oy
+        dx, dy = fx - lx, fy - ly
+        norm = (dx * dx + dy * dy) ** 0.5 or 1.0
+        dx, dy = dx / norm, dy / norm
+        half = max(abs(dx) * first.width() * s, abs(dy) * first.height() * sy) / 2.0
+        across = min(first.width() * s, first.height() * sy)
+        m = max(5.0, min(16.0, across * 0.36))
+        out = half + 3.0 + m / 2.0
+        if outer:
+            out += max(0.0, outer)
+        return fx + dx * out, fy + dy * out, m
+
     def _draw_table_rows(self, painter, s, sy, ox, oy) -> None:
         """The row being read: a thick frame in the accent colour with a light fill. A row
         already read: a green dot in the white space between the row's label and its first
@@ -2611,6 +2741,14 @@ class TiffPreview(QWidget):
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         accent = self._overlay_accent(self._OVERLAY_RING)
+        # ONE COLUMN OF MARKS ON A HONEYCOMB (4.3.94, Basti on the drive of 5 Dec 2026: "the
+        # odd row labels are half covered by the green dots"). Every second row of a honeycomb
+        # starts half a patch further out, while the row labels stand in one column; a mark
+        # placed from the row's OWN first patch landed on the label on those rows. So on a
+        # honeycomb the marks of neighbouring rows stand in one column beyond the outermost
+        # first patch AND the row letters printed beside it (`_table_rows_mark_extra`; the
+        # rows of another piece on the same sheet are not its neighbours).
+        outer = self._table_rows_mark_extra(rows, s, sy) if self._hex_zigzag else None
         for i, cells in enumerate(rows):
             if not cells:
                 continue
@@ -2653,19 +2791,8 @@ class TiffPreview(QWidget):
             # pixels is not always left on screen. Sized to a third of the patch, which fits
             # the gap a label leaves at any zoom; with labels off it sits in the sheet's
             # margin there, which is white as well.
-            first, last = cells[0], cells[-1]
-            fx = (first.x() + first.width() / 2.0) * s + ox
-            fy = (first.y() + first.height() / 2.0) * sy + oy
-            lx = (last.x() + last.width() / 2.0) * s + ox
-            ly = (last.y() + last.height() / 2.0) * sy + oy
-            dx, dy = fx - lx, fy - ly
-            norm = (dx * dx + dy * dy) ** 0.5 or 1.0
-            dx, dy = dx / norm, dy / norm
-            half = max(abs(dx) * first.width() * s, abs(dy) * first.height() * sy) / 2.0
-            across = min(first.width() * s, first.height() * sy)
-            m = max(5.0, min(16.0, across * 0.36))
-            cx = fx + dx * (half + 3.0 + m / 2.0)
-            cy = fy + dy * (half + 3.0 + m / 2.0)
+            cx, cy, m = self._table_row_mark_at(cells, s, sy, ox, oy,
+                                                outer[i] if outer is not None else None)
             # NO SHAPE THAT HAS AN "UP" (the owner, twice, on screen: the check mark stood
             # turned, because the page is painted unturned and the finished picture is shown
             # turned, so nothing here knows which way up the screen is). A read row gets a
