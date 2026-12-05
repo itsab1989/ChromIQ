@@ -136,7 +136,155 @@ def test_both_starts_ask_before_any_reader():
 
 
 def test_the_two_texts_are_proposed_and_say_nothing_was_started():
+    # re-review R4: bytes, not characters, is said; R2: an engine that is on but absent
+    assert "count as two or more" in M.M_CHART_NAME_TOO_LONG.body
+    assert "not available on this system" in M.M_CHART_NAMES_SPACED_HAND.body
     for msg in (M.M_CHART_NAME_TOO_LONG, M.M_CHART_NAMES_SPACED_HAND):
         assert msg.approved is False
         assert "has not started a measurement" in msg.body and "—" not in msg.body
     assert "{limit}" in M.M_CHART_NAME_TOO_LONG.body
+
+
+# ---- re-review R1: when the engine stops on a spaced chart, stock chartread is never tried ----
+class _RecordingRunner:
+    def __init__(self) -> None:
+        self.runs: list[dict] = []
+
+    def run(self, tool, args, cwd, on_line=None, on_finish=None, use_pty=False) -> None:
+        self.runs.append({"tool": str(tool), "args": list(args), "on_finish": on_finish})
+
+    def write_stdin(self, text: str) -> None:
+        pass
+
+    def abort(self) -> None:
+        pass
+
+
+@pytest.fixture
+def _qapp():
+    import sys
+    from PyQt6.QtCore import QCoreApplication
+    yield QCoreApplication.instance() or QCoreApplication(sys.argv)
+
+
+def _engine_run(tmp_path, spaced_name=""):
+    from pathlib import Path
+    from workflow.measure_manager import MeasureManager, MeasureParams
+    runner = _RecordingRunner()
+    mgr = MeasureManager(runner)
+    mgr._guided_state = "disabled"
+    ti1 = tmp_path / "chart.ti1"
+    ti1.write_text("", encoding="utf-8")
+    params = MeasureParams(ti1_path=ti1, engine_helper=Path("/fake/chromiq-chartread"),
+                           stock_cannot_follow_names=spaced_name)
+    lines: list[str] = []
+    finished: list[int] = []
+    got = {"spaced": [], "fell": [], "resumed": []}
+    mgr.spaced_names_read_ended.connect(lambda n, r: got["spaced"].append((n, r)))
+    mgr.engine_fell_back.connect(got["fell"].append)
+    mgr.engine_fell_back_resumed.connect(got["resumed"].append)
+    mgr.start(params, lines.append, finished.append)
+    assert len(runner.runs) == 1
+    return mgr, runner, lines, finished, got
+
+
+def _measured_so_far(tmp_path):
+    ti3 = tmp_path / "chart.ti3"
+    ti3.write_text(
+        "CTI3\n\nNUMBER_OF_FIELDS 5\nBEGIN_DATA_FORMAT\n"
+        "SAMPLE_ID SAMPLE_LOC XYZ_X XYZ_Y XYZ_Z\nEND_DATA_FORMAT\n\n"
+        'NUMBER_OF_SETS 2\nBEGIN_DATA\n1 "0 1" 10 10 10\n2 "0 2" 20 20 20\nEND_DATA\n',
+        encoding="utf-8")
+    return ti3, ti3.read_bytes()
+
+
+def _feed(mgr, lines, event):
+    import json
+    mgr._handle_engine_line(json.dumps(event), lines.append)
+
+
+def test_a_spaced_chart_never_resumes_on_stock_and_keeps_its_readings(tmp_path, _qapp):
+    """Patches read, then the instrument connection drops: no -r resume on stock chartread,
+    the ending says why, and the readings on disk are exactly as the engine left them."""
+    mgr, runner, lines, finished, got = _engine_run(tmp_path, "0 1")
+    ti3, before = _measured_so_far(tmp_path)
+    _feed(mgr, lines, {"event": "patch_read", "patch": "0 2", "de": 0.3})
+    _feed(mgr, lines, {"event": "strip_read", "strip": "0", "worst_de": 0.4})
+    _feed(mgr, lines, {"event": "error", "kind": "coms"})
+    runner.runs[-1]["on_finish"](1)
+    assert len(runner.runs) == 1, "stock chartread must not be launched"
+    assert finished == [1]
+    assert got["resumed"] == [] and got["fell"] == []
+    assert got["spaced"] and got["spaced"][0][0] == "0 1"
+    assert not any("carry on measuring" in ln for ln in lines)
+    assert ti3.read_bytes() == before
+
+
+def test_a_spaced_chart_never_restarts_on_stock(tmp_path, _qapp):
+    mgr, runner, lines, finished, got = _engine_run(tmp_path, "0 1")
+    _feed(mgr, lines, {"event": "error", "kind": "coms"})
+    runner.runs[-1]["on_finish"](1)
+    assert len(runner.runs) == 1 and finished == [1] and got["fell"] == []
+    assert len(got["spaced"]) == 1
+
+
+def test_a_spaced_chart_never_takes_the_whole_sheet_fallback(tmp_path, _qapp):
+    mgr, runner, lines, finished, got = _engine_run(tmp_path, "0 1")
+    mgr._engine_mode_fallback = True
+    runner.runs[-1]["on_finish"](0)
+    assert len(runner.runs) == 1 and len(got["spaced"]) == 1
+
+
+def test_a_helper_that_never_started_is_not_rescued_by_stock_on_a_spaced_chart(tmp_path, _qapp):
+    mgr, runner, lines, finished, got = _engine_run(tmp_path, "0 1")
+    runner.runs[-1]["on_finish"](126)
+    assert len(runner.runs) == 1 and finished == [126]
+
+
+def test_the_user_stopping_a_spaced_chart_is_an_ordinary_ending(tmp_path, _qapp):
+    mgr, runner, lines, finished, got = _engine_run(tmp_path, "0 1")
+    mgr._user_quit = True
+    runner.runs[-1]["on_finish"](1)
+    assert len(runner.runs) == 1 and got["spaced"] == []
+
+
+# ---- …and a chart without spaces keeps every fallback exactly as before ----
+def test_an_unspaced_chart_still_restarts_on_stock(tmp_path, _qapp):
+    mgr, runner, lines, finished, got = _engine_run(tmp_path)
+    _feed(mgr, lines, {"event": "error", "kind": "coms"})
+    runner.runs[-1]["on_finish"](1)
+    assert len(runner.runs) == 2 and runner.runs[1]["tool"] == "chartread"
+    assert got["fell"] and got["spaced"] == []
+
+
+def test_an_unspaced_chart_still_resumes_on_stock(tmp_path, _qapp):
+    mgr, runner, lines, finished, got = _engine_run(tmp_path)
+    _measured_so_far(tmp_path)
+    _feed(mgr, lines, {"event": "strip_read", "strip": "A", "worst_de": 0.4})
+    _feed(mgr, lines, {"event": "error", "kind": "coms"})
+    runner.runs[-1]["on_finish"](1)
+    assert len(runner.runs) == 2 and "-r" in runner.runs[1]["args"]
+    assert got["resumed"] and got["spaced"] == []
+
+
+def test_an_unspaced_chart_still_takes_the_whole_sheet_fallback(tmp_path, _qapp):
+    mgr, runner, lines, finished, got = _engine_run(tmp_path)
+    mgr._engine_mode_fallback = True
+    runner.runs[-1]["on_finish"](0)
+    assert len(runner.runs) == 2 and runner.runs[1]["tool"] == "chartread"
+
+
+def test_the_tab_tells_the_manager_which_charts_have_spaced_names():
+    from ui.tabs.tab_measure import TabMeasure
+    src = inspect.getsource(TabMeasure._apply_engine_params)
+    assert "p.stock_cannot_follow_names" in src and "location_name_facts" in src
+    assert src.index("chartread_engine.helper_path()") < src.index("p.stock_cannot_follow_names")
+
+
+def test_the_ending_text_is_proposed_says_why_and_keeps_the_readings():
+    msg = M.M_CHART_NAMES_SPACED_ENDED
+    assert msg.approved is False and "—" not in msg.body
+    title, body = msg.render(name="0 22", reason="communication problem")
+    assert "“0 22”" in body and "communication problem" in body
+    assert "Nothing you have already measured is lost" in body
+    assert "(-r)" in body and "without a space" in body

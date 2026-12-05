@@ -638,8 +638,8 @@ class FakeHelperProc:
             # 4.3.94: the helper's JSON goto takes the WHOLE name as it arrived
             # (chromiq_chartread.c, the incflag == 4 branch); before, only its first word.
             # As the helper (review N2): the label is kept in 16 bytes (15 and the end) and
-            # compared without regard to case (stricmp), the first match from the patch after
-            # the current one, wrapping
+            # compared without regard to case (stricmp), the first match from the current
+            # patch on (the current one included), wrapping
             loc = str(obj.get("patch") or "").encode("utf-8")[:15].decode("utf-8", "ignore")
             locs = [loc_ for _s, loc_ in self.patches]
             n = len(locs)

@@ -2367,6 +2367,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._manager.chart_unreadable.connect(self._on_chart_unreadable)
         self._manager.legacy_chart_read_ended.connect(
             self._on_legacy_chart_read_ended)
+        self._manager.spaced_names_read_ended.connect(
+            self._on_spaced_names_read_ended)
         self._manager.calibration_retrying.connect(self._on_calibration_retrying)
         # D. Spot / XY mode defensive handlers
         self._manager.xy_place_sheet.connect(self._on_xy_place_sheet)
@@ -11085,6 +11087,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         `_on_engine_fallback_refused` does."""
         from workflow import measurement_messages as M
         title, body = M.M_CHART_LEGACY_ENDED.render(reason=reason)
+        self._log.appendPlainText(f"[{title}]\n{body}")
+        self._log.ensureCursorVisible()
+        self._flash_status(title, duration_ms=8000)
+
+    def _on_spaced_names_read_ended(self, name: str, reason: str) -> None:
+        """M-CHART-NAMES-SPACED-ENDED (4.3.94, re-review R1): the engine run
+        on a chart with spaced patch names ended, and no fallback to stock
+        chartread was made. The log and the status line, as
+        `_on_legacy_chart_read_ended` does: the run's own ending raises any
+        window, and the readings already taken stay on disk."""
+        from workflow import measurement_messages as M
+        title, body = M.M_CHART_NAMES_SPACED_ENDED.render(
+            name=name, reason=reason)
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
         self._flash_status(title, duration_ms=8000)
@@ -28082,6 +28097,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                    "available on this system — using regular chartread. "
                    "Everything works as before."))
             return p
+        # 4.3.94, re-review R1: a chart with spaced patch names is read only
+        # by the engine, so the manager never falls back to stock chartread.
+        try:
+            from workflow.layout_engine.alphix import location_name_facts
+            p.stock_cannot_follow_names = location_name_facts(
+                self._chart_file_for(p.ti1_path)).spaced if p.ti1_path else ""
+        except Exception:      # noqa: BLE001 - the START guard decides reads
+            log.debug("could not check the chart's patch names", exc_info=True)
         p.engine_safenet = bool(self._settings.get("misalign_safenet"))
         p.page_pause = bool(self._settings.get("measure_page_pause", False))
         # Instrument button shortcuts: nothing at all when they are off.
