@@ -214,6 +214,18 @@ def _settings(tmp_path):
     return s
 
 
+def _without_row(s, label, combo):
+    """Since 4.3.95 the CR30 and the SpectroScan are seeded with a row
+    (tests/test_cr30_spectroscan_instrument_limits.py). Their row is empty
+    only when a person cleared it (all zeros, which Preferences drops), so
+    that is the state these two cases start from."""
+    if label not in ("SpectroScan", "CR30"):
+        return
+    t = s.get_margin_thresholds()
+    t.pop(f"{label}|{combo}", None)
+    s.set_margin_thresholds(t)
+
+
 @pytest.mark.parametrize("label,code,paper,orient", [
     ("i1iSis (Beta)", "XRISIS", "A4", "Portrait"),
     ("Barbieri 100xy (Beta)", "B100XY", "A4", "Portrait"),
@@ -228,6 +240,7 @@ def test_an_empty_row_shows_what_the_tick_uses(qapp, tmp_path, label, code,
     from workflow.layout_engine import papers
     from workflow.layout_engine.instruments import builtin_instrument_margins
     s = _settings(tmp_path)
+    _without_row(s, label, f"{paper} {orient}")
     dlg = SettingsDialog(s, None)
     i = dlg._margin_instr.findText(label)
     assert i >= 0, label
@@ -288,6 +301,7 @@ def test_preferences_and_the_tick_ask_one_function():
 def test_ok_stores_no_row_nobody_changed(qapp, tmp_path, label, paper):
     from ui.dialogs.settings_dialog import SettingsDialog
     s = _settings(tmp_path)
+    _without_row(s, label, paper)
     dlg = SettingsDialog(s, None)
     dlg._margin_instr.setCurrentIndex(dlg._margin_instr.findText(label))
     dlg._margin_paper.setCurrentIndex(dlg._margin_paper.findText(paper))

@@ -415,15 +415,21 @@ def test_the_margin_inspector_no_longer_judges_a_cr30_as_an_i1pro() -> None:
         "the label must be selectable, or no thresholds can ever be set"
 
 
-def test_no_thresholds_are_seeded_which_is_honest_not_missing() -> None:
-    """No aperture or positioning data exists for a CR30, so nothing is
-    checked. That is deliberate, not an omission — the SpectroScan sits in
-    exactly the same position, in the picker with no seed rows behind it."""
+def test_the_seeded_rows_are_for_the_strip_letters_not_the_aperture() -> None:
+    """No aperture or positioning data exists for a CR30, and none is
+    claimed. Until 4.3.94 neither it nor the SpectroScan had a row; since
+    4.3.95 both have one, for one reason only: room above the patches for the
+    strip letters, which a fresh chart at the defaults printed onto the first
+    row (tests/test_cr30_spectroscan_instrument_limits.py). Only Top differs
+    from the built-in values."""
     from core.settings import _MARGIN_SEED, thresholds_for_combo
-    assert not [k for k in _MARGIN_SEED if k.startswith("CR30")]
-    assert thresholds_for_combo(dict(_MARGIN_SEED), KEY, *A4) is None
-    # …and the same is true of the SpectroScan, which is the precedent.
-    assert thresholds_for_combo(dict(_MARGIN_SEED), "SS", *A4) is None
+    cr30 = thresholds_for_combo(dict(_MARGIN_SEED), KEY, *A4)
+    ss = thresholds_for_combo(dict(_MARGIN_SEED), "SS", *A4)
+    assert cr30 is not None and ss is not None
+    assert "strip letters" in cr30["desc"] and "strip letters" in ss["desc"]
+    assert (cr30["T"], cr30["R"], cr30["B"]) == (13.0, 6.0, 6.0)
+    assert (ss["T"], ss["R"], ss["B"]) == (10.0, 6.0, 6.0)
+    assert "ruler" not in cr30 and "ruler" not in ss
 
 
 # ---------------------------------------------------------------------------
