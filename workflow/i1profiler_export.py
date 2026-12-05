@@ -39,6 +39,7 @@ from datetime import datetime, timezone
 from core.cgats_date import long_english_date
 from pathlib import Path
 from xml.sax.saxutils import escape
+from core.cgats_row import split_row
 
 # --- colorant model -------------------------------------------------------
 
@@ -167,7 +168,7 @@ def parse_ti1(ti1_path: Path) -> Target:
             fmt_fields.extend(line.split())
             continue
         if in_data and line:
-            raw_rows.append((0, dict(zip(fmt_fields, line.split()))))
+            raw_rows.append((0, dict(zip(fmt_fields, split_row(line)))))
 
     if not raw_rows:
         raise ValueError(f"{ti1_path}: no data rows found")

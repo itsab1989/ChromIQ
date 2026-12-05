@@ -207,3 +207,62 @@ def test_the_edge_fades_helper_still_refreshes_too(qapp, monkeypatch):
         "EdgeFades no longer refreshes on a range change")
     assert fades is not None
     view.setParent(None)
+
+
+# ---------------------------------------------------------------------------
+# A LAMBDA HIDDEN INSIDE functools.partial, OR HANDED IN AS A CALLBACK, IS THE
+# SAME CLOSURE (review of 4.3.94, M1). The Insert ▾ menu's `aboutToShow` was
+# connected to `partial(_show_if, act, lambda: self._i1io_plan() ...)`: the
+# rule above, looking only at the direct argument, could not see it. These
+# two shapes are banned on every signal of a menu, and as a callback given to
+# the shared Insert ▾ builder.
+# ---------------------------------------------------------------------------
+MENU_SIGNALS = frozenset({"aboutToShow", "aboutToHide"})
+CALLBACK_TAKERS = frozenset({"make_insert_button", "_make_insert_button"})
+
+
+def _hidden_lambdas(tree: ast.AST):
+    """Yield (what, lineno) for a lambda anywhere inside the arguments of a
+    `<menu>.aboutToShow.connect(...)`, or given as an argument to the Insert
+    ▾ builder."""
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        f = node.func
+        name = (f.attr if isinstance(f, ast.Attribute)
+                else f.id if isinstance(f, ast.Name) else "")
+        args = list(node.args) + [k.value for k in node.keywords]
+        if (name == "connect" and isinstance(f, ast.Attribute)
+                and isinstance(f.value, ast.Attribute)
+                and f.value.attr in MENU_SIGNALS):
+            if any(isinstance(n, ast.Lambda)
+                   for a in args for n in ast.walk(a)):
+                yield f.value.attr, node.lineno
+        elif name in CALLBACK_TAKERS:
+            if any(isinstance(a, ast.Lambda) for a in args):
+                yield name, node.lineno
+
+
+@pytest.mark.parametrize("path", _ui_sources(), ids=lambda p: p.name)
+def test_no_menu_signal_takes_a_lambda_even_inside_a_partial(path):
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    offenders = list(_hidden_lambdas(tree))
+    assert not offenders, (
+        f"{path.relative_to(UI.parent)}: a lambda reaches "
+        + ", ".join(f"{w} (line {ln})" for w, ln in offenders)
+        + ". Pass a bound method (functools.partial of a bound method is "
+          "fine).")
+
+
+def test_the_hidden_lambda_scanner_sees_the_4394_shape():
+    was = (
+        "def f(self, sheet, menu):\n"
+        "    menu.aboutToShow.connect(functools.partial(\n"
+        "        _show_if, sheet, lambda: self._i1io_plan() is not None))\n"
+        "    make_insert_button(self, t, sheet_visible=lambda: self.x())\n")
+    assert len(list(_hidden_lambdas(ast.parse(was)))) == 2
+    fixed = (
+        "def f(self, sheet, menu):\n"
+        "    menu.aboutToShow.connect(functools.partial(self._show, sheet))\n"
+        "    make_insert_button(self, t, on_menu_show=self._show)\n")
+    assert list(_hidden_lambdas(ast.parse(fixed))) == []

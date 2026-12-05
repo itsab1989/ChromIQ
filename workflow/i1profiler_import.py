@@ -29,6 +29,7 @@ from datetime import datetime
 from core.cgats_date import created_stamp
 from pathlib import Path
 from xml.etree import ElementTree as ET
+from core.cgats_row import split_row
 
 
 @dataclass
@@ -201,7 +202,7 @@ def read_first_cgats_table(path: Path) -> tuple[list[str], list[list[str]]]:
         elif in_fmt:
             fields.extend(line.split())
         elif in_data and line:
-            rows.append(line.split())
+            rows.append(split_row(line))
     if not seen_data:
         return fields, []
     return fields, rows

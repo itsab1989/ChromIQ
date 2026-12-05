@@ -1,5 +1,54 @@
 # Changelog
 
+## v4.3.94
+
+**Charts whose patch names contain a space can now be measured, on the i1iO table and patch by patch by hand; the Measure tab draws honeycomb patches the right way round; Create Chart has a new "Target information" group for the printer, inks, paper and media; Saturated edges go up to 10; measuring large charts no longer lags; the Instrument drivers window on Windows explains the way back to the previous driver.**
+
+### New
+
+- **Create Chart (Manual): "Target information".** A new group, collapsed by default, for the printer, the inks used, the paper brand or type, and the media or resolution setting of the printer driver.
+  - The printer list shows the printers installed on this computer first, then names you typed before; "Other printer (type its name)…" takes any other, for example one at a print shop.
+  - When the chosen printer is installed and its driver lists its media types, they are offered in the Media list. On Windows most inkjet drivers do not list them, so type the setting.
+  - What you fill in is printed on the lines of the clip border's Notes box. A field left empty stays a line to write on, as before.
+  - Four new placeholders, {printer}, {ink}, {paper_type} and {media}, print the same values in the Sheet text, the clip border's text or the Chart Notes. While a field is empty, its placeholder is printed exactly as typed, so a text you saved before prints as it always did.
+  - The values belong to the run, are kept with its chart and go into presets you save. The names you type are remembered for next time; click the × at the end of an entry, or highlight it and press Delete, to forget it. Charts and runs that use it keep it.
+  - Only charts laid out by the ChromIQ layout engine have the Notes box. A chart laid out by ArgyllCMS printtarg keeps its own lines, an FD-9 chart prints none of this, and a chart made in Guided does not carry the fields.
+  - With every field empty, a chart is built exactly as in 4.3.93.
+
+### Changed
+
+- **Patch set editor: Saturated edges up to 10.** With the colour cube off, "between" and "faces" now go up to 10 (they stopped at 5).
+  - With the cube ticked, the highest value offered follows the cube size, so the patches stay evenly spaced and "Ensure unique colours" does not have to move them: 10 for cubes up to 5 per side, then 8, 7 and 6 for 6, 7 and 8, and 5, as before, for 9 and larger.
+  - A saved set or preset with a higher value than its cube allows loads with the value lowered to that top.
+  - Values 0 to 5 build exactly the same patches as before.
+- **Instrument drivers window (Windows):**
+  - It says "instrument" instead of "colorimeter" ("Connected instrument", "No instrument detected", the Zadig steps and the Zadig windows).
+  - "What this changes" now describes the way back: in Device Manager, Uninstall device, tick "Attempt to remove the driver for this device", then scan for hardware changes or plug the instrument in again. It also says why "Roll Back Driver" can be greyed out.
+  - Windows' security prompt shows the installer wdi_simple.exe with the publisher "Unknown". The window now says that this is expected: the installer program is not signed with a publisher certificate, while the driver it installs is.
+- **Measuring is faster on large charts.** For every reading, the Measure tab went through the whole chart, about twice, and checked the chart file on disk at each patch. On a chart of 1960 patches that was about 15,800 file checks per reading; on a slow disk or a cloud folder the window could fall behind the i1iO table, so the table waited and the preview lagged. Each patch's row is now worked out once per chart, so a reading costs about 13 file checks on any chart (68 ms down to about 1.4 ms per reading on the 1960-patch chart here). The marks, the progress and the saved measurement are exactly as before.
+- **Accessibility:** the buttons at the top of the main window (Preferences, Tools, Help, Open Project, Open Chart File, Close Project) now have names that screen readers can announce.
+
+### Fixed
+
+- **Patch names with a space** (reported on issue 129). A chart made with a strip pattern that contains a space, for example " ,0-9,@-9", has patch names like "0 22". ChromIQ split those names in two in many places, so the i1iO table stopped at the first row and the readings could not be matched to the chart.
+  - ChromIQ now reads such names whole everywhere it reads a chart or a measurement file: measuring, Check & Refine, reports, imports and exports.
+  - ChromIQ's chart-reading engine goes to the whole name.
+  - By hand, such a chart is measured patch by patch with ChromIQ's chart-reading engine. Strip by strip, or with ArgyllCMS chartread, the readings could be filed under the wrong patches, so ChromIQ says so and does not start. If the engine stops on such a chart, ChromIQ keeps what was read and does not hand over to chartread.
+  - A patch name longer than the engine can go to (15 characters, where a letter with an accent counts as two or more) is refused with an explanation before anything starts.
+  - Charts with ordinary names are read exactly as before.
+- **Measure tab, honeycomb charts on the i1iO table:**
+  - The patches were drawn as the wrong hexagon over the printed ones, which looked like stars. They now match the print, for straight and zigzag strips.
+  - The dot that marks a read row covered the row letter on every second row. All dots now stand in one column beyond the row letters, also for long letters such as AA to AH.
+  - The frame around the current row was a zigzag across the next row. It now follows the row's own patches.
+  - CR30 and SpectroScan charts were already right and are unchanged. Only the preview changed; chart files are byte-identical.
+
+### Known issues
+
+- The fix for patch names with a space has been tested with a simulated i1iO table and ChromIQ's chart-reading engine on its replay instrument, not yet on a real table. Please send the app log of your first run.
+- The way back to X-Rite's own driver, as described in the Instrument drivers window, has not been tested: on a test computer the driver was removed as described, but whether an earlier X-Rite driver then comes back was not tried.
+- ArgyllCMS scanin does not take a patch name with a space, so a scanner chart made with a strip or patch pattern that contains a space is not expected to scan. Use patterns without a space for scanner charts.
+- The new texts are proposed and wait for approval, as usual.
+
 ## v4.3.93
 
 **On Windows, ChromIQ can now give the i1iSis the USB driver it needs, from the Instrument drivers window, as part of the i1iSis Beta; START checks the driver before it sends anything; the i1iO table charts are much faster to edit and follow Knut's test of 4.3.91, with three of his charts as built-in presets; the paper edge in the preview is now off by default; several texts now say exactly what is known.**

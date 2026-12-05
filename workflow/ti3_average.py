@@ -24,6 +24,7 @@ import math
 import re
 from pathlib import Path
 from core.text_io import read_text
+from core.cgats_row import split_row
 
 _RGB_FIELDS = ("RGB_R", "RGB_G", "RGB_B")
 _EPS = 1e-6
@@ -56,7 +57,7 @@ def _parse(path: Path) -> tuple[list[str], list[str], dict[str, list[str]], list
     for ln in lines[db + 1:de]:
         if not ln.strip():
             continue
-        toks = ln.split()
+        toks = split_row(ln)
         if len(toks) != len(fields):
             raise Ti3AverageError("A data row doesn't match the DATA_FORMAT.")
         key = toks[sid].strip('"')

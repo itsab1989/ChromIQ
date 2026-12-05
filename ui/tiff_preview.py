@@ -2597,6 +2597,234 @@ class TiffPreview(QWidget):
             self._table_ring = bool(on)
             self._schedule_refresh()
 
+    @staticmethod
+    def _rows_direction(rows, s, sy) -> "tuple[float, float] | None":
+        """The rows' common direction on screen, from their last patches to their first: the
+        axis nearest to the sum of every row's own, so a zigzag strip's slant does not count."""
+        sx_, sy_ = 0.0, 0.0
+        for cells in rows:
+            if not cells or len(cells) < 2:
+                continue
+            first, last = cells[0], cells[-1]
+            sx_ += ((first.x() + first.width() / 2.0) - (last.x() + last.width() / 2.0)) * s
+            sy_ += ((first.y() + first.height() / 2.0) - (last.y() + last.height() / 2.0)) * sy
+        if not (sx_ or sy_):
+            return None
+        # ON THE AXIS IT IS NEAREST: a chart's rows run along its page (the view turns whole
+        # pages only), and a slanted direction would mix each row's height into its reach
+        if abs(sx_) >= abs(sy_):
+            return (1.0 if sx_ > 0 else -1.0, 0.0)
+        return (0.0, 1.0 if sy_ > 0 else -1.0)
+
+    @staticmethod
+    def _table_rows_outermost_start(rows, s, sy, ox, oy) -> "list[float | None]":
+        """For each of *rows*: how far it must reach out along the rows (on screen, measured
+        along their common direction, `_rows_direction`) so that its mark stands with those of
+        its NEIGHBOURHOOD: the outermost first-patch edge of the rows whose own edge is at most
+        three quarters of a patch beyond this row's (a honeycomb's stagger is half a patch).
+        Only the neighbourhood, so the rows of another piece on the same sheet, which start
+        somewhere else, never move these marks. None for a row of fewer than two patches, and
+        for every row when no direction can be found."""
+        d = TiffPreview._rows_direction(rows, s, sy)
+        reach: "list[float | None]" = []
+        size: "list[float]" = []
+        for cells in rows:
+            if d is None or not cells or len(cells) < 2:
+                reach.append(None)
+                size.append(0.0)
+                continue
+            first = cells[0]
+            fx = (first.x() + first.width() / 2.0) * s + ox
+            fy = (first.y() + first.height() / 2.0) * sy + oy
+            along = max(abs(d[0]) * first.width() * s, abs(d[1]) * first.height() * sy)
+            reach.append(fx * d[0] + fy * d[1] + along / 2.0)
+            size.append(along)
+        out: "list[float | None]" = []
+        for r, w in zip(reach, size):
+            if r is None:
+                out.append(None)
+                continue
+            # how much further out than this row's own edge the neighbourhood's reaches
+            out.append(max(q for q in reach if q is not None and r <= q <= r + 0.75 * w) - r)
+        return out
+
+    def _ink_profile(self, rect, horizontal: bool):
+        """Which image-pixel columns (*horizontal*) or rows of *rect* on the page image hold
+        printed ink (grey < 200), as a numpy bool array from ``rect``'s left / top, or None.
+        Cached per page image, like `_ink_box`."""
+        from PyQt6.QtCore import QRect
+        pm = self._pixmap
+        if pm is None:
+            return None
+        rr = QRect(int(rect.x()), int(rect.y()), int(rect.width()) + 1,
+                   int(rect.height()) + 1).intersected(pm.rect())
+        if rr.isEmpty():
+            return None
+        key = ("profile", self._current, pm.cacheKey(), rr.x(), rr.y(), rr.width(),
+               rr.height(), horizontal)
+        cache = getattr(self, "_legend_ink_cache", None)
+        if cache is None:
+            cache = self._legend_ink_cache = {}
+        if key in cache:
+            return cache[key]
+        prof = None
+        try:
+            import numpy as np
+            from PyQt6.QtGui import QImage
+            img = pm.copy(rr).toImage().convertToFormat(QImage.Format.Format_Grayscale8)
+            w, h, bpl = img.width(), img.height(), img.bytesPerLine()
+            ptr = img.constBits()
+            ptr.setsize(bpl * h)
+            a = np.frombuffer(ptr, np.uint8).reshape(h, bpl)[:, :w] < 200
+            prof = (a.any(axis=0) if horizontal else a.any(axis=1)), rr
+        except Exception:      # noqa: BLE001 - a display aid
+            prof = None
+        cache[key] = prof
+        return prof
+
+    def _table_rows_mark_extra(self, rows, s, sy) -> "list[float | None]":
+        """For each of *rows* of a honeycomb page: how much further out than its own first
+        patch (on screen) its mark goes, so that the marks of a piece's rows stand in ONE
+        column, clear of the patches and of the WIDEST row label of that piece.
+
+        In image pixels: the outermost first-patch edge of the row's neighbourhood
+        (`_table_rows_outermost_start`), then, on each row's line, the ink printed beyond it,
+        read in the page image itself: the run that starts within half a patch of that edge
+        and goes on until a gap of a third of a patch (a label of one, two or three characters,
+        "A", "AB", "0 22", and its underline when there is one). The rows are then grouped
+        (rows whose edges lie within three quarters of a patch of one another, transitively:
+        one piece of the sheet) and every row of a group takes the group's outermost ink.
+        None where `_table_rows_outermost_start` gives none."""
+        from PyQt6.QtCore import QRectF
+        edge = self._table_rows_outermost_start(rows, 1.0, 1.0, 0.0, 0.0)
+        d = self._rows_direction(rows, 1.0, 1.0)
+        if d is None:
+            return edge
+        horizontal = bool(d[0])
+        sign = d[0] or d[1]
+        # WHERE THE PRINTED HEXAGONS END, NOT THE BOXES (review of 4.3.94, MUST-1). A hexagon
+        # stands past its recorded box along the row on a zigzag strip (its apex), about 6 px
+        # at 150 dpi: a walk begun at the box edge began on the patch's own tip, met the gap
+        # to the label, and stopped, so AA..AD were covered. So every row's walk starts past
+        # the outermost drawn first hexagon of its neighbourhood (`_patch_hexagon`, the same
+        # shape and orientation the preview draws).
+        tips: "list[float | None]" = []
+        for cells, e in zip(rows, edge):
+            if e is None:
+                tips.append(None)
+                continue
+            poly = self._patch_hexagon(cells[0], 1.0, 0.0, 0.0, self._hex_flat_top,
+                                       1.0).toFillPolygon()
+            tips.append(max(poly.at(k).x() * d[0] + poly.at(k).y() * d[1]
+                            for k in range(poly.count())))
+        edge_reach: "list[float | None]" = []      # each row's own box edge
+        for cells, e in zip(rows, edge):
+            if e is None:
+                edge_reach.append(None)
+                continue
+            f0 = cells[0]
+            al = f0.width() if horizontal else f0.height()
+            edge_reach.append((f0.x() + f0.width() / 2.0) * d[0]
+                              + (f0.y() + f0.height() / 2.0) * d[1] + al / 2.0)
+        reach, far, along_px = [], [], []
+        for i, (cells, e) in enumerate(zip(rows, edge)):
+            if e is None:
+                reach.append(None)
+                far.append(None)
+                along_px.append(0.0)
+                continue
+            first = cells[0]
+            fx = first.x() + first.width() / 2.0
+            fy = first.y() + first.height() / 2.0
+            along = first.width() if horizontal else first.height()
+            r = fx * d[0] + fy * d[1] + along / 2.0
+            top = r + e                       # the neighbourhood's outermost patch edge
+            # ... or its outermost printed tip, whichever is further out
+            top = max([top] + [q for q, rq in zip(tips, edge_reach)
+                               if q is not None and rq is not None
+                               and abs(rq - r) <= 0.75 * along])
+            reach.append(r)
+            along_px.append(along)
+            look = 4.0 * along                # how far out a label is looked for
+            a0 = top * sign                   # the edge, in image px along the axis
+            a1 = a0 + sign * look
+            if horizontal:
+                hh = first.height() * 0.3
+                rect = QRectF(min(a0, a1), fy - hh, look, 2 * hh)
+            else:
+                ww = first.width() * 0.3
+                rect = QRectF(fx - ww, min(a0, a1), 2 * ww, look)
+            f = top
+            got = self._ink_profile(rect, horizontal)
+            if got is not None:
+                prof, rr = got
+                start = rr.x() if horizontal else rr.y()
+                n = len(prof)
+                # walk outwards from the edge: index of each pixel along the row's way out
+                order = range(n - 1, -1, -1) if sign < 0 else range(n)
+                gap_max = along / 3.0
+                last_ink, gap, began = None, 0, False
+                for idx in order:
+                    pos = start + idx + (1 if sign < 0 else 0)
+                    dist = (pos * sign) - top          # how far beyond the edge
+                    if dist < 0:
+                        continue
+                    if prof[idx]:
+                        if not began and dist <= 1.0:
+                            continue                  # the last anti-aliased pixel of a tip
+                        if not began and dist > along / 2.0:
+                            break                     # nothing near the edge: no label
+                        began, last_ink, gap = True, dist, 0
+                    elif began:
+                        gap += 1
+                        if gap > gap_max:
+                            break
+                if last_ink is not None:
+                    f = top + last_ink + 1.0
+            far.append(f)
+        # ONE COLUMN PER PIECE: group rows whose edges chain within 3/4 patch
+        idx = sorted((q, i) for i, q in enumerate(reach) if q is not None)
+        group = {}
+        g = 0
+        prev = None
+        for q, i in idx:
+            if prev is not None and q - prev > 0.75 * along_px[i]:
+                g += 1
+            group[i] = g
+            prev = q
+        col = {}
+        for i, gi in group.items():
+            col[gi] = max(col.get(gi, far[i]), far[i])
+        k = s if horizontal else sy
+        out: "list[float | None]" = []
+        for i, r in enumerate(reach):
+            if r is None:
+                out.append(None)
+                continue
+            out.append(max(0.0, col[group[i]] - r) * k)
+        return out
+
+    @staticmethod
+    def _table_row_mark_at(cells, s, sy, ox, oy, outer=None) -> "tuple[float, float, float]":
+        """(*cx*, *cy*, *size*) on screen of the mark of the row of *cells*: beyond its first
+        patch, along the row; *outer* (`_table_rows_outermost_start`, a honeycomb page) moves it
+        that much further out, so the marks of neighbouring rows stand in one column."""
+        first, last = cells[0], cells[-1]
+        fx = (first.x() + first.width() / 2.0) * s + ox
+        fy = (first.y() + first.height() / 2.0) * sy + oy
+        lx = (last.x() + last.width() / 2.0) * s + ox
+        ly = (last.y() + last.height() / 2.0) * sy + oy
+        dx, dy = fx - lx, fy - ly
+        norm = (dx * dx + dy * dy) ** 0.5 or 1.0
+        dx, dy = dx / norm, dy / norm
+        half = max(abs(dx) * first.width() * s, abs(dy) * first.height() * sy) / 2.0
+        across = min(first.width() * s, first.height() * sy)
+        m = max(5.0, min(16.0, across * 0.36))
+        out = half + 3.0 + m / 2.0
+        if outer:
+            out += max(0.0, outer)
+        return fx + dx * out, fy + dy * out, m
+
     def _draw_table_rows(self, painter, s, sy, ox, oy) -> None:
         """The row being read: a thick frame in the accent colour with a light fill. A row
         already read: a green dot in the white space between the row's label and its first
@@ -2611,6 +2839,14 @@ class TiffPreview(QWidget):
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         accent = self._overlay_accent(self._OVERLAY_RING)
+        # ONE COLUMN OF MARKS ON A HONEYCOMB (4.3.94, Basti on the drive of 5 Dec 2026: "the
+        # odd row labels are half covered by the green dots"). Every second row of a honeycomb
+        # starts half a patch further out, while the row labels stand in one column; a mark
+        # placed from the row's OWN first patch landed on the label on those rows. So on a
+        # honeycomb the marks of neighbouring rows stand in one column beyond the outermost
+        # first patch AND the row letters printed beside it (`_table_rows_mark_extra`; the
+        # rows of another piece on the same sheet are not its neighbours).
+        outer = self._table_rows_mark_extra(rows, s, sy) if self._hex_zigzag else None
         for i, cells in enumerate(rows):
             if not cells:
                 continue
@@ -2653,19 +2889,8 @@ class TiffPreview(QWidget):
             # pixels is not always left on screen. Sized to a third of the patch, which fits
             # the gap a label leaves at any zoom; with labels off it sits in the sheet's
             # margin there, which is white as well.
-            first, last = cells[0], cells[-1]
-            fx = (first.x() + first.width() / 2.0) * s + ox
-            fy = (first.y() + first.height() / 2.0) * sy + oy
-            lx = (last.x() + last.width() / 2.0) * s + ox
-            ly = (last.y() + last.height() / 2.0) * sy + oy
-            dx, dy = fx - lx, fy - ly
-            norm = (dx * dx + dy * dy) ** 0.5 or 1.0
-            dx, dy = dx / norm, dy / norm
-            half = max(abs(dx) * first.width() * s, abs(dy) * first.height() * sy) / 2.0
-            across = min(first.width() * s, first.height() * sy)
-            m = max(5.0, min(16.0, across * 0.36))
-            cx = fx + dx * (half + 3.0 + m / 2.0)
-            cy = fy + dy * (half + 3.0 + m / 2.0)
+            cx, cy, m = self._table_row_mark_at(cells, s, sy, ox, oy,
+                                                outer[i] if outer is not None else None)
             # NO SHAPE THAT HAS AN "UP" (the owner, twice, on screen: the check mark stood
             # turned, because the page is painted unturned and the finished picture is shown
             # turned, so nothing here knows which way up the screen is). A read row gets a
@@ -2689,23 +2914,54 @@ class TiffPreview(QWidget):
                                  QPointF(cx + r * 0.7, cy - r * 0.7))
         painter.restore()
 
-    def _draw_hex_row_frame(self, painter, cells, s, sy, ox, oy, accent) -> None:
-        """The table's row being read on a honeycomb: the row's hexagon outline
-        (`_hex_column_points`, the cells top to bottom) grown 3 px outward on
-        screen (`grow_polygon`), filled and stroked exactly as the rectangle of a
-        square chart is (alpha-45 accent fill, a 7 px white halo, a 4 px accent
-        pen with mitred joins)."""
-        from PyQt6.QtGui import QPen, QPolygonF
-        col = sorted(cells, key=lambda r: (r.y(), r.x()))
-        pts = [(x * s + ox, y * sy + oy)
-               for x, y in self._hex_column_points(col, self._hex_flat_top)]
-        poly = QPolygonF([QPointF(x, y) for x, y in grow_polygon(pts, 3.0)])
+    @staticmethod
+    def _hex_row_outline(cells, s, sy, ox, oy, flat: bool, grow: float = 0.0) -> QPainterPath:
+        """The outer outline, on screen, of the hexagons of *cells* (one row of a honeycomb),
+        grown *grow* px outward: the union of the very hexagons the preview draws
+        (`_patch_hexagon`, the same orientation), so it follows the row whichever way it runs
+        across the page and whichever way its hexagons stand.
+
+        4.3.94 (Basti, on the drive of 5 Dec 2026: the current row "horrible", a saw-tooth
+        double line running into the next row). The row frame was walked with
+        `_hex_column_points`, which takes its cells as a COLUMN, top to bottom, and goes down
+        one side and up the other: right for a SpectroScan strip, which runs down the page,
+        and a zigzag of crossing lines for an i1iO row, which runs across it."""
+        from PyQt6.QtGui import QPainterPathStroker
         path = QPainterPath()
-        # winding, not the default odd-even: where the 3 px offset crosses itself in a
-        # shallow notch between two hexagons at a small zoom, the little loop stays filled
         path.setFillRule(Qt.FillRule.WindingFill)
-        path.addPolygon(poly)
-        path.closeSubpath()
+        for b in cells:
+            hexp = TiffPreview._patch_hexagon(b, s, ox, oy, flat, sy)
+            # a hair larger, so two hexagons that touch share area and not only an edge
+            # (the union of two shapes that only touch keeps the seam between them)
+            st = QPainterPathStroker()
+            st.setWidth(1.0)
+            st.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+            path = path.united(hexp.united(st.createStroke(hexp)))
+        if grow > 0:
+            st = QPainterPathStroker()
+            st.setWidth(2.0 * grow)
+            st.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+            path = path.united(st.createStroke(path))
+        return path.simplified()
+
+    def _draw_hex_row_frame(self, painter, cells, s, sy, ox, oy, accent) -> None:
+        """The table's row being read on a honeycomb: the outer outline of the
+        row's own hexagons (`_hex_row_outline`) grown 3 px outward on screen,
+        filled and stroked exactly as the rectangle of a square chart is
+        (alpha-45 accent fill, a 7 px white halo, a 4 px accent pen with mitred
+        joins)."""
+        from PyQt6.QtGui import QPen
+        # The union is rebuilt only when the row or the view changes, not on every
+        # repaint (a hover repaints often; review of 4.3.94, SHOULD-1). One entry: the
+        # active row is the only one framed.
+        key = (tuple((c.x(), c.y(), c.width(), c.height()) for c in cells),
+               s, sy, ox, oy, bool(self._hex_flat_top))
+        held = getattr(self, "_hex_row_frame_cache", None)
+        if held is not None and held[0] == key:
+            path = held[1]
+        else:
+            path = self._hex_row_outline(cells, s, sy, ox, oy, self._hex_flat_top, 3.0)
+            self._hex_row_frame_cache = (key, path)
         fill = QColor(accent)
         fill.setAlpha(45)
         painter.fillPath(path, fill)

@@ -53,6 +53,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core.text_io import read_text
+from core.cgats_row import split_row
 
 #: Header keyword stamped on a measurement whose device columns were supplied by
 #: the chart rather than measured. It is a `KEYWORD`-declared CGATS keyword, so
@@ -106,7 +107,7 @@ def _locs(fields: "list[str]", rows: "list[str]") -> "list[str]":
     i = fields.index("SAMPLE_LOC")
     out = []
     for ln in rows:
-        parts = ln.split()
+        parts = split_row(ln)
         out.append(parts[i].strip('"') if i < len(parts) else "")
     return out
 
@@ -213,7 +214,7 @@ def attach_device_values_from_chart(ti3_path: "str | Path",
     chart_ids: "list[str] | None" = None
     if csid_i is not None:
         try:
-            ids = [r.split()[csid_i].strip('"') for r in crows]
+            ids = [split_row(r)[csid_i].strip('"') for r in crows]
         except IndexError:
             ids = []
         if ids and len(set(ids)) == len(ids) and all(ids):
@@ -239,8 +240,8 @@ def attach_device_values_from_chart(ti3_path: "str | Path",
         mi = by_loc.get(loc)
         if mi is None:
             continue                  # a patch nobody measured: §I.10's partial
-        mparts = mrows[mi].split()
-        cparts = crows[ci].split()
+        mparts = split_row(mrows[mi])
+        cparts = split_row(crows[ci])
         dev = [cparts[i] for i in dev_cols]
         sid = chart_ids[ci] if chart_ids is not None else str(ci + 1)
         out_rows.append(" ".join([sid, f'"{loc}"', *dev,
@@ -408,6 +409,6 @@ def _ids(fields: "list[str]", rows: "list[str]") -> "list[str]":
     i = fields.index("SAMPLE_ID")
     out = []
     for ln in rows:
-        parts = ln.split()
+        parts = split_row(ln)
         out.append(parts[i].strip('"') if i < len(parts) else "")
     return out

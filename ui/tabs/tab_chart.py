@@ -96,6 +96,7 @@ from workflow.chart_creator import (
 )
 from workflow.tiff_metadata import ALLOWED_LEFT_CLIP_PAPERS
 from workflow.overhang import writes_chart_pages
+from core.cgats_row import split_row
 
 if TYPE_CHECKING:
     from core.argyll_runner import ArgyllRunner
@@ -181,6 +182,13 @@ def _patchsize_help() -> str:
     """The `{patchsize}` paragraph the Sheet text's help has (4.3.45)."""
     from ui.dialogs.layout_options_panel import patchsize_help
     return patchsize_help()
+
+
+def target_info_tokens_help() -> str:
+    """The `{printer}` / `{ink}` / `{paper_type}` / `{media}` paragraph the
+    Sheet text's help has (4.3.94)."""
+    from ui.dialogs.layout_options_panel import target_info_tokens_help as h
+    return h()
 
 
 def _number_of_sets(path) -> int | None:
@@ -4235,6 +4243,17 @@ class _BuiltinGroups(list):
             yield heading, entries
 
 
+def beta_gated_preset_groups() -> list:
+    """``(heading, switch)`` for every built-in group `_BuiltinGroups` hides
+    while its Beta is off; ``switch`` is the Beta's
+    ``set_enabled_for_this_process``. For the release's certificates
+    (`scripts/make_preset_certificates.py`): they certify such a group with
+    its Beta on for that group only, as a user with the Beta on lays it out,
+    so the rest of the file stays what it was with the Beta off."""
+    from workflow.i1io import support as i1io
+    return [(_group_heading(_I1IO_GROUP), i1io)]
+
+
 BUILTIN_PRESET_GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = _BuiltinGroups([
     (_group_heading("ColorMunki"), [
         *_KNUT_GROUP_ENTRIES["ColorMunki"],
@@ -5424,7 +5443,7 @@ def _ti1_device_rows(text: str) -> "list[tuple[str, ...]] | None":
     rows = []
     try:
         for line in data.group(1).splitlines():
-            parts = line.split()
+            parts = split_row(line)
             if not parts:
                 continue
             if len(parts) < len(fields):
@@ -8438,6 +8457,14 @@ class TabChart(QWidget):
         self._manual_chart_notes_edit.textChanged.connect(
             self._on_chart_settings_touched)
         m_notes_row.addWidget(self._manual_chart_notes_edit, stretch=1)
+        # The Chart Notes take the Sheet text's placeholders (4.3.44), so they
+        # get the same Insert ▾ menu (4.3.94): curly brackets are hard to type
+        # on some keyboards.
+        from ui.dialogs.layout_options_panel import make_insert_button
+        self._manual_chart_notes_insert_btn = make_insert_button(
+            self._manual_chart_notes_row, self._manual_chart_notes_edit,
+            logo=True)
+        m_notes_row.addWidget(self._manual_chart_notes_insert_btn)
         m_notes_row.addWidget(TooltipButton(
             tr("Chart Notes"),
             tr("Optional free-text label stamped onto the right edge of the chart "
@@ -8461,7 +8488,8 @@ class TabChart(QWidget):
             "exactly as it is everywhere else: in the project, in the chart's "
             "files and in the reports. On a chart in fixed order {seed} is "
             "left out, as in the Sheet text.")
-            + "\n\n" + _patchsize_help(),
+            + "\n\n" + _patchsize_help()
+            + "\n\n" + target_info_tokens_help(),
             self._manual_chart_notes_row,
             min_width=540,
         ))
@@ -8579,6 +8607,13 @@ class TabChart(QWidget):
         self._manual_left_clip_row.setVisible(False)
 
         layout.addWidget(output_grp)
+
+        # Target information (4.3.94, pharmacist's forum post 150610): the
+        # printer, inks, paper and media the chart is printed with, printed
+        # on the Notes box's lines and in {printer} / {ink} / {paper_type} /
+        # {media}. Collapsible, collapsed at start (its title then says what
+        # is filled in).
+        layout.addWidget(self._make_target_info_group(w, _OUTPUT_LBL_W))
 
         # Presets
         # Collapsible, open by default, as Output above (B8-1311).
@@ -9305,6 +9340,8 @@ class TabChart(QWidget):
         self._manual_layout_panel.i1io_context = self._manual_i1io_context
         # …and the Sheet text's Preview line names the project (a bound method)
         self._manual_layout_panel.project_name_lookup = self._manual_project_name
+        # …and the run's target information for its sample line (4.3.94)
+        self._manual_layout_panel.target_info_lookup = self._current_target_info
         self._manual_target_name_edit.textChanged.connect(
             self._manual_layout_panel._update_text_preview)
         # …and the recipe the build really uses (Preferences' label style
@@ -15951,6 +15988,12 @@ class TabChart(QWidget):
         from workflow.layout_engine.presets import LayoutRecipe
         for key, saved in pdata.items():
             if key not in now:
+                # a preset with target information against empty fields is
+                # a difference (`_preset_capture` leaves the key out when
+                # every field is empty, 4.3.94)
+                if key == "target_info" and isinstance(saved, dict) \
+                        and any(saved.values()):
+                    return True
                 continue
             cur = now[key]
             if key == "layout_recipe":
@@ -16467,6 +16510,8 @@ class TabChart(QWidget):
                 and self._manual_stamp_cmd_check is not None):
             self._manual_stamp_cmd_check.setChecked(
                 bool(data.get("stamp_commands")))
+        if "target_info" in data:
+            self._set_target_info(data.get("target_info"))
 
     def _preset_save_prefill(self) -> tuple[str, bool, bool, bool]:
         """Initial (name, auto_run, attach, from_generator) for the Save Preset
@@ -17470,6 +17515,13 @@ class TabChart(QWidget):
         capture["stamp_commands"] = bool(
             self._manual_stamp_cmd_check is not None
             and self._manual_stamp_cmd_check.isChecked())
+        # 4.3.94: the target information goes with the preset ("my P900 with
+        # Baryta"); loaded only when the preset has it, like the notes
+        # …only when any field is filled, so a layout-only preset never
+        # empties what a run has typed when it is loaded
+        _ti_cap = self._current_target_info()
+        if any(_ti_cap.values()):
+            capture["target_info"] = _ti_cap
         return capture
 
     def _on_preset_save(self) -> None:
@@ -19065,6 +19117,12 @@ class TabChart(QWidget):
                 self._manual_stamp_cmd_check.setChecked(
                     bool(doc.get("stamp_commands")))
                 self._restored_notes_stamp = True
+            # THE CHART'S TARGET INFORMATION (4.3.94), by the notes' rule
+            # (T4.1/T4.2): a chart that printed some replaces the fields,
+            # one without (every chart before 4.3.94) leaves them alone.
+            from workflow import target_info as _ti
+            if not _ti.is_empty(doc.get(_ti.KEY)):
+                self._set_target_info(doc.get(_ti.KEY))
         except Exception:  # noqa: BLE001
             log.warning("could not restore notes/stamp from %s", sidecar,
                         exc_info=True)
@@ -24197,6 +24255,168 @@ class TabChart(QWidget):
         return {tool: list(widgets)
                 for tool, widgets in getattr(self, "_manual_widgets", {}).items()}
 
+    # ------------------------------------------------------------------
+    # Target information (4.3.94)
+    # ------------------------------------------------------------------
+
+    #: How long the printer list read for the Printer field is reused, s.
+    _PRINTER_LIST_TTL_S = 30.0
+
+    def _make_target_info_group(self, parent, label_w: int) -> QWidget:
+        """Create Chart > Manual > "Target information": the printer, the
+        inks, the paper and the media setting the chart is printed with
+        (`workflow.target_info`). Four editable lists (`TargetInfoCombo`),
+        each with its (i). Collapsible, collapsed when the app starts."""
+        from ui.target_info_combo import TargetInfoCombo, TargetInfoGroup
+        # COLLAPSED WHEN THE APP STARTS (Basti, 2026-12-05); folded or open
+        # it stays so for the session, as Output and Presets do. Collapsed,
+        # its title names what is filled in, so nothing is hidden.
+        grp = TargetInfoGroup(
+            tr("Target information"), parent,
+            summary=self._target_info_summary)
+        self._target_info_grp = grp
+        lay = QVBoxLayout(grp.body)
+        rows = (
+            ("printer", tr("Printer:"), tr("Installed printers"),
+             tr("Other printer (type its name)…"), self._ti_installed_names,
+             tr("The printer this chart is printed on. The list shows the "
+                "printers installed on this computer, then the names you "
+                "typed before. Choose “Other printer (type its name)…” for a "
+                "printer that is not installed here, for example one at a "
+                "print shop, and type its name.")),
+            ("ink", tr("Inks used:"), "", tr("Other inks (type them)…"), None,
+             tr("The inks in the printer, for example “OEM UltraChrome "
+                "PRO10” or the name of third-party inks. This is only a "
+                "label for the chart: it does not change which ink channels "
+                "the chart has.")),
+            ("paper_type", tr("Paper brand / type:"), "",
+             tr("Other paper (type it)…"), None,
+             tr("The paper's brand and name, for example “Canson Baryta "
+                "Photographique II 310 gsm”.")),
+            ("media", tr("Media / resolution:"), tr("From the printer's driver"),
+             tr("Other setting (type it)…"), self._ti_driver_media,
+             tr("The media type and print quality you set in the printer "
+                "driver, for example “Premium Glossy Photo Paper / High "
+                "Quality”. When the chosen printer is installed here and its "
+                "driver says which media types it has, they are listed "
+                "first. On Windows most inkjet drivers do not say, so type "
+                "the setting.")),
+        )
+        self._target_info_combos = {}
+        self._target_info_labels = []
+        common = tr(
+            "What you enter here is printed on the lines of the clip "
+            "border's Notes box (a field left empty stays a line to write "
+            "on), and wherever you use its placeholder in the Sheet text, "
+            "the clip border's text or the Chart Notes: {printer}, {ink}, "
+            "{paper_type} and {media}. It belongs to this run, is kept with "
+            "its chart and goes into presets you save.\n\n"
+            "The names you type are remembered for next time. To forget "
+            "one, open the list and click the × at the end of it, or "
+            "highlight it and press Delete. That only takes it off the list: "
+            "runs and charts that use it keep it.") + "\n\n" + tr(
+            "Only a chart laid out by the ChromIQ layout engine has the Notes "
+            "box: a chart laid out by ArgyllCMS printtarg keeps its own lines "
+            "to write on, and an FD-9 chart prints none of this. The fields "
+            "are for Manual charts: a chart made in Guided does not carry "
+            "them.")
+        for key, label, title, other, offered, help_text in rows:
+            row = QHBoxLayout()
+            lbl = QLabel(label, grp.body)
+            # the Output column's width, so the fields line up with the ones
+            # above; never narrower than the label itself
+            lbl.setFixedWidth(max(int(label_w), lbl.sizeHint().width()))
+            self._target_info_labels.append(lbl)
+            row.addWidget(lbl)
+            combo = TargetInfoCombo(key, self._settings, grp.body,
+                                    offered=offered, offered_title=title,
+                                    other_label=other)
+            combo.setObjectName(f"target_info_{key}")
+            combo.lineEdit().setPlaceholderText(tr("not set: a line to write on"))
+            combo.committed.connect(self._on_target_info_committed)
+            combo.editTextChanged.connect(self._on_chart_settings_touched)
+            combo.editTextChanged.connect(grp.refresh_title)
+            row.addWidget(combo, stretch=1)
+            row.addWidget(TooltipButton(label.rstrip(":"),
+                                        help_text + "\n\n" + common,
+                                        grp.body, min_width=520))
+            lay.addLayout(row)
+            self._target_info_combos[key] = combo
+        return grp
+
+    def _current_target_info(self) -> dict:
+        """The four fields as they are on screen (all "" when the group does
+        not exist yet)."""
+        from workflow import target_info as _ti
+        combos = getattr(self, "_target_info_combos", None) or {}
+        return _ti.clean({k: c.value() for k, c in combos.items()})
+
+    def _set_target_info(self, info) -> None:
+        """Put *info* (None or a dict) in the four fields; a field it does not
+        name is emptied."""
+        from workflow import target_info as _ti
+        vals = _ti.clean(info)
+        for k, c in (getattr(self, "_target_info_combos", None) or {}).items():
+            if c.value() != vals[k]:
+                c.set_value(vals[k])
+        # set_value blocks the signals, so the collapsed title, which is all
+        # a folded group shows, is brought up to date here (re-review R1):
+        # a run change, a preset, a chart's record, Factory Defaults
+        grp = getattr(self, "_target_info_grp", None)
+        if grp is not None:
+            grp.refresh_title()
+
+    def _target_info_summary(self) -> list:
+        """The filled fields, for the collapsed group's title."""
+        return [v for v in self._current_target_info().values() if v]
+
+    def _on_target_info_committed(self, *_a) -> None:
+        """A field was finished with: remember what was typed in IT (not an
+        installed printer or a driver's media), and refresh what the panel
+        predicts and, with "Auto-update preview" ticked, the preview, as any
+        other Create Chart field does."""
+        c = self.sender()
+        if c is not None and hasattr(c, "remember_typed"):
+            try:
+                c.remember_typed()
+            except Exception:      # noqa: BLE001
+                log.debug("target information: not remembered", exc_info=True)
+        self._on_chart_settings_touched()
+        try:
+            self._refresh_manual_command_preview()
+        except Exception:      # noqa: BLE001 - a refresh is never a failure
+            log.debug("target information: no refresh", exc_info=True)
+
+    def _ti_printers(self) -> list:
+        """``[(display name, queue)]``, read at most every 30 s."""
+        import time as _time
+        now = _time.monotonic()
+        cached = getattr(self, "_ti_printer_cache", None)
+        if cached is not None and now - cached[0] < self._PRINTER_LIST_TTL_S:
+            return cached[1]
+        from workflow.target_info import installed_printers
+        found = installed_printers()
+        self._ti_printer_cache = (now, found)
+        return found
+
+    def _ti_installed_names(self) -> list:
+        return [n for n, _q in self._ti_printers()]
+
+    def _ti_driver_media(self) -> list:
+        """The media types of the printer in the Printer field, when it is
+        installed here (matched by its shown name or its queue)."""
+        combos = getattr(self, "_target_info_combos", None) or {}
+        pc = combos.get("printer")
+        if pc is None:
+            return []
+        name = pc.value().casefold()
+        queue = next((q for n, q in self._ti_printers()
+                      if name and name in (n.casefold(), q.casefold())), "")
+        if not queue:
+            return []
+        from workflow.target_info import driver_media
+        return driver_media(queue)
+
     def _collect_ui_state(self) -> dict:
         """The Create Chart controls that are NOT parameter rows, for the
         target's ``create_chart_ui`` store (Knut's beta.3 bug-test: the
@@ -24264,6 +24484,12 @@ class TabChart(QWidget):
             }
         except Exception:      # noqa: BLE001
             pass
+        # 4.3.94: the run's target information (`workflow.target_info`),
+        # only when any field is filled, so a target without it writes the
+        # record it always wrote
+        _ti_now = self._current_target_info()
+        if any(_ti_now.values()):
+            out["target_info"] = _ti_now
         try:
             out["gamut"] = {
                 "count": int(self._gamut_count_spin.value()),
@@ -24309,6 +24535,11 @@ class TabChart(QWidget):
         # which the next write files onto it — the F3 corruption, worse than the
         # fault being fixed.
         built_here = bool(getattr(self, "_layout_owned_by_build", False))
+        # TARGET INFORMATION (4.3.94): the record's own, and ABSENT MEANS
+        # EMPTY (the rule below for every bucket: never the previous run's).
+        # Not while a build owns the panel: the build used what is on screen.
+        if not built_here:
+            self._set_target_info(stored.get("target_info"))
         # This target has not chosen a colour count until its record says so —
         # an empty record is applied deliberately for exactly this reason, so
         # nothing follows the user from the run they just left (#162).
@@ -29216,7 +29447,9 @@ class TabChart(QWidget):
             pages=pages,
             seed=self._seed_for_prediction(r),
             randomize=bool(getattr(r, "randomize", True)),
-            patch_size_mm=self._predicted_patch_size())
+            patch_size_mm=self._predicted_patch_size(),
+            # 4.3.94: what the sheet will print for {printer} and the rest
+            target_info=self._current_target_info())
         if getattr(r, "instrument", "") == "IO2":
             # an i1iO piece prints its own count and sheet (the build's own
             # `piece_contexts`)
@@ -33139,7 +33372,14 @@ class TabChart(QWidget):
                     and getattr(self, "_manual_layout_panel", None) is not None):
                 # Via _current_layout_recipe so a Settings styling change also
                 # counts as a layout change and re-triggers the auto-preview.
-                return repr(self._current_layout_recipe().to_dict())
+                sig = repr(self._current_layout_recipe().to_dict())
+                # 4.3.94: the band prints the target information, so an
+                # edit there redraws the preview too (only when filled, so
+                # the signature of a chart without it is what it was)
+                _ti_sig = self._current_target_info()
+                if any(_ti_sig.values()):
+                    sig += repr(sorted(_ti_sig.items()))
+                return sig
             return repr(self._printtarg_signature())
         except Exception:  # noqa: BLE001
             return None
@@ -33651,6 +33891,9 @@ class TabChart(QWidget):
                 parts["notes"] = self._manual_chart_notes_edit.text()
             except Exception:      # noqa: BLE001
                 pass
+            # 4.3.94: the target information, which a run change puts back
+            # from the chart's sidecar as it does the notes
+            parts["target_info"] = self._current_target_info()
             try:
                 parts["stamp"] = bool(self._manual_stamp_cmd_check.isChecked())
             except Exception:      # noqa: BLE001
@@ -34403,6 +34646,13 @@ class TabChart(QWidget):
     def _collect_params(self) -> ChartParams:
         p = (self._collect_guided() if self._current_mode() == "guided"
              else self._collect_manual())
+        # The run's target information (4.3.94), on a MANUAL chart only: the
+        # group is in Manual only (Basti, 2026-12-05), and a Guided chart
+        # must not print values the person cannot see there.
+        if self._current_mode() == "manual":
+            _ti_now = self._current_target_info()
+            if any(_ti_now.values()):
+                p.target_info = _ti_now
         # The full registry travels with the chart (K2, Knut's beta.4:
         # "Targen parameters are not loaded with charts json file") — the
         # sidecar then restores the exact settings that made the sheet.
@@ -34912,6 +35162,9 @@ class TabChart(QWidget):
             pass
         if hasattr(self, "_manual_chart_notes_edit"):
             self._manual_chart_notes_edit.setText("")
+        # 4.3.94: the target information is the chart's, never a default;
+        # the remembered (typed) entries are your setup and are kept
+        self._set_target_info(None)
         if hasattr(self, "_manual_stamp_cmd_check"):
             self._manual_stamp_cmd_check.setChecked(
                 bool(s.get("chart_stamp_commands", STAMP_FACTORY_DEFAULT)))

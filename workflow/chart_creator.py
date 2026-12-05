@@ -695,6 +695,14 @@ def guided_neutrals(instrument: str,
             max(GUIDED_NEUTRAL_MIN, int(black_ideal * scale)))
 
 
+def _target_info_record(params) -> dict:
+    """The sidecar's ``target_info`` for *params*: the four fields, or {}
+    when none is filled (4.3.94)."""
+    from workflow import target_info as _ti
+    info = getattr(params, "target_info", None)
+    return {} if _ti.is_empty(info) else _ti.clean(info)
+
+
 @dataclass
 class ChartParams:
     # Guided-mode selections
@@ -759,6 +767,12 @@ class ChartParams:
     # there — the run's own meta.json is the only copy that decides, and a
     # second readable copy is how the two come to disagree (Knut, §2).
     run_description: str = ""
+    # 4.3.94: the run's target information (`workflow.target_info`): the
+    # printer, inks, paper and media the chart is printed with. Fills the
+    # Notes box's lines and `{printer}` / `{ink}` / `{paper_type}` /
+    # `{media}`; recorded in the sidecar only when any of it is filled, so a
+    # chart without it is written exactly as before.
+    target_info: dict = field(default_factory=dict)
     stamp_commands: bool = True       # also stamp the targen + printtarg commands used
     # The Create Chart registry (every targen + printtarg row) as it was at
     # Generate. Recorded into the chart's channels.json so loading the chart
@@ -2008,6 +2022,11 @@ class ChartCreator:
         on_line(tr("[ChromIQ layout engine] building chart from the "
                    "targen .ti1…"))
         engine_kwargs = self._engine_kwargs(params)
+        from workflow import target_info as _ti
+        if params.instrument != "FD9" and not _ti.is_empty(
+                getattr(params, "target_info", None)):
+            # only when filled: an empty one builds as before 4.3.94
+            engine_kwargs["target_info"] = _ti.clean(params.target_info)
         try:
             # No .cht at build time: a scan-recognition template is only useful
             # paired with a *measured* .cie, so both are produced together after
@@ -2469,7 +2488,11 @@ class ChartCreator:
             randomize=bool(built.get("randomize", False)),
             # `{patchsize}` (4.3.45): the engine's laid-out patch, or a
             # printtarg chart's read back from its .cht; None = unknown
-            patch_size_mm=built.get("patch_size_mm"))
+            patch_size_mm=built.get("patch_size_mm"),
+            # not on an FD-9 chart, whose own builder does not fill them
+            # either (T7.21)
+            target_info=(None if params.instrument == "FD9"
+                         else getattr(params, "target_info", None)))
         ctx["page"] = f"page {page}/{int(built.get('pages') or pages or 1)}"
         return ctx
 
@@ -3095,6 +3118,11 @@ class ChartCreator:
                 # with a chart that is exported or sent to somebody, and it is
                 # what {rundescription} stamps; nothing ever reads it back.
                 "run_description": params.run_description,
+                # 4.3.94: what the Notes box and the placeholders printed
+                # (`workflow.target_info`), only when any is filled, so a
+                # chart without it writes the sidecar it always did.
+                **({"target_info": _target_info_record(params)}
+                   if _target_info_record(params) else {}),
                 "stamp_commands": bool(params.stamp_commands),
                 # K2 (Knut's sidecar-precedence ruling, beta.4): the exact
                 # targen + printtarg registry at Generate, restored when the

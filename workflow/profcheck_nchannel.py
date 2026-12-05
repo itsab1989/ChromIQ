@@ -28,6 +28,7 @@ from core.logger import get_logger
 from core.proc_text import run_text
 from core.resource_path import argyll_tool_path
 from core.text_io import read_text
+from core.cgats_row import split_row
 
 log = get_logger(__name__)
 
@@ -87,7 +88,7 @@ def _read_ti3(ti3_path: Path) -> dict:
         raise NChannelCheckError("no DATA in measurement file")
     sids, locs, devs, cies = [], [], [], []
     for line in body.group(1).splitlines():
-        p = line.split()
+        p = split_row(line)
         if len(p) < len(fields):
             continue
         sids.append(p[sid_col])
@@ -221,7 +222,7 @@ def _recompute_spectral_xyz(ti3_path: Path, bin_dir: Path, *, illum: str,
     spec_names = [f for f in fmt if re.match(r"SPEC_", f)]
     spec_idx = [fmt.index(f) for f in spec_names]
     sid_i = fmt.index("SAMPLE_ID")
-    body = [ln.split() for ln in re.search(
+    body = [split_row(ln) for ln in re.search(
         r"\nBEGIN_DATA\s*\n(.*?)\nEND_DATA", text, re.S).group(1).splitlines()
         if ln.strip()]
 
@@ -274,7 +275,7 @@ def _recompute_spectral_xyz(ti3_path: Path, bin_dir: Path, *, illum: str,
         recomputed = {}
         for ln in re.search(r"\nBEGIN_DATA\s*\n(.*?)\nEND_DATA",
                             otext, re.S).group(1).splitlines():
-            p = ln.split()
+            p = split_row(ln)
             if len(p) > max(oxi):
                 recomputed[p[osi]] = [float(p[i]) for i in oxi]
         return recomputed

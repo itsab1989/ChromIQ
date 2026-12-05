@@ -10,6 +10,7 @@ no expected colours, and why.
 from __future__ import annotations
 
 from pathlib import Path
+from core.cgats_row import split_row
 
 #: linear sRGB to XYZ, adapted to D50 (Bradford)
 _SRGB_D50 = ((0.4360747, 0.3850649, 0.1430804), (0.2225045, 0.7168786, 0.0606169),
@@ -50,7 +51,7 @@ def expected_lab(ti2_path, calibration: bool = False) -> "tuple[dict, str]":
     if "SAMPLE_LOC" not in fields:
         return {}, "the chart names no locations"
     at = {f: i for i, f in enumerate(fields)}
-    parts = [r.split() for r in rows]
+    parts = [split_row(r) for r in rows]
     parts = [p for p in parts if len(p) >= len(fields)]
 
     def column(names):

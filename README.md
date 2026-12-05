@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.93-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.94-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -766,6 +766,10 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.94: charts whose patch names contain a space can now be
+>   measured, the Measure tab draws i1iO honeycomb patches as printed, Create Chart
+>   has a "Target information" group for printer, inks, paper and media,
+>   Saturated edges go up to 10, and measuring large charts no longer lags.
 > - New in 4.3.93: on Windows the Instrument drivers window can give the i1iSis
 >   its USB driver (Beta), i1iO charts are much faster to edit and follow Knut's
 >   test with three of his charts as built-in presets, and the preview's paper

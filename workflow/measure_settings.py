@@ -73,6 +73,9 @@ NOT_A_SETTING = {
     "stock_cannot_read_chart": ("a property of the chart, not a preference: "
                                 "set at Start from its labels (#182 "
                                 "5965589190)"),
+    "stock_cannot_follow_names": ("a property of the chart, not a preference: "
+                                  "set at Start from its patch names (4.3.94, "
+                                  "crismi2 #129)"),
 }
 
 #: setting key -> the manual-mode attribute on the tab that holds it.

@@ -51,6 +51,7 @@ from typing import Any
 
 from core.i18n import tr
 from core.resource_path import resource_path
+from core.cgats_row import split_row
 
 log = logging.getLogger(__name__)
 
@@ -1078,7 +1079,7 @@ def _data_block(text: str) -> "tuple[list[str], list[list[str]]]":
     m = re.search(r"^BEGIN_DATA[ \t]*$\r?\n(.*?)^END_DATA", text, re.S | re.M)
     if not m:
         return fields, []
-    rows = [line.split() for line in m.group(1).splitlines() if line.split()]
+    rows = [split_row(line) for line in m.group(1).splitlines() if line.split()]
     return fields, rows
 
 

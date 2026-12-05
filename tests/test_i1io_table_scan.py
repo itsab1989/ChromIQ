@@ -312,14 +312,15 @@ def test_the_build_string():
     # own, nothing for the table); 2026-11-29a = 25a + a Stop in a hand dual strip's second-pass
     # wait kept until the press (4.3.72; nothing for the table); 2026-11-29b = 29a + the kept dual
     # tile records the wavelength offset it was read with, and a row reader whose filters lie
-    # more than 0.20 nm from it does not take it up (item 49; files only), last
-    assert "chromiq-chartread 2026-11-29b " in h
+    # more than 0.20 nm from it does not take it up (item 49; files only); 2026-12-05a = 29b +
+    # a JSON goto takes the whole patch name (4.3.94, crismi2: "0 22"; nothing sent changes), last
+    assert "chromiq-chartread 2026-12-05a " in h
     assert ("+i1io-table-scan+i1io-press-wait+i1pro2-dual-conditions+i1pro2-dual-resume-rule"
             "+i1pro2-dual-device+i1pro2-dual-safety+i1io-table-dual+i1io-table-dual-fix2"
             "+i1io-table-dual-calreset+i1pro2-dual-gaps+conditions-kept+lights-quiet"
             "+i1pro2-dual-blue+blue-own-quiet+blue-quiet-return-only+instrument-waits"
             "+blue-side+i1pro2-dual-fresh-start+uv-whole-middle+i1pro2-dual-pace+uv-window-gate+lamp-off-i1pro2+uv-aligned+uv-fallback-window+lamp-refused-no-blue+dual-startup-wavelength+wavelength-report"
-            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength\"") in h
+            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name\"") in h
 
 
 def _base_tree(tmp: Path) -> Path:

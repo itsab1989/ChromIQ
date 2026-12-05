@@ -1,6 +1,7 @@
 """Tab 3: Measure Chart."""
 from __future__ import annotations
 
+import contextlib
 import html
 import json
 import shlex
@@ -174,6 +175,7 @@ from core.i18n import decimal_text, tr
 from core.text_io import read_text
 from core.platform_paths import default_output_root
 from ui.warning_sign import inform, set_warning_icon, warn
+from core.cgats_row import split_row
 
 if TYPE_CHECKING:
     from core.argyll_runner import ArgyllRunner
@@ -1042,6 +1044,50 @@ def patch_ink_top_px_from_sidecar(ti2_path: "Path | None") -> "dict[int, float]"
         return found
     except Exception:      # noqa: BLE001 — a preview must never die on a sidecar
         return {}
+
+
+def honeycomb_flat_on_page(chart_path: "Path | str | None") -> bool:
+    """Whether the chart's honeycomb stands FLAT-TOP ON ITS PAGE IMAGE, which
+    is the frame the preview draws its hexagons in (the patch outline, the
+    expected-vs-measured split and its seam, the row frame, the click test).
+
+    `hex_support.chart_is_flat_top` answers in the frame the chart was LAID
+    OUT in, and keeps doing so for its other readers (`_apply_hex_stagger`,
+    the SpectroScan patch-by-patch check). For every chart but one the two
+    frames are the same. The exception is an i1iO honeycomb on the LANDSCAPE
+    sheet (`page_frame.LANDSCAPE`, the 4.3.86 redesign): it is laid out with
+    its strips as columns and written onto the page with them as rows, so the
+    page shows it turned a quarter: "Straight strips" (flat-top in the strip
+    frame) prints POINTY-top hexagons, the zigzag strips flat-top ones.
+
+    Before 4.3.94 the preview took the layout frame's answer, and drew a
+    flat-top hexagon of 118 x 102 px into each recorded cell of pointy ink
+    118 x 136: twelve-pointed stars, the split's seam a diamond (Basti, on the
+    drive of 5 Dec 2026). An i1iO chart of 4.3.83 and earlier is portrait,
+    shown turned as a whole, and keeps the layout frame's answer.
+    """
+    from workflow.hex_support import chart_is_flat_top, i1io_side_shape
+    flat = chart_is_flat_top(chart_path)
+    if not chart_path:
+        return flat
+    try:
+        side = i1io_side_shape(chart_path)
+        if side is None or not side[0]:
+            return flat
+        from workflow.layout_engine import page_frame
+        from core.stem_paths import artefact, without_ext
+        ti2 = Path(chart_path)
+        if not ti2.name.lower().endswith(".ti2"):     # by name: stems may hold a dot
+            for ext in (".ti1", ".ti3", ".channels.json"):
+                if ti2.name.lower().endswith(ext):
+                    ti2 = without_ext(ti2, ext)
+                    break
+            ti2 = artefact(ti2, ".ti2")
+        if ti2.is_file() and page_frame.chart_frame(ti2) == page_frame.LANDSCAPE:
+            return not side[1]
+    except Exception:      # noqa: BLE001 - a display aid: the layout frame's answer
+        return flat
+    return flat
 
 
 def hex_ring_px_from_sidecar(ti2_path: "Path | None") -> float:
@@ -2366,6 +2412,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._manager.chart_unreadable.connect(self._on_chart_unreadable)
         self._manager.legacy_chart_read_ended.connect(
             self._on_legacy_chart_read_ended)
+        self._manager.spaced_names_read_ended.connect(
+            self._on_spaced_names_read_ended)
         self._manager.calibration_retrying.connect(self._on_calibration_retrying)
         # D. Spot / XY mode defensive handlers
         self._manager.xy_place_sheet.connect(self._on_xy_place_sheet)
@@ -7244,12 +7292,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # zigzag (staggered hexagons) instead of a straight rect that would spill
         # into the neighbouring column, and the swipe arrow is hidden — an XY
         # table reads patch-by-patch, so there's nothing to swipe (Knut/Basti).
-        from workflow.hex_support import chart_is_hexagonal, chart_is_flat_top
+        from workflow.hex_support import chart_is_hexagonal
         self._preview.set_hex_zigzag(
             chart_is_hexagonal(self._ti1_path),
             # The same route, off the same sidecar, so the overlay and the
-            # ink cannot disagree about which way up the honeycomb is.
-            flat_top=chart_is_flat_top(self._ti1_path))
+            # ink cannot disagree about which way up the honeycomb is: as it
+            # stands ON THE PAGE (4.3.94, see `honeycomb_flat_on_page`)
+            flat_top=honeycomb_flat_on_page(self._ti1_path))
         # A CR30 chart has no swipe either, so the arrow goes — but its patches
         # are square, so it must NOT borrow the hex zigzag to achieve that
         # (#159). Read from the chart, like everything else on this path — via
@@ -7936,6 +7985,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return True
         if self._blocked_by_new_run() or self._blocked_by_missing_chart_file():
             return True
+        # 4.3.94 (review S1): a patch name longer than the engine can go to; the table always
+        # reads through ChromIQ's engine. Before the window: nothing is opened or written.
+        if self._blocked_by_patch_names(chart, table=True):
+            return True
         # THE HAND PATH'S GUARDS THAT MATTER FOR THE TABLE (review 10, M-5).
         # #211: the job resumes and adopts by SAMPLE_LOC and attaches the
         # chart's device values, so a partial measurement laid out for an
@@ -8434,7 +8487,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             li = fields.index("SAMPLE_LOC")
             out = {}
             for ln in lines:
-                parts = ln.split()
+                parts = split_row(ln)
                 if len(parts) >= len(fields):
                     out[parts[li].strip('"')] = [float(parts[i]) for i in ix]
             return out
@@ -8539,6 +8592,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         measurement's own highlights: the row being read (strip mode) or the
         patch (patch by patch, -p), each reading as it arrives, and while the
         person aims, the mark the arm should point at (display only)."""
+        once = getattr(self, "_chart_labels_once", None)    # a stand-in tab has none
+        with (once() if once is not None else contextlib.nullcontext()):
+            TabMeasure._on_table_progress_event(self, ev)
+
+    def _on_table_progress_event(self, ev: dict) -> None:
         kind = ev.get("event")
         try:
             if kind == "aim":
@@ -10629,6 +10687,55 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._chart_unreadable_window(detail)
         return True
 
+    def _blocked_by_patch_names(self, chart=None, *, table: bool = False) -> bool:
+        """True, and the reason shown, when the chart's patch names are ones the
+        reader about to start cannot follow (4.3.94, crismi2 #129; review S1, S3).
+
+        * A name longer than ``alphix.ENGINE_NAME_MAX_BYTES``: ChromIQ's
+          chart-reading engine keeps a name it goes to in 16 bytes, so a jump
+          could land on another patch (M-CHART-NAME-TOO-LONG). The i1iO table
+          always reads through the engine; a hand read only when the engine
+          reads it. ArgyllCMS chartread has no such limit.
+        * A name with a space, by hand: only patch by patch with the engine,
+          which takes every name whole (M-CHART-NAMES-SPACED-HAND). Strip by
+          strip the strip labels end in a space the hand path does not keep;
+          the table reads such charts as they are.
+
+        Charts without such names pass unchanged: nothing else is read.
+        """
+        if chart is None:
+            if not self._ti1_path:
+                return False
+            chart = self._chart_file_for(self._ti1_path)
+        try:
+            from workflow.layout_engine.alphix import (ENGINE_NAME_MAX_BYTES,
+                                                       location_name_facts)
+            facts = location_name_facts(chart)
+        except Exception:      # noqa: BLE001 - never block a read on this check
+            log.debug("could not check the chart's patch names", exc_info=True)
+            return False
+        if not facts.spaced and not facts.too_long:
+            return False
+        engine = table
+        if not table:
+            try:
+                from workflow import chartread_engine
+                engine = self._engine_selected() and chartread_engine.is_available()
+            except Exception:      # noqa: BLE001
+                engine = False
+        from workflow import measurement_messages as M
+        if facts.too_long and engine:
+            title, body = M.M_CHART_NAME_TOO_LONG.render(
+                name=facts.too_long, limit=ENGINE_NAME_MAX_BYTES)
+        elif facts.spaced and not table and not (engine and self._is_pbp_checked()):
+            title, body = M.M_CHART_NAMES_SPACED_HAND.render(name=facts.spaced)
+        else:
+            return False
+        self._log.appendPlainText(f"[{title}]\n{body}")
+        self._log.ensureCursorVisible()
+        self._say_on_screen(title, body)
+        return True
+
     def _starts_a_refinement(self, params) -> bool:
         """Whether this start re-reads a FINISHED measurement of a run that
         already has a profile: guided refinement from Check & Refine, or the
@@ -11035,6 +11142,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._log.ensureCursorVisible()
         self._flash_status(title, duration_ms=8000)
 
+    def _on_spaced_names_read_ended(self, name: str, reason: str) -> None:
+        """M-CHART-NAMES-SPACED-ENDED (4.3.94, re-review R1): the engine run
+        on a chart with spaced patch names ended, and no fallback to stock
+        chartread was made. The log and the status line, as
+        `_on_legacy_chart_read_ended` does: the run's own ending raises any
+        window, and the readings already taken stay on disk."""
+        from workflow import measurement_messages as M
+        title, body = M.M_CHART_NAMES_SPACED_ENDED.render(
+            name=name, reason=reason)
+        self._log.appendPlainText(f"[{title}]\n{body}")
+        self._log.ensureCursorVisible()
+        self._flash_status(title, duration_ms=8000)
+
     def _chart_unreadable_window(self, detail: str) -> None:
         """M-CHART-LOCATIONS-UNREADABLE, in the log and in one window."""
         from workflow import measurement_messages as M
@@ -11166,6 +11286,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # …and when the chart's own locations do not fit its strip and patch
         # patterns, which no reader can measure (forum report, 2026-10-03).
         if self._blocked_by_unreadable_locations():
+            return
+        # …and when its patch names are ones this reader cannot follow: a name
+        # with a space read strip by strip or by ArgyllCMS chartread, or one
+        # longer than ChromIQ's engine can go to (4.3.94, crismi2 #129).
+        if self._blocked_by_patch_names():
             return
         # …and stop here when the chart names an instrument ArgyllCMS cannot
         # use. The CR30 check comes FIRST: "CR30" is a name ChromIQ knows, so
@@ -23208,7 +23333,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _chart_labels(self):
         """The strip and patch labels of the chart on screen: ArgyllCMS's
         grammar for both, letters or numbers on either side, or ChromIQ's old
-        rule on a chart printed with it (`workflow.layout_engine.labels`)."""
+        rule on a chart printed with it (`workflow.layout_engine.labels`).
+
+        Inside `_chart_labels_once` the labels asked for at its start are
+        answered again without going to the disk (4.3.94)."""
+        held = getattr(self, "_labels_held", None)
+        if held is not None:
+            return held
         from workflow.layout_engine.labels import labels_for_chart
         try:
             return labels_for_chart(
@@ -23216,6 +23347,27 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001 — labels never block the tab
             from workflow.layout_engine.labels import ChartLabels
             return ChartLabels()
+
+    @contextlib.contextmanager
+    def _chart_labels_once(self):
+        """ONE LOOK AT THE CHART FILE PER EVENT (4.3.94, crismi2's stalled
+        table run). `_chart_labels` asks the ``.ti2`` on disk (an ``is_file``
+        and a ``stat``) to know whether its labels changed. Called once per
+        patch of the chart from the read map, that was about 15,800
+        file-system calls per reading on a 1960-patch honeycomb: 70-110 ms
+        here, seconds on a slow disk, and the GUI fell behind the table. Inside
+        this block the labels are asked once and every later call gets the
+        same answer; a chart changed on disk is seen at the next event, as
+        before it was seen at the next call. Nests: an inner block keeps the
+        outer one's answer."""
+        if getattr(self, "_labels_held", None) is not None:
+            yield
+            return
+        self._labels_held = self._chart_labels()
+        try:
+            yield
+        finally:
+            self._labels_held = None
 
     def _strip_index(self, label: str) -> int:
         """0-based strip of a strip label, or -1."""
@@ -24408,12 +24560,28 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             from workflow.measurement_state import (expected_patches,
                                                     progress_percent)
             _ti3, ti2 = self._progress_files()
-            total = expected_patches(ti2)
+            total = self._expected_total(ti2, expected_patches)
             preview.set_measurement_progress(
                 progress_percent(self._progress_measured(total), total),
                 tracking=True)
         except Exception:      # noqa: BLE001
             log.debug("could not refresh the progress bar", exc_info=True)
+
+    def _expected_total(self, ti2, expected_patches):
+        """`expected_patches` of the chart, read again only when the ``.ti2``
+        changed (its path, size and modification time; 4.3.94). It read the
+        whole file twice on every reading."""
+        try:
+            st = Path(ti2).stat()
+            key = (str(ti2), st.st_size, st.st_mtime_ns)
+        except (OSError, TypeError):
+            return expected_patches(ti2)
+        cached = getattr(self, "_expected_total_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        total = expected_patches(ti2)
+        self._expected_total_cache = (key, total)
+        return total
 
     def _on_strip_measured(self, ev: dict) -> None:
         letter = str(ev.get("strip", ""))
@@ -27584,17 +27752,58 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         got = self._engine_patch_read
         if not got:
             return set()
-        need: "dict[str, int]" = {}
-        have: "dict[str, int]" = {}
-        for boxes in self._patch_boxes:
-            for loc in boxes:
-                letter = self._strip_of(loc)
-                if not letter:
-                    continue
-                need[letter] = need.get(letter, 0) + 1
-                if loc in got:
-                    have[letter] = have.get(letter, 0) + 1
-        return {s for s, n in need.items() if n and have.get(s, 0) >= n}
+        g = self._read_map_geometry()
+        # THE READ PATCHES ARE COUNTED PER STRIP AS THEY ARRIVE (4.3.94): only
+        # the patches new since the last call are looked up. The set only
+        # grows while a chart is loaded; anything else (a new set, a patch
+        # taken out by a dropped row) starts the count again from the set.
+        if g["got"] is not got or not g["counted"] <= got:
+            g["got"], g["counted"], g["have"] = got, set(), {}
+        new = got - g["counted"]
+        if new:
+            have, where = g["have"], g["where"]
+            for loc in new:
+                w = where.get(loc)
+                if w is not None:
+                    have[w[0]] = have.get(w[0], 0) + w[1]
+            g["counted"] |= new
+        have = g["have"]
+        return {s for s, n in g["need"].items() if n and have.get(s, 0) >= n}
+
+    def _read_map_geometry(self) -> dict:
+        """Each patch's strip, worked out ONCE per chart (4.3.94): the strip
+        of every location the chart has a box for, how many boxes each strip
+        has, and the letters. Kept for the labels and the patch boxes it was
+        made from, and made again when either is replaced (a new chart, a
+        reloaded sidecar, a ``.ti2`` changed on disk)."""
+        cl = self._chart_labels()
+        boxes = self._patch_boxes
+        sig = tuple((id(b), len(b)) for b in boxes)
+        g = getattr(self, "_read_geo", None)
+        if g is not None and g["cl"] is cl and g["boxes"] is boxes \
+                and g["sig"] == sig:
+            return g
+        with self._chart_labels_once():
+            need: "dict[str, int]" = {}
+            where: "dict[str, list]" = {}
+            letters = set()
+            for page_boxes in boxes:
+                for loc in page_boxes:
+                    letter = self._strip_of(loc)
+                    letters.add(letter)
+                    if not letter:
+                        continue
+                    need[letter] = need.get(letter, 0) + 1
+                    w = where.get(loc)
+                    if w is None:
+                        where[loc] = [letter, 1]
+                    else:
+                        w[1] += 1
+        g = {"cl": cl, "boxes": boxes, "sig": sig, "need": need,
+             "where": where, "letters": letters,
+             "got": None, "counted": set(), "have": {}}
+        self._read_geo = g
+        return g
 
     def _strip_letters(self) -> list:
         """Every strip this chart has, from the engine's map or the geometry.
@@ -27606,10 +27815,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         "Show only measured patches" on blanked a sheet whose every patch had
         been measured.
         """
-        letters = {self._strip_name(s.get("strip", ""))
-                   for s in self._engine_strips}
-        letters |= {self._strip_of(loc)
-                    for boxes in self._patch_boxes for loc in boxes}
+        with self._chart_labels_once():
+            letters = {self._strip_name(s.get("strip", ""))
+                       for s in self._engine_strips}
+            letters |= self._read_map_geometry()["letters"]
         return sorted(l for l in letters if l)
 
     def _update_engine_read_map(self, page: "int | None" = None) -> None:
@@ -27623,6 +27832,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         spot read starts filling them in, reading strip A on sheet 1 would have
         un-blanked strip H on sheet 2.
         """
+        with self._chart_labels_once():
+            self._update_engine_read_map_held(page)
+
+    def _update_engine_read_map_held(self, page: "int | None") -> None:
         page = self._preview.current_page() if page is None else int(page)
         done = self._letters_fully_read()
         # NORMALISED, because the engine's keys are whatever the session map
@@ -28023,6 +28236,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                    "available on this system — using regular chartread. "
                    "Everything works as before."))
             return p
+        # 4.3.94, re-review R1: a chart with spaced patch names is read only
+        # by the engine, so the manager never falls back to stock chartread.
+        try:
+            from workflow.layout_engine.alphix import location_name_facts
+            p.stock_cannot_follow_names = location_name_facts(
+                self._chart_file_for(p.ti1_path)).spaced if p.ti1_path else ""
+        except Exception:      # noqa: BLE001 - the START guard decides reads
+            log.debug("could not check the chart's patch names", exc_info=True)
         p.engine_safenet = bool(self._settings.get("misalign_safenet"))
         p.page_pause = bool(self._settings.get("measure_page_pause", False))
         # Instrument button shortcuts: nothing at all when they are off.

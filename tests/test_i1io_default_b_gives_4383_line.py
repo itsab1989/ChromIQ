@@ -78,12 +78,14 @@ def _least(rules, b, hexed=False):
     return C.least_margins_mm(left_layout.upright_kwargs(kw))
 
 
-def test_the_floor_is_the_larger_of_the_two_not_their_sum():
+def test_the_floor_is_the_larger_of_the_two_not_their_sum(monkeypatch):
     """B raises the bottom margin's floor only when the line no longer fits inside
     it: the default B leaves a square chart's floor where 4.3.83 had it; a B of
     12 mm needs more room and gets it."""
     from workflow.i1io import support
-    support.set_enabled_for_this_process(True)
+    # put back after the test: left latched on, the i1iO Beta leaked into
+    # later files of the worker (test_k45_presets_are_certified_from_profile_gamut)
+    monkeypatch.setattr(support, "_latched", True)
     old = _least(0, 4.0)
     assert _least(1, C.DEFAULT_SHEET_TEXT_B_MM) == old
     far = _least(1, 12.0)

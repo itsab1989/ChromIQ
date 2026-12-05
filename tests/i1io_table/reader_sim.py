@@ -26,6 +26,9 @@ Faults (``HelperSim(faults=...)``):
   read        a kind ending in "_twice" ({n: "dies_twice"}): the n-th reading fails with that
               kind AND the next reading of the same patch (the row's re-read by itself)
   read_s      seconds of the simulator's clock per reading (default 0.9)
+  vivid       {loc: xyz}: that patch reads this XYZ (a strong colour). As the real helper,
+              without -S a reading HOLD_DE or more from the row chart's expected XYZ does not
+              move on (the job then sends a goto)
   no_write_at ({reader index, ...}): that reader cannot write its M1 / M2 from its
               ``no_write_after``-th reading on (default 1): it says so once, as the real helper
 The tester's own simulator objects (part C 0.6.0's CSimTable) work here unchanged.
@@ -37,6 +40,8 @@ import json
 import math
 import random
 from pathlib import Path
+
+from core.cgats_row import split_row
 
 WAVELENGTHS = list(range(380, 731, 10))
 
@@ -88,9 +93,23 @@ def _read_ti2(path: Path) -> "list[tuple[str, str]]":
             mode = None
             continue
         if mode == "d" and s:
-            parts = s.split()
+            # 4.3.94 (crismi2, #129): as the helper's CGATS reader, a quoted patch name is ONE
+            # field ("0 22"); a plain split() here hid that the app lost such charts
+            parts = split_row(s)
             out.append((parts[0], parts[1].strip('"')))
     return out
+
+
+#: the helper's sanity check after a spot reading (chromiq_chartread.c, WERR_TH): without -S a
+#: reading at least this far (dE*ab, D50) from the patch's expected XYZ does not move on
+HOLD_DE = 95.0
+
+
+def _lab_d50(xyz) -> "tuple[float, float, float]":
+    def f(t):
+        return t ** (1 / 3) if t > 216 / 24389 else (24389 / 27 * t + 16) / 116
+    fx, fy, fz = (f(v / w) for v, w in zip(xyz, (96.42, 100.0, 82.49)))
+    return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
 
 
 class HelperSim:
@@ -108,6 +127,7 @@ class HelperSim:
         self.calibrated = False
         self.calibrations = 0
         self.reads = 0
+        self.holds = 0              # readings after which the helper did not move on (HOLD_DE)
         self.readings_at: "list[tuple]" = []
         self.procs: "list[FakeHelperProc]" = []
         #: called with the sitting's reading count at every "read" (tests: a stop or a problem
@@ -615,12 +635,20 @@ class FakeHelperProc:
             self._emit({"event": "cal_done"})
             self._ready()
         elif cmd == "goto":
-            loc = obj.get("patch")
+            # 4.3.94: the helper's JSON goto takes the WHOLE name as it arrived
+            # (chromiq_chartread.c, the incflag == 4 branch); before, only its first word.
+            # As the helper (review N2): the label is kept in 16 bytes (15 and the end) and
+            # compared without regard to case (stricmp), the first match from the current
+            # patch on (the current one included), wrapping
+            loc = str(obj.get("patch") or "").encode("utf-8")[:15].decode("utf-8", "ignore")
             locs = [loc_ for _s, loc_ in self.patches]
-            if loc not in locs:
+            n = len(locs)
+            hit = next((k % n for k in range(self.at, self.at + n)
+                        if locs[k % n].lower() == loc.lower()), None) if n else None
+            if hit is None:
                 self._emit({"event": "error", "kind": "patch_not_found", "detail": loc})
                 return
-            self.at = locs.index(loc)
+            self.at = hit
             self._ready()
         elif cmd == "read":
             h.reads += 1
@@ -670,6 +698,10 @@ class FakeHelperProc:
                             "ok": True, "why": "", "uv_readings": 1, "fewest_per_patch": -1,
                             "uv_triggers": 1, "volts": [661, 657], "pairing": ""})
             xyz, spec = self._xyz_here()
+            vivid = h.faults.get("vivid", {})
+            if loc in vivid:
+                # a strong colour under the sensor (crismi2's yellow: XYZ 36.6 50.4 4.45)
+                xyz = list(vivid[loc])
             h.readings_at.append((tuple(sim.pos), loc))
             if fault == "implausible":
                 xyz, spec = [0.01, 0.01, 0.01], [0.01] * 36
@@ -701,8 +733,11 @@ class FakeHelperProc:
             # is ended keeps the row's earlier readings. Until then this simulator wrote the
             # file only at "done" and the tests assumed those readings lost.
             self._write()
-            if self.at + 1 < len(self.patches):
+            held = ("-S" not in self.argv
+                    and math.dist(_lab_d50(xyz), _lab_d50((50.0, 50.0, 50.0))) >= HOLD_DE)
+            if self.at + 1 < len(self.patches) and not held:
                 self.at += 1
+            h.holds += int(held)
             self._ready()
         elif cmd == "done":
             if len(self.read) < len(self.patches):

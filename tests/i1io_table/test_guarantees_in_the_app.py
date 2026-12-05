@@ -113,7 +113,9 @@ STEP7_APP_IMPORTS = {
     # the dual scan: M1 / M2 assembled from the base's condition files (the i1Pro 3 Beta's)
     "measurement.py": {"workflow.measurement_pairing", "workflow.measurement_state",
                        "core.text_io", "core.file_manager", "workflow.argyll_colorimetry",
-                       "workflow.i1pro3_conditions"},
+                       "workflow.i1pro3_conditions",
+                       # 4.3.94 (crismi2, #129): a quoted patch name with a space is one field
+                       "core.cgats_row"},
     # the dual scan's header keywords, as storage names them
     "dual_rows.py": {"workflow.dual_scan.storage"},
     # 4.3.54: the row placement check (the row placement study's method (d)): numpy, as the

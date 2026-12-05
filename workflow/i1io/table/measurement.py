@@ -133,6 +133,7 @@ def white_of(path) -> "str | None":
 
 def _rows_by_loc(path: Path) -> "tuple[list[str], dict[str, list[str]], str]":
     from core.text_io import read_text
+    from core.cgats_row import split_row      # a quoted name with a space is one field
     text = read_text(path, lenient=True)
     t = _table(text)
     if t is None:
@@ -143,7 +144,7 @@ def _rows_by_loc(path: Path) -> "tuple[list[str], dict[str, list[str]], str]":
     li = fields.index("SAMPLE_LOC")
     out = {}
     for ln in rows:
-        parts = ln.split()
+        parts = split_row(ln)
         if len(parts) < len(fields):
             continue
         out[parts[li].strip('"')] = parts
@@ -445,6 +446,7 @@ def keep_only(src_ti3, locs, out_ti3) -> int:
     written to *out_ti3* (atomically); returns how many rows were kept. The partial pair of a
     measurement holds exactly the patches that have all three conditions."""
     from core.text_io import read_text
+    from core.cgats_row import split_row
     text = read_text(Path(src_ti3), lenient=True)
     fields = text.split("BEGIN_DATA_FORMAT", 1)[1].split("END_DATA_FORMAT", 1)[0].split()
     li = fields.index("SAMPLE_LOC")
@@ -453,7 +455,7 @@ def keep_only(src_ti3, locs, out_ti3) -> int:
     want = set(locs)
     kept = []
     for ln in data.splitlines():
-        tok = ln.split()
+        tok = split_row(ln)
         if len(tok) == len(fields) and tok[li].strip('"') in want:
             kept.append(ln)
     head = re.sub(r"(?m)^NUMBER_OF_SETS\s+\d+\s*$", f"NUMBER_OF_SETS {len(kept)}", head)

@@ -5944,7 +5944,7 @@ a1log *log			/* verb, debug & error log */
 					}
 				}
 
-				if (have_target) {
+				if (have_target && !cq_json) {
 					/* Skip whitespace */
 					for (; *bp != '\000' && isspace(*bp); bp++)
 						;
@@ -5953,6 +5953,17 @@ a1log *log			/* verb, debug & error log */
 					for (ep = bp; *ep != '\000' && !isspace(*ep); ep++)
 						;
 					*ep = '\000';
+				}
+				/* CHROMIQ_EXT (4.3.94, crismi2 #129): in JSON mode the target is the
+				 * WHOLE "patch" string of {"cmd":"goto"}, as it arrived: the JSON
+				 * string is its quoting. A chart whose Strip or Patch pattern puts a
+				 * space in a name ("0 22") was cut to its first word ("0") here, the
+				 * goto failed with patch_not_found and the i1iO table row stopped.
+				 * The console path above is upstream's and unchanged. Only this
+				 * label changes; it is compared with the chart's own locations and
+				 * nothing of it is sent to the instrument. */
+
+				if (have_target) {
 
 					if (pix >= npat)
 						pix = 0;

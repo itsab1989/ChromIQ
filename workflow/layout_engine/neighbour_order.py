@@ -36,6 +36,7 @@ clears this one; a pair is left only when no swap on the page can do that.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from core.cgats_row import split_row
 
 #: L* at or below which a patch counts as near-black, and at or above which
 #: as near-white (see the module text).
@@ -229,7 +230,7 @@ def alike_pairs_in_ti2(ti2) -> "int | None":
             if t == "END_DATA":
                 break
             if on and t:
-                rec = dict(zip(fields, t.split()))
+                rec = dict(zip(fields, split_row(t)))
                 sp = cl.split(rec["SAMPLE_LOC"].strip('"'))
                 if sp is not None:
                     rows[sp] = (float(rec["XYZ_X"]), float(rec["XYZ_Y"]),
