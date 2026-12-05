@@ -17491,7 +17491,11 @@ class TabChart(QWidget):
             and self._manual_stamp_cmd_check.isChecked())
         # 4.3.94: the target information goes with the preset ("my P900 with
         # Baryta"); loaded only when the preset has it, like the notes
-        capture["target_info"] = self._current_target_info()
+        # …only when any field is filled, so a layout-only preset never
+        # empties what a run has typed when it is loaded
+        _ti_cap = self._current_target_info()
+        if any(_ti_cap.values()):
+            capture["target_info"] = _ti_cap
         return capture
 
     def _on_preset_save(self) -> None:
@@ -23877,8 +23881,6 @@ class TabChart(QWidget):
                 if isinstance(ui_state, dict):
                     self._apply_ui_state(
                         _with_auto_patches_derived(ui_state, stored))
-                    if "target_info" not in ui_state:
-                        self._prefill_target_info(store)
             except Exception:      # noqa: BLE001
                 log.warning("Could not apply the target's Create Chart ui "
                             "state", exc_info=True)
@@ -24329,14 +24331,21 @@ class TabChart(QWidget):
                 c.set_value(vals[k])
 
     def _on_target_info_committed(self, *_a) -> None:
-        """A field was finished with: remember what was typed (not an
-        installed printer or a driver's media) and keep the run's record."""
-        for c in (getattr(self, "_target_info_combos", None) or {}).values():
+        """A field was finished with: remember what was typed in IT (not an
+        installed printer or a driver's media), and refresh what the panel
+        predicts and, with "Auto-update preview" ticked, the preview, as any
+        other Create Chart field does."""
+        c = self.sender()
+        if c is not None and hasattr(c, "remember_typed"):
             try:
                 c.remember_typed()
             except Exception:      # noqa: BLE001
                 log.debug("target information: not remembered", exc_info=True)
         self._on_chart_settings_touched()
+        try:
+            self._refresh_manual_command_preview()
+        except Exception:      # noqa: BLE001 - a refresh is never a failure
+            log.debug("target information: no refresh", exc_info=True)
 
     def _ti_printers(self) -> list:
         """``[(display name, queue)]``, read at most every 30 s."""
@@ -24367,32 +24376,6 @@ class TabChart(QWidget):
             return []
         from workflow.target_info import driver_media
         return driver_media(queue)
-
-    def _prefill_target_info(self, store) -> None:
-        """A run with NO CHART YET and nothing typed takes its printer and
-        media from its own Print Chart settings (per_target_settings.md
-        §5a), when they are known. A run that has a chart is never filled
-        in, so what its chart prints cannot change behind it."""
-        try:
-            if any(self._current_target_info().values()):
-                return
-            folder = getattr(store, "dir", None)
-            if folder is None or any(Path(folder).glob("*.ti2")):
-                return
-            ps = getattr(store.load_meta(), "print_settings", None) or {}
-            if not ps.get("printer"):
-                return
-            from workflow.target_info import from_print_settings
-            names = {q: n for n, q in self._ti_printers()}
-            got = from_print_settings(
-                ps, display_name=lambda q: names.get(q, q))
-            if any(got.values()):
-                self._set_target_info(got)
-                log.info("target information: printer%s taken from the run's "
-                         "Print Chart settings",
-                         " and media" if got.get("media") else "")
-        except Exception:      # noqa: BLE001 - a suggestion is never a failure
-            log.debug("target information: no pre-fill", exc_info=True)
 
     def _collect_ui_state(self) -> dict:
         """The Create Chart controls that are NOT parameter rows, for the
@@ -33349,7 +33332,14 @@ class TabChart(QWidget):
                     and getattr(self, "_manual_layout_panel", None) is not None):
                 # Via _current_layout_recipe so a Settings styling change also
                 # counts as a layout change and re-triggers the auto-preview.
-                return repr(self._current_layout_recipe().to_dict())
+                sig = repr(self._current_layout_recipe().to_dict())
+                # 4.3.94: the band prints the target information, so an
+                # edit there redraws the preview too (only when filled, so
+                # the signature of a chart without it is what it was)
+                _ti_sig = self._current_target_info()
+                if any(_ti_sig.values()):
+                    sig += repr(sorted(_ti_sig.items()))
+                return sig
             return repr(self._printtarg_signature())
         except Exception:  # noqa: BLE001
             return None
@@ -34616,9 +34606,13 @@ class TabChart(QWidget):
     def _collect_params(self) -> ChartParams:
         p = (self._collect_guided() if self._current_mode() == "guided"
              else self._collect_manual())
-        # The run's target information (4.3.94), in both modes: it is the
-        # run's, typed under Manual, and prints on any chart of the run.
-        p.target_info = self._current_target_info()
+        # The run's target information (4.3.94), on a MANUAL chart only: the
+        # group is in Manual only (Basti, 2026-12-05), and a Guided chart
+        # must not print values the person cannot see there.
+        if self._current_mode() == "manual":
+            _ti_now = self._current_target_info()
+            if any(_ti_now.values()):
+                p.target_info = _ti_now
         # The full registry travels with the chart (K2, Knut's beta.4:
         # "Targen parameters are not loaded with charts json file") — the
         # sidecar then restores the exact settings that made the sheet.

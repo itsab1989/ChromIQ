@@ -2489,7 +2489,10 @@ class ChartCreator:
             # `{patchsize}` (4.3.45): the engine's laid-out patch, or a
             # printtarg chart's read back from its .cht; None = unknown
             patch_size_mm=built.get("patch_size_mm"),
-            target_info=getattr(params, "target_info", None))
+            # not on an FD-9 chart, whose own builder does not fill them
+            # either (T7.21)
+            target_info=(None if params.instrument == "FD9"
+                         else getattr(params, "target_info", None)))
         ctx["page"] = f"page {page}/{int(built.get('pages') or pages or 1)}"
         return ctx
 

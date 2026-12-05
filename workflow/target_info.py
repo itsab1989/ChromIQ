@@ -12,6 +12,9 @@ placeholders and the clip border's Notes box all read the names from here.
   this existed.
 * They are the placeholders ``{printer}``, ``{ink}``, ``{paper_type}`` and
   ``{media}`` (``{paper}`` is the paper SIZE and keeps that meaning).
+* Nothing here reads the Print Chart tab or a run's print settings
+  (Basti, 2026-12-05: no link between the two tabs). The chart changes only
+  by what the person does in this group.
 * What a person typed is remembered, newest first, per field, in one global
   list (``AppSettings["target_info_history"]``): it is "your setup", not a
   run's (per_target_settings.md §1.1). Forgetting an entry only edits that
@@ -35,6 +38,10 @@ HISTORY_KEY = "target_info_history"
 
 #: How many typed entries each field remembers.
 HISTORY_MAX = 15
+
+#: The longest entry that is remembered (a paste of a whole page is not a
+#: printer's name).
+REMEMBER_MAX_CHARS = 200
 
 #: The longest value the Notes box prints whole; a longer one is shortened
 #: with "…" there (the placeholders print the full text).
@@ -61,9 +68,15 @@ def is_empty(info) -> bool:
 
 
 def placeholder_values(info) -> dict:
-    """The placeholder values for *info*: the four tokens, "" when unknown
-    (the `{rundescription}` rule, T7.4)."""
-    return clean(info)
+    """The placeholder values for *info*: ONLY THE FILLED FIELDS.
+
+    A token whose field is empty is not in the result, so the text keeps it
+    exactly as typed (`raster.resolve_placeholders` leaves an unknown name
+    alone): a Sheet text, clip text or Chart Notes saved before 4.3.94 that
+    happens to contain `{printer}` builds byte-identical, and a token used
+    with its field left empty shows on the sheet that it has no value yet
+    (review of 4.3.94, M4)."""
+    return {k: v for k, v in clean(info).items() if v}
 
 
 def band_value(text: str) -> str:
@@ -122,7 +135,8 @@ def remember(settings, field: str, value: str,
     if field not in FIELDS:
         return False
     v = " ".join(str(value or "").split())
-    if not v or v.casefold() in {str(s).casefold() for s in not_typed}:
+    if not v or len(v) > REMEMBER_MAX_CHARS or v.casefold() in {
+            str(s).casefold() for s in not_typed}:
         return False
     doc = history(settings)
     vals = [s for s in doc[field] if s.casefold() != v.casefold()]
@@ -176,9 +190,9 @@ def installed_printers() -> list[tuple[str, str]]:
     return out
 
 
-#: The option names (and label words) that carry the media type and the
-#: print quality, as Print Chart's reader names them
-#: (`PrintModule._CATEGORY_SEARCHES`, rows 3 and 4).
+# The option names (and label words) that carry the media type and the
+# print quality, as the printing code's reader names them
+# (`PrintModule._CATEGORY_SEARCHES`, rows 3 and 4).
 def _media_and_quality(options: dict) -> tuple[list[tuple[str, str]],
                                                list[tuple[str, str]], str, str]:
     from workflow.print_manager import PrintModule
@@ -198,61 +212,33 @@ def _media_and_quality(options: dict) -> tuple[list[tuple[str, str]],
     return media, qual, m_opt, q_opt
 
 
+#: ``{queue: (when, [labels])}``: a driver's media list, read at most every
+#: `MEDIA_TTL_S` seconds (lpoptions and the PPD can be slow on a network
+#: queue, and the list is asked for each time it opens).
+_MEDIA_CACHE: dict = {}
+MEDIA_TTL_S = 60.0
+
+
 def driver_media(queue: str) -> list[str]:
-    """The media types the printer's driver offers (Print Chart's own
-    reader, `PrintModule.query_options`), as their labels. Windows: only a
-    PostScript driver's PPD has them. Empty when unknown; never raises."""
+    """The media types the driver of *queue* (the printer chosen in the
+    group's own Printer field) offers, as their labels, read by the same
+    reader the printing code uses (`PrintModule.query_options`). Windows:
+    only a PostScript driver's PPD has them. Empty when unknown; never
+    raises."""
     if not queue:
         return []
+    import time as _time
+    now = _time.monotonic()
+    hit = _MEDIA_CACHE.get(queue)
+    if hit is not None and now - hit[0] < MEDIA_TTL_S:
+        return list(hit[1])
     try:
         from workflow.print_manager import PrintModule
         media, _q, _m, _qo = _media_and_quality(
             PrintModule().query_options(queue))
-        return [str(lbl) for lbl, _raw in media if str(lbl).strip()]
+        out = [str(lbl) for lbl, _raw in media if str(lbl).strip()]
     except Exception:      # noqa: BLE001
         log.debug("target information: no media list", exc_info=True)
-        return []
-
-
-def from_print_settings(print_settings: dict,
-                        options_reader=None,
-                        display_name=None) -> dict:
-    """What a run's stored Print Chart settings say about the printer and
-    the media (per_target_settings.md §5a): ``{"printer": …, "media": …}``,
-    either "" when not known. *options_reader(queue)* gives the driver's
-    option table (default: `PrintModule.query_options`) so a raw value can be
-    named by its label; *display_name(queue)* names a queue."""
-    out = {"printer": "", "media": ""}
-    if not isinstance(print_settings, dict):
-        return out
-    queue = str(print_settings.get("printer") or "").strip()
-    if not queue:
-        return out
-    try:
-        if display_name is None:
-            names = dict((q, n) for n, q in installed_printers())
-            out["printer"] = names.get(queue, queue)
-        else:
-            out["printer"] = str(display_name(queue) or queue)
-    except Exception:      # noqa: BLE001
-        out["printer"] = queue
-    rows = (print_settings.get("printer_options") or {}).get(queue) or {}
-    if not isinstance(rows, dict) or not rows:
-        return out
-    try:
-        if options_reader is None:
-            from workflow.print_manager import PrintModule
-            options_reader = PrintModule().query_options
-        media, qual, m_opt, q_opt = _media_and_quality(options_reader(queue))
-    except Exception:      # noqa: BLE001
-        return out
-    parts = []
-    for opt, pairs in ((m_opt, media), (q_opt, qual)):
-        raw = rows.get(opt) if opt else None
-        if raw is None:
-            continue
-        lbl = next((str(lb) for lb, rv in pairs if str(rv) == str(raw)), "")
-        if lbl:
-            parts.append(lbl)
-    out["media"] = " / ".join(parts)
-    return out
+        out = []
+    _MEDIA_CACHE[queue] = (now, out)
+    return list(out)

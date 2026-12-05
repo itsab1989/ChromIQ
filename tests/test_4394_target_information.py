@@ -121,7 +121,7 @@ def test_a_long_value_is_shortened_on_the_band_only():
         target_info={"ink": long})["ink"] == long
 
 
-def test_the_placeholders_are_filled_and_empty_when_unknown():
+def test_the_placeholders_are_filled_and_kept_as_typed_when_empty():
     from workflow.layout_engine.chart import text_placeholder_context
     from workflow.layout_engine.raster import resolve_placeholders
     ctx = text_placeholder_context(project="P", paper="A4",
@@ -132,8 +132,15 @@ def test_the_placeholders_are_filled_and_empty_when_unknown():
         "Photographique II 310 gsm | Premium Glossy Photo Paper / High "
         "Quality | " + ctx["paper"])
     assert ctx["paper"] != FILLED["paper_type"]     # {paper} is the size
+    # AN EMPTY FIELD LEAVES ITS TOKEN AS TYPED (review M4): a text saved
+    # before 4.3.94 with "{printer}" in it builds as it did
     bare = text_placeholder_context(project="P")
-    assert resolve_placeholders("[{printer}]", bare) == "[]"
+    assert resolve_placeholders("[{printer}] {media}", bare) == \
+        "[{printer}] {media}"
+    half = text_placeholder_context(project="P",
+                                    target_info={"printer": "P1"})
+    assert resolve_placeholders("[{printer}] {media}", half) == \
+        "[P1] {media}"
 
 
 def test_the_chart_notes_line_gets_the_values():
@@ -178,22 +185,25 @@ def test_a_broken_history_is_no_history():
     assert TI.history(st) == {k: [] for k in TI.FIELDS}
 
 
-# ---- Print Chart's settings, and the platforms ----------------------------
-def test_the_print_settings_name_the_printer_and_media():
-    opts = {"EPIJ_Medi": ("Media Type", [("Premium Glossy", "13"),
-                                         ("Matte", "12")]),
-            "EPIJ_Qual": ("Print Quality", [("High Quality", "306")])}
-    ps = {"printer": "EPSON_P900", "printer_options": {
-        "EPSON_P900": {"EPIJ_Medi": "12", "EPIJ_Qual": "306"}}}
-    got = TI.from_print_settings(ps, options_reader=lambda q: opts,
-                                 display_name=lambda q: "Epson SC-P900")
-    assert got == {"printer": "Epson SC-P900", "media": "Matte / High Quality"}
-    # Apple's dialog route stores no rows: only the printer
-    got = TI.from_print_settings({"printer": "EPSON_P900"},
-                                 options_reader=lambda q: opts,
-                                 display_name=lambda q: "Epson SC-P900")
-    assert got == {"printer": "Epson SC-P900", "media": ""}
-    assert TI.from_print_settings({}) == {"printer": "", "media": ""}
+# ---- NO LINK TO PRINT CHART (Basti, 2026-12-05) ---------------------------
+def test_nothing_here_reads_print_charts_settings():
+    """Basti: no link from the Print Chart tab into these fields ("i fear
+    it has potential to cause bugs and regressions"). The module, the list
+    and the tab's own Target information code never read a run's print
+    settings or the Print Chart tab."""
+    import inspect
+
+    import ui.target_info_combo as combo_mod
+    from ui.tabs.tab_chart import TabChart
+    sources = [inspect.getsource(TI), inspect.getsource(combo_mod)]
+    sources += [inspect.getsource(getattr(TabChart, n)) for n in dir(TabChart)
+                if ("target_info" in n or n.startswith("_ti_"))
+                and callable(getattr(TabChart, n))]
+    assert len(sources) > 6
+    for src in sources:
+        for word in ("print_settings", "tab_print", "_print_tab",
+                     "from_print_settings", "prefill"):
+            assert word not in src, word
 
 
 def test_no_printer_system_means_empty_lists(monkeypatch):
@@ -363,6 +373,8 @@ def test_the_run_keeps_its_own_target_information(tab):
     assert "target_info" not in w._collect_ui_state()
     w._set_target_info(FILLED)
     assert w._collect_ui_state()["target_info"] == FILLED
+    w._stack.setCurrentIndex(1)                  # Manual, where the group is
+    assert w._current_mode() == "manual"
     assert w._collect_params().target_info == FILLED
     # a record without it (every run before 4.3.94) opens EMPTY, never on
     # the previous run's values
@@ -402,19 +414,120 @@ def test_a_restored_old_chart_leaves_the_fields(tab, tmp_path):
     assert w._current_target_info()["ink"] == ""
 
 
-def test_a_run_without_a_chart_takes_print_charts_printer(tab):
-    w, ctl, project = tab
+def test_a_run_with_print_settings_opens_empty_and_writes_nothing(tab):
+    """Review B1: a run whose Print Chart settings name a printer opens with
+    the fields EMPTY, and loading it never writes target information into
+    its meta.json or onto its chart."""
+    w, ctl, _project = tab
     ctl.set_profile_run("run1")
     store = w._target_settings_store()
     meta = store.load_meta()
     meta.print_settings = {"printer": "EPSON_P900"}
+    meta.create_chart_ui = {"mode": "manual"}
     store.save_meta(meta)
     w._ti_printer_cache = (1e18, [("Epson SC-P900", "EPSON_P900")])
     w._set_target_info(None)
-    w._prefill_target_info(store)
-    assert w._current_target_info()["printer"] == "Epson SC-P900"
-    # a run that HAS a chart is never filled in
+    w._stack.setCurrentIndex(1)
+    w.load_target_settings()
+    assert w._current_target_info() == EMPTY
+    assert "target_info" not in w._collect_ui_state()
+    assert w._collect_params().target_info == {}
+    again = store.load_meta()
+    assert "target_info" not in (getattr(again, "create_chart_ui", None)
+                                 or {})
+
+
+def test_a_guided_chart_never_carries_it(tab):
+    """Review S3: the group is in Manual only (Basti, 2026-12-05)."""
+    w, _ctl, _p = tab
+    w._set_target_info(FILLED)
+    w._current_mode = lambda: "guided"
+    assert w._collect_params().target_info == {}
+
+
+def test_a_preset_saved_with_empty_fields_leaves_the_run_alone(tab):
+    """Review S4: only a preset with something filled carries it."""
+    w, _ctl, _p = tab
     w._set_target_info(None)
-    (Path(store.dir) / "x.ti2").write_text("CTI2\n", encoding="utf-8")
-    w._prefill_target_info(store)
-    assert w._current_target_info()["printer"] == ""
+    cap = w._preset_capture()
+    assert "target_info" not in cap
+    w._set_target_info({"printer": "kept"})
+    w._restore_user_preset(cap)
+    assert w._current_target_info()["printer"] == "kept"
+
+
+def test_other_never_leaves_its_label_in_the_title(tab):
+    """Review N3."""
+    w, _ctl, _p = tab
+    c = w._target_info_combos["printer"]
+    c.rebuild()
+    c.setCurrentIndex(c.model().rowCount() - 1)
+    c._on_activated(c.model().rowCount() - 1)
+    assert w._target_info_grp.collapsed_title() == \
+        "Target information (empty)"
+
+
+# ---- every file a chart build writes, against 4.3.93 (review M5) ------------
+GOLDEN = Path(__file__).parent / "data" / "target_info_4393_golden.json"
+
+
+@pytest.mark.parametrize("case", sorted(json.loads(
+    GOLDEN.read_text(encoding="utf-8"))))
+def test_a_chart_without_it_writes_what_4393_wrote(case, tmp_path):
+    """Built through `ChartCreator.load_ti1_and_generate_preview` (the
+    .ti1, .ti2, .tif, .pdf, .channels.json and the i1iO / i1iSis files),
+    with `{printer}`, `{ink}`, `{paper_type}` and `{media}` in the Sheet
+    text, the clip text and the Chart Notes and every field empty: each file
+    as ChromIQ 4.3.93 wrote it. The reference hashes were made by running
+    `tests/_target_info_golden_cases.py` against a checkout of v4.3.93
+    (2026-12-05). Kinds: a standard chart with the Notes box, the same with
+    clip text and the vector PDF, a 148 mm wide page, CMYK, a SpectroScan
+    hex chart, an i1iO chart, an i1iSis chart with its notes band."""
+    from tests._target_info_golden_cases import build
+    want = json.loads(GOLDEN.read_text(encoding="utf-8"))[case]
+    assert build(case, tmp_path / case) == want
+    assert build(case, tmp_path / "e", target_info=dict(EMPTY)) == want
+    filled = build(case, tmp_path / "f", target_info={"printer": "P1"})
+    assert filled != want            # the control: the values do print
+
+
+def test_long_values_keep_the_band_size_and_fit_their_line():
+    """Review M2: four 60-character values on the smallest band (148 x 15
+    mm, 300 dpi): the text keeps the size it has without them, and each row
+    fits its length, the values shortened with "…"."""
+    from PIL import Image, ImageDraw
+
+    from workflow.layout_engine import raster as R
+    mm = 300 / 25.4
+    L, T = round(148 * mm), round(15 * mm)
+    d = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    base = {"date": "2026-12-05", "project": "Profile name of some length"}
+    empty = R._notes_metrics(d, L, T, mm, R.notes_context(base), "Inter")
+    vals = {k: TI.band_value("Wide " * 20) for k in TI.FIELDS}
+    assert all(len(v) == TI.BAND_MAX_CHARS for v in vals.values())
+    m = R._notes_metrics(d, L, T, mm, R.notes_context({**base, **vals}),
+                         "Inter")
+    assert m["size"] == empty["size"]
+    assert m["rows"][:2] == empty["rows"][:2]
+    gap = max(2, round(3.0 * mm))
+    for row in m["rows"][2:]:
+        need = sum(R._seg_length(d, t, m["font"]) + gap for _k, t in row)
+        assert need <= m["x_end"] - m["x0"]
+        assert any(t.endswith("…") for _k, t in row if t.startswith(
+            ("printer:", "ink set:", "paper brand", "media")))
+    assert ("text", "date: 2026-12-05") in m["rows"][2]
+    assert ("text", "profile name: Profile name of some length") in \
+        m["rows"][3]
+
+
+def test_japanese_and_chinese_values_are_never_boxes():
+    """Review S2: a character the band's font lacks is drawn in a system
+    CJK face, or as "?" when there is none; never as the empty box."""
+    from workflow.layout_engine import raster as R
+    font = R._font(40, "Inter")
+    runs = R._text_runs("キヤノン 写真 PRO", font)
+    assert "".join(t for _f, t in runs).endswith(" PRO")
+    for f, t in runs:
+        for ch in t:
+            assert ch == "?" or R._glyph_covered(f, ch), ch
+    assert R._text_runs("printer: Epson", font) == [(font, "printer: Epson")]

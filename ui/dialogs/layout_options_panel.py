@@ -209,7 +209,7 @@ def insert_at_cursor(target, text: str) -> None:
 
 
 def make_insert_button(parent, target, *, multiline: bool = False,
-                       logo: bool = False, sheet_visible=None):
+                       logo: bool = False, on_menu_show=None):
     """A compact "Insert ▾" token menu that inserts into *target* at its
     cursor: every Sheet-text placeholder with a plain description, `{logo}`
     when *logo*, the underline runs, and a new line when *multiline*.
@@ -220,8 +220,11 @@ def make_insert_button(parent, target, *, multiline: bool = False,
     them. Curly brackets are hard to type on some keyboards (German: Option+8
     / AltGr+7); the menu means they never have to be typed.
 
-    *sheet_visible* () -> bool shows the `{sheet}` entry each time the menu
-    opens (only an i1iO sheet in pieces has it); None never shows it.
+    *on_menu_show* (act) is called with the `{sheet}` entry each time the
+    menu opens, to show or hide it (only an i1iO sheet in pieces has it);
+    None never shows it. A BOUND METHOD, never a lambda: a self-capturing
+    closure on a signal of a child widget is the PyQt6 6.11 crash class
+    (CLAUDE.md, `tests/test_a_scrollbar_signal_never_takes_a_lambda.py`).
 
     Qt's own menu-indicator arrow is hidden so the single "▾" in the label
     is the only arrow (and stays aligned with the text).
@@ -241,9 +244,8 @@ def make_insert_button(parent, target, *, multiline: bool = False,
     sheet.setVisible(False)
     sheet.triggered.connect(functools.partial(_insert_text, target,
                                               "{sheet}"))
-    if sheet_visible is not None:
-        menu.aboutToShow.connect(functools.partial(
-            _show_if, sheet, sheet_visible))
+    if on_menu_show is not None:
+        menu.aboutToShow.connect(functools.partial(on_menu_show, sheet))
     # Underline runs — a blank line to hand-write on (Knut). Insert several
     # in a row for a longer line; they join with no gap unless you type a
     # space between them.
@@ -264,13 +266,6 @@ def make_insert_button(parent, target, *, multiline: bool = False,
 
 def _insert_text(target, text: str, *_checked) -> None:
     insert_at_cursor(target, text)
-
-
-def _show_if(act, predicate) -> None:
-    try:
-        act.setVisible(bool(predicate()))
-    except Exception:      # noqa: BLE001 - a menu entry is never worth a failure
-        act.setVisible(False)
 
 
 def patchsize_help() -> str:
@@ -9159,7 +9154,7 @@ class LayoutOptionsPanel(QWidget):
         into pieces)."""
         return make_insert_button(
             self, target, multiline=multiline, logo=logo,
-            sheet_visible=lambda: self._i1io_plan() is not None)
+            on_menu_show=self._show_sheet_token)
 
     @staticmethod
     def _style_swatch(btn) -> None:
@@ -9332,25 +9327,8 @@ class LayoutOptionsPanel(QWidget):
                         "padding: 0px; margin: 0px; }")
         return b
 
-    @staticmethod
-    def _insert_at_cursor(target, text: str) -> None:
-        """Insert *text* at the cursor of a QLineEdit OR a QPlainTextEdit."""
-        if hasattr(target, "insertPlainText"):      # QPlainTextEdit (multi-line)
-            target.insertPlainText(text)
-        else:                                       # QLineEdit (single line)
-            target.insert(text)
-        target.setFocus()
-
-    def _insert_token_into(self, target, token: str) -> None:
-        """Drop ``{token}`` into *target* at the cursor."""
-        self._insert_at_cursor(target, "{%s}" % token)
-
     def _show_sheet_token(self, act) -> None:
         act.setVisible(self._i1io_plan() is not None)
-
-    def _insert_literal_into(self, target, text: str) -> None:
-        """Drop literal *text* (e.g. an underline run or a newline) at the cursor."""
-        self._insert_at_cursor(target, text)
 
     def _resolve_sample(self, text: str) -> str:
         """Fill *text*'s placeholders with representative values for preview —

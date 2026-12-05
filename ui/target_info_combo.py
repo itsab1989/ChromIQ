@@ -258,6 +258,9 @@ class TargetInfoCombo(NoScrollComboBox):
         kind = self.kind_at(row)
         if kind == "other":
             self.set_value("")
+            # set_value blocks the signals; say the field is empty now, so
+            # the collapsed title never keeps "Other …" (review N3)
+            self.editTextChanged.emit("")
             self.lineEdit().setFocus()
             return
         if kind == "header":

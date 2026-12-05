@@ -3573,7 +3573,7 @@ def _notes_row(draw: "ImageDraw.ImageDraw", font, y_center: float, x0: float,
     fixed = 0.0
     n_rules = 0
     for kind, s in segments:
-        fixed += draw.textlength(s, font=font) + gap
+        fixed += _seg_length(draw, s, font) + gap
         if kind == "rule":
             n_rules += 1
             fixed += label_gap
@@ -3583,8 +3583,9 @@ def _notes_row(draw: "ImageDraw.ImageDraw", font, y_center: float, x0: float,
     lw = max(1, round(0.3 * mm2px))
     x = x0
     for kind, s in segments:
-        draw.text((x, baseline), s, font=font, fill=(0, 0, 0), anchor="ls")
-        x += draw.textlength(s, font=font)
+        for f, t in _text_runs(s, font):
+            draw.text((x, baseline), t, font=f, fill=(0, 0, 0), anchor="ls")
+            x += draw.textlength(t, font=f)
         if kind == "rule":
             x += label_gap
             ly = baseline + max(1, round(0.6 * mm2px))
@@ -3623,6 +3624,119 @@ def notes_rows(c: dict) -> tuple:
     return left1, right1, row2, row3
 
 
+#: Faces with Japanese and Chinese glyphs, tried in order when a value on
+#: the Notes band has a character the band's font lacks (review of 4.3.94,
+#: S2: Inter has no CJK, and a paper typed in Japanese printed as boxes).
+#: The system's own; none is bundled. Nothing found: such a character
+#: prints as "?", never as an empty box.
+_CJK_FACES = (
+    "/System/Library/Fonts/Hiragino Sans GB.ttc",
+    "/System/Library/Fonts/STHeiti Light.ttc",
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    "C:/Windows/Fonts/YuGothM.ttc", "C:/Windows/Fonts/msyh.ttc",
+    "C:/Windows/Fonts/msgothic.ttc", "C:/Windows/Fonts/simsun.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
+)
+_FALLBACK_CACHE: dict = {}
+
+
+def _glyph_covered(font, ch: str) -> bool:
+    """Whether *font* has its own glyph for *ch* (a missing one draws the
+    .notdef box, the same as for U+10FFFD; `workflow.fd9.furniture`)."""
+    if ch.isspace() or ord(ch) < 0x250:
+        return True
+    try:
+        got, missing = font.getmask(ch), font.getmask("\U0010FFFD")
+    except Exception:      # noqa: BLE001
+        return False
+    return not (got.size == missing.size and bytes(got) == bytes(missing))
+
+
+def _fallback_font(size: int):
+    if size not in _FALLBACK_CACHE:
+        found = None
+        for path in _CJK_FACES:
+            if Path(path).is_file():
+                try:
+                    found = load_font(path, size)
+                    break
+                except Exception:      # noqa: BLE001
+                    continue
+        _FALLBACK_CACHE[size] = found
+    return _FALLBACK_CACHE[size]
+
+
+def _text_runs(s: str, font) -> list:
+    """*s* as ``[(font, text)]``: one run in *font* when it draws every
+    character (every label and every Latin, Greek or Cyrillic value: the
+    band is then drawn exactly as before), else the characters it lacks in
+    a system CJK face, or "?" when there is none."""
+    if all(_glyph_covered(font, ch) for ch in s):
+        return [(font, s)]
+    fb = _fallback_font(getattr(font, "size", 12))
+    out: list = []
+    for ch in s:
+        f = font
+        if not _glyph_covered(font, ch):
+            if fb is not None and _glyph_covered(fb, ch):
+                f = fb
+            else:
+                ch = "?"
+        if out and out[-1][0] is f:
+            out[-1] = (f, out[-1][1] + ch)
+        else:
+            out.append((f, ch))
+    return out
+
+
+def _seg_length(draw, s: str, font) -> float:
+    return sum(draw.textlength(t, font=f) for f, t in _text_runs(s, font))
+
+
+#: The four target-information places on the band and their labels.
+_NOTES_FIELDS = (("printer", "printer:"), ("ink", "ink set:"),
+                 ("paper_type", "paper brand / type:"),
+                 ("media", "media / resolution setting:"))
+
+
+def _fit_notes_row(d, font, row: list, avail_w: float, gap: float,
+                   min_line: float, values: dict,
+                   label_gap: float = 0.0) -> list:
+    """*row* with its target-information values shortened ("…") until the
+    row fits *avail_w* at *font* (review of 4.3.94, M2): a long value takes
+    the room it has and never the size of the band's other text. The
+    longest value is shortened first; the labels, the date and the profile
+    name are never touched."""
+    labels = {lab: k for k, lab in _NOTES_FIELDS}
+    segs = [list(sg) for sg in row]
+    vals: dict = {}
+    for i, (kind, txt) in enumerate(segs):
+        for lab, k in labels.items():
+            if kind == "text" and values.get(k) and txt.startswith(lab + " "):
+                vals[i] = (lab, txt[len(lab) + 1:])
+
+    def need() -> float:
+        return (sum(_seg_length(d, t, font) + gap for _k, t in segs)
+                + sum(1 for k, _t in segs if k == "rule")
+                * (min_line + label_gap))
+
+    guard = 0
+    while vals and need() > avail_w and guard < 2000:
+        guard += 1
+        i = max(vals, key=lambda j: len(vals[j][1]))
+        lab, v = vals[i]
+        body = v[:-1] if v.endswith("…") else v
+        if len(body) <= 1:
+            del vals[i]           # as short as it can be
+            continue
+        v = body[:-1].rstrip() + "…"
+        vals[i] = (lab, v)
+        segs[i][1] = f"{lab} {v}"
+    return [tuple(sg) for sg in segs]
+
+
 def _notes_field(c: dict, key: str, label: str) -> tuple:
     """One of the four target-information places on the band (4.3.94,
     `workflow.target_info`): the value after its label when the chart has
@@ -3650,7 +3764,11 @@ def _notes_metrics(d, L: int, T: int, mm2px: float, c: dict,
     x_end = L - pad
     avail_w = max(1.0, x_end - x0)
     # Row content. Rules ("rule") absorb spare length; texts are fixed-width.
-    left1, right1, row2, row3 = notes_rows(c)
+    # THE SIZE IS SET FROM THE BAND WITHOUT ITS TARGET INFORMATION (4.3.94,
+    # review M2), so a long value never shrinks the date, the profile name
+    # or row 1: it is shortened to the room its row has instead.
+    left1, right1, row2, row3 = notes_rows(
+        {k: v for k, v in c.items() if k not in dict(_NOTES_FIELDS)})
 
     # Font: sized from the clip thickness for legibility, then shrunk so the
     # busiest row still fits the length (keeping a minimum write-line per rule),
@@ -3674,6 +3792,14 @@ def _notes_metrics(d, L: int, T: int, mm2px: float, c: dict,
     if need > avail_w:
         size = max(8, int(size * avail_w / need))
         font = _font(size, font_family)
+    _vals = {k: c.get(k) for k, _lab in _NOTES_FIELDS if c.get(k)}
+    if _vals:
+        _l1, _r1, row2, row3 = notes_rows(c)
+        _lg = max(1, round(1.5 * mm2px))         # as `_notes_row` draws
+        row2 = _fit_notes_row(d, font, row2, avail_w, gap, min_line, _vals,
+                              _lg)
+        row3 = _fit_notes_row(d, font, row3, avail_w, gap, min_line, _vals,
+                              _lg)
     return {"top": top, "avail": avail, "row_h": row_h, "x0": x0,
             "x_end": x_end, "rows": (left1, right1, row2, row3),
             "font": font, "size": size}
