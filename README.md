@@ -610,10 +610,20 @@ Spectro32 or Gateway. Measuring happens in Barbieri's own program, and the
 Measure tab can IMPORT Spectro32's files. Step-by-step instructions with
 pictures: [Charts for the Barbieri Spectro 100xy](docs/barbieri_spectro100xy.md).
 
+### Charts for the X-Rite i1iSis (beta)
+With **Preferences → Beta → X-Rite i1iSis charts (beta)** switched on (restart
+ChromIQ after), "i1iSis family" is an instrument in Create Chart: charts laid out
+as i1Profiler lays them out, for the i1iSis, i1iSis 2 and the XL models, with the
+i1Profiler test chart file beside them. Step-by-step instructions with pictures:
+[The i1iO 2 table and the i1iSis in ChromIQ](docs/guides/i1io_and_i1isis_beta.md).
+
 ### Measuring with an X-Rite i1iO 2 table (beta)
 > **See it in action:** [a video of ChromIQ measuring a chart on a real i1iO 2
 > table with an i1Pro 2](https://youtu.be/hNyISFHX8sY), recorded by
 > [printdata001](https://github.com/printdata001) on their own table. Thank you!
+
+Step-by-step instructions with pictures, from switching it on to example charts:
+[The i1iO 2 table and the i1iSis in ChromIQ](docs/guides/i1io_and_i1isis_beta.md).
 
 The X-Rite i1iO 2 is a motorised measuring table: an i1Pro 2 clicks into a
 holder on its arm, the printed chart lies on the table, and the arm moves the
