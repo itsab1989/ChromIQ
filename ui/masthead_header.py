@@ -17,7 +17,17 @@ from core.resource_path import resource_path
 from ui import icon_ink, index_rule, neutral_styles
 from ui.welcome_button import WelcomeButton
 from core.i18n import tr
-from ui.keyboard_help import with_shortcut
+from ui.keyboard_help import keys_for, with_shortcut
+
+
+def _name_from_tooltip(tooltip: str, action: str) -> str:
+    """A button's accessible name: its tooltip's first line, without the
+    " (shortcut)" that `with_shortcut(..., action)` appended to it."""
+    head = (tooltip or "").partition("\n")[0]
+    k = keys_for(action) if action else ""
+    if k and head.endswith(f" ({k})"):
+        head = head[:-len(f" ({k})")]
+    return head.strip()
 
 _STOPS = (
     "#ff4573",  # Create Chart
@@ -242,6 +252,17 @@ class MastheadHeader(QWidget):
         self._close_project_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._close_project_btn.clicked.connect(self.close_project_clicked)
         self._load_masthead_left_icons()
+
+        # ACCESSIBLE NAMES (the Windows driver test of 2026-12-05): these icon
+        # buttons had a tooltip and no name, so UI Automation and screen readers met
+        # nameless buttons. Each is named by its tooltip's first line, already
+        # translated, without the shortcut `with_shortcut` adds. No new text.
+        for _b, _action in ((self._btn, "preferences"), (self._tools_btn, "tools"),
+                            (self._help_btn, ""),
+                            (self._load_project_btn, "open_project"),
+                            (self._load_ti2_btn, "open_chart_file"),
+                            (self._close_project_btn, "")):
+            _b.setAccessibleName(_name_from_tooltip(_b.toolTip(), _action))
 
         # ---- Optional centred widget on the version rail (the shared
         # Profile-run / Run-type bar, #130) ----
