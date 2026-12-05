@@ -3644,7 +3644,7 @@ _FALLBACK_CACHE: dict = {}
 
 def _glyph_covered(font, ch: str) -> bool:
     """Whether *font* has its own glyph for *ch* (a missing one draws the
-    .notdef box, the same as for U+10FFFD; `workflow.fd9.furniture`)."""
+    .notdef box, the same as it draws for U+10FFFD)."""
     if ch.isspace() or ord(ch) < 0x250:
         return True
     try:

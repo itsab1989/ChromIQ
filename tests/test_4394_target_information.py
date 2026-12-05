@@ -51,8 +51,17 @@ def _ti1(path: Path, n: int = 120) -> Path:
 
 
 def _files(folder: Path) -> dict:
-    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(folder.iterdir()) if p.is_file()}
+    """The files' hashes, a .ti2's CREATED clock line left out (two builds
+    a second apart differ only there)."""
+    out = {}
+    for p in sorted(folder.iterdir()):
+        if p.is_file():
+            data = p.read_bytes()
+            if p.suffix in (".ti1", ".ti2"):
+                data = b"\n".join(ln for ln in data.split(b"\n")
+                                   if not ln.startswith(b'CREATED "'))
+            out[p.name] = hashlib.sha256(data).hexdigest()
+    return out
 
 
 def _build(tmp_path: Path, name: str, **kw) -> dict:
@@ -285,11 +294,11 @@ def test_delete_forgets_a_typed_entry_but_never_an_installed_one(qapp):
     rows = {c.model().item(r).text(): r for r in range(c.model().rowCount())}
     view = c.view()
     view.setCurrentIndex(c.model().index(rows["Epson SC-P900"], 0))
-    c.eventFilter(view, QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Delete,
+    c._list_filter.eventFilter(view, QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Delete,
                                   Qt.KeyboardModifier.NoModifier))
     assert c.kind_at(rows["Epson SC-P900"]) == "offered"
     view.setCurrentIndex(c.model().index(rows["Club P700"], 0))
-    assert c.eventFilter(view, QKeyEvent(
+    assert c._list_filter.eventFilter(view, QKeyEvent(
         QEvent.Type.KeyPress, Qt.Key.Key_Delete,
         Qt.KeyboardModifier.NoModifier))
     assert TI.history(st)["printer"] == ["Lab Z9"]
@@ -313,7 +322,7 @@ def test_the_x_forgets_the_entry(qapp):
             ev = QMouseEvent(et, pos, pos, Qt.MouseButton.LeftButton,
                              Qt.MouseButton.LeftButton,
                              Qt.KeyboardModifier.NoModifier)
-            assert c.eventFilter(c.view().viewport(), ev)
+            assert c._list_filter.eventFilter(c.view().viewport(), ev)
     finally:
         c.hidePopup()
     assert TI.history(st)["printer"] == ["Club P700"]
@@ -531,3 +540,27 @@ def test_japanese_and_chinese_values_are_never_boxes():
         for ch in t:
             assert ch == "?" or R._glyph_covered(f, ch), ch
     assert R._text_runs("printer: Epson", font) == [(font, "printer: Epson")]
+
+
+def test_the_list_filter_lives_on_the_view_and_ignores_other_events(qapp):
+    """The everyday tier of 2026-12-05 lost two workers to a segfault in
+    the combo's own eventFilter while widgets were destroyed. The filter is
+    now a child of the list view that holds the combo weakly and looks only
+    at mouse presses and key presses."""
+    from PyQt6.QtCore import QEvent
+    from PyQt6.QtWidgets import QWidget
+
+    from ui.target_info_combo import TargetInfoCombo, _ListKeys
+    c, _st = _combo(qapp)
+    f = c._list_filter
+    assert isinstance(f, _ListKeys) and f.parent() is c.view()
+    assert "eventFilter" not in TargetInfoCombo.__dict__
+    assert f.eventFilter(c.view(), QEvent(QEvent.Type.ChildRemoved)) is False
+    # build and destroy many, as the dialogs' teardown does
+    for _ in range(40):
+        host = QWidget()
+        TargetInfoCombo("printer", _st, host, offered=lambda: ["A"],
+                        offered_title="T", other_label="Other").rebuild()
+        host.deleteLater()
+    qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    qapp.processEvents()

@@ -19,7 +19,9 @@ from __future__ import annotations
 import logging
 from typing import Callable
 
-from PyQt6.QtCore import QEvent, QRect, Qt, pyqtSignal
+import weakref
+
+from PyQt6.QtCore import QEvent, QObject, QRect, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QGroupBox, QStyledItemDelegate, QStyle
 
@@ -105,8 +107,14 @@ class TargetInfoCombo(NoScrollComboBox):
         self.setCompleter(None)
         self.lineEdit().editingFinished.connect(self._on_editing_finished)
         self.activated.connect(self._on_activated)
-        self.view().viewport().installEventFilter(self)
-        self.view().installEventFilter(self)
+        # THE LIST'S EVENTS GO TO A SMALL FILTER THAT LIVES ON THE VIEW, NOT
+        # TO THIS COMBO: a filter on the combo was called while Qt destroyed
+        # the combo's own children, and `self.view()` on the half-destroyed
+        # combo segfaulted a test worker twice (everyday tier, 2026-12-05,
+        # `ui/target_info_combo.py` eventFilter in the dump). See `_ListKeys`.
+        self._list_filter = _ListKeys(self)
+        self.view().viewport().installEventFilter(self._list_filter)
+        self.view().installEventFilter(self._list_filter)
         self._last_offered: list[str] = []
 
     # ------------------------------------------------------------ value --
@@ -224,7 +232,10 @@ class TargetInfoCombo(NoScrollComboBox):
         return True
 
     # ----------------------------------------------------------- events --
-    def eventFilter(self, obj, event):      # noqa: N802 - Qt override
+    def handle_list_event(self, obj, event) -> bool:
+        """A mouse or key event of the open list (`_ListKeys` passes only
+        those): the × forgets a typed entry, and so do Delete / Backspace on
+        a highlighted one. True = the event is used up."""
         try:
             view = self.view()
             et = event.type()
@@ -252,7 +263,7 @@ class TargetInfoCombo(NoScrollComboBox):
                     return True
         except Exception:      # noqa: BLE001
             log.debug("target information: list event", exc_info=True)
-        return super().eventFilter(obj, event)
+        return False
 
     def _on_activated(self, row: int) -> None:
         kind = self.kind_at(row)
@@ -276,6 +287,33 @@ class TargetInfoCombo(NoScrollComboBox):
         offered = self._last_offered or self.offered_now()
         return TI.remember(self._settings, self.field, self.value(),
                            not_typed=offered)
+
+
+#: The only event types the list filter looks at; every other event (Qt
+#: sends many while widgets are built and destroyed) is passed on at once,
+#: without touching any widget.
+_LIST_EVENTS = frozenset({
+    QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease,
+    QEvent.Type.MouseButtonDblClick, QEvent.Type.KeyPress})
+
+
+class _ListKeys(QObject):
+    """The event filter of a `TargetInfoCombo`'s list. A child of the list
+    view, so it goes with it; it holds the combo only weakly, and looks at
+    nothing but the four event types above, so an event delivered while a
+    widget is being destroyed never reaches a half-destroyed object."""
+
+    def __init__(self, combo: "TargetInfoCombo") -> None:
+        super().__init__(combo.view())
+        self._combo = weakref.ref(combo)
+
+    def eventFilter(self, obj, event):      # noqa: N802 - Qt override
+        if event.type() not in _LIST_EVENTS:
+            return False
+        combo = self._combo()
+        if combo is None:
+            return False
+        return combo.handle_list_event(obj, event)
 
 
 class TargetInfoGroup(CollapsibleGroupBox):
