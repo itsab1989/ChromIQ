@@ -605,6 +605,9 @@ def build_chart(
     #: aligned "Left" stand "Sides" from the left edge). No chart of 4.3.83
     #: carries any of them.
     i1io_rules: int = 0,
+    #: i1iO only: a chart begun from 4.3.93 on prints its page number on two
+    #: pages or more with an empty Sheet text (`LayoutRecipe.i1io_page_number`)
+    i1io_page_number: bool = False,
     i1io_clip_content_edge_mm: "float | None" = None,
     i1io_clip_ends_mm: "float | None" = None,
     i1io_letters_align_edge_mm: "float | None" = None,
@@ -711,6 +714,7 @@ def build_chart(
             (_i1io_chart.NUMBERS_HUG_KEY, i1io_numbers_hug or None),
             ("sheet_text_bottom_mm", sheet_text_bottom_mm),
             ("i1io_rules", int(i1io_rules) or None),
+            ("i1io_page_number", True if i1io_page_number is True else None),
             # "Prioritise chart area" is a rule-1 layout of the i1iO (Knut,
             # answer 3); a 4.3.83 chart was always patch-first
             ("layout_mode", layout_mode if int(i1io_rules or 0) >= 1 else None),

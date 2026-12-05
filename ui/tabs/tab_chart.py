@@ -2208,6 +2208,8 @@ _I1IO_DIR = "assets/charts/knut/rgb/i1io"
 # above; the other two differ only where `_i1io_hex_preset` says.
 _I1IO_HEX_BASE: dict = {
     'align_explicit': False,
+    # a chart begun from 4.3.93 on (N3): its two-page member prints its pages
+    'i1io_page_number': True,
     'area_cols': 24,
     'area_method': 'by_width',
     'area_min_patch_mm': 5.5,
@@ -24240,7 +24242,10 @@ class TabChart(QWidget):
                 # chart that is on disk
                 from dataclasses import replace as _rp
                 rec = _rp(rec, i1io_rules=int(getattr(
-                    self._manual_layout_panel, "_i1io_rules_before", 0) or 0))
+                    self._manual_layout_panel, "_i1io_rules_before", 0) or 0),
+                          i1io_page_number=bool(getattr(
+                              self._manual_layout_panel,
+                              "_i1io_page_number_before", False)))
             if rec is not None:
                 out["engine_recipe"] = rec.to_dict()
         except Exception:      # noqa: BLE001
@@ -27138,6 +27143,14 @@ class TabChart(QWidget):
             self.save_target_settings(
                 getattr(self, "_settings_store", _NO_STORE_GIVEN),
                 getattr(self, "_settings_key", _NO_STORE_GIVEN))
+            # N2 (re-review of 2026-12-05): the margin boxes a person typed
+            # into belong to the target just saved; a recipe the new target
+            # loads brings its own (`set_recipe`), and without one nobody has
+            # typed into the boxes for this target yet
+            _forget = getattr(getattr(self, "_manual_layout_panel", None),
+                              "forget_typed_margins", None)
+            if callable(_forget):
+                _forget()
             # THE EPISODE ENDS WITH THE WRITE IT WAS TAKEN FOR. The shield the
             # outgoing target raised has now been spent; leaving it up let it
             # reach the incoming target's write whenever loading that run moved

@@ -251,6 +251,9 @@ class Geom:
     # prints the standard Sheet text at the bottom instead of the fixed line
     # with the chart's name. 0 on every other chart.
     i1io_rules: int = 0
+    #: i1iO: a chart begun from 4.3.93 on (`LayoutRecipe.i1io_page_number`):
+    #: an empty Sheet text on two pages or more prints the page number
+    i1io_page_number: bool = False
     # §R8: the size "auto" SETTLED ON for the row labels, after being walked
     # down to fit the left margin the user typed. 0 = nothing was settled, so
     # the automatic size stands as `effective_row_label_size_mm` derives it.
@@ -1054,6 +1057,8 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
         _rules = 0
     if _rules >= 2 and str(kw.get("instrument") or "") == "IO2":
         geom = replace(geom, i1io_rules=_rules)
+        if kw.get("i1io_page_number") is True:
+            geom = replace(geom, i1io_page_number=True)
     return geom
 
 

@@ -4337,12 +4337,24 @@ class LayoutOptionsPanel(QWidget):
         chosen: every write the app makes itself (a recipe load, the Extra-high
         seed) holds `_loading`, and "Use instrument margins" writes with the
         signals blocked."""
+        box = self.sender()
+        edge = next((k for k, b in (getattr(self, "margins", None) or {}).items()
+                     if b is box), None)
         if not self._loading:
             self._margins_chosen = True
-            box = self.sender()
-            for k, b in (getattr(self, "margins", None) or {}).items():
-                if b is box:
-                    self._i1io_typed_edges.add(k)
+            if edge is not None:
+                self._i1io_typed_edges.add(edge)
+        elif edge is not None:
+            # N2 (re-review): the app wrote this box, so it is not what a
+            # person typed any more (a recipe load sets the marks after its
+            # margins, `set_recipe`)
+            self._i1io_typed_edges.discard(edge)
+
+    def forget_typed_margins(self) -> None:
+        """N2 (re-review): no margin box counts as typed into any more (the
+        tab calls it on a change of target that loads no recipe: the boxes
+        then hold what another target's person typed)."""
+        self._i1io_typed_edges.clear()
 
     def _margins_at_default(self) -> bool:
         """Whether the four margins are still the DEFAULT, which is what the
@@ -4679,7 +4691,11 @@ class LayoutOptionsPanel(QWidget):
         # what the run's chart on disk keeps until Generate (the tab files
         # this, not RULES_NOW, while the conversion waits: review M1)
         self._i1io_rules_before = int(getattr(self, "_i1io_rules", 0) or 0)
+        self._i1io_page_number_before = bool(getattr(self, "_i1io_page_number",
+                                                     False))
         self._i1io_rules = RULES_NOW
+        # a chart of today's rules from 4.3.93 on (N3): its page number
+        self._i1io_page_number = True
         self._i1io_sync_clip_min()
         # NOTHING ON DISK UNTIL GENERATE CHART (review M1): the tab's auto-update
         # preview would otherwise lay the run's chart out again at once and
@@ -5601,7 +5617,9 @@ class LayoutOptionsPanel(QWidget):
                 else "top")
         return replace(r, i1io_field_frame=1, strip_label_side="left",
                        clip_side=side, i1io_numbers_edge_mm=None,
-                       i1io_rules=rules)
+                       i1io_rules=rules,
+                       i1io_page_number=bool(rules >= 2 and getattr(
+                           self, "_i1io_page_number", False)))
 
     def _i1io_show_marks_slot(self, saved: dict) -> None:
         """While the i1iO is chosen, its "Aiming marks" row (label, combo
@@ -5895,6 +5913,10 @@ class LayoutOptionsPanel(QWidget):
         # `workflow.i1io.chart.RULES_NOW`)
         from workflow.i1io.chart import RULES_NOW
         self._i1io_rules = RULES_NOW
+        # begun from 4.3.93 on: an empty Sheet text on two pages or more
+        # prints the page (Basti's ruling Q3 of 2026-12-05; N3: only a chart
+        # begun now, `LayoutRecipe.i1io_page_number`)
+        self._i1io_page_number = True
         self._i1io_sync_clip_min()
         # …and its strip letters stand next to the strips, as on every i1iO
         # chart: on the landscape sheet that is "Right" (4.3.83's "Left" in
@@ -6438,9 +6460,24 @@ class LayoutOptionsPanel(QWidget):
         _from = getattr(self, "_turn_last_inst", None)
         self._turn_last_inst = inst
         _turn = getattr(self, "hex_flat_top_cb", None)
-        if (not was_loading and inst == "SS" and _from == "CR30"
-                and _turn is not None):
-            _turn.setChecked(False)
+        if not was_loading and _turn is not None and _from != inst:
+            # N1 (re-review): THE SPECTROSCAN HAS ITS OWN TICK. Leaving it, its
+            # tick is kept; entering it from any instrument, the box shows that
+            # (False until a person ticks it there), so no other instrument's
+            # tick (the CR30's, waiting hidden on the i1Pro or the i1iO) reaches it
+            # (and the other instruments' tick waits while the SpectroScan is
+            # chosen, so CR30 -> SS -> CR30 gets the CR30's back)
+            if _from == "SS":
+                self._ss_turn_own = bool(_turn.isChecked())
+                _turn.setChecked(bool(getattr(self, "_turn_not_ss", False)))
+            if inst == "SS":
+                if _from != "SS":
+                    self._turn_not_ss = bool(_turn.isChecked())
+                _turn.setChecked(bool(getattr(self, "_ss_turn_own", False)))
+        if not was_loading and _from is not None and _from != inst:
+            # N2 (re-review): the boxes a person typed into on another
+            # instrument are not this one's (the app writes them now)
+            self._i1io_typed_edges.clear()
         # The row-number box follows the instrument until somebody chooses.
         self._sync_row_indicators_to_instrument(inst)
         prev_paper = self.paper.currentData()
@@ -10165,6 +10202,10 @@ class LayoutOptionsPanel(QWidget):
                     # THE RULE VERSION IS THE RECIPE'S (decision B5): an old
                     # save stays a 4.3.83 chart through every re-save
                     self._i1io_rules = int(getattr(r, "i1io_rules", 0) or 0)
+                    # ...and whether it prints its page number (N3: only a
+                    # chart begun from 4.3.93 on)
+                    self._i1io_page_number = bool(
+                        getattr(r, "i1io_page_number", False))
                     # the clip border box takes what this rule version builds
                     # (before its value is put back, so it is not clamped)
                     self._i1io_sync_clip_min()

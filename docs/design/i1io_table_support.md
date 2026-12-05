@@ -3319,13 +3319,26 @@ the sections above that say otherwise.*
   in the save (`LayoutRecipe.i1io_margins_typed`, written only for an i1iO recipe and only
   when a box was typed into); a save without them follows only where a box still holds
   the previous shape's own value. On: the boxes fill from the new shape's row.
-* **The page number (Q3).** An i1iO chart of today's rules with an empty Sheet text and
-  two pages or more prints "page N/M" where the Sheet text goes (`chart.sheet_text_on_page`,
-  the Sheet text's own `{page}`), small (2 mm, regular Inter, `chart.AUTO_PAGE_STYLE`,
-  placed and judged by its own letters), "B" from the bottom edge and left off with its
-  notice like any Sheet text when it would stand on a patch. Knut's 3700p built-in prints
-  "page 1/2" and "page 2/2" and "Measured from Preview" says "Margins: OK". One page, a
-  typed Sheet text or a chart of an older rule: as before.
+* **The page number (Q3).** An i1iO chart begun from 4.3.93 on (the recipe's
+  `i1io_page_number`, written for a new chart, on "Use the current layout" and in the
+  three built-ins) with an empty Sheet text and two pages or more prints "page N/M" where
+  the Sheet text goes (`chart.sheet_text_on_page`, the Sheet text's own `{page}`), small
+  (2 mm, regular Inter, `chart.AUTO_PAGE_STYLE`, placed and judged by its own letters),
+  "B" from the bottom edge. It keeps 1.0 mm of paper from the patches
+  (`AUTO_PAGE_CLEAR_MM`, the patch numbers' clearance from the clip border's text); where
+  it does not at 2 mm it is set smaller, down to 1.2 mm, and below that it is left off
+  with its notice like any Sheet text. Knut's 3700p built-in prints "page 1/2" and
+  "page 2/2" and "Measured from Preview" says "Margins: OK". One page, a typed Sheet text,
+  a chart of an older rule, and **a save of 4.3.91 or 4.3.92** (rule 2 without the key;
+  the coordinator's ruling N3 of 2026-12-05: old saves build as they were built): as
+  before, byte for byte.
+* **The SpectroScan's own "Straight strips" tick (re-review N1).** The SpectroScan
+  remembers its own tick: leaving it keeps it, entering it from any instrument shows it
+  (off until a person ticks it there). The CR30's tick never reaches it, whatever
+  instrument lies between; a loaded SpectroScan save brings its own.
+* **Typed marks (re-review N2).** A margin box counts as typed only while it holds what a
+  person typed on this chart: a change of instrument, any value the app writes into the
+  box and a change of target that loads no recipe clear the mark.
 * **The rows (Q5).** Square patches: Top 10 (without a clip border; Knut's rectangular
   presets), Right 12 (the run plus 2 mm, the hardware minimum; Knut asked for 11), Bottom
   7.5, Left 21. Hexagonal patches: Top 8 (25 with his 24 mm clip border, where the band's

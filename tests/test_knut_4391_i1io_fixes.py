@@ -440,7 +440,143 @@ def test_a_one_page_chart_with_no_sheet_text_prints_nothing(beta, tmp_path):
 
 def test_a_typed_sheet_text_is_printed_as_typed(beta):
     from workflow.i1io.chart import MULTI_PAGE_SHEET_TEXT, sheet_text_on_page
-    assert sheet_text_on_page("Proof {page}", 2, 2) == "Proof {page}"
-    assert sheet_text_on_page("", 2, 2) == MULTI_PAGE_SHEET_TEXT
-    assert sheet_text_on_page("", 1, 2) == ""
-    assert sheet_text_on_page("", 2, 1) == ""      # an older chart, as it was
+    assert sheet_text_on_page("Proof {page}", 2, True) == "Proof {page}"
+    assert sheet_text_on_page("", 2, True) == MULTI_PAGE_SHEET_TEXT
+    assert sheet_text_on_page("", 1, True) == ""
+    assert sheet_text_on_page("", 2, False) == ""   # a 4.3.91/92 save, as it was
+
+
+def _build_files(tmp_path, tag, recipe):
+    import tests._i1io_frame_helpers as H
+    out = H.build_recipe(recipe, tmp_path / tag, count=3700)
+    return out
+
+
+def test_a_rule_2_save_without_the_marker_builds_as_it_did(beta, tmp_path,
+                                                          monkeypatch):
+    """N3 (re-review, the coordinator's ruling: old saves build as they were
+    built): Knut's 3700p as a 4.3.91/92 save (rule 2, no `i1io_page_number`,
+    the Sheet text empty or missing) prints no page number, and its files are
+    byte for byte those of the code without the page number."""
+    import json
+    from dataclasses import replace
+    from tests._i1io_frame_helpers import geometry_bytes
+    from ui.tabs.tab_chart import I1IO_PRESETS
+    from workflow.i1io import chart as C
+    from workflow.layout_engine.presets import LayoutRecipe
+    d = dict(I1IO_PRESETS[2].layout_recipe)
+    d.pop("i1io_page_number")
+    assert d["i1io_rules"] == 2
+    old = LayoutRecipe.from_dict(d)
+    assert old.i1io_page_number is False
+    assert "i1io_page_number" not in old.to_dict()
+    a = _build_files(tmp_path, "old", old)
+    side = json.loads((a / "chart.i1io.json").read_text(encoding="utf-8"))
+    assert [p["text_line"]["text"] for p in side["pages"]] == ["", ""]
+    # the code path before the page number: the Sheet text as it is
+    monkeypatch.setattr(C, "sheet_text_on_page", lambda t, _p, _on: t)
+    b = _build_files(tmp_path, "before", replace(old, chart_text=""))
+    ga, gb = geometry_bytes(a), geometry_bytes(b)
+    assert ga.keys() == gb.keys() and ga == gb
+    tifs = sorted(a.glob("chart*.tif"))
+    assert len(tifs) == 2
+    for t in tifs:
+        assert t.read_bytes() == (b / t.name).read_bytes()
+
+
+def test_the_page_number_keeps_its_clearance_from_the_patches(beta):
+    """Re-review S-a: on Knut's 3700p the page number kept 0.2 mm from the
+    patch tips; it now keeps AUTO_PAGE_CLEAR_MM (1.0 mm), measured as any
+    Sheet text is, and is not left off."""
+    from workflow.chart_creator import ChartParams
+    from workflow.i1io import chart as C
+    from workflow.layout_engine import geometry, instruments, papers
+    from workflow.layout_engine.presets import LayoutRecipe
+    from ui.tabs.tab_chart import I1IO_PRESETS
+    import tests._i1io_frame_helpers as H
+    rec = LayoutRecipe.from_dict(dict(I1IO_PRESETS[2].layout_recipe))
+    kw = H.base._creator()._engine_kwargs(ChartParams(
+        instrument="IO2", paper=rec.paper, is_manual=True, tiff_dpi=300,
+        layout_recipe=rec, target_name="P"))
+    geom = instruments.geom_from_build_kwargs(kw)
+    assert geom.i1io_page_number is True
+    w, h = papers.piece_mm_of({**kw, "instrument": "IO2"})
+    layout = geometry.compute(geom, w, h, 3700)
+    for page in (0, 1):
+        plan = C.line_plan(geom, layout, w, h, page, name="P", sheet_text="",
+                           dpi=300, band=True)
+        assert plan["text"] == f"page {page + 1}/2" and not plan.get("left_off")
+        style = C.SheetTextStyle("Inter", False, False,
+                                 plan["parts"][-1]["size_px"] * 25.4 / 300,
+                                 alone=True)
+        assert C.name_line_over_patches_mm(
+            geom, layout, w, h, page, plan, 300, style,
+            clear_mm=C.AUTO_PAGE_CLEAR_MM - 0.05) == 0.0
+
+
+# ---- N1 / N2 (re-review of 2026-12-05) ---------------------------------------------------
+
+def test_no_other_instruments_tick_reaches_the_spectroscan(qapp, qtbot, beta):
+    """CR30 straight -> i1Pro -> i1iO -> SpectroScan -> Hexagonal: the
+    standard honeycomb, as in 4.3.92."""
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
+    from ui.tabs.tab_chart import KNUT_PRESETS
+    from workflow.layout_engine import presets as P
+    p = LayoutOptionsPanel(with_selectors=True)
+    qtbot.addWidget(p)
+    straight = next(q for q in KNUT_PRESETS
+                    if q.instrument == "CR30" and q.name.endswith("-Straight"))
+    p.set_recipe(P.LayoutRecipe.from_dict(dict(straight.layout_recipe)))
+    qapp.processEvents()
+    assert p.get_recipe().hex_flat_top is True
+    for inst in ("i1", "IO2", "SS"):
+        _pick(p, p.instr, inst)
+        qapp.processEvents()
+    _pick(p, p.mode, "hex")
+    qapp.processEvents()
+    r = p.get_recipe()
+    assert r.instrument == "SS" and r.hflag
+    assert r.hex_flat_top is False and P.SS_TURN_KEY not in r.to_dict()
+
+
+def test_the_spectroscan_keeps_its_own_tick(qapp, qtbot, beta):
+    """SS ticked -> i1Pro -> SS: the SpectroScan's own tick comes back."""
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
+    from workflow.layout_engine import presets as P
+    p = LayoutOptionsPanel(with_selectors=True)
+    qtbot.addWidget(p)
+    _pick(p, p.instr, "SS")
+    _pick(p, p.mode, "hex")
+    p.hex_flat_top_cb.setChecked(True)
+    qapp.processEvents()
+    _pick(p, p.instr, "i1")
+    qapp.processEvents()
+    _pick(p, p.instr, "SS")
+    _pick(p, p.mode, "hex")
+    qapp.processEvents()
+    assert p.hex_flat_top_cb.isChecked()
+    assert p.get_recipe().to_dict().get(P.SS_TURN_KEY) is True
+
+
+def test_a_box_typed_on_another_instrument_is_not_typed_on_the_i1io(qapp, qtbot,
+                                                                   beta):
+    """N2: Right 9 typed on the i1Pro; then the i1iO (its own boxes) and
+    Hexagonal: 16 / 6 / 15 / 12, and nothing is saved as typed."""
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
+    p = LayoutOptionsPanel(with_selectors=True)
+    qtbot.addWidget(p)
+    p.set_threshold_lookup(_row("A4"))
+    _pick(p, p.instr, "i1")
+    qapp.processEvents()
+    _type(p, "r", 9.0)
+    _pick(p, p.instr, "IO2")
+    qapp.processEvents()
+    _pick(p, p.i1io_shape, "hex")
+    qapp.processEvents()
+    assert _boxes(p) == (16.0, 6.0, 15.0, 12.0)
+    assert "i1io_margins_typed" not in p.get_recipe().to_dict()
+
+
+def test_a_new_i1io_chart_carries_the_page_number_marker(panel):
+    r = panel.get_recipe()
+    assert r.i1io_page_number is True and r.to_dict()["i1io_page_number"] is True

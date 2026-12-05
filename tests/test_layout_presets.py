@@ -158,6 +158,8 @@ def test_the_full_recipe_really_is_full():
         # ...and which i1iO margin boxes a person typed into (P7, 2026-12-05):
         # tests/test_knut_4391_i1io_fixes.py
         "i1io_margins_typed",
+        # ...and the page number of an i1iO chart begun from 4.3.93 on (Q3, N3)
+        "i1io_page_number",
         # ...and the i1iO's patch shape and its turn (item 80d; written only for
         # an "IO2" recipe): tests/test_i1io_every_option_persists.py.
         "i1io_hex", "i1io_hex_turned",

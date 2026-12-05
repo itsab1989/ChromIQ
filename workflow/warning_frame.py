@@ -477,7 +477,11 @@ def left_findings(furniture: Mapping, *, t: float, b: float, sides: float,
                     need += max(0.0, float(area[1]) - float(fml["typed_top_mm"]))
                     # ...said as the number to type (review M3 of 2026-12-05:
                     # "larger by about 15 mm" from 10 meant 25)
-                    target = float(fml["typed_top_mm"]) + need
+                    # rounded UP to the box's 0.1 mm (re-review S-b): 24.94
+                    # said as 24.9 would still warn once typed
+                    import math as _m
+                    target = _m.ceil(round((float(fml["typed_top_mm"]) + need)
+                                           * 10.0, 6)) / 10.0
                 add("row labels vs clip content (1 mm, answer 5)", "top",
                     "numbers_near_clip", ov, gap=float(nb[1]) - ink,
                     need=need, target=target)

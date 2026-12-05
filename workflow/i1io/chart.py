@@ -4294,19 +4294,26 @@ def no_marks_plan(geom, layout, w: float, h: float, page: int, head: str,
 MULTI_PAGE_SHEET_TEXT = "{page}"
 
 #: The automatic page number's face: small (2 mm), regular Inter, and the
-#: line's only part, so it is placed and judged by its own letters and fits
-#: the bottom margin Knut's built-ins keep (6 mm with "B" 4 mm). Nothing
+#: line's only part, so it is placed and judged by its own letters. Nothing
 #: was printed there before the ruling, so no chart's line moves.
 AUTO_PAGE_STYLE = SheetTextStyle(family="Inter", bold=False, italic=False,
                                  size_mm=2.0, alone=True)
+#: The clear paper the automatic page number keeps from the patches (the
+#: re-review's S-a: 0.2 mm on Knut's 3700p was too close for ink spread or a
+#: feed error): the 1.0 mm the patch numbers keep from the clip border's text.
+AUTO_PAGE_CLEAR_MM = 1.0
+#: Where it does not keep that clearance at 2 mm, it is set smaller, in tenths
+#: of a millimetre, down to this; below it, it is left off and said like any
+#: Sheet text.
+AUTO_PAGE_MIN_MM = 1.2
 
 
-def sheet_text_on_page(sheet_text: str, pages: int, rules: int) -> str:
-    """The Sheet text a page of a chart of rule *rules* with *pages* pages
-    prints: its own, or `MULTI_PAGE_SHEET_TEXT` for an empty one on a chart
-    of today's rules and two pages or more."""
-    if (int(rules or 0) >= RULES_V2 and int(pages or 1) > 1
-            and not one_line(sheet_text)):
+def sheet_text_on_page(sheet_text: str, pages: int, page_number: bool) -> str:
+    """The Sheet text a page of a chart with *pages* pages prints: its own,
+    or `MULTI_PAGE_SHEET_TEXT` for an empty one on a chart begun from 4.3.93
+    on (*page_number*, `LayoutRecipe.i1io_page_number`) with two pages or
+    more. A save of 4.3.91 or 4.3.92 builds as it was built."""
+    if page_number and int(pages or 1) > 1 and not one_line(sheet_text):
         return MULTI_PAGE_SHEET_TEXT
     return sheet_text
 
@@ -4327,9 +4334,34 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
     pages = layout.pages
     own = sheet_text
     sheet_text = sheet_text_on_page(sheet_text, pages,
-                                    int(getattr(geom, "i1io_rules", 0) or 0))
+                                    bool(getattr(geom, "i1io_page_number", False)))
     if sheet_text != own:
-        style = AUTO_PAGE_STYLE           # the automatic page number
+        # the automatic page number: 2 mm, or smaller where it would not
+        # keep AUTO_PAGE_CLEAR_MM from the patches, never below AUTO_PAGE_MIN_MM
+        from dataclasses import replace as _rp
+        size = AUTO_PAGE_STYLE.size_mm
+        while True:
+            plan = _line_plan(geom, layout, w, h, page, name=name,
+                              sheet_text=sheet_text, text_ctx=text_ctx,
+                              dpi=dpi, labels=labels, band=band,
+                              style=_rp(AUTO_PAGE_STYLE, size_mm=size),
+                              align=align, clear_mm=AUTO_PAGE_CLEAR_MM)
+            if not plan.get("left_off") or size <= AUTO_PAGE_MIN_MM + 1e-9:
+                return plan
+            size = round(size - 0.1, 1)
+    return _line_plan(geom, layout, w, h, page, name=name,
+                      sheet_text=sheet_text, text_ctx=text_ctx, dpi=dpi,
+                      labels=labels, band=band, style=style, align=align)
+
+
+def _line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
+               sheet_text: str, text_ctx: "dict | None", dpi: int,
+               labels: "Labels | None", band: bool,
+               style: "SheetTextStyle | None", align: str,
+               clear_mm: float = 0.0) -> dict:
+    """`line_plan` for the Sheet text it settled on (*clear_mm*: the paper the
+    line keeps from the patches, 0 for a Sheet text a person typed)."""
+    pages = layout.pages
     head, extra = page_line_parts(
         name, page, pages, sheet_text, text_ctx,
         page_word=int(getattr(geom, "i1io_rules", 0) or 0) >= RULES_V2)
@@ -4377,7 +4409,8 @@ def line_plan(geom, layout, w: float, h: float, page: int, *, name: str,
                         top_y=y1, up=plan["line_x"] - x0,
                         down=x1 - plan["line_x"], style=style, align=align)
         if bottom >= 0 and name_line_over_patches_mm(
-                geom, layout, w, h, page, plan, dpi, style) > 0.0:
+                geom, layout, w, h, page, plan, dpi, style,
+                clear_mm=clear_mm) > 0.0:
             # rule 1: a lowered bottom margin or a large "B" would put the line on the
             # last strip's patches, and ink on a patch makes the table read the wrong
             # colour; it is LEFT OFF and said (`_I1IO_LINE_LEFT_OFF_ON_PATCHES`), as the
@@ -4416,7 +4449,8 @@ def left_off_plan(note: str = "", reason: "str | None" = None) -> dict:
 
 def name_line_over_patches_mm(geom, layout, w: float, h: float, page: int,
                               plan: dict, dpi: int,
-                              style: "SheetTextStyle | None" = None) -> float:
+                              style: "SheetTextStyle | None" = None,
+                              clear_mm: float = 0.0) -> float:
     """How far (mm) the ink of the name line *plan* (rule 1, placed by "B") would reach
     over the patches of *page* towards the page's bottom edge (the upright right edge);
     0.0 when it stays clear. The line's ink reaches from its middle (``line_x``) towards
@@ -4436,7 +4470,9 @@ def name_line_over_patches_mm(geom, layout, w: float, h: float, page: int,
     cells = page_patches(geom, layout, w, h, page)
     if not cells:
         return 0.0
-    over = max(c[5] for c in cells) - ink_x0
+    # *clear_mm*: the paper the line must keep from them (the automatic page
+    # number's AUTO_PAGE_CLEAR_MM; 0 for a Sheet text a person typed, as before)
+    over = max(c[5] for c in cells) - (ink_x0 - float(clear_mm))
     return round(over, 4) if over > 1e-6 else 0.0
 
 
@@ -4461,7 +4497,7 @@ def no_marks_effects(kw: dict, name: str = "", sheet_text: str = "",
     head, extra = page_line_parts(
         name, 0, layout.pages,
         sheet_text_on_page(sheet_text, layout.pages,
-                           int(getattr(geom, "i1io_rules", 0) or 0)), None,
+                           bool(getattr(geom, "i1io_page_number", False))), None,
         page_word=int(getattr(geom, "i1io_rules", 0) or 0) >= RULES_V2)
     kept = plan.get("kept", ())
     from workflow.layout_engine import permutation

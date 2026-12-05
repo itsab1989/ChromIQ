@@ -150,7 +150,10 @@ CHART_RECIPE_KEYS = ("instrument", "paper", "border", "margin_top",
                      # words says so, and its clip border stands on "Top", which
                      # a panel with the Beta off does not offer
                      "strip_label_side", "i1io_field_frame", "i1io_rules",
-                     "clip_side", "i1io_instr_margins")
+                     "clip_side", "i1io_instr_margins",
+                     # 4.3.93: the boxes a person typed into (P7) and the page
+                     # number of a chart begun now (Q3, N3)
+                     "i1io_margins_typed", "i1io_page_number")
 
 
 def target_names_i1io(stored_params: "dict | None",
