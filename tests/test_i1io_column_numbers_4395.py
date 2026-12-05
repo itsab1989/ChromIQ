@@ -168,3 +168,80 @@ def test_a_new_i1io_chart_carries_the_marker(qapp, qtbot, beta):
     p.set_recipe(presets.LayoutRecipe.from_dict(d))
     qapp.processEvents()
     assert p.get_recipe().i1io_number_fit is False
+
+
+# ---- review of 2026-12-05: any shape where the numbers are tight (Basti) ---------------
+
+def _rect(h=None, w=None, fit=False):
+    """An i1iO rectangular chart of patch_h_mm *h* x patch_w_mm *w*; no
+    sizes = the default (8 x 10)."""
+    from workflow.layout_engine import presets
+    r = replace(presets.default_recipe("IO2", "A4"), i1io_hex=False,
+                i1io_number_fit=fit)
+    if h is not None:
+        r = replace(r, patch_w_mm=w, patch_h_mm=h)
+    return r
+
+
+def test_a_rectangular_chart_with_short_patches_along_the_row_is_fitted(beta):
+    """8 mm across, 6 mm along: with the marker its numbers are fitted to
+    their pitch (4.96 -> 4.35 mm); without it they are as in 4.3.94."""
+    from workflow.layout_engine import raster
+    g_old, kw = _geom(_rect(6.0, 8.0))
+    g_new, _ = _geom(_rect(6.0, 8.0, fit=True))
+    old, new = _numbers_mm(g_old, kw), _numbers_mm(g_new, kw)
+    assert new < old - 0.3
+    pitch = float(g_new.plen) + float(g_new.pspa)
+    assert new == pytest.approx(raster.effective_indicator_size_mm(
+        replace(g_new, pwid=pitch), 200, kw.get("indicator_font"), 0.0))
+
+
+def test_charts_with_room_print_their_numbers_as_before(beta):
+    for make in (lambda fit: _rect(fit=fit),
+                 lambda fit: _hex(turned=True, fit=fit),
+                 lambda fit: _hex(ps=6.0, turned=True, fit=fit)):
+        g_old, kw = _geom(make(False))
+        g_new, _ = _geom(make(True))
+        assert g_new.i1io_number_fit is True
+        assert _numbers_mm(g_new, kw) == _numbers_mm(g_old, kw)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("which", ["rect_default", "straight_hex"])
+def test_default_rectangular_and_straight_charts_build_byte_for_byte(
+        beta, tmp_path, which):
+    import tests._i1io_frame_helpers as H
+    make = ((lambda fit: _rect(fit=fit)) if which == "rect_default"
+            else (lambda fit: _hex(ps=6.0, turned=True, fit=fit)))
+    old = H.build_recipe(make(False), tmp_path / "old", count=300)
+    new = H.build_recipe(make(True), tmp_path / "new", count=300)
+    tifs = sorted(p.name for p in old.glob("chart*.tif"))
+    assert tifs
+    for t in tifs:
+        assert (old / t).read_bytes() == (new / t).read_bytes()
+    H.assert_same_geometry(old, new)
+
+
+def test_use_the_current_layout_gives_an_old_save_the_marker(qapp, qtbot, beta):
+    """"Use the current layout" makes an old save a chart of today's rules,
+    so it takes the marker too; before Generate the tab files the old value
+    (`_i1io_number_fit_before`), as it does the page number."""
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
+    p = LayoutOptionsPanel(with_selectors=True)
+    qtbot.addWidget(p)
+    p.resize(520, 900)
+    p.show()
+    i = p.instr.findData("IO2")
+    p.instr.setCurrentIndex(i)
+    p.instr.activated.emit(i)
+    qapp.processEvents()
+    old = replace(p.get_recipe(), i1io_rules=0, i1io_page_number=False,
+                  i1io_number_fit=False)
+    p.set_recipe(old)
+    qapp.processEvents()
+    assert p.get_recipe().i1io_number_fit is False
+    p._i1io_old_button.click()
+    qapp.processEvents()
+    r = p.get_recipe()
+    assert r.i1io_number_fit is True and r.to_dict()["i1io_number_fit"] is True
+    assert p._i1io_number_fit_before is False

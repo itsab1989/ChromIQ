@@ -2145,8 +2145,10 @@ I1IO_NUMBER_MIN_MM = 2.5
 
 def _turned_number_fit(geom, dpi: int, font: str, size: float) -> float:
     """*size* (the automatic patch-number size), on an i1iO chart begun from
-    4.3.95 on (`Geom.i1io_number_fit`), never so large that two neighbouring
-    numbers run together: the #93 rule ("AA AB" must not read as "A AA B",
+    4.3.95 on (`Geom.i1io_number_fit`), of any shape, never so large that
+    two neighbouring numbers run together (Basti, 2026-12-05: wherever the
+    numbers are tight; a chart with room, the default rectangular one or a
+    Straight strip honeycomb, prints them as before): the #93 rule ("AA AB" must not read as "A AA B",
     `INDICATOR_FIT_FRAC`) against the pitch the numbers STAND AT, the patch
     pitch along the row. The automatic size was fitted to the patch WIDTH
     (`effective_indicator_size_mm`), which on a zigzag honeycomb is the
@@ -2180,6 +2182,10 @@ def _turned_number_fit(geom, dpi: int, font: str, size: float) -> float:
         fit = effective_indicator_size_mm(_rp(geom, pwid=pitch), dpi, font,
                                           0.0)
     except Exception:
+        # the size as before (never no numbers), but said in the log
+        log.warning("i1iO number fit: could not measure the font %r; the "
+                    "numbers keep their automatic size %.2f mm", font, size,
+                    exc_info=True)
         return size
     return min(size, max(fit, min(size, I1IO_NUMBER_MIN_MM)))
 
