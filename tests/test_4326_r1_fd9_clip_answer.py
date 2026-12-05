@@ -150,7 +150,7 @@ def test_guided_fd9_prints_the_notes_box_upright_in_tiff_and_pdf(
     """The owner: in Guided the FD-9 clip border is always on, with the
     Notes box (the ChromIQ wordmark and the info lines), never off or
     empty, printed upright; the Generate detector check passes for it."""
-    import fitz
+    fitz = pytest.importorskip("fitz", reason="fitz (pymupdf) has no Windows ARM64 wheel and is not installed there")
     import numpy as np
     from PIL import Image
 

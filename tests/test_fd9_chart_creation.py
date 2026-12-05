@@ -698,7 +698,7 @@ def test_guided_small_patch_size_reaches_creator_and_restore(qapp, qtbot, tmp_pa
 
 def test_minimum_patch_never_rounds_below_six_mm(tmp_path):
     import math
-    import fitz
+    fitz = pytest.importorskip("fitz", reason="fitz (pymupdf) has no Windows ARM64 wheel and is not installed there")
 
     source, _ = ti1(tmp_path, count=40)
     result = build_chart(

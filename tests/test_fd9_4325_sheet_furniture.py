@@ -216,7 +216,7 @@ def test_a_failure_not_caused_by_chromiq_is_made_as_before(tmp_path, caplog):
 
 
 def test_the_pdf_carries_the_same_label_and_clip_border(tmp_path):
-    import fitz
+    fitz = pytest.importorskip("fitz", reason="fitz (pymupdf) has no Windows ARM64 wheel and is not installed there")
     from workflow.layout_engine.raster import WORDMARK_IQ_RGB
     r, pages = _build(tmp_path, clip_border=True, export_pdf=True, dpi=300)
     page = pages[0]
