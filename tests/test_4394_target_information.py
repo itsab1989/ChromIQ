@@ -482,7 +482,7 @@ GOLDEN = Path(__file__).parent / "data" / "target_info_4393_golden.json"
 
 @pytest.mark.parametrize("case", sorted(json.loads(
     GOLDEN.read_text(encoding="utf-8"))))
-def test_a_chart_without_it_writes_what_4393_wrote(case, tmp_path):
+def test_a_chart_without_it_writes_what_4393_wrote(case, tmp_path, monkeypatch):
     """Built through `ChartCreator.load_ti1_and_generate_preview` (the
     .ti1, .ti2, .tif, .pdf, .channels.json and the i1iO / i1iSis files),
     with `{printer}`, `{ink}`, `{paper_type}` and `{media}` in the Sheet
@@ -493,6 +493,11 @@ def test_a_chart_without_it_writes_what_4393_wrote(case, tmp_path):
     clip text and the vector PDF, a 148 mm wide page, CMYK, a SpectroScan
     hex chart, an i1iO chart, an i1iSis chart with its notes band."""
     from tests._target_info_golden_cases import build
+    # The chart stamps "ChromIQ <version>" into its TIFF, so the reference
+    # holds 4.3.93's version string. Build with that string: what is compared
+    # is everything else, and a release bump must not turn this red (4.3.94).
+    import core.version
+    monkeypatch.setattr(core.version, "APP_VERSION", "4.3.93")
     want = json.loads(GOLDEN.read_text(encoding="utf-8"))[case]
     assert build(case, tmp_path / case) == want
     assert build(case, tmp_path / "e", target_info=dict(EMPTY)) == want
