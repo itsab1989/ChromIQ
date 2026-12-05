@@ -1045,18 +1045,34 @@ def _i1_primary(combo: str) -> dict[str, Any]:
 # 12.446 mm on the CR30 (11.26 without a Q) and 9.229 mm on the SpectroScan;
 # add the 0.5 mm the engine itself keeps between letter ink and patch ink
 # (`workflow.layout_engine.geometry.LABEL_INK_CLEARANCE_MM`) and round up to
-# the whole millimetre: 13 and 10. Only Top changes: Left, Right and Bottom
-# are the built-in values the boxes showed until now, as the one-decimal box
-# shows them (`builtin_instrument_margins`; pinned by
+# the whole millimetre: 13 and 10. Right and Bottom are the built-in values
+# the boxes showed until now (`builtin_instrument_margins`; pinned by
 # tests/test_cr30_spectroscan_instrument_limits.py). Schema 37 adds these
 # rows to a stored table only where it has none; a row a person stored stays.
+#
+# LEFT IS WHAT THE ROW NUMBERS NEED, ROUNDED UP (Basti, 2026-12-06: "it is
+# still fine for me"). The old Left (14.5 / 11.2) was never what the chart
+# used: the engine widened it to floor + band + 1 mm for the row indicators
+# (`raster.apply_row_label_geometry`), 33.411 mm on the CR30 and 30.194 mm on
+# the SpectroScan on every paper and both shapes (floor 22.945 from the clip
+# border, band 9.467 / 6.249 mm at the automatic size), and said so in red on
+# every default Generate. The box holds one decimal, and a value just BELOW
+# the raise makes "Size = auto" shrink the labels (§R8), so the row carries
+# the raise rounded UP: 33.5 and 30.2. The labels keep their size, nothing is
+# widened, and the patches start 0.089 mm (CR30) / 0.006 mm (SpectroScan)
+# further right than before: same patch count, same .ti1/.ti2 (64-case byte
+# comparison, 2026-12-05_release_4394/LIMITS95.md). SpectroScan Tabloid
+# Landscape keeps 11.2: its hexagon chart is raised only to 29.347 at a
+# smaller automatic size, so 30.2 would move it 0.93 mm and 29.4 would shrink
+# the rectangle chart's labels; there the warning still shows.
 _CR30_DESC = "CR30: room for the strip letters"
 _SS_DESC = "SpectroScan: room for the strip letters"
 _CR30_TOP = 13.0
 _SS_TOP = 10.0
-#: CR30 left margin: 14.0 mm on the two sheets where the built-in value is
-#: 13.96 mm, 14.5 mm (14.47) everywhere else.
-_CR30_LEFT_14 = ("A4 Landscape", "A3 Portrait")
+_CR30_LEFT = 33.5
+_SS_LEFT = 30.2
+#: The one SpectroScan row whose Left stays the built-in value (see above).
+_SS_LEFT_KEPT = {"Tabloid Landscape": 11.2}
 
 
 def _cr30_ss_seed_rows() -> dict[str, dict[str, Any]]:
@@ -1064,10 +1080,11 @@ def _cr30_ss_seed_rows() -> dict[str, dict[str, Any]]:
     for paper, orient in _ALL_COMBOS:
         combo = f"{paper} {orient}"
         out[f"CR30|{combo}"] = {
-            "L": 14.0 if combo in _CR30_LEFT_14 else 14.5, "R": 6.0,
+            "L": _CR30_LEFT, "R": 6.0,
             "T": _CR30_TOP, "B": 6.0, "desc": _CR30_DESC}
         out[f"SpectroScan|{combo}"] = {
-            "L": 11.2, "R": 6.0, "T": _SS_TOP, "B": 6.0, "desc": _SS_DESC}
+            "L": _SS_LEFT_KEPT.get(combo, _SS_LEFT), "R": 6.0,
+            "T": _SS_TOP, "B": 6.0, "desc": _SS_DESC}
     return out
 
 
@@ -1745,8 +1762,9 @@ class AppSettings:
             written.append("i1pro2_lamp_off_s = the stored i1pro_lamp_off_s (a value "
                            "other than the old default 1.5: kept for the i1Pro 2 too)")
         if stored_schema < 37 and self._migrate_cr30_spectroscan_rows():
-            written.append("margin_thresholds: CR30 (top 13 mm) and SpectroScan "
-                           "(top 10 mm) rows added where none was stored")
+            written.append("margin_thresholds: CR30 (top 13, left 33.5 mm) and "
+                           "SpectroScan (top 10, left 30.2 mm) rows added where "
+                           "none was stored")
         self._qs.setValue("settings_schema", SETTINGS_SCHEMA)
         if dropped:
             log.info("Settings migrated to schema %d; dropped stale defaults: %s",
