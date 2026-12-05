@@ -398,8 +398,8 @@ def usb_certificate_details_text() -> str:
              "second; a different instrument gets its own.<br><br>"
              "<b>It stays behind.</b> Removing the driver later does not "
              "remove the certificate, and it stops being valid at the start of "
-             "2029. If you want it gone sooner, the steps are at the end of "
-             "this window. We have not tested removing it from a working "
+             "2029. If you want it gone sooner, the steps are under <b>How to "
+             "remove it</b> below. We have not tested removing it from a working "
              "instrument, so we can tell you what we expect (that the "
              "instrument keeps working), but not that we have proved it.")
         + "<br><br>"
@@ -1215,7 +1215,9 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
 
     if zadig_status == "launched":
         return (
-            tr("Zadig is open. Select your colorimeter, choose libusb-win32, "
+            # "instrument", as everywhere else in this window (the Windows driver test of
+            # 2026-12-05): Zadig lists spectrophotometers and tables too.
+            tr("Zadig is open. Select your instrument, choose libusb-win32, "
                "then click Install Driver.") + _cr30_zadig_warning(),
             False,
         )
@@ -1224,7 +1226,7 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
             tr("Zadig isn't bundled with this build, so its download page "
                "has been opened in your browser.<br>"
                "Download and run <b>Zadig</b>, then: Options → List All Devices → "
-               "select your colorimeter → choose libusb-win32 → Install Driver."
+               "select your instrument → choose libusb-win32 → Install Driver."
                ) + _cr30_zadig_warning(),
             False,
         )
@@ -1244,7 +1246,7 @@ def usb_install_outcome(*, wdi_available: bool, ran_ok: bool,
         tr("Could not open Zadig or its download page. Visit "
            "<b>{url}</b> manually, or try running ChromIQ "
            "as Administrator.<br>Then, in Zadig: Options → List All Devices → "
-           "select your colorimeter → choose libusb-win32 → Install Driver."
+           "select your instrument → choose libusb-win32 → Install Driver."
            ).format(url=ZADIG_SITE)
         + _cr30_zadig_warning(),
         False,

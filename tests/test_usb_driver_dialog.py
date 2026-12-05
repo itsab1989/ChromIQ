@@ -478,7 +478,7 @@ def test_zadig_launched_repeats_the_cr30_warning():
         stopped_watching=False, ran_ok=False, still_unbound_names=[],
         zadig_status="launched", driver_was_missing=True)
     assert text == (
-        "Zadig is open. Select your colorimeter, choose libusb-win32, "
+        "Zadig is open. Select your instrument, choose libusb-win32, "
         "then click Install Driver."
         "<br><br><b>If you own a CR30:</b> do not pick the USB-serial "
         "device (CH340) in Zadig. That instrument is reached "
@@ -497,7 +497,7 @@ def test_the_zadig_download_page_repeats_the_cr30_warning_too():
         "Zadig isn't bundled with this build, so its download page "
         "has been opened in your browser.<br>"
         "Download and run <b>Zadig</b>, then: Options → List All Devices → "
-        "select your colorimeter → choose libusb-win32 → Install Driver."
+        "select your instrument → choose libusb-win32 → Install Driver."
         "<br><br><b>If you own a CR30:</b> do not pick the USB-serial "
         "device (CH340) in Zadig. That instrument is reached "
         "through its COM port, and replacing its driver (with any of the "
@@ -515,7 +515,7 @@ def test_zadig_failing_entirely_falls_back_to_the_website():
         "Could not open Zadig or its download page. Visit "
         "<b>https://zadig.akeo.ie</b> manually, or try running ChromIQ "
         "as Administrator.<br>Then, in Zadig: Options → List All Devices → "
-        "select your colorimeter → choose libusb-win32 → Install Driver."
+        "select your instrument → choose libusb-win32 → Install Driver."
         "<br><br><b>If you own a CR30:</b> do not pick the USB-serial "
         "device (CH340) in Zadig. That instrument is reached "
         "through its COM port, and replacing its driver (with any of the "
