@@ -3382,5 +3382,5 @@ run-plus-edge and bracket checks at Generate and the reach of `table/reach.py` a
   number. A typed size is printed as typed.
 * Print only: patch places, the count, the `.ti2` and the side file do not change. A save
   without the marker (4.3.94 or before) builds byte for byte as it did. Straight strip and
-  rectangular charts print as before. The built-in i1iO presets carry no marker and keep their
-  certified charts.
+  rectangular charts print as before. Knut's three built-in i1iO presets carry the marker
+  (Basti, 2026-12-05); they are Straight strip charts with a typed size, so they print as before.
