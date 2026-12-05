@@ -150,7 +150,7 @@ def test_a_new_chart_at_the_defaults_keeps_its_letters_off_the_patches(
     shutil.copy(LONG_TI1, tmp_path / "c.ti1")
     kw = dict(r.build_kwargs(), seed=1, dpi=dpi)
     le.build_chart(str(tmp_path / "c.ti1"), tmp_path / "c", **kw)
-    sj = json.loads((tmp_path / "c.strips.json").read_text())
+    sj = json.loads((tmp_path / "c.strips.json").read_text(encoding="utf-8"))
     letters = {p["loc"][0] for p in sj["patches"]}
     assert "Q" in letters, "the chart must print a Q, the lowest letter ink"
     mm = 25.4 / float(sj["dpi"])
