@@ -10,8 +10,12 @@ under "Text distance from edge" and end at 11.26 mm (CR30) / 9.23 mm
 
 What is pinned here:
 
-* the seed rows: Top 13 / 10 mm, the other three edges exactly what the boxes
+* the seed rows: Top 13 / 10 mm; Right and Bottom exactly what the boxes
   showed until now (the built-in values, as the one-decimal box shows them);
+  Left 33.5 / 30.2 mm, what the row numbers need rounded UP (Basti,
+  2026-12-06), so a new chart at the defaults is not widened, its labels keep
+  their automatic size and the red left-margin warning does not fire
+  (SpectroScan Tabloid Landscape keeps its 11.2: see `core/settings.py`);
 * a new chart at the defaults built from the row keeps its letters off the
   patches, in both shapes, on every paper of the table, with a Q printed;
 * schema 37 adds the rows to a stored table only where it has none and never
@@ -81,20 +85,58 @@ def test_every_paper_and_orientation_has_a_row(label):
         assert "—" not in r["desc"] and r["desc"], key
 
 
+LEFT = {"CR30": 33.5, "SpectroScan": 30.2}
+#: the one row whose Left stays the built-in value (`_SS_LEFT_KEPT`)
+LEFT_KEPT = {"SpectroScan|Tabloid Landscape": 11.2}
+
+
 @pytest.mark.parametrize("label", ["CR30", "SpectroScan"])
-def test_the_other_three_edges_are_what_the_boxes_showed_until_now(label):
-    """Only Top changes. Left, Right and Bottom are the built-in values
-    "Use instrument margins" filled without a row, as the one-decimal box
-    shows them (and so as the chart was built: `_as_box_shows`)."""
+def test_right_and_bottom_are_what_the_boxes_showed_until_now(label):
+    """Right and Bottom are the built-in values "Use instrument margins"
+    filled without a row, as the one-decimal box shows them; Left is the
+    row-number raise rounded up, except the one row that keeps its own."""
     from workflow.layout_engine import papers
     from workflow.layout_engine.instruments import builtin_instrument_margins
     for key, r in _rows(label).items():
         name, orient = key.split("|", 1)[1].rsplit(" ", 1)
         own = builtin_instrument_margins(CODE[label],
                                          papers.code_of(_dims(name, orient)))
-        assert (r["L"], r["R"], r["B"]) == (
-            round(own["l"], 1), round(own["r"], 1), round(own["b"], 1)), key
+        assert (r["R"], r["B"]) == (
+            round(own["r"], 1), round(own["b"], 1)), key
         assert own["t"] == 6.0, key     # the top they had, which is the fault
+        if key in LEFT_KEPT:
+            assert r["L"] == LEFT_KEPT[key] == round(own["l"], 1), key
+        else:
+            assert r["L"] == LEFT[label], key
+
+
+@pytest.mark.parametrize("label", ["CR30", "SpectroScan"])
+@pytest.mark.parametrize("hexagonal", [False, True])
+def test_left_is_the_row_number_raise_rounded_up(qapp, label, hexagonal):
+    """On every paper of the table, a new chart at the defaults asks for at
+    least what the row numbers need and less than 0.1 mm more: nothing is
+    widened (no red warning), "Size = auto" keeps its size (a Left just below
+    the raise would shrink the labels, §R8), and the patch area starts less
+    than 0.1 mm further right than the widened 4.3.94 chart."""
+    from workflow.layout_engine import instruments, papers
+    from workflow.layout_engine.presets import LayoutRecipe
+    inst = CODE[label]
+    base = _default_recipe_from_the_row(qapp, inst, "A4", hexagonal).to_dict()
+    for key, r in _rows(label).items():
+        if key in LEFT_KEPT:
+            continue
+        name, orient = key.split("|", 1)[1].rsplit(" ", 1)
+        code = papers.code_of(_dims(name, orient))
+        rec = dict(base, paper=code, margin_left=r["L"], margin_top=r["T"],
+                   margin_right=r["R"], margin_bottom=r["B"])
+        g = instruments.geom_from_build_kwargs(
+            LayoutRecipe.from_dict(rec).build_kwargs())
+        old = instruments.geom_from_build_kwargs(LayoutRecipe.from_dict(
+            dict(rec, margin_left=14.5)).build_kwargs())
+        assert g.rlwi > 0, key
+        assert g.margin_l == r["L"], (key, g.margin_l)       # not widened
+        assert g.row_label_size_mm == old.row_label_size_mm == 0.0, key
+        assert old.margin_l <= r["L"] < old.margin_l + 0.1, (key, old.margin_l)
 
 
 def test_every_other_instrument_keeps_its_rows_byte_for_byte():

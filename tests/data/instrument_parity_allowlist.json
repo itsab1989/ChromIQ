@@ -597,8 +597,8 @@
    "instrument": "CR30",
    "item": "panel.margins[l]",
    "aspect": "value",
-   "expected": 14.5,
-   "reason": "Each instrument starts from its own default margins (its default layout preset)."
+   "expected": 33.5,
+   "reason": "CR30 and SpectroScan start from their Instrument Limits row (4.3.95): Left 33.5 mm (CR30) and 30.2 mm (SpectroScan), what the row numbers need, rounded up, so nothing is widened."
   },
   {
    "check": "control",
@@ -810,8 +810,8 @@
    "instrument": "SS",
    "item": "panel.margins[l]",
    "aspect": "value",
-   "expected": 11.2,
-   "reason": "Each instrument starts from its own default margins (its default layout preset)."
+   "expected": 30.2,
+   "reason": "CR30 and SpectroScan start from their Instrument Limits row (4.3.95): Left 33.5 mm (CR30) and 30.2 mm (SpectroScan), what the row numbers need, rounded up, so nothing is widened."
   },
   {
    "check": "control",
@@ -1403,8 +1403,8 @@
    "instrument": "CR30",
    "item": "panel.margins[l]",
    "aspect": "value",
-   "expected": 14.5,
-   "reason": "Each instrument starts from its own default margins (its default layout preset)."
+   "expected": 33.5,
+   "reason": "CR30 and SpectroScan start from their Instrument Limits row (4.3.95): Left 33.5 mm (CR30) and 30.2 mm (SpectroScan), what the row numbers need, rounded up, so nothing is widened."
   },
   {
    "check": "control",
