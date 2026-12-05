@@ -102,17 +102,39 @@ class _Settings:
         return default
 
 
+_BETA_MODULES = ("workflow.i1io.support", "workflow.isis.support")
+
+
 def build(name: str, root: Path, **extra_params) -> dict:
     """Build case *name* into *root* (a new project folder); return
-    ``{file name: sha256}`` of every file the build wrote in the run."""
+    ``{file name: sha256}`` of every file the build wrote in the run.
+
+    The i1iO and i1iSis Betas are switched on for the build and put back as
+    they were after it. Left on, they leaked into every later test file of
+    the same worker: with the i1iO Beta latched on, the built-in presets list
+    grows by Knut's three i1iO presets, and
+    test_k45_presets_are_certified_from_profile_gamut.py failed on them
+    (4.3.94 integration)."""
+    import importlib
+    saved = {}
+    for mod in _BETA_MODULES:
+        try:
+            m = importlib.import_module(mod)
+            saved[mod] = getattr(m, "_latched", None)
+            m.set_enabled_for_this_process(True)
+        except Exception:      # noqa: BLE001
+            pass
+    try:
+        return _build(name, root, **extra_params)
+    finally:
+        for mod, value in saved.items():
+            importlib.import_module(mod).set_enabled_for_this_process(value)
+
+
+def _build(name: str, root: Path, **extra_params) -> dict:
     from workflow.chart_creator import ChartCreator, ChartParams
     from workflow.layout_engine.presets import LayoutRecipe
     instrument, paper, rk, pk, cmyk = CASES[name]
-    for mod in ("workflow.i1io.support", "workflow.isis.support"):
-        try:
-            __import__(mod, fromlist=["x"]).set_enabled_for_this_process(True)
-        except Exception:      # noqa: BLE001
-            pass
     root = root / PROJECT.get(name, "golden")   # the project name
     root.mkdir(parents=True, exist_ok=True)
     src = root.parent / f"{name}.ti1"
