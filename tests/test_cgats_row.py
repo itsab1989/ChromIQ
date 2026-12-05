@@ -48,7 +48,8 @@ def test_random_rows_without_a_quoted_space_split_as_before():
 
 def _cgats_files():
     out = subprocess.run(["git", "ls-files", "*.ti1", "*.ti2", "*.ti3"], cwd=ROOT,
-                         capture_output=True, text=True, check=False).stdout.split("\n")
+                         capture_output=True, text=True, encoding="utf-8",
+                         check=False).stdout.split("\n")
     return [ROOT / f for f in out if f]
 
 

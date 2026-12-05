@@ -243,7 +243,7 @@ def test_the_bundled_helper_is_this_build():
     ext = (HELPER / "chromiq_ext.h").read_text(encoding="utf-8")
     assert '"chromiq-chartread 2026-12-05a ' in ext and (
         "+wavelength-report+dual-tile-restore+spot-session+dual-stop-waits-for-press"
-        "+dual-tile-wavelength\"") in ext
+        "+dual-tile-wavelength+goto-whole-name\"") in ext
     assert HELPER_BUILD == "2026-12-05a"
     exe = ROOT / "native" / "chromiq-chartread"
     if not exe.is_file():

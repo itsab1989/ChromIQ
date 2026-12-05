@@ -142,9 +142,25 @@ class _OldReaderSplit:
 
 
 def _written(root):
-    """{relative path: bytes} of every file under *root*."""
-    return {str(f.relative_to(root)): f.read_bytes() for f in sorted(root.rglob("*"))
-            if f.is_file()}
+    """{relative path: bytes} of every file under *root*. A row's ``.readings.csv`` has a
+    ``seconds`` column (how long each reading took, the wall clock): it is blanked."""
+    import csv
+    import io
+    out = {}
+    for f in sorted(root.rglob("*")):
+        if not f.is_file():
+            continue
+        data = f.read_bytes()
+        if f.name.endswith(".readings.csv"):
+            rows = list(csv.reader(io.StringIO(data.decode("utf-8"))))
+            s = rows[0].index("seconds")
+            for r in rows[1:]:
+                r[s] = ""
+            buf = io.StringIO()
+            csv.writer(buf).writerows(rows)
+            data = buf.getvalue().encode("utf-8")
+        out[str(f.relative_to(root))] = data
+    return out
 
 
 def test_default_names_write_every_file_byte_identical_to_the_old_splitting(
