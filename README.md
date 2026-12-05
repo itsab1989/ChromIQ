@@ -767,8 +767,9 @@ are not judged.
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
 > - New in 4.3.93: on Windows the Instrument drivers window can give the i1iSis
->   its USB driver (Beta, unknown X-Rite devices asked about one by one), START
->   checks the driver first, and the preview's paper edge is now off by default.
+>   its USB driver (Beta), i1iO charts are much faster to edit and follow Knut's
+>   test with three of his charts as built-in presets, and the preview's paper
+>   edge is now off by default.
 > - New in 4.3.92: ChromIQ can drive the i1iSis itself from START MEASUREMENT
 >   (Beta, first try, off by default, not yet run on a real device), i1iSis charts
 >   follow i1Profiler's page and column names, and the preview can show the paper edge

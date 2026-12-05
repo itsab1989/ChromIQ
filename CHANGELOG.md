@@ -2,7 +2,7 @@
 
 ## v4.3.93
 
-**On Windows, ChromIQ can now give the i1iSis the USB driver it needs, from the Instrument drivers window, as part of the i1iSis Beta; START checks the driver before it sends anything; the paper edge in the preview is now off by default; several texts now say exactly what is known.**
+**On Windows, ChromIQ can now give the i1iSis the USB driver it needs, from the Instrument drivers window, as part of the i1iSis Beta; START checks the driver before it sends anything; the i1iO table charts are much faster to edit and follow Knut's test of 4.3.91, with three of his charts as built-in presets; the paper edge in the preview is now off by default; several texts now say exactly what is known.**
 
 ### New
 
@@ -19,8 +19,22 @@
   - whether an X-Rite device ChromIQ does not know is connected without the driver. This is offered only when no usable i1iSis was found, so a working i1iSis is always tried first.
   The numbers of every device found go into the app log.
 
+- **i1iO table (Beta): three built-in presets from Knut.** Honeycomb charts on A4 with 5.5 mm patches: 1850 patches with a clip border, 1872 patches without one, and 3700 patches on two pages. They are in the presets list only while the i1iO Beta is on.
+- **SpectroScan: "Straight strips" for honeycomb charts.** Off by default. A chart with straight strips is read patch by patch, because ArgyllCMS's sheet reading for the SpectroScan expects the zigzag honeycomb; the Measure tab sets this for you and says why. Existing SpectroScan charts are read as before.
+
 ### Changed
 
+- **i1iO table (Beta), after Knut's test of 4.3.91:**
+  - Editing an i1iO chart is much faster: loading one of Knut's rectangular presets took up to 26 seconds and now takes 1.6 to 3.4 s, and one margin step takes about 0.2 s instead of over 2 s. The charts themselves are byte-identical.
+  - With "Use instrument margins" off, an i1iO chart is judged like the charts of every other instrument: only against the margins you typed. The table's own rules still apply, such as the 12 mm it needs on the right for its run.
+  - A margin box you typed into is never moved when you change the patch shape; the boxes you did not type into follow the new shape, so a new A4 honeycomb still holds 540 patches.
+  - The built-in i1iO Instrument Limits use Knut's measured values (square patches: top 10 mm without a clip border, bottom 7.5 mm; honeycomb: left 8 mm). Values you changed yourself are kept, and saved charts keep their margins.
+  - New i1iO charts start with an empty sheet text. A new chart of two or more pages prints a small "page 1/2" so the sheets can be told apart.
+  - The margin warnings say where their number comes from (the row in Preferences > Instrument Limits), the right margin box says before Generate when it is below what the table needs, and the clip border warning names the Top value that clears it.
+  - "Where the patches start" below a clip border is now shown as information, not as a warning.
+  - Spacer and patch sizes take two decimals, as for the i1Pro.
+  - Preset names say "Landscape" for the i1iO's landscape charts.
+- **Faster builds:** the check for ink running over the page edge, which runs after every build, takes about a tenth of the time, with identical results.
 - **Preferences > General: "Show the paper edge in the preview" is now off by default.** Tick it to show the thin grey line at the paper's edge in the chart previews. It is only shown on screen and is never part of a chart file or the printed sheet.
 - **Truer texts:**
   - The i1iSis charts consent window and help now say what really happened: a tester has measured ChromIQ i1iSis charts on a real i1iSis XL with i1Profiler; other models and paper sizes have not been tried yet. The same correction is in the "Not yet" message, the Create Chart Instrument note and the strip letter help.
@@ -31,11 +45,12 @@
 ### For contributors
 
 - The GitHub test workflow (started by hand only) fetches the pinned wdi-simple from the v4.3.92 release, checks its SHA-256, and runs the Windows test that the i1iSis driver can be extracted. A mismatch or a download problem gives a warning and skips the check instead of failing the run.
+- The Windows ARM64 test job installs again: PyMuPDF has no Windows ARM64 package, so it is left out there and the tests that need it skip with the reason.
 
 ### Known issues
 
 - Installing the driver for the i1iSis has not yet been tried with a real i1iSis on Windows, and driving the i1iSis has still never run on a real device. Please send the app log of your first try.
-- On GitHub, the Windows ARM64 test job cannot install one Python package. This is a problem of the test setup there, not of ChromIQ.
+- The new built-in i1iO limits are Knut's values; if your table needs more room, change them in Preferences > Instrument Limits and tell us.
 - The new texts are proposed and wait for approval, as usual.
 
 ## v4.3.92
