@@ -280,7 +280,14 @@ def recipe_is_flat_top(recipe) -> bool:
         turned = (recipe.get("i1io_hex_turned") if isinstance(recipe, dict)
                   else getattr(recipe, "i1io_hex_turned", None))
         return recipe_is_hexagonal(recipe) and turned is not False
-    return bool(flat) and str(inst) == "CR30" and recipe_is_hexagonal(recipe)
+    from workflow.layout_engine.instruments import TURNABLE_HEX
+    if str(inst) == "SS" and isinstance(recipe, dict):
+        # a stored SpectroScan recipe is turned only when it says so
+        # (`presets.SS_TURN_KEY`, Basti's ruling of 2026-12-05)
+        from workflow.layout_engine.presets import SS_TURN_KEY
+        flat = bool(flat) and bool(recipe.get(SS_TURN_KEY))
+    return (bool(flat) and str(inst) in TURNABLE_HEX
+            and recipe_is_hexagonal(recipe))
 
 
 def recipe_is_hexagonal(recipe) -> bool:

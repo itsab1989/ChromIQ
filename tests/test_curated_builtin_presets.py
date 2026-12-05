@@ -148,9 +148,17 @@ def test_the_beta_rule_spreads_widths_where_a_paper_has_several():
     assert len(widths) >= 2, widths
 
 
+def _listed() -> set:
+    """Every built-in the lists show: all of them but a group hidden while its
+    Beta is off (the i1iO's, Q6 of Knut's test of 4.3.91)."""
+    return {k for _h, entries in BUILTIN_PRESET_GROUPS for _c, _o, k in entries}
+
+
 def test_the_facts_read_every_built_in():
     facts = builtin_preset_facts()
-    assert len(facts) == len(BUILTIN_PRESET_KEYS)
+    assert len(facts) == len(_listed())
+    hidden = BUILTIN_PRESET_KEYS - _listed()
+    assert all("_i1io_" in k for k in hidden), hidden
     assert all(f["paper"] != "?" and f["patches"] > 0 and f["pages"] > 0
                for f in facts)
 
@@ -257,8 +265,8 @@ def test_the_pulldown_lists_ticked_then_an_arrow_then_the_rest(make_tab):
         for r in members:
             assert view.isRowHidden(r), (heading, r)
             assert not cb.model().item(r).isEnabled(), (heading, r)
-    # Every built-in is still an entry, so every key resolves.
-    for key in BUILTIN_PRESET_KEYS:
+    # Every listed built-in is still an entry, so every key resolves.
+    for key in _listed():
         assert cb.findData(key) > 0, key
 
 
@@ -529,7 +537,7 @@ def test_the_window_lists_every_built_in_under_the_pulldowns_headings(
             [h for h, _e in BUILTIN_PRESET_GROUPS]
         total = sum(tree.topLevelItem(i).childCount()
                     for i in range(tree.topLevelItemCount()))
-        assert total == len(BUILTIN_PRESET_KEYS)
+        assert total == len(_listed())
         # A group's own box ticks the whole group.
         g = tree.topLevelItem(0)
         g.setCheckState(0, Qt.CheckState.Checked)
@@ -671,7 +679,7 @@ def test_the_overlay_has_the_same_split_and_the_arrow_works_by_keyboard(
     tab._open_builtin_preset_overlay()
     popup = captured["p"]
     try:
-        shown = cp.shown_keys(tab._settings, BUILTIN_PRESET_KEYS)
+        shown = cp.shown_keys(tab._settings, _listed())
         items = [r.key for r in popup._rows if r.kind == "item"]
         assert set(items) == shown
         more = [i for i, r in enumerate(popup._rows) if r.kind == "more"]

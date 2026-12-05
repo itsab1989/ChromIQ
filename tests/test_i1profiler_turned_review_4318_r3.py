@@ -260,9 +260,8 @@ def test_n4_the_straight_strips_info_button_is_hidden_with_its_box(qapp):
                     continue
                 p.mode.setCurrentIndex(i)
                 assert info.isHidden() == cb.isHidden(), (inst, mode)
-                if inst == "SS" and mode == "hex":
-                    assert info.isHidden()
-                if inst == "CR30" and mode == "hex":
+                # the SpectroScan is offered the turn since 2026-12-05
+                if inst in ("SS", "CR30") and mode == "hex":
                     assert not info.isHidden()
     finally:
         p.deleteLater()

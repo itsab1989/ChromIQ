@@ -54,13 +54,17 @@ def _boxes(panel):
     {"text_edge_mm": 12.0, "indicator_size_mm": 7.0},
 ])
 def test_the_min_is_what_the_boxes_show(chart_tab, tmp_path, change):
+    # The min is asked for only with "Use instrument margins" ON since Basti's
+    # ruling of 2026-12-05 (Q2): with it off the chart is judged against its own
+    # margins. ON, the boxes show the row, Knut's values since Q5.
     tab, _s = chart_tab
     panel = _panel(tab)
+    panel.use_instr_margins.setChecked(True)
     rec = panel.get_recipe()
     assert rec.i1io_rules == 2   # rule 2 since Knut's check of 4.3.90
     rec = replace(rec, **change)
     got = _min_landscape(tab, _write_chart(tmp_path, rec))
-    assert got == (16.0, 12.0, 15.0, 21.0) == _boxes(panel)
+    assert got == (10.0, 12.0, 7.5, 21.0) == _boxes(panel)
 
 
 def test_the_min_follows_a_lowered_i1io_row_as_the_ticked_box_does(chart_tab, tmp_path):
@@ -70,7 +74,7 @@ def test_the_min_follows_a_lowered_i1io_row_as_the_ticked_box_does(chart_tab, tm
     panel.use_instr_margins.setChecked(True)
     rec = replace(panel.get_recipe(), text_edge_mm=12.0)
     got = _min_landscape(tab, _write_chart(tmp_path, rec))
-    assert got == _boxes(panel) == (16.0, 9.0, 10.0, 21.0)
+    assert got == _boxes(panel) == (10.0, 9.0, 10.0, 21.0)
 
 
 def test_an_old_save_keeps_its_4383_minimum(chart_tab, tmp_path):

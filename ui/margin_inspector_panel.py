@@ -37,6 +37,15 @@ from workflow.margin_inspector import MarginReport, Violation
 _SPIN_CHROME_PX = 34
 
 _MM_PER_INCH = 25.4
+
+#: A margin violation's edge -> its threshold key.
+_EDGE_KEY = {"Left": "L", "Right": "R", "Top": "T", "Bottom": "B"}
+
+
+class InfoNote(str):
+    """A notice that is information, not a fault (P5): passed among the
+    overlap notices, shown under the verdict in plain ink and never counted
+    as a warning. It reaches the ⓘ as every notice does."""
 # SAY WHAT IS BEING MEASURED. These are the distances from the paper edge to
 # the FIRST PATCH -- not to the first ink. Two things sit in between and are
 # meant to: furniture bands (the row numbers down the left, the strip labels
@@ -250,6 +259,15 @@ class MarginInspectorPanel(QGroupBox):
         self._status.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         v.addWidget(self._status)
 
+        # INFORMATION UNDER THE VERDICT (P5, Knut's test of 4.3.91, K10): a
+        # line that says how the chart was laid out (where the patches start
+        # below a clip border) is not a fault, so it has no warning sign, is
+        # not counted in "N warnings" and stays out of the warning fold
+        self._info = QLabel("", self)
+        self._info.setWordWrap(True)
+        self._info.setVisible(False)
+        v.addWidget(self._info)
+
         # THE TEXT NOTICES ARE NOT PRINTED IN THIS PANEL. They are carried by
         # `self._panel_tip`, the ⓘ on the numbers they are about — see
         # `_show_text_notes`.
@@ -462,6 +480,7 @@ class MarginInspectorPanel(QGroupBox):
         self._placeholder.setVisible(True)
         self._table.setVisible(False)
         self._status.setVisible(False)
+        self._show_info_lines([])
         self._show_text_notes([])
         self._last_status = None
         # NO WARNING HEADER WITHOUT A CHART (review of 2026-11-14). An i1iO
@@ -593,6 +612,8 @@ class MarginInspectorPanel(QGroupBox):
             # which a person may now lower (Basti, 2026-12-01)
             self._thresholds_are_i1io = (
                 (thresholds or {}).get("source") == "i1io")
+            # where each i1iO minimum comes from, per edge key (P4)
+            self._thresholds_why = dict((thresholds or {}).get("why") or {})
             raw = (thresholds or {}).get(key)
             try:
                 self._thr_labels[key].setText("—" if raw in (None, "") else decimal_text(float(raw), 1))
@@ -652,6 +673,7 @@ class MarginInspectorPanel(QGroupBox):
                               "notice_preamble": notice_preamble})
         if not notify:
             self._status.setVisible(False)
+            self._show_info_lines([])
             self._warning_count = 0
             self._apply_warning_fold()
             self._show_text_notes([])
@@ -679,11 +701,20 @@ class MarginInspectorPanel(QGroupBox):
                    if own else
                    tr("⚠ {edge} margin {measured:.1f} mm is below the "
                       "{threshold:.0f} mm instrument minimum"))
+        why = (getattr(self, "_thresholds_why", None) or {}) if i1io else {}
         margin_lines = [
-            pattern.format(edge=tr(v.edge), measured=v.measured_mm,
-                           threshold=v.threshold_mm)
+            self._limit_source_pattern(why.get(_EDGE_KEY.get(v.edge, "")),
+                                      pattern).format(
+                edge=tr(v.edge), measured=v.measured_mm,
+                threshold=v.threshold_mm)
             for v in violations
         ] if thresholds_defined else []
+        # INFORMATION IS SHOWN, NEVER COUNTED (P5): a line that only says how
+        # the chart was laid out stands under the verdict in plain ink
+        infos = [w for w in overlap_warnings if isinstance(w, InfoNote)]
+        overlap_warnings = [w for w in overlap_warnings
+                            if not isinstance(w, InfoNote)]
+        self._show_info_lines(infos)
         # THE VERDICT IS INK, NOT A HUE, IN THE NEUTRAL APPEARANCE.
         #
         # These two values were written straight into the stylesheet and never
@@ -745,7 +776,7 @@ class MarginInspectorPanel(QGroupBox):
             self._apply_warning_fold()
             return
         self._apply_warning_fold()          # nothing to fold: header off
-        if text_warnings:
+        if [w for w in text_warnings if not isinstance(w, InfoNote)]:
             # NO GREEN "Margins: OK" WHILE A TEXT NOTICE IS LIVE. The margins
             # really are within their thresholds, so the verdict would not be
             # untrue — but a green headline over a red notice reads as approval
@@ -775,6 +806,40 @@ class MarginInspectorPanel(QGroupBox):
         self._status.setText(tr("Margins: OK"))
         set_ink(self._status, "#4fc27a",
                 " font-size: 15px; font-weight: 700;", level="main")
+
+    def _show_info_lines(self, lines: "list[str]") -> None:
+        """Show *lines* (`InfoNote`) under the verdict in plain ink, or hide
+        the field when there are none."""
+        self._info.setText("\n\n".join(str(x) for x in lines))
+        self._info.setVisible(bool(lines))
+        if lines:
+            set_ink(self._info, "#909090", " font-size: 11px;", level="faint")
+
+    def info_message(self) -> str:
+        """What the information field under the verdict says ("" when
+        hidden)."""
+        return "" if self._info.isHidden() else self._info.text()
+
+    @staticmethod
+    def _limit_source_pattern(source: "str | None", fallback: str) -> str:
+        """The margin warning of an i1iO chart naming where its number comes
+        from (P4, Knut's test of 4.3.91, K2/K4): the i1iO row or its
+        hexagonal row in Preferences, Instrument Limits, or, for Left, where
+        the strip letters start at “Sides”. *fallback* for any other."""
+        if source == "row":
+            return tr("⚠ {edge} margin {measured:.1f} mm is below the "
+                      "{threshold:.1f} mm set for it in Preferences, "
+                      "Instrument Limits, row “i1iO 2 + i1Pro 2 (Beta)”")
+        if source == "hexrow":
+            return tr("⚠ {edge} margin {measured:.1f} mm is below the "
+                      "{threshold:.1f} mm set for it in Preferences, "
+                      "Instrument Limits, row “i1iO 2 + i1Pro 2, hexagonal "
+                      "patches (Beta)”")
+        if source == "letters":
+            return tr("⚠ {edge} margin {measured:.1f} mm is below "
+                      "{threshold:.1f} mm, the margin at which the strip "
+                      "letters start exactly at “Sides”")
+        return fallback
 
     def _overlap_paragraph(self, on: bool) -> None:
         """Left-align the message field for a paragraph, centre it for a verdict."""

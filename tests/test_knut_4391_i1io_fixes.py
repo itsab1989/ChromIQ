@@ -1,0 +1,233 @@
+"""Knut's test of 4.3.91 (2026-12-05), the fixes for 4.3.93 and Basti's rulings.
+
+P2  two decimals for the i1iO spacer and patch sizes (K9);
+P3  "Landscape" in the suggested name of an i1iO chart (K5);
+P4  the i1iO margin warning names where its number comes from (K2/K4);
+P5  the "patches start 26.6 mm" line is information, not a counted warning (K10);
+P6  a note on the Left / Right box before Generate when the table's run plus
+    its edge does not fit (K8);
+P7  "Use instrument margins" off: a change of shape never moves a margin box;
+    on: the boxes fill from the new shape's row (K6b);
+Q2  with the tick off an i1iO chart is judged against its own margins only;
+Q3  a new i1iO chart starts with an empty Sheet text;
+Q6  Knut's three hexagon presets are built-ins, shown only while the Beta is on.
+
+(Q5, the rows' values, is pinned in tests/test_i1io_instrument_limits.py and
+tests/test_i1io_instrument_limits_panel.py; P1, the speed, in
+tests/test_i1io_sheet_text_measured_once.py; P8, the SpectroScan's straight
+strips, in tests/test_the_honeycomb_can_be_turned.py.)
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import replace
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+
+@pytest.fixture
+def beta(request):
+    from workflow.i1io import support
+    before = support._latched
+    support.set_enabled_for_this_process(bool(getattr(request, "param", True)))
+    yield
+    support._latched = before
+
+
+def _row(paper):
+    from core.settings import thresholds_for_combo
+    from workflow.layout_engine import papers
+    w, h = papers.dimensions_mm(paper)
+    return lambda inst, p: thresholds_for_combo({}, inst, w, h)
+
+
+@pytest.fixture
+def panel(qapp, qtbot, beta):
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
+    p = LayoutOptionsPanel(with_selectors=True)
+    qtbot.addWidget(p)
+    p.set_threshold_lookup(_row("A4"))
+    i = p.instr.findData("IO2")
+    p.instr.setCurrentIndex(i)
+    qapp.processEvents()
+    return p
+
+
+def _pick(p, combo, data):
+    i = combo.findData(data)
+    combo.setCurrentIndex(i)
+    combo.activated.emit(i)
+
+
+def _boxes(p):
+    return tuple(round(p.margins[k].value(), 2) for k in "trbl")
+
+
+# ---- P2 -------------------------------------------------------------------------------
+
+def test_the_i1io_sizes_take_two_decimals_and_others_keep_one(panel, qapp):
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel
+    for name in LayoutOptionsPanel._I1IO_FINE_BOXES:
+        assert getattr(panel, name).decimals() == 2, name
+    panel.spacer_width.setValue(0.75)
+    assert panel.get_recipe().spacer_width_mm == pytest.approx(0.75)
+    panel.instr.setCurrentIndex(panel.instr.findData("i1"))
+    qapp.processEvents()
+    for name in LayoutOptionsPanel._I1IO_FINE_BOXES:
+        assert getattr(panel, name).decimals() == 1, name
+
+
+# ---- P3 -------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("paper", ["A4", "Letter"])
+def test_an_i1io_name_says_landscape(beta, paper):
+    from ui.tabs.tab_chart import _i1io_name_orientation
+    assert _i1io_name_orientation("IO2", paper, "Portrait") == "Landscape"
+    assert _i1io_name_orientation("i1", paper, "Portrait") == "Portrait"
+
+
+@pytest.mark.parametrize("beta", [False], indirect=True)
+def test_with_the_beta_off_the_name_is_as_before(beta):
+    from ui.tabs.tab_chart import _i1io_name_orientation
+    assert _i1io_name_orientation("IO2", "A4", "Portrait") == "Portrait"
+
+
+# ---- P4 / P5 --------------------------------------------------------------------------
+
+def test_the_warning_names_its_source():
+    from ui.margin_inspector_panel import MarginInspectorPanel as M
+    fb = "fallback"
+    assert "Instrument Limits" in M._limit_source_pattern("row", fb)
+    assert "hexagonal patches" in M._limit_source_pattern("hexrow", fb)
+    assert "Sides" in M._limit_source_pattern("letters", fb)
+    assert M._limit_source_pattern(None, fb) == fb
+    for src in ("row", "hexrow", "letters"):
+        assert "—" not in M._limit_source_pattern(src, fb)
+
+
+def test_information_is_shown_and_never_counted(qapp, qtbot):
+    from ui.margin_inspector_panel import InfoNote, MarginInspectorPanel
+    from workflow.margin_inspector import MarginReport
+    p = MarginInspectorPanel()
+    qtbot.addWidget(p)
+    p.show()
+    rep = MarginReport(left_mm=20.0, right_mm=20.0, top_mm=30.0, bottom_mm=20.0,
+                       strip_width_mm=None, page_w_mm=297.0, page_h_mm=210.0)
+    note = InfoNote("The patches start 26.6 mm from the top edge.")
+    p.update_report(rep, [], thresholds_defined=True, notify=True,
+                    thresholds={"L": 10.0, "R": 10.0, "T": 10.0, "B": 10.0,
+                                "source": "chart"},
+                    overlap_warnings=[note])
+    assert p.info_message() == str(note)
+    assert getattr(p, "_warning_count", 0) == 0
+    assert "⚠" not in p.info_message()
+
+
+# ---- P6 -------------------------------------------------------------------------------
+
+def test_a_side_box_below_the_run_says_so_before_generate(panel, qapp):
+    from workflow.i1io import table_facts as F
+    need = float(F.RUN_MM.value) + float(F.RUN_EDGE_MM.value)
+    panel.margins["r"].setValue(need - 1.0)
+    qapp.processEvents()
+    flags = panel._i1io_run_edge_flags()
+    assert set(flags) == {"r"}
+    assert "Generate does not make the chart" in flags["r"]
+    panel.margins["r"].setValue(need)
+    assert panel._i1io_run_edge_flags() == {}
+    # a honeycomb has no runs
+    _pick(panel, panel.i1io_shape, "hex")
+    panel.margins["r"].setValue(need - 6.0)
+    assert panel._i1io_run_edge_flags() == {}
+
+
+# ---- P7 -------------------------------------------------------------------------------
+
+def test_tick_off_a_change_of_shape_moves_no_box(panel):
+    before = _boxes(panel)
+    _pick(panel, panel.i1io_shape, "hex")
+    assert _boxes(panel) == before
+    _pick(panel, panel.i1io_shape, "square")
+    assert _boxes(panel) == before
+
+
+def test_tick_on_the_boxes_follow_the_new_shapes_row(panel, qapp):
+    panel.use_instr_margins.setChecked(True)
+    qapp.processEvents()
+    assert _boxes(panel) == (10.0, 12.0, 7.5, 21.0)      # Knut's square row (Q5)
+    _pick(panel, panel.i1io_shape, "hex")
+    qapp.processEvents()
+    assert _boxes(panel) == (8.0, 6.0, 6.0, 8.0)         # his hexagonal row
+    _pick(panel, panel.i1io_shape, "square")
+    qapp.processEvents()
+    assert _boxes(panel) == (10.0, 12.0, 7.5, 21.0)
+
+
+# ---- Q3 -------------------------------------------------------------------------------
+
+def test_a_new_i1io_chart_starts_with_an_empty_sheet_text(panel):
+    assert panel.get_recipe().chart_text == ""
+
+
+def test_a_saved_chart_keeps_its_sheet_text(panel):
+    r = replace(panel.get_recipe(), chart_text="{project} {page}")
+    panel.set_recipe(r)
+    assert panel.get_recipe().chart_text == "{project} {page}"
+
+
+# ---- Q6 -------------------------------------------------------------------------------
+
+def _i1io_keys():
+    from ui.tabs.tab_chart import KNUT_PRESETS
+    return [p.key for p in KNUT_PRESETS if p.instrument == "IO2"]
+
+
+def test_three_hexagon_built_ins_none_rectangular():
+    from ui.tabs.tab_chart import KNUT_PRESETS_BY_KEY
+    keys = _i1io_keys()
+    assert len(keys) == 3
+    for k in keys:
+        p = KNUT_PRESETS_BY_KEY[k]
+        rec = p.layout_recipe
+        assert rec["i1io_hex"] is True and "Hexagonal" in p.name
+        assert rec["chart_text"] == "" and rec.get("clip_text", "") == ""
+        assert "area_first_hides_patch_controls" not in rec
+        assert p.name.startswith("A4-") and "Landscape" in p.name
+
+
+@pytest.mark.parametrize("beta", [False], indirect=True)
+def test_with_the_beta_off_the_lists_are_as_before(beta):
+    from ui.tabs.tab_chart import BUILTIN_PRESET_GROUPS
+    listed = {k for _h, e in BUILTIN_PRESET_GROUPS for _c, _o, k in e}
+    assert not set(_i1io_keys()) & listed
+    assert not any("i1iO" in h for h, _e in BUILTIN_PRESET_GROUPS)
+
+
+def test_with_the_beta_on_they_have_their_own_group(beta):
+    from ui.tabs.tab_chart import BUILTIN_PRESET_GROUPS
+    from data.patch_db import INSTRUMENT_LABELS
+    groups = dict(BUILTIN_PRESET_GROUPS)
+    entries = groups[INSTRUMENT_LABELS["IO2"]]
+    assert [k for _c, _o, k in entries] == _i1io_keys()
+
+
+@pytest.mark.parametrize("key", _i1io_keys())
+def test_each_builds_as_its_name_says(beta, key, tmp_path):
+    """The real engine, the bundled patch set: the patch count and pages of
+    its name."""
+    import re
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parent))
+    import _i1io_frame_helpers as H
+    from ui.tabs.tab_chart import KNUT_PRESETS_BY_KEY
+    from workflow.layout_engine.presets import LayoutRecipe
+    p = KNUT_PRESETS_BY_KEY[key]
+    rec = LayoutRecipe.from_dict(p.layout_recipe)
+    m = re.search(r"-(\d+)p-(\d+)page", p.name)
+    out = H.build_recipe(rec, tmp_path / "c", count=int(m.group(1)))
+    ti2 = (out / "chart.ti2").read_text(encoding="utf-8")
+    assert f"NUMBER_OF_SETS {int(m.group(1))}" in ti2
+    assert len(sorted(out.glob("chart*.tif"))) == int(m.group(2))

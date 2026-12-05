@@ -1266,36 +1266,47 @@ def _with_numbers_below_clip_ink(kw: dict, margins
     return (t, r, b, max(l_, round(math.ceil(need * 10.0 - 1e-6) / 10.0, 1)))
 
 
+#: THE BUILT-IN VALUES OF THE TWO i1iO ROWS in Preferences > Instrument Limits,
+#: as the landscape chart shows them (top, right, bottom, left). Basti's ruling
+#: of 2026-12-05 (Q5 of Knut's test of 4.3.91): Knut's own values, measured on
+#: his charts (iMessage 2026-12-05 and his presets' margins). Square patches,
+#: no clip border: Top 10, Bottom 7.5, Left 21 (his rectangular presets),
+#: Right 12, the table's run plus the 2 mm beyond it (he asked for 11; a run
+#: end nearer than 2 mm to the edge stays refused). Hexagons: Top 8, Right 6,
+#: Bottom 6, Left 8 (his 1872 preset; with a clip border its width decides the
+#: top). Until 4.3.92 the rows were the default chart's floors, 16/12/15/21
+#: and 16/6/6/12. A row a person changed keeps their values.
+ROW_SQUARE_LANDSCAPE_MM = (10.0, 12.0, 7.5, 21.0)
+ROW_HEX_LANDSCAPE_MM = (8.0, 6.0, 6.0, 8.0)
+
+
 def base_margins_mm() -> "tuple[float, float, float, float]":
     """The i1iO row's built-in values in Preferences > Instrument Limits
-    (top, right, bottom, left): the margins of a default i1iO chart, every
-    option at its default (`table_facts.margins_mm`)."""
-    return tuple(float(v) for v in F.margins_mm())
+    (top, right, bottom, left) in the upright page's words
+    (`ROW_SQUARE_LANDSCAPE_MM`)."""
+    from workflow.layout_engine.page_frame import upright_margins_of_landscape
+    return tuple(float(v) for v in upright_margins_of_landscape(
+        ROW_SQUARE_LANDSCAPE_MM))
 
 
 def base_margins_hex_mm() -> "tuple[float, float, float, float]":
     """The built-in values of the i1iO's patch-by-patch row (top, right, bottom,
-    left, upright page; Knut's check of 4.3.90, point 9): the margins of a
-    default honeycomb chart of the new margin rule (`table_facts.margins_mm`
-    with *hex_clear*): no blank paper before and after the strips, only the
-    printer's edge, 1 mm of clear paper for the corner brackets, the strip
-    letters and the patch numbers."""
-    return tuple(float(v) for v in F.margins_mm(hex_clear=True))
+    left, upright page; `ROW_HEX_LANDSCAPE_MM`)."""
+    from workflow.layout_engine.page_frame import upright_margins_of_landscape
+    return tuple(float(v) for v in upright_margins_of_landscape(
+        ROW_HEX_LANDSCAPE_MM))
 
 
 def base_margins_hex_landscape_mm() -> "tuple[float, float, float, float]":
     """`base_margins_hex_mm` as the landscape chart shows them."""
-    from workflow.layout_engine.page_frame import landscape_margins_of_upright
-    return tuple(float(v) for v in landscape_margins_of_upright(
-        base_margins_hex_mm()))
+    return tuple(float(v) for v in ROW_HEX_LANDSCAPE_MM)
 
 
 def base_margins_landscape_mm() -> "tuple[float, float, float, float]":
     """`base_margins_mm` as the landscape chart shows them (top, right,
     bottom, left as the preview and the table show the sheet): the values of
-    the i1iO row in Preferences > Instrument Limits (16, 12, 15, 21 mm)."""
-    from workflow.layout_engine.page_frame import landscape_margins_of_upright
-    return tuple(float(v) for v in landscape_margins_of_upright(base_margins_mm()))
+    the i1iO row in Preferences > Instrument Limits (10, 12, 7.5, 21 mm)."""
+    return tuple(float(v) for v in ROW_SQUARE_LANDSCAPE_MM)
 
 
 def instrument_margins_mm(kw: dict, row: "dict | None" = None
@@ -1328,6 +1339,12 @@ def instrument_margins_mm(kw: dict, row: "dict | None" = None
     old_rule = margin_rule_of(kw) < MARGIN_RULE_NOW
     follow = (follow_margins_mm({**kw, MARGIN_RULE_KEY: MARGIN_RULE_NOW})
               if old_rule else base)
+    if old_rule:
+        # ...MEASURED FROM 4.3.92'S BUILT-IN ROW: the default chart's floors
+        # (`table_facts.margins_mm`), which that formula was written against.
+        # Knut's values (Q5, 2026-12-05) are the row of TODAY's charts; on an
+        # old save they would shift every edge by the difference.
+        base = tuple(float(v) for v in F.margins_mm(hex_clear=hex_clear_of(kw)))
     out = []
     for key, b, f in zip(("T", "R", "B", "L"), base, follow):
         try:
@@ -3415,6 +3432,21 @@ _DEPTH_DPI = 1200
 
 
 def sheet_text_half_depth_mm(style: "SheetTextStyle | None") -> float:
+    """See `_sheet_text_half_depth_mm`: kept once per style (P1, Knut's test
+    of 4.3.91: a preset load measured the same fonts 77,000 times)."""
+    return _sheet_text_half_depth_mm(style, *_line_font_key())
+
+
+def _line_font_key() -> tuple:
+    """What the line's fonts depend on besides the style: the logo's size
+    and the name's capitals. Part of the cache keys below, so a changed
+    table fact can never be answered from an older measurement."""
+    return (float(F.WORDMARK_MM.value), float(TEXT_CAP_MM), WORDMARK_FONT)
+
+
+@lru_cache(maxsize=64)
+def _sheet_text_half_depth_mm(style: "SheetTextStyle | None",
+                              *_key) -> float:
     """How far the line's text box reaches from its middle towards the page's
     bottom edge: the largest part's half capital height and descent, ROUNDED UP
     to the tenth of a millimetre, the step of the B box. So a B in the box's
@@ -3434,6 +3466,12 @@ _REACH_PROBE = "HbdfhklCQ"
 
 
 def sheet_text_reach_up_mm(style: "SheetTextStyle | None") -> float:
+    """See `_sheet_text_reach_up_mm` (kept once per style, as the depth)."""
+    return _sheet_text_reach_up_mm(style, *_line_font_key())
+
+
+@lru_cache(maxsize=64)
+def _sheet_text_reach_up_mm(style: "SheetTextStyle | None", *_key) -> float:
     """How far the line's glyphs reach from its middle towards the patches:
     the largest part's ascenders and capitals above half its capital height,
     measured on their ink (`_across`, at `_DEPTH_DPI`)."""

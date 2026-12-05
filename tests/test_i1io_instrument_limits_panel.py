@@ -93,7 +93,7 @@ def test_the_row_shows_its_built_in_values_and_stores_nothing_unchanged(qapp, tm
     dlg = _dialog(s)
     _choose_i1io(dlg)
     vals = {k: sb.value() for k, sb in dlg._margin_fields.items()}
-    assert vals == {"L": 21.0, "R": 12.0, "T": 16.0, "B": 15.0}
+    assert vals == {"L": 21.0, "R": 12.0, "T": 10.0, "B": 7.5}     # Knut's (Q5)
     assert dlg._margin_paper.count() == 1 and not dlg._margin_paper.isEnabled()
     assert dlg._margin_paper.itemData(0) == "all"
     assert not dlg._margin_ruler.isEnabled() and dlg._margin_ruler.toolTip()
@@ -110,7 +110,7 @@ def test_the_row_shows_its_built_in_values_and_stores_nothing_unchanged(qapp, tm
         sb.setValue(0.0)
     assert dlg._margin_table[I1IO_LIMITS_KEY] == {"T": 0.0, "R": 0.0, "B": 0.0, "L": 0.0}
     # back to the built-in values: nothing stored again
-    for k, v in {"L": 21.0, "R": 12.0, "T": 16.0, "B": 15.0}.items():
+    for k, v in {"L": 21.0, "R": 12.0, "T": 10.0, "B": 7.5}.items():
         dlg._margin_fields[k].setValue(v)
     assert I1IO_LIMITS_KEY not in dlg._margin_table
     # leaving gives every other instrument its paper sizes back
@@ -128,7 +128,7 @@ def test_restore_defaults_removes_the_row(qapp, tmp_path):
     assert I1IO_LIMITS_KEY in dlg._margin_table
     dlg._restore_default_margin_thresholds()
     assert I1IO_LIMITS_KEY not in dlg._margin_table
-    assert dlg._margin_fields["B"].value() == 15.0
+    assert dlg._margin_fields["B"].value() == 7.5
     dlg.deleteLater()
 
 
@@ -188,7 +188,7 @@ def test_the_tick_is_live_and_off_for_a_new_chart(chart_tab):
     r = panel.get_recipe()
     assert r.i1io_instr_margins is True
     assert (r.margin_top, r.margin_right, r.margin_bottom, r.margin_left) == (
-        16.0, 12.0, 15.0, 21.0)
+        10.0, 12.0, 7.5, 21.0)
 
 
 def test_a_lowered_row_is_never_put_back_to_the_floor(chart_tab):

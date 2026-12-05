@@ -391,10 +391,11 @@ def test_a_default_square_chart_begun_now_is_4383_s_pixel_for_pixel(
     from workflow.i1io.chart import DEFAULT_SHEET_TEXT_B_MM, I1IO_SHEET_TEXT_DEFAULT
     assert new.text_edge_mm == DEFAULT_SHEET_TEXT_B_MM
     # RULE 2 (Knut's check of 4.3.90, point 3; Basti's ruling Q1): the line at the
-    # bottom is the Sheet text, which a chart begun now fills with what the
-    # fixed line printed. Every patch, mark and label is where 4.3.83 put it; only
-    # the bottom line is drawn as Sheet text now.
-    assert new.chart_text == I1IO_SHEET_TEXT_DEFAULT
+    # bottom is the Sheet text. Since Basti's ruling of 2026-12-05 (Q3 of Knut's
+    # test of 4.3.91) a chart begun now starts with it EMPTY, so the bottom line
+    # is not printed. Every patch, mark and label is where 4.3.83 put it.
+    assert new.chart_text == ""
+    assert I1IO_SHEET_TEXT_DEFAULT
     import json
     sa = json.loads((a / "chart.i1io.json").read_text(encoding="utf-8"))
     sb = json.loads((b / "chart.i1io.json").read_text(encoding="utf-8"))
@@ -412,8 +413,13 @@ def test_a_default_square_chart_begun_now_is_4383_s_pixel_for_pixel(
     assert rows.size == 0 or rows.min() >= bottom_px - 2
 
 
-@pytest.mark.parametrize("paper,old_n,new_n", [("A4", 500, 540), ("Letter", 504, 525)])
+@pytest.mark.parametrize("paper,old_n,new_n", [("A4", 500, 500), ("Letter", 504, 504)])
 def test_a_default_honeycomb_begun_now_has_no_runs(panel, tmp_path, paper, old_n, new_n):
+    # P7 of Knut's test of 4.3.91 (K6b): with "Use instrument margins" off a change
+    # of shape never moves a margin box, so a honeycomb begun now keeps the square
+    # chart's boxes and its patch count (it was 540 / 525 when the boxes followed
+    # the shape). With the tick on it takes the hexagonal row: see
+    # tests/test_knut_4391_i1io_fixes.py.
     """THE ONE INTENDED DIFFERENCE OF A NEW HONEYCOMB (DESIGN.md section 10, Basti): a
     chart of hexagons is read patch by patch only, so one begun now keeps 1 mm of clear
     paper instead of the 10 mm runs (its `.ti2` says so, CHROMIQ_I1IO_HEX_RUN_MM) and its

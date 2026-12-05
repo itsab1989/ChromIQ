@@ -2544,8 +2544,13 @@ class LayoutOptionsPanel(QWidget):
                "so the number of patches on a sheet can move a little in either "
                "direction. Watch the patch count beside the preview and adjust "
                "the margins or patch size if you want it back.\n\n"
-               "Only for the CR30 with hexagon patches. The option is hidden "
-               "otherwise, and has no effect on any other chart."),
+               "Only for the CR30 and the SpectroScan with hexagon patches. "
+               "The option is hidden otherwise, and has no effect on any other "
+               "chart.\n\n"
+               "**On a SpectroScan** a chart with straight strips is measured "
+               "one patch at a time (patch by patch). The table's own sheet "
+               "reading expects the standard honeycomb, so the Measure tab "
+               "switches patch-by-patch on for this chart."),
             self)
         g.addWidget(self.hex_flat_top_info, 11, 2)
         _expert_v.addWidget(ps)
@@ -4437,7 +4442,9 @@ class LayoutOptionsPanel(QWidget):
         # HIDE, NEVER UNTICK, and never disable: a box that is set and
         # unclickable is the `ca0f639c` shape. The value stays in the recipe and
         # simply cannot reach any other instrument's Geom, because `_build_base`
-        # writes `hex_flat_top` only in the CR30 honeycomb branch.
+        # writes `hex_flat_top` only in the CR30 and SpectroScan honeycomb
+        # branches (and a SpectroScan save from before 4.3.93 is read with it
+        # off, `presets.SS_TURN_KEY`).
         self._sync_hex_flat_top_visibility()
 
     #: What the FD-9 layout honours: Output (bit depth, compression, PDF),
@@ -4925,7 +4932,8 @@ class LayoutOptionsPanel(QWidget):
         return bool(um is not None and um.isChecked()
                     and getattr(self, "_threshold_lookup", None) is not None)
 
-    def _i1io_show_what_applies(self, raise_all: bool = False) -> None:
+    def _i1io_show_what_applies(self, raise_all: bool = False,
+                                shape_change: bool = False) -> None:
         want = self._i1io_fixed_shown()
         was_loading = self._loading
         self._loading = True
@@ -4970,6 +4978,7 @@ class LayoutOptionsPanel(QWidget):
                         box.setValue(v)
                         continue
                     if (old is not None and not was_loading
+                            and not (shape_change and free)
                             and abs(box.value() - old) < 1e-6):
                         # (never while a recipe is being loaded: a loaded
                         # margin is the recipe's own, and following a floor
@@ -5401,7 +5410,13 @@ class LayoutOptionsPanel(QWidget):
         if getattr(self, "_i1io_saved", None) is not None:
             # the margins a box follows are the shape's own (a honeycomb of
             # a chart begun now has no runs: `chart.follow_margins_mm`)
-            self._i1io_show_what_applies()
+            # P7 (Knut's test of 4.3.91, K6b): with "Use instrument margins"
+            # off a shape change never moves a box (Right went 6 -> 12 on
+            # Hex -> Rect without a word); ticked, the boxes copy the new
+            # shape's row in Preferences, Instrument Limits
+            if self._i1io_instr_on():
+                self._i1io_fill_next = True
+            self._i1io_show_what_applies(shape_change=True)
         self._emit()
 
     def _i1io_sync_shape(self) -> None:
@@ -5807,9 +5822,12 @@ class LayoutOptionsPanel(QWidget):
                 "checks": {n: bool(getattr(r, f))
                            for n, f in self._I1IO_OWN_CHECKS},
                 "numbers_edge": None, "text_align": "",
-                # RULE 2 (Basti's ruling Q1, 2026-12-04): a new i1iO chart's
-                # Sheet text starts with what the fixed line printed
-                "chart_text": _i1io_sheet_text_default()}
+                # A NEW i1iO CHART STARTS WITH AN EMPTY SHEET TEXT (Basti's
+                # ruling of 2026-12-05, Q3 of Knut's test of 4.3.91, replacing
+                # his Q1 of 2026-12-04): as every other chart. A saved chart or
+                # preset keeps its own; an old save taken to today's layout
+                # keeps what its fixed line printed (`_i1io_use_current_layout`)
+                "chart_text": ""}
 
     def _i1io_own_apply(self, own) -> None:
         if not own:
@@ -6308,6 +6326,22 @@ class LayoutOptionsPanel(QWidget):
             self._panel_inst = (self.instr.currentData()
                                 if self.instr is not None else None)
 
+    #: The boxes that take hundredths of a millimetre on an i1iO chart (P2,
+    #: Knut's test of 4.3.91, point K9: a 0.75 mm spacer could not be typed);
+    #: every other instrument keeps the one decimal it always had.
+    _I1IO_FINE_BOXES = ("spacer_width", "patch_x", "patch_y", "area_min_patch")
+
+    def _sync_i1io_mm_decimals(self, inst: str) -> None:
+        """Two decimals for the i1iO's spacer and patch boxes while the i1iO
+        (its Beta on) is chosen, one for every other instrument. Runs before a
+        recipe's values are written, so a loaded 0.75 lands as 0.75."""
+        fine = inst == "IO2" and bool(getattr(self, "_i1io_support", False))
+        want = 2 if fine else 1
+        for name in self._I1IO_FINE_BOXES:
+            box = getattr(self, name, None)
+            if box is not None and box.decimals() != want:
+                box.setDecimals(want)
+
     def _turn_on_leaving_i1io(self) -> "tuple[str, str] | None":
         """Turn a lying custom size of the i1iO being left, and return
         ``(paper, line)`` for the size and its "Turned to" line (also when it
@@ -6409,6 +6443,7 @@ class LayoutOptionsPanel(QWidget):
         entering_i1io = (inst == "IO2" and getattr(self, "_i1io_support", False)
                          and getattr(self, "_i1io_saved", None) is None)
         self._sync_instrument_widgets(inst)
+        self._sync_i1io_mm_decimals(inst)
         if entering_fd9 and not was_loading:
             # A recipe being loaded brings its own sizes; a person choosing
             # the FD-9 gets the FD-9's (H1).
@@ -7585,7 +7620,49 @@ class LayoutOptionsPanel(QWidget):
     def _check_margin_room(self) -> None:
         self._margin_room = self._margin_room_problem()
         self._barbieri_caps = self._barbieri_cap_flags()
+        self._i1io_run_edge = self._i1io_run_edge_flags()
         self._update_clip_margin_conflict()
+
+    def _i1io_run_edge_flags(self) -> "dict[str, str]":
+        """The i1iO's "Left" and "Right" boxes that leave less than the blank
+        run of a strip plus RUN_EDGE_MM, with the reason (P6, Knut's test of
+        4.3.91, K8: only a window after an 8 s Generate said so). Said on the
+        box as you type, as the other margins that cannot work are, never
+        under "Measured from Preview" (which is about the chart generated,
+        Knut's ruling of 2026-09-15). Only a chart of rectangular patches of
+        today's margin rule laid out landscape: a honeycomb has no runs, and
+        an older save keeps its floor. Nothing is changed or refused here;
+        Generate decides, as before. Empty for every other instrument and
+        with the i1iO Beta off."""
+        if not getattr(self, "_i1io_support", False):
+            return {}
+        try:
+            if self.instr is None or self.instr.currentData() != "IO2":
+                return {}
+            if not self._i1io_margins_free():
+                return {}
+            r = self.get_recipe()
+            if str(getattr(r, "strip_label_side", "top") or "top") != "left":
+                return {}
+            from workflow.i1io.chart import hex_of
+            if hex_of(r.build_kwargs()):
+                return {}
+            from workflow import measurement_messages as _mm
+            from workflow.i1io import table_facts as F
+            run, edge = float(F.RUN_MM.value), float(F.RUN_EDGE_MM.value)
+            need = run + edge
+        except Exception:      # noqa: BLE001 - a notice, never a blocker
+            return {}
+        out: dict = {}
+        for k, box_name in (("l", tr("Left")), ("r", tr("Right"))):
+            v = float(self.margins[k].value())
+            if v < need - 1e-6:
+                out[k] = tr(_mm._I1IO_RUN_EDGE_LIVE).format(
+                    box=box_name, mm=decimal_text(f"{v:.1f}"),
+                    run=decimal_text(f"{run:.1f}"),
+                    edge=decimal_text(f"{edge:.1f}"),
+                    need=decimal_text(f"{need:.1f}"))
+        return out
 
     def _barbieri_cap_flags(self) -> "dict[str, str]":
         """The margin boxes a Barbieri chart builds wider than they say,
@@ -7652,6 +7729,12 @@ class LayoutOptionsPanel(QWidget):
         for k, text in caps.items():
             # the Barbieri's 99 across and down widen these edges in the
             # build: said on the box itself (F5); never on a greyed box
+            box = margins.get(k)
+            if box is not None and box.isEnabled():
+                self._set_field_conflict(box, text)
+        for k, text in (getattr(self, "_i1io_run_edge", None) or {}).items():
+            # the i1iO's blank runs need this much paper (P6): said on the
+            # box itself while it is typed; never on a greyed box
             box = margins.get(k)
             if box is not None and box.isEnabled():
                 self._set_field_conflict(box, text)
@@ -7984,14 +8067,14 @@ class LayoutOptionsPanel(QWidget):
             "and the grid decide the strips.")
 
     def _sync_hex_flat_top_visibility(self) -> None:
-        """Show the turn only on a CR30 honeycomb.
+        """Show the turn only on a CR30 or SpectroScan honeycomb.
 
         `_area_is_hexagonal()` alone is NOT the test: it ends in
-        `instruments.hex_capable(inst)`, which is True for the SpectroScan, and
-        Basti ruled the turn is CR30-only (2026-09-09, answer 2: *"in this case
-        no for the spectrosscan"*). Naming the instrument here is the third of
-        the three gates that all name it; the others are in `_build_base` and in
-        `area_fit.derive_area_patch_size`.
+        `instruments.hex_capable(inst)`. The turn is offered on the instruments
+        of `instruments.TURNABLE_HEX`: the CR30 (Basti, 2026-09-09) and, since
+        his ruling of 2026-12-05 (replacing his "no for the spectrosscan" of
+        2026-09-09), the SpectroScan. The same list gates `_build_base`,
+        `area_fit.derive_area_patch_size` and `hex_support.recipe_is_flat_top`.
         """
         cb = getattr(self, "hex_flat_top_cb", None)
         if cb is None:
@@ -7999,7 +8082,8 @@ class LayoutOptionsPanel(QWidget):
         inst = ""
         if getattr(self, "instr", None) is not None:
             inst = str(self.instr.currentData() or "")
-        shown = self._area_is_hexagonal() and inst == "CR30"
+        from workflow.layout_engine.instruments import TURNABLE_HEX
+        shown = self._area_is_hexagonal() and inst in TURNABLE_HEX
         cb.setVisible(shown)
         info = getattr(self, "hex_flat_top_info", None)
         if info is not None:
@@ -8039,7 +8123,8 @@ class LayoutOptionsPanel(QWidget):
         # dialog, and there the last recipe loaded is the honest answer.
         inst = ((self.instr.currentData() if getattr(self, "instr", None)
                  is not None else getattr(self, "_inst", "i1")) or "i1")
-        return self._area_is_hexagonal() and str(inst) == "CR30"
+        from workflow.layout_engine.instruments import TURNABLE_HEX
+        return self._area_is_hexagonal() and str(inst) in TURNABLE_HEX
 
     def _area_is_hexagonal(self) -> bool:
         """Whether the chart on screen is a honeycomb.

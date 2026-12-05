@@ -1386,6 +1386,7 @@ INSTRUMENT_GROUP_LABELS: dict[str, str] = {
     "i1Pro": INSTRUMENT_LABELS["i1"],
     "i1Pro 3 Plus": INSTRUMENT_LABELS["p3"],
     "CR30": INSTRUMENT_LABELS["CR30"],
+    "i1iO": INSTRUMENT_LABELS["IO2"],
 }
 
 
@@ -2185,6 +2186,154 @@ def _cr30_preset(slug: str, name: str, paper: str, cols: int, rows: int,
     )
 
 
+# --- The i1iO table's hexagon family (Knut, 2026-12-05; Basti's ruling Q6) ---
+# Knut's three hexagon charts for the X-Rite i1iO 2 table (a Beta), read patch
+# by patch: A4, 5.5 mm hexagons, "Prioritise chart area", spacer 1.0 mm. Made
+# built-ins in 4.3.93 at Basti's ruling of 2026-12-05 (Q6 of Knut's test of
+# 4.3.91), with the Sheet text emptied as Knut asked ("Please remove the text
+# in this field for all the attached presets before adding them to ChromIQ as
+# built-in"), his test clip text cleared and the stray
+# `area_first_hides_patch_controls` key left out. Not his rectangular ones:
+# "the rectangular charts are for strip reading and need minimum 7,5mm patch
+# width for i1Pro2 ... so I guess those should not be added as built-in".
+# SHOWN ONLY WHILE THE i1iO BETA IS ON (`_BuiltinGroups`); with it off the
+# lists, the certificates and every other preset are as in 4.3.92.
+#: The group, and the token in the dropdown row and the sheet's "Chart layout"
+#: stamp ("i1iO-A4-1850p-..."), as "CR30" is the CR30's; the heading is the
+#: Instrument field's own words (`INSTRUMENT_GROUP_LABELS`).
+_I1IO_GROUP = "i1iO"
+_I1IO_DIR = "assets/charts/knut/rgb/i1io"
+
+# The 1850-patch chart's recipe, as he exported it but for the three changes
+# above; the other two differ only where `_i1io_hex_preset` says.
+_I1IO_HEX_BASE: dict = {
+    'align_explicit': False,
+    'area_cols': 24,
+    'area_method': 'by_width',
+    'area_min_patch_mm': 5.5,
+    'area_ratio': 1.0,
+    'area_rows': 27,
+    'avoid_dark_light_neighbours': False,
+    'bit16': True,
+    'border': 6.0,
+    'chart_text': '',
+    'chart_text_align': 'available',
+    'chart_text_bold': True,
+    'chart_text_font': 'Inter',
+    'chart_text_italic': False,
+    'chart_text_size_mm': 0.0,
+    'clip_border': True,
+    'clip_border_free_space': True,
+    'clip_border_width_mm': 24.0,
+    'clip_content_mode': 'notes',
+    'clip_content_when_on': 'notes',
+    'clip_flip_180': False,
+    'clip_image_offset_x_mm': 0.0,
+    'clip_image_offset_y_mm': 0.0,
+    'clip_image_path': '',
+    'clip_image_rotation': 90,
+    'clip_image_scale': 25.0,
+    'clip_side': 'top',
+    'clip_text': '',
+    'clip_text_font': 'Inter',
+    'clip_text_rule': 1,
+    'clip_text_size_mm': 0.0,
+    'cm_density': 1,
+    'cm_stagger': False,
+    'compression': 'lzw',
+    'dpi': 200,
+    'edge_spacers': False,
+    'export_pdf': False,
+    'helper_marker_edge_mm': 2.0,
+    'helper_marker_len_mm': 2.0,
+    'helper_marker_per_patch': 2,
+    'helper_markers': False,
+    'helper_markers_sides': True,
+    'helper_markers_top_bottom': True,
+    'hflag': False,
+    'i1io_align': 'center',
+    'i1io_clip_border': True,
+    'i1io_field_frame': 1,
+    'i1io_hex': True,
+    'i1io_limits': 2,
+    'i1io_rules': 2,
+    'indicator_align': 'right',
+    'indicator_bold': False,
+    'indicator_font': 'JetBrains Mono',
+    'indicator_italic': False,
+    'indicator_rotation': 0,
+    'indicator_size_mm': 2.82,
+    'instrument': 'IO2',
+    'inter_patch_mm': 0.0,
+    'label_style_explicit': True,
+    'layout_explicit': True,
+    'layout_mode': 'area_first',
+    'margin_bottom': 6.0,
+    'margin_left': 8.0,
+    'margin_right': 6.0,
+    'margin_top': 25.0,
+    'margins_explicit': False,
+    'max_strip_mm': 0.0,
+    'nolimit': False,
+    'offset_x_mm': 0.0,
+    'offset_y_mm': 0.0,
+    'paper': 'A4',
+    'patch_area_align': 'center',
+    'patch_h_mm': 5.5,
+    'patch_pattern': '0-9,@-9,@-9;1-999',
+    'patch_w_mm': 5.5,
+    'pscale': 0.95,
+    'randomize': True,
+    'seed': None,
+    'seed_fixed': None,
+    'show_row_indicators': None,
+    'show_strip_indicators': True,
+    'spacer_mode': 'colored',
+    'spacer_on': True,
+    'spacer_overrides': {},
+    'spacer_palette': [],
+    'spacer_width_mm': 1.0,
+    'sscale': 0.75,
+    'stamp_command': False,
+    'strip_gap_mm': 0.0,
+    'strip_indicator_gap_mm': 0.0,
+    'strip_label_offset_mm': 0.0,
+    'strip_label_side': 'left',
+    'strip_pattern': 'A-Z, A-Z',
+    'text_edge_clip_mm': 4.0,
+    'text_edge_mm': 4.0,
+    'text_edge_top_mm': 4.0,
+    'underline_gap_mm': 1.0,
+    'underline_mode': 'off',
+    'underline_thickness_mm': 1.0,
+    'use_instrument_margins': False,
+}
+
+
+
+def _i1io_hex_preset(slug: str, name: str, patches: int, pages: int,
+                     white: int, black: int, *,
+                     clip_border: bool = True) -> "_Ti1Preset":
+    """One chart of Knut's i1iO hexagon family (see `_I1IO_HEX_BASE`). Without
+    a clip border ("Maximised - No Clip-border") the top margin is his 8 mm
+    and the clip border's content is off, as his 1872-patch export has it."""
+    recipe = dict(_I1IO_HEX_BASE)
+    if not clip_border:
+        recipe.update(margin_top=8.0, clip_content_mode="off")
+        recipe.pop("i1io_clip_border", None)
+    return _Ti1Preset(
+        slug, name, "IO2", "A4",
+        1.0,        # printtarg -a: unused, the engine lays this family out
+        6,          # printtarg -m: likewise unused (margins live in the recipe)
+        pages,
+        ti1_asset=f"{_I1IO_DIR}/{slug}/chart.ti1",
+        patches=patches, white=white, black=black,
+        tiff_16bit=True, suffix="",
+        group=_I1IO_GROUP,
+        layout_recipe=recipe,
+    )
+
+
 # Named printtarg page sizes in mm (only those the presets use); custom sizes are
 # given as "WxH" and parsed directly. Used to order the presets by paper size.
 _PAPER_MM = {
@@ -2230,6 +2379,24 @@ def _paper_source(instr: str, paper: str, model: str = "") -> dict:
     if instr == "XRISIS" and model:
         out["isis_model"] = model
     return out
+
+
+def _i1io_name_orientation(instr: str, paper: str, orient: str) -> str:
+    """The orientation word of a suggested name: *orient* for every chart but
+    an i1iO table chart (its Beta on), which is landscape on the table
+    (`data.patch_db.i1io_orientation_word`, P3 of Knut's test of 4.3.91)."""
+    if instr != "IO2":
+        return orient
+    try:
+        from workflow.i1io.support import i1io_enabled
+        if not i1io_enabled():
+            return orient
+        from data.patch_db import i1io_orientation_word
+        from workflow.layout_engine import papers
+        w, h = papers.dimensions_mm(paper)
+        return i1io_orientation_word(float(w), float(h))
+    except Exception:  # noqa: BLE001 - a name suggestion never breaks
+        return orient
 
 
 def _screen_model(tab, instr) -> str:
@@ -3186,6 +3353,21 @@ KNUT_PRESETS: list[_Ti1Preset] = [
     _p3_preset("p3_a3_2016p_6pages_portrait_w16_0mm",
                "A3-2016p-6pages-Portrait-w16.0mm-11x11x11-Corner Emphasis-Plus",
                "A3", 16, 21, 2016, 6, 2, 2),
+
+    # --- i1iO hexagon family (Knut, 2026-12-05; Basti's ruling Q6) --------
+    # Shown only while the i1iO Beta is on (`_BuiltinGroups`).
+    _i1io_hex_preset(
+        "i1io_a4_1850p_1page_landscape_w5_5mm_hexagonal_uniform_11x11x11_corner_emphasis_with_clip_border",
+        "A4-1850p-1page-Landscape-w5.5mm-Hexagonal-Uniform 11x11x11-Corner Emphasis-With Clip-border",
+        1850, 1, 1, 1),
+    _i1io_hex_preset(
+        "i1io_a4_1872p_1page_landscape_w5_5mm_hexagonal_uniform_11x11x11_corner_emphasis_maximised_no_clip_border",
+        "A4-1872p-1page-Landscape-w5.5mm-Hexagonal-Uniform 11x11x11-Corner Emphasis-Maximised-No Clip-border",
+        1872, 1, 1, 1, clip_border=False),
+    _i1io_hex_preset(
+        "i1io_a4_3700p_2pages_landscape_w5_5mm_hexagonal_uniform_14x14x14_edge_and_corner_emphasis_with_clip_border",
+        "A4-3700p-2pages-Landscape-w5.5mm-Hexagonal-Uniform 14x14x14-Edge and Corner Emphasis-With Clip-border",
+        3700, 2, 1, 1),
 ]
 KNUT_PRESETS_BY_KEY: dict[str, _Ti1Preset] = {p.key: p for p in KNUT_PRESETS}
 KNUT_PRESET_KEYS = frozenset(KNUT_PRESETS_BY_KEY)
@@ -4002,8 +4184,8 @@ _KNUT_GROUP_ENTRIES = {
     grp: [(p.combo_label, p.overlay_label, p.key)
           for p in sorted((q for q in KNUT_PRESETS if q.file_group == grp),
                           key=lambda q, _g=grp: _preset_sort_key(q, _g))]
-    for grp in ("ColorMunki", "i1Pro", _P3_GROUP, _CR30_GROUP, "Scanner",
-                "Red River Paper")
+    for grp in ("ColorMunki", "i1Pro", _P3_GROUP, _CR30_GROUP, _I1IO_GROUP,
+                "Scanner", "Red River Paper")
 }
 
 
@@ -4011,7 +4193,24 @@ def _group_heading(group: str) -> str:
     """The heading shown for a group — the Instrument field's own name for that
     device, or the family's own name when the group is not one instrument."""
     return INSTRUMENT_GROUP_LABELS.get(group, group)
-BUILTIN_PRESET_GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = [
+class _BuiltinGroups(list):
+    """The built-in groups, WALKED WITHOUT A BETA'S GROUP WHILE THAT BETA IS
+    OFF: the i1iO hexagon family (Basti's ruling Q6 of 2026-12-05) is listed
+    only while "X-Rite i1iO support" is on, so with it off every list built
+    from this one (the dropdown, the overlay, the gear window, "Compare with
+    profile", the certificates) is the one 4.3.92 had. Sorting and indexing
+    see every group; walking it asks the Beta each time."""
+
+    def __iter__(self):
+        for heading, entries in list.__iter__(self):
+            if heading == _group_heading(_I1IO_GROUP):
+                from workflow.i1io.support import i1io_enabled
+                if not i1io_enabled():
+                    continue
+            yield heading, entries
+
+
+BUILTIN_PRESET_GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = _BuiltinGroups([
     (_group_heading("ColorMunki"), [
         *_KNUT_GROUP_ENTRIES["ColorMunki"],
     ]),
@@ -4033,6 +4232,11 @@ BUILTIN_PRESET_GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = [
     (_group_heading(_CR30_GROUP), [
         *_KNUT_GROUP_ENTRIES[_CR30_GROUP],
     ]),
+    # i1iO hexagon family (Basti's ruling Q6, 2026-12-05): only while the
+    # i1iO Beta is on (`_BuiltinGroups`)
+    (_group_heading(_I1IO_GROUP), [
+        *_KNUT_GROUP_ENTRIES[_I1IO_GROUP],
+    ]),
     # Scanner family (#100): engine-built charts for flatbed-scanner printer
     # profiling — its own group, since no spectrophotometer is involved.
     (_group_heading("Scanner"), [
@@ -4043,7 +4247,7 @@ BUILTIN_PRESET_GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = [
     (_group_heading("Red River Paper"), [
         *_KNUT_GROUP_ENTRIES["Red River Paper"],
     ]),
-]
+])
 
 
 def fd9_instrument_bullet() -> str:
@@ -14576,7 +14780,12 @@ class TabChart(QWidget):
                                      paper_filter: "bool | None" = None) -> None:
         from core.curated_presets import (
             PAPER_FILTER_KEY, paper_filter_on, store_choices)
-        store_choices(self._settings, ticked, BUILTIN_PRESET_KEYS)
+        # ONLY THE PRESETS THE WINDOW LISTED: a group hidden while its Beta
+        # is off (the i1iO's) was not in the window, so it was not unticked
+        # either; storing "not shown" for it would hide it once the Beta is on
+        listed = {k for _h, entries in BUILTIN_PRESET_GROUPS
+                  for _c, _o, k in entries}
+        store_choices(self._settings, ticked, listed)
         if paper_filter is not None \
                 and bool(paper_filter) != paper_filter_on(self._settings):
             self._settings.set(PAPER_FILTER_KEY, bool(paper_filter))
@@ -16393,6 +16602,7 @@ class TabChart(QWidget):
                 pages = _pap.sheets_of(actual, _paper_source(
                     str(instr), str(paper), _screen_model(self, instr)))
         base_paper, orient = self._paper_name_and_orientation(str(paper))
+        orient = _i1io_name_orientation(str(instr), str(paper), orient)
         parts = [instr_lbl.get(str(instr), str(instr)), base_paper]
         if patches:
             parts.append(f"{patches}p")
@@ -28217,6 +28427,11 @@ class TabChart(QWidget):
                 row = i1io_row_upright(i1io_limits_row(
                     self._settings.get_margin_thresholds()))
                 out = box_margins_mm(kw, row)
+                # WHICH ROW (P4, Knut's test of 4.3.91, K2/K4): the warning
+                # names it, the hexagonal one for a honeycomb
+                from workflow.i1io.chart import hex_clear_of
+                self._i1io_min_source = ("hexrow" if hex_clear_of(kw)
+                                         else "row")
                 # LEFT: WHERE THE LETTERS START AT "SIDES" (the coordinator
                 # for Knut, 2026-12-03, point 6): the letters hang next to the
                 # strips, so the Left margin that puts their ink exactly at
@@ -28350,7 +28565,18 @@ class TabChart(QWidget):
         # the rows' run-in), never against the i1Pro's clip and leader. Off,
         # it is judged as an unknown instrument is, against the i1Pro's.
         from workflow.i1io.support import i1io_enabled, is_i1io_code
-        if is_i1io_code(instr_flag) and i1io_enabled():
+        # "USE INSTRUMENT MARGINS" OFF: JUDGED LIKE EVERY OTHER INSTRUMENT
+        # (Basti's ruling of 2026-12-05, Q2 of Knut's test of 4.3.91, which
+        # replaces his ruling of 2026-12-01): only against the margins the
+        # chart was laid out to, never against the i1iO's Instrument Limits
+        # rows; the table's own rules (the runs, the brackets) stay with the
+        # sheet's check at Generate
+        # (a chart of the redesign, landscape, whose margins are named as the
+        # preview shows them; an older save is judged as it was)
+        _i1io_own = ((thresholds or {}).get("source") == "chart"
+                     and is_i1io_code(instr_flag) and i1io_enabled()
+                     and self._chart_is_landscape())
+        if is_i1io_code(instr_flag) and i1io_enabled() and not _i1io_own:
             from workflow.i1io.table_facts import margins_mm
             # …with or without aiming marks, as the chart records
             _crosses = True
@@ -28363,6 +28589,7 @@ class TabChart(QWidget):
             _t, _r, _b, _l = margins_mm(brackets=_crosses)
             # …and with the chart's own clip border and labels (review F7)
             self._i1io_left_min_is_letters = False
+            self._i1io_min_source = None
             _t, _r, _b, _l = self._i1io_chart_minimums(
                 _crosses, (_t, _r, _b, _l))
             # "source": structural, never translated (the inspector names
@@ -28374,6 +28601,14 @@ class TabChart(QWidget):
                 from workflow.margin_inspector import landscape_thresholds
                 thresholds = landscape_thresholds(thresholds)
             thresholds["source"] = "i1io"
+            # WHERE EACH NUMBER COMES FROM (P4, Knut's test of 4.3.91, K2/K4):
+            # structural codes, worded by the inspector; only a landscape
+            # chart's edges are the row's own
+            _src = getattr(self, "_i1io_min_source", None)
+            if _src and self._chart_is_landscape():
+                thresholds["why"] = {k: _src for k in ("T", "R", "B", "L")}
+                if getattr(self, "_i1io_left_min_is_letters", False):
+                    thresholds["why"]["L"] = "letters"
             if (getattr(self, "_i1io_left_min_is_letters", False)
                     and self._chart_is_landscape()):
                 # WHY LEFT'S MIN IS NOT THE PREFERENCES ROW (Knut's pass of
@@ -29512,14 +29747,19 @@ class TabChart(QWidget):
             need = None
         if (need is not None and need[1] > 0.05
                 and float(r.margin_top) < need[2] - 1e-9):
-            out.append(tr(
-                "⚠ The patches start {need:.1f} mm from the top edge, not at "
-                "the {top:.1f} mm under “Top”: the clip border ({cw:.1f} mm) and "
-                "the {gap:.1f} mm its corner brackets keep from it come first. "
-                "Make “Top” under “Margins (mm)” {need:.1f} mm or more to see "
-                "that number in the box.").format(
+            # INFORMATION, NOT A WARNING (P5, Knut's test of 4.3.91, K10):
+            # the chart is laid out right; shown under the verdict without a
+            # warning sign and never counted (`InfoNote`)
+            from ui.margin_inspector_panel import InfoNote
+            out.append(InfoNote(tr(
+                "The patches start {need:.1f} mm from the top edge, not at "
+                "the {top:.1f} mm under “Top”: the clip border ({cw:.1f} mm) "
+                "and the {gap:.1f} mm its corner brackets keep from it come "
+                "first. That is how this chart is laid out, and nothing needs "
+                "to change. If you would like the box to show that number, "
+                "make “Top” under “Margins (mm)” {need:.1f} mm or more.").format(
                     need=need[2], top=float(r.margin_top), cw=need[0],
-                    gap=need[1]))
+                    gap=need[1])))
         return list(out), list(out)
 
     def _engine_text_notes(self, report=None) -> "tuple[list[str], list[str]]":

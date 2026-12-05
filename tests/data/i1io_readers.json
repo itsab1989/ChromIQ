@@ -242,6 +242,11 @@
     "calls": 1,
     "is": "sheet",
     "XRISIS": "sheet"
+   },
+   "_i1io_name_orientation: dimensions_mm": {
+    "calls": 1,
+    "is": "sheet",
+    "XRISIS": "sheet"
    }
   },
   "workflow/chart_creator.py": {

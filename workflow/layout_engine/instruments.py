@@ -479,6 +479,14 @@ def reads_along_strips(geom) -> bool:
     return str(getattr(geom, "key", "") or "") not in READ_PATCH_BY_PATCH
 
 
+#: THE INSTRUMENTS WHOSE HONEYCOMB MAY BE TURNED ("Straight strips"): the
+#: CR30 (Basti, 2026-09-09) and, since his ruling of 2026-12-05, the
+#: SpectroScan. One list for the builder, `area_fit`, `hex_support` and the
+#: layout panel, so the gates can never disagree. A recipe's `hex_flat_top`
+#: on any other instrument changes nothing.
+TURNABLE_HEX = ("CR30", "SS")
+
+
 def hex_capable(key: str) -> bool:
     """Whether *key* can be laid out with hexagonal patches.
 
@@ -1318,7 +1326,19 @@ def _build_base(
 
     # ---- GretagMacbeth SpectroScan (flatbed) ---------------------------
     if key == "SS":
-        if hflag:                             # hexagon patches
+        pwid = pscale * 7.0
+        if hflag and hex_flat_top:
+            # STRAIGHT STRIPS (Basti's ruling of 2026-12-05, replacing his
+            # "no for the spectroscan" of 2026-09-09): the SAME hexagon turned
+            # 30 degrees, exactly as the CR30's branch below turns its own. The
+            # slot transposes: across the flats (7 mm) moves to the vertical,
+            # the point-to-point width to the horizontal; apex and stagger
+            # reserves swap axes with it. Nothing is stretched.
+            plen = pscale * 7.0
+            pwid = pscale * math.sqrt(0.75) * 7.0
+            hxew = pwid / 6.0             # apex, now sideways
+            hxeh = plen / 4.0             # stagger, now up and down
+        elif hflag:                           # hexagon patches
             plen = pscale * math.sqrt(0.75) * 7.0
             hxeh = (1.0 / 6.0) * plen
             hxew = pscale * 0.25 * 7.0
@@ -1327,7 +1347,7 @@ def _build_base(
             hxeh = hxew = 0.0
         extra = (("HEXAGON_PATCHES", "True"),) if hflag else ()
         return Geom(
-            key=key, plen=plen, pspa=0.0, tspa=0.0, pwid=pscale * 7.0, rrsp=pscale * 7.0,
+            key=key, plen=plen, pspa=0.0, tspa=0.0, pwid=pwid, rrsp=pwid,
             lspa=border + 7.0, lcar=0.0, txhisl=5.0, pglth=5.0,
             border=border, lbord=_band, hxeh=hxeh, hxew=hxew, clwi=0.0, rlwi=ROW_LABEL_BAND_MM,
             mxpprow=MAXPPROW, mxrowl=MAXROWLEN, rpstrip=999, nextrap=0,
@@ -1335,6 +1355,8 @@ def _build_base(
             padlrow=False, target_name=name,
             has_clip_border=_band > 0, extra_keywords=extra,
             hexagonal=bool(hflag),
+            # as the CR30's: inert unless the honeycomb is on
+            hex_flat_top=bool(hflag and hex_flat_top),
         )
 
     # ---- ChnSpec CR30 (hand-placed spot colorimeter) --------------------

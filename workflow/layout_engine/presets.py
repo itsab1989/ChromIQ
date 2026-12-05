@@ -176,6 +176,14 @@ def recipe_types_are_right(recipe: dict) -> bool:
     return True
 
 
+#: A SPECTROSCAN HONEYCOMB TURNED ON PURPOSE (Basti's ruling of 2026-12-05).
+#: `hex_flat_top` rides in the recipe and is never unticked when the box is
+#: hidden, so a recipe saved on a SpectroScan before 4.3.93 may carry a True
+#: left over from a CR30, which that ChromIQ ignored. Only a recipe this key
+#: marks is turned; every older SpectroScan save loads, and builds, as it did.
+SS_TURN_KEY = "ss_hex_turned"
+
+
 def build_kwargs_as_built(recipe, chart=None) -> dict:
     """The engine kwargs a chart was BUILT with, for the helpers that describe a
     sheet already made (B8-1570): the edge-spacer width behind "Show only
@@ -759,6 +767,8 @@ class LayoutRecipe:
             if self.instrument != "B100XY" or d.get(_f) == _dflt:
                 d.pop(_f, None)
         d[HIDES_PATCH_CONTROLS_KEY] = True      # B8-1570; not a field
+        if self.instrument == "SS" and self.hex_flat_top and self.hflag:
+            d[SS_TURN_KEY] = True               # not a field (see the key)
         # Left out at 0, so a recipe that does not move its labels sideways
         # writes exactly the dict it wrote before the field existed (see the
         # field's comment).
@@ -817,6 +827,8 @@ class LayoutRecipe:
             kw["page_size"] = clean_page_size(kw.get("page_size"))
             unit = str(kw.get("tiff_res_unit") or "cm")
             kw["tiff_res_unit"] = unit if unit in RES_UNITS else "cm"
+        if kw.get("instrument") == "SS" and not d.get(SS_TURN_KEY):
+            kw["hex_flat_top"] = False          # an older save (`SS_TURN_KEY`)
         return cls(**kw)
 
     @classmethod
@@ -981,6 +993,9 @@ class LayoutRecipe:
             r.page_size = clean_page_size(d.get("page_size"))
             unit = str(d.get("tiff_res_unit") or "cm")
             r.tiff_res_unit = unit if unit in RES_UNITS else "cm"
+        if r.instrument == "SS":
+            # build kwargs are stored only by charts older than the turn
+            r.hex_flat_top = False
         return r
 
     @classmethod

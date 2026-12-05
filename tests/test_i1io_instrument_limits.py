@@ -77,21 +77,27 @@ def _papers():
 
 # ---- the row and the formula ------------------------------------------------------------
 
-def test_the_rows_built_in_values_are_a_default_charts_margins():
+def test_the_rows_built_in_values_are_knuts():
+    """Basti's ruling of 2026-12-05 (Q5 of Knut's test of 4.3.91): the two rows
+    carry Knut's values. Square patches: Top 10, Right 12 (the table's run plus
+    the 2 mm beyond it), Bottom 7.5, Left 21. Hexagons: Top 8, Right 6, Bottom 6,
+    Left 8. Until 4.3.92 they were the default chart's floors (16/12/15/21 and
+    16/6/6/12), which an old save's formula still measures from."""
     from workflow.i1io import chart as C, table_facts as F
-    assert C.base_margins_mm() == (12.0, 15.0, 21.0, 16.0) == tuple(F.margins_mm())
+    assert C.base_margins_mm() == (12.0, 7.5, 21.0, 10.0)
+    assert tuple(F.margins_mm()) == (12.0, 15.0, 21.0, 16.0)      # the floors, unchanged
     from core.settings import i1io_limits_row
     row = i1io_limits_row({})
     # the row names the edges as the landscape chart shows them (the redesign)
-    assert (row["T"], row["R"], row["B"], row["L"]) == (16.0, 12.0, 15.0, 21.0)
-    assert C.base_margins_landscape_mm() == (16.0, 12.0, 15.0, 21.0)
+    assert (row["T"], row["R"], row["B"], row["L"]) == (10.0, 12.0, 7.5, 21.0)
+    assert C.base_margins_landscape_mm() == (10.0, 12.0, 7.5, 21.0)
     from core.settings import i1io_row_upright
     up = i1io_row_upright(row)
-    assert {k: up[k] for k in "TRBL"} == {"T": 12.0, "R": 15.0, "B": 21.0, "L": 16.0}
-    # …and the row for honeycomb charts (Knut's check of 4.3.90, point 9): read
+    assert {k: up[k] for k in "TRBL"} == {"T": 12.0, "R": 7.5, "B": 21.0, "L": 10.0}
+    # ...and the row for honeycomb charts (Knut's check of 4.3.90, point 9): read
     # patch by patch, no blank paper before and after the strips
     assert (row["hex"]["T"], row["hex"]["R"], row["hex"]["B"], row["hex"]["L"]) == \
-        C.base_margins_hex_landscape_mm() == (16.0, 6.0, 6.0, 12.0)
+        C.base_margins_hex_landscape_mm() == (8.0, 6.0, 6.0, 8.0)
 
 
 @pytest.mark.parametrize("paper", _papers())

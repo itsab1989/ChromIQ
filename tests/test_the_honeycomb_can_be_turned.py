@@ -230,7 +230,7 @@ def test_the_comb_that_survives_is_the_one_that_lands(flat_top):
 # ---------------------------------------------------------------------------
 # the four regression shapes
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("key", ["SS", "CM", "i1", "p3", "41", "51"])
+@pytest.mark.parametrize("key", ["CM", "i1", "p3", "41", "51"])
 @pytest.mark.parametrize("hflag", [False, True])
 def test_the_turn_cannot_reach_any_other_chart(key, hflag):
     """`ca0f639c`, AND IT IS NOT HYPOTHETICAL. Hiding must never untick, so a
@@ -257,10 +257,47 @@ def test_the_turn_is_inert_on_a_rectangular_cr30():
     assert I.build("CR30", hflag=False, hex_flat_top=True).hex_flat_top is False
 
 
-def test_only_the_cr30_honeycomb_carries_it():
-    assert I.build("CR30", hflag=True, hex_flat_top=True).hex_flat_top is True
-    for key in ("SS", "CM", "i1"):
+def test_only_the_cr30_and_spectroscan_honeycombs_carry_it():
+    """The SpectroScan joined the CR30 on Basti's ruling of 2026-12-05."""
+    assert I.TURNABLE_HEX == ("CR30", "SS")
+    for key in I.TURNABLE_HEX:
+        assert I.build(key, hflag=True, hex_flat_top=True).hex_flat_top is True
+        assert I.build(key, hflag=False, hex_flat_top=True).hex_flat_top is False
+    for key in ("CM", "i1"):
         assert I.build(key, hflag=True, hex_flat_top=True).hex_flat_top is False
+
+
+def test_a_spectroscan_save_from_before_the_ruling_stays_unturned():
+    """`ca0f639c` one level up, for the SpectroScan: a tick left over from a
+    CR30 in a SpectroScan recipe saved before 4.3.93 was ignored by that
+    ChromIQ, so it is ignored now too. Only a recipe this version marked
+    (`presets.SS_TURN_KEY`) is turned, and it round-trips."""
+    from workflow.layout_engine.presets import SS_TURN_KEY
+    old = {"instrument": "SS", "paper": "A4", "hflag": True,
+           "hex_flat_top": True}
+    assert LayoutRecipe.from_dict(old).hex_flat_top is False
+    new = LayoutRecipe(instrument="SS", paper="A4", hflag=True,
+                       hex_flat_top=True)
+    d = new.to_dict()
+    assert d[SS_TURN_KEY] is True
+    assert LayoutRecipe.from_dict(d).hex_flat_top is True
+    # the default SpectroScan recipe writes exactly what it wrote before
+    assert SS_TURN_KEY not in LayoutRecipe(instrument="SS", paper="A4",
+                                           hflag=True).to_dict()
+
+
+def test_a_turned_spectroscan_strip_is_straight_and_reads_in_order():
+    """P8: the .ti2 order (STRIP_THEN_PATCH) walks down one straight strip,
+    then the next, which is half a patch further down."""
+    g, lay, rects = _rects(True, key="SS")
+    steps = lay.steps_in_pass
+    assert len({r["x"] for r in rects[:steps]}) == 1
+    assert [r["loc"] for r in rects[:2]] == ["A1", "A2"]
+    assert rects[steps]["loc"] == "B1"
+    assert all(rects[i + 1]["y"] > rects[i]["y"] for i in range(steps - 1))
+    assert rects[steps]["x"] > rects[0]["x"]
+    assert abs(rects[steps]["y"] - rects[0]["y"]) == pytest.approx(
+        round(rects[0]["h"] / 4) * 2, abs=2)
 
 
 def test_the_key_is_in_the_capacity_chokepoint():
@@ -467,6 +504,7 @@ def test_a_row_number_sits_on_the_patch_it_names():
 @pytest.mark.parametrize("key", ["SS", "i1", "CM"])
 @pytest.mark.parametrize("hflag", [True, False])
 def test_the_sidecar_flag_is_resolved_and_not_read_raw(key, hflag):
+    # (an SS dict without `presets.SS_TURN_KEY` is a save from before 4.3.93)
     """P7, AND IT IS THE ca0f639c SHAPE ONE LEVEL UP. The Geom is protected by a
     single writer, but the SIDECAR records the recipe, and hiding the control
     must never untick it -- so a tick made on a CR30 is still in the recipe

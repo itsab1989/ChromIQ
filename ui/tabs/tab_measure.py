@@ -2748,7 +2748,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         notion of a selected instrument (`_chart_instrument_code` states the
         rule), and the sheet in the user's hand is what decides.
         """
-        if self._chart_is_cr30():
+        if self._chart_is_cr30() or self._chart_is_turned_ss_hex():
             return True
         cb = self._pbp_cb if mode == "guided" else self._m_pbp_cb
         return bool(cb.isChecked())
@@ -3284,6 +3284,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return                       # called before the UI is built
         snap = self._pbp_lock_snapshot
         cr30 = bool(self._chart_is_cr30())
+        # a SpectroScan honeycomb with straight strips is locked as a CR30's
+        turned_ss = not cr30 and bool(self._chart_is_turned_ss_hex())
+        cr30 = cr30 or turned_ss
         # The i1iO table (Beta) reads one patch at a time too (open point d)
         table = not cr30 and self._table_chart_loaded()
         self._pbp_table_note_table = bool(table)
@@ -3374,6 +3377,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     # a variable is invisible to scripts/i18n_extract.py, so the
                     # string would never reach a catalogue (the same note
                     # _apply_calibration_knobs carries).
+                    if turned_ss:
+                        cb.setToolTip(tr(
+                            "This SpectroScan chart has straight strips of "
+                            "hexagonal patches. The table's own sheet reading "
+                            "expects the standard honeycomb, whose strips "
+                            "zigzag, so it would put the measuring head between "
+                            "two patches here. That is why this chart is read "
+                            "one patch at a time: patch-by-patch is switched on "
+                            "for you and cannot be turned off for this chart. "
+                            "The box is ticked so you can see how the chart is "
+                            "measured.\n\n"
+                            "Load another chart and this option comes back "
+                            "exactly as you had it."))
+                        continue
                     if hexed:
                         cb.setToolTip(tr(
                             "This chart has hexagonal patches, and the i1iO table "
@@ -10486,6 +10503,30 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return False
             return is_cr30(read_target_instrument(chart))
         except Exception:      # noqa: BLE001 — never block a read on this check
+            return False
+
+    def _chart_is_turned_ss_hex(self) -> bool:
+        """A SpectroScan honeycomb with straight strips (Basti's ruling of
+        2026-12-05): read patch by patch only, like a CR30 chart.
+
+        The table's own sheet reading (ArgyllCMS `ss.c`, the XY loop at :789)
+        places every odd patch of a strip half a strip ACROSS, which is where
+        the standard honeycomb puts it. On a turned one the strips are straight
+        and every second STRIP is half a patch further ALONG, so the head
+        would come down between two patches. Read one patch at a time, the
+        order is the chart's own and the preview shows each patch where it is.
+        Keyed on the chart, through `_chart_file_for`, like `_chart_is_cr30`.
+        """
+        from ui.ti2_loader import is_spectroscan, read_target_instrument
+        try:
+            chart = self._chart_file_for(getattr(self, "_ti1_path", None))
+            if not chart or not chart.exists():
+                return False
+            if not is_spectroscan(read_target_instrument(chart)):
+                return False
+            from workflow.hex_support import chart_is_flat_top
+            return bool(chart_is_flat_top(chart))
+        except Exception:      # noqa: BLE001 - never block a read on this check
             return False
 
     def _update_start_tooltip(self) -> None:

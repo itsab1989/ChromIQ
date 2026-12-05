@@ -10382,6 +10382,8 @@ alone.
 
 ### M-I1IO-SHEET-CHECK-PARTS · PROPOSED · an i1iO sheet's own check and its options' warnings, the build's log and Create Chart's "Measured from Preview"
 
+*Added 2026-12-05 (4.3.93, Knut's test of 4.3.91, K8): the line after the refusal of a run near the edge says the same under "Measured from Preview" while "Left" or "Right" is typed, before Generate ({box} the margin box, {mm} its value, {run} the blank run, {edge} the paper beyond it, {need} their sum). Shown in the beta while awaiting approval.*
+
 *New 2026-11-13 (i1iO table Beta, review round 5, nit and item 7). One line each: the refusals that end a build (a cross, a patch or the clip border where it cannot be, a landscape sheet, a sheet outside the table's published reach, a sheet too small for one strip) and the warnings it is built with (runs near the edge, a cross or the clip border; the clip border's content near the patches; a sheet larger than A4 or Letter in one direction but inside the reach; edge spacers; ruler markers along the top and bottom). {w} {h} the sheet, {rx} {ry} the reach, in mm. Review round 6 added two lines: from 21 sheets, under "Measured from Preview" only and never a refusal, the page count ({pages}) and the patches one sheet takes ({per_page}); and, under the custom size boxes and in the log, a custom size typed lying down that the panel turned upright.*
 
 > **The i1iO sheet's own check: the parts of the note**
@@ -10413,6 +10415,7 @@ alone.
 > A patch would lie in the clip border. Make the clip border narrower, or the margin on the clip border's side (Top or Bottom) larger.
 > A strip has too little blank paper before its first or after its last patch. They may not be read whole when the sheet lies a little off. Make the left or right margin larger.
 > The blank paper the arm reads before or after a strip would come closer than {mm} mm to the edge of the sheet, or go past it. The instrument could catch the edge of the paper there (on a cut piece, the cut edge), or the table could not measure the chart at all, so the chart is not made. Make the left or right margin larger.
+> ⚠ “{box}” under “Margins (mm)” is {mm} mm. On a chart of rectangular patches the arm reads {run} mm of blank paper before and after every strip, and {edge} mm of paper must stay beyond that, so the table needs at least {need} mm there. If the patches come that close to the edge, Generate does not make the chart. Make “{box}” {need} mm or more.
 > Some patches lie within {mm} mm of the paper's edge, where many printers print nothing. They may come out short or missing and then be read as the wrong colour. Make the margins larger if your printer leaves an edge.
 > On page {page} the corner brackets around the hexagons would lie within {mm} mm of the paper's edge, where many printers print nothing, so a point you aim at could be missing. Make the margins larger.
 > Margins lower than ChromIQ's own for this chart: top {t}, right {r}, bottom {b}, left {l} mm (ChromIQ's own: {t0}, {r0}, {b0}, {l0} mm). That is allowed; the warnings say what it may cost.

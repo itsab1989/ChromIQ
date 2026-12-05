@@ -9109,8 +9109,28 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             # square sheet Portrait while Create Chart gave it no word at all —
             # two generators, one name, two answers. Knut settled it on
             # 2026-09-11: a square page is "Square". See `orientation_word`.
-            parts.append(orientation_word(w, h))
+            if self._is_i1io_chart():
+                # an i1iO chart lies across the table: landscape (P3, Knut's
+                # test of 4.3.91), as Create Chart names it
+                from data.patch_db import i1io_orientation_word
+                parts.append(i1io_orientation_word(w, h))
+            else:
+                parts.append(orientation_word(w, h))
         return "-".join(parts)
+
+    def _is_i1io_chart(self) -> bool:
+        """Whether the chart in the editor is an i1iO table chart with that
+        Beta on (its engine recipe or its instrument says so)."""
+        try:
+            from workflow.i1io.support import i1io_enabled
+            if not i1io_enabled():
+                return False
+        except Exception:  # noqa: BLE001
+            return False
+        rec = getattr(self, "_engine_recipe", None)
+        if getattr(rec, "instrument", None) == "IO2":
+            return True
+        return getattr(self._spec, "instrument_flag", None) == "IO2"
 
     def _dialog_name_prefix(self) -> str:
         """The locked descriptive prefix for the Save dialogs — the suggested

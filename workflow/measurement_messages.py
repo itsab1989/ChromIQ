@@ -10622,6 +10622,17 @@ _I1IO_RUN_AT_EDGE = ("The blank paper the arm reads before or after a strip woul
                      "instrument could catch the edge of the paper there (on a cut piece, "
                      "the cut edge), or the table could not measure the chart at all, so "
                      "the chart is not made. Make the left or right margin larger.")
+#: ...THE SAME, SAID BEFORE GENERATE (P6, Knut's test of 4.3.91, K8: only a
+#: window after an 8 s Generate said it): under "Measured from Preview" while
+#: "Left" or "Right" of a chart of rectangular patches is below the run and
+#: RUN_EDGE_MM. {box}: Left or Right, as the margin boxes are named; {mm} the
+#: box's value, {run} {edge} {need}: mm
+_I1IO_RUN_EDGE_LIVE = (
+    "\u26a0 \u201c{box}\u201d under \u201cMargins (mm)\u201d is {mm} mm. On a chart of "
+    "rectangular patches the arm reads {run} mm of blank paper before and after every "
+    "strip, and {edge} mm of paper must stay beyond that, so the table needs at least "
+    "{need} mm there. If the patches come that close to the edge, Generate does not "
+    "make the chart. Make \u201c{box}\u201d {need} mm or more.")
 #: ...patches within the printer's edge on a chart without aiming marks: a warning, {mm}
 _I1IO_PATCH_IN_PRINTER_EDGE = ("Some patches lie within {mm} mm of the paper's edge, where "
                                "many printers print nothing. They may come out short or "
@@ -10779,7 +10790,8 @@ M_I1IO_SHEET_CHECK_PARTS = _m(
                _I1IO_THIN_SPACER,
                _I1IO_PATCH_IN_CLIP,
                _I1IO_RUN_NEAR_EDGE,
-               _I1IO_RUN_AT_EDGE, _I1IO_PATCH_IN_PRINTER_EDGE,
+               _I1IO_RUN_AT_EDGE, _I1IO_RUN_EDGE_LIVE,
+               _I1IO_PATCH_IN_PRINTER_EDGE,
                _I1IO_HEX_BRACKET_IN_PRINTER_EDGE, _I1IO_MARGINS_BELOW_OWN,
                _I1IO_OFFSET_FIT,
                _I1IO_RUN_INTO_CLIP,

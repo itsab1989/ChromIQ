@@ -431,6 +431,16 @@ def orientation_word(width: float, height: float) -> str:
     return "Landscape" if width > height else "Portrait"
 
 
+def i1io_orientation_word(width: float, height: float) -> str:
+    """The orientation token for an i1iO table chart (its Beta on): the sheet
+    is laid across the table and the chart is a landscape chart whatever way
+    round the paper code names the sheet, so "Landscape", or "Square" for a
+    page with two equal sides (P3, Knut's test of 4.3.91, point K5: his
+    presets were named "...-Portrait" for charts he sees landscape). Used by
+    both name generators, as `orientation_word` is."""
+    return orientation_word(max(width, height), min(width, height))
+
+
 # printtarg -p argument for each paper key
 PAPER_PRINTTARG_ARG: dict[str, str] = {
     "A2":      "A2",

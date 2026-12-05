@@ -185,9 +185,23 @@ def _cache_key(kw: dict) -> "str | None":
     """
     import json
     try:
-        return json.dumps(kw, sort_keys=True, default=None)
+        return json.dumps(kw, sort_keys=True, default=_dataclass_value)
     except (TypeError, ValueError):
         return None
+
+
+def _dataclass_value(o):
+    """A dataclass INSTANCE in a cache key: its type's name and every field
+    (P1 of Knut's test of 4.3.91). An i1iO chart's kwargs carry its labels as
+    a `Labels` dataclass, and `json.dumps` cannot write one,
+    so no i1iO area-first derivation was ever cached: twelve full derivations
+    for one preset load, about 0.1 s each. Its fields are its whole identity,
+    so nothing is guessed; anything else unserialisable still refuses."""
+    import dataclasses
+    if dataclasses.is_dataclass(o) and not isinstance(o, type):
+        return {"__dataclass__": type(o).__qualname__,
+                **dataclasses.asdict(o)}
+    raise TypeError(f"not serialisable: {type(o).__name__}")
 
 
 #: How deep inside a derivation THIS THREAD is. The geometries a derivation
@@ -323,14 +337,12 @@ def _derive_area_patch_size(kw: dict) -> tuple[float, float] | None:
         hex_ratio = math.sqrt(3) / 2.0
         # ROTATED: the long axis changes sides, so the ratio inverts.
         #
-        # GATED ON THE INSTRUMENT, NOT ON `hex_capable`, and the difference is
-        # the whole of P8. `hex_capable` is True for the SpectroScan, which is
-        # never offered the turn; using it here would invert the SS aspect ratio
-        # from a flag that instrument's user was never shown, and draw exactly
-        # the stretched hexagon the block above exists to prevent. The same
-        # explicit `CR30` test appears in `_build_base` and in the panel's
-        # visibility. Three gates, all naming the instrument.
-        if _instr == "CR30" and kw.get("hex_flat_top"):
+        # GATED ON THE INSTRUMENT, NOT ON `hex_capable`: only the instruments
+        # offered the turn (`instruments.TURNABLE_HEX`: the CR30, and the
+        # SpectroScan since Basti's ruling of 2026-12-05) may invert the
+        # ratio; anything else would draw a stretched hexagon from a flag its
+        # user was never shown. The builder and the panel ask the same list.
+        if _instr in instruments.TURNABLE_HEX and kw.get("hex_flat_top"):
             hex_ratio = 2.0 / math.sqrt(3)
         ratio = hex_ratio
     min_w = float(kw.get("area_min_patch") or 0.0)

@@ -162,11 +162,14 @@ def test_a_rectangular_chart_cannot_see_the_turn(instrument, paper, tag, recipe)
 
 
 @pytest.mark.parametrize("tag,recipe", RECIPES, ids=[r[0] for r in RECIPES])
-def test_the_spectroscan_is_never_turned(tag, recipe):
-    """`hex_capable` is true for the SpectroScan, which is never offered the
-    turn. Setting the flag on one must not invert its hexagons -- the same
-    instrument-named gate the solver's floor already had."""
+def test_a_turned_spectroscan_is_regular_too(tag, recipe):
+    """Basti's ruling of 2026-12-05 offers the turn on the SpectroScan as well
+    (it replaced his "no" of 2026-09-09). Its turned hexagons are regular in
+    every mode, like the CR30's, and its untouched ones are as they were."""
     a = _geom(_kw(instrument="SS", flat_top=False, **recipe))
     b = _geom(_kw(instrument="SS", flat_top=True, **recipe))
-    assert (a.pwid, a.plen) == (b.pwid, b.plen)
     assert abs(a.plen - a.pwid * math.sqrt(3) / 2.0) <= 0.02
+    assert b.hex_flat_top and not a.hex_flat_top
+    w, h = _drawn(b)
+    assert abs(w / h - REGULAR) <= 0.01, (
+        f"SS turned / {tag}: drawn {w:.2f} x {h:.2f} mm")
