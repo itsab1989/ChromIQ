@@ -2218,6 +2218,9 @@ _I1IO_HEX_BASE: dict = {
     'align_explicit': False,
     # a chart begun from 4.3.93 on (N3): its two-page member prints its pages
     'i1io_page_number': True,
+    # ...and its zigzag column numbers fitted to their pitch (4.3.95, Basti's
+    # ruling of 2026-12-05: Knut's built-ins take the new numbers too)
+    'i1io_number_fit': True,
     'area_cols': 24,
     'area_method': 'by_width',
     'area_min_patch_mm': 5.5,

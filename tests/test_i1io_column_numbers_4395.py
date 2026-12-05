@@ -138,13 +138,16 @@ def test_old_saves_build_byte_for_byte_and_new_ones_change_only_the_print(
     H.assert_same_geometry(old, before)
 
 
-def test_knuts_built_in_i1io_presets_keep_their_certified_numbers():
-    """The built-in i1iO presets are shipped, certified charts (4.3.93): they
-    carry no marker, so their charts and certificates are as in 4.3.94.
-    Whether they should take the new numbers is Basti's call (COLNUM95.md)."""
+def test_knuts_built_in_i1io_presets_carry_the_marker():
+    """Basti, 2026-12-05: Knut's three built-in i1iO hexagon presets take the
+    new numbers (their certificates were remade for it, COLNUM95.md)."""
     from ui.tabs.tab_chart import I1IO_PRESETS
+    from workflow.layout_engine.presets import LayoutRecipe
+    assert len(I1IO_PRESETS) == 3
     for p in I1IO_PRESETS:
-        assert "i1io_number_fit" not in p.layout_recipe
+        assert p.layout_recipe.get("i1io_number_fit") is True
+        r = LayoutRecipe.from_dict(dict(p.layout_recipe))
+        assert r.i1io_number_fit is True and r.build_kwargs()["i1io_number_fit"] is True
 
 
 def test_a_new_i1io_chart_carries_the_marker(qapp, qtbot, beta):
