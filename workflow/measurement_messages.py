@@ -1988,8 +1988,10 @@ _ISIS_NOT_YET_BODY = (
     "scan). You do not need to build a profile in i1Profiler.\n"
     "6. Back in ChromIQ, use Import Measurement on this run.\n"
     "{multipage_note}\n"
-    "This chart has not yet been read by a real i1iSis. If i1Profiler or the "
-    "instrument refuses it, please tell us on GitHub.")
+    "A tester has measured ChromIQ i1iSis charts on a real i1iSis XL with "
+    "i1Profiler; other models and paper sizes have not been tried yet. If "
+    "i1Profiler or the instrument refuses this chart, please tell us on "
+    "GitHub.")
 M_ISIS_NOT_YET = _m(
     "M-ISIS-NOT-YET",
     "Measuring with an i1iSis happens in i1Profiler",
