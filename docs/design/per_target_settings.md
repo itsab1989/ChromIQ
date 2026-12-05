@@ -146,6 +146,19 @@ section and read at every Start. No target's `meta.json` changes with it.
 
 That last row is Knut's ruling on §4 below: *"measure tab must be included."*
 
+### 1.2a ⏳ Awaiting confirmation: target information is the run's own (4.3.94)
+
+**Confirmed by:** *nobody yet.* Built 2026-12-05 (forum post 150610; way D stage 1, chosen by the owner).
+
+| What | Where it lives | Load / write |
+|---|---|---|
+| Printer, Inks used, Paper brand / type, Media / resolution | the target's `create_chart_ui["target_info"]` (a run, a verification, the calibration), written only when any field is filled | the §2 / §3 events of `create_chart_ui`; a record without it opens EMPTY (§4, never the previous run's values); a New run and a duplicate carry it with `create_chart_ui` |
+| the same, as the chart was made | the chart's `.channels.json` → `target_info`, written at Generate only when any field is filled | §2.2: the chart wins; a chart that has it replaces the fields, a chart without it (every chart before 4.3.94) leaves them (the Chart Notes rule, T4.1 / T4.2) |
+| user presets | the preset's `target_info` | loaded only when the preset has the key |
+| Save as Defaults, Restore Factory Defaults | **not** saved as a default; Restore Factory Defaults empties the four fields on screen and never touches a run | like the Chart Notes |
+| the entries typed before | global, AppSettings `target_info_history` (15 per field, newest first) | §1.1, "your setup"; forgetting one (× or Delete in the open list) edits only that list, never a run, chart or preset |
+| a run with no chart yet and nothing typed | Printer and Media are filled from the run's own Print Chart settings (§5a), when known | never for a run that has a chart, so what its chart prints cannot change |
+
 ### 1.3 ⏳ Awaiting confirmation: one setting belongs to the PROJECT (4.3.5 beta 2)
 
 **Confirmed by:** *nobody yet.*

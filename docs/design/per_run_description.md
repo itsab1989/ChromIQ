@@ -400,6 +400,24 @@ This section does not touch T2, T3, T4 or T8: the notes field, `meta.json`, the 
 * The clip border's measured reach is taken from its text with the braces still in for every other placeholder (a 4.3.44 limit, kept so no existing chart moves); `{patchsize}` is measured with the text it prints (review of 4.3.45, N2), so it sits across the band exactly as the same characters typed by hand. A text without it is measured as before.
 * Tests: `tests/test_4345_patchsize_placeholder.py`.
 
+### ⏳ Awaiting confirmation: target information and its placeholders (4.3.94)
+
+**Confirmed by:** *nobody yet.* Asked for by a forum tester (pharmacist, printerknowledge forum post 150610); the owner chose the design (way D, stage 1) and the Insert button on 2026-12-05. What awaits confirmation is the behaviour as built and described here.
+
+Create Chart > Manual has a collapsible group "Target information" under Output, open by default: Printer, Inks used, Paper brand / type, Media / resolution. Each is an editable list (installed printers; the chosen printer's driver media types; the entries typed before, each with a × that forgets it, Delete on a highlighted one does the same; "Other … (type it)…").
+
+| # | Case | Printed |
+|---|---|---|
+| T7.17 | a field filled, the clip border's Notes box on | the value after its label on the band's line ("printer: Epson SC-P900"); a value over 60 characters ends in "…" on the band only |
+| T7.18 | a field empty | the label and its line to write on, as before; all four empty = every chart file byte-identical to 4.3.93 |
+| T7.19 | `{printer}`, `{ink}`, `{paper_type}`, `{media}` in the Sheet text, the clip border's text, the Chart Notes or an i1iO chart's name line | the value, or nothing when the field is empty (T7.4's rule); `{paper}` stays the paper size |
+| T7.20 | a text typed before 4.3.94 that contains one of those four names in braces | now filled in (before, the braces were printed as typed) |
+| T7.21 | an FD-9 chart | the four tokens are not filled in (its code is not changed) |
+
+* The four tokens are in the Insert ▾ menu of the Sheet text and the clip border's text, and the Chart Notes now have the same Insert ▾ button. Each menu entry reads "{token}: what it prints" (a colon where an em dash stood).
+* The UI says "Inks used", because "ink set" means the chart's ink channels elsewhere in ChromIQ; the band's printed label stays "ink set:" (changing it would change every chart with the Notes box).
+* Tests: `tests/test_4394_target_information.py`.
+
 ---
 
 ## 8. Everything that must NOT change
