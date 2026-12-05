@@ -231,14 +231,14 @@ measuring it in i1Profiler instead, and **IMPORT** brings the measurement back.
 ## Honest limits
 
 - **The i1iSis drive ("Measure with the i1iSis from ChromIQ") is a first try. It has
-  never run on a real i1iSis.** It was built from recordings and tested against a
-  simulated instrument only. If you try it, stay beside the instrument; the power
+  never run on a real i1iSis.** It was built from USB recordings of an i1iSis XL and
+  tested against those recordings and a simulated instrument. If you try it, stay beside the instrument; the power
   switch stops it at once.
-- **On Windows the i1iSis drive needs a USB driver, which comes with the next
+- **On Windows the i1iSis drive needs a USB driver, which is being added for the next
   release.** Until then, measure i1iSis charts in i1Profiler and use IMPORT.
-- **No ChromIQ i1iSis chart has been read by a real i1iSis yet.** The layout follows
-  X-Rite's published chart rules and the layout i1Profiler 3.8.8 computes, checked
-  carefully but without an instrument.
+- **ChromIQ i1iSis charts have been measured on a real i1iSis XL with i1Profiler**, by
+  a tester; that measurement is what the drive was built from. Other models and paper
+  sizes have not been tried yet.
 - **Margins of 4 mm on an i1iO chart (as in Example 3) have been checked only against
   the simulated table**, not on a real one. The i1iO drive itself has read complete
   pages on a real table, patch by patch.
