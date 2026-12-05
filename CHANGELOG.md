@@ -16,7 +16,7 @@
   - Saved charts and charts you already printed are not changed. "Use the current layout" brings a saved chart up to the new rule.
   - A size you typed yourself is always kept.
 - **CR30 and SpectroScan: new charts no longer print the strip letters over the first row of patches.** Instrument Limits now has a row for each paper with Top 13 mm for the CR30 and Top 10 mm for the SpectroScan, the room the strip letters need, including the tail of a Q on charts with 17 or more strips.
-  - Left, Right and Bottom stay what the boxes showed before.
+  - The default left margin now leaves room for the row numbers (CR30 33.5 mm, SpectroScan 30.2 mm), so a default CR30 or SpectroScan chart no longer shows the red left-margin warning. The patches sit up to 0.17 mm further right than in 4.3.94. Right and Bottom stay what the boxes showed before.
   - Saved charts and limits you set yourself are not changed.
   - On A4 the CR30 honeycomb chart has one row fewer (338 patches instead of 351).
 - **Long table sittings are faster.** Before each move, the table checks that the arm only goes where it has already been. That check went through every move made so far, so it got slower with every patch: near the end of a 1960-patch sitting one check could take a quarter of a second. It now looks only at the places that matter, and gives exactly the same answer for every move (compared move by move on recorded sittings).
