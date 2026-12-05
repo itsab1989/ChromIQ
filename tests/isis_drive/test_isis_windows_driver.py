@@ -180,7 +180,7 @@ def test_only_the_instrument_drivers_window_builds_the_choice():
     branch = src[src.index("result == _ISIS and isis_devices"):at]
     assert len(branch) < 2500                         # inside that branch
     # an unknown model's confirmation comes only from the person's answer (review M2)
-    assert "confirmed = self._confirm_possible_isis(ids)" in branch
+    assert "ok = self._confirm_possible_isis([one]," in branch     # once per device (B1)
 
 
 # ---- 3. the driver states -------------------------------------------------------------------

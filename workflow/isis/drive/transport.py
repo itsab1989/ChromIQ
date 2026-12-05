@@ -306,11 +306,14 @@ def open_isis(allow_unknown_model: bool = False,
         # No known i1iSis with libusb-win32. An X-Rite device ChromIQ does not know, connected
         # without that driver, may be another i1iSis model (review of 4.3.93, M2): its ids go
         # into the app log, and the Instrument drivers window lists it as possibly an i1iSis
+        # SAFETY REVIEW S1: looked up and logged here (read only), but offered only when the
+        # search below finds no usable i1iSis, so a working device is always tried first
         unknown = windows_unknown_without_driver()
         if unknown:
             log.info("i1iSis drive: X-Rite devices ChromIQ does not know, connected without "
                      "libusb-win32: %s", ", ".join(unknown))
-            raise NotFound("driver-missing-unknown", ", ".join(unknown))
+    else:
+        unknown = []
     tb = usb_library.table_backend(system)
     if tb.backend is None:
         if driver is not None and driver[0] == "libusb0" \
@@ -318,6 +321,9 @@ def open_isis(allow_unknown_model: bool = False,
             # Windows lists the driver, but its libusb0.dll is missing: installing it again
             # puts the file back (the table's M-I1IO-DRIVE-TABLE-DRIVER-FILE case)
             raise NotFound("driver-file", tb.problem)
+        if unknown:
+            # nothing could be searched, so nothing usable was found
+            raise NotFound("driver-missing-unknown", ", ".join(unknown))
         raise NotFound("no-usb", tb.problem or "no backend")
     import usb.core
     import usb.util
@@ -336,6 +342,10 @@ def open_isis(allow_unknown_model: bool = False,
                            ", ".join(f"{getattr(d, 'idVendor', 0):04x}:"
                                      f"{getattr(d, 'idProduct', 0):04x}"
                                      for d in maybe), seen)
+        if unknown:
+            # no known and no possible i1iSis answered through libusb-win32, and an X-Rite
+            # device ChromIQ does not know is connected without it (safety review S1)
+            raise NotFound("driver-missing-unknown", ", ".join(unknown), seen)
         if other:
             raise NotFound("other-shape",
                            ", ".join(f"{getattr(d, 'idVendor', 0):04x}:"

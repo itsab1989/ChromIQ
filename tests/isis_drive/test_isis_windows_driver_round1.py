@@ -80,6 +80,8 @@ def test_unknown_xrite_devices_are_listed_only_with_the_sub_option_and_never_a_h
         assert d.name == inst.possible_isis_name(d.vid, d.pid)
     # remembered but not connected: not listed
     assert inst.attached_devices(ENTRIES, set(), include_isis=True) == []
+    # safety review S2: when Windows cannot say what is connected, no unknown device is listed
+    assert inst.attached_devices(ENTRIES, None, include_isis=True) == []
 
 
 def test_without_the_persons_confirmation_an_unknown_device_is_refused():
@@ -198,7 +200,8 @@ def test_start_offers_the_window_for_an_unknown_xrite_device(monkeypatch, caplog
         with pytest.raises(T.NotFound) as e:
             T.open_isis(system="win32")
     assert (e.value.problem, e.value.detail) == ("driver-missing-unknown", "0765:7001")
-    assert asked == [] and "0765:7001" in caplog.text
+    # nothing could be searched (no libusb0.dll), so nothing usable was found (review S1)
+    assert asked == ["win32"] and "0765:7001" in caplog.text
 
 
 def test_a_known_isis_with_its_driver_is_not_held_up_by_another_xrite_device(monkeypatch):
@@ -321,7 +324,7 @@ def test_the_install_asks_first_and_installs_only_on_the_persons_word(
     asked, installed = _hardware_with_unknown(monkeypatch, [_unknown(UNKNOWN_0765)])
     questions = []
     monkeypatch.setattr(sd.SettingsDialog, "_confirm_possible_isis",
-                        lambda self, ids: questions.append(ids) or answer)
+                        lambda self, ids, **kw: questions.append(ids) or answer)
     steps = [lambda w: _button(w, "Install Driver for the i1iSis").click()]
     steps.append((lambda w: _ok_button(w).click()) if answer
                  else (lambda w: _button(w, "Close").click()))
@@ -339,7 +342,8 @@ def test_the_install_asks_first_and_installs_only_on_the_persons_word(
 def test_a_known_isis_beside_an_unknown_one_is_installed_without_the_unknown_on_cancel(
         dialog, on_windows, subopt, monkeypatch):
     asked, installed = _hardware_with_unknown(monkeypatch, [_isis(), _unknown()])
-    monkeypatch.setattr(sd.SettingsDialog, "_confirm_possible_isis", lambda self, ids: False)
+    monkeypatch.setattr(sd.SettingsDialog, "_confirm_possible_isis",
+                        lambda self, ids, **kw: False)
     with ModalDriver(lambda w: _button(w, "Install Driver for the i1iSis").click(),
                      lambda w: _ok_button(w).click()):
         dialog._show_usb_installer()
@@ -376,3 +380,115 @@ def test_the_ci_wdi_simple_is_pinned_checked_and_cannot_fail_the_job():
     # REQUIRED is set only after the checked binary is in place
     assert step.index("sha256sum -c") < step.index("CHROMIQ_CI_WDI_REQUIRED=1")
     assert "gh release download \"$WDI_TAG\"" in step
+
+
+# ---- fix round 2: the safety review ----------------------------------------------------------
+
+def test_two_unknown_devices_are_asked_about_one_by_one(dialog, on_windows, subopt, monkeypatch):
+    """Safety review B1: one answer never covers another device. Yes to the first, Cancel to
+    the second: only the first is installed, and each question says there are several."""
+    a, b = _unknown(UNKNOWN_0971), _unknown(UNKNOWN_0765)
+    asked, installed = _hardware_with_unknown(monkeypatch, [a, b])
+    questions = []
+
+    def confirm(self, ids, more_than_one=False):
+        questions.append((ids, more_than_one))
+        return ids == ["0971:20ff"]
+    monkeypatch.setattr(sd.SettingsDialog, "_confirm_possible_isis", confirm)
+    with ModalDriver(lambda w: _button(w, "Install Driver for the i1iSis").click(),
+                     lambda w: _ok_button(w).click()):
+        dialog._show_usb_installer()
+    assert questions == [(["0971:20ff"], True), (["0765:7001"], True)]
+    assert [(d.vid, d.pid) for d in installed] == [UNKNOWN_0971]
+    assert installed[0].choice.model_confirmed is True
+
+
+def test_the_question_names_one_device_and_says_when_there_are_several():
+    one = sd.possible_isis_question_text(["0765:7001"])
+    several = sd.possible_isis_question_text(["0765:7001"], more_than_one=True)
+    assert "More than one X-Rite device" not in one
+    assert "More than one X-Rite device that ChromIQ does not know is connected" in several
+    assert "unplug the other X-Rite devices" in several and "\u2014" not in several
+
+
+def _usb(monkeypatch, devices):
+    """A libusb0 backend whose search finds *devices* (pyusb stand-ins)."""
+    import sys as _sys
+    import types
+    import core.usb_library as ul
+    monkeypatch.setattr(ul, "table_backend",
+                        lambda system=None, dll_path=None: ul.TableBackend(object(), "libusb0", ""))
+    core = types.SimpleNamespace(
+        find=lambda find_all, idVendor, backend: [d for d in devices if d.idVendor == idVendor])
+    usb = types.ModuleType("usb")
+    usb.core, usb.util = core, types.SimpleNamespace()
+    monkeypatch.setitem(_sys.modules, "usb", usb)
+    monkeypatch.setitem(_sys.modules, "usb.core", core)
+    monkeypatch.setitem(_sys.modules, "usb.util", usb.util)
+
+
+class _Ep:
+    def __init__(self, a):
+        self.bEndpointAddress, self.bmAttributes, self.wMaxPacketSize = a, 2, 64
+
+
+class _Intf:
+    bInterfaceClass = bInterfaceSubClass = bInterfaceProtocol = 0xFF
+
+    def endpoints(self):
+        return [_Ep(0x02), _Ep(0x81)]
+
+
+class _Dev:
+    def __init__(self, vid, pid):
+        self.idVendor, self.idProduct = vid, pid
+
+    def __getitem__(self, i):
+        return [_Intf()]
+
+
+def test_a_working_unknown_model_is_tried_before_another_device_is_offered(monkeypatch):
+    """Safety review S1: an unknown i1iSis model that already has libusb-win32 is found and
+    asked about; another unknown X-Rite device without the driver does not block it."""
+    import core.usb_library as ul
+    from workflow.isis.drive import transport as T
+    monkeypatch.setattr(ul, "table_drive_impossible_here", lambda: False)
+    monkeypatch.setattr(T, "windows_driver_state", lambda: ("none", {"seen": False}))
+    monkeypatch.setattr(T, "windows_unknown_without_driver", lambda: ["0765:7777"])
+    _usb(monkeypatch, [_Dev(0x0765, 0x8888)])
+    with pytest.raises(T.NotFound) as e:
+        T.open_isis(system="win32")
+    assert (e.value.problem, e.value.detail) == ("maybe-other-model", "0765:8888")
+
+
+def test_with_nothing_usable_found_the_unknown_device_is_offered(monkeypatch):
+    import core.usb_library as ul
+    from workflow.isis.drive import transport as T
+    monkeypatch.setattr(ul, "table_drive_impossible_here", lambda: False)
+    monkeypatch.setattr(T, "windows_driver_state", lambda: ("none", {"seen": False}))
+    monkeypatch.setattr(T, "windows_unknown_without_driver", lambda: ["0765:7777"])
+    _usb(monkeypatch, [])
+    with pytest.raises(T.NotFound) as e:
+        T.open_isis(system="win32")
+    assert (e.value.problem, e.value.detail) == ("driver-missing-unknown", "0765:7777")
+
+
+def test_x64_on_arm_names_only_a_known_isis_as_the_isis(dialog, on_windows, subopt, monkeypatch):
+    """Safety review S3: a possible i1iSis is not called "The i1iSis" in the x64-on-ARM text."""
+    asked, installed = _hardware_with_unknown(monkeypatch, [_unknown(UNKNOWN_0765)])
+    import core.usb_library as ul
+    monkeypatch.setattr(ul, "machine_is_arm64", lambda: True)
+    monkeypatch.setattr(ul, "process_is_windows_arm64", lambda: False)
+    with ModalDriver(lambda w: _button(w, "Close").click()) as drv:
+        dialog._show_usb_installer()
+    said = drv.text_of(0)
+    assert "<b>The i1iSis</b> is connected" not in said and "The i1iSis is connected" not in said
+    assert installed == []
+
+
+def test_the_way_back_names_the_device_manager_entry_of_an_unknown_model():
+    """Safety review T2: wdi-simple's --name is `possible_isis_name`, and the text says so."""
+    said = sd.usb_isis_text([_unknown(UNKNOWN_0765)])
+    assert "Device Manager lists it under the name ChromIQ gives it" in said
+    assert "\u201cX-Rite device\u201d followed by these numbers" in said
+    assert inst.possible_isis_name(*UNKNOWN_0765).startswith("X-Rite device ")

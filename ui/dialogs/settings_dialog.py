@@ -805,7 +805,7 @@ def _isis_line_name(device) -> str:
     return device.name
 
 
-def possible_isis_question_text(ids: "list[str]") -> str:
+def possible_isis_question_text(ids: "list[str]", more_than_one: bool = False) -> str:
     """The question the i1iSis's install button asks first when the section lists an X-Rite
     device ChromIQ does not know (review of 4.3.93, M2): only the person can say that it is
     their i1iSis."""
@@ -815,6 +815,11 @@ def possible_isis_question_text(ids: "list[str]") -> str:
            "that is not one of the X-Rite instruments ChromIQ knows, so it may be an i1iSis "
            "model ChromIQ has not met yet. ChromIQ cannot tell more than that from Windows' "
            "list."),
+        # safety review T1: asked once per device; with several, how to tell them apart
+        *((tr("More than one X-Rite device that ChromIQ does not know is connected. If you "
+              "are not sure which numbers are your i1iSis, choose Cancel, switch off or "
+              "unplug the other X-Rite devices and open this window again: then only the "
+              "i1iSis is listed."),) if more_than_one else ()),
         tr("Answer \u201cIt is my i1iSis\u201d only if the device with these numbers is "
            "your i1iSis. Then the driver is installed for it alone, as for the i1iSis XL, "
            "after Windows asks for your permission, and while it has this driver, i1Profiler "
@@ -865,7 +870,9 @@ def usb_isis_text(devices, isis_not_offered=(), button: "str | None" = None,
                 "is not one of the X-Rite instruments ChromIQ knows. It may be an i1iSis model "
                 "ChromIQ does not know yet. Before its driver is installed, the button asks you "
                 "whether it is your i1iSis, and nothing is installed for it unless you say "
-                "so."))
+                "so. After the driver is installed, Device Manager lists it under the name "
+                "ChromIQ gives it, \u201cX-Rite device\u201d followed by these numbers; that "
+                "is the entry the way back below means."))
         parts.append(tr(
             "The i1iSis is listed because the beta option \u201cMeasure with the i1iSis from "
             "ChromIQ (first try)\u201d is on. ChromIQ drives the i1iSis itself, through the same "
@@ -10242,7 +10249,7 @@ class SettingsDialog(QDialog):
                     pass
         return attempts
 
-    def _confirm_possible_isis(self, ids: "list[str]") -> bool:
+    def _confirm_possible_isis(self, ids: "list[str]", more_than_one: bool = False) -> bool:
         """The question before an X-Rite device ChromIQ does not know gets the i1iSis's driver
         (`possible_isis_question_text`): True only for "It is my i1iSis"; Cancel (the default)
         and Escape install nothing."""
@@ -10250,7 +10257,7 @@ class SettingsDialog(QDialog):
         box = QMessageBox(self)
         box.setWindowTitle(tr("Is this your i1iSis?"))
         box.setIcon(QMessageBox.Icon.NoIcon)
-        box.setText(possible_isis_question_text(ids))
+        box.setText(possible_isis_question_text(ids, more_than_one))
         box.setStandardButtons(QMessageBox.StandardButton.Ok
                                | QMessageBox.StandardButton.Cancel)
         ok_btn = box.button(QMessageBox.StandardButton.Ok)
@@ -10348,8 +10355,11 @@ class SettingsDialog(QDialog):
             if _with_table:
                 devices = [d for d in devices if not _is_the_table(d)]
             # the i1iSis: its own section and button, as the table (never in `devices`)
+            # only a KNOWN i1iSis is named "The i1iSis" there (safety review S3); a possible
+            # one gets no offer on x64-on-ARM either, and is simply left out
+            from core.usb_driver_installer import is_isis as _known_isis
             isis_not_offered = [] if _isis_can_help or not _with_isis else \
-                [d for d in devices if _is_the_isis(d)]
+                [d for d in devices if _known_isis(d.vid, d.pid)]
             isis_devices = [] if isis_not_offered or not _with_isis else \
                 [d for d in devices if _is_the_isis(d)]
             if _with_isis:
@@ -10549,24 +10559,27 @@ class SettingsDialog(QDialog):
                 # `install_winusb` refuses it.
                 chosen = [d for d in isis_devices if not getattr(d, "unknown_model", False)]
                 unknown = [d for d in isis_devices if getattr(d, "unknown_model", False)]
-                confirmed = False
+                confirmed_unknown = []
                 if unknown:
                     # REVIEW OF 4.3.93, M2: an X-Rite device ChromIQ does not know is a target
-                    # only after the person confirmed it is their i1iSis; its ids are logged
-                    ids = [f"{d.vid}:{d.pid}" for d in unknown]
-                    log.info("Instrument drivers: listed as possibly an "
-                             "i1iSis (X-Rite, not known): %s", ", ".join(ids))
-                    confirmed = self._confirm_possible_isis(ids)
-                    log.info("Instrument drivers: the person %s that %s is their i1iSis",
-                             "confirmed" if confirmed else "did not confirm", ", ".join(ids))
-                    if confirmed:
-                        chosen += unknown
+                    # only after the person confirmed it is their i1iSis; its ids are logged.
+                    # SAFETY REVIEW B1: asked ONCE PER DEVICE, so one answer never covers another
+                    log.info("Instrument drivers: listed as possibly an i1iSis (X-Rite, not "
+                             "known): %s", ", ".join(f"{d.vid}:{d.pid}" for d in unknown))
+                    for d in unknown:
+                        one = f"{d.vid}:{d.pid}"
+                        ok = self._confirm_possible_isis([one],
+                                                         more_than_one=len(unknown) > 1)
+                        log.info("Instrument drivers: the person %s that %s is their i1iSis",
+                                 "confirmed" if ok else "did not confirm", one)
+                        if ok:
+                            confirmed_unknown.append(d)
+                chosen += confirmed_unknown
                 if not chosen:
                     continue    # nothing confirmed: back to the window, nothing installed
                 targets = [isis_device_for(
                     ExplicitIsisChoice(ISIS_CHOICE_WORDS,
-                                       model_confirmed=bool(
-                                           confirmed and getattr(d, "unknown_model", False))),
+                                       model_confirmed=any(d is c for c in confirmed_unknown)),
                     d) for d in chosen]
                 driver_was_missing = any(not d.has_winusb for d in chosen)
             elif result != _WINUSB or not devices:

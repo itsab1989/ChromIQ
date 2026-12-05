@@ -686,6 +686,7 @@ def attached_devices(
         if name is None and include_isis and (vid, pid) in ISIS_DEVICE:
             name, is_the_isis = ISIS_DEVICE[(vid, pid)], True
         elif (name is None and include_isis and len(parts) == 2
+              and present_instances is not None      # safety review S2: never a guess
               and possible_isis(vid, pid)
               and not any(str(svc).strip().lower() in NOT_AN_ISIS_SERVICES
                           for _, svc in instances)):
