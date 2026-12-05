@@ -211,6 +211,7 @@ def test_a_white_due_at_the_question_gives_up_a_row_read_beside_its_place_as_the
     off so it is read first after the new aims, it brings its allowance, and the unvouched rows
     are dropped, exactly as on the stop path."""
     calls = []
+    seen = []
 
     class Plan:
         index, page = 4, 0
@@ -225,13 +226,16 @@ def test_a_white_due_at_the_question_gives_up_a_row_read_beside_its_place_as_the
         def _grant_for_row(self, plan):
             calls.append(("grant", plan.index))
 
-        def _drop_unvouched_rows(self, plan):
+        def _drop_unvouched_rows(self, plan, why=None, beside=False):
+            # (merged with KEEPROWS95: the reason and beside reach F2's drop unchanged)
             calls.append(("drop", plan.index))
+            seen.append((why, beside))
 
     f = Fake()
     J.TableJob._white_due_at_the_question(f, Plan(), True)
     assert f.calibration_due is True and f.row_status == {0: {1: "read"}}
     assert f.rows_again == {0: 1} and calls == [("grant", 4), ("drop", 4)]
+    assert seen == [(None, True)]
     f2 = Fake()
     f2.row_status = {0: {4: "failed"}}
     calls.clear()
