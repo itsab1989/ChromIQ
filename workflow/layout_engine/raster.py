@@ -3583,7 +3583,7 @@ def _notes_row(draw: "ImageDraw.ImageDraw", font, y_center: float, x0: float,
     lw = max(1, round(0.3 * mm2px))
     x = x0
     for kind, s in segments:
-        for f, t in _text_runs(s, font):
+        for f, t in _seg_runs(s, font):
             draw.text((x, baseline), t, font=f, fill=(0, 0, 0), anchor="ls")
             x += draw.textlength(t, font=f)
         if kind == "rule":
@@ -3691,8 +3691,19 @@ def _text_runs(s: str, font) -> list:
     return out
 
 
+def _is_value_segment(s: str) -> bool:
+    """A target-information value on the band ("printer: …"): the only
+    segments the CJK fallback is applied to (re-review R2). Everything else,
+    the profile name included, is drawn exactly as 4.3.93 drew it."""
+    return s.startswith(tuple(lab + " " for _k, lab in _NOTES_FIELDS))
+
+
+def _seg_runs(s: str, font) -> list:
+    return _text_runs(s, font) if _is_value_segment(s) else [(font, s)]
+
+
 def _seg_length(draw, s: str, font) -> float:
-    return sum(draw.textlength(t, font=f) for f, t in _text_runs(s, font))
+    return sum(draw.textlength(t, font=f) for f, t in _seg_runs(s, font))
 
 
 #: The four target-information places on the band and their labels.

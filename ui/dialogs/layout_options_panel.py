@@ -9383,7 +9383,8 @@ class LayoutOptionsPanel(QWidget):
             "patchsize": self._sample_patch_size(),
         }
         # `{printer}`, `{ink}`, `{paper_type}`, `{media}` (4.3.94): the tab's
-        # Target information where it gives one, else empty as on the sheet
+        # Target information where a field is filled; an empty one keeps its
+        # token, as on the sheet
         from workflow.target_info import placeholder_values
         _ti_lookup = getattr(self, "target_info_lookup", None)
         try:

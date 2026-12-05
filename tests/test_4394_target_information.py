@@ -564,3 +564,122 @@ def test_the_list_filter_lives_on_the_view_and_ignores_other_events(qapp):
         host.deleteLater()
     qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     qapp.processEvents()
+
+
+# ---- re-review (2026-12-05) -------------------------------------------------
+def _drawn_title(grp) -> str:
+    from PyQt6.QtWidgets import QGroupBox
+    return QGroupBox.title(grp)          # what the frame shows, not computed
+
+
+def test_the_drawn_collapsed_title_follows_every_app_change(tab):
+    """R1: set_value blocks the signals, so the folded title went stale when
+    the app filled or emptied the fields."""
+    w, _ctl, _p = tab
+    grp = w._target_info_grp
+    grp.set_collapsed(True)
+    w._set_target_info(FILLED)
+    assert "Epson SC-P900" in _drawn_title(grp)
+    w._apply_ui_state({})                           # a run without it
+    assert "(empty)" in _drawn_title(grp)
+    w._restore_user_preset({"target_info": {"ink": "Preset ink"}})
+    assert "Preset ink" in _drawn_title(grp)
+    w._restore_defaults_impl()                      # Factory Defaults
+    assert w._current_target_info() == EMPTY
+    assert "(empty)" in _drawn_title(grp)
+
+
+def test_a_preset_with_values_differs_from_empty_fields(tab):
+    """N-c: an empty screen leaves `target_info` out of the capture, which
+    the compare skipped, so a preset that carries values read as equal."""
+    w, _ctl, _p = tab
+    w._set_target_info(None)
+    now = w._preset_capture()
+    saved = dict(now, target_info={"printer": "P1"})
+    w._load_presets_from_settings = lambda: {"p": saved}
+    w._preset_combo.addItem("p", "p")
+    i = w._preset_combo.findData("p")
+    assert w._screen_differs_from_saved_preset(i) is True
+
+
+def test_the_list_filter_is_only_there_while_the_list_is_open(qapp):
+    """R3: no teardown path can deliver an event through it."""
+    c, _st = _combo(qapp)
+    sent = []
+    orig = c.handle_list_event
+    c.handle_list_event = lambda o, e: sent.append(e.type()) or orig(o, e)
+    from PyQt6.QtCore import QEvent, Qt
+    from PyQt6.QtGui import QKeyEvent
+    from PyQt6.QtWidgets import QApplication
+
+    def key():
+        QApplication.sendEvent(c.view(), QKeyEvent(
+            QEvent.Type.KeyPress, Qt.Key.Key_Down,
+            Qt.KeyboardModifier.NoModifier))
+    key()
+    assert sent == []
+    c.showPopup()
+    key()
+    assert sent == [QEvent.Type.KeyPress]
+    c.hidePopup()
+    key()
+    assert sent == [QEvent.Type.KeyPress]
+
+
+def test_the_open_list_shrinks_when_an_entry_is_forgotten(qapp):
+    """R4: no empty row is left at the bottom of the open list."""
+    from PyQt6.QtCore import QEvent, Qt
+    from PyQt6.QtGui import QKeyEvent
+    c, st = _combo(qapp)
+    c.showPopup()
+    try:
+        qapp.processEvents()
+        before = c.view().window().height()
+        rows = {c.model().item(r).text(): r
+                for r in range(c.model().rowCount())}
+        c.view().setCurrentIndex(c.model().index(rows["Club P700"], 0))
+        assert c._list_filter.eventFilter(c.view(), QKeyEvent(
+            QEvent.Type.KeyPress, Qt.Key.Key_Delete,
+            Qt.KeyboardModifier.NoModifier))
+        qapp.processEvents()
+        assert c.view().isVisible()
+        assert c.view().window().height() < before
+        assert c.view().currentIndex().data() == "Lab Z9"
+    finally:
+        c.hidePopup()
+
+
+def test_backspace_never_forgets_the_entry_in_the_field(qapp):
+    """N-d: the list opens with the field's entry highlighted; Backspace
+    there means editing, so only Delete forgets it."""
+    from PyQt6.QtCore import QEvent, Qt
+    from PyQt6.QtGui import QKeyEvent
+    c, st = _combo(qapp)
+    c.set_value("Club P700")
+    rows = {c.model().item(r).text(): r for r in range(c.model().rowCount())}
+    view = c.view()
+
+    def press(k):
+        return c._list_filter.eventFilter(view, QKeyEvent(
+            QEvent.Type.KeyPress, k, Qt.KeyboardModifier.NoModifier))
+    view.setCurrentIndex(c.model().index(rows["Club P700"], 0))
+    assert not press(Qt.Key.Key_Backspace)
+    assert "Club P700" in TI.history(st)["printer"]
+    view.setCurrentIndex(c.model().index(rows["Lab Z9"], 0))
+    assert press(Qt.Key.Key_Backspace)
+    assert TI.history(st)["printer"] == ["Club P700"]
+    rows = {c.model().item(r).text(): r for r in range(c.model().rowCount())}
+    view.setCurrentIndex(c.model().index(rows["Club P700"], 0))
+    assert press(Qt.Key.Key_Delete)
+    assert TI.history(st)["printer"] == []
+
+
+def test_a_cjk_value_uses_the_fallback_and_a_cjk_name_does_not():
+    """R2: only the four values take the CJK face; the profile name is
+    drawn as 4.3.93 drew it."""
+    from workflow.layout_engine import raster as R
+    font = R._font(40, "Inter")
+    assert R._seg_runs("profile name: 写真", font) == [
+        (font, "profile name: 写真")]
+    assert len(R._seg_runs("printer: キヤノン", font)) >= 2 or \
+        "?" in R._seg_runs("printer: キヤノン", font)[0][1]

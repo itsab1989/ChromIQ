@@ -15976,6 +15976,12 @@ class TabChart(QWidget):
         from workflow.layout_engine.presets import LayoutRecipe
         for key, saved in pdata.items():
             if key not in now:
+                # a preset with target information against empty fields is
+                # a difference (`_preset_capture` leaves the key out when
+                # every field is empty, 4.3.94)
+                if key == "target_info" and isinstance(saved, dict) \
+                        and any(saved.values()):
+                    return True
                 continue
             cur = now[key]
             if key == "layout_recipe":
@@ -24255,8 +24261,7 @@ class TabChart(QWidget):
         # its title names what is filled in, so nothing is hidden.
         grp = TargetInfoGroup(
             tr("Target information"), parent,
-            summary=lambda: [v for v in self._current_target_info().values()
-                             if v])
+            summary=self._target_info_summary)
         self._target_info_grp = grp
         lay = QVBoxLayout(grp.body)
         rows = (
@@ -24342,6 +24347,16 @@ class TabChart(QWidget):
         for k, c in (getattr(self, "_target_info_combos", None) or {}).items():
             if c.value() != vals[k]:
                 c.set_value(vals[k])
+        # set_value blocks the signals, so the collapsed title, which is all
+        # a folded group shows, is brought up to date here (re-review R1):
+        # a run change, a preset, a chart's record, Factory Defaults
+        grp = getattr(self, "_target_info_grp", None)
+        if grp is not None:
+            grp.refresh_title()
+
+    def _target_info_summary(self) -> list:
+        """The filled fields, for the collapsed group's title."""
+        return [v for v in self._current_target_info().values() if v]
 
     def _on_target_info_committed(self, *_a) -> None:
         """A field was finished with: remember what was typed in IT (not an

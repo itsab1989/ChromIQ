@@ -112,9 +112,9 @@ class TargetInfoCombo(NoScrollComboBox):
         # the combo's own children, and `self.view()` on the half-destroyed
         # combo segfaulted a test worker twice (everyday tier, 2026-12-05,
         # `ui/target_info_combo.py` eventFilter in the dump). See `_ListKeys`.
+        # …AND IT IS INSTALLED ONLY WHILE THE LIST IS OPEN (re-review R3), so
+        # no teardown path ever delivers an event through it.
         self._list_filter = _ListKeys(self)
-        self.view().viewport().installEventFilter(self._list_filter)
-        self.view().installEventFilter(self._list_filter)
         self._last_offered: list[str] = []
 
     # ------------------------------------------------------------ value --
@@ -193,6 +193,7 @@ class TargetInfoCombo(NoScrollComboBox):
 
     def showPopup(self) -> None:      # noqa: N802 - Qt override
         self.rebuild()
+        self._filter_list(True)
         super().showPopup()
         # the entry that is in the field, highlighted
         t = self.value().casefold()
@@ -202,6 +203,46 @@ class TargetInfoCombo(NoScrollComboBox):
                     it.text().casefold() == t:
                 self.view().setCurrentIndex(self.model().index(row, 0))
                 break
+
+    def hidePopup(self) -> None:      # noqa: N802 - Qt override
+        super().hidePopup()
+        self._filter_list(False)
+
+    def _filter_list(self, on: bool) -> None:
+        f = getattr(self, "_list_filter", None)
+        if f is None:
+            return
+        try:
+            view = self.view()
+            for obj in (view.viewport(), view):
+                obj.removeEventFilter(f)       # never twice
+                if on:
+                    obj.installEventFilter(f)
+        except RuntimeError:      # the list is already gone
+            pass
+
+    def _rows_height(self) -> int:
+        view = self.view()
+        return sum(max(0, view.sizeHintForRow(r))
+                   for r in range(self.model().rowCount()))
+
+    def _fit_open_list(self, row_h: int) -> None:
+        """After an entry is forgotten, take its height off the open list
+        (Qt sizes the list only when it opens, so an empty row was left).
+        Re-running QComboBox.showPopup did that offscreen but CLOSED the
+        list on macOS (measured on screen, 2026-12-05: Resize then Hide), so
+        the list's window is resized in place; a list that opened above the
+        field keeps its bottom edge where it was."""
+        view = self.view()
+        if not view.isVisible() or row_h <= 0:
+            return
+        pop = view.window()
+        g = pop.geometry()
+        above = g.top() < self.mapToGlobal(self.rect().topLeft()).y()
+        g.setHeight(max(1, g.height() - row_h))
+        if above:
+            g.moveTop(pop.geometry().top() + row_h)
+        pop.setGeometry(g)
 
     def kind_at(self, row: int) -> str:
         it = self.model().item(row) if row >= 0 else None
@@ -248,14 +289,25 @@ class TargetInfoCombo(NoScrollComboBox):
                 if idx.isValid() and idx.data(KIND_ROLE) == "typed" and \
                         x_rect(view.visualRect(idx)).contains(pos):
                     if et == QEvent.Type.MouseButtonRelease:
-                        self.forget_row(idx.row())
+                        h = self._rows_height()
+                        if self.forget_row(idx.row()):
+                            self._fit_open_list(h - self._rows_height())
                     return True      # never picks the entry
             if obj is view and et == QEvent.Type.KeyPress and event.key() in (
                     Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
                 idx = view.currentIndex()
-                if idx.isValid() and idx.data(KIND_ROLE) == "typed":
+                # Backspace (the Mac's "delete" key) does not forget the
+                # entry that is in the field: the list opens with it
+                # highlighted, and Backspace there means "edit the text"
+                # (re-review N-d). Delete always does.
+                if (idx.isValid() and idx.data(KIND_ROLE) == "typed"
+                        and (event.key() == Qt.Key.Key_Delete
+                             or str(idx.data() or "").casefold()
+                             != self.value().casefold())):
                     row = idx.row()
+                    h = self._rows_height()
                     self.forget_row(row)
+                    self._fit_open_list(h - self._rows_height())
                     # the next entry is highlighted, so several can go
                     nxt = min(row, self.model().rowCount() - 1)
                     if nxt >= 0:

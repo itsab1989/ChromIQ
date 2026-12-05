@@ -55,6 +55,14 @@ CASES = {
     "isis_band": ("XRISIS", "A4", {"isis_notes_band": True,
                                    "chart_text": TEXT}, {}, False),
 }
+# THE SAME BUILDS UNDER A JAPANESE PROJECT NAME (re-review R2): the band's
+# profile name is drawn as 4.3.93 drew it; only the four values may use the
+# CJK fallback face.
+PROJECT = {}
+for _base in ("standard_notes", "small_notes", "cmyk_notes",
+              "spectroscan_hex", "isis_band"):
+    CASES[_base + "_cjk_name"] = CASES[_base]
+    PROJECT[_base + "_cjk_name"] = "写真テスト"
 
 
 class _Runner:
@@ -105,7 +113,7 @@ def build(name: str, root: Path, **extra_params) -> dict:
             __import__(mod, fromlist=["x"]).set_enabled_for_this_process(True)
         except Exception:      # noqa: BLE001
             pass
-    root = root / "golden"          # the project name, in every file name
+    root = root / PROJECT.get(name, "golden")   # the project name
     root.mkdir(parents=True, exist_ok=True)
     src = root.parent / f"{name}.ti1"
     src.write_text(_ti1(cmyk=cmyk), encoding="utf-8")
