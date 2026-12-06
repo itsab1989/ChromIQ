@@ -63,7 +63,7 @@ def _pages(result):
             for p in result.tiff_paths]
 
 
-def _guided(tmp_path, instrument, paper, chosen):
+def _guided(tmp_path, instrument, paper, chosen, *, before_4396=False):
     """``(creator, params, the engine's kwargs, its result, the layout block
     the app stores with the chart)``, or a skip where no such sheet exists."""
     from data.patch_db import INSTRUMENT_DEFAULT_MARGIN
@@ -83,6 +83,10 @@ def _guided(tmp_path, instrument, paper, chosen):
         setattr(params, key, value)
     kw = dict(creator._engine_build_kwargs(params), seed=4711,
               chart_date="2026-11-25")
+    if before_4396:
+        # a Guided chart made before 4.3.96 carries no letters' rule
+        # (`LayoutRecipe.letters_clear_patches`)
+        kw.pop("letters_clear_patches", None)
     work = tmp_path / "guided"
     work.mkdir()
     ti1 = write_ti1(work / "c.ti1", 300)
@@ -92,6 +96,10 @@ def _guided(tmp_path, instrument, paper, chosen):
         pytest.skip(f"no such sheet: {exc}")
     creator._embed_layout_geometry(work, "c", result, params)
     doc = json.loads((work / "c.channels.json").read_text(encoding="utf-8"))
+    if before_4396:
+        doc["layout"].get("recipe", {}).pop("letters_clear_patches", None)
+        (work / "c.channels.json").write_text(json.dumps(doc),
+                                              encoding="utf-8")
     return creator, params, kw, result, doc["layout"]
 
 
@@ -233,7 +241,8 @@ def test_every_other_reader_asks_for_the_recipe_as_printed():
 
 
 def _stored_by_4366(tmp_path, instrument, paper, chosen):
-    _c, _p, kw, result, layout = _guided(tmp_path, instrument, paper, chosen)
+    _c, _p, kw, result, layout = _guided(tmp_path, instrument, paper, chosen,
+                                         before_4396=True)
     side = tmp_path / "guided" / "c.channels.json"
     doc = json.loads(side.read_text(encoding="utf-8"))
     doc["layout"] = _as_4366(layout)
