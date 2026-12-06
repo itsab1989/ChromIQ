@@ -620,6 +620,10 @@ def build_chart(
     #: i1iO only: a chart begun from 4.3.95 on fits its automatic patch
     #: numbers to their own pitch (`LayoutRecipe.i1io_number_fit`)
     i1io_number_fit: bool = False,
+    #: CR30 / SpectroScan, a Guided chart begun from 4.3.96 on: the patch area
+    #: starts below the strip letters' real ink (`LayoutRecipe.
+    #: letters_clear_patches`). Absent = as every older chart was laid out.
+    letters_clear_patches: bool = False,
     i1io_clip_content_edge_mm: "float | None" = None,
     i1io_clip_ends_mm: "float | None" = None,
     i1io_letters_align_edge_mm: "float | None" = None,
@@ -1047,6 +1051,8 @@ def build_chart(
            if _i1io else {}),
         "instrument": instrument, "paper": paper, "hflag": hflag,
         "hex_flat_top": hex_flat_top,
+        **({"letters_clear_patches": True}
+           if letters_clear_patches is True else {}),
         "density": density, "cm_stagger": cm_stagger,
         "spacer_on": spacer_on, "pscale": pscale,
         "sscale": sscale, "border": border, "margins": margins,

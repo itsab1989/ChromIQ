@@ -1182,6 +1182,14 @@ def _indicator_probe_text(kw: dict, geom=None) -> str:
         strips = _provisional_strip_count(geom, kw)
         if strips > 0:
             upto = max(1, min(INDICATOR_PROBE_LABELS, strips))
+    if kw.get("letters_clear_patches") is True:
+        # A GUIDED CR30 / SPECTROSCAN CHART OF 4.3.96 RESERVES THE Q WHATEVER
+        # ITS COUNT (`geometry._top_reserve_for_the_letters`). The count-aware
+        # answer above is right for a warning and wrong for a layout: the
+        # sheet's capacity is asked without a count (no Q, 368 on CR30 A4
+        # Landscape) and the build with one (a Q, 15 rows), so a "one full
+        # page" chart came out as two pages. One answer for both.
+        upto = INDICATOR_PROBE_LABELS
     try:
         label = permutation.make_labeller(pattern)
         text = "".join(label(n) for n in range(1, upto + 1))

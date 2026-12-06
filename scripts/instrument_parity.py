@@ -180,6 +180,11 @@ NOT_A_CANDIDATE = {
                           "ruling P7 of 2026-12-05), bookkeeping the panel "
                           "writes, never an option a person sets; round trip in "
                           "tests/test_knut_4391_i1io_fixes.py",
+    "letters_clear_patches": "bookkeeping: a Guided CR30 / SpectroScan chart "
+                             "begun from 4.3.96 on keeps its letters off the "
+                             "patches, never an option a person sets; "
+                             "tests/test_guided_strip_letters_never_touch_a_"
+                             "patch.py",
     "i1io_number_fit": "bookkeeping: an i1iO chart begun from 4.3.95 on fits "
                        "its patch numbers to their pitch, never an option a "
                        "person sets; tests/test_i1io_column_numbers_4395.py",

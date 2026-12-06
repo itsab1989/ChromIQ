@@ -1756,6 +1756,10 @@ class ChartCreator:
                 kw["cm_stagger"] = True
         elif params.instrument == "SS":
             kw["hflag"] = bool(params.double_density)   # hexagon patches
+            if not params.is_manual:
+                # GUIDED KEEPS EVERY LETTER OFF THE PATCHES, the Q's tail
+                # included (4.3.96, `LayoutRecipe.letters_clear_patches`)
+                kw["letters_clear_patches"] = True
         elif params.instrument == "CR30":
             # A CR30 grid takes no density levels, no stagger, no clip border
             # and no edge spacers (there is no strip to bracket - see the tuple
@@ -1794,6 +1798,12 @@ class ChartCreator:
                 # an absent key still reads False, so reprinting a lost sheet
                 # reproduces the sheet that was printed.
                 kw["hex_flat_top"] = bool(kw.get("hflag"))
+                # GUIDED KEEPS EVERY LETTER OFF THE PATCHES, the Q's tail
+                # included (Basti, 2026-12-06): the patch area starts below the
+                # letters' real ink, which can cost a row. A Manual chart, a
+                # preset and a stored chart without the key are laid out as
+                # before (`LayoutRecipe.letters_clear_patches`).
+                kw["letters_clear_patches"] = True
         elif params.instrument == "IO2":
             # Guided's "Aiming crosses" for the i1iO (a Beta), only when off,
             # and its "Clip border" only when on (with the Notes box, as
