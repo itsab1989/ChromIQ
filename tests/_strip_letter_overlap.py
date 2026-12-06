@@ -115,7 +115,7 @@ def measure(build_kwargs: dict, npat: int, folder: Path) -> OverlapResult:
     finally:
         raster._draw_indicator = original
 
-    sj = json.loads((folder / "c.strips.json").read_text())
+    sj = json.loads((folder / "c.strips.json").read_text(encoding="utf-8"))
     dpi = float(sj.get("dpi") or 300)
     mm = 25.4 / dpi
     tifs = sorted(folder.glob("c*.tif"))
