@@ -2345,6 +2345,12 @@ class TableJob:
             raise StageFailed("table_held_by_another_program", **pf.holders.detail)
         if pf.holders.state == "kernel_driver_bound":
             raise StageFailed("table_held_by_a_kernel_driver", **pf.holders.detail)
+        connected = pf.holders.detail.get("connected_not_blocking") or []
+        if connected:
+            # 4.3.97 (owner's ruling 2026-12-06): "connected" is not "opened"; logged, not refused
+            self.diag.log("INFO", "before opening: connected to the table's USB entry, NOT "
+                          "blocking (they have not opened it; START goes on): " + ", ".join(
+                              f"{c.get('program')} ({c.get('how')})" for c in connected))
         if self._other_program is None:
             self._other_program = lambda system=pf.system: us.i1profiler_running(system)
         # 4. the tester's PRE_QUESTIONS (review of step 6, REQUIRED A): the person confirms the
@@ -2374,6 +2380,15 @@ class TableJob:
                 # the opening said so), but the driver's libusb0.dll is missing or gives no
                 # backend: not "no driver", and the window says which
                 raise StageFailed("driver_file_missing_for_table", problem=problem) from None
+            if mid == "M-I1IO-DRIVE-BUSY":
+                # 4.3.97: ChromIQ's own opening found the table in use (libusb ACCESS / BUSY at
+                # the claim, before the first byte). The in-use message, naming the programs the
+                # check before the opening saw (the "connected" ones are the likely holders);
+                # its {holder} is filled there, which the usb_open_refused path cannot do
+                raise StageFailed("table_held_by_another_program", message_id=mid,
+                                  problem=problem, opening_refused_as_busy=True,
+                                  programs=list(pf.holders.detail.get("programs") or [])
+                                  + list(connected)) from None
             raise StageFailed("usb_open_refused", message_id=mid, problem=problem) from None
         except tbl.TransportError as exc:
             raise StageFailed("usb_open_failed", error=type(exc).__name__) from None

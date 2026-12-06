@@ -460,7 +460,7 @@ def test_only_a_chart_for_an_i1io_2_with_an_i1pro_2_is_driven(model):
         sim.received == []
 
 
-@pytest.mark.parametrize("message_id", ["M-I1IO-DRIVE-USB-MISSING", "M-I1IO-DRIVE-BUSY",
+@pytest.mark.parametrize("message_id", ["M-I1IO-DRIVE-USB-MISSING",
                                         "M-I1IO-DRIVE-TABLE-NOT-FOUND", "M-I1IO-DRIVE-NOT-I1IO2"])
 def test_a_refused_usb_opening_is_a_named_refusal(message_id):
     job, sim, _t = H.make_job()
@@ -486,4 +486,5 @@ if sys.platform == "darwin":
     def test_the_real_macos_lists_can_be_read_here():
         """On this Mac: ioreg answers (read only); no table needed."""
         assert us.list_devices("macos") is not None
-        assert us.holders_check("macos").state in ("nobody_listed", "held", "cannot_tell")
+        assert us.holders_check("macos").state in ("nobody_listed", "connected_only", "held",
+                                                   "cannot_tell")

@@ -174,17 +174,34 @@ def instrument_check(devices) -> Check:
 
 # ---- who holds the table ----------------------------------------------------------------
 
+#: 4.3.97 (crismi2, #129, owner's ruling 2026-12-06): how macOS lists a program that has OPENED
+#: the table (IORegistry ``UsbExclusiveOwner``). Only this refuses START before the opening.
+EXCLUSIVE_LABELS = ("exclusive owner", "UsbExclusiveOwner")
+
+
 def holders_macos(entries: "list[str] | None" = None) -> Check:
+    """Who macOS lists at the table's USB entry (:func:`session_table.usb_holders`).
+
+    4.3.97: only a program that has OPENED the table ("exclusive owner") makes the state
+    "held" (START refused before the opening, nothing sent). A program that is only "connected"
+    (``IOUserClientCreator``: any program that merely lists the USB devices through libusb or
+    IOKit gets one, measured 2026-12-06) does not hold the table: it is kept under
+    ``connected_not_blocking`` for the log, and the state is "connected_only". If such a program
+    really held the table, ChromIQ's own USB opening would still fail as busy before anything is
+    sent (session_table.open_error)."""
     entries = tbl.usb_holders() if entries is None else entries
     if any(e.startswith("(") for e in entries):
         return Check("cannot_tell", {"why": "macOS's list could not be read"})
-    names = []
+    owners, connected = [], []
     for e in entries:
         label, _, rest = e.partition(": ")
         name = re.sub(r" \(pid \d+\)$", "", rest)
-        if name != "this program":
-            names.append({"how": label, "program": name})
-    return Check("held" if names else "nobody_listed", {"programs": names})
+        if name == "this program":
+            continue
+        entry = {"how": label, "program": name}
+        (owners if label in EXCLUSIVE_LABELS else connected).append(entry)
+    state = "held" if owners else "connected_only" if connected else "nobody_listed"
+    return Check(state, {"programs": owners, "connected_not_blocking": connected})
 
 
 _HEX4 = re.compile(r"[0-9a-fA-F]{4}")
