@@ -2,7 +2,7 @@
 
 ## v4.3.96
 
-**Guided CR30 charts no longer print the tail of the Q on the first row of patches.**
+**New Guided CR30 charts no longer print the tail of the Q on the first row of patches; on 8 of the 28 pages this costs one row of patches.**
 
 ### Fixed
 
