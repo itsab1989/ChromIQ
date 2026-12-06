@@ -1,5 +1,20 @@
 # Changelog
 
+## v4.3.97
+
+**The i1iO table starts again when another program is only listed as connected to it, and its in-use window names the program instead of "(?)"; patch sets that are not RGB are refused with the reason, and the patch set editor no longer loads CMYK, Lab or XYZ tables as wrong RGB patches.**
+
+### Fixed
+
+- **i1iO table: START is no longer refused because another program is only connected to the table.** On a Mac, a program can be listed at the table's USB entry just because it looked at the list of USB devices, without ever opening the table. ChromIQ counted that as "another program is using the table" and refused START, although nothing was holding the table. Thank you to crismi2 for the report and the log on issue #129, where a program called 4D was listed this way.
+  - Now only a program that has really opened the table refuses START. Then nothing is sent to the table, as before.
+  - A program that is only connected is written to the app log and START goes on. The table gets exactly the same commands as when no program is listed.
+  - If such a program does hold the table after all, ChromIQ's own opening finds it in use before anything is sent, and you see the "Another program is using the table" window. Before 4.3.97 that case could end with an error in the table window.
+- **i1iO table: the in-use window names the program.** "Another program is using the table" always said "(?)" where the name of the program belongs. It now shows the name, for example "(4D)", both when START is refused before the table is opened and when the opening itself finds the table in use.
+- **Create Chart and the patch set editor: a patch set that is not RGB is refused with the reason.** Loading a CMYK patch set, a set with other inks, a file with only measured colours (Lab or XYZ) or a file without RGB columns now says which of these it is and that only RGB patch sets can be loaded there. The patch set editor no longer calls a CMYK file "a CIE reference file".
+- **Patch set editor: CMYK, Lab and XYZ tables are no longer loaded as wrong RGB patches.** "Load colour values" and "Add patches > Load colours" could read a CMYK, Lab, XYZ or spectral table with numbered rows (for example an Argyll CMYK .ti1 or a FOGRA subset) as RGB patches, with the row number as the red value. Such a file is now refused with the reason above. Plain lists of hex or RGB values load exactly as before.
+- **Load patch set with no project open: its own name window, and no broken Replace.** The window that asks for the new project's name now says "New project from a patch set" and "Save the new project in your ChromIQ folder as:". When the name is already taken, it now asks for a different name. Before, it offered Replace, which only opened the existing project and wrote the new chart over its first run's chart files.
+
 ## v4.3.96
 
 **New Guided CR30 charts no longer print the tail of the Q on the first row of patches; on 8 of the 28 pages this costs one row of patches.**
