@@ -173,9 +173,11 @@ def test_a_busy_opening_ends_with_the_in_use_message_and_nothing_sent(monkeypatc
     # nothing sent: not the FTDI set-up, not a table line; the device closed again
     assert dev.writes == [] and "ctrl_transfer" not in dev.calls and "dispose" in dev.calls
     assert sim.received == [] and job._table is None
-    # the in-use message renders with its {holder} filled (the window's own path)
-    names = ", ".join(p["program"] for p in r.detail["programs"]) or "?"
-    title, body = M.M_I1IO_DRIVE_BUSY.render(holder=names)
+    # the in-use message renders with its {holder} filled by the window's own helper (the
+    # whole window path, from this ending to the label on screen, is
+    # test_4397_busy_names_the_program.py::test_the_window_names_the_program_when_the_opening_*)
+    from ui.i1io_table_window import busy_holder_text
+    title, body = M.M_I1IO_DRIVE_BUSY.render(holder=busy_holder_text(r.detail))
     assert title == "Another program is using the table" and "(4D)" in body
 
 
