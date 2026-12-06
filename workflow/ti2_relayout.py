@@ -831,11 +831,18 @@ def load_colour_file(path: Path) -> list[tuple[float, float, float]]:
     only, no device values) are **not** supported — for full-cube coverage use
     the colour-set generators instead (#96).
     """
+    from workflow.i1profiler_import import NotAnRgbPatchSet, not_rgb_reason
     path = Path(path)
+    not_rgb: NotAnRgbPatchSet | None = None
     try:
         prog = load_rgb_program(path)
         if prog:
             return prog
+    except NotAnRgbPatchSet as exc:
+        # 4.3.97: keep WHY it is not RGB (CMYK, an ink set, Lab/XYZ only) for
+        # the refusal below, which used to call a CMYK file "a CIE reference
+        # file". The plain value list is still tried first, as before.
+        not_rgb = exc
     except ValueError:
         # A .ti2 is never a plain hex/RGB list, so falling through would only
         # bury the informative error (e.g. "chart is CMYK, not RGB" — #72 R6)
@@ -848,11 +855,13 @@ def load_colour_file(path: Path) -> list[tuple[float, float, float]]:
     vals = parse_color_values(text)
     if vals:
         return vals
+    from core.i18n import tr
+    hint = tr("Load an RGB chart (.ti1, .ti2, .ti3 or CGATS) or a list of "
+              "hex or RGB values instead.")
+    if not_rgb is not None:
+        raise ValueError(f"{not_rgb} {hint}")
     if re.search(r"\b(XYZ_X|LAB_L)\b", text):
-        raise ValueError(
-            f"{path.name}: this is a CIE reference file (XYZ / LAB only), which "
-            "isn't supported. Load a device-RGB chart (.ti1 / .ti2 / .ti3 / "
-            "CGATS) or a hex / RGB list instead.")
+        raise ValueError(f"{not_rgb_reason(path.name, 'cie')} {hint}")
     raise ValueError(f"{path.name}: no usable colour values found.")
 
 

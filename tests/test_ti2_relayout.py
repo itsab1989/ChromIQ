@@ -591,5 +591,5 @@ def test_load_colour_file_rejects_cie(tmp_path):
            "END_DATA_FORMAT\nBEGIN_DATA\nA1\t95\t100\t108\nA2\t0\t0\t0\n"
            "END_DATA\n")
     p = tmp_path / "ref.cie"; p.write_text(cie, encoding="utf-8")
-    with pytest.raises(ValueError, match="CIE reference"):
+    with pytest.raises(ValueError, match="only measured colours"):
         R.load_colour_file(p)

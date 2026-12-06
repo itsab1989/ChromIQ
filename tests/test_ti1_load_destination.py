@@ -146,7 +146,7 @@ def test_load_ti1_new_project_prompts_name_and_updates_field(qapp, tmp_path, mon
     monkeypatch.setattr(tab, "_ti1_load_destination", lambda src: "new")
     seen = {"prefill": None}
 
-    def _ask(parent, default, working):
+    def _ask(parent, default, working, **_words):
         seen["prefill"] = default
         return ("Chosen-Name", False)
     monkeypatch.setattr(L, "_ask_project_name", _ask)

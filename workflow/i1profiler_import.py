@@ -23,6 +23,7 @@ RGB case covers the targets this tool exists for (e.g. TC9.18).
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -160,6 +161,59 @@ def _rgb_columns(fields: list[str]) -> tuple[int, int, int] | None:
     return None
 
 
+_INK_SET_PREFIX = re.compile(r"^(CMY|CMYK[A-Z]+|\d+CLR)$")
+
+
+def non_rgb_kind(fields: list[str]) -> tuple[str, str]:
+    """What a CGATS table without RGB columns holds instead, as
+    ``(kind, inks)``.
+
+    ``kind`` is ``"inks"`` (an extended-gamut or other ink set, ``inks`` names
+    its column prefix, e.g. ``CMYKOG``), ``"cmyk"``, ``"cie"`` (measured
+    colours only: Lab, XYZ or spectral) or ``"none"`` (no colour columns this
+    reader knows). 4.3.97: the refusal used to name only the missing RGB
+    columns here, and the patch set editor called a CMYK file a "CIE
+    reference file".
+    """
+    prefixes = {f.upper().split("_", 1)[0] for f in fields if "_" in f}
+    inks = sorted(p for p in prefixes if _INK_SET_PREFIX.match(p))
+    if inks:
+        return "inks", ", ".join(inks)
+    if "CMYK" in prefixes:
+        return "cmyk", "CMYK"
+    if prefixes & {"LAB", "XYZ", "SPECTRAL"}:
+        return "cie", ""
+    return "none", ""
+
+
+def not_rgb_reason(name: str, kind: str, inks: str = "") -> str:
+    """The sentence that says why the file *name* is not an RGB patch set."""
+    from core.i18n import tr
+    if kind == "cmyk":
+        return tr("{file}: this is a CMYK patch set. It holds CMYK values and "
+                  "no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets "
+                  "can be loaded here.").format(file=name)
+    if kind == "inks":
+        return tr("{file}: this patch set holds ink values ({inks}) and no "
+                  "RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can "
+                  "be loaded here.").format(file=name, inks=inks)
+    if kind == "cie":
+        return tr("{file}: this file holds only measured colours (Lab or "
+                  "XYZ) and no RGB values (RGB_R, RGB_G, RGB_B). Measured "
+                  "colours do not say which RGB values to print, so only RGB "
+                  "patch sets can be loaded here.").format(file=name)
+    return tr("{file}: no RGB columns (RGB_R, RGB_G, RGB_B) were found. Only "
+              "RGB patch sets can be loaded here.").format(file=name)
+
+
+class NotAnRgbPatchSet(ValueError):
+    """A CGATS table with no RGB columns; ``kind`` says what it holds."""
+
+    def __init__(self, name: str, fields: list[str]):
+        self.kind, self.inks = non_rgb_kind(fields)
+        super().__init__(not_rgb_reason(name, self.kind, self.inks))
+
+
 def read_first_cgats_table(path: Path) -> tuple[list[str], list[list[str]]]:
     """The field names and data rows of a CGATS file's **first table only**.
 
@@ -224,10 +278,7 @@ def parse_cgats(path: Path) -> list[RgbPatch]:
 
     cols = _rgb_columns(fmt)
     if cols is None:
-        raise ValueError(
-            f"{path.name}: no RGB columns (RGB_R/RGB_G/RGB_B) found — "
-            "TI1 import supports RGB patch sets only."
-        )
+        raise NotAnRgbPatchSet(path.name, fmt)
     ir, ig, ib = cols
 
     triples: list[tuple[float, float, float]] = []

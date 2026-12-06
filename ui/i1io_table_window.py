@@ -4875,8 +4875,7 @@ class TableMeasureWindow(QFrame):
         elif reason == "i1profiler_running":
             title, body = M.M_I1IO_DRIVE_I1PROFILER_OPEN.render()
         elif reason == "table_held_by_another_program":
-            holder = ", ".join(str(x) for x in d.get("holders", d.get("names", [])) or []) or "?"
-            title, body = M.M_I1IO_DRIVE_BUSY.render(holder=holder)
+            title, body = M.M_I1IO_DRIVE_BUSY.render(holder=busy_holder_text(d))
         elif reason == "table_held_by_a_kernel_driver":
             title, body = M.M_I1IO_DRIVE_USB_LINUX_KERNEL_DRIVER.render(log=logname)
         else:
@@ -6293,6 +6292,25 @@ def _J_in_back_strip(p) -> bool:
         return _J.in_back_strip(p)
     except Exception:      # noqa: BLE001
         return False
+
+
+def busy_holder_text(detail: dict) -> str:
+    """The program names for M-I1IO-DRIVE-BUSY's {holder}, from a "table held" refusal.
+
+    4.3.97: the job passes them under ``programs`` (`usb_system.holders_macos`: a list of
+    ``{"how", "program"}``; `holders_linux`: a list of names), and this window read only
+    ``holders`` / ``names``, so the message always said "(?)" (crismi2, 4.3.96). Those two keys
+    are still read when ``programs`` is missing. Each name once, in the order given; "?" when
+    there is none. Display only: nothing here decides whether the table is refused."""
+    raw = detail.get("programs")
+    if raw is None:
+        raw = detail.get("holders", detail.get("names", []))
+    names: list[str] = []
+    for x in raw or []:
+        name = str(x.get("program") or "").strip() if isinstance(x, dict) else str(x).strip()
+        if name and name not in names:
+            names.append(name)
+    return ", ".join(names) or "?"
 
 
 def _fill(msg, **kw) -> dict:

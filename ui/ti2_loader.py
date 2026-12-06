@@ -1241,19 +1241,27 @@ def _handle_full_project(parent, ti2_path, src_root, working_dir, controller,
     return None
 
 
-def _ask_project_name(parent, default_name, working_dir):
+def _ask_project_name(parent, default_name, working_dir, *, title=None,
+                      prompt=None):
     """Prompt for a project name (pre-filled with *default_name*). Returns
-    ``(name, replace)`` or None. On a name collision the user may Replace."""
+    ``(name, replace)`` or None. On a name collision the user may Replace.
+
+    *title* / *prompt* replace the window title and the line above the name
+    box; left out, they say "Copy project", which is what the two copy-in
+    callers do. 4.3.97: Create Chart's Load patch set makes a NEW project and
+    passes its own words."""
     from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QLineEdit,
                                  QPushButton, QVBoxLayout)
     from core.file_manager import FileManager
     dlg = QDialog(parent)
-    dlg.setWindowTitle(tr("Copy project"))
+    dlg.setWindowTitle(title if title is not None else tr("Copy project"))
     dlg.setMinimumWidth(520)
     lay = QVBoxLayout(dlg)
     lay.setContentsMargins(24, 20, 24, 20)
     lay.setSpacing(10)
-    lay.addWidget(QLabel(tr("Copy the project into your ChromIQ folder as:"), dlg))
+    lay.addWidget(QLabel(
+        prompt if prompt is not None
+        else tr("Copy the project into your ChromIQ folder as:"), dlg))
     edit = QLineEdit(default_name, dlg)
     edit.selectAll()
     lay.addWidget(edit)
