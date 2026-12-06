@@ -103,6 +103,51 @@ def test_an_rgb_cgats_file_with_numeric_ids_loads_by_its_columns(tmp_path):
     assert n == 3
 
 
+# The review of fix/4397-loaders (F1): load_colour_file decides "this is a CGATS
+# table" on text read by core.text_io.read_text(lenient=True), so the column reader
+# must decode the same way. A UTF-16 RGB table without ids loaded on 4.3.96 (as a
+# plain list, with the right values) and was refused on the branch with "no CGATS
+# data table found". Every encoding below loads by its columns, in both readers.
+
+_RGB_TABLE = ("CGATS.17\nORIGINATOR \"test\"\nNUMBER_OF_FIELDS {n}\n"
+              "BEGIN_DATA_FORMAT\n{fields}\nEND_DATA_FORMAT\nNUMBER_OF_SETS 3\n"
+              "BEGIN_DATA\n{rows}\nEND_DATA\n")
+_RGB_EXPECT = [(100.0, 100.0, 100.0), (0.0, 0.0, 0.0), (20.0, 40.0, 80.0)]
+
+
+@pytest.mark.parametrize("ids", [False, True])
+@pytest.mark.parametrize("encoding, newline", [
+    ("utf-16", "\n"),            # Windows "Unicode": UTF-16 LE with its BOM
+    ("utf-16", "\r\n"),
+    ("utf-8-sig", "\n"),         # UTF-8 with a BOM
+    ("utf-8-sig", "\r\n"),
+    ("utf-8", "\r\n"),           # CRLF
+    ("utf-8", "\r"),             # CR only
+])
+def test_an_rgb_cgats_table_loads_in_any_encoding_and_line_ending(
+        tmp_path, encoding, newline, ids):
+    fields = "SAMPLE_ID RGB_R RGB_G RGB_B" if ids else "RGB_R RGB_G RGB_B"
+    rows = ["255 255 255", "0 0 0", "51 102 204"]
+    if ids:
+        rows = [f"{i} {r}" for i, r in enumerate(rows, 1)]
+    text = _RGB_TABLE.format(n=len(fields.split()), fields=fields, rows="\n".join(rows))
+    path = tmp_path / "rgb.txt"
+    path.write_bytes(text.replace("\n", newline).encode(encoding))
+    assert R.load_colour_file(path) == _RGB_EXPECT
+    _out, n = import_to_ti1(path, tmp_path / "out.ti1")
+    assert n == 3
+
+
+def test_a_utf16_cmyk_table_is_refused_by_its_columns(tmp_path):
+    text = _RGB_TABLE.format(n=5, fields="SAMPLE_ID CMYK_C CMYK_M CMYK_Y CMYK_K",
+                             rows="1 0 0 0 0\n2 100 100 100 100\n3 50 0 0 0")
+    path = tmp_path / "cmyk.txt"
+    path.write_bytes(text.encode("utf-16"))
+    with pytest.raises(ValueError) as exc:
+        R.load_colour_file(path)
+    assert "this is a CMYK patch set" in str(exc.value), str(exc.value)
+
+
 def test_a_cgats_table_with_no_usable_rows_says_what_the_reader_said(tmp_path):
     path = _cgats(tmp_path, "bad.txt", "SAMPLE_ID RGB_R RGB_G RGB_B",
                   ["1 x y z", "2 a b c"])

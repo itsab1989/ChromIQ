@@ -239,11 +239,17 @@ def read_first_cgats_table(path: Path) -> tuple[list[str], list[list[str]]]:
     index the wrong columns — silently wrong colours rather than an error. So
     stop at the end of the first table and read its own format.
     """
+    from core.text_io import read_text
     fields: list[str] = []
     rows: list[list[str]] = []
     in_fmt = in_data = False
     seen_data = False
-    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    # 4.3.97 (review of fix/4397-loaders, F1): decoded the way load_colour_file's
+    # table check decodes (read_text lenient: UTF-16 by its BOM, UTF-8, then the
+    # machine's codec / cp1252, never raising), so a table that check sees is a
+    # table this reader sees; a UTF-8 BOM is not part of the first keyword
+    text = read_text(path, lenient=True).lstrip("\ufeff")
+    for raw in text.splitlines():
         line = raw.strip()
         if line == "BEGIN_DATA_FORMAT":
             in_fmt, fields = True, []
