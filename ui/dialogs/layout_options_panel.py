@@ -10249,6 +10249,11 @@ class LayoutOptionsPanel(QWidget):
         # a loaded recipe is its own rule version: a pending "Use the current
         # layout" (review M1) belonged to the chart that was in the panel
         self._i1io_conversion_pending = False
+        # A GUIDED CR30 / SPECTROSCAN CHART OF 4.3.96 KEEPS ITS LETTERS' RULE
+        # (`LayoutRecipe.letters_clear_patches`): shown in Manual, Generate
+        # makes the sheet Guided made. Every other recipe loads without it.
+        self._letters_clear_patches = bool(
+            getattr(r, "letters_clear_patches", False))
         with self._clip_preview_batched():
             try:
                 if r.instrument == "FD9" and self._fd9_support:
@@ -10954,6 +10959,10 @@ class LayoutOptionsPanel(QWidget):
             # an i1iO chart is a landscape chart: its recipe in the landscape
             # sheet's words (the i1iO redesign, step 5)
             r = self._i1io_landscape_recipe(r)
+        if (getattr(self, "_letters_clear_patches", False)
+                and r.instrument in ("CR30", "SS")):
+            from dataclasses import replace as _rp_letters
+            r = _rp_letters(r, letters_clear_patches=True)
         return r
 
 

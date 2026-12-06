@@ -1,5 +1,17 @@
 # Changelog
 
+## v4.3.96
+
+**Guided CR30 charts no longer print the tail of the Q on the first row of patches.**
+
+### Fixed
+
+- **CR30 in Guided: the strip letters stay off the patches, the Q included.** Guided left room above the patches for the strip letters, but not for the tail of the Q. On CR30 charts with 17 or more strips the tail reached up to 1.4 mm into the first patch of column Q, with no warning: squares on A4 Landscape, A3+ Landscape and A2 Portrait, and hexagons on Letter Landscape, Legal Landscape and Tabloid Portrait. On A3+ Landscape with squares every letter touched the patches by about 0.2 mm.
+  - New Guided CR30 and SpectroScan charts now start the patches below the lowest point of the letters, the tail of the Q included, with 0.5 mm of white in between. This is the same measure the Manual layout already uses for its warning.
+  - On 8 of the 28 Guided CR30 pages this costs one row: squares on A4 Landscape 345 patches instead of 368, A3+ Landscape 950 instead of 988, A2 Portrait 1551 instead of 1584; hexagons on Letter Landscape 360 instead of 384, Legal Landscape 480 instead of 512, A3 Portrait 832 instead of 858, A2 Landscape 1760 instead of 1815, Tabloid Portrait 792 instead of 816. On the other CR30 pages the patch count stays the same and the patches sit a little lower on the page.
+  - Guided SpectroScan charts keep every patch count: their letters were already clear.
+  - Manual charts, built-in presets and the charts of other instruments are not changed. Saved charts are drawn again exactly as they were saved.
+
 ## v4.3.95
 
 **The i1iO table no longer stops when its white runs out during a sitting: it goes home, calibrates and carries on; End this step keeps the good rows of a honeycomb chart after an arm or instrument failure; new i1iO honeycomb charts print their column numbers apart; new CR30 and SpectroScan charts keep the strip letters off the first row of patches; long table sittings check their moves faster.**
@@ -18,7 +30,8 @@
 - **CR30 and SpectroScan: new charts no longer print the strip letters over the first row of patches.** Instrument Limits now has a row for each paper with Top 13 mm for the CR30 and Top 10 mm for the SpectroScan, the room the strip letters need, including the tail of a Q on charts with 17 or more strips.
   - The default left margin now leaves room for the row numbers (CR30 33.5 mm, SpectroScan 30.2 mm, except 11.2 mm on Tabloid Landscape), so a default CR30 or SpectroScan chart no longer shows the red left-margin warning. The patches sit up to 0.17 mm further right than in 4.3.94. Right and Bottom stay what the boxes showed before.
   - Saved charts and limits you set yourself are not changed.
-  - On A4 the CR30 honeycomb chart has one row fewer (338 patches instead of 351).
+  - The extra room at the top costs a row on most papers. Of the 56 default CR30 and SpectroScan charts in Manual (14 papers, each upright and turned, with squares and with hexagons), 33 hold fewer patches on a page than in 4.3.94, for example: CR30 squares on A4 Landscape 315 instead of 336, CR30 hexagons on A4 Portrait 338 instead of 351, CR30 squares on A3+ Landscape 900 instead of 936, SpectroScan squares on A4 Landscape 999 instead of 1036, SpectroScan hexagons on Letter Landscape 1088 instead of 1122. The other 23 keep their count.
+  - Built-in presets are not changed: they do not use Instrument Limits, and all 194 build exactly as in 4.3.94. Guided charts are not changed either.
 - **Long table sittings are faster.** Before each move, the table checks that the arm only goes where it has already been. That check went through every move made so far, so it got slower with every patch: near the end of a 1960-patch sitting one check could take a quarter of a second. It now looks only at the places that matter, and gives exactly the same answer for every move (compared move by move on recorded sittings).
 
 ### Fixed
