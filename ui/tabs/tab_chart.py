@@ -22738,11 +22738,15 @@ class TabChart(QWidget):
                 tmp_dir = Path(holder.name)
                 ti1, n = import_to_ti1(src, tmp_dir / f"{src.stem}.ti1")
             except ValueError as exc:
+                # 4.3.97: {exc} now says what the file holds instead of RGB
+                # (CMYK, an ink set, Lab/XYZ only), in the user's language,
+                # so the frame around it is translated too.
                 InfoDialog(
-                    "Couldn't read that patch set",
-                    f"{exc}\n\nLoad an Argyll .ti1, or an i1Profiler RGB patch "
-                    "set (a .pxf or a CGATS .txt). CMYK and extended-gamut "
-                    "sets aren't supported.",
+                    tr("Couldn't read that patch set"),
+                    f"{exc}\n\n" + tr(
+                        "Load an Argyll .ti1, or an i1Profiler RGB patch "
+                        "set (a .pxf or a CGATS .txt). CMYK and extended-gamut "
+                        "sets aren't supported."),
                     self, min_width=520,
                 ).exec()
                 return
@@ -22822,9 +22826,19 @@ class TabChart(QWidget):
             # Measured through the real button, exit 134 (SIGABRT), on the
             # plainest journey there is — no project open, Load patch set, pick
             # a file, press Cancel. Shipped in every release since 2026-07-24.
+            # 4.3.97: its own words. Nothing is copied here: a NEW project is
+            # started for the loaded patch set, and the shared window's
+            # "Copy project" title said otherwise.
             _picked = _ask_project_name(
                 self, self._file_mgr.strip_workfile_ext(src.stem),
-                self._file_mgr.root_dir())
+                self._file_mgr.root_dir(),
+                title=tr("New project from a patch set"),
+                prompt=tr("Save the new project in your ChromIQ folder as:"),
+                # 4.3.97: no Replace here. This path only STARTS a project;
+                # its Replace opened the existing one and laid the chart over
+                # run 1 in place, while the confirmation promised an old/
+                # folder. A taken name is refused instead.
+                allow_replace=False)
             # Cancel answers None. The empty-name case cannot escape the
             # dialog either (`_accept` refuses it), but both are checked, so
             # neither shape can reach `start_new_project` with no name at all.
