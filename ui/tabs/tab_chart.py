@@ -2218,6 +2218,9 @@ _I1IO_HEX_BASE: dict = {
     'align_explicit': False,
     # a chart begun from 4.3.93 on (N3): its two-page member prints its pages
     'i1io_page_number': True,
+    # ...and its zigzag column numbers fitted to their pitch (4.3.95, Basti's
+    # ruling of 2026-12-05: Knut's built-ins take the new numbers too)
+    'i1io_number_fit': True,
     'area_cols': 24,
     'area_method': 'by_width',
     'area_min_patch_mm': 5.5,
@@ -24465,7 +24468,10 @@ class TabChart(QWidget):
                     self._manual_layout_panel, "_i1io_rules_before", 0) or 0),
                           i1io_page_number=bool(getattr(
                               self._manual_layout_panel,
-                              "_i1io_page_number_before", False)))
+                              "_i1io_page_number_before", False)),
+                          i1io_number_fit=bool(getattr(
+                              self._manual_layout_panel,
+                              "_i1io_number_fit_before", False)))
             if rec is not None:
                 out["engine_recipe"] = rec.to_dict()
         except Exception:      # noqa: BLE001

@@ -1,5 +1,43 @@
 # Changelog
 
+## v4.3.95
+
+**The i1iO table no longer stops when its white runs out during a sitting: it goes home, calibrates and carries on; End this step keeps the good rows of a honeycomb chart after an arm or instrument failure; new i1iO honeycomb charts print their column numbers apart; new CR30 and SpectroScan charts keep the strip letters off the first row of patches; long table sittings check their moves faster.**
+
+### New
+
+- **App log: why a table row failed.** When a row fails on the i1iO table, its line in the app log now ends with the reason, for example `why=arrived_beside_the_target_again`. It is only written to the log and changes nothing in the sitting. If you send us a log of a failed row, this is the part we read first.
+
+### Changed
+
+- **i1iO table charts: column numbers on new charts.** On a zigzag honeycomb chart the column numbers were sized for the width of a patch, but they stand closer together than that, so neighbouring numbers could almost touch. New charts now print them at the size a Straight chart with the same patch size already prints (for example about 3.0 mm instead of 3.4 mm on 5.5 mm patches), never smaller than 2.5 mm. The same applies to a rectangular chart where the numbers were tight.
+  - Nothing else moves: the patches, the margins, the number band and the patch count stay exactly as they were. Only the numbers are drawn smaller, in the same place.
+  - Charts with enough room print their numbers as before, byte for byte, for example the default 8 x 10 chart and Straight honeycomb charts.
+  - Saved charts and charts you already printed are not changed. "Use the current layout" brings a saved chart up to the new rule.
+  - A size you typed yourself is always kept.
+- **CR30 and SpectroScan: new charts no longer print the strip letters over the first row of patches.** Instrument Limits now has a row for each paper with Top 13 mm for the CR30 and Top 10 mm for the SpectroScan, the room the strip letters need, including the tail of a Q on charts with 17 or more strips.
+  - The default left margin now leaves room for the row numbers (CR30 33.5 mm, SpectroScan 30.2 mm, except 11.2 mm on Tabloid Landscape), so a default CR30 or SpectroScan chart no longer shows the red left-margin warning. The patches sit up to 0.17 mm further right than in 4.3.94. Right and Bottom stay what the boxes showed before.
+  - Saved charts and limits you set yourself are not changed.
+  - On A4 the CR30 honeycomb chart has one row fewer (338 patches instead of 351).
+- **Long table sittings are faster.** Before each move, the table checks that the arm only goes where it has already been. That check went through every move made so far, so it got slower with every patch: near the end of a 1960-patch sitting one check could take a quarter of a second. It now looks only at the places that matter, and gives exactly the same answer for every move (compared move by move on recorded sittings).
+
+### Fixed
+
+- **i1iO table: the sitting no longer freezes when the white's hour runs out.** A white calibration is valid for an hour. When too little of that hour was left for the next row, the table refused the row but never asked for a new white, so the window asked for the same row again and again and nothing happened. Now the table goes home, measures a new white, finds its aims again and carries on with that row, as it already did when the instrument itself asked for a calibration.
+  - The same happens when the hour runs out while ChromIQ asks you about a failed row and you answer "Read it again" or "Read it patch by patch".
+  - If the same refusal should ever come back without anything in between, the window now stops and shows it instead of asking again.
+  - The app log writes the same refusal three times at most, then one line with how many were left out.
+- **i1iO table: End this step keeps the good rows on honeycomb charts.** After a failed row, End this step emptied every other row read on the same aims unless the page check had passed them. The page check cannot judge honeycomb charts, so on a honeycomb every row was emptied, even the 36 rows read before an arm failure (reported on issue 129). The message said "the rows read before it are kept".
+  - On a honeycomb chart, rows that passed their own row check are now kept when the failure came from the arm or the instrument (for example the arm arriving beside the patch twice, a reading that failed, or a calibration problem).
+  - When the failure could mean the sheet has moved, or its reason is not known, the rows are emptied and read again after the new aims, as before.
+  - Rows you confirmed yourself at the row question are not kept this way, and square charts work exactly as before.
+  - Nothing new is sent to the table.
+
+### Known issues
+
+- On honeycomb charts, a sheet lying about half a row across or about half a patch along from its aims can still pass each row's check while the readings are off. This was true before 4.3.95 and is not fixed here: there is no page check for honeycomb charts yet. It has been found with the simulated table only, not yet on a real table.
+- The fixes for the white's hour and for End this step have been tested with a simulated i1iO table, not yet on a real table. Please send the app log of your first sitting.
+
 ## v4.3.94
 
 **Charts whose patch names contain a space can now be measured, on the i1iO table and patch by patch by hand; the Measure tab draws honeycomb patches the right way round; Create Chart has a new "Target information" group for the printer, inks, paper and media; Saturated edges go up to 10; measuring large charts no longer lags; the Instrument drivers window on Windows explains the way back to the previous driver.**

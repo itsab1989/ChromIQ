@@ -1033,6 +1033,61 @@ def _i1_primary(combo: str) -> dict[str, Any]:
     return d
 
 
+# THE CR30 AND THE SPECTROSCAN: ROOM FOR THE STRIP LETTERS (4.3.95). Until
+# then neither had a row, so "Use instrument margins" filled the boxes from the
+# engine's own 6 mm top, and a fresh chart at the defaults printed every strip
+# letter onto the first row of patches, in both shapes (measured on screen,
+# 2026-12-05_release_4394/CR30_DEFAULTS.md). The letters hang from "T" under
+# "Text distance from edge", not from the top margin, so only the margin can
+# keep them off the patches. Derivation (headless sweep over every paper and
+# orientation below, both shapes, a chart long enough to print the letter Q,
+# whose tail is the lowest ink of the alphabet): the letters' ink ends at
+# 12.446 mm on the CR30 (11.26 without a Q) and 9.229 mm on the SpectroScan;
+# add the 0.5 mm the engine itself keeps between letter ink and patch ink
+# (`workflow.layout_engine.geometry.LABEL_INK_CLEARANCE_MM`) and round up to
+# the whole millimetre: 13 and 10. Right and Bottom are the built-in values
+# the boxes showed until now (`builtin_instrument_margins`; pinned by
+# tests/test_cr30_spectroscan_instrument_limits.py). Schema 37 adds these
+# rows to a stored table only where it has none; a row a person stored stays.
+#
+# LEFT IS WHAT THE ROW NUMBERS NEED, ROUNDED UP (Basti, 2026-12-06: "it is
+# still fine for me"). The old Left (14.5 / 11.2) was never what the chart
+# used: the engine widened it to floor + band + 1 mm for the row indicators
+# (`raster.apply_row_label_geometry`), 33.411 mm on the CR30 and 30.194 mm on
+# the SpectroScan on every paper and both shapes (floor 22.945 from the clip
+# border, band 9.467 / 6.249 mm at the automatic size), and said so in red on
+# every default Generate. The box holds one decimal, and a value just BELOW
+# the raise makes "Size = auto" shrink the labels (§R8), so the row carries
+# the raise rounded UP: 33.5 and 30.2. The labels keep their size, nothing is
+# widened, and the patches start 0.089 mm (CR30) / 0.006 mm (SpectroScan)
+# further right than before: same patch count, same .ti1/.ti2 (64-case byte
+# comparison, 2026-12-05_release_4394/LIMITS95.md). SpectroScan Tabloid
+# Landscape keeps 11.2: its hexagon chart is raised only to 29.347 at a
+# smaller automatic size, so 30.2 would move it 0.93 mm and 29.4 would shrink
+# the rectangle chart's labels; there the warning still shows.
+_CR30_DESC = "CR30: room for the strip letters"
+_SS_DESC = "SpectroScan: room for the strip letters"
+_CR30_TOP = 13.0
+_SS_TOP = 10.0
+_CR30_LEFT = 33.5
+_SS_LEFT = 30.2
+#: The one SpectroScan row whose Left stays the built-in value (see above).
+_SS_LEFT_KEPT = {"Tabloid Landscape": 11.2}
+
+
+def _cr30_ss_seed_rows() -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for paper, orient in _ALL_COMBOS:
+        combo = f"{paper} {orient}"
+        out[f"CR30|{combo}"] = {
+            "L": _CR30_LEFT, "R": 6.0,
+            "T": _CR30_TOP, "B": 6.0, "desc": _CR30_DESC}
+        out[f"SpectroScan|{combo}"] = {
+            "L": _SS_LEFT_KEPT.get(combo, _SS_LEFT), "R": 6.0,
+            "T": _SS_TOP, "B": 6.0, "desc": _SS_DESC}
+    return out
+
+
 _MARGIN_SEED: dict[str, dict[str, Any]] = {
     **_seed_rows("i1Pro", _I1_DESC, 9, 9, _ALL_COMBOS),
     **{f"i1Pro|{c}": _i1_primary(c) for c in _PRIMARY_COMBOS},
@@ -1044,6 +1099,7 @@ _MARGIN_SEED: dict[str, dict[str, Any]] = {
     # front of the first patch than the optics alone would suggest. The bottom
     # stays at 10 mm and the sides at 6 mm (#131).
     **_seed_rows("ColorMunki", _CM_DESC, 6, 33, _ALL_COMBOS, bottom=10),
+    **_cr30_ss_seed_rows(),
 }
 
 
@@ -1075,6 +1131,25 @@ def upgrade_i1pro3_ruler_description(
             continue
         if str(row.get("desc", "")) == _I1P3_DESC_BEFORE_SCHEMA24:
             row["desc"] = _I1P3_DESC
+            changed = True
+    return table, changed
+
+
+def add_cr30_spectroscan_rows(
+    table: dict[str, dict[str, Any]]
+) -> tuple[dict[str, dict[str, Any]], bool]:
+    """Give the CR30 and the SpectroScan their Instrument Limits rows (schema
+    37, 4.3.95), returning ``(table, changed)``.
+
+    Only a combination with NO row gets the seed row. A row that is there was
+    stored by a person (Preferences stores no row nobody changed, review M2
+    of 2026-12-04, and none was ever seeded before), so it is never
+    overwritten, whatever it holds. Pure, so the rule is unit-tested directly.
+    """
+    changed = False
+    for key, row in _cr30_ss_seed_rows().items():
+        if key not in table:
+            table[key] = dict(row)
             changed = True
     return table, changed
 
@@ -1418,7 +1493,7 @@ def thresholds_for_combo(
 # Bump when a shipped default changes in a way that must reach users who have
 # the OLD default persisted. Settings → Save writes every key, so a stored
 # value otherwise pins a user to the old behaviour for good.
-SETTINGS_SCHEMA = 36
+SETTINGS_SCHEMA = 37
 
 # key → the old default(s) it must no longer be stuck on. Only a stored value
 # EQUAL to one of the old defaults is dropped (so it falls through to the new
@@ -1686,6 +1761,10 @@ class AppSettings:
         if stored_schema < 36 and self._migrate_i1pro2_lamp_wait():
             written.append("i1pro2_lamp_off_s = the stored i1pro_lamp_off_s (a value "
                            "other than the old default 1.5: kept for the i1Pro 2 too)")
+        if stored_schema < 37 and self._migrate_cr30_spectroscan_rows():
+            written.append("margin_thresholds: CR30 (top 13, left 33.5 mm) and "
+                           "SpectroScan (top 10, left 30.2 mm) rows added where "
+                           "none was stored")
         self._qs.setValue("settings_schema", SETTINGS_SCHEMA)
         if dropped:
             log.info("Settings migrated to schema %d; dropped stale defaults: %s",
@@ -2213,6 +2292,27 @@ class AppSettings:
         except Exception:  # noqa: BLE001
             return False
         table, changed = upgrade_colormunki_margins(table)
+        if changed:
+            self._qs.setValue("margin_thresholds",
+                              serialize_margin_thresholds(table))
+        return changed
+
+    def _migrate_cr30_spectroscan_rows(self) -> bool:
+        """schema 37 (4.3.95): the CR30 and SpectroScan Instrument Limits rows
+        (:func:`add_cr30_spectroscan_rows`), added to a STORED table only
+        where it holds no row for that instrument and paper. Nothing stored:
+        nothing to do, the seed carries them. True when it wrote."""
+        raw = self._qs.value("margin_thresholds", None)
+        if not raw:
+            return False
+        try:
+            import json
+            doc = json.loads(str(raw))
+        except (ValueError, TypeError):
+            return False           # corrupt: parse falls back to the seeds
+        if not isinstance(doc, dict):
+            return False
+        table, changed = add_cr30_spectroscan_rows(doc)
         if changed:
             self._qs.setValue("margin_thresholds",
                               serialize_margin_thresholds(table))

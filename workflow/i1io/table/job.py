@@ -270,6 +270,32 @@ AUTO_PATCH_MARK = "strip_refused:"
 #: safety review 81c, F2: the reason a row read on the present aims is emptied when the step ends
 #: after a failed row before any passing page check judged it (it is read again after new aims)
 UNVOUCHED = "not_vouched_for_by_the_page_check"
+#: 4.3.95 (option A, Basti 2026-12-05): why a row is KEPT at that End although no page check
+#: vouched for it: the page blend check cannot judge this chart, and the row passed its own row
+#: identity check (said in the detailed table log)
+KEPT_UNJUDGED = "kept_the_page_check_cannot_judge_this_chart"
+#: 4.3.95 (KEEPROWS95 safety review, B1): the failed-row reasons that say NOTHING about where the
+#: sheet lies; only after one of them does option A keep rows at End this step. An ALLOW list on
+#: purpose: a reason not named here (the row identity and page checks' own vetoes, idn.REASONS,
+#: the placement refusals, PLACE_REASONS, an implausible reading, which a reading beside the sheet
+#: gives, every strip refusal of the readings, and any reason added later) counts as a reason
+#: about the sheet's place, and F2 empties the rows as before. A honeycomb is read patch by patch
+#: only, so these are the patch by patch reasons:
+#: * the ARM (the table's own position reading, not the sheet): it arrived beside its target
+#:   twice, or the reading place was not confirmed after the move;
+#: * the INSTRUMENT or its reading program: no reading, an error, a timeout, a calibration asked
+#:   for or failed, another instrument, a reader that reported another patch, the wavelength
+#:   scale, the dual scan's tile, UV pass or M1 / M2 files.
+KEEP_ROWS_AFTER = frozenset((
+    "arrived_beside_the_target_again", "reading_off_target",
+    "reading_failed", "reading_without_values", "reading_timed_out", "reader_died",
+    "reader_error", "reader_did_not_get_ready", "reader_did_not_go_to_patch",
+    "reader_chart_refused", "reading_of_another_patch", "instrument_not_found",
+    "instrument_busy", "instrument_asks_for_calibration", "calibration_not_done",
+    "calibration_failed", "strip_reader_did_not_open", "wrong_instrument",
+    "row_wavelength_factory", "row_wavelength_again", "dual_calibration_other_wavelength",
+    "dual_calibration_not_kept", "dual_conditions_not_written", "dual_conditions_missing",
+    "uv_spot_failed"))
 
 
 def _files_in(folder) -> "set[Path]":
@@ -1121,6 +1147,11 @@ class TableJob:
         #: safety review 81c, F2: the rows (page, row) a PASSING page check has judged on the
         #: present aims; emptied with _aim_readings
         self._aim_vouched: "set[tuple[int, int]]" = set()
+        #: 4.3.95 (option A, Basti 2026-12-05): the rows (page, row) read on the present aims whose
+        #: row identity check JUDGED them and said "ok" (not a row the person confirmed at the
+        #: identity question); emptied with _aim_readings. Read only by _drop_unvouched_rows, and
+        #: only on a chart the page blend check cannot judge (:meth:`_page_check_cannot_judge`)
+        self._aim_identity_ok: "set[tuple[int, int]]" = set()
         self.front_need: "int | None" = None
         #: 4.3.50: the alignment whose front question was answered "go on" (its creep asks no
         #: GO and no first visit before its first step); None: none
@@ -3283,9 +3314,10 @@ class TableJob:
             if got is not None and _near(got, target):
                 self._learn(got, "motor", target)
 
-    def _visited(self, p) -> bool:
+    def _visited(self, p, driven=None) -> bool:
+        """*driven*: the driven rectangles to test (default: all of ``self.driven``)."""
         return (any(box.contains(p) for box in geo.DRIVEN)
-                or any(_rect_contains(r, p) for r in self.driven)
+                or any(_rect_contains(r, p) for r in (self.driven if driven is None else driven))
                 or self._known_ground(p))
 
     def _known_ground(self, p) -> bool:
@@ -3307,11 +3339,41 @@ class TableJob:
         return right <= x <= left and geo.AREA_RAW.ymin <= y <= front
 
     def _seg_visited(self, a, b) -> bool:
+        """Whether every point of the 1 mm grid over the swept rectangle of a move from *a* to
+        *b* is visited (:meth:`_visited`: a recorded box, a part driven or confirmed in this
+        sitting, or this table's known ground).
+
+        4.3.95 (speed, the same answer): before, every grid point was tested against every
+        rectangle of ``self.driven``, which grows by one with every move, so a move cost
+        points x moves and a sitting grew quadratically. Now, with the same answer for every
+        input (tests/i1io_table/test_4395_the_move_check_gives_the_same_answers.py holds the
+        old code verbatim and compares):
+        * when ONE region (a recorded box, one driven rectangle, or the known ground, each an
+          axis-aligned rectangle closed at its edges) holds both corners of the swept
+          rectangle, it holds every grid point, which all lie inside that rectangle: True;
+        * otherwise every grid point is tested as before, in the same order, but only
+          against the driven rectangles that reach the swept rectangle at all (one that does
+          not cannot hold any of its points)."""
         x0, x1 = sorted((int(a[0]), int(b[0])))
         y0, y1 = sorted((int(a[1]), int(b[1])))
+        lo, hi = (x0, y0), (x1, y1)
+        for box in geo.DRIVEN:
+            if box.contains(lo) and box.contains(hi):
+                return True
+        if self._known_ground(lo) and self._known_ground(hi):
+            return True
+        near = []
+        for r in self.driven:
+            (p, q) = r
+            rx0, rx1 = min(p[0], q[0]), max(p[0], q[0])
+            ry0, ry1 = min(p[1], q[1]), max(p[1], q[1])
+            if rx0 <= x0 and x1 <= rx1 and ry0 <= y0 and y1 <= ry1:
+                return True
+            if rx0 <= x1 and x0 <= rx1 and ry0 <= y1 and y0 <= ry1:
+                near.append(r)
         xs = sorted(set(list(range(x0, x1 + 1, 10)) + [x1]))
         ys = sorted(set(list(range(y0, y1 + 1, 10)) + [y1]))
-        return all(self._visited((x, y)) for x in xs for y in ys)
+        return all(self._visited((x, y), near) for x in xs for y in ys)
 
     def _arrived_at(self, target) -> None:
         t = (int(target[0]), int(target[1]))
@@ -3711,6 +3773,7 @@ class TableJob:
         self.alignment = None
         self._aim_readings = {}
         self._aim_vouched = set()
+        self._aim_identity_ok = set()
         self._aims_refused = set()
         self.aims_void = False
         self.front_need = None
@@ -3849,6 +3912,7 @@ class TableJob:
         self.aims_void = False
         self._aim_readings = {}
         self._aim_vouched = set()
+        self._aim_identity_ok = set()
         self._aims_refused.discard(self.page)
         self.colours_refused.discard(self.page)
         fit = page_fit(sheet, self.page, al)
@@ -5526,6 +5590,15 @@ class TableJob:
             self.row_status.setdefault(self.page, {})[k] = "nothing_to_read"
             return self._result(step, Kind.OK, "", row=row, status="nothing_to_read")
         if self._calibration_due_for(len(plan.patches)):
+            # 4.3.95: the white would run out during this row, so a new one is DUE: the flag is
+            # what the window's next step reads (home, a new white, the aims, then this row).
+            # Until 4.3.94 it was not set here, and the window asked for the same row again
+            # every 10 ms (crismi2's sitting of 5 Dec: about row 39 of a honeycomb)
+            if not self.calibration_due:
+                self.diag.log("INST", f"row {row}: the white has {self.calibration_left_s():.0f} s "
+                                      f"left, less than the row needs; a new white is due "
+                                      "before it (nothing moved)")
+            self.calibration_due = True
             return self._result(step, Kind.REFUSED, "calibration_due", row=row,
                                 left_s=self.calibration_left_s())
         if plan.kind == "strip" and self.strip_calibration is None and \
@@ -5692,6 +5765,7 @@ class TableJob:
                 ans = "patch by patch"
             if ans == "patch by patch":
                 if self._calibration_due_for(len(plan.patches)):
+                    self._white_due_at_the_question(plan, beside, why=rec.get("why"))
                     raise StageFailed("calibration_due", row=plan.index + 1)
                 go = yield Ask(Confirm.GO, {"step": "read_row", "page": self.page + 1,
                                             "row": plan.index + 1, "again": True})
@@ -5708,6 +5782,7 @@ class TableJob:
                 continue
             if ans == "again":
                 if self._calibration_due_for(len(plan.patches)):
+                    self._white_due_at_the_question(plan, beside, why=rec.get("why"))
                     raise StageFailed("calibration_due", row=plan.index + 1)
                 # the reviewer's recommended variant: the arm moves right after "again", so
                 # the hands-off GO is asked first, in both modes
@@ -5730,14 +5805,8 @@ class TableJob:
                 rec["status"] = "skipped"
                 break
             self.row_status[self.page][plan.index] = "failed"
-            if beside:
-                # B1 / S4: the person ended the step: new aims, then this row first
-                self.row_status[self.page].pop(plan.index)
-                self.rows_again[self.page] = self.rows_again.get(self.page, 0) + 1
-                self._grant_for_row(plan)
-            # safety review 81c, F2: the rows on these aims that no passing page check has
-            # judged go too; they are read again after the new aims
-            self._drop_unvouched_rows(plan)
+            # (4.3.95, KEEPROWS95 B1: the failure's reason decides whether option A may keep rows)
+            self._give_up_these_aims(plan, beside, why=rec.get("why"))
             raise PersonStopped("stopped_after_a_failed_row", row=plan.index + 1)
         out = {"row": plan.index + 1, "page": self.page + 1, "status": rec["status"],
                "read": len(rec["accepted"]), "patches": len(plan.patches),
@@ -5759,6 +5828,31 @@ class TableJob:
         if self._calibration_due_for(n_next):
             out["calibration_due_before_next_row"] = True
         return out
+
+    def _give_up_these_aims(self, plan, beside: bool, why: "str | None" = None) -> None:
+        """A failed row's question ends with the present aims given up (the homing that follows
+        clears them): a row dropped beside its place (B1 / S4) is read first after the new aims,
+        and the rows on these aims that no passing page check has judged go too (safety review
+        81c, F2). The stop path and the white-due path (4.3.95) both come here."""
+        if beside:
+            # B1 / S4: new aims, then this row first
+            self.row_status[self.page].pop(plan.index, None)
+            self.rows_again[self.page] = self.rows_again.get(self.page, 0) + 1
+            self._grant_for_row(plan)
+        # safety review 81c, F2: the rows on these aims that no passing page check has
+        # judged go too; they are read again after the new aims (on a honeycomb, option A keeps
+        # the rows that passed their identity check only when *why* says nothing about the
+        # sheet's place: KEEP_ROWS_AFTER)
+        self._drop_unvouched_rows(plan, why=why, beside=beside)
+
+    def _white_due_at_the_question(self, plan, beside: bool, why: "str | None" = None) -> None:
+        """4.3.95 (CALLOOP95 safety review, MUST-1): the person answered "Read it again" or
+        "Read it patch by patch", and the white became due while the question was open. The
+        flag sends the window home for a new white and new aims (as read_row's own refusal
+        does), and the homing clears the aim records, so the rows on these aims are given up
+        first, exactly as on the stop path: otherwise rows F2 drops would be saved."""
+        self.calibration_due = True
+        self._give_up_these_aims(plan, beside, why=why)
 
     def _auto_patch_due(self, plan, rec: dict, offer_rest: bool, beside: bool) -> bool:
         """Item 80b: whether this failed row is read patch by patch by itself now. Only with the
@@ -5952,7 +6046,8 @@ class TableJob:
             rec["status"] = "read"
             self._progress(event="row_end", row=plan.index + 1, status="read")
         except _RowFailed as f:
-            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc)
+            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc,
+                           why=f.reason)
             rec.update(status="failed", why=f.reason, failed_loc=f.loc)
         except PersonStopped as exc:
             rec.update(status="stopped", why=exc.reason)
@@ -5989,7 +6084,7 @@ class TableJob:
                     rec.update(status="failed", why=NOT_WRITTEN if self._dual_not_written(
                         reader) else "dual_conditions_missing")
                     self._progress(event="row_end", row=plan.index + 1, status="failed",
-                                   loc=None)
+                                   loc=None, why=rec["why"])
             self.diag.write_json(f"{self._block['folder']}/{name}{ms.ROW_RECORD_SUFFIX}", rec)
             self._write_readings(folder, name, readings + rec["failed"])
             self._settled(judging)
@@ -6494,7 +6589,8 @@ class TableJob:
             rec["status"] = "read"
             self._progress(event="row_end", row=plan.index + 1, status="read")
         except _RowFailed as f:
-            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc)
+            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc,
+                           why=f.reason)
             rec.update(status="failed", why=f.reason, failed_loc=f.loc or None)
         except PersonStopped as exc:
             rec.update(status="stopped", why=exc.reason)
@@ -6786,7 +6882,8 @@ class TableJob:
             elif f.reason not in ("lamp_pass_timing_off", *PLACE_REASONS) and getattr(
                     results.get("lamp"), "kind", None) == "done":
                 self._keep_lamp_pass(rec, plan, lamp, folder, name, f.reason)
-            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc)
+            self._progress(event="row_end", row=plan.index + 1, status="failed", loc=f.loc,
+                           why=f.reason)
             rec.update(status="failed", why=f.reason, failed_loc=f.loc or None)
         except PersonStopped as exc:
             rec.update(status="stopped", why=exc.reason)
@@ -6875,6 +6972,11 @@ class TableJob:
         if verdict == "ask" and plan.page in self.identity_confirmed:
             rec["identity"]["confirmed_by_the_person"] = True
             verdict = None
+        # 4.3.95 (option A): this attempt's verdict replaces an earlier attempt's; only a row the
+        # check judged "ok" by itself counts as passed (a confirmed "ask" does not)
+        self._aim_identity_ok.discard((plan.page, plan.index))
+        if v["judged"] and v["verdict"] == "ok":
+            self._aim_identity_ok.add((plan.page, plan.index))
         text = idn.summary(v)
         key = (f"not judged: {v['why']}" if not v["judged"]
                else "confirmed" if rec["identity"].get("confirmed_by_the_person")
@@ -7031,16 +7133,65 @@ class TableJob:
         except Exception:      # noqa: BLE001 - the preview's matter
             pass
 
-    def _drop_unvouched_rows(self, plan) -> None:
+    def _page_check_cannot_judge(self) -> "str | None":
+        """4.3.95 (option A, Basti 2026-12-05): why the page blend check can NEVER judge a row of
+        this chart, whatever is read: hexagonal patches (item 80d), else None. Not "too few rows
+        yet" and not "neighbours too alike": those are a page's state, not the chart's, and F2
+        stays as it was for them. Not the check "switched off" either (KEEPROWS95 safety review,
+        S2): that is a ship constant (``page_blend.PAGE_BLEND_CHECK``) no person can change, and
+        a build with it off must not quietly relax F2 on square charts too. A chart without
+        expected colours is not named: its row identity check cannot judge, so no row of it
+        passed one. Never raises."""
+        try:
+            if self.hexagonal():
+                return "hexagonal patches"
+        except Exception:      # noqa: BLE001 - then F2 as it was
+            return None
+        return None
+
+    def _drop_unvouched_rows(self, plan, why: "str | None" = None, beside: bool = False) -> None:
         """Safety review 81c, F2: End this step after a failed row: every other row of this page
         read on the present aims that no passing page check has judged (too few rows to judge
         yet, or a row confirmed at the identity question) is emptied, and read again after the new
-        aims. Rows a passing check judged stay. Never raises."""
+        aims. Rows a passing check judged stay.
+
+        4.3.95 (option A, Basti 2026-12-05): on a chart the page check can never judge
+        (:meth:`_page_check_cannot_judge`: hexagonal patches) no row can ever be vouched for, so
+        F2 emptied the whole page (a real honeycomb: 36 rows, 1764 readings) while
+        M-I1IO-DRIVE-ROW-FAILED says the rows read before are kept. There the rows whose row
+        identity check judged them "ok" stay; a row it did not judge, or asked about, goes as
+        before. Only when the failure says nothing about where the sheet lies (KEEPROWS95 safety
+        review, B1): the failed row was not dropped beside its place (*beside*) and its reason
+        *why* is one of :data:`KEEP_ROWS_AFTER`. A veto of the identity or page check, a
+        placement refusal, or any reason not on that list says the sheet may have moved: the
+        rows read before may lie as the failed row did, and F2 empties them as before (no reason
+        given: as before too). Nothing else changes: on a chart the check can judge, F2 is as it
+        was. Never raises."""
         folder = getattr(self.diag, "folder", None)
         rows = sorted(r for (pg, r) in self._aim_readings
                       if pg == plan.page and r != plan.index
                       and (pg, r) not in self._aim_vouched
                       and self.row_status.get(pg, {}).get(r) == "read")
+        # (KEEP_ROWS_AFTER holds none of idn.REASONS / PLACE_REASONS: pinned by
+        # tests/i1io_table/test_4395_end_keeps_rows_the_page_check_cannot_judge.py)
+        about_the_sheet = beside or why not in KEEP_ROWS_AFTER
+        cannot = self._page_check_cannot_judge() if rows and not about_the_sheet else None
+        if cannot is not None:
+            kept = [r for r in rows if (plan.page, r) in self._aim_identity_ok]
+            rows = [r for r in rows if r not in kept]
+            if kept:
+                try:
+                    self.diag.log("DATA", f"page {plan.page + 1}: the step ended after a failed "
+                                          f"row; the page blend check cannot judge this chart "
+                                          f"({cannot}), so the {len(kept)} rows read on these "
+                                          "aims that passed their row identity check are kept "
+                                          f"({KEPT_UNJUDGED}: rows "
+                                          f"{', '.join(str(r + 1) for r in kept)})")
+                    self._progress(event="rows_kept_unjudged", page=plan.page + 1,
+                                   rows=[r + 1 for r in kept], why=KEPT_UNJUDGED,
+                                   cannot=cannot, dropped=[r + 1 for r in rows])
+                except Exception:      # noqa: BLE001 - a record only
+                    pass
         for r in rows:
             try:
                 kept = (empty_row_records(folder, plan.page + 1, r + 1, UNVOUCHED,

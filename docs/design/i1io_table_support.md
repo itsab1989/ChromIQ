@@ -2044,6 +2044,59 @@ review.
   4.6 dE76 median) is not found. Patch by patch, a sheet off ALONG the row is not covered (the
   opening sees mostly the spacer there): a study item.
 
+### ⏳ Awaiting confirmation: End this step on a chart the page check cannot judge (4.3.95, option A)
+
+**Confirmed by:** *nobody yet.* (Basti chose the direction on 2026-12-05, option A; the text of
+the rule awaits his confirmation.)
+
+* **Why.** A table owner's honeycomb (issue 129, 5 Dec 2026): rows 1 to 36 read, each judged "ok"
+  by its row identity check, row 37 failed (arrived beside its target), End this step. The rule of
+  safety review 81c, F2 (above: the rows no passing page check has judged are emptied) emptied all
+  36 rows, 1764 readings, as `not_vouched_for_by_the_page_check`: the page blend check never judges
+  hexagonal patches (item 80d), so on a honeycomb no row is ever vouched for. M-I1IO-DRIVE-ROW-FAILED
+  tells the person the rows read before are kept.
+* **What.** At End this step after a failed row, on a chart the page blend check can never judge
+  (hexagonal patches), the rows of the page read on the present aims whose row identity check
+  JUDGED them and said "ok" are kept, and are not read again. A row the identity check did not
+  judge, or asked about (also one the person then confirmed), is emptied and read again after the
+  new aims, as before. The failed row's own readings before the failure are handled as before.
+  The detailed table log names the kept rows (`kept_the_page_check_cannot_judge_this_chart`).
+* **Only after a failure unrelated to where the sheet lies** (table safety review of 5 Dec 2026,
+  B1). Rows are kept only when the failed row was not dropped beside its place and its reason is
+  on an allow list (`KEEP_ROWS_AFTER` in `workflow/i1io/table/job.py`): the ARM arrived beside
+  its target twice (`arrived_beside_the_target_again`, the owner's case) or its reading place was
+  not confirmed, or the INSTRUMENT or its reading program failed (no reading, an error, a
+  timeout, a calibration asked for or failed, another instrument, the wavelength scale, the dual
+  scan's tile, UV pass or M1 / M2 files). After any other reason the rows are emptied as before
+  (F2): the row identity check's own veto (`row_not_in_its_place`, `row_not_of_this_piece`), the
+  page check's (`page_not_where_aimed`), a placement refusal, an implausible reading (a reading
+  beside the sheet gives one), and any reason not named on the list, also one added later. Such a
+  failure says the sheet may have moved, and the rows read before it may lie as the failed row
+  did. Measured on the simulated bed: a honeycomb that creeps 3.5 mm along after row 2 reads
+  rows 3 to 5 as "ok" at about 21 to 25 dE76 median, and is refused at row 6 when it reaches
+  5 mm; End then empties rows 1 to 5, as before this change.
+* **Not the check "switched off".** That is a ship constant no person can change; a build with
+  the check off keeps F2 on every chart, square ones included.
+* **Unchanged.** On a chart the page check can judge (square patches with expected colours), F2
+  is as it was: rows a passing check judged stay, rows it has not judged yet (too few rows, or
+  neighbours too alike) are emptied, and a page the check judged and refused keeps nothing.
+* **What it does not cover (a known gap, not new and not fixed here).** On a honeycomb, a sheet
+  that lies about half a row pitch ACROSS the rows from its aims (3 to 4 mm on an 8 mm honeycomb),
+  or up to about half a patch ALONG the row (3 to 4 mm), passes the row identity check as "ok"
+  while its readings are 10 to 35 dE76 (median) off; measured on the simulated bed (the identity
+  check ranks colours, it does not see a shift of less than about half a patch or row). A full
+  row pitch across makes the identity check ask (those rows are never kept by this rule), and
+  about half a patch along or more makes it refuse the row. Nothing else finds such a sheet on a
+  honeycomb, because the page blend check does not judge hexagons (item 80d). So a honeycomb
+  sitting WITHOUT a failed row keeps such rows anyway; this rule makes a sitting whose failure is
+  unrelated to the sheet behave the same way. It does not close the gap, which stays open until a
+  page check is proved on honeycombs.
+* **Arm.** Nothing new is sent: the failing sitting's wire, the homing included, is the same
+  line for line with and without the change (simulated table). Fewer rows are read again
+  afterwards.
+* **Logs.** The app log's line for a failed row (`strip: ... result=failed failed_at=...`) also
+  names the reason the job knows (`why=`, for example `arrived_beside_the_target_again`).
+
 ### ⏳ Awaiting confirmation: Aim at, the outer patch corners (2026-11-29, Beta, after 4.3.70)
 
 **Confirmed by:** *nobody yet.*
@@ -3364,3 +3417,28 @@ run-plus-edge and bracket checks at Generate and the reach of `table/reach.py` a
 * **Not on the i1iO, but the same day (P8):** "Straight strips" is offered for the
   SpectroScan's honeycombs too, read patch by patch only; recorded with Basti's rulings in
   `issue_182_answers.md` §3.
+
+### ⏳ Awaiting confirmation: the column numbers on zigzag honeycombs (4.3.95, 2026-12-05)
+
+**Confirmed by:** *nobody yet.* (Basti ruled on 2026-12-05 that it is fixed in 4.3.95 for new charts only.)
+
+* On a zigzag honeycomb the printed patch numbers ("1 2 3 ... 53") stood only 1.0 to 1.65 mm
+  apart, about twice the gap between the two digits of one number, so "10 11 12 13" ran
+  together on the preview. Their automatic size was fitted to the hexagon's width across its
+  corners, while they stand at the pitch along the row (0.866 of it).
+* A chart begun from 4.3.95 on carries `i1io_number_fit` (as `i1io_page_number`, written for a
+  new chart and on "Use the current layout"): its automatic numbers keep the #93 rule (a
+  two-character label fills at most 80 % of its pitch) against the pitch they stand at. This
+  holds for ANY shape whose numbers would otherwise stand too close (Basti, 2026-12-05): a zigzag
+  honeycomb, and a rectangular chart whose patches are shorter along the row than across
+  (8 mm across, 6 mm along: 4.96 mm numbers become 4.35 mm). On a zigzag honeycomb it prints them
+  the size a Straight strip chart of the same patch prints (2.96 mm at 5.5 mm, 3.23 mm at
+  6.0 mm). Measured on the TIFF: 1.52 to 2.16 mm between numbers against at most
+  0.76 mm inside one. Never below 2.5 mm; no i1iO chart reaches that, so every column keeps its
+  number. A typed size is printed as typed.
+* Print only: patch places, the count, the `.ti2` and the side file do not change. A save
+  without the marker (4.3.94 or before) builds byte for byte as it did. A chart whose numbers
+  already have room prints them as before, marker or not: the default rectangular chart (8 x 10)
+  and Straight strip honeycombs at their default sizes. Knut's three built-in i1iO presets carry
+  the marker (Basti, 2026-12-05); they are Straight strip charts with a typed size, so they print
+  as before.
