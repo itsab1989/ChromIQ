@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.96-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.97-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -766,6 +766,9 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.97: the i1iO table starts again when another program, such as
+>   4D, is only listed as connected to it, the table's in-use window names
+>   that program, and patch sets that are not RGB are refused with the reason.
 > - New in 4.3.96: new Guided CR30 charts no longer print the tail of the Q
 >   over the first row of patches; on some pages this costs one row of patches.
 > - New in 4.3.95: the i1iO table no longer stops when its white runs out
