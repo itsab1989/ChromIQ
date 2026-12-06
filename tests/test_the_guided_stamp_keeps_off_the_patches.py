@@ -80,6 +80,13 @@ def _guided_kwargs(**over) -> dict:
     creator = object.__new__(ChartCreator)
     kw = ChartCreator._engine_build_kwargs(creator, p)
     kw.pop("chart_date", None)
+    # THE SHEET OF THE REPORT, laid out as 4.3.95 laid it out. From 4.3.96 a
+    # new Guided CR30 chart keeps its letters off the patches
+    # (`letters_clear_patches`), which moves its patches down; the stamp walk
+    # under test does not depend on that rule, and its control (the walk off)
+    # needs the sheet the fault was reported on. A stored 4.3.95 chart still
+    # lays out exactly so.
+    kw.pop("letters_clear_patches", None)
     kw.update(over)
     return kw
 
