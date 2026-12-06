@@ -377,6 +377,40 @@ def _top_reserve_for_a_turned_hex(g, mints: float, txhi: float,
     return max(mints, leader_top + ink + LABEL_INK_CLEARANCE_MM)
 
 
+def _top_reserve_for_the_letters(g, mints: float, *,
+                                 margins_are_law: bool) -> float:
+    """`mints`, raised so the patch area starts below the strip letters' INK,
+    the tail of the Q included (4.3.96, Basti's ruling of 2026-12-06).
+
+    Only a Guided CR30 / SpectroScan chart begun from 4.3.96 on asks for it
+    (`Geom.letters_clear_patches`); every other geometry gets *mints* back
+    unchanged, so no Manual chart, no preset and no stored chart moves.
+
+    WHY. Guided lays its patch area out below a label band sized from the
+    letters' ink box (`label_band_mm`, the "W8" ink or the instrument's
+    `txhisl`), and that box has no descender. On a CR30 the Q's tail goes about
+    0.9 mm below it, so on six Guided CR30 sheets (A4 / A3+ Landscape and A2
+    Portrait with squares, Letter / Legal Landscape and Tabloid Portrait with
+    hexagons) the Q, and on A3+ Landscape every letter, was printed on the
+    first row of patches, with no warning (measured pixel by pixel with
+    `tests/_strip_letter_overlap.py`; confirmed on screen on A4 Landscape).
+
+    THE MEASURE IS THE ONE THE MANUAL PANEL ALREADY USES: `label_ink_reach_mm`
+    (`raster._furniture_reserves_mm`), the ink of the labeller's own first 26
+    labels, Q included, below the band's anchor. Patch-first hangs that anchor
+    from the top margin (`strip_label_leader_top_mm`), and the white the
+    letters keep from the first patch is `LABEL_INK_CLEARANCE_MM`, as on a
+    turned honeycomb.
+    """
+    if not getattr(g, "letters_clear_patches", False) or margins_are_law:
+        return mints
+    reach = float(getattr(g, "label_ink_reach_mm", 0.0) or 0.0)
+    if reach <= 0.0:                      # letters off: nothing to keep clear
+        return mints
+    return max(mints, strip_label_leader_top_mm(g) + reach
+               + LABEL_INK_CLEARANCE_MM)
+
+
 def _is_fd9(geom) -> bool:
     """An FD-9 geometry, and FD-9 support on (review r2 S2). Off, `build`
     refuses the FD-9 as an unknown instrument, so this is never True then;
@@ -464,6 +498,12 @@ def compute(geom: Geom, paper_w_mm: float, paper_h_mm: float, npat: int,
         minbs = max(g.margin_b, g.tspa, g.bottom_reserve_mm)
         mints = _top_reserve_for_a_turned_hex(g, mints, txhi,
                                               margins_are_law=False)
+        # the letters' real ink, the Q included (Guided CR30 / SS, 4.3.96).
+        # `placement` adds the indicator gap to its `mints` before asking, so
+        # the same question is asked here with the gap and the gap taken back.
+        mints = _top_reserve_for_the_letters(
+            g, mints + g.strip_indicator_gap,
+            margins_are_law=False) - g.strip_indicator_gap
         arowl = ph - mints - minbs - 2.0 * g.hxeh - g.strip_indicator_gap
     # The physical ruler cap (i1Pro 240 mm jig etc.) applies in patch-first mode —
     # ALSO when "Use instrument margins" makes the margins the law (its "max strip
@@ -649,6 +689,8 @@ def placement(geom: Geom, paper_w_mm: float, paper_h_mm: float, layout: Layout) 
         minbs = max(g.margin_b, g.tspa, g.bottom_reserve_mm)
         mints = _top_reserve_for_a_turned_hex(g, mints, txhi,
                                               margins_are_law=False)
+        # mirrors `compute()` (Guided CR30 / SS from 4.3.96)
+        mints = _top_reserve_for_the_letters(g, mints, margins_are_law=False)
     # The strip block carries a leading + trailing spacer only when edge spacers
     # are on; off, those gaps are reclaimed (matching compute()), so the first
     # patch sits at the block top. _lead is the leading gap.

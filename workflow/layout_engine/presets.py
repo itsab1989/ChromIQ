@@ -419,6 +419,15 @@ class LayoutRecipe:
     #: before has no such key and prints its numbers as it did. Print only:
     #: no patch moves. Written only for "IO2" and only when True.
     i1io_number_fit: bool = False
+    #: CR30 / SpectroScan: a chart begun in GUIDED from 4.3.96 on (Basti's
+    #: ruling of 2026-12-06). Its patch area starts below where the strip
+    #: letters' ink really ends, the Q's tail included
+    #: (`geometry._top_reserve_for_the_letters`). Guided's build kwargs set it
+    #: and the chart's stored recipe carries it, so Restore Used Chart draws the
+    #: same sheet; a save of 4.3.95 or before, a Manual chart and every
+    #: built-in preset have no such key and are laid out as they were.
+    #: Written only for "CR30" / "SS" and only when True.
+    letters_clear_patches: bool = False
     #: i1iO: which pieces a sheet larger than the table is divided into, "" =
     #: automatic. A STORED CHART's recipe holds the division it was made with
     #: (`workflow.i1io.pieces.Plan.token`); read from a chart without one it is
@@ -788,6 +797,9 @@ class LayoutRecipe:
             d.pop("i1io_page_number", None)
         if self.instrument != "IO2" or not self.i1io_number_fit:
             d.pop("i1io_number_fit", None)
+        if (self.instrument not in ("CR30", "SS")
+                or not self.letters_clear_patches):
+            d.pop("letters_clear_patches", None)
         if self.instrument != "IO2" or not str(
                 self.i1io_pieces or "").startswith("v1;"):
             d.pop("i1io_pieces", None)
@@ -857,6 +869,8 @@ class LayoutRecipe:
             kw["i1io_page_number"] = kw["i1io_page_number"] is True
         if "i1io_number_fit" in kw:
             kw["i1io_number_fit"] = kw["i1io_number_fit"] is True
+        if "letters_clear_patches" in kw:
+            kw["letters_clear_patches"] = kw["letters_clear_patches"] is True
         if "strip_label_side" in kw:
             kw["strip_label_side"] = _strip_side_of(kw["strip_label_side"])
         # a division is read back only from a chart's record (`from_stored`),
@@ -939,6 +953,8 @@ class LayoutRecipe:
             i1io_margins_typed=margins_typed_of(d.get("i1io_margins_typed")),
             i1io_page_number=d.get("i1io_page_number") is True,
             i1io_number_fit=d.get("i1io_number_fit") is True,
+            letters_clear_patches=(d.get("letters_clear_patches") is True
+                                   and inst in ("CR30", "SS")),
             # build kwargs are in the upright page's words (a landscape
             # recipe hands its 4.3.83 form on, `build_kwargs`) UNLESS they say
             # "Strip label position" Left: those are the landscape sheet's own
@@ -1322,6 +1338,8 @@ class LayoutRecipe:
             kw["i1io_page_number"] = True
         if self.instrument == "IO2" and self.i1io_number_fit:
             kw["i1io_number_fit"] = True
+        if self.instrument in ("CR30", "SS") and self.letters_clear_patches:
+            kw["letters_clear_patches"] = True
         # The i1iSis chart's own options, only those that differ from its
         # defaults (see the fields).
         if self.instrument == "XRISIS":
