@@ -822,6 +822,17 @@ def load_rgb_program(path: Path) -> list[tuple[float, float, float]]:
     return [(p.r, p.g, p.b) for p in patches]
 
 
+_CGATS_TABLE_START = re.compile(r"^[ \t]*BEGIN_DATA_FORMAT[ \t]*$", re.M)
+_CGATS_DATA_START = re.compile(r"^[ \t]*BEGIN_DATA[ \t]*$", re.M)
+
+
+def _has_cgats_table(text: str) -> bool:
+    """True when *text* holds a CGATS data table (a ``BEGIN_DATA_FORMAT``
+    line and a ``BEGIN_DATA`` line), whatever its file name says."""
+    return bool(_CGATS_TABLE_START.search(text)
+                and _CGATS_DATA_START.search(text))
+
+
 def load_colour_file(path: Path) -> list[tuple[float, float, float]]:
     """Load a **device-RGB** colour file into a 0..100 RGB program.
 
@@ -834,6 +845,7 @@ def load_colour_file(path: Path) -> list[tuple[float, float, float]]:
     from workflow.i1profiler_import import NotAnRgbPatchSet, not_rgb_reason
     path = Path(path)
     not_rgb: NotAnRgbPatchSet | None = None
+    reader_error: Exception | None = None
     try:
         prog = load_rgb_program(path)
         if prog:
@@ -841,23 +853,35 @@ def load_colour_file(path: Path) -> list[tuple[float, float, float]]:
     except NotAnRgbPatchSet as exc:
         # 4.3.97: keep WHY it is not RGB (CMYK, an ink set, Lab/XYZ only) for
         # the refusal below, which used to call a CMYK file "a CIE reference
-        # file". The plain value list is still tried first, as before.
+        # file".
         not_rgb = exc
-    except ValueError:
+    except ValueError as exc:
+        reader_error = exc
         # A .ti2 is never a plain hex/RGB list, so falling through would only
         # bury the informative error (e.g. "chart is CMYK, not RGB" — #72 R6)
         # under a generic "no usable colour values found".
         if path.suffix.lower() == ".ti2":
             raise
-    except Exception:  # noqa: BLE001 — fall through to the plain value list
-        pass
+    except Exception as exc:  # noqa: BLE001 — fall through to the plain value list
+        reader_error = exc
     text = read_text(path, lenient=True)
-    vals = parse_color_values(text)
-    if vals:
-        return vals
     from core.i18n import tr
     hint = tr("Load an RGB chart (.ti1, .ti2, .ti3 or CGATS) or a list of "
               "hex or RGB values instead.")
+    if _has_cgats_table(text):
+        # 4.3.97: a CGATS table is read by its columns, never as a plain
+        # value list. The list reader took the first three numbers of each
+        # row, so a CMYK, Lab or XYZ file with numeric SAMPLE_IDs (an Argyll
+        # CMYK .ti1, for example) loaded as RGB patches whose red was the
+        # sample number. Its columns already said why it cannot load.
+        if not_rgb is not None:
+            raise ValueError(f"{not_rgb} {hint}")
+        if isinstance(reader_error, ValueError):
+            raise reader_error
+        raise ValueError(f"{path.name}: no usable colour values found.")
+    vals = parse_color_values(text)
+    if vals:
+        return vals
     if not_rgb is not None:
         raise ValueError(f"{not_rgb} {hint}")
     if re.search(r"\b(XYZ_X|LAB_L)\b", text):

@@ -10601,7 +10601,8 @@
  "New project from a patch set": "パッチセットから新しいプロジェクト",
  "Save the new project in your ChromIQ folder as:": "新しいプロジェクトを ChromIQ フォルダに次の名前で保存:",
  "{file}: no RGB columns (RGB_R, RGB_G, RGB_B) were found. Only RGB patch sets can be loaded here.": "{file}: RGB 列（RGB_R、RGB_G、RGB_B）が見つかりませんでした。ここで読み込めるのは RGB パッチセットだけです。",
- "{file}: this file holds only measured colours (Lab or XYZ) and no RGB values (RGB_R, RGB_G, RGB_B). Measured colours do not say which RGB values to print, so only RGB patch sets can be loaded here.": "{file}: このファイルには測定色（Lab または XYZ）しかなく、RGB 値（RGB_R、RGB_G、RGB_B）がありません。測定色からはどの RGB 値を印刷すればよいかわからないため、ここで読み込めるのは RGB パッチセットだけです。",
- "{file}: this is a CMYK patch set. It holds CMYK values and no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}: これは CMYK パッチセットです。CMYK 値はありますが、RGB 値（RGB_R、RGB_G、RGB_B）がありません。ここで読み込めるのは RGB パッチセットだけです。",
- "{file}: this patch set holds ink values ({inks}) and no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}: このパッチセットにはインク値（{inks}）があり、RGB 値（RGB_R、RGB_G、RGB_B）がありません。ここで読み込めるのは RGB パッチセットだけです。"
+ "{file}: this file holds only measured colours (Lab or XYZ) but no RGB values (RGB_R, RGB_G, RGB_B). Measured colours do not say which RGB values to print, so only RGB patch sets can be loaded here.": "{file}: このファイルには測定色（Lab または XYZ）しかなく、RGB 値（RGB_R、RGB_G、RGB_B）がありません。測定色からはどの RGB 値を印刷すればよいかわからないため、ここで読み込めるのは RGB パッチセットだけです。",
+ "{file}: this is a CMYK patch set. It holds CMYK values but no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}: これは CMYK パッチセットです。CMYK 値はありますが、RGB 値（RGB_R、RGB_G、RGB_B）がありません。ここで読み込めるのは RGB パッチセットだけです。",
+ "{file}: this patch set holds ink values ({inks}) but no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}: このパッチセットにはインク値（{inks}）はありますが、RGB 値（RGB_R、RGB_G、RGB_B）がありません。ここで読み込めるのは RGB パッチセットだけです。",
+ "A project named “{name}” already exists. Choose a different name, or open that project first to load the patch set into it.": "「{name}」という名前のプロジェクトはすでに存在します。別の名前を選ぶか、パッチセットをそのプロジェクトに読み込む場合は、先にそのプロジェクトを開いてください。"
 }

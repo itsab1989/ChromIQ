@@ -190,16 +190,16 @@ def not_rgb_reason(name: str, kind: str, inks: str = "") -> str:
     """The sentence that says why the file *name* is not an RGB patch set."""
     from core.i18n import tr
     if kind == "cmyk":
-        return tr("{file}: this is a CMYK patch set. It holds CMYK values and "
+        return tr("{file}: this is a CMYK patch set. It holds CMYK values but "
                   "no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets "
                   "can be loaded here.").format(file=name)
     if kind == "inks":
-        return tr("{file}: this patch set holds ink values ({inks}) and no "
+        return tr("{file}: this patch set holds ink values ({inks}) but no "
                   "RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can "
                   "be loaded here.").format(file=name, inks=inks)
     if kind == "cie":
         return tr("{file}: this file holds only measured colours (Lab or "
-                  "XYZ) and no RGB values (RGB_R, RGB_G, RGB_B). Measured "
+                  "XYZ) but no RGB values (RGB_R, RGB_G, RGB_B). Measured "
                   "colours do not say which RGB values to print, so only RGB "
                   "patch sets can be loaded here.").format(file=name)
     return tr("{file}: no RGB columns (RGB_R, RGB_G, RGB_B) were found. Only "

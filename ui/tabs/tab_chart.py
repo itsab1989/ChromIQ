@@ -22833,7 +22833,12 @@ class TabChart(QWidget):
                 self, self._file_mgr.strip_workfile_ext(src.stem),
                 self._file_mgr.root_dir(),
                 title=tr("New project from a patch set"),
-                prompt=tr("Save the new project in your ChromIQ folder as:"))
+                prompt=tr("Save the new project in your ChromIQ folder as:"),
+                # 4.3.97: no Replace here. This path only STARTS a project;
+                # its Replace opened the existing one and laid the chart over
+                # run 1 in place, while the confirmation promised an old/
+                # folder. A taken name is refused instead.
+                allow_replace=False)
             # Cancel answers None. The empty-name case cannot escape the
             # dialog either (`_accept` refuses it), but both are checked, so
             # neither shape can reach `start_new_project` with no name at all.

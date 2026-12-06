@@ -1242,14 +1242,21 @@ def _handle_full_project(parent, ti2_path, src_root, working_dir, controller,
 
 
 def _ask_project_name(parent, default_name, working_dir, *, title=None,
-                      prompt=None):
+                      prompt=None, allow_replace=True):
     """Prompt for a project name (pre-filled with *default_name*). Returns
     ``(name, replace)`` or None. On a name collision the user may Replace.
 
     *title* / *prompt* replace the window title and the line above the name
     box; left out, they say "Copy project", which is what the two copy-in
     callers do. 4.3.97: Create Chart's Load patch set makes a NEW project and
-    passes its own words."""
+    passes its own words.
+
+    *allow_replace* False (4.3.97, Load patch set with no project open): a
+    name that is taken is only refused, and no Replace is offered. That
+    caller never archived anything: its Replace showed the copy-in
+    confirmation ("moved into its own old folder, nothing is deleted") and
+    then opened the existing project and laid the new chart over run 1's
+    chart files in place, with no old/ folder made. Measured on screen."""
     from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QLineEdit,
                                  QPushButton, QVBoxLayout)
     from core.file_manager import FileManager
@@ -1320,6 +1327,16 @@ def _ask_project_name(parent, default_name, working_dir, *, title=None,
         _why = _one_door(edit.text(), on_disk=_exists(name))
         if _why is not None:
             err.setText(_why); return
+        if _exists(name) and not allow_replace:
+            err.setText(tr("A project named “{name}” already exists. Choose a "
+                           "different name, or open that project first to "
+                           "load the patch set into it.").format(name=name))
+            # The line may wrap to more lines than the window was built
+            # for (German, a long name): grow the window, never shrink it.
+            _w, _h = dlg.width(), dlg.height()
+            dlg.adjustSize()
+            dlg.resize(max(_w, dlg.width()), max(_h, dlg.height()))
+            return
         if _exists(name) and not replace:
             replace_btn.setVisible(True)
             err.setText(tr("A project named “{name}” already exists. Choose a "

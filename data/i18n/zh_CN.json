@@ -10601,7 +10601,8 @@
  "New project from a patch set": "从色块集新建项目",
  "Save the new project in your ChromIQ folder as:": "把新项目保存到你的 ChromIQ 文件夹，命名为:",
  "{file}: no RGB columns (RGB_R, RGB_G, RGB_B) were found. Only RGB patch sets can be loaded here.": "{file}：未找到 RGB 列（RGB_R、RGB_G、RGB_B）。这里只能载入 RGB 色块集。",
- "{file}: this file holds only measured colours (Lab or XYZ) and no RGB values (RGB_R, RGB_G, RGB_B). Measured colours do not say which RGB values to print, so only RGB patch sets can be loaded here.": "{file}：此文件只含测量颜色（Lab 或 XYZ），没有 RGB 数值（RGB_R、RGB_G、RGB_B）。测量颜色无法说明要打印哪些 RGB 数值，因此这里只能载入 RGB 色块集。",
- "{file}: this is a CMYK patch set. It holds CMYK values and no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}：这是 CMYK 色块集。它含有 CMYK 数值，没有 RGB 数值（RGB_R、RGB_G、RGB_B）。这里只能载入 RGB 色块集。",
- "{file}: this patch set holds ink values ({inks}) and no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}：此色块集含有墨水数值（{inks}），没有 RGB 数值（RGB_R、RGB_G、RGB_B）。这里只能载入 RGB 色块集。"
+ "{file}: this file holds only measured colours (Lab or XYZ) but no RGB values (RGB_R, RGB_G, RGB_B). Measured colours do not say which RGB values to print, so only RGB patch sets can be loaded here.": "{file}：此文件只含测量颜色（Lab 或 XYZ），但没有 RGB 数值（RGB_R、RGB_G、RGB_B）。测量颜色无法说明要打印哪些 RGB 数值，因此这里只能载入 RGB 色块集。",
+ "{file}: this is a CMYK patch set. It holds CMYK values but no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}：这是 CMYK 色块集。它含有 CMYK 数值，但没有 RGB 数值（RGB_R、RGB_G、RGB_B）。这里只能载入 RGB 色块集。",
+ "{file}: this patch set holds ink values ({inks}) but no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}：此色块集含有墨水数值（{inks}），但没有 RGB 数值（RGB_R、RGB_G、RGB_B）。这里只能载入 RGB 色块集。",
+ "A project named “{name}” already exists. Choose a different name, or open that project first to load the patch set into it.": "已经存在名为「{name}」的项目。请换一个名称，或者先打开那个项目，再把色块集载入其中。"
 }
