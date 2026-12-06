@@ -20619,6 +20619,11 @@ class TabChart(QWidget):
             # the Calculated Patches figure lies, which is a bug this comment
             # already records being fixed once.
             kw["hex_flat_top"] = bool(kw.get("hflag"))
+        if instr in ("CR30", "SS") and guided:
+            # GUIDED KEEPS EVERY LETTER OFF THE PATCHES, the Q's tail included
+            # (4.3.96): the same mirror of `_engine_build_kwargs`, or the
+            # estimate reads 368 beside a CR30 A4 Landscape sheet of 345
+            kw["letters_clear_patches"] = True
         # No margin is raised to a threshold, here or anywhere: the margins
         # asked for are the margins laid out (#93). Mirrors chart_creator's
         # Guided generation path so the estimate matches the real render.
