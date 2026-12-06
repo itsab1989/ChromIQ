@@ -225,7 +225,7 @@ def _rename(new):
 def test_a_taken_name_is_refused_and_no_replace_is_offered(qapp, tmp_path):
     from ui import ti2_loader
     (tmp_path / "Paper-Test").mkdir()
-    (tmp_path / "Paper-Test" / "keep.txt").write_text("x")
+    (tmp_path / "Paper-Test" / "keep.txt").write_text("x", encoding="utf-8")
     parent = QWidget()
     got, seen = _drive_name_window(
         lambda: ti2_loader._ask_project_name(parent, "Paper-Test", tmp_path,
@@ -238,7 +238,7 @@ def test_a_taken_name_is_refused_and_no_replace_is_offered(qapp, tmp_path):
                "different name, or open that project first to load the patch "
                "set into it." == t for t in after["labels"]), after
     assert sorted(p.name for p in tmp_path.iterdir()) == ["Paper-Test"]
-    assert (tmp_path / "Paper-Test" / "keep.txt").read_text() == "x"
+    assert (tmp_path / "Paper-Test" / "keep.txt").read_text(encoding="utf-8") == "x"
 
 
 def test_the_copy_in_callers_still_offer_replace(qapp, tmp_path):
