@@ -330,6 +330,15 @@ class Cr30MeasureBridge(QObject):
         # Did the user ASK for this patch? A jump we sent lands as the very
         # next prompt for its target, so this is the one place that knows.
         asked_for = (self._nav_target is not None and loc == self._nav_target)
+        # GUIDED REFINEMENT CHOSE IT, which is the user asking too (issue 220,
+        # jiatao99): the guide takes the reader patch by patch to the patches
+        # Check & Refine found above the limit, every one of them measured.
+        # Its jumps reach `note_goto` like a click; this covers the patch the
+        # reader opens on, where the guide sends no jump. Without it nothing
+        # was armed, so the preview highlighted nothing while the log said
+        # "please read it now".
+        if ev.get("guided") and self._nav_target in (None, loc):
+            asked_for = True
         if self._nav_target is not None:
             if loc != self._nav_target:
                 # Still the patch we are leaving: the jump has not landed yet.
@@ -484,6 +493,16 @@ class Cr30MeasureBridge(QObject):
             self._reading_loc = None
         log.debug("CR30: navigation to %s outstanding — holding readings",
                   target)
+
+    def goto_refused(self, target: str) -> None:
+        """The engine could not make the jump announced to *target* (it
+        answered ``patch_not_found``). Stop waiting for it to land: until
+        now every later prompt counted as "the patch being left" and nothing
+        was ever armed again (issue 220 review)."""
+        nav = self._nav_target
+        if nav is not None and nav.strip().lower() == str(target).strip().lower():
+            self._nav_target = None
+            log.debug("CR30: the jump to %s was refused — normal service", nav)
 
     def stop(self) -> None:
         """End the session: no further value is sent, whatever arrives."""

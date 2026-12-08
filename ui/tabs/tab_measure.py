@@ -2286,6 +2286,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 self._on_earlier_reading_lost)
         if hasattr(self._manager, "set_before_goto_patch"):
             self._manager.set_before_goto_patch(self._note_patch_goto)
+        if hasattr(self._manager, "set_goto_patch_refused"):
+            self._manager.set_goto_patch_refused(self._note_patch_goto_refused)
         # Opt-in scanner target: (re)build .cht + .cie from every finalised
         # measurement when the chart is flagged for it (#97). measure_finished
         # carries the final .ti3 in every proceed-to-build case (normal, cal/
@@ -12097,6 +12099,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         bridge = getattr(self, "_cr30_bridge", None)
         if bridge is not None:
             bridge.note_goto(loc)
+
+    def _note_patch_goto_refused(self, loc: str) -> None:
+        """The engine refused a patch goto: the CR30 bridge stops waiting for
+        it to land (issue 220 review)."""
+        bridge = getattr(self, "_cr30_bridge", None)
+        if bridge is not None and hasattr(bridge, "goto_refused"):
+            bridge.goto_refused(loc)
 
     def _on_unread_choice_wanted(self, n: int, mode: str) -> None:
         """A read needs "Continue to next / Jump to unread": ask it shortly.
