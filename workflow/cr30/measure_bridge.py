@@ -330,6 +330,15 @@ class Cr30MeasureBridge(QObject):
         # Did the user ASK for this patch? A jump we sent lands as the very
         # next prompt for its target, so this is the one place that knows.
         asked_for = (self._nav_target is not None and loc == self._nav_target)
+        # GUIDED REFINEMENT CHOSE IT, which is the user asking too (issue 220,
+        # jiatao99): the guide takes the reader patch by patch to the patches
+        # Check & Refine found above the limit, every one of them measured.
+        # Its jumps reach `note_goto` like a click; this covers the patch the
+        # reader opens on, where the guide sends no jump. Without it nothing
+        # was armed, so the preview highlighted nothing while the log said
+        # "please read it now".
+        if ev.get("guided") and self._nav_target in (None, loc):
+            asked_for = True
         if self._nav_target is not None:
             if loc != self._nav_target:
                 # Still the patch we are leaving: the jump has not landed yet.

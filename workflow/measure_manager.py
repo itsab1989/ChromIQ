@@ -2066,11 +2066,13 @@ class MeasureManager(QObject):
     def guided_by_patch(self) -> bool:
         return bool(self._guided_by_patch)
 
-    def _guided_patch_at(self, loc: str, on_line) -> None:
+    def _guided_patch_at(self, loc: str, on_line) -> bool:
         """The reader sits on patch *loc* (``spot_ready``): steer it to the
-        guided patch it should be on."""
+        guided patch it should be on. True when the reader has just ARRIVED
+        at the guided patch, so the caller marks the prompt as one the user
+        asked for (issue 220, below)."""
         if not loc or not self._guided_strips:
-            return
+            return False
         from core.i18n import count_phrase, tr
         target = self._guided_strips[self._guided_idx]
         if self._guided_state == "idle":
@@ -2090,9 +2092,17 @@ class MeasureManager(QObject):
                         "please read it now."
                     ).format(loc=target, i=self._guided_idx + 1,
                              n=len(self._guided_strips)))
+                    return True
             else:
                 self._guided_state = "navigating"
-                self.goto_patch(target)
+                # THROUGH THE HOOK, like every other patch goto the manager
+                # sends itself (issue 220, jiatao99). A plain goto_patch left
+                # the CR30 bridge unaware of the jump, so the guided patch
+                # arrived as a measured patch nobody had asked for: no reader
+                # was armed, the preview highlighted nothing, and the log said
+                # "please read it now" over a button connected to nothing.
+                self._goto_patch_noting(target)
+        return False
 
     def _guided_patch_missing(self, loc: str) -> bool:
         """The engine refused to jump to *loc* (``patch_not_found``): the
@@ -5228,8 +5238,13 @@ class MeasureManager(QObject):
                     and self._guided_state not in ("idle_done", "disabled")):
                 # #211: guided refinement patch by patch steers the reader
                 # to the next listed patch, before the highlight is drawn.
-                self._guided_patch_at(str(ev.get("loc") or "").strip(),
-                                      on_line)
+                if self._guided_patch_at(str(ev.get("loc") or "").strip(),
+                                         on_line):
+                    # The guide chose this patch: the same fact as a click on
+                    # it, for a reader (the CR30 bridge) that skips a measured
+                    # patch it merely passes over. Needed when the reader
+                    # OPENS on the first listed patch, where no goto is sent.
+                    ev = dict(ev, guided=True)
             self._after_a_read(
                 "patch", str(ev.get("loc") or ""),
                 bool(ev.get("all_done")) and self._all_done_is_news())
