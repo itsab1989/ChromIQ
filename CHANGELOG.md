@@ -1,5 +1,13 @@
 # Changelog
 
+## v4.3.98
+
+**CR30: a guided refinement highlights the patch to read again, and the CR30's button takes its reading.**
+
+### Fixed
+
+- **CR30: a refinement highlights the patch to read again.** In a guided refinement with the CR30 (after Check the profile suggests re-reading some patches), ChromIQ named the patch in the log but did not highlight it, and the CR30's button did nothing until you clicked that patch yourself. Each patch to read again is now highlighted in turn and its reading is taken as soon as you press the button. Thanks to jiatao99 for the report (issue #220).
+
 ## v4.3.97
 
 **The i1iO table starts again when another program is only listed as connected to it, and its in-use window names the program instead of "(?)"; patch sets that are not RGB are refused with the reason, and the patch set editor no longer loads CMYK, Lab or XYZ tables as wrong RGB patches.**
