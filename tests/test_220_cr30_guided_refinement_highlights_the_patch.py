@@ -135,7 +135,7 @@ def test_the_patch_the_reader_opens_on_is_armed_when_it_is_listed():
 
 
 def test_without_the_guide_a_measured_patch_passed_over_is_still_skipped():
-    """The rule `test_cr30_can_re_read_a_patch.py` pins, through the manager:
+    """A GUARD (it passes on master too): the rule `test_cr30_can_re_read_a_patch.py` pins, through the manager:
     an ordinary resume does not re-measure what is done."""
     h = Harness()
     m = MeasureManager(_Runner())
@@ -151,7 +151,7 @@ def test_without_the_guide_a_measured_patch_passed_over_is_still_skipped():
 
 
 def test_a_guided_mark_never_overrides_a_jump_in_flight():
-    """The user clicked another patch: the guided prompt for the old one
+    """A GUARD (it passes on master too): the user clicked another patch: the guided prompt for the old one
     belongs to the patch being left (B.4)."""
     h = Harness()
     h.bridge.note_goto("C5")
@@ -159,6 +159,38 @@ def test_a_guided_mark_never_overrides_a_jump_in_flight():
                              "guided": True})
     h.settle()
     assert h.read_calls == [] and h.sent == []
+
+
+def test_a_refused_guided_jump_does_not_leave_the_bridge_waiting():
+    """Review of the fix: the guide's jump is now announced to the bridge, so
+    a jump the engine REFUSES (``patch_not_found``, a listed patch the chart
+    does not have) must be withdrawn too. Otherwise every later prompt counts
+    as "the patch being left" and, on a chart with unread patches, the next
+    one is never armed or highlighted."""
+    h = Harness()
+    h.gate.clear()
+    try:
+        m, feed, _lines = _guided_session(["Q99"], h)
+        m._chart_was_complete = False
+        m.set_goto_patch_refused(h.bridge.goto_refused)
+        feed(_ready("A1", all_done=False) | {"read": False})
+        assert h.bridge.navigating, "the guide's jump was not announced"
+        feed({"event": "error", "kind": "patch_not_found", "detail": "Q99"},
+             _ready("A1", all_done=False) | {"read": False})
+        assert h.bridge.armed_for("A1"), (
+            "after the engine refused the jump to Q99 the bridge still waited "
+            "for it, so the unread patch A1 was never armed")
+    finally:
+        h.gate.set()
+        h.bridge.stop()
+        h.settle()
+
+
+def test_a_refused_jump_to_another_patch_changes_nothing():
+    h = Harness()
+    h.bridge.note_goto("C5")
+    h.bridge.goto_refused("Q99")
+    assert h.bridge.navigating
 
 
 # --- the tab: the highlight follows the armed reader ---------------------
@@ -188,6 +220,8 @@ def test_the_measure_tab_highlights_the_guided_patch(tab, monkeypatch):
     m._chart_was_complete = True
     m.set_guided_patches(["A2"])
     tab._cr30_bridge = h.bridge
+    assert m._goto_patch_refused is not None, (
+        "the tab does not tell the bridge about a refused jump")
     boxes = {"A1": QRect(0, 0, 10, 10), "A2": QRect(10, 0, 10, 10)}
     monkeypatch.setattr(tab, "_locate_patch",
                         lambda loc: (0, boxes[loc]) if loc in boxes

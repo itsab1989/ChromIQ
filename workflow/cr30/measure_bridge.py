@@ -494,6 +494,16 @@ class Cr30MeasureBridge(QObject):
         log.debug("CR30: navigation to %s outstanding — holding readings",
                   target)
 
+    def goto_refused(self, target: str) -> None:
+        """The engine could not make the jump announced to *target* (it
+        answered ``patch_not_found``). Stop waiting for it to land: until
+        now every later prompt counted as "the patch being left" and nothing
+        was ever armed again (issue 220 review)."""
+        nav = self._nav_target
+        if nav is not None and nav.strip().lower() == str(target).strip().lower():
+            self._nav_target = None
+            log.debug("CR30: the jump to %s was refused — normal service", nav)
+
     def stop(self) -> None:
         """End the session: no further value is sent, whatever arrives."""
         self._stopped = True

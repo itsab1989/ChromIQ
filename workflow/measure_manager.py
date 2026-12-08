@@ -857,6 +857,7 @@ class MeasureManager(QObject):
         #: Called with a location before every patch goto ChromIQ sends by
         #: itself, so the CR30 bridge knows a jump is outstanding (#159 B.4).
         self._before_goto_patch: "Callable[[str], None] | None" = None
+        self._goto_patch_refused: "Callable[[str], None] | None" = None
         #: Asked before moving on by itself: True while a window is asking the
         #: user something (Strip Read Quickly, Strip may be misaligned …), whose
         #: answer may be "read this strip again". Set by the Measure tab.
@@ -2441,6 +2442,13 @@ class MeasureManager(QObject):
                               hook: "Callable[[str], None] | None") -> None:
         """Called with the location before every patch goto sent by itself."""
         self._before_goto_patch = hook
+
+    def set_goto_patch_refused(self,
+                               hook: "Callable[[str], None] | None") -> None:
+        """Called with the location when the engine refuses a patch goto
+        (``patch_not_found``), so whoever was told about it before it went
+        out (`set_before_goto_patch`) stops waiting for it to land."""
+        self._goto_patch_refused = hook
 
     def _next_strip_after(self, strip: str) -> "str | None":
         """The chart's strip after *strip*, or None when it is the last."""
@@ -5538,6 +5546,15 @@ class MeasureManager(QObject):
                 # A goto the engine could not make. During guided refinement
                 # patch by patch, leave that patch out instead of asking for
                 # it again at the next spot_ready (review of beta 8).
+                # The jump was announced before it went out (issue 220); it
+                # will never land, so say so, or the CR30 bridge holds every
+                # later prompt as "still leaving" and arms nothing.
+                refused = getattr(self, "_goto_patch_refused", None)
+                if refused is not None:
+                    try:
+                        refused(str(ev.get("detail") or ""))
+                    except Exception:      # noqa: BLE001 — never break a read
+                        log.warning("goto-refused hook failed", exc_info=True)
                 if self._guided_patch_missing(str(ev.get("detail") or "")):
                     self.all_stripes_done.emit()
             elif ekind == "chart_refused":
