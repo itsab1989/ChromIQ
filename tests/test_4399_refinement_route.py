@@ -1,0 +1,348 @@
+"""The refinement / pre-conditioning route, faults F1 to F5 of the independent
+test of 2026-12-09 (``~/Desktop/ChromIQ-work/2026-12-09_refine_test/REPORT.md``).
+
+Each test fails on 4.3.98 and passes with the fix. Basti's ruling: "fix them,
+but make sure nothing regresses when chromiq style refinement is turned off",
+so every test that touches the option also pins that with it OFF the answer
+is the one 4.3.98 gave.
+"""
+from __future__ import annotations
+
+import inspect
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from core.file_manager import Project, Run, RunMeta, meta_to_json   # noqa: E402
+
+TI3 = """CTI3
+
+DESCRIPTOR "Argyll Calibration Target chart information 3"
+ORIGINATOR "Argyll chartread"
+CREATED "Wed Dec 09 22:00:00 2026"
+DEVICE_CLASS "OUTPUT"
+COLOR_REP "RGB_XYZ"
+
+NUMBER_OF_FIELDS 7
+BEGIN_DATA_FORMAT
+SAMPLE_ID RGB_R RGB_G RGB_B XYZ_X XYZ_Y XYZ_Z
+END_DATA_FORMAT
+
+NUMBER_OF_SETS {n}
+BEGIN_DATA
+{rows}
+END_DATA
+"""
+
+
+def _ti3(path: Path, n: int) -> Path:
+    rows = "\n".join(f"{i + 1} {i:.1f} 0.0 0.0 {i + 1:.1f} 1.0 1.0"
+                     for i in range(n))
+    path.write_text(TI3.format(n=n, rows=rows), encoding="utf-8")
+    return path
+
+
+class _Settings(dict):
+    def get(self, key, default=None):
+        return super().get(key, default)
+
+
+def _project(tmp_path: Path) -> Project:
+    """run1 measured and built; run2 seeded from run1, measured and built
+    MERGED (merged.icc, no chart.icc), as the tester's base project."""
+    proj = Project.create(tmp_path / "P", "P")
+    r1 = proj.current_run()
+    _ti3(r1.measurement_ti3, 6)
+    r1.profile_icc.write_bytes(b"RUN1 PROFILE")
+    r2 = proj.new_run(preconditioning_from=r1)
+    _ti3(r2.measurement_ti3, 4)
+    _ti3(r2.merged_ti3, 10)
+    r2.merged_icc.write_bytes(b"RUN2 MERGED PROFILE")
+    r2.record_profile_build({"builder": "colprof", "profile": "merged.icc"})
+    return proj
+
+
+# --------------------------------------------------------------------- F2
+def test_f2_the_run_answers_with_the_profile_its_last_build_wrote(tmp_path):
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    assert r2.built_profile_icc() == r2.merged_icc
+    # a later build without merging writes chart.icc and records it
+    r2.profile_icc.write_bytes(b"RUN2 NEW PROFILE")
+    r2.record_profile_build({"builder": "colprof", "profile": r2.profile_icc.name})
+    assert r2.built_profile_icc() == r2.profile_icc, (
+        "after a build without merging the run still answers with the stale "
+        "merged.icc (F2), so Print, verification and Check & Refine use it")
+    # and a merged build after that answers with merged.icc again
+    r2.record_profile_build({"builder": "colprof", "profile": "merged.icc"})
+    assert r2.built_profile_icc() == r2.merged_icc
+
+
+def test_f2_option_off_runs_are_answered_as_before(tmp_path):
+    """No merged.icc (every run built with the option off): chart.icc, and
+    meta.json is not even read."""
+    proj = Project.create(tmp_path / "P", "P")
+    r1 = proj.current_run()
+    r1.profile_icc.write_bytes(b"P")
+    r1.meta_path.write_text("not json", encoding="utf-8")
+    assert r1.built_profile_icc() == r1.profile_icc
+
+
+def test_f2_check_and_refine_offers_the_built_profile():
+    from ui.tabs.tab_check_refine import TabCheckRefine
+    src = inspect.getsource(TabCheckRefine)
+    assert "candidates.append(run.merged_icc)" not in src
+
+
+# --------------------------------------------------------------------- F3
+def test_f3_a_merged_run_seeds_a_refinement_from_its_real_profile(tmp_path):
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    r3 = proj.new_run(preconditioning_from=r2)
+    assert r3.id == "run3"
+    assert r3.preconditioning_icc.read_bytes() == b"RUN2 MERGED PROFILE"
+    assert r3.preconditioning_ti3.read_bytes() == r2.measurement_ti3.read_bytes()
+    meta = r3.load_meta()
+    assert meta.parent_run == "run2" and meta.preconditioning_source_run == "run2"
+
+
+def test_f3_a_failed_seed_leaves_no_run_folder(tmp_path):
+    proj = Project.create(tmp_path / "P", "P")
+    before = sorted(p.name for p in (proj.root / "runs").iterdir())
+    with pytest.raises(FileNotFoundError):
+        proj.new_run(preconditioning_from=proj.current_run())
+    assert sorted(p.name for p in (proj.root / "runs").iterdir()) == before, (
+        "a parent that cannot seed left an empty run folder behind (F3)")
+    assert [r.id for r in Project.load(proj.root).all_runs()] == ["run1"]
+
+
+def test_f3_the_refusal_comes_before_anything_is_changed():
+    """In Generate the seed check stands before the §S4.7 gate, the
+    displacing-results question, the pending replace and the run choice, so a
+    refinement that cannot be seeded moves no file of any run."""
+    from ui.tabs.tab_chart import TabChart
+    src = inspect.getsource(TabChart._on_generate)
+    i = src.index("self._refinement_seed_refused()")
+    for later in ("_gate_typed_project_name()", "_confirm_displacing_results()",
+                  "_perform_pending_replace()", "target_started.emit()",
+                  "proj.new_run(preconditioning_from=parent)"):
+        assert i < src.index(later), later
+
+
+# --------------------------------------------------------------------- F4 / F5
+class _Log:
+    def __init__(self):
+        self.lines = []
+
+    def appendPlainText(self, t):
+        self.lines.append(t)
+
+
+def _chart_stub(proj, parent_id, *, armed=True):
+    from ui.tabs.tab_chart import TabChart
+
+    class Stub:
+        _refinement_armed = TabChart._refinement_armed
+        _refinement_seed_problem = TabChart._refinement_seed_problem
+        _refinement_seed_refused = TabChart._refinement_seed_refused
+        _tell_refinement_not_started = TabChart._tell_refinement_not_started
+        _run_of_profile = TabChart._run_of_profile
+        apply_preconditioning = TabChart.apply_preconditioning
+
+    s = Stub()
+    s._preconditioning_from_dialog = armed
+    s._precond_parent_run_id = parent_id
+    s._calibration_selected = lambda: False
+    s._file_mgr = SimpleNamespace(project=lambda: proj)
+    s._log = _Log()
+    return s
+
+
+def test_f4_the_parent_is_the_run_whose_profile_was_checked(tmp_path):
+    proj = _project(tmp_path)
+    assert proj.current_run().id == "run2"
+    s = _chart_stub(proj, None, armed=False)
+    s._target_ctl = None
+    s._switch_mode = lambda m: None
+    s._guided_precond_path = SimpleNamespace(setText=lambda t: None)
+    s._guided_precond_check = SimpleNamespace(setChecked=lambda v: None)
+    s._manual_targen_c_pw = None
+    s.apply_preconditioning(proj.run("run1").profile_icc)
+    assert s._precond_parent_run_id == "run1", (
+        "Use as Pre-conditioning on run 1's profile seeds from the project's "
+        "current run (run 2) instead (F4)")
+    s.apply_preconditioning(proj.run("run2").merged_icc)
+    assert s._precond_parent_run_id == "run2"
+    # a profile from outside the project: the current run, as before
+    s.apply_preconditioning(tmp_path / "elsewhere.icc")
+    assert s._precond_parent_run_id == "run2"
+
+
+def test_f5_a_refinement_that_cannot_be_seeded_stays_armed_and_makes_no_run(
+        tmp_path, monkeypatch):
+    import ui.tabs.tab_chart as TC
+    shown = []
+    monkeypatch.setattr(TC, "InfoDialog", lambda t, b, *a, **k: SimpleNamespace(
+        exec=lambda: shown.append((t, b))))
+    proj = _project(tmp_path)
+    r1 = proj.run("run1")
+    r1.profile_icc.unlink()                         # run 1 has no profile now
+    runs_before = sorted(p.name for p in (proj.root / "runs").iterdir())
+    s = _chart_stub(proj, "run1")
+    assert s._refinement_seed_refused() is True
+    assert shown and "Run 1 has no profile yet." in shown[0][1]
+    assert "no run was added and no files were moved" in shown[0][1]
+    # nothing changed, still armed: the next Generate asks again
+    assert sorted(p.name for p in (proj.root / "runs").iterdir()) == runs_before
+    assert s._preconditioning_from_dialog and s._precond_parent_run_id == "run1"
+    assert s._refinement_seed_refused() is True
+    # once the parent can seed, the run that is made is recorded as a refinement
+    r1.profile_icc.write_bytes(b"RUN1 PROFILE")
+    assert s._refinement_seed_refused() is False
+    r3 = proj.new_run(preconditioning_from=r1)
+    assert r3.load_meta().parent_run == "run1"
+
+
+def test_f5_unarmed_says_nothing(tmp_path):
+    proj = Project.create(tmp_path / "P", "P")
+    s = _chart_stub(proj, None, armed=False)
+    assert s._refinement_seed_refused() is False and not s._log.lines
+
+
+def test_f5_a_failed_seed_in_generate_returns_instead_of_building():
+    """The old code logged the failure and built on into the current run."""
+    from ui.tabs.tab_chart import TabChart
+    src = inspect.getsource(TabChart._on_generate)
+    assert 'log.warning("Could not seed pre-conditioning run' in src
+    seg = src[src.index("proj.new_run(preconditioning_from=parent)"):]
+    seg = seg[:seg.index("_align_current_run_to_target")]
+    assert "self._tell_refinement_not_started(problem)" in seg and "return" in seg
+
+
+# --------------------------------------------------------------------- F1
+def test_f1_the_choice_is_stored_in_the_run_and_only_when_made(tmp_path):
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    meta = r2.load_meta()
+    assert meta.merge_preconditioning is None
+    assert "merge_preconditioning" not in meta_to_json(meta), (
+        "an unset choice must not change any meta.json")
+    meta.merge_preconditioning = True
+    r2.save_meta(meta)
+    assert json.loads(r2.meta_path.read_text())["merge_preconditioning"] is True
+    assert Run.for_dir(r2.dir).load_meta().merge_preconditioning is True
+
+
+def _profile_stub(on: bool, source=None):
+    from ui.tabs.tab_profile import TabProfile, _note_patches_used
+
+    class Stub:
+        _merge_source_for = TabProfile._merge_source_for
+        _preconditioning_merge_plan = TabProfile._preconditioning_merge_plan
+
+    s = Stub()
+    s._settings = _Settings(chromiq_refinement=on)
+    s._preconditioning_source = source
+    s._log = _Log()
+    s._note_patches_used = lambda *a: _note_patches_used(s, *a)
+    return s
+
+
+def test_f1_a_later_session_builds_merged_when_the_run_chose_it(tmp_path):
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    meta = r2.load_meta()
+    meta.merge_preconditioning = True
+    r2.save_meta(meta)
+    params = SimpleNamespace(ti3_path=r2.measurement_ti3)
+    # a new session: nothing handed over from the Measure tab
+    plan = _profile_stub(True)._preconditioning_merge_plan(params)
+    assert plan == (r2.measurement_ti3, r2.preconditioning_ti3, r2.merged_ti3), (
+        "the tick made in an earlier session is ignored and the build uses "
+        "only the new patches (F1)")
+    # unticked later: not merged, even with a stale hand-off
+    meta.merge_preconditioning = False
+    r2.save_meta(meta)
+    assert _profile_stub(True, r2.preconditioning_ti3) \
+        ._preconditioning_merge_plan(params) is None
+    # option OFF: never merged, whatever the run says
+    meta.merge_preconditioning = True
+    r2.save_meta(meta)
+    assert _profile_stub(False, r2.preconditioning_ti3) \
+        ._preconditioning_merge_plan(params) is None
+
+
+def test_f1_without_a_stored_choice_the_hand_off_decides_as_before(tmp_path):
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    params = SimpleNamespace(ti3_path=r2.measurement_ti3)
+    assert _profile_stub(True)._preconditioning_merge_plan(params) is None
+    assert _profile_stub(True, r2.preconditioning_ti3) \
+        ._preconditioning_merge_plan(params)[1] == r2.preconditioning_ti3
+
+
+def test_f1_the_build_says_how_many_patches_it_used(tmp_path):
+    from ui.tabs.tab_profile import _note_patches_used
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    s = _profile_stub(True)
+    _note_patches_used(s, r2.measurement_ti3, r2.preconditioning_ti3, 10)
+    assert "Patches used for this profile: 10 (4 from this run's chart, 6 " \
+           "from the pre-conditioning measurement)." in s._build_patch_note
+    assert s._log.lines == ["[INFO] " + s._build_patch_note]
+    s = _profile_stub(True)
+    _note_patches_used(s, r2.measurement_ti3, None)
+    assert s._build_patch_note.startswith("Patches used for this profile: 4, all")
+    # option off, or a run without pre-conditioning data: nothing is said
+    s = _profile_stub(False)
+    s._build_patch_note = None
+    _note_patches_used(s, r2.measurement_ti3, None)
+    assert s._build_patch_note is None and not s._log.lines
+    s = _profile_stub(True)
+    s._build_patch_note = None
+    _note_patches_used(s, proj.run("run1").measurement_ti3, None)
+    assert s._build_patch_note is None and not s._log.lines
+
+
+def test_f1_the_measure_tab_shows_and_stores_the_runs_choice(tmp_path, qapp):
+    from PyQt6.QtWidgets import QCheckBox, QWidget
+    from ui.tabs.tab_measure import TabMeasure
+
+    class Stub:
+        _update_precond_availability = TabMeasure._update_precond_availability
+        _stored_precond_choice = TabMeasure._stored_precond_choice
+        _on_precond_choice_toggled = TabMeasure._on_precond_choice_toggled
+
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    meta = r2.load_meta()
+    meta.merge_preconditioning = True
+    r2.save_meta(meta)
+
+    def stub(on):
+        s = Stub()
+        s._settings = _Settings(chromiq_refinement=on)
+        s._ti1_path = r2.dir / "P.ti2"
+        s._use_precond_cb, s._m_use_precond_cb = QCheckBox(), QCheckBox()
+        s._precond_tip, s._m_precond_tip = QWidget(), QWidget()
+        for cb in (s._use_precond_cb, s._m_use_precond_cb):
+            cb.toggled.connect(s._on_precond_choice_toggled)
+        return s
+
+    s = stub(True)
+    s._update_precond_availability()            # a new session opens run 2
+    assert s._use_precond_cb.isChecked() and s._m_use_precond_cb.isChecked()
+    s._m_use_precond_cb.setChecked(False)       # the user unticks
+    assert r2.load_meta().merge_preconditioning is False
+    assert not s._use_precond_cb.isChecked()
+    # option OFF: hidden, unticked, and nothing written
+    before = r2.meta_path.read_bytes()
+    s = stub(False)
+    s._update_precond_availability()
+    s._use_precond_cb.setChecked(True)
+    assert r2.meta_path.read_bytes() == before

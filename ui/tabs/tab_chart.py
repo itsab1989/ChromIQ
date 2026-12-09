@@ -13674,10 +13674,81 @@ class TabChart(QWidget):
             self._manual_targen_c_pw.set_value(str(profile_path))
         self._preconditioning_from_dialog = True
         try:
-            self._precond_parent_run_id = self._file_mgr.project().current_run().id
+            self._precond_parent_run_id = self._run_of_profile(profile_path)
         except Exception as exc:  # noqa: BLE001 — never block the UI on this
             log.warning("Could not capture parent run for preconditioning: %s", exc)
             self._precond_parent_run_id = None
+
+    def _refinement_armed(self) -> bool:
+        return bool(self._preconditioning_from_dialog
+                    and self._precond_parent_run_id
+                    and not self._calibration_selected())
+
+    def _refinement_seed_problem(self, proj) -> "str | None":
+        """Why the armed refinement cannot seed a new run from its parent
+        (a sentence for the person), or None when it can."""
+        rid = self._precond_parent_run_id
+        name = tr("Run {n}").format(n=str(rid).removeprefix("run"))
+        if not proj.has_run(rid):
+            return tr("{run} is no longer in this project.").format(run=name)
+        try:
+            proj.run(rid).preconditioning_seed_files()
+        except FileNotFoundError as exc:
+            if "measurement" in str(exc):
+                return tr("{run} has no measurement.").format(run=name)
+            return tr("{run} has no profile yet.").format(run=name)
+        return None
+
+    def _refinement_seed_refused(self) -> bool:
+        """True (and the person told) when an armed refinement cannot seed its
+        new run. Nothing is changed and the refinement stays armed: the next
+        Generate asks again, and a run is only ever made seeded and recorded
+        as a refinement (fault F5). Unarmed, this says nothing."""
+        if not self._refinement_armed():
+            return False
+        try:
+            proj = self._file_mgr.project()
+        except Exception:      # noqa: BLE001 - no project: nothing to seed from
+            return False
+        problem = self._refinement_seed_problem(proj)
+        if problem is None:
+            return False
+        self._tell_refinement_not_started(problem)
+        return True
+
+    def _tell_refinement_not_started(self, problem: str) -> None:
+        rid = self._precond_parent_run_id
+        name = tr("Run {n}").format(n=str(rid).removeprefix("run"))
+        title = tr("Refined chart not started")
+        body = (tr("ChromIQ could not start a new run for the refined chart "
+                   "from {run}.").format(run=name)
+                + " " + problem + "\n\n"
+                + tr("Nothing was changed: no run was added and no files were "
+                     "moved. The refinement stays set up, so Generate Chart "
+                     "tries again with {run}. To make an ordinary chart "
+                     "instead, untick “Refinement profile”.").format(run=name))
+        log.warning("refinement not started from %s: %s", rid, problem)
+        self._log.appendPlainText("[ERROR] " + title + "\n" + body)
+        InfoDialog(title, body, self, min_width=540).exec()
+
+    def _run_of_profile(self, profile_path) -> "str | None":
+        """The run whose profile was checked or built: the run of the open
+        project whose folder holds *profile_path*. A profile from anywhere
+        else falls back to the project's current run, as before.
+
+        It was always the current run (fault F4 of the 2026-12-09 refinement
+        test): with the bar on run 1 and the manifest's current run 2, "Use as
+        Pre-conditioning" on run 1's check seeded the new run from run 2."""
+        proj = self._file_mgr.project()
+        try:
+            folder = Path(profile_path).resolve().parent
+            for run in proj.all_runs():
+                if Path(run.dir).resolve() == folder:
+                    return run.id
+        except Exception:      # noqa: BLE001 - then the current run
+            log.debug("no run of the open project holds %s", profile_path,
+                      exc_info=True)
+        return proj.current_run().id
 
     def _isis_model_on_screen(self) -> str:
         """The i1iSis model width the mode on screen uses: Manual's panel's
@@ -21985,6 +22056,13 @@ class TabChart(QWidget):
                 # Whether the build began: a preset picked in this module
                 # (`_apply_knut_layout_for_gamut`) is put back when it did not.
                 return self._on_generate_gamut()
+            # A REFINEMENT THAT CANNOT BE SEEDED STOPS HERE, before any
+            # question, file move or run folder (faults F3 and F5 of the
+            # 2026-12-09 refinement test). It used to be found out after the
+            # point of no return, only logged, and the chart then went into
+            # the project's current run.
+            if self._refinement_seed_refused():
+                return
             # THE NAME BEFORE THE GATE. §S4.7 below compares the name in the
             # box with the projects on disk, so an empty box gives it nothing to
             # compare: it waved the build through, and the name supplied
@@ -22317,16 +22395,29 @@ class TabChart(QWidget):
                     and self._preconditioning_from_dialog
                     and self._precond_parent_run_id):
                 proj = self._file_mgr.project()
-                if proj.has_run(self._precond_parent_run_id):
+                problem = self._refinement_seed_problem(proj)
+                new_run = None
+                if problem is None:
                     parent = proj.run(self._precond_parent_run_id)
                     try:
                         new_run = proj.new_run(preconditioning_from=parent)
-                        params.extra_targen_args = shlex.join(
-                            ["-c", str(new_run.preconditioning_icc)]
-                        )
-                        params.neutral_axis_from_profile = True
-                    except FileNotFoundError as exc:
+                    except OSError as exc:      # FileNotFoundError included
                         log.warning("Could not seed pre-conditioning run: %s", exc)
+                        problem = tr("Its files could not be copied: {error}"
+                                     ).format(error=exc)
+                if new_run is None:
+                    # Nothing was created (`Project.new_run` makes the folder
+                    # only after the parent's files are found, and removes it
+                    # when a copy fails), so stop as the refused replace above
+                    # does. The refinement stays armed (F5).
+                    self._tell_refinement_not_started(problem)
+                    self._generate_btn.setEnabled(True)
+                    self._layout_owned_by_build = False
+                    return
+                params.extra_targen_args = shlex.join(
+                    ["-c", str(new_run.preconditioning_icc)]
+                )
+                params.neutral_axis_from_profile = True
 
             # #130 (Knut): for a normal build INTO the loaded project, point the
             # current run at the shared bar's Profile-run selection so the chart

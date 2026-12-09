@@ -1870,7 +1870,9 @@ class TabCheckRefine(QWidget):
         else:
             run = Run.for_dir(ti3.parent)
             if run.merged_icc.exists():
-                candidates.append(run.merged_icc)
+                # the profile the run's LAST build wrote (fault F2, 2026-12-09):
+                # merged.icc, or chart.icc beside a stale merged.icc
+                candidates.append(run.built_profile_icc())
             candidates += [ti3.with_suffix(ext) for ext in (".icc", ".icm")]
         for candidate in candidates:
             if candidate.exists():

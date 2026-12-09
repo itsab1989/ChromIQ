@@ -305,6 +305,11 @@ def average_merge_args(fresh_ti3: Path, pre_data: Path,
     return ["-m", str(fresh_ti3), str(pre_data), str(out_ti3)]
 
 
+def set_count(path: Path) -> int:
+    """How many patches (data sets) the .ti3 at *path* holds."""
+    return _parse(Path(path)).n_sets
+
+
 def merge_preconditioning(
     fresh_ti3: Path,
     pre_data: Path,
