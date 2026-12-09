@@ -40,6 +40,7 @@ from __future__ import annotations
 import fnmatch
 import errno
 import json
+import math
 from contextlib import contextmanager
 import os
 import re
@@ -1157,6 +1158,16 @@ class NewRunNotCreated(OSError):
     ``meta.json`` or the manifest); nothing of it was left behind."""
 
 
+def _plain_os_reason(exc: BaseException) -> str:
+    """The reason of *exc* without Python's ``[Errno N]`` prefix or the path:
+    ``No space left on device`` rather than ``[Errno 28] No space ...: '/x'``."""
+    if isinstance(exc, OSError) and exc.strerror:
+        return exc.strerror
+    if isinstance(exc, OSError) and len(exc.args) == 1:
+        return str(exc.args[0])
+    return str(exc) or type(exc).__name__
+
+
 def _cgats_rows(text: str) -> "list[str]":
     """The data rows of a CGATS text, stripped, in order."""
     lines = text.replace("\0", "").splitlines()
@@ -1171,6 +1182,20 @@ def _cgats_rows(text: str) -> "list[str]":
         if ln.strip():
             out.append(ln.strip())
     return out
+
+
+def _row_numbers(row: str) -> "tuple":
+    """The numbers of a CGATS data row, as floats; names and ids are left
+    out, so a re-spelled patch name never makes two readings differ."""
+    out = []
+    for tok in row.split():
+        try:
+            v = float(tok)
+        except ValueError:
+            continue
+        if math.isfinite(v):
+            out.append(v)
+    return tuple(out)
 
 
 def _embedded_ti3(icc: Path) -> "str | None":
@@ -1200,7 +1225,12 @@ def merged_ti3_matches_profile(merged_ti3: Path, icc: Path) -> bool:
         return False
     embedded = _embedded_ti3(icc)
     if embedded is not None:
-        return bool(rows) and _cgats_rows(embedded) == rows
+        # The PATCH DATA is compared, not the text (review S8): colprof embeds
+        # the file verbatim, the profile engine writes it as 7-bit ASCII (an
+        # accented patch name comes back transliterated). Measured 2026-12-10
+        # on real merged.icc builds by both: the rows are identical.
+        return bool(rows) and (list(map(_row_numbers, _cgats_rows(embedded)))
+                               == list(map(_row_numbers, rows)))
     run = Run.for_dir(Path(merged_ti3).parent)
     try:
         want = sum(len(_cgats_rows(p.read_text(encoding="latin-1")))
@@ -1209,41 +1239,6 @@ def merged_ti3_matches_profile(merged_ti3: Path, icc: Path) -> bool:
     except OSError:
         return False
     return bool(rows) and len(rows) == want
-
-
-def copy_ti3_without_repeats(src: Path, dst: Path) -> None:
-    """Copy the measurement *src* to *dst*, leaving out any data row that
-    repeats an earlier one exactly apart from its SAMPLE_ID (the same reading
-    twice), so no patch is counted twice along a refinement chain. A file
-    without such repeats is copied byte for byte."""
-    text = Path(src).read_text(encoding="latin-1")
-    lines = text.splitlines(keepends=True)
-    try:
-        b = next(i for i, ln in enumerate(lines) if ln.strip() == "BEGIN_DATA")
-    except StopIteration:
-        shutil.copy2(src, dst)
-        return
-    seen, keep, dropped = set(), [], 0
-    i = b + 1
-    while i < len(lines) and not lines[i].strip().startswith("END_DATA"):
-        ln = lines[i]
-        parts = ln.split()
-        key = tuple(parts[1:]) if parts else None
-        if key and key in seen:
-            dropped += 1
-        else:
-            if key:
-                seen.add(key)
-            keep.append(ln)
-        i += 1
-    if not dropped:
-        shutil.copy2(src, dst)
-        return
-    head = [re.sub(r"^NUMBER_OF_SETS\s+\d+",
-                   f"NUMBER_OF_SETS {len([k for k in keep if k.strip()])}", ln)
-            for ln in lines[:b + 1]]
-    Path(dst).write_text("".join(head + keep + lines[i:]), encoding="latin-1")
-    log.info("%s: %d repeated reading(s) left out of %s", src, dropped, dst.name)
 
 
 #: Fields left out of the written file while they are None, so adding them
@@ -4982,7 +4977,8 @@ class Project:
                 new_run.dir.mkdir(exist_ok=False)
             except OSError as exc:
                 raise NewRunNotCreated(
-                    exc.errno, f"could not make {new_run.dir}: {exc}") from exc
+                    f"The folder {new_run.dir.name} could not be made "
+                    f"({_plain_os_reason(exc)}).") from exc
 
         meta = RunMeta.fresh(run_id)
         meta.uid = new_run_uid()
@@ -4999,7 +4995,12 @@ class Project:
         current_before = self._manifest.current_run
         try:
             shutil.copy2(seed[0], new_run.preconditioning_icc)
-            copy_ti3_without_repeats(seed[1], new_run.preconditioning_ti3)
+            # A PLAIN BYTE COPY, ALSO OF A MERGED PARENT'S merged.ti3 (review
+            # S7/S8): a chain repeats no patch by construction (each merge
+            # adds only the new run's chart), and two equal readings in it
+            # are real readings its profile was built from. Leaving them out
+            # dropped 20 of 100 real fakeread readings in the S8 test.
+            shutil.copy2(seed[1], new_run.preconditioning_ti3)
         except Exception:
             shutil.rmtree(new_run.dir, ignore_errors=True)
             raise
@@ -5023,8 +5024,8 @@ class Project:
                 self.save_manifest()
             except Exception:      # noqa: BLE001 - the first error is the one
                 log.warning("could not put the manifest back", exc_info=True)
-            raise NewRunNotCreated(getattr(exc, "errno", None) or 0,
-                                   f"could not record {run_id}: {exc}") from exc
+            raise NewRunNotCreated(
+                f"{run_id} could not be recorded ({_plain_os_reason(exc)}).") from exc
         return new_run
 
     #: What Duplicate copies, as ``(group key, [glob relative to the run])``.

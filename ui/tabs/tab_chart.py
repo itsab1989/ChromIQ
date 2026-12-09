@@ -22420,12 +22420,14 @@ class TabChart(QWidget):
                         new_run = proj.new_run(preconditioning_from=parent)
                     except Exception as exc:  # noqa: BLE001 - OSError and a failed save
                         log.warning("Could not seed pre-conditioning run: %s", exc)
-                        from core.file_manager import NewRunNotCreated
+                        from core.file_manager import (
+                            NewRunNotCreated, _plain_os_reason)
+                        # A plain reason, never "[Errno N] ...: '/path'".
                         problem = (
                             tr("The new run could not be created: {error}")
                             if isinstance(exc, NewRunNotCreated) else
                             tr("Its files could not be copied: {error}")
-                        ).format(error=exc)
+                        ).format(error=_plain_os_reason(exc.__cause__ or exc))
                 if new_run is None:
                     # Nothing was created (`Project.new_run` makes the folder
                     # only after the parent's files are found, and removes it

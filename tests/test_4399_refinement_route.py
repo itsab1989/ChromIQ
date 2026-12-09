@@ -575,7 +575,9 @@ def test_s4_a_chain_keeps_every_patch_exactly_once(tmp_path):
            "measurement)" in s._build_patch_note
 
 
-def test_s4_a_reading_repeated_in_the_seed_is_kept_once(tmp_path):
+def test_s4_a_merged_seed_is_the_byte_copy_of_merged_ti3(tmp_path):
+    """Review S7/S8: equal readings in merged.ti3 are real readings the
+    profile used, so the seed keeps every one of them, byte for byte."""
     proj = _project(tmp_path)
     r2 = proj.run("run2")
     text = r2.merged_ti3.read_text()
@@ -585,9 +587,7 @@ def test_s4_a_reading_repeated_in_the_seed_is_kept_once(tmp_path):
     r2.merged_ti3.write_text(text)
     _icc_with_targ(r2.merged_icc, r2.merged_ti3)
     r3 = proj.new_run(preconditioning_from=r2)
-    rows = _rows(r3.preconditioning_ti3)
-    assert len(rows) == 10 and len(set(rows)) == 10
-    assert "NUMBER_OF_SETS 10" in r3.preconditioning_ti3.read_text()
+    assert r3.preconditioning_ti3.read_bytes() == r2.merged_ti3.read_bytes()
 
 
 def test_s4_a_missing_or_stale_merged_measurement_is_refused(tmp_path):
@@ -640,3 +640,114 @@ def test_s6_a_failed_save_is_named_truly_in_generate():
     src = inspect.getsource(TabChart._on_generate)
     assert 'tr("The new run could not be created: {error}")' in src
     assert "isinstance(exc, NewRunNotCreated)" in src
+
+
+def test_s7_an_unmerged_seed_is_a_byte_copy_even_with_identical_rows(tmp_path):
+    """Review S7: an unmerged parent's measurement, two identical readings
+    and all, is copied byte for byte, as on master."""
+    proj = Project.create(tmp_path / "P", "P")
+    r1 = proj.current_run()
+    rows = "1 100.0 100.0 100.0 95.0 100.0 108.0\n" \
+           "2 100.0 100.0 100.0 95.0 100.0 108.0\n" \
+           "3 0.0 0.0 0.0 1.0 1.0 1.0"
+    r1.measurement_ti3.write_text(TI3.format(n=3, rows=rows), encoding="utf-8")
+    r1.profile_icc.write_bytes(b"P")
+    r1.record_profile_build({"builder": "colprof", "profile": r1.profile_icc.name})
+    r2 = proj.new_run(preconditioning_from=r1)
+    assert r2.preconditioning_ti3.read_bytes() == r1.measurement_ti3.read_bytes()
+    # and with no build record at all (option OFF, as master)
+    r3 = proj.new_run(preconditioning_from=Run.for_dir(r1.dir))
+    assert r3.preconditioning_ti3.read_bytes() == r1.measurement_ti3.read_bytes()
+
+
+def test_s8_a_transliterated_patch_name_is_not_a_changed_measurement(tmp_path):
+    """The profile engine embeds the .ti3 as 7-bit ASCII: a patch name with an
+    accent comes back re-spelled. The readings are what is compared."""
+    from core.file_manager import merged_ti3_matches_profile
+    fmt = TI3.replace("SAMPLE_ID RGB_R", "SAMPLE_ID SAMPLE_NAME RGB_R") \
+             .replace("NUMBER_OF_FIELDS 7", "NUMBER_OF_FIELDS 8")
+    rows = "1 \"Weiß\" 100.0 100.0 100.0 95.0 100.0 108.0\n2 \"K\" 0.0 0.0 0.0 1.0 1.0 1.0"
+    merged = tmp_path / "merged.ti3"
+    merged.write_text(fmt.format(n=2, rows=rows), encoding="latin-1")
+    icc = tmp_path / "merged.icc"
+    ascii_copy = tmp_path / "ascii.ti3"
+    ascii_copy.write_text(fmt.format(n=2, rows=rows.replace("ß", "ss")),
+                          encoding="latin-1")
+    _icc_with_targ(icc, ascii_copy)
+    assert merged_ti3_matches_profile(merged, icc)
+    ascii_copy.write_text(fmt.format(n=2, rows=rows.replace("95.0", "96.0")),
+                          encoding="latin-1")
+    _icc_with_targ(icc, ascii_copy)
+    assert not merged_ti3_matches_profile(merged, icc)
+
+
+def test_s6_the_window_gets_a_plain_reason_never_errno(tmp_path, monkeypatch):
+    """NIT: no "[Errno N]" reaches the user's window."""
+    from core.file_manager import NewRunNotCreated, _plain_os_reason
+    proj = _project(tmp_path)
+    (proj.root / "runs" / "run3").mkdir()
+    monkeypatch.setattr(Project, "_next_run_index", lambda self: 3)
+    with pytest.raises(NewRunNotCreated) as info:
+        proj.new_run(preconditioning_from=proj.run("run1"))
+    shown = _plain_os_reason(info.value.__cause__ or info.value)
+    assert "Errno" not in shown and "Errno" not in str(info.value)
+    assert shown == "File exists"
+    from ui.tabs.tab_chart import TabChart
+    assert "_plain_os_reason(exc.__cause__ or exc)" in inspect.getsource(
+        TabChart._on_generate)
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(not (ARGYLL / "colprof").exists(), reason="ArgyllCMS")
+def test_s8_a_real_colprof_merged_profile_is_believed_and_seeds(tmp_path):
+    """Review S8 on real files: targen + fakeread make two measurements, the
+    app's own merge joins them, the real colprof builds merged.icc from it.
+    The check believes that profile (no false refusal), the next run seeds
+    the merged measurement, and a merged.ti3 changed afterwards is refused."""
+    import shutil
+    import subprocess
+    from core.file_manager import MergedMeasurementMissing, merged_ti3_matches_profile
+    from workflow.ti3_merge import merge_preconditioning
+    srgb = ARGYLL.parent / "ref" / "sRGB.icm"
+    if not srgb.exists():
+        pytest.skip("ArgyllCMS ref/sRGB.icm")
+
+    def measure(stem: Path, patches: int) -> Path:
+        subprocess.run([str(ARGYLL / "targen"), "-v0", "-d2", "-G",
+                        "-f", str(patches), str(stem)],
+                       check=True, capture_output=True, timeout=120)
+        subprocess.run([str(ARGYLL / "fakeread"), str(srgb), str(stem)],
+                       check=True, capture_output=True, timeout=120)
+        return stem.with_suffix(".ti3")
+
+    proj = Project.create(tmp_path / "P", "P")
+    r1 = proj.current_run()
+    shutil.copy2(measure(tmp_path / "a", 60), r1.measurement_ti3)
+    r1.profile_icc.write_bytes(b"RUN1")
+    r1.record_profile_build({"builder": "colprof", "profile": r1.profile_icc.name})
+    r2 = proj.new_run(preconditioning_from=r1)
+    shutil.copy2(measure(tmp_path / "b", 40), r2.measurement_ti3)
+    n = merge_preconditioning(r2.measurement_ti3, r2.preconditioning_ti3,
+                              r2.merged_ti3, bin_dir=ARGYLL)
+    subprocess.run([str(ARGYLL / "colprof"), "-v0", "-qm", "-O", "merged.icc",
+                    "merged"], cwd=r2.dir, check=True, capture_output=True,
+                   timeout=600)
+    r2.record_profile_build({"builder": "colprof", "profile": "merged.icc"})
+    assert merged_ti3_matches_profile(r2.merged_ti3, r2.merged_icc)
+    assert r2.preconditioning_seed_files() == (r2.merged_icc, r2.merged_ti3)
+    r3 = proj.new_run(preconditioning_from=r2)
+    from workflow.ti3_merge import set_count
+    assert set_count(r3.preconditioning_ti3) == n
+    text = r2.merged_ti3.read_text(encoding="latin-1")
+    r2.merged_ti3.write_text(text.replace("END_DATA", "END_DATA\n", 1)
+                             .replace("BEGIN_DATA\n", "BEGIN_DATA\n", 1),
+                             encoding="latin-1")
+    assert merged_ti3_matches_profile(r2.merged_ti3, r2.merged_icc)  # layout only
+    rows = text.split("BEGIN_DATA\n", 1)
+    first, rest = rows[1].split("\n", 1)
+    parts = first.split()
+    parts[-1] = f"{float(parts[-1]) + 1.0:.6f}"
+    r2.merged_ti3.write_text(rows[0] + "BEGIN_DATA\n" + " ".join(parts) + "\n" + rest,
+                             encoding="latin-1")
+    with pytest.raises(MergedMeasurementMissing):
+        r2.preconditioning_seed_files()
