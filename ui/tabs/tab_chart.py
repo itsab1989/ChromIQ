@@ -13691,8 +13691,12 @@ class TabChart(QWidget):
         name = tr("Run {n}").format(n=str(rid).removeprefix("run"))
         if not proj.has_run(rid):
             return tr("{run} is no longer in this project.").format(run=name)
+        from core.file_manager import MergedMeasurementMissing
         try:
             proj.run(rid).preconditioning_seed_files()
+        except MergedMeasurementMissing:
+            return tr("{run} no longer has the combined measurement its "
+                      "profile was built from.").format(run=name)
         except FileNotFoundError as exc:
             if "measurement" in str(exc):
                 return tr("{run} has no measurement.").format(run=name)
@@ -22416,8 +22420,12 @@ class TabChart(QWidget):
                         new_run = proj.new_run(preconditioning_from=parent)
                     except Exception as exc:  # noqa: BLE001 - OSError and a failed save
                         log.warning("Could not seed pre-conditioning run: %s", exc)
-                        problem = tr("Its files could not be copied: {error}"
-                                     ).format(error=exc)
+                        from core.file_manager import NewRunNotCreated
+                        problem = (
+                            tr("The new run could not be created: {error}")
+                            if isinstance(exc, NewRunNotCreated) else
+                            tr("Its files could not be copied: {error}")
+                        ).format(error=exc)
                 if new_run is None:
                     # Nothing was created (`Project.new_run` makes the folder
                     # only after the parent's files are found, and removes it

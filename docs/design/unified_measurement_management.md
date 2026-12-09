@@ -13873,7 +13873,13 @@ When the run cannot be made only after Generate's earlier steps (the project-nam
 >
 > {run} has no profile yet.
 >
+> {run} no longer has the combined measurement its profile was built from.
+>
 > Its files could not be copied: {error}
+>
+> The new run could not be created: {error}
+
+The combined-measurement sentence is for a run whose last build merged its pre-conditioning data (it answers with merged.icc) when its merged.ti3 is missing or is no longer the file that profile was built from: a refinement seeded from such a run takes all the patches its profile was built from (Basti, 2026-12-10: "a chain should keep all patches"), so it is refused rather than seeded with fewer. "The new run could not be created" is for a run folder, meta.json or project.json that could not be written; the files are then not called uncopied (review S6).
 
 ### PROPOSED for 4.3.99, patches used for this profile (not yet in the code catalogue) · the Build Profile log and the Profile Built window, after a build with Refinement on — 4.3.99
 

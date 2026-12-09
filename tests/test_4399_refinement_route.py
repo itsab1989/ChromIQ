@@ -40,8 +40,8 @@ END_DATA
 """
 
 
-def _ti3(path: Path, n: int) -> Path:
-    rows = "\n".join(f"{i + 1} {i:.1f} 0.0 0.0 {i + 1:.1f} 1.0 1.0"
+def _ti3(path: Path, n: int, base: float = 0.0) -> Path:
+    rows = "\n".join(f"{i + 1} {i:.1f} 0.0 0.0 {i + 1:.1f} {1.0 + base:.1f} 1.0"
                      for i in range(n))
     path.write_text(TI3.format(n=n, rows=rows), encoding="utf-8")
     return path
@@ -106,7 +106,8 @@ def test_f3_a_merged_run_seeds_a_refinement_from_its_real_profile(tmp_path):
     r3 = proj.new_run(preconditioning_from=r2)
     assert r3.id == "run3"
     assert r3.preconditioning_icc.read_bytes() == b"RUN2 MERGED PROFILE"
-    assert r3.preconditioning_ti3.read_bytes() == r2.measurement_ti3.read_bytes()
+    # a chain keeps all its patches (S4): run 2's own and its seed's
+    assert r3.preconditioning_ti3.read_bytes() == r2.merged_ti3.read_bytes()
     meta = r3.load_meta()
     assert meta.parent_run == "run2" and meta.preconditioning_source_run == "run2"
 
@@ -365,6 +366,7 @@ def test_s1_a_run_without_a_build_record_is_answered_as_before(tmp_path):
     assert r2.preconditioning_icc.read_bytes() == b"CHART"
     # with a record, the profile the last build wrote seeds
     r1.record_profile_build({"profile": "merged.icc"})
+    r1.merged_ti3.write_bytes(r1.measurement_ti3.read_bytes())
     r3 = proj.new_run(preconditioning_from=r1)
     assert r3.preconditioning_icc.read_bytes() == b"MERGED"
 
@@ -508,3 +510,133 @@ def test_s5_a_duplicate_without_merged_profile_starts_without_a_record(tmp_path)
     meta = json.loads(copy.meta_path.read_text())
     assert meta["profile_build"] == {}
     assert "merge_preconditioning" not in meta
+
+
+# ------------------------------------------------- S4 / S6 (2026-12-10)
+ARGYLL = Path("/Applications/Argyll/bin")
+
+
+def _rows(path: Path) -> "list[tuple]":
+    from core.file_manager import _cgats_rows
+    return [tuple(round(float(x), 4) for x in r.split()[1:])
+            for r in _cgats_rows(path.read_text())]
+
+
+def _icc_with_targ(path: Path, ti3: Path) -> Path:
+    """A minimal ICC whose embedded measurement ('targ') is *ti3*, as colprof
+    writes it."""
+    import struct
+    text = b"text\0\0\0\0" + ti3.read_bytes() + b"\0"
+    off = 128 + 4 + 12
+    head = bytearray(128)
+    struct.pack_into(">I", head, 0, off + len(text))
+    path.write_bytes(bytes(head) + struct.pack(">I", 1)
+                     + struct.pack(">4sII", b"targ", off, len(text)) + text)
+    return path
+
+
+def _merge(run: Run) -> int:
+    from workflow.ti3_merge import merge_preconditioning
+    n = merge_preconditioning(run.measurement_ti3, run.preconditioning_ti3,
+                              run.merged_ti3, bin_dir=ARGYLL)
+    _icc_with_targ(run.merged_icc, run.merged_ti3)
+    run.record_profile_build({"builder": "colprof", "profile": "merged.icc"})
+    return n
+
+
+@pytest.mark.skipif(not (ARGYLL / "average").exists(), reason="ArgyllCMS")
+def test_s4_a_chain_keeps_every_patch_exactly_once(tmp_path):
+    """run1 -> run2 -> run3, each built merged: run 3's merge holds run 3's,
+    run 2's and run 1's patches, each exactly once."""
+    proj = Project.create(tmp_path / "P", "P")
+    r1 = proj.current_run()
+    _ti3(r1.measurement_ti3, 6, base=1)
+    r1.profile_icc.write_bytes(b"RUN1")
+    r1.record_profile_build({"builder": "colprof", "profile": r1.profile_icc.name})
+    r2 = proj.new_run(preconditioning_from=r1)
+    assert r2.preconditioning_ti3.read_bytes() == r1.measurement_ti3.read_bytes()
+    _ti3(r2.measurement_ti3, 4, base=2)
+    assert _merge(r2) == 10
+    r3 = proj.new_run(preconditioning_from=r2)
+    assert r3.preconditioning_icc.read_bytes() == r2.merged_icc.read_bytes()
+    assert _rows(r3.preconditioning_ti3) == _rows(r2.merged_ti3)
+    _ti3(r3.measurement_ti3, 3, base=3)
+    assert _merge(r3) == 13
+    final = _rows(r3.merged_ti3)
+    for run in (r1, r2, r3):
+        for row in _rows(run.measurement_ti3):
+            assert final.count(row) == 1, (run.id, row)
+    assert len(final) == 6 + 4 + 3
+    # and the build says so: 13 = 3 new + 10 earlier
+    from ui.tabs.tab_profile import _note_patches_used
+    s = _profile_stub(True)
+    _note_patches_used(s, r3.measurement_ti3, r3.preconditioning_ti3, 13)
+    assert "13 (3 from this run's chart, 10 from the pre-conditioning " \
+           "measurement)" in s._build_patch_note
+
+
+def test_s4_a_reading_repeated_in_the_seed_is_kept_once(tmp_path):
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    text = r2.merged_ti3.read_text()
+    first = [ln for ln in text.splitlines() if ln.startswith("1 ")][0]
+    text = text.replace("NUMBER_OF_SETS 10", "NUMBER_OF_SETS 11").replace(
+        "END_DATA", "99 " + first.split(None, 1)[1] + "\nEND_DATA")
+    r2.merged_ti3.write_text(text)
+    _icc_with_targ(r2.merged_icc, r2.merged_ti3)
+    r3 = proj.new_run(preconditioning_from=r2)
+    rows = _rows(r3.preconditioning_ti3)
+    assert len(rows) == 10 and len(set(rows)) == 10
+    assert "NUMBER_OF_SETS 10" in r3.preconditioning_ti3.read_text()
+
+
+def test_s4_a_missing_or_stale_merged_measurement_is_refused(tmp_path):
+    from core.file_manager import MergedMeasurementMissing
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    _icc_with_targ(r2.merged_icc, r2.merged_ti3)
+    assert proj.run("run2").preconditioning_seed_files()[1] == r2.merged_ti3
+    runs_before = sorted(p.name for p in (proj.root / "runs").iterdir())
+    _ti3(r2.merged_ti3, 9, base=5)                    # changed since the build
+    with pytest.raises(MergedMeasurementMissing):
+        proj.new_run(preconditioning_from=r2)
+    r2.merged_ti3.unlink()                              # gone
+    with pytest.raises(MergedMeasurementMissing):
+        proj.new_run(preconditioning_from=r2)
+    assert sorted(p.name for p in (proj.root / "runs").iterdir()) == runs_before
+    s = _chart_stub(proj, "run2")
+    assert s._refinement_seed_problem(proj) == (
+        "Run 2 no longer has the combined measurement its profile was built from.")
+
+
+def test_s4_unmerged_parents_seed_exactly_as_before(tmp_path):
+    """Option OFF (or an unmerged build): chart.icc and the run's own
+    measurement, byte for byte."""
+    proj = Project.create(tmp_path / "P", "P")
+    r1 = proj.current_run()
+    _ti3(r1.measurement_ti3, 6)
+    r1.profile_icc.write_bytes(b"P")
+    r1.record_profile_build({"builder": "colprof", "profile": r1.profile_icc.name})
+    r2 = proj.new_run(preconditioning_from=r1)
+    assert r2.preconditioning_ti3.read_bytes() == r1.measurement_ti3.read_bytes()
+    assert r2.preconditioning_icc.read_bytes() == b"P"
+
+
+def test_s6_a_folder_already_on_disk_is_never_removed(tmp_path, monkeypatch):
+    from core.file_manager import NewRunNotCreated
+    proj = _project(tmp_path)
+    foreign = proj.root / "runs" / "run3"
+    foreign.mkdir()
+    (foreign / "somebodys-work.txt").write_text("keep me")
+    monkeypatch.setattr(Project, "_next_run_index", lambda self: 3)
+    with pytest.raises(NewRunNotCreated):
+        proj.new_run(preconditioning_from=proj.run("run1"))
+    assert (foreign / "somebodys-work.txt").read_text() == "keep me"
+    assert [r.id for r in Project.load(proj.root).all_runs()] == ["run1", "run2"]
+
+
+def test_s6_a_failed_save_is_named_truly_in_generate():
+    from ui.tabs.tab_chart import TabChart
+    src = inspect.getsource(TabChart._on_generate)
+    assert 'tr("The new run could not be created: {error}")' in src
+    assert "isinstance(exc, NewRunNotCreated)" in src

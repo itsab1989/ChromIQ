@@ -1147,6 +1147,105 @@ def split_known_fields(cls, d: "dict | None") -> "tuple[dict, dict]":
     return mine, rest
 
 
+class MergedMeasurementMissing(FileNotFoundError):
+    """A run answers with ``merged.icc`` but the ``merged.ti3`` it was built
+    from is missing or has changed (`Run.preconditioning_seed_files`)."""
+
+
+class NewRunNotCreated(OSError):
+    """`Project.new_run` could not make or record a seeded run (its folder,
+    ``meta.json`` or the manifest); nothing of it was left behind."""
+
+
+def _cgats_rows(text: str) -> "list[str]":
+    """The data rows of a CGATS text, stripped, in order."""
+    lines = text.replace("\0", "").splitlines()
+    try:
+        i = lines.index("BEGIN_DATA")
+    except ValueError:
+        return []
+    out = []
+    for ln in lines[i + 1:]:
+        if ln.strip().startswith("END_DATA"):
+            break
+        if ln.strip():
+            out.append(ln.strip())
+    return out
+
+
+def _embedded_ti3(icc: Path) -> "str | None":
+    """The measurement colprof embedded in *icc* (its ``targ`` tag), or None."""
+    import struct
+    try:
+        d = Path(icc).read_bytes()
+        n = struct.unpack(">I", d[128:132])[0]
+        for i in range(n):
+            sig, off, size = struct.unpack(">4sII", d[132 + 12 * i:144 + 12 * i])
+            if sig == b"targ":
+                return d[off + 8:off + size].decode("latin-1")
+    except Exception:      # noqa: BLE001 - unreadable: not known
+        return None
+    return None
+
+
+def merged_ti3_matches_profile(merged_ti3: Path, icc: Path) -> bool:
+    """True when *merged_ti3* holds exactly the readings *icc* was built from:
+    the rows of the measurement colprof embeds in the profile, in order. A
+    profile with no embedded measurement is believed when the file holds as
+    many patches as the run's measurement and its pre-conditioning data
+    together (what the merge wrote)."""
+    try:
+        rows = _cgats_rows(Path(merged_ti3).read_text(encoding="latin-1"))
+    except OSError:
+        return False
+    embedded = _embedded_ti3(icc)
+    if embedded is not None:
+        return bool(rows) and _cgats_rows(embedded) == rows
+    run = Run.for_dir(Path(merged_ti3).parent)
+    try:
+        want = sum(len(_cgats_rows(p.read_text(encoding="latin-1")))
+                   for p in (run.measurement_ti3, run.preconditioning_ti3)
+                   if p.exists())
+    except OSError:
+        return False
+    return bool(rows) and len(rows) == want
+
+
+def copy_ti3_without_repeats(src: Path, dst: Path) -> None:
+    """Copy the measurement *src* to *dst*, leaving out any data row that
+    repeats an earlier one exactly apart from its SAMPLE_ID (the same reading
+    twice), so no patch is counted twice along a refinement chain. A file
+    without such repeats is copied byte for byte."""
+    text = Path(src).read_text(encoding="latin-1")
+    lines = text.splitlines(keepends=True)
+    try:
+        b = next(i for i, ln in enumerate(lines) if ln.strip() == "BEGIN_DATA")
+    except StopIteration:
+        shutil.copy2(src, dst)
+        return
+    seen, keep, dropped = set(), [], 0
+    i = b + 1
+    while i < len(lines) and not lines[i].strip().startswith("END_DATA"):
+        ln = lines[i]
+        parts = ln.split()
+        key = tuple(parts[1:]) if parts else None
+        if key and key in seen:
+            dropped += 1
+        else:
+            if key:
+                seen.add(key)
+            keep.append(ln)
+        i += 1
+    if not dropped:
+        shutil.copy2(src, dst)
+        return
+    head = [re.sub(r"^NUMBER_OF_SETS\s+\d+",
+                   f"NUMBER_OF_SETS {len([k for k in keep if k.strip()])}", ln)
+            for ln in lines[:b + 1]]
+    Path(dst).write_text("".join(head + keep + lines[i:]), encoding="latin-1")
+    log.info("%s: %d repeated reading(s) left out of %s", src, dropped, dst.name)
+
+
 #: Fields left out of the written file while they are None, so adding them
 #: changed no existing ``meta.json`` (`RunMeta.merge_preconditioning`).
 _WRITTEN_ONLY_WHEN_SET = ("merge_preconditioning",)
@@ -2959,7 +3058,15 @@ class Run(I1ioTablePlace):
         merged or not) when the run records it, else ``chart.icc`` as before
         (review S1: a run without a build record is seeded exactly as 4.3.98
         seeded it). Raises FileNotFoundError naming what is missing, before
-        anything is created anywhere."""
+        anything is created anywhere.
+
+        A CHAIN KEEPS ALL ITS PATCHES (Basti, 2026-12-10, review S4): when the
+        profile is ``merged.icc``, the measurement is ``merged.ti3``, every
+        patch that profile was built from (the run's own and its
+        pre-conditioning ones), so run1 -> run2 -> run3 merges all three. It
+        must be the very file the profile was built from
+        (`merged_ti3_matches_profile`); missing or stale is refused
+        (MergedMeasurementMissing) rather than seeding fewer patches."""
         icc = (self.built_profile_icc() if self.has_build_record()
                else self.profile_icc)
         if not icc.exists():
@@ -2967,6 +3074,13 @@ class Run(I1ioTablePlace):
         if not self.measurement_ti3.exists():
             raise FileNotFoundError(
                 f"Parent run {self.id} has no measurement.ti3")
+        if icc == self.merged_icc:
+            if not self.merged_ti3.exists() \
+                    or not merged_ti3_matches_profile(self.merged_ti3, icc):
+                raise MergedMeasurementMissing(
+                    f"Parent run {self.id}: merged.ti3 is missing or is not "
+                    f"the file merged.icc was built from")
+            return icc, self.merged_ti3
         return icc, self.measurement_ti3
 
     # ---- applycal output (calibration baked into a built profile)
@@ -4857,7 +4971,18 @@ class Project:
         # profile is the one it answers with, merged or not.
         seed = (preconditioning_from.preconditioning_seed_files()
                 if preconditioning_from is not None else None)
-        new_run.ensure_dir()
+        if preconditioning_from is None:
+            new_run.ensure_dir()
+        else:
+            # ONLY A FOLDER MADE HERE MAY BE REMOVED HERE (review S6): made
+            # with exist_ok=False, so a runN that is already on disk is never
+            # taken for ours and removed.
+            try:
+                new_run.dir.parent.mkdir(parents=True, exist_ok=True)
+                new_run.dir.mkdir(exist_ok=False)
+            except OSError as exc:
+                raise NewRunNotCreated(
+                    exc.errno, f"could not make {new_run.dir}: {exc}") from exc
 
         meta = RunMeta.fresh(run_id)
         meta.uid = new_run_uid()
@@ -4874,7 +4999,11 @@ class Project:
         current_before = self._manifest.current_run
         try:
             shutil.copy2(seed[0], new_run.preconditioning_icc)
-            shutil.copy2(seed[1], new_run.preconditioning_ti3)
+            copy_ti3_without_repeats(seed[1], new_run.preconditioning_ti3)
+        except Exception:
+            shutil.rmtree(new_run.dir, ignore_errors=True)
+            raise
+        try:
             meta.parent_run = preconditioning_from.id
             meta.preconditioning_source_run = preconditioning_from.id
             log.info(
@@ -4886,7 +5015,7 @@ class Project:
             self._manifest.runs.append(run_id)
             self._manifest.current_run = run_id
             self.save_manifest()
-        except Exception:
+        except Exception as exc:
             self._manifest.runs = runs_before
             self._manifest.current_run = current_before
             shutil.rmtree(new_run.dir, ignore_errors=True)
@@ -4894,7 +5023,8 @@ class Project:
                 self.save_manifest()
             except Exception:      # noqa: BLE001 - the first error is the one
                 log.warning("could not put the manifest back", exc_info=True)
-            raise
+            raise NewRunNotCreated(getattr(exc, "errno", None) or 0,
+                                   f"could not record {run_id}: {exc}") from exc
         return new_run
 
     #: What Duplicate copies, as ``(group key, [glob relative to the run])``.
