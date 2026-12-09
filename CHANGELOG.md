@@ -1,5 +1,14 @@
 # Changelog
 
+## v4.3.99
+
+**Refinement with a pre-conditioning profile: several fixes, and the ChromIQ-style refinement process keeps its choice with the run.**
+
+### Fixed
+
+- **Refinement with a pre-conditioning profile: several fixes.** "Use as Pre-conditioning" now starts the new chart from the run you checked, not from whichever run was open. If the new run cannot be prepared, ChromIQ stops with a clear message and changes nothing, instead of moving the current run's measurement into its "old" folder. Refining again from a run that was built from combined measurements now works.
+- **ChromIQ-style refinement process (Preferences, off by default): fixes.** The choice "Also use measurement data from the pre-conditioning profile" is now kept with the run, so it also counts after a restart, and Build Profile says how many patches it used. A run now always uses the profile its last build made. A duplicated run uses the same profile as the original.
+
 ## v4.3.98
 
 **CR30: a guided refinement highlights the patch to read again, and the CR30's button takes its reading.**
