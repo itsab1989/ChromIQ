@@ -10605,7 +10605,7 @@
  "{file}: this is a CMYK patch set. It holds CMYK values but no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}: Das ist ein CMYK-Messfeldsatz. Er enthält CMYK-Werte, aber keine RGB-Werte (RGB_R, RGB_G, RGB_B). Hier können nur RGB-Messfeldsätze geladen werden.",
  "{file}: this patch set holds ink values ({inks}) but no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}: Dieser Messfeldsatz enthält Tintenwerte ({inks}), aber keine RGB-Werte (RGB_R, RGB_G, RGB_B). Hier können nur RGB-Messfeldsätze geladen werden.",
  "A project named “{name}” already exists. Choose a different name, or open that project first to load the patch set into it.": "Ein Projekt namens „{name}“ gibt es schon. Wähle einen anderen Namen, oder öffne zuerst dieses Projekt und lade den Messfeldsatz dort hinein.",
- "Its files could not be copied: {error}": "Die Dateien konnten nicht kopiert werden: {error}",
+ "Its files could not be copied: {error}": "Seine Dateien konnten nicht kopiert werden: {error}",
  "{run} is no longer in this project.": "{run} gehört nicht mehr zu diesem Projekt.",
  "{run} has no measurement.": "{run} hat keine Messung.",
  "{run} has no profile yet.": "{run} hat noch kein Profil.",

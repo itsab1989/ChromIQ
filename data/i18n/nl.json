@@ -10605,7 +10605,7 @@
  "{file}: this is a CMYK patch set. It holds CMYK values but no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}: dit is een CMYK-meetveldset. Hij bevat CMYK-waarden, maar geen RGB-waarden (RGB_R, RGB_G, RGB_B). Hier kunnen alleen RGB-meetveldsets worden geladen.",
  "{file}: this patch set holds ink values ({inks}) but no RGB values (RGB_R, RGB_G, RGB_B). Only RGB patch sets can be loaded here.": "{file}: deze meetveldset bevat inktwaarden ({inks}), maar geen RGB-waarden (RGB_R, RGB_G, RGB_B). Hier kunnen alleen RGB-meetveldsets worden geladen.",
  "A project named “{name}” already exists. Choose a different name, or open that project first to load the patch set into it.": "Er bestaat al een project met de naam “{name}”. Kies een andere naam, of open eerst dat project om de meetveldset erin te laden.",
- "Its files could not be copied: {error}": "De bestanden konden niet worden gekopieerd: {error}",
+ "Its files could not be copied: {error}": "Zijn bestanden konden niet worden gekopieerd: {error}",
  "{run} is no longer in this project.": "{run} hoort niet meer bij dit project.",
  "{run} has no measurement.": "{run} heeft geen meting.",
  "{run} has no profile yet.": "{run} heeft nog geen profiel.",
