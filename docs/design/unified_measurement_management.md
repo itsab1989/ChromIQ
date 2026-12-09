@@ -13859,7 +13859,11 @@ For one (n = 1):
 >
 > ChromIQ could not start a new run for the refined chart from {run}. {reason}
 >
-> Nothing was changed: no run was added and no files were moved. The refinement stays set up, so Generate Chart tries again with {run}. To make an ordinary chart instead, untick “Refinement profile”.
+> Nothing was changed: no run was added and no files were moved. The refinement stays set up, so Generate Chart tries again with {run}. To make an ordinary chart instead, untick “Refinement profile” in Guided.
+
+When the run cannot be made only after Generate's earlier steps (the project-name gate, a rename or "keep both", a replaced chart moved to "old", a failed copy or save of the new run), the window does not say that nothing was changed; its last paragraph is instead (review S2):
+
+> No new run was added. The steps Generate Chart had already taken, such as a new project name or a chart moved to the “old” folder, stay as they are. To make an ordinary chart instead, untick “Refinement profile” in Guided.
 
 {reason} is one of these sentences (same window):
 

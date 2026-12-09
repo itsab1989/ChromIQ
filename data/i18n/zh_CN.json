@@ -10611,7 +10611,8 @@
  "{run} has no profile yet.": "{run} 还没有配置文件。",
  "Refined chart not started": "未开始优化色卡",
  "ChromIQ could not start a new run for the refined chart from {run}.": "ChromIQ 无法从 {run} 为优化色卡开始新的运行。",
- "Nothing was changed: no run was added and no files were moved. The refinement stays set up, so Generate Chart tries again with {run}. To make an ordinary chart instead, untick “Refinement profile”.": "没有做任何更改：未添加运行，也未移动任何文件。优化设置仍然保留，因此「生成色卡」会再次用 {run} 尝试。如要改为制作普通色卡，请取消勾选「优化配置文件」。",
+ "Nothing was changed: no run was added and no files were moved. The refinement stays set up, so Generate Chart tries again with {run}. To make an ordinary chart instead, untick “Refinement profile” in Guided.": "没有做任何更改：未添加运行，也未移动任何文件。优化设置仍然保留，因此「生成色卡」会再次用 {run} 尝试。如要改为制作普通色卡，请在「引导」中取消勾选「优化配置文件」。",
+ "No new run was added. The steps Generate Chart had already taken, such as a new project name or a chart moved to the “old” folder, stay as they are. To make an ordinary chart instead, untick “Refinement profile” in Guided.": "未添加新的运行。「生成色卡」已经完成的步骤（例如新的项目名称，或已移到「old」文件夹的色卡）保持不变。如要改为制作普通色卡，请在「引导」中取消勾选「优化配置文件」。",
  "Patches used for this profile: {new}, all from this run's chart. The pre-conditioning measurement was not used.": "此配置文件使用的色块：{new}，全部来自本次运行的色卡。未使用预调节测量数据。",
  "Patches used for this profile: {total} ({new} from this run's chart, {earlier} from the pre-conditioning measurement).": "此配置文件使用的色块：{total}（{new} 来自本次运行的色卡，{earlier} 来自预调节测量数据）。"
 }

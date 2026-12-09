@@ -6502,6 +6502,20 @@ class TabProfile(QWidget):
             _note_patches_used(self, params.ti3_path, None)
             return params
         fresh, src, merged = plan
+        # A TICK CARRIED OVER, NOT MADE, IS KEPT WHEN A BUILD USES IT (review
+        # S3): the run had no choice of its own, the Measure tab showed the
+        # box ticked, so the run stores it and the next session builds the
+        # same way.
+        try:
+            _run = Run.for_dir(Path(fresh).parent)
+            if _run.meta_path.is_file() \
+                    and Path(src) == _run.preconditioning_ti3:
+                _meta = _run.load_meta()
+                if _meta.merge_preconditioning is None:
+                    _meta.merge_preconditioning = True
+                    _run.save_meta(_meta)
+        except Exception:      # noqa: BLE001 - a record never stops a build
+            log.debug("pre-conditioning choice not stored", exc_info=True)
         bin_dir = self._settings.get("argyll_bin_path", "/Applications/Argyll/bin")
         # ONE OF THEM RECORDS NO CONDITION, THE OTHER M1/M2/M3 (review round
         # 2, S-A3, Basti 2026-11-03): asked, not refused. "Don't merge" (the

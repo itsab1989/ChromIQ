@@ -13716,17 +13716,30 @@ class TabChart(QWidget):
         self._tell_refinement_not_started(problem)
         return True
 
-    def _tell_refinement_not_started(self, problem: str) -> None:
+    def _tell_refinement_not_started(self, problem: str, *,
+                                     late: bool = False) -> None:
+        """The refinement could not seed its new run. *late*: found only
+        after Generate's earlier steps (the name gate, a rename, a replace)
+        may already have changed the project, so the window does not say
+        that nothing was changed (review S2)."""
         rid = self._precond_parent_run_id
         name = tr("Run {n}").format(n=str(rid).removeprefix("run"))
         title = tr("Refined chart not started")
+        if late:
+            tail = tr("No new run was added. The steps Generate Chart had "
+                      "already taken, such as a new project name or a chart "
+                      "moved to the “old” folder, stay as they are. To make "
+                      "an ordinary chart instead, untick “Refinement "
+                      "profile” in Guided.")
+        else:
+            tail = tr("Nothing was changed: no run was added and no files "
+                      "were moved. The refinement stays set up, so Generate "
+                      "Chart tries again with {run}. To make an ordinary "
+                      "chart instead, untick “Refinement profile” in "
+                      "Guided.").format(run=name)
         body = (tr("ChromIQ could not start a new run for the refined chart "
                    "from {run}.").format(run=name)
-                + " " + problem + "\n\n"
-                + tr("Nothing was changed: no run was added and no files were "
-                     "moved. The refinement stays set up, so Generate Chart "
-                     "tries again with {run}. To make an ordinary chart "
-                     "instead, untick “Refinement profile”.").format(run=name))
+                + " " + problem + "\n\n" + tail)
         log.warning("refinement not started from %s: %s", rid, problem)
         self._log.appendPlainText("[ERROR] " + title + "\n" + body)
         InfoDialog(title, body, self, min_width=540).exec()
@@ -22401,7 +22414,7 @@ class TabChart(QWidget):
                     parent = proj.run(self._precond_parent_run_id)
                     try:
                         new_run = proj.new_run(preconditioning_from=parent)
-                    except OSError as exc:      # FileNotFoundError included
+                    except Exception as exc:  # noqa: BLE001 - OSError and a failed save
                         log.warning("Could not seed pre-conditioning run: %s", exc)
                         problem = tr("Its files could not be copied: {error}"
                                      ).format(error=exc)
@@ -22410,7 +22423,7 @@ class TabChart(QWidget):
                     # only after the parent's files are found, and removes it
                     # when a copy fails), so stop as the refused replace above
                     # does. The refinement stays armed (F5).
-                    self._tell_refinement_not_started(problem)
+                    self._tell_refinement_not_started(problem, late=True)
                     self._generate_btn.setEnabled(True)
                     self._layout_owned_by_build = False
                     return

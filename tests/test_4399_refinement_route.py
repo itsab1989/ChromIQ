@@ -221,7 +221,8 @@ def test_f5_a_failed_seed_in_generate_returns_instead_of_building():
     assert 'log.warning("Could not seed pre-conditioning run' in src
     seg = src[src.index("proj.new_run(preconditioning_from=parent)"):]
     seg = seg[:seg.index("_align_current_run_to_target")]
-    assert "self._tell_refinement_not_started(problem)" in seg and "return" in seg
+    assert "self._tell_refinement_not_started(problem, late=True)" in seg \
+        and "return" in seg
 
 
 # --------------------------------------------------------------------- F1
@@ -346,3 +347,164 @@ def test_f1_the_measure_tab_shows_and_stores_the_runs_choice(tmp_path, qapp):
     s._update_precond_availability()
     s._use_precond_cb.setChecked(True)
     assert r2.meta_path.read_bytes() == before
+
+
+# ------------------------------------------------- review of 90775c462
+def test_s1_a_run_without_a_build_record_is_answered_as_before(tmp_path):
+    """Both profiles, no record (built before the record existed, or never
+    through the fixed code): merged.icc answers, chart.icc seeds, as 4.3.98."""
+    proj = Project.create(tmp_path / "P", "P")
+    r1 = proj.current_run()
+    _ti3(r1.measurement_ti3, 6)
+    r1.profile_icc.write_bytes(b"CHART")
+    r1.merged_icc.write_bytes(b"MERGED")
+    assert not r1.has_build_record()
+    assert r1.built_profile_icc() == r1.merged_icc
+    assert r1.preconditioning_seed_files()[0] == r1.profile_icc
+    r2 = proj.new_run(preconditioning_from=r1)
+    assert r2.preconditioning_icc.read_bytes() == b"CHART"
+    # with a record, the profile the last build wrote seeds
+    r1.record_profile_build({"profile": "merged.icc"})
+    r3 = proj.new_run(preconditioning_from=r1)
+    assert r3.preconditioning_icc.read_bytes() == b"MERGED"
+
+
+def test_s2_a_failing_save_leaves_no_seeded_run_behind(tmp_path, monkeypatch):
+    proj = _project(tmp_path)
+    runs_before = sorted(p.name for p in (proj.root / "runs").iterdir())
+
+    def boom(self, meta):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(Run, "save_meta", boom)
+    with pytest.raises(OSError):
+        proj.new_run(preconditioning_from=proj.run("run2"))
+    monkeypatch.undo()
+    assert sorted(p.name for p in (proj.root / "runs").iterdir()) == runs_before
+    assert [r.id for r in Project.load(proj.root).all_runs()] == ["run1", "run2"]
+    assert proj.current_run().id == "run2"
+
+    def boom_manifest(self):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(Project, "save_manifest", boom_manifest)
+    with pytest.raises(OSError):
+        proj.new_run(preconditioning_from=proj.run("run2"))
+    monkeypatch.undo()
+    assert sorted(p.name for p in (proj.root / "runs").iterdir()) == runs_before
+    assert [r.id for r in Project.load(proj.root).all_runs()] == ["run1", "run2"]
+
+
+def test_s2_a_late_refusal_does_not_say_nothing_was_changed(
+        qapp, tmp_path, monkeypatch):
+    """A refinement armed from project A's run 2, then Generate under a new
+    name with "keep both": the early check passes on A, the new project B has
+    no run 2. The window must not claim that nothing was changed."""
+    from PyQt6.QtCore import QSettings
+    from core.argyll_runner import ArgyllRunner
+    from core.file_manager import FileManager
+    from core.settings import AppSettings
+    from ui.dialogs import target_change_dialog as tcd
+    import ui.tabs.tab_chart as TC
+
+    s = AppSettings()
+    s._qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
+    s.set("custom_output_path", str(tmp_path / "projects"))
+    fm = FileManager(s)
+    fm.set_target_name("ProjA")
+    proj = fm.project()
+    r1 = proj.current_run()
+    _ti3(r1.measurement_ti3, 6)
+    r1.profile_icc.write_bytes(b"A1")
+    r2 = proj.new_run(preconditioning_from=r1)
+    _ti3(r2.measurement_ti3, 4)
+    r2.profile_icc.write_bytes(b"A2")
+    root_a = fm.root_dir() / "ProjA"
+    a_before = sorted(str(p.relative_to(root_a)) for p in root_a.rglob("*"))
+
+    t = TC.TabChart(ArgyllRunner(s), fm, s)
+    t._switch_mode("guided")
+    t._last_target_name = "ProjA"
+    t._guided_precond_path.setText(str(r2.profile_icc))
+    t._guided_precond_check.setChecked(True)
+    t._preconditioning_from_dialog = True
+    t._precond_parent_run_id = "run2"
+    t._target_name_edit.setText("ProjB")
+
+    monkeypatch.setattr(tcd.TargetChangeDialog, "exec", lambda self: 0)
+    monkeypatch.setattr(tcd.TargetChangeDialog, "result_action",
+                        lambda self: tcd.TargetChangeAction.KEEP)
+    shown = []
+    monkeypatch.setattr(TC, "InfoDialog", lambda title, body, *a, **k:
+                        SimpleNamespace(exec=lambda: shown.append((title, body))))
+    # the app's bar reads "New run" here (`apply_preconditioning`); this tab
+    # has no bar, so the displacing-results question is answered "go on"
+    t._confirm_displacing_results = lambda *a, **k: True
+    t._on_generate()
+
+    late = [b for ti, b in shown if ti == "Refined chart not started"]
+    assert late, shown
+    assert "Run 2 is no longer in this project." in late[0]
+    assert "no files were moved" not in late[0]
+    assert "No new run was added." in late[0]
+    assert "“Refinement profile” in Guided" in late[0]
+    root_b = fm.root_dir() / "ProjB"
+    assert not (root_b / "runs" / "run2").exists()
+    assert sorted(str(p.relative_to(root_a)) for p in root_a.rglob("*")) == a_before
+    assert t._generate_btn.isEnabled()
+
+
+def test_s3_a_carried_over_tick_is_stored_when_a_build_uses_it(
+        tmp_path, monkeypatch):
+    import ui.tabs.tab_profile as TP
+    from workflow.profile_builder import ProfileParams
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    assert r2.load_meta().merge_preconditioning is None
+    monkeypatch.setattr(TP, "merge_preconditioning",
+                        lambda fresh, src, out, **k: (_ti3(out, 10), 10)[1])
+
+    class Stub:
+        _apply_preconditioning_merge = TP.TabProfile._apply_preconditioning_merge
+        _merge_source_for = TP.TabProfile._merge_source_for
+        _preconditioning_merge_plan = TP.TabProfile._preconditioning_merge_plan
+
+    s = Stub()
+    s._settings = _Settings(chromiq_refinement=True)
+    s._preconditioning_source = r2.preconditioning_ti3   # the carried-over tick
+    s._log = _Log()
+    out = s._apply_preconditioning_merge(ProfileParams(ti3_path=r2.measurement_ti3))
+    assert out.ti3_path == r2.merged_ti3
+    assert r2.load_meta().merge_preconditioning is True, (
+        "the next session would build this run without merging (S3)")
+    # a choice the run made is never overwritten by a build
+    meta = r2.load_meta()
+    meta.merge_preconditioning = False
+    r2.save_meta(meta)
+    out = s._apply_preconditioning_merge(ProfileParams(ti3_path=r2.measurement_ti3))
+    assert out.ti3_path == r2.measurement_ti3
+    assert r2.load_meta().merge_preconditioning is False
+
+
+def test_s5_a_duplicate_answers_with_the_same_profile(tmp_path):
+    proj = _project(tmp_path)
+    r2 = proj.run("run2")
+    r2.profile_icc.write_bytes(b"RUN2 NEW PROFILE")
+    r2.record_profile_build({"builder": "colprof", "profile": r2.profile_icc.name})
+    assert r2.built_profile_icc() == r2.profile_icc
+    copy = proj.duplicate_run(r2)
+    assert copy.merged_icc.exists() and copy.profile_icc.exists()
+    assert copy.built_profile_icc() == copy.profile_icc, (
+        "the copy answers with the stale merged.icc again (S5)")
+
+
+def test_s5_a_duplicate_without_merged_profile_starts_without_a_record(tmp_path):
+    """Option OFF (no merged.icc): the copy's meta.json is what 4.3.98 wrote,
+    with no build record, whether the source has one or not."""
+    proj = Project.create(tmp_path / "P", "P")
+    r1 = proj.current_run()
+    _ti3(r1.measurement_ti3, 6)
+    r1.profile_icc.write_bytes(b"P")
+    r1.record_profile_build({"builder": "colprof", "profile": r1.profile_icc.name})
+    copy = proj.duplicate_run(r1)
+    meta = json.loads(copy.meta_path.read_text())
+    assert meta["profile_build"] == {}
+    assert "merge_preconditioning" not in meta

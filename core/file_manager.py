@@ -2945,12 +2945,23 @@ class Run(I1ioTablePlace):
                 return plain
         return merged
 
+    def has_build_record(self) -> bool:
+        """True when ``meta.json`` records which profile the last build
+        wrote (`record_profile_build`, ``profile``)."""
+        try:
+            return bool((self.load_meta().profile_build or {}).get("profile"))
+        except Exception:      # noqa: BLE001
+            return False
+
     def preconditioning_seed_files(self) -> "tuple[Path, Path]":
         """``(profile, measurement)`` a refined run is seeded with from this
-        run: the profile the run answers with (`built_profile_icc`, merged or
-        not) and its own measurement. Raises FileNotFoundError naming what is
-        missing, before anything is created anywhere."""
-        icc = self.built_profile_icc()
+        run: the profile the run's last build wrote (`built_profile_icc`,
+        merged or not) when the run records it, else ``chart.icc`` as before
+        (review S1: a run without a build record is seeded exactly as 4.3.98
+        seeded it). Raises FileNotFoundError naming what is missing, before
+        anything is created anywhere."""
+        icc = (self.built_profile_icc() if self.has_build_record()
+               else self.profile_icc)
         if not icc.exists():
             raise FileNotFoundError(f"Parent run {self.id} has no profile.icc")
         if not self.measurement_ti3.exists():
@@ -4850,13 +4861,20 @@ class Project:
 
         meta = RunMeta.fresh(run_id)
         meta.uid = new_run_uid()
-        if preconditioning_from is not None:
-            try:
-                shutil.copy2(seed[0], new_run.preconditioning_icc)
-                shutil.copy2(seed[1], new_run.preconditioning_ti3)
-            except OSError:
-                shutil.rmtree(new_run.dir, ignore_errors=True)
-                raise
+        if preconditioning_from is None:
+            new_run.save_meta(meta)
+            self._manifest.runs.append(run_id)
+            self._manifest.current_run = run_id
+            self.save_manifest()
+            return new_run
+        # A SEEDED RUN IS MADE WHOLE OR NOT AT ALL (review S2): a copy, the
+        # meta.json or the manifest that fails takes the new folder with it
+        # and puts the manifest back, so no seeded run is left outside it.
+        runs_before = list(self._manifest.runs)
+        current_before = self._manifest.current_run
+        try:
+            shutil.copy2(seed[0], new_run.preconditioning_icc)
+            shutil.copy2(seed[1], new_run.preconditioning_ti3)
             meta.parent_run = preconditioning_from.id
             meta.preconditioning_source_run = preconditioning_from.id
             log.info(
@@ -4864,10 +4882,19 @@ class Project:
                 run_id, preconditioning_from.id,
             )
 
-        new_run.save_meta(meta)
-        self._manifest.runs.append(run_id)
-        self._manifest.current_run = run_id
-        self.save_manifest()
+            new_run.save_meta(meta)
+            self._manifest.runs.append(run_id)
+            self._manifest.current_run = run_id
+            self.save_manifest()
+        except Exception:
+            self._manifest.runs = runs_before
+            self._manifest.current_run = current_before
+            shutil.rmtree(new_run.dir, ignore_errors=True)
+            try:
+                self.save_manifest()
+            except Exception:      # noqa: BLE001 - the first error is the one
+                log.warning("could not put the manifest back", exc_info=True)
+            raise
         return new_run
 
     #: What Duplicate copies, as ``(group key, [glob relative to the run])``.
@@ -5093,6 +5120,14 @@ class Project:
         # have.
         for _field in DUPLICATE_META_CARRY:
             setattr(meta, _field, getattr(src_meta, _field))
+        # THE COPY ANSWERS WITH THE PROFILE ITS SOURCE ANSWERS WITH (review
+        # S5): when both chart.icc and merged.icc came across, the build record
+        # is what says which one the last build wrote (`built_profile_icc`).
+        # Only then: a copy without merged.icc (every run built with
+        # ChromIQ-style refinement off) starts without a record, as before.
+        if (src_meta.profile_build and new_run.merged_icc.exists()
+                and new_run.profile_icc.exists()):
+            meta.profile_build = dict(src_meta.profile_build)
         # …and so does what the user wrote about it. The description is marked
         # as a copy so two runs cannot read as the same work, and the marker
         # goes at the START where it can be seen without scrolling the field —
