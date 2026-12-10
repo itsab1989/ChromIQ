@@ -131,9 +131,13 @@ def test_the_help_explains_why_and_where():
     assert "Print Chart tab" in h and "Measure tab" in h
     assert "Why no profile when printing?" in h
     assert "the numbers would mean nothing" in h
-    # The tip now places Verify against reference where it belongs.
-    assert "printed a chart through a profile" in h
-    assert "“Verify against reference”" in h
+    # Verification runs: the Colour row's button is "Raw — no profile".
+    assert "choose “Raw”, with no profile, in the Colour row" in h
+    # The tip does not tie Verify against reference to a through-print.
+    assert ("If you want to compare a print with colour targets (for example "
+            "values someone else gave you), use “Verify against reference”."
+            in h)
+    assert "printed a chart through a profile" not in h
     # The parts that were right are kept.
     assert "Why a separate chart?" in h
     assert "plain-language grade" in h
@@ -180,12 +184,68 @@ def test_the_old_english_keys_are_gone_from_every_catalogue():
                 assert not key.startswith(old), f"{lang}: stale key {old[:40]!r}"
 
 
-def test_the_dialog_shows_the_new_text_in_german():
+# Each catalogue's own first part of the Colour row's button
+# tr("Raw — no profile") (ui/tabs/tab_print.py), quoted in the help and the
+# file guide line. Russian translates the button as "Без профиля" only.
+RAW = {
+    "de": "„Roh“", "es": "\"En bruto\"", "fr": "« Brut »", "it": "«Raw»",
+    "ja": "「そのまま」", "nl": "‘Raw’", "no": "«Rå»", "pl": "„Surowy”",
+    "pt": "«Em bruto»", "ru": "«Без профиля»", "sv": "\"Rått\"",
+    "uk": "«Без перетворення»", "zh_CN": "「原样」",
+}
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_every_translation_quotes_its_own_raw_button(lang):
+    cat = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
+    button = cat["Raw — no profile"]
+    word = RAW[lang].strip("„“”«»‘’「」\" ").strip()
+    assert button.startswith(word), (lang, button, word)
+    for where in ("HELP", "file guide"):
+        val = cat[_english_texts()[where]]
+        assert RAW[lang] in val, f"{lang} {where}: does not quote {RAW[lang]}"
+
+
+def test_the_english_quotes_raw_in_the_file_guide():
+    assert _english_texts()["file guide"].endswith("printed with “Raw” (no profile)")
+
+
+def test_the_dialog_shows_its_labels_and_tips_in_german(qapp):
+    """The row labels and their (i) tips are tr() when the dialog is built,
+    so a German UI shows them in German (they were English before)."""
     from core.i18n import current_language, set_language, tr
+    from core.settings import AppSettings
+    from PyQt6.QtWidgets import QLabel
+    from ui.tooltip_button import TooltipButton
+    english = _english_texts()
+    de = json.loads((I18N / "de.json").read_text(encoding="utf-8"))
+    before = current_language()
     try:
-        before = current_language()
         set_language("de")
-        de = json.loads((I18N / "de.json").read_text(encoding="utf-8"))
-        assert tr(_dialog().DESCRIPTION) == de[_dialog().DESCRIPTION]
+        assert tr(english["DESCRIPTION"]) == de[english["DESCRIPTION"]]
+
+        class _Runner:
+            is_running = False
+            _settings = AppSettings()
+
+        dlg = _dialog()(_Runner(), AppSettings())
+        try:
+            labels = {w.text() for w in dlg.findChildren(QLabel)}
+            assert de["Profile to test (.icc):"] in labels
+            assert de["Measured chart (.ti3):"] in labels
+            assert "Profile to test (.icc):" not in labels
+            assert "Measured chart (.ti3):" not in labels
+            tips = {t._title: t.dialog_body() for t in
+                    dlg.findChildren(TooltipButton)}
+            assert tips[de["Profile to test"]].startswith(
+                "Das ICC-Profil, dessen Genauigkeit")
+            assert tips[de["Measured chart: use a fresh one"]] == \
+                de[english["tip body"]]
+            for title, body in tips.items():
+                if title in (de["Profile to test"],
+                             de["Measured chart: use a fresh one"]):
+                    assert "—" not in body
+        finally:
+            dlg.deleteLater()
     finally:
         set_language(before)

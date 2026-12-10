@@ -505,7 +505,7 @@ def _features():
          tr("{name}.icc and the measurement of a separate chart printed the same "
             "way as a profiling chart (colour management off, no profile "
             "applied), for example a verification {name}-verify.ti3 printed "
-            "with “no profile”"),
+            "with “Raw” (no profile)"),
          tr("reports/Verify_Profile_N_{name}.txt")
          + " " + tr("(beside the measurement when it is not in a ChromIQ project)")),
         (tr("Verify against reference (Tools)"),

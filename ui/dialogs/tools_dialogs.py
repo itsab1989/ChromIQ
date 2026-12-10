@@ -2632,8 +2632,8 @@ class VerifyProfileDialog(_ToolDialogBase):
         "is different from the one you built the profile with. The Create Chart tab "
         "can make one for you.\n"
         "2. Print it the same way as a profiling chart: on the Print Chart tab, with "
-        "colour management off and no profile applied (in a Verification run, pick "
-        "“no profile” in the Colour row). Then measure it on the Measure tab. That gives you a "
+        "colour management off and no profile applied (in a Verification run, choose “Raw”, "
+        "with no profile, in the Colour row). Then measure it on the Measure tab. That gives you a "
         ".ti3 measurement file.\n"
         "3. Come back here, pick that profile and that measurement, and click "
         "Verify profile.\n\n"
@@ -2645,9 +2645,9 @@ class VerifyProfileDialog(_ToolDialogBase):
         "is better and 0 is perfect) plus a plain-language grade. A good printer "
         "profile typically lands in the “excellent/good” range; a high peak with a "
         "low average usually means one or two odd patches rather than a bad profile.\n\n"
-        "Tip: this checks the profile itself. If instead you printed a chart through "
-        "a profile and want to compare that print with colour targets (for example "
-        "values someone else gave you), use “Verify against reference”.")
+        "Tip: this checks the profile itself. If you want to compare a print with "
+        "colour targets (for example values someone else gave you), use “Verify "
+        "against reference”.")
     )
 
     def __init__(self, runner: "ArgyllRunner", settings: "AppSettings",
@@ -2685,11 +2685,11 @@ class VerifyProfileDialog(_ToolDialogBase):
 
     def _build_inputs(self) -> None:
         self._content.addLayout(self._label_with_tip(
-            "Profile to test (.icc):",
-            "Profile to test",
-            "The ICC profile whose accuracy you want to measure — the file Build "
-            "Profile produced. ChromIQ asks this profile what colour each patch "
-            "should be and compares that to your measurement.",
+            tr("Profile to test (.icc):"),
+            tr("Profile to test"),
+            tr("The ICC profile whose accuracy you want to measure: the file "
+               "Build Profile produced. ChromIQ asks this profile what colour "
+               "each patch should be and compares that to your measurement."),
         ))
         row, self._profile_field = self._file_row(self._pick_profile)
         self._profile_zone = self._drop_row(row, self._content,
@@ -2697,7 +2697,7 @@ class VerifyProfileDialog(_ToolDialogBase):
                                             self._use_profile)
 
         self._content.addLayout(self._label_with_tip(
-            "Measured chart (.ti3):",
+            tr("Measured chart (.ti3):"),
             tr("Measured chart: use a fresh one"),
             tr("A chart you printed the same way as a profiling chart (colour "
                "management off, no profile applied) and then measured on the "
