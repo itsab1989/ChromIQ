@@ -136,6 +136,24 @@ _RETIRED_ILLUMINANTS = {"D65M2": "D65"}
 DARK_EMPHASIS_MAX = COLPROF_DARK_EMPHASIS_MAX
 
 
+def no_measurement_tip() -> str:
+    """The greyed BUILD PROFILE button's tooltip while the tab holds no
+    measurement (#221, Basti 2026-12-10): a disabled button with no word on
+    it left the scanner tool's user with nothing to go on."""
+    return tr("No measurement in this run yet. Measure the chart, or load "
+              "one with the load icon at the top right of this tab.")
+
+
+def build_button_no_measurement_tip() -> str:
+    """The whole tooltip: the button's name with its shortcut on the first
+    line, as `keyboard_help.with_shortcut` lays every button tooltip out, and
+    :func:`no_measurement_tip` under it. Built here rather than left to the
+    main window's hint pass, which only runs once, at start-up."""
+    from ui.keyboard_help import with_shortcut
+    return with_shortcut(tr("Build Profile") + "\n" + no_measurement_tip(),
+                         "primary_action")
+
+
 class _IlluminantCombo(NoScrollComboBox):
     """An illuminant list that reads a retired stored value as its nearest
     valid choice. Every restore path (settings, presets, a target's settings)
@@ -1002,6 +1020,7 @@ class TabProfile(QWidget):
         self._build_btn.setObjectName("primary")
         self._build_btn.setFixedHeight(36)
         self._build_btn.setEnabled(False)
+        self._build_btn.setToolTip(build_button_no_measurement_tip())
         self._build_btn.clicked.connect(self._on_build)
         self._install_btn = QPushButton(tr("Install Profile"), colprof_container)
         self._install_btn.setFixedHeight(36)
@@ -5849,6 +5868,7 @@ class TabProfile(QWidget):
         self._active_params = None
         self._file_lbl.setText("")
         self._build_btn.setEnabled(False)
+        self._build_btn.setToolTip(build_button_no_measurement_tip())
         for field in (
             self._desc_edit, self._mfr_edit, self._model_edit, self._copy_edit,
             self._m_desc_edit, self._m_mfr_edit, self._m_model_edit, self._m_copy_edit,
@@ -8064,7 +8084,7 @@ class TabProfile(QWidget):
                     self._build_btn.setToolTip(tip)
                 else:
                     self._file_lbl.setText(tr("No file selected"))
-                    self._build_btn.setToolTip("")
+                    self._build_btn.setToolTip(build_button_no_measurement_tip())
             self._i1io_pages_note = ""
             self._i1io_pages_covered = ("", "")
             return

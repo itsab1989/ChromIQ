@@ -10621,5 +10621,17 @@
  "Patches used for this profile: {new}, all from this run's chart. The pre-conditioning measurement was not used.": "このプロファイルに使用したパッチ: {new}、すべてこの実行のチャートから。プレコンディショニング測定は使用していません。",
  "Patches used for this profile: {total} ({new} from this run's chart, {earlier} from the pre-conditioning measurement).": "このプロファイルに使用したパッチ: {total}（この実行のチャートから {new}、プレコンディショニング測定から {earlier}）。",
  "{run} no longer has the combined measurement its profile was built from.": "{run} には、そのプロファイルの作成に使った結合測定がもうありません。",
- "The new run could not be created: {error}": "新しい実行を作成できませんでした: {error}"
+ "The new run could not be created: {error}": "新しい実行を作成できませんでした: {error}",
+ "It is saved as {path}, beside the run's own chart, so the Build Profile tab can build this run's profile from it with all of its settings. The printer profile this window built stays where it is, and a build in the Build Profile tab never writes over it.": "{path} として、この実行のチャートの隣に保存されています。そのため「プロファイル作成」タブで、すべての設定を使ってこの実行のプロファイルを作成できます。このウィンドウで作成したプリンタープロファイルはそのまま残り、「プロファイル作成」タブでの作成で上書きされることはありません。",
+ "Keep the one in the run": "実行の測定をそのままにする",
+ "No measurement in this run yet. Measure the chart, or load one with the load icon at the top right of this tab.": "この実行にはまだ測定がありません。チャートを測定するか、このタブの右上にある読み込みアイコンで測定を読み込んでください。",
+ "Run {run} already has a measurement": "実行 {run} にはすでに測定があります",
+ "Run {run} keeps the measurement it had": "実行 {run} は元の測定をそのまま使います",
+ "The measurement is now part of Run {run} in “{project}”": "測定は「{project}」の実行 {run} のものになりました",
+ "The run's earlier measurement has moved to this folder, and nothing in it was deleted:": "実行の以前の測定はこのフォルダーへ移動しました。中身は何も削除されていません:",
+ "This scan's measurement was not added to the run. It is saved next to your scans as {path}.": "このスキャンの測定は実行に追加されませんでした。スキャン画像の隣に {path} として保存されています。",
+ "Use this scan": "このスキャンを使う",
+ "The chart you scanned is the chart of Run {run} in “{project}”, and that run already holds a measurement.\n\nPatches measured: {have} in the run, {new} in this scan.\n\nDo you want this scan's measurement to take its place? The measurement that is there now moves to the run's “old” folder, and nothing is deleted. If the run already has a profile, build it again in the Build Profile tab afterwards, so that it matches the new measurement.\n\nIf you keep the one in the run, nothing in the run changes, and this scan's measurement stays next to your scans.": "スキャンしたチャートは「{project}」の実行 {run} のチャートで、その実行にはすでに測定があります。\n\n測定したパッチ数: 実行に {have}、このスキャンに {new}。\n\nこのスキャンの測定に置き換えますか？今ある測定は実行の「old」フォルダーへ移され、何も削除されません。 実行にすでにプロファイルがある場合は、新しい測定に合うよう、後で「プロファイル作成」タブでもう一度作成してください。\n\n実行の測定をそのままにする場合、実行は何も変わらず、このスキャンの測定はスキャン画像の隣に残ります。",
+ "Run {run} is in use right now, so this measurement was not added to it": "実行 {run} は現在使用中のため、この測定は追加されませんでした",
+ "A measurement or a profile build is going on in Run {run}, and ChromIQ does not change a run's measurement while that happens. This scan's measurement is saved next to your scans as {path}. When the run is free, build the printer profile in this window once more, and the measurement goes to the run then.": "実行 {run} では測定またはプロファイル作成が進行中で、その間 ChromIQ は実行の測定を変更しません。このスキャンの測定はスキャン画像の隣に {path} として保存されています。実行が空いたら、このウィンドウでプリンタープロファイルをもう一度作成すると、そのとき測定が実行に追加されます。"
 }
