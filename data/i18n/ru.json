@@ -11638,7 +11638,7 @@
  "{run} has no measurement.": "У {run} нет измерения.",
  "{run} has no profile yet.": "У {run} пока нет профиля.",
  "Refined chart not started": "Уточнённая мишень не начата",
- "ChromIQ could not start a new run for the refined chart from {run}.": "ChromIQ не смог начать новый запуск для уточнённой мишени из {run}.",
+ "ChromIQ could not start a new run for the refined chart from {run}.": "ChromIQ не смог начать новый запуск для уточнённой мишени. Исходный запуск: {run}.",
  "Nothing was changed: no run was added and no files were moved. The refinement stays set up, so Generate Chart tries again with {run}. To make an ordinary chart instead, untick “Refinement profile” in Guided.": "Ничего не изменено: запуск не добавлен, файлы не перемещены. Доводка остаётся настроенной, поэтому «Создать» попробует снова с {run}. Чтобы сделать обычную мишень, снимите отметку «Профиль доводки» в режиме ПОШАГОВЫЙ.",
  "No new run was added. The steps Generate Chart had already taken, such as a new project name or a chart moved to the “old” folder, stay as they are. To make an ordinary chart instead, untick “Refinement profile” in Guided.": "Новый запуск не добавлен. Шаги, которые «Создать» уже выполнил, например новое имя проекта или мишень, перемещённая в папку «old», остаются как есть. Чтобы сделать обычную мишень, снимите отметку «Профиль доводки» в режиме ПОШАГОВЫЙ.",
  "Patches used for this profile: {new}, all from this run's chart. The pre-conditioning measurement was not used.": "Патчей использовано для этого профиля: {new}, все из мишени этого запуска. Измерение предобработки не использовалось.",

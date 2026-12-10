@@ -236,7 +236,7 @@ def test_f1_the_choice_is_stored_in_the_run_and_only_when_made(tmp_path):
         "an unset choice must not change any meta.json")
     meta.merge_preconditioning = True
     r2.save_meta(meta)
-    assert json.loads(r2.meta_path.read_text())["merge_preconditioning"] is True
+    assert json.loads(r2.meta_path.read_text(encoding="utf-8"))["merge_preconditioning"] is True
     assert Run.for_dir(r2.dir).load_meta().merge_preconditioning is True
 
 
@@ -507,7 +507,7 @@ def test_s5_a_duplicate_without_merged_profile_starts_without_a_record(tmp_path)
     r1.profile_icc.write_bytes(b"P")
     r1.record_profile_build({"builder": "colprof", "profile": r1.profile_icc.name})
     copy = proj.duplicate_run(r1)
-    meta = json.loads(copy.meta_path.read_text())
+    meta = json.loads(copy.meta_path.read_text(encoding="utf-8"))
     assert meta["profile_build"] == {}
     assert "merge_preconditioning" not in meta
 
@@ -519,7 +519,7 @@ ARGYLL = Path("/Applications/Argyll/bin")
 def _rows(path: Path) -> "list[tuple]":
     from core.file_manager import _cgats_rows
     return [tuple(round(float(x), 4) for x in r.split()[1:])
-            for r in _cgats_rows(path.read_text())]
+            for r in _cgats_rows(path.read_text(encoding="utf-8"))]
 
 
 def _icc_with_targ(path: Path, ti3: Path) -> Path:
@@ -580,11 +580,11 @@ def test_s4_a_merged_seed_is_the_byte_copy_of_merged_ti3(tmp_path):
     profile used, so the seed keeps every one of them, byte for byte."""
     proj = _project(tmp_path)
     r2 = proj.run("run2")
-    text = r2.merged_ti3.read_text()
+    text = r2.merged_ti3.read_text(encoding="utf-8")
     first = [ln for ln in text.splitlines() if ln.startswith("1 ")][0]
     text = text.replace("NUMBER_OF_SETS 10", "NUMBER_OF_SETS 11").replace(
         "END_DATA", "99 " + first.split(None, 1)[1] + "\nEND_DATA")
-    r2.merged_ti3.write_text(text)
+    r2.merged_ti3.write_text(text, encoding="utf-8")
     _icc_with_targ(r2.merged_icc, r2.merged_ti3)
     r3 = proj.new_run(preconditioning_from=r2)
     assert r3.preconditioning_ti3.read_bytes() == r2.merged_ti3.read_bytes()
@@ -627,11 +627,11 @@ def test_s6_a_folder_already_on_disk_is_never_removed(tmp_path, monkeypatch):
     proj = _project(tmp_path)
     foreign = proj.root / "runs" / "run3"
     foreign.mkdir()
-    (foreign / "somebodys-work.txt").write_text("keep me")
+    (foreign / "somebodys-work.txt").write_text("keep me", encoding="utf-8")
     monkeypatch.setattr(Project, "_next_run_index", lambda self: 3)
     with pytest.raises(NewRunNotCreated):
         proj.new_run(preconditioning_from=proj.run("run1"))
-    assert (foreign / "somebodys-work.txt").read_text() == "keep me"
+    assert (foreign / "somebodys-work.txt").read_text(encoding="utf-8") == "keep me"
     assert [r.id for r in Project.load(proj.root).all_runs()] == ["run1", "run2"]
 
 
