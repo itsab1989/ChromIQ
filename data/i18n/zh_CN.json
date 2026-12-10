@@ -10621,5 +10621,17 @@
  "Patches used for this profile: {new}, all from this run's chart. The pre-conditioning measurement was not used.": "此配置文件使用的色块：{new}，全部来自本次运行的色卡。未使用预调节测量数据。",
  "Patches used for this profile: {total} ({new} from this run's chart, {earlier} from the pre-conditioning measurement).": "此配置文件使用的色块：{total}（{new} 来自本次运行的色卡，{earlier} 来自预调节测量数据）。",
  "{run} no longer has the combined measurement its profile was built from.": "{run} 已不再有用于生成其配置文件的合并测量数据。",
- "The new run could not be created: {error}": "无法创建新的运行：{error}"
+ "The new run could not be created: {error}": "无法创建新的运行：{error}",
+ "It is saved as {path}, beside the run's own chart, so the Build Profile tab can build this run's profile from it with all of its settings. The printer profile this window built stays where it is, and a build in the Build Profile tab never writes over it.": "它已保存为 {path}，就在这次运行自己的色卡旁边，所以“生成配置文件”标签页可以用它和全部设置生成这次运行的配置文件。这个窗口生成的打印机配置文件留在原处，在“生成配置文件”标签页中生成也绝不会覆盖它。",
+ "Keep the one in the run": "保留运行中的测量",
+ "No measurement in this run yet. Measure the chart, or load one with the load icon at the top right of this tab.": "这次运行还没有测量。请测量色卡，或用这个标签页右上角的加载图标加载一个测量。",
+ "Run {run} already has a measurement": "运行 {run} 已经有测量",
+ "Run {run} keeps the measurement it had": "运行 {run} 保留原来的测量",
+ "The measurement is now part of Run {run} in “{project}”": "测量现在属于“{project}”中的运行 {run}",
+ "The run's earlier measurement has moved to this folder, and nothing in it was deleted:": "这次运行之前的测量已移到这个文件夹，其中没有任何东西被删除：",
+ "This scan's measurement was not added to the run. It is saved next to your scans as {path}.": "这次扫描的测量没有加入运行。它保存在你的扫描文件旁边，名为 {path}。",
+ "Use this scan": "使用这次扫描",
+ "The chart you scanned is the chart of Run {run} in “{project}”, and that run already holds a measurement.\n\nPatches measured: {have} in the run, {new} in this scan.\n\nDo you want this scan's measurement to take its place? The measurement that is there now moves to the run's “old” folder, and nothing is deleted. If the run already has a profile, build it again in the Build Profile tab afterwards, so that it matches the new measurement.\n\nIf you keep the one in the run, nothing in the run changes, and this scan's measurement stays next to your scans.": "你扫描的色卡是“{project}”中运行 {run} 的色卡，而这次运行已经有测量。\n\n已测量的色块：运行中 {have} 个，这次扫描 {new} 个。\n\n要用这次扫描的测量替换它吗？现在的测量会移到这次运行的“old”文件夹，什么都不会被删除。 如果这次运行已经有配置文件，之后请在“生成配置文件”标签页中重新生成，使它与新测量一致。\n\n如果保留运行中的测量，运行不会有任何改变，这次扫描的测量会留在你的扫描文件旁边。",
+ "Run {run} is in use right now, so this measurement was not added to it": "运行 {run} 正在使用中，所以这次测量没有加入",
+ "A measurement or a profile build is going on in Run {run}, and ChromIQ does not change a run's measurement while that happens. This scan's measurement is saved next to your scans as {path}. When the run is free, build the printer profile in this window once more, and the measurement goes to the run then.": "运行 {run} 中正在进行测量或生成配置文件，此时 ChromIQ 不会更改运行的测量。这次扫描的测量保存在你的扫描文件旁边，名为 {path}。运行空闲后，请在这个窗口中再生成一次打印机配置文件，测量就会加入运行。"
 }
