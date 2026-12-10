@@ -2364,8 +2364,8 @@ class MainWindow(QMainWindow):
             tm = getattr(self, "_tab_measure", None)
             if tm is not None:
                 # _session_live covers a reader session whether or not it
-                # holds the runner; the drives ChromIQ runs itself (FD-9, the
-                # tables) answer through a_measurement_is_running.
+                # holds the runner; the instruments and tables ChromIQ drives
+                # itself answer through a_measurement_is_running.
                 if tm.a_measurement_is_running() \
                         or getattr(tm, "_session_live", False):
                     return True

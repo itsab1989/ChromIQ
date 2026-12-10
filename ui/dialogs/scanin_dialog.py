@@ -7370,7 +7370,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             return False
         names = dict(run=H.run_label(run), project=H.project_name(run))
         in_use = getattr(self, "run_in_use", None)
-        if self._runner_busy() or (in_use is not None and in_use(run.dir)):
+        if self._shared_runner_busy() or (in_use is not None and in_use(run.dir)):
             title, body = M.M_SCAN_PRINTER_RUN_BUSY.render(
                 path=str(measured), **names)
             self._log.appendPlainText(title)
@@ -7407,7 +7407,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         self.measurement_in_run.emit(target)
         return True
 
-    def _runner_busy(self) -> bool:
+    def _shared_runner_busy(self) -> bool:
         """Another Argyll process (a Build Profile build, a reader) is running
         on the shared runner. This window's own colprof has ended by the time
         the hand-over is asked for."""
