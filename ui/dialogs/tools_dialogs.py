@@ -368,6 +368,10 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
     RUN_LABEL: str  = tr("Run")
     MIN_WIDTH: int  = 620
     SCROLLABLE_CONTENT: bool = False   # tall dialogs opt in (scroll + edge fade)
+    #: A scrolling window opens tall and wide enough for its rows where the
+    #: screen has room (the two Verify tools, 4.3.101). Off, it opens at the
+    #: layout's own hint, as it always did (the scanner windows).
+    FIT_ROWS_ON_OPEN: bool = False
     # Set to a short idle label (e.g. tr("Ready")) to show an always-visible
     # spectrum busy bar above the log, animated only while a run is under way.
     BUSY_BAR_IDLE_LABEL: str | None = None
@@ -548,6 +552,44 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         self.setMinimumHeight(floor.height())
         self.resize(target_w, max(floor.height(), min(hint.height(), cap_h)))
         self._keep_inside_the_work_area()
+        if self._scroll is not None and self.FIT_ROWS_ON_OPEN:
+            self._fit_rows_on_open(target_w, floor.height(), cap_h)
+
+    def _fit_rows_on_open(self, width: int, floor_h: int, cap_h: int) -> None:
+        """A SCROLLING WINDOW OPENS WITH ROOM FOR ITS ROWS where the screen has
+        it (`FIT_ROWS_ON_OPEN`): a scroll area's own size hint is bounded
+        (QScrollArea), so "Verify a profile" would open with its option row
+        half under the log. And as wide as its rows: a scroll area without a
+        horizontal bar still scrolls sideways, and the labels' first letters
+        went (4.3.101)."""
+        self.layout().activate()
+        inside = self._scroll.widget()
+        width += max(0, inside.minimumSizeHint().width()
+                     - self._scroll.viewport().width())
+        lack = self._rows_lack()
+        height = max(floor_h, min(self.height() + lack, cap_h))
+        if (width, height) != (self.width(), self.height()):
+            self.resize(width, height)
+            self._keep_inside_the_work_area()
+        lack = self._rows_lack()       # the rows wrap less at the new width
+        if lack > 0:
+            self.resize(self.width(), max(floor_h,
+                                          min(self.height() + lack, cap_h)))
+            self._keep_inside_the_work_area()
+
+    def _rows_lack(self) -> int:
+        """How many pixels the rows inside the scroll area lack at its present
+        width (0 when the window does not scroll, or nothing is hidden)."""
+        if self._scroll is None:
+            return 0
+        self.layout().activate()
+        inside = self._scroll.widget()
+        inside.layout().activate()
+        vp = self._scroll.viewport()
+        rows = (inside.heightForWidth(vp.width())
+                if inside.hasHeightForWidth() else -1)
+        rows = max(rows, inside.sizeHint().height())
+        return max(0, rows - vp.height())
 
     # ------------------------------------------------------------------
     # `_work_area_cap` and `_keep_inside_the_work_area` are inherited from
@@ -574,6 +616,68 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         self.setMinimumHeight(floor.height())  # never below the no-overlap floor
         self.resize(self.width(), max(floor.height(), min(hint.height(), cap_h)))
         self._keep_inside_the_work_area()
+
+    # ------------------------------------------------------------------
+    def _reveal_text(self, label: QLabel) -> None:
+        """A word-wrapped *label* whose text was set after the window opened
+        (a verdict, a refusal, a note) is shown whole: the window grows, never
+        shrinks, to the height its content now needs (held to the work area),
+        and in a scrolling window the label is then scrolled into view.
+
+        Queued, so the label's new text is laid out first. WHY (4.3.101, bug 2
+        of 2026-12-10): `showEvent` sizes the window once, around an EMPTY
+        result line, and pins that height as the minimum. "Verify a profile"
+        then squeezed its three-paragraph verdict into the one line it had
+        opened with: two half-lines of "Verdict: Good / Average ΔE ..." were
+        all that showed, and the Browse buttons were cut off with it. A
+        person who made the window taller got the space above the fields
+        instead, because the description label took the extra height."""
+        self._text_to_reveal = label
+        QTimer.singleShot(0, self._reveal_pending_text)
+
+    def _reveal_pending_text(self) -> None:
+        label = getattr(self, "_text_to_reveal", None)
+        self._text_to_reveal = None
+        if label is None or not self._sized_once:
+            return
+        try:
+            layout = self.layout()
+            layout.activate()
+            # a wrapped label asks for its height at THIS width; the layout's
+            # plain sizeHint reads it at its one-line width
+            need = (layout.totalHeightForWidth(self.width())
+                    if layout.hasHeightForWidth() else -1)
+            need = max(need, layout.sizeHint().height())
+            # a scroll area's own size hint is bounded (QScrollArea), so the
+            # rows inside it are asked what they lack at this width
+            need = max(need, self.height() + self._rows_lack())
+            floor = layout.minimumSize().height()
+            cap_h = self._work_area_cap(need)
+            self.setMinimumHeight(floor)
+            want = max(floor, min(need, cap_h))
+            if want > self.height():
+                self.resize(self.width(), want)
+                self._keep_inside_the_work_area()
+            if self._scroll is not None:
+                # scrolled on the NEXT turn: the scroll area resizes its rows
+                # to the label's new height only when its own layout request
+                # is handled, and scrolling before that stopped short
+                self._text_to_scroll_to = label
+                QTimer.singleShot(0, self._scroll_to_pending_text)
+        except RuntimeError:     # the window closed before the turn came
+            pass
+
+    def _scroll_to_pending_text(self) -> None:
+        label = getattr(self, "_text_to_scroll_to", None)
+        self._text_to_scroll_to = None
+        if label is None or self._scroll is None:
+            return
+        try:
+            self._scroll.ensureWidgetVisible(label, 0, 0)
+            # only down to it: never sideways (the rows' first letters)
+            self._scroll.horizontalScrollBar().setValue(0)
+        except RuntimeError:     # the window closed before the turn came
+            pass
 
     # ------------------------------------------------------------------
     # Subclass hooks
@@ -2021,6 +2125,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
     # long: in a window held to the screen they were cut off at both ends
     # (driven on screen, 2026-11-11), so the inputs and the banner scroll.
     SCROLLABLE_CONTENT = True
+    FIT_ROWS_ON_OPEN = True
     HELP = (
         tr("This tool tells you how close your colours came out compared to where "
         "they were supposed to be, without building a profile first.\n\n"
@@ -2255,6 +2360,7 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
         self._banner.setWordWrap(True)
         self._banner.setStyleSheet("font-weight: bold;")
         self._content.addWidget(self._banner)
+        self._content.addStretch(1)     # spare height below the banner
 
     # -- pickers --------------------------------------------------------
     def _load_reference_file(self) -> None:
@@ -2348,13 +2454,9 @@ class VerifyAgainstReferenceDialog(_ToolDialogBase):
         self._finish(False)
 
     def _show_banner(self) -> None:
-        """Scroll the banner into view once its new text is laid out."""
-        if self._scroll is not None:
-            QTimer.singleShot(0, self._scroll_to_banner)
-
-    def _scroll_to_banner(self) -> None:
-        if self._scroll is not None:
-            self._scroll.ensureWidgetVisible(self._banner, 0, 0)
+        """Grow to the banner and scroll it into view once its new text is
+        laid out (`_reveal_text`)."""
+        self._reveal_text(self._banner)
 
     def _pick_measured(self) -> None:
         p = self._pick_input_file(tr("Choose measured chart"), tr("Measurements (*.ti3);;All files (*)"))
@@ -2604,6 +2706,11 @@ class VerifyProfileDialog(_ToolDialogBase):
     ACCENT      = SPEC_VIOLET
     RUN_LABEL   = tr("Verify profile")
     MIN_WIDTH   = 660
+    # The verdict is three paragraphs and arrives after the window opened:
+    # held to a small screen, the inputs and the verdict scroll, as in
+    # "Verify against reference" (4.3.101, bug 2 of 2026-12-10).
+    SCROLLABLE_CONTENT = True
+    FIT_ROWS_ON_OPEN = True
     # 4.3.100: profcheck sends the .ti3's own device values through the
     # profile and compares the answer with the measurement, so the chart must
     # reach the paper unconverted: printed like a profiling chart, colour
@@ -2754,6 +2861,9 @@ class VerifyProfileDialog(_ToolDialogBase):
         self._banner.setWordWrap(True)
         self._banner.setStyleSheet("font-weight: bold;")
         self._content.addWidget(self._banner)
+        # a taller window's spare height goes below the verdict, not between
+        # the rows
+        self._content.addStretch(1)
 
     # -- pickers --------------------------------------------------------
     def _pick_profile(self) -> None:
@@ -2840,6 +2950,7 @@ class VerifyProfileDialog(_ToolDialogBase):
                     f"Verdict: {grade}\n\n"
                     + quality_explanation(result.avg_de, result.peak_de)
                 )
+                self._reveal_text(self._banner)
                 for _key, msg in self._checker.captured_warnings():
                     self._log.appendPlainText(f"[NOTE] {msg}")
                 # Leave a readable report in reports/ next to the measurement,
