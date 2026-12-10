@@ -44,6 +44,7 @@ import os
 import plistlib
 import shutil
 import subprocess
+import time
 import sys
 import unicodedata as ud
 from pathlib import Path
@@ -305,13 +306,32 @@ def test_the_project_rename_walk_carries_the_accented_files(tmp_path):
 # The route the bug actually travels, with a real HFS+ volume
 # ---------------------------------------------------------------------------
 
+_DETACH_REFUSALS: list[str] = []
+
+
 def _detach(device: str) -> None:
-    """Detach a disk image, forcing it if a plain detach is refused."""
-    for extra in ([], ["-force"]):
-        done = subprocess.run(["hdiutil", "detach", device, "-quiet", *extra],
-                              timeout=180, capture_output=True)
-        if done.returncode == 0:
+    """Detach a disk image, forcing it if a plain detach is refused.
+
+    A volume made a moment ago can be busy for a while (Spotlight and
+    fseventsd look at a fresh volume even with -nobrowse), and under a loaded
+    gate both a plain and a forced detach were refused once in 95 gates
+    (4.3.99 gate 2, 2026-12-10); a plain detach by hand a minute later worked.
+    So try again for up to a minute before the test calls it a leak, and keep
+    what hdiutil said for the message.
+    """
+    _DETACH_REFUSALS.clear()
+    deadline = time.monotonic() + 60
+    while True:
+        for extra in ([], ["-force"]):
+            done = subprocess.run(["hdiutil", "detach", device, *extra],
+                                  timeout=180, capture_output=True)
+            if done.returncode == 0:
+                return
+            _DETACH_REFUSALS.append(
+                (done.stderr or done.stdout).decode("utf-8", "replace").strip())
+        if time.monotonic() > deadline:
             return
+        time.sleep(3)
 
 
 def _still_attached(dmg: Path) -> bool:
@@ -364,7 +384,8 @@ def test_a_real_hfs_plus_round_trip_produces_the_decomposed_spelling(tmp_path):
         shutil.copytree(str(mnt / NAME), str(back))
     finally:
         _detach(device)
-    assert not _still_attached(dmg), f"{dmg} is still attached after detach"
+    assert not _still_attached(dmg), (
+        f"{dmg} is still attached after detach: {_DETACH_REFUSALS[-2:]}")
     assert any(ud.normalize("NFD", n) == n != ud.normalize("NFC", n)
                for n in os.listdir(back)), (
         "copytree back onto APFS keeps the decomposed spelling")
