@@ -91,11 +91,14 @@ def _assert_whole(dlg, label):
 
 
 def _verify_profile(app, tmp_path, small_screen=None):
+    """*small_screen*: (client width, client height) the work area holds."""
     from ui.dialogs.tools_dialogs import VerifyProfileDialog
     dlg = VerifyProfileDialog(runner=SimpleNamespace(is_running=False),
                               settings=AppSettings())
     if small_screen is not None:
-        dlg._work_area_cap = lambda fallback: small_screen
+        w, h = small_screen
+        dlg._work_area_width_cap = lambda fallback: w
+        dlg._work_area_cap = lambda fallback: h
     dlg._checker = _FakeChecker()
     dlg.show()
     _settle(app)
@@ -117,11 +120,15 @@ def test_the_verdict_is_shown_whole_at_the_default_size(app, tmp_path):
 
 
 def test_the_verdict_is_shown_whole_on_a_small_screen(app, tmp_path):
-    """A 1366x768 laptop: a client area of about 690 px. The window may not
-    grow past it, so it scrolls to the verdict instead."""
-    dlg, _opened = _verify_profile(app, tmp_path, small_screen=690)
+    """A 1366x768 laptop: a client area of about 690 px high. The window may
+    not grow past it, not even in its minimum, so it scrolls to the verdict
+    instead; and it is not widened past the work area either, because the
+    clamp only moves a window sideways (review of a4ab5b27c)."""
+    dlg, opened = _verify_profile(app, tmp_path, small_screen=(700, 690))
     try:
-        assert dlg.height() <= 690 or dlg.height() == dlg.minimumHeight()
+        assert dlg.minimumHeight() <= 690, dlg.minimumHeight()
+        assert opened <= 690 and dlg.height() <= 690, (opened, dlg.height())
+        assert dlg.width() <= 700, dlg.width()
         _assert_whole(dlg, dlg._banner)
     finally:
         dlg.close()

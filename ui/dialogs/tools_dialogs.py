@@ -381,6 +381,8 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         self._settings = settings
         self._sized_once = False
         self._busy = False              # a run is going: no file drops
+        self._text_to_reveal = None     # `_reveal_text`
+        self._text_to_scroll_to = None
         self.setWindowTitle(self.TITLE)
         self.setMinimumWidth(self.MIN_WIDTH)
         self.setWindowFlags(
@@ -566,6 +568,9 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         inside = self._scroll.widget()
         width += max(0, inside.minimumSizeHint().width()
                      - self._scroll.viewport().width())
+        # …but never wider than the work area: the clamp only MOVES a window
+        # sideways, so a too-wide one would hang off the right edge
+        width = max(self.MIN_WIDTH, min(width, self._work_area_width_cap(width)))
         lack = self._rows_lack()
         height = max(floor_h, min(self.height() + lack, cap_h))
         if (width, height) != (self.width(), self.height()):
@@ -576,6 +581,15 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
             self.resize(self.width(), max(floor_h,
                                           min(self.height() + lack, cap_h)))
             self._keep_inside_the_work_area()
+
+    def _work_area_width_cap(self, fallback: int) -> int:
+        """The widest CLIENT width that still fits the screen's work area,
+        the frame read off the window (as `_work_area_cap` does heights)."""
+        screen = self.screen() or QGuiApplication.primaryScreen()
+        if screen is None:
+            return fallback
+        chrome = max(0, self.frameGeometry().width() - self.width())
+        return max(1, screen.availableGeometry().width() - chrome)
 
     def _rows_lack(self) -> int:
         """How many pixels the rows inside the scroll area lack at its present
@@ -636,8 +650,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         QTimer.singleShot(0, self._reveal_pending_text)
 
     def _reveal_pending_text(self) -> None:
-        label = getattr(self, "_text_to_reveal", None)
-        self._text_to_reveal = None
+        label, self._text_to_reveal = self._text_to_reveal, None
         if label is None or not self._sized_once:
             return
         try:
@@ -668,8 +681,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
             pass
 
     def _scroll_to_pending_text(self) -> None:
-        label = getattr(self, "_text_to_scroll_to", None)
-        self._text_to_scroll_to = None
+        label, self._text_to_scroll_to = self._text_to_scroll_to, None
         if label is None or self._scroll is None:
             return
         try:
