@@ -1,5 +1,24 @@
 # Changelog
 
+## v4.3.101
+
+**Scanner window: a printer measurement of a run's own chart now goes to that run. Verify a profile shows its whole verdict.**
+
+### Fixed
+
+- **Tools ▸ Build profile with scanner or camera: the printer measurement now goes to its run.** When you measured a printed chart with your scanner to build a printer profile ("A profile for my printer, measured with this scanner"), the measurement was only saved next to the scan. The run whose chart you scanned got nothing, so BUILD PROFILE stayed greyed. Now, when the chart you pick is a run's own chart, the measurement becomes that run's measurement, and the Build Profile tab can build the run's profile from it with all of its settings. If the run already holds a measurement, ChromIQ asks first and shows both patch counts; if you replace it, the earlier one moves to the run's "old" folder and nothing is deleted. While a measurement or a profile build is going on in that run, the run is left alone and the measurement stays next to your scans. The printer profile the scanner window builds is not touched. Other charts (verification, calibration, loose copies) work as before. Thanks to jiatao99 for the report (issue #221).
+- **A greyed BUILD PROFILE button now says why.** Its tip says the run has no measurement yet and how to get one.
+- **Tools ▸ Verify a profile and Verify against reference: the verdict is no longer cut off.** The result arrived after the window had sized itself, so only a sliver of it was visible. The window now grows to show it (never past your screen), scrolls to it on small screens, and opens with room for its rows.
+
+### Known issues
+
+- The new texts are proposed and wait for approval, as usual. They are already shown in the app:
+  - "The measurement is now part of Run {run} in “{project}”" (log line)
+  - "Run {run} already has a measurement" (the question before replacing)
+  - "Run {run} keeps the measurement it had" (log line)
+  - "The run's earlier measurement has moved to this folder, and nothing in it was deleted:" (log line)
+  - "Run {run} is in use right now, so this measurement was not added to it" (log line)
+
 ## v4.3.100
 
 **Tools ▸ Verify a profile: corrected instructions.**
