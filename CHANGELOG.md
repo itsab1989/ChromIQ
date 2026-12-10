@@ -1,5 +1,13 @@
 # Changelog
 
+## v4.3.100
+
+**Tools ▸ Verify a profile: corrected instructions.**
+
+### Fixed
+
+- **Tools ▸ Verify a profile: corrected instructions.** The help used to say the check chart should be printed through the profile being tested. That gives meaningless results with this check: print the chart like a profiling chart instead, with no profile applied (in a Verification run, choose "Raw" in the Colour row). The field names and tips in this window are now translated.
+
 ## v4.3.99
 
 **Refinement with a pre-conditioning profile: several fixes, and the ChromIQ-style refinement process keeps its choice with the run.**
