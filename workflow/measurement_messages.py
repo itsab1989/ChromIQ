@@ -8112,9 +8112,11 @@ M_SCAN_PRINTER_RUN_HAS_MEASUREMENT = _m(
     "Run {run} already has a measurement",
     "The chart you scanned is the chart of Run {run} in “{project}”, and that "
     "run already holds a measurement.\n\n"
+    "Patches measured: {have} in the run, {new} in this scan.\n\n"
     "Do you want this scan's measurement to take its place? The measurement "
     "that is there now moves to the run's “old” folder, and nothing is "
-    "deleted.\n\n"
+    "deleted. If the run already has a profile, build it again in the Build "
+    "Profile tab afterwards, so that it matches the new measurement.\n\n"
     "If you keep the one in the run, nothing in the run changes, and this "
     "scan's measurement stays next to your scans.",
     approved=False)
@@ -8133,9 +8135,22 @@ M_SCAN_PRINTER_RUN_REPLACED = _m(
     "{folder}",
     approved=False)
 
+#: Review of 15d468c57, point 1: a measurement or a build is going on in that
+#: run, and a write under it could be undone or folded into an averaging set.
+M_SCAN_PRINTER_RUN_BUSY = _m(
+    "M-SCAN-PRINTER-RUN-BUSY",
+    "Run {run} is in use right now, so this measurement was not added to it",
+    "A measurement or a profile build is going on in Run {run}, and ChromIQ "
+    "does not change a run's measurement while that happens. This scan's "
+    "measurement is saved next to your scans as {path}. When the run is free, "
+    "build the printer profile in this window once more, and the measurement "
+    "goes to the run then.",
+    approved=False)
+
 SCAN_PRINTER_RUN_MESSAGES = (
     M_SCAN_PRINTER_TO_RUN, M_SCAN_PRINTER_RUN_HAS_MEASUREMENT,
     M_SCAN_PRINTER_RUN_KEPT, M_SCAN_PRINTER_RUN_REPLACED,
+    M_SCAN_PRINTER_RUN_BUSY,
 )
 
 

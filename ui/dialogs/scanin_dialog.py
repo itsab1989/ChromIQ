@@ -670,6 +670,9 @@ class ScannerProfileDialog(_ToolDialogBase):
     #: #221: the run's own ``<name>.ti3`` once a printer measurement of a
     #: run's chart was handed to that run (`_hand_measurement_to_run`).
     measurement_in_run = pyqtSignal(object)
+    #: Asked before the hand-over: True when a measurement, an averaging set
+    #: or a build is going on in that run folder (the main window answers).
+    run_in_use = None
     TITLE       = tr("Build profile with scanner or camera")
     EYEBROW     = tr("MEASURE · SCANNER / CAMERA PROFILE")
     ACCENT      = SPEC_GREEN
@@ -7366,8 +7369,19 @@ class ScannerProfileDialog(_ToolDialogBase):
         if run is None or not measured.is_file():
             return False
         names = dict(run=H.run_label(run), project=H.project_name(run))
+        in_use = getattr(self, "run_in_use", None)
+        if self._runner_busy() or (in_use is not None and in_use(run.dir)):
+            title, body = M.M_SCAN_PRINTER_RUN_BUSY.render(
+                path=str(measured), **names)
+            self._log.appendPlainText(title)
+            self._log.appendPlainText(body)
+            log.info("scanner printer measurement not handed to %s: the run "
+                     "is in use", run.dir)
+            return True
         if H.holds_other_measurement(run, measured) \
-                and not self._ask_replace_run_measurement(**names):
+                and not self._ask_replace_run_measurement(
+                    have=H.patches_in(run.measurement_ti3),
+                    new=H.patches_in(measured), **names):
             title, body = M.M_SCAN_PRINTER_RUN_KEPT.render(
                 path=str(measured), **names)
             self._log.appendPlainText(title)
@@ -7393,7 +7407,17 @@ class ScannerProfileDialog(_ToolDialogBase):
         self.measurement_in_run.emit(target)
         return True
 
-    def _ask_replace_run_measurement(self, run: str, project: str) -> bool:
+    def _runner_busy(self) -> bool:
+        """Another Argyll process (a Build Profile build, a reader) is running
+        on the shared runner. This window's own colprof has ended by the time
+        the hand-over is asked for."""
+        try:
+            return bool(self._runner.is_running)
+        except Exception:      # noqa: BLE001
+            return False
+
+    def _ask_replace_run_measurement(self, run: str, project: str,
+                                     have: int = 0, new: int = 0) -> bool:
         """M-SCAN-PRINTER-RUN-HAS-MEASUREMENT. True only for an explicit
         "Use this scan"; Escape, closing the window and "Keep the one in the
         run" all keep the run as it is."""
@@ -7403,7 +7427,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                                 keep_message_box_inside_the_work_area,
                                 spread_message_box_buttons)
         title, body = M.M_SCAN_PRINTER_RUN_HAS_MEASUREMENT.render(
-            run=run, project=project)
+            run=run, project=project, have=have, new=new)
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.NoIcon)
         box.setWindowTitle(title)

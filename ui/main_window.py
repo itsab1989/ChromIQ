@@ -2353,6 +2353,38 @@ class MainWindow(QMainWindow):
         except Exception:                      # noqa: BLE001 — never fatal
             log.warning("could not store the CR30 address", exc_info=True)
 
+    def scanner_run_in_use(self, run_dir) -> bool:
+        """The scanner window asks before it writes a run's measurement
+        (#221, review point 1): True while a measurement session is open, an
+        averaging set is being collected on that run, or a profile build is
+        running. A session that writes nothing restores what it displaced
+        and would delete the scanner's copy; an averaging set would fold it
+        into reads/."""
+        try:
+            tm = getattr(self, "_tab_measure", None)
+            if tm is not None:
+                # _session_live covers a reader session whether or not it
+                # holds the runner; the drives ChromIQ runs itself (FD-9, the
+                # tables) answer through a_measurement_is_running.
+                if tm.a_measurement_is_running() \
+                        or getattr(tm, "_session_live", False):
+                    return True
+                chart = getattr(tm, "_ti1_path", None)
+                if getattr(tm, "_averaging_active", False) and chart is not None \
+                        and Path(chart).parent.resolve() == Path(run_dir).resolve():
+                    return True
+            if self._runner.is_running:
+                return True
+            eb = getattr(getattr(self, "_tab_profile", None),
+                         "_engine_builder", None)
+            if eb is not None and eb.is_running:
+                return True
+        except Exception:      # noqa: BLE001 - when unsure, do not write
+            log.warning("could not tell whether the run is in use",
+                        exc_info=True)
+            return True
+        return False
+
     def take_scanner_measurement(self, ti3) -> None:
         """#221 (Basti, 2026-12-10): the scanner window handed a printer
         measurement to the run whose chart it read. When that run is the one
@@ -2372,6 +2404,10 @@ class MainWindow(QMainWindow):
             if Path(run.dir).resolve() != ti3.parent.resolve():
                 return
             self._tab_profile.set_ti3_path(ti3, propagate=False)
+            # set_ti3_path clears it; forward the Measure tab's opt-in as
+            # _on_measure_done does after a measurement.
+            self._tab_profile.set_preconditioning_source(
+                self._tab_measure.preconditioning_choice())
             log.info("Build Profile took the scanner measurement of %s", run.id)
         except Exception:      # noqa: BLE001 - the file is in the run either way
             log.warning("could not give the scanner measurement to Build "

@@ -3110,6 +3110,7 @@ def build_tool_dialog(
         take = getattr(parent, "take_scanner_measurement", None)
         if take is not None:
             dlg.measurement_in_run.connect(take)
+        dlg.run_in_use = getattr(parent, "scanner_run_in_use", None)
     elif key == "translate":
         from ui.dialogs.translation_dialog import TranslationDialog
         dlg = TranslationDialog(settings, parent)

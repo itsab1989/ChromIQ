@@ -76,8 +76,9 @@ def dialog(qapp, tmp_path, monkeypatch):
     d._asked = asked
     d._answer = False
 
-    def _ask(run, project):
+    def _ask(run, project, have=0, new=0):
         asked.append((run, project))
+        d._counts = (have, new)
         return d._answer
     monkeypatch.setattr(d, "_ask_replace_run_measurement", _ask)
     got: list = []
@@ -125,6 +126,7 @@ def test_the_main_window_gives_it_to_build_profile_only_for_the_bar_run(
     ti3 = run_dir / "Scan-Proj.ti3"
     ti3.write_text(_measurement_text(), encoding="utf-8")
     taken: list = []
+    pre: list = []
     target = SimpleNamespace(is_verification=lambda: False,
                              is_calibration=lambda: False)
 
@@ -135,10 +137,16 @@ def test_the_main_window_gives_it_to_build_profile_only_for_the_bar_run(
                 selected_run=lambda: (SimpleNamespace(dir=selected_dir, id="r")
                                       if selected_dir else None)),
             _tab_profile=SimpleNamespace(
-                set_ti3_path=lambda p, propagate=True: taken.append(p)))
+                set_ti3_path=lambda p, propagate=True: taken.append(p),
+                set_preconditioning_source=lambda src: pre.append(src)),
+            _tab_measure=SimpleNamespace(
+                preconditioning_choice=lambda: "PRE"))
 
     MainWindow.take_scanner_measurement(_fake(run_dir), ti3)
     assert taken == [ti3]
+    # review point 3: set_ti3_path clears the pre-conditioning source, so the
+    # Measure tab's opt-in is forwarded again, as after a measurement
+    assert pre == ["PRE"]
     taken.clear()
     other = root / "runs" / "run2"
     other.mkdir()
@@ -162,6 +170,7 @@ def test_an_existing_measurement_is_not_replaced_without_a_yes(dialog,
     dialog._answer = False
     assert dialog._hand_measurement_to_run(measured, run_dir / "Scan-Proj")
     assert dialog._asked == [("1", "Scan-Proj")]
+    assert dialog._counts[0] > 0 and dialog._counts[1] > 0   # point 5
     assert target.read_text(encoding="utf-8") == before
     assert not (run_dir / "old").exists()
     assert dialog._got == []
@@ -267,3 +276,116 @@ def test_the_old_load_it_yourself_line_is_kept_only_for_other_charts():
                      r"\s*\n\s*self\._log\.appendPlainText\(tr\(\s*\n\s*"
                      r"\"Install it as your printer's profile",
                      src[i - 600:i]), "the line must sit behind the hand-over"
+
+
+# ---- review of 15d468c57 ------------------------------------------------
+
+def test_a_run_in_use_is_not_written(dialog, tmp_path):
+    """Point 1: a session that writes nothing would delete the scanner's copy
+    when it restores what it displaced; an averaging set would fold it in."""
+    root = _project(tmp_path)
+    measured = _scanner_output(tmp_path)
+    run_dir = root / "runs" / "run1"
+    seen: list = []
+    dialog.run_in_use = lambda d: seen.append(d) or True
+    assert dialog._hand_measurement_to_run(measured, run_dir / "Scan-Proj")
+    assert seen == [run_dir]
+    assert not (run_dir / "Scan-Proj.ti3").exists()
+    assert dialog._got == [] and dialog._asked == []
+    assert ("Run 1 is in use right now, so this measurement was not added "
+            "to it") in dialog._log.toPlainText()
+
+
+def test_the_main_window_says_when_a_run_is_in_use(tmp_path):
+    from ui.main_window import MainWindow
+    run_dir = tmp_path / "P" / "runs" / "run1"
+    run_dir.mkdir(parents=True)
+    other = tmp_path / "P" / "runs" / "run2"
+    other.mkdir()
+
+    def _win(running=False, live=False, averaging=False, chart=None,
+             runner=False, engine=False):
+        tm = SimpleNamespace(a_measurement_is_running=lambda: running,
+                             _session_live=live, _averaging_active=averaging,
+                             _ti1_path=chart)
+        return SimpleNamespace(
+            _tab_measure=tm, _runner=SimpleNamespace(is_running=runner),
+            _tab_profile=SimpleNamespace(
+                _engine_builder=SimpleNamespace(is_running=engine)))
+
+    ask = MainWindow.scanner_run_in_use
+    assert ask(_win(), run_dir) is False
+    assert ask(_win(running=True), run_dir) is True
+    assert ask(_win(live=True), run_dir) is True
+    assert ask(_win(averaging=True, chart=run_dir / "P.ti1"), run_dir) is True
+    assert ask(_win(averaging=True, chart=other / "P.ti1"), run_dir) is False
+    assert ask(_win(runner=True), run_dir) is True
+    assert ask(_win(engine=True), run_dir) is True
+
+
+def test_the_run_keeps_a_copy_of_its_chart_as_after_a_read(dialog, tmp_path):
+    """Point 2: as TabMeasure._snapshot_profiling_chart does."""
+    from core.file_manager import Run
+    root = _project(tmp_path)
+    measured = _scanner_output(tmp_path)
+    run_dir = root / "runs" / "run1"
+    run = Run.for_dir(run_dir)
+    meta = run.load_meta()
+    meta.chart_snapshot_stale = True
+    run.save_meta(meta)
+    assert dialog._hand_measurement_to_run(measured, run_dir / "Scan-Proj")
+    snap = run.chart_snapshot_dir / "Scan-Proj.ti2"
+    assert snap.is_file()
+    assert snap.read_bytes() == (run_dir / "Scan-Proj.ti2").read_bytes()
+    assert Run.for_dir(run_dir).load_meta().chart_snapshot_stale is False
+
+
+def test_a_differing_stored_chart_is_kept_and_marked_when_replacing(
+        dialog, tmp_path):
+    from core.file_manager import Run
+    root = _project(tmp_path)
+    measured = _scanner_output(tmp_path)
+    run_dir = root / "runs" / "run1"
+    run = Run.for_dir(run_dir)
+    (run_dir / "Scan-Proj.ti3").write_text(
+        _measurement_text().replace("CREATED", "CREATED_X", 1),
+        encoding="utf-8")
+    run.chart_snapshot_dir.mkdir()
+    stored = run.chart_snapshot_dir / "Scan-Proj.ti2"
+    stored.write_text((run_dir / "Scan-Proj.ti2").read_text(
+        encoding="utf-8").replace("CREATED", "CREATED_OTHER", 1),
+        encoding="utf-8")
+    before = stored.read_bytes()
+    dialog._answer = True
+    assert dialog._hand_measurement_to_run(measured, run_dir / "Scan-Proj")
+    assert stored.read_bytes() == before
+    assert Run.for_dir(run_dir).load_meta().chart_snapshot_stale is True
+
+
+def test_a_failed_copy_puts_the_old_measurement_back(tmp_path, monkeypatch):
+    """Point 4."""
+    from core.file_manager import Run
+    from workflow import scanner_run_handover as H
+    root = _project(tmp_path)
+    measured = _scanner_output(tmp_path)
+    run_dir = root / "runs" / "run1"
+    target = run_dir / "Scan-Proj.ti3"
+    before = _measurement_text().replace("CREATED", "CREATED_X", 1)
+    target.write_text(before, encoding="utf-8")
+
+    def _boom(*a, **k):
+        raise OSError("disk full")
+    monkeypatch.setattr(H.shutil, "copy2", _boom)
+    with pytest.raises(OSError):
+        H.hand_over(measured, Run.for_dir(run_dir))
+    assert target.read_text(encoding="utf-8") == before
+    assert not (run_dir / "old").exists()
+
+
+def test_the_question_names_both_patch_counts():
+    """Point 5."""
+    from workflow import measurement_messages as M
+    _t, body = M.M_SCAN_PRINTER_RUN_HAS_MEASUREMENT.render(
+        run="1", project="P", have=616, new=212)
+    assert "Patches measured: 616 in the run, 212 in this scan." in body
+    assert "build it again in the Build Profile tab" in body

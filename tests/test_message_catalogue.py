@@ -124,6 +124,7 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-SCAN-PRINTER-RUN-HAS-MEASUREMENT",  # 2026-12-10, #221: asked before replacing
     "M-SCAN-PRINTER-RUN-KEPT",  # 2026-12-10, #221
     "M-SCAN-PRINTER-RUN-REPLACED",  # 2026-12-10, #221
+    "M-SCAN-PRINTER-RUN-BUSY",  # 2026-12-10, #221, review point 1
     "M-ISIS-DRIVE-INSERT",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-MODEL-WIDTH",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-OTHER-DEVICE",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)

@@ -28,6 +28,9 @@ import shutil
 from pathlib import Path
 
 from core.file_manager import Run, nfc
+from core.logger import get_logger
+
+log = get_logger(__name__)
 
 
 def project_run_of_chart(chart_ti2: Path) -> "Run | None":
@@ -85,9 +88,72 @@ def hand_over(measured: Path, run: Run) -> "tuple[Path, Path | None]":
     The caller has asked before calling this when the run held another
     measurement."""
     target = run.measurement_ti3
+    had_one = target.is_file()
     archived = None
+    moved: "dict[Path, Path]" = {}
     if holds_other_measurement(run, measured):
         from workflow.confirmed_patches import confirmed_path
-        archived = run.archive_to_old([target, confirmed_path(target)])
-    shutil.copy2(measured, target)
+        archived = run.archive_to_old([target, confirmed_path(target)],
+                                      moved=moved)
+    try:
+        shutil.copy2(measured, target)
+    except OSError:
+        # Put back what was moved aside: a failed hand-over leaves the run
+        # exactly as it found it.
+        _undo_archive(moved, archived)
+        raise
+    try:
+        keep_chart_copy(run, replaced_a_measurement=had_one)
+    except Exception:      # noqa: BLE001 - as in the Measure tab: never fatal
+        log.warning("could not keep the run's chart copy", exc_info=True)
     return target, archived
+
+
+def _undo_archive(moved: "dict[Path, Path]", archived: "Path | None") -> None:
+    for src, dst in moved.items():
+        try:
+            if dst.exists() and not src.exists():
+                shutil.move(str(dst), str(src))
+        except OSError:
+            pass
+    try:
+        if archived is not None and archived.is_dir() \
+                and not any(archived.iterdir()):
+            archived.rmdir()
+            old = archived.parent
+            if old.name == "old" and not any(old.iterdir()):
+                old.rmdir()
+    except OSError:
+        pass
+
+
+def keep_chart_copy(run: Run, *, replaced_a_measurement: bool) -> None:
+    """The run's stored chart (``runs/runN/chart/``, #130) after the hand-over,
+    as a Measure-tab read leaves it (`TabMeasure._snapshot_profiling_chart`):
+    the live chart is copied there and the stale mark cleared. When a stored
+    copy differs from the live chart and the run held a measurement before,
+    the copy is left alone and the run is marked stale, which is what the
+    Measure tab's "keep" answer does: nobody was asked to replace it here."""
+    from workflow.chart_slot import slot_for
+    from workflow.verify_chart_snapshot import (slot_has_snapshot,
+                                                slot_live_differs,
+                                                snapshot_slot)
+    slot = slot_for(run)
+    meta = run.load_meta()
+    if replaced_a_measurement and slot_has_snapshot(slot) \
+            and slot_live_differs(slot):
+        if not meta.chart_snapshot_stale:
+            meta.chart_snapshot_stale = True
+            run.save_meta(meta)
+        return
+    snapshot_slot(slot)
+    if meta.chart_snapshot_stale:
+        meta.chart_snapshot_stale = False
+        run.save_meta(meta)
+
+
+def patches_in(path: Path) -> int:
+    """How many readings *path* holds (0 when it cannot be read)."""
+    from workflow.measurement_state import count_sets
+    counts = count_sets(path)
+    return (counts[1] or 0) if counts else 0
