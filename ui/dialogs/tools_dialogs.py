@@ -3105,6 +3105,11 @@ def build_tool_dialog(
     elif key == "scanner_profile":
         from ui.dialogs.scanin_dialog import ScannerProfileDialog
         dlg = ScannerProfileDialog(runner, settings, parent)
+        # #221: a printer measurement of a run's own chart reaches Build
+        # Profile when that run is the one the bar shows.
+        take = getattr(parent, "take_scanner_measurement", None)
+        if take is not None:
+            dlg.measurement_in_run.connect(take)
     elif key == "translate":
         from ui.dialogs.translation_dialog import TranslationDialog
         dlg = TranslationDialog(settings, parent)

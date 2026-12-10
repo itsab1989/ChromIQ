@@ -2353,6 +2353,30 @@ class MainWindow(QMainWindow):
         except Exception:                      # noqa: BLE001 — never fatal
             log.warning("could not store the CR30 address", exc_info=True)
 
+    def take_scanner_measurement(self, ti3) -> None:
+        """#221 (Basti, 2026-12-10): the scanner window handed a printer
+        measurement to the run whose chart it read. When that run is the one
+        the bar shows as a profiling run, Build Profile takes it now, exactly
+        as it would on opening the run; any other run finds it on disk when it
+        is opened (`_restore_session` and the run switch read
+        ``run.measurement_ti3``)."""
+        try:
+            ti3 = Path(ti3)
+            ctl = getattr(self, "_target_ctl", None)
+            if ctl is None or ctl.target.is_verification() \
+                    or ctl.target.is_calibration():
+                return
+            run = ctl.selected_run()
+            if run is None or not ti3.is_file():
+                return
+            if Path(run.dir).resolve() != ti3.parent.resolve():
+                return
+            self._tab_profile.set_ti3_path(ti3, propagate=False)
+            log.info("Build Profile took the scanner measurement of %s", run.id)
+        except Exception:      # noqa: BLE001 - the file is in the run either way
+            log.warning("could not give the scanner measurement to Build "
+                        "Profile", exc_info=True)
+
     def _launch_tool(self, key: str) -> None:
         if key == "patch_cube":
             self._show_patch_cube()

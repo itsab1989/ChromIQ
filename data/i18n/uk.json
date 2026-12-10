@@ -11685,5 +11685,15 @@
  "Patches used for this profile: {new}, all from this run's chart. The pre-conditioning measurement was not used.": "Патчів використано для цього профілю: {new}, усі з діаграми цього запуску. Вимірювання попереднього кондиціонування не використано.",
  "Patches used for this profile: {total} ({new} from this run's chart, {earlier} from the pre-conditioning measurement).": "Патчів використано для цього профілю: {total} ({new} з діаграми цього запуску, {earlier} з вимірювання попереднього кондиціонування).",
  "{run} no longer has the combined measurement its profile was built from.": "У {run} більше немає об’єднаного вимірювання, з якого було створено його профіль.",
- "The new run could not be created: {error}": "Не вдалося створити новий запуск: {error}"
+ "The new run could not be created: {error}": "Не вдалося створити новий запуск: {error}",
+ "It is saved as {path}, beside the run's own chart, so the Build Profile tab can build this run's profile from it with all of its settings. The printer profile this window built stays where it is, and a build in the Build Profile tab never writes over it.": "Його збережено як {path}, поруч із власною шкалою запуску, тож на вкладці «Створити профіль» можна створити з нього профіль цього запуску з усіма його налаштуваннями. Профіль принтера, створений у цьому вікні, лишається на місці, і створення на вкладці «Створити профіль» ніколи його не перезаписує.",
+ "Keep the one in the run": "Залишити вимірювання запуску",
+ "No measurement in this run yet. Measure the chart, or load one with the load icon at the top right of this tab.": "У цьому запуску ще немає вимірювання. Виміряйте шкалу або завантажте вимірювання значком завантаження у верхньому правому куті цієї вкладки.",
+ "Run {run} already has a measurement": "Запуск {run} уже має вимірювання",
+ "Run {run} keeps the measurement it had": "Запуск {run} зберігає попереднє вимірювання",
+ "The chart you scanned is the chart of Run {run} in “{project}”, and that run already holds a measurement.\n\nDo you want this scan's measurement to take its place? The measurement that is there now moves to the run's “old” folder, and nothing is deleted.\n\nIf you keep the one in the run, nothing in the run changes, and this scan's measurement stays next to your scans.": "Відсканована шкала є шкалою запуску {run} у «{project}», і цей запуск уже має вимірювання.\n\nЗамінити його вимірюванням із цього скану? Поточне вимірювання буде переміщено до папки «old» запуску, і нічого не буде видалено.\n\nЯкщо залишити вимірювання запуску, у запуску нічого не зміниться, а вимірювання з цього скану залишиться поруч із вашими сканами.",
+ "The measurement is now part of Run {run} in “{project}”": "Вимірювання тепер належить до запуску {run} у «{project}»",
+ "The run's earlier measurement has moved to this folder, and nothing in it was deleted:": "Попереднє вимірювання запуску перемістилося до цієї папки, і нічого в ній не було видалено:",
+ "This scan's measurement was not added to the run. It is saved next to your scans as {path}.": "Вимірювання з цього скану не додано до запуску. Його збережено поруч із вашими сканами як {path}.",
+ "Use this scan": "Використати цей скан"
 }

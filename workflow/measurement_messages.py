@@ -8090,6 +8090,55 @@ M_SCAN_PROFILE_ARCHIVED = _m(
     approved=False)
 
 
+# --- PROPOSED: the scanner's printer measurement goes to its run ------------
+#: Basti, 2026-12-10 (#221, option a). The third usage scenario of the scanner
+#: window ("A profile for my printer, measured with this scanner") saved its
+#: measurement as <chart>-printer.ti3 beside the scan and never gave it to the
+#: run whose chart it read, so Build Profile stayed greyed. When the chart is a
+#: project run's own chart the measurement now becomes the run's <name>.ti3;
+#: a run that already has one is asked first (workflow/scanner_run_handover.py).
+#: TO-RUN and the two after it are log lines; HAS-MEASUREMENT is the window.
+M_SCAN_PRINTER_TO_RUN = _m(
+    "M-SCAN-PRINTER-TO-RUN",
+    "The measurement is now part of Run {run} in “{project}”",
+    "It is saved as {path}, beside the run's own chart, so the Build Profile "
+    "tab can build this run's profile from it with all of its settings. The "
+    "printer profile this window built stays where it is, and a build in the "
+    "Build Profile tab never writes over it.",
+    approved=False)
+
+M_SCAN_PRINTER_RUN_HAS_MEASUREMENT = _m(
+    "M-SCAN-PRINTER-RUN-HAS-MEASUREMENT",
+    "Run {run} already has a measurement",
+    "The chart you scanned is the chart of Run {run} in “{project}”, and that "
+    "run already holds a measurement.\n\n"
+    "Do you want this scan's measurement to take its place? The measurement "
+    "that is there now moves to the run's “old” folder, and nothing is "
+    "deleted.\n\n"
+    "If you keep the one in the run, nothing in the run changes, and this "
+    "scan's measurement stays next to your scans.",
+    approved=False)
+
+M_SCAN_PRINTER_RUN_KEPT = _m(
+    "M-SCAN-PRINTER-RUN-KEPT",
+    "Run {run} keeps the measurement it had",
+    "This scan's measurement was not added to the run. It is saved next to "
+    "your scans as {path}.",
+    approved=False)
+
+M_SCAN_PRINTER_RUN_REPLACED = _m(
+    "M-SCAN-PRINTER-RUN-REPLACED",
+    "The run's earlier measurement has moved to this folder, and nothing in "
+    "it was deleted:",
+    "{folder}",
+    approved=False)
+
+SCAN_PRINTER_RUN_MESSAGES = (
+    M_SCAN_PRINTER_TO_RUN, M_SCAN_PRINTER_RUN_HAS_MEASUREMENT,
+    M_SCAN_PRINTER_RUN_KEPT, M_SCAN_PRINTER_RUN_REPLACED,
+)
+
+
 # --- PROPOSED: the scanner white-point default moved, and said so ----------
 #: 2026-09-05, Basti. The white-point handling a scanner/camera profile is
 #: built with moved from "Map chart white to white" to "Scale white to a
@@ -17552,6 +17601,7 @@ CATALOGUE = {m.id: m for m in (
     M_SCAN_ALIGN_DONE, M_SCAN_ALIGN_NO_INPUT,
     M_SCAN_CONVERTED, M_SCAN_FIT_TOO_FAR,
     M_SCAN_PROFILE_ARCHIVED,
+    *SCAN_PRINTER_RUN_MESSAGES,
     M_SCAN_WP_DEFAULT,
     M_CHART_SLOW_NO_PROFILE,
     M_HELP_COLOUR_VIEW_SEAMS, M_HELP_COLOUR_VIEW_LEGEND,

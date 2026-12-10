@@ -10621,5 +10621,15 @@
  "Patches used for this profile: {new}, all from this run's chart. The pre-conditioning measurement was not used.": "Parches usados para este perfil: {new}, todos de la carta de esta ejecución. No se ha usado la medición de preacondicionamiento.",
  "Patches used for this profile: {total} ({new} from this run's chart, {earlier} from the pre-conditioning measurement).": "Parches usados para este perfil: {total} ({new} de la carta de esta ejecución, {earlier} de la medición de preacondicionamiento).",
  "{run} no longer has the combined measurement its profile was built from.": "{run} ya no tiene la medición combinada con la que se creó su perfil.",
- "The new run could not be created: {error}": "No se pudo crear la nueva ejecución: {error}"
+ "The new run could not be created: {error}": "No se pudo crear la nueva ejecución: {error}",
+ "It is saved as {path}, beside the run's own chart, so the Build Profile tab can build this run's profile from it with all of its settings. The printer profile this window built stays where it is, and a build in the Build Profile tab never writes over it.": "Está guardada como {path}, junto a la carta propia de la ejecución, así que la pestaña «Crear perfil» puede crear con ella el perfil de esta ejecución con todos sus ajustes. El perfil de impresora que creó esta ventana se queda donde está, y una creación en la pestaña «Crear perfil» nunca lo sobrescribe.",
+ "Keep the one in the run": "Conservar la de la ejecución",
+ "No measurement in this run yet. Measure the chart, or load one with the load icon at the top right of this tab.": "Esta ejecución aún no tiene ninguna medición. Mide la carta o carga una con el icono de carga de la esquina superior derecha de esta pestaña.",
+ "Run {run} already has a measurement": "La ejecución {run} ya tiene una medición",
+ "Run {run} keeps the measurement it had": "La ejecución {run} conserva la medición que tenía",
+ "The chart you scanned is the chart of Run {run} in “{project}”, and that run already holds a measurement.\n\nDo you want this scan's measurement to take its place? The measurement that is there now moves to the run's “old” folder, and nothing is deleted.\n\nIf you keep the one in the run, nothing in the run changes, and this scan's measurement stays next to your scans.": "La carta que escaneaste es la carta de la ejecución {run} en «{project}», y esa ejecución ya tiene una medición.\n\n¿Quieres que la medición de este escaneo ocupe su lugar? La medición que hay ahora se mueve a la carpeta «old» de la ejecución, y no se borra nada.\n\nSi conservas la de la ejecución, nada cambia en la ejecución, y la medición de este escaneo se queda junto a tus escaneos.",
+ "The measurement is now part of Run {run} in “{project}”": "La medición ahora forma parte de la ejecución {run} en «{project}»",
+ "The run's earlier measurement has moved to this folder, and nothing in it was deleted:": "La medición anterior de la ejecución se ha movido a esta carpeta, y no se ha borrado nada de ella:",
+ "This scan's measurement was not added to the run. It is saved next to your scans as {path}.": "La medición de este escaneo no se ha añadido a la ejecución. Está guardada junto a tus escaneos como {path}.",
+ "Use this scan": "Usar este escaneo"
 }

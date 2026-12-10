@@ -108,7 +108,7 @@ Grouped as the Tools pull-down groups them (`ui/tools_popup.py:49`).
 | Tool | S1 | S2 | S3 | S4 | S5 | Note |
 |---|---|---|---|---|---|---|
 | **Create scanner or camera target** `scanner_target` | ○ | ○ | ○ | ○ | ○ | Turns a measured chart into `.cht`/`.cie`. Independent of the run |
-| **Build profile with scanner or camera** `scanner_profile` | ○ | ○ | ○ | ○ | ○ | Builds a *scanner* profile — a different device from the printer this project profiles. **Proposed as independent**, and this is the row most worth arguing about |
+| **Build profile with scanner or camera** `scanner_profile` | ○ | ○ | ○ | ○ | ○ | Builds a *scanner* profile — a different device from the printer this project profiles. **Proposed as independent**, and this is the row most worth arguing about. **Basti's ruling, 2026-12-10 (#221, option a):** its third usage scenario, "A profile for my printer, measured with this scanner", hands its measurement to the chart's own run when the chart picked is a project run's own chart: the run's `<name>.ti3` is written (beside the run's own `.ti2`), Build Profile takes it when that run is on the bar, and a run that already holds a measurement is asked first (M-SCAN-PRINTER-RUN-HAS-MEASUREMENT; replacing moves the old one to the run's `old/`). The window's own `-printer.icc` stays beside the scans. Any other chart: unchanged. *Awaiting confirmation; confirmed by nobody yet.* |
 
 ### i1Profiler interchange
 
@@ -271,6 +271,11 @@ neither introduces.
    because they profile a *scanner*, a different device from the printer this
    project is about. But a scanner profile built from a chart printed in this
    run arguably belongs to that run. This is the row most likely to be wrong.
+   **Basti, 2026-12-10 (#221), for the printer half only:** scenario 3 ("A
+   profile for my printer, measured with this scanner") hands its measurement
+   to the chart's own run, asking before it replaces one; the scanner profile
+   scenarios and `scanner_target` stay independent. *Awaiting confirmation;
+   confirmed by nobody yet (not by Knut).*
 3. **`measurement_report`** — marked ● because it reports on this selection's
    measurement, but it can also be pointed at any file. Should it be ● or ○?
 4. **Do ● tools that find nothing get greyed, or do they open and explain?**

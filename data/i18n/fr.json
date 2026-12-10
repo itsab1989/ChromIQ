@@ -10621,5 +10621,15 @@
  "Patches used for this profile: {new}, all from this run's chart. The pre-conditioning measurement was not used.": "Patchs utilisés pour ce profil : {new}, tous issus de la charte de cette exécution. La mesure de préconditionnement n'a pas été utilisée.",
  "Patches used for this profile: {total} ({new} from this run's chart, {earlier} from the pre-conditioning measurement).": "Patchs utilisés pour ce profil : {total} ({new} issus de la charte de cette exécution, {earlier} de la mesure de préconditionnement).",
  "{run} no longer has the combined measurement its profile was built from.": "{run} n'a plus la mesure combinée à partir de laquelle son profil a été créé.",
- "The new run could not be created: {error}": "La nouvelle exécution n'a pas pu être créée : {error}"
+ "The new run could not be created: {error}": "La nouvelle exécution n'a pas pu être créée : {error}",
+ "It is saved as {path}, beside the run's own chart, so the Build Profile tab can build this run's profile from it with all of its settings. The printer profile this window built stays where it is, and a build in the Build Profile tab never writes over it.": "Elle est enregistrée sous {path}, à côté de la charte de l'exécution, et l'onglet « Créer le profil » peut donc en tirer le profil de cette exécution avec tous ses réglages. Le profil d'imprimante créé par cette fenêtre reste où il est, et une création dans l'onglet « Créer le profil » ne l'écrase jamais.",
+ "Keep the one in the run": "Garder celle de l'exécution",
+ "No measurement in this run yet. Measure the chart, or load one with the load icon at the top right of this tab.": "Cette exécution n'a pas encore de mesure. Mesure la charte, ou charges-en une avec l'icône de chargement en haut à droite de cet onglet.",
+ "Run {run} already has a measurement": "L'exécution {run} a déjà une mesure",
+ "Run {run} keeps the measurement it had": "L'exécution {run} garde la mesure qu'elle avait",
+ "The chart you scanned is the chart of Run {run} in “{project}”, and that run already holds a measurement.\n\nDo you want this scan's measurement to take its place? The measurement that is there now moves to the run's “old” folder, and nothing is deleted.\n\nIf you keep the one in the run, nothing in the run changes, and this scan's measurement stays next to your scans.": "La charte que tu as numérisée est la charte de l'exécution {run} dans « {project} », et cette exécution a déjà une mesure.\n\nVeux-tu que la mesure de cette numérisation prenne sa place ? La mesure actuelle part dans le dossier « old » de l'exécution, et rien n'est supprimé.\n\nSi tu gardes celle de l'exécution, rien ne change dans l'exécution, et la mesure de cette numérisation reste à côté de tes numérisations.",
+ "The measurement is now part of Run {run} in “{project}”": "La mesure fait maintenant partie de l'exécution {run} dans « {project} »",
+ "The run's earlier measurement has moved to this folder, and nothing in it was deleted:": "La mesure précédente de l'exécution est partie dans ce dossier, et rien n'y a été supprimé :",
+ "This scan's measurement was not added to the run. It is saved next to your scans as {path}.": "La mesure de cette numérisation n'a pas été ajoutée à l'exécution. Elle est enregistrée à côté de tes numérisations sous {path}.",
+ "Use this scan": "Utiliser ce scan"
 }

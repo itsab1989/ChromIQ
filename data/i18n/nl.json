@@ -10621,5 +10621,15 @@
  "Patches used for this profile: {new}, all from this run's chart. The pre-conditioning measurement was not used.": "Meetvelden gebruikt voor dit profiel: {new}, allemaal van de kaart van deze run. De voorconditioneringsmeting is niet gebruikt.",
  "Patches used for this profile: {total} ({new} from this run's chart, {earlier} from the pre-conditioning measurement).": "Meetvelden gebruikt voor dit profiel: {total} ({new} van de kaart van deze run, {earlier} uit de voorconditioneringsmeting).",
  "{run} no longer has the combined measurement its profile was built from.": "{run} heeft de gecombineerde meting waarmee het profiel is gemaakt niet meer.",
- "The new run could not be created: {error}": "De nieuwe run kon niet worden aangemaakt: {error}"
+ "The new run could not be created: {error}": "De nieuwe run kon niet worden aangemaakt: {error}",
+ "It is saved as {path}, beside the run's own chart, so the Build Profile tab can build this run's profile from it with all of its settings. The printer profile this window built stays where it is, and a build in the Build Profile tab never writes over it.": "Hij is opgeslagen als {path}, naast de eigen kaart van de run, zodat het tabblad 'Profiel maken' er het profiel van deze run van kan maken, met al zijn instellingen. Het printerprofiel dat dit venster heeft gemaakt blijft waar het is, en maken in het tabblad 'Profiel maken' overschrijft het nooit.",
+ "Keep the one in the run": "Die van de run behouden",
+ "No measurement in this run yet. Measure the chart, or load one with the load icon at the top right of this tab.": "Deze run heeft nog geen meting. Meet de kaart, of laad er een met het laadpictogram rechtsboven in dit tabblad.",
+ "Run {run} already has a measurement": "Run {run} heeft al een meting",
+ "Run {run} keeps the measurement it had": "Run {run} houdt de meting die hij had",
+ "The chart you scanned is the chart of Run {run} in “{project}”, and that run already holds a measurement.\n\nDo you want this scan's measurement to take its place? The measurement that is there now moves to the run's “old” folder, and nothing is deleted.\n\nIf you keep the one in the run, nothing in the run changes, and this scan's measurement stays next to your scans.": "De kaart die je hebt gescand is de kaart van run {run} in '{project}', en die run heeft al een meting.\n\nWil je dat de meting van deze scan haar plaats inneemt? De meting die er nu is gaat naar de map 'old' van de run, en er wordt niets verwijderd.\n\nAls je die van de run behoudt, verandert er niets aan de run, en blijft de meting van deze scan naast je scans staan.",
+ "The measurement is now part of Run {run} in “{project}”": "De meting hoort nu bij run {run} in '{project}'",
+ "The run's earlier measurement has moved to this folder, and nothing in it was deleted:": "De eerdere meting van de run is naar deze map verhuisd, en er is niets uit verwijderd:",
+ "This scan's measurement was not added to the run. It is saved next to your scans as {path}.": "De meting van deze scan is niet aan de run toegevoegd. Hij staat naast je scans als {path}.",
+ "Use this scan": "Deze scan gebruiken"
 }

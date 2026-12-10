@@ -10621,5 +10621,15 @@
  "Patches used for this profile: {new}, all from this run's chart. The pre-conditioning measurement was not used.": "Fält som användes för den här profilen: {new}, alla från den här körningens diagram. Förkonditioneringsmätningen användes inte.",
  "Patches used for this profile: {total} ({new} from this run's chart, {earlier} from the pre-conditioning measurement).": "Fält som användes för den här profilen: {total} ({new} från den här körningens diagram, {earlier} från förkonditioneringsmätningen).",
  "{run} no longer has the combined measurement its profile was built from.": "{run} har inte längre den kombinerade mätning som profilen skapades från.",
- "The new run could not be created: {error}": "Den nya körningen kunde inte skapas: {error}"
+ "The new run could not be created: {error}": "Den nya körningen kunde inte skapas: {error}",
+ "It is saved as {path}, beside the run's own chart, so the Build Profile tab can build this run's profile from it with all of its settings. The printer profile this window built stays where it is, and a build in the Build Profile tab never writes over it.": "Den är sparad som {path}, bredvid körningens eget testdiagram, så fliken ”Bygg profil” kan bygga den här körningens profil från den med alla sina inställningar. Skrivarprofilen som det här fönstret byggde ligger kvar där den är, och en byggning på fliken ”Bygg profil” skriver aldrig över den.",
+ "Keep the one in the run": "Behåll den i körningen",
+ "No measurement in this run yet. Measure the chart, or load one with the load icon at the top right of this tab.": "Den här körningen har ingen mätning än. Mät testdiagrammet, eller läs in en med inläsningsikonen uppe till höger på den här fliken.",
+ "Run {run} already has a measurement": "Körning {run} har redan en mätning",
+ "Run {run} keeps the measurement it had": "Körning {run} behåller mätningen den hade",
+ "The chart you scanned is the chart of Run {run} in “{project}”, and that run already holds a measurement.\n\nDo you want this scan's measurement to take its place? The measurement that is there now moves to the run's “old” folder, and nothing is deleted.\n\nIf you keep the one in the run, nothing in the run changes, and this scan's measurement stays next to your scans.": "Testdiagrammet du skannade är testdiagrammet för körning {run} i ”{project}”, och den körningen har redan en mätning.\n\nVill du att mätningen från den här skanningen ska ta dess plats? Mätningen som finns där nu flyttas till körningens old-mapp, och inget raderas.\n\nOm du behåller den i körningen ändras ingenting i körningen, och mätningen från den här skanningen ligger kvar bredvid dina skanningar.",
+ "The measurement is now part of Run {run} in “{project}”": "Mätningen hör nu till körning {run} i ”{project}”",
+ "The run's earlier measurement has moved to this folder, and nothing in it was deleted:": "Körningens tidigare mätning har flyttats till den här mappen, och inget i den raderades:",
+ "This scan's measurement was not added to the run. It is saved next to your scans as {path}.": "Mätningen från den här skanningen lades inte till i körningen. Den är sparad bredvid dina skanningar som {path}.",
+ "Use this scan": "Använd den här skanningen"
 }

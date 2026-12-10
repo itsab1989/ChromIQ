@@ -120,6 +120,10 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-SCAN-PRINTER-TO-RUN",  # 2026-12-10, #221: the scanner's printer measurement goes to its run
+    "M-SCAN-PRINTER-RUN-HAS-MEASUREMENT",  # 2026-12-10, #221: asked before replacing
+    "M-SCAN-PRINTER-RUN-KEPT",  # 2026-12-10, #221
+    "M-SCAN-PRINTER-RUN-REPLACED",  # 2026-12-10, #221
     "M-ISIS-DRIVE-INSERT",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-MODEL-WIDTH",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-OTHER-DEVICE",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
@@ -1526,6 +1530,10 @@ def test_the_revision_note_names_what_awaits_review():
 
 # ---- 2. the windows render from the catalogue ----------------------------
 WINDOW_SOURCES = [
+    # 2026-12-10, #221: the scanner window asks before it replaces a run's
+    # measurement with the printer measurement of that run's chart.
+    ("ui.dialogs.scanin_dialog", "ScannerProfileDialog",
+     "_ask_replace_run_measurement"),
     # 2026-11-13: the X-Rite i1iO table Beta's two Start windows.
     ("ui.tabs.tab_measure", "TabMeasure", "_i1io_not_yet_window"),
     ("ui.tabs.tab_measure", "TabMeasure", "_i1io_support_off_window"),
