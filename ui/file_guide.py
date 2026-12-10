@@ -499,9 +499,13 @@ def _features():
          tr("Your scan or photo images + the chart's {name}.cht and {name}.cie"),
          tr("The scanner/camera ICC profile; cache/ working copies + a -diag.tif")),
         (tr("Verify a profile (Tools)"),
-         tr("{name}.icc and a verification {name}-verify.ti3 (the last step of a "
-            "verification run: print through the profile → measure → report → "
-            "this tool)"),
+         # 4.3.100: profcheck needs the chart printed unconverted, like a
+         # profiling chart; a sheet printed through the profile is meaningless
+         # here (tests/test_4400_verify_help_prints_like_a_profiling_chart.py)
+         tr("{name}.icc and the measurement of a separate chart printed the same "
+            "way as a profiling chart (colour management off, no profile "
+            "applied), for example a verification {name}-verify.ti3 printed "
+            "with “no profile”"),
          tr("reports/Verify_Profile_N_{name}.txt")
          + " " + tr("(beside the measurement when it is not in a ChromIQ project)")),
         (tr("Verify against reference (Tools)"),
