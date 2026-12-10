@@ -4376,6 +4376,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         )
         self._use_precond_cb.setChecked(False)
         self._use_precond_cb.setVisible(False)
+        self._use_precond_cb.toggled.connect(self._on_precond_choice_toggled)
         precond_row.addWidget(self._use_precond_cb)
         precond_row.addStretch()
         self._precond_tip = TooltipButton(tr(_PRECOND_TIP_TITLE), tr(_PRECOND_TIP_BODY), left)
@@ -5019,6 +5020,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         )
         self._m_use_precond_cb.setChecked(False)
         self._m_use_precond_cb.setVisible(False)
+        self._m_use_precond_cb.toggled.connect(self._on_precond_choice_toggled)
         m_precond_row.addWidget(self._m_use_precond_cb)
         m_precond_row.addStretch()
         self._m_precond_tip = TooltipButton(tr(_PRECOND_TIP_TITLE), tr(_PRECOND_TIP_BODY), left)
@@ -7013,14 +7015,65 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 found = run.preconditioning_ti3
         self._precond_ti3 = found
         visible = found is not None
-        for cb, tip in [
-            (self._use_precond_cb, self._precond_tip),
-            (self._m_use_precond_cb, self._m_precond_tip),
-        ]:
-            cb.setVisible(visible)
-            tip.setVisible(visible)
-            if not visible:
-                cb.setChecked(False)
+        # THE RUN'S OWN CHOICE, when it made one (fault F1 of the 2026-12-09
+        # refinement test): a tick made in an earlier session is shown again.
+        stored = self._stored_precond_choice() if visible else None
+        self._precond_restoring = True
+        try:
+            for cb, tip in [
+                (self._use_precond_cb, self._precond_tip),
+                (self._m_use_precond_cb, self._m_precond_tip),
+            ]:
+                cb.setVisible(visible)
+                tip.setVisible(visible)
+                if not visible:
+                    cb.setChecked(False)
+                elif stored is not None:
+                    cb.setChecked(stored)
+        finally:
+            self._precond_restoring = False
+
+    def _stored_precond_choice(self) -> "bool | None":
+        """`RunMeta.merge_preconditioning` of the run whose seed is shown."""
+        try:
+            run = Run.for_dir(self._precond_ti3.parent)
+            if not run.meta_path.is_file():
+                return None
+            return run.load_meta().merge_preconditioning
+        except Exception:      # noqa: BLE001 - then nothing is restored
+            log.debug("could not read the stored pre-conditioning choice",
+                      exc_info=True)
+            return None
+
+    def _on_precond_choice_toggled(self, checked: bool) -> None:
+        """Tick or untick of "Also use measurement data from the
+        pre-conditioning profile": the choice belongs to the RUN, so it is
+        written into its meta.json at once and Build Profile reads it there,
+        in this session and the next (F1). Only while the box is offered
+        (ChromIQ-style refinement on and a seed present), so with the option
+        off nothing is ever written."""
+        if getattr(self, "_precond_restoring", False) or self._precond_ti3 is None:
+            return
+        self._precond_restoring = True
+        try:
+            for cb in (self._use_precond_cb, self._m_use_precond_cb):
+                if cb.isChecked() != bool(checked):
+                    cb.setChecked(bool(checked))
+        finally:
+            self._precond_restoring = False
+        try:
+            run = Run.for_dir(self._precond_ti3.parent)
+            if not run.meta_path.is_file():
+                return
+            meta = run.load_meta()
+            if meta.merge_preconditioning != bool(checked):
+                meta.merge_preconditioning = bool(checked)
+                run.save_meta(meta)
+                log.info("pre-conditioning merge %s for %s",
+                         "chosen" if checked else "not chosen", run.id)
+        except Exception:      # noqa: BLE001 - never lose the tab over a write
+            log.warning("Could not store the pre-conditioning choice",
+                        exc_info=True)
 
     def preconditioning_choice(self) -> Path | None:
         """The preconditioning.ti3 the user opted into merging, or None.

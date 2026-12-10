@@ -13851,6 +13851,44 @@ For one (n = 1):
 >
 > <b>Start sliding when you hear the beep.</b> After the press the instrument needs a moment before it starts reading (it first takes a short reading in the dark), and the reading starts with the beep, so a strip is timed from the beep, not from the press.
 
+### PROPOSED for 4.3.99, refined chart not started (not yet in the code catalogue) · Create Chart, when Generate Chart finds an armed refinement that cannot be seeded — 4.3.99
+
+*New for 4.3.99 (fault F5 of the 2026-12-09 refinement test). With "Refinement profile" ticked, Generate Chart used to go on without the parent's files and made a run that was not a refinement. Now it stops before any question, any file move and any run folder, shows this window, and the refinement stays armed (`ui/tabs/tab_chart.py`, `_refinement_seed_problem`, `_tell_refinement_not_started`). The text is also written to the Create Chart log as an error. Run names are the app's own ("Run 2"). Shown in the app while awaiting approval; not approved, not confirmed.*
+
+> **Refined chart not started**
+>
+> ChromIQ could not start a new run for the refined chart from {run}. {reason}
+>
+> Nothing was changed: no run was added and no files were moved. The refinement stays set up, so Generate Chart tries again with {run}. To make an ordinary chart instead, untick “Refinement profile” in Guided.
+
+When the run cannot be made only after Generate's earlier steps (the project-name gate, a rename or "keep both", a replaced chart moved to "old", a failed copy or save of the new run), the window does not say that nothing was changed; its last paragraph is instead (review S2):
+
+> No new run was added. The steps Generate Chart had already taken, such as a new project name or a chart moved to the “old” folder, stay as they are. To make an ordinary chart instead, untick “Refinement profile” in Guided.
+
+{reason} is one of these sentences (same window):
+
+> {run} is no longer in this project.
+>
+> {run} has no measurement.
+>
+> {run} has no profile yet.
+>
+> {run} no longer has the combined measurement its profile was built from.
+>
+> Its files could not be copied: {error}
+>
+> The new run could not be created: {error}
+
+The combined-measurement sentence is for a run whose last build merged its pre-conditioning data (it answers with merged.icc) when its merged.ti3 is missing or is no longer the file that profile was built from: a refinement seeded from such a run takes all the patches its profile was built from (Basti, 2026-12-10: "a chain should keep all patches"), so it is refused rather than seeded with fewer. "The new run could not be created" is for a run folder, meta.json or project.json that could not be written; the files are then not called uncopied (review S6).
+
+### PROPOSED for 4.3.99, patches used for this profile (not yet in the code catalogue) · the Build Profile log and the Profile Built window, after a build with Refinement on — 4.3.99
+
+*New for 4.3.99 (fault F1). When ChromIQ-style refinement is on and the run holds pre-conditioning data, the build says how many patches went into the profile, as an [INFO] line in the Build Profile log and as a line in the Profile Built window (`ui/tabs/tab_profile.py`). With the option "Also use measurement data from the pre-conditioning profile" off for the run, the second text is used. Nothing is said when refinement is off or the run has no pre-conditioning data. Shown in the app while awaiting approval; not approved, not confirmed.*
+
+> Patches used for this profile: {total} ({new} from this run's chart, {earlier} from the pre-conditioning measurement).
+
+> Patches used for this profile: {new}, all from this run's chart. The pre-conditioning measurement was not used.
+
 ### M-x. Which table uses which message
 
 

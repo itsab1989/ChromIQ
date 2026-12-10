@@ -40,6 +40,7 @@ from __future__ import annotations
 import fnmatch
 import errno
 import json
+import math
 from contextlib import contextmanager
 import os
 import re
@@ -1147,6 +1148,104 @@ def split_known_fields(cls, d: "dict | None") -> "tuple[dict, dict]":
     return mine, rest
 
 
+class MergedMeasurementMissing(FileNotFoundError):
+    """A run answers with ``merged.icc`` but the ``merged.ti3`` it was built
+    from is missing or has changed (`Run.preconditioning_seed_files`)."""
+
+
+class NewRunNotCreated(OSError):
+    """`Project.new_run` could not make or record a seeded run (its folder,
+    ``meta.json`` or the manifest); nothing of it was left behind."""
+
+
+def _plain_os_reason(exc: BaseException) -> str:
+    """The reason of *exc* without Python's ``[Errno N]`` prefix or the path:
+    ``No space left on device`` rather than ``[Errno 28] No space ...: '/x'``."""
+    if isinstance(exc, OSError) and exc.strerror:
+        return exc.strerror
+    if isinstance(exc, OSError) and len(exc.args) == 1:
+        return str(exc.args[0])
+    return str(exc) or type(exc).__name__
+
+
+def _cgats_rows(text: str) -> "list[str]":
+    """The data rows of a CGATS text, stripped, in order."""
+    lines = text.replace("\0", "").splitlines()
+    try:
+        i = lines.index("BEGIN_DATA")
+    except ValueError:
+        return []
+    out = []
+    for ln in lines[i + 1:]:
+        if ln.strip().startswith("END_DATA"):
+            break
+        if ln.strip():
+            out.append(ln.strip())
+    return out
+
+
+def _row_numbers(row: str) -> "tuple":
+    """The numbers of a CGATS data row, as floats; names and ids are left
+    out, so a re-spelled patch name never makes two readings differ."""
+    out = []
+    for tok in row.split():
+        try:
+            v = float(tok)
+        except ValueError:
+            continue
+        if math.isfinite(v):
+            out.append(v)
+    return tuple(out)
+
+
+def _embedded_ti3(icc: Path) -> "str | None":
+    """The measurement colprof embedded in *icc* (its ``targ`` tag), or None."""
+    import struct
+    try:
+        d = Path(icc).read_bytes()
+        n = struct.unpack(">I", d[128:132])[0]
+        for i in range(n):
+            sig, off, size = struct.unpack(">4sII", d[132 + 12 * i:144 + 12 * i])
+            if sig == b"targ":
+                return d[off + 8:off + size].decode("latin-1")
+    except Exception:      # noqa: BLE001 - unreadable: not known
+        return None
+    return None
+
+
+def merged_ti3_matches_profile(merged_ti3: Path, icc: Path) -> bool:
+    """True when *merged_ti3* holds exactly the readings *icc* was built from:
+    the rows of the measurement colprof embeds in the profile, in order. A
+    profile with no embedded measurement is believed when the file holds as
+    many patches as the run's measurement and its pre-conditioning data
+    together (what the merge wrote)."""
+    try:
+        rows = _cgats_rows(Path(merged_ti3).read_text(encoding="latin-1"))
+    except OSError:
+        return False
+    embedded = _embedded_ti3(icc)
+    if embedded is not None:
+        # The PATCH DATA is compared, not the text (review S8): colprof embeds
+        # the file verbatim, the profile engine writes it as 7-bit ASCII (an
+        # accented patch name comes back transliterated). Measured 2026-12-10
+        # on real merged.icc builds by both: the rows are identical.
+        return bool(rows) and (list(map(_row_numbers, _cgats_rows(embedded)))
+                               == list(map(_row_numbers, rows)))
+    run = Run.for_dir(Path(merged_ti3).parent)
+    try:
+        want = sum(len(_cgats_rows(p.read_text(encoding="latin-1")))
+                   for p in (run.measurement_ti3, run.preconditioning_ti3)
+                   if p.exists())
+    except OSError:
+        return False
+    return bool(rows) and len(rows) == want
+
+
+#: Fields left out of the written file while they are None, so adding them
+#: changed no existing ``meta.json`` (`RunMeta.merge_preconditioning`).
+_WRITTEN_ONLY_WHEN_SET = ("merge_preconditioning",)
+
+
 def meta_to_json(meta) -> dict:
     """*meta* as the dict to write, with the carried-through fields folded back.
 
@@ -1154,6 +1253,9 @@ def meta_to_json(meta) -> dict:
     dataclass, never from the carried set, which cannot hold one anyway.
     """
     d = asdict(meta)
+    for key in _WRITTEN_ONLY_WHEN_SET:
+        if key in d and d[key] is None:
+            del d[key]
     extra = d.pop(UNKNOWN_FIELDS_ATTR, None) or {}
     out = {k: v for k, v in extra.items() if k not in d}
     out.update(d)
@@ -1411,7 +1513,8 @@ class RunMeta:
     #: profile engine also "black_depth", "settings", "switches_on" and
     #: "switches_reported" (with the engine's own lines). {} = not recorded,
     #: which is every profile built before this existed. A record for
-    #: diagnosis only: nothing reads it to decide anything.
+    #: diagnosis, with one reader: its "profile" says which of chart.icc and
+    #: merged.icc the last build wrote (`Run.built_profile_icc`).
     profile_build: dict = field(default_factory=dict)
     status: str = "in_progress"          # in_progress | complete
     # TI2 layout editor only: the printtarg layout knobs (a LayoutOptions dict)
@@ -1472,6 +1575,15 @@ class RunMeta:
     #: also stands in for an unreadable ``meta.json``: a new random value on
     #: every read would never match.
     uid: str = ""
+    #: ChromIQ-style refinement (Preferences > Beta): whether this run's
+    #: profile is built from its own measurement AND the earlier one it was
+    #: seeded with (``preconditioning.ti3``), as ticked in the Measure tab's
+    #: "Also use measurement data from the pre-conditioning profile". It
+    #: belongs to the run, so it survives a restart and a reload (fault F1 of
+    #: the 2026-12-09 refinement test). None = never chosen, and then the key
+    #: is not written at all (`meta_to_json`), so a run that never had the
+    #: choice keeps its meta.json byte for byte.
+    merge_preconditioning: "bool | None" = None
 
     @classmethod
     def fresh(cls, run_id: str, parent: str | None = None) -> "RunMeta":
@@ -2904,8 +3016,67 @@ class Run(I1ioTablePlace):
         ``merged.icc`` when a pre-conditioning merge produced one, else the
         plain ``chart.icc`` (either one spelled ``.icm`` when that is what
         colprof wrote, see :func:`profile_file`).
+
+        THE ONE THE LAST BUILD WROTE (fault F2 of the 2026-12-09 refinement
+        test). A build that did not merge writes ``chart.icc`` and leaves an
+        earlier ``merged.icc`` where it was, so "merged when it exists" handed
+        Print, verification and Check & Refine a stale profile. When both
+        exist, the run's build record (`record_profile_build`, ``profile``)
+        decides; without a record the old answer stands. A run with no
+        ``merged.icc`` (every run built with ChromIQ-style refinement off) is
+        answered exactly as before, without reading ``meta.json``.
         """
-        return self.merged_icc if self.merged_icc.exists() else self.profile_icc
+        merged = self.merged_icc
+        if not merged.exists():
+            return self.profile_icc
+        plain = self.profile_icc
+        if plain.exists():
+            try:
+                built = (self.load_meta().profile_build or {}).get("profile")
+            except Exception:      # noqa: BLE001 - then the old answer
+                built = None
+            if built and built == plain.name:
+                return plain
+        return merged
+
+    def has_build_record(self) -> bool:
+        """True when ``meta.json`` records which profile the last build
+        wrote (`record_profile_build`, ``profile``)."""
+        try:
+            return bool((self.load_meta().profile_build or {}).get("profile"))
+        except Exception:      # noqa: BLE001
+            return False
+
+    def preconditioning_seed_files(self) -> "tuple[Path, Path]":
+        """``(profile, measurement)`` a refined run is seeded with from this
+        run: the profile the run's last build wrote (`built_profile_icc`,
+        merged or not) when the run records it, else ``chart.icc`` as before
+        (review S1: a run without a build record is seeded exactly as 4.3.98
+        seeded it). Raises FileNotFoundError naming what is missing, before
+        anything is created anywhere.
+
+        A CHAIN KEEPS ALL ITS PATCHES (Basti, 2026-12-10, review S4): when the
+        profile is ``merged.icc``, the measurement is ``merged.ti3``, every
+        patch that profile was built from (the run's own and its
+        pre-conditioning ones), so run1 -> run2 -> run3 merges all three. It
+        must be the very file the profile was built from
+        (`merged_ti3_matches_profile`); missing or stale is refused
+        (MergedMeasurementMissing) rather than seeding fewer patches."""
+        icc = (self.built_profile_icc() if self.has_build_record()
+               else self.profile_icc)
+        if not icc.exists():
+            raise FileNotFoundError(f"Parent run {self.id} has no profile.icc")
+        if not self.measurement_ti3.exists():
+            raise FileNotFoundError(
+                f"Parent run {self.id} has no measurement.ti3")
+        if icc == self.merged_icc:
+            if not self.merged_ti3.exists() \
+                    or not merged_ti3_matches_profile(self.merged_ti3, icc):
+                raise MergedMeasurementMissing(
+                    f"Parent run {self.id}: merged.ti3 is missing or is not "
+                    f"the file merged.icc was built from")
+            return icc, self.merged_ti3
+        return icc, self.measurement_ti3
 
     # ---- applycal output (calibration baked into a built profile)
     @property
@@ -3958,6 +4129,9 @@ DUPLICATE_META_CARRY: frozenset = frozenset({
     # Describes the copied preconditioning (`preconditioning.ti3`/`.icc`).
     # `run_delete._rewrite_metas` renumbers both, so the reference stays live.
     "parent_run", "preconditioning_source_run",
+    # …and whether the run's profile is built with it (ChromIQ-style
+    # refinement, the Measure tab's tick): it belongs with those files.
+    "merge_preconditioning",
     # TI2-editor state, which cannot be recovered from the .ti2 alone.
     "editor_layout", "editor_basename", "editor_recipe",
     # #182: the chosen limit set, its copied limits and the column choice
@@ -4786,21 +4960,51 @@ class Project:
         """
         run_id = f"run{self._next_run_index()}"
         new_run = Run(self, run_id)
-        new_run.ensure_dir()
+        # SEED FILES FIRST, THE FOLDER AFTER (fault F3 of the 2026-12-09
+        # refinement test): a parent that cannot seed left an empty runN
+        # behind, which every later run number then skipped. The parent's
+        # profile is the one it answers with, merged or not.
+        seed = (preconditioning_from.preconditioning_seed_files()
+                if preconditioning_from is not None else None)
+        if preconditioning_from is None:
+            new_run.ensure_dir()
+        else:
+            # ONLY A FOLDER MADE HERE MAY BE REMOVED HERE (review S6): made
+            # with exist_ok=False, so a runN that is already on disk is never
+            # taken for ours and removed.
+            try:
+                new_run.dir.parent.mkdir(parents=True, exist_ok=True)
+                new_run.dir.mkdir(exist_ok=False)
+            except OSError as exc:
+                raise NewRunNotCreated(
+                    f"The folder {new_run.dir.name} could not be made "
+                    f"({_plain_os_reason(exc)}).") from exc
 
         meta = RunMeta.fresh(run_id)
         meta.uid = new_run_uid()
-        if preconditioning_from is not None:
-            if not preconditioning_from.profile_icc.exists():
-                raise FileNotFoundError(
-                    f"Parent run {preconditioning_from.id} has no profile.icc"
-                )
-            if not preconditioning_from.measurement_ti3.exists():
-                raise FileNotFoundError(
-                    f"Parent run {preconditioning_from.id} has no measurement.ti3"
-                )
-            shutil.copy2(preconditioning_from.profile_icc, new_run.preconditioning_icc)
-            shutil.copy2(preconditioning_from.measurement_ti3, new_run.preconditioning_ti3)
+        if preconditioning_from is None:
+            new_run.save_meta(meta)
+            self._manifest.runs.append(run_id)
+            self._manifest.current_run = run_id
+            self.save_manifest()
+            return new_run
+        # A SEEDED RUN IS MADE WHOLE OR NOT AT ALL (review S2): a copy, the
+        # meta.json or the manifest that fails takes the new folder with it
+        # and puts the manifest back, so no seeded run is left outside it.
+        runs_before = list(self._manifest.runs)
+        current_before = self._manifest.current_run
+        try:
+            shutil.copy2(seed[0], new_run.preconditioning_icc)
+            # A PLAIN BYTE COPY, ALSO OF A MERGED PARENT'S merged.ti3 (review
+            # S7/S8): a chain repeats no patch by construction (each merge
+            # adds only the new run's chart), and two equal readings in it
+            # are real readings its profile was built from. Leaving them out
+            # dropped 20 of 100 real fakeread readings in the S8 test.
+            shutil.copy2(seed[1], new_run.preconditioning_ti3)
+        except Exception:
+            shutil.rmtree(new_run.dir, ignore_errors=True)
+            raise
+        try:
             meta.parent_run = preconditioning_from.id
             meta.preconditioning_source_run = preconditioning_from.id
             log.info(
@@ -4808,10 +5012,20 @@ class Project:
                 run_id, preconditioning_from.id,
             )
 
-        new_run.save_meta(meta)
-        self._manifest.runs.append(run_id)
-        self._manifest.current_run = run_id
-        self.save_manifest()
+            new_run.save_meta(meta)
+            self._manifest.runs.append(run_id)
+            self._manifest.current_run = run_id
+            self.save_manifest()
+        except Exception as exc:
+            self._manifest.runs = runs_before
+            self._manifest.current_run = current_before
+            shutil.rmtree(new_run.dir, ignore_errors=True)
+            try:
+                self.save_manifest()
+            except Exception:      # noqa: BLE001 - the first error is the one
+                log.warning("could not put the manifest back", exc_info=True)
+            raise NewRunNotCreated(
+                f"{run_id} could not be recorded ({_plain_os_reason(exc)}).") from exc
         return new_run
 
     #: What Duplicate copies, as ``(group key, [glob relative to the run])``.
@@ -5037,6 +5251,14 @@ class Project:
         # have.
         for _field in DUPLICATE_META_CARRY:
             setattr(meta, _field, getattr(src_meta, _field))
+        # THE COPY ANSWERS WITH THE PROFILE ITS SOURCE ANSWERS WITH (review
+        # S5): when both chart.icc and merged.icc came across, the build record
+        # is what says which one the last build wrote (`built_profile_icc`).
+        # Only then: a copy without merged.icc (every run built with
+        # ChromIQ-style refinement off) starts without a record, as before.
+        if (src_meta.profile_build and new_run.merged_icc.exists()
+                and new_run.profile_icc.exists()):
+            meta.profile_build = dict(src_meta.profile_build)
         # …and so does what the user wrote about it. The description is marked
         # as a copy so two runs cannot read as the same work, and the marker
         # goes at the START where it can be seen without scrolling the field —

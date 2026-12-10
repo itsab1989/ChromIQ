@@ -517,6 +517,39 @@ def _paint_note(label, mode: "str | None" = None) -> None:
     label.setStyleSheet(f"color: {_note_ink(mode)}; font-size: 11px;")
 
 
+
+def _note_patches_used(tab, fresh, src, total: "int | None" = None) -> None:
+    """Say in the log, and in the Profile Built window, how many patches
+    the build uses: the new ones and the earlier ones (fault F1 of the
+    2026-12-09 refinement test: a build that used only the new patches
+    said nothing). Only with ChromIQ-style refinement on and a run that
+    holds pre-conditioning data; otherwise nothing is said, as before."""
+    try:
+        if not bool(tab._settings.get("chromiq_refinement", False)) \
+                or not fresh or not Path(fresh).exists():
+            return
+        run = Run.for_dir(Path(fresh).parent)
+        if not run.preconditioning_ti3.exists():
+            return
+        from workflow.ti3_merge import set_count
+        new = set_count(Path(fresh))
+        if src is None:
+            note = tr("Patches used for this profile: {new}, all from this "
+                      "run's chart. The pre-conditioning measurement was "
+                      "not used.").format(new=new)
+        else:
+            earlier = set_count(Path(src))
+            note = tr("Patches used for this profile: {total} ({new} from "
+                      "this run's chart, {earlier} from the "
+                      "pre-conditioning measurement).").format(
+                total=total if total is not None else new + earlier,
+                new=new, earlier=earlier)
+        tab._build_patch_note = note
+        tab._log.appendPlainText("[INFO] " + note)
+    except Exception:      # noqa: BLE001 - a note never fails a build
+        log.debug("patch count not said", exc_info=True)
+
+
 class TabProfile(QWidget):
     """Step 4: build and install ICC profile from .ti3 measurements."""
     #: The hue of this tab's step header, its accent: file-drop frames
@@ -3221,9 +3254,10 @@ class TabProfile(QWidget):
 
     def _build_from_choices(self):
         from workflow.i1pro3_conditions import choices_for
-        merging = (bool(self._settings.get("chromiq_refinement", False))
-                   and self._preconditioning_source is not None
-                   and Path(self._preconditioning_source).exists())
+        src = (self._merge_source_for(self._ti3_path)
+               if bool(self._settings.get("chromiq_refinement", False))
+               and self._ti3_path is not None else None)
+        merging = src is not None and Path(src).exists()
         return choices_for(self._ti3_path, merging=merging)
 
     def _refresh_build_from(self) -> None:
@@ -6462,10 +6496,26 @@ class TabProfile(QWidget):
         # the two files a merge combined, for the build's mode record
         # (`_measurement_mode_record`); None when this build merges nothing
         self._build_merge_inputs = None
+        self._build_patch_note = None
         plan = self._preconditioning_merge_plan(params)
         if plan is None:
+            _note_patches_used(self, params.ti3_path, None)
             return params
         fresh, src, merged = plan
+        # A TICK CARRIED OVER, NOT MADE, IS KEPT WHEN A BUILD USES IT (review
+        # S3): the run had no choice of its own, the Measure tab showed the
+        # box ticked, so the run stores it and the next session builds the
+        # same way.
+        try:
+            _run = Run.for_dir(Path(fresh).parent)
+            if _run.meta_path.is_file() \
+                    and Path(src) == _run.preconditioning_ti3:
+                _meta = _run.load_meta()
+                if _meta.merge_preconditioning is None:
+                    _meta.merge_preconditioning = True
+                    _run.save_meta(_meta)
+        except Exception:      # noqa: BLE001 - a record never stops a build
+            log.debug("pre-conditioning choice not stored", exc_info=True)
         bin_dir = self._settings.get("argyll_bin_path", "/Applications/Argyll/bin")
         # ONE OF THEM RECORDS NO CONDITION, THE OTHER M1/M2/M3 (review round
         # 2, S-A3, Basti 2026-11-03): asked, not refused. "Don't merge" (the
@@ -6481,23 +6531,42 @@ class TabProfile(QWidget):
                             "Pre-conditioning data not merged, as chosen: "
                             "one of the two measurements does not record "
                             "its measurement condition."))
+                    _note_patches_used(self, fresh, None)
                     return params
         try:
             total = merge_preconditioning(fresh, src, merged, bin_dir=bin_dir,
                                           merge_unrecorded=merge_unrecorded)
         except Ti3MergeConditionUnrecorded as exc:
             self._log.appendPlainText(exc.message)
+            _note_patches_used(self, fresh, None)
             return params
         except Ti3MergeError as exc:
             self._show_tool_failure_dialog(tr("Pre-conditioning data not merged"), exc.message)
+            _note_patches_used(self, fresh, None)
             return params
 
         self._log.appendPlainText(
             f"[INFO] ChromIQ refinement: merged pre-conditioning data from "
             f"{src.name} — building from {total} patches ({merged.name})."
         )
+        _note_patches_used(self, fresh, src, total)
         self._build_merge_inputs = (Path(fresh), Path(src), Path(merged))
         return replace(params, ti3_path=merged)
+
+    def _merge_source_for(self, fresh) -> "Path | None":
+        """The pre-conditioning data to merge into *fresh*: the run's own
+        choice (`RunMeta.merge_preconditioning`, made in the Measure tab and
+        kept across sessions, fault F1) when it made one, else the hand-off
+        from the Measure tab as before."""
+        try:
+            run = Run.for_dir(Path(fresh).parent)
+            if run.meta_path.is_file() and run.preconditioning_ti3.exists():
+                choice = run.load_meta().merge_preconditioning
+                if choice is not None:
+                    return run.preconditioning_ti3 if choice else None
+        except Exception:      # noqa: BLE001 - then the hand-off decides
+            log.debug("stored pre-conditioning choice not read", exc_info=True)
+        return self._preconditioning_source
 
     def _ask_merge_unrecorded_condition(self, check) -> bool:
         """M-MERGE-CONDITION-ASK for the pre-conditioning merge: True for
@@ -6523,9 +6592,11 @@ class TabProfile(QWidget):
         it."""
         if not bool(self._settings.get("chromiq_refinement", False)):
             return None
-        src = self._preconditioning_source
         fresh = params.ti3_path
-        if not src or not src.exists() or not fresh or not fresh.exists():
+        if not fresh or not fresh.exists():
+            return None
+        src = self._merge_source_for(fresh)
+        if not src or not src.exists():
             return None
         return fresh, src, Run.for_dir(fresh.parent).merged_ti3
 
@@ -8083,6 +8154,14 @@ class TabProfile(QWidget):
         )
         path_lbl.setWordWrap(True)
         layout.addWidget(path_lbl)
+
+        # how many patches went in, new and earlier (ChromIQ-style refinement)
+        _patch_note = getattr(self, "_build_patch_note", None)
+        self._build_patch_note = None
+        if _patch_note:
+            note_lbl = QLabel(_patch_note, dlg)
+            note_lbl.setWordWrap(True)
+            layout.addWidget(note_lbl)
 
         if issues:
             warn_lbl = QLabel(
