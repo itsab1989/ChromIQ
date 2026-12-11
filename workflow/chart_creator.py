@@ -254,7 +254,7 @@ def printtarg_said(text: str) -> str:
     return ""
 
 
-def _edge_frame_log_lines(result) -> "list[str]":
+def _edge_frame_log_lines(result, mode: str = "measured") -> "list[str]":
     """The Create Chart log lines of the frame for camera photos (a Beta,
     #223): what the frame is on this chart, then the build's notes about it
     (a side without bars, a page without a frame, a frame taking a large
@@ -269,7 +269,9 @@ def _edge_frame_log_lines(result) -> "list[str]":
         colours = (int(getattr(result, "edge_frame_own", 0) or 0)
                    or (int(lay.total_patches) - frame
                        - int(getattr(lay, "padding", 0) or 0)))
-        out.append("[INFO] " + tr(_mm._EDGE_FRAME_LOG_MEASURED).format(
+        out.append("[INFO] " + tr(
+            _mm._EDGE_FRAME_LOG_GREYS if mode == "greys"
+            else _mm._EDGE_FRAME_LOG_MEASURED).format(
             frame=frame, colours=max(0, colours)))
     elif bars:
         out.append("[INFO] " + tr(_mm._EDGE_FRAME_LOG_THIN).format(bars=bars))
@@ -1906,7 +1908,7 @@ class ChartCreator:
             w_mm, h_mm = papers.piece_mm_of(kw)
             _per = geometry.patches_per_sheet(geom, w_mm, h_mm)
             per_sheet = papers.patches_on_a_sheet(_per, kw)
-            if (kw.get("edge_frame") == "measured"
+            if (kw.get("edge_frame") in ("measured", "greys")
                     or kw.get("centre_cross") is True):
                 # the frame for camera photos and the centre cross (a Beta):
                 # their patches take their places on every full page, so
@@ -1915,7 +1917,7 @@ class ChartCreator:
                 _pages = max(1, per_sheet // _per) if _per else 1
                 per_sheet -= _pages * _ef.frame_per_full_page(
                     geometry.compute(geom, w_mm, h_mm, _per),
-                    kw.get("edge_frame") == "measured",
+                    kw.get("edge_frame") in ("measured", "greys"),
                     kw.get("centre_cross") is True)
             return max(0, per_sheet) * max(1, int(params.pages))
         except Exception as exc:  # noqa: BLE001
@@ -1933,7 +1935,7 @@ class ChartCreator:
         """Measured edge patches on one full FD-9 sheet (the camera-frame
         Beta); 0 for a thin frame, which takes no patches."""
         from workflow.layout_engine import edge_frame as _ef
-        ring = _ef.clean(kw.get("edge_frame")) == _ef.MEASURED
+        ring = _ef.is_measured(kw.get("edge_frame"))
         cross = kw.get("centre_cross") is True
         if not ring and not cross:
             return 0
@@ -1945,6 +1947,39 @@ class ChartCreator:
         return len(_ef.places(cols, rows, ring, cross))
 
     def _engine_kwargs(self, params: "ChartParams") -> dict:
+        """build_chart kwargs (:meth:`_engine_kwargs_base`), with the margins
+        a thin frame for camera photos needs (a Beta, #223).
+
+        The person chose the frame on purpose, so a side whose margin leaves
+        it no free paper is made wider (`layout_engine.chart.thin_frame_room`)
+        rather than left without bars. Here, and not in the build, so the
+        Auto patch count and the chart agree."""
+        kw = ChartCreator._engine_kwargs_base(self, params)
+        if kw.get("edge_frame") == "thin":
+            from workflow.layout_engine.chart import thin_frame_room
+            room = thin_frame_room(kw)
+            if room is not None:
+                kw = {**kw, "margins": room[1]}
+        return kw
+
+    @staticmethod
+    def _thin_frame_room_line(kw: dict) -> str:
+        """The log line of the margins a thin frame widened, or "".
+        *kw* are the kwargs as the person's layout asks (before the room)."""
+        from workflow.layout_engine.chart import thin_frame_room
+        room = thin_frame_room(kw)
+        if room is None:
+            return ""
+        from core.i18n import tr
+        from workflow import measurement_messages as _mm
+        names = (tr("top"), tr("right"), tr("bottom"), tr("left"))
+        sides = [tr("{side} {was} mm to {now} mm").format(
+                     side=n, was=f"{a:g}", now=f"{b:g}")
+                 for n, a, b in zip(names, room[0], room[1]) if b != a]
+        return "[INFO] " + tr(_mm._EDGE_FRAME_THIN_ROOM).format(
+            sides=", ".join(sides))
+
+    def _engine_kwargs_base(self, params: "ChartParams") -> dict:
         """build_chart kwargs: the full layout recipe when set, else the basics.
 
         With a recipe (Manual/editor LayoutOptionsPanel) every layout option
@@ -2224,7 +2259,12 @@ class ChartCreator:
             bool(getattr(result, "randomize", True))))
         # The frame for camera photos (a Beta): what it is on this chart, and
         # what the build had to say about it; nothing on any other chart
-        for _ef_line in _edge_frame_log_lines(result):
+        _room_line = self._thin_frame_room_line(
+            ChartCreator._engine_kwargs_base(self, params))
+        if _room_line:
+            on_line(_room_line)
+        for _ef_line in _edge_frame_log_lines(
+                result, str(engine_kwargs.get("edge_frame") or "")):
             on_line(_ef_line)
         # An i1iO chart built with a risky option (Job D: allowed, and
         # said, as other instruments' charts are)

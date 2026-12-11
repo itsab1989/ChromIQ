@@ -116,7 +116,7 @@ SCANNING_TIPS_HELP = tr(
     "average.")
 
 # Camera profiling — same engine as scanning, so a photo of a target works too.
-CAMERA_HELP = (tr(
+CAMERA_HELP = tr(
     "Profiling a camera\n\n"
     "This tool works for a digital camera too, not just a scanner — ArgyllCMS "
     "reads camera and scanner targets the same way. Use the “standard target” "
@@ -136,14 +136,26 @@ CAMERA_HELP = (tr(
     "The profile applies to that camera under that light. A camera isn't a "
     "colorimeter, so treat it as a very good approximation — great for consistent "
     "studio or repro work, less so across mixed lighting.")
-    # the white balance from a card (#223), its own key so that the text
-    # above keeps its translations
-    + "\n\n" + tr(
+
+# the white balance from a card (the camera-frame Beta, #223): its own key, so
+# CAMERA_HELP keeps its translations, and shown only while the Beta is on
+# (`_camera_help`), so that with it off this window says what it said before.
+WHITE_BALANCE_TIP = tr(
     "One more tip for the photograph: before you take it, set a custom white "
     "balance on the camera from a neutral grey or white card, held where the "
     "chart will be and under the same light (most cameras can do this). If "
     "you photograph raw, take the white balance from the card in the raw "
-    "converter instead."))
+    "converter instead.")
+
+
+def _camera_help() -> str:
+    """CAMERA_HELP, with the white-balance tip while the camera-frame Beta
+    is on."""
+    from workflow.camera_frame.support import camera_frame_enabled
+    if camera_frame_enabled():
+        return CAMERA_HELP + "\n\n" + WHITE_BALANCE_TIP
+    return CAMERA_HELP
+
 
 
 class _AdvancedSection(CollapsibleGroupBox):
@@ -848,6 +860,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         "printer (using the scanner as the measuring instrument).")
 
     def __init__(self, runner, settings, parent: QWidget | None = None) -> None:
+        if _camera_help() != CAMERA_HELP:
+            # the camera-frame Beta's white-balance tip, after the camera
+            # section (the class's own text is the Beta-off one)
+            self.HELP = type(self).HELP.replace(CAMERA_HELP, _camera_help(), 1)
         super().__init__(settings, parent)
         self._runner = runner
         self._scanin = ScaninRunner(runner)
@@ -2324,7 +2340,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             "another scan to average” below.")
             + "\n\n───────────────\n" + SCAN_SETUP_HELP
             + "\n\n───────────────\n" + SCANNING_TIPS_HELP
-            + "\n\n───────────────\n" + CAMERA_HELP))
+            + "\n\n───────────────\n" + _camera_help()))
         row2 = QHBoxLayout()
         self._scan_field = QLineEdit(self)
         self._scan_field.setReadOnly(True)
@@ -6142,7 +6158,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                 return
             frame = (self._layout or {}).get("edge_frame") or {}
             cross = (self._layout or {}).get("centre_cross") or {}
-            if frame.get("mode") != "measured":
+            if frame.get("mode") not in ("measured", "greys"):
                 frame = {}
             if not frame and not cross.get("patches"):
                 return

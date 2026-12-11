@@ -321,8 +321,9 @@ gets a saved default of its OWN, beside the hand instruments' (`measure_patch_by
 Preferences ▸ Beta ▸ "Frame for camera photos (beta)" (`camera_frame_beta`,
 off by default, restart to apply) is global: it says whether Create Chart ▸
 Manual offers the choice. The choice itself, "Frame for camera photos" (Off,
-Thin frame outside the patches, Measured edge patches), is part of the
-target's layout recipe like every layout option: `edge_frame`, written only
+Thin frame outside the patches, Measured edge patches, white and black,
+Measured edge patches with greys), is part of the target's layout recipe like
+every layout option: `edge_frame` (`thin`, `measured`, `greys`), written only
 when it is not Off, so every recipe without a frame is stored exactly as
 before. "Centre cross of white and black patches" (added the same day) is
 stored the same way: `centre_cross`, written only when ticked. It is kept by Save as Defaults, in presets, in the target's stored

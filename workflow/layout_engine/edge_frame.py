@@ -52,7 +52,19 @@ from typing import Callable, Iterable
 OFF = "off"
 THIN = "thin"
 MEASURED = "measured"
-MODES = (OFF, THIN, MEASURED)
+#: MEASURED EDGE PATCHES WITH GREYS (Basti, 2026-12-11: "you could allow
+#: frames with and without greys like the colorchecker sg"). The same ring,
+#: with a mid grey as the third colour: white, black and grey in turn round
+#: the page. Modelled on the border of the X-Rite/Calibrite ColorChecker
+#: Digital SG, whose 46 border patches (14 by 10, rows 1 and 10, columns A
+#: and N) repeat white, black and one mid grey (Y about 18, L* about 50),
+#: with white in the four corners: read from ArgyllCMS 3.5.0's own
+#: ``ref/ColorCheckerSG.ti2`` (its XYZ_Y per SAMPLE_LOC: A01 88.2 white, A02
+#: 0.79 black, A03 18.1 grey, ...). Not a copy of that target: ChromIQ's
+#: ring follows its own page, starts white at the first corner and cycles
+#: white, black, grey all the way round, and uses no reference values.
+GREYS = "greys"
+MODES = (OFF, THIN, MEASURED, GREYS)
 
 #: The ``.ti2`` keyword of a chart with measured edge patches (its value:
 #: the number of frame patches).
@@ -109,6 +121,11 @@ def clean(value) -> str:
     return v if v in MODES else OFF
 
 
+def is_measured(value) -> bool:
+    """Measured edge patches, with or without greys."""
+    return clean(value) in (MEASURED, GREYS)
+
+
 # ---- the frame places ---------------------------------------------------------
 
 def page_spans(layout) -> "list[tuple[int, int, int]]":
@@ -130,7 +147,8 @@ def page_spans(layout) -> "list[tuple[int, int, int]]":
     return out
 
 
-def ring(strips: int, steps: int) -> "list[tuple[int, int, str]]":
+def ring(strips: int, steps: int, greys: bool = False
+         ) -> "list[tuple[int, int, str]]":
     """The frame places of one page of *strips* strips of *steps* patches,
     as ``(strip, position, colour)``, round the ring: black at the first
     corner, then white and black alternating all the way round. The ring
@@ -138,7 +156,11 @@ def ring(strips: int, steps: int) -> "list[tuple[int, int, str]]":
     closes and no two neighbours share a colour. A page
     without an inside (fewer than :data:`MIN_STRIPS` strips or patches per
     strip) has no frame: a ring there would leave no place for the person's
-    own patches (`too_small`, and the note `page_without_frame_messages`)."""
+    own patches (`too_small`, and the note `page_without_frame_messages`).
+
+    With *greys* (:data:`GREYS`): white at the first corner, then black,
+    grey, white and so on round the ring, as the ColorChecker SG's border
+    repeats them (two places of one colour can meet where the ring closes)."""
     S, P = int(strips), int(steps)
     if S < MIN_STRIPS or P < MIN_STRIPS:
         return []
@@ -155,7 +177,8 @@ def ring(strips: int, steps: int) -> "list[tuple[int, int, str]]":
             if cell not in seen:
                 seen.add(cell)
                 out.append((cell[0], cell[1],
-                            BLACK if len(out) % 2 == 0 else WHITE))
+                            (WHITE, BLACK, GREY)[len(out) % 3] if greys
+                            else BLACK if len(out) % 2 == 0 else WHITE))
     return out
 
 
@@ -182,10 +205,12 @@ def cross(strips: int, steps: int, inset: int = 0
 
 
 def places(strips: int, steps: int, frame: bool = True,
-           with_cross: bool = False) -> "list[tuple[int, int, str]]":
-    """Every fixed place of one page: the frame's ring (*frame*) and then
-    the centre cross (*with_cross*), inside the ring when there is one."""
-    r = ring(strips, steps) if frame else []
+           with_cross: bool = False, greys: bool = False
+           ) -> "list[tuple[int, int, str]]":
+    """Every fixed place of one page: the frame's ring (*frame*, with greys
+    when *greys*) and then the centre cross (*with_cross*), inside the ring
+    when there is one."""
+    r = ring(strips, steps, greys) if frame else []
     c = cross(strips, steps, 1 if r else 0) if with_cross else []
     return r + c
 
@@ -199,14 +224,14 @@ def plain_colour(colour: str) -> str:
     return {CROSS_WHITE: WHITE, CROSS_BLACK: BLACK}.get(colour, colour)
 
 
-def frame_cells(layout, frame: bool = True, with_cross: bool = False
-                ) -> "list[tuple[int, str]]":
+def frame_cells(layout, frame: bool = True, with_cross: bool = False,
+                greys: bool = False) -> "list[tuple[int, str]]":
     """Every fixed place of *layout* (`places`), page by page, as
     ``(slot, colour)``."""
     steps = max(1, int(layout.steps_in_pass or 1))
     out = []
     for _pg, first, strips in page_spans(layout):
-        for s, p, colour in places(strips, steps, frame, with_cross):
+        for s, p, colour in places(strips, steps, frame, with_cross, greys):
             slot = first + s * steps + p
             if slot < layout.total_patches:
                 out.append((slot, colour))
@@ -337,8 +362,23 @@ def frame_colours(target) -> "dict[str, tuple]":
     if black is None:
         labs = patch_labs(target)
         black = pats[min(range(len(pats)), key=lambda i: (labs[i][0], i))]
-    return {WHITE: white, BLACK: black, CROSS_WHITE: white,
-            CROSS_BLACK: black}
+    # THE GREY of measured edge patches with greys: a neutral of the
+    # device in the middle of its range. On an RGB chart RGB 50 50 50 (of
+    # 0 to 100), whatever patches the set holds, with the sRGB estimate
+    # every ChromIQ RGB patch set carries as its XYZ; on a chart for other
+    # inks halfway between that white and that black in their own device
+    # values, and halfway between their XYZ.
+    dev = tuple((float(a) + float(b)) / 2.0
+                for a, b in zip(white[0], black[0]))
+    if rep.lstrip("I").startswith("RGB") and len(dev) == 3:
+        from workflow.i1profiler_import import _patch_xyz
+        dev = (50.0, 50.0, 50.0)
+        xyz = tuple(_patch_xyz(*dev))
+    else:
+        xyz = tuple((float(a) + float(b)) / 2.0
+                    for a, b in zip(white[1], black[1]))
+    return {WHITE: white, BLACK: black, GREY: (dev, xyz),
+            CROSS_WHITE: white, CROSS_BLACK: black}
 
 
 def frame_patches(target, cells) -> list:
@@ -375,7 +415,7 @@ def measured_slots(colours: int, cells, total: int, seed: int,
     return out
 
 
-def measured_record(cells, layout, patterns) -> dict:
+def measured_record(cells, layout, patterns, mode: str = MEASURED) -> dict:
     """What ``strips.json`` keeps of a measured frame: every frame patch by
     its sheet name, page and colour."""
     from . import permutation
@@ -386,7 +426,7 @@ def measured_record(cells, layout, patterns) -> dict:
         for s in range(first, first + strips * steps):
             pages[s] = pg
     cells = list(cells)
-    return {"mode": MEASURED, "count": len(cells),
+    return {"mode": mode, "count": len(cells),
             "patches": [{"loc": permutation.location_label(
                             slot, steps, sp, pp, rule),
                          "page": int(pages.get(slot, 0)),

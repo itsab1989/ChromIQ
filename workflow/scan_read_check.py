@@ -676,7 +676,9 @@ def frame_evenness(frame_patches, positions, device,
              "bottom": side_mean(lambda xy: xy[1] > cy)}
     opposite = {"left": "right", "right": "left", "top": "bottom",
                 "bottom": "top"}
-    best, gap = "left", -1.0
+    # the brighter side, only when one side really is brighter than its
+    # opposite (half a level, in 8-bit values); otherwise none is named
+    best, gap = "", 0.5
     for side, m in sides.items():
         o = sides[opposite[side]]
         if m is None or o is None:
@@ -696,7 +698,8 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
     from core.i18n import tr
     from workflow import measurement_messages as _mm
     from workflow.layout_engine.edge_frame import side_name
-    side = side_name(result.brighter_side).lower()
+    side = (side_name(result.brighter_side).lower()
+            if result.brighter_side else "")
     r = lambda v: str(int(round(v)))                       # noqa: E731
     out = [tr(_mm._SCAN_LIGHT_WHITES if result.source == "frame"
               else _mm._SCAN_LIGHT_CROSS_WHITES).format(
@@ -707,7 +710,8 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
             n=result.blacks, low=r(result.black_low),
             high=r(result.black_high)))
     out.append(tr(_mm._SCAN_LIGHT_EVEN) if result.even
-               else tr(_mm._SCAN_LIGHT_UNEVEN).format(side=side))
+               else tr(_mm._SCAN_LIGHT_UNEVEN).format(side=side) if side
+               else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS))
     if result.exposure == "bright":
         out.append(tr(_mm._SCAN_LIGHT_BRIGHT).format(
             high=r(result.white_high)))

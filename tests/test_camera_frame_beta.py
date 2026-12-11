@@ -362,12 +362,17 @@ def test_beta_on_the_manual_panel_has_one_row(qapp, beta_on):
     assert p.edge_frame_combo is not None
     assert [p.edge_frame_combo.itemData(i)
             for i in range(p.edge_frame_combo.count())] == [
-                "off", "thin", "measured"]
+                "off", "thin", "measured", "greys"]
+    assert [p.edge_frame_combo.itemText(i)
+            for i in range(p.edge_frame_combo.count())] == [
+                "Off", "Thin frame outside the patches",
+                "Measured edge patches, white and black",
+                "Measured edge patches with greys"]
     grp = p.findChild(QGroupBox, "camera_targets_group")
     assert grp is not None
     # the editor's hidden panel has no such row
     assert _panel(units_choice=False).edge_frame_combo is None
-    for mode in ("thin", "measured", "off"):
+    for mode in ("thin", "measured", "greys", "off"):
         p.set_recipe(replace(default_recipe("i1", "A4"), edge_frame=mode))
         assert p.edge_frame_combo.currentData() == mode
         assert p.get_recipe().edge_frame == mode
@@ -381,6 +386,8 @@ def test_the_panel_greys_measured_where_no_frame_fits(qapp, beta_on):
     item = model.item(p.edge_frame_combo.findData("measured"))
     assert not item.isEnabled()
     assert "3 by 3" in item.toolTip()
+    # with greys it takes the same places, so it is greyed with it
+    assert not model.item(p.edge_frame_combo.findData("greys")).isEnabled()
     assert model.item(p.edge_frame_combo.findData("thin")).isEnabled()
     p.set_recipe(_recipe())
     p._sync_edge_frame_room()
@@ -424,7 +431,7 @@ def test_cross_places_middle_strip_and_row_white_every_fourth():
     assert ef.cross(2, 9) == [] and ef.cross(9, 4, inset=1) == []
 
 
-@pytest.mark.parametrize("frame", ["off", "thin", "measured"])
+@pytest.mark.parametrize("frame", ["off", "thin", "measured", "greys"])
 def test_cross_with_every_frame(tmp_path, beta_on, frame):
     res, d = _build(tmp_path, _recipe(frame=frame, centre_cross=True))
     assert res.centre_cross_patches > 0
@@ -436,7 +443,7 @@ def test_cross_with_every_frame(tmp_path, beta_on, frame):
     assert rec["centre_cross"]["count"] == res.centre_cross_patches
     assert {p["colour"] for p in rec["centre_cross"]["patches"]} == {
         "white", "black"}
-    if frame == "measured":
+    if frame in ("measured", "greys"):
         assert res.edge_frame_patches > 0
         frame_locs = {p["loc"] for p in rec["edge_frame"]["patches"]}
         cross_locs = {p["loc"] for p in rec["centre_cross"]["patches"]}
@@ -482,8 +489,9 @@ def test_cross_log_line_and_auto_count():
                           layout=None)
     lines = _edge_frame_log_lines(res)
     assert lines == ["[INFO] Centre cross: 41 patches, white and black, in "
-                     "fixed places through the middle of every page (one "
-                     "strip and one row), measured with the rest."]
+                     "fixed places through the middle of each page that "
+                     "has room for one (one strip and one row), measured "
+                     "with the rest."]
     lay = SimpleNamespace(steps_in_pass=21, patches_per_page=441,
                           total_patches=441, pages=1)
     assert ef.frame_per_full_page(lay, False, True) == 41
@@ -589,3 +597,204 @@ def test_the_panel_greys_the_cross_where_it_cannot_fit(qapp, beta_on):
     p._sync_edge_frame_room()
     assert p.centre_cross_cb.isEnabled()
     assert p.centre_cross_cb.toolTip() == ""
+
+
+# ---- measured edge patches with greys (Basti, 2026-12-11) ---------------------
+
+def test_greys_ring_is_white_black_grey_in_turn_from_a_white_corner():
+    for strips in range(3, 10):
+        for steps in range(3, 20):
+            cells = ef.ring(strips, steps, greys=True)
+            assert [(s, p) for s, p, _c in cells] == [
+                (s, p) for s, p, _c in ef.ring(strips, steps)]
+            assert [c for _s, _p, c in cells] == [
+                ("white", "black", "grey")[i % 3] for i in range(len(cells))]
+
+
+def test_greys_is_a_stored_value_that_round_trips():
+    assert ef.clean("greys") == "greys" and ef.is_measured("greys")
+    r = _recipe(frame="greys")
+    d = r.to_dict()
+    assert d["edge_frame"] == "greys"
+    assert LayoutRecipe.from_dict(json.loads(json.dumps(d))).edge_frame == \
+        "greys"
+    assert r.build_kwargs()["edge_frame"] == "greys"
+
+
+def test_greys_frame_is_paper_white_device_black_and_rgb_50(
+        tmp_path, beta_on):
+    res, d = _build(tmp_path, _recipe(frame="greys"))
+    m, dm = _build(tmp_path, _recipe(frame="measured"), "m")
+    # the same places and the same count as without greys
+    assert res.edge_frame_patches == m.edge_frame_patches
+    assert [loc for loc, _c in _frame_locs(d)] == [
+        loc for loc, _c in _frame_locs(dm)]
+    rows = {}
+    for line in (d / "c.ti2").read_text().splitlines():
+        mm = re.match(r'\d+ "(\w+)" ([\d.]+) ([\d.]+) ([\d.]+)', line)
+        if mm:
+            rows[mm.group(1)] = tuple(float(v) for v in mm.groups()[1:])
+    colours = {}
+    for loc, colour in _frame_locs(d):
+        colours.setdefault(colour, set()).add(rows[loc])
+    assert colours == {"white": {(100.0, 100.0, 100.0)},
+                       "black": {(0.0, 0.0, 0.0)},
+                       "grey": {(50.0, 50.0, 50.0)}}
+    rec = json.loads((d / "c.strips.json").read_text())["edge_frame"]
+    assert rec["mode"] == "greys"
+    assert res.edge_frame_own == 100
+
+
+def test_greys_log_line_names_the_grey(tmp_path, beta_on):
+    from workflow.chart_creator import _edge_frame_log_lines
+    res, _d = _build(tmp_path, _recipe(frame="greys"))
+    line = _edge_frame_log_lines(res, "greys")[0]
+    assert "white, black and a middle grey in turn" in line
+
+
+def test_the_fd9_builds_a_greys_frame(tmp_path, beta_on):
+    from workflow.fd9 import support as fs
+    before = fs._latched
+    fs.set_enabled_for_this_process(True)
+    try:
+        r = replace(_recipe("FD9", "A4", frame="greys"), patch_w_mm=8.0,
+                    patch_h_mm=8.0)
+        res, d = _build(tmp_path, r)
+    finally:
+        fs._latched = before
+    rec = json.loads((d / "c.strips.json").read_text())["edge_frame"]
+    assert rec["mode"] == "greys"
+    assert {p["colour"] for p in rec["patches"]} == {"white", "black",
+                                                      "grey"}
+    assert res.edge_frame_own == 100
+
+
+def test_the_light_check_reads_only_the_whites_and_blacks():
+    from workflow.scan_read_check import frame_evenness
+    patches, pos, dev = [], {}, {}
+    for s_, p, colour in ef.ring(6, 5, greys=True):
+        loc = f"{chr(65 + s_)}{p + 1}"
+        patches.append({"loc": loc, "page": 0, "colour": colour})
+        pos[loc] = (s_ * 10.0, p * 10.0)
+        v = {"white": 92.0, "black": 4.0, "grey": 40.0}[colour]
+        dev[loc] = (v, v, v)
+    got = frame_evenness(patches, pos, dev)
+    assert got.even and got.whites == sum(
+        1 for p in patches if p["colour"] == "white")
+    assert got.blacks == sum(1 for p in patches if p["colour"] == "black")
+
+
+def test_uneven_spots_name_no_side():
+    from workflow.scan_read_check import frame_evenness, frame_evenness_lines
+    # two bright opposite corners: every side balances its opposite
+    patches, pos, dev = [], {}, {}
+    for s_, p, colour in ef.ring(6, 6):
+        loc = f"{chr(65 + s_)}{p + 1}"
+        patches.append({"loc": loc, "page": 0, "colour": colour})
+        x, y = s_ * 10.0, p * 10.0
+        pos[loc] = (x, y)
+        v = {"white": 92.0, "black": 4.0}[colour]
+        if (x, y) in ((50.0, 0.0), (0.0, 50.0)):
+            assert colour == "white"
+            v *= 1.1
+        dev[loc] = (v, v, v)
+    got = frame_evenness(patches, pos, dev)
+    assert not got.even and got.brighter_side == ""
+    lines = frame_evenness_lines(got, 1)
+    assert any("no one side was brighter" in ln for ln in lines)
+    assert not any("side was brighter" in ln and "no one" not in ln
+                   for ln in lines)
+
+
+# ---- the thin frame makes its own room (coordinator review, 2026-12-11) --------
+
+def _real_recipe(**kw):
+    """The i1Pro A4 layout the Manual panel gives (patch-first, 38/9/19/26
+    mm margins, as the on-screen drive built it)."""
+    return replace(_recipe(), margin_top=38.0, margin_right=9.0,
+                   margin_bottom=19.0, margin_left=26.0, patch_w_mm=8.0,
+                   patch_h_mm=8.0, **kw)
+
+
+def test_the_thin_frame_widens_only_the_margins_that_need_it(
+        tmp_path, beta_on):
+    from workflow.layout_engine.chart import build_chart, thin_frame_room
+    from workflow import i1profiler_import as ip
+    kw = _real_recipe(edge_frame="thin").build_kwargs()
+    room = thin_frame_room(kw)
+    assert room is not None
+    was, now = room
+    assert all(b >= a for a, b in zip(was, now)) and now != was
+    # with the room, every side gets its bars
+    ti1 = tmp_path / "c.ti1"
+    ip.write_ti1([ip.RgbPatch(50.0, 50.0, 50.0)] * 100, ti1)
+    res = build_chart(ti1, tmp_path / "c", **dict(kw, margins=now))
+    assert res.edge_frame_left_out == ()
+    # asked again: remembered, the same answer
+    assert thin_frame_room(kw) == room
+
+
+def test_the_thin_frame_room_leaves_other_charts_alone(beta_on):
+    from workflow.layout_engine.chart import thin_frame_room
+    assert thin_frame_room(_real_recipe().build_kwargs()) is None
+    assert thin_frame_room(
+        _real_recipe(edge_frame="measured").build_kwargs()) is None
+    for fixed in ("IO2", "XRISIS", "B100XY", "FD9"):
+        kw = dict(_real_recipe(edge_frame="thin").build_kwargs(),
+                  instrument=fixed)
+        assert thin_frame_room(kw) is None
+
+
+def test_the_creator_builds_with_the_room_and_says_so(beta_on):
+    from workflow.chart_creator import ChartCreator
+    kw = _real_recipe(edge_frame="thin").build_kwargs()
+    line = ChartCreator._thin_frame_room_line(kw)
+    assert line.startswith("[INFO] Frame for camera photos: the thin frame "
+                           "needs free paper on every side")
+    assert " mm to " in line
+    assert ChartCreator._thin_frame_room_line(
+        _real_recipe().build_kwargs()) == ""
+
+
+# ---- the engine box: ticked by a frame, a frame off with it unticked -----------
+
+def test_a_frame_ticks_the_engine_box_and_unticking_sets_it_off(
+        qapp, tmp_path, beta_on):
+    from scripts import instrument_parity as ip
+    from workflow.layout_engine import edge_frame as _ef
+    with ip.no_waiting_windows():
+        bench = ip.Bench(tmp_path)
+        tab = bench.tab(bench.settings(engine=False))
+        try:
+            tab._switch_mode("manual")
+            lines = []
+            tab._on_log_line = lines.append
+            panel = tab._manual_layout_panel
+            assert panel.camera_group is not None
+            # the group is outside the layout box, so it is there with the
+            # engine box unticked
+            assert not tab._manual_engine_check.isChecked()
+            assert not panel.isAncestorOf(panel.camera_group)
+            panel.edge_frame_combo.setCurrentIndex(
+                panel.edge_frame_combo.findData(_ef.GREYS))
+            tab._on_camera_choice()
+            assert tab._manual_engine_check.isChecked()
+            assert panel.edge_frame_combo.currentData() == _ef.GREYS
+            assert any("was switched on for this chart" in ln for ln in lines)
+            tab._manual_engine_check.setChecked(False)
+            assert panel.edge_frame_combo.currentData() == _ef.OFF
+            assert not panel.centre_cross_cb.isChecked()
+            assert any("so both were set to Off" in ln for ln in lines)
+        finally:
+            bench.drop(tab)
+
+
+def test_beta_off_the_scanner_help_has_no_white_balance_tip(beta_off):
+    from ui.dialogs import scanin_dialog as sd
+    assert sd._camera_help() == sd.CAMERA_HELP
+    assert sd.WHITE_BALANCE_TIP not in sd.ScannerProfileDialog.HELP
+
+
+def test_beta_on_the_scanner_help_has_the_white_balance_tip(beta_on):
+    from ui.dialogs import scanin_dialog as sd
+    assert sd._camera_help().endswith(sd.WHITE_BALANCE_TIP)

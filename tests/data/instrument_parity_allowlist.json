@@ -3591,24 +3591,6 @@
    "aspect": "present",
    "expected": true,
    "reason": "These instruments are laid out by the panel with the engine box unticked, so their clip border's content, Alignment included, stays on screen."
-  },
-  {
-   "check": "control",
-   "mode": "manual_engine_off",
-   "instrument": [
-    "CR30",
-    "FD9",
-    "IO2",
-    "XRISIS",
-    "B100XY"
-   ],
-   "item": [
-    "panel.centre_cross_cb",
-    "panel.edge_frame_combo"
-   ],
-   "aspect": "present",
-   "expected": true,
-   "reason": "The camera-frame Beta's two choices live in the layout engine's panel, which these instruments keep on screen with the engine box unticked because only the engine can lay out their charts; the i1Pro shows printtarg's options there instead."
   }
  ],
  "known_to_review": [

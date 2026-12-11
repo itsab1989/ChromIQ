@@ -751,8 +751,8 @@ def _fd9_frame_record(edge_frame, cells, bars, nrows, dpi) -> dict:
     out = {}
     if mode == _ef.THIN:
         out[_ef.RECORD_KEY] = _ef.thin_record([(0, bars)], dpi)
-    elif mode == _ef.MEASURED and ring_cells:
-        out[_ef.RECORD_KEY] = {"mode": _ef.MEASURED,
+    elif _ef.is_measured(mode) and ring_cells:
+        out[_ef.RECORD_KEY] = {"mode": mode,
                                "count": len(ring_cells),
                                "patches": listed(ring_cells)}
     if cross_cells:
@@ -824,7 +824,7 @@ def build_chart(ti1_path, out_base, **kwargs):
     target = read_ti1(ti1_path)
     columns, rows = grid_shape(paper, pw, ph, gap, dpi, strip_gap_mm=gx)
     from workflow.layout_engine import edge_frame as _ef
-    if (_ef.clean(kwargs.get("edge_frame")) == _ef.MEASURED
+    if (_ef.is_measured(kwargs.get("edge_frame"))
             or kwargs.get("centre_cross") is True):
         # MEASURED EDGE PATCHES OR A CENTRE CROSS (the camera-frame Beta,
         # #223): a path of its own, so every FD-9 chart without them is
@@ -848,6 +848,7 @@ def build_chart(ti1_path, out_base, **kwargs):
     seed = kwargs.get("seed")
     seed = random.SystemRandom().randrange(1, 2**31) if seed is None else int(seed)
     pages, records, rects, strips, images, results = [], [], [], [], [], []
+    thin_bars: list = []
     fields = target.device_fields
     fmt = ["SAMPLE_ID", *fields, "XYZ_X", "XYZ_Y", "XYZ_Z"]
     with TemporaryDirectory(prefix="chromiq-fd9-pages-") as temp:
@@ -892,6 +893,11 @@ def build_chart(ti1_path, out_base, **kwargs):
                 cell["loc"] = f"{alpha_label(page_index*columns+col+1)}{match[2]}"
             for strip in side["strips"]:
                 strip["page"] = page_index
+            # a thin frame for camera photos (a Beta, #223): every sheet's
+            # bars, under its own page (only when the frame is on)
+            for bar in (side.get("edge_frame") or {}).get("bars") or ():
+                bar["page"] = page_index
+                thin_bars.append(bar)
             rects += side["patches"]
             strips += side["strips"]
             page_path = artefact(base, f"_{page_index+1:02d}.tif")
@@ -916,6 +922,8 @@ def build_chart(ti1_path, out_base, **kwargs):
                                  padding_patches=len(records)-len(target.patches), seed=seed)
         artefact(base,".fd9.json").write_text(json.dumps(doc,indent=2)+"\n",encoding="utf-8")
         side.update(patches=rects,strips=strips)
+        if "edge_frame" in side:
+            side["edge_frame"] = dict(side["edge_frame"], bars=thin_bars)
         artefact(base,".strips.json").write_text(json.dumps(side),encoding="utf-8")
         pdf_path = None
         if kwargs.get("export_pdf"):
@@ -932,9 +940,20 @@ def build_chart(ti1_path, out_base, **kwargs):
                     len(records)-len(target.patches), len(records), rows)
     if rewritten is not None:
         Path(ti1_path).write_text(rewritten, encoding="utf-8")
+    # the thin frame's bars and notes of every sheet (a Beta, #223): only
+    # when one was drawn
+    _thin = {}
+    if any(r.edge_frame_bars for r in results):
+        _notes = []
+        for r in results:
+            for n in r.edge_frame_notes:
+                if n not in _notes:
+                    _notes.append(n)
+        _thin = {"edge_frame_bars": sum(r.edge_frame_bars for r in results),
+                 "edge_frame_notes": tuple(_notes)}
     return ChartResult(artefact(base,".ti2"),seed,bool(kwargs.get("randomize",True)),
                        results[0].color_rep,layout,images,strips,pdf_path=pdf_path,
-                       ramp_whites_added=added_whites)
+                       ramp_whites_added=added_whites, **_thin)
 
 
 def _subset_ti1(path, target, subset) -> None:
@@ -971,11 +990,13 @@ def _build_framed(ti1_path, out_base, target, columns, rows, kwargs):
     from workflow.layout_engine.ti2_writer import DEFAULT_WHITE_POINT
     from .measurement import first_table
 
-    want_ring = _ef.clean(kwargs.get("edge_frame")) == _ef.MEASURED
+    ring_mode = _ef.clean(kwargs.get("edge_frame"))
+    want_ring = _ef.is_measured(ring_mode)
     want_cross = kwargs.get("centre_cross") is True
 
     def fixed(c, r):
-        return _ef.places(c, r, want_ring, want_cross)
+        return _ef.places(c, r, want_ring, want_cross,
+                          ring_mode == _ef.GREYS)
 
     if not _ef._page_holds(columns, rows, want_ring, want_cross):
         exc = LayoutError(tr(
@@ -1042,12 +1063,14 @@ def _build_framed(ti1_path, out_base, target, columns, rows, kwargs):
             options = dict(kwargs, seed=seed + page_index, _columns=pc,
                            _rows=pr, _slots=slots, _frame_cells=cells,
                            _page=(page_index + 1, pages_out),
-                           edge_frame=(_ef.MEASURED if want_ring
+                           edge_frame=(ring_mode if want_ring
                                        else kwargs.get("edge_frame", "off")),
                            randomize=randomize)
             result = _build_single_chart(source, stem, **options)
             if single:
-                return result
+                # the person's own patches on the one sheet (not the fill)
+                import dataclasses as _dc
+                return _dc.replace(result, edge_frame_own=len(chunk))
             results.append(result)
             doc = json.loads(artefact(stem, ".fd9.json").read_text(encoding="utf-8"))
             _, table_fields, table = first_table(result.ti2_path)
@@ -1112,7 +1135,7 @@ def _build_framed(ti1_path, out_base, target, columns, rows, kwargs):
                                                encoding="utf-8")
         side.update(patches=rects, strips=strips)
         if want_ring:
-            side[_ef.RECORD_KEY] = {"mode": _ef.MEASURED,
+            side[_ef.RECORD_KEY] = {"mode": ring_mode,
                                     "count": len(frame_rec),
                                     "patches": frame_rec}
         if want_cross:

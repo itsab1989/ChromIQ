@@ -2738,6 +2738,9 @@ class LayoutOptionsPanel(QWidget):
         self._edge_frame_loaded = "off"
         self.centre_cross_cb = None
         self._centre_cross_loaded = False
+        #: the group itself: Create Chart puts it in its own column, outside
+        #: this panel, so it is there with the layout engine box unticked too
+        self.camera_group = None
         from workflow.camera_frame.support import camera_frame_enabled
         if with_selectors and units_choice and camera_frame_enabled():
             from workflow.layout_engine import edge_frame as _ef_mod
@@ -2748,7 +2751,10 @@ class LayoutOptionsPanel(QWidget):
             self.edge_frame_combo.setObjectName("edge_frame_combo")
             for k, lbl in ((_ef_mod.OFF, tr("Off")),
                            (_ef_mod.THIN, tr("Thin frame outside the patches")),
-                           (_ef_mod.MEASURED, tr("Measured edge patches"))):
+                           (_ef_mod.MEASURED,
+                            tr("Measured edge patches, white and black")),
+                           (_ef_mod.GREYS,
+                            tr("Measured edge patches with greys"))):
                 self.edge_frame_combo.addItem(lbl, k)
             self.edge_frame_combo.currentIndexChanged.connect(self._emit)
             self._edge_frame_tip = TooltipButton(
@@ -2771,6 +2777,7 @@ class LayoutOptionsPanel(QWidget):
                 centre_cross_help(), self, min_width=640)
             cgg.addWidget(self._centre_cross_tip, 1, 2)
             _basic_v.addWidget(cg)
+            self.camera_group = cg
             self._edge_frame_timer = QTimer(self)
             self._edge_frame_timer.setSingleShot(True)
             self._edge_frame_timer.setInterval(150)
@@ -9131,7 +9138,8 @@ class LayoutOptionsPanel(QWidget):
         why_cross = ""
         try:
             r = self.get_recipe()
-            ring_now = _ef.clean(r.edge_frame) == _ef.MEASURED
+            ring_now = _ef.is_measured(r.edge_frame)
+            cross_now = getattr(r, "centre_cross", False) is True
             if r.instrument == "FD9":
                 from workflow.fd9.chart import grid_shape
                 from workflow import measurement_messages as _mm
@@ -9139,10 +9147,16 @@ class LayoutOptionsPanel(QWidget):
                 cols, rows = grid_shape(
                     r.paper, float(r.patch_w_mm or 8.0),
                     float(r.patch_h_mm or r.patch_w_mm or 8.0),
-                    kw.get("inter_patch", kw.get("fd9_gap", 1.0)) or 1.0,
+                    # the gap as the Auto count reads it
+                    # (`chart_creator._fd9_frame_per_sheet`)
+                    kw.get("fd9_gap", kw.get("inter_patch", 1.0)) or 1.0,
                     int(r.dpi or 300), strip_gap_mm=kw.get("strip_gap"))
                 if not _ef._page_holds(cols, rows, True, False):
                     why = tr(_mm._EDGE_FRAME_TOO_SMALL).format(
+                        strips=cols, steps=rows)
+                elif cross_now and not _ef._page_holds(cols, rows, True, True):
+                    # a frame fits, but not round the ticked cross
+                    why = tr(_mm._CENTRE_CROSS_TOO_SMALL).format(
                         strips=cols, steps=rows)
                 if not _ef._page_holds(cols, rows, ring_now, True):
                     why_cross = (why if ring_now and why else
@@ -9158,6 +9172,9 @@ class LayoutOptionsPanel(QWidget):
                     lay = geometry.compute(geom, w_mm, h_mm, per)
                     if _ef.too_small(lay):
                         why = _ef.too_small_message(lay)
+                    elif cross_now and _ef.too_small(lay, True, True):
+                        # a frame fits, but not round the ticked cross
+                        why = _ef.too_small_message(lay, True, True)
                     if _ef.too_small(lay, ring_now, True):
                         why_cross = _ef.too_small_message(lay, ring_now, True)
         except Exception:   # noqa: BLE001 - an unknown room leaves it open
@@ -9170,11 +9187,14 @@ class LayoutOptionsPanel(QWidget):
             cb.setEnabled(not why_cross or cb.isChecked())
             cb.setToolTip(why_cross)
         model = combo.model()
-        i = combo.findData(_ef.MEASURED)
-        item = model.item(i) if hasattr(model, "item") and i >= 0 else None
-        if item is not None:
-            item.setEnabled(not why)
-            item.setToolTip(why)
+        # both measured values (with and without greys) take the same places
+        for key in (_ef.MEASURED, _ef.GREYS):
+            i = combo.findData(key)
+            item = (model.item(i) if hasattr(model, "item") and i >= 0
+                    else None)
+            if item is not None:
+                item.setEnabled(not why)
+                item.setToolTip(why)
         combo.setToolTip(why)
 
     def _sync_seed_enabled(self) -> None:

@@ -607,8 +607,9 @@ With **Preferences → Beta → Frame for camera photos (beta)** switched on
 (restart ChromIQ after), Create Chart (Manual, with the ChromIQ layout engine)
 has a group **Camera and scanner targets** with two choices. **Frame for
 camera photos**: Off, a thin frame of black bars in the margin round the
-patches (it costs no patches), or a frame of measured edge patches, white and
-black in turn, in fixed places round every page, as the ColorChecker SG has.
+patches (it costs no patches), or a frame of measured edge patches in fixed
+places round every page, white and black in turn, or white, black and a middle
+grey in turn, as commercial camera targets have.
 **Centre cross of white and black patches**: a cross of measured patches
 through the middle of every page, with or without a frame. Both work with
 every instrument ChromIQ lays charts out for. When the scanner and camera tool

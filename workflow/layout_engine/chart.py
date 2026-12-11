@@ -69,8 +69,10 @@ class ChartResult:
     #: build has to say about the frame, translated, for the log.
     edge_frame_patches: int = 0
     edge_frame_notes: tuple = ()
-    #: …and the black bars of a thin frame (0 without one)
+    #: …and the black bars of a thin frame (0 without one), and the sides
+    #: of the page a thin frame found no free paper on
     edge_frame_bars: int = 0
+    edge_frame_left_out: tuple = ()
     #: …and, with measured edge patches, the person's own patches inside
     edge_frame_own: int = 0
     #: …and the patches of the centre cross (0 without one)
@@ -1218,7 +1220,8 @@ def build_chart(
     # THE CENTRE CROSS (the same Beta) takes fixed places the same way, on
     # its own or inside the measured frame: `_frame_cells` holds both.
     _frame_cells = None
-    _fixed_ring = _frame == _ef.MEASURED
+    _fixed_ring = _ef.is_measured(_frame)
+    _greys = _frame == _ef.GREYS
     if _fixed_ring or _cross:
         def _frame_layout(n: int):
             return geometry.compute(_geom_for(n), w_mm, h_mm, n)
@@ -1237,7 +1240,7 @@ def build_chart(
             raise _exc
         if _frame_layout_now is not None:
             _frame_cells = _ef.frame_cells(_frame_layout_now, _fixed_ring,
-                                           _cross)
+                                           _cross, _greys)
             from dataclasses import replace as _replace_t
             target = _replace_t(target, patches=list(target.patches)
                                 + _ef.frame_patches(target, _frame_cells)
@@ -1457,7 +1460,7 @@ def build_chart(
     _ti2_geom = geom
     if _frame_cells is not None:
         # the frame as laid out now (the same layout `fit` settled on)
-        _frame_cells = _ef.frame_cells(layout, _fixed_ring, _cross)
+        _frame_cells = _ef.frame_cells(layout, _fixed_ring, _cross, _greys)
         if len(_frame_cells) != _frame_n:
             raise RuntimeError("the frame for camera photos does not match "
                                "the layout")
@@ -1472,11 +1475,12 @@ def build_chart(
             + (((_ef.CROSS_KEYWORD, str(len(_cross_cells))),) if _cross
                else ()))
     if _i1io:
-        # with measured edge patches the corners are the frame's black
-        # patches, which are what an unmarked i1iO chart needs there; with
-        # a centre cross alone the corners are shuffled patches, and
-        # `page_brackets` below puts brackets on a page whose corner
-        # patches cannot be aimed at, as for any shuffled chart
+        # with measured edge patches the corners are frame patches: the
+        # first is black, the other three are black or white depending on
+        # whether the page's strips and steps are odd or even; with a centre
+        # cross alone they are shuffled patches. Either way `page_brackets`
+        # below puts brackets on a page whose corner patches cannot be aimed
+        # at (a white corner is one), as for any shuffled chart
         if _slots is None:
             _slots = _i1io_chart.sheet_slots(target, layout, geom, w_mm,
                                              h_mm, seed, randomize,
@@ -1834,7 +1838,8 @@ def build_chart(
             _frame_notes.append(_ef.left_out_message(_thin_left))
     elif _frame_cells is not None and _fixed_ring:
         _frame_record = _ef.measured_record(
-            _ring_cells, layout, (strip_pattern, patch_pattern, label_rule))
+            _ring_cells, layout, (strip_pattern, patch_pattern, label_rule),
+            _frame)
         _frame_notes.extend(_ef.share_messages(layout, _frame_colours_n))
     _cross_record = None
     if _frame_cells is not None:
@@ -2064,7 +2069,112 @@ def build_chart(
         edge_frame_bars=(sum(1 for b in (_frame_record or {}).get("bars", ())
                              if b.get("colour") == "black")
                          if _frame == _ef.THIN else 0),
+        edge_frame_left_out=(tuple(_thin_left) if _frame == _ef.THIN
+                             else ()),
     )
+
+
+# ---- room for the thin frame (a Beta, #223) ------------------------------------
+
+#: Instruments whose sheet the layout cannot widen for the thin frame: the
+#: tables and the head read a fixed reading area (i1iO, i1iSis, Barbieri), and
+#: the FD-9 lays its sheets out on its own path.
+_THIN_ROOM_FIXED = ("FD9", "IO2", "XRISIS", "B100XY")
+from . import edge_frame as _ef  # noqa: E402 - the module-level helpers below
+#: How far a side's margin grows per try, and how many tries
+_THIN_ROOM_FIRST_MM = _ef.CLEAR_MM + _ef.BAR_MM + _ef.PAPER_EDGE_MM
+_THIN_ROOM_STEP_MM = 4.0
+_THIN_ROOM_TRIES = 5
+_THIN_ROOM_DPI = 100
+_thin_room_cache: dict = {}
+
+
+def thin_frame_room(kw: dict) -> "tuple[tuple, tuple] | None":
+    """THE PERSON CHOSE THE FRAME, SO THE PAGE MAKES ROOM FOR IT.
+
+    A thin frame's bars go on paper the page leaves free; on the usual
+    margins most sides have none (strip letters above the patches, the sheet
+    text below, a clip border at one side). This lays one full page out
+    again, at a low resolution, with the margins of every side that found no
+    room made wider, until each side has its bars, and returns
+    ``(margins as they were, margins with room)`` as (top, right, bottom,
+    left) in mm, or None when nothing has to change or it cannot be worked
+    out. A side that still has no room after the tries keeps its margin.
+    Remembered per layout, so asking again costs nothing."""
+    if (_ef.clean(kw.get("edge_frame")) != _ef.THIN
+            or kw.get("instrument") in _THIN_ROOM_FIXED):
+        return None
+    import json as _json
+    key = _json.dumps(kw, sort_keys=True, default=str)
+    if key in _thin_room_cache:
+        return _thin_room_cache[key]
+    out = None
+    try:
+        out = _thin_frame_room(kw)
+    except Exception:      # noqa: BLE001 - the frame keeps its warning
+        import logging
+        logging.getLogger(__name__).debug("thin frame: room not worked out",
+                                          exc_info=True)
+        out = None
+    if len(_thin_room_cache) > 64:
+        _thin_room_cache.clear()
+    _thin_room_cache[key] = out
+    return out
+
+
+def _thin_frame_room(kw: dict):
+    import tempfile
+    from workflow import i1profiler_import as _ip
+    from workflow.layout_engine import instruments, papers
+    geom = instruments.geom_from_build_kwargs(kw)
+    base = tuple(float(v) for v in (kw.get("margins") or (
+        geom.margin_t, geom.margin_r, geom.margin_b, geom.margin_l)))
+    side_ix = {"top": 0, "right": 1, "bottom": 2, "left": 3}
+    w_mm, h_mm = papers.piece_mm_of(kw)
+    dry = {k: v for k, v in kw.items()
+           if k not in ("export_pdf", "bit16", "compression", "dpi",
+                        "target_info", "calibration", "cal_path")}
+    dry.update(dpi=_THIN_ROOM_DPI, export_pdf=False, bit16=False,
+               compression="none", seed=1)
+    with tempfile.TemporaryDirectory(prefix="chromiq-thin-room-") as td:
+        def left_out(margins):
+            g = instruments.geom_from_build_kwargs({**dry, "margins": margins})
+            n = geometry.patches_per_sheet(g, w_mm, h_mm)
+            if n <= 0:
+                return None
+            ti1 = Path(td) / "room.ti1"
+            _ip.write_ti1([_ip.RgbPatch(50.0, 50.0, 50.0)] * n, ti1)
+            r = build_chart(ti1, Path(td) / "room", **{**dry, "margins": margins})
+            if r.layout.pages > 1:
+                # ONE FULL PAGE: the build's own count of a page, which the
+                # sheet's estimate can exceed (pieces, label bands)
+                _ip.write_ti1([_ip.RgbPatch(50.0, 50.0, 50.0)]
+                              * int(r.layout.patches_per_page), ti1)
+                r = build_chart(ti1, Path(td) / "room",
+                                **{**dry, "margins": margins})
+            return set(r.edge_frame_left_out)
+        now = list(base)
+        missing = left_out(tuple(now))
+        if not missing:
+            return None
+        grown: set = set()
+        for _try in range(_THIN_ROOM_TRIES):
+            for side in missing:
+                i = side_ix[side]
+                now[i] += (_THIN_ROOM_STEP_MM if side in grown
+                           else _THIN_ROOM_FIRST_MM)
+                grown.add(side)
+            got = left_out(tuple(now))
+            if got is None:          # no room for a patch any more
+                break
+            missing = got
+            if not missing:
+                break
+        for side in (missing or set()):
+            now[side_ix[side]] = base[side_ix[side]]
+        if tuple(now) == base:
+            return None
+        return base, tuple(round(v, 1) for v in now)
 
 
 def build_from_recipe(ti1_path: str | Path, out_base: str | Path, recipe

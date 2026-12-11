@@ -21,6 +21,8 @@ layout engine) shows the group "Camera and scanner targets" with one row,
 * ``"measured"``: the outer patches of every page become white and black, alternating
   patches in fixed places, measured with the rest; only the inside is
   shuffled.
+* ``"greys"``: the same places, white, black and a middle grey in turn
+  (`edge_frame.GREYS`).
 
 The value lives in the layout recipe (``LayoutRecipe.edge_frame``), so it is
 kept by Save as Defaults, presets and per target like every layout option, and

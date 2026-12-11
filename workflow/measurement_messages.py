@@ -10923,15 +10923,38 @@ _EDGE_FRAME_THIN_LEFT_OUT = (
     "The thin frame for camera photos has no bars along these sides of the "
     "patches, because there was no free paper there: {sides}. Larger margins "
     "on those sides make room for them.")
+_EDGE_FRAME_THIN_ROOM = (
+    "Frame for camera photos: the thin frame needs free paper on every side "
+    "of the patches, so the margins of this chart were made wider where "
+    "there was none ({sides}). The margins in the layout panel still show "
+    "what you set; with a thin frame, the chart takes this room on top.")
+_EDGE_FRAME_ENGINE_ON = (
+    "The frame for camera photos and the centre cross are laid out by the "
+    "ChromIQ layout engine, so \u201cUse the ChromIQ layout engine instead "
+    "of printtarg\u201d was switched on for this chart. Your printtarg "
+    "settings were carried over, as when you tick it yourself.")
+_EDGE_FRAME_ENGINE_OFF = (
+    "\u201cUse the ChromIQ layout engine instead of printtarg\u201d was "
+    "switched off. printtarg cannot lay out a frame for camera photos or a "
+    "centre cross, so both were set to Off.")
+_EDGE_FRAME_PRINTTARG_ONLY = (
+    "Charts for this instrument are laid out by printtarg only. The frame "
+    "for camera photos and the centre cross are drawn by the ChromIQ layout "
+    "engine, which does not lay out charts for this instrument.")
 _EDGE_FRAME_SHARE = (
     "On page {page}, the frame for camera photos takes {frame} of the "
-    "{total} patches ({share} %). That is a lot: a ColorChecker SG spends "
-    "about 31 % of its patches on its frame. The thin frame outside the "
+    "{total} patches ({share} %). That is a lot: commercial camera targets "
+    "spend about a third of their patches on their frame. The thin frame "
+    "outside the "
     "patches uses none of your patches.")
 _EDGE_FRAME_LOG_MEASURED = (
     "Frame for camera photos: {frame} edge patches, white and black in turn, "
-    "in fixed places round every page, measured with the rest, and {colours} "
-    "patches of your own inside.")
+    "in fixed places round each page that has room for one, measured with "
+    "the rest, and {colours} patches of your own inside.")
+_EDGE_FRAME_LOG_GREYS = (
+    "Frame for camera photos: {frame} edge patches, white, black and a "
+    "middle grey in turn, in fixed places round each page that has room for "
+    "one, measured with the rest, and {colours} patches of your own inside.")
 _EDGE_FRAME_LOG_THIN = (
     "Frame for camera photos: a thin frame of {bars} black bars round the "
     "patches, in the margin. No instrument measures them.")
@@ -10956,8 +10979,8 @@ _CENTRE_CROSS_BETA_OFF = (
     "cross after that and generate it again.")
 _CENTRE_CROSS_LOG = (
     "Centre cross: {cross} patches, white and black, in fixed places "
-    "through the middle of every page (one strip and one row), measured "
-    "with the rest.")
+    "through the middle of each page that has room for one (one strip and "
+    "one row), measured with the rest.")
 _CENTRE_CROSS_TOO_SMALL = (
     "The patches on this page lie in {strips} by {steps} places (strips by "
     "patches in a strip). A centre cross needs at least 3 by 3, or 5 by 5 "
@@ -10972,7 +10995,10 @@ M_EDGE_FRAME_PARTS = _m(
     "M-EDGE-FRAME-PARTS",
     "Frame for camera photos (beta): the parts of the notes",
     "\n".join((_EDGE_FRAME_BETA_OFF, _EDGE_FRAME_THIN_LEFT_OUT,
+               _EDGE_FRAME_THIN_ROOM, _EDGE_FRAME_ENGINE_ON,
+               _EDGE_FRAME_ENGINE_OFF, _EDGE_FRAME_PRINTTARG_ONLY,
                _EDGE_FRAME_SHARE, _EDGE_FRAME_LOG_MEASURED,
+               _EDGE_FRAME_LOG_GREYS,
                _EDGE_FRAME_LOG_THIN, _EDGE_FRAME_TOO_SMALL,
                _EDGE_FRAME_PAGE_WITHOUT, _CENTRE_CROSS_BETA_OFF,
                _CENTRE_CROSS_LOG, _CENTRE_CROSS_TOO_SMALL,
@@ -11004,6 +11030,13 @@ _SCAN_LIGHT_UNEVEN = (
     "brighter. Colours on the brighter side come out lighter than they are, "
     "and the profile learns that. Move the light or the sheet, or add a "
     "second light, and photograph the sheet again.")
+_SCAN_LIGHT_UNEVEN_SPOTS = (
+    "The light was uneven across the sheet: some white patches are more "
+    "than 3 away from their average, though no one side was brighter than "
+    "the other (brighter or darker spots, or corners). Colours there come "
+    "out lighter or darker than they are, and the profile learns that. Move "
+    "the light or the sheet, or add a second light, and photograph the "
+    "sheet again.")
 _SCAN_LIGHT_EXPOSED = (
     "The exposure looks right: the white patches average {mean}, between "
     "180 and 242 (about 235 is ideal).")
@@ -11039,7 +11072,8 @@ M_SCAN_LIGHT_PARTS = _m(
     "parts of the result",
     "\n".join((_SCAN_LIGHT_WHITES, _SCAN_LIGHT_CROSS_WHITES,
                _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
-               _SCAN_LIGHT_UNEVEN, _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_BRIGHT,
+               _SCAN_LIGHT_UNEVEN, _SCAN_LIGHT_UNEVEN_SPOTS,
+               _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_BRIGHT,
                _SCAN_LIGHT_DARK, _SCAN_LIGHT_GLARE, _SCAN_LIGHT_CENTRE_SAME,
                _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER)),
     approved=False)

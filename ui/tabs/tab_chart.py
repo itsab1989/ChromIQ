@@ -9484,6 +9484,18 @@ class TabChart(QWidget):
             _pbar.addWidget(_b)
         inner_layout.addWidget(self._manual_preset_bar)
         self._manual_preset_bar.setVisible(False)
+        # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta, #223) ARE
+        # FOR EVERY CHART, so their group stands on its own below the layout
+        # box, and is there with "Use the ChromIQ layout engine" unticked as
+        # well: choosing a frame or the cross then ticks it (only the engine
+        # lays them out), and unticking it sets them to Off.
+        _cam = getattr(self._manual_layout_panel, "camera_group", None)
+        if _cam is not None:
+            inner_layout.addWidget(_cam)
+            self._manual_layout_panel.edge_frame_combo.activated.connect(
+                self._on_camera_choice)
+            self._manual_layout_panel.centre_cross_cb.clicked.connect(
+                self._on_camera_choice)
 
         # Live command preview — mirrors the guided info box but reflects the
         # actual targen / printtarg args the workflow will build from the
@@ -9669,6 +9681,9 @@ class TabChart(QWidget):
             self._convert_printtarg_to_engine()
         elif panel_before and not panel_after:
             self._convert_engine_to_printtarg()
+            if (not getattr(self, "_engine_moved_by_app", 0)
+                    and not getattr(self, "_loading_target_settings", False)):
+                self._camera_choice_off_with_the_engine()
         # Re-evaluate the left-clip row: it must hide while the engine is on and
         # reappear (with the user's restored choice) when it goes off.
         self._update_manual_lb_visibility()
@@ -10344,13 +10359,22 @@ class TabChart(QWidget):
                 # estimate counts them the way the build will.
                 _npat = self._calibration_ramp_total(int(_npat), _kw)
                 _kw["area_target_count"] = int(_npat)
+            if _kw.get("edge_frame") == "thin":
+                # the margins a thin frame for camera photos widens (a Beta,
+                # #223), as Generate builds with them
+                # (`ChartCreator._engine_kwargs`)
+                from workflow.layout_engine.chart import thin_frame_room
+                _room = thin_frame_room(r.build_kwargs())
+                if _room is not None:
+                    _kw["margins"] = _room[1]
             geom = instruments.geom_from_build_kwargs(_kw)
             self._estimated_layout = self._predict_layout_info(
                 geom, r.paper, pages_req, npat=_npat,
                 dpi=getattr(r, "dpi", None),
                 # the frame for camera photos (a Beta), only when chosen
-                **({"edge_frame": "measured"}
-                   if getattr(r, "edge_frame", "off") == "measured" else {}),
+                **({"edge_frame": r.edge_frame}
+                   if getattr(r, "edge_frame", "off") in ("measured", "greys")
+                   else {}),
                 **({"centre_cross": True}
                    if getattr(r, "centre_cross", False) is True else {}),
                 # (how an i1iO or i1iSis sheet is cut into pieces stands in
@@ -13846,10 +13870,74 @@ class TabChart(QWidget):
                         if self._manual_lb_pw is not None else False)
         return self._chromiq_force_l(instr, paper) and not suppress
 
+    def _camera_choice_is_on(self) -> bool:
+        """A frame for camera photos or the centre cross is chosen (a Beta)."""
+        panel = getattr(self, "_manual_layout_panel", None)
+        if getattr(panel, "camera_group", None) is None:
+            return False
+        return (panel.edge_frame_combo.currentData() not in (None, "off")
+                or panel.centre_cross_cb.isChecked())
+
+    def _on_camera_choice(self, *_args) -> None:
+        """A person chose a frame for camera photos or the centre cross (a
+        Beta, #223). Only the ChromIQ layout engine lays them out, so with
+        its box unticked the box is ticked, as the person would, and the log
+        says so (Basti: they work for every chart, never greyed for this)."""
+        if not self._camera_choice_is_on():
+            return
+        instr = self._manual_get("printtarg", "-i", "i1")
+        if _layout_panel_lays_out(
+                instr, self._settings.get("use_chromiq_layout_engine", False)):
+            return
+        chk = getattr(self, "_manual_engine_check", None)
+        if chk is None or not chk.isEnabled():
+            return
+        panel = self._manual_layout_panel
+        frame = panel.edge_frame_combo.currentIndex()
+        cross = panel.centre_cross_cb.isChecked()
+        chk.setChecked(True)
+        # the printtarg rows carried over keep the panel's own options; the
+        # two choices are put back in case a conversion moved them
+        if panel.edge_frame_combo.currentIndex() != frame:
+            panel.edge_frame_combo.setCurrentIndex(frame)
+        if panel.centre_cross_cb.isChecked() != cross:
+            panel.centre_cross_cb.setChecked(cross)
+        from workflow import measurement_messages as _mm
+        self._on_log_line("[INFO] " + tr(_mm._EDGE_FRAME_ENGINE_ON))
+
+    def _camera_choice_off_with_the_engine(self) -> None:
+        """The engine box was unticked by a person while a frame for camera
+        photos or the centre cross was chosen: printtarg cannot lay either
+        out, so both go to Off, and the log says so."""
+        if not self._camera_choice_is_on():
+            return
+        panel = self._manual_layout_panel
+        i = panel.edge_frame_combo.findData("off")
+        if i >= 0:
+            panel.edge_frame_combo.setCurrentIndex(i)
+        panel.centre_cross_cb.setChecked(False)
+        from workflow import measurement_messages as _mm
+        self._on_log_line("[INFO] " + tr(_mm._EDGE_FRAME_ENGINE_OFF))
+
+    def _sync_camera_group(self, instr: str) -> None:
+        """The camera group is greyed only for an instrument whose charts
+        printtarg alone lays out (the DTP strip readers): the layout engine,
+        which draws the frame and the cross, cannot lay their charts out."""
+        cam = getattr(getattr(self, "_manual_layout_panel", None),
+                      "camera_group", None)
+        if cam is None:
+            return
+        from workflow.chart_creator import ENGINE_INSTRUMENTS
+        ok = str(instr or "") in ENGINE_INSTRUMENTS
+        cam.setEnabled(ok)
+        from workflow import measurement_messages as _mm
+        cam.setToolTip("" if ok else tr(_mm._EDGE_FRAME_PRINTTARG_ONLY))
+
     def _update_manual_lb_visibility(self) -> None:
         if self._manual_instr_pw is None:
             return
         instr = self._manual_instr_pw.get_raw_value() or "i1"
+        self._sync_camera_group(instr)
         chromiq_clip = self._chromiq_clip_active_in_ui()
 
         # -L only matters for strip instruments. Even with ChromIQ-style on,
@@ -28521,7 +28609,7 @@ class TabChart(QWidget):
             _frame_n = 0
             _cross_n = 0
             _frame_fill = 0
-            _ring = edge_frame == "measured"
+            _ring = edge_frame in ("measured", "greys")
             if _ring or centre_cross:
                 # …and the centre cross (the same Beta), the same way
                 from workflow.layout_engine import edge_frame as _ef

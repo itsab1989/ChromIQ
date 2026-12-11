@@ -20,7 +20,10 @@ def edge_frame_help() -> str:
            "corners) makes the colours on one side look lighter than on the "
            "other, and the profile then learns that mistake. A frame of known "
            "white and black round the patches lets ChromIQ see how even the "
-           "light was, and whether the photo was exposed well."),
+           "light was, and whether the photo was exposed well. That check "
+           "uses patches your instrument measures, so it comes from the "
+           "measured edge patches (and from the centre cross); the thin frame "
+           "is a guide for your eye and for framing the photo."),
         tr("**Off:** no frame. The chart is built exactly as without this "
            "option."),
         tr("**Thin frame outside the patches:** black bars are printed round "
@@ -31,12 +34,17 @@ def edge_frame_help() -> str:
            "ChromIQ puts them only where the paper is free, never on labels, "
            "marks or the clip border, and on a strip chart at least 10 mm "
            "away from the ends of the strips, where your instrument starts "
-           "and stops reading. A side without room gets no bars, and the "
-           "Create Chart log says which side. Larger margins make room for "
-           "them."),
-        tr("**Measured edge patches:** the outer patches of every page become "
+           "and stops reading. You chose the frame on purpose, so where a "
+           "side has no free paper, ChromIQ makes the margin on that side "
+           "wider for the chart, and the Create Chart log says by how much; "
+           "the margins in the panel keep what you typed. Only if even that "
+           "finds no room does a side stay without bars, and the log says "
+           "which side."),
+        tr("**Measured edge patches, white and black:** the outer patches of "
+           "every page become "
            "white and black patches in turn, in fixed places, like the edge "
-           "of a ColorChecker SG, and your instrument measures them with all "
+           "of a commercial camera target, and your instrument measures them "
+           "with all "
            "the others. The white is the paper white of your patch set and the "
            "black is its black. Your own patches keep their number: the "
            "frame comes on top of them, and the chart gets another page if "
@@ -47,10 +55,30 @@ def edge_frame_help() -> str:
            "read a photo of such a chart, its log says how even the light was "
            "across the sheet and how well the photo was exposed, from the "
            "white and black patches of the frame."),
+        tr("**Measured edge patches with greys:** the same frame, in the same "
+           "places and at the same cost, with a third colour: white, black and "
+           "a middle grey in turn round the page, starting with white in the "
+           "first corner. The grey is a neutral in the middle of your "
+           "printer's range: RGB 50 50 50 (on the 0 to 100 scale of the patch "
+           "set, 128 in 8-bit values) on an RGB chart, and on a chart for "
+           "other inks halfway between the patch set's white and its black. "
+           "It is printed like every other patch, so how it comes out depends "
+           "on your printer; what counts is what your instrument measures. "
+           "A middle grey shows, better than white or "
+           "black alone, whether the photo or scan keeps neutral colours "
+           "neutral in the middle tones. The light check keeps judging "
+           "evenness from the white patches; the greys are measured with "
+           "everything else and go into the profile like your own patches. "
+           "The layout follows the border of commercial camera targets such "
+           "as the ColorChecker Digital SG, which repeats white, black and one "
+           "middle grey round its edge. It is not a copy of that target and "
+           "uses none of its reference values. ColorChecker is a trademark of "
+           "X-Rite; the targets are sold today as Calibrite ColorChecker."),
         tr("**What it costs:** a frame of measured edge patches uses patches, "
            "and on a small page that is a large share: on a 4 x 6 inch page "
-           "for the i1Pro, for example, it takes 36 of 96 places. The "
-           "ColorChecker SG spends about 31 % of its patches on its frame. "
+           "for the i1Pro, for example, it takes 36 of 96 places. Commercial "
+           "camera targets spend about a third of their patches on their "
+           "frame. "
            "The Chart layout information shows how many edge patches a chart "
            "has. A page needs at least 3 strips of 3 patches for a frame with "
            "patches of your own inside it; where the page is smaller, this "
@@ -68,9 +96,10 @@ def edge_frame_help() -> str:
            "The frame is part of the chart's layout, so it is kept by Save as "
            "Defaults, in presets and with each target."),
         tr("This is a beta option (Preferences > Beta > Frame for camera "
-           "photos). Only the layout engine of ChromIQ lays it out, so it is "
-           "offered while “Use the ChromIQ layout engine instead of printtarg” is "
-           "on."),
+           "photos). The ChromIQ layout engine lays it out, so when “Use the "
+           "ChromIQ layout engine instead of printtarg” is off, choosing a "
+           "frame ticks it for you and carries your printtarg settings over; "
+           "unticking it sets the frame back to Off."),
         tr("**Default:** off"),
     ))
 
@@ -129,9 +158,10 @@ def centre_cross_help() -> str:
            "the chart's layout, so it is kept by Save as Defaults, in presets "
            "and with each target."),
         tr("This is a beta option (Preferences > Beta > Frame for camera "
-           "photos). Only the layout engine of ChromIQ lays it out, so it is "
-           "offered while “Use the ChromIQ layout engine instead of printtarg” "
-           "is on."),
+           "photos). The ChromIQ layout engine lays it out, so when “Use the "
+           "ChromIQ layout engine instead of printtarg” is off, ticking the "
+           "cross ticks it for you and carries your printtarg settings over; "
+           "unticking it takes the cross off again."),
         tr("**Default:** off"),
     ))
 
@@ -143,14 +173,14 @@ def camera_frame_beta_help() -> str:
            "to make a profile for a camera or a scanner in Tools > Build "
            "profile with scanner or camera. It was asked for by a person who "
            "makes camera profiles from printed charts and wanted white and "
-           "black patches round the chart, as the ColorChecker SG has them, "
-           "to check that the light was even."),
+           "black patches round the chart, as commercial camera targets have "
+           "them, to check that the light was even."),
         tr("What turning this on adds, after a restart of ChromIQ, in Create "
-           "Chart, Manual, with the ChromIQ layout engine: a group “Camera "
-           "and scanner targets” with two choices. “Frame for camera photos”: "
-           "Off, a thin frame of black bars outside the patches that costs no "
-           "patches, or a frame of measured edge patches, white and black in "
-           "turn. And “Centre cross of white and black patches”, a cross of "
+           "Chart, Manual: a group “Camera and scanner targets” with two "
+           "choices, laid out by the ChromIQ layout engine. “Frame for camera "
+           "photos”: Off, a thin frame of black bars outside the patches that "
+           "costs no patches, or a frame of measured edge patches, white and "
+           "black in turn, or white, black and a middle grey in turn. And “Centre cross of white and black patches”, a cross of "
            "measured patches through the middle of every page, with or "
            "without a frame. Their (i) buttons explain each one. In the "
            "scanner and camera tool, the log then says how even the light was "
