@@ -6216,6 +6216,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         path = picked
         self._cur_shot()["path"] = use
         self._cur_shot()["source"] = picked
+        # a raw photo ChromIQ read itself is LINEAR and not white balanced:
+        # the frame's light check judges only its evenness (4.3.102)
+        self._cur_shot()["linear"] = raw_read is not None
         self._scan_field.setText(str(picked))
         _remember_dir(self._settings, self.TOOL_KEY, picked.parent)
         if not self._standard_mode():
@@ -6294,11 +6297,51 @@ class ScannerProfileDialog(_ToolDialogBase):
         box.canceled.connect(self._stop_raw_read)
         self._raw_box = box
         box.show()
-        # Beside the photo, as a converted JPEG is; a read-only folder (a
-        # camera card) falls back to the window's scratch folder. The photo is
-        # decoded once either way.
-        reader.start(picked, picked.parent, fallback_dirs=(self._convert_dir(),),
-                     **self._raw_kw)
+        # NEVER BESIDE THE PHOTO (integration of 4.3.102): the linear TIFF is
+        # up to 270 MB, and the photo's folder is the user's own (a photo
+        # library, a memory card). It goes into the chart's run's cache/ when
+        # the window reads a run's own chart, else into the window's scratch
+        # folder, and `_drop_raw_tiffs` removes it when the window closes.
+        reader.start(picked, self._raw_tiff_dir(),
+                     fallback_dirs=(self._convert_dir(),), **self._raw_kw)
+
+    def _raw_tiff_dir(self) -> Path:
+        """Where a raw photo's linear TIFF is written: the cache/ of the run
+        whose own chart is picked (`Run.raw_photos_dir`), else the window's
+        scratch folder. Never the photo's folder. A bought target (A standard
+        target I own) has no run of its own, so it takes the scratch folder:
+        the target bar's run may have nothing to do with the photo."""
+        run_dir = None if self._standard_mode() else self._chart_run_dir()
+        if run_dir is not None:
+            try:
+                from core.file_manager import Run, ensure_subdir
+                return ensure_subdir(Run.for_dir(run_dir).raw_photos_dir)
+            except OSError:
+                log.warning("cannot write the raw photo's TIFF into %s",
+                            run_dir, exc_info=True)
+        return self._convert_dir()
+
+    def _drop_raw_tiffs(self) -> None:
+        """The window closes: remove every linear TIFF it read from a raw
+        photo, with its alignment diagnostic. Nothing after the window needs
+        them: the read's .ti3 holds the values a DCP or ICC build uses, and
+        picking the photo again reads it again. The scratch folder goes with
+        the window anyway; this is for the run's cache/raw-photos/."""
+        for tiff in getattr(self, "_raw_tiffs", ()) or ():
+            from core.file_manager import cache_subdir
+            for f in (tiff, cache_subdir(tiff.parent) / f"{tiff.stem}-diag.tif"):
+                try:
+                    f.unlink(missing_ok=True)
+                except OSError:
+                    log.warning("could not remove %s", f, exc_info=True)
+            for d in (cache_subdir(tiff.parent), tiff.parent):
+                try:
+                    if d.name in ("cache", "raw-photos") and d.is_dir() \
+                            and not any(d.iterdir()):
+                        d.rmdir()
+                except OSError:
+                    pass
+        self._raw_tiffs = []
 
     def _raw_read_stage(self, route: str) -> None:
         box = getattr(self, "_raw_box", None)
@@ -6335,6 +6378,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             r.done.disconnect(self._raw_read_done)
             r.abandon()
         self._close_raw_box()
+        self._drop_raw_tiffs()
         super().done(result)
 
     def _raw_read_done(self, answer) -> None:
@@ -6373,6 +6417,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._log.appendPlainText(title)
             self._log.appendPlainText(body)
         if rr is not None:
+            if not hasattr(self, "_raw_tiffs"):
+                self._raw_tiffs = []
+            self._raw_tiffs.append(Path(rr.tiff))
             self._load_scan(picked, rr.tiff, False, rr)
             return
         version = (error.version or "").split("-")[0] or "?"
@@ -7035,7 +7082,8 @@ class ScannerProfileDialog(_ToolDialogBase):
                           for n, rgb in zip(names, data.rgb)}
             from workflow.scan_read_check import (frame_evenness,
                                                   frame_evenness_lines)
-            got = frame_evenness(on_page, positions, device, cross_on_page)
+            got = frame_evenness(on_page, positions, device, cross_on_page,
+                                 linear=self._job_is_linear(job))
             if got is None:
                 return
             for line in frame_evenness_lines(got, page):
@@ -7044,6 +7092,20 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._log.ensureCursorVisible()
         except Exception:  # noqa: BLE001 - a light check never blocks a read
             log.debug("light check from the frame failed", exc_info=True)
+
+    def _job_is_linear(self, job: dict) -> bool:
+        """Was this read's photo a raw photo ChromIQ read itself (linear,
+        camera-native, not white balanced)? The job's own shot when it
+        names one, else any shot of its page."""
+        try:
+            shots = [s for s in self._page_shots(int(job.get("page", 1)) - 1)
+                     if s.get("path")]
+            k = job.get("shot")
+            if k is not None and 0 < int(k) <= len(shots):
+                shots = [shots[int(k) - 1]]
+            return any(bool(s.get("linear")) for s in shots)
+        except (AttributeError, TypeError, ValueError):
+            return False
 
     def _scan_device_values(self, params):
         """The scan's own device values for this page, or ``None``.

@@ -11237,6 +11237,37 @@ _SCAN_LIGHT_GREY_OFF = (
     "the photo is off: check the exposure, and convert the photo with the "
     "converter's neutral, standard tone curve, without a picture style or "
     "extra contrast, then try again.")
+#: A raw photo ChromIQ read itself (the DCP camera profiles Beta) is linear,
+#: in the camera's own colours and not white balanced: only the evenness is
+#: judged, in percent of the whites' average (4.3.102, where the two Betas
+#: meet; `scan_read_check.LINEAR_EVEN_WITHIN_PCT`).
+_SCAN_LIGHT_LINEAR = (
+    "This is a raw photo that ChromIQ read itself: its values are linear, in "
+    "the camera's own colours and not white balanced, so its whites lean "
+    "green and a middle grey reads far below 128. Only how even the light "
+    "was is judged here, as a share of the whites' average. The exposure, "
+    "the white balance and the middle grey are not judged, because their "
+    "limits are meant for a converted photo.")
+_SCAN_LIGHT_EVEN_LINEAR = (
+    "The light was even across the sheet: every white patch is within 3 % "
+    "of their average.")
+_SCAN_LIGHT_UNEVEN_LINEAR = (
+    "The light was uneven across the sheet: some white patches are more "
+    "than 3 % away from their average, and the {side} side was "
+    "brighter. Colours on the brighter side come out lighter than they are, "
+    "and the profile learns that. Move the light or the sheet, or add a "
+    "second light, and photograph the sheet again.")
+_SCAN_LIGHT_UNEVEN_SPOTS_LINEAR = (
+    "The light was uneven across the sheet: some white patches are more "
+    "than 3 % away from their average, though no one side was brighter than "
+    "the other (brighter or darker spots, or corners). Colours there come "
+    "out lighter or darker than they are, and the profile learns that. Move "
+    "the light or the sheet, or add a second light, and photograph the "
+    "sheet again.")
+_SCAN_LIGHT_CENTRE_SAME_LINEAR = (
+    "The middle and the edge of the sheet got the same light: the white "
+    "patches of the centre cross ({centre} on average) and of the frame "
+    "({edge}) are within 3 % of each other.")
 M_SCAN_LIGHT_PARTS = _m(
     "M-SCAN-LIGHT-PARTS",
     "Light across the sheet, from the frame for camera photos (beta): the "
@@ -11248,7 +11279,10 @@ M_SCAN_LIGHT_PARTS = _m(
                _SCAN_LIGHT_DARK, _SCAN_LIGHT_GLARE, _SCAN_LIGHT_CENTRE_SAME,
                _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER,
                _SCAN_LIGHT_NEUTRAL, _SCAN_LIGHT_CAST,
-               _SCAN_LIGHT_GREY_FINE, _SCAN_LIGHT_GREY_OFF)),
+               _SCAN_LIGHT_GREY_FINE, _SCAN_LIGHT_GREY_OFF,
+               _SCAN_LIGHT_LINEAR, _SCAN_LIGHT_EVEN_LINEAR,
+               _SCAN_LIGHT_UNEVEN_LINEAR, _SCAN_LIGHT_UNEVEN_SPOTS_LINEAR,
+               _SCAN_LIGHT_CENTRE_SAME_LINEAR)),
     approved=False)
 M_I1IO_SHEET_CHECK_PARTS = _m(
     "M-I1IO-SHEET-CHECK-PARTS",

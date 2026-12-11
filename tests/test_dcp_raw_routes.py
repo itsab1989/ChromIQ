@@ -528,7 +528,7 @@ def test_beta_on_a_picked_raw_photo_is_read_and_names_the_camera(tmp_path):
     dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
     try:
         _read(dlg, dng)
-        assert dlg._cur_shot()["path"] == tmp_path / "IMG_1-linear.tif"
+        assert dlg._cur_shot()["path"] == dlg._convert_dir() / "IMG_1-linear.tif"  # never beside the photo (4.3.102)
         assert dlg._cur_shot()["source"] == dng
         assert dlg._dcp_camera.text() == "Canon EOS 5D"
         log = dlg._log.toPlainText()
@@ -551,7 +551,7 @@ def test_a_raw_photo_feeds_the_plain_icc_profile_and_the_type_info_says_matrix_o
         assert dlg._dcp_format.currentData() == dp.FORMAT_ICC and not dlg._dcp_wanted()
         assert T.raw_ptype_note() not in dlg._ptype_tip.live_note()
         _read(dlg, dng)
-        assert dlg._cur_shot()["path"] == tmp_path / "IMG_1-linear.tif"
+        assert dlg._cur_shot()["path"] == dlg._convert_dir() / "IMG_1-linear.tif"  # never beside the photo (4.3.102)
         note = dlg._ptype_tip.live_note()
         assert note.startswith(T.raw_ptype_note())
         assert "Matrix only" in note and "linear" in note

@@ -601,6 +601,14 @@ BALANCE_WITHIN = 3.0
 #: about 45 to 50, so the advice never asks for a linear one.
 GREY_TARGET = 128.0
 GREY_WITHIN = 20.0
+#: A RAW PHOTO CHROMIQ READ ITSELF (the DCP camera profiles Beta) is LINEAR,
+#: in the camera's own colours and NOT white balanced: its whites lean green
+#: and a middle grey reads about 45. The limits above are for a gamma-encoded,
+#: white-balanced photo, so for such a photo only the evenness is judged, as a
+#: share of the whites' average: within 3 % of it. 3 levels at the ideal
+#: white of 235 in an sRGB-encoded photo are 2.9 % of the light, so this is
+#: the same limit, measured on linear values (4.3.102 integration).
+LINEAR_EVEN_WITHIN_PCT = 3.0
 
 
 @dataclass(frozen=True)
@@ -633,10 +641,15 @@ class FrameEvenness:
     #: read and their average level (8-bit); 0 and None without greys
     greys: int = 0
     grey_mean: "float | None" = None
+    #: the photo was a raw photo read linear (DCP Beta): evenness was judged
+    #: in percent of the whites' average, and exposure, white balance and
+    #: middle grey were not judged at all
+    linear: bool = False
 
 
 def frame_evenness(frame_patches, positions, device,
-                   cross_patches=()) -> "FrameEvenness | None":
+                   cross_patches=(), linear: bool = False
+                   ) -> "FrameEvenness | None":
     """How even the light was, and how the whites were exposed, from the
     measured edge patches of one page, and with a centre cross how the
     middle of the sheet compares with its edge.
@@ -647,7 +660,12 @@ def frame_evenness(frame_patches, positions, device,
     centres on the sheet. *device*: ``{loc: (R, G, B)}``, 0-100, what the
     scan read. The frame's whites are judged when at least four were read;
     otherwise the cross's (a chart with the cross alone). None when neither
-    has four."""
+    has four.
+
+    *linear*: the photo is a raw photo read linear and not white balanced
+    (see :data:`LINEAR_EVEN_WITHIN_PCT`): the spread and the sides are
+    judged in percent of the whites' average, and ``exposure`` is
+    ``"linear"`` (not judged)."""
     frame_patches = list(frame_patches or ())
     cross_patches = list(cross_patches or ())
 
@@ -694,13 +712,21 @@ def frame_evenness(frame_patches, positions, device,
     grey_mean = sum(_greys) / len(_greys) if _greys else None
     vals = [v for _xy, v in whites]
     mean = sum(vals) / len(vals)
-    worst = max(abs(v - mean) for v in vals)
+    # what is judged: the 8-bit values, or for a linear photo the same
+    # values in percent of their average (a relative spread)
+    judged = whites
+    if linear:
+        judged = [(xy, 100.0 * v / mean if mean > 0 else 0.0)
+                  for xy, v in whites]
+    jvals = [v for _xy, v in judged]
+    jmean = sum(jvals) / len(jvals)
+    worst = max(abs(v - jmean) for v in jvals)
     xs = [xy[0] for xy, _v in whites]
     ys = [xy[1] for xy, _v in whites]
     cx, cy = (min(xs) + max(xs)) / 2.0, (min(ys) + max(ys)) / 2.0
 
     def side_mean(sel):
-        got = [v for xy, v in whites if sel(xy)]
+        got = [v for xy, v in judged if sel(xy)]
         return sum(got) / len(got) if got else None
 
     sides = {"left": side_mean(lambda xy: xy[0] < cx),
@@ -719,13 +745,15 @@ def frame_evenness(frame_patches, positions, device,
             continue
         if m - o > gap:
             best, gap = side, m - o
-    exposure = ("bright" if max(vals) > WHITE_HIGH
+    exposure = ("linear" if linear
+                else "bright" if max(vals) > WHITE_HIGH
                 else "dark" if mean < WHITE_LOW else "fine")
+    limit = LINEAR_EVEN_WITHIN_PCT if linear else EVEN_WITHIN
     return FrameEvenness(
         len(whites), min(vals), max(vals), mean, worst, best, len(blacks),
         min(blacks) if blacks else None, max(blacks) if blacks else None,
-        worst <= EVEN_WITHIN, exposure, source, centre_mean, edge_mean,
-        white_rgb, len(_greys), grey_mean)
+        worst <= limit, exposure, source, centre_mean, edge_mean,
+        white_rgb, len(_greys), grey_mean, linear)
 
 
 def white_cast(rgb) -> str:
@@ -757,10 +785,19 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
         out.append(tr(_mm._SCAN_LIGHT_BLACKS).format(
             n=result.blacks, low=r(result.black_low),
             high=r(result.black_high)))
-    out.append(tr(_mm._SCAN_LIGHT_EVEN) if result.even
-               else tr(_mm._SCAN_LIGHT_UNEVEN).format(side=side) if side
-               else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS))
-    if result.exposure == "bright":
+    if result.linear:
+        # A RAW PHOTO READ LINEAR: evenness only, in percent (4.3.102)
+        out.append(tr(_mm._SCAN_LIGHT_LINEAR))
+        out.append(tr(_mm._SCAN_LIGHT_EVEN_LINEAR) if result.even
+                   else tr(_mm._SCAN_LIGHT_UNEVEN_LINEAR).format(side=side)
+                   if side else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS_LINEAR))
+    else:
+        out.append(tr(_mm._SCAN_LIGHT_EVEN) if result.even
+                   else tr(_mm._SCAN_LIGHT_UNEVEN).format(side=side) if side
+                   else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS))
+    if result.linear:
+        pass                    # exposure, white balance, grey: not judged
+    elif result.exposure == "bright":
         out.append(tr(_mm._SCAN_LIGHT_BRIGHT).format(
             high=r(result.white_high)))
     elif result.exposure == "dark":
@@ -768,7 +805,7 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
     else:
         out.append(tr(_mm._SCAN_LIGHT_EXPOSED).format(
             mean=r(result.white_mean)))
-    if result.white_rgb is not None:
+    if result.white_rgb is not None and not result.linear:
         # THE WHITE BALANCE (proposed limit, BALANCE_WITHIN)
         kw = {"red": r(result.white_rgb[0]), "green": r(result.white_rgb[1]),
               "blue": r(result.white_rgb[2])}
@@ -779,7 +816,8 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
         out.append(tr(_mm._SCAN_LIGHT_NEUTRAL).format(**kw) if not cast
                    else tr(_mm._SCAN_LIGHT_CAST).format(
                        colour=names[cast], **kw))
-    if result.greys >= 2 and result.grey_mean is not None:
+    if result.greys >= 2 and result.grey_mean is not None \
+            and not result.linear:
         # THE MIDDLE GREY (proposed limit, GREY_TARGET +- GREY_WITHIN)
         kw = {"mean": r(result.grey_mean)}
         out.append(tr(_mm._SCAN_LIGHT_GREY_FINE).format(**kw)
@@ -790,8 +828,16 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
         # limit as the frame's own spread, 3 in 8-bit values
         diff = result.centre_mean - result.edge_mean
         kw = {"centre": r(result.centre_mean), "edge": r(result.edge_mean)}
-        out.append(tr(_mm._SCAN_LIGHT_CENTRE_SAME).format(**kw)
-                   if abs(diff) <= EVEN_WITHIN else
+        if result.linear:
+            # in percent of the edge's light (a linear raw photo)
+            diff = (100.0 * diff / result.edge_mean
+                    if result.edge_mean > 0 else 0.0)
+        same = (abs(diff) <= (LINEAR_EVEN_WITHIN_PCT if result.linear
+                              else EVEN_WITHIN))
+        out.append(tr(_mm._SCAN_LIGHT_CENTRE_SAME_LINEAR
+                      if result.linear else
+                      _mm._SCAN_LIGHT_CENTRE_SAME).format(**kw)
+                   if same else
                    tr(_mm._SCAN_LIGHT_CENTRE_BRIGHTER).format(**kw)
                    if diff > 0 else
                    tr(_mm._SCAN_LIGHT_CENTRE_DARKER).format(**kw))

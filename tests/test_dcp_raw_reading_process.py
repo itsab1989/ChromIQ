@@ -114,7 +114,7 @@ def test_chromiq_itself_never_loads_libraw_while_reading(tmp_path, monkeypatch):
         assert dlg._raw_reading(), "the window goes on while the photo is read"
         assert dlg._raw_box is not None and dlg._raw_box.isVisible()
         assert _wait_for(lambda: not dlg._raw_reading())
-        assert dlg._cur_shot()["path"] == tmp_path / "IMG_1-linear.tif"
+        assert dlg._cur_shot()["path"] == dlg._convert_dir() / "IMG_1-linear.tif"  # never beside the photo (4.3.102)
         assert dlg._raw_box is None
     finally:
         dlg.deleteLater()
@@ -131,7 +131,7 @@ def test_a_user_libraw_that_crashes_on_a_real_photo_leaves_chromiq_alive(tmp_pat
         assert M.M_SCAN_RAW_LIBRARY_SKIPPED.render(path="", problem="")[0] in log
         assert "it crashed the reading process" in log
         assert "Raw photo read: IMG_7.dng" in log
-        assert dlg._cur_shot()["path"] == tmp_path / "IMG_7-linear.tif"
+        assert dlg._cur_shot()["path"] == dlg._convert_dir() / "IMG_7-linear.tif"  # never beside the photo (4.3.102)
         assert dlg._raw_reader.crashes == [("user-libraw", "it crashed the reading process")]
     finally:
         dlg.deleteLater()
@@ -152,7 +152,7 @@ def test_a_hanging_converter_is_ended_said_and_the_next_route_reads(tmp_path, mo
         assert title in log and "Adobe DNG Converter stopped working" in log
         assert "did not finish in time" in log
         assert "Raw photo read: IMG_8.dng" in log
-        assert dlg._cur_shot()["path"] == tmp_path / "IMG_8-linear.tif"
+        assert dlg._cur_shot()["path"] == dlg._convert_dir() / "IMG_8-linear.tif"  # never beside the photo (4.3.102)
         assert _wait_for(lambda: not _alive(int(pid.read_text(encoding="utf-8"))), 10), \
             "the time limit ends DNG Converter too"
     finally:
@@ -328,15 +328,17 @@ def test_a_process_that_ends_before_any_route_names_no_reader(tmp_path, monkeypa
 def test_a_stop_after_the_tiff_was_written_leaves_no_tiff(tmp_path, monkeypatch):
     _stand_in(tmp_path, monkeypatch, "run_real()\ntime.sleep(30)\n")
     dng = _dng(tmp_path, "IMG_14.dng")
-    (tmp_path / "IMG_14-linear.part.tif").write_bytes(b"half")   # an earlier kill
     dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    out = dlg._convert_dir()          # the TIFF is never written beside the photo
+    (out / "IMG_14-linear.part.tif").write_bytes(b"half")   # an earlier kill
     try:
         dlg._use_scan(str(dng))
-        assert _wait_for(lambda: (tmp_path / "IMG_14-linear.tif").exists())
+        assert _wait_for(lambda: (out / "IMG_14-linear.tif").exists())
         dlg._stop_raw_read()
         assert _wait_for(lambda: not dlg._raw_reading(), 15)
+        assert not (out / "IMG_14-linear.tif").exists()
+        assert not (out / "IMG_14-linear.part.tif").exists()
         assert not (tmp_path / "IMG_14-linear.tif").exists()
-        assert not (tmp_path / "IMG_14-linear.part.tif").exists()
         assert "was stopped. Nothing was loaded." in dlg._log.toPlainText()
     finally:
         dlg.deleteLater()
