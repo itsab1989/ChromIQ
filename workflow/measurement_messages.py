@@ -8163,9 +8163,9 @@ M_SCAN_DCP_SAVED = _m(
     "M-SCAN-DCP-SAVED",
     "DCP camera profile saved: {path}",
     "Camera model name: “{camera}”. Light on the target: {light}. On the "
-    "patches of this chart its colours are on average {mean} ΔE from the "
-    "measured ones, and at most {max} ΔE. How to install it is explained in "
-    "the ⓘ next to “Profile format”.",
+    "patches of this chart that are not clipped, its colours are on average "
+    "{mean} ΔE*ab (1976) from the measured ones, and at most {max}. How to "
+    "install it is explained in the ⓘ next to “Profile format”.",
     approved=False)
 
 M_SCAN_DCP_NO_CAMERA = _m(
@@ -8190,9 +8190,9 @@ M_SCAN_DCP_TOO_FEW_PATCHES = _m(
     "M-SCAN-DCP-TOO-FEW-PATCHES",
     "No DCP camera profile was written",
     "Fewer than nine patches of this chart can be used: the others are clipped "
-    "(too bright for the photo) or have no colour value at all. Take the photo "
-    "again a little darker, or check the placement of the grid, and build "
-    "again. The ICC profile was built as usual.",
+    "(too bright for the photo) or have no colour value at all (black). Check "
+    "the exposure of the photo and the placement of the grid, and build again. "
+    "The ICC profile was built as usual.",
     approved=False)
 
 M_SCAN_DCP_FAILED = _m(

@@ -65,7 +65,7 @@ LIGHTS: "dict[str, tuple[int, tuple[float, float]]]" = {
     "D50": (23, (0.34567, 0.35850)),
     "D55": (20, (0.33242, 0.34743)),
     "D65": (21, (0.31271, 0.32902)),
-    "A": (17, (0.44757, 0.40745)),
+    "A": (17, (0.44757, 0.40745)),      # 2856 K
 }
 LIGHT_DEFAULT = "D55"
 
@@ -169,8 +169,13 @@ def read_ti3(path: Path) -> "tuple[list[str], np.ndarray, np.ndarray]":
     for r in rows:
         if len(r) < len(fields):
             continue
+        try:
+            vals.append([float(r[i]) for i in idx])
+        except ValueError:
+            continue
         ids.append(r[sid] if sid is not None else str(len(ids) + 1))
-        vals.append([float(r[i]) for i in idx])
+    if not vals:
+        raise DcpError("no-camera-data", str(path))
     v = np.array(vals, float) / 100.0
     return ids, v[:, :3], v[:, 3:]
 
@@ -272,7 +277,7 @@ def dcp_bytes(fit_: DcpFit, camera_model: str, profile_name: str,
               copyright_: str = "") -> bytes:
     """The DCP file for ``fit_``."""
     entries: list[tuple[int, int, int, bytes]] = []
-    t, raw = _text(camera_model)
+    raw = camera_model.encode("ascii", "replace") + b"\0"
     entries.append((TAG_UNIQUE_CAMERA_MODEL, _ASCII, len(raw), raw))
     entries.append((TAG_COLOR_MATRIX_1, _SRATIONAL, 9, _srational(fit_.color_matrix)))
     entries.append((TAG_CALIBRATION_ILLUMINANT_1, _SHORT, 1,
@@ -306,8 +311,12 @@ def write_dcp(path: Path, fit_: DcpFit, camera_model: str, profile_name: str,
               copyright_: str = "") -> Path:
     path = Path(path)
     tmp = path.with_name(path.name + ".part")
-    tmp.write_bytes(dcp_bytes(fit_, camera_model, profile_name, copyright_))
-    tmp.replace(path)
+    try:
+        tmp.write_bytes(dcp_bytes(fit_, camera_model, profile_name, copyright_))
+        tmp.replace(path)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
     return path
 
 
@@ -344,6 +353,10 @@ def build_from_ti3(ti3: Path, dcp: Path, camera_model: str, profile_name: str,
     """Read ``ti3``, fit, write ``dcp``. Raises DcpError or OSError."""
     if not camera_model.strip():
         raise DcpError("no-camera")
+    if not camera_model.strip().isascii():
+        # UniqueCameraModel is an ASCII tag, and no camera Adobe knows has
+        # another letter in its name.
+        raise DcpError("camera-not-ascii")
     _ids, rgb, xyz = read_ti3(ti3)
     try:
         f = fit(rgb, xyz, light)

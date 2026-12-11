@@ -35,11 +35,12 @@ def beta_switch_help() -> "tuple[str, str]":
            "photos, for example daylight and tungsten), which is what lets a DCP "
            "follow a change of light most closely."),
         tr("How it was checked: the files were read back by ExifTool and by "
-           "DCamProf, a free camera profiling program, and a test photo made from "
-           "a known camera's colours gave that camera's colours back. The ChromIQ "
-           "team has not tried it in Lightroom or Camera Raw yet, so check your "
-           "first profile on a photo you know before you rely on it, and tell us "
-           "on GitHub how it went."),
+           "DCamProf, a free camera profiling program, a test image made from a "
+           "known camera's colours gave that camera's colours back, and Adobe "
+           "Camera Raw listed the profile and used it on a raw photo from the "
+           "camera it names. It has not yet been tried on a chart photographed "
+           "by a user, so check your first profile on a photo you know before "
+           "you rely on it, and tell us on GitHub how it went."),
         tr("With this off (the default) the window looks and works exactly as "
            "before and no DCP file is written. The change takes effect the next "
            "time the scanner and camera window is opened."),
@@ -82,9 +83,9 @@ def format_help() -> "tuple[str, str]":
            "dcraw -v -r 1 1 1 1 -o 0 -H 0 -T -6 -W -g 1 1 yourphoto. Such a TIFF "
            "looks dark and green, and that is right.\n"
            "• Load that TIFF in this window as the scan."),
-        tr("ChromIQ checks the grey patches of the chart. If the photo is not "
-           "linear, it writes no DCP and says why in the log. The ICC profile is "
-           "built as always."),
+        tr("When the chart has grey patches from dark to light, as almost every "
+           "chart has, ChromIQ checks them. If the photo is not linear, it writes "
+           "no DCP and says why in the log. The ICC profile is built as always."),
         tr("Installing the DCP:\n"
            "• Lightroom and Camera Raw: quit them, copy the .dcp file into the "
            "CameraProfiles folder (on a Mac: ~/Library/Application Support/Adobe/"
@@ -127,7 +128,7 @@ def light_choices() -> "list[tuple[str, str]]":
     return [("D50", tr("Daylight D50 (5000 K)")),
             ("D55", tr("Daylight D55 (5500 K)")),
             ("D65", tr("Daylight D65 (6500 K)")),
-            ("A", tr("Tungsten, standard light A (2850 K)"))]
+            ("A", tr("Tungsten, standard light A (2856 K)"))]
 
 
 def light_name(key: str) -> str:
@@ -144,7 +145,7 @@ def light_help() -> "tuple[str, str]":
            "D65 (6500 K) an overcast sky or shade, D50 (5000 K) a 5000 K "
            "viewing booth.\n"
            "• Tungsten, standard light A: ordinary incandescent and halogen "
-           "lamps, about 2850 K."),
+           "lamps, about 2856 K."),
         tr("Pick the one closest to your light. With the photo's own (As Shot) "
            "white balance, the colours the profile gives do not depend on this "
            "choice. The white balance temperature shown, and the colours you get "
@@ -153,3 +154,13 @@ def light_help() -> "tuple[str, str]":
            "(two photos, for example daylight and tungsten), which follow a "
            "change of light more closely, are not made yet."),
     ))
+
+
+def failure_reason(code: str) -> str:
+    """The reason M-SCAN-DCP-FAILED names, in words (never the internal code)."""
+    if code == "no-camera-data":
+        return tr("this read holds no camera values with measured colours")
+    if code == "camera-not-ascii":
+        return tr("the camera model name may only use the letters A to Z, "
+                  "digits, spaces and punctuation, as camera names do")
+    return tr("the colours of the patches gave no usable colour matrix")

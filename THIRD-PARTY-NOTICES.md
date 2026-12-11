@@ -358,6 +358,18 @@ the installed ArgyllCMS.
 
 ---
 
+## DNG technology — `workflow/dcp_profile.py`
+
+This product includes DNG technology under license by Adobe.
+
+The DCP camera profiles Beta writes DCP files, whose tags are defined in
+Adobe's Digital Negative (DNG) Specification. Adobe licenses its patents on
+the specification royalty-free to any product that reads or writes files
+compliant with it, on the condition that the notice above is shown. ChromIQ
+contains no code from Adobe's DNG SDK.
+
+---
+
 ## ChromIQ's own
 
 Listed so the sweep is exhaustive:

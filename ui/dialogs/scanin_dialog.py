@@ -3726,11 +3726,19 @@ class ScannerProfileDialog(_ToolDialogBase):
                    "too-few-patches": M.M_SCAN_DCP_TOO_FEW_PATCHES,
                    }.get(exc.code)
             title, body = (msg.render() if msg is not None else
-                           M.M_SCAN_DCP_FAILED.render(reason=str(exc)))
+                           M.M_SCAN_DCP_FAILED.render(
+                               reason=dcp_texts.failure_reason(exc.code)))
             log.info("DCP not written for %s: %s", icc, exc)
         except OSError as exc:
-            title, body = M.M_SCAN_DCP_FAILED.render(reason=str(exc))
+            title, body = M.M_SCAN_DCP_FAILED.render(
+                reason=exc.strerror or str(exc))
             log.warning("DCP not written for %s: %s", icc, exc)
+        except Exception as exc:  # noqa: BLE001
+            # The ICC is built and its window must still finish: a DCP
+            # problem never takes the ICC path down (review finding 2).
+            title, body = M.M_SCAN_DCP_FAILED.render(
+                reason=dcp_texts.failure_reason("fit-failed"))
+            log.exception("DCP not written for %s: %s", icc, exc)
         else:
             title, body = M.M_SCAN_DCP_SAVED.render(
                 path=str(dcp), camera=vals["camera"],
@@ -4302,6 +4310,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         stem = self._custom_profile_stem() or default_stem or ti3.stem
         folder = ti3.parent
         doomed = [folder / (stem + ext) for ext in (".icc", ".icm")]
+        if getattr(self, "_dcp_box", None) is not None:
+            # DCP Beta on: a DCP of the profile being replaced goes with it,
+            # so a stale one never sits beside the new ICC (review finding 1).
+            doomed.append(folder / (stem + ".dcp"))
         named_ti3 = folder / (stem + ".ti3")
         if named_ti3.resolve() != ti3.resolve():
             doomed.append(named_ti3)

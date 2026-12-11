@@ -7950,12 +7950,12 @@ DCP camera profile" in Tools ▸ Build profile with scanner or camera: after the
 profile is built, a matrix DCP for one light is worked out from the same `.ti3`
 (`workflow/dcp_profile.py`) and written beside the `.icc` with the same stem. The
 ICC is built as always in every case below. `{mean}` and `{max}` are the CIELAB
-ΔE (1976) of the DCP's matrix on the chart's patches, to two decimals. Two log
-lines each.*
+ΔE (1976) of the DCP's matrix on the chart's unclipped patches, to two decimals.
+A DCP of the profile being replaced is archived with it. Two log lines each.*
 
 > **DCP camera profile saved: {path}**
 >
-> Camera model name: “{camera}”. Light on the target: {light}. On the patches of this chart its colours are on average {mean} ΔE from the measured ones, and at most {max} ΔE. How to install it is explained in the ⓘ next to “Profile format”.
+> Camera model name: “{camera}”. Light on the target: {light}. On the patches of this chart that are not clipped, its colours are on average {mean} ΔE*ab (1976) from the measured ones, and at most {max}. How to install it is explained in the ⓘ next to “Profile format”.
 
 ### M-SCAN-DCP-NO-CAMERA · PROPOSED · the Camera model name is empty, the scanner window's log
 
@@ -7984,12 +7984,14 @@ scale or more (clipped) or at 0.*
 
 > **No DCP camera profile was written**
 >
-> Fewer than nine patches of this chart can be used: the others are clipped (too bright for the photo) or have no colour value at all. Take the photo again a little darker, or check the placement of the grid, and build again. The ICC profile was built as usual.
+> Fewer than nine patches of this chart can be used: the others are clipped (too bright for the photo) or have no colour value at all (black). Check the exposure of the photo and the placement of the grid, and build again. The ICC profile was built as usual.
 
 ### M-SCAN-DCP-FAILED · PROPOSED · any other reason, the scanner window's log
 
-*New 2026-12-11, #223. `{reason}` is the technical reason (a file that could not
-be written, a read without camera values, a fit with no neutral).*
+*New 2026-12-11, #223. `{reason}` is the system's own words when the file
+could not be written, otherwise one of three translated reasons: the read holds no
+camera values, the camera model name has letters outside A to Z, or the patches
+gave no usable matrix.*
 
 > **No DCP camera profile was written**
 >

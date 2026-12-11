@@ -317,3 +317,119 @@ def test_the_info_windows_say_what_they_must():
         assert word in fmt, word
     assert "UniqueCameraModel" in dcp_texts.camera_help()[1]
     assert "As Shot" in dcp_texts.light_help()[1]
+
+
+# ------------------------------------------------------------------ review round
+
+def test_the_color_matrix_takes_the_light_to_the_neutral():
+    """Independent of how the test photo was made: CM . white(light) is the
+    camera's neutral, the DNG definition of the ColorMatrix."""
+    for light in ("D55", "A"):
+        rgb, xyz = _camera(light)
+        f = dp.fit(rgb, xyz, light)
+        got = f.color_matrix @ dp.xy_to_xyz(dp.LIGHTS[light][1])
+        assert np.allclose(got / got.max(), f.neutral, atol=1e-9)
+
+
+def test_a_real_scanin_read_with_stdev_fields():
+    """The .ti3 ArgyllCMS scanin wrote from a synthetic linear 16-bit TIFF of a
+    ColorChecker 24 (camera values from the 5D matrix under D65)."""
+    ids, rgb, xyz = dp.read_ti3(ROOT / "tests" / "data" /
+                                "dcp_cc24_canon5d_d65_scanin.ti3")
+    assert len(ids) == 24 and ids[0] == "A01"
+    f = dp.fit(rgb, xyz, "D65")
+    want = CM_5D / (CM_5D @ dp.D50).max()
+    assert np.abs(f.color_matrix - want).max() < 2e-3
+    assert f.mean_de < 0.1
+
+
+def test_an_independent_parser_reads_every_tag(tmp_path):
+    import shutil
+    import subprocess
+    exiftool = shutil.which("exiftool")
+    if exiftool is None:
+        pytest.skip("exiftool is not installed")
+    ti3 = _write_ti3(tmp_path / "cc.ti3", *_camera("D50"))
+    f = dp.build_from_ti3(ti3, tmp_path / "cc.dcp", "Canon EOS 5D", "Mine", "D50")
+    out = subprocess.run([exiftool, "-j", "-n", str(tmp_path / "cc.dcp")],
+                         capture_output=True, text=True, timeout=60)
+    got = json.loads(out.stdout)[0]
+    assert got["FileType"] == "DCP"
+    assert got["UniqueCameraModel"] == "Canon EOS 5D"
+    assert got["ProfileName"] == "Mine"
+    assert got["CalibrationIlluminant1"] == 23
+    cm = np.array([float(v) for v in str(got["ColorMatrix1"]).split()]).reshape(3, 3)
+    fm = np.array([float(v) for v in str(got["ForwardMatrix1"]).split()]).reshape(3, 3)
+    assert np.abs(cm - f.color_matrix).max() <= 1e-4
+    assert np.abs(fm - f.forward_matrix).max() <= 1e-4
+
+
+def test_a_chart_without_greys_is_written_unchecked():
+    rgb, xyz = _camera("D65")
+    keep = [i for i in range(24) if i < 18]          # no grey row
+    f = dp.fit(rgb[keep], xyz[keep], "D65")
+    assert f.slope is None and f.greys_used == 0
+
+
+def test_a_malformed_read_is_refused_in_words(tmp_path):
+    bad = tmp_path / "bad.ti3"
+    bad.write_text("CTI3\nBEGIN_DATA_FORMAT\nSAMPLE_ID XYZ_X XYZ_Y XYZ_Z RGB_R "
+                   "RGB_G RGB_B\nEND_DATA_FORMAT\nBEGIN_DATA\nA1 1 2\nEND_DATA\n")
+    with pytest.raises(dp.DcpError) as e:
+        dp.read_ti3(bad)
+    assert e.value.code == "no-camera-data"
+
+
+def test_a_failed_write_leaves_no_part_file(tmp_path):
+    rgb, xyz = _camera()
+    f = dp.fit(rgb, xyz, "D65")
+    target = tmp_path / "ro"
+    target.mkdir()
+    target.chmod(0o500)
+    try:
+        with pytest.raises(OSError):
+            dp.write_dcp(target / "x.dcp", f, "Cam", "x")
+        assert not list(target.iterdir())
+    finally:
+        target.chmod(0o700)
+
+
+@pytest.mark.parametrize("case", ["bad-ti3", "no-folder", "not-ascii", "no-camera"])
+def test_the_window_reports_every_failure_and_still_finishes(_app, tmp_path, case):
+    from workflow import measurement_messages as M
+    camera = {"not-ascii": "Kämera", "no-camera": ""}.get(case, "Canon EOS 5D")
+    s = _FakeSettings(tmp_path, dcp_profiles_beta=True, scanner_dcp={
+        "format": dp.FORMAT_ICC_DCP, "camera": camera, "light": "D65"})
+    dlg = _dialog(s)
+    try:
+        ti3 = _write_ti3(tmp_path / "scan.ti3", *_camera())
+        if case == "bad-ti3":
+            ti3.write_text("CTI3\nBEGIN_DATA\nEND_DATA\n")
+        icc = (tmp_path / "missing" / "scan.icc" if case == "no-folder"
+               else tmp_path / "scan.icc")
+        dlg._write_dcp(ti3, icc, "")                 # must not raise
+        log_text = dlg._log.toPlainText()
+        title = (M.M_SCAN_DCP_NO_CAMERA if case == "no-camera"
+                 else M.M_SCAN_DCP_FAILED).render(reason="x")[0]
+        assert title in log_text
+        assert ": no-" not in log_text and "fit-failed" not in log_text
+        assert not list(tmp_path.rglob("*.dcp*"))
+    finally:
+        dlg.deleteLater()
+
+
+def test_a_replaced_dcp_is_archived_only_with_the_beta_on(_app, tmp_path):
+    for on in (False, True):
+        folder = tmp_path / ("on" if on else "off")
+        folder.mkdir()
+        (folder / "scan.icc").write_bytes(b"x" * 2000)
+        (folder / "scan.dcp").write_bytes(b"old dcp")
+        s = _FakeSettings(folder, dcp_profiles_beta=on)
+        dlg = _dialog(s)
+        try:
+            dest = dlg._archive_previous_profile(folder / "scan.ti3", "scan")
+            assert dest is not None and (dest / "scan.icc").exists()
+            assert (dest / "scan.dcp").exists() is on
+            assert (folder / "scan.dcp").exists() is (not on)
+        finally:
+            dlg.deleteLater()
