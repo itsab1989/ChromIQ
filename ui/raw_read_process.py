@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import shutil
+import signal
 import tempfile
 from pathlib import Path
 
@@ -78,6 +80,7 @@ class RawReadProcess(QObject):
         self._skip = {}
         self.crashes = []
         self._stopping = False
+        self._timed_out = False
         self._launch()
 
     def stop(self) -> None:
@@ -107,11 +110,13 @@ class RawReadProcess(QObject):
         self._grace.stop()
         proc.finished.disconnect(self._on_finished)
         proc.errorOccurred.disconnect(self._on_error)
-        if not proc.waitForFinished(STOP_GRACE_MS):
-            proc.kill()
-            proc.waitForFinished(1000)
+        # No waiting on the GUI thread: the process and what it started are
+        # killed at once (a decode cannot see the stop file anyway).
+        _kill_with_children(proc)
+        proc.waitForFinished(500)
         self._proc = None
         proc.deleteLater()
+        self._remove_partials(None)
         work, self._work = self._work, None
         if work is not None:
             shutil.rmtree(work, ignore_errors=True)
@@ -129,6 +134,12 @@ class RawReadProcess(QObject):
         proc = QProcess(self)
         env = QProcessEnvironment.systemEnvironment()
         env.insert(job.JOB_ENV, str(w / "job.json"))
+        # Its temporary files (DNG Converter's folder, the converted DNG) go
+        # inside the job folder, which is removed whatever happens to it.
+        tmp = w / "tmp"
+        tmp.mkdir(exist_ok=True)
+        for var in ("TMPDIR", "TEMP", "TMP"):
+            env.insert(var, str(tmp))
         proc.setProcessEnvironment(env)
         proc.readyReadStandardOutput.connect(self._on_stdout)
         proc.readyReadStandardError.connect(self._on_stderr)
@@ -182,7 +193,7 @@ class RawReadProcess(QObject):
 
     def _kill(self) -> None:
         if self._proc is not None:
-            self._proc.kill()
+            _kill_with_children(self._proc)
 
     def _on_error(self, error) -> None:
         # FailedToStart never reaches finished(); everything else does.
@@ -205,6 +216,7 @@ class RawReadProcess(QObject):
             proc.deleteLater()
         result = self._work / "result.json"
         if self._stopping:
+            self._remove_partials(result)
             return self._emit(job.result_from_json(
                 {"ok": False, "code": "stopped", "detail": "stopped"}))
         if result.is_file() and not timed_out:
@@ -214,6 +226,7 @@ class RawReadProcess(QObject):
                 data = None
             if data is not None:
                 return self._emit(job.result_from_json(data))
+        self._remove_partials(None)
         if failed_to_start:
             why = "the reading process could not be started"
         elif timed_out:
@@ -244,8 +257,42 @@ class RawReadProcess(QObject):
                 log.info("raw reading process: %s", line.rstrip())
                 self._err_tail = (self._err_tail + [line.rstrip()])[-5:]
 
+    def _remove_partials(self, result: "Path | None") -> None:
+        """No half-written TIFF is left beside the photo after a read that
+        was ended, and a Stop that came after the TIFF was written takes that
+        TIFF away again (the window says nothing was loaded)."""
+        photo = Path(self._kw.get("photo", ""))
+        for d in (self._kw.get("dest_dir"), *self._kw.get("fallback_dirs", ())):
+            if d:
+                part = Path(d) / (photo.stem + "-linear.part.tif")
+                try:
+                    part.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        if result is not None and result.is_file():
+            try:
+                data = json.loads(result.read_text(encoding="utf-8"))
+                if data.get("ok") and data.get("tiff"):
+                    Path(data["tiff"]).unlink(missing_ok=True)
+            except (OSError, ValueError):
+                pass
+
     def _emit(self, answer) -> None:
         work, self._work = self._work, None
         if work is not None:
             shutil.rmtree(work, ignore_errors=True)
         self.done.emit(answer)
+
+
+def _kill_with_children(proc: QProcess) -> None:
+    """Kill the reading process and, on macOS and Linux, its process group
+    (it makes one of its own: workflow/raw_read_job.py), so DNG Converter and
+    the LibRaw check end with it. Windows: the process alone."""
+    pid = int(proc.processId() or 0)
+    if pid > 0 and hasattr(os, "killpg"):
+        try:
+            if os.getpgid(pid) == pid:           # its own group, never ours
+                os.killpg(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    proc.kill()

@@ -246,18 +246,29 @@ def test_a_library_without_libraw_in_it_fails_the_check():
     assert out["ok"] is False and "libraw_version" in out["error"]
 
 
-def test_a_crash_or_a_hang_of_the_check_process_is_a_plain_failure(monkeypatch):
-    def crashed(*a, **k):
-        return subprocess.CompletedProcess(a, -11, stdout="", stderr="")
-    monkeypatch.setattr(lc.subprocess, "run", crashed)
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-ins are scripts")
+def test_a_crash_or_a_hang_of_the_check_process_is_a_plain_failure(tmp_path, monkeypatch):
+    """Real processes: one that dies by a signal, one that never ends (ended
+    by the time limit, and at once by the window's Stop)."""
+    import time
+    crash = tmp_path / "crash"
+    crash.write_text("#!/bin/sh\nkill -SEGV $$\n", encoding="utf-8")
+    hang = tmp_path / "hang"
+    hang.write_text("#!/bin/sh\nexec sleep 60\n", encoding="utf-8")
+    for f in (crash, hang):
+        f.chmod(0o755)
+    monkeypatch.setattr(lc.sys, "executable", str(crash))
+    monkeypatch.setattr(lc.sys, "frozen", True, raising=False)
     out = lc.check_library("/some/libraw")
     assert out == {"ok": False, "error": "the check process ended with code -11"}
-
-    def hangs(*a, **k):
-        raise subprocess.TimeoutExpired(a, 60)
-    monkeypatch.setattr(lc.subprocess, "run", hangs)
-    out = lc.check_library("/some/libraw")
+    monkeypatch.setattr(lc.sys, "executable", str(hang))
+    t = time.monotonic()
+    out = lc.check_library("/some/libraw", timeout_s=1)
     assert out["ok"] is False and "did not finish" in out["error"]
+    assert time.monotonic() - t < 10
+    t = time.monotonic()
+    out = lc.check_library("/some/libraw", keep_going=lambda: False)
+    assert out == {"ok": False, "error": "stopped"} and time.monotonic() - t < 10
 
 
 def test_a_wrong_decode_fails_the_check(monkeypatch):
@@ -318,7 +329,7 @@ def test_a_broken_user_libraw_falls_back_to_the_built_in_one(tmp_path, caplog):
 def test_the_user_libraw_is_checked_once_per_file(tmp_path, monkeypatch):
     calls = []
 
-    def fake_check(path, timeout_s=60):
+    def fake_check(path, timeout_s=60, keep_going=None):
         calls.append(path)
         return {"ok": False, "error": "decoded wrongly"}
     monkeypatch.setattr(lc, "check_library", fake_check)

@@ -445,7 +445,9 @@ jobs:
           if [ "${{ matrix.arch }}" = "x64" ]; then
             curl -fsSL -o "$RUNNER_TEMP/$LIBRAW_WIN64_ZIP" "https://www.libraw.org/data/$LIBRAW_WIN64_ZIP"
             echo "$LIBRAW_WIN64_SHA256  $RUNNER_TEMP/$LIBRAW_WIN64_ZIP" | sha256sum -c -
-            unzip -q -o "$RUNNER_TEMP/$LIBRAW_WIN64_ZIP" -d "$RUNNER_TEMP/libraw"
+            # (Git Bash on the runner has no unzip)
+            python -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" \
+              "$RUNNER_TEMP/$LIBRAW_WIN64_ZIP" "$RUNNER_TEMP/libraw"
             user=(--user-library "$(cygpath -w "$RUNNER_TEMP/libraw/LibRaw-0.22.3/bin/libraw.dll")")
           fi
           python scripts/check_frozen_raw_reader.py --exe dist/ChromIQ/ChromIQ.exe "${user[@]}"

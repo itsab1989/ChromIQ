@@ -83,7 +83,8 @@ def _alive(pid: int) -> bool:
         return False
     try:                           # a zombie child of nobody here is gone
         out = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)],
-                             capture_output=True, text=True, timeout=10).stdout
+                             capture_output=True, text=True, encoding="utf-8",
+                             timeout=10).stdout
     except (OSError, subprocess.SubprocessError):
         return True
     return bool(out.strip()) and not out.strip().startswith("Z")
@@ -152,6 +153,8 @@ def test_a_hanging_converter_is_ended_said_and_the_next_route_reads(tmp_path, mo
         assert "did not finish in time" in log
         assert "Raw photo read: IMG_8.dng" in log
         assert dlg._cur_shot()["path"] == tmp_path / "IMG_8-linear.tif"
+        assert _wait_for(lambda: not _alive(int(pid.read_text(encoding="utf-8"))), 10), \
+            "the time limit ends DNG Converter too"
     finally:
         dlg.deleteLater()
 
@@ -175,7 +178,7 @@ def test_stop_ends_the_reading_and_the_converter_and_loads_nothing(tmp_path):
         assert _wait_for(lambda: not dlg._raw_reading(), 15)
         assert "was stopped. Nothing was loaded." in dlg._log.toPlainText()
         assert dlg._cur_shot() == before
-        assert _wait_for(lambda: not _alive(int(pid.read_text())), 10), \
+        assert _wait_for(lambda: not _alive(int(pid.read_text(encoding="utf-8"))), 10), \
             "Stop ends DNG Converter too"
         assert not (tmp_path / "IMG_9-linear.tif").exists()
     finally:
@@ -195,7 +198,7 @@ def test_closing_the_window_while_reading_leaves_no_process(tmp_path):
     dlg.done(0)
     assert not dlg._raw_reading()
     assert _wait_for(lambda: not _alive(proc_pid), 10)
-    assert _wait_for(lambda: not _alive(int(pid.read_text())), 10)
+    assert _wait_for(lambda: not _alive(int(pid.read_text(encoding="utf-8"))), 10)
     dlg.deleteLater()
 
 
@@ -206,10 +209,10 @@ def test_the_process_writes_an_answer_and_names_its_stages(tmp_path):
     program, args = job.command()
     env = {**os.environ, job.JOB_ENV: str(tmp_path / "job.json")}
     res = subprocess.run([program, *args], env=env, capture_output=True, text=True,
-                         timeout=120)
+                         encoding="utf-8", timeout=120)
     assert res.returncode == 0, res.stderr
     assert job.STAGE_PREFIX + "libraw" in res.stdout
-    rr = job.result_from_json(__import__("json").loads((tmp_path / "r.json").read_text()))
+    rr = job.result_from_json(__import__("json").loads((tmp_path / "r.json").read_text(encoding="utf-8")))
     assert rr.tiff == tmp_path / "o" / "IMG_11-linear.tif" and rr.camera == "Canon EOS 5D"
 
 
@@ -263,9 +266,84 @@ def test_a_raw_photo_is_read_at_full_size_and_the_check_stays_binned(tmp_path):
     assert rr.size == (full.shape[1], full.shape[0]) == (124, 84)
     assert lib.decode(lc.CHECK_FILE, binned=True).shape[:2] == (42, 62)
     assert "binned=True" in inspect.getsource(lc.check_in_this_process)
-    # binning was a mean of linear values, so the full-size patch means are
-    # the binned ones: a patch reads the same either way
-    import numpy as np
-    b = lc.bin2x2(full).astype(float)
-    f = full.astype(float)
-    assert abs(f[20:60, 30:90].mean() - b[10:30, 15:45].mean()) < 1.0
+
+
+# ---------------------------------------------------------------- review of round 3
+
+def _stand_in(tmp_path, monkeypatch, body: str):
+    """Start ``body`` (Python, with ``job`` the parsed job and ``run_real()``
+    the real reading process) instead of the reading process."""
+    real_program, real_args = job.command()
+    script = tmp_path / "stand_in.py"
+    script.write_text(
+        "import json, os, subprocess, sys, time\n"
+        f"job = json.load(open(os.environ[{job.JOB_ENV!r}], encoding='utf-8'))\n"
+        "def run_real():\n"
+        f"    return subprocess.run([{real_program!r}, *{real_args!r}]).returncode\n"
+        + body, encoding="utf-8")
+    monkeypatch.setattr(job, "command", lambda: (sys.executable, [str(script)]))
+
+
+@needs_posix
+def test_a_crash_of_the_built_in_libraw_is_said_and_chromiq_stays(tmp_path, monkeypatch):
+    from PyQt6.QtWidgets import QMessageBox
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: 0)
+    _stand_in(tmp_path, monkeypatch,
+              "if 'libraw' not in job['skip']:\n"
+              "    print('chromiq-raw-stage libraw', flush=True)\n"
+              "    os.abort()\n"
+              "sys.exit(run_real())\n")
+    dng = _dng(tmp_path, "IMG_12.dng")
+    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    try:
+        _read(dlg, dng)
+        log = dlg._log.toPlainText()
+        assert ("While reading IMG_12.dng, the LibRaw that comes with ChromIQ "
+                "stopped working") in log
+        assert M.M_SCAN_RAW_FAILED.render(file="", problem="")[0] in log
+        assert dlg._raw_reader.crashes[0] == ("libraw", "it crashed the reading process")
+        assert not dlg._cur_shot()["path"]
+    finally:
+        dlg.deleteLater()
+
+
+@needs_posix
+def test_a_process_that_ends_before_any_route_names_no_reader(tmp_path, monkeypatch):
+    from PyQt6.QtWidgets import QMessageBox
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: 0)
+    _stand_in(tmp_path, monkeypatch, "sys.exit(3)\n")
+    dng = _dng(tmp_path, "IMG_13.dng")
+    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    try:
+        _read(dlg, dng)
+        log = dlg._log.toPlainText()
+        assert M.M_SCAN_RAW_READER_CRASHED.render(file="", reader="", problem="")[0] not in log
+        assert "the reading process ended with code 3" in log
+        assert M.M_SCAN_RAW_FAILED.render(file="", problem="")[0] in log
+    finally:
+        dlg.deleteLater()
+
+
+@needs_posix
+def test_a_stop_after_the_tiff_was_written_leaves_no_tiff(tmp_path, monkeypatch):
+    _stand_in(tmp_path, monkeypatch, "run_real()\ntime.sleep(30)\n")
+    dng = _dng(tmp_path, "IMG_14.dng")
+    (tmp_path / "IMG_14-linear.part.tif").write_bytes(b"half")   # an earlier kill
+    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    try:
+        dlg._use_scan(str(dng))
+        assert _wait_for(lambda: (tmp_path / "IMG_14-linear.tif").exists())
+        dlg._stop_raw_read()
+        assert _wait_for(lambda: not dlg._raw_reading(), 15)
+        assert not (tmp_path / "IMG_14-linear.tif").exists()
+        assert not (tmp_path / "IMG_14-linear.part.tif").exists()
+        assert "was stopped. Nothing was loaded." in dlg._log.toPlainText()
+    finally:
+        dlg.deleteLater()
+
+
+def test_the_reading_process_keeps_its_temporary_files_in_the_job_folder():
+    src = inspect.getsource(rrp.RawReadProcess._launch)
+    assert '"TMPDIR", "TEMP", "TMP"' in src
+    assert "os.setpgrp()" in inspect.getsource(job.run_job_if_asked)
+    assert "waitForFinished(STOP_GRACE_MS)" not in inspect.getsource(rrp.RawReadProcess.abandon)

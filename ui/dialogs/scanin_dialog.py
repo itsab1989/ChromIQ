@@ -5988,9 +5988,13 @@ class ScannerProfileDialog(_ToolDialogBase):
                 "Reading the raw photo {file} was stopped. Nothing was loaded."
             ).format(file=picked.name))
             return
+        from workflow.raw_read_job import ROUTES
         for route, why in reader.crashes:
-            if route == "user-libraw":
-                continue                 # said below, with its own message
+            if route == "user-libraw" or route not in ROUTES:
+                # the LibRaw chosen in Preferences has its own message below;
+                # a process that ended before any route began names none
+                # (M-SCAN-RAW-FAILED says why)
+                continue
             title, body = M.M_SCAN_RAW_READER_CRASHED.render(
                 file=picked.name, reader=dcp_texts.reader_name(route, ""),
                 problem=why)

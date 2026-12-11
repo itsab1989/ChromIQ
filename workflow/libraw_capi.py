@@ -298,7 +298,7 @@ def run_check_if_asked() -> None:
     sys.exit(0 if out.get("ok") else 1)
 
 
-def check_library(path, timeout_s: float = CHECK_TIMEOUT_S) -> dict:
+def check_library(path, timeout_s: float = CHECK_TIMEOUT_S, keep_going=None) -> dict:
     """Run the check in a separate process. Never raises; ``{"ok": False,
     "error": ...}`` for a library that fails, hangs or crashes its process."""
     from core.argyll_env import argyll_env
@@ -313,22 +313,35 @@ def check_library(path, timeout_s: float = CHECK_TIMEOUT_S) -> dict:
     kw = {}
     if sys.platform == "win32":
         kw["creationflags"] = 0x08000000             # CREATE_NO_WINDOW
+    import time
     try:
-        res = subprocess.run(cmd, env=argyll_env(env), capture_output=True, text=True,
-                             encoding="utf-8", errors="replace",
-                             timeout=timeout_s, **kw)
-    except subprocess.TimeoutExpired:
-        return {"ok": False, "error": f"did not finish in {timeout_s:.0f} s"}
+        proc = subprocess.Popen(cmd, env=argyll_env(env), stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True,
+                                encoding="utf-8", errors="replace", **kw)
     except OSError as exc:
         return {"ok": False, "error": str(exc)}
-    for line in res.stdout.splitlines():
+    end = time.monotonic() + timeout_s
+    while True:
+        # ``keep_going()`` False (the window's Stop) ends the check at once.
+        try:
+            stdout, _err = proc.communicate(timeout=0.5)
+            break
+        except subprocess.TimeoutExpired:
+            stopped = keep_going is not None and not keep_going()
+            if stopped or time.monotonic() > end:
+                proc.kill()
+                proc.communicate()
+                return {"ok": False, "error": "stopped" if stopped
+                        else f"did not finish in {timeout_s:.0f} s"}
+    returncode = proc.returncode
+    for line in (stdout or "").splitlines():
         if line.startswith("chromiq-libraw-check "):
             try:
                 out = json.loads(line.split(" ", 1)[1])
             except ValueError:
                 break
-            if res.returncode != 0:
+            if returncode != 0:
                 out["ok"] = False
             return out
     return {"ok": False,
-            "error": f"the check process ended with code {res.returncode}"}
+            "error": f"the check process ended with code {returncode}"}

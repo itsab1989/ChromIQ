@@ -116,6 +116,14 @@ def run_job_if_asked() -> None:
     job = os.environ.get(JOB_ENV, "").strip()
     if not job:
         return
+    if hasattr(os, "setpgrp"):
+        # A process group of its own (macOS, Linux): the window's Stop, a time
+        # limit and closing the window end it together with anything it
+        # started (DNG Converter, the LibRaw check), so nothing is orphaned.
+        try:
+            os.setpgrp()
+        except OSError:
+            pass
     import logging
     logging.basicConfig(level=logging.INFO, stream=sys.stderr,
                         format="%(levelname)s %(name)s: %(message)s")

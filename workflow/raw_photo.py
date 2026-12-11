@@ -189,8 +189,9 @@ ROUTE_DEFAULT = ROUTE_BUILTIN_FIRST
 _CHECKS: "dict[tuple, dict]" = {}
 
 
-def user_library_health(path) -> dict:
-    """The separate-process check of a user's LibRaw, once per file version."""
+def user_library_health(path, keep_going=None) -> dict:
+    """The separate-process check of a user's LibRaw, once per file version
+    (per process: the reading process is new for each photo)."""
     from workflow.libraw_capi import check_library
     p = Path(path)
     try:
@@ -199,7 +200,10 @@ def user_library_health(path) -> dict:
     except OSError as exc:
         return {"ok": False, "error": str(exc)}
     if key not in _CHECKS:
-        _CHECKS[key] = check_library(p)
+        out = check_library(p, keep_going=keep_going)
+        if out.get("error") == "stopped":
+            return out                       # not a verdict on the library
+        _CHECKS[key] = out
     return _CHECKS[key]
 
 
@@ -215,7 +219,7 @@ class RawRead:
 
 
 def _libraries(user_library: str, skip=frozenset(),
-               on_stage=None) -> "tuple[list, str]":
+               on_stage=None, keep_going=None) -> "tuple[list, str]":
     from workflow import libraw_capi as lc
     libs, problem = [], ""
     user = lc.resolve_user_library(user_library)
@@ -227,7 +231,7 @@ def _libraries(user_library: str, skip=frozenset(),
         else:
             if on_stage:
                 on_stage("user-libraw")
-            health = user_library_health(user)
+            health = user_library_health(user, keep_going)
             if health.get("ok"):
                 try:
                     libs.append(("user-libraw", lc.LibRaw.load(user)))
@@ -277,7 +281,7 @@ def read_linear(path, dest_dir, *, fallback_dirs=(), user_library: str = "",
     from workflow import dng_converter as dc
     from workflow import libraw_capi as lc
     path, dest_dir = Path(path), Path(dest_dir)
-    libs, problem = _libraries(user_library, skip, on_stage)
+    libs, problem = _libraries(user_library, skip, on_stage, keep_going)
     if problem:
         log.warning("the LibRaw chosen in Preferences is not used: %s", problem)
     exe = None if "dng-converter" in skip else dc.find(converter)
@@ -351,6 +355,8 @@ def read_linear(path, dest_dir, *, fallback_dirs=(), user_library: str = "",
                            version=libs[0][1].version,
                            user_library_problem=problem) from exc
     via, lib, img, name, where = result
+    if on_stage:
+        on_stage(via)              # the write of a big TIFF gets a fresh time limit
     import tifffile
     out, last = None, None
     for folder in (dest_dir, *map(Path, fallback_dirs)):

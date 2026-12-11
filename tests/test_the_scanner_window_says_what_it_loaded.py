@@ -149,8 +149,11 @@ def test_the_window_reports_a_load_and_names_the_diagnostic():
     # 4.3.33 through `_use_scan`, the step a dropped scan shares with Browse.
     assert "_use_scan(path)" in inspect.getsource(
         ScannerProfileDialog._pick_scan)
+    # Round 3 of the DCP Beta split the loading into `_load_scan`, which a raw
+    # photo reaches when its separate reading process has answered.
+    assert "self._load_scan(" in inspect.getsource(ScannerProfileDialog._use_scan)
     assert "_say_what_was_loaded" in inspect.getsource(
-        ScannerProfileDialog._use_scan)
+        ScannerProfileDialog._load_scan)
 
 
 def test_it_is_a_warning_and_not_a_refusal():
