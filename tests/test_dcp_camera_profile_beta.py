@@ -352,7 +352,7 @@ def test_an_independent_parser_reads_every_tag(tmp_path):
     ti3 = _write_ti3(tmp_path / "cc.ti3", *_camera("D50"))
     f = dp.build_from_ti3(ti3, tmp_path / "cc.dcp", "Canon EOS 5D", "Mine", "D50")
     out = subprocess.run([exiftool, "-j", "-n", str(tmp_path / "cc.dcp")],
-                         capture_output=True, text=True, timeout=60)
+                         capture_output=True, text=True, encoding="utf-8", timeout=60)
     got = json.loads(out.stdout)[0]
     assert got["FileType"] == "DCP"
     assert got["UniqueCameraModel"] == "Canon EOS 5D"
@@ -374,7 +374,7 @@ def test_a_chart_without_greys_is_written_unchecked():
 def test_a_malformed_read_is_refused_in_words(tmp_path):
     bad = tmp_path / "bad.ti3"
     bad.write_text("CTI3\nBEGIN_DATA_FORMAT\nSAMPLE_ID XYZ_X XYZ_Y XYZ_Z RGB_R "
-                   "RGB_G RGB_B\nEND_DATA_FORMAT\nBEGIN_DATA\nA1 1 2\nEND_DATA\n")
+                   "RGB_G RGB_B\nEND_DATA_FORMAT\nBEGIN_DATA\nA1 1 2\nEND_DATA\n", encoding="utf-8")
     with pytest.raises(dp.DcpError) as e:
         dp.read_ti3(bad)
     assert e.value.code == "no-camera-data"
@@ -404,7 +404,7 @@ def test_the_window_reports_every_failure_and_still_finishes(_app, tmp_path, cas
     try:
         ti3 = _write_ti3(tmp_path / "scan.ti3", *_camera())
         if case == "bad-ti3":
-            ti3.write_text("CTI3\nBEGIN_DATA\nEND_DATA\n")
+            ti3.write_text("CTI3\nBEGIN_DATA\nEND_DATA\n", encoding="utf-8")
         icc = (tmp_path / "missing" / "scan.icc" if case == "no-folder"
                else tmp_path / "scan.icc")
         dlg._write_dcp(ti3, icc, "")                 # must not raise

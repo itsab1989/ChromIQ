@@ -88,9 +88,10 @@ def format_help() -> "tuple[str, str]":
            "no DCP and says why in the log. The ICC profile is built as always."),
         tr("Installing the DCP:\n"
            "• Lightroom and Camera Raw: quit them, copy the .dcp file into the "
-           "CameraProfiles folder (on a Mac: ~/Library/Application Support/Adobe/"
-           "CameraRaw/CameraProfiles, on Windows: C:\\Users\\<you>\\AppData\\"
-           "Roaming\\Adobe\\CameraRaw\\CameraProfiles) and start them again. The "
+           "CameraProfiles folder (on a Mac: "
+           "~/Library/Application Support/Adobe/CameraRaw/CameraProfiles, on "
+           "Windows: C:\\Users\\<you>\\AppData\\Roaming\\Adobe\\CameraRaw\\CameraProfiles) "
+           "and start them again. The "
            "profile then appears in the Profile browser for raw photos from that "
            "camera.\n"
            "• RawTherapee: on the Color tab, under Input Profile, choose Custom "
