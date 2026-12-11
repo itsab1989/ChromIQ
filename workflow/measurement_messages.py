@@ -10929,7 +10929,7 @@ _EDGE_FRAME_SHARE = (
     "about 31 % of its patches on its frame. The thin frame outside the "
     "patches uses none of your patches.")
 _EDGE_FRAME_LOG_MEASURED = (
-    "Frame for camera photos: {frame} edge patches in white, grey and black, "
+    "Frame for camera photos: {frame} edge patches, white and black in turn, "
     "in fixed places round every page, measured with the rest, and {colours} "
     "patches of your own inside.")
 _EDGE_FRAME_LOG_THIN = (
@@ -10944,46 +10944,104 @@ _EDGE_FRAME_PAGE_WITHOUT = (
     "The patches on page {page} lie in {strips} by {steps} places (strips by "
     "patches in a strip), too few for a frame with patches of your own "
     "inside it, so that page has no frame.")
+#: THE CENTRE CROSS (the same Beta; Basti, 2026-12-11: "add the center
+#: cross as additional option in the beta independent of the other").
+_CENTRE_CROSS_BETA_OFF = (
+    "This chart has a centre cross of white and black patches, made with "
+    "the beta option \u201cFrame for camera photos\u201d, which is switched "
+    "off now. Nothing was drawn: without the option the chart would come "
+    "out without its cross, and so different from the chart you printed. "
+    "Switch the option on in Preferences, on the Beta tab, and restart "
+    "ChromIQ. If you want the chart without a cross, untick the centre "
+    "cross after that and generate it again.")
+_CENTRE_CROSS_LOG = (
+    "Centre cross: {cross} patches, white and black, in fixed places "
+    "through the middle of every page (one strip and one row), measured "
+    "with the rest.")
+_CENTRE_CROSS_TOO_SMALL = (
+    "The patches on this page lie in {strips} by {steps} places (strips by "
+    "patches in a strip). A centre cross needs at least 3 by 3, or 5 by 5 "
+    "with measured edge patches round it, so that patches of your own fit "
+    "beside it. Choose a larger page or smaller patches, or leave the cross "
+    "off.")
+_CENTRE_CROSS_PAGE_WITHOUT = (
+    "The patches on page {page} lie in {strips} by {steps} places (strips by "
+    "patches in a strip), too few for a centre cross with patches of your "
+    "own beside it, so that page has no cross.")
 M_EDGE_FRAME_PARTS = _m(
     "M-EDGE-FRAME-PARTS",
     "Frame for camera photos (beta): the parts of the notes",
     "\n".join((_EDGE_FRAME_BETA_OFF, _EDGE_FRAME_THIN_LEFT_OUT,
                _EDGE_FRAME_SHARE, _EDGE_FRAME_LOG_MEASURED,
                _EDGE_FRAME_LOG_THIN, _EDGE_FRAME_TOO_SMALL,
-               _EDGE_FRAME_PAGE_WITHOUT)),
+               _EDGE_FRAME_PAGE_WITHOUT, _CENTRE_CROSS_BETA_OFF,
+               _CENTRE_CROSS_LOG, _CENTRE_CROSS_TOO_SMALL,
+               _CENTRE_CROSS_PAGE_WITHOUT)),
     approved=False)
 
 # --- PROPOSED: the light across the sheet, from the frame (a Beta, #223) ----
 #: Tools > Build profile with scanner or camera, after a page of a chart with
 #: measured edge patches is read (`workflow.scan_read_check.frame_evenness`).
-#: The 3 % and 8 % limits are proposals, to be measured on real photos.
+#: The limits (within 3 of the average; whites 180 to 242, about 235 ideal,
+#: in 8-bit values) are PROPOSALS: the requester cites them as X-Rite's rule
+#: for the ColorChecker SG, and no source for that was found.
 _SCAN_LIGHT_WHITES = (
     "Light across the sheet (page {page}), from the {n} white patches of "
-    "the frame: they differ by {spread} % ({stops} stops) from the darkest "
-    "to the brightest, and the {side} side is the brighter one.")
+    "the frame: on a scale of 0 to 255 they read from {low} to {high}, "
+    "{mean} on average.")
+_SCAN_LIGHT_CROSS_WHITES = (
+    "Light across the sheet (page {page}), from the {n} white patches of "
+    "the centre cross: on a scale of 0 to 255 they read from {low} to "
+    "{high}, {mean} on average.")
 _SCAN_LIGHT_BLACKS = (
-    "The {n} black patches of the frame differ by {spread} % of the white "
-    "level.")
+    "The {n} black patches read from {low} to {high}.")
 _SCAN_LIGHT_EVEN = (
-    "The light was even across the sheet.")
-_SCAN_LIGHT_A_LITTLE = (
-    "The light was a little uneven across the sheet. The profile will "
-    "usually be fine; for the best result, light the sheet more evenly and "
-    "photograph it again.")
+    "The light was even across the sheet: every white patch is within 3 of "
+    "their average.")
 _SCAN_LIGHT_UNEVEN = (
-    "The light was clearly uneven across the sheet: the {side} side was "
-    "brighter. Colours on that side come out lighter than they are, and the "
-    "profile learns that. Move the light or the sheet, or add a second "
-    "light, and photograph the sheet again.")
+    "The light was uneven across the sheet: some white patches are more "
+    "than 3 away from their average, and the {side} side was "
+    "brighter. Colours on the brighter side come out lighter than they are, "
+    "and the profile learns that. Move the light or the sheet, or add a "
+    "second light, and photograph the sheet again.")
+_SCAN_LIGHT_EXPOSED = (
+    "The exposure looks right: the white patches average {mean}, between "
+    "180 and 242 (about 235 is ideal).")
+_SCAN_LIGHT_BRIGHT = (
+    "The photo may be too bright: white patches read up to {high}, above "
+    "242, where the lightest colours begin to lose their detail. Expose a "
+    "little less and photograph the sheet again.")
+_SCAN_LIGHT_DARK = (
+    "The photo is too dark: the white patches average {mean}, below 180. "
+    "Expose a little more and photograph the sheet again.")
 _SCAN_LIGHT_GLARE = (
     "This check sees only the edge of the sheet: a bright spot or a "
     "reflection in the middle does not show in it.")
+_SCAN_LIGHT_CENTRE_SAME = (
+    "The middle and the edge of the sheet got the same light: the white "
+    "patches of the centre cross ({centre} on average) and of the frame "
+    "({edge}) are within 3 of each other.")
+_SCAN_LIGHT_CENTRE_BRIGHTER = (
+    "The middle of the sheet got more light than its edge: the white "
+    "patches of the centre cross read {centre} on average, those of the "
+    "frame {edge}. A lens or a light that falls off toward the edges does "
+    "this. Move the light further away or use a softer one, close the lens "
+    "aperture a little, and photograph the sheet again.")
+_SCAN_LIGHT_CENTRE_DARKER = (
+    "The middle of the sheet got less light than its edge: the white "
+    "patches of the centre cross read {centre} on average, those of the "
+    "frame {edge}. A shadow over the middle, or lights aimed at the edges, "
+    "does this. Move the lights or the sheet, and photograph the sheet "
+    "again.")
 M_SCAN_LIGHT_PARTS = _m(
     "M-SCAN-LIGHT-PARTS",
     "Light across the sheet, from the frame for camera photos (beta): the "
     "parts of the result",
-    "\n".join((_SCAN_LIGHT_WHITES, _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
-               _SCAN_LIGHT_A_LITTLE, _SCAN_LIGHT_UNEVEN, _SCAN_LIGHT_GLARE)),
+    "\n".join((_SCAN_LIGHT_WHITES, _SCAN_LIGHT_CROSS_WHITES,
+               _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
+               _SCAN_LIGHT_UNEVEN, _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_BRIGHT,
+               _SCAN_LIGHT_DARK, _SCAN_LIGHT_GLARE, _SCAN_LIGHT_CENTRE_SAME,
+               _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER)),
     approved=False)
 M_I1IO_SHEET_CHECK_PARTS = _m(
     "M-I1IO-SHEET-CHECK-PARTS",

@@ -3591,6 +3591,24 @@
    "aspect": "present",
    "expected": true,
    "reason": "These instruments are laid out by the panel with the engine box unticked, so their clip border's content, Alignment included, stays on screen."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": [
+    "CR30",
+    "FD9",
+    "IO2",
+    "XRISIS",
+    "B100XY"
+   ],
+   "item": [
+    "panel.centre_cross_cb",
+    "panel.edge_frame_combo"
+   ],
+   "aspect": "present",
+   "expected": true,
+   "reason": "The camera-frame Beta's two choices live in the layout engine's panel, which these instruments keep on screen with the engine box unticked because only the engine can lay out their charts; the i1Pro shows printtarg's options there instead."
   }
  ],
  "known_to_review": [
@@ -3603,11 +3621,13 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "edge_spacers",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
@@ -3651,11 +3671,13 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "edge_spacers",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
@@ -3699,7 +3721,9 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text_bold",
+    "edge_frame",
     "edge_spacers",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
@@ -3729,11 +3753,13 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "edge_spacers",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
@@ -3777,11 +3803,13 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "edge_spacers",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
@@ -3825,11 +3853,13 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "edge_spacers",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
@@ -3873,11 +3903,13 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "edge_spacers",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
@@ -3919,7 +3951,9 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text_bold",
+    "edge_frame",
     "edge_spacers",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
@@ -3948,6 +3982,8 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
+    "edge_frame",
     "patch_pattern",
     "show_row_indicators",
     "show_strip_indicators",
@@ -3963,11 +3999,13 @@
    "aspect": "there and back",
    "expected": [
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "edge_spacers",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
@@ -4010,11 +4048,13 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "edge_spacers",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
@@ -4533,11 +4573,13 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
     "helper_marker_per_patch",
@@ -4572,11 +4614,13 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
     "helper_marker_per_patch",
@@ -4723,11 +4767,13 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
     "helper_marker_per_patch",
@@ -4763,11 +4809,13 @@
    "expected": [
     "area_method",
     "avoid_dark_light_neighbours",
+    "centre_cross",
     "chart_text",
     "chart_text_bold",
     "clip_content_mode",
     "clip_content_when_on",
     "clip_text_size_mm",
+    "edge_frame",
     "helper_marker_edge_mm",
     "helper_marker_len_mm",
     "helper_marker_per_patch",
@@ -4828,6 +4876,28 @@
    "aspect": "new_target_after_defaults",
    "expected": "lost",
    "reason": "A new target (New run, project open) after Save as Defaults shows the factory value, as for every other layout option of every instrument (the known_to_review rows above, per_target_settings.md section 4); the clip text's Alignment and its text rule (Knut's check of 4.3.90, points 6 and 8) are no exception. Seen 2026-12-04, not judged yet."
+  },
+  {
+   "check": "kept",
+   "mode": "manual",
+   "instrument": [
+    "B100XY",
+    "CM",
+    "CR30",
+    "FD9",
+    "IO2",
+    "SS",
+    "XRISIS",
+    "i1",
+    "p3"
+   ],
+   "item": [
+    "centre_cross",
+    "edge_frame"
+   ],
+   "aspect": "new_target_after_defaults",
+   "expected": "lost",
+   "reason": "A new target (New run, project open) after Save as Defaults shows the factory value, as for every other layout option of every instrument (the known_to_review rows above, per_target_settings.md section 4); the camera-frame Beta's frame and centre cross (#223) only join them, 2026-12-11."
   }
  ]
 }

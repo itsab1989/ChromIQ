@@ -574,3 +574,159 @@ def inspect_read(ti3: Path,
         clipped_low=float((dev.min(axis=1) <= CLIP_LOW).sum()) / m,
         highlight=highlight_level_by_device(dev, getattr(scan, "chart_rgb", None)),
         support=fit_support(t.xyz))
+
+
+# ---- the light across the sheet, from the frame (a Beta, #223) -----------------
+
+#: PROPOSED LIMITS, NOT FACTS. The requester (#223, Rouli16, comment
+#: 7627240734) cites them as X-Rite's rule for photographing a ColorChecker
+#: SG; no source for that was found. In 8-bit values of the photo:
+#: every white frame patch within 3 of the whites' average is even light;
+#: the whites ideally about 235, fine from 180 to 242, above 242 they risk
+#: clipping, below 180 the photo is underexposed.
+EVEN_WITHIN = 3.0
+WHITE_IDEAL = 235.0
+WHITE_LOW = 180.0
+WHITE_HIGH = 242.0
+
+
+@dataclass(frozen=True)
+class FrameEvenness:
+    """The frame's whites and blacks on one page of a photo or scan, in
+    8-bit values (0 to 255) of what the scan read."""
+
+    whites: int
+    white_low: float
+    white_high: float
+    white_mean: float
+    worst_off: float            # the largest distance of a white from the mean
+    brighter_side: str          # "left", "right", "top" or "bottom"
+    blacks: int
+    black_low: "float | None"
+    black_high: "float | None"
+    even: bool
+    exposure: str               # "fine", "bright", "dark"
+    #: which patches the light was judged from: "frame" (the measured edge
+    #: patches) or "cross" (the centre cross alone)
+    source: str = "frame"
+    #: with both a frame and a centre cross: the white patches' averages of
+    #: the cross (the middle) and of the frame (the edge); else None
+    centre_mean: "float | None" = None
+    edge_mean: "float | None" = None
+
+
+def frame_evenness(frame_patches, positions, device,
+                   cross_patches=()) -> "FrameEvenness | None":
+    """How even the light was, and how the whites were exposed, from the
+    measured edge patches of one page, and with a centre cross how the
+    middle of the sheet compares with its edge.
+
+    *frame_patches*: the page's entries of the chart's ``edge_frame`` record
+    (``{"loc", "colour"}``). *cross_patches*: the same from its
+    ``centre_cross`` record. *positions*: ``{loc: (x, y)}``, the patch
+    centres on the sheet. *device*: ``{loc: (R, G, B)}``, 0-100, what the
+    scan read. The frame's whites are judged when at least four were read;
+    otherwise the cross's (a chart with the cross alone). None when neither
+    has four."""
+    frame_patches = list(frame_patches or ())
+    cross_patches = list(cross_patches or ())
+
+    def level(rgb) -> float:
+        r, g, b = (max(0.0, min(100.0, float(v))) * 2.55 for v in rgb)
+        return (r + g + b) / 3.0
+
+    def whites_of(patches):
+        return [(positions[p["loc"]], level(device[p["loc"]]))
+                for p in patches if p.get("colour") == "white"
+                and p.get("loc") in positions and p.get("loc") in device]
+
+    def blacks_of(patches):
+        return [level(device[p["loc"]]) for p in patches
+                if p.get("colour") == "black" and p.get("loc") in device]
+
+    source = "frame"
+    whites = whites_of(frame_patches)
+    blacks = blacks_of(frame_patches)
+    cross_whites = whites_of(cross_patches)
+    centre_mean = edge_mean = None
+    if len(whites) >= 4 and cross_whites:
+        centre_mean = (sum(v for _xy, v in cross_whites)
+                       / len(cross_whites))
+        edge_mean = sum(v for _xy, v in whites) / len(whites)
+    if len(whites) < 4:
+        source = "cross"
+        whites = cross_whites
+        blacks = blacks_of(cross_patches)
+    if len(whites) < 4:
+        return None
+    vals = [v for _xy, v in whites]
+    mean = sum(vals) / len(vals)
+    worst = max(abs(v - mean) for v in vals)
+    xs = [xy[0] for xy, _v in whites]
+    ys = [xy[1] for xy, _v in whites]
+    cx, cy = (min(xs) + max(xs)) / 2.0, (min(ys) + max(ys)) / 2.0
+
+    def side_mean(sel):
+        got = [v for xy, v in whites if sel(xy)]
+        return sum(got) / len(got) if got else None
+
+    sides = {"left": side_mean(lambda xy: xy[0] < cx),
+             "right": side_mean(lambda xy: xy[0] > cx),
+             "top": side_mean(lambda xy: xy[1] < cy),
+             "bottom": side_mean(lambda xy: xy[1] > cy)}
+    opposite = {"left": "right", "right": "left", "top": "bottom",
+                "bottom": "top"}
+    best, gap = "left", -1.0
+    for side, m in sides.items():
+        o = sides[opposite[side]]
+        if m is None or o is None:
+            continue
+        if m - o > gap:
+            best, gap = side, m - o
+    exposure = ("bright" if max(vals) > WHITE_HIGH
+                else "dark" if mean < WHITE_LOW else "fine")
+    return FrameEvenness(
+        len(whites), min(vals), max(vals), mean, worst, best, len(blacks),
+        min(blacks) if blacks else None, max(blacks) if blacks else None,
+        worst <= EVEN_WITHIN, exposure, source, centre_mean, edge_mean)
+
+
+def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
+    """The log lines of :func:`frame_evenness` (M-SCAN-LIGHT-PARTS)."""
+    from core.i18n import tr
+    from workflow import measurement_messages as _mm
+    from workflow.layout_engine.edge_frame import side_name
+    side = side_name(result.brighter_side).lower()
+    r = lambda v: str(int(round(v)))                       # noqa: E731
+    out = [tr(_mm._SCAN_LIGHT_WHITES if result.source == "frame"
+              else _mm._SCAN_LIGHT_CROSS_WHITES).format(
+        page=page, n=result.whites, low=r(result.white_low),
+        high=r(result.white_high), mean=r(result.white_mean))]
+    if result.blacks >= 2 and result.black_low is not None:
+        out.append(tr(_mm._SCAN_LIGHT_BLACKS).format(
+            n=result.blacks, low=r(result.black_low),
+            high=r(result.black_high)))
+    out.append(tr(_mm._SCAN_LIGHT_EVEN) if result.even
+               else tr(_mm._SCAN_LIGHT_UNEVEN).format(side=side))
+    if result.exposure == "bright":
+        out.append(tr(_mm._SCAN_LIGHT_BRIGHT).format(
+            high=r(result.white_high)))
+    elif result.exposure == "dark":
+        out.append(tr(_mm._SCAN_LIGHT_DARK).format(mean=r(result.white_mean)))
+    else:
+        out.append(tr(_mm._SCAN_LIGHT_EXPOSED).format(
+            mean=r(result.white_mean)))
+    if result.centre_mean is not None and result.edge_mean is not None:
+        # THE MIDDLE AGAINST THE EDGE (the centre cross): the same proposed
+        # limit as the frame's own spread, 3 in 8-bit values
+        diff = result.centre_mean - result.edge_mean
+        kw = {"centre": r(result.centre_mean), "edge": r(result.edge_mean)}
+        out.append(tr(_mm._SCAN_LIGHT_CENTRE_SAME).format(**kw)
+                   if abs(diff) <= EVEN_WITHIN else
+                   tr(_mm._SCAN_LIGHT_CENTRE_BRIGHTER).format(**kw)
+                   if diff > 0 else
+                   tr(_mm._SCAN_LIGHT_CENTRE_DARKER).format(**kw))
+    elif result.source == "frame":
+        # a frame alone sees only the edge of the sheet
+        out.append(tr(_mm._SCAN_LIGHT_GLARE))
+    return out

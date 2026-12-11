@@ -254,6 +254,33 @@ def printtarg_said(text: str) -> str:
     return ""
 
 
+def _edge_frame_log_lines(result) -> "list[str]":
+    """The Create Chart log lines of the frame for camera photos (a Beta,
+    #223): what the frame is on this chart, then the build's notes about it
+    (a side without bars, a page without a frame, a frame taking a large
+    share of a page). No line at all for a chart without a frame."""
+    from core.i18n import tr
+    from workflow import measurement_messages as _mm
+    out = []
+    frame = int(getattr(result, "edge_frame_patches", 0) or 0)
+    bars = int(getattr(result, "edge_frame_bars", 0) or 0)
+    if frame:
+        lay = result.layout
+        colours = (int(getattr(result, "edge_frame_own", 0) or 0)
+                   or (int(lay.total_patches) - frame
+                       - int(getattr(lay, "padding", 0) or 0)))
+        out.append("[INFO] " + tr(_mm._EDGE_FRAME_LOG_MEASURED).format(
+            frame=frame, colours=max(0, colours)))
+    elif bars:
+        out.append("[INFO] " + tr(_mm._EDGE_FRAME_LOG_THIN).format(bars=bars))
+    cross = int(getattr(result, "centre_cross_patches", 0) or 0)
+    if cross:
+        out.append("[INFO] " + tr(_mm._CENTRE_CROSS_LOG).format(cross=cross))
+    for why in getattr(result, "edge_frame_notes", ()) or ():
+        out.append(tr("[WARNING] {why}").format(why=why))
+    return out
+
+
 def _engine_padding_log_line(total: int, padding: int) -> str:
     """The log line explaining strip fill-up padding, or "" when there is none.
 
@@ -1861,9 +1888,15 @@ class ChartCreator:
         if params.instrument == "FD9" and fd9_enabled():
             from workflow.fd9.chart import capacity
             kw = self._engine_kwargs(params)
-            return capacity(params.paper, kw["patch_w"], kw["patch_h"],
+            _cap = capacity(params.paper, kw["patch_w"], kw["patch_h"],
                             kw.get("fd9_gap", kw.get("inter_patch", 1.0)), kw["dpi"],
-                            strip_gap_mm=kw.get("strip_gap")) * max(1, int(params.pages))
+                            strip_gap_mm=kw.get("strip_gap"))
+            if kw.get("edge_frame") or kw.get("centre_cross"):
+                # the frame for camera photos and the centre cross (a Beta):
+                # their patches take their places on every sheet, so the
+                # count of the person's own patches is the capacity without
+                _cap -= self._fd9_frame_per_sheet(params, kw)
+            return _cap * max(1, int(params.pages))
         if not self._should_use_engine(params):
             return None
         try:
@@ -1871,9 +1904,20 @@ class ChartCreator:
             kw = self._engine_kwargs(params)
             geom = instruments.geom_from_build_kwargs(kw)
             w_mm, h_mm = papers.piece_mm_of(kw)
-            per_sheet = papers.patches_on_a_sheet(
-                geometry.patches_per_sheet(geom, w_mm, h_mm), kw)
-            return per_sheet * max(1, int(params.pages))
+            _per = geometry.patches_per_sheet(geom, w_mm, h_mm)
+            per_sheet = papers.patches_on_a_sheet(_per, kw)
+            if (kw.get("edge_frame") == "measured"
+                    or kw.get("centre_cross") is True):
+                # the frame for camera photos and the centre cross (a Beta):
+                # their patches take their places on every full page, so
+                # Auto counts the person's own patches as the room without
+                from workflow.layout_engine import edge_frame as _ef
+                _pages = max(1, per_sheet // _per) if _per else 1
+                per_sheet -= _pages * _ef.frame_per_full_page(
+                    geometry.compute(geom, w_mm, h_mm, _per),
+                    kw.get("edge_frame") == "measured",
+                    kw.get("centre_cross") is True)
+            return max(0, per_sheet) * max(1, int(params.pages))
         except Exception as exc:  # noqa: BLE001
             log.warning("engine patch estimate failed: %s", exc)
             # For an ENGINE-ONLY instrument there is no printtarg to fall back
@@ -1883,6 +1927,22 @@ class ChartCreator:
             if params.instrument in ENGINE_ONLY_INSTRUMENTS:
                 raise
             return None
+
+    @staticmethod
+    def _fd9_frame_per_sheet(params, kw) -> int:
+        """Measured edge patches on one full FD-9 sheet (the camera-frame
+        Beta); 0 for a thin frame, which takes no patches."""
+        from workflow.layout_engine import edge_frame as _ef
+        ring = _ef.clean(kw.get("edge_frame")) == _ef.MEASURED
+        cross = kw.get("centre_cross") is True
+        if not ring and not cross:
+            return 0
+        from workflow.fd9.chart import grid_shape
+        cols, rows = grid_shape(
+            params.paper, kw["patch_w"], kw["patch_h"],
+            kw.get("fd9_gap", kw.get("inter_patch", 1.0)), kw["dpi"],
+            strip_gap_mm=kw.get("strip_gap"))
+        return len(_ef.places(cols, rows, ring, cross))
 
     def _engine_kwargs(self, params: "ChartParams") -> dict:
         """build_chart kwargs: the full layout recipe when set, else the basics.
@@ -1938,7 +1998,13 @@ class ChartCreator:
                     "clip_text_size_mm", "clip_image_path",
                     "clip_image_rotation", "clip_image_scale",
                     "clip_image_offset_x", "clip_image_offset_y")
-                    if k in recipe_kw}))
+                    if k in recipe_kw}),
+                # the frame for camera photos (a Beta): only when chosen, so
+                # every other FD-9 chart is built with the kwargs it always was
+                **({"edge_frame": recipe_kw["edge_frame"]}
+                   if "edge_frame" in recipe_kw else {}),
+                **({"centre_cross": True}
+                   if recipe_kw.get("centre_cross") is True else {}))
         _in_order = bool(getattr(params, "cal_target", False))
         if params.layout_recipe is not None and hasattr(params.layout_recipe, "build_kwargs"):
             kw = params.layout_recipe.build_kwargs()
@@ -2156,6 +2222,10 @@ class ChartCreator:
             result.layout.total_patches, result.layout.steps_in_pass,
             result.layout.passes, result.layout.pages, result.seed,
             bool(getattr(result, "randomize", True))))
+        # The frame for camera photos (a Beta): what it is on this chart, and
+        # what the build had to say about it; nothing on any other chart
+        for _ef_line in _edge_frame_log_lines(result):
+            on_line(_ef_line)
         # An i1iO chart built with a risky option (Job D: allowed, and
         # said, as other instruments' charts are)
         from workflow.isis.support import is_isis_code as _is_isis

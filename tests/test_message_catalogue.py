@@ -458,6 +458,8 @@ AWAITING_APPROVAL: "set[str]" = {
     # 2026-11-16: the Beta "Custom page size in inches or pixels, and high
     # resolution" (#215).
     "M-PAGE-OUTPUT-PARTS",
+    # the frame for camera photos (a Beta, #223, 2026-12-11)
+    "M-EDGE-FRAME-PARTS", "M-SCAN-LIGHT-PARTS",
     # 2026-11-16: an i1iO chart of several pages, one Measure Chart file per
     # sheet (the i1iO Beta).
     "M-I1IO-MEASURE-CHART-PAGES", "M-I1IO-MEASURE-CHART-PAGES-PARTS",

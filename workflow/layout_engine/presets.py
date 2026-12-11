@@ -739,6 +739,10 @@ class LayoutRecipe:
     # default without it is byte for byte what it was; a recipe without the
     # key reads it as "off".
     edge_frame: str = "off"
+    # THE CENTRE CROSS (the same Beta, independent of the frame): white and
+    # black patches in fixed places through the middle of every page.
+    # Written ONLY when on, as `edge_frame`.
+    centre_cross: bool = False
     nolimit: bool = False
     strip_pattern: str = permutation.DEFAULT_STRIP_PATTERN
     patch_pattern: str = permutation.DEFAULT_PATCH_PATTERN
@@ -838,6 +842,8 @@ class LayoutRecipe:
         # The frame for camera photos (a Beta), only when chosen.
         if _edge_frame_of(d.get("edge_frame")) == "off":
             d.pop("edge_frame", None)
+        if d.get("centre_cross") is not True:
+            d.pop("centre_cross", None)
         return d
 
     @classmethod
@@ -896,6 +902,8 @@ class LayoutRecipe:
             kw["hex_flat_top"] = False          # an older save (`SS_TURN_KEY`)
         if "edge_frame" in kw:
             kw["edge_frame"] = _edge_frame_of(kw["edge_frame"])
+        if "centre_cross" in kw:
+            kw["centre_cross"] = kw["centre_cross"] is True
         return cls(**kw)
 
     @classmethod
@@ -1060,6 +1068,7 @@ class LayoutRecipe:
                 d.get("avoid_dark_light_neighbours", False)),
             # build kwargs carry it only when chosen (`build_kwargs`)
             edge_frame=_edge_frame_of(d.get("edge_frame")),
+            centre_cross=d.get("centre_cross") is True,
         )
         # The page-output Beta's fields: in build kwargs only when used.
         if "page_size" in d or "tiff_res_unit" in d:
@@ -1400,6 +1409,8 @@ class LayoutRecipe:
         # every other chart's kwargs stay as they were.
         if _edge_frame_of(self.edge_frame) != "off":
             kw["edge_frame"] = _edge_frame_of(self.edge_frame)
+        if self.centre_cross is True:
+            kw["centre_cross"] = True
         return kw
 
 

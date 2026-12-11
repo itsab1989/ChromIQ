@@ -18,7 +18,7 @@ layout engine) shows the group "Camera and scanner targets" with one row,
 * ``"off"`` (the default): the chart is built exactly as without the option;
 * ``"thin"``: black bars round the patch area, in the margin, with paper
   between them; no patch is used and no instrument measures them;
-* ``"measured"``: the outer patches of every page become white, grey and black
+* ``"measured"``: the outer patches of every page become white and black, alternating
   patches in fixed places, measured with the rest; only the inside is
   shuffled.
 

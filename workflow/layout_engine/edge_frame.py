@@ -6,13 +6,17 @@ Two kinds of frame, both laid out by ChromIQ's own engine:
 
 MEASURED EDGE PATCHES (``"measured"``)
     The outer ring of every page's patch grid (the first and the last strip,
-    and the first and the last patch of every strip between them) holds white,
-    grey and black patches in fixed places, like the frame of a ColorChecker
-    SG. They are ordinary patches of the chart: in the ``.ti2``, printed,
-    measured, and in the ``.ti3``. Their colours are taken FROM THE PATCH SET
-    (:func:`frame_colours`): white is its lightest patch, black its darkest,
-    grey its most neutral patch nearest L* 50, so the ink limit and the inks
-    of the set are respected and nothing is invented. They are added to the
+    and the first and the last patch of every strip between them) holds white
+    and black patches, alternating all round, in fixed places, like the
+    perimeter of a ColorChecker SG and the requester's own camera chart
+    (#223, Rouli16, comment 7627240734: paper white and maximum black
+    alternating round the edge; greys are not needed there). They are
+    ordinary patches of the chart: in the ``.ti2``, printed, measured, and in
+    the ``.ti3``. Their colours come FROM THE PATCH SET (:func:`frame_colours`):
+    white is its paper patch (`media_patch`, RGB 100 on an RGB chart), black
+    its device black when it has one (RGB 0) and otherwise its darkest patch,
+    so the ink limit and the inks of the set are respected and nothing is
+    invented. They are added to the
     chart as copies (the patch set itself, the ``.ti1``, is never changed, so
     drawing a chart again never adds a second frame).
 
@@ -59,6 +63,26 @@ RECORD_KEY = "edge_frame"
 WHITE = "white"
 GREY = "grey"
 BLACK = "black"
+#: The centre cross's own colours in a list of places (`places`): the same
+#: two patches as the frame's (`frame_colours`), told apart so the records
+#: keep the frame and the cross apart.
+CROSS_WHITE = "cross white"
+CROSS_BLACK = "cross black"
+
+#: THE CENTRE CROSS (the same Beta, #223; Basti, 2026-12-11: "add the center
+#: cross as additional option in the beta independent of the other"). The
+#: ``.ti2`` keyword of a chart with one (its value: the number of cross
+#: patches), and its key in ``strips.json`` / ``channels.json`` ``layout``.
+CROSS_KEYWORD = "CHROMIQ_CENTRE_CROSS"
+CROSS_RECORD_KEY = "centre_cross"
+#: Along each arm of the cross, a white patch at the centre and every this
+#: many places from it; black in between (the requester's chart has a white
+#: about every sixth place on a larger page).
+CROSS_WHITE_EVERY = 4
+#: The cross needs this many places across and along inside the frame (or
+#: the page, without a measured frame), so patches of the person's own fit
+#: beside it.
+MIN_CROSS = 3
 
 #: The bars of the thin frame: their width across, the paper kept between
 #: them and the patches, the paper kept between them and the sheet's edge,
@@ -108,15 +132,16 @@ def page_spans(layout) -> "list[tuple[int, int, int]]":
 
 def ring(strips: int, steps: int) -> "list[tuple[int, int, str]]":
     """The frame places of one page of *strips* strips of *steps* patches,
-    as ``(strip, position, colour)``, round the ring. Black in the corners,
-    then white, grey, black, and no two neighbours the same colour. A page
+    as ``(strip, position, colour)``, round the ring: black at the first
+    corner, then white and black alternating all the way round. The ring
+    always has an even number of places (2 S + 2 P - 4), so the alternation
+    closes and no two neighbours share a colour. A page
     without an inside (fewer than :data:`MIN_STRIPS` strips or patches per
     strip) has no frame: a ring there would leave no place for the person's
     own patches (`too_small`, and the note `page_without_frame_messages`)."""
     S, P = int(strips), int(steps)
     if S < MIN_STRIPS or P < MIN_STRIPS:
         return []
-    cyc = (WHITE, GREY, BLACK)
     sides = (
         [(s, 0) for s in range(S)],                     # first patch of every strip
         [(S - 1, p) for p in range(P)],                 # the last strip
@@ -126,34 +151,70 @@ def ring(strips: int, steps: int) -> "list[tuple[int, int, str]]":
     out: "list[tuple[int, int, str]]" = []
     seen = set()
     for side in sides:
-        n = len(side)
-        for j, cell in enumerate(side):
-            if j in (0, n - 1):
-                colour = BLACK
-            else:
-                colour = cyc[(j - 1) % 3]
-                if j == n - 2 and colour == BLACK:
-                    colour = WHITE          # never black beside the corner
+        for cell in side:
             if cell not in seen:
                 seen.add(cell)
-                out.append((cell[0], cell[1], colour))
+                out.append((cell[0], cell[1],
+                            BLACK if len(out) % 2 == 0 else WHITE))
     return out
 
 
-def frame_cells(layout) -> "list[tuple[int, str]]":
-    """Every frame place of *layout*, page by page, as ``(slot, colour)``."""
+def cross(strips: int, steps: int, inset: int = 0
+          ) -> "list[tuple[int, int, str]]":
+    """The centre cross of one page of *strips* strips of *steps* patches,
+    as ``(strip, position, colour)``: the middle strip and the middle place
+    of every strip, *inset* places in from the page's grid on every side
+    (1 inside a measured frame, so the two never share a place). White at
+    the centre and every :data:`CROSS_WHITE_EVERY` places from it, black in
+    between. Empty when the space inside is under :data:`MIN_CROSS` either
+    way (`too_small`)."""
+    S, P, k = int(strips), int(steps), int(inset or 0)
+    if S - 2 * k < MIN_CROSS or P - 2 * k < MIN_CROSS:
+        return []
+    cs, cp = S // 2, P // 2
+    cells = [(s, cp) for s in range(k, S - k)]
+    cells += [(cs, p) for p in range(k, P - k) if p != cp]
+
+    def colour(s, p):
+        far = abs(s - cs) + abs(p - cp)
+        return CROSS_WHITE if far % CROSS_WHITE_EVERY == 0 else CROSS_BLACK
+    return [(s, p, colour(s, p)) for s, p in cells]
+
+
+def places(strips: int, steps: int, frame: bool = True,
+           with_cross: bool = False) -> "list[tuple[int, int, str]]":
+    """Every fixed place of one page: the frame's ring (*frame*) and then
+    the centre cross (*with_cross*), inside the ring when there is one."""
+    r = ring(strips, steps) if frame else []
+    c = cross(strips, steps, 1 if r else 0) if with_cross else []
+    return r + c
+
+
+def is_cross(colour: str) -> bool:
+    return colour in (CROSS_WHITE, CROSS_BLACK)
+
+
+def plain_colour(colour: str) -> str:
+    """``white`` or ``black``, for a frame or a cross place."""
+    return {CROSS_WHITE: WHITE, CROSS_BLACK: BLACK}.get(colour, colour)
+
+
+def frame_cells(layout, frame: bool = True, with_cross: bool = False
+                ) -> "list[tuple[int, str]]":
+    """Every fixed place of *layout* (`places`), page by page, as
+    ``(slot, colour)``."""
     steps = max(1, int(layout.steps_in_pass or 1))
     out = []
     for _pg, first, strips in page_spans(layout):
-        for s, p, colour in ring(strips, steps):
+        for s, p, colour in places(strips, steps, frame, with_cross):
             slot = first + s * steps + p
             if slot < layout.total_patches:
                 out.append((slot, colour))
     return out
 
 
-def frame_count(layout) -> int:
-    return len(frame_cells(layout))
+def frame_count(layout, frame: bool = True, with_cross: bool = False) -> int:
+    return len(frame_cells(layout, frame, with_cross))
 
 
 def full_slots(layout) -> int:
@@ -163,7 +224,8 @@ def full_slots(layout) -> int:
     return sum(strips * steps for _pg, _first, strips in page_spans(layout))
 
 
-def fit(colours: int, layout_for: "Callable[[int], object]"
+def fit(colours: int, layout_for: "Callable[[int], object]",
+        frame: bool = True, with_cross: bool = False
         ) -> "tuple[object, int, int]":
     """The layout that holds *colours* patches of the person's own plus the
     frame it makes itself: ``(layout, frame, fill)``.
@@ -177,7 +239,7 @@ def fit(colours: int, layout_for: "Callable[[int], object]"
     n = int(colours)
     for _ in range(64):
         layout = layout_for(n)
-        f = frame_count(layout)
+        f = frame_count(layout, frame, with_cross)
         if colours + f > n:
             n = colours + f
             continue
@@ -190,22 +252,34 @@ def fit(colours: int, layout_for: "Callable[[int], object]"
                      "layout")
 
 
-def too_small(layout) -> bool:
-    """True when the first page cannot hold a frame and one patch inside."""
+def too_small(layout, frame: bool = True, with_cross: bool = False) -> bool:
+    """True when the first page cannot hold what is asked for (a frame, a
+    centre cross, or both) and patches of the person's own beside it."""
     spans = page_spans(layout)
     if not spans:
         return True
     _pg, _first, strips = spans[0]
-    return strips < MIN_STRIPS or int(layout.steps_in_pass or 0) < MIN_STRIPS
+    return not _page_holds(strips, int(layout.steps_in_pass or 0), frame,
+                           with_cross)
 
 
-def frame_per_full_page(layout) -> int:
-    """The frame of one full page of *layout* (Auto: the person's colours on
-    a full page are its places minus this)."""
+def _page_holds(strips: int, steps: int, frame: bool, with_cross: bool
+                ) -> bool:
+    if frame and not ring(strips, steps):
+        return False
+    if with_cross and not cross(strips, steps, 1 if frame else 0):
+        return False
+    return True
+
+
+def frame_per_full_page(layout, frame: bool = True,
+                        with_cross: bool = False) -> int:
+    """The fixed places of one full page of *layout* (Auto: the person's
+    colours on a full page are its places minus this)."""
     steps = max(1, int(layout.steps_in_pass or 1))
     per = int(layout.patches_per_page or 0) or int(layout.total_patches)
     strips = (per + steps - 1) // steps
-    return len(ring(strips, steps))
+    return len(places(strips, steps, frame, with_cross))
 
 
 # ---- the frame colours ---------------------------------------------------------
@@ -246,18 +320,25 @@ def patch_labs(target) -> "list[tuple[float, float, float]]":
 
 
 def frame_colours(target) -> "dict[str, tuple]":
-    """``{white, grey, black: (device, xyz)}`` chosen from *target*'s own
-    patches: the lightest, the most neutral nearest L* 50, the darkest."""
+    """``{white, black: (device, xyz)}`` from *target*'s own patches: the
+    paper (`media_patch`, the patch the engine pads with) and the device
+    black when the set has one (every channel 0 on an additive RGB chart),
+    else the darkest patch. The centre cross uses the same two
+    (:data:`CROSS_WHITE`, :data:`CROSS_BLACK`)."""
     pats = list(target.patches)
     if not pats:
         raise ValueError("a frame needs at least one patch in the patch set")
-    labs = patch_labs(target)
-    idx = range(len(pats))
-    w = max(idx, key=lambda i: (labs[i][0], -i))
-    k = min(idx, key=lambda i: (labs[i][0], i))
-    g = min(idx, key=lambda i: (abs(labs[i][0] - 50.0)
-                                + 2.0 * math.hypot(labs[i][1], labs[i][2]), i))
-    return {WHITE: pats[w], GREY: pats[g], BLACK: pats[k]}
+    white = target.media_patch()
+    rep = str(getattr(target, "color_rep", "") or "").upper()
+    black = None
+    if rep.lstrip("I").startswith("RGB"):
+        black = next((p for p in pats
+                      if all(abs(float(v)) < 1e-9 for v in p[0])), None)
+    if black is None:
+        labs = patch_labs(target)
+        black = pats[min(range(len(pats)), key=lambda i: (labs[i][0], i))]
+    return {WHITE: white, BLACK: black, CROSS_WHITE: white,
+            CROSS_BLACK: black}
 
 
 def frame_patches(target, cells) -> list:
@@ -304,11 +385,28 @@ def measured_record(cells, layout, patterns) -> dict:
     for pg, first, strips in page_spans(layout):
         for s in range(first, first + strips * steps):
             pages[s] = pg
-    return {"mode": MEASURED, "count": len(list(cells)),
+    cells = list(cells)
+    return {"mode": MEASURED, "count": len(cells),
             "patches": [{"loc": permutation.location_label(
                             slot, steps, sp, pp, rule),
-                         "page": int(pages.get(slot, 0)), "colour": colour}
+                         "page": int(pages.get(slot, 0)),
+                         "colour": plain_colour(colour)}
                         for slot, colour in cells]}
+
+
+def split_cells(cells) -> "tuple[list, list]":
+    """``(frame, cross)`` places of a list from `frame_cells`."""
+    cells = list(cells)
+    return ([c for c in cells if not is_cross(c[1])],
+            [c for c in cells if is_cross(c[1])])
+
+
+def cross_record(cells, layout, patterns) -> dict:
+    """What ``strips.json`` keeps of a centre cross: every cross patch by
+    its sheet name, page and colour (``white`` or ``black``)."""
+    rec = measured_record(cells, layout, patterns)
+    rec.pop("mode", None)
+    return rec
 
 
 # ---- the thin frame ------------------------------------------------------------
@@ -345,7 +443,7 @@ def plan_bars(img, area_px, dpi: int, *, patch_mm: "tuple[float, float]",
     import numpy as np
     s = dpi / 25.4
     if isinstance(img, np.ndarray) and img.dtype == bool:
-        free = img.copy()           # a mask of free paper (the FD-9's)
+        free = img.copy()           # a mask of free paper, given as one
     else:
         arr = np.asarray(img.convert("RGB"))
         free = np.all(arr == 255, axis=2)
@@ -494,25 +592,35 @@ def share_messages(layout, colours: int) -> "list[str]":
     return []
 
 
-def page_without_frame_messages(layout) -> "list[str]":
-    """M-EDGE-FRAME-PARTS: the pages too small for a frame (after the first,
-    which refuses the chart: `too_small`)."""
+def page_without_frame_messages(layout, frame: bool = True,
+                                with_cross: bool = False) -> "list[str]":
+    """M-EDGE-FRAME-PARTS: the pages too small for a frame, or for a centre
+    cross (after the first, which refuses the chart: `too_small`)."""
     from core.i18n import tr
     from workflow import measurement_messages as _mm
     steps = int(layout.steps_in_pass or 0)
     out = []
     for pg, _first, strips in page_spans(layout):
-        if strips < MIN_STRIPS or steps < MIN_STRIPS:
+        if frame and (strips < MIN_STRIPS or steps < MIN_STRIPS):
             out.append(tr(_mm._EDGE_FRAME_PAGE_WITHOUT).format(
+                page=pg + 1, strips=strips, steps=steps))
+        elif with_cross and not cross(strips, steps,
+                                      1 if frame and ring(strips, steps)
+                                      else 0):
+            out.append(tr(_mm._CENTRE_CROSS_PAGE_WITHOUT).format(
                 page=pg + 1, strips=strips, steps=steps))
     return out
 
 
-def too_small_message(layout) -> str:
-    """M-EDGE-FRAME-PARTS: why a measured frame cannot be made here."""
+def too_small_message(layout, frame: bool = True,
+                      with_cross: bool = False) -> str:
+    """M-EDGE-FRAME-PARTS: why a measured frame, or a centre cross, cannot
+    be made here."""
     from core.i18n import tr
     from workflow import measurement_messages as _mm
     spans = page_spans(layout)
     strips = spans[0][2] if spans else 0
-    return tr(_mm._EDGE_FRAME_TOO_SMALL).format(
-        strips=strips, steps=int(layout.steps_in_pass or 0))
+    steps = int(layout.steps_in_pass or 0)
+    if frame and not ring(strips, steps):
+        return tr(_mm._EDGE_FRAME_TOO_SMALL).format(strips=strips, steps=steps)
+    return tr(_mm._CENTRE_CROSS_TOO_SMALL).format(strips=strips, steps=steps)

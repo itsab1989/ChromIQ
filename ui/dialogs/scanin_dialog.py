@@ -116,7 +116,7 @@ SCANNING_TIPS_HELP = tr(
     "average.")
 
 # Camera profiling — same engine as scanning, so a photo of a target works too.
-CAMERA_HELP = tr(
+CAMERA_HELP = (tr(
     "Profiling a camera\n\n"
     "This tool works for a digital camera too, not just a scanner — ArgyllCMS "
     "reads camera and scanner targets the same way. Use the “standard target” "
@@ -136,6 +136,14 @@ CAMERA_HELP = tr(
     "The profile applies to that camera under that light. A camera isn't a "
     "colorimeter, so treat it as a very good approximation — great for consistent "
     "studio or repro work, less so across mixed lighting.")
+    # the white balance from a card (#223), its own key so that the text
+    # above keeps its translations
+    + "\n\n" + tr(
+    "One more tip for the photograph: before you take it, set a custom white "
+    "balance on the camera from a neutral grey or white card, held where the "
+    "chart will be and under the same light (most cameras can do this). If "
+    "you photograph raw, take the white balance from the card in the raw "
+    "converter instead."))
 
 
 class _AdvancedSection(CollapsibleGroupBox):
@@ -6117,6 +6125,60 @@ class ScannerProfileDialog(_ToolDialogBase):
             log.warning("misalignment check failed", exc_info=True)
         self._check_read_is_this_chart(job)
 
+    def _report_light_evenness(self, job: dict, ti3, scan) -> None:
+        """THE LIGHT ACROSS THE SHEET (the camera-frame Beta, #223).
+
+        A chart made with measured edge patches has white and black
+        patches in fixed places round every page (`layout["edge_frame"]`).
+        Their read values say how evenly the photo or scan was lit: the
+        result goes to this window's log and to the app log, as lines
+        (M-SCAN-LIGHT-PARTS). A centre cross (`layout["centre_cross"]`, the
+        same Beta) adds the middle of the sheet against its edge, and on its
+        own is judged as the frame is. Nothing for a chart without either,
+        nor while the Beta is off; never a failure."""
+        try:
+            from workflow.camera_frame.support import camera_frame_enabled
+            if not camera_frame_enabled():
+                return
+            frame = (self._layout or {}).get("edge_frame") or {}
+            cross = (self._layout or {}).get("centre_cross") or {}
+            if frame.get("mode") != "measured":
+                frame = {}
+            if not frame and not cross.get("patches"):
+                return
+            try:
+                page = int(job.get("page", 1) or 1)
+            except (AttributeError, TypeError, ValueError):
+                page = 1
+            on_page = [f for f in frame.get("patches") or ()
+                       if int(f.get("page", 0)) == page - 1]
+            cross_on_page = [f for f in cross.get("patches") or ()
+                             if int(f.get("page", 0)) == page - 1]
+            positions = {str(r.get("loc")): (r["x"] + r["w"] / 2.0,
+                                             r["y"] + r["h"] / 2.0)
+                         for r in self._layout.get("patches") or ()
+                         if int(r.get("page", 0)) == page - 1
+                         and r.get("loc") is not None}
+            if scan is not None:
+                device = dict(zip(scan.ids, scan.scan_rgb))
+            else:
+                from workflow.ti3_analysis import parse_ti3
+                data = parse_ti3(ti3)
+                names = data.sample_locs or data.sample_ids
+                device = {str(n): tuple(float(v) for v in rgb)
+                          for n, rgb in zip(names, data.rgb)}
+            from workflow.scan_read_check import (frame_evenness,
+                                                  frame_evenness_lines)
+            got = frame_evenness(on_page, positions, device, cross_on_page)
+            if got is None:
+                return
+            for line in frame_evenness_lines(got, page):
+                self._log.appendPlainText(line)
+                log.info("light check: %s", line)
+            self._log.ensureCursorVisible()
+        except Exception:  # noqa: BLE001 - a light check never blocks a read
+            log.debug("light check from the frame failed", exc_info=True)
+
     def _scan_device_values(self, params):
         """The scan's own device values for this page, or ``None``.
 
@@ -6249,7 +6311,11 @@ class ScannerProfileDialog(_ToolDialogBase):
                        ti3, artefact(p.pbase, ".ti2"),
                        ids=page_ids_from_cht(p.cht)) if p.is_printer
                    else scan_reference_correlation(ti3))
-            got = inspect_read(ti3, rho, scan=self._scan_device_values(p))
+            _scan = self._scan_device_values(p)
+            # the light across the sheet, from a frame of measured edge
+            # patches (a Beta): only a chart that has one says anything
+            self._report_light_evenness(job, ti3, _scan)
+            got = inspect_read(ti3, rho, scan=_scan)
             if got is None:
                 return
             self._say_exposure_not_measured(got, p)

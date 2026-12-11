@@ -10348,6 +10348,11 @@ class TabChart(QWidget):
             self._estimated_layout = self._predict_layout_info(
                 geom, r.paper, pages_req, npat=_npat,
                 dpi=getattr(r, "dpi", None),
+                # the frame for camera photos (a Beta), only when chosen
+                **({"edge_frame": "measured"}
+                   if getattr(r, "edge_frame", "off") == "measured" else {}),
+                **({"centre_cross": True}
+                   if getattr(r, "centre_cross", False) is True else {}),
                 # (how an i1iO or i1iSis sheet is cut into pieces stands in
                 # its recipe)
                 **({"source": r} if getattr(r, "instrument", "") in (
@@ -28476,7 +28481,9 @@ class TabChart(QWidget):
 
     def _predict_layout_info(self, geom, paper: str, pages_req: int,
                              npat: "int | None" = None,
-                             dpi: "int | None" = None, source=None):
+                             dpi: "int | None" = None, source=None,
+                             edge_frame: str = "off",
+                             centre_cross: bool = False):
         """Fill the Chart-layout-information panel with the engine's predicted
         grid (#93). With *npat* (the on-screen chart's patch count) the SAME
         patches are laid out under the current settings; otherwise a capacity-
@@ -28508,6 +28515,24 @@ class TabChart(QWidget):
             total = npat if npat else papers.patches_on_a_sheet(
                 per_sheet, src) * max(1, pages_req)
             lay = geometry.compute(geom, w_mm, h_mm, total)
+            # MEASURED EDGE PATCHES (the camera-frame Beta): a fixed set gets
+            # its frame on top, as the build adds it (`edge_frame.fit`); a
+            # capacity fill keeps its places, of which the frame takes some
+            _frame_n = 0
+            _cross_n = 0
+            _frame_fill = 0
+            _ring = edge_frame == "measured"
+            if _ring or centre_cross:
+                # …and the centre cross (the same Beta), the same way
+                from workflow.layout_engine import edge_frame as _ef
+                if npat:
+                    lay, _fixed_n, _frame_fill = _ef.fit(
+                        int(npat),
+                        lambda n: geometry.compute(geom, w_mm, h_mm, n),
+                        _ring, centre_cross)
+                _rc, _cc = _ef.split_cells(
+                    _ef.frame_cells(lay, _ring, centre_cross))
+                _frame_n, _cross_n = len(_rc), len(_cc)
             rows = lay.steps_in_pass
             n0 = min(lay.total_patches, lay.patches_per_page)
             cols = (n0 + rows - 1) // rows if rows else 0
@@ -28563,7 +28588,12 @@ class TabChart(QWidget):
             panel.set_estimate(total=lay.total_patches, rows=rows, cols=cols,
                                pages=lay.pages, patch_w=_pw, patch_h=_ph,
                                page_patches=n0, row_pitch=_pitch,
-                               fillup=getattr(lay, "padding", None))
+                               fillup=(getattr(lay, "padding", None)
+                                       if not _frame_fill else
+                                       int(getattr(lay, "padding", 0) or 0)
+                                       + _frame_fill),
+                               **({"frame": _frame_n} if _frame_n else {}),
+                               **({"cross": _cross_n} if _cross_n else {}))
             return lay
         except Exception:
             panel.clear_estimate()
@@ -28614,8 +28644,16 @@ class TabChart(QWidget):
             # paper-white patches, and this row is where Knut read the grown
             # total without an explanation (#124 follow-up).
             designed = _number_of_sets(Path(ti2).with_suffix(".ti1"))
-            fillup = (total - designed
-                      if designed is not None and 0 <= total - designed else None)
+            # the frame for camera photos (a Beta): measured edge patches are
+            # in the .ti2 and not in the .ti1, and they are not fill-up
+            _fm = re.search(r'CHROMIQ_EDGE_FRAME\s+"?(\d+)"?', txt)
+            frame = int(_fm.group(1)) if _fm else 0
+            # …and so are the patches of a centre cross (the same Beta)
+            _cm = re.search(r'CHROMIQ_CENTRE_CROSS\s+"?(\d+)"?', txt)
+            cross = int(_cm.group(1)) if _cm else 0
+            fillup = (total - designed - frame - cross
+                      if designed is not None
+                      and 0 <= total - designed - frame - cross else None)
             # NAME THE AXIS HERE TOO. `set_pitch_axis` was called only from the
             # estimate path, so ONE CLICK after building a turned chart the
             # ACTUAL column read "Row pitch (mm) 10.41" beside "Patch size
@@ -28629,7 +28667,9 @@ class TabChart(QWidget):
                 panel.set_pieces("CHROMIQ_I1IO_PIECES" in txt, "actual")
             panel.set_actual(total=total, rows=rows, cols=cols, pages=len(tiffs),
                              patch_w=pw, patch_h=ph, page_patches=page_patches,
-                             row_pitch=pitch, fillup=fillup)
+                             row_pitch=pitch, fillup=fillup,
+                             **({"frame": frame} if frame else {}),
+                             **({"cross": cross} if cross else {}))
         except Exception:
             panel.clear_actual()
 
