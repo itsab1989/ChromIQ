@@ -15,6 +15,16 @@ from core.blas_threads import pin_blas_threads  # noqa: E402
 
 pin_blas_threads()
 
+# CHROMIQ_LIBRAW_CHECK=<library>: the DCP Beta's check of a LibRaw the user
+# picked, run in its own process so a library that crashes cannot take the app
+# with it (workflow/libraw_capi.py). Prints one line and exits. Unset, nothing.
+# BEFORE logging is set up: the check is not a ChromIQ session, and must not
+# write a "session started" line into the log of the app that asked for it.
+if os.environ.get("CHROMIQ_LIBRAW_CHECK"):
+    from workflow.libraw_capi import run_check_if_asked  # noqa: E402
+    run_check_if_asked()
+
+
 # Configure logging FIRST, before any heavy third-party imports (PyQt6, numpy,
 # etc.).  If a frozen bundle ships with a broken dylib graph, the import below
 # will crash before any application code runs — and without an early file
@@ -37,7 +47,6 @@ ignore_engine_overrides_when_frozen()
 # under Rosetta included); prints one line and exits. Unset, nothing happens.
 from core.selftest import run_if_asked  # noqa: E402
 run_if_asked()
-
 
 def _log_excepthook(exc_type, exc, tb):
     log.critical(

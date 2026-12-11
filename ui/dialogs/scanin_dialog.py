@@ -40,6 +40,8 @@ from ui.styles import SPEC_GREEN
 from ui.dialogs.scanin_target_dialog import WHICH_CHART_HELP, WHICH_CHART_CAMERA_NOTE
 from ui.dialogs import scanner_colprof
 from workflow import dcp_profile, dcp_texts
+from core.help_markup import strip_markup
+from html import escape as _html_escape
 from ui.theme import APPEARANCE_NEUTRAL, accent_for, resolve_mode
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (CollapsibleGroupBox, ElidingComboBox, NoScrollSpinBox,
@@ -70,6 +72,17 @@ _CHART_FILTER = "Chart you printed (*.ti2);;All files (*)"
 # may as well say so. A .tif still travels the same path it always did.
 _SCAN_FILTER = ("Scans and photographs (*.tif *.tiff *.jpg *.jpeg *.png);;"
                 "Scans (*.tif *.tiff);;All files (*)")
+#: With the DCP camera profiles Beta on (#223), raw photos too: ChromIQ reads
+#: them itself (workflow/raw_photo.py). Off, `_SCAN_FILTER` as it always was.
+#: The patterns are written out (not filled in with .format) so the file-dialog
+#: guard and the translation extractor can read the whole filter.
+_SCAN_FILTER_RAW = ("Scans, photographs and raw photos (*.tif *.tiff *.jpg *.jpeg *.png"
+                    " *.dng *.cr2 *.cr3 *.crw *.nef *.nrw *.arw *.srf *.sr2 *.raf *.orf"
+                    " *.rw2 *.rwl *.pef *.srw *.x3f *.3fr *.fff *.iiq *.mos *.mef *.mrw"
+                    " *.erf *.kdc *.dcr *.raw *.gpr);;Raw photos (*.dng *.cr2 *.cr3 "
+                    "*.crw *.nef *.nrw *.arw *.srf *.sr2 *.raf *.orf *.rw2 *.rwl *.pef "
+                    "*.srw *.x3f *.3fr *.fff *.iiq *.mos *.mef *.mrw *.erf *.kdc *.dcr "
+                    "*.raw *.gpr);;Scans (*.tif *.tiff);;All files (*)")
 _CHT_FILTER = "Chart recognition (*.cht);;All files (*)"
 _REF_FILTER = "Target reference (*.cie *.txt *.ti3 *.cxf);;All files (*)"
 # Compact button — a per-widget rule beats the app-wide 28px min-height.
@@ -3675,22 +3688,74 @@ class ScannerProfileDialog(_ToolDialogBase):
         for data, label in dcp_texts.light_choices():
             self._dcp_light.addItem(label, data)
         row(dcp_texts.light_label(), self._dcp_light, dcp_texts.light_help())
+        # Second light: an earlier one-light ChromIQ DCP of the same chart and
+        # camera. One build's input, like the scan, so never saved.
+        self._dcp_second = QLineEdit(box)
+        second = QWidget(box)
+        sh = QHBoxLayout(second)
+        sh.setContentsMargins(0, 0, 0, 0)
+        sh.addWidget(self._dcp_second, 1)
+        self._dcp_second_btn = make_browse_button(
+            self, dcp_texts.second_label().rstrip(":"), icon="folder")
+        self._dcp_second_btn.clicked.connect(self._pick_dcp_second)
+        sh.addWidget(self._dcp_second_btn)
+        row(dcp_texts.second_label(), second, dcp_texts.second_help())
+        # Third light (DNG 1.6): the same kind of input, offered only once a
+        # second light is set.
+        self._dcp_third = QLineEdit(box)
+        third = QWidget(box)
+        th = QHBoxLayout(third)
+        th.setContentsMargins(0, 0, 0, 0)
+        th.addWidget(self._dcp_third, 1)
+        self._dcp_third_btn = make_browse_button(
+            self, dcp_texts.third_label().rstrip(":"), icon="folder")
+        self._dcp_third_btn.clicked.connect(self._pick_dcp_third)
+        th.addWidget(self._dcp_third_btn)
+        row(dcp_texts.third_label(), third, dcp_texts.third_help())
+        self._dcp_table = ElidingComboBox(box)
+        for data, label in dcp_texts.table_choices():
+            self._dcp_table.addItem(label, data)
+        row(dcp_texts.table_label(), self._dcp_table, dcp_texts.table_help())
         self._dcp_labels = tuple(labels)
         self._dcp_box = box
         self._apply_dcp_vals(self._settings.get(self._DCP_KEY, {}) or {})
         self._dcp_format.currentIndexChanged.connect(self._sync_dcp_rows)
+        self._dcp_second.textChanged.connect(self._sync_dcp_rows)
         return box
+
+    def _pick_dcp_second(self) -> None:
+        start = self._dcp_second.text().strip()
+        path = open_file_dialog(
+            self, tr("Second light from"),
+            tr("DCP camera profile (*.dcp);;All files (*)"),
+            start_dir=str(Path(start).parent) if start else str(
+                _initial_dir(self._settings, self.TOOL_KEY)))
+        if path:
+            self._dcp_second.setText(path)
+
+    def _pick_dcp_third(self) -> None:
+        start = (self._dcp_third.text().strip()
+                 or self._dcp_second.text().strip())
+        path = open_file_dialog(
+            self, tr("Third light from"),
+            tr("DCP camera profile (*.dcp);;All files (*)"),
+            start_dir=str(Path(start).parent) if start else str(
+                _initial_dir(self._settings, self.TOOL_KEY)))
+        if path:
+            self._dcp_third.setText(path)
 
     def _dcp_vals(self) -> dict:
         return {"format": self._dcp_format.currentData(),
                 "camera": self._dcp_camera.text().strip(),
-                "light": self._dcp_light.currentData()}
+                "light": self._dcp_light.currentData(),
+                "table": self._dcp_table.currentData()}
 
     def _apply_dcp_vals(self, vals: dict) -> None:
         vals = vals if isinstance(vals, dict) else {}
         for combo, key, default in (
                 (self._dcp_format, "format", dcp_profile.FORMAT_DEFAULT),
-                (self._dcp_light, "light", dcp_profile.LIGHT_DEFAULT)):
+                (self._dcp_light, "light", dcp_profile.LIGHT_DEFAULT),
+                (self._dcp_table, "table", dcp_profile.TABLE_DEFAULT)):
             i = combo.findData(vals.get(key, default))
             combo.setCurrentIndex(i if i >= 0 else combo.findData(default))
         self._dcp_camera.setText(str(vals.get("camera", "") or ""))
@@ -3707,19 +3772,59 @@ class ScannerProfileDialog(_ToolDialogBase):
             return
         self._dcp_box.setVisible(not self._printer_mode())
         on = self._dcp_format.currentData() == dcp_profile.FORMAT_ICC_DCP
-        self._dcp_camera.setEnabled(on)
-        self._dcp_light.setEnabled(on)
+        for w in (self._dcp_camera, self._dcp_light, self._dcp_second,
+                  self._dcp_second_btn, self._dcp_table):
+            w.setEnabled(on)
+        has_second = on and bool(self._dcp_second.text().strip())
+        for w in (self._dcp_third, self._dcp_third_btn):
+            w.setEnabled(has_second)
 
-    def _write_dcp(self, ti3: Path, icc: Path, desc: str) -> None:
+    def _snapshot_dcp_second(self) -> "Path | None":
+        """A copy of the "Second light from" DCP and its reading, taken when the
+        build starts: the build may archive exactly that DCP (same name, same
+        folder) before the new one is written. None: no second light asked."""
+        if not self._dcp_wanted():
+            return None
+        return self._snapshot_dcp_field(self._dcp_second.text().strip())
+
+    def _snapshot_dcp_third(self) -> "Path | None":
+        """The same for "Third light from"; None without a second light, as the
+        row is then switched off."""
+        if not self._dcp_wanted() or not self._dcp_second.text().strip():
+            return None
+        return self._snapshot_dcp_field(self._dcp_third.text().strip())
+
+    def _snapshot_dcp_field(self, text: str) -> "Path | None":
+        if not text:
+            return None
+        src = Path(text).expanduser()
+        import shutil
+        import tempfile
+        snap = Path(tempfile.mkdtemp(prefix="second-", dir=self._convert_dir()))
+        for f in (src, src.with_suffix(".ti3")):
+            try:
+                if f.is_file():
+                    shutil.copy2(f, snap / f.name)
+            except OSError:
+                log.warning("could not copy %s for the second light", f,
+                            exc_info=True)
+        return snap / src.name
+
+    def _write_dcp(self, ti3: Path, icc: Path, desc: str,
+                   second: "Path | None" = None,
+                   third: "Path | None" = None) -> None:
         """After a good ICC build: the DCP beside it, and two log lines."""
         if not self._dcp_wanted():
             return
         from workflow import measurement_messages as M
         vals = self._dcp_vals()
         dcp = icc.with_suffix(".dcp")
+        ok, close = False, []
         try:
-            fit = dcp_profile.build_from_ti3(
-                ti3, dcp, vals["camera"], desc or icc.stem, vals["light"])
+            fits = dcp_profile.build(
+                ti3, dcp, vals["camera"], desc or icc.stem, vals["light"],
+                table=vals["table"], second=second, third=third)
+            fit = fits[0]
         except dcp_profile.DcpError as exc:
             msg = {"no-camera": M.M_SCAN_DCP_NO_CAMERA,
                    "not-linear": M.M_SCAN_DCP_NOT_LINEAR,
@@ -3740,16 +3845,45 @@ class ScannerProfileDialog(_ToolDialogBase):
                 reason=dcp_texts.failure_reason("fit-failed"))
             log.exception("DCP not written for %s: %s", icc, exc)
         else:
+            ok = True
+            close = dcp_profile.close_lights(f.light for f in fits)
+            if len(fits) == 3:
+                light = dcp_texts.light_three(*(f.light for f in fits))
+            elif len(fits) == 2:
+                light = dcp_texts.light_pair(fits[0].light, fits[1].light)
+            else:
+                light = dcp_texts.light_name(vals["light"])
             title, body = M.M_SCAN_DCP_SAVED.render(
-                path=str(dcp), camera=vals["camera"],
-                light=dcp_texts.light_name(vals["light"]),
+                path=str(dcp), camera=vals["camera"], light=light,
                 mean=f"{fit.mean_de:.2f}", max=f"{fit.max_de:.2f}")
-            log.info("DCP written: %s (camera %r, light %s, %d patches, %d "
-                     "greys, slope %s, mean dE %.2f, max %.2f)", dcp,
-                     vals["camera"], vals["light"], fit.patches_used,
-                     fit.greys_used, fit.slope, fit.mean_de, fit.max_de)
+            for f in fits:
+                if f.hue_sat_map is None:
+                    table = "none"
+                elif not f.table_scale:
+                    table = ("left out (it would have made the worst patch "
+                             "worse), matrix alone mean %.2f max %.2f"
+                             % (f.matrix_mean_de, f.matrix_max_de))
+                else:
+                    table = ("at %d %%, matrix alone mean %.2f max %.2f"
+                             % (round(f.table_scale * 100), f.matrix_mean_de,
+                                f.matrix_max_de))
+                log.info("DCP written: %s (camera %r, light %s, %d patches, "
+                         "%d greys, slope %s, mean dE %.2f, max %.2f; colour "
+                         "table %s)", dcp, vals["camera"], f.light,
+                         f.patches_used, f.greys_used, f.slope, f.mean_de,
+                         f.max_de, table)
         self._log.appendPlainText(title)
         self._log.appendPlainText(body)
+        if not ok:
+            return
+        for a, b in close:
+            t2, b2 = M.M_SCAN_DCP_LIGHTS_CLOSE.render(
+                first=dcp_texts.light_name(a), second=dcp_texts.light_name(b),
+                mired=round(1e6 / dcp_profile.LIGHT_CCT[a]
+                            - 1e6 / dcp_profile.LIGHT_CCT[b]))
+            log.info("DCP lights close together: %s and %s", a, b)
+            self._log.appendPlainText(t2)
+            self._log.appendPlainText(b2)
 
     def _restore_defaults_clicked(self) -> None:
         """Put this window's profile settings back to the built-in defaults.
@@ -4191,8 +4325,21 @@ class ScannerProfileDialog(_ToolDialogBase):
             return
         printer = self._printer_mode()
         tip.set_content(*scanner_colprof.ptype_help(printer))
-        tip.set_live_note(scanner_colprof.ptype_advice(
-            printer, self._ptype.currentData() or "", self._known_patch_count()))
+        note = scanner_colprof.ptype_advice(
+            printer, self._ptype.currentData() or "", self._known_patch_count())
+        if not printer and self._raw_photo_loaded():
+            # DCP Beta (#223): a linear raw read suits a matrix profile.
+            note = "\n\n".join(n for n in (dcp_texts.raw_ptype_note(), note) if n)
+        tip.set_live_note(note)
+
+    def _raw_photo_loaded(self) -> bool:
+        """A shot of this window came from a raw photo ChromIQ read itself
+        (only possible with the DCP Beta on)."""
+        if not dcp_profile.dcp_beta_on(self._settings):
+            return False
+        from workflow import raw_photo
+        return any(sh.get("source") is not None and raw_photo.is_raw(Path(sh["source"]))
+                   for shots in self._shots.values() for sh in shots)
 
     def _refresh(self) -> None:
         # The patch count changes when a chart or target is picked, not when a
@@ -5594,7 +5741,9 @@ class ScannerProfileDialog(_ToolDialogBase):
     def _pick_scan(self) -> None:
         if not self._scan_ready():
             return
-        path = open_file_dialog(self, tr("Choose the scan"), tr(_SCAN_FILTER),
+        flt = (tr(_SCAN_FILTER_RAW)
+               if dcp_profile.dcp_beta_on(self._settings) else tr(_SCAN_FILTER))
+        path = open_file_dialog(self, tr("Choose the scan"), flt,
                                 start_dir=str(_initial_dir(self._settings, self.TOOL_KEY)),
                                 declutter_settings=self._settings)
         if not path:
@@ -5660,30 +5809,51 @@ class ScannerProfileDialog(_ToolDialogBase):
         # was, byte for byte.
         picked = Path(path)
         use, converted = picked, False
-        from workflow.photo_fit import as_tiff
-        for where in (picked.parent, self._convert_dir()):
-            # Beside the photograph, so the .ti3, the .icc, the diagnostic and
-            # the file they were read from all sit in one folder — scanin names
-            # its output next to the image it read, so a working copy in a
-            # temporary folder takes the finished profile with it. A read-only
-            # folder (a camera card) falls back to the window's own scratch
-            # directory, which keeps the run working and only costs the tidiness.
-            try:
-                use, converted = as_tiff(picked, where)
-                break
-            except Exception:  # noqa: BLE001 — a failed convert is not a crash
-                log.warning("could not convert %s to TIFF in %s", picked, where,
-                            exc_info=True)
+        raw_read = None
+        from workflow import raw_photo
+        if dcp_profile.dcp_beta_on(self._settings) and raw_photo.is_raw(picked):
+            # DCP Beta (#223): a raw photo is read by ChromIQ itself, linear and
+            # in the camera's own colours; nothing is loaded when it cannot be.
+            raw_read = self._read_raw(picked)
+            if raw_read is None:
+                return
+            use = raw_read.tiff
+        else:
+            from workflow.photo_fit import as_tiff
+            for where in (picked.parent, self._convert_dir()):
+                # Beside the photograph, so the .ti3, the .icc, the diagnostic and
+                # the file they were read from all sit in one folder — scanin names
+                # its output next to the image it read, so a working copy in a
+                # temporary folder takes the finished profile with it. A read-only
+                # folder (a camera card) falls back to the window's own scratch
+                # directory, which keeps the run working and only costs the tidiness.
+                try:
+                    use, converted = as_tiff(picked, where)
+                    break
+                except Exception:  # noqa: BLE001 — a failed convert is not a crash
+                    log.warning("could not convert %s to TIFF in %s", picked, where,
+                                exc_info=True)
         self._cur_shot()["path"] = use
         self._cur_shot()["source"] = picked
         self._scan_field.setText(str(picked))
         _remember_dir(self._settings, self.TOOL_KEY, picked.parent)
-        if converted:
+        if raw_read is not None:
+            from workflow import measurement_messages as M
+            title, body = M.M_SCAN_RAW_READ.render(
+                file=picked.name, tiff=str(raw_read.tiff),
+                reader=dcp_texts.reader_name(raw_read.via,
+                                             raw_read.libraw_version),
+                camera=dcp_texts.camera_found(raw_read.camera))
+            self._log.appendPlainText(title)
+            self._log.appendPlainText(strip_markup(body))
+            if raw_read.camera and getattr(self, "_dcp_box", None) is not None:
+                self._dcp_camera.setText(raw_read.camera)
+        elif converted:
             from workflow import measurement_messages as M
             title, body = M.M_SCAN_CONVERTED.render(file=picked.name)
             self._log.appendPlainText(title)
             self._log.appendPlainText(body)
-        img = _load_scan_qimage(path)
+        img = _load_scan_qimage(use if raw_read is not None else path)
         self._marquee.set_image(img)
         if img.isNull():
             # Never leave the user staring at an empty marquee without a word —
@@ -5701,6 +5871,81 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._cur_shot()["corners_size"] = self._marquee.image_size()
         self._refresh_shot_bar()
         self._refresh()
+
+    def _read_raw(self, picked: Path):
+        """The raw photo as a linear TIFF (workflow/raw_photo.read_linear), or
+        None after saying why it could not be read. Never raises."""
+        from workflow import measurement_messages as M
+        from workflow import raw_photo
+        st = self._settings
+        kw = {"user_library": str(st.get("raw_libraw_path", "") or ""),
+              "converter": str(st.get("dng_converter_path", "") or ""),
+              "route": str(st.get("raw_reader_route", raw_photo.ROUTE_DEFAULT)
+                           or raw_photo.ROUTE_DEFAULT)}
+        # The busy cursor: the other hourglass aborts the process on macOS 27.2
+        # (tests/test_the_app_never_sets_the_wait_cursor.py).
+        QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
+        rr, error = None, None
+        try:
+            # Beside the photo, as a converted JPEG is; a read-only folder
+            # (a camera card) falls back to the window's scratch folder. The
+            # photo is decoded once either way.
+            rr = raw_photo.read_linear(picked, picked.parent,
+                                       fallback_dirs=(self._convert_dir(),), **kw)
+        except raw_photo.RawError as exc:
+            error = exc
+        except Exception as exc:  # noqa: BLE001 — never a crash
+            log.exception("reading the raw photo %s failed", picked)
+            error = raw_photo.RawError("failed", repr(exc))
+        finally:
+            QApplication.restoreOverrideCursor()
+        problem = (rr.user_library_problem if rr is not None
+                   else getattr(error, "user_library_problem", ""))
+        if problem:
+            title, body = M.M_SCAN_RAW_LIBRARY_SKIPPED.render(
+                path=kw["user_library"], problem=problem)
+            self._log.appendPlainText(title)
+            self._log.appendPlainText(body)
+        if rr is not None:
+            return rr
+        version = (error.version or "").split("-")[0] or "?"
+        if error.code in ("not-written", "failed"):
+            title, body = M.M_SCAN_RAW_FAILED.render(
+                file=picked.name, problem=error.detail)
+        else:
+            msg = {"unsupported": M.M_SCAN_RAW_UNSUPPORTED,
+                   "converter-failed": M.M_SCAN_RAW_CONVERTER_FAILED,
+                   "no-raw-reader": M.M_SCAN_RAW_NO_READER,
+                   }.get(error.code, M.M_SCAN_RAW_UNREADABLE)
+            title, body = msg.render(file=picked.name, version=version)
+        log.info("raw photo %s not read: %s", picked, error)
+        self._log.appendPlainText(title)
+        self._log.appendPlainText(strip_markup(body))
+        self._show_raw_problem(title, body)
+        return None
+
+    def _show_raw_problem(self, title: str, body: str) -> None:
+        """The unreadable-raw message in a window, where its download links
+        can be clicked (Basti, 2026-12-11). Links open in the browser through
+        Qt's usual link handling."""
+        from PyQt6.QtWidgets import QMessageBox
+        from core.help_markup import to_html
+        box = QMessageBox(self)
+        set_warning_icon(box)
+        box.setWindowTitle(title)
+        box.setTextFormat(Qt.TextFormat.RichText)
+        box.setText(f"<b>{_html_escape(title)}</b>")
+        box.setInformativeText(to_html(body))
+        box.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        for lab in box.findChildren(QLabel):
+            lab.setOpenExternalLinks(True)
+        box.addButton(QMessageBox.StandardButton.Ok)
+        from ui.widgets import keep_message_box_inside_the_work_area
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        fit_message_box_buttons(box)
+        self._raw_problem_box = box
+        box.exec()
+        self._raw_problem_box = None
 
     def _say_what_was_loaded(self, path: Path, img) -> None:
         """Say what has just been loaded, and whether it can be a scan at all.
@@ -7619,6 +7864,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._remember_accepted_placement()
         self._log.appendPlainText(tr("Building the scanner profile…"))
         default_name = self._default_profile_name(base)
+        # Before the archive below, which may move this very DCP away.
+        second = self._snapshot_dcp_second()
+        third = self._snapshot_dcp_third()
         stash = self._archive_previous_profile(combined, default_name)
         combined, custom = self._apply_profile_name(combined, default_name)
         desc = custom or default_name
@@ -7650,7 +7898,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._log.appendPlainText(tr(
                 "Install it as your scanner's input profile. Use the diagnostic "
                 "image (if you saved one) to check the patches were read correctly."))
-            self._write_dcp(combined, icc, custom or "")
+            self._write_dcp(combined, icc, custom or "", second, third)
             # LAST, not sandwiched — see `_build_printer_profile._done`.
             failed = self._selfcheck_verdict(_check)
             self._last_profile = icc

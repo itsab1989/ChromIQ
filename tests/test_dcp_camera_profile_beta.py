@@ -230,7 +230,8 @@ def test_beta_on_rows_save_restore_and_printer_mode(_app, tmp_path):
         dlg._dcp_light.setCurrentIndex(dlg._dcp_light.findData("A"))
         dlg._save_defaults_clicked()
         assert s.get("scanner_dcp") == {"format": dp.FORMAT_ICC_DCP,
-                                        "camera": "Canon EOS 5D", "light": "A"}
+                                        "camera": "Canon EOS 5D", "light": "A",
+                                        "table": dp.TABLE_NONE}
         # the same combo height as the window's other combos
         assert dlg._dcp_format.sizeHint().height() == dlg._pq.sizeHint().height()
         dlg._restore_defaults_clicked()
@@ -313,9 +314,10 @@ def test_every_info_text_exists_and_is_translated():
 def test_the_info_windows_say_what_they_must():
     fmt = dcp_texts.format_help()[1]
     for word in ("Lightroom", "Camera Raw", "RawTherapee", "Capture One",
-                 "-r 1 1 1 1", "CameraProfiles", "NO white balance"):
+                 "raw file itself", "CameraProfiles", "no white balance",
+                 "DNG Converter"):
         assert word in fmt, word
-    assert "UniqueCameraModel" in dcp_texts.camera_help()[1]
+    assert "Adobe Standard" in dcp_texts.camera_help()[1]
     assert "As Shot" in dcp_texts.light_help()[1]
 
 

@@ -85,6 +85,7 @@ NOTICE_SECTIONS: "tuple[str, ...]" = (
     "Argyll-derived helpers",
     "CIE colorimetric tables",
     "DNG technology",
+    "Raw photo reader",
     "ChromIQ's own",
 )
 

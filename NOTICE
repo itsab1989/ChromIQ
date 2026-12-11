@@ -153,7 +153,8 @@ allow:
   repository states the GPL-3.0.
 
 Everything else ChromIQ ships that somebody else wrote (fonts, sounds, a
-test image, a JavaScript bundle, USB libraries and drivers, reference data)
+test image, a JavaScript bundle, USB libraries and drivers, the LibRaw raw
+photo reader, reference data)
 is listed with its terms in THIRD-PARTY-NOTICES.md.
 
 
@@ -164,7 +165,8 @@ This product includes DNG technology under license by Adobe.
 
 ChromIQ can write DCP camera profiles (workflow/dcp_profile.py, a Beta
 option), a file format whose tags are defined in Adobe's Digital Negative
-(DNG) Specification. Adobe licenses the patents it holds on the DNG
+(DNG) Specification, and the same Beta reads raw photos, DNG files among
+them (workflow/raw_photo.py, through LibRaw). Adobe licenses the patents it holds on the DNG
 Specification royalty-free and asks every product that reads or writes
 files compliant with it to carry the notice above. ChromIQ contains no code
 from Adobe's DNG SDK.

@@ -8181,9 +8181,10 @@ M_SCAN_DCP_NOT_LINEAR = _m(
     "No DCP camera profile was written",
     "The grey patches in this photo do not get brighter in step with their "
     "measured brightness, so the photo is not linear: it has a tone curve or a "
-    "gamma. A DCP has to be made from a linear 16-bit TIFF in the camera's own "
-    "colours, with no white balance applied. The ⓘ next to “Profile format” "
-    "says how to make one. The ICC profile was built as usual.",
+    "gamma. A DCP has to be made from the camera's raw photo, which ChromIQ "
+    "reads itself, or from a linear 16-bit TIFF in the camera's own colours "
+    "with no white balance applied. The ⓘ next to “Profile format” says more. "
+    "The ICC profile was built as usual.",
     approved=False)
 
 M_SCAN_DCP_TOO_FEW_PATCHES = _m(
@@ -8202,9 +8203,105 @@ M_SCAN_DCP_FAILED = _m(
     "{reason}. The ICC profile was built as usual.",
     approved=False)
 
+M_SCAN_RAW_READ = _m(
+    "M-SCAN-RAW-READ",
+    "Raw photo read: {file}",
+    "ChromIQ read it itself with {reader}: linear, in the camera's own "
+    "colours and with no white balance. What it read is saved as {tiff} "
+    "and shown in the preview. It looks dark and green, and that is "
+    "right. {camera}",
+    approved=False)
+
+M_SCAN_RAW_UNSUPPORTED = _m(
+    "M-SCAN-RAW-UNSUPPORTED",
+    "ChromIQ cannot read this raw photo yet",
+    "LibRaw {version}, the raw library ChromIQ uses, does not know the "
+    "format of {file}. Usually the camera is newer than this LibRaw. You "
+    "can read it without waiting for a new ChromIQ, in one of two "
+    "ways:\n\n• Install Adobe's free DNG Converter (macOS and Windows) from "
+    "<https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html>. "
+    "ChromIQ finds it by itself and uses it in the background for the "
+    "photos its LibRaw cannot read. Then pick the photo again.\n• Or get a "
+    "newer LibRaw (<https://www.libraw.org/download>; development "
+    "versions: <https://github.com/LibRaw/LibRaw>) and choose it in "
+    "Preferences > Paths > “RAW library (LibRaw)”. Its ⓘ says which file "
+    "to take for your computer.\n\nOn Linux, where Adobe makes no DNG "
+    "Converter, the newer LibRaw is the way. If the file is not a raw "
+    "photo at all, pick the raw file straight from the camera instead.",
+    approved=False)
+
+M_SCAN_RAW_CONVERTER_FAILED = _m(
+    "M-SCAN-RAW-CONVERTER-FAILED",
+    "ChromIQ cannot read this raw photo",
+    "Neither LibRaw {version} nor Adobe DNG Converter could read {file}. "
+    "If the camera is very new, Adobe DNG Converter may need an update: "
+    "get the newest one from "
+    "<https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html>. "
+    "A newer LibRaw can help too (<https://www.libraw.org/download>; "
+    "development versions: <https://github.com/LibRaw/LibRaw>), chosen in "
+    "Preferences > Paths > “RAW library (LibRaw)”. If the photo is from a "
+    "camera these programs know, the file may be damaged: try another "
+    "photo of the chart.",
+    approved=False)
+
+M_SCAN_RAW_UNREADABLE = _m(
+    "M-SCAN-RAW-UNREADABLE",
+    "This raw photo could not be read",
+    "LibRaw {version} recognised {file} as a raw photo but could not read "
+    "its picture: the file may be damaged or incomplete, for example "
+    "copied while the card was still being written. Copy it from the "
+    "camera's card again, or take another photo of the chart. Installing "
+    "Adobe's free DNG Converter "
+    "(<https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html>) "
+    "gives ChromIQ a second way to read it.",
+    approved=False)
+
+M_SCAN_RAW_NO_READER = _m(
+    "M-SCAN-RAW-NO-READER",
+    "ChromIQ's raw reader does not load",
+    "The LibRaw library that comes with ChromIQ could not be loaded on "
+    "this computer, so ChromIQ cannot read raw photos here. Please tell "
+    "us on GitHub and attach ChromIQ's log. Until it is fixed, a LibRaw "
+    "you install yourself can be chosen in Preferences > Paths > “RAW "
+    "library (LibRaw)” (<https://www.libraw.org/download>), or you can "
+    "use a linear 16-bit TIFF: see the ⓘ next to “Profile format”.",
+    approved=False)
+
+M_SCAN_RAW_LIBRARY_SKIPPED = _m(
+    "M-SCAN-RAW-LIBRARY-SKIPPED",
+    "The LibRaw chosen in Preferences was not used",
+    "ChromIQ did not use the LibRaw chosen in Preferences, {path}. The "
+    "technical reason: {problem}. ChromIQ turned to the LibRaw that "
+    "comes with it instead. Check the file in Preferences > Paths > "
+    "“RAW library (LibRaw)”; its ⓘ says which file to take.",
+    approved=False)
+
+M_SCAN_DCP_LIGHTS_CLOSE = _m(
+    "M-SCAN-DCP-LIGHTS-CLOSE",
+    "Two lights of this DCP are close together",
+    "{first} and {second} differ by only about {mired} mired, so Lightroom "
+    "and Camera Raw blend between two almost identical lights, and one of "
+    "the two photos adds little. The DCP was written and works. For more "
+    "benefit from more than one light, use lights further apart, for "
+    "example tungsten (standard light A) and daylight D65.",
+    approved=False)
+
+M_SCAN_RAW_FAILED = _m(
+    "M-SCAN-RAW-FAILED",
+    "ChromIQ could not read this raw photo",
+    "Something went wrong while ChromIQ read {file}, and nothing was "
+    "loaded. The technical reason: {problem}. If it says that a folder "
+    "could not be written, copy the photo into a folder of your own "
+    "(for example your Pictures folder) and pick it there. Otherwise "
+    "please tell us on GitHub and attach ChromIQ's log.",
+    approved=False)
+
 SCAN_DCP_MESSAGES = (
-    M_SCAN_DCP_SAVED, M_SCAN_DCP_NO_CAMERA, M_SCAN_DCP_NOT_LINEAR,
+    M_SCAN_DCP_SAVED, M_SCAN_DCP_LIGHTS_CLOSE, M_SCAN_DCP_NO_CAMERA, M_SCAN_DCP_NOT_LINEAR,
     M_SCAN_DCP_TOO_FEW_PATCHES, M_SCAN_DCP_FAILED,
+    M_SCAN_RAW_READ, M_SCAN_RAW_UNSUPPORTED, M_SCAN_RAW_CONVERTER_FAILED,
+    M_SCAN_RAW_UNREADABLE, M_SCAN_RAW_NO_READER, M_SCAN_RAW_LIBRARY_SKIPPED,
+    M_SCAN_RAW_FAILED,
 )
 
 

@@ -63,9 +63,14 @@ def test_the_selftest_prints_one_line_and_exits_0(tmp_path):
     else:
         assert usb.problem == "not-bundled", usb
         field = "usb=not-bundled"
+    # libraw=: the DCP Beta's raw reader, the LibRaw shipped with the app,
+    # loads and decodes data/raw/libraw_check.dng (core/selftest._libraw_field)
+    from core.selftest import _libraw_field
+    lr = _libraw_field()
+    assert lr.startswith("libraw=0."), lr
     assert r.stdout.strip() in (
         f"chromiq-selftest ok machine={platform.machine()} "
-        f"numpy={__import__('numpy').__version__} blas_threads={n} {field}"
+        f"numpy={__import__('numpy').__version__} blas_threads={n} {field} {lr}"
         for n in ("1", "None"))
 
 

@@ -130,6 +130,14 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-SCAN-DCP-NOT-LINEAR",  # 2026-12-11, #223: DCP camera profiles Beta
     "M-SCAN-DCP-TOO-FEW-PATCHES",  # 2026-12-11, #223: DCP camera profiles Beta
     "M-SCAN-DCP-FAILED",  # 2026-12-11, #223: DCP camera profiles Beta
+    "M-SCAN-RAW-READ",  # 2026-12-11, #223: DCP Beta, the raw reader
+    "M-SCAN-RAW-UNSUPPORTED",  # 2026-12-11, #223: DCP Beta, the raw reader
+    "M-SCAN-RAW-CONVERTER-FAILED",  # 2026-12-11, #223: DCP Beta, the raw reader
+    "M-SCAN-RAW-UNREADABLE",  # 2026-12-11, #223: DCP Beta, the raw reader
+    "M-SCAN-RAW-NO-READER",  # 2026-12-11, #223: DCP Beta, the raw reader
+    "M-SCAN-RAW-LIBRARY-SKIPPED",  # 2026-12-11, #223: DCP Beta, the raw reader
+    "M-SCAN-DCP-LIGHTS-CLOSE",  # 2026-12-11, #223: DCP Beta, two or three lights
+    "M-SCAN-RAW-FAILED",  # 2026-12-11, #223: DCP Beta, the raw reader (review)
     "M-ISIS-DRIVE-INSERT",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-MODEL-WIDTH",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-OTHER-DEVICE",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)

@@ -54,6 +54,11 @@ BETA_SUB_OPTIONS: "tuple[str, ...]" = (
     "i1io_table_row_speed_factor",
     "i1io_table_auto_patch_fallback",
     "fd9_display_rotation",
+    # DCP camera profiles Beta (#223): Preferences > Paths > Raw photos, saved
+    # while the Beta is on
+    "raw_libraw_path",
+    "dng_converter_path",
+    "raw_reader_route",
 )
 
 #: ordinary options a reading depends on, named in the header beside the Betas

@@ -145,7 +145,7 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (572 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (573 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
 ### Driven instruments and recordings (16)
 
@@ -696,7 +696,7 @@ Every file in `scripts/` (572 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/splice_landing_shots.py` | example | Put freshly captured screenshots into the landing page (docs/index.html). | - |
 | `scripts/userdrive.py` | TOOL | Drive ChromIQ ON SCREEN the way a user does, and read the log afterwards. | display, settings sandbox |
 
-### Other one-off checks (88)
+### Other one-off checks (89)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
@@ -765,6 +765,7 @@ Every file in `scripts/` (572 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/k61_compare.py` | example | K61: the SIMULATION half of drive_k61_demo_thresholds.py, and the comparison of the two. Offscreen, data only: the same charts and sheets of the demo pack through the same functions, no window. | - |
 | `scripts/k61_threshold_matrix.py` | example | K61 (a maintainer, #182 5851645723): every requirement of every metric, one notch either side of its line, asked of the presets WINDOW and of the REPORT, and the two answers compared. A SIMULATION: the app's own ... | ArgyllCMS |
 | `scripts/make_default_sounds.py` | example | Generate ChromIQ's default measurement-sound pack (#131, Phase 1). | - |
+| `scripts/make_libraw_check_dng.py` | example | Write a small raw DNG of a 24-patch chart in a known camera's colours. | - |
 | `scripts/make_load_test_data.py` | example | Generate downloadable dummy test projects for the #130 load-function test plan. | ArgyllCMS |
 | `scripts/make_workflow_diagram.py` | example | Generate the Getting Started example-workflow diagrams, one SVG per language. | - |
 | `scripts/preview_card_icons.py` | example | Five icon proposals for each of the two new help cards (#130, a maintainer). | - |
