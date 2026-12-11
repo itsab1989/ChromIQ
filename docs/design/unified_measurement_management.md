@@ -7999,11 +7999,13 @@ gave no usable matrix.*
 
 ### M-SCAN-RAW-READ · PROPOSED · the scanner window's log, after a raw photo was picked
 
+*Revised 2026-12-11 for 4.3.102: the linear TIFF is no longer written beside the photo (a photo folder or a memory card, up to 270 MB): it goes into the run's cache/raw-photos when the window reads a run's own chart, else into the window's scratch folder, and is removed when the window closes; {tiff} names where it is. Shown in the beta while awaiting approval.*
+
 *New 2026-12-11, #223, Basti: "the thing that chromiq reads the raw file itself sounds like a must". With the DCP Beta on, a raw photo picked as the scan is read by LibRaw through its C interface (`workflow/raw_photo.py`, `workflow/libraw_capi.py`) and written as `<photo>-linear.tif` beside it. `{reader}` names the reader and its version (the LibRaw chosen in Preferences, the one that comes with ChromIQ, or Adobe DNG Converter with LibRaw); `{camera}` says that the camera model name was filled in, or that the file names no camera.*
 
 > **Raw photo read: {file}**
 >
-> ChromIQ read it itself with {reader}: linear, in the camera's own colours and with no white balance. What it read is saved as {tiff} and shown in the preview. It looks dark and green, and that is right. {camera}
+> ChromIQ read it itself with {reader}: linear, in the camera's own colours and with no white balance. What it read is kept as {tiff} while this window is open, never in your photo's folder, and shown in the preview. It looks dark and green, and that is right. {camera}
 
 ### M-SCAN-RAW-UNSUPPORTED · PROPOSED · the raw photo's format is unknown and no DNG Converter is installed, a window and the log
 

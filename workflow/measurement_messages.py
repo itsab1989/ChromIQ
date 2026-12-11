@@ -8207,8 +8207,9 @@ M_SCAN_RAW_READ = _m(
     "M-SCAN-RAW-READ",
     "Raw photo read: {file}",
     "ChromIQ read it itself with {reader}: linear, in the camera's own "
-    "colours and with no white balance. What it read is saved as {tiff} "
-    "and shown in the preview. It looks dark and green, and that is "
+    "colours and with no white balance. What it read is kept as {tiff} "
+    "while this window is open, never in your photo's folder, and shown "
+    "in the preview. It looks dark and green, and that is "
     "right. {camera}",
     approved=False)
 
