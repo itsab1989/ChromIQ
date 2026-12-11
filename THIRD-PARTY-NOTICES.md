@@ -358,6 +358,45 @@ the installed ArgyllCMS.
 
 ---
 
+## DNG technology — `workflow/dcp_profile.py`
+
+This product includes DNG technology under license by Adobe.
+
+The DCP camera profiles Beta writes DCP files, whose tags are defined in
+Adobe's Digital Negative (DNG) Specification, and reads raw photos, DNG files
+among them (through LibRaw, see "Raw photo reader"). Adobe licenses its patents on
+the specification royalty-free to any product that reads or writes files
+compliant with it, on the condition that the notice above is shown. ChromIQ
+contains no code from Adobe's DNG SDK.
+
+---
+
+## Raw photo reader — LibRaw, from the `rawpy` wheel
+
+The DCP camera profiles Beta reads raw photos with **LibRaw** (copyright LibRaw
+LLC; contains code from dcraw by Dave Coffin, and DCB and FBDD by Jacek Gozdz
+under a BSD-like licence). LibRaw is licensed under the **GNU LGPL 2.1** or the
+**CDDL 1.0**, at the user's choice. The library file ships as it is in the
+`rawpy` wheel (MIT, copyright Maik Riechert), built from LibRaw's unmodified
+source without its GPL demosaic packs, together with the libraries it loads:
+**JasPer** (JasPer licence), **libjpeg-turbo** (IJG licence, modified BSD, zlib)
+and **Little CMS 2** (MIT); on Linux the GCC OpenMP runtime (GPL 3 with the GCC
+Runtime Library Exception), on Windows Microsoft's OpenMP runtime
+(`vcomp140.dll`, redistributable). rawpy's own Python module is not bundled.
+
+ChromIQ does not change LibRaw and loads it at run time through its C interface
+(`workflow/libraw_capi.py`) from a separate file. **You can replace it**: in
+Preferences > Paths > "RAW library (LibRaw)" with any other LibRaw build, which
+ChromIQ checks in a separate process before using; or by replacing the library
+file in the app. LibRaw's complete source: https://www.libraw.org/download and
+https://github.com/LibRaw/LibRaw. The licence texts travel with the app under
+`licenses/rawpy/` (from `vendor/rawpy/`, whose README lists every file).
+
+Adobe DNG Converter, which the same Beta can start when the user has installed
+it, is not part of ChromIQ and is not shipped with it.
+
+---
+
 ## ChromIQ's own
 
 Listed so the sweep is exhaustive:

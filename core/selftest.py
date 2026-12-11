@@ -52,6 +52,12 @@ def run_if_asked() -> None:
         libusb0 = libusb0_selftest_field()
         if libusb0 == "libusb0=does-not-load" and process_is_windows_arm64():
             raise RuntimeError("libusb0.dll is installed and does not load in the ARM64 build")
+        # The DCP Beta's raw reader: the LibRaw library shipped with the app
+        # loads and decodes ChromIQ's own small test DNG. Reported, never a
+        # failure (a Beta must not stop a release): "libraw=none" when the
+        # library is missing (an Intel half without it), "libraw=bad-<version>"
+        # when it decodes wrongly.
+        libraw = _libraw_field()
     except BaseException as exc:      # noqa: BLE001 — report, then fail
         print(f"chromiq-selftest FAILED on {platform.machine()}: {exc!r}",
               flush=True)
@@ -59,5 +65,18 @@ def run_if_asked() -> None:
     print(f"chromiq-selftest ok machine={platform.machine()} "
           f"numpy={numpy.__version__} blas_threads={threads} "
           f"{usb.selftest_field()}"
-          + (f" {libusb0}" if libusb0 else ""), flush=True)
+          + (f" {libusb0}" if libusb0 else "") + f" {libraw}", flush=True)
     sys.exit(0)
+
+
+def _libraw_field() -> str:
+    try:
+        from workflow.libraw_capi import builtin_library, check_in_this_process
+        lib = builtin_library()
+        if lib is None:
+            return "libraw=none"
+        out = check_in_this_process(lib)
+        tag = out["version"].split("-")[0]
+        return f"libraw={tag}" if out["ok"] else f"libraw=bad-{tag}"
+    except Exception as exc:  # noqa: BLE001
+        return f"libraw=error-{type(exc).__name__}"

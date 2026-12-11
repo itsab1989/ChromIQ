@@ -322,6 +322,17 @@ DEFAULTS: dict[str, Any] = {
     #: above a Sample area of ~64 % the sampling box escapes the hexagon and
     #: reads its neighbours. Until both are solved this stays opt-in.
     "scanner_hex_charts":        False,
+    #: Beta (Settings -> Beta, 2026-12-11, #223): the scanner / camera window
+    #: can also write a DCP camera profile (workflow/dcp_profile.py). Off = the
+    #: window offers no DCP rows and writes no .dcp, exactly as before.
+    "dcp_profiles_beta":         False,
+    #: Same Beta (Preferences > Paths > "Raw photos", shown only while it is
+    #: on): a LibRaw the user chose instead of the one that comes with ChromIQ
+    #: ("" = that one), where Adobe DNG Converter is ("" = found by itself),
+    #: and which of the two reads a raw photo first (workflow/raw_photo.py).
+    "raw_libraw_path":           "",
+    "dng_converter_path":        "",
+    "raw_reader_route":          "builtin",
     #: Beta (Settings -> Beta): the X-Rite i1Pro 2's indicator lights while the
     #: ChromIQ chart-reading engine measures (2026-11-13): white while the
     #: instrument waits for the user, off while it calibrates or measures.

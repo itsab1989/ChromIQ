@@ -84,6 +84,8 @@ NOTICE_SECTIONS: "tuple[str, ...]" = (
     "USB driver installer on Windows",
     "Argyll-derived helpers",
     "CIE colorimetric tables",
+    "DNG technology",
+    "Raw photo reader",
     "ChromIQ's own",
 )
 

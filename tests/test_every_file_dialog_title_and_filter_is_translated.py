@@ -133,6 +133,10 @@ def _local_values(fn, name: str):
                 yield node.value
 
 
+#: Functions that take a translated filter and only add file patterns to it.
+_PATTERN_ONLY_HELPERS = frozenset({"_both_letter_cases"})
+
+
 def _problems(mod: _Module, value, fn, seen=()) -> "list[str]":
     """Why *value* can reach a file dialog untranslated, or []."""
     if isinstance(value, ast.Constant):
@@ -165,6 +169,12 @@ def _problems(mod: _Module, value, fn, seen=()) -> "list[str]":
         if value.id in mod.consts:
             return [f"the module constant {value.id} without tr()"]
         return [f"{value.id}, which this guard cannot follow"]
+    # A helper that only ADDS patterns to a filter it is given (the DCP Beta's
+    # capital endings on Linux, scanin_dialog._both_letter_cases): what
+    # matters is the filter it is given.
+    if (isinstance(value, ast.Call) and isinstance(value.func, ast.Name)
+            and value.func.id in _PATTERN_ONLY_HELPERS and value.args):
+        return _problems(mod, value.args[0], fn, seen)
     if isinstance(value, ast.Attribute):
         attr = value.attr
         vals = [kw.value for node in ast.walk(mod.tree)

@@ -276,7 +276,10 @@ def test_only_a_non_tiff_reaches_the_converter():
     # scan dropped on the row; Browse must still go through it.
     assert "self._use_scan(path)" in inspect.getsource(
         sd.ScannerProfileDialog._pick_scan)
-    src = inspect.getsource(sd.ScannerProfileDialog._use_scan)
+    # (round 3 of the DCP Beta: `_use_scan` hands what it chose to `_load_scan`)
+    src = (inspect.getsource(sd.ScannerProfileDialog._use_scan)
+           + inspect.getsource(sd.ScannerProfileDialog._load_scan))
+    assert "self._load_scan(picked, use, converted, None)" in src
     assert "as_tiff" in src
     assert 'self._cur_shot()["source"] = picked' in src, (
         "the file the user picked must be remembered, or the outputs are "

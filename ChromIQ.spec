@@ -192,6 +192,35 @@ except Exception:
 if not _usb_binaries:
     print("[ChromIQ.spec] libusb-package not installed: the i1iO table drive will "
           "have no USB library in this bundle.")
+# DCP camera profiles Beta (#223): the LibRaw shared library of the rawpy
+# wheel and the libraries it loads, read through LibRaw's C interface
+# (workflow/libraw_capi.py). rawpy's own module is never imported, so nothing
+# would collect it by itself. Licences under licenses/rawpy (vendor/rawpy).
+def _rawpy_binaries():
+    import glob as _g
+    try:
+        import importlib.util as _iu
+        _d = os.path.dirname(_iu.find_spec('rawpy').origin)
+    except Exception:
+        print("[spec] rawpy not installed: the DCP Beta has no raw reader in this bundle.")
+        return []
+    _out = []
+    # Each in the folder it has in the wheel: LibRaw finds the libraries it
+    # loads beside itself (@loader_path/.dylibs, $ORIGIN/../rawpy.libs).
+    # Linux: the wheel holds libraw_r.so three times, as libraw_r.so, .so.25
+    # and .so.25.0.0 (a wheel cannot hold links); only libraw_r.so is loaded.
+    for _pat, _dest in (('libraw_r*.dylib', 'rawpy'), ('.dylibs/*.dylib', 'rawpy/.dylibs'),
+                        ('libraw_r.so', 'rawpy'), ('*.dll', 'rawpy'),
+                        (os.path.join('..', 'rawpy.libs', '*.so*'), 'rawpy.libs')):
+        for _f in sorted(_g.glob(os.path.join(_d, _pat))):
+            _out.append((_f, _dest))
+    return _out
+_rawpy_binaries = _rawpy_binaries()
+_rawpy_licences = [(os.path.join('vendor', 'rawpy', _n), 'licenses/rawpy')
+                   for _n in ('README.md', 'rawpy-LICENSE', 'LibRaw-COPYRIGHT',
+                              'LibRaw-LICENSE.LGPL', 'LibRaw-LICENSE.CDDL',
+                              'jasper-LICENSE.txt', 'libjpeg-turbo-LICENSE.md',
+                              'lcms2-LICENSE')]
 _usb_licences = [(os.path.join('vendor', 'usb', _n), 'licenses/usb')
                  for _n in ('README.md', 'pyusb-LICENSE', 'libusb-package-LICENSE',
                             'libusb-COPYING', 'libusb-AUTHORS',
@@ -211,9 +240,11 @@ a = Analysis(
               # CR30 Bluetooth: dbus-fast (Linux) and the winrt packages
               # (Windows) are compiled extensions, so they must travel as
               # binaries, not just as importable names.
-              *_bl_binaries, *_btp_binaries, *_usb_binaries],
+              *_bl_binaries, *_btp_binaries, *_usb_binaries, *_rawpy_binaries],
     datas=[
         *_usb_licences,
+        *_rawpy_licences,
+        ('data/raw', 'data/raw'),   # DCP Beta: the LibRaw check photo
         ('vendor/fd9-independent/LICENSE', 'licenses/fd9-independent'),
         ('vendor/fd9-independent/docs/PROVENANCE.md', 'licenses/fd9-independent'),
         # #182 F3: a licence page can only show what actually travelled. These
@@ -321,6 +352,13 @@ exe = EXE(
     disable_windowed_traceback=False,
     target_arch=_target_arch,
     codesign_identity=None,
+    # DCP Beta (#223): a LibRaw the user picks (Preferences > Paths) is loaded
+    # from outside the app. The release signs ad hoc WITHOUT the hardened
+    # runtime (build-release.yml), so macOS does not enforce library validation
+    # and such a library loads (checked 2026-12-11 on a local build signed the
+    # same way: Homebrew's LibRaw 0.22.3 passed ChromIQ's check in the app). A
+    # future Developer ID build with --options runtime would need the
+    # entitlement com.apple.security.cs.disable-library-validation for it.
     entitlements_file=None,
     icon='assets/app_icon.icns',
 )
