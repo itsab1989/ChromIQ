@@ -432,14 +432,24 @@ def test_the_button_is_reachable_in_the_block_under_the_preview(qapp, tmp_path):
         "Auto align is not in the button block under the preview")
 
     # …and that block really is UNDER THE PREVIEW: same column, lower down.
+    # The block may share its line with the ⓘ that holds the grid help
+    # (#221, Basti's no-text-under-controls rule), so it is looked for in
+    # the column directly or one line down.
     col = _the_right_column(d)
     host = block.parentWidget()
-    slots = [(col.itemAt(i).widget(), col.itemAt(i).layout())
-             for i in range(col.count())]
-    widgets = [w for w, _ in slots]
-    layouts = [ly for _, ly in slots]
-    assert d._marquee_box in layouts and host in widgets
-    assert widgets.index(host) > layouts.index(d._marquee_box)
+
+    def _holds(item) -> bool:
+        if item.widget() is host:
+            return True
+        ly = item.layout()
+        return ly is not None and any(ly.itemAt(j).widget() is host
+                                      for j in range(ly.count()))
+    items = [col.itemAt(i) for i in range(col.count())]
+    at_host = next((i for i, it in enumerate(items) if _holds(it)), None)
+    at_preview = next((i for i, it in enumerate(items)
+                       if it.layout() is d._marquee_box), None)
+    assert at_host is not None and at_preview is not None
+    assert at_host > at_preview
 
 
 def _the_preview_button_block(d):
@@ -468,6 +478,9 @@ def _the_right_column(d):
     for lay in d.findChildren(QVBoxLayout):
         kids = [lay.itemAt(i).layout() for i in range(lay.count())]
         widgets = [lay.itemAt(i).widget() for i in range(lay.count())]
+        # The block may share a line with its ⓘ (#221), one level down.
+        widgets += [k.itemAt(j).widget() for k in kids if k is not None
+                    and k is not d._marquee_box for j in range(k.count())]
         if host in widgets and d._marquee_box in kids:
             return lay
     raise AssertionError("the preview and its buttons are not in one column")

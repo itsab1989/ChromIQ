@@ -183,7 +183,9 @@ def _assert_fits(res):
         + "; ".join(res["jumps"][:6]))
     # …and the three glosses are one height, so a language in which one wraps
     # and the others do not cannot push everything below it down.
-    assert len(set(res["gloss_heights"])) == 1, (
+    # Since #221 there are no glosses under the radios at all (Basti's rule:
+    # explanations only behind the ⓘ), which settles this by construction.
+    assert len(set(res["gloss_heights"])) <= 1, (
         f"{lang}: the three usage-scenario glosses are "
         f"{res['gloss_heights']}px, so the block is a different height "
         f"depending on which language you read it in")

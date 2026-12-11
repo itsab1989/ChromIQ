@@ -3234,6 +3234,14 @@ def build_tool_dialog(
         if take is not None:
             dlg.measurement_in_run.connect(take)
         dlg.run_in_use = getattr(parent, "scanner_run_in_use", None)
+        # #221: the chart field starts from the run on the target bar.
+        bar_run = getattr(parent, "scanner_bar_run", None)
+        if bar_run is not None:
+            try:
+                dlg.use_bar_run(bar_run())
+            except Exception:  # noqa: BLE001 - never block opening the tool
+                log.warning("could not fill the scanner window from the "
+                            "target bar", exc_info=True)
     elif key == "translate":
         from ui.dialogs.translation_dialog import TranslationDialog
         dlg = TranslationDialog(settings, parent)

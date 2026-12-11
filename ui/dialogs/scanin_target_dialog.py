@@ -118,6 +118,17 @@ WHICH_CHART_CAMERA_NOTE = tr(
     "camera' section for how to shoot it.")
 
 
+# What this tool is for, and what it is not needed for (#221). Shown as the
+# last line of a run and at the top of the ⓘ, so nobody takes the tool for a
+# step that has to come before "Build profile with scanner or camera".
+WHEN_YOU_NEED_THESE_FILES = tr(
+    "You do not need these files to build a scanner or camera profile from a "
+    "chart made in ChromIQ: 'Build profile with scanner or camera' makes them "
+    "itself from the chart you pick there. They are for other software that "
+    "reads .cht and .cie files, for a chart laid out in i1Profiler, or to "
+    "keep a copy of them made from this measurement.")
+
+
 class ScaninTargetDialog(_ToolDialogBase):
     TOOL_KEY    = "scanner_target"
     TITLE       = tr("Create scanner or camera target")
@@ -129,7 +140,7 @@ class ScaninTargetDialog(_ToolDialogBase):
     # log/buttons stay pinned when the window is short.
     SCROLLABLE_CONTENT = True
 
-    HELP = tr(
+    HELP = WHEN_YOU_NEED_THESE_FILES + "\n\n" + tr(
         "Builds two small files from a chart you've already measured, so you can "
         "later profile a scanner — or a camera — from that same chart, with no "
         "need to print or measure anything again.\n\n"
@@ -523,15 +534,18 @@ class ScaninTargetDialog(_ToolDialogBase):
         for p in res.cht_paths:
             self._log.appendPlainText(tr("[OK] Wrote {path}").format(path=p))
         self._log.appendPlainText(tr("[OK] Wrote {path}").format(path=res.cie_path))
+        # NOT A REQUIRED STEP, AND THE LINE NO LONGER READS LIKE ONE (#221,
+        # Knut 7622563241: he ran this tool first because its last sentence
+        # sent him on to the scanner window). For a chart made in ChromIQ the
+        # scanner window builds these files itself from the chart you pick.
         self._log.appendPlainText((
-            tr("Recognition files for {n} patches on one page saved next to your "
-               "chart. Scan or photograph the printed chart, then use 'Build "
-               "profile with scanner or camera'.")
+            tr("Recognition files for {n} patches on one page saved next to "
+               "your chart.")
             if res.n_pages == 1 else
-            tr("Recognition files for {n} patches on {pages} pages saved next to "
-               "your chart. Scan or photograph the printed chart, then use 'Build "
-               "profile with scanner or camera'.")
+            tr("Recognition files for {n} patches on {pages} pages saved next "
+               "to your chart.")
         ).format(n=res.n_patches, pages=res.n_pages))
+        self._log.appendPlainText(WHEN_YOU_NEED_THESE_FILES)
 
     def _execute_chromiq(self) -> None:
         assert self._ti3_path is not None

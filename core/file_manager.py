@@ -119,6 +119,8 @@ _NEW_READ_RE = re.compile(r"^read(\d+)$")
 REPORTS_DIRNAME = "reports"
 EXPORTS_DIRNAME = "exports"
 CACHE_DIRNAME   = "cache"
+#: Inside a run's cache/: the scanner window's working .cht/.cie (#221).
+SCANNER_WINDOW_DIRNAME = "scanner-window"
 #: #130 — a profiling run's verification activity lives here: the shared verify
 #: chart at the folder root, plus one dated sub-folder per verification run.
 VERIFICATIONS_DIRNAME = "verifications"
@@ -3121,6 +3123,13 @@ class Run(I1ioTablePlace):
     def exports_dir(self) -> Path:            return self.dir / EXPORTS_DIRNAME
     @property
     def cache_dir(self) -> Path:              return self.dir / CACHE_DIRNAME
+    # cache/scanner-window/ — the .cht/.cie the scanner window reads a scan
+    # against, built there when a chart is picked (#221): the window no longer
+    # writes the run's own <stem>.cht/.cie, which belong to Tools > Create
+    # scanner or camera target and the run's "save scanner files" option.
+    @property
+    def scanner_window_dir(self) -> Path:
+        return self.cache_dir / SCANNER_WINDOW_DIRNAME
     # fd9-sessions/ — the Konica Minolta FD-9's session evidence (Beta, PR
     # #213): one folder per Start, kept while it filed data or can resume,
     # pruned otherwise (`workflow.fd9.sessions`, docs/dev_folder_layout.md).
