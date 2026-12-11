@@ -147,13 +147,26 @@ WHITE_BALANCE_TIP = tr(
     "you photograph raw, take the white balance from the card in the raw "
     "converter instead.")
 
+# a small standard target without a frame (the same Beta, #223, the
+# requester's comment 7627240734): two photos turned by half a turn
+SMALL_TARGET_TIP = tr(
+    "A small standard target without a frame, such as a 24-patch "
+    "ColorChecker Classic, cannot show how even the light was. Photograph it "
+    "twice, the second time turned round by half a turn (180°), and compare "
+    "its white patch in the two photos: they should be within 3 of each "
+    "other (on the 0 to 255 scale). Or photograph two targets side by side. "
+    "A chart from Create Chart with a frame of measured edge patches does "
+    "this check for you: this tool's log then says how even the light was, "
+    "whether the whites are neutral, and how well the photo was exposed.")
+
 
 def _camera_help() -> str:
     """CAMERA_HELP, with the white-balance tip while the camera-frame Beta
     is on."""
     from workflow.camera_frame.support import camera_frame_enabled
     if camera_frame_enabled():
-        return CAMERA_HELP + "\n\n" + WHITE_BALANCE_TIP
+        return (CAMERA_HELP + "\n\n" + WHITE_BALANCE_TIP + "\n\n"
+                + SMALL_TARGET_TIP)
     return CAMERA_HELP
 
 

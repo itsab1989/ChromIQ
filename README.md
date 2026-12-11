@@ -606,8 +606,7 @@ with pictures, for 35 mm and 9.25 x 7.75 inch film recorder frames:
 With **Preferences → Beta → Frame for camera photos (beta)** switched on
 (restart ChromIQ after), Create Chart (Manual, with the ChromIQ layout engine)
 has a group **Camera and scanner targets** with two choices. **Frame for
-camera photos**: Off, a thin frame of black bars in the margin round the
-patches (it costs no patches), or a frame of measured edge patches in fixed
+camera photos**: Off, or a frame of measured edge patches in fixed
 places round every page, white and black in turn, or white, black and a middle
 grey in turn, as commercial camera targets have.
 **Centre cross of white and black patches**: a cross of measured patches

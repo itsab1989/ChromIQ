@@ -455,50 +455,6 @@ def _build_single_chart(
             values = dev if not additive or len(dev) == 3 else [dev[0]] * 3
             val = [(100 - v if gray_ink else v) / 100 * maxval for v in values]
             arr[y0:y1, x0:x1] = np.rint(val).astype(dtype)
-    _thin_bars = []
-    _thin_left = []
-    if str(edge_frame or "off") == "thin":
-        # THE THIN FRAME FOR CAMERA PHOTOS (a Beta, #223): black bars round
-        # the patches on paper the sheet leaves free, kept clear of the
-        # marks, the arrow, the page label and the clip border the FD-9
-        # finds the sheet by; drawn before its own detector checks the page
-        from workflow.layout_engine import edge_frame as _ef
-        _white = maxval if additive else 0
-        _free = ~np.any(arr != _white, axis=2)
-        _free &= ~np.asarray(mask, dtype=bool)
-        _s = dpi / 25.4
-        _pad = 3.0
-
-        def _keep(x0, y0, x1, y1):
-            _free[max(0, int((y0 - _pad) * _s)):max(0, int((y1 + _pad) * _s)),
-                  max(0, int((x0 - _pad) * _s)):max(0, int((x1 + _pad) * _s))] = False
-        for x, y in marks:
-            _keep(x - 1.5, y - 1.5, x + 1.5, y + 1.5)
-        _keep(min(a for a, _b in arrow), min(b for _a, b in arrow),
-              max(a for a, _b in arrow), max(b for _a, b in arrow))
-        if band is not None:
-            _keep(*band)
-        if art is not None:
-            _ax, _ay = art_xy
-            _free[_ay:_ay + art.size[1], _ax:_ax + art.size[0]] = False
-        _cells = [c for row in doc["rows"] for c in row]
-        _xs = [c["centre_mm"][0] for c in _cells]
-        _ys = [c["centre_mm"][1] for c in _cells]
-        _area = (int((min(_xs) - pw / 2) * _s), int((min(_ys) - ph / 2) * _s),
-                 int(math.ceil((max(_xs) + pw / 2) * _s)),
-                 int(math.ceil((max(_ys) + ph / 2) * _s)))
-        _thin_bars, _thin_left = _ef.plan_bars(_free, _area, dpi,
-                                               patch_mm=(pw, ph))
-        _black_dev = _ef.frame_colours(target)[_ef.BLACK][0]
-        if cal is not None and apply_cal:
-            _black_dev = cal.apply(tuple(_black_dev))
-        _bv = (_black_dev if not additive or len(_black_dev) == 3
-               else [_black_dev[0]] * 3)
-        _bval = np.rint([(100 - v if gray_ink else v) / 100 * maxval
-                         for v in _bv]).astype(dtype)
-        for (x0, y0, x1, y1), colour, _side in _thin_bars:
-            if colour == _ef.BLACK:
-                arr[y0:y1, x0:x1] = _bval
     art_runs = []
     if art is not None:
         # The clip border in its own colours on an RGB chart, and as black
@@ -662,8 +618,7 @@ def _build_single_chart(
                 "strips": strips,
                 "patches": rects,
                 # the frame for camera photos (a Beta), only with one
-                **_fd9_frame_record(edge_frame, _frame_cells, _thin_bars,
-                                    nrows, dpi),
+                **_fd9_frame_record(edge_frame, _frame_cells, nrows),
             }
         ),
         encoding="utf-8",
@@ -688,9 +643,6 @@ def _build_single_chart(
         elements.append(
             ("hex", [(x * dpi / 25.4, y * dpi / 25.4) for x, y in arrow], ink_values)
         )
-        elements += [("rect", tuple(float(v) for v in r), tuple(
-                          float(v) / maxval * 100 for v in _bval))
-                     for r, colour, _side in _thin_bars if colour == "black"]
         for row in doc["rows"]:
             for cell in row:
                 x, y = cell["centre_mm"]
@@ -731,11 +683,11 @@ def _build_single_chart(
         strips,
         pdf_path=pdf_path,
         ramp_whites_added=added_whites,
-        **_fd9_frame_result(_frame_cells, _thin_left, _thin_bars),
+        **_fd9_frame_result(_frame_cells),
     )
 
 
-def _fd9_frame_record(edge_frame, cells, bars, nrows, dpi) -> dict:
+def _fd9_frame_record(edge_frame, cells, nrows) -> dict:
     """``strips.json``'s ``edge_frame`` and ``centre_cross`` for an FD-9
     page (the camera-frame Beta): nothing at all without either."""
     from workflow.layout_engine import edge_frame as _ef
@@ -749,9 +701,7 @@ def _fd9_frame_record(edge_frame, cells, bars, nrows, dpi) -> dict:
                  "page": 0, "colour": _ef.plain_colour(colour)}
                 for slot, colour in part]
     out = {}
-    if mode == _ef.THIN:
-        out[_ef.RECORD_KEY] = _ef.thin_record([(0, bars)], dpi)
-    elif _ef.is_measured(mode) and ring_cells:
+    if _ef.is_measured(mode) and ring_cells:
         out[_ef.RECORD_KEY] = {"mode": mode,
                                "count": len(ring_cells),
                                "patches": listed(ring_cells)}
@@ -761,12 +711,9 @@ def _fd9_frame_record(edge_frame, cells, bars, nrows, dpi) -> dict:
     return out
 
 
-def _fd9_frame_result(cells, left_out, bars=()) -> dict:
+def _fd9_frame_result(cells) -> dict:
     """The ChartResult fields of the camera-frame Beta, only when used."""
     out = {}
-    _black = sum(1 for _r, colour, _s in (bars or ()) if colour == "black")
-    if _black:
-        out["edge_frame_bars"] = _black
     if cells:
         from workflow.layout_engine.edge_frame import split_cells
         _ring, _cross = split_cells(cells)
@@ -774,9 +721,6 @@ def _fd9_frame_result(cells, left_out, bars=()) -> dict:
             out["edge_frame_patches"] = len(_ring)
         if _cross:
             out["centre_cross_patches"] = len(_cross)
-    if left_out:
-        from workflow.layout_engine.edge_frame import left_out_message
-        out["edge_frame_notes"] = (left_out_message(left_out),)
     return out
 
 
@@ -848,7 +792,6 @@ def build_chart(ti1_path, out_base, **kwargs):
     seed = kwargs.get("seed")
     seed = random.SystemRandom().randrange(1, 2**31) if seed is None else int(seed)
     pages, records, rects, strips, images, results = [], [], [], [], [], []
-    thin_bars: list = []
     fields = target.device_fields
     fmt = ["SAMPLE_ID", *fields, "XYZ_X", "XYZ_Y", "XYZ_Z"]
     with TemporaryDirectory(prefix="chromiq-fd9-pages-") as temp:
@@ -893,11 +836,6 @@ def build_chart(ti1_path, out_base, **kwargs):
                 cell["loc"] = f"{alpha_label(page_index*columns+col+1)}{match[2]}"
             for strip in side["strips"]:
                 strip["page"] = page_index
-            # a thin frame for camera photos (a Beta, #223): every sheet's
-            # bars, under its own page (only when the frame is on)
-            for bar in (side.get("edge_frame") or {}).get("bars") or ():
-                bar["page"] = page_index
-                thin_bars.append(bar)
             rects += side["patches"]
             strips += side["strips"]
             page_path = artefact(base, f"_{page_index+1:02d}.tif")
@@ -922,8 +860,6 @@ def build_chart(ti1_path, out_base, **kwargs):
                                  padding_patches=len(records)-len(target.patches), seed=seed)
         artefact(base,".fd9.json").write_text(json.dumps(doc,indent=2)+"\n",encoding="utf-8")
         side.update(patches=rects,strips=strips)
-        if "edge_frame" in side:
-            side["edge_frame"] = dict(side["edge_frame"], bars=thin_bars)
         artefact(base,".strips.json").write_text(json.dumps(side),encoding="utf-8")
         pdf_path = None
         if kwargs.get("export_pdf"):
@@ -940,20 +876,9 @@ def build_chart(ti1_path, out_base, **kwargs):
                     len(records)-len(target.patches), len(records), rows)
     if rewritten is not None:
         Path(ti1_path).write_text(rewritten, encoding="utf-8")
-    # the thin frame's bars and notes of every sheet (a Beta, #223): only
-    # when one was drawn
-    _thin = {}
-    if any(r.edge_frame_bars for r in results):
-        _notes = []
-        for r in results:
-            for n in r.edge_frame_notes:
-                if n not in _notes:
-                    _notes.append(n)
-        _thin = {"edge_frame_bars": sum(r.edge_frame_bars for r in results),
-                 "edge_frame_notes": tuple(_notes)}
     return ChartResult(artefact(base,".ti2"),seed,bool(kwargs.get("randomize",True)),
                        results[0].color_rep,layout,images,strips,pdf_path=pdf_path,
-                       ramp_whites_added=added_whites, **_thin)
+                       ramp_whites_added=added_whites)
 
 
 def _subset_ti1(path, target, subset) -> None:

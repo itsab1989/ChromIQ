@@ -257,13 +257,11 @@ def printtarg_said(text: str) -> str:
 def _edge_frame_log_lines(result, mode: str = "measured") -> "list[str]":
     """The Create Chart log lines of the frame for camera photos (a Beta,
     #223): what the frame is on this chart, then the build's notes about it
-    (a side without bars, a page without a frame, a frame taking a large
-    share of a page). No line at all for a chart without a frame."""
+    (a page without a frame, a frame taking a large share of a page). No line at all for a chart without a frame."""
     from core.i18n import tr
     from workflow import measurement_messages as _mm
     out = []
     frame = int(getattr(result, "edge_frame_patches", 0) or 0)
-    bars = int(getattr(result, "edge_frame_bars", 0) or 0)
     if frame:
         lay = result.layout
         colours = (int(getattr(result, "edge_frame_own", 0) or 0)
@@ -273,8 +271,6 @@ def _edge_frame_log_lines(result, mode: str = "measured") -> "list[str]":
             _mm._EDGE_FRAME_LOG_GREYS if mode == "greys"
             else _mm._EDGE_FRAME_LOG_MEASURED).format(
             frame=frame, colours=max(0, colours)))
-    elif bars:
-        out.append("[INFO] " + tr(_mm._EDGE_FRAME_LOG_THIN).format(bars=bars))
     cross = int(getattr(result, "centre_cross_patches", 0) or 0)
     if cross:
         out.append("[INFO] " + tr(_mm._CENTRE_CROSS_LOG).format(cross=cross))
@@ -1933,7 +1929,7 @@ class ChartCreator:
     @staticmethod
     def _fd9_frame_per_sheet(params, kw) -> int:
         """Measured edge patches on one full FD-9 sheet (the camera-frame
-        Beta); 0 for a thin frame, which takes no patches."""
+        Beta); 0 without them."""
         from workflow.layout_engine import edge_frame as _ef
         ring = _ef.is_measured(kw.get("edge_frame"))
         cross = kw.get("centre_cross") is True

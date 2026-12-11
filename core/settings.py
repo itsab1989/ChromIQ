@@ -523,7 +523,7 @@ DEFAULTS: dict[str, Any] = {
     #: exactly 4.3.42. Restart to apply (`workflow.page_output.support`).
     "page_output_beta":          False,
     #: Beta (Settings -> Beta, #223): the frame for camera photos in Create
-    #: Chart > Manual (a thin frame of bars, or measured edge patches) and the
+    #: Chart > Manual (measured edge patches, and a centre cross) and the
     #: light check of the scanner and camera tool. Off = exactly the previous
     #: release. Restart to apply (`workflow.camera_frame.support`).
     "camera_frame_beta":         False,

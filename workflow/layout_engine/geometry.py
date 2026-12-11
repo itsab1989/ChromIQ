@@ -411,75 +411,6 @@ def _top_reserve_for_the_letters(g, mints: float, *,
                + LABEL_INK_CLEARANCE_MM)
 
 
-def _helper_reach_mm(g, sides: bool) -> float:
-    """How far in from a page edge the ruler helper markers reach (0 when
-    off or not on those edges)."""
-    if not getattr(g, "helper_markers", False):
-        return 0.0
-    on = (getattr(g, "helper_markers_sides", True) if sides
-          else getattr(g, "helper_markers_top_bottom", True))
-    if not on:
-        return 0.0
-    return (float(getattr(g, "helper_marker_edge_mm", 0.0) or 0.0)
-            + float(getattr(g, "helper_marker_len_mm", 0.0) or 0.0))
-
-
-def _frame_furniture_mm(g, side: str) -> float:
-    """How far in from the page edge on *side* the furniture of that side
-    reaches: the strip letters' ink (top), the sheet text and stamp
-    (bottom), a clip border's content and the row numbers (left or right),
-    the ruler helper markers, and at least the paper the bars keep from the
-    edge. The thin frame's bars go beyond it."""
-    from .edge_frame import PAPER_EDGE_MM
-    out = max(PAPER_EDGE_MM, _helper_reach_mm(g, side in ("left", "right")))
-    if side == "top":
-        reach = float(getattr(g, "label_ink_reach_mm", 0.0) or 0.0)
-        if reach > 0:
-            out = max(out, strip_label_leader_top_mm(g) + reach)
-    elif side == "bottom":
-        out = max(out, float(getattr(g, "bottom_reserve_mm", 0.0) or 0.0))
-    else:
-        clip = (getattr(g, "clip_side", "left") or "left")
-        if float(getattr(g, "lbord", 0.0) or 0.0) > 0 and clip == side:
-            # the whole clip area (`clip_area_mm`: the band and the base
-            # margin), which the bars never touch, and its content
-            out = max(out, float(g.lbord) + float(g.border or 0.0),
-                      float(getattr(g, "clip_content_reach_mm", -1.0) or 0.0))
-        if side == "left" and float(getattr(g, "rlwi", 0.0) or 0.0) > 0:
-            out = max(out, float(getattr(g, "row_label_floor", 0.0) or 0.0)
-                      + float(g.rlwi))
-    return out
-
-
-def _frame_reserves(g, mints: float, minbs: float) -> "tuple[float, float]":
-    """``(mints, minbs)`` with room for the thin frame (a Beta, #223), top and
-    bottom, as `placement` reckons them (the indicator gap inside *mints*).
-    Unchanged without a thin frame.
-
-    THE FRAME HUGS THE PATCHES AND EVERY LABEL IS OUTSIDE IT (Basti,
-    2026-12-11), AND IT IS THIN: the band (gap, bar, the paper before a
-    label) goes into the paper the margin already leaves between the
-    furniture of that side (`_frame_furniture_mm`) and the patches. The
-    patch block moves in only by what is missing there."""
-    band = float(getattr(g, "frame_band_mm", 0.0) or 0.0)
-    if band <= 0.0:
-        return mints, minbs
-    return (max(mints, _frame_furniture_mm(g, "top") + band),
-            max(minbs, _frame_furniture_mm(g, "bottom") + band))
-
-
-def _frame_side_shifts(g) -> "tuple[float, float]":
-    """``(left, right)``: how far the thin frame moves the patch block in
-    from the left and the right margin, only where the margin does not
-    already leave the band free beside the furniture of that side."""
-    band = float(getattr(g, "frame_band_mm", 0.0) or 0.0)
-    if band <= 0.0:
-        return 0.0, 0.0
-    left = max(0.0, _frame_furniture_mm(g, "left") + band - g.margin_l)
-    right = max(0.0, _frame_furniture_mm(g, "right") + band - g.margin_r)
-    return left, right
-
-
 def _is_fd9(geom) -> bool:
     """An FD-9 geometry, and FD-9 support on (review r2 S2). Off, `build`
     refuses the FD-9 as an unknown instrument, so this is never True then;
@@ -514,11 +445,6 @@ def compute(geom: Geom, paper_w_mm: float, paper_h_mm: float, npat: int,
     # here — otherwise it would be double-counted (Knut beta-13, clip-inside-
     # margin; supersedes the old additive lbord model).
     iw = pw - g.margin_l - g.margin_r
-    # THE THIN FRAME FOR CAMERA PHOTOS (a Beta, #223) keeps a band round the
-    # patch block on all four sides for its bars; 0 on every other chart.
-    _band = float(getattr(g, "frame_band_mm", 0.0) or 0.0)
-    _shift_l, _shift_r = _frame_side_shifts(g)
-    iw -= _shift_l + _shift_r
 
     # Available pass length down the sheet (top/bottom margins, floored by the
     # instrument's own leader/trailer requirements). The top label band uses the
@@ -579,12 +505,6 @@ def compute(geom: Geom, paper_w_mm: float, paper_h_mm: float, npat: int,
             g, mints + g.strip_indicator_gap,
             margins_are_law=False) - g.strip_indicator_gap
         arowl = ph - mints - minbs - 2.0 * g.hxeh - g.strip_indicator_gap
-    if _band > 0:
-        # the thin frame's band, top and bottom (`_frame_reserves`), with the
-        # indicator gap counted as `placement` counts it
-        _m_eff = mints + (0.0 if g.margins_are_law else g.strip_indicator_gap)
-        _t, _b = _frame_reserves(g, _m_eff, minbs)
-        arowl -= (_t - _m_eff) + (_b - minbs)
     # The physical ruler cap (i1Pro 240 mm jig etc.) applies in patch-first mode —
     # ALSO when "Use instrument margins" makes the margins the law (its "max strip
     # length" must still protect the jig). Only area-first fills past the ruler and
@@ -708,10 +628,6 @@ class Placement:
     leader_top: float    # top of the leader area (for the strip label), mm
     #: slot 0 at the BOTTOM of the strip (`Geom.reverse_steps`, the i1iO only)
     reverse_steps: bool = False
-    #: how far the thin frame for camera photos (a Beta, #223) moved the
-    #: patch block in, (top, right, bottom, left) in mm: 0 wherever the
-    #: margin already left its band free
-    frame_grow: tuple = (0.0, 0.0, 0.0, 0.0)
 
     def x_of(self, pass_idx: int) -> float:
         return self.x0 + pass_idx * self.rrsp
@@ -801,13 +717,6 @@ def placement(geom: Geom, paper_w_mm: float, paper_h_mm: float, layout: Layout) 
     # Zero for square patches and for the ColorMunki stagger, whose overhang is
     # downward-only and already absorbed below.
     _hex_shift = g.hxeh if g.row_stagger_mm <= 0 else 0.0
-    # the thin frame's band (`compute`): the block moves in by it on all four
-    # sides, the labels stay where they are, outside the bars
-    _m0, _b0 = mints, minbs
-    mints, minbs = _frame_reserves(g, mints, minbs)
-    _shift_l, _shift_r = _frame_side_shifts(g)
-    _grow = (round(mints - _m0, 1), round(_shift_r, 1),
-             round(minbs - _b0, 1), round(_shift_l, 1))
     slack = ph - mints - _block - 2.0 * _hex_shift
     amints = mints + fv * (slack - minbs)
     # Horizontal slack: passes tile from the left of the imageable area; the
@@ -815,7 +724,7 @@ def placement(geom: Geom, paper_w_mm: float, paper_h_mm: float, layout: Layout) 
     n_passes = (layout.patches_per_page // layout.steps_in_pass
                 if layout.steps_in_pass else 0)
     block_w = (max(0, n_passes - 1) * g.rrsp + g.pwid) if n_passes else 0.0
-    avail_w = (pw - g.margin_l - g.margin_r - _shift_l - _shift_r
+    avail_w = (pw - g.margin_l - g.margin_r
                - 2.0 * g.hxew - (g.pglth if g.dopglabel else 0.0))
     extra_w = max(0.0, avail_w - block_w)
     # The clip / notes band lives inside the clip-side margin now (not added to
@@ -884,13 +793,12 @@ def placement(geom: Geom, paper_w_mm: float, paper_h_mm: float, layout: Layout) 
     fh_eff = (1.0 if (getattr(g, "clip_side", "left") == "right" and g.lbord > 0)
               else fh)
     return Placement(
-        x0=g.margin_l + _shift_l + fh_eff * extra_w + g.hxew + g.offset_x,
+        x0=g.margin_l + fh_eff * extra_w + g.hxew + g.offset_x,
         y0_first=_y0,
         plen=g.plen, pwid=g.pwid, pspa=g.pspa, rrsp=g.rrsp,
         steps_in_pass=layout.steps_in_pass,
         leader_top=_leader_top,
         reverse_steps=bool(getattr(g, "reverse_steps", False)),
-        frame_grow=_grow,
     )
 
 

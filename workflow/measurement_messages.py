@@ -10919,15 +10919,6 @@ _EDGE_FRAME_BETA_OFF = (
     "on in Preferences, on the Beta tab, and restart ChromIQ. If you want "
     "the chart without a frame, choose Off as its frame after that and "
     "generate it again.")
-_EDGE_FRAME_THIN_LEFT_OUT = (
-    "The thin frame for camera photos has no bars along these sides of the "
-    "patches, because there was no free paper there: {sides}. Larger margins "
-    "on those sides make room for them.")
-_EDGE_FRAME_THIN_GROW = (
-    "Frame for camera photos: the margins left no free paper for the thin "
-    "frame on some sides, so the patches were moved in from those sides "
-    "({sides}). The page holds fewer patches than without the frame; the "
-    "Chart layout information shows how many.")
 _EDGE_FRAME_ENGINE_ON = (
     "The frame for camera photos and the centre cross are laid out by the "
     "ChromIQ layout engine, so \u201cUse the ChromIQ layout engine instead "
@@ -10944,9 +10935,7 @@ _EDGE_FRAME_PRINTTARG_ONLY = (
 _EDGE_FRAME_SHARE = (
     "On page {page}, the frame for camera photos takes {frame} of the "
     "{total} patches ({share} %). That is a lot: commercial camera targets "
-    "spend about a third of their patches on their frame. The thin frame "
-    "outside the "
-    "patches uses none of your patches.")
+    "spend about a third of their patches on their frame.")
 _EDGE_FRAME_LOG_MEASURED = (
     "Frame for camera photos: {frame} edge patches, white and black in turn, "
     "in fixed places round each page that has room for one, measured with "
@@ -10955,14 +10944,11 @@ _EDGE_FRAME_LOG_GREYS = (
     "Frame for camera photos: {frame} edge patches, white, black and a "
     "middle grey in turn, in fixed places round each page that has room for "
     "one, measured with the rest, and {colours} patches of your own inside.")
-_EDGE_FRAME_LOG_THIN = (
-    "Frame for camera photos: a thin frame of {bars} black bars round the "
-    "patches, in the margin. No instrument measures them.")
 _EDGE_FRAME_TOO_SMALL = (
     "The patches on this page lie in {strips} by {steps} places (strips by "
     "patches in a strip). A frame of measured edge patches needs at least 3 "
     "by 3, so that patches of your own fit inside it. Choose a larger page "
-    "or smaller patches, or the thin frame outside the patches.")
+    "or smaller patches, or set the frame to Off.")
 _EDGE_FRAME_PAGE_WITHOUT = (
     "The patches on page {page} lie in {strips} by {steps} places (strips by "
     "patches in a strip), too few for a frame with patches of your own "
@@ -10994,12 +10980,10 @@ _CENTRE_CROSS_PAGE_WITHOUT = (
 M_EDGE_FRAME_PARTS = _m(
     "M-EDGE-FRAME-PARTS",
     "Frame for camera photos (beta): the parts of the notes",
-    "\n".join((_EDGE_FRAME_BETA_OFF, _EDGE_FRAME_THIN_LEFT_OUT,
-               _EDGE_FRAME_THIN_GROW, _EDGE_FRAME_ENGINE_ON,
+    "\n".join((_EDGE_FRAME_BETA_OFF, _EDGE_FRAME_ENGINE_ON,
                _EDGE_FRAME_ENGINE_OFF, _EDGE_FRAME_PRINTTARG_ONLY,
                _EDGE_FRAME_SHARE, _EDGE_FRAME_LOG_MEASURED,
-               _EDGE_FRAME_LOG_GREYS,
-               _EDGE_FRAME_LOG_THIN, _EDGE_FRAME_TOO_SMALL,
+               _EDGE_FRAME_LOG_GREYS, _EDGE_FRAME_TOO_SMALL,
                _EDGE_FRAME_PAGE_WITHOUT, _CENTRE_CROSS_BETA_OFF,
                _CENTRE_CROSS_LOG, _CENTRE_CROSS_TOO_SMALL,
                _CENTRE_CROSS_PAGE_WITHOUT)),
@@ -11066,6 +11050,29 @@ _SCAN_LIGHT_CENTRE_DARKER = (
     "frame {edge}. A shadow over the middle, or lights aimed at the edges, "
     "does this. Move the lights or the sheet, and photograph the sheet "
     "again.")
+#: The white balance and the middle grey (#223, the requester's comment
+#: 7627240734: whites' R, G and B within 3 of each other; a middle grey
+#: about 128, give or take 20). Proposed limits, not verified.
+_SCAN_LIGHT_NEUTRAL = (
+    "The white patches are neutral: their red, green and blue average "
+    "{red}, {green} and {blue}, within 3 of each other.")
+_SCAN_LIGHT_CAST = (
+    "The white patches lean towards {colour}: their red, green and blue "
+    "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
+    "set a custom white balance on the camera, from a neutral grey or white "
+    "card in the same light, and photograph the sheet again (from a raw "
+    "file, take the white balance from the card in the raw converter). For "
+    "a scan: switch off the colour correction of the scanner software and "
+    "scan the sheet again.")
+_SCAN_LIGHT_GREY_FINE = (
+    "The middle grey patches read {mean} on average, close to the middle "
+    "of the scale (128, give or take 20).")
+_SCAN_LIGHT_GREY_OFF = (
+    "The middle grey patches read {mean} on average, more than 20 away "
+    "from the middle of the scale (128). The exposure or the tone curve of "
+    "the photo is off: check the exposure, and convert the photo with the "
+    "converter's neutral, standard tone curve, without a picture style or "
+    "extra contrast, then try again.")
 M_SCAN_LIGHT_PARTS = _m(
     "M-SCAN-LIGHT-PARTS",
     "Light across the sheet, from the frame for camera photos (beta): the "
@@ -11075,7 +11082,9 @@ M_SCAN_LIGHT_PARTS = _m(
                _SCAN_LIGHT_UNEVEN, _SCAN_LIGHT_UNEVEN_SPOTS,
                _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_BRIGHT,
                _SCAN_LIGHT_DARK, _SCAN_LIGHT_GLARE, _SCAN_LIGHT_CENTRE_SAME,
-               _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER)),
+               _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER,
+               _SCAN_LIGHT_NEUTRAL, _SCAN_LIGHT_CAST,
+               _SCAN_LIGHT_GREY_FINE, _SCAN_LIGHT_GREY_OFF)),
     approved=False)
 M_I1IO_SHEET_CHECK_PARTS = _m(
     "M-I1IO-SHEET-CHECK-PARTS",

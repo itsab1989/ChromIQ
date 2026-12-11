@@ -588,6 +588,19 @@ EVEN_WITHIN = 3.0
 WHITE_IDEAL = 235.0
 WHITE_LOW = 180.0
 WHITE_HIGH = 242.0
+#: PROPOSED, from the same comment, unverified: the white frame patches are
+#: neutral when their red, green and blue (averaged over the whites) are
+#: within 3 of each other (a white-balance check).
+BALANCE_WITHIN = 3.0
+#: PROPOSED, from the same comment, unverified: the middle-grey patches of
+#: a frame with greys should read about 128, give or take 20 (an exposure
+#: or tone-curve check). The printed grey is RGB 50 % of the patch set; how
+#: it photographs depends on the printer, so this is a guide, not a law.
+#: 128 assumes a gamma-encoded (sRGB-like) photo, as a TIFF from a raw
+#: converter's standard curve is; a LINEAR conversion reads a mid grey at
+#: about 45 to 50, so the advice never asks for a linear one.
+GREY_TARGET = 128.0
+GREY_WITHIN = 20.0
 
 
 @dataclass(frozen=True)
@@ -613,6 +626,13 @@ class FrameEvenness:
     #: the cross (the middle) and of the frame (the edge); else None
     centre_mean: "float | None" = None
     edge_mean: "float | None" = None
+    #: the judged whites' red, green and blue, each averaged over them
+    #: (8-bit), for the white-balance check; None when not known
+    white_rgb: "tuple[float, float, float] | None" = None
+    #: the frame's middle-grey patches (a frame with greys): how many were
+    #: read and their average level (8-bit); 0 and None without greys
+    greys: int = 0
+    grey_mean: "float | None" = None
 
 
 def frame_evenness(frame_patches, positions, device,
@@ -644,6 +664,12 @@ def frame_evenness(frame_patches, positions, device,
         return [level(device[p["loc"]]) for p in patches
                 if p.get("colour") == "black" and p.get("loc") in device]
 
+    def rgb_of(patches, colour):
+        return [tuple(max(0.0, min(100.0, float(v))) * 2.55
+                      for v in device[p["loc"]][:3])
+                for p in patches if p.get("colour") == colour
+                and p.get("loc") in positions and p.get("loc") in device]
+
     source = "frame"
     whites = whites_of(frame_patches)
     blacks = blacks_of(frame_patches)
@@ -653,12 +679,19 @@ def frame_evenness(frame_patches, positions, device,
         centre_mean = (sum(v for _xy, v in cross_whites)
                        / len(cross_whites))
         edge_mean = sum(v for _xy, v in whites) / len(whites)
+    white_patches = frame_patches
     if len(whites) < 4:
         source = "cross"
         whites = cross_whites
         blacks = blacks_of(cross_patches)
+        white_patches = cross_patches
     if len(whites) < 4:
         return None
+    _rgbs = [c for c in rgb_of(white_patches, "white") if len(c) == 3]
+    white_rgb = (tuple(sum(c[i] for c in _rgbs) / len(_rgbs)
+                       for i in range(3)) if _rgbs else None)
+    _greys = [sum(c) / len(c) for c in rgb_of(frame_patches, "grey") if c]
+    grey_mean = sum(_greys) / len(_greys) if _greys else None
     vals = [v for _xy, v in whites]
     mean = sum(vals) / len(vals)
     worst = max(abs(v - mean) for v in vals)
@@ -691,7 +724,21 @@ def frame_evenness(frame_patches, positions, device,
     return FrameEvenness(
         len(whites), min(vals), max(vals), mean, worst, best, len(blacks),
         min(blacks) if blacks else None, max(blacks) if blacks else None,
-        worst <= EVEN_WITHIN, exposure, source, centre_mean, edge_mean)
+        worst <= EVEN_WITHIN, exposure, source, centre_mean, edge_mean,
+        white_rgb, len(_greys), grey_mean)
+
+
+def white_cast(rgb) -> str:
+    """The colour the whites lean towards ("" when their red, green and
+    blue are within :data:`BALANCE_WITHIN` of each other): the channel
+    furthest from the three's average names it, towards that colour when it
+    is above, towards its opposite (cyan, magenta, yellow) when below."""
+    if rgb is None or max(rgb) - min(rgb) <= BALANCE_WITHIN:
+        return ""
+    avg = sum(rgb) / 3.0
+    i = max(range(3), key=lambda k: abs(rgb[k] - avg))
+    return (("red", "green", "blue") if rgb[i] > avg
+            else ("cyan", "magenta", "yellow"))[i]
 
 
 def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
@@ -721,6 +768,23 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
     else:
         out.append(tr(_mm._SCAN_LIGHT_EXPOSED).format(
             mean=r(result.white_mean)))
+    if result.white_rgb is not None:
+        # THE WHITE BALANCE (proposed limit, BALANCE_WITHIN)
+        kw = {"red": r(result.white_rgb[0]), "green": r(result.white_rgb[1]),
+              "blue": r(result.white_rgb[2])}
+        cast = white_cast(result.white_rgb)
+        names = {"red": tr("red"), "green": tr("green"), "blue": tr("blue"),
+                 "cyan": tr("cyan"), "magenta": tr("magenta"),
+                 "yellow": tr("yellow")}
+        out.append(tr(_mm._SCAN_LIGHT_NEUTRAL).format(**kw) if not cast
+                   else tr(_mm._SCAN_LIGHT_CAST).format(
+                       colour=names[cast], **kw))
+    if result.greys >= 2 and result.grey_mean is not None:
+        # THE MIDDLE GREY (proposed limit, GREY_TARGET +- GREY_WITHIN)
+        kw = {"mean": r(result.grey_mean)}
+        out.append(tr(_mm._SCAN_LIGHT_GREY_FINE).format(**kw)
+                   if abs(result.grey_mean - GREY_TARGET) <= GREY_WITHIN
+                   else tr(_mm._SCAN_LIGHT_GREY_OFF).format(**kw))
     if result.centre_mean is not None and result.edge_mean is not None:
         # THE MIDDLE AGAINST THE EDGE (the centre cross): the same proposed
         # limit as the frame's own spread, 3 in 8-bit values

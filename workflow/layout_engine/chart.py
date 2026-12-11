@@ -8,7 +8,6 @@ that chartread consumes.
 from __future__ import annotations
 
 import json
-import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -69,10 +68,6 @@ class ChartResult:
     #: build has to say about the frame, translated, for the log.
     edge_frame_patches: int = 0
     edge_frame_notes: tuple = ()
-    #: …and the black bars of a thin frame (0 without one), and the sides
-    #: of the page a thin frame found no free paper on
-    edge_frame_bars: int = 0
-    edge_frame_left_out: tuple = ()
     #: …and, with measured edge patches, the person's own patches inside
     edge_frame_own: int = 0
     #: …and the patches of the centre cross (0 without one)
@@ -531,8 +526,8 @@ def build_chart(
     #: i1iO, i1iSis or FD-9 chart.
     avoid_dark_light_neighbours: bool = False,
     #: THE FRAME FOR CAMERA PHOTOS (a Beta, #223, `edge_frame`): "off" (every
-    #: chart before it), "thin" (bars in the margin) or "measured" (edge
-    #: patches in fixed places). Refused with words while the Beta is off.
+    #: chart before it), "measured" or "greys" (edge patches in fixed
+    #: places). Refused with words while the Beta is off.
     edge_frame: str = "off",
     #: THE CENTRE CROSS (the same Beta, independent of the frame): white and
     #: black patches in fixed places through the middle of every page.
@@ -1095,9 +1090,6 @@ def build_chart(
            if _i1io else {}),
         "instrument": instrument, "paper": paper, "hflag": hflag,
         "hex_flat_top": hex_flat_top,
-        # the thin frame's band round the patches (a Beta, #223); absent
-        # on every other chart
-        **({"edge_frame": _frame} if _frame == _ef.THIN else {}),
         **({"letters_clear_patches": True}
            if letters_clear_patches is True else {}),
         "density": density, "cm_stagger": cm_stagger,
@@ -1797,58 +1789,10 @@ def build_chart(
             _isis_sheet.grid.P)
         if _isis_more:
             _isis_warnings.append(_isis_more)
-    # THE THIN FRAME FOR CAMERA PHOTOS (a Beta): black bars round the patch
-    # block, at one distance on all four sides, in the band the layout kept
-    # free for them (`Geom.frame_band_mm`), after everything else is drawn.
+    # THE FRAME FOR CAMERA PHOTOS (a Beta): what the chart records of it
     _frame_record = None
     _frame_notes: list = []
-    if _frame == _ef.THIN:
-        _thin_rects = geometry.patch_rects_px(geom, w_mm, h_mm, layout, dpi,
-                                              strip_pattern, patch_pattern,
-                                              label_rule=label_rule)
-        _thin_black = _ef.frame_colours(printed)[_ef.BLACK][0]
-        _thin_rgb = raster.to_display_rgb(_thin_black, printed.color_rep)
-        _thin_keep = []
-        _thin_clip = geometry.clip_area_mm(geom, h_mm, w_mm)
-        if _thin_clip is not None and not _i1io and not _isis and not _barb:
-            _s = dpi / 25.4
-            _cx, _cy, _cw, _ch = _thin_clip
-            _thin_keep.append((int(_cx * _s), int(_cy * _s),
-                               int(math.ceil((_cx + _cw) * _s)),
-                               int(math.ceil((_cy + _ch) * _s))))
-        _thin_gap = float(getattr(geom, "frame_gap_mm", 0.0) or 0.0) or \
-            _ef.thin_gap_mm(instrument)
-        _thin_pages = []
-        _thin_left: list = []
-        for _pg in range(len(render.images)):
-            _on = [r for r in _thin_rects if int(r.get("page", 0)) == _pg]
-            if not _on:
-                continue
-            # the patch block, with the spacers at the strips' ends when
-            # edge spacers are on (they are part of the block)
-            _lead_px = (int(round(float(geom.pspa) * dpi / 25.4))
-                        if getattr(geom, "edge_spacers", False) else 0)
-            _area = (min(r["x"] for r in _on),
-                     min(r["y"] for r in _on) - _lead_px,
-                     max(r["x"] + r["w"] for r in _on),
-                     max(r["y"] + r["h"] for r in _on) + _lead_px)
-            _bars, _left = _ef.plan_bars(
-                render.images[_pg], _area, dpi,
-                patch_mm=_patch_size or (6.0, 6.0),
-                gap_mm=_thin_gap, keep_out_px=_thin_keep)
-            _ef.draw_bars(render, _pg, _bars, _thin_black, _thin_rgb)
-            _thin_pages.append((_pg, _bars))
-            for _side in _left:
-                if _side not in _thin_left:
-                    _thin_left.append(_side)
-        _frame_record = _ef.thin_record(_thin_pages, dpi)
-        _grow_note = _ef.grow_message(geometry.placement(
-            geom, w_mm, h_mm, layout).frame_grow)
-        if _grow_note:
-            _frame_notes.append(_grow_note)
-        if _thin_left:
-            _frame_notes.append(_ef.left_out_message(_thin_left))
-    elif _frame_cells is not None and _fixed_ring:
+    if _frame_cells is not None and _fixed_ring:
         _frame_record = _ef.measured_record(
             _ring_cells, layout, (strip_pattern, patch_pattern, label_rule),
             _frame)
@@ -2078,15 +2022,7 @@ def build_chart(
                               else 0),
         edge_frame_notes=tuple(_frame_notes),
         edge_frame_own=(_frame_colours_n if _frame_cells is not None else 0),
-        edge_frame_bars=(sum(1 for b in (_frame_record or {}).get("bars", ())
-                             if b.get("colour") == "black")
-                         if _frame == _ef.THIN else 0),
-        edge_frame_left_out=(tuple(_thin_left) if _frame == _ef.THIN
-                             else ()),
     )
-
-
-# ---- room for the thin frame (a Beta, #223) ------------------------------------
 
 
 def build_from_recipe(ti1_path: str | Path, out_base: str | Path, recipe

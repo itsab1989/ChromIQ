@@ -2750,7 +2750,6 @@ class LayoutOptionsPanel(QWidget):
             self.edge_frame_combo = ElidingComboBox(self)
             self.edge_frame_combo.setObjectName("edge_frame_combo")
             for k, lbl in ((_ef_mod.OFF, tr("Off")),
-                           (_ef_mod.THIN, tr("Thin frame outside the patches")),
                            (_ef_mod.MEASURED,
                             tr("Measured edge patches, white and black")),
                            (_ef_mod.GREYS,

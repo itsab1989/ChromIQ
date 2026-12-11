@@ -88,9 +88,9 @@ NOT_WALKED = {
 CANDIDATES: dict[str, Any] = {
     "paper": "Letter", "dpi": 400, "randomize": False, "spacer_mode": "bw",
     "avoid_dark_light_neighbours": True,
-    # the camera-frame Beta (#223): the thin frame costs no patches, so it
-    # survives every path on every instrument without changing the count
-    "edge_frame": "thin", "centre_cross": True,
+    # the camera-frame Beta (#223): measured edge patches with greys and
+    # the centre cross, each a value of its own that must survive every path
+    "edge_frame": "greys", "centre_cross": True,
     "edge_spacers": True, "margin_top": 14.0, "margin_right": 17.0,
     "margin_bottom": 30.0, "margin_left": 40.0, "patch_w_mm": 11.0,
     "patch_h_mm": 9.0, "spacer_width_mm": 1.5, "inter_patch_mm": 0.5,

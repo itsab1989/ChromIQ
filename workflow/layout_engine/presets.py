@@ -733,9 +733,10 @@ class LayoutRecipe:
     # without "Randomise patch order".
     avoid_dark_light_neighbours: bool = False
     # THE FRAME FOR CAMERA PHOTOS (a Beta, #223, `workflow.layout_engine.
-    # edge_frame`): "off" (every chart before it, and the default), "thin"
-    # (bars in the margin, no patch) or "measured" (edge patches in fixed
-    # places). Written ONLY when not "off", so every saved recipe, preset and
+    # edge_frame`): "off" (every chart before it, and the default),
+    # "measured" or "greys" (edge patches in fixed places). A "thin" written
+    # by the never-released work branch reads as "off"
+    # (`edge_frame.DROPPED_AS_OFF`). Written ONLY when not "off", so every saved recipe, preset and
     # default without it is byte for byte what it was; a recipe without the
     # key reads it as "off".
     edge_frame: str = "off"

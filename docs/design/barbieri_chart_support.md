@@ -131,8 +131,6 @@ tests, without an instrument.*
 * The corner marks, the aim ticks and the grid numbers for Spectro32 and
   Gateway are those of the grid and do not change; the frame patches are
   patches of the grid, read with the others.
-* "Frame for camera photos: Thin frame outside the patches" moves nothing:
-  its bars are drawn on free paper only, never on a mark.
 * "Centre cross of white and black patches" (the same Beta, added the same
   day: "add the center cross as additional option in the beta independent of
   the other") keeps its places: a check place that falls on the cross (only

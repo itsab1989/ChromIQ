@@ -1,8 +1,8 @@
 """THE FRAME FOR CAMERA PHOTOS (a Beta, #223).
 
 Preferences > Beta > "Frame for camera photos (beta)" adds one choice to
-Create Chart > Manual: Off, a thin frame of black bars outside the patches,
-or measured edge patches round every page. Pinned here:
+Create Chart > Manual: Off, or measured edge patches round every page (white
+and black, or with greys), and a centre cross. Pinned here:
 
 * the recipe writes nothing for "off", so every save without a frame is the
   previous release's byte for byte, and a frame survives a round trip;
@@ -11,10 +11,11 @@ or measured edge patches round every page. Pinned here:
 * measured: the frame's places are fixed under every seed, the same seed
   gives the same chart, no two frame neighbours share a colour, Auto counts
   the capacity without the frame, a page too small is refused (and greyed);
-* thin: no patch is added and the bars are recorded;
+* a "thin" frame (on the work branch only, dropped) loads as Off;
 * Barbieri's check places move one cell inward only with a frame;
 * the FD-9 builds a measured frame;
-* the scanner tool's light check reads the frame.
+* the scanner tool's light check reads the frame: evenness, exposure, the
+  whites' balance and the middle grey.
 """
 from __future__ import annotations
 
@@ -86,7 +87,7 @@ def test_off_writes_nothing_and_a_frame_round_trips():
     assert r.edge_frame == "off"
     assert "edge_frame" not in r.to_dict()
     assert "edge_frame" not in r.build_kwargs()
-    for mode in ("thin", "measured"):
+    for mode in ("measured", "greys"):
         m = replace(r, edge_frame=mode)
         d = m.to_dict()
         assert d["edge_frame"] == mode
@@ -235,30 +236,38 @@ def test_measured_frame_log_lines(tmp_path, beta_on):
     assert _edge_frame_log_lines(off) == []
 
 
-# ---- thin frame ---------------------------------------------------------------
+# ---- the dropped thin frame ------------------------------------------------------
 
-def test_thin_frame_adds_no_patch_and_records_its_bars(tmp_path, beta_on):
-    off, d_off = _build(tmp_path, _recipe(), "off")
-    thin, d_thin = _build(tmp_path, _recipe(frame="thin"), "thin")
-    assert thin.layout.total_patches == off.layout.total_patches
-    assert thin.edge_frame_patches == 0
-    assert thin.edge_frame_bars > 0
-    rec = json.loads((d_thin / "c.strips.json").read_text(encoding="utf-8"))["edge_frame"]
-    assert rec["mode"] == "thin"
-    assert sum(b["colour"] == "black" for b in rec["bars"]) == thin.edge_frame_bars
-    # the same patches with the same values: the frame only moves them in
-    # (its band round the block), it adds none and changes none
-    def _values(t):
-        rows = t.split("\nBEGIN_DATA\n")[1].split("\nEND_DATA")[0].split()
-        fields = t.split("BEGIN_DATA_FORMAT")[1].split("END_DATA_FORMAT")[0].split()
-        n = len(fields)
-        keep = [i for i, f in enumerate(fields) if f.startswith(("RGB_", "XYZ_"))]
-        return sorted(tuple(rows[k + i] for i in keep)
-                      for k in range(0, len(rows), n))
-    t_off = (d_off / "c.ti2").read_text(encoding="utf-8")
-    t_thin = (d_thin / "c.ti2").read_text(encoding="utf-8")
-    assert _values(t_off) == _values(t_thin)
-    assert (d_off / "c.tif").read_bytes() != (d_thin / "c.tif").read_bytes()
+def test_a_saved_thin_frame_loads_as_off():
+    """The thin frame of black bars (a value of the work branch only, never
+    released; Basti dropped it, 2026-12-11) loads as Off from a recipe, a
+    preset or a target's store, and is never written again."""
+    assert ef.MODES == ("off", "measured", "greys")
+    assert "thin" in ef.DROPPED_AS_OFF
+    assert ef.clean("thin") == "off" and not ef.is_measured("thin")
+    d = default_recipe("i1", "A4").to_dict()
+    d["edge_frame"] = "thin"
+    back = LayoutRecipe.from_dict(d)
+    assert back.edge_frame == "off"
+    assert "edge_frame" not in back.to_dict()
+    assert "edge_frame" not in back.build_kwargs()
+    assert LayoutRecipe.from_build_kwargs(
+        dict(back.build_kwargs(), edge_frame="thin")).edge_frame == "off"
+
+
+def test_nothing_of_the_thin_frame_is_left_in_the_geometry():
+    """The 10 mm equal-gap band existed only for the thin bars."""
+    from workflow.layout_engine import geometry, instruments
+    for name in ("frame_band_mm", "frame_gap_mm"):
+        assert name not in {f.name for f in
+                            __import__("dataclasses").fields(instruments.Geom)}
+    assert not hasattr(instruments, "THIN_FRAME_NOT_FOR")
+    for name in ("_frame_reserves", "_frame_side_shifts",
+                 "_frame_furniture_mm"):
+        assert not hasattr(geometry, name)
+    for name in ("THIN", "thin_gap_mm", "thin_band_mm", "plan_bars",
+                 "draw_bars", "thin_record", "STRIP_END_CLEAR_MM"):
+        assert not hasattr(ef, name)
 
 
 # ---- Barbieri -----------------------------------------------------------------
@@ -370,17 +379,17 @@ def test_beta_on_the_manual_panel_has_one_row(qapp, beta_on):
     assert p.edge_frame_combo is not None
     assert [p.edge_frame_combo.itemData(i)
             for i in range(p.edge_frame_combo.count())] == [
-                "off", "thin", "measured", "greys"]
+                "off", "measured", "greys"]
     assert [p.edge_frame_combo.itemText(i)
             for i in range(p.edge_frame_combo.count())] == [
-                "Off", "Thin frame outside the patches",
+                "Off",
                 "Measured edge patches, white and black",
                 "Measured edge patches with greys"]
     grp = p.findChild(QGroupBox, "camera_targets_group")
     assert grp is not None
     # the editor's hidden panel has no such row
     assert _panel(units_choice=False).edge_frame_combo is None
-    for mode in ("thin", "measured", "greys", "off"):
+    for mode in ("measured", "greys", "off"):
         p.set_recipe(replace(default_recipe("i1", "A4"), edge_frame=mode))
         assert p.edge_frame_combo.currentData() == mode
         assert p.get_recipe().edge_frame == mode
@@ -396,7 +405,7 @@ def test_the_panel_greys_measured_where_no_frame_fits(qapp, beta_on):
     assert "3 by 3" in item.toolTip()
     # with greys it takes the same places, so it is greyed with it
     assert not model.item(p.edge_frame_combo.findData("greys")).isEnabled()
-    assert model.item(p.edge_frame_combo.findData("thin")).isEnabled()
+    assert model.item(p.edge_frame_combo.findData("off")).isEnabled()
     p.set_recipe(_recipe())
     p._sync_edge_frame_room()
     assert model.item(p.edge_frame_combo.findData("measured")).isEnabled()
@@ -439,7 +448,7 @@ def test_cross_places_middle_strip_and_row_white_every_fourth():
     assert ef.cross(2, 9) == [] and ef.cross(9, 4, inset=1) == []
 
 
-@pytest.mark.parametrize("frame", ["off", "thin", "measured", "greys"])
+@pytest.mark.parametrize("frame", ["off", "measured", "greys"])
 def test_cross_with_every_frame(tmp_path, beta_on, frame):
     res, d = _build(tmp_path, _recipe(frame=frame, centre_cross=True))
     assert res.centre_cross_patches > 0
@@ -492,7 +501,7 @@ def test_cross_too_small_is_refused_in_words(tmp_path, beta_on):
 
 def test_cross_log_line_and_auto_count():
     from workflow.chart_creator import _edge_frame_log_lines
-    res = SimpleNamespace(edge_frame_patches=0, edge_frame_bars=0,
+    res = SimpleNamespace(edge_frame_patches=0,
                           centre_cross_patches=41, edge_frame_notes=(),
                           layout=None)
     lines = _edge_frame_log_lines(res)
@@ -714,6 +723,72 @@ def test_uneven_spots_name_no_side():
                    for ln in lines)
 
 
+# ---- the whites' balance and the middle grey (#223, comment 7627240734) -------
+
+def _ring_read(white=(92.0, 92.0, 92.0), grey=(50.0, 50.0, 50.0)):
+    """A 6 x 6 ring with greys, read as *white* and *grey* (device 0-100)."""
+    patches, pos, dev = [], {}, {}
+    for s_, p, colour in ef.ring(6, 6, greys=True):
+        loc = f"{chr(65 + s_)}{p + 1}"
+        patches.append({"loc": loc, "page": 0, "colour": colour})
+        pos[loc] = (s_ * 10.0, p * 10.0)
+        dev[loc] = {"white": white, "black": (4.0, 4.0, 4.0),
+                    "grey": grey}[colour]
+    return patches, pos, dev
+
+
+def test_neutral_whites_and_a_middle_grey_say_so():
+    from workflow import scan_read_check as src
+    got = src.frame_evenness(*_ring_read())
+    assert got.white_rgb == pytest.approx((234.6, 234.6, 234.6))
+    assert src.white_cast(got.white_rgb) == ""
+    assert got.greys >= 2 and got.grey_mean == pytest.approx(127.5)
+    lines = src.frame_evenness_lines(got, 1)
+    assert any(ln.startswith("The white patches are neutral") for ln in lines)
+    assert any("close to the middle of the scale" in ln for ln in lines)
+
+
+def test_whites_with_a_blue_cast_ask_for_a_custom_white_balance():
+    from workflow import scan_read_check as src
+    # blue 2 device units (5 in 8-bit) above red and green: past 3
+    got = src.frame_evenness(*_ring_read(white=(91.0, 91.0, 93.0)))
+    assert src.white_cast(got.white_rgb) == "blue"
+    lines = src.frame_evenness_lines(got, 1)
+    cast = [ln for ln in lines if "lean towards blue" in ln]
+    assert cast and "custom white balance" in cast[0]
+    # the same line serves a scan: it says what to do with a scanner too
+    assert "For a scan" in cast[0]
+    # below the mean names the opposite colour: too little blue is yellow
+    assert src.white_cast((235.0, 235.0, 228.0)) == "yellow"
+    # within 3 of each other is neutral
+    assert src.white_cast((235.0, 233.0, 236.0)) == ""
+
+
+def test_a_grey_far_from_128_names_exposure_or_curve():
+    from workflow import scan_read_check as src
+    for grey in ((35.0, 35.0, 35.0), (70.0, 70.0, 70.0)):   # 89 and 179
+        got = src.frame_evenness(*_ring_read(grey=grey))
+        lines = src.frame_evenness_lines(got, 1)
+        assert any("more than 20 away" in ln and "tone curve" in ln
+                   for ln in lines), lines
+    # never the advice to convert linearly: a linear photo reads a mid grey
+    # at about 45 to 50, further from 128 (review of the drop, 2026-12-11)
+    from workflow import measurement_messages as mm
+    assert "linear" not in mm._SCAN_LIGHT_GREY_OFF
+    # 128 +- 20 is fine: 108 and 148 still are
+    got = src.frame_evenness(*_ring_read(grey=(43.0, 43.0, 43.0)))  # 109.65
+    assert any("close to the middle" in ln
+               for ln in src.frame_evenness_lines(got, 1))
+
+
+def test_a_frame_without_greys_says_nothing_about_a_grey():
+    from workflow import scan_read_check as src
+    got = src.frame_evenness(*_synthetic(lambda x, y: 1.0))
+    assert got.greys == 0 and got.grey_mean is None
+    assert not any("middle grey" in ln
+                   for ln in src.frame_evenness_lines(got, 1))
+
+
 # ---- the frame hugs the patches, every label outside it (Basti, 2026-12-11) ---
 
 def _hug_recipe(inst, paper, **kw):
@@ -749,15 +824,11 @@ _HUG_CASES = {
 
 
 def _frame_region_ink(tmp_path, name, recipe):
-    """``(sides, gaps mm, stray ink pixels)`` per page: the ink inside the
-    frame (the bars' outer box, or the patch block of a measured frame) that
-    is neither a patch nor a bar, which is where a label would show."""
+    """The ink inside the patch block of a measured frame, per page, that is
+    not a patch, which is where a label would show."""
     import numpy as np
     from PIL import Image
-    res, d = _build(tmp_path, recipe, name)
-    s = 300 / 25.4
-    rec = json.loads((d / "c.strips.json").read_text(encoding="utf-8"))
-    bars_all = (rec.get("edge_frame") or {}).get("bars", [])
+    res, _d = _build(tmp_path, recipe, name)
     out = []
     for pg, tif in enumerate(res.tiff_paths or []):
         img = np.asarray(Image.open(tif).convert("RGB"))
@@ -772,46 +843,10 @@ def _frame_region_ink(tmp_path, name, recipe):
         for q in rects:               # a patch, to the pixel its edge runs
             known[max(0, q["y"] - 2):q["y"] + q["h"] + 2,
                   max(0, q["x"] - 2):q["x"] + q["w"] + 2] = True
-        bars = [b for b in bars_all if b["page"] == pg]
-        gaps = {}
-        box = (ax0, ay0, ax1, ay1)
-        if bars:
-            for b in bars:
-                x0, y0, x1, y1 = (int(round(v * s)) for v in b["rect_mm"])
-                known[y0:y1, x0:x1] = True
-                bx0, by0, bx1, by1 = b["rect_mm"]
-                gaps.setdefault(b["side"], {
-                    "top": ay0 / s - by1, "bottom": by0 - ay1 / s,
-                    "left": ax0 / s - bx1, "right": bx0 - ax1 / s}[b["side"]])
-            box = (int(min(b["rect_mm"][0] for b in bars) * s),
-                   int(min(b["rect_mm"][1] for b in bars) * s),
-                   int(max(b["rect_mm"][2] for b in bars) * s) + 1,
-                   int(max(b["rect_mm"][3] for b in bars) * s) + 1)
         region = np.zeros(white.shape, bool)
-        region[box[1]:box[3], box[0]:box[2]] = True
-        out.append((sorted(gaps), gaps, int((region & ~white & ~known).sum())))
+        region[ay0:ay1, ax0:ax1] = True
+        out.append(int((region & ~white & ~known).sum()))
     return res, out
-
-
-@pytest.mark.parametrize("case", sorted(_HUG_CASES))
-def test_the_thin_frame_hugs_the_patches_with_every_label_outside(
-        tmp_path, beta_on, case):
-    inst, paper, kw = _HUG_CASES[case]
-    res, pages = _frame_region_ink(
-        tmp_path, "c", _hug_recipe(inst, paper, edge_frame="thin", **kw))
-    want = ef.thin_gap_mm(inst)
-    assert pages
-    for sides, gaps, stray in pages:
-        # all four sides, the same small distance from the patches
-        assert sides == ["bottom", "left", "right", "top"], (case, sides)
-        for side, g in gaps.items():
-            assert abs(g - want) < 0.15, (case, side, g, want)
-        # no letter, number or text between the bars and the patches
-        assert stray == 0, (case, stray)
-    # no side left without bars; at most the note that the patches moved in
-    assert all(n.startswith("Frame for camera photos: the margins left no "
-                            "free paper") for n in res.edge_frame_notes), \
-        res.edge_frame_notes
 
 
 @pytest.mark.parametrize("case", ["i1-4x6-law", "CR30-A4-rows", "SS-4x6-hex"])
@@ -821,47 +856,7 @@ def test_a_measured_frame_has_no_label_inside_it(tmp_path, beta_on, case,
     inst, paper, kw = _HUG_CASES[case]
     _res, pages = _frame_region_ink(
         tmp_path, "c", _hug_recipe(inst, paper, edge_frame=frame, **kw))
-    assert pages and all(stray == 0 for _s, _g, stray in pages), pages
-
-
-def test_the_thin_frame_uses_margin_space_that_is_already_there(beta_on):
-    """Basti, 2026-12-11: *"it looks to me like the thin frame takes up the
-    same amount of space as a frame that consist of patches"*. Where the
-    margins already leave the band free, the patches do not move at all."""
-    from workflow.layout_engine import geometry, instruments, papers
-    r = _hug_recipe("CR30", "A4", margin_top=40.0, margin_right=30.0,
-                    margin_bottom=40.0, margin_left=40.0,
-                    use_instrument_margins=True)
-    g_off = instruments.geom_from_build_kwargs(r.build_kwargs())
-    g_thin = instruments.geom_from_build_kwargs(
-        replace(r, edge_frame="thin").build_kwargs())
-    w, h = papers.piece_mm_of(r.build_kwargs())
-    n_off = geometry.patches_per_sheet(g_off, w, h)
-    assert geometry.patches_per_sheet(g_thin, w, h) == n_off
-    lay = geometry.compute(g_thin, w, h, n_off)
-    assert geometry.placement(g_thin, w, h, lay).frame_grow == (
-        0.0, 0.0, 0.0, 0.0)
-
-
-def test_the_frame_band_is_reserved_in_the_estimate_as_in_the_build(beta_on):
-    """One geometry for both: the Auto count and the Chart layout
-    information see the band the build keeps (no second rule)."""
-    from workflow.layout_engine import geometry, instruments, papers
-    inst, paper, kw = _HUG_CASES["i1-A4-panel"]
-    r_off = _hug_recipe(inst, paper, **kw)
-    r_thin = replace(r_off, edge_frame="thin")
-    g_off = instruments.geom_from_build_kwargs(r_off.build_kwargs())
-    g_thin = instruments.geom_from_build_kwargs(r_thin.build_kwargs())
-    assert g_off.frame_band_mm == 0.0
-    assert g_thin.frame_band_mm == pytest.approx(
-        ef.thin_gap_mm(inst) + ef.BAR_MM + ef.LABEL_CLEAR_MM)
-    w, h = papers.piece_mm_of(r_off.build_kwargs())
-    assert (geometry.patches_per_sheet(g_thin, w, h)
-            < geometry.patches_per_sheet(g_off, w, h))
-    # the tables and the FD-9 never take the band
-    for fixed in instruments.THIN_FRAME_NOT_FOR:
-        assert ef.thin_band_mm("thin", fixed) is None
-    assert ef.thin_band_mm("measured", "i1") is None
+    assert pages and all(stray == 0 for stray in pages), pages
 
 
 # ---- the engine box: ticked by a frame, a frame off with it unticked -----------
@@ -911,12 +906,12 @@ def test_a_frame_holds_the_engine_box_until_both_are_off(
             # what the app asked once the frame is Off
             chk.setChecked(True)
             panel.edge_frame_combo.setCurrentIndex(
-                panel.edge_frame_combo.findData(_ef.THIN))
+                panel.edge_frame_combo.findData(_ef.MEASURED))
             tab._on_camera_choice()
             assert chk.isChecked() and not chk.isEnabled()
             tab._set_engine_checked(False)
             assert chk.isChecked()
-            assert panel.edge_frame_combo.currentData() == _ef.THIN
+            assert panel.edge_frame_combo.currentData() == _ef.MEASURED
             panel.edge_frame_combo.setCurrentIndex(
                 panel.edge_frame_combo.findData(_ef.OFF))
             tab._on_camera_choice()
@@ -942,12 +937,12 @@ def test_an_app_move_of_the_engine_box_keeps_a_chosen_frame(
             panel = tab._manual_layout_panel
             panel.edge_frame_combo.blockSignals(True)
             panel.edge_frame_combo.setCurrentIndex(
-                panel.edge_frame_combo.findData(_ef.THIN))
+                panel.edge_frame_combo.findData(_ef.MEASURED))
             panel.edge_frame_combo.blockSignals(False)
             assert not tab._manual_engine_check.isChecked()
             tab._sync_camera_group("i1")
             assert tab._manual_engine_check.isChecked()
-            assert panel.edge_frame_combo.currentData() == _ef.THIN
+            assert panel.edge_frame_combo.currentData() == _ef.MEASURED
             assert any("was switched on for this chart" in ln for ln in lines)
         finally:
             bench.drop(tab)
@@ -961,4 +956,12 @@ def test_beta_off_the_scanner_help_has_no_white_balance_tip(beta_off):
 
 def test_beta_on_the_scanner_help_has_the_white_balance_tip(beta_on):
     from ui.dialogs import scanin_dialog as sd
-    assert sd._camera_help().endswith(sd.WHITE_BALANCE_TIP)
+    assert sd.WHITE_BALANCE_TIP in sd._camera_help()
+    # a small standard target without a frame: two photos, turned 180°
+    assert sd._camera_help().endswith(sd.SMALL_TARGET_TIP)
+    assert "180°" in sd.SMALL_TARGET_TIP and "within 3" in sd.SMALL_TARGET_TIP
+
+
+def test_beta_off_the_scanner_help_has_no_small_target_tip(beta_off):
+    from ui.dialogs import scanin_dialog as sd
+    assert sd.SMALL_TARGET_TIP not in sd._camera_help()
