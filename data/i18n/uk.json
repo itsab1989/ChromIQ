@@ -11700,6 +11700,6 @@
  "Placing the grid": "Розміщення сітки",
  "Recognition files for {n} patches on one page saved next to your chart.": "Файли розпізнавання для {n} патчів на одній сторінці збережено поруч із вашою діаграмою.",
  "Recognition files for {n} patches on {pages} pages saved next to your chart.": "Файли розпізнавання для {n} патчів (сторінок: {pages}) збережено поруч із вашою діаграмою.",
- "Scans: {k} of {n} pages": "Скани: {k} з {n} сторінок",
+ "Scans: {k} of {n} pages": "Сторінок зі сканом: {k} з {n}",
  "You do not need these files to build a scanner or camera profile from a chart made in ChromIQ: 'Build profile with scanner or camera' makes them itself from the chart you pick there. They are for other software that reads .cht and .cie files, for a chart laid out in i1Profiler, or to keep a copy of them made from this measurement.": "Ці файли не потрібні, щоб створити профіль сканера або камери з діаграми, зробленої в ChromIQ: «Створити профіль за допомогою сканера або камери» створює їх сам із діаграми, яку ви там вибираєте. Вони потрібні для інших програм, що читають файли .cht і .cie, для діаграми, зверстаної в i1Profiler, або щоб зберегти копію, зроблену з цього вимірювання."
 }

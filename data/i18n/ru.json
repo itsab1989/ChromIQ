@@ -11664,6 +11664,6 @@
  "Placing the grid": "Размещение сетки",
  "Recognition files for {n} patches on one page saved next to your chart.": "Файлы распознавания для {n} патчей на одной странице сохранены рядом с мишенью.",
  "Recognition files for {n} patches on {pages} pages saved next to your chart.": "Файлы распознавания для {n} патчей (страниц: {pages}) сохранены рядом с мишенью.",
- "Scans: {k} of {n} pages": "Сканы: {k} из {n} страниц",
+ "Scans: {k} of {n} pages": "Страниц со сканом: {k} из {n}",
  "You do not need these files to build a scanner or camera profile from a chart made in ChromIQ: 'Build profile with scanner or camera' makes them itself from the chart you pick there. They are for other software that reads .cht and .cie files, for a chart laid out in i1Profiler, or to keep a copy of them made from this measurement.": "Эти файлы не нужны, чтобы построить профиль сканера или камеры по мишени, созданной в ChromIQ: «Создать профиль с помощью сканера или камеры» создаёт их сам из мишени, которую вы там выбираете. Они нужны для других программ, читающих файлы .cht и .cie, для мишени, свёрстанной в i1Profiler, или чтобы сохранить копию, сделанную по этому измерению."
 }
