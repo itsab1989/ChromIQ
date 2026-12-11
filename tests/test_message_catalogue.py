@@ -125,6 +125,11 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-SCAN-PRINTER-RUN-KEPT",  # 2026-12-10, #221
     "M-SCAN-PRINTER-RUN-REPLACED",  # 2026-12-10, #221
     "M-SCAN-PRINTER-RUN-BUSY",  # 2026-12-10, #221, review point 1
+    "M-SCAN-DCP-SAVED",  # 2026-12-11, #223: DCP camera profiles Beta
+    "M-SCAN-DCP-NO-CAMERA",  # 2026-12-11, #223: DCP camera profiles Beta
+    "M-SCAN-DCP-NOT-LINEAR",  # 2026-12-11, #223: DCP camera profiles Beta
+    "M-SCAN-DCP-TOO-FEW-PATCHES",  # 2026-12-11, #223: DCP camera profiles Beta
+    "M-SCAN-DCP-FAILED",  # 2026-12-11, #223: DCP camera profiles Beta
     "M-ISIS-DRIVE-INSERT",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-MODEL-WIDTH",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-OTHER-DEVICE",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)

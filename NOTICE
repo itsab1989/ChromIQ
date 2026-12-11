@@ -155,3 +155,16 @@ allow:
 Everything else ChromIQ ships that somebody else wrote (fonts, sounds, a
 test image, a JavaScript bundle, USB libraries and drivers, reference data)
 is listed with its terms in THIRD-PARTY-NOTICES.md.
+
+
+DNG TECHNOLOGY
+==============
+
+This product includes DNG technology under license by Adobe.
+
+ChromIQ can write DCP camera profiles (workflow/dcp_profile.py, a Beta
+option), a file format whose tags are defined in Adobe's Digital Negative
+(DNG) Specification. Adobe licenses the patents it holds on the DNG
+Specification royalty-free and asks every product that reads or writes
+files compliant with it to carry the notice above. ChromIQ contains no code
+from Adobe's DNG SDK.

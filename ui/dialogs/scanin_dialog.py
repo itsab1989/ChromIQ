@@ -39,6 +39,7 @@ from ui.scan_grid_marquee import GridSpec, ScanGridMarquee
 from ui.styles import SPEC_GREEN
 from ui.dialogs.scanin_target_dialog import WHICH_CHART_HELP, WHICH_CHART_CAMERA_NOTE
 from ui.dialogs import scanner_colprof
+from workflow import dcp_profile, dcp_texts
 from ui.theme import APPEARANCE_NEUTRAL, accent_for, resolve_mode
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (CollapsibleGroupBox, ElidingComboBox, NoScrollSpinBox,
@@ -2753,6 +2754,12 @@ class ScannerProfileDialog(_ToolDialogBase):
                "is ticked, this name applies to the printer profile instead.")))
         form.addLayout(row4)
 
+        # DCP camera profiles (Beta, #223, 2026-12-11): three rows, built only
+        # while the Beta is on, so with it off this window is the one it was.
+        self._dcp_box = None
+        if dcp_profile.dcp_beta_on(self._settings):
+            form.addWidget(self._build_dcp_rows())
+
         # Command preview: the exact colprof command the current settings run,
         # in a green-accented info box (like the Create Chart info box, #121 Knut).
         _mode = resolve_mode(self._settings.get("appearance", "auto"))
@@ -2809,6 +2816,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         # One shared label column → the spinbox, combos and name field all
         # start at the same x (Basti, #108 follow-up).
         _labels = (self._sa_label, self._pt_label, self._q_label, self._pn_label)
+        if self._dcp_box is not None:
+            _labels += self._dcp_labels
+            self._sync_dcp_rows()
         _w = max(l.sizeHint().width() for l in _labels) + 8
         for _l in _labels:
             _l.setFixedWidth(_w)
@@ -3629,6 +3639,110 @@ class ScannerProfileDialog(_ToolDialogBase):
         from PyQt6.QtCore import QTimer
         QTimer.singleShot(0, self._let_the_log_give)
 
+    # ------------------------------------------------------------------
+    # DCP camera profiles (Beta, #223) — workflow/dcp_profile.py
+    # ------------------------------------------------------------------
+    #: Saved with "Save as Defaults", one key for the window (a DCP is only
+    #: offered for a scanner / camera profile, never in printer mode). Written
+    #: only while the Beta is on.
+    _DCP_KEY = "scanner_dcp"
+
+    def _build_dcp_rows(self) -> QWidget:
+        """Profile format, Camera model name, Light on the target: label,
+        control and ⓘ each, nothing else (Basti's rule for this window)."""
+        box = QWidget(self)
+        v = QVBoxLayout(box)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(10)                 # the column's own spacing
+        labels = []
+
+        def row(label_text, control, tip, stretch=1):
+            h = QHBoxLayout()
+            lab = QLabel(label_text, box)
+            labels.append(lab)
+            h.addWidget(lab)
+            h.addWidget(control, stretch)
+            h.addWidget(self._tip(*tip), 0, Qt.AlignmentFlag.AlignVCenter)
+            v.addLayout(h)
+
+        self._dcp_format = ElidingComboBox(box)
+        for data, label in dcp_texts.format_choices():
+            self._dcp_format.addItem(label, data)
+        row(dcp_texts.format_label(), self._dcp_format, dcp_texts.format_help())
+        self._dcp_camera = QLineEdit(box)
+        row(dcp_texts.camera_label(), self._dcp_camera, dcp_texts.camera_help())
+        self._dcp_light = ElidingComboBox(box)
+        for data, label in dcp_texts.light_choices():
+            self._dcp_light.addItem(label, data)
+        row(dcp_texts.light_label(), self._dcp_light, dcp_texts.light_help())
+        self._dcp_labels = tuple(labels)
+        self._dcp_box = box
+        self._apply_dcp_vals(self._settings.get(self._DCP_KEY, {}) or {})
+        self._dcp_format.currentIndexChanged.connect(self._sync_dcp_rows)
+        return box
+
+    def _dcp_vals(self) -> dict:
+        return {"format": self._dcp_format.currentData(),
+                "camera": self._dcp_camera.text().strip(),
+                "light": self._dcp_light.currentData()}
+
+    def _apply_dcp_vals(self, vals: dict) -> None:
+        vals = vals if isinstance(vals, dict) else {}
+        for combo, key, default in (
+                (self._dcp_format, "format", dcp_profile.FORMAT_DEFAULT),
+                (self._dcp_light, "light", dcp_profile.LIGHT_DEFAULT)):
+            i = combo.findData(vals.get(key, default))
+            combo.setCurrentIndex(i if i >= 0 else combo.findData(default))
+        self._dcp_camera.setText(str(vals.get("camera", "") or ""))
+
+    def _dcp_wanted(self) -> bool:
+        """A DCP is written with this build: Beta on, the format asks for it,
+        and the window builds a scanner / camera profile."""
+        return (getattr(self, "_dcp_box", None) is not None
+                and not self._printer_mode()
+                and self._dcp_format.currentData() == dcp_profile.FORMAT_ICC_DCP)
+
+    def _sync_dcp_rows(self, *_args) -> None:
+        if getattr(self, "_dcp_box", None) is None:
+            return
+        self._dcp_box.setVisible(not self._printer_mode())
+        on = self._dcp_format.currentData() == dcp_profile.FORMAT_ICC_DCP
+        self._dcp_camera.setEnabled(on)
+        self._dcp_light.setEnabled(on)
+
+    def _write_dcp(self, ti3: Path, icc: Path, desc: str) -> None:
+        """After a good ICC build: the DCP beside it, and two log lines."""
+        if not self._dcp_wanted():
+            return
+        from workflow import measurement_messages as M
+        vals = self._dcp_vals()
+        dcp = icc.with_suffix(".dcp")
+        try:
+            fit = dcp_profile.build_from_ti3(
+                ti3, dcp, vals["camera"], desc or icc.stem, vals["light"])
+        except dcp_profile.DcpError as exc:
+            msg = {"no-camera": M.M_SCAN_DCP_NO_CAMERA,
+                   "not-linear": M.M_SCAN_DCP_NOT_LINEAR,
+                   "too-few-patches": M.M_SCAN_DCP_TOO_FEW_PATCHES,
+                   }.get(exc.code)
+            title, body = (msg.render() if msg is not None else
+                           M.M_SCAN_DCP_FAILED.render(reason=str(exc)))
+            log.info("DCP not written for %s: %s", icc, exc)
+        except OSError as exc:
+            title, body = M.M_SCAN_DCP_FAILED.render(reason=str(exc))
+            log.warning("DCP not written for %s: %s", icc, exc)
+        else:
+            title, body = M.M_SCAN_DCP_SAVED.render(
+                path=str(dcp), camera=vals["camera"],
+                light=dcp_texts.light_name(vals["light"]),
+                mean=f"{fit.mean_de:.2f}", max=f"{fit.max_de:.2f}")
+            log.info("DCP written: %s (camera %r, light %s, %d patches, %d "
+                     "greys, slope %s, mean dE %.2f, max %.2f)", dcp,
+                     vals["camera"], vals["light"], fit.patches_used,
+                     fit.greys_used, fit.slope, fit.mean_de, fit.max_de)
+        self._log.appendPlainText(title)
+        self._log.appendPlainText(body)
+
     def _restore_defaults_clicked(self) -> None:
         """Put this window's profile settings back to the built-in defaults.
 
@@ -3671,6 +3785,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         # are only stored at all because "Save as Defaults" now keeps them
         # (B8-31), so the two buttons have to be each other's inverse.
         self._apply_read_vals({})
+        if getattr(self, "_dcp_box", None) is not None:
+            self._apply_dcp_vals({})
         self._update_command_preview()
         # "Restore defaults" is the user setting the settings themselves, so
         # the window stops choosing for this bucket and says which scenario,
@@ -3903,6 +4019,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         # refuses on its own for a stored or hand-edited one.
         self._sync_scenario_ui()
         self._maybe_auto_setup()
+        self._sync_dcp_rows()
 
     # ------------------------------------------------------------------
     # The READ options (beta 8, B8-31)
@@ -3978,6 +4095,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         # screenshots and had to tick it again every session, while the button's
         # own tooltip opened "Store everything you've set here".
         self._settings.set(self._READ_KEY, self._current_read_vals())
+        if getattr(self, "_dcp_box", None) is not None:
+            self._settings.set(self._DCP_KEY, self._dcp_vals())
         if getattr(self, "_log", None) is not None:
             self._log.appendPlainText(tr("Profile settings saved as defaults."))
         # Brief in-place confirmation on the button itself.
@@ -7519,6 +7638,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._log.appendPlainText(tr(
                 "Install it as your scanner's input profile. Use the diagnostic "
                 "image (if you saved one) to check the patches were read correctly."))
+            self._write_dcp(combined, icc, custom or "")
             # LAST, not sandwiched — see `_build_printer_profile._done`.
             failed = self._selfcheck_verdict(_check)
             self._last_profile = icc

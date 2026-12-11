@@ -8154,6 +8154,60 @@ SCAN_PRINTER_RUN_MESSAGES = (
 )
 
 
+# --- PROPOSED: DCP camera profiles, a Beta (2026-12-11, #223) ---------------
+#: The scanner window, with Preferences > Beta > "DCP camera profiles" on and
+#: Profile format "ICC profile and DCP camera profile", writes a .dcp beside the
+#: .icc it built (workflow/dcp_profile.py). All five are log lines, written after
+#: the ICC profile's own lines; the ICC is built as always in every case.
+M_SCAN_DCP_SAVED = _m(
+    "M-SCAN-DCP-SAVED",
+    "DCP camera profile saved: {path}",
+    "Camera model name: “{camera}”. Light on the target: {light}. On the "
+    "patches of this chart its colours are on average {mean} ΔE from the "
+    "measured ones, and at most {max} ΔE. How to install it is explained in "
+    "the ⓘ next to “Profile format”.",
+    approved=False)
+
+M_SCAN_DCP_NO_CAMERA = _m(
+    "M-SCAN-DCP-NO-CAMERA",
+    "No DCP camera profile was written",
+    "The “Camera model name” box is empty, and a DCP needs it: Lightroom and "
+    "Camera Raw offer a DCP only for raw photos from the camera it names. Type "
+    "the name and build again. The ICC profile was built as usual.",
+    approved=False)
+
+M_SCAN_DCP_NOT_LINEAR = _m(
+    "M-SCAN-DCP-NOT-LINEAR",
+    "No DCP camera profile was written",
+    "The grey patches in this photo do not get brighter in step with their "
+    "measured brightness, so the photo is not linear: it has a tone curve or a "
+    "gamma. A DCP has to be made from a linear 16-bit TIFF in the camera's own "
+    "colours, with no white balance applied. The ⓘ next to “Profile format” "
+    "says how to make one. The ICC profile was built as usual.",
+    approved=False)
+
+M_SCAN_DCP_TOO_FEW_PATCHES = _m(
+    "M-SCAN-DCP-TOO-FEW-PATCHES",
+    "No DCP camera profile was written",
+    "Fewer than nine patches of this chart can be used: the others are clipped "
+    "(too bright for the photo) or have no colour value at all. Take the photo "
+    "again a little darker, or check the placement of the grid, and build "
+    "again. The ICC profile was built as usual.",
+    approved=False)
+
+M_SCAN_DCP_FAILED = _m(
+    "M-SCAN-DCP-FAILED",
+    "No DCP camera profile was written",
+    "ChromIQ could not make a DCP from this read. The reason given was: "
+    "{reason}. The ICC profile was built as usual.",
+    approved=False)
+
+SCAN_DCP_MESSAGES = (
+    M_SCAN_DCP_SAVED, M_SCAN_DCP_NO_CAMERA, M_SCAN_DCP_NOT_LINEAR,
+    M_SCAN_DCP_TOO_FEW_PATCHES, M_SCAN_DCP_FAILED,
+)
+
+
 # --- PROPOSED: the scanner white-point default moved, and said so ----------
 #: 2026-09-05, Basti. The white-point handling a scanner/camera profile is
 #: built with moved from "Map chart white to white" to "Scale white to a
@@ -17617,6 +17671,7 @@ CATALOGUE = {m.id: m for m in (
     M_SCAN_CONVERTED, M_SCAN_FIT_TOO_FAR,
     M_SCAN_PROFILE_ARCHIVED,
     *SCAN_PRINTER_RUN_MESSAGES,
+    *SCAN_DCP_MESSAGES,
     M_SCAN_WP_DEFAULT,
     M_CHART_SLOW_NO_PROFILE,
     M_HELP_COLOUR_VIEW_SEAMS, M_HELP_COLOUR_VIEW_LEGEND,

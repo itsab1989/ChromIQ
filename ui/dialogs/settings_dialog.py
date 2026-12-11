@@ -3812,6 +3812,16 @@ class SettingsDialog(QDialog):
         _hexrow.addWidget(scanner_hex_tip)
         _beta.addLayout(_hexrow)
 
+        # DCP camera profiles from the scanner / camera window (#223, 2026-12-11).
+        from workflow.dcp_texts import beta_switch_label, beta_switch_help
+        self._dcp_beta_check = QCheckBox(beta_switch_label(), self)
+        dcp_tip = TooltipButton(*beta_switch_help(), self, min_width=680)
+        _dcprow = QHBoxLayout()
+        _dcprow.addWidget(self._dcp_beta_check)
+        _dcprow.addStretch()
+        _dcprow.addWidget(dcp_tip)
+        _beta.addLayout(_dcprow)
+
         # The "turned" i1Profiler export (workflow.i1profiler_turned): one
         # ChromIQ print that i1Profiler can read too, after a quarter turn.
         from workflow.i1profiler_turned import I1PRO2_VERSION_NOTE
@@ -7686,6 +7696,8 @@ class SettingsDialog(QDialog):
             str(s.get("chartread_engine", "argyll")) == "chromiq")
         self._scanner_hex_check.setChecked(
             bool(s.get("scanner_hex_charts", False)))
+        self._dcp_beta_check.setChecked(
+            bool(s.get("dcp_profiles_beta", False)))
         self._i1pro2_lights_check.setChecked(
             bool(s.get("i1pro2_lights_beta", False)))
         self._ruler_check_check.setChecked(
@@ -9587,6 +9599,11 @@ class SettingsDialog(QDialog):
         s.set("measure_calibrate_button",
               self._calibrate_button_check.isChecked())
         s.set("scanner_hex_charts", self._scanner_hex_check.isChecked())
+        # Written only once it has been switched on, so a store that never
+        # had it on stays byte for byte as it was.
+        if self._dcp_beta_check.isChecked() or getattr(
+                s, "is_stored", lambda _k: True)("dcp_profiles_beta"):
+            s.set("dcp_profiles_beta", self._dcp_beta_check.isChecked())
         s.set("i1pro2_lights_beta", self._i1pro2_lights_check.isChecked())
         s.set("ruler_check_beta", self._ruler_check_check.isChecked())
         s.set("margin_tolerance_beta",

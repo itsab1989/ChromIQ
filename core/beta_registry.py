@@ -16,6 +16,7 @@ BETA_SWITCHES: "tuple[str, ...]" = (
     "engine_all_modes",
     "measure_calibrate_button",
     "scanner_hex_charts",
+    "dcp_profiles_beta",
     "i1pro2_lights_beta",
     "ruler_check_beta",
     "margin_tolerance_beta",
