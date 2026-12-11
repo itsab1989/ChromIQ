@@ -602,6 +602,20 @@ resolution into the chart image in pixels per inch. Step-by-step instructions
 with pictures, for 35 mm and 9.25 x 7.75 inch film recorder frames:
 [Charts for a film recorder](docs/film_recorder_pages.md).
 
+### Frames for camera photos (beta)
+With **Preferences → Beta → Frame for camera photos (beta)** switched on
+(restart ChromIQ after), Create Chart (Manual, with the ChromIQ layout engine)
+has a group **Camera and scanner targets** with two choices. **Frame for
+camera photos**: Off, or a frame of measured edge patches in fixed
+places round every page, white and black in turn, or white, black and a middle
+grey in turn, as commercial camera targets have.
+**Centre cross of white and black patches**: a cross of measured patches
+through the middle of every page, with or without a frame. Both work with
+every instrument ChromIQ lays charts out for. When the scanner and camera tool
+reads a photo of such a chart, its log says how evenly the sheet was lit,
+whether the middle got the same light as the edge, and how well the photo was
+exposed. The (i) beside each choice explains it (#223).
+
 ### Charts for the Barbieri Spectro 100xy (beta)
 With **Preferences → Beta → Barbieri Spectro 100xy (beta)** switched on,
 "Barbieri Spectro 100xy" is an instrument in Create Chart: a plain grid with

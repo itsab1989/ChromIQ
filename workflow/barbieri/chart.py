@@ -626,16 +626,26 @@ def patch_labs(target) -> "list[tuple[float, float, float]]":
     return out
 
 
-def check_cells(grid: PageGrid) -> "list[tuple[str, int, int]]":
+def check_cells(grid: PageGrid, inset: int = 0, avoid=()
+                ) -> "list[tuple[str, int, int]]":
     """The check places that exist on *grid*, as (role, column, row), each
-    cell once (a one-column or one-row page has fewer)."""
+    cell once (a one-column or one-row page has fewer).
+
+    *inset* 1 (a chart with measured edge patches, the camera-frame Beta,
+    awaiting confirmation in `barbieri_chart_support.md`): every place one
+    cell further in, off the frame that holds the grid's outer ring. A place
+    in *avoid* (the sheet slots of a centre cross, the same Beta) is left
+    out: those patches keep their places."""
     out, seen = [], set()
+    k = int(inset or 0)
     for role, c, r in CHECK_PLACES:
-        col = c if c >= 0 else grid.cols + c
-        row = r if r >= 0 else grid.rows + r
+        col = c + k if c >= 0 else grid.cols + c - k
+        row = r + k if r >= 0 else grid.rows + r - k
         if not (0 <= col < grid.cols and 0 <= row < grid.rows):
             continue
         if (col, row) in seen:
+            continue
+        if avoid and grid.slot(col, row) in avoid:
             continue
         seen.add((col, row))
         out.append((role, col, row))
@@ -643,7 +653,8 @@ def check_cells(grid: PageGrid) -> "list[tuple[str, int, int]]":
 
 
 def check_order(slots: "list[int]", labs: "list", real: int,
-                grids: "list[PageGrid]") -> "list[int]":
+                grids: "list[PageGrid]", inset: int = 0,
+                avoid=()) -> "list[int]":
     """*slots* (patch index -> slot, the engine's order) with the check
     patches moved into their places on every page. ONLY POSITIONS MOVE, and
     only within a page: a chosen patch and the one in the check place change
@@ -652,7 +663,7 @@ def check_order(slots: "list[int]", labs: "list", real: int,
     out = list(slots)
     patch_at = {s: i for i, s in enumerate(out)}
     for grid in grids:
-        cells = check_cells(grid)
+        cells = check_cells(grid, inset, avoid)
         if not cells:
             continue
         lo = grid.first_slot
@@ -907,14 +918,15 @@ def write_side_file(path: Path, *, geom, layout, w: float, h: float,
 
 
 def check_records(grids: "list[PageGrid]", slots: "list[int]", target,
-                  labs: "list", patterns) -> "list[list[dict]]":
+                  labs: "list", patterns, inset: int = 0, avoid=()
+                  ) -> "list[list[dict]]":
     """The check patches of every page, for the side file: role, name,
     device values and the expected CIELAB."""
     at = {s: i for i, s in enumerate(slots)}
     out = []
     for grid in grids:
         page = []
-        for role, c, r in check_cells(grid):
+        for role, c, r in check_cells(grid, inset, avoid):
             slot = grid.slot(c, r)
             i = at.get(slot)
             if i is None or i >= len(target.patches):

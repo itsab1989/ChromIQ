@@ -28,6 +28,7 @@ BETA_SWITCHES: "tuple[str, ...]" = (
     "isis_drive_beta",
     "barbieri_chart_beta",
     "page_output_beta",
+    "camera_frame_beta",
     "splash_classic",
 )
 

@@ -10905,6 +10905,187 @@ M_PAGE_OUTPUT_PARTS = _m(
                _PAGE_SIZE_NEVER_FITS, _PAGE_BETA_OFF_NOTE_KEPT,
                _PAGE_BETA_OFF_NOTE_REFUSED, _PAGE_BETA_OFF_REDRAW)),
     approved=False)
+# --- PROPOSED: the frame for camera photos (a Beta, #223) -------------------
+#: Basti, 2026-12-11: "i would like to have the frame thing built as a beta
+#: option with the usual workflow". The build's notes and its refusal
+#: (`workflow.layout_engine.edge_frame`, `chart.build_chart`), the Create
+#: Chart log lines (`chart_creator`) and the panel's reason for a page too
+#: small for a frame (`layout_options_panel`).
+_EDGE_FRAME_BETA_OFF = (
+    "This chart has a frame for camera photos, made with the beta option "
+    "\u201cFrame for camera photos\u201d, which is switched off now. Nothing "
+    "was drawn: without the option the chart would come out without its "
+    "frame, and so different from the chart you printed. Switch the option "
+    "on in Preferences, on the Beta tab, and restart ChromIQ. If you want "
+    "the chart without a frame, choose Off as its frame after that and "
+    "generate it again.")
+_EDGE_FRAME_ENGINE_ON = (
+    "The frame for camera photos and the centre cross are laid out by the "
+    "ChromIQ layout engine, so \u201cUse the ChromIQ layout engine instead "
+    "of printtarg\u201d was switched on for this chart. Your printtarg "
+    "settings were carried over, as when you tick it yourself.")
+_EDGE_FRAME_ENGINE_OFF = (
+    "\u201cUse the ChromIQ layout engine instead of printtarg\u201d was "
+    "switched off. printtarg cannot lay out a frame for camera photos or a "
+    "centre cross, so both were set to Off.")
+_EDGE_FRAME_PRINTTARG_ONLY = (
+    "Charts for this instrument are laid out by printtarg only. The frame "
+    "for camera photos and the centre cross are drawn by the ChromIQ layout "
+    "engine, which does not lay out charts for this instrument.")
+_EDGE_FRAME_SHARE = (
+    "On page {page}, the frame for camera photos takes {frame} of the "
+    "{total} patches ({share} %). That is a lot: commercial camera targets "
+    "spend about a third of their patches on their frame.")
+_EDGE_FRAME_LOG_MEASURED = (
+    "Frame for camera photos: {frame} edge patches, white and black in turn, "
+    "in fixed places round each page that has room for one, measured with "
+    "the rest, and {colours} patches of your own inside.")
+_EDGE_FRAME_LOG_GREYS = (
+    "Frame for camera photos: {frame} edge patches, white, black and a "
+    "middle grey in turn, in fixed places round each page that has room for "
+    "one, measured with the rest, and {colours} patches of your own inside.")
+_EDGE_FRAME_TOO_SMALL = (
+    "The patches on this page lie in {strips} by {steps} places (strips by "
+    "patches in a strip). A frame of measured edge patches needs at least 3 "
+    "by 3, so that patches of your own fit inside it. Choose a larger page "
+    "or smaller patches, or set the frame to Off.")
+_EDGE_FRAME_PAGE_WITHOUT = (
+    "The patches on page {page} lie in {strips} by {steps} places (strips by "
+    "patches in a strip), too few for a frame with patches of your own "
+    "inside it, so that page has no frame.")
+#: THE CENTRE CROSS (the same Beta; Basti, 2026-12-11: "add the center
+#: cross as additional option in the beta independent of the other").
+_CENTRE_CROSS_BETA_OFF = (
+    "This chart has a centre cross of white and black patches, made with "
+    "the beta option \u201cFrame for camera photos\u201d, which is switched "
+    "off now. Nothing was drawn: without the option the chart would come "
+    "out without its cross, and so different from the chart you printed. "
+    "Switch the option on in Preferences, on the Beta tab, and restart "
+    "ChromIQ. If you want the chart without a cross, untick the centre "
+    "cross after that and generate it again.")
+_CENTRE_CROSS_LOG = (
+    "Centre cross: {cross} patches, white and black, in fixed places "
+    "through the middle of each page that has room for one (one strip and "
+    "one row), measured with the rest.")
+_CENTRE_CROSS_TOO_SMALL = (
+    "The patches on this page lie in {strips} by {steps} places (strips by "
+    "patches in a strip). A centre cross needs at least 3 by 3, or 5 by 5 "
+    "with measured edge patches round it, so that patches of your own fit "
+    "beside it. Choose a larger page or smaller patches, or leave the cross "
+    "off.")
+_CENTRE_CROSS_PAGE_WITHOUT = (
+    "The patches on page {page} lie in {strips} by {steps} places (strips by "
+    "patches in a strip), too few for a centre cross with patches of your "
+    "own beside it, so that page has no cross.")
+M_EDGE_FRAME_PARTS = _m(
+    "M-EDGE-FRAME-PARTS",
+    "Frame for camera photos (beta): the parts of the notes",
+    "\n".join((_EDGE_FRAME_BETA_OFF, _EDGE_FRAME_ENGINE_ON,
+               _EDGE_FRAME_ENGINE_OFF, _EDGE_FRAME_PRINTTARG_ONLY,
+               _EDGE_FRAME_SHARE, _EDGE_FRAME_LOG_MEASURED,
+               _EDGE_FRAME_LOG_GREYS, _EDGE_FRAME_TOO_SMALL,
+               _EDGE_FRAME_PAGE_WITHOUT, _CENTRE_CROSS_BETA_OFF,
+               _CENTRE_CROSS_LOG, _CENTRE_CROSS_TOO_SMALL,
+               _CENTRE_CROSS_PAGE_WITHOUT)),
+    approved=False)
+
+# --- PROPOSED: the light across the sheet, from the frame (a Beta, #223) ----
+#: Tools > Build profile with scanner or camera, after a page of a chart with
+#: measured edge patches is read (`workflow.scan_read_check.frame_evenness`).
+#: The limits (within 3 of the average; whites 180 to 242, about 235 ideal,
+#: in 8-bit values) are PROPOSALS: the requester cites them as X-Rite's rule
+#: for the ColorChecker SG, and no source for that was found.
+_SCAN_LIGHT_WHITES = (
+    "Light across the sheet (page {page}), from the {n} white patches of "
+    "the frame: on a scale of 0 to 255 they read from {low} to {high}, "
+    "{mean} on average.")
+_SCAN_LIGHT_CROSS_WHITES = (
+    "Light across the sheet (page {page}), from the {n} white patches of "
+    "the centre cross: on a scale of 0 to 255 they read from {low} to "
+    "{high}, {mean} on average.")
+_SCAN_LIGHT_BLACKS = (
+    "The {n} black patches read from {low} to {high}.")
+_SCAN_LIGHT_EVEN = (
+    "The light was even across the sheet: every white patch is within 3 of "
+    "their average.")
+_SCAN_LIGHT_UNEVEN = (
+    "The light was uneven across the sheet: some white patches are more "
+    "than 3 away from their average, and the {side} side was "
+    "brighter. Colours on the brighter side come out lighter than they are, "
+    "and the profile learns that. Move the light or the sheet, or add a "
+    "second light, and photograph the sheet again.")
+_SCAN_LIGHT_UNEVEN_SPOTS = (
+    "The light was uneven across the sheet: some white patches are more "
+    "than 3 away from their average, though no one side was brighter than "
+    "the other (brighter or darker spots, or corners). Colours there come "
+    "out lighter or darker than they are, and the profile learns that. Move "
+    "the light or the sheet, or add a second light, and photograph the "
+    "sheet again.")
+_SCAN_LIGHT_EXPOSED = (
+    "The exposure looks right: the white patches average {mean}, between "
+    "180 and 242 (about 235 is ideal).")
+_SCAN_LIGHT_BRIGHT = (
+    "The photo may be too bright: white patches read up to {high}, above "
+    "242, where the lightest colours begin to lose their detail. Expose a "
+    "little less and photograph the sheet again.")
+_SCAN_LIGHT_DARK = (
+    "The photo is too dark: the white patches average {mean}, below 180. "
+    "Expose a little more and photograph the sheet again.")
+_SCAN_LIGHT_GLARE = (
+    "This check sees only the edge of the sheet: a bright spot or a "
+    "reflection in the middle does not show in it.")
+_SCAN_LIGHT_CENTRE_SAME = (
+    "The middle and the edge of the sheet got the same light: the white "
+    "patches of the centre cross ({centre} on average) and of the frame "
+    "({edge}) are within 3 of each other.")
+_SCAN_LIGHT_CENTRE_BRIGHTER = (
+    "The middle of the sheet got more light than its edge: the white "
+    "patches of the centre cross read {centre} on average, those of the "
+    "frame {edge}. A lens or a light that falls off toward the edges does "
+    "this. Move the light further away or use a softer one, close the lens "
+    "aperture a little, and photograph the sheet again.")
+_SCAN_LIGHT_CENTRE_DARKER = (
+    "The middle of the sheet got less light than its edge: the white "
+    "patches of the centre cross read {centre} on average, those of the "
+    "frame {edge}. A shadow over the middle, or lights aimed at the edges, "
+    "does this. Move the lights or the sheet, and photograph the sheet "
+    "again.")
+#: The white balance and the middle grey (#223, the requester's comment
+#: 7627240734: whites' R, G and B within 3 of each other; a middle grey
+#: about 128, give or take 20). Proposed limits, not verified.
+_SCAN_LIGHT_NEUTRAL = (
+    "The white patches are neutral: their red, green and blue average "
+    "{red}, {green} and {blue}, within 3 of each other.")
+_SCAN_LIGHT_CAST = (
+    "The white patches lean towards {colour}: their red, green and blue "
+    "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
+    "set a custom white balance on the camera, from a neutral grey or white "
+    "card in the same light, and photograph the sheet again (from a raw "
+    "file, take the white balance from the card in the raw converter). For "
+    "a scan: switch off the colour correction of the scanner software and "
+    "scan the sheet again.")
+_SCAN_LIGHT_GREY_FINE = (
+    "The middle grey patches read {mean} on average, close to the middle "
+    "of the scale (128, give or take 20).")
+_SCAN_LIGHT_GREY_OFF = (
+    "The middle grey patches read {mean} on average, more than 20 away "
+    "from the middle of the scale (128). The exposure or the tone curve of "
+    "the photo is off: check the exposure, and convert the photo with the "
+    "converter's neutral, standard tone curve, without a picture style or "
+    "extra contrast, then try again.")
+M_SCAN_LIGHT_PARTS = _m(
+    "M-SCAN-LIGHT-PARTS",
+    "Light across the sheet, from the frame for camera photos (beta): the "
+    "parts of the result",
+    "\n".join((_SCAN_LIGHT_WHITES, _SCAN_LIGHT_CROSS_WHITES,
+               _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
+               _SCAN_LIGHT_UNEVEN, _SCAN_LIGHT_UNEVEN_SPOTS,
+               _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_BRIGHT,
+               _SCAN_LIGHT_DARK, _SCAN_LIGHT_GLARE, _SCAN_LIGHT_CENTRE_SAME,
+               _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER,
+               _SCAN_LIGHT_NEUTRAL, _SCAN_LIGHT_CAST,
+               _SCAN_LIGHT_GREY_FINE, _SCAN_LIGHT_GREY_OFF)),
+    approved=False)
 M_I1IO_SHEET_CHECK_PARTS = _m(
     "M-I1IO-SHEET-CHECK-PARTS",
     "The i1iO sheet's own check: the parts of the note",
@@ -17587,6 +17768,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_EDGE_TEXT_PARTS, M_I1IO_FURNITURE_PARTS,
     M_I1IO_SHEET_CHECK_PARTS,
     M_PAGE_OUTPUT_PARTS,
+    M_EDGE_FRAME_PARTS, M_SCAN_LIGHT_PARTS,
     M_FD9_SUPPORT_OFF, M_FD9_NO_ADDRESS, M_FD9_INSERT_SHEET, M_FD9_NEXT_PAGE,
     M_FD9_NO_CONNECTION, M_FD9_WRONG_FIRMWARE, M_FD9_MARKS_NOT_FOUND,
     M_FD9_SHEET_STILL_INSIDE, M_FD9_RESUME_REFUSED, M_FD9_FAILED,

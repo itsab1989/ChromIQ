@@ -89,6 +89,11 @@ class ChartLayoutInfoPanel(QGroupBox):
         rows = (
             ("total", tr("Total patches")),
             ("fillup", tr("… of those, fill-up")),
+            # the frame for camera photos (a Beta): shown only for a chart
+            # that has measured edge patches, in either column
+            ("frame", tr("… of those, edge patches")),
+            # …and the centre cross (the same Beta), only with one
+            ("cross", tr("… of those, centre cross patches")),
             ("page_patches", tr("Patches (this page)")),
             ("rows", tr("Patches per strip")),
             ("cols", tr("Strips (this page)")),
@@ -179,7 +184,8 @@ class ChartLayoutInfoPanel(QGroupBox):
 
     @staticmethod
     def _as_dict(total, rows, cols, pages, patch_w, patch_h,
-                 page_patches=None, fillup=None, row_pitch=None) -> dict:
+                 page_patches=None, fillup=None, row_pitch=None,
+                 frame=None, cross=None) -> dict:
         # Patch size is held as a rounded (w, h) tuple so the diff-highlight can
         # compare it; formatted to "w×h mm" at render time. 2 decimals so a
         # derived size like 7.34 mm is visible instead of hidden by 1-dp rounding.
@@ -194,13 +200,16 @@ class ChartLayoutInfoPanel(QGroupBox):
                  if row_pitch and float(row_pitch) > 0 else None)
         return {"total": total, "fillup": fillup, "page_patches": page_patches,
                 "rows": rows, "cols": cols, "pages": pages, "patch": patch,
-                "pitch": pitch}
+                "pitch": pitch, "frame": (int(frame) if frame else None),
+                "cross": (int(cross) if cross else None)}
 
     def set_actual(self, *, total: int, rows: int, cols: int, pages: int,
                    patch_w: float = 0.0, patch_h: float = 0.0,
                    page_patches: "int | None" = None,
                    fillup: "int | None" = None,
-                   row_pitch: float = 0.0) -> None:
+                   row_pitch: float = 0.0,
+                   frame: "int | None" = None,
+                   cross: "int | None" = None) -> None:
         """The measured values of the chart currently in the preview.
 
         *fillup* = how many of *total* are paper-white strip fill-up patches
@@ -211,7 +220,8 @@ class ChartLayoutInfoPanel(QGroupBox):
         not the slot it is drawn in. *row_pitch* carries the slot spacing for a
         honeycomb, where the two are different numbers and both matter."""
         self._actual = self._as_dict(total, rows, cols, pages, patch_w, patch_h,
-                                     page_patches, fillup, row_pitch)
+                                     page_patches, fillup, row_pitch, frame,
+                                     cross)
         self._render()
 
     def clear_actual(self) -> None:
@@ -249,10 +259,13 @@ class ChartLayoutInfoPanel(QGroupBox):
                      patch_w: float = 0.0, patch_h: float = 0.0,
                      page_patches: "int | None" = None,
                      fillup: "int | None" = None,
-                     row_pitch: float = 0.0) -> None:
+                     row_pitch: float = 0.0,
+                     frame: "int | None" = None,
+                     cross: "int | None" = None) -> None:
         """The predicted values for the current (engine) settings."""
         self._estimate = self._as_dict(total, rows, cols, pages, patch_w, patch_h,
-                                       page_patches, fillup, row_pitch)
+                                       page_patches, fillup, row_pitch, frame,
+                                       cross)
         self._render()
 
     def predicted(self) -> "dict | None":
@@ -363,6 +376,21 @@ class ChartLayoutInfoPanel(QGroupBox):
                   self._estimate_labels.get("pitch")):
             if w is not None:
                 w.setVisible(_hex)
+        # …and the edge-patch row is the frame's business only (a Beta)
+        _framed = bool((self._actual or {}).get("frame")
+                       or (self._estimate or {}).get("frame"))
+        for w in (self._row_names.get("frame"),
+                  self._actual_labels.get("frame"),
+                  self._estimate_labels.get("frame")):
+            if w is not None:
+                w.setVisible(_framed)
+        _crossed = bool((self._actual or {}).get("cross")
+                        or (self._estimate or {}).get("cross"))
+        for w in (self._row_names.get("cross"),
+                  self._actual_labels.get("cross"),
+                  self._estimate_labels.get("cross")):
+            if w is not None:
+                w.setVisible(_crossed)
 
         for key in self._actual_labels:
             a = self._actual.get(key) if self._actual else None

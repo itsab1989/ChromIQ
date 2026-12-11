@@ -228,6 +228,14 @@ NOT_AN_I1IO_OPTION = {
                  "tests/test_page_output_beta_i1io.py",
     "tiff_res_unit": "the page-output Beta's Resolution unit; "
                      "tests/test_page_output_beta_i1io.py",
+    # the camera-frame Beta (#223), which this module leaves off: its two
+    # choices are walked for every instrument, the i1iO included, through
+    # defaults, presets and per target in tests/test_camera_frame_beta.py
+    # and the instrument parity bench
+    "edge_frame": "the camera-frame Beta's frame; "
+                  "tests/test_camera_frame_beta.py",
+    "centre_cross": "the camera-frame Beta's centre cross; "
+                    "tests/test_camera_frame_beta.py",
 }
 
 

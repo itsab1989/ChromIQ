@@ -108,6 +108,35 @@ project owns a Spectro 100xy; no ChromIQ chart has been read by one.*
 * The side file `<stem>.barbieri.json`: every page's grid in mm, the numbers,
   the reading order, the check patches and the `.ti2`'s SHA-256.
 
+## ⏳ Awaiting confirmation: a Barbieri chart with a frame for camera photos (2026-12-11)
+
+**Confirmed by:** *nobody yet.*
+
+*Written from Basti's ruling of 2026-12-11 (#223): "the frame should work for
+all instruments and chart types even the ones currently in beta as well".
+Only with Preferences ▸ Beta ▸ "Frame for camera photos (beta)" on as well,
+and only for a chart whose "Frame for camera photos" is "Measured edge
+patches". Every other Barbieri chart is built exactly as before. Verified by
+tests, without an instrument.*
+
+* The outer ring of every page's grid holds the frame's white and black
+  patches, in turn, (`workflow.layout_engine.edge_frame`), so **the check patches move
+  one place inward**: the first patch at column 2, row 2 instead of column 1,
+  row 1; the aim patch at the second-to-last column of row 2; the lower-left
+  one at column 2 of the second-to-last row; the two beside the first one
+  inward with it (`check_cells(..., inset=1)`, `check_order`,
+  `check_records`). The side file records the places where they are.
+* Only the person's own patches are chosen as check patches: the frame's
+  patches are never one.
+* The corner marks, the aim ticks and the grid numbers for Spectro32 and
+  Gateway are those of the grid and do not change; the frame patches are
+  patches of the grid, read with the others.
+* "Centre cross of white and black patches" (the same Beta, added the same
+  day: "add the center cross as additional option in the beta independent of
+  the other") keeps its places: a check place that falls on the cross (only
+  on a small grid, where the cross reaches a corner's neighbour) is left out,
+  and no cross patch is ever moved or chosen (`check_cells(..., avoid=)`).
+
 ## ⏳ Awaiting confirmation: the Spectro32 import (step 2, 2026-11-24)
 
 **Confirmed by:** *nobody yet.*

@@ -4562,6 +4562,28 @@ class SettingsDialog(QDialog):
         _beta.addLayout(_porow)
         _beta.addWidget(self._page_output_restart_hint)
 
+        # The frame for camera photos (#223). Restart to apply, like the
+        # page-output Beta (`workflow.camera_frame.support`): the Manual
+        # panel's group is built once.
+        self._camera_frame_check = QCheckBox(
+            tr("Frame for camera photos (beta)"), self)
+        self._camera_frame_check.setObjectName("camera_frame_check")
+        from ui.dialogs.camera_frame_help import camera_frame_beta_help
+        camera_frame_tip = TooltipButton(
+            tr("Frame for camera photos (beta)"), camera_frame_beta_help(),
+            self, min_width=680)
+        self._camera_frame_restart_hint = QLabel(
+            tr("Takes effect after you restart ChromIQ."), self)
+        _ink(self._camera_frame_restart_hint, "#e6a23c", " font-size: 11px;")
+        self._camera_frame_restart_hint.setVisible(False)
+        self._camera_frame_check.toggled.connect(self._camera_frame_toggled)
+        _cfrow = QHBoxLayout()
+        _cfrow.addWidget(self._camera_frame_check)
+        _cfrow.addStretch()
+        _cfrow.addWidget(camera_frame_tip)
+        _beta.addLayout(_cfrow)
+        _beta.addWidget(self._camera_frame_restart_hint)
+
         # THE SPLASH ESCAPE HATCH, WITH A ROW OF ITS OWN.
         #
         # The setting existed and the changelog told users to reach for it, but
@@ -7753,6 +7775,9 @@ class SettingsDialog(QDialog):
         self._page_output_check.setChecked(
             bool(s.get("page_output_beta", False)))
         self._page_output_toggled()
+        self._camera_frame_check.setChecked(
+            bool(s.get("camera_frame_beta", False)))
+        self._camera_frame_toggled()
         from workflow.fd9.support import stored_rotation as _fd9_rot
         _i = self._fd9_rotation_combo.findData(_fd9_rot(s))
         self._fd9_rotation_combo.setCurrentIndex(max(0, _i))
@@ -8249,6 +8274,13 @@ class SettingsDialog(QDialog):
         keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
         if box.exec() != QMessageBox.StandardButton.Ok:
             self._barbieri_charts_check.setChecked(False)
+
+    def _camera_frame_toggled(self, *_a) -> None:
+        """Restart to apply (`workflow.camera_frame.support`): say so while
+        the box differs from what this session runs."""
+        from workflow.camera_frame.support import camera_frame_enabled
+        self._camera_frame_restart_hint.setVisible(
+            self._camera_frame_check.isChecked() != camera_frame_enabled())
 
     def _page_output_toggled(self, *_a) -> None:
         """Restart to apply (`workflow.page_output.support`): say so while
@@ -9662,6 +9694,9 @@ class SettingsDialog(QDialog):
         if self._page_output_check.isChecked() != bool(
                 s.get("page_output_beta", False)):
             s.set("page_output_beta", self._page_output_check.isChecked())
+        if self._camera_frame_check.isChecked() != bool(
+                s.get("camera_frame_beta", False)):
+            s.set("camera_frame_beta", self._camera_frame_check.isChecked())
         s.set("fd9_display_rotation",
               int(self._fd9_rotation_combo.currentData() or 0))
         s.set("splash_classic", self._splash_classic_check.isChecked())
