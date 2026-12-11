@@ -156,6 +156,12 @@ FINDS_PATCHES_BY_EDGES: dict[str, bool] = {
 }
 
 
+#: The instruments whose charts never take the thin frame for camera photos
+#: (a Beta, #223): they lay their own sheet out (the FD-9, the i1iO table,
+#: the i1iSis, the Barbieri). `edge_frame.thin_band_mm` reads it.
+THIN_FRAME_NOT_FOR = ("FD9", "IO2", "XRISIS", "B100XY")
+
+
 def finds_patches_by_edges(key: "str | None") -> bool:
     """Whether instrument *key* finds its patches by colour edges along a
     strip (FINDS_PATCHES_BY_EDGES); False for any key not classified."""

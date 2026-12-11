@@ -859,7 +859,7 @@ def test_the_frame_band_is_reserved_in_the_estimate_as_in_the_build(beta_on):
     assert (geometry.patches_per_sheet(g_thin, w, h)
             < geometry.patches_per_sheet(g_off, w, h))
     # the tables and the FD-9 never take the band
-    for fixed in ef.THIN_NOT_FOR:
+    for fixed in instruments.THIN_FRAME_NOT_FOR:
         assert ef.thin_band_mm("thin", fixed) is None
     assert ef.thin_band_mm("measured", "i1") is None
 

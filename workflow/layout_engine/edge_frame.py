@@ -108,9 +108,6 @@ PAPER_EDGE_MM = 3.0
 STRIP_END_CLEAR_MM = 10.0
 #: The paper kept between the bars and the labels outside them.
 LABEL_CLEAR_MM = 2.0
-#: The instruments whose charts never take a thin frame (they lay their own
-#: sheet out: the FD-9, the i1iO table, the i1iSis, the Barbieri).
-THIN_NOT_FOR = ("FD9", "IO2", "XRISIS", "B100XY")
 
 
 def thin_gap_mm(instrument) -> float:
@@ -134,7 +131,8 @@ def thin_band_mm(mode, instrument) -> "tuple[float, float] | None":
     patch block on every side; the layout keeps *band* (gap, bar and the
     paper before any label) round the block, so strip letters, row numbers
     and every other text stay outside the frame and never touch a bar."""
-    if clean(mode) != THIN or str(instrument or "") in THIN_NOT_FOR:
+    from .instruments import THIN_FRAME_NOT_FOR
+    if clean(mode) != THIN or str(instrument or "") in THIN_FRAME_NOT_FOR:
         return None
     gap = thin_gap_mm(instrument)
     return gap + BAR_MM + LABEL_CLEAR_MM, gap
