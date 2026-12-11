@@ -2385,6 +2385,23 @@ class MainWindow(QMainWindow):
             return True
         return False
 
+    def scanner_bar_run(self):
+        """The profiling run the target bar shows, for the scanner window to
+        fill its chart field from (#221), or None: no project open (asked with
+        `has_project`, which never invents one, #164), a calibration or a
+        verification target, or "New run"."""
+        try:
+            if not self._file_mgr.has_project():
+                return None
+            ctl = getattr(self, "_target_ctl", None)
+            if ctl is None or ctl.target.is_verification() \
+                    or ctl.target.is_calibration():
+                return None
+            return ctl.selected_run()
+        except Exception:      # noqa: BLE001 - the window opens empty instead
+            log.warning("could not read the target bar's run", exc_info=True)
+            return None
+
     def take_scanner_measurement(self, ti3) -> None:
         """#221 (Basti, 2026-12-10): the scanner window handed a printer
         measurement to the run whose chart it read. When that run is the one

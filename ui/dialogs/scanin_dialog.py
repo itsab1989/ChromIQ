@@ -878,6 +878,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         # waits here for the user to pick printtarg's per-page .cht files.
         self._byo_awaiting = False
         self._byo_base: Path | None = None
+        #: The window's own .cht/.cie stem in cache/ (#221) and what built it.
+        self._work_base: Path | None = None
+        self._work_source = None
+        #: (base, name) fixed for the build that is running, see `_execute`.
+        self._build_name = None
+        self._previous_ti3 = None
+        self._restore_over: set = set()
         self._byo_ref: Path | None = None
         self._pages: list[int] = []
         self._page = 0
@@ -1177,12 +1184,11 @@ class ScannerProfileDialog(_ToolDialogBase):
             line.addWidget(rb)
             line.addStretch(1)
             col.addLayout(line)
-            g = self._level_hint_label(gloss, self._scenario_glosses)
-            grow = QHBoxLayout()
-            grow.setContentsMargins(0, 0, 0, 0)
-            grow.addSpacing(32)
-            grow.addWidget(g, 1)
-            col.addLayout(grow)
+            # NO GLOSS UNDER THE RADIO ANY MORE (Basti, 2026-11-25 and
+            # 2026-12-11: no explanatory text in panels or under controls,
+            # explanations only in the window the ⓘ opens). The full text of
+            # every scenario was already behind the ⓘ above (`_scenario_help`);
+            # `_scenario_glosses` stays, empty, for the layout probes.
             # A BOUND METHOD, never a lambda holding `self` on a child's signal.
             rb.toggled.connect(self._on_scenario_toggled)
         form.addLayout(col)
@@ -1993,11 +1999,19 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._page_combo = ElidingComboBox(self)
         self._page_combo.currentIndexChanged.connect(self._on_page_changed)
         self._page_row.addWidget(self._page_combo)
-        # Every page needs its own capture — say so, and count what's still
-        # missing (Knut, #108).
+        # Every page needs its own capture: count what's still missing (Knut,
+        # #108). The line is a status ("Scans: 1 of 3 pages"); WHY each page
+        # needs its scan is behind the ⓘ (Basti's rule, 2026-12-11).
         self._page_hint = self._hint_label("")
         self._page_row.addWidget(self._page_hint)
         self._page_row.addStretch(1)
+        self._page_row.addWidget(self._tip(
+            tr("Page"),
+            tr("A chart with several pages needs one scan or photo of every "
+               "page. Choose a page here, then pick its scan below and place "
+               "the grid on it. The count beside the list shows how many pages "
+               "have a scan so far; the profile can be built once every page "
+               "has one.")), 0, Qt.AlignmentFlag.AlignVCenter)
         self._page_widget = QWidget(self)
         self._page_widget.setLayout(self._page_row)
         self._page_widget.setVisible(False)
@@ -2264,7 +2278,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             done = sum(1 for pg in self._pages
                        if any(sh["path"] for sh in self._page_shots(pg)))
             self._page_hint.setText(
-                tr("one scan per page — {k} of {n} picked").format(
+                tr("Scans: {k} of {n} pages").format(
                     k=done, n=len(self._pages)))
 
     def _add_shot(self) -> None:
@@ -2501,25 +2515,33 @@ class ScannerProfileDialog(_ToolDialogBase):
                    self._reset_grid_btn, self._auto_align_btn,
                    self._check_align_btn):
             _btn_flow.addWidget(_b)
-        form.addWidget(self._preview_btn_row)
-
-        form.addWidget(self._hint_label(tr(
-            "Drag the four corners onto the target's patch area until the green "
-            "grid sits on the real patches. ChromIQ then reads each patch and "
-            "builds the profile. On a ChromIQ chart the thin spacer strips "
-            "printed above the first and below the last row stay OUTSIDE the "
-            "grid — the dotted line shows where the printed block ends, so "
-            "the corners belong on the patches just inside it.")))
+        # THE TWO PARAGRAPHS THAT USED TO SIT UNDER THESE BUTTONS ARE BEHIND
+        # AN ⓘ NOW (Basti's rule, 2026-11-25 / 2026-12-11: explanations live
+        # only in the window the ⓘ opens). Same `tr()` literals, so their
+        # translations came along; only the ⓘ's title is a new key.
         # ONE modifier, the one this user's keyboard actually has. It used to
         # read "⌘/Ctrl" everywhere, which shows a Windows user a key they do
         # not have and a Mac user one they do not need (Knut, 4.1.3-beta.15).
         _mod = "⌘" if _sys.platform == "darwin" else tr("Ctrl")
-        form.addWidget(self._hint_label(tr(
-            "Drag inside the grid to move it · drag a corner to reshape it · drag "
-            "the background to pan · scroll (or {mod} + scroll) to zoom, also "
-            "{mod} +/− and {mod} + 0 to reset · double-click resets the view. "
-            "Rotate handles a sideways scan; Pop out gives a bigger view."
-        ).format(mod=_mod)))
+        self._grid_tip = self._tip(
+            tr("Placing the grid"),
+            tr("Drag the four corners onto the target's patch area until the green "
+               "grid sits on the real patches. ChromIQ then reads each patch and "
+               "builds the profile. On a ChromIQ chart the thin spacer strips "
+               "printed above the first and below the last row stay OUTSIDE the "
+               "grid — the dotted line shows where the printed block ends, so "
+               "the corners belong on the patches just inside it.")
+            + "\n\n" +
+            tr("Drag inside the grid to move it · drag a corner to reshape it · drag "
+               "the background to pan · scroll (or {mod} + scroll) to zoom, also "
+               "{mod} +/− and {mod} + 0 to reset · double-click resets the view. "
+               "Rotate handles a sideways scan; Pop out gives a bigger view."
+               ).format(mod=_mod))
+        _btn_line = QHBoxLayout()
+        _btn_line.setContentsMargins(0, 0, 0, 0)
+        _btn_line.addWidget(self._preview_btn_row, 1)
+        _btn_line.addWidget(self._grid_tip, 0, Qt.AlignmentFlag.AlignTop)
+        form.addLayout(_btn_line)
 
         # Inline label + control, sharing one label column with "Profile
         # type:" / "Profile name:" below (Basti: the control belongs NEXT to
@@ -4152,10 +4174,39 @@ class ScannerProfileDialog(_ToolDialogBase):
 
         Sanitised the same way a typed name is, so a scan whose file name
         carries a character the filesystem refuses cannot break the build.
+
+        SCENARIO 2 GETS ITS OWN NAME (#221, Knut 7622563241). Scenario 1 and
+        scenario 2 are built from the same scans of the same chart, and both
+        were called ``<base> scanner``: building one after the other moved the
+        first into ``old/``, although the user wants both (scenario 3 needs the
+        measuring one, everyday scanning the other). Scenario 2 now adds
+        `MEASURING_SUFFIX`; scenario 1's name, and so every profile it built
+        before, is unchanged byte for byte. Nothing looks a scanner profile up
+        by its name (scenario 3 has the user pick it), so an older
+        ``<base> scanner.icc`` built for measuring stays usable where it is.
         """
+        fixed = getattr(self, "_build_name", None)
+        if fixed is not None and fixed[0] == base:
+            # A build in progress keeps the name it started with, whatever
+            # scenario is clicked while it runs (review of #221).
+            return fixed[1]
         import re as _re
         raw = f"{base.name} scanner"
+        if self._is_measuring_scenario():
+            raw += self.MEASURING_SUFFIX
         return _re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", raw).strip(". ") or "scanner"
+
+    #: What scenario 2's default name adds to scenario 1's (#221). Not
+    #: translated: it is part of a file name, like " scanner" before it.
+    MEASURING_SUFFIX = " measuring"
+
+    def _is_measuring_scenario(self) -> bool:
+        """True when the lit usage scenario is "stand in for a measuring
+        instrument" (scenario 2). A Custom state (no radio lit) is not it."""
+        rb = getattr(self, "_scenario_radios", {}).get(
+            scanner_colprof.SCENARIO_INSTRUMENT)
+        return bool(rb is not None and rb.isChecked()
+                    and not self._printer_mode())
 
     def _archive_previous_profile(self, ti3: Path,
                                   default_stem: "str | None" = None) -> "Path | None":
@@ -4186,6 +4237,17 @@ class ScannerProfileDialog(_ToolDialogBase):
         named_ti3 = folder / (stem + ".ti3")
         if named_ti3.resolve() != ti3.resolve():
             doomed.append(named_ti3)
+        else:
+            # THE PREVIOUS MEASUREMENT UNDER THIS NAME (#221, PROPOSAL 4.4).
+            # When the profile's .ti3 IS this build's input, the read or the
+            # page combination has already written over it, so it used to be
+            # lost while the .icc beside it was archived. `_keep_previous_ti3`
+            # copied it aside before that write; it goes into the same dated
+            # folder as the profile, under its own name.
+            prev = self._previous_ti3_copy(ti3)
+            if prev is not None and any(p.is_file() for p in doomed):
+                doomed.append(prev)
+                self._restore_over = {prev.name}
         doomed = [p for p in doomed if p.is_file()]
         if not doomed:
             return None
@@ -4200,11 +4262,86 @@ class ScannerProfileDialog(_ToolDialogBase):
             return None
         if dest is None:
             return None
+        self._drop_previous_ti3_folder()
         from workflow import measurement_messages as M
         title, body = M.M_SCAN_PROFILE_ARCHIVED.render(folder=str(dest))
         self._log.appendPlainText(title)
         self._log.appendPlainText(body)
         return dest
+
+    #: Where `_keep_previous_ti3` parks the measurement a build is about to
+    #: write over, inside the folder's ``cache/`` (safe to delete).
+    _PREVIOUS_TI3_DIRNAME = "scanner-previous-measurement"
+
+    def _keep_previous_ti3(self, target: Path) -> None:
+        """Copy the scanner measurement at *target* aside before this build
+        writes over it, so `_archive_previous_profile` can archive it with the
+        profile it belongs to (#221, PROPOSAL 4.4). Nothing to do when there
+        is none yet. A copy, not a move: a build that is stopped before the
+        profile is replaced leaves the folder as it was."""
+        self._previous_ti3 = None
+        if not target.is_file():
+            return
+        try:
+            import shutil
+            from core.file_manager import cache_subdir, ensure_subdir
+            park = ensure_subdir(cache_subdir(target.parent)
+                                 / self._PREVIOUS_TI3_DIRNAME)
+            copy = park / target.name
+            shutil.copy2(target, copy)
+            self._previous_ti3 = (target, copy)
+        except OSError:
+            log.warning("could not keep the previous scanner measurement",
+                        exc_info=True)
+
+    def _previous_ti3_copy(self, ti3: Path) -> "Path | None":
+        """The parked copy of *ti3*'s previous content, or None."""
+        prev = getattr(self, "_previous_ti3", None)
+        if not prev:
+            return None
+        target, copy = prev
+        try:
+            if target.resolve() == ti3.resolve() and copy.is_file():
+                return copy
+        except OSError:
+            pass
+        return None
+
+    def _finish(self, success: bool) -> None:
+        """Every ending of a build. One that stopped or failed before the
+        profile step puts the measurement the build wrote over back from its
+        parked copy (review of #221): the read or the page combination had
+        already replaced it, and the archive that would have kept it never
+        ran. The name fixed for the build is released either way."""
+        prev = getattr(self, "_previous_ti3", None)
+        if prev and not success:
+            target, copy = prev
+            try:
+                if copy.is_file():
+                    import shutil
+                    shutil.copy2(copy, target)
+                    copy.unlink()
+            except OSError:
+                log.warning("could not put the previous scanner measurement "
+                            "back", exc_info=True)
+        self._drop_previous_ti3_folder()
+        self._build_name = None
+        super()._finish(success)
+
+    def _drop_previous_ti3_folder(self) -> None:
+        """Remove the parked copy if still there, its (then empty) folder,
+        and forget it."""
+        prev = getattr(self, "_previous_ti3", None)
+        self._previous_ti3 = None
+        if not prev:
+            return
+        try:
+            prev[1].unlink(missing_ok=True)
+            park = prev[1].parent
+            if park.is_dir() and not any(park.iterdir()):
+                park.rmdir()
+        except OSError:
+            pass
 
     def _restore_archived_profile(self, dest: "Path | None") -> None:
         """Put an archived profile back when the build that displaced it
@@ -4218,10 +4355,16 @@ class ScannerProfileDialog(_ToolDialogBase):
             return
         try:
             import shutil
+            # The previous measurement goes back OVER this build's read, so a
+            # failed rebuild leaves the profile and its .ti3 as a pair.
+            over = getattr(self, "_restore_over", set()) or set()
             for p in sorted(dest.iterdir()):
                 back = dest.parent.parent / p.name
+                if p.name in over and back.is_file():
+                    back.unlink()
                 if not back.exists():
                     shutil.move(str(p), str(back))
+            self._restore_over = set()
             if not any(dest.iterdir()):
                 dest.rmdir()
                 old = dest.parent
@@ -4274,13 +4417,126 @@ class ScannerProfileDialog(_ToolDialogBase):
         """What the chart row's Browse offers in the current mode."""
         return (".ti2",) if self._printer_mode() else (".ti3",)
 
+    # ------------------------------------------------- the target bar's run
+    #: The run the main window's target bar showed when the window opened
+    #: (#221), or None: no project, a calibration or a verification target.
+    _bar_run_dir: "Path | None" = None
+    #: One settings key: {run folder: folder of the last scan picked for it}.
+    _SCAN_DIRS_KEY = "scanner_last_scan_dir_by_run"
+    _SCAN_DIRS_KEEP = 50
+
+    def use_bar_run(self, run) -> None:
+        """Fill the chart field from the target bar's run (#221, AUDIT §7.2).
+
+        Its measured ``.ti3`` in the two scanner scenarios, its ``.ti2`` in the
+        printer scenario, and only when the file is there and this window can
+        read it: a ChromIQ chart with its layout sidecar, not a honeycomb the
+        Beta switch turns away. Anything else leaves the window as it opens
+        without a project, with no word in the log. Browse still works, and
+        the file dialogs start in this run's folder."""
+        if run is None:
+            return
+        try:
+            self._bar_run_dir = Path(run.dir)
+        except Exception:      # noqa: BLE001 - never block opening the window
+            return
+        if self._standard_mode() or self._ti3_field.text().strip():
+            return
+        try:
+            from workflow.hex_support import (chart_is_hexagonal,
+                                              hex_scanner_allowed)
+            chart = Path(run.chart_ti2 if self._printer_mode()
+                         else run.measurement_ti3)
+            if not chart.is_file() \
+                    or not has_scanner_geometry(run.chart_channels_json):
+                return
+            if chart_is_hexagonal(_chart_base(chart)) \
+                    and not hex_scanner_allowed(self._settings):
+                return
+        except Exception:      # noqa: BLE001
+            log.warning("could not look at the bar's run for the scanner "
+                        "window", exc_info=True)
+            return
+        log_before = self._log.toPlainText()
+        # Opening the window is not a pick: the tool's "last folder" stays
+        # what the user last chose (the run's folder is used anyway).
+        from ui.dialogs.tools_dialogs import _last_dir_key
+        key = _last_dir_key(self.TOOL_KEY)
+        last_dir = self._settings.get(key, "")
+        self._set_chart(chart)
+        self._settings.set(key, last_dir)
+        if self._chart_reject_reason or self._layout is None:
+            # Not readable after all: back to the empty window, quietly.
+            self._layout = None
+            self._pages = []
+            self._ti3 = None
+            self._chart_measured = False
+            self._chart_reject_reason = None
+            self._ti3_field.clear()
+            self._chart_note.setText("")
+            self._log.setPlainText(log_before)
+            self._refresh()
+            return
+        log.info("scanner window: chart filled in from %s", run.dir)
+
+    def _chart_run_dir(self) -> "Path | None":
+        """The run whose own chart is picked; with no chart picked yet, the
+        target bar's run. A picked chart that is no run's own has none."""
+        if not self._standard_mode() and getattr(self, "_ti3", None):
+            try:
+                from workflow import scanner_run_handover as H
+                run = H.project_run_of_chart(
+                    artefact(_chart_base(Path(self._ti3)), ".ti2"))
+                return Path(run.dir) if run is not None else None
+            except Exception:  # noqa: BLE001
+                return None
+        d = self._bar_run_dir
+        return d if d is not None and d.is_dir() else None
+
+    def _scan_dirs(self) -> dict:
+        import json
+        try:
+            got = json.loads(str(self._settings.get(self._SCAN_DIRS_KEY, "")
+                                 or "{}"))
+            return got if isinstance(got, dict) else {}
+        except (ValueError, TypeError):
+            return {}
+
+    def _remember_scan_dir(self, folder: Path) -> None:
+        run_dir = self._chart_run_dir()
+        if run_dir is None:
+            return
+        import json
+        dirs = self._scan_dirs()
+        dirs.pop(str(run_dir), None)
+        dirs[str(run_dir)] = str(folder)
+        while len(dirs) > self._SCAN_DIRS_KEEP:
+            dirs.pop(next(iter(dirs)))
+        self._settings.set(self._SCAN_DIRS_KEY, json.dumps(dirs))
+
+    def _scan_start_dir(self) -> Path:
+        """Browse for a scan: the folder of the last scan picked for this run,
+        else the run's folder, else where the window was last used."""
+        run_dir = self._chart_run_dir()
+        if run_dir is not None:
+            last = self._scan_dirs().get(str(run_dir))
+            if last and Path(last).is_dir():
+                return Path(last)
+            return run_dir
+        return _initial_dir(self._settings, self.TOOL_KEY)
+
+    def _chart_start_dir(self) -> Path:
+        """Browse for the chart: the run's folder when there is one."""
+        return self._chart_run_dir() or _initial_dir(self._settings,
+                                                     self.TOOL_KEY)
+
     def _pick_chart(self) -> None:
         if self._printer_mode():
             title, flt = tr("Choose the chart you printed"), tr(_CHART_FILTER)
         else:
             title, flt = tr("Choose the measured chart"), tr(_TI3_FILTER)
         path = open_file_dialog(self, title, flt,
-                                start_dir=str(_initial_dir(self._settings, self.TOOL_KEY)),
+                                start_dir=str(self._chart_start_dir()),
                                 declutter_settings=self._settings)
         if not path:
             return
@@ -4299,6 +4555,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         # Forget the previous chart's record first: it decides the sample-area
         # cap, and a honeycomb's answer must not survive into the next chart.
         self._chart_settings = {}
+        self._work_base = None
+        self._work_source = None
         # A hexagonal chart is turned away unless the user opted in under
         # Preferences → Beta. It profiles correctly — that was measured end to
         # end — but scanin's chart finder can abort on a honeycomb, so the
@@ -4387,14 +4645,74 @@ class ScannerProfileDialog(_ToolDialogBase):
                     "0.93) and regenerate — or use a ChromIQ layout-engine "
                     "chart.").format(g_pages=_g, t_pages=_t))
                 return
-        # Build the .cht/.cie from the reference (measured .ti3, or .ti2 aim values).
+        # Build the .cht/.cie from the reference (measured .ti3, or .ti2 aim
+        # values) into the chart folder's cache/, NOT beside the chart (#221,
+        # PROPOSAL 4.5): picking a chart used to rewrite the run's own
+        # <stem>.cht/.cie every time, and in the printer scenario replaced a
+        # measured .cie with one built from the .ti2 aim values. Same content,
+        # same file names, another folder.
+        work = self._work_base_for(base)
         try:
-            build_scanin_target_from_paths(channels, ref, base)
+            build_scanin_target_from_paths(channels, ref, work)
         except ScaninTargetError as exc:
             self._layout = None
             self._reject_chart(f"⚠ {exc}")
             return
+        self._work_base = work
+        self._work_source = ("channels", channels, ref)
+        self._work_stamp = self._source_stamp(self._work_source)
         self._chart_geometry_ready()
+
+    def _work_base_for(self, base: Path) -> Path:
+        """Where the window's own .cht/.cie for chart *base* live: the chart
+        folder's ``cache/scanner-window/<stem>`` (`Run.scanner_window_dir`),
+        always safe to delete and rebuilt when missing (`_files_for_page`)."""
+        from core.file_manager import Run, ensure_subdir
+        return ensure_subdir(Run.for_dir(base.parent).scanner_window_dir) \
+            / base.name
+
+    def _rebuild_work_files(self) -> bool:
+        """Build the working .cht/.cie again when cache/ was emptied while the
+        window was open (a chart rebuild clears it). False when it cannot."""
+        src = getattr(self, "_work_source", None)
+        work = getattr(self, "_work_base", None)
+        if not src or work is None:
+            return False
+        # Only from the very files the grid on screen was made from: after a
+        # chart rebuild they differ, and the read must then fail visibly
+        # rather than use a layout the grid does not show.
+        if self._source_stamp(src) != getattr(self, "_work_stamp", None):
+            log.warning("the chart changed since it was picked; its scanner "
+                        "files are not built again")
+            return False
+        try:
+            from core.file_manager import ensure_subdir
+            ensure_subdir(work.parent)
+            if src[0] == "channels":
+                build_scanin_target_from_paths(src[1], src[2], work)
+            else:
+                from workflow.scanin_target import \
+                    build_scanin_target_from_cht_files
+                build_scanin_target_from_cht_files(src[1], src[2], work)
+        except (ScaninTargetError, OSError):
+            log.warning("could not rebuild the scanner window's chart files",
+                        exc_info=True)
+            return False
+        return True
+
+    @staticmethod
+    def _source_stamp(src) -> tuple:
+        """Size and time of every file a working .cht/.cie was built from."""
+        files = ([src[1], src[2]] if src[0] == "channels"
+                 else [*src[1], src[2]])
+        out = []
+        for f in files:
+            try:
+                st = Path(f).stat()
+                out.append((str(f), st.st_size, st.st_mtime_ns))
+            except OSError:
+                out.append((str(f), None, None))
+        return tuple(out)
 
     def _chart_geometry_ready(self) -> None:
         """Shared success tail of a chart pick: the layout is set and its
@@ -4498,9 +4816,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             return
         cht_paths = sorted(Path(p) for p in paths)   # printtarg numbers _01…_NN
         from workflow.scanin_target import build_scanin_target_from_cht_files
+        # Into cache/, like `_set_chart` (#221): the picked page files are
+        # often the chart's own <stem>_NN.cht, and they are not ours to rewrite.
+        work = self._work_base_for(self._byo_base)
         try:
             layout, res = build_scanin_target_from_cht_files(
-                cht_paths, self._byo_ref, self._byo_base)
+                cht_paths, self._byo_ref, work)
         except ScaninTargetError as exc:
             self._byo_field.clear()
             self._reject_chart(f"⚠ {exc}")
@@ -4508,6 +4829,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._byo_awaiting = True
             return
         self._byo_field.setText(", ".join(p.name for p in cht_paths))
+        self._work_base = work
+        self._work_source = ("cht", cht_paths, self._byo_ref)
+        self._work_stamp = self._source_stamp(self._work_source)
         self._byo_awaiting = False
         self._layout = layout
         self._log.appendPlainText(
@@ -5463,8 +5787,10 @@ class ScannerProfileDialog(_ToolDialogBase):
     def _pick_scan(self) -> None:
         if not self._scan_ready():
             return
+        start = (_initial_dir(self._settings, self.TOOL_KEY)
+                 if self._standard_mode() else self._scan_start_dir())
         path = open_file_dialog(self, tr("Choose the scan"), tr(_SCAN_FILTER),
-                                start_dir=str(_initial_dir(self._settings, self.TOOL_KEY)),
+                                start_dir=str(start),
                                 declutter_settings=self._settings)
         if not path:
             return
@@ -5547,6 +5873,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._cur_shot()["source"] = picked
         self._scan_field.setText(str(picked))
         _remember_dir(self._settings, self.TOOL_KEY, picked.parent)
+        if not self._standard_mode():
+            self._remember_scan_dir(picked.parent)
         if converted:
             from workflow import measurement_messages as M
             title, body = M.M_SCAN_CONVERTED.render(file=picked.name)
@@ -5652,6 +5980,18 @@ class ScannerProfileDialog(_ToolDialogBase):
             cht = (self._std_chts[pg] if 0 <= pg < len(self._std_chts)
                    else self._std_cht)
             return cht, self._std_ref
+        # The window's own copy in cache/ (#221); the chart's folder only when
+        # no copy was built for this chart (nothing in this window does that
+        # any more, but a caller may hand in a base of its own).
+        work = getattr(self, "_work_base", None)
+        if work is not None and work.name == base.name:
+            single_ = len(self._pages) == 1
+            need = [artefact(work, ".cie"),
+                    artefact(work, ".cht") if single_
+                    else work.parent / f"{work.name}_{pg + 1:02d}.cht"]
+            if not all(p.is_file() for p in need):
+                self._rebuild_work_files()
+            base = work
         single = len(self._pages) == 1
         cht = (artefact(base, ".cht") if single
                else base.parent / f"{base.name}_{pg + 1:02d}.cht")
@@ -5681,7 +6021,10 @@ class ScannerProfileDialog(_ToolDialogBase):
                           f"{orig_cht.stem}-patchbox-sample.cht"):
                 # Sweep both homes: cache/ (current, #127) and the chart's own
                 # folder (pre-v2 flat leftovers).
-                for folder in (cache_subdir(orig_cht.parent), orig_cht.parent):
+                # The chart's folder is named separately: the window's own
+                # .cht now lives in cache/scanner-window/ (#221).
+                for folder in {cache_subdir(orig_cht.parent), orig_cht.parent,
+                               cache_subdir(base.parent), base.parent}:
                     try:
                         (folder / stale).unlink(missing_ok=True)
                     except OSError:
@@ -5810,6 +6153,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             pages = self._pages
             base = _chart_base(self._ti3)
 
+        # ONE NAME FOR THE WHOLE BUILD (review of #221): the read, the page
+        # combination, the archive and colprof all ask for it, and the
+        # scenario radios stay clickable while the build runs.
+        self._build_name = None
+        self._build_name = (base, self._default_profile_name(base))
+
         # Tidy older releases' scanner intermediates into cache/ before this
         # run writes its own set there (#127, Knut's beta.5 report) — both the
         # chart's folder and every scan's folder, in all three modes.
@@ -5890,6 +6239,17 @@ class ScannerProfileDialog(_ToolDialogBase):
                 page_ti3s.append(avg)
             else:
                 page_ti3s.append(shot_ti3s[0])
+        # The profile's own .ti3 is written over by this build (the read of a
+        # one-page chart, or the combination of several pages): keep what is
+        # there now, so it can be archived with the profile it belongs to.
+        default = self._default_profile_name(base)
+        named = (page_ti3s[0] if len(page_ti3s) == 1
+                 else base.with_name(default + ".ti3"))
+        custom = self._custom_profile_stem()
+        if named.name == default + ".ti3" and custom in (None, default):
+            self._keep_previous_ti3(named)
+        else:
+            self._previous_ti3 = None
         self._jobs.append({"kind": "colprof", "ti3s": page_ti3s, "base": base})
         self._run_job(0)
 

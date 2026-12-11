@@ -493,17 +493,17 @@
    "few": "Зафарбовано {n} роздільники на сторінці {page}.",
    "many": "Зафарбовано {n} роздільників на сторінці {page}."
   },
-  "Recognition files for {n} patches on one page saved next to your chart. Scan or photograph the printed chart, then use 'Build profile with scanner or camera'.": {
+  "Recognition files for {n} patches on one page saved next to your chart.": {
    "count": "n",
-   "one": "Файли розпізнавання для {n} патча на одній сторінці збережено поруч із вашою діаграмою. Відскануйте або сфотографуйте надруковану діаграму, а потім скористайтеся «Створити профіль за допомогою сканера або камери».",
-   "few": "Файли розпізнавання для {n} патчів на одній сторінці збережено поруч із вашою діаграмою. Відскануйте або сфотографуйте надруковану діаграму, а потім скористайтеся «Створити профіль за допомогою сканера або камери».",
-   "many": "Файли розпізнавання для {n} патчів на одній сторінці збережено поруч із вашою діаграмою. Відскануйте або сфотографуйте надруковану діаграму, а потім скористайтеся «Створити профіль за допомогою сканера або камери»."
+   "one": "Файли розпізнавання для {n} патча на одній сторінці збережено поруч із вашою діаграмою.",
+   "few": "Файли розпізнавання для {n} патчів на одній сторінці збережено поруч із вашою діаграмою.",
+   "many": "Файли розпізнавання для {n} патчів на одній сторінці збережено поруч із вашою діаграмою."
   },
-  "Recognition files for {n} patches on {pages} pages saved next to your chart. Scan or photograph the printed chart, then use 'Build profile with scanner or camera'.": {
+  "Recognition files for {n} patches on {pages} pages saved next to your chart.": {
    "count": "n",
-   "one": "Файли розпізнавання для {n} патча (сторінок: {pages}) збережено поруч із вашою діаграмою. Відскануйте або сфотографуйте надруковану діаграму, а потім скористайтеся «Створити профіль за допомогою сканера або камери».",
-   "few": "Файли розпізнавання для {n} патчів (сторінок: {pages}) збережено поруч із вашою діаграмою. Відскануйте або сфотографуйте надруковану діаграму, а потім скористайтеся «Створити профіль за допомогою сканера або камери».",
-   "many": "Файли розпізнавання для {n} патчів (сторінок: {pages}) збережено поруч із вашою діаграмою. Відскануйте або сфотографуйте надруковану діаграму, а потім скористайтеся «Створити профіль за допомогою сканера або камери»."
+   "one": "Файли розпізнавання для {n} патча (сторінок: {pages}) збережено поруч із вашою діаграмою.",
+   "few": "Файли розпізнавання для {n} патчів (сторінок: {pages}) збережено поруч із вашою діаграмою.",
+   "many": "Файли розпізнавання для {n} патчів (сторінок: {pages}) збережено поруч із вашою діаграмою."
   },
   "Reference: {n} patches ({space})": {
    "count": "n",
@@ -4442,8 +4442,6 @@
  "Ready — place the instrument on a colour, then click Take reading or press the button on the instrument.": "Готово — поставте прилад на колір, потім натисніть «Зняти показання» або кнопку на приладі.",
  "Rebuild with faster layout": "Перебудувати зі швидшим макетом",
  "Recalibrate now": "Перекалібрувати зараз",
- "Recognition files for {n} patches on one page saved next to your chart. Scan or photograph the printed chart, then use 'Build profile with scanner or camera'.": "Файли розпізнавання для {n} патчів на одній сторінці збережено поруч із вашою діаграмою. Відскануйте або сфотографуйте надруковану діаграму, а потім скористайтеся «Створити профіль за допомогою сканера або камери».",
- "Recognition files for {n} patches on {pages} pages saved next to your chart. Scan or photograph the printed chart, then use 'Build profile with scanner or camera'.": "Файли розпізнавання для {n} патчів (сторінок: {pages}) збережено поруч із вашою діаграмою. Відскануйте або сфотографуйте надруковану діаграму, а потім скористайтеся «Створити профіль за допомогою сканера або камери».",
  "Recolour individual spacers (overrides the palette for those gaps): on the page preview in the centre, click a spacer to select it, or drag a box to select several. {add} adds to the selection, {remove} removes. Selected spacers get a magenta outline — then click “Paint…”.": "Перефарбувати окремі роздільники (замінює палітру для цих проміжків): на попередньому перегляді сторінки в центрі клацніть роздільник, щоб вибрати його, або перетягніть рамку, щоб вибрати кілька. {add} додає до вибору, {remove} видаляє. Вибрані роздільники отримають пурпуровий контур — потім натисніть «Зафарбувати…».",
  "Recolour the spacers you selected on the page preview in the centre.": "Змінити колір роздільників, вибраних на попередньому перегляді сторінки в центрі.",
  "Recommended when you deliberately intended to change the project name. ChromIQ moves the existing folder to \"{new}\", keeping everything inside it (calibration, any earlier runs), and then regenerates the chart so the printed sheet and files carry the new name. You end up with one project, correctly named. Saved measurement reports that name the project follow the new name.\n\nIn the rare case that a file you added yourself already has the name one of the renamed files needs, that file is kept and moved aside with \"_conflicted_at_renaming_procedure\" added to its name, so nothing is lost and the project's own files still end up correctly named.": "Рекомендовано, коли ви навмисно хотіли змінити назву проєкту. ChromIQ переміщує наявну папку до «{new}», зберігаючи все всередині неї (калібрування, будь-які попередні запуски), а потім створює діаграму знову, щоб надрукований аркуш і файли мали нову назву. У підсумку ви маєте один проєкт із правильною назвою. Збережені звіти про вимірювання, де названо проєкт, отримують нову назву.\n\nУ рідкісному випадку, коли файл, який ви додали самі, уже має назву, потрібну одному з перейменованих файлів, цей файл зберігається й відсувається вбік із «_conflicted_at_renaming_procedure», доданим до його назви, тож нічого не втрачається, а власні файли проєкту однаково отримують правильні назви.",
@@ -6808,7 +6806,6 @@
  "one patch of the measured chart is also in the measurement before it, asked for the same colour": "один патч виміряної діаграми також є в попередньому вимірюванні з тим самим заданим кольором",
  "one patch of the measured chart sits on the surface of the device cube and carries a reference value": "один патч виміряної діаграми лежить на поверхні куба пристрою й має еталонне значення",
  "one run": "один запуск",
- "one scan per page — {k} of {n} picked": "одне сканування на сторінку — вибрано {k} з {n}",
  "optional": "необов’язковий",
  "orange": "помаранчевий",
  "overwrite <b>{run}</b>": "перезаписати <b>{run}</b>",
@@ -11697,5 +11694,12 @@
  "Use this scan": "Використати цей скан",
  "The chart you scanned is the chart of Run {run} in “{project}”, and that run already holds a measurement.\n\nPatches measured: {have} in the run, {new} in this scan.\n\nDo you want this scan's measurement to take its place? The measurement that is there now moves to the run's “old” folder, and nothing is deleted. If the run already has a profile, build it again in the Build Profile tab afterwards, so that it matches the new measurement.\n\nIf you keep the one in the run, nothing in the run changes, and this scan's measurement stays next to your scans.": "Відсканована шкала є шкалою запуску {run} у «{project}», і цей запуск уже має вимірювання.\n\nВиміряно полів: {have} у запуску, {new} у цьому скані.\n\nЗамінити його вимірюванням із цього скану? Поточне вимірювання буде переміщено до папки «old» запуску, і нічого не буде видалено. Якщо запуск уже має профіль, створіть його знову на вкладці «Створити профіль», щоб він відповідав новому вимірюванню.\n\nЯкщо залишити вимірювання запуску, у запуску нічого не зміниться, а вимірювання з цього скану залишиться поруч із вашими сканами.",
  "Run {run} is in use right now, so this measurement was not added to it": "Запуск {run} зараз використовується, тому це вимірювання не додано",
- "A measurement or a profile build is going on in Run {run}, and ChromIQ does not change a run's measurement while that happens. This scan's measurement is saved next to your scans as {path}. When the run is free, build the printer profile in this window once more, and the measurement goes to the run then.": "У запуску {run} триває вимірювання або створення профілю, і ChromIQ не змінює вимірювання запуску в цей час. Вимірювання з цього скану збережено поруч із вашими сканами як {path}. Коли запуск звільниться, створіть профіль принтера в цьому вікні ще раз, і тоді вимірювання потрапить до запуску."
+ "A measurement or a profile build is going on in Run {run}, and ChromIQ does not change a run's measurement while that happens. This scan's measurement is saved next to your scans as {path}. When the run is free, build the printer profile in this window once more, and the measurement goes to the run then.": "У запуску {run} триває вимірювання або створення профілю, і ChromIQ не змінює вимірювання запуску в цей час. Вимірювання з цього скану збережено поруч із вашими сканами як {path}. Коли запуск звільниться, створіть профіль принтера в цьому вікні ще раз, і тоді вимірювання потрапить до запуску.",
+ "A chart with several pages needs one scan or photo of every page. Choose a page here, then pick its scan below and place the grid on it. The count beside the list shows how many pages have a scan so far; the profile can be built once every page has one.": "Для діаграми з кількох сторінок потрібен скан або фото кожної сторінки. Виберіть тут сторінку, потім нижче виберіть її скан і накладіть на нього сітку. Число поруч зі списком показує, скільки сторінок уже мають скан; профіль можна створити, коли скан є в кожної сторінки.",
+ "Page": "Сторінка",
+ "Placing the grid": "Розміщення сітки",
+ "Recognition files for {n} patches on one page saved next to your chart.": "Файли розпізнавання для {n} патчів на одній сторінці збережено поруч із вашою діаграмою.",
+ "Recognition files for {n} patches on {pages} pages saved next to your chart.": "Файли розпізнавання для {n} патчів (сторінок: {pages}) збережено поруч із вашою діаграмою.",
+ "Scans: {k} of {n} pages": "Сторінок зі сканом: {k} з {n}",
+ "You do not need these files to build a scanner or camera profile from a chart made in ChromIQ: 'Build profile with scanner or camera' makes them itself from the chart you pick there. They are for other software that reads .cht and .cie files, for a chart laid out in i1Profiler, or to keep a copy of them made from this measurement.": "Ці файли не потрібні, щоб створити профіль сканера або камери з діаграми, зробленої в ChromIQ: «Створити профіль за допомогою сканера або камери» створює їх сам із діаграми, яку ви там вибираєте. Вони потрібні для інших програм, що читають файли .cht і .cie, для діаграми, зверстаної в i1Profiler, або щоб зберегти копію, зроблену з цього вимірювання."
 }

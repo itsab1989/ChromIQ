@@ -184,10 +184,13 @@ def test_the_three_are_listed_in_the_order_you_would_do_them(_app):
 
 def test_the_second_and_third_say_they_are_two_steps_of_one_job(_app):
     """Without these two clauses the list is three alternatives again."""
+    # Since #221 (Basti's rule: no explanation under a control) the clauses
+    # live in the usage-scenario ⓘ, which carries every scenario's full text.
+    from ui.tooltip_button import TooltipButton
     dlg = _dialog()
     try:
-        glosses = [w.text() for w in dlg.findChildren(type(dlg._mode_note))]
-        joined = "\n".join(glosses)
+        joined = next(t._body for t in dlg.findChildren(TooltipButton)
+                      if t._title == "Usage scenario")
         assert "the printer scenario below uses it" in joined
         assert "the scenario above" in joined
     finally:

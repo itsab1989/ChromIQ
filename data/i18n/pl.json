@@ -523,17 +523,17 @@
    "few": "Pomalowano {n} separatory na stronie {page}.",
    "many": "Pomalowano {n} separatorów na stronie {page}."
   },
-  "Recognition files for {n} patches on one page saved next to your chart. Scan or photograph the printed chart, then use 'Build profile with scanner or camera'.": {
+  "Recognition files for {n} patches on one page saved next to your chart.": {
    "count": "n",
-   "one": "Pliki rozpoznawania dla {n} pola na jednej stronie zapisane obok wzorca. Zeskanuj lub sfotografuj wydrukowany wzorzec, a następnie użyj „Utwórz profil za pomocą skanera lub aparatu”.",
-   "few": "Pliki rozpoznawania dla {n} pól na jednej stronie zapisane obok wzorca. Zeskanuj lub sfotografuj wydrukowany wzorzec, a następnie użyj „Utwórz profil za pomocą skanera lub aparatu”.",
-   "many": "Pliki rozpoznawania dla {n} pól na jednej stronie zapisane obok wzorca. Zeskanuj lub sfotografuj wydrukowany wzorzec, a następnie użyj „Utwórz profil za pomocą skanera lub aparatu”."
+   "one": "Pliki rozpoznawania dla {n} pola na jednej stronie zapisane obok wzorca.",
+   "few": "Pliki rozpoznawania dla {n} pól na jednej stronie zapisane obok wzorca.",
+   "many": "Pliki rozpoznawania dla {n} pól na jednej stronie zapisane obok wzorca."
   },
-  "Recognition files for {n} patches on {pages} pages saved next to your chart. Scan or photograph the printed chart, then use 'Build profile with scanner or camera'.": {
+  "Recognition files for {n} patches on {pages} pages saved next to your chart.": {
    "count": "n",
-   "one": "Pliki rozpoznawania dla {n} pola (liczba stron: {pages}) zapisane obok wzorca. Zeskanuj lub sfotografuj wydrukowany wzorzec, a następnie użyj „Utwórz profil za pomocą skanera lub aparatu”.",
-   "few": "Pliki rozpoznawania dla {n} pól (liczba stron: {pages}) zapisane obok wzorca. Zeskanuj lub sfotografuj wydrukowany wzorzec, a następnie użyj „Utwórz profil za pomocą skanera lub aparatu”.",
-   "many": "Pliki rozpoznawania dla {n} pól (liczba stron: {pages}) zapisane obok wzorca. Zeskanuj lub sfotografuj wydrukowany wzorzec, a następnie użyj „Utwórz profil za pomocą skanera lub aparatu”."
+   "one": "Pliki rozpoznawania dla {n} pola (liczba stron: {pages}) zapisane obok wzorca.",
+   "few": "Pliki rozpoznawania dla {n} pól (liczba stron: {pages}) zapisane obok wzorca.",
+   "many": "Pliki rozpoznawania dla {n} pól (liczba stron: {pages}) zapisane obok wzorca."
   },
   "Reference: {n} patches ({space})": {
    "count": "n",
@@ -4412,8 +4412,6 @@
  "Ready — place the instrument on a colour, then click Take reading or press the button on the instrument.": "Gotowe — ustaw przyrząd na kolorze, a potem kliknij Zmierz albo naciśnij przycisk na przyrządzie.",
  "Rebuild with faster layout": "Utwórz ponownie z szybszym układem",
  "Recalibrate now": "Kalibruj ponownie",
- "Recognition files for {n} patches on one page saved next to your chart. Scan or photograph the printed chart, then use 'Build profile with scanner or camera'.": "Pliki rozpoznawania dla {n} pól na jednej stronie zapisane obok wzorca. Zeskanuj lub sfotografuj wydrukowany wzorzec, a następnie użyj „Utwórz profil za pomocą skanera lub aparatu”.",
- "Recognition files for {n} patches on {pages} pages saved next to your chart. Scan or photograph the printed chart, then use 'Build profile with scanner or camera'.": "Pliki rozpoznawania dla {n} pól (liczba stron: {pages}) zapisane obok wzorca. Zeskanuj lub sfotografuj wydrukowany wzorzec, a następnie użyj „Utwórz profil za pomocą skanera lub aparatu”.",
  "Recolour individual spacers (overrides the palette for those gaps): on the page preview in the centre, click a spacer to select it, or drag a box to select several. {add} adds to the selection, {remove} removes. Selected spacers get a magenta outline — then click “Paint…”.": "Zmień kolor pojedynczych separatorów (zastępuje paletę dla tych odstępów): w podglądzie strony pośrodku kliknij separator, aby go zaznaczyć, lub przeciągnij ramkę, aby zaznaczyć kilka. {add} dodaje do zaznaczenia, {remove} usuwa. Zaznaczone separatory mają magentowy kontur — następnie kliknij „Maluj…”.",
  "Recolour the spacers you selected on the page preview in the centre.": "Ponownie koloruje separatory zaznaczone w podglądzie strony pośrodku.",
  "Recommended when you deliberately intended to change the project name. ChromIQ moves the existing folder to \"{new}\", keeping everything inside it (calibration, any earlier runs), and then regenerates the chart so the printed sheet and files carry the new name. You end up with one project, correctly named. Saved measurement reports that name the project follow the new name.\n\nIn the rare case that a file you added yourself already has the name one of the renamed files needs, that file is kept and moved aside with \"_conflicted_at_renaming_procedure\" added to its name, so nothing is lost and the project's own files still end up correctly named.": "Zalecane, gdy celowo chciałeś zmienić nazwę projektu. ChromIQ przenosi istniejący folder do „{new}”, zachowując całą jego zawartość (kalibrację, wcześniejsze przebiegi), a potem generuje wzorzec od nowa, aby wydrukowany arkusz i pliki miały nową nazwę. Kończysz z jednym projektem, poprawnie nazwanym. Zapisane raporty pomiaru, które podają nazwę projektu, przechodzą na nową nazwę.\n\nW rzadkim przypadku, gdy dodany przez Ciebie plik już nosi nazwę potrzebną jednemu z przemianowywanych plików, taki plik zostaje zachowany i odsunięty na bok z dopiskiem „_conflicted_at_renaming_procedure” w nazwie, dzięki czemu nic nie przepada, a własne pliki projektu i tak kończą poprawnie nazwane.",
@@ -6778,7 +6776,6 @@
  "one patch of the measured chart is also in the measurement before it, asked for the same colour": "jedno pole zmierzonego wzorca występuje też w poprzednim pomiarze i poproszono w nim o ten sam kolor",
  "one patch of the measured chart sits on the surface of the device cube and carries a reference value": "jedno pole zmierzonego wzorca leży na powierzchni sześcianu urządzenia i ma wartość referencyjną",
  "one run": "jeden przebieg",
- "one scan per page — {k} of {n} picked": "jeden skan na stronę — wybrano {k} z {n}",
  "optional": "opcjonalnie",
  "orange": "Pomarańczowy",
  "overwrite <b>{run}</b>": "nadpisać <b>{run}</b>",
@@ -11667,5 +11664,12 @@
  "Use this scan": "Użyj tego skanu",
  "The chart you scanned is the chart of Run {run} in “{project}”, and that run already holds a measurement.\n\nPatches measured: {have} in the run, {new} in this scan.\n\nDo you want this scan's measurement to take its place? The measurement that is there now moves to the run's “old” folder, and nothing is deleted. If the run already has a profile, build it again in the Build Profile tab afterwards, so that it matches the new measurement.\n\nIf you keep the one in the run, nothing in the run changes, and this scan's measurement stays next to your scans.": "Zeskanowana tablica to tablica przebiegu {run} w „{project}”, a ten przebieg ma już pomiar.\n\nZmierzone pola: {have} w przebiegu, {new} w tym skanie.\n\nCzy pomiar z tego skanu ma zająć jego miejsce? Obecny pomiar trafi do folderu „old” przebiegu i nic nie zostanie usunięte. Jeśli przebieg ma już profil, zbuduj go potem ponownie na karcie „Zbuduj profil”, aby pasował do nowego pomiaru.\n\nJeśli zachowasz pomiar przebiegu, w przebiegu nic się nie zmieni, a pomiar z tego skanu zostanie obok twoich skanów.",
  "Run {run} is in use right now, so this measurement was not added to it": "Przebieg {run} jest teraz w użyciu, więc ten pomiar nie został do niego dodany",
- "A measurement or a profile build is going on in Run {run}, and ChromIQ does not change a run's measurement while that happens. This scan's measurement is saved next to your scans as {path}. When the run is free, build the printer profile in this window once more, and the measurement goes to the run then.": "W przebiegu {run} trwa pomiar albo budowanie profilu, a ChromIQ nie zmienia pomiaru przebiegu w tym czasie. Pomiar z tego skanu jest zapisany obok twoich skanów jako {path}. Gdy przebieg będzie wolny, zbuduj profil drukarki w tym oknie jeszcze raz, a wtedy pomiar trafi do przebiegu."
+ "A measurement or a profile build is going on in Run {run}, and ChromIQ does not change a run's measurement while that happens. This scan's measurement is saved next to your scans as {path}. When the run is free, build the printer profile in this window once more, and the measurement goes to the run then.": "W przebiegu {run} trwa pomiar albo budowanie profilu, a ChromIQ nie zmienia pomiaru przebiegu w tym czasie. Pomiar z tego skanu jest zapisany obok twoich skanów jako {path}. Gdy przebieg będzie wolny, zbuduj profil drukarki w tym oknie jeszcze raz, a wtedy pomiar trafi do przebiegu.",
+ "A chart with several pages needs one scan or photo of every page. Choose a page here, then pick its scan below and place the grid on it. The count beside the list shows how many pages have a scan so far; the profile can be built once every page has one.": "Wzorzec z kilkoma stronami wymaga skanu lub zdjęcia każdej strony. Wybierz tu stronę, potem wybierz poniżej jej skan i ułóż na nim siatkę. Liczba obok listy pokazuje, ile stron ma już skan; profil można utworzyć, gdy każda strona ma swój.",
+ "Page": "Strona",
+ "Placing the grid": "Układanie siatki",
+ "Recognition files for {n} patches on one page saved next to your chart.": "Pliki rozpoznawania dla {n} pól na jednej stronie zapisane obok wzorca.",
+ "Recognition files for {n} patches on {pages} pages saved next to your chart.": "Pliki rozpoznawania dla {n} pól (liczba stron: {pages}) zapisane obok wzorca.",
+ "Scans: {k} of {n} pages": "Skany: {k} z {n} stron",
+ "You do not need these files to build a scanner or camera profile from a chart made in ChromIQ: 'Build profile with scanner or camera' makes them itself from the chart you pick there. They are for other software that reads .cht and .cie files, for a chart laid out in i1Profiler, or to keep a copy of them made from this measurement.": "Te pliki nie są potrzebne, aby utworzyć profil skanera lub aparatu z wzorca wykonanego w ChromIQ: „Utwórz profil za pomocą skanera lub aparatu” tworzy je sam z wzorca, który tam wybierzesz. Służą innym programom, które czytają pliki .cht i .cie, wzorcowi ułożonemu w i1Profiler albo do zachowania kopii wykonanej z tego pomiaru."
 }
