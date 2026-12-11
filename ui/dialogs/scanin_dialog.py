@@ -881,6 +881,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         #: The window's own .cht/.cie stem in cache/ (#221) and what built it.
         self._work_base: Path | None = None
         self._work_source = None
+        #: (base, name) fixed for the build that is running, see `_execute`.
+        self._build_name = None
+        self._previous_ti3 = None
+        self._restore_over: set = set()
         self._byo_ref: Path | None = None
         self._pages: list[int] = []
         self._page = 0
@@ -4181,6 +4185,11 @@ class ScannerProfileDialog(_ToolDialogBase):
         by its name (scenario 3 has the user pick it), so an older
         ``<base> scanner.icc`` built for measuring stays usable where it is.
         """
+        fixed = getattr(self, "_build_name", None)
+        if fixed is not None and fixed[0] == base:
+            # A build in progress keeps the name it started with, whatever
+            # scenario is clicked while it runs (review of #221).
+            return fixed[1]
         import re as _re
         raw = f"{base.name} scanner"
         if self._is_measuring_scenario():
@@ -4236,8 +4245,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             # copied it aside before that write; it goes into the same dated
             # folder as the profile, under its own name.
             prev = self._previous_ti3_copy(ti3)
-            if prev is not None:
+            if prev is not None and any(p.is_file() for p in doomed):
                 doomed.append(prev)
+                self._restore_over = {prev.name}
         doomed = [p for p in doomed if p.is_file()]
         if not doomed:
             return None
@@ -4297,13 +4307,36 @@ class ScannerProfileDialog(_ToolDialogBase):
             pass
         return None
 
+    def _finish(self, success: bool) -> None:
+        """Every ending of a build. One that stopped or failed before the
+        profile step puts the measurement the build wrote over back from its
+        parked copy (review of #221): the read or the page combination had
+        already replaced it, and the archive that would have kept it never
+        ran. The name fixed for the build is released either way."""
+        prev = getattr(self, "_previous_ti3", None)
+        if prev and not success:
+            target, copy = prev
+            try:
+                if copy.is_file():
+                    import shutil
+                    shutil.copy2(copy, target)
+                    copy.unlink()
+            except OSError:
+                log.warning("could not put the previous scanner measurement "
+                            "back", exc_info=True)
+        self._drop_previous_ti3_folder()
+        self._build_name = None
+        super()._finish(success)
+
     def _drop_previous_ti3_folder(self) -> None:
-        """Remove the (now empty) parking folder and forget the copy."""
+        """Remove the parked copy if still there, its (then empty) folder,
+        and forget it."""
         prev = getattr(self, "_previous_ti3", None)
         self._previous_ti3 = None
         if not prev:
             return
         try:
+            prev[1].unlink(missing_ok=True)
             park = prev[1].parent
             if park.is_dir() and not any(park.iterdir()):
                 park.rmdir()
@@ -4322,10 +4355,16 @@ class ScannerProfileDialog(_ToolDialogBase):
             return
         try:
             import shutil
+            # The previous measurement goes back OVER this build's read, so a
+            # failed rebuild leaves the profile and its .ti3 as a pair.
+            over = getattr(self, "_restore_over", set()) or set()
             for p in sorted(dest.iterdir()):
                 back = dest.parent.parent / p.name
+                if p.name in over and back.is_file():
+                    back.unlink()
                 if not back.exists():
                     shutil.move(str(p), str(back))
+            self._restore_over = set()
             if not any(dest.iterdir()):
                 dest.rmdir()
                 old = dest.parent
@@ -4419,7 +4458,13 @@ class ScannerProfileDialog(_ToolDialogBase):
                         "window", exc_info=True)
             return
         log_before = self._log.toPlainText()
+        # Opening the window is not a pick: the tool's "last folder" stays
+        # what the user last chose (the run's folder is used anyway).
+        from ui.dialogs.tools_dialogs import _last_dir_key
+        key = _last_dir_key(self.TOOL_KEY)
+        last_dir = self._settings.get(key, "")
         self._set_chart(chart)
+        self._settings.set(key, last_dir)
         if self._chart_reject_reason or self._layout is None:
             # Not readable after all: back to the empty window, quietly.
             self._layout = None
@@ -4435,16 +4480,16 @@ class ScannerProfileDialog(_ToolDialogBase):
         log.info("scanner window: chart filled in from %s", run.dir)
 
     def _chart_run_dir(self) -> "Path | None":
-        """The run whose own chart is picked, else the target bar's run."""
+        """The run whose own chart is picked; with no chart picked yet, the
+        target bar's run. A picked chart that is no run's own has none."""
         if not self._standard_mode() and getattr(self, "_ti3", None):
             try:
                 from workflow import scanner_run_handover as H
                 run = H.project_run_of_chart(
                     artefact(_chart_base(Path(self._ti3)), ".ti2"))
-                if run is not None:
-                    return Path(run.dir)
+                return Path(run.dir) if run is not None else None
             except Exception:  # noqa: BLE001
-                pass
+                return None
         d = self._bar_run_dir
         return d if d is not None and d.is_dir() else None
 
@@ -4615,6 +4660,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             return
         self._work_base = work
         self._work_source = ("channels", channels, ref)
+        self._work_stamp = self._source_stamp(self._work_source)
         self._chart_geometry_ready()
 
     def _work_base_for(self, base: Path) -> Path:
@@ -4632,6 +4678,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         work = getattr(self, "_work_base", None)
         if not src or work is None:
             return False
+        # Only from the very files the grid on screen was made from: after a
+        # chart rebuild they differ, and the read must then fail visibly
+        # rather than use a layout the grid does not show.
+        if self._source_stamp(src) != getattr(self, "_work_stamp", None):
+            log.warning("the chart changed since it was picked; its scanner "
+                        "files are not built again")
+            return False
         try:
             from core.file_manager import ensure_subdir
             ensure_subdir(work.parent)
@@ -4646,6 +4699,20 @@ class ScannerProfileDialog(_ToolDialogBase):
                         exc_info=True)
             return False
         return True
+
+    @staticmethod
+    def _source_stamp(src) -> tuple:
+        """Size and time of every file a working .cht/.cie was built from."""
+        files = ([src[1], src[2]] if src[0] == "channels"
+                 else [*src[1], src[2]])
+        out = []
+        for f in files:
+            try:
+                st = Path(f).stat()
+                out.append((str(f), st.st_size, st.st_mtime_ns))
+            except OSError:
+                out.append((str(f), None, None))
+        return tuple(out)
 
     def _chart_geometry_ready(self) -> None:
         """Shared success tail of a chart pick: the layout is set and its
@@ -4764,6 +4831,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._byo_field.setText(", ".join(p.name for p in cht_paths))
         self._work_base = work
         self._work_source = ("cht", cht_paths, self._byo_ref)
+        self._work_stamp = self._source_stamp(self._work_source)
         self._byo_awaiting = False
         self._layout = layout
         self._log.appendPlainText(
@@ -5917,7 +5985,11 @@ class ScannerProfileDialog(_ToolDialogBase):
         # any more, but a caller may hand in a base of its own).
         work = getattr(self, "_work_base", None)
         if work is not None and work.name == base.name:
-            if not artefact(work, ".cie").is_file():
+            single_ = len(self._pages) == 1
+            need = [artefact(work, ".cie"),
+                    artefact(work, ".cht") if single_
+                    else work.parent / f"{work.name}_{pg + 1:02d}.cht"]
+            if not all(p.is_file() for p in need):
                 self._rebuild_work_files()
             base = work
         single = len(self._pages) == 1
@@ -6081,6 +6153,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             pages = self._pages
             base = _chart_base(self._ti3)
 
+        # ONE NAME FOR THE WHOLE BUILD (review of #221): the read, the page
+        # combination, the archive and colprof all ask for it, and the
+        # scenario radios stay clickable while the build runs.
+        self._build_name = None
+        self._build_name = (base, self._default_profile_name(base))
+
         # Tidy older releases' scanner intermediates into cache/ before this
         # run writes its own set there (#127, Knut's beta.5 report) — both the
         # chart's folder and every scan's folder, in all three modes.
@@ -6164,9 +6242,11 @@ class ScannerProfileDialog(_ToolDialogBase):
         # The profile's own .ti3 is written over by this build (the read of a
         # one-page chart, or the combination of several pages): keep what is
         # there now, so it can be archived with the profile it belongs to.
+        default = self._default_profile_name(base)
         named = (page_ti3s[0] if len(page_ti3s) == 1
-                 else base.with_name(self._default_profile_name(base) + ".ti3"))
-        if named.name == self._default_profile_name(base) + ".ti3":
+                 else base.with_name(default + ".ti3"))
+        custom = self._custom_profile_stem()
+        if named.name == default + ".ti3" and custom in (None, default):
             self._keep_previous_ti3(named)
         else:
             self._previous_ti3 = None

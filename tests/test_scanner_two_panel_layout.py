@@ -184,11 +184,10 @@ def _assert_fits(res):
     # …and the three glosses are one height, so a language in which one wraps
     # and the others do not cannot push everything below it down.
     # Since #221 there are no glosses under the radios at all (Basti's rule:
-    # explanations only behind the ⓘ), which settles this by construction.
-    assert len(set(res["gloss_heights"])) <= 1, (
-        f"{lang}: the three usage-scenario glosses are "
-        f"{res['gloss_heights']}px, so the block is a different height "
-        f"depending on which language you read it in")
+    # explanations only behind the ⓘ), so no language can make them differ.
+    assert res["gloss_heights"] == [], (
+        f"{lang}: usage-scenario glosses are back under the radios: "
+        f"{res['gloss_heights']}px")
 
 
 def test_the_height_floor_settles_in_one_pass(_app, _out_dir):

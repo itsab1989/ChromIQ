@@ -149,6 +149,97 @@ def test_the_execute_path_keeps_the_previous_measurement_before_reading(
         == "CTI3 previous\n"
 
 
+def test_a_stopped_build_puts_the_previous_measurement_back(dlg, tmp_path):
+    """Stop, a declined warning or a failed read ends before the archive:
+    the measurement the read wrote over comes back from its parked copy."""
+    folder = tmp_path / "run"
+    folder.mkdir()
+    ti3 = folder / "T scanner.ti3"
+    ti3.write_text("CTI3 previous\n", encoding="utf-8")
+    (folder / "T scanner.icc").write_bytes(b"p" * 2000)
+    dlg._keep_previous_ti3(ti3)
+    ti3.write_text("CTI3 new\n", encoding="utf-8")
+    dlg._finish(False)
+    assert ti3.read_text(encoding="utf-8") == "CTI3 previous\n"
+    assert not (folder / "cache" / dlg._PREVIOUS_TI3_DIRNAME).exists()
+    assert not (folder / "old").exists()
+
+
+def test_a_failed_profile_build_restores_the_pair(dlg, tmp_path):
+    folder = tmp_path / "run"
+    folder.mkdir()
+    ti3 = folder / "T scanner.ti3"
+    ti3.write_text("CTI3 previous\n", encoding="utf-8")
+    icc = folder / "T scanner.icc"
+    icc.write_bytes(b"p" * 2000)
+    dlg._keep_previous_ti3(ti3)
+    ti3.write_text("CTI3 new\n", encoding="utf-8")
+    dest = dlg._archive_previous_profile(ti3, "T scanner")
+    assert dest is not None and not icc.exists()
+    dlg._restore_archived_profile(dest)
+    assert icc.read_bytes() == b"p" * 2000
+    assert ti3.read_text(encoding="utf-8") == "CTI3 previous\n"
+    assert not (folder / "old").exists()
+
+
+def test_a_successful_build_leaves_no_parked_copy(dlg, tmp_path):
+    folder = tmp_path / "run"
+    folder.mkdir()
+    ti3 = folder / "T scanner.ti3"
+    ti3.write_text("CTI3 previous\n", encoding="utf-8")
+    dlg._keep_previous_ti3(ti3)
+    ti3.write_text("CTI3 new\n", encoding="utf-8")
+    dlg._finish(True)
+    assert ti3.read_text(encoding="utf-8") == "CTI3 new\n"
+    assert not (folder / "cache" / dlg._PREVIOUS_TI3_DIRNAME).exists()
+
+
+def test_a_measurement_without_a_profile_is_not_archived(dlg, tmp_path):
+    """No .icc beside it: nothing is "the profile that was here"."""
+    folder = tmp_path / "run"
+    folder.mkdir()
+    ti3 = folder / "T scanner.ti3"
+    ti3.write_text("CTI3 previous\n", encoding="utf-8")
+    dlg._keep_previous_ti3(ti3)
+    ti3.write_text("CTI3 new\n", encoding="utf-8")
+    assert dlg._archive_previous_profile(ti3, "T scanner") is None
+    assert not (folder / "old").exists()
+
+
+def _one_build_started(dlg, run, monkeypatch):
+    dlg._set_chart(run.measurement_ti3)
+    for pg in dlg._pages:
+        shots = dlg._page_shots(pg)
+        shots.clear()
+        shots.append({"path": run.dir / f"{PROJ}_{pg + 1:02d}.tif",
+                      "corners": [(0, 0), (9, 0), (9, 9), (0, 9)]})
+    monkeypatch.setattr(dlg, "_run_job", lambda i: None)
+    dlg._execute()
+
+
+def test_the_name_is_fixed_for_the_whole_build(dlg, run, monkeypatch):
+    """A scenario clicked while the build runs does not rename its files."""
+    dlg._scenario_radios[sc.SCENARIO_EVERYDAY].setChecked(True)
+    _one_build_started(dlg, run, monkeypatch)
+    base = run.dir / PROJ
+    dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+    assert dlg._default_profile_name(base) == f"{PROJ} scanner"
+    dlg._finish(False)
+    assert dlg._default_profile_name(base) == f"{PROJ} scanner measuring"
+
+
+def test_a_typed_name_parks_nothing(dlg, run, monkeypatch):
+    base = run.dir / PROJ
+    (run.dir / f"{PROJ} scanner.ti3").write_text("CTI3\n", encoding="utf-8")
+    dlg._prof_name.setText("My scanner")
+    _one_build_started(dlg, run, monkeypatch)
+    assert dlg._previous_ti3 is None
+    assert not (run.cache_dir / dlg._PREVIOUS_TI3_DIRNAME).exists()
+    dlg._finish(False)
+    assert base.with_name(f"{PROJ} scanner.ti3").read_text(
+        encoding="utf-8") == "CTI3\n"
+
+
 # ------------------------------------------- 3. the run's own chart files
 def test_picking_a_chart_leaves_the_run_root_untouched(dlg, run):
     from workflow.scanin_target import build_scanin_target
@@ -246,6 +337,59 @@ def test_the_dialogs_start_in_the_run_and_the_last_scan_folder(dlg, run,
         assert other._scan_start_dir() == scans
     finally:
         other.deleteLater()
+
+
+def test_opening_with_a_run_does_not_move_the_tools_last_folder(dlg, run):
+    from ui.dialogs.tools_dialogs import _last_dir_key
+    key = _last_dir_key(dlg.TOOL_KEY)
+    dlg._settings.set(key, "/somewhere/else")
+    dlg.use_bar_run(run)
+    assert dlg._ti3_field.text()
+    assert dlg._settings.get(key, "") == "/somewhere/else"
+
+
+def test_a_chart_outside_the_run_does_not_borrow_the_runs_scan_folder(
+        dlg, run, tmp_path):
+    import shutil
+    dlg.use_bar_run(run)
+    loose = tmp_path / "loose"
+    loose.mkdir()
+    for suffix in (".ti3", ".ti2", ".channels.json"):
+        shutil.copy2(run.dir / f"{PROJ}{suffix}", loose / f"{PROJ}{suffix}")
+    dlg._set_chart(loose / f"{PROJ}.ti3")
+    assert dlg._layout is not None
+    assert dlg._chart_run_dir() is None
+    dlg._use_scan(str(run.dir / f"{PROJ}_01.tif"))
+    assert dlg._scan_dirs() == {}
+
+
+def test_the_tools_menu_fills_the_window_from_the_bar(qapp, tmp_path, run):
+    """The real hookup: `build_tool_dialog` asks the main window for the
+    bar's run through `scanner_bar_run`."""
+    from PyQt6.QtWidgets import QWidget
+    from ui.dialogs.tools_dialogs import build_tool_dialog
+
+    class _Main(QWidget):
+        def scanner_bar_run(self):
+            return run
+    parent = _Main()
+    d = build_tool_dialog("scanner_profile", _Runner(), _settings(tmp_path),
+                          parent)
+    try:
+        assert Path(d._ti3_field.text()) == run.measurement_ti3
+    finally:
+        d.deleteLater()
+        parent.deleteLater()
+
+
+def test_a_changed_chart_is_not_rebuilt_behind_the_grid(dlg, run):
+    import shutil
+    dlg._set_chart(run.measurement_ti3)
+    shutil.rmtree(run.cache_dir)
+    p = run.chart_channels_json
+    p.write_text(p.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    cht, cie = dlg._files_for_page(dlg._pages[0], run.dir / PROJ)
+    assert not cie.is_file(), "built from a layout the grid does not show"
 
 
 def test_the_main_window_offers_no_run_without_a_project():
