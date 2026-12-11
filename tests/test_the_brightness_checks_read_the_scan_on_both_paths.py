@@ -410,7 +410,11 @@ def test_both_read_check_call_sites_pass_the_values_pass():
     from ui.dialogs import scanin_dialog
     for name in ("_read_verdicts", "_check_read_is_this_chart"):
         src = inspect.getsource(getattr(scanin_dialog.ScannerProfileDialog, name))
-        assert "scan=self._scan_device_values(" in src, (
+        # the values pass is run once; it may be held in a name and handed
+        # on (the camera-frame Beta's light check reads it too, #223)
+        assert ("scan=self._scan_device_values(" in src
+                or ("_scan = self._scan_device_values(" in src
+                    and "scan=_scan)" in src)), (
             f"{name} calls inspect_read without the scan's own device values, "
             f"so on the printer path it is judging the chart")
         assert "_say_exposure_not_measured" in src, (

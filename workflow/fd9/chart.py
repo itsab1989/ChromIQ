@@ -970,6 +970,7 @@ def _subset_ti1(path, target, subset) -> None:
     Path(path).write_text("\n".join(lines + ["END_DATA", ""]), encoding="utf-8")
 
 
+@writes_chart_pages
 def _build_framed(ti1_path, out_base, target, columns, rows, kwargs):
     """An FD-9 chart with measured edge patches (the camera-frame Beta,
     `workflow.layout_engine.edge_frame`). Every sheet gets its own ring of

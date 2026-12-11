@@ -677,8 +677,9 @@ def frame_evenness(frame_patches, positions, device,
     opposite = {"left": "right", "right": "left", "top": "bottom",
                 "bottom": "top"}
     # the brighter side, only when one side really is brighter than its
-    # opposite (half a level, in 8-bit values); otherwise none is named
-    best, gap = "", 0.5
+    # opposite (by half the evenness limit, in 8-bit values); otherwise
+    # none is named
+    best, gap = "", EVEN_WITHIN / 2.0
     for side, m in sides.items():
         o = sides[opposite[side]]
         if m is None or o is None:

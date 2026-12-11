@@ -131,14 +131,14 @@ def test_beta_off_and_on_build_the_same_chart_without_a_frame(
     for suffix in (".ti2", ".tif", ".strips.json"):
         assert (without_clock((da / f"c{suffix}").read_bytes())
                 == without_clock((db / f"c{suffix}").read_bytes()))
-    assert "edge_frame" not in json.loads((db / "c.strips.json").read_text())
-    assert ef.KEYWORD not in (db / "c.ti2").read_text()
+    assert "edge_frame" not in json.loads((db / "c.strips.json").read_text(encoding="utf-8"))
+    assert ef.KEYWORD not in (db / "c.ti2").read_text(encoding="utf-8")
 
 
 # ---- measured edge patches -----------------------------------------------------
 
 def _frame_locs(d: Path):
-    rec = json.loads((d / "c.strips.json").read_text())["edge_frame"]
+    rec = json.loads((d / "c.strips.json").read_text(encoding="utf-8"))["edge_frame"]
     return [(p["loc"], p["colour"]) for p in rec["patches"]]
 
 
@@ -148,12 +148,12 @@ def test_measured_frame_places_are_fixed_and_the_seed_reproduces(
     b, db = _build(tmp_path, _recipe(frame="measured"), "b")
     c, dc = _build(tmp_path, replace(_recipe(frame="measured"), seed=99), "c2")
     assert a.edge_frame_patches > 0
-    assert (re.sub(r'CREATED "[^"]*"', "", (da / "c.ti2").read_text())
-            == re.sub(r'CREATED "[^"]*"', "", (db / "c.ti2").read_text()))
+    assert (re.sub(r'CREATED "[^"]*"', "", (da / "c.ti2").read_text(encoding="utf-8"))
+            == re.sub(r'CREATED "[^"]*"', "", (db / "c.ti2").read_text(encoding="utf-8")))
     assert (da / "c.tif").read_bytes() == (db / "c.tif").read_bytes()
     assert _frame_locs(da) == _frame_locs(dc)
-    assert (da / "c.ti2").read_text() != (dc / "c.ti2").read_text()
-    txt = (da / "c.ti2").read_text()
+    assert (da / "c.ti2").read_text(encoding="utf-8") != (dc / "c.ti2").read_text(encoding="utf-8")
+    txt = (da / "c.ti2").read_text(encoding="utf-8")
     assert re.search(rf'{ef.KEYWORD}\s+"{a.edge_frame_patches}"', txt)
     # the .ti1 is never touched: a rebuild never adds a second frame
     assert a.edge_frame_own == 100
@@ -163,7 +163,7 @@ def test_measured_frame_is_paper_white_and_device_black(
         tmp_path, beta_on):
     res, d = _build(tmp_path, _recipe(frame="measured"))
     rows = {}
-    for line in (d / "c.ti2").read_text().splitlines():
+    for line in (d / "c.ti2").read_text(encoding="utf-8").splitlines():
         m = re.match(r'\d+ "(\w+)" ([\d.]+) ([\d.]+) ([\d.]+)', line)
         if m:
             rows[m.group(1)] = tuple(float(v) for v in m.groups()[1:])
@@ -243,13 +243,21 @@ def test_thin_frame_adds_no_patch_and_records_its_bars(tmp_path, beta_on):
     assert thin.layout.total_patches == off.layout.total_patches
     assert thin.edge_frame_patches == 0
     assert thin.edge_frame_bars > 0
-    rec = json.loads((d_thin / "c.strips.json").read_text())["edge_frame"]
+    rec = json.loads((d_thin / "c.strips.json").read_text(encoding="utf-8"))["edge_frame"]
     assert rec["mode"] == "thin"
     assert sum(b["colour"] == "black" for b in rec["bars"]) == thin.edge_frame_bars
-    # the patch data is the chart without a frame; only the picture differs
-    t_off = (d_off / "c.ti2").read_text()
-    t_thin = (d_thin / "c.ti2").read_text()
-    assert t_off == t_thin
+    # the same patches with the same values: the frame only moves them in
+    # (its band round the block), it adds none and changes none
+    def _values(t):
+        rows = t.split("\nBEGIN_DATA\n")[1].split("\nEND_DATA")[0].split()
+        fields = t.split("BEGIN_DATA_FORMAT")[1].split("END_DATA_FORMAT")[0].split()
+        n = len(fields)
+        keep = [i for i, f in enumerate(fields) if f.startswith(("RGB_", "XYZ_"))]
+        return sorted(tuple(rows[k + i] for i in keep)
+                      for k in range(0, len(rows), n))
+    t_off = (d_off / "c.ti2").read_text(encoding="utf-8")
+    t_thin = (d_thin / "c.ti2").read_text(encoding="utf-8")
+    assert _values(t_off) == _values(t_thin)
     assert (d_off / "c.tif").read_bytes() != (d_thin / "c.tif").read_bytes()
 
 
@@ -439,7 +447,7 @@ def test_cross_with_every_frame(tmp_path, beta_on, frame):
     txt = (d / "c.ti2").read_text(encoding="utf-8")
     assert re.search(rf'{ef.CROSS_KEYWORD}\s+"{res.centre_cross_patches}"',
                      txt)
-    rec = json.loads((d / "c.strips.json").read_text())
+    rec = json.loads((d / "c.strips.json").read_text(encoding="utf-8"))
     assert rec["centre_cross"]["count"] == res.centre_cross_patches
     assert {p["colour"] for p in rec["centre_cross"]["patches"]} == {
         "white", "black"}
@@ -457,7 +465,7 @@ def test_cross_same_seed_same_chart(tmp_path, beta_on):
     b, db = _build(tmp_path, _recipe(centre_cross=True), "b")
 
     def body(d):
-        return re.sub(r'CREATED "[^"]*"', "", (d / "c.ti2").read_text())
+        return re.sub(r'CREATED "[^"]*"', "", (d / "c.ti2").read_text(encoding="utf-8"))
     assert body(da) == body(db)
 
 
@@ -630,7 +638,7 @@ def test_greys_frame_is_paper_white_device_black_and_rgb_50(
     assert [loc for loc, _c in _frame_locs(d)] == [
         loc for loc, _c in _frame_locs(dm)]
     rows = {}
-    for line in (d / "c.ti2").read_text().splitlines():
+    for line in (d / "c.ti2").read_text(encoding="utf-8").splitlines():
         mm = re.match(r'\d+ "(\w+)" ([\d.]+) ([\d.]+) ([\d.]+)', line)
         if mm:
             rows[mm.group(1)] = tuple(float(v) for v in mm.groups()[1:])
@@ -640,7 +648,7 @@ def test_greys_frame_is_paper_white_device_black_and_rgb_50(
     assert colours == {"white": {(100.0, 100.0, 100.0)},
                        "black": {(0.0, 0.0, 0.0)},
                        "grey": {(50.0, 50.0, 50.0)}}
-    rec = json.loads((d / "c.strips.json").read_text())["edge_frame"]
+    rec = json.loads((d / "c.strips.json").read_text(encoding="utf-8"))["edge_frame"]
     assert rec["mode"] == "greys"
     assert res.edge_frame_own == 100
 
@@ -662,7 +670,7 @@ def test_the_fd9_builds_a_greys_frame(tmp_path, beta_on):
         res, d = _build(tmp_path, r)
     finally:
         fs._latched = before
-    rec = json.loads((d / "c.strips.json").read_text())["edge_frame"]
+    rec = json.loads((d / "c.strips.json").read_text(encoding="utf-8"))["edge_frame"]
     assert rec["mode"] == "greys"
     assert {p["colour"] for p in rec["patches"]} == {"white", "black",
                                                       "grey"}
@@ -706,59 +714,159 @@ def test_uneven_spots_name_no_side():
                    for ln in lines)
 
 
-# ---- the thin frame makes its own room (coordinator review, 2026-12-11) --------
+# ---- the frame hugs the patches, every label outside it (Basti, 2026-12-11) ---
 
-def _real_recipe(**kw):
-    """The i1Pro A4 layout the Manual panel gives (patch-first, 38/9/19/26
-    mm margins, as the on-screen drive built it)."""
-    return replace(_recipe(), margin_top=38.0, margin_right=9.0,
-                   margin_bottom=19.0, margin_left=26.0, patch_w_mm=8.0,
-                   patch_h_mm=8.0, **kw)
-
-
-def test_the_thin_frame_widens_only_the_margins_that_need_it(
-        tmp_path, beta_on):
-    from workflow.layout_engine.chart import build_chart, thin_frame_room
-    from workflow import i1profiler_import as ip
-    kw = _real_recipe(edge_frame="thin").build_kwargs()
-    room = thin_frame_room(kw)
-    assert room is not None
-    was, now = room
-    assert all(b >= a for a, b in zip(was, now)) and now != was
-    # with the room, every side gets its bars
-    ti1 = tmp_path / "c.ti1"
-    ip.write_ti1([ip.RgbPatch(50.0, 50.0, 50.0)] * 100, ti1)
-    res = build_chart(ti1, tmp_path / "c", **dict(kw, margins=now))
-    assert res.edge_frame_left_out == ()
-    # asked again: remembered, the same answer
-    assert thin_frame_room(kw) == room
+def _hug_recipe(inst, paper, **kw):
+    """A layout of the Manual panel's kind, with no spacers, so any ink
+    between the frame and the patches can only be a label."""
+    from dataclasses import fields
+    names = {f.name for f in fields(LayoutRecipe)}
+    r = replace(default_recipe(inst, paper), seed=11, spacer_mode="none")
+    return replace(r, **{k: v for k, v in kw.items() if k in names})
 
 
-def test_the_thin_frame_room_leaves_other_charts_alone(beta_on):
-    from workflow.layout_engine.chart import thin_frame_room
-    assert thin_frame_room(_real_recipe().build_kwargs()) is None
-    assert thin_frame_room(
-        _real_recipe(edge_frame="measured").build_kwargs()) is None
-    for fixed in ("IO2", "XRISIS", "B100XY", "FD9"):
-        kw = dict(_real_recipe(edge_frame="thin").build_kwargs(),
-                  instrument=fixed)
-        assert thin_frame_room(kw) is None
+_HUG_CASES = {
+    # the drive Basti watched: i1Pro, 4 x 6, patch-first, "Use instrument
+    # margins" on (the letters run past the small top margin)
+    "i1-4x6-law": ("i1", "4x6", dict(layout_mode="patch_first",
+                                     use_instrument_margins=True,
+                                     patch_w_mm=8.0, patch_h_mm=10.0)),
+    "i1-A4-panel": ("i1", "A4", dict(layout_mode="patch_first",
+                                     margin_top=38.0, margin_right=9.0,
+                                     margin_bottom=19.0, margin_left=26.0,
+                                     patch_w_mm=8.0, patch_h_mm=8.0)),
+    "i1-A4-clip": ("i1", "A4", dict(layout_mode="patch_first",
+                                    clip_border=True,
+                                    clip_content_mode="text",
+                                    patch_w_mm=8.0, patch_h_mm=8.0)),
+    "p3-Letter": ("p3", "Letter", dict(layout_mode="patch_first",
+                                       use_instrument_margins=False,
+                                       patch_w_mm=10.0, patch_h_mm=10.0)),
+    "CM-4x6": ("CM", "4x6", {}),
+    "CR30-A4-rows": ("CR30", "A4", dict(row_indicators=True)),
+    "SS-4x6-hex": ("SS", "4x6", {}),
+}
 
 
-def test_the_creator_builds_with_the_room_and_says_so(beta_on):
-    from workflow.chart_creator import ChartCreator
-    kw = _real_recipe(edge_frame="thin").build_kwargs()
-    line = ChartCreator._thin_frame_room_line(kw)
-    assert line.startswith("[INFO] Frame for camera photos: the thin frame "
-                           "needs free paper on every side")
-    assert " mm to " in line
-    assert ChartCreator._thin_frame_room_line(
-        _real_recipe().build_kwargs()) == ""
+def _frame_region_ink(tmp_path, name, recipe):
+    """``(sides, gaps mm, stray ink pixels)`` per page: the ink inside the
+    frame (the bars' outer box, or the patch block of a measured frame) that
+    is neither a patch nor a bar, which is where a label would show."""
+    import numpy as np
+    from PIL import Image
+    res, d = _build(tmp_path, recipe, name)
+    s = 300 / 25.4
+    rec = json.loads((d / "c.strips.json").read_text(encoding="utf-8"))
+    bars_all = (rec.get("edge_frame") or {}).get("bars", [])
+    out = []
+    for pg, tif in enumerate(res.tiff_paths or []):
+        img = np.asarray(Image.open(tif).convert("RGB"))
+        white = np.all(img >= 250, axis=2)
+        rects = [q for q in res.strip_rects if int(q.get("page", 0)) == pg]
+        if not rects:
+            continue
+        ax0, ay0 = min(q["x"] for q in rects), min(q["y"] for q in rects)
+        ax1 = max(q["x"] + q["w"] for q in rects)
+        ay1 = max(q["y"] + q["h"] for q in rects)
+        known = np.zeros(white.shape, bool)
+        for q in rects:               # a patch, to the pixel its edge runs
+            known[max(0, q["y"] - 2):q["y"] + q["h"] + 2,
+                  max(0, q["x"] - 2):q["x"] + q["w"] + 2] = True
+        bars = [b for b in bars_all if b["page"] == pg]
+        gaps = {}
+        box = (ax0, ay0, ax1, ay1)
+        if bars:
+            for b in bars:
+                x0, y0, x1, y1 = (int(round(v * s)) for v in b["rect_mm"])
+                known[y0:y1, x0:x1] = True
+                bx0, by0, bx1, by1 = b["rect_mm"]
+                gaps.setdefault(b["side"], {
+                    "top": ay0 / s - by1, "bottom": by0 - ay1 / s,
+                    "left": ax0 / s - bx1, "right": bx0 - ax1 / s}[b["side"]])
+            box = (int(min(b["rect_mm"][0] for b in bars) * s),
+                   int(min(b["rect_mm"][1] for b in bars) * s),
+                   int(max(b["rect_mm"][2] for b in bars) * s) + 1,
+                   int(max(b["rect_mm"][3] for b in bars) * s) + 1)
+        region = np.zeros(white.shape, bool)
+        region[box[1]:box[3], box[0]:box[2]] = True
+        out.append((sorted(gaps), gaps, int((region & ~white & ~known).sum())))
+    return res, out
+
+
+@pytest.mark.parametrize("case", sorted(_HUG_CASES))
+def test_the_thin_frame_hugs_the_patches_with_every_label_outside(
+        tmp_path, beta_on, case):
+    inst, paper, kw = _HUG_CASES[case]
+    res, pages = _frame_region_ink(
+        tmp_path, "c", _hug_recipe(inst, paper, edge_frame="thin", **kw))
+    want = ef.thin_gap_mm(inst)
+    assert pages
+    for sides, gaps, stray in pages:
+        # all four sides, the same small distance from the patches
+        assert sides == ["bottom", "left", "right", "top"], (case, sides)
+        for side, g in gaps.items():
+            assert abs(g - want) < 0.15, (case, side, g, want)
+        # no letter, number or text between the bars and the patches
+        assert stray == 0, (case, stray)
+    # no side left without bars; at most the note that the patches moved in
+    assert all(n.startswith("Frame for camera photos: the margins left no "
+                            "free paper") for n in res.edge_frame_notes), \
+        res.edge_frame_notes
+
+
+@pytest.mark.parametrize("case", ["i1-4x6-law", "CR30-A4-rows", "SS-4x6-hex"])
+@pytest.mark.parametrize("frame", ["measured", "greys"])
+def test_a_measured_frame_has_no_label_inside_it(tmp_path, beta_on, case,
+                                                 frame):
+    inst, paper, kw = _HUG_CASES[case]
+    _res, pages = _frame_region_ink(
+        tmp_path, "c", _hug_recipe(inst, paper, edge_frame=frame, **kw))
+    assert pages and all(stray == 0 for _s, _g, stray in pages), pages
+
+
+def test_the_thin_frame_uses_margin_space_that_is_already_there(beta_on):
+    """Basti, 2026-12-11: *"it looks to me like the thin frame takes up the
+    same amount of space as a frame that consist of patches"*. Where the
+    margins already leave the band free, the patches do not move at all."""
+    from workflow.layout_engine import geometry, instruments, papers
+    r = _hug_recipe("CR30", "A4", margin_top=40.0, margin_right=30.0,
+                    margin_bottom=40.0, margin_left=40.0,
+                    use_instrument_margins=True)
+    g_off = instruments.geom_from_build_kwargs(r.build_kwargs())
+    g_thin = instruments.geom_from_build_kwargs(
+        replace(r, edge_frame="thin").build_kwargs())
+    w, h = papers.piece_mm_of(r.build_kwargs())
+    n_off = geometry.patches_per_sheet(g_off, w, h)
+    assert geometry.patches_per_sheet(g_thin, w, h) == n_off
+    lay = geometry.compute(g_thin, w, h, n_off)
+    assert geometry.placement(g_thin, w, h, lay).frame_grow == (
+        0.0, 0.0, 0.0, 0.0)
+
+
+def test_the_frame_band_is_reserved_in_the_estimate_as_in_the_build(beta_on):
+    """One geometry for both: the Auto count and the Chart layout
+    information see the band the build keeps (no second rule)."""
+    from workflow.layout_engine import geometry, instruments, papers
+    inst, paper, kw = _HUG_CASES["i1-A4-panel"]
+    r_off = _hug_recipe(inst, paper, **kw)
+    r_thin = replace(r_off, edge_frame="thin")
+    g_off = instruments.geom_from_build_kwargs(r_off.build_kwargs())
+    g_thin = instruments.geom_from_build_kwargs(r_thin.build_kwargs())
+    assert g_off.frame_band_mm == 0.0
+    assert g_thin.frame_band_mm == pytest.approx(
+        ef.thin_gap_mm(inst) + ef.BAR_MM + ef.LABEL_CLEAR_MM)
+    w, h = papers.piece_mm_of(r_off.build_kwargs())
+    assert (geometry.patches_per_sheet(g_thin, w, h)
+            < geometry.patches_per_sheet(g_off, w, h))
+    # the tables and the FD-9 never take the band
+    for fixed in ef.THIN_NOT_FOR:
+        assert ef.thin_band_mm("thin", fixed) is None
+    assert ef.thin_band_mm("measured", "i1") is None
 
 
 # ---- the engine box: ticked by a frame, a frame off with it unticked -----------
 
-def test_a_frame_ticks_the_engine_box_and_unticking_sets_it_off(
+def test_a_frame_holds_the_engine_box_until_both_are_off(
         qapp, tmp_path, beta_on):
     from scripts import instrument_parity as ip
     from workflow.layout_engine import edge_frame as _ef
@@ -781,10 +889,66 @@ def test_a_frame_ticks_the_engine_box_and_unticking_sets_it_off(
             assert tab._manual_engine_check.isChecked()
             assert panel.edge_frame_combo.currentData() == _ef.GREYS
             assert any("was switched on for this chart" in ln for ln in lines)
-            tab._manual_engine_check.setChecked(False)
-            assert panel.edge_frame_combo.currentData() == _ef.OFF
-            assert not panel.centre_cross_cb.isChecked()
-            assert any("so both were set to Off" in ln for ln in lines)
+            # HELD while chosen (Basti, 2026-12-11: "the frame should work
+            # with only our layout engine anyway"): ticked, greyed, and why
+            chk = tab._manual_engine_check
+            assert not chk.isEnabled()
+            assert "laid out by the ChromIQ layout engine only" in chk.toolTip()
+            # the cross too, then both Off: back to what the person had
+            panel.centre_cross_cb.setChecked(True)
+            tab._on_camera_choice()
+            assert chk.isChecked() and not chk.isEnabled()
+            panel.edge_frame_combo.setCurrentIndex(
+                panel.edge_frame_combo.findData(_ef.OFF))
+            tab._on_camera_choice()
+            assert chk.isChecked() and not chk.isEnabled()
+            panel.centre_cross_cb.setChecked(False)
+            tab._on_camera_choice()
+            assert chk.isEnabled() and not chk.isChecked()
+            assert chk.toolTip() == ""
+            # an app path that unticks the box with a frame chosen never
+            # builds it by printtarg: the box stays held, and goes back to
+            # what the app asked once the frame is Off
+            chk.setChecked(True)
+            panel.edge_frame_combo.setCurrentIndex(
+                panel.edge_frame_combo.findData(_ef.THIN))
+            tab._on_camera_choice()
+            assert chk.isChecked() and not chk.isEnabled()
+            tab._set_engine_checked(False)
+            assert chk.isChecked()
+            assert panel.edge_frame_combo.currentData() == _ef.THIN
+            panel.edge_frame_combo.setCurrentIndex(
+                panel.edge_frame_combo.findData(_ef.OFF))
+            tab._on_camera_choice()
+            assert chk.isEnabled() and not chk.isChecked()
+        finally:
+            bench.drop(tab)
+
+
+def test_an_app_move_of_the_engine_box_keeps_a_chosen_frame(
+        qapp, tmp_path, beta_on):
+    """Review 2: another instrument after the CR30 leaves the engine box
+    unticked without a person's untick; a frame chosen then still gets the
+    engine (the box is ticked, the log says so), never printtarg without it."""
+    from scripts import instrument_parity as ip
+    from workflow.layout_engine import edge_frame as _ef
+    with ip.no_waiting_windows():
+        bench = ip.Bench(tmp_path)
+        tab = bench.tab(bench.settings(engine=False))
+        try:
+            tab._switch_mode("manual")
+            lines = []
+            tab._on_log_line = lines.append
+            panel = tab._manual_layout_panel
+            panel.edge_frame_combo.blockSignals(True)
+            panel.edge_frame_combo.setCurrentIndex(
+                panel.edge_frame_combo.findData(_ef.THIN))
+            panel.edge_frame_combo.blockSignals(False)
+            assert not tab._manual_engine_check.isChecked()
+            tab._sync_camera_group("i1")
+            assert tab._manual_engine_check.isChecked()
+            assert panel.edge_frame_combo.currentData() == _ef.THIN
+            assert any("was switched on for this chart" in ln for ln in lines)
         finally:
             bench.drop(tab)
 

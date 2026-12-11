@@ -1095,6 +1095,9 @@ def build_chart(
            if _i1io else {}),
         "instrument": instrument, "paper": paper, "hflag": hflag,
         "hex_flat_top": hex_flat_top,
+        # the thin frame's band round the patches (a Beta, #223); absent
+        # on every other chart
+        **({"edge_frame": _frame} if _frame == _ef.THIN else {}),
         **({"letters_clear_patches": True}
            if letters_clear_patches is True else {}),
         "density": density, "cm_stagger": cm_stagger,
@@ -1795,7 +1798,8 @@ def build_chart(
         if _isis_more:
             _isis_warnings.append(_isis_more)
     # THE THIN FRAME FOR CAMERA PHOTOS (a Beta): black bars round the patch
-    # area, on paper the page leaves free, after everything else is drawn.
+    # block, at one distance on all four sides, in the band the layout kept
+    # free for them (`Geom.frame_band_mm`), after everything else is drawn.
     _frame_record = None
     _frame_notes: list = []
     if _frame == _ef.THIN:
@@ -1812,28 +1816,36 @@ def build_chart(
             _thin_keep.append((int(_cx * _s), int(_cy * _s),
                                int(math.ceil((_cx + _cw) * _s)),
                                int(math.ceil((_cy + _ch) * _s))))
-        _thin_ends = (_ef.STRIP_END_CLEAR_MM
-                      if (_finds_patches_by_edges_of(instrument)
-                          or _isis) else _ef.CLEAR_MM)
+        _thin_gap = float(getattr(geom, "frame_gap_mm", 0.0) or 0.0) or \
+            _ef.thin_gap_mm(instrument)
         _thin_pages = []
         _thin_left: list = []
         for _pg in range(len(render.images)):
             _on = [r for r in _thin_rects if int(r.get("page", 0)) == _pg]
             if not _on:
                 continue
-            _area = (min(r["x"] for r in _on), min(r["y"] for r in _on),
+            # the patch block, with the spacers at the strips' ends when
+            # edge spacers are on (they are part of the block)
+            _lead_px = (int(round(float(geom.pspa) * dpi / 25.4))
+                        if getattr(geom, "edge_spacers", False) else 0)
+            _area = (min(r["x"] for r in _on),
+                     min(r["y"] for r in _on) - _lead_px,
                      max(r["x"] + r["w"] for r in _on),
-                     max(r["y"] + r["h"] for r in _on))
+                     max(r["y"] + r["h"] for r in _on) + _lead_px)
             _bars, _left = _ef.plan_bars(
                 render.images[_pg], _area, dpi,
                 patch_mm=_patch_size or (6.0, 6.0),
-                strip_ends_clear_mm=_thin_ends, keep_out_px=_thin_keep)
+                gap_mm=_thin_gap, keep_out_px=_thin_keep)
             _ef.draw_bars(render, _pg, _bars, _thin_black, _thin_rgb)
             _thin_pages.append((_pg, _bars))
             for _side in _left:
                 if _side not in _thin_left:
                     _thin_left.append(_side)
         _frame_record = _ef.thin_record(_thin_pages, dpi)
+        _grow_note = _ef.grow_message(geometry.placement(
+            geom, w_mm, h_mm, layout).frame_grow)
+        if _grow_note:
+            _frame_notes.append(_grow_note)
         if _thin_left:
             _frame_notes.append(_ef.left_out_message(_thin_left))
     elif _frame_cells is not None and _fixed_ring:
@@ -2075,106 +2087,6 @@ def build_chart(
 
 
 # ---- room for the thin frame (a Beta, #223) ------------------------------------
-
-#: Instruments whose sheet the layout cannot widen for the thin frame: the
-#: tables and the head read a fixed reading area (i1iO, i1iSis, Barbieri), and
-#: the FD-9 lays its sheets out on its own path.
-_THIN_ROOM_FIXED = ("FD9", "IO2", "XRISIS", "B100XY")
-from . import edge_frame as _ef  # noqa: E402 - the module-level helpers below
-#: How far a side's margin grows per try, and how many tries
-_THIN_ROOM_FIRST_MM = _ef.CLEAR_MM + _ef.BAR_MM + _ef.PAPER_EDGE_MM
-_THIN_ROOM_STEP_MM = 4.0
-_THIN_ROOM_TRIES = 5
-_THIN_ROOM_DPI = 100
-_thin_room_cache: dict = {}
-
-
-def thin_frame_room(kw: dict) -> "tuple[tuple, tuple] | None":
-    """THE PERSON CHOSE THE FRAME, SO THE PAGE MAKES ROOM FOR IT.
-
-    A thin frame's bars go on paper the page leaves free; on the usual
-    margins most sides have none (strip letters above the patches, the sheet
-    text below, a clip border at one side). This lays one full page out
-    again, at a low resolution, with the margins of every side that found no
-    room made wider, until each side has its bars, and returns
-    ``(margins as they were, margins with room)`` as (top, right, bottom,
-    left) in mm, or None when nothing has to change or it cannot be worked
-    out. A side that still has no room after the tries keeps its margin.
-    Remembered per layout, so asking again costs nothing."""
-    if (_ef.clean(kw.get("edge_frame")) != _ef.THIN
-            or kw.get("instrument") in _THIN_ROOM_FIXED):
-        return None
-    import json as _json
-    key = _json.dumps(kw, sort_keys=True, default=str)
-    if key in _thin_room_cache:
-        return _thin_room_cache[key]
-    out = None
-    try:
-        out = _thin_frame_room(kw)
-    except Exception:      # noqa: BLE001 - the frame keeps its warning
-        import logging
-        logging.getLogger(__name__).debug("thin frame: room not worked out",
-                                          exc_info=True)
-        out = None
-    if len(_thin_room_cache) > 64:
-        _thin_room_cache.clear()
-    _thin_room_cache[key] = out
-    return out
-
-
-def _thin_frame_room(kw: dict):
-    import tempfile
-    from workflow import i1profiler_import as _ip
-    from workflow.layout_engine import instruments, papers
-    geom = instruments.geom_from_build_kwargs(kw)
-    base = tuple(float(v) for v in (kw.get("margins") or (
-        geom.margin_t, geom.margin_r, geom.margin_b, geom.margin_l)))
-    side_ix = {"top": 0, "right": 1, "bottom": 2, "left": 3}
-    w_mm, h_mm = papers.piece_mm_of(kw)
-    dry = {k: v for k, v in kw.items()
-           if k not in ("export_pdf", "bit16", "compression", "dpi",
-                        "target_info", "calibration", "cal_path")}
-    dry.update(dpi=_THIN_ROOM_DPI, export_pdf=False, bit16=False,
-               compression="none", seed=1)
-    with tempfile.TemporaryDirectory(prefix="chromiq-thin-room-") as td:
-        def left_out(margins):
-            g = instruments.geom_from_build_kwargs({**dry, "margins": margins})
-            n = geometry.patches_per_sheet(g, w_mm, h_mm)
-            if n <= 0:
-                return None
-            ti1 = Path(td) / "room.ti1"
-            _ip.write_ti1([_ip.RgbPatch(50.0, 50.0, 50.0)] * n, ti1)
-            r = build_chart(ti1, Path(td) / "room", **{**dry, "margins": margins})
-            if r.layout.pages > 1:
-                # ONE FULL PAGE: the build's own count of a page, which the
-                # sheet's estimate can exceed (pieces, label bands)
-                _ip.write_ti1([_ip.RgbPatch(50.0, 50.0, 50.0)]
-                              * int(r.layout.patches_per_page), ti1)
-                r = build_chart(ti1, Path(td) / "room",
-                                **{**dry, "margins": margins})
-            return set(r.edge_frame_left_out)
-        now = list(base)
-        missing = left_out(tuple(now))
-        if not missing:
-            return None
-        grown: set = set()
-        for _try in range(_THIN_ROOM_TRIES):
-            for side in missing:
-                i = side_ix[side]
-                now[i] += (_THIN_ROOM_STEP_MM if side in grown
-                           else _THIN_ROOM_FIRST_MM)
-                grown.add(side)
-            got = left_out(tuple(now))
-            if got is None:          # no room for a patch any more
-                break
-            missing = got
-            if not missing:
-                break
-        for side in (missing or set()):
-            now[side_ix[side]] = base[side_ix[side]]
-        if tuple(now) == base:
-            return None
-        return base, tuple(round(v, 1) for v in now)
 
 
 def build_from_recipe(ti1_path: str | Path, out_base: str | Path, recipe

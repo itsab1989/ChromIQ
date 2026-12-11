@@ -10923,11 +10923,11 @@ _EDGE_FRAME_THIN_LEFT_OUT = (
     "The thin frame for camera photos has no bars along these sides of the "
     "patches, because there was no free paper there: {sides}. Larger margins "
     "on those sides make room for them.")
-_EDGE_FRAME_THIN_ROOM = (
-    "Frame for camera photos: the thin frame needs free paper on every side "
-    "of the patches, so the margins of this chart were made wider where "
-    "there was none ({sides}). The margins in the layout panel still show "
-    "what you set; with a thin frame, the chart takes this room on top.")
+_EDGE_FRAME_THIN_GROW = (
+    "Frame for camera photos: the margins left no free paper for the thin "
+    "frame on some sides, so the patches were moved in from those sides "
+    "({sides}). The page holds fewer patches than without the frame; the "
+    "Chart layout information shows how many.")
 _EDGE_FRAME_ENGINE_ON = (
     "The frame for camera photos and the centre cross are laid out by the "
     "ChromIQ layout engine, so \u201cUse the ChromIQ layout engine instead "
@@ -10995,7 +10995,7 @@ M_EDGE_FRAME_PARTS = _m(
     "M-EDGE-FRAME-PARTS",
     "Frame for camera photos (beta): the parts of the notes",
     "\n".join((_EDGE_FRAME_BETA_OFF, _EDGE_FRAME_THIN_LEFT_OUT,
-               _EDGE_FRAME_THIN_ROOM, _EDGE_FRAME_ENGINE_ON,
+               _EDGE_FRAME_THIN_GROW, _EDGE_FRAME_ENGINE_ON,
                _EDGE_FRAME_ENGINE_OFF, _EDGE_FRAME_PRINTTARG_ONLY,
                _EDGE_FRAME_SHARE, _EDGE_FRAME_LOG_MEASURED,
                _EDGE_FRAME_LOG_GREYS,

@@ -9565,6 +9565,21 @@ class TabChart(QWidget):
             return False
         return str(instr or "") in ENGINE_ONLY_INSTRUMENTS
 
+    def _engine_box_held_by_camera(self) -> bool:
+        """True while a frame for camera photos or the centre cross is chosen
+        (a Beta, #223) and the engine lays the chart out: only the engine
+        draws them, so the box shows ticked and cannot be changed (Basti,
+        2026-12-11: *"the frame should work with only our layout engine
+        anyway"*). The box is ticked for real (the setting is on), so no
+        build path can take printtarg; it goes back to the person's own
+        choice when both are Off again (`_on_camera_choice`)."""
+        try:
+            return (self._camera_choice_is_on()
+                    and bool(self._settings.get("use_chromiq_layout_engine",
+                                                False)))
+        except Exception:      # noqa: BLE001 — a half-built tab
+            return False
+
     def _sync_engine_box(self) -> None:
         """The engine box as it must stand now, without firing `toggled`.
 
@@ -9581,14 +9596,24 @@ class TabChart(QWidget):
         chk = getattr(self, "_manual_engine_check", None)
         if chk is None:
             return
-        locked = self._engine_box_locked()
+        cr30_locked = self._engine_box_locked()
+        camera = (not cr30_locked) and self._engine_box_held_by_camera()
+        locked = cr30_locked or camera
         want = locked or bool(
             self._settings.get("use_chromiq_layout_engine", False))
         if chk.isChecked() != want:
             chk.blockSignals(True)
             chk.setChecked(want)
             chk.blockSignals(False)
-        if chk.isEnabled() == locked:
+        _tip = (tr("A CR30 chart is always laid out by the ChromIQ layout "
+                   "engine, so this stays on while the CR30 is the instrument.")
+                if cr30_locked else
+                tr("The frame for camera photos and the centre cross are laid "
+                   "out by the ChromIQ layout engine only, so this stays on "
+                   "while one of them is chosen. Set both to Off to choose "
+                   "printtarg again.")
+                if camera else "")
+        if chk.isEnabled() == locked or (locked and chk.toolTip() != _tip):
             chk.setEnabled(not locked)
             # A DISABLED TICKED BOX IS DRAWN EMPTY in both themes (measured on
             # screen: the first cut showed the CR30's lock as an unticked
@@ -9598,10 +9623,7 @@ class TabChart(QWidget):
             chk.setObjectName("locked_on" if locked else "")
             chk.style().unpolish(chk)
             chk.style().polish(chk)
-            chk.setToolTip(tr(
-                "A CR30 chart is always laid out by the ChromIQ layout engine, "
-                "so this stays on while the CR30 is the instrument.")
-                if locked else "")
+            chk.setToolTip(_tip)
 
     def _set_engine_checked(self, on: bool) -> None:
         """Move the engine checkbox WITHOUT it counting as the user's choice.
@@ -9624,6 +9646,14 @@ class TabChart(QWidget):
                     self._on_manual_engine_toggled(bool(on))
                 finally:
                     self._engine_moved_by_app -= 1
+            return
+        if (chk is not None and not on
+                and self._engine_box_held_by_camera()):
+            # HELD BY THE FRAME OR THE CROSS (a Beta, #223): only the engine
+            # draws them, so an app path never unticks the box under them;
+            # what it asked for is what the box goes back to once both are
+            # Off (`_on_camera_choice`)
+            self._engine_before_camera = False
             return
         if chk is None or chk.isChecked() == bool(on):
             return
@@ -10359,14 +10389,6 @@ class TabChart(QWidget):
                 # estimate counts them the way the build will.
                 _npat = self._calibration_ramp_total(int(_npat), _kw)
                 _kw["area_target_count"] = int(_npat)
-            if _kw.get("edge_frame") == "thin":
-                # the margins a thin frame for camera photos widens (a Beta,
-                # #223), as Generate builds with them
-                # (`ChartCreator._engine_kwargs`)
-                from workflow.layout_engine.chart import thin_frame_room
-                _room = thin_frame_room(r.build_kwargs())
-                if _room is not None:
-                    _kw["margins"] = _room[1]
             geom = instruments.geom_from_build_kwargs(_kw)
             self._estimated_layout = self._predict_layout_info(
                 geom, r.paper, pages_req, npat=_npat,
@@ -13883,15 +13905,25 @@ class TabChart(QWidget):
         Beta, #223). Only the ChromIQ layout engine lays them out, so with
         its box unticked the box is ticked, as the person would, and the log
         says so (Basti: they work for every chart, never greyed for this)."""
+        chk = getattr(self, "_manual_engine_check", None)
         if not self._camera_choice_is_on():
+            # BOTH OFF AGAIN: the box goes back to what the person had
+            # before a frame ticked it, and can be changed again
+            before = getattr(self, "_engine_before_camera", None)
+            self._engine_before_camera = None
+            if before is False and chk is not None:
+                self._sync_engine_box()          # unlock first
+                chk.setChecked(False)
+            self._sync_engine_box()
             return
         instr = self._manual_get("printtarg", "-i", "i1")
         if _layout_panel_lays_out(
                 instr, self._settings.get("use_chromiq_layout_engine", False)):
+            self._sync_engine_box()
             return
-        chk = getattr(self, "_manual_engine_check", None)
         if chk is None or not chk.isEnabled():
             return
+        self._engine_before_camera = False
         panel = self._manual_layout_panel
         frame = panel.edge_frame_combo.currentIndex()
         cross = panel.centre_cross_cb.isChecked()
@@ -13904,6 +13936,7 @@ class TabChart(QWidget):
             panel.centre_cross_cb.setChecked(cross)
         from workflow import measurement_messages as _mm
         self._on_log_line("[INFO] " + tr(_mm._EDGE_FRAME_ENGINE_ON))
+        self._sync_engine_box()
 
     def _camera_choice_off_with_the_engine(self) -> None:
         """The engine box was unticked by a person while a frame for camera
@@ -13932,6 +13965,19 @@ class TabChart(QWidget):
         cam.setEnabled(ok)
         from workflow import measurement_messages as _mm
         cam.setToolTip("" if ok else tr(_mm._EDGE_FRAME_PRINTTARG_ONLY))
+        # A FRAME STAYS LAID OUT BY THE ENGINE. An app move of the engine box
+        # (another instrument after the CR30, whose box only shows ticked)
+        # never runs a person's untick, so a frame or a cross chosen then
+        # would be built by printtarg without it: tick the box, as choosing
+        # it does (review 2, item 4). Not while a target is being loaded.
+        if (ok and not getattr(self, "_loading_target_settings", False)
+                and self._camera_choice_is_on()
+                and not _layout_panel_lays_out(
+                    instr, self._settings.get("use_chromiq_layout_engine",
+                                              False))):
+            self._on_camera_choice()
+        # the engine box held (or let go) by the frame and the cross
+        self._sync_engine_box()
 
     def _update_manual_lb_visibility(self) -> None:
         if self._manual_instr_pw is None:

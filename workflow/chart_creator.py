@@ -1947,39 +1947,6 @@ class ChartCreator:
         return len(_ef.places(cols, rows, ring, cross))
 
     def _engine_kwargs(self, params: "ChartParams") -> dict:
-        """build_chart kwargs (:meth:`_engine_kwargs_base`), with the margins
-        a thin frame for camera photos needs (a Beta, #223).
-
-        The person chose the frame on purpose, so a side whose margin leaves
-        it no free paper is made wider (`layout_engine.chart.thin_frame_room`)
-        rather than left without bars. Here, and not in the build, so the
-        Auto patch count and the chart agree."""
-        kw = ChartCreator._engine_kwargs_base(self, params)
-        if kw.get("edge_frame") == "thin":
-            from workflow.layout_engine.chart import thin_frame_room
-            room = thin_frame_room(kw)
-            if room is not None:
-                kw = {**kw, "margins": room[1]}
-        return kw
-
-    @staticmethod
-    def _thin_frame_room_line(kw: dict) -> str:
-        """The log line of the margins a thin frame widened, or "".
-        *kw* are the kwargs as the person's layout asks (before the room)."""
-        from workflow.layout_engine.chart import thin_frame_room
-        room = thin_frame_room(kw)
-        if room is None:
-            return ""
-        from core.i18n import tr
-        from workflow import measurement_messages as _mm
-        names = (tr("top"), tr("right"), tr("bottom"), tr("left"))
-        sides = [tr("{side} {was} mm to {now} mm").format(
-                     side=n, was=f"{a:g}", now=f"{b:g}")
-                 for n, a, b in zip(names, room[0], room[1]) if b != a]
-        return "[INFO] " + tr(_mm._EDGE_FRAME_THIN_ROOM).format(
-            sides=", ".join(sides))
-
-    def _engine_kwargs_base(self, params: "ChartParams") -> dict:
         """build_chart kwargs: the full layout recipe when set, else the basics.
 
         With a recipe (Manual/editor LayoutOptionsPanel) every layout option
@@ -2259,10 +2226,6 @@ class ChartCreator:
             bool(getattr(result, "randomize", True))))
         # The frame for camera photos (a Beta): what it is on this chart, and
         # what the build had to say about it; nothing on any other chart
-        _room_line = self._thin_frame_room_line(
-            ChartCreator._engine_kwargs_base(self, params))
-        if _room_line:
-            on_line(_room_line)
         for _ef_line in _edge_frame_log_lines(
                 result, str(engine_kwargs.get("edge_frame") or "")):
             on_line(_ef_line)

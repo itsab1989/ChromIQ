@@ -262,6 +262,13 @@ class Geom:
     #: where the strip letters' ink really ends, the Q's tail included
     #: (`geometry._top_reserve_for_the_letters`). Absent on every older chart.
     letters_clear_patches: bool = False
+    #: THE THIN FRAME FOR CAMERA PHOTOS (a Beta, #223): the band kept round
+    #: the patch block on all four sides for its bars, and the bars' distance
+    #: from the patches (`edge_frame.thin_band_mm`). The block is laid out
+    #: this far inside where it would be; every label stays outside the band.
+    #: 0 on every chart without a thin frame, which lays out as before.
+    frame_band_mm: float = 0.0
+    frame_gap_mm: float = 0.0
     # §R8: the size "auto" SETTLED ON for the row labels, after being walked
     # down to fit the left margin the user typed. 0 = nothing was settled, so
     # the automatic size stands as `effective_row_label_size_mm` derives it.
@@ -1073,6 +1080,10 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
     if str(kw.get("instrument") or "") in LETTERS_CLEAR_INSTRUMENTS and kw.get(
             "letters_clear_patches") is True:
         geom = replace(geom, letters_clear_patches=True)
+    from . import edge_frame as _ef
+    _band = _ef.thin_band_mm(kw.get("edge_frame"), kw.get("instrument"))
+    if _band is not None:
+        geom = replace(geom, frame_band_mm=_band[0], frame_gap_mm=_band[1])
     return geom
 
 

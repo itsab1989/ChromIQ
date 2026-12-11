@@ -31,15 +31,17 @@ def edge_frame_help() -> str:
            "They use none of your patches, and your instrument does not "
            "measure them. Their black is the black of your patch set, printed "
            "with the same inks, and their white is your paper. "
-           "ChromIQ puts them only where the paper is free, never on labels, "
-           "marks or the clip border, and on a strip chart at least 10 mm "
-           "away from the ends of the strips, where your instrument starts "
-           "and stops reading. You chose the frame on purpose, so where a "
-           "side has no free paper, ChromIQ makes the margin on that side "
-           "wider for the chart, and the Create Chart log says by how much; "
-           "the margins in the panel keep what you typed. Only if even that "
-           "finds no room does a side stay without bars, and the log says "
-           "which side."),
+           "The frame hugs your patches: the bars sit the same distance "
+           "from the patches on all four sides, and the strip letters, row "
+           "numbers and every other text stay outside the frame, never "
+           "between the bars and the patches. On a strip chart for the "
+           "i1Pro, i1Pro 3 or ColorMunki that distance is 10 mm, because "
+           "your instrument starts and stops reading on the paper between the "
+           "bars and the patches; on other charts it is 2 mm. The chart keeps "
+           "this room round the patches, so a page holds a few patches fewer "
+           "than without the frame, and the Chart layout information shows "
+           "the count. If a margin is too small for a side's bars, that side "
+           "stays without them and the Create Chart log says which side."),
         tr("**Measured edge patches, white and black:** the outer patches of "
            "every page become "
            "white and black patches in turn, in fixed places, like the edge "
@@ -76,7 +78,7 @@ def edge_frame_help() -> str:
            "X-Rite; the targets are sold today as Calibrite ColorChecker."),
         tr("**What it costs:** a frame of measured edge patches uses patches, "
            "and on a small page that is a large share: on a 4 x 6 inch page "
-           "for the i1Pro, for example, it takes 36 of 96 places. Commercial "
+           "for the i1Pro, for example, it takes 40 of 112 places. Commercial "
            "camera targets spend about a third of their patches on their "
            "frame. "
            "The Chart layout information shows how many edge patches a chart "
@@ -98,8 +100,10 @@ def edge_frame_help() -> str:
         tr("This is a beta option (Preferences > Beta > Frame for camera "
            "photos). The ChromIQ layout engine lays it out, so when “Use the "
            "ChromIQ layout engine instead of printtarg” is off, choosing a "
-           "frame ticks it for you and carries your printtarg settings over; "
-           "unticking it sets the frame back to Off."),
+           "frame ticks it for you and carries your printtarg settings over. "
+           "While a frame is chosen, that box stays ticked and greyed; set "
+           "the frame (and the cross) to Off and it goes back to what you had "
+           "before."),
         tr("**Default:** off"),
     ))
 
@@ -160,8 +164,10 @@ def centre_cross_help() -> str:
         tr("This is a beta option (Preferences > Beta > Frame for camera "
            "photos). The ChromIQ layout engine lays it out, so when “Use the "
            "ChromIQ layout engine instead of printtarg” is off, ticking the "
-           "cross ticks it for you and carries your printtarg settings over; "
-           "unticking it takes the cross off again."),
+           "cross ticks it for you and carries your printtarg settings over. "
+           "While the cross is ticked, that box stays ticked and greyed; "
+           "untick the cross (and set the frame to Off) and it goes back to "
+           "what you had before."),
         tr("**Default:** off"),
     ))
 

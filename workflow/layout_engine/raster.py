@@ -4536,6 +4536,10 @@ def render_pages(
                 else:
                     _protrude = (strip_w // 4) if ss_hex else 0
                 _rx = x0 - _protrude - _gap
+                # the thin frame for camera photos (a Beta, #223): the numbers
+                # stay outside its band, never between the bars and the
+                # patches; 0 on every other chart
+                _rx -= px(float(getattr(geom, "frame_band_mm", 0.0) or 0.0))
                 # WHERE THE BAND ITSELF SITS — §R1.2, and the half of Knut's
                 # rule that beta 6 did not build.
                 #
