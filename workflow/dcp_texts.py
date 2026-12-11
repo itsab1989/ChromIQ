@@ -22,6 +22,8 @@ from core.i18n import tr
 #: tests/test_dcp_raw_routes.py pins them.
 LIBRAW_DOWNLOAD_URL = "https://www.libraw.org/download"
 LIBRAW_GITHUB_URL = "https://github.com/LibRaw/LibRaw"
+#: Homebrew, where a Mac gets a LibRaw it can load (round 3): its home page.
+HOMEBREW_URL = "https://brew.sh"
 DNG_CONVERTER_URL = "https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html"
 
 
@@ -208,16 +210,26 @@ def second_help() -> "tuple[str, str]":
            "daylight one. Lightroom and Camera Raw then blend between the two "
            "for each photo's white balance, so the colours stay right from "
            "lamplight to daylight."),
-        tr("How to make one:\n"
-           "1. Photograph the chart under the first light, load that photo here, "
-           "set “Light on the target” to that light and build. ChromIQ writes a "
-           "DCP for that one light, and next to it the reading of the chart.\n"
-           "2. Photograph the same chart under the second light, from the same "
-           "camera, load that photo, set “Light on the target” to the second "
-           "light, and here pick the DCP from step 1.\n"
-           "3. Build. ChromIQ takes the readings of both photos and writes one "
-           "DCP that holds both lights."),
-        tr("ChromIQ checks that the DCP from step 1 is a one-light DCP made by "
+        tr("**Step by step:**\n"
+           "1. Photograph the chart in the first light, for example tungsten "
+           "lamps, and in the second light, for example daylight. Same camera, "
+           "same chart; the time and place do not matter.\n"
+           "2. Load the first photo here, set “Light on the target” to its "
+           "light, leave this field empty and build. ChromIQ writes a DCP for "
+           "that one light into the photo's folder, with the same name as the "
+           "profile and the ending .dcp, and keeps the reading of the chart "
+           "next to it. That DCP already works on its own.\n"
+           "3. Load the second photo, set “Light on the target” to the second "
+           "light, and with the folder button here pick the DCP from step 2.\n"
+           "4. Build again. ChromIQ takes the readings of both photos and "
+           "writes one DCP that holds both lights. Install that one."),
+        tr("**Why one photo at a time:** each photo needs its grid placed on "
+           "the chart and its reading checked, as any scan does, and you see "
+           "how well the first light worked before you add the next. A photo "
+           "added as an extra shot would be averaged with the first one, which "
+           "is right for two photos in the same light and wrong for two "
+           "different lights."),
+        tr("ChromIQ checks that the DCP from step 2 is a one-light DCP made by "
            "ChromIQ with its reading next to it, for the same camera model name, "
            "with a different light and the same chart. If anything does not "
            "match, it writes no DCP and says why in the log. The ICC profile is "
@@ -240,12 +252,18 @@ def third_help() -> "tuple[str, str]":
            "from, for example daylight D50 between tungsten and daylight D65. "
            "Each photo's white balance is then matched to the closest of the "
            "three lights, or blended between them."),
-        tr("How to make one: build a one-light DCP for each of the first two "
-           "lights as described in the ⓘ of “Second light from”, keep them, then "
-           "load the photo taken in the third light, set “Light on the target” "
-           "to that light, pick the two earlier DCPs under “Second light from” "
-           "and here, and build. All three photos must show the same chart, "
-           "taken with the same camera, each in a different light."),
+        tr("**Step by step:**\n"
+           "1. Build a one-light DCP from the photo of the first light and "
+           "another from the photo of the second light, each with “Second "
+           "light from” empty, as in steps 1 and 2 of the ⓘ of “Second light "
+           "from”.\n"
+           "2. Load the photo taken in the third light and set “Light on the "
+           "target” to that light.\n"
+           "3. Pick the first DCP under “Second light from” and the second DCP "
+           "here.\n"
+           "4. Build. ChromIQ writes one DCP that holds all three lights.\n"
+           "All three photos must show the same chart, taken with the same "
+           "camera, each in a different light."),
         tr("**Which programs use the third light:** current versions of Adobe "
            "Camera Raw and Lightroom (the third light came with DNG 1.6, in "
            "2021). ChromIQ checked it in Camera Raw in Photoshop. RawTherapee and DCamProf read "
@@ -404,14 +422,18 @@ def libraw_help() -> "tuple[str, str]":
            "file. Unpack it into a folder of your own (for example in your "
            "Documents) and pick the file libraw.dll in its bin folder. LibRaw "
            "makes it for 64-bit Intel and AMD processors.\n"
-           "• macOS: LibRaw's own macOS package holds no library ChromIQ can "
-           "use, and getting one means typing a command in the Terminal. For "
-           "most Mac users Adobe DNG Converter (below) is the easier way to "
-           "newer cameras: install it and ChromIQ uses it by itself. If you "
-           "already use Homebrew, the command is brew install libraw; then "
-           "pick libraw_r.dylib in /opt/homebrew/opt/libraw/lib (on an Intel "
-           "Mac: /usr/local/opt/libraw/lib). With MacPorts it is in "
-           "/opt/local/lib.\n"
+           "• macOS: the macOS zip file on LibRaw's download page holds only "
+           "static libraries, which a program cannot load, so it does not help "
+           "here. The library ChromIQ can use comes from Homebrew "
+           "(<https://brew.sh>): after brew install libraw, pick the file "
+           "libraw_r.dylib in /opt/homebrew/opt/libraw/lib (on an Intel Mac: "
+           "/usr/local/opt/libraw/lib). That folder always holds Homebrew's "
+           "current LibRaw, so brew upgrade libraw brings ChromIQ the newest "
+           "cameras without a new ChromIQ. With MacPorts the file is in "
+           "/opt/local/lib. Installing Homebrew means typing a command in the "
+           "Terminal; if you would rather not, Adobe DNG Converter (below) is "
+           "the easier way to newer cameras: install it and ChromIQ uses it by "
+           "itself.\n"
            "• Linux: install LibRaw with your distribution's package manager "
            "(the package is usually called libraw followed by a number) and pick "
            "the file libraw_r.so in /usr/lib or in the folder your distribution "
@@ -423,17 +445,15 @@ def libraw_help() -> "tuple[str, str]":
            "finished and may read some photos wrongly, so you use it at your own "
            "risk. ChromIQ checks it as described below, but it cannot check "
            "every camera."),
-        tr("**How ChromIQ checks it:** before it uses a LibRaw you chose, ChromIQ "
-           "starts a separate small ChromIQ process that loads the library, asks "
-           "for its version and reads a small test photo that comes with ChromIQ. "
-           "If any of that goes wrong, even if the library crashes, only that "
-           "small process ends. ChromIQ then says so in the scanner and camera "
-           "window and reads your photo with its own LibRaw instead. Once the "
-           "check has passed, your photos are read with that LibRaw inside "
-           "ChromIQ itself: the check cannot try every camera, so a "
-           "development version that fails on your camera's files can still "
-           "close ChromIQ. If that happens, empty this field. ChromIQ's log "
-           "names the LibRaw version that read each photo."),
+        tr("**How ChromIQ checks it:** ChromIQ never loads a LibRaw into its own "
+           "window. Every raw photo is read by a separate small ChromIQ process, "
+           "and before that process uses a LibRaw you chose, it loads the "
+           "library, asks for its version and reads a small test photo that "
+           "comes with ChromIQ. If anything goes wrong, even if the library "
+           "crashes or never finishes on your photo, only that small process "
+           "ends: ChromIQ says so in the scanner and camera window and reads "
+           "your photo with its own LibRaw instead. ChromIQ's log names the "
+           "LibRaw version that read each photo."),
         tr("**Default:** empty (the LibRaw that comes with ChromIQ)"),
     ))
 
@@ -510,6 +530,10 @@ def route_help() -> "tuple[str, str]":
 def reader_name(via: str, version: str) -> str:
     """Which reader read a raw photo, for M-SCAN-RAW-READ."""
     version = (version or "").split("-")[0]
+    if not version:                  # M-SCAN-RAW-READER-CRASHED: no version known
+        return {"user-libraw": tr("the LibRaw you chose in Preferences"),
+                "dng-converter": tr("Adobe DNG Converter"),
+                }.get(via, tr("the LibRaw that comes with ChromIQ"))
     if via == "user-libraw":
         return tr("the LibRaw {version} you chose in Preferences").format(
             version=version)

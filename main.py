@@ -24,6 +24,13 @@ if os.environ.get("CHROMIQ_LIBRAW_CHECK"):
     from workflow.libraw_capi import run_check_if_asked  # noqa: E402
     run_check_if_asked()
 
+# CHROMIQ_RAW_READ=<job file>: the DCP Beta's reading of a raw photo, in a
+# process of its own so that the window never waits and no LibRaw can take
+# the app down (workflow/raw_read_job.py). Writes its answer and exits.
+if os.environ.get("CHROMIQ_RAW_READ"):
+    from workflow.raw_read_job import run_job_if_asked  # noqa: E402
+    run_job_if_asked()
+
 
 # Configure logging FIRST, before any heavy third-party imports (PyQt6, numpy,
 # etc.).  If a frozen bundle ships with a broken dylib graph, the import below

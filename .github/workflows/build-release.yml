@@ -323,6 +323,19 @@ jobs:
             echo "$out" | grep -q "chromiq-selftest ok machine=$a " || { echo "self-test did not run as $a"; exit 1; }
           done
 
+      # DCP camera profiles Beta (#223): the built app's raw reading process
+      # (CHROMIQ_RAW_READ, workflow/raw_read_job.py) reads ChromIQ's test photo
+      # with the LibRaw it ships, on every architecture the app carries. A
+      # Beta must not stop a release: only a dry run fails on it.
+      - name: Read a raw photo in the built app's reading process
+        continue-on-error: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          EXE=dist/ChromIQ.app/Contents/MacOS/ChromIQ
+          for a in $(lipo -archs "$EXE"); do
+            python3 scripts/check_frozen_raw_reader.py --exe "$EXE" --arch "$a"
+          done
+
       - name: Check every binary finds every library it loads
         run: python3 scripts/check_bundle_load_paths.py dist/ChromIQ.app
 

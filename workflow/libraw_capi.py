@@ -197,8 +197,13 @@ class LibRaw:
             self.lib.libraw_close(h)
         return make, model
 
-    def decode(self, photo) -> np.ndarray:
-        """``photo`` as a linear camera-native uint16 (rows, cols, 3) array."""
+    def decode(self, photo, *, binned: bool = False) -> np.ndarray:
+        """``photo`` as a linear camera-native uint16 (rows, cols, 3) array, at
+        the camera's full size (round 3: a photo is read in a process of its
+        own, so the window carries no decode; and full size makes no
+        assumption about how small the chart is in the frame). ``binned``
+        gives each 2 x 2 block's mean, which the health check compares with
+        its recorded values."""
         h = self._open(photo)
         try:
             L = self.lib
@@ -210,10 +215,11 @@ class LibRaw:
             L.libraw_set_bright(h, 1.0)
             L.libraw_set_highlight(h, 0)             # clip
             L.libraw_set_adjust_maximum_thr(h, 0.0)
-            # The quickest demosaic (bilinear; one pass on X-Trans): the
-            # picture is binned 2 x 2 and a patch averaged afterwards, where a
-            # finer demosaic changes nothing but the time (13 s against 2 s
-            # on a 40-megapixel Fujifilm file).
+            # The quickest demosaic (bilinear; one pass on X-Trans). A patch
+            # is averaged over its inside afterwards, where the colour is
+            # even and a finer demosaic changes nothing but the time (13 s
+            # against 2 s on a 40-megapixel Fujifilm file); it differs only
+            # at edges, which scanin's sample box keeps away from.
             L.libraw_set_demosaic(h, 0)
             for k in range(4):
                 L.libraw_set_user_mul(h, k, 1.0)     # no white balance
@@ -233,19 +239,19 @@ class LibRaw:
                     raise LibRawError("no-image", f"type {head.type} colors "
                                                   f"{head.colors} bits {head.bits}")
                 n = int(head.height) * int(head.width) * 3
-                # A view on LibRaw's own buffer, binned straight from it: no
-                # full-size copy of a 45- or 100-megapixel image is made.
+                # A view on LibRaw's own buffer, copied (or binned) straight
+                # from it before LibRaw frees it.
                 buf = (ctypes.c_uint16 * n).from_address(
                     ptr + ctypes.sizeof(_Processed))
                 view = np.ctypeslib.as_array(buf).reshape(
                     int(head.height), int(head.width), 3)
-                binned = bin2x2(view)
+                img = bin2x2(view) if binned else view.copy()
                 del view, buf
             finally:
                 L.libraw_dcraw_clear_mem(ptr)
         finally:
             self.lib.libraw_close(h)
-        return binned
+        return img
 
 
 def bin2x2(img: np.ndarray) -> np.ndarray:
@@ -266,7 +272,7 @@ def bin2x2(img: np.ndarray) -> np.ndarray:
 def check_in_this_process(path) -> dict:
     """Load ``path``, decode `CHECK_FILE`, compare with the expected patches."""
     lib = LibRaw.load(path)
-    img = lib.decode(CHECK_FILE)
+    img = lib.decode(CHECK_FILE, binned=True)
     exp = json.loads(CHECK_EXPECTED.read_text(encoding="utf-8"))
     worst = 0.0
     for (r, c), want in zip(exp["centres_binned"], exp["rgb16"]):

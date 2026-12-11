@@ -145,7 +145,7 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (573 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (574 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
 ### Driven instruments and recordings (16)
 
@@ -366,7 +366,7 @@ Every file in `scripts/` (573 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/make_preset_certificates.py` | example | Write the built-in presets' metric certificates (#182, a maintainer 6045500910, answer 5). RUN AT EVERY RELEASE, after the version bump: | settings sandbox, ArgyllCMS |
 | `scripts/make_preset_defaults.py` | example | Write data/preset_defaults.json: the built-in presets ChromIQ SHIPS ticked. | - |
 
-### Measurement (39)
+### Measurement (40)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
@@ -374,6 +374,7 @@ Every file in `scripts/` (573 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/adv21c_the_two_levers_measured_properly.py` | example | Adversary 21c: the two lever gates, with the anchor MOVED. | display, settings sandbox |
 | `scripts/adversary15_read_the_icons_on_screen.py` | example | ADVERSARY 15: READ three of the new help icons on a real screen. | display, settings sandbox |
 | `scripts/analyse_b21_show_only_measured.py` | example | Count the chart left showing inside a column the user was told is hidden. | - |
+| `scripts/check_frozen_raw_reader.py` | example | Run the BUILT app's raw reading process (DCP camera profiles Beta, #223). | - |
 | `scripts/drive_182_scan_brightness_checks.py` | example | Drive the REAL *Build profile with scanner or camera* window, printer mode, and photograph the brightness warning appearing and not appearing. | display, settings sandbox, ArgyllCMS |
 | `scripts/drive_b17_misread_protocol.py` | example | Beta 17, a maintainer's test plan (#182 6084756743), ON SCREEN in the real app. | display, settings sandbox |
 | `scripts/drive_b21_show_only_measured.py` | example | Does "Show only measured patches" blank exactly the unread strips? | display, settings sandbox, maintainer's paths: adapt first |

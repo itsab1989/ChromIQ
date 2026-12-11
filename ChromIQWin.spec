@@ -144,8 +144,10 @@ def _rawpy_binaries():
     _out = []
     # Each in the folder it has in the wheel: LibRaw finds the libraries it
     # loads beside itself (@loader_path/.dylibs, $ORIGIN/../rawpy.libs).
+    # Linux: the wheel holds libraw_r.so three times, as libraw_r.so, .so.25
+    # and .so.25.0.0 (a wheel cannot hold links); only libraw_r.so is loaded.
     for _pat, _dest in (('libraw_r*.dylib', 'rawpy'), ('.dylibs/*.dylib', 'rawpy/.dylibs'),
-                        ('libraw_r*.so*', 'rawpy'), ('*.dll', 'rawpy'),
+                        ('libraw_r.so', 'rawpy'), ('*.dll', 'rawpy'),
                         (os.path.join('..', 'rawpy.libs', '*.so*'), 'rawpy.libs')):
         for _f in sorted(_g.glob(os.path.join(_d, _pat))):
             _out.append((_f, _dest))

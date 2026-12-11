@@ -83,6 +83,19 @@ _SCAN_FILTER_RAW = ("Scans, photographs and raw photos (*.tif *.tiff *.jpg *.jpe
                     "*.crw *.nef *.nrw *.arw *.srf *.sr2 *.raf *.orf *.rw2 *.rwl *.pef "
                     "*.srw *.x3f *.3fr *.fff *.iiq *.mos *.mef *.mrw *.erf *.kdc *.dcr "
                     "*.raw *.gpr);;Scans (*.tif *.tiff);;All files (*)")
+
+
+def _both_letter_cases(flt: str, platform: "str | None" = None) -> str:
+    """On Linux a file dialog matches "*.cr2" against "IMG_1.cr2" only, and
+    cameras write "IMG_1.CR2": each pattern is given in capitals as well
+    (DCP Beta round 3, #223). macOS and Windows match either way and keep
+    the filter as it is."""
+    if not (platform or _sys.platform).startswith("linux"):
+        return flt
+    return re.sub(r"\*\.([a-z0-9]+)\b",
+                  lambda m: f"*.{m.group(1)} *.{m.group(1).upper()}", flt)
+
+
 _CHT_FILTER = "Chart recognition (*.cht);;All files (*)"
 _REF_FILTER = "Target reference (*.cie *.txt *.ti3 *.cxf);;All files (*)"
 # Compact button — a per-widget rule beats the app-wide 28px min-height.
@@ -5741,7 +5754,7 @@ class ScannerProfileDialog(_ToolDialogBase):
     def _pick_scan(self) -> None:
         if not self._scan_ready():
             return
-        flt = (tr(_SCAN_FILTER_RAW)
+        flt = (_both_letter_cases(tr(_SCAN_FILTER_RAW))
                if dcp_profile.dcp_beta_on(self._settings) else tr(_SCAN_FILTER))
         path = open_file_dialog(self, tr("Choose the scan"), flt,
                                 start_dir=str(_initial_dir(self._settings, self.TOOL_KEY)),
@@ -5809,15 +5822,14 @@ class ScannerProfileDialog(_ToolDialogBase):
         # was, byte for byte.
         picked = Path(path)
         use, converted = picked, False
-        raw_read = None
         from workflow import raw_photo
         if dcp_profile.dcp_beta_on(self._settings) and raw_photo.is_raw(picked):
             # DCP Beta (#223): a raw photo is read by ChromIQ itself, linear and
-            # in the camera's own colours; nothing is loaded when it cannot be.
-            raw_read = self._read_raw(picked)
-            if raw_read is None:
-                return
-            use = raw_read.tiff
+            # in the camera's own colours, in a separate process while the
+            # window waits with a Stop (round 3); `_raw_read_done` loads it,
+            # and nothing is loaded when it cannot be read.
+            self._start_raw_read(picked)
+            return
         else:
             from workflow.photo_fit import as_tiff
             for where in (picked.parent, self._convert_dir()):
@@ -5833,6 +5845,12 @@ class ScannerProfileDialog(_ToolDialogBase):
                 except Exception:  # noqa: BLE001 — a failed convert is not a crash
                     log.warning("could not convert %s to TIFF in %s", picked, where,
                                 exc_info=True)
+        self._load_scan(picked, use, converted, None)
+
+    def _load_scan(self, picked: Path, use: Path, converted: bool, raw_read) -> None:
+        """Put the scan (or the raw photo's linear TIFF) into the current shot
+        and the preview."""
+        path = picked
         self._cur_shot()["path"] = use
         self._cur_shot()["source"] = picked
         self._scan_field.setText(str(picked))
@@ -5872,33 +5890,112 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._refresh_shot_bar()
         self._refresh()
 
-    def _read_raw(self, picked: Path):
-        """The raw photo as a linear TIFF (workflow/raw_photo.read_linear), or
-        None after saying why it could not be read. Never raises."""
+    # ------------------------------------------------- reading a raw photo
+    def _raw_reading(self) -> bool:
+        """True while a raw photo is being read (tests wait on this)."""
+        r = getattr(self, "_raw_reader", None)
+        return r is not None and r.is_running()
+
+    def _start_raw_read(self, picked: Path) -> None:
+        """Read the raw photo in a separate process (ui/raw_read_process.py).
+        The window waits in a small window with a Stop; it never blocks, and
+        no LibRaw is loaded in ChromIQ itself."""
+        from PyQt6.QtWidgets import QProgressDialog
+        from ui.raw_read_process import RawReadProcess
+        from workflow import raw_photo
+        if self._raw_reading():
+            return
+        st = self._settings
+        self._raw_kw = {
+            "user_library": str(st.get("raw_libraw_path", "") or ""),
+            "converter": str(st.get("dng_converter_path", "") or ""),
+            "route": str(st.get("raw_reader_route", raw_photo.ROUTE_DEFAULT)
+                         or raw_photo.ROUTE_DEFAULT)}
+        self._raw_picked = picked
+        reader = getattr(self, "_raw_reader", None)
+        if reader is None:
+            reader = RawReadProcess(self)
+            reader.stage.connect(self._raw_read_stage)
+            reader.done.connect(self._raw_read_done)
+            self._raw_reader = reader
+        box = QProgressDialog(
+            tr("Reading the raw photo {file}…").format(file=picked.name),
+            tr("Stop"), 0, 0, self)
+        box.setWindowTitle(tr("Reading the raw photo"))
+        box.setWindowModality(Qt.WindowModality.WindowModal)
+        box.setMinimumDuration(0)
+        box.setAutoClose(False)
+        box.setAutoReset(False)
+        box.canceled.connect(self._stop_raw_read)
+        self._raw_box = box
+        box.show()
+        # Beside the photo, as a converted JPEG is; a read-only folder (a
+        # camera card) falls back to the window's scratch folder. The photo is
+        # decoded once either way.
+        reader.start(picked, picked.parent, fallback_dirs=(self._convert_dir(),),
+                     **self._raw_kw)
+
+    def _raw_read_stage(self, route: str) -> None:
+        box = getattr(self, "_raw_box", None)
+        picked = getattr(self, "_raw_picked", None)
+        if box is None or picked is None:
+            return
+        text = {"user-libraw": tr("Reading the raw photo {file} with the LibRaw "
+                                  "chosen in Preferences…"),
+                "libraw": tr("Reading the raw photo {file} with the LibRaw that "
+                             "comes with ChromIQ…"),
+                "dng-converter": tr("Adobe DNG Converter is converting the raw "
+                                    "photo {file}. This can take a minute…"),
+                }.get(route)
+        if text:
+            box.setLabelText(text.format(file=picked.name))
+
+    def _stop_raw_read(self) -> None:
+        r = getattr(self, "_raw_reader", None)
+        if r is not None:
+            r.stop()
+
+    def _close_raw_box(self) -> None:
+        box, self._raw_box = getattr(self, "_raw_box", None), None
+        if box is not None:
+            box.canceled.disconnect(self._stop_raw_read)
+            box.close()
+            box.deleteLater()
+
+    def done(self, result: int) -> None:  # noqa: D102
+        # The window closes while a raw photo is read: the reading process and
+        # anything it started end with it, and nothing is loaded afterwards.
+        r = getattr(self, "_raw_reader", None)
+        if r is not None and r.is_running():
+            r.done.disconnect(self._raw_read_done)
+            r.abandon()
+        self._close_raw_box()
+        super().done(result)
+
+    def _raw_read_done(self, answer) -> None:
+        """The reading process's answer: load the TIFF, or say why not."""
         from workflow import measurement_messages as M
         from workflow import raw_photo
-        st = self._settings
-        kw = {"user_library": str(st.get("raw_libraw_path", "") or ""),
-              "converter": str(st.get("dng_converter_path", "") or ""),
-              "route": str(st.get("raw_reader_route", raw_photo.ROUTE_DEFAULT)
-                           or raw_photo.ROUTE_DEFAULT)}
-        # The busy cursor: the other hourglass aborts the process on macOS 27.2
-        # (tests/test_the_app_never_sets_the_wait_cursor.py).
-        QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
-        rr, error = None, None
-        try:
-            # Beside the photo, as a converted JPEG is; a read-only folder
-            # (a camera card) falls back to the window's scratch folder. The
-            # photo is decoded once either way.
-            rr = raw_photo.read_linear(picked, picked.parent,
-                                       fallback_dirs=(self._convert_dir(),), **kw)
-        except raw_photo.RawError as exc:
-            error = exc
-        except Exception as exc:  # noqa: BLE001 — never a crash
-            log.exception("reading the raw photo %s failed", picked)
-            error = raw_photo.RawError("failed", repr(exc))
-        finally:
-            QApplication.restoreOverrideCursor()
+        self._close_raw_box()
+        picked = self._raw_picked
+        kw = self._raw_kw
+        reader = self._raw_reader
+        rr = answer if isinstance(answer, raw_photo.RawRead) else None
+        error = None if rr is not None else answer
+        if error is not None and error.code == "stopped":
+            log.info("reading the raw photo %s was stopped", picked)
+            self._log.appendPlainText(tr(
+                "Reading the raw photo {file} was stopped. Nothing was loaded."
+            ).format(file=picked.name))
+            return
+        for route, why in reader.crashes:
+            if route == "user-libraw":
+                continue                 # said below, with its own message
+            title, body = M.M_SCAN_RAW_READER_CRASHED.render(
+                file=picked.name, reader=dcp_texts.reader_name(route, ""),
+                problem=why)
+            self._log.appendPlainText(title)
+            self._log.appendPlainText(strip_markup(body))
         problem = (rr.user_library_problem if rr is not None
                    else getattr(error, "user_library_problem", ""))
         if problem:
@@ -5907,9 +6004,10 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._log.appendPlainText(title)
             self._log.appendPlainText(body)
         if rr is not None:
-            return rr
+            self._load_scan(picked, rr.tiff, False, rr)
+            return
         version = (error.version or "").split("-")[0] or "?"
-        if error.code in ("not-written", "failed"):
+        if error.code in ("not-written", "failed", "crashed"):
             title, body = M.M_SCAN_RAW_FAILED.render(
                 file=picked.name, problem=error.detail)
         else:
@@ -5922,7 +6020,6 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._log.appendPlainText(title)
         self._log.appendPlainText(strip_markup(body))
         self._show_raw_problem(title, body)
-        return None
 
     def _show_raw_problem(self, title: str, body: str) -> None:
         """The unreadable-raw message in a window, where its download links

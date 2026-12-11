@@ -21,9 +21,10 @@ THE READERS, in this order (Basti, 2026-12-11):
    With "Adobe DNG Converter first" in Preferences it goes first.
 
 All of them through LibRaw's C interface (workflow/libraw_capi.py), so a newer
-LibRaw needs no new ChromIQ. The picture is binned 2 x 2 after demosaicing:
-a quarter of the pixels, which keeps the window quick on a 45-megapixel file;
-a patch is hundreds of pixels across either way.
+LibRaw needs no new ChromIQ. The picture is read at the camera's full size
+(round 3, 2026-12-11; it was binned 2 x 2 before, which is harmless for a
+chart that fills the frame but halves a small one for chart recognition), in
+a process of its own (workflow/raw_read_job.py), so the window never waits.
 
 THE NAME. Lightroom and Camera Raw offer a DCP only for raw photos whose camera
 matches its ``UniqueCameraModel`` exactly. In order:
@@ -213,14 +214,19 @@ class RawRead:
     user_library_problem: str = ""   # why the user's LibRaw was not used
 
 
-def _libraries(user_library: str) -> "tuple[list, str]":
+def _libraries(user_library: str, skip=frozenset(),
+               on_stage=None) -> "tuple[list, str]":
     from workflow import libraw_capi as lc
     libs, problem = [], ""
     user = lc.resolve_user_library(user_library)
-    if user_library.strip():
+    if user_library.strip() and "user-libraw" in skip:
+        problem = skip_reason("user-libraw", skip)
+    elif user_library.strip():
         if user is None or not user.exists():
             problem = f"not found: {user_library}"
         else:
+            if on_stage:
+                on_stage("user-libraw")
             health = user_library_health(user)
             if health.get("ok"):
                 try:
@@ -232,16 +238,26 @@ def _libraries(user_library: str) -> "tuple[list, str]":
                     f"version {health.get('version', '?')} decoded the test "
                     f"file wrongly ({health.get('worst')})")
     builtin = lc.builtin_library()
-    if builtin is not None and not (libs and Path(libs[0][1].path) == builtin):
+    if builtin is not None and "libraw" not in skip and not (libs and Path(libs[0][1].path) == builtin):
         try:
+            if on_stage:
+                on_stage("libraw")
             libs.append(("libraw", lc.LibRaw.load(builtin)))
         except lc.LibRawError:
             pass
     return libs, problem
 
 
+def skip_reason(via: str, skip) -> str:
+    """Why a route is left out: ``skip`` maps a route to the reason (a set
+    gives no reason)."""
+    reason = skip.get(via, "") if isinstance(skip, dict) else ""
+    return reason or "it stopped the reading process"
+
+
 def read_linear(path, dest_dir, *, fallback_dirs=(), user_library: str = "",
-                converter: str = "", route: str = ROUTE_DEFAULT) -> RawRead:
+                converter: str = "", route: str = ROUTE_DEFAULT,
+                skip=frozenset(), on_stage=None, keep_going=None) -> RawRead:
     """Write ``<photo>-linear.tif`` into ``dest_dir`` (or, when that folder
     cannot be written, the first of ``fallback_dirs`` that can) and name the
     camera. The photo is decoded once and DNG Converter runs at most once,
@@ -251,22 +267,33 @@ def read_linear(path, dest_dir, *, fallback_dirs=(), user_library: str = "",
     LibRaw knows the format and no DNG Converter is installed), "unreadable"
     (the file is not a readable raw photo), "converter-failed" (DNG Converter
     ran and could not help either), "not-written" (no folder could be
-    written)."""
+    written).
+
+    ``skip`` names routes ("user-libraw", "libraw", "dng-converter") not to
+    try: workflow/raw_read_job.py leaves out a route whose earlier attempt
+    took its process down. ``on_stage(route)`` is called before each route
+    loads or reads anything, so the parent knows which one was at work if the
+    process ends. ``keep_going()`` returning False stops DNG Converter."""
     from workflow import dng_converter as dc
     from workflow import libraw_capi as lc
     path, dest_dir = Path(path), Path(dest_dir)
-    libs, problem = _libraries(user_library)
+    libs, problem = _libraries(user_library, skip, on_stage)
     if problem:
         log.warning("the LibRaw chosen in Preferences is not used: %s", problem)
+    exe = None if "dng-converter" in skip else dc.find(converter)
     if not libs:
+        if "libraw" in skip:
+            raise RawError("crashed", "LibRaw: " + skip_reason("libraw", skip),
+                           user_library_problem=problem)
         raise RawError("no-raw-reader", problem or "no LibRaw library loads",
                        user_library_problem=problem)
-    exe = dc.find(converter)
 
     def decode_with_libraries(photo: Path):
         last = None
         for via, lib in libs:
             try:
+                if on_stage:
+                    on_stage(via)
                 return via, lib, lib.decode(photo)
             except lc.LibRawError as exc:
                 log.info("LibRaw %s (%s) could not read %s: %s", lib.version,
@@ -281,7 +308,9 @@ def read_linear(path, dest_dir, *, fallback_dirs=(), user_library: str = "",
         import tempfile
         work = Path(tempfile.mkdtemp(prefix="chromiq-dng-"))
         try:
-            dng = dc.convert(exe, path, work)
+            if on_stage:
+                on_stage("dng-converter")
+            dng = dc.convert(exe, path, work, keep_going=keep_going)
             via, lib, img = decode_with_libraries(dng)
             name, where = camera_name(dng, lib)
         finally:
@@ -294,6 +323,8 @@ def read_linear(path, dest_dir, *, fallback_dirs=(), user_library: str = "",
         try:
             result = via_converter()
         except (dc.DngConverterError, lc.LibRawError) as exc:
+            if getattr(exc, "code", "") == "stopped":     # Stop, or its time is up
+                raise RawError("stopped", "stopped") from exc
             log.info("DNG Converter first did not work for %s: %s", path.name, exc)
             converter_error = exc
     last_code = ""
@@ -314,6 +345,8 @@ def read_linear(path, dest_dir, *, fallback_dirs=(), user_library: str = "",
                 raise converter_error
             result = via_converter()
         except (dc.DngConverterError, lc.LibRawError) as exc:
+            if getattr(exc, "code", "") == "stopped":
+                raise RawError("stopped", "stopped") from exc
             raise RawError("converter-failed", f"{last_code}; {exc}",
                            version=libs[0][1].version,
                            user_library_problem=problem) from exc

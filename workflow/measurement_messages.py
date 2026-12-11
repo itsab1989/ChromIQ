@@ -8296,12 +8296,25 @@ M_SCAN_RAW_FAILED = _m(
     "please tell us on GitHub and attach ChromIQ's log.",
     approved=False)
 
+#: Round 3, 2026-12-11 (#223): a raw photo is read in a separate process,
+#: so a LibRaw or Adobe DNG Converter that crashes or hangs ends only that
+#: process. Said in the log, once per route that went down; the next route is
+#: then tried, and its own message follows.
+M_SCAN_RAW_READER_CRASHED = _m(
+    "M-SCAN-RAW-READER-CRASHED",
+    "A raw reader stopped working",
+    "While reading {file}, {reader} stopped working. The technical reason: "
+    "{problem}. ChromIQ itself was not affected, because it reads raw photos "
+    "in a separate process. It went on with the next way of reading the "
+    "photo, if there was one; the lines below say how that went.",
+    approved=False)
+
 SCAN_DCP_MESSAGES = (
     M_SCAN_DCP_SAVED, M_SCAN_DCP_LIGHTS_CLOSE, M_SCAN_DCP_NO_CAMERA, M_SCAN_DCP_NOT_LINEAR,
     M_SCAN_DCP_TOO_FEW_PATCHES, M_SCAN_DCP_FAILED,
     M_SCAN_RAW_READ, M_SCAN_RAW_UNSUPPORTED, M_SCAN_RAW_CONVERTER_FAILED,
     M_SCAN_RAW_UNREADABLE, M_SCAN_RAW_NO_READER, M_SCAN_RAW_LIBRARY_SKIPPED,
-    M_SCAN_RAW_FAILED,
+    M_SCAN_RAW_FAILED, M_SCAN_RAW_READER_CRASHED,
 )
 
 

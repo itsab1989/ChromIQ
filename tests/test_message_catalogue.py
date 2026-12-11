@@ -138,6 +138,7 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-SCAN-RAW-LIBRARY-SKIPPED",  # 2026-12-11, #223: DCP Beta, the raw reader
     "M-SCAN-DCP-LIGHTS-CLOSE",  # 2026-12-11, #223: DCP Beta, two or three lights
     "M-SCAN-RAW-FAILED",  # 2026-12-11, #223: DCP Beta, the raw reader (review)
+    "M-SCAN-RAW-READER-CRASHED",  # 2026-12-11, #223: DCP Beta round 3, separate reading process
     "M-ISIS-DRIVE-INSERT",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-MODEL-WIDTH",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)
     "M-ISIS-DRIVE-OTHER-DEVICE",  # 2026-12-04, ChromIQ drives the i1iSis (Beta sub-option, first try)

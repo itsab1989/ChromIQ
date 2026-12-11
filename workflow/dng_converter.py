@@ -101,8 +101,12 @@ def display_location() -> str:
     return str(locs[0]) if locs else ""
 
 
-def convert(exe, photo, out_dir, timeout_s: float = TIMEOUT_S) -> Path:
-    """Turn ``photo`` into ``<out_dir>/<stem>-chromiq.dng``; return its path."""
+def convert(exe, photo, out_dir, timeout_s: float = TIMEOUT_S,
+            keep_going=None) -> Path:
+    """Turn ``photo`` into ``<out_dir>/<stem>-chromiq.dng``; return its path.
+
+    ``keep_going()`` is asked twice a second; False ends the converter (the
+    Stop of the scanner and camera window, or ChromIQ gone)."""
     photo, out_dir = Path(photo), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     name = photo.stem + "-chromiq.dng"
@@ -112,18 +116,37 @@ def convert(exe, photo, out_dir, timeout_s: float = TIMEOUT_S) -> Path:
     kw = {}
     if sys.platform == "win32":
         kw["creationflags"] = 0x08000000             # CREATE_NO_WINDOW
+    import tempfile
+    import time
+    said_file = tempfile.TemporaryFile()     # never a pipe nobody reads yet
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
-                             errors="replace", timeout=timeout_s, **kw)
-    except subprocess.TimeoutExpired as exc:
-        out.unlink(missing_ok=True)
-        raise DngConverterError("failed", f"did not finish in {timeout_s:.0f} s") from exc
+        proc = subprocess.Popen(cmd, stdout=said_file,
+                                stderr=subprocess.STDOUT, **kw)
     except OSError as exc:
+        said_file.close()
         raise DngConverterError("failed", str(exc)) from exc
+    end = time.monotonic() + timeout_s
+    with proc, said_file:
+        while True:
+            try:
+                proc.wait(timeout=0.5)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            stopped = keep_going is not None and not keep_going()
+            if stopped or time.monotonic() > end:
+                proc.kill()
+                proc.wait()
+                out.unlink(missing_ok=True)
+                raise DngConverterError(
+                    "stopped" if stopped else "failed",
+                    "stopped" if stopped else f"did not finish in {timeout_s:.0f} s")
+        said_file.seek(0)
+        said = said_file.read()[-2000:].decode("utf-8", "replace")
     # Adobe's converter says nothing on failure (a forum-known trait): the
     # file is the only evidence.
     if not out.is_file() or out.stat().st_size == 0:
         out.unlink(missing_ok=True)
-        raise DngConverterError("failed", f"exit {res.returncode}, no DNG written "
-                                          f"{(res.stderr or res.stdout)[-300:]!r}")
+        raise DngConverterError("failed", f"exit {proc.returncode}, no DNG written "
+                                          f"{said[-300:]!r}")
     return out

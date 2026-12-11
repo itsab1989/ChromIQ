@@ -124,6 +124,14 @@ jobs:
           echo "$out" | grep -q "^chromiq-selftest ok machine=" || {
             echo "::error::the built ChromIQ exited 0 without its self-test line"; exit 1; }
 
+      # DCP camera profiles Beta (#223): the window reads a raw photo by
+      # starting the app again with CHROMIQ_RAW_READ (workflow/raw_read_job.py),
+      # so the BUILT app must read ChromIQ's test photo with the LibRaw it
+      # ships. A Beta must not stop a release: only a dry run fails on it.
+      - name: Read a raw photo in the built app's reading process
+        continue-on-error: ${{ !inputs.dry_run }}
+        run: python scripts/check_frozen_raw_reader.py --exe dist/ChromIQ/ChromIQ
+
       - name: Inspect built binary
         run: |
           # Don't try to launch the GUI — there's no DISPLAY on the runner,

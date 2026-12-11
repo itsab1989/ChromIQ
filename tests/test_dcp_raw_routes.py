@@ -69,6 +69,7 @@ EXPECTED_LINKS = {
     "libraw": "https://www.libraw.org/download",
     "github": "https://github.com/LibRaw/LibRaw",
     "adobe": "https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html",
+    "homebrew": "https://brew.sh",     # round 3: where a Mac gets a loadable LibRaw
 }
 
 
@@ -79,12 +80,15 @@ def test_the_download_links_are_the_official_landing_pages():
     assert dcp_texts.LIBRAW_DOWNLOAD_URL == EXPECTED_LINKS["libraw"]
     assert dcp_texts.LIBRAW_GITHUB_URL == EXPECTED_LINKS["github"]
     assert dcp_texts.DNG_CONVERTER_URL == EXPECTED_LINKS["adobe"]
+    assert dcp_texts.HOMEBREW_URL == EXPECTED_LINKS["homebrew"]
     from core.help_markup import links
     assert links(dcp_texts.libraw_help()[1]) == [EXPECTED_LINKS["libraw"],
+                                                 EXPECTED_LINKS["homebrew"],
                                                  EXPECTED_LINKS["github"]]
     assert links(dcp_texts.converter_help()[1]) == [EXPECTED_LINKS["adobe"]]
     for msg in (M.M_SCAN_RAW_UNSUPPORTED, M.M_SCAN_RAW_CONVERTER_FAILED):
-        assert set(links(msg.body)) == set(EXPECTED_LINKS.values()), msg.id
+        assert set(links(msg.body)) == set(EXPECTED_LINKS.values()) - {
+            EXPECTED_LINKS["homebrew"]}, msg.id
     assert links(M.M_SCAN_RAW_UNREADABLE.body) == [EXPECTED_LINKS["adobe"]]
     assert links(M.M_SCAN_RAW_NO_READER.body) == [EXPECTED_LINKS["libraw"]]
     every = set()
@@ -151,13 +155,17 @@ def test_the_help_sends_nobody_to_a_terminal():
         for word in ("dcraw", "exiftool", "command line", "-r 1 1 1 1"):
             assert word not in text, (word, _t)
     # The one place a command appears is the macOS way to a NEWER LibRaw,
-    # which only Homebrew or MacPorts offers; the help says so, names the
-    # Terminal honestly, and points to DNG Converter first, which needs none.
+    # which only Homebrew or MacPorts offers (libraw.org's macOS zip holds
+    # static libraries only, checked 2026-12-11): round 3 points to Homebrew's
+    # library path, names the Terminal honestly, and offers DNG Converter to
+    # anyone who would rather not use it.
     lib = dcp_texts.libraw_help()[1]
     assert lib.count("brew install libraw") == 1
     mac = lib[lib.index("• macOS"):lib.index("• Linux")]
+    assert "static libraries" in mac
+    assert "/opt/homebrew/opt/libraw/lib" in mac and "libraw_r.dylib" in mac
     assert "Terminal" in mac and "DNG Converter" in mac
-    assert mac.index("DNG Converter") < mac.index("brew install")
+    assert mac.index("Terminal") < mac.index("DNG Converter")
     for _t, body in (dcp_texts.format_help(), dcp_texts.camera_help()):
         assert "terminal" not in body.lower(), _t
     assert "raw file itself" in dcp_texts.format_help()[1]
@@ -176,7 +184,8 @@ def test_the_built_in_libraw_decodes_the_check_photo_exactly():
 def test_the_decode_is_linear_camera_native_and_not_white_balanced(tmp_path):
     dng = _dng(tmp_path, patch=40, light="A", camera="Canon EOS 5D")
     info = json.loads(dng.with_suffix(".json").read_text("utf-8"))
-    img = lc.LibRaw.load(lc.builtin_library()).decode(dng)
+    # the test photo records its patches in 2 x 2 binned pixels
+    img = lc.LibRaw.load(lc.builtin_library()).decode(dng, binned=True)
     got = _patch_means(img, info)
     want = np.array(info["rgb16"])
     assert np.abs(got - want).max() / 65535 < 2e-3
@@ -191,7 +200,7 @@ def test_a_clipped_white_stays_at_the_cameras_white_level(tmp_path):
     DCP fit leaves it out instead of taking it as a bright colour."""
     dng = _dng(tmp_path, patch=40, exposure=1.4)
     info = json.loads(dng.with_suffix(".json").read_text("utf-8"))
-    img = lc.LibRaw.load(lc.builtin_library()).decode(dng)
+    img = lc.LibRaw.load(lc.builtin_library()).decode(dng, binned=True)
     white = _patch_means(img, info)[18]
     assert white.max() >= 0.985 * 65535
     from workflow import dcp_profile as dp
@@ -256,7 +265,7 @@ def test_a_wrong_decode_fails_the_check(monkeypatch):
     bug): the patch values are compared with the ones the file was made from."""
     real = lc.LibRaw.decode
     monkeypatch.setattr(lc.LibRaw, "decode",
-                        lambda self, p: (real(self, p) // 2).astype(np.uint16))
+                        lambda self, p, **k: (real(self, p, **k) // 2).astype(np.uint16))
     out = lc.check_in_this_process(lc.builtin_library())
     assert out["ok"] is False and out["worst"] > 0.1
 
@@ -477,11 +486,37 @@ def _scanner(settings):
     return ScannerProfileDialog(object(), settings)
 
 
+def _read(dlg, path, limit_s: float = 60.0) -> None:
+    """Pick ``path`` and wait, with the event loop running, until the raw
+    photo's separate reading process has answered (round 3: the window never
+    waits for it itself)."""
+    import time
+    dlg._use_scan(str(path))
+    end = time.monotonic() + limit_s
+    while dlg._raw_reading() and time.monotonic() < end:
+        QApplication.processEvents()
+        time.sleep(0.01)
+    QApplication.processEvents()
+    assert not dlg._raw_reading(), "the reading process did not answer"
+
+
+def _no_converter_in_the_process(monkeypatch):
+    """The reading process is another process, so a monkeypatched
+    dng_converter does not reach it: the job it is given leaves the
+    converter out instead (as a crash of it would)."""
+    from workflow import raw_read_job as job
+    real = job.write_job
+
+    def write_job(*a, skip=None, **k):
+        return real(*a, skip={**(skip or {}), "dng-converter": "left out by the test"}, **k)
+    monkeypatch.setattr(job, "write_job", write_job)
+
+
 def test_beta_on_a_picked_raw_photo_is_read_and_names_the_camera(tmp_path):
     dng = _dng(tmp_path, "IMG_1.dng", camera="Canon EOS 5D", patch=30)
     dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
     try:
-        dlg._use_scan(str(dng))
+        _read(dlg, dng)
         assert dlg._cur_shot()["path"] == tmp_path / "IMG_1-linear.tif"
         assert dlg._cur_shot()["source"] == dng
         assert dlg._dcp_camera.text() == "Canon EOS 5D"
@@ -504,15 +539,17 @@ def test_a_raw_photo_feeds_the_plain_icc_profile_and_the_type_info_says_matrix_o
     try:
         assert dlg._dcp_format.currentData() == dp.FORMAT_ICC and not dlg._dcp_wanted()
         assert T.raw_ptype_note() not in dlg._ptype_tip.live_note()
-        dlg._use_scan(str(dng))
+        _read(dlg, dng)
         assert dlg._cur_shot()["path"] == tmp_path / "IMG_1-linear.tif"
         note = dlg._ptype_tip.live_note()
         assert note.startswith(T.raw_ptype_note())
         assert "Matrix only" in note and "linear" in note
         assert T.raw_ptype_note() in dlg._ptype_tip.dialog_body()
         # the ICC is built from the linear TIFF: that is the path the build reads
-        src = __import__("inspect").getsource(type(dlg)._use_scan)
+        src = __import__("inspect").getsource(type(dlg)._load_scan)
         assert 'self._cur_shot()["path"] = use' in src
+        assert "self._load_scan(picked, rr.tiff, False, rr)" in __import__(
+            "inspect").getsource(type(dlg)._raw_read_done)
         # printer mode: the note is not for an output profile
         dlg._printer_cb.setChecked(True)
         dlg._refresh()
@@ -559,7 +596,7 @@ def test_beta_off_a_raw_photo_is_not_read_and_the_picker_is_as_before(tmp_path):
 
 def test_an_unreadable_raw_photo_loads_nothing_and_shows_the_links(tmp_path, monkeypatch):
     from PyQt6.QtWidgets import QMessageBox
-    monkeypatch.setattr(dc, "default_locations", lambda: [])
+    _no_converter_in_the_process(monkeypatch)
     shown = []
     monkeypatch.setattr(QMessageBox, "exec", lambda box: shown.append(box) or 0)
     bad = tmp_path / "IMG_2.CR3"
@@ -567,7 +604,7 @@ def test_an_unreadable_raw_photo_loads_nothing_and_shows_the_links(tmp_path, mon
     dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
     try:
         before = dict(dlg._cur_shot())
-        dlg._use_scan(str(bad))
+        _read(dlg, bad)
         assert dlg._cur_shot() == before
         assert len(shown) == 1
         box = shown[0]
@@ -589,7 +626,7 @@ def test_a_skipped_user_libraw_is_said_in_the_log(tmp_path):
     dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True,
                                  raw_libraw_path=str(broken)))
     try:
-        dlg._use_scan(str(dng))
+        _read(dlg, dng)
         log = dlg._log.toPlainText()
         assert M.M_SCAN_RAW_LIBRARY_SKIPPED.render(path="", problem="")[0] in log
         assert "Raw photo read" in log
@@ -645,14 +682,25 @@ def test_no_folder_can_be_written_is_said_as_such_not_as_a_damaged_photo(tmp_pat
         rp.read_linear(dng, tmp_path / "a", fallback_dirs=(tmp_path / "b",))
     assert e.value.code == "not-written"
     from PyQt6.QtWidgets import QMessageBox
+    monkeypatch.undo()                       # the process writes for real
     monkeypatch.setattr(QMessageBox, "exec", lambda box: 0)
+    card, scratch = tmp_path / "card", tmp_path / "scratch"
+    card.mkdir()
+    scratch.mkdir()
+    photo = card / dng.name
+    photo.write_bytes(dng.read_bytes())
     dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    monkeypatch.setattr(dlg, "_convert_dir", lambda: scratch)
+    card.chmod(0o555)
+    scratch.chmod(0o555)
     try:
-        dlg._use_scan(str(dng))
+        _read(dlg, photo)
         log = dlg._log.toPlainText()
         title, _b = M.M_SCAN_RAW_FAILED.render(file="IMG_5.dng", problem="x")
         assert title in log and "damaged" not in log
     finally:
+        card.chmod(0o755)
+        scratch.chmod(0o755)
         dlg.deleteLater()
 
 
