@@ -196,6 +196,9 @@ def _build_single_chart(
     clip_options=None,
     sheet_description="",
     check_detection=True,
+    edge_frame="off",
+    _slots=None,
+    _frame_cells=None,
     **unused,
 ):
     """Create device-native TIFF + matching TI2 and FD9 physical definition.
@@ -292,7 +295,13 @@ def _build_single_chart(
     patches = list(target.patches) + [(white, DEFAULT_WHITE_POINT)] * layout.padding
     order = list(range(len(patches)))
     seed = random.SystemRandom().randrange(1, 2**31) if seed is None else int(seed)
-    if randomize:
+    if _slots is not None:
+        # THE FRAME FOR CAMERA PHOTOS (a Beta, #223): the frame's patches in
+        # their places, the rest shuffled over the places left
+        # (`edge_frame.measured_slots`); every other chart as before
+        for canonical, slot in enumerate(_slots):
+            order[slot] = canonical
+    elif randomize:
         from workflow.layout_engine.permutation import location_permutation
 
         slots = location_permutation(len(patches), seed, True)
@@ -445,6 +454,50 @@ def _build_single_chart(
             values = dev if not additive or len(dev) == 3 else [dev[0]] * 3
             val = [(100 - v if gray_ink else v) / 100 * maxval for v in values]
             arr[y0:y1, x0:x1] = np.rint(val).astype(dtype)
+    _thin_bars = []
+    _thin_left = []
+    if str(edge_frame or "off") == "thin":
+        # THE THIN FRAME FOR CAMERA PHOTOS (a Beta, #223): black bars round
+        # the patches on paper the sheet leaves free, kept clear of the
+        # marks, the arrow, the page label and the clip border the FD-9
+        # finds the sheet by; drawn before its own detector checks the page
+        from workflow.layout_engine import edge_frame as _ef
+        _white = maxval if additive else 0
+        _free = ~np.any(arr != _white, axis=2)
+        _free &= ~np.asarray(mask, dtype=bool)
+        _s = dpi / 25.4
+        _pad = 3.0
+
+        def _keep(x0, y0, x1, y1):
+            _free[max(0, int((y0 - _pad) * _s)):max(0, int((y1 + _pad) * _s)),
+                  max(0, int((x0 - _pad) * _s)):max(0, int((x1 + _pad) * _s))] = False
+        for x, y in marks:
+            _keep(x - 1.5, y - 1.5, x + 1.5, y + 1.5)
+        _keep(min(a for a, _b in arrow), min(b for _a, b in arrow),
+              max(a for a, _b in arrow), max(b for _a, b in arrow))
+        if band is not None:
+            _keep(*band)
+        if art is not None:
+            _ax, _ay = art_xy
+            _free[_ay:_ay + art.size[1], _ax:_ax + art.size[0]] = False
+        _cells = [c for row in doc["rows"] for c in row]
+        _xs = [c["centre_mm"][0] for c in _cells]
+        _ys = [c["centre_mm"][1] for c in _cells]
+        _area = (int((min(_xs) - pw / 2) * _s), int((min(_ys) - ph / 2) * _s),
+                 int(math.ceil((max(_xs) + pw / 2) * _s)),
+                 int(math.ceil((max(_ys) + ph / 2) * _s)))
+        _thin_bars, _thin_left = _ef.plan_bars(_free, _area, dpi,
+                                               patch_mm=(pw, ph))
+        _black_dev = _ef.frame_colours(target)[_ef.BLACK][0]
+        if cal is not None and apply_cal:
+            _black_dev = cal.apply(tuple(_black_dev))
+        _bv = (_black_dev if not additive or len(_black_dev) == 3
+               else [_black_dev[0]] * 3)
+        _bval = np.rint([(100 - v if gray_ink else v) / 100 * maxval
+                         for v in _bv]).astype(dtype)
+        for (x0, y0, x1, y1), colour, _side in _thin_bars:
+            if colour == _ef.BLACK:
+                arr[y0:y1, x0:x1] = _bval
     art_runs = []
     if art is not None:
         # The clip border in its own colours on an RGB chart, and as black
@@ -536,6 +589,10 @@ def _build_single_chart(
     ]
     if target.ink_limit is not None:
         lines.append(f'TOTAL_INK_LIMIT "{target.ink_limit:g}"')
+    if _frame_cells:
+        # measured edge patches (the camera-frame Beta), only then
+        from workflow.layout_engine.edge_frame import KEYWORD as _EFK
+        lines += [f'KEYWORD "{_EFK}"', f'{_EFK} "{len(_frame_cells)}"']
     fmt = ["SAMPLE_ID", "SAMPLE_LOC"] + fields + ["XYZ_X", "XYZ_Y", "XYZ_Z"]
     lines += [
         f"NUMBER_OF_FIELDS {len(fmt)}",
@@ -596,6 +653,9 @@ def _build_single_chart(
                 "label_rule": "argyll",
                 "strips": strips,
                 "patches": rects,
+                # the frame for camera photos (a Beta), only with one
+                **_fd9_frame_record(edge_frame, _frame_cells, _thin_bars,
+                                    nrows, dpi),
             }
         ),
         encoding="utf-8",
@@ -620,6 +680,9 @@ def _build_single_chart(
         elements.append(
             ("hex", [(x * dpi / 25.4, y * dpi / 25.4) for x, y in arrow], ink_values)
         )
+        elements += [("rect", tuple(float(v) for v in r), tuple(
+                          float(v) / maxval * 100 for v in _bval))
+                     for r, colour, _side in _thin_bars if colour == "black"]
         for row in doc["rows"]:
             for cell in row:
                 x, y = cell["centre_mm"]
@@ -660,7 +723,37 @@ def _build_single_chart(
         strips,
         pdf_path=pdf_path,
         ramp_whites_added=added_whites,
+        **_fd9_frame_result(_frame_cells, _thin_left),
     )
+
+
+def _fd9_frame_record(edge_frame, cells, bars, nrows, dpi) -> dict:
+    """``strips.json``'s ``edge_frame`` for an FD-9 page (the camera-frame
+    Beta): nothing at all without a frame."""
+    from workflow.layout_engine import edge_frame as _ef
+    mode = _ef.clean(edge_frame)
+    if mode == _ef.THIN:
+        return {_ef.RECORD_KEY: _ef.thin_record([(0, bars)], dpi)}
+    if mode == _ef.MEASURED and cells:
+        from workflow.layout_engine.labels import alpha_label
+        return {_ef.RECORD_KEY: {
+            "mode": _ef.MEASURED, "count": len(cells),
+            "patches": [{"loc": f"{alpha_label(slot // nrows + 1)}"
+                                f"{slot % nrows + 1}",
+                         "page": 0, "colour": colour}
+                        for slot, colour in cells]}}
+    return {}
+
+
+def _fd9_frame_result(cells, left_out) -> dict:
+    """The ChartResult fields of the camera-frame Beta, only when used."""
+    out = {}
+    if cells:
+        out["edge_frame_patches"] = len(cells)
+    if left_out:
+        from workflow.layout_engine.edge_frame import left_out_message
+        out["edge_frame_notes"] = (left_out_message(left_out),)
+    return out
 
 
 def chart_pages(layout):
@@ -706,6 +799,12 @@ def build_chart(ti1_path, out_base, **kwargs):
     dpi = kwargs.get("dpi", 300)
     target = read_ti1(ti1_path)
     columns, rows = grid_shape(paper, pw, ph, gap, dpi, strip_gap_mm=gx)
+    from workflow.layout_engine import edge_frame as _ef
+    if _ef.clean(kwargs.get("edge_frame")) == _ef.MEASURED:
+        # MEASURED EDGE PATCHES (the camera-frame Beta, #223): a path of its
+        # own, so every FD-9 chart without them is built exactly as before
+        return _build_framed(ti1_path, out_base, target, columns, rows,
+                             dict(kwargs))
     cap = columns * rows
     added_whites, rewritten, ramp_rows = 0, None, None
     if kwargs.get("ramps_per_strip"):
@@ -810,3 +909,186 @@ def build_chart(ti1_path, out_base, **kwargs):
     return ChartResult(artefact(base,".ti2"),seed,bool(kwargs.get("randomize",True)),
                        results[0].color_rep,layout,images,strips,pdf_path=pdf_path,
                        ramp_whites_added=added_whites)
+
+
+def _subset_ti1(path, target, subset) -> None:
+    """A page's own ``.ti1`` of *subset*, as the page builder reads it."""
+    fields = target.device_fields
+    fmt = ["SAMPLE_ID", *fields, "XYZ_X", "XYZ_Y", "XYZ_Z"]
+    lines = ["CTI1", f'COLOR_REP "{target.color_rep}"']
+    if target.ink_limit is not None:
+        lines.append(f'TOTAL_INK_LIMIT "{target.ink_limit:g}"')
+    lines += [f"NUMBER_OF_FIELDS {len(fmt)}", "BEGIN_DATA_FORMAT", " ".join(fmt),
+              "END_DATA_FORMAT", f"NUMBER_OF_SETS {len(subset)}", "BEGIN_DATA"]
+    lines += [str(i + 1) + " " + " ".join(f"{v:.10f}" for v in (*dev, *xyz))
+              for i, (dev, xyz) in enumerate(subset)]
+    Path(path).write_text("\n".join(lines + ["END_DATA", ""]), encoding="utf-8")
+
+
+def _build_framed(ti1_path, out_base, target, columns, rows, kwargs):
+    """An FD-9 chart with measured edge patches (the camera-frame Beta,
+    `workflow.layout_engine.edge_frame`). Every sheet gets its own ring of
+    white, grey and black patches taken from the patch set; the person's
+    patches fill the places inside, shuffled with the seed (page *k* with
+    seed + *k*, as every FD-9 chart of several sheets), and paper patches
+    complete the last column. A calibration chart keeps targen's order."""
+    from tempfile import TemporaryDirectory
+    import re
+    import shutil
+    from core.i18n import tr
+    from core.stem_paths import artefact
+    from workflow import measurement_messages as _mm
+    from workflow.layout_engine import edge_frame as _ef
+    from workflow.layout_engine.chart import ChartResult
+    from workflow.layout_engine.geometry import Layout, LayoutError
+    from workflow.layout_engine.labels import alpha_label
+    from workflow.layout_engine.ti2_writer import DEFAULT_WHITE_POINT
+    from .measurement import first_table
+
+    if columns < _ef.MIN_STRIPS or rows < _ef.MIN_STRIPS:
+        exc = LayoutError(tr(_mm._EDGE_FRAME_TOO_SMALL).format(
+            strips=columns, steps=rows))
+        exc.plain = str(exc)
+        raise exc
+    kwargs["ramps_per_strip"] = False
+    randomize = bool(kwargs.get("randomize", True))
+    seed = kwargs.get("seed")
+    seed = (random.SystemRandom().randrange(1, 2**31) if seed is None
+            else int(seed))
+    colours = list(target.patches)
+    picks = _ef.frame_colours(target)
+    fields = target.device_fields
+    white = tuple(100.0 if target.color_rep in ("RGB", "iRGB", "W") else 0.0
+                  for _ in fields)
+    paper = (white, DEFAULT_WHITE_POINT)
+
+    def shape(n):
+        """(columns, rows) of a sheet of *n* colours: full height, as few
+        columns as hold them and their ring (one sheet: as few rows)."""
+        for c in range(_ef.MIN_STRIPS, columns + 1):
+            if n + len(_ef.ring(c, rows)) <= c * rows:
+                return c, rows
+        return None
+
+    inner_cap = columns * rows - len(_ef.ring(columns, rows))
+    plans = []
+    if len(colours) <= inner_cap:
+        for r in range(_ef.MIN_STRIPS, rows + 1):
+            if len(colours) + len(_ef.ring(columns, r)) <= columns * r:
+                plans.append((colours, columns, r))
+                break
+    else:
+        for start in range(0, len(colours), inner_cap):
+            chunk = colours[start:start + inner_cap]
+            plans.append((chunk, *shape(len(chunk))))
+    pages_out = len(plans)
+    base = Path(out_base)
+    base.parent.mkdir(parents=True, exist_ok=True)
+    results, docs, records, rects, strips, frame_rec = [], [], [], [], [], []
+    images = []
+    offset = 0
+    with TemporaryDirectory(prefix="chromiq-fd9-frame-") as temp:
+        for page_index, (chunk, pc, pr) in enumerate(plans):
+            cells = [(s * pr + p, colour)
+                     for s, p, colour in _ef.ring(pc, pr)]
+            fill = pc * pr - len(chunk) - len(cells)
+            subset = (list(chunk) + [picks[colour] for _s, colour in cells]
+                      + [paper] * fill)
+            source = Path(temp) / "page.ti1"
+            _subset_ti1(source, target, subset)
+            slots = _ef.measured_slots(len(chunk), cells, pc * pr,
+                                       seed + page_index, randomize)
+            single = pages_out == 1
+            stem = base if single else Path(temp) / "page"
+            options = dict(kwargs, seed=seed + page_index, _columns=pc,
+                           _rows=pr, _slots=slots, _frame_cells=cells,
+                           _page=(page_index + 1, pages_out),
+                           edge_frame=_ef.MEASURED, randomize=randomize)
+            result = _build_single_chart(source, stem, **options)
+            if single:
+                return replace_result(result, frame=len(cells))
+            results.append(result)
+            doc = json.loads(artefact(stem, ".fd9.json").read_text(encoding="utf-8"))
+            _, table_fields, table = first_table(result.ti2_path)
+            for row in doc["rows"]:
+                for patch in row:
+                    patch["id"] += offset
+            for record in table:
+                record["SAMPLE_ID"] = str(int(record["SAMPLE_ID"]) + offset)
+                m = re.fullmatch(r"([A-Z]+)([0-9]+)", record["SAMPLE_LOC"])
+                lc = next(i for i in range(pc) if alpha_label(i + 1) == m[1])
+                record["SAMPLE_LOC"] = f"{alpha_label(page_index * columns + lc + 1)}{m[2]}"
+            records += table
+            side = json.loads(artefact(stem, ".strips.json").read_text(encoding="utf-8"))
+            for cell in side["patches"]:
+                cell["page"] = page_index
+                cell["slot"] += offset
+                m = re.fullmatch(r"([A-Z]+)([0-9]+)", cell["loc"])
+                col = next(i for i in range(pc) if alpha_label(i + 1) == m[1])
+                cell["loc"] = f"{alpha_label(page_index * columns + col + 1)}{m[2]}"
+            for strip in side["strips"]:
+                strip["page"] = page_index
+            for slot, colour in cells:
+                frame_rec.append({
+                    "loc": f"{alpha_label(page_index * columns + slot // pr + 1)}"
+                           f"{slot % pr + 1}",
+                    "page": page_index, "colour": colour})
+            rects += side["patches"]
+            strips += side["strips"]
+            page_path = artefact(base, f"_{page_index + 1:02d}.tif")
+            shutil.copyfile(result.tiff_paths[0], page_path)
+            images.append(page_path)
+            docs.append(doc)
+            if result.pdf_path:
+                shutil.copyfile(result.pdf_path, Path(temp) / f"page-{page_index}.pdf")
+            offset += pc * pr
+        text = results[-1].ti2_path.read_text(encoding="utf-8")
+        head = text.split("BEGIN_DATA\n", 1)[0]
+        head = re.sub(r'^NUMBER_OF_SETS .*$', f'NUMBER_OF_SETS {len(records)}',
+                      head, flags=re.M)
+        head = re.sub(r'^PASSES_IN_STRIPS2 .*$',
+                      'PASSES_IN_STRIPS2 "' + ','.join(
+                          str(len(p["rows"][0])) for p in docs) + '"',
+                      head, flags=re.M)
+        head = re.sub(r'^(CHROMIQ_EDGE_FRAME) .*$',
+                      f'\\1 "{len(frame_rec)}"', head, flags=re.M)
+        data = [" ".join('"' + r[f] + '"' if f == "SAMPLE_LOC" else r[f]
+                         for f in table_fields)
+                for r in sorted(records, key=lambda r: int(r["SAMPLE_ID"]))]
+        tail = text.split("\nEND_DATA\n", 1)[1]
+        artefact(base, ".ti2").write_text(
+            head + "BEGIN_DATA\n" + "\n".join(data) + "\nEND_DATA" + tail,
+            encoding="utf-8")
+        doc = dict(docs[0], schema=2, name=base.name, pages=docs,
+                   rows=[r for p in docs for r in p["rows"]])
+        doc["generation"] = dict(doc["generation"], single_sheet=False,
+                                 designed_patches=len(colours),
+                                 padding_patches=len(records) - len(colours),
+                                 seed=seed)
+        artefact(base, ".fd9.json").write_text(json.dumps(doc, indent=2) + "\n",
+                                               encoding="utf-8")
+        side.update(patches=rects, strips=strips)
+        side[_ef.RECORD_KEY] = {"mode": _ef.MEASURED, "count": len(frame_rec),
+                                "patches": frame_rec}
+        artefact(base, ".strips.json").write_text(json.dumps(side), encoding="utf-8")
+        pdf_path = None
+        if kwargs.get("export_pdf"):
+            import fitz
+            pdf_path = artefact(base, ".pdf")
+            with fitz.open() as pdf:
+                for i in range(len(docs)):
+                    with fitz.open(Path(temp) / f"page-{i}.pdf") as page_pdf:
+                        pdf.insert_pdf(page_pdf)
+                pdf.save(pdf_path)
+    last_columns = len(docs[-1]["rows"][0])
+    layout = Layout(rows, last_columns, 1, last_columns, columns * rows,
+                    len(docs), len(records) - len(colours) - len(frame_rec),
+                    len(records), rows)
+    return ChartResult(artefact(base, ".ti2"), seed, randomize,
+                       results[0].color_rep, layout, images, strips,
+                       pdf_path=pdf_path, edge_frame_patches=len(frame_rec))
+
+
+def replace_result(result, *, frame: int):
+    from dataclasses import replace
+    return replace(result, edge_frame_patches=int(frame))

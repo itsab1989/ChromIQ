@@ -10905,6 +10905,86 @@ M_PAGE_OUTPUT_PARTS = _m(
                _PAGE_SIZE_NEVER_FITS, _PAGE_BETA_OFF_NOTE_KEPT,
                _PAGE_BETA_OFF_NOTE_REFUSED, _PAGE_BETA_OFF_REDRAW)),
     approved=False)
+# --- PROPOSED: the frame for camera photos (a Beta, #223) -------------------
+#: Basti, 2026-12-11: "i would like to have the frame thing built as a beta
+#: option with the usual workflow". The build's notes and its refusal
+#: (`workflow.layout_engine.edge_frame`, `chart.build_chart`), the Create
+#: Chart log lines (`chart_creator`) and the panel's reason for a page too
+#: small for a frame (`layout_options_panel`).
+_EDGE_FRAME_BETA_OFF = (
+    "This chart has a frame for camera photos, made with the beta option "
+    "\u201cFrame for camera photos\u201d, which is switched off now. Nothing "
+    "was drawn: without the option the chart would come out without its "
+    "frame, and so different from the chart you printed. Switch the option "
+    "on in Preferences, on the Beta tab, and restart ChromIQ. If you want "
+    "the chart without a frame, choose Off as its frame after that and "
+    "generate it again.")
+_EDGE_FRAME_THIN_LEFT_OUT = (
+    "The thin frame for camera photos has no bars along these sides of the "
+    "patches, because there was no free paper there: {sides}. Larger margins "
+    "on those sides make room for them.")
+_EDGE_FRAME_SHARE = (
+    "On page {page}, the frame for camera photos takes {frame} of the "
+    "{total} patches ({share} %). That is a lot: a ColorChecker SG spends "
+    "about 31 % of its patches on its frame. The thin frame outside the "
+    "patches uses none of your patches.")
+_EDGE_FRAME_LOG_MEASURED = (
+    "Frame for camera photos: {frame} edge patches in white, grey and black, "
+    "in fixed places round every page, measured with the rest, and {colours} "
+    "patches of your own inside.")
+_EDGE_FRAME_LOG_THIN = (
+    "Frame for camera photos: a thin frame of {bars} black bars round the "
+    "patches, in the margin. No instrument measures them.")
+_EDGE_FRAME_TOO_SMALL = (
+    "The patches on this page lie in {strips} by {steps} places (strips by "
+    "patches in a strip). A frame of measured edge patches needs at least 3 "
+    "by 3, so that patches of your own fit inside it. Choose a larger page "
+    "or smaller patches, or the thin frame outside the patches.")
+_EDGE_FRAME_PAGE_WITHOUT = (
+    "The patches on page {page} lie in {strips} by {steps} places (strips by "
+    "patches in a strip), too few for a frame with patches of your own "
+    "inside it, so that page has no frame.")
+M_EDGE_FRAME_PARTS = _m(
+    "M-EDGE-FRAME-PARTS",
+    "Frame for camera photos (beta): the parts of the notes",
+    "\n".join((_EDGE_FRAME_BETA_OFF, _EDGE_FRAME_THIN_LEFT_OUT,
+               _EDGE_FRAME_SHARE, _EDGE_FRAME_LOG_MEASURED,
+               _EDGE_FRAME_LOG_THIN, _EDGE_FRAME_TOO_SMALL,
+               _EDGE_FRAME_PAGE_WITHOUT)),
+    approved=False)
+
+# --- PROPOSED: the light across the sheet, from the frame (a Beta, #223) ----
+#: Tools > Build profile with scanner or camera, after a page of a chart with
+#: measured edge patches is read (`workflow.scan_read_check.frame_evenness`).
+#: The 3 % and 8 % limits are proposals, to be measured on real photos.
+_SCAN_LIGHT_WHITES = (
+    "Light across the sheet (page {page}), from the {n} white patches of "
+    "the frame: they differ by {spread} % ({stops} stops) from the darkest "
+    "to the brightest, and the {side} side is the brighter one.")
+_SCAN_LIGHT_BLACKS = (
+    "The {n} black patches of the frame differ by {spread} % of the white "
+    "level.")
+_SCAN_LIGHT_EVEN = (
+    "The light was even across the sheet.")
+_SCAN_LIGHT_A_LITTLE = (
+    "The light was a little uneven across the sheet. The profile will "
+    "usually be fine; for the best result, light the sheet more evenly and "
+    "photograph it again.")
+_SCAN_LIGHT_UNEVEN = (
+    "The light was clearly uneven across the sheet: the {side} side was "
+    "brighter. Colours on that side come out lighter than they are, and the "
+    "profile learns that. Move the light or the sheet, or add a second "
+    "light, and photograph the sheet again.")
+_SCAN_LIGHT_GLARE = (
+    "This check sees only the edge of the sheet: a bright spot or a "
+    "reflection in the middle does not show in it.")
+M_SCAN_LIGHT_PARTS = _m(
+    "M-SCAN-LIGHT-PARTS",
+    "Light across the sheet, from the frame for camera photos (beta): the "
+    "parts of the result",
+    "\n".join((_SCAN_LIGHT_WHITES, _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
+               _SCAN_LIGHT_A_LITTLE, _SCAN_LIGHT_UNEVEN, _SCAN_LIGHT_GLARE)),
+    approved=False)
 M_I1IO_SHEET_CHECK_PARTS = _m(
     "M-I1IO-SHEET-CHECK-PARTS",
     "The i1iO sheet's own check: the parts of the note",
@@ -17587,6 +17667,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_EDGE_TEXT_PARTS, M_I1IO_FURNITURE_PARTS,
     M_I1IO_SHEET_CHECK_PARTS,
     M_PAGE_OUTPUT_PARTS,
+    M_EDGE_FRAME_PARTS, M_SCAN_LIGHT_PARTS,
     M_FD9_SUPPORT_OFF, M_FD9_NO_ADDRESS, M_FD9_INSERT_SHEET, M_FD9_NEXT_PAGE,
     M_FD9_NO_CONNECTION, M_FD9_WRONG_FIRMWARE, M_FD9_MARKS_NOT_FOUND,
     M_FD9_SHEET_STILL_INSIDE, M_FD9_RESUME_REFUSED, M_FD9_FAILED,

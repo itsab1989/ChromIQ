@@ -1,0 +1,518 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
+"""THE FRAME FOR CAMERA PHOTOS (a Beta, `workflow.camera_frame.support`, #223).
+
+Two kinds of frame, both laid out by ChromIQ's own engine:
+
+MEASURED EDGE PATCHES (``"measured"``)
+    The outer ring of every page's patch grid (the first and the last strip,
+    and the first and the last patch of every strip between them) holds white,
+    grey and black patches in fixed places, like the frame of a ColorChecker
+    SG. They are ordinary patches of the chart: in the ``.ti2``, printed,
+    measured, and in the ``.ti3``. Their colours are taken FROM THE PATCH SET
+    (:func:`frame_colours`): white is its lightest patch, black its darkest,
+    grey its most neutral patch nearest L* 50, so the ink limit and the inks
+    of the set are respected and nothing is invented. They are added to the
+    chart as copies (the patch set itself, the ``.ti1``, is never changed, so
+    drawing a chart again never adds a second frame).
+
+    The person's colours keep their number: the frame comes on top
+    (:func:`fit`), and the pages grow if they must. The inner patches are
+    shuffled with the seed over the INNER places only
+    (:func:`measured_slots`), so the same seed with the same settings always
+    gives the same chart, and the frame takes no random number.
+
+    A page with fewer than three strips or fewer than three patches per strip
+    has no inside: every place on it is a frame place (:func:`ring`). The
+    panel greys the choice when even the first page cannot hold a frame and
+    one patch of the person's own (:func:`too_small`).
+
+THIN FRAME OUTSIDE THE PATCHES (``"thin"``)
+    Black bars, with paper between them, round the patch area, in the margin
+    (:func:`plan_bars`). No patch is used and no instrument reads them: they
+    are not in the ``.ti2``. They are placed on paper the page leaves free,
+    found on the drawn page itself, so they never land on a label, a mark or
+    the clip border; and along a strip reader's strip ends they keep
+    :data:`STRIP_END_CLEAR_MM` away, where the instrument starts and stops. A
+    side with no free paper is left out and said (`build_chart`).
+
+Both kinds are recorded in the chart's ``strips.json`` (and so in its
+``channels.json``) under ``edge_frame``, and the ``.ti2`` of a measured frame
+carries :data:`KEYWORD`. A chart without a frame carries neither.
+"""
+from __future__ import annotations
+
+import math
+from typing import Callable, Iterable
+
+OFF = "off"
+THIN = "thin"
+MEASURED = "measured"
+MODES = (OFF, THIN, MEASURED)
+
+#: The ``.ti2`` keyword of a chart with measured edge patches (its value:
+#: the number of frame patches).
+KEYWORD = "CHROMIQ_EDGE_FRAME"
+#: The key in ``strips.json`` / ``channels.json`` ``layout``.
+RECORD_KEY = "edge_frame"
+
+WHITE = "white"
+GREY = "grey"
+BLACK = "black"
+
+#: The bars of the thin frame: their width across, the paper kept between
+#: them and the patches, the paper kept between them and the sheet's edge,
+#: and the room kept at a strip reader's strip ends (where it starts and
+#: stops reading).
+BAR_MM = 3.0
+CLEAR_MM = 2.0
+PAPER_EDGE_MM = 3.0
+STRIP_END_CLEAR_MM = 10.0
+#: The length of one bar along its side: the patch's own size, held inside
+#: these limits.
+BAR_LEN_MIN_MM = 4.0
+BAR_LEN_MAX_MM = 12.0
+
+
+#: A page needs this many strips, and this many patches per strip, for a
+#: frame with at least one place inside it.
+MIN_STRIPS = 3
+
+
+def clean(value) -> str:
+    """A stored value as one of :data:`MODES` (anything else is off)."""
+    v = str(value or "").strip().lower()
+    return v if v in MODES else OFF
+
+
+# ---- the frame places ---------------------------------------------------------
+
+def page_spans(layout) -> "list[tuple[int, int, int]]":
+    """``(page, first_slot, strips)`` for every page of *layout*, counted as
+    the ``.ti2`` writer counts them (``PASSES_IN_STRIPS2``)."""
+    steps = max(1, int(layout.steps_in_pass or 1))
+    per = int(layout.patches_per_page or 0)
+    total = int(layout.total_patches)
+    out = []
+    first = 0
+    remaining = total
+    for pg in range(max(1, int(layout.pages or 1))):
+        on = min(per, remaining) if per else remaining
+        if on <= 0:
+            break
+        out.append((pg, first, (on + steps - 1) // steps))
+        first += on
+        remaining -= on
+    return out
+
+
+def ring(strips: int, steps: int) -> "list[tuple[int, int, str]]":
+    """The frame places of one page of *strips* strips of *steps* patches,
+    as ``(strip, position, colour)``, round the ring. Black in the corners,
+    then white, grey, black, and no two neighbours the same colour. A page
+    without an inside (fewer than :data:`MIN_STRIPS` strips or patches per
+    strip) has no frame: a ring there would leave no place for the person's
+    own patches (`too_small`, and the note `page_without_frame_messages`)."""
+    S, P = int(strips), int(steps)
+    if S < MIN_STRIPS or P < MIN_STRIPS:
+        return []
+    cyc = (WHITE, GREY, BLACK)
+    sides = (
+        [(s, 0) for s in range(S)],                     # first patch of every strip
+        [(S - 1, p) for p in range(P)],                 # the last strip
+        [(s, P - 1) for s in range(S - 1, -1, -1)],     # last patch of every strip
+        [(0, p) for p in range(P - 1, -1, -1)],         # the first strip
+    )
+    out: "list[tuple[int, int, str]]" = []
+    seen = set()
+    for side in sides:
+        n = len(side)
+        for j, cell in enumerate(side):
+            if j in (0, n - 1):
+                colour = BLACK
+            else:
+                colour = cyc[(j - 1) % 3]
+                if j == n - 2 and colour == BLACK:
+                    colour = WHITE          # never black beside the corner
+            if cell not in seen:
+                seen.add(cell)
+                out.append((cell[0], cell[1], colour))
+    return out
+
+
+def frame_cells(layout) -> "list[tuple[int, str]]":
+    """Every frame place of *layout*, page by page, as ``(slot, colour)``."""
+    steps = max(1, int(layout.steps_in_pass or 1))
+    out = []
+    for _pg, first, strips in page_spans(layout):
+        for s, p, colour in ring(strips, steps):
+            slot = first + s * steps + p
+            if slot < layout.total_patches:
+                out.append((slot, colour))
+    return out
+
+
+def frame_count(layout) -> int:
+    return len(frame_cells(layout))
+
+
+def full_slots(layout) -> int:
+    """The places of *layout* counted in whole strips (a patch-by-patch
+    reader's last strip may be part filled: it has no paper patches)."""
+    steps = max(1, int(layout.steps_in_pass or 1))
+    return sum(strips * steps for _pg, _first, strips in page_spans(layout))
+
+
+def fit(colours: int, layout_for: "Callable[[int], object]"
+        ) -> "tuple[object, int, int]":
+    """The layout that holds *colours* patches of the person's own plus the
+    frame it makes itself: ``(layout, frame, fill)``.
+
+    *layout_for(n)* lays *n* patches out. The frame is a ring, so every strip
+    must be whole: on an instrument that leaves its last strip part filled,
+    *fill* paper patches (the paper white, as every strip reader's last strip
+    gets) complete it and are shuffled with the person's own. A larger chart
+    has at least as large a frame and the count only grows, so this
+    settles; the guard below is for a layout that does not behave so."""
+    n = int(colours)
+    for _ in range(64):
+        layout = layout_for(n)
+        f = frame_count(layout)
+        if colours + f > n:
+            n = colours + f
+            continue
+        cap = full_slots(layout)
+        if int(layout.total_patches) < cap:
+            n = cap - int(layout.padding or 0)
+            continue
+        return layout, f, n - colours - f
+    raise ValueError("the frame for camera photos does not settle on this "
+                     "layout")
+
+
+def too_small(layout) -> bool:
+    """True when the first page cannot hold a frame and one patch inside."""
+    spans = page_spans(layout)
+    if not spans:
+        return True
+    _pg, _first, strips = spans[0]
+    return strips < MIN_STRIPS or int(layout.steps_in_pass or 0) < MIN_STRIPS
+
+
+def frame_per_full_page(layout) -> int:
+    """The frame of one full page of *layout* (Auto: the person's colours on
+    a full page are its places minus this)."""
+    steps = max(1, int(layout.steps_in_pass or 1))
+    per = int(layout.patches_per_page or 0) or int(layout.total_patches)
+    strips = (per + steps - 1) // steps
+    return len(ring(strips, steps))
+
+
+# ---- the frame colours ---------------------------------------------------------
+
+def _lab(xyz, white) -> "tuple[float, float, float]":
+    def f(t):
+        return t ** (1.0 / 3.0) if t > 0.008856 else 7.787 * t + 16.0 / 116.0
+    fx, fy, fz = (f(max(0.0, float(v)) / max(1e-9, float(wv)))
+                  for v, wv in zip(xyz, white))
+    return (116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz))
+
+
+def _lab_of_rgb(rgb) -> "tuple[float, float, float]":
+    def lin(c):
+        c = c / 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(float(v)) for v in rgb[:3])
+    xyz = (100 * (0.4124 * r + 0.3576 * g + 0.1805 * b),
+           100 * (0.2126 * r + 0.7152 * g + 0.0722 * b),
+           100 * (0.0193 * r + 0.1192 * g + 0.9505 * b))
+    return _lab(xyz, (95.047, 100.0, 108.883))
+
+
+def patch_labs(target) -> "list[tuple[float, float, float]]":
+    """The expected CIELAB of every patch of *target* (its XYZ where the
+    patch set has them, else its display colour)."""
+    from . import raster
+    media = target.media_patch()
+    white = media[1] if any(media[1]) else (96.42, 100.0, 82.49)
+    out = []
+    for dev, xyz in target.patches:
+        if xyz and any(float(v) for v in xyz):
+            out.append(_lab(xyz, white))
+        else:
+            out.append(_lab_of_rgb(raster.to_display_rgb(dev,
+                                                         target.color_rep)))
+    return out
+
+
+def frame_colours(target) -> "dict[str, tuple]":
+    """``{white, grey, black: (device, xyz)}`` chosen from *target*'s own
+    patches: the lightest, the most neutral nearest L* 50, the darkest."""
+    pats = list(target.patches)
+    if not pats:
+        raise ValueError("a frame needs at least one patch in the patch set")
+    labs = patch_labs(target)
+    idx = range(len(pats))
+    w = max(idx, key=lambda i: (labs[i][0], -i))
+    k = min(idx, key=lambda i: (labs[i][0], i))
+    g = min(idx, key=lambda i: (abs(labs[i][0] - 50.0)
+                                + 2.0 * math.hypot(labs[i][1], labs[i][2]), i))
+    return {WHITE: pats[w], GREY: pats[g], BLACK: pats[k]}
+
+
+def frame_patches(target, cells) -> list:
+    """The frame's patches, in the order of *cells* (``(slot, colour)``)."""
+    cols = frame_colours(target)
+    return [cols[colour] for _slot, colour in cells]
+
+
+def measured_slots(colours: int, cells, total: int, seed: int,
+                   randomize: bool) -> "list[int]":
+    """Patch index -> sheet slot for a chart of *colours* patches of the
+    person's own, then the frame's patches (in *cells*' order), then the
+    paper patches that fill the last strip; *total* places in all.
+
+    The frame's patches go to their own places; the person's patches and the
+    paper patches are shuffled with *seed* over the places left, exactly as
+    `permutation.location_permutation` shuffles a chart without a frame."""
+    from . import permutation
+    frame_slots = [slot for slot, _c in cells]
+    taken = set(frame_slots)
+    inner = [s for s in range(total) if s not in taken]
+    n_frame = len(frame_slots)
+    padding = total - colours - n_frame
+    if padding < 0 or len(inner) != colours + padding:
+        raise ValueError("the frame does not fit this layout")
+    perm = permutation.location_permutation(len(inner), seed, randomize)
+    out = [0] * total
+    for j in range(colours):
+        out[j] = inner[perm[j]]
+    for k in range(n_frame):
+        out[colours + k] = frame_slots[k]
+    for q in range(padding):
+        out[colours + n_frame + q] = inner[perm[colours + q]]
+    return out
+
+
+def measured_record(cells, layout, patterns) -> dict:
+    """What ``strips.json`` keeps of a measured frame: every frame patch by
+    its sheet name, page and colour."""
+    from . import permutation
+    sp, pp, rule = patterns
+    steps = max(1, int(layout.steps_in_pass or 1))
+    pages = {}
+    for pg, first, strips in page_spans(layout):
+        for s in range(first, first + strips * steps):
+            pages[s] = pg
+    return {"mode": MEASURED, "count": len(list(cells)),
+            "patches": [{"loc": permutation.location_label(
+                            slot, steps, sp, pp, rule),
+                         "page": int(pages.get(slot, 0)), "colour": colour}
+                        for slot, colour in cells]}
+
+
+# ---- the thin frame ------------------------------------------------------------
+
+def _segments(a: float, b: float, seg: float) -> "list[tuple[float, float, str]]":
+    """Split ``[a, b]`` into an odd number of pieces about *seg* long,
+    black first and last, paper between."""
+    length = max(0.0, b - a)
+    if length <= 0:
+        return []
+    n = max(1, int(round(length / max(seg, 1e-6))))
+    if n % 2 == 0:
+        n += 1
+    step = length / n
+    return [(a + i * step, a + (i + 1) * step, BLACK if i % 2 == 0 else WHITE)
+            for i in range(n)]
+
+
+def plan_bars(img, area_px, dpi: int, *, patch_mm: "tuple[float, float]",
+              strip_ends_clear_mm: float = CLEAR_MM,
+              keep_out_px: "Iterable[tuple[int, int, int, int]]" = (),
+              ) -> "tuple[list[tuple[tuple[int, int, int, int], str, str]], list[str]]":
+    """Where the bars of one page go: ``([(rect_px, colour, side)], sides
+    left out)``.
+
+    *img* is the drawn page (PIL, RGB) or a mask of its free paper (a
+    numpy bool array), *area_px* the patch area
+    ``(x0, y0, x1, y1)`` in its pixels. Each side's band (``BAR_MM`` wide,
+    as long as the patch area) is moved outward from the patches, starting
+    :data:`CLEAR_MM` away (*strip_ends_clear_mm* at the top and the bottom,
+    the strips' ends), until it lies on paper that is entirely free, and
+    stays :data:`PAPER_EDGE_MM` from the sheet's edge. A side with no such
+    place is left out."""
+    import numpy as np
+    s = dpi / 25.4
+    if isinstance(img, np.ndarray) and img.dtype == bool:
+        free = img.copy()           # a mask of free paper (the FD-9's)
+    else:
+        arr = np.asarray(img.convert("RGB"))
+        free = np.all(arr == 255, axis=2)
+    H, W = free.shape[:2]
+    for (a, b, c, d) in keep_out_px:
+        a, b = max(0, int(a)), max(0, int(b))
+        c, d = min(W, int(c)), min(H, int(d))
+        if c > a and d > b:
+            free[b:d, a:c] = False
+    x0, y0, x1, y1 = (int(v) for v in area_px)
+    bar = max(1, int(round(BAR_MM * s)))
+    edge = int(math.ceil(PAPER_EDGE_MM * s))
+    stepp = max(1, int(round(0.5 * s)))
+    seg_across = min(BAR_LEN_MAX_MM, max(BAR_LEN_MIN_MM, float(patch_mm[0])))
+    seg_along = min(BAR_LEN_MAX_MM, max(BAR_LEN_MIN_MM, float(patch_mm[1])))
+
+    def ok(a, b, c, d) -> bool:
+        if a < edge or b < edge or c > W - edge or d > H - edge:
+            return False
+        return bool(free[b:d, a:c].all())
+
+    bars, left_out = [], []
+    # top and bottom: along the strips' ends
+    clear_end = int(round(max(CLEAR_MM, strip_ends_clear_mm) * s))
+    clear_side = int(round(CLEAR_MM * s))
+    found = None
+    off = clear_end
+    while y0 - off - bar >= edge:
+        if ok(x0, y0 - off - bar, x1, y0 - off):
+            found = (y0 - off - bar, y0 - off)
+            break
+        off += stepp
+    if found:
+        for a, b, colour in _segments(x0 / s, x1 / s, seg_across):
+            bars.append(((int(round(a * s)), found[0], int(round(b * s)),
+                          found[1]), colour, "top"))
+    else:
+        left_out.append("top")
+    found = None
+    off = clear_end
+    while y1 + off + bar <= H - edge:
+        if ok(x0, y1 + off, x1, y1 + off + bar):
+            found = (y1 + off, y1 + off + bar)
+            break
+        off += stepp
+    if found:
+        for a, b, colour in _segments(x0 / s, x1 / s, seg_across):
+            bars.append(((int(round(a * s)), found[0], int(round(b * s)),
+                          found[1]), colour, "bottom"))
+    else:
+        left_out.append("bottom")
+    # left and right: beside the first and the last strip
+    found = None
+    off = clear_side
+    while x0 - off - bar >= edge:
+        if ok(x0 - off - bar, y0, x0 - off, y1):
+            found = (x0 - off - bar, x0 - off)
+            break
+        off += stepp
+    if found:
+        for a, b, colour in _segments(y0 / s, y1 / s, seg_along):
+            bars.append(((found[0], int(round(a * s)), found[1],
+                          int(round(b * s))), colour, "left"))
+    else:
+        left_out.append("left")
+    found = None
+    off = clear_side
+    while x1 + off + bar <= W - edge:
+        if ok(x1 + off, y0, x1 + off + bar, y1):
+            found = (x1 + off, x1 + off + bar)
+            break
+        off += stepp
+    if found:
+        for a, b, colour in _segments(y0 / s, y1 / s, seg_along):
+            bars.append(((found[0], int(round(a * s)), found[1],
+                          int(round(b * s))), colour, "right"))
+    else:
+        left_out.append("right")
+    return bars, left_out
+
+
+def draw_bars(render, page: int, bars, black_dev, black_rgb) -> None:
+    """Draw one page's black bars onto *render* (the page image, and the
+    display list a separated TIFF or a PDF is made from). The paper pieces
+    between them are left as paper."""
+    from PIL import ImageDraw
+    img = render.images[page]
+    draw = ImageDraw.Draw(img)
+    geom_list = (render.patch_geom[page]
+                 if getattr(render, "patch_geom", None) is not None else None)
+    for (x0, y0, x1, y1), colour, _side in bars:
+        if colour != BLACK:
+            continue
+        draw.rectangle((x0, y0, x1 - 1, y1 - 1), fill=tuple(black_rgb))
+        if geom_list is not None:
+            geom_list.append(("rect", (x0, y0, x1, y1), tuple(black_dev)))
+
+
+def thin_record(pages_bars, dpi: int) -> dict:
+    """What ``strips.json`` keeps of a thin frame: every bar in millimetres
+    on its page, with its colour (white = the paper between the bars)."""
+    s = dpi / 25.4
+    out = []
+    for page, bars in pages_bars:
+        for (x0, y0, x1, y1), colour, side in bars:
+            out.append({"page": int(page), "side": side, "colour": colour,
+                        "rect_mm": [round(x0 / s, 3), round(y0 / s, 3),
+                                    round(x1 / s, 3), round(y1 / s, 3)]})
+    return {"mode": THIN, "bars": out}
+
+
+# ---- what the build says ---------------------------------------------------------
+
+#: Above this share of a page, the frame's cost is said (DESIGN 3.6: just
+#: above the ColorChecker SG's 31 % and the DC's 26 %; a proposal).
+SHARE_WARN = 0.40
+
+
+def side_name(side: str) -> str:
+    from core.i18n import tr
+    return {"top": tr("Top"), "bottom": tr("Bottom"), "left": tr("Left"),
+            "right": tr("Right")}.get(side, side)
+
+
+def left_out_message(sides) -> str:
+    """M-EDGE-FRAME-PARTS: the thin frame's sides with no free paper."""
+    from core.i18n import tr
+    from workflow import measurement_messages as _mm
+    return tr(_mm._EDGE_FRAME_THIN_LEFT_OUT).format(
+        sides=", ".join(side_name(x) for x in sides))
+
+
+def share_messages(layout, colours: int) -> "list[str]":
+    """M-EDGE-FRAME-PARTS: a page whose frame takes more than
+    :data:`SHARE_WARN` of its patches (the first such page only)."""
+    from core.i18n import tr
+    from workflow import measurement_messages as _mm
+    steps = max(1, int(layout.steps_in_pass or 1))
+    for pg, _first, strips in page_spans(layout):
+        total = strips * steps
+        frame = len(ring(strips, steps))
+        if total and frame / total > SHARE_WARN:
+            return [tr(_mm._EDGE_FRAME_SHARE).format(
+                page=pg + 1, frame=frame, total=total,
+                share=int(round(100.0 * frame / total)))]
+    return []
+
+
+def page_without_frame_messages(layout) -> "list[str]":
+    """M-EDGE-FRAME-PARTS: the pages too small for a frame (after the first,
+    which refuses the chart: `too_small`)."""
+    from core.i18n import tr
+    from workflow import measurement_messages as _mm
+    steps = int(layout.steps_in_pass or 0)
+    out = []
+    for pg, _first, strips in page_spans(layout):
+        if strips < MIN_STRIPS or steps < MIN_STRIPS:
+            out.append(tr(_mm._EDGE_FRAME_PAGE_WITHOUT).format(
+                page=pg + 1, strips=strips, steps=steps))
+    return out
+
+
+def too_small_message(layout) -> str:
+    """M-EDGE-FRAME-PARTS: why a measured frame cannot be made here."""
+    from core.i18n import tr
+    from workflow import measurement_messages as _mm
+    spans = page_spans(layout)
+    strips = spans[0][2] if spans else 0
+    return tr(_mm._EDGE_FRAME_TOO_SMALL).format(
+        strips=strips, steps=int(layout.steps_in_pass or 0))
