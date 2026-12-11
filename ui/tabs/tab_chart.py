@@ -23795,6 +23795,50 @@ class TabChart(QWidget):
                         exc_info=True)
             return False
 
+    def _reset_row_to_saved_default(self, tool: str, pw) -> None:
+        """One parameter row back to "the saved defaults, else factory" (§4).
+
+        What "Save as Defaults" stored for the row, read as the start-up
+        restore (`_restore_defaults_impl`) reads it, including its guards: an
+        i1iO or removed-entry instrument a Beta cannot show reads as none, and
+        so does a value the row cannot take. With nothing saved the row goes
+        to its parameters.yaml default, as before. The expert enable box is
+        unticked first and re-ticked only from a stored "_enabled".
+        """
+        pw.reset_to_default()
+        s = self._settings
+        cascade = getattr(self, "_d_cascade_widgets", None) or []
+        if any(pw is c for c in cascade):
+            idx = next(i for i, c in enumerate(cascade) if c is pw)
+            key = f"manual_targen_-D_{idx}"
+            v = s.get(key)
+            if v is not None and _value_compatible_with_pw(v, pw):
+                pw.set_value(v)
+            pw.set_user_enabled(bool(s.get(f"{key}_enabled", False)))
+            return
+        key = _pw_settings_key(tool, pw.flag)
+        v = s.get(key)
+        if tool == "printtarg" and pw.flag in ("-i", "-p", "-n", "-P"):
+            stored_i = s.get(_pw_settings_key("printtarg", "-i"))
+            if pw.flag == "-i":
+                healed = self._instrument_b8_1288_left_behind(
+                    self._stored_defaults_recipe())
+                if healed:
+                    v = healed
+            if (pw.flag in ("-i", "-p")
+                    and _saved_beta_instrument_is_off(stored_i)):
+                v = None
+            from data.patch_db import REMOVED_INSTRUMENT_CODES as _REMOVED
+            if pw.flag in ("-n", "-P") and str(stored_i or "") in _REMOVED:
+                v = None
+        if v is None or not _value_compatible_with_pw(v, pw):
+            return
+        pw.set_value(v)
+        if pw.has_separate_enable:
+            en = s.get(f"{key}_enabled")
+            if en is not None:
+                pw.set_user_enabled(en)
+
     def _open_this_target_on_its_defaults(self) -> None:
         """§4 S4-S7: a target with nothing stored opens on its OWN defaults.
 
@@ -23833,11 +23877,18 @@ class TabChart(QWidget):
             # rows for the same reason (see `built_here` below).
             if getattr(self, "_layout_owned_by_build", False):
                 raise _SkipReset
+            # SAVED DEFAULTS, ELSE FACTORY, ROW BY ROW (§4 S4/S5/S8, D1).
+            # Through 4.3.101 every row went back to its parameters.yaml value
+            # here, while the layout panel below went to the saved defaults:
+            # a run with nothing stored opened on the saved instrument and
+            # paper beside the FACTORY patch count, optimisation and
+            # randomisation (driven on screen 2026-12-11: saved 777 patches,
+            # run 2 showed 0).
             for prm in params_for(self):
                 if (prm.tool, prm.flag) in owned_by_calibration:
                     continue
                 for w in prm.widgets:
-                    w.reset_to_default()
+                    self._reset_row_to_saved_default(prm.tool, w)
         except _SkipReset:
             pass
         except Exception:      # noqa: BLE001
@@ -24020,7 +24071,7 @@ class TabChart(QWidget):
             if _missing and not getattr(self, "_layout_owned_by_build", False):
                 for p in _missing:
                     for w in p.widgets:
-                        w.reset_to_default()
+                        self._reset_row_to_saved_default(p.tool, w)
                 log.info("opened %d setting(s) this target has no record of "
                          "on their defaults: %s", len(_missing),
                          ", ".join(p.key for p in _missing[:8]))
