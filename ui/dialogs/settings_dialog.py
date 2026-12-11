@@ -3812,6 +3812,16 @@ class SettingsDialog(QDialog):
         _hexrow.addWidget(scanner_hex_tip)
         _beta.addLayout(_hexrow)
 
+        # DCP camera profiles from the scanner / camera window (#223, 2026-12-11).
+        from workflow.dcp_texts import beta_switch_label, beta_switch_help
+        self._dcp_beta_check = QCheckBox(beta_switch_label(), self)
+        dcp_tip = TooltipButton(*beta_switch_help(), self, min_width=680)
+        _dcprow = QHBoxLayout()
+        _dcprow.addWidget(self._dcp_beta_check)
+        _dcprow.addStretch()
+        _dcprow.addWidget(dcp_tip)
+        _beta.addLayout(_dcprow)
+
         # The "turned" i1Profiler export (workflow.i1profiler_turned): one
         # ChromIQ print that i1Profiler can read too, after a quarter turn.
         from workflow.i1profiler_turned import I1PRO2_VERSION_NOTE
@@ -4561,6 +4571,28 @@ class SettingsDialog(QDialog):
         _porow.addWidget(page_output_tip)
         _beta.addLayout(_porow)
         _beta.addWidget(self._page_output_restart_hint)
+
+        # The frame for camera photos (#223). Restart to apply, like the
+        # page-output Beta (`workflow.camera_frame.support`): the Manual
+        # panel's group is built once.
+        self._camera_frame_check = QCheckBox(
+            tr("Frame for camera photos (beta)"), self)
+        self._camera_frame_check.setObjectName("camera_frame_check")
+        from ui.dialogs.camera_frame_help import camera_frame_beta_help
+        camera_frame_tip = TooltipButton(
+            tr("Frame for camera photos (beta)"), camera_frame_beta_help(),
+            self, min_width=680)
+        self._camera_frame_restart_hint = QLabel(
+            tr("Takes effect after you restart ChromIQ."), self)
+        _ink(self._camera_frame_restart_hint, "#e6a23c", " font-size: 11px;")
+        self._camera_frame_restart_hint.setVisible(False)
+        self._camera_frame_check.toggled.connect(self._camera_frame_toggled)
+        _cfrow = QHBoxLayout()
+        _cfrow.addWidget(self._camera_frame_check)
+        _cfrow.addStretch()
+        _cfrow.addWidget(camera_frame_tip)
+        _beta.addLayout(_cfrow)
+        _beta.addWidget(self._camera_frame_restart_hint)
 
         # THE SPLASH ESCAPE HATCH, WITH A ROW OF ITS OWN.
         #
@@ -6658,6 +6690,101 @@ class SettingsDialog(QDialog):
         v.addStretch()
         return page
 
+    def _show_raw_paths(self, on: bool) -> None:
+        """The Raw photos group follows the DCP Beta's tick. Its placeholders
+        are filled the first time it is shown, never with the Beta off."""
+        self._raw_paths_group.setVisible(bool(on))
+        if not on or getattr(self, "_raw_placeholders_filled", False):
+            return
+        self._raw_placeholders_filled = True
+        from workflow import dcp_texts as T
+        from workflow import dng_converter as dc
+        try:
+            from workflow.libraw_capi import LibRaw, builtin_library
+            lib = builtin_library()
+            built_in = LibRaw.load(lib).version.split("-")[0] if lib else ""
+        except Exception:  # noqa: BLE001 — a placeholder must never block
+            built_in = ""
+        self._raw_libraw_edit.setPlaceholderText(T.libraw_placeholder(built_in))
+        try:
+            found = dc.find("")
+        except Exception:  # noqa: BLE001
+            found = None
+        self._dng_converter_edit.setPlaceholderText(
+            T.converter_placeholder(str(found) if found else ""))
+
+    def _build_raw_paths_group(self, page: QWidget) -> QGroupBox:
+        """DCP camera profiles Beta (#223): where the raw photo readers are.
+
+        Shown only while the Beta is ticked (it follows the tick at once); its
+        three settings are read and written only while the Beta is on, so with
+        the Beta off the store stays as it was. Rows are label, control and ⓘ
+        (Basti's rule), the two paths with a folder button."""
+        from workflow import dcp_texts as T
+        from workflow import dng_converter as dc
+        grp = QGroupBox(T.raw_group_title(), page)
+        g = QGridLayout(grp)
+        g.setHorizontalSpacing(8)
+        g.setVerticalSpacing(6)
+        g.setColumnStretch(1, 1)
+
+        # The placeholders name the LibRaw that comes with ChromIQ and the DNG
+        # Converter found; finding them loads a library and looks on the disk,
+        # so that waits until the Beta is ticked (`_show_raw_paths`).
+        self._raw_libraw_edit = QLineEdit(grp)
+        lib_browse = make_browse_button(self, T.libraw_label().rstrip(":"),
+                                        icon="folder")
+
+        def _pick_libraw() -> None:
+            from ui.widgets import open_file_dialog
+            f = open_file_dialog(
+                self, tr("RAW library (LibRaw)"),
+                tr("LibRaw library (*.dylib *.so *.so.* *.dll);;All files (*)"),
+                start_dir=str(Path(self._raw_libraw_edit.text()).parent)
+                if self._raw_libraw_edit.text().strip() else "")
+            if f:
+                self._raw_libraw_edit.setText(f)
+
+        lib_browse.clicked.connect(_pick_libraw)
+
+        self._dng_converter_edit = QLineEdit(grp)
+        conv_browse = make_browse_button(self, T.converter_label().rstrip(":"),
+                                         icon="folder")
+
+        def _pick_converter() -> None:
+            from ui.widgets import open_file_dialog
+            f = open_file_dialog(
+                self, tr("Adobe DNG Converter"),
+                tr("Adobe DNG Converter (*.app *.exe);;All files (*)"),
+                start_dir=str(dc.default_locations()[0].parent)
+                if dc.default_locations() else "")
+            if f:
+                self._dng_converter_edit.setText(f)
+
+        conv_browse.clicked.connect(_pick_converter)
+
+        self._raw_route_combo = NoScrollComboBox(grp)
+        for data, label in T.route_choices():
+            self._raw_route_combo.addItem(label, data)
+        self._raw_route_combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToContents)
+
+        for r, (label, control, button, tip) in enumerate((
+                (T.libraw_label(), self._raw_libraw_edit, lib_browse, T.libraw_help()),
+                (T.converter_label(), self._dng_converter_edit, conv_browse,
+                 T.converter_help()),
+                (T.route_label(), self._raw_route_combo, None, T.route_help()))):
+            g.addWidget(QLabel(label, grp), r, 0)
+            if button is None:
+                g.addWidget(control, r, 1, 1, 2, Qt.AlignmentFlag.AlignLeft)
+            else:
+                g.addWidget(control, r, 1)
+                g.addWidget(button, r, 2)
+            g.addWidget(TooltipButton(*tip, grp, min_width=640), r, 3)
+        grp.setVisible(False)
+        self._raw_paths_group = grp
+        return grp
+
     def _build_paths_tab(self) -> QWidget:
         """Every folder ChromIQ reads or writes, in one place (Knut, #108):
         the two the user may change, and the rest visible with a Reveal
@@ -6749,6 +6876,7 @@ class SettingsDialog(QDialog):
         self._sound_dir_zone = self._folder_drop(snd_row, gw,
                                                  self._use_sound_dir)
         v.addWidget(grp_w)
+        v.addWidget(self._build_raw_paths_group(page))
 
         grp_r = QGroupBox(tr("For reference"), page)
         gr = QGridLayout(grp_r)
@@ -7686,6 +7814,18 @@ class SettingsDialog(QDialog):
             str(s.get("chartread_engine", "argyll")) == "chromiq")
         self._scanner_hex_check.setChecked(
             bool(s.get("scanner_hex_charts", False)))
+        self._dcp_beta_check.setChecked(
+            bool(s.get("dcp_profiles_beta", False)))
+        self._raw_libraw_edit.setText(str(s.get("raw_libraw_path", "") or ""))
+        self._dng_converter_edit.setText(
+            str(s.get("dng_converter_path", "") or ""))
+        _i = self._raw_route_combo.findData(
+            str(s.get("raw_reader_route", "builtin")))
+        self._raw_route_combo.setCurrentIndex(max(_i, 0))
+        self._show_raw_paths(self._dcp_beta_check.isChecked())
+        if not getattr(self, "_raw_paths_follow", False):
+            self._dcp_beta_check.toggled.connect(self._show_raw_paths)
+            self._raw_paths_follow = True
         self._i1pro2_lights_check.setChecked(
             bool(s.get("i1pro2_lights_beta", False)))
         self._ruler_check_check.setChecked(
@@ -7753,6 +7893,9 @@ class SettingsDialog(QDialog):
         self._page_output_check.setChecked(
             bool(s.get("page_output_beta", False)))
         self._page_output_toggled()
+        self._camera_frame_check.setChecked(
+            bool(s.get("camera_frame_beta", False)))
+        self._camera_frame_toggled()
         from workflow.fd9.support import stored_rotation as _fd9_rot
         _i = self._fd9_rotation_combo.findData(_fd9_rot(s))
         self._fd9_rotation_combo.setCurrentIndex(max(0, _i))
@@ -8249,6 +8392,13 @@ class SettingsDialog(QDialog):
         keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
         if box.exec() != QMessageBox.StandardButton.Ok:
             self._barbieri_charts_check.setChecked(False)
+
+    def _camera_frame_toggled(self, *_a) -> None:
+        """Restart to apply (`workflow.camera_frame.support`): say so while
+        the box differs from what this session runs."""
+        from workflow.camera_frame.support import camera_frame_enabled
+        self._camera_frame_restart_hint.setVisible(
+            self._camera_frame_check.isChecked() != camera_frame_enabled())
 
     def _page_output_toggled(self, *_a) -> None:
         """Restart to apply (`workflow.page_output.support`): say so while
@@ -9587,6 +9737,16 @@ class SettingsDialog(QDialog):
         s.set("measure_calibrate_button",
               self._calibrate_button_check.isChecked())
         s.set("scanner_hex_charts", self._scanner_hex_check.isChecked())
+        # Written only once it has been switched on, so a store that never
+        # had it on stays byte for byte as it was.
+        if self._dcp_beta_check.isChecked() or getattr(
+                s, "is_stored", lambda _k: True)("dcp_profiles_beta"):
+            s.set("dcp_profiles_beta", self._dcp_beta_check.isChecked())
+        # Its Raw photos paths (Preferences > Paths): only while it is on.
+        if self._dcp_beta_check.isChecked():
+            s.set("raw_libraw_path", self._raw_libraw_edit.text().strip())
+            s.set("dng_converter_path", self._dng_converter_edit.text().strip())
+            s.set("raw_reader_route", self._raw_route_combo.currentData())
         s.set("i1pro2_lights_beta", self._i1pro2_lights_check.isChecked())
         s.set("ruler_check_beta", self._ruler_check_check.isChecked())
         s.set("margin_tolerance_beta",
@@ -9662,6 +9822,9 @@ class SettingsDialog(QDialog):
         if self._page_output_check.isChecked() != bool(
                 s.get("page_output_beta", False)):
             s.set("page_output_beta", self._page_output_check.isChecked())
+        if self._camera_frame_check.isChecked() != bool(
+                s.get("camera_frame_beta", False)):
+            s.set("camera_frame_beta", self._camera_frame_check.isChecked())
         s.set("fd9_display_rotation",
               int(self._fd9_rotation_combo.currentData() or 0))
         s.set("splash_classic", self._splash_classic_check.isChecked())

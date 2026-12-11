@@ -42,8 +42,25 @@ _BOLD_RE = re.compile(r"\*\*([^\n*][^\n]*?)\*\*")
 _EMPH_RE = re.compile(r"(?<![*\w])\*(?=[^\W\d_])([^*\n]+?)(?<=[^\W_])\*(?![*\w])")
 
 
+#: A web link, written ``<https://...>`` in the source (DCP Beta, #223, Basti
+#: 2026-12-11: "give the users a hint or a link where to download new
+#: versions"). Only this explicit form becomes a link, so a body that merely
+#: mentions an address stays exactly as it was. The address is shown as it is
+#: written, so the reader sees where it goes before clicking.
+_LINK_RE = re.compile(r"<(https://[A-Za-z0-9._~:/?#@!$'()*+,;=%-]+)>")
+_ESCAPED_LINK_RE = re.compile(r"&lt;(https://[A-Za-z0-9._~:/?#@!$'()*+,;=%-]+)&gt;")
+
+
+def links(text: str) -> "list[str]":
+    """The web links marked in *text*, in order (for tests)."""
+    return _LINK_RE.findall(text or "")
+
+
 def has_markup(text: str) -> bool:
-    """True when *text* carries at least one bold or emphasised run."""
+    """True when *text* carries at least one bold or emphasised run, or a
+    marked web link."""
+    if text and "<https://" in text and _LINK_RE.search(text):
+        return True
     return bool(text) and "*" in text and (
         _BOLD_RE.search(text) is not None or _EMPH_RE.search(text) is not None)
 
@@ -51,6 +68,8 @@ def has_markup(text: str) -> bool:
 def strip_markup(text: str) -> str:
     """*text* with its bold marks removed, for anything that is not a help
     window (a log line, a PDF, a plain label)."""
+    if text and "<https://" in text:
+        text = _LINK_RE.sub(r"\1", text)
     if not text or "*" not in text:
         return text
     return _EMPH_RE.sub(r"\1", _BOLD_RE.sub(r"\1", text))
@@ -93,7 +112,10 @@ def escape_bold(text: str) -> str:
         out.append("<b>" + _escape_emph(m.group(1)) + "</b>")
         pos = m.end()
     out.append(_escape_emph(text[pos:]))
-    return "".join(out)
+    joined = "".join(out)
+    if "&lt;https://" in joined:
+        joined = _ESCAPED_LINK_RE.sub(r'<a href="\1">\1</a>', joined)
+    return joined
 
 
 def to_html(text: str, *, already_html: bool = False) -> str:

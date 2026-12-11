@@ -63,6 +63,20 @@ class ChartResult:
     #: An i1iSis chart on a sheet its model cannot take: the division it was
     #: made with (`workflow.isis.pieces.token_of`), recorded with the chart.
     isis_pieces: str = ""
+    #: The frame for camera photos (a Beta): how many of the chart's patches
+    #: are frame patches (measured edge patches; 0 without), and what the
+    #: build has to say about the frame, translated, for the log.
+    edge_frame_patches: int = 0
+    edge_frame_notes: tuple = ()
+    #: …and, with measured edge patches, the person's own patches inside
+    edge_frame_own: int = 0
+    #: …and the patches of the centre cross (0 without one)
+    centre_cross_patches: int = 0
+
+
+def _finds_patches_by_edges_of(instrument: str) -> bool:
+    from .instruments import finds_patches_by_edges
+    return finds_patches_by_edges(instrument)
 
 
 def build_ti2_from_ti1(
@@ -511,6 +525,13 @@ def build_chart(
     #: instruments only; never a randomised chart, a calibration chart, an
     #: i1iO, i1iSis or FD-9 chart.
     avoid_dark_light_neighbours: bool = False,
+    #: THE FRAME FOR CAMERA PHOTOS (a Beta, #223, `edge_frame`): "off" (every
+    #: chart before it), "measured" or "greys" (edge patches in fixed
+    #: places). Refused with words while the Beta is off.
+    edge_frame: str = "off",
+    #: THE CENTRE CROSS (the same Beta, independent of the frame): white and
+    #: black patches in fixed places through the middle of every page.
+    centre_cross: bool = False,
     #: FD-9 only (4.3.25): the run, for the Notes box of the FD-9 clip
     #: border, and that border's On/Off (None:
     #: `workflow.fd9.furniture.FD9_CLIP_BORDER_DEFAULT`).
@@ -688,6 +709,21 @@ def build_chart(
             mark_landscape(_result.ti2_path)
             return _result
     from workflow.fd9.support import fd9_enabled
+    # THE FRAME FOR CAMERA PHOTOS (a Beta, #223): a value only that Beta's
+    # panel writes; with the Beta off a chart that has one is refused in
+    # words, never drawn without its frame.
+    from . import edge_frame as _ef
+    _frame = _ef.clean(edge_frame)
+    _cross = centre_cross is True
+    if _frame != _ef.OFF or _cross:
+        from workflow.camera_frame.support import (EdgeFrameBetaOff,
+                                                   camera_frame_enabled)
+        if not camera_frame_enabled():
+            from core.i18n import tr as _tr
+            from workflow import measurement_messages as _mm
+            raise EdgeFrameBetaOff(_tr(
+                _mm._EDGE_FRAME_BETA_OFF if _frame != _ef.OFF
+                else _mm._CENTRE_CROSS_BETA_OFF))
     # THE PAGE-OUTPUT BETA (#215). Its two values reach this function only
     # from a recipe the Beta wrote; with the Beta off they are refused with
     # words that name it, never drawn silently (the i1iO's rule).
@@ -996,6 +1032,9 @@ def build_chart(
                          compression=compression, sheet_project=project,
                          sheet_run=fd9_run, clip_border=fd9_clip_border,
                          sheet_description=rundescription,
+                         **({"edge_frame": _frame} if _frame != _ef.OFF
+                            else {}),
+                         **({"centre_cross": True} if _cross else {}),
                          clip_content=(clip_content_mode
                                        if clip_content_mode not in (None, "", "off", "example")
                                        else "notes"),
@@ -1167,6 +1206,41 @@ def build_chart(
         # it is measured from the same page the pixels make
         # (`page_output.support`, THE PIXEL RULE).
         w_mm, h_mm = _po.page_mm(page_size, dpi)
+    # MEASURED EDGE PATCHES (the camera-frame Beta): the frame's patches are
+    # added to the chart (never to the .ti1), as many as the layout that
+    # holds them and the person's own patches has frame places
+    # (`edge_frame.fit`). Everything below then lays out an ordinary patch
+    # set; only the order (`_slots`) puts the frame in its places.
+    _frame_colours_n = len(target.patches)
+    # THE CENTRE CROSS (the same Beta) takes fixed places the same way, on
+    # its own or inside the measured frame: `_frame_cells` holds both.
+    _frame_cells = None
+    _fixed_ring = _ef.is_measured(_frame)
+    _greys = _frame == _ef.GREYS
+    if _fixed_ring or _cross:
+        def _frame_layout(n: int):
+            return geometry.compute(_geom_for(n), w_mm, h_mm, n)
+        try:
+            _frame_layout_now, _frame_n, _frame_fill = _ef.fit(
+                _frame_colours_n, _frame_layout, _fixed_ring, _cross)
+        except geometry.LayoutError:
+            _frame_layout_now = None    # the layout below says why
+        if _frame_layout_now is not None and _ef.too_small(
+                _frame_layout_now, _fixed_ring, _cross):
+            # the first page cannot hold a frame (or a cross) and patches of
+            # the person's own: said, never a chart without what was asked
+            _exc = geometry.LayoutError(_ef.too_small_message(
+                _frame_layout_now, _fixed_ring, _cross))
+            _exc.plain = str(_exc)
+            raise _exc
+        if _frame_layout_now is not None:
+            _frame_cells = _ef.frame_cells(_frame_layout_now, _fixed_ring,
+                                           _cross, _greys)
+            from dataclasses import replace as _replace_t
+            target = _replace_t(target, patches=list(target.patches)
+                                + _ef.frame_patches(target, _frame_cells)
+                                + [target.media_patch()] * _frame_fill)
+            printed = target
     geom = _geom_for(len(target.patches))
     # A text distance as large as the paper, or ruler marks that would meet
     # (4.3.57, limits round 2: no cap but the page): said before the layout,
@@ -1281,7 +1355,9 @@ def build_chart(
     # anything else keeps its rows. The .ti1 is rewritten on disk as well, so
     # the patch set, the .ti2 and the sheet all say the same thing.
     ramps_arranged = 0
-    if ramps_per_strip:
+    # a measured frame holds its own places: the ramps keep targen's order
+    # over the places inside it (the (i) of the option says so)
+    if ramps_per_strip and _frame_cells is None:
         from . import calibration_ramps as _cr
         _ramps = _cr.ramps_in_ti1(ti1_path)
         if _ramps is not None and _ramps.is_targen_order:
@@ -1377,9 +1453,33 @@ def build_chart(
     # is then written exactly as before.
     _slots = None
     _ti2_geom = geom
+    if _frame_cells is not None:
+        # the frame as laid out now (the same layout `fit` settled on)
+        _frame_cells = _ef.frame_cells(layout, _fixed_ring, _cross, _greys)
+        if len(_frame_cells) != _frame_n:
+            raise RuntimeError("the frame for camera photos does not match "
+                               "the layout")
+        _slots = _ef.measured_slots(_frame_colours_n, _frame_cells,
+                                    layout.total_patches, seed, randomize)
+        from dataclasses import replace as _replace_g
+        _ring_cells, _cross_cells = _ef.split_cells(_frame_cells)
+        _ti2_geom = _replace_g(geom, extra_keywords=tuple(
+            geom.extra_keywords)
+            + (((_ef.KEYWORD, str(len(_ring_cells))),) if _fixed_ring
+               else ())
+            + (((_ef.CROSS_KEYWORD, str(len(_cross_cells))),) if _cross
+               else ()))
     if _i1io:
-        _slots = _i1io_chart.sheet_slots(target, layout, geom, w_mm, h_mm,
-                                         seed, randomize, _i1io_marked)
+        # with measured edge patches the corners are frame patches: the
+        # first is black, the other three are black or white depending on
+        # whether the page's strips and steps are odd or even; with a centre
+        # cross alone they are shuffled patches. Either way `page_brackets`
+        # below puts brackets on a page whose corner patches cannot be aimed
+        # at (a white corner is one), as for any shuffled chart
+        if _slots is None:
+            _slots = _i1io_chart.sheet_slots(target, layout, geom, w_mm,
+                                             h_mm, seed, randomize,
+                                             _i1io_marked)
         # Which pages carry the corner brackets: all of them, or without
         # marks only a page whose corner patches cannot be aimed at
         # (`page_brackets`).
@@ -1414,7 +1514,7 @@ def build_chart(
         # what the person aims at, recorded (`chart.aim_recorded`), and on
         # every page the names of the three patches when they are patches
         from dataclasses import replace as _replace
-        _ti2_geom = _replace(geom, extra_keywords=tuple(geom.extra_keywords) + (
+        _ti2_geom = _replace(geom, extra_keywords=tuple(_ti2_geom.extra_keywords) + (
             *(((_i1io_pc.KEYWORD, _i1io_plan.token),)
               if _i1io_plan is not None else ()),
             (_i1io_chart.AIM_KEYWORD, _i1io_chart.aim_of(
@@ -1428,7 +1528,7 @@ def build_chart(
                      (strip_pattern, patch_pattern, label_rule))),)))
     if _isis:
         from dataclasses import replace as _replace
-        _ti2_geom = _replace(geom, extra_keywords=tuple(geom.extra_keywords) + (
+        _ti2_geom = _replace(geom, extra_keywords=tuple(_ti2_geom.extra_keywords) + (
             (_isis_chart.MODEL_KEYWORD, _isis_sheet.opts.model),
             *(((_isis_pc.KEYWORD, _isis_pc.token_of(_isis_plan, _isis_model)),)
               if _isis_plan is not None else ())))
@@ -1446,12 +1546,24 @@ def build_chart(
         _b_head = _b_chart.head_of(barbieri_head)
         _b_labs = _b_chart.patch_labs(target)
         _b_check_now = bool(_b_check and not ramps_per_strip)
+        # a measured frame moves the check places one in; a centre cross
+        # keeps its places (a check place on it is left out)
+        _b_frame_kw = {}
+        if _frame_cells is not None and _fixed_ring:
+            _b_frame_kw["inset"] = 1
+        if _frame_cells is not None and _cross:
+            _b_frame_kw["avoid"] = frozenset(sl for sl, _c in _cross_cells)
         if _b_check_now:
+            # with measured edge patches the check patches move one place
+            # in, off the frame, and are chosen from the person's own
+            # patches only (`barbieri.chart.check_cells`)
             _slots = _b_chart.check_order(
-                permutation.location_permutation(layout.total_patches, seed,
-                                                 randomize),
-                _b_labs, len(target.patches), _b_grids)
-        _ti2_geom = _replace(geom, extra_keywords=tuple(geom.extra_keywords)
+                (_slots if _slots is not None else
+                 permutation.location_permutation(layout.total_patches, seed,
+                                                  randomize)),
+                _b_labs, _frame_colours_n, _b_grids,
+                **_b_frame_kw)
+        _ti2_geom = _replace(geom, extra_keywords=tuple(_ti2_geom.extra_keywords)
                              + ((_b_chart.HEAD_KEYWORD, _b_head.key),))
         _b_kw = dict(_geom_kw(len(target.patches)),
                      strip_pattern=strip_pattern,
@@ -1677,6 +1789,22 @@ def build_chart(
             _isis_sheet.grid.P)
         if _isis_more:
             _isis_warnings.append(_isis_more)
+    # THE FRAME FOR CAMERA PHOTOS (a Beta): what the chart records of it
+    _frame_record = None
+    _frame_notes: list = []
+    if _frame_cells is not None and _fixed_ring:
+        _frame_record = _ef.measured_record(
+            _ring_cells, layout, (strip_pattern, patch_pattern, label_rule),
+            _frame)
+        _frame_notes.extend(_ef.share_messages(layout, _frame_colours_n))
+    _cross_record = None
+    if _frame_cells is not None:
+        _frame_notes.extend(_ef.page_without_frame_messages(
+            layout, _fixed_ring, _cross))
+        if _cross:
+            _cross_record = _ef.cross_record(
+                _cross_cells, layout,
+                (strip_pattern, patch_pattern, label_rule))
     # The file's resolution in pixels per inch, only when asked for (the
     # page-output Beta): every other chart is written exactly as before.
     _res_kw = ({"res_unit": "in"} if (tiff_res_unit or "cm") == "in" else {})
@@ -1731,6 +1859,12 @@ def build_chart(
         "label_band_bottom_px": render.label_band_bottom_px,
         "patch_ink_top_px": render.patch_ink_top_px,
         "strips": rects, "patches": patch_rects,
+        # the frame for camera photos (a Beta), only on a chart with one
+        **({_ef.RECORD_KEY: _frame_record} if _frame_record is not None
+           else {}),
+        # the centre cross (the same Beta), only on a chart with one
+        **({_ef.CROSS_RECORD_KEY: _cross_record}
+           if _cross_record is not None else {}),
     }, indent=2), encoding="utf-8")
 
     if _i1io:
@@ -1826,8 +1960,9 @@ def build_chart(
             artefact(stem, ".barbieri.json"), geom=geom, layout=layout,
             w=w_mm, h=h_mm, grids=_b_grids, head=_b_head,
             patterns=_b_patterns,
-            checks_by_page=_b_chart.check_records(_b_grids, _b_slots, target,
-                                                  _b_labs, _b_patterns),
+            checks_by_page=_b_chart.check_records(
+                _b_grids, _b_slots, target, _b_labs, _b_patterns,
+                **_b_frame_kw),
             check_on=_b_check_now, marks_on=_b_marks, mark_plans=_b_plans,
             designed=len(target.patches), ti2_path=ti2_path, paper=paper,
             dpi=dpi, size_key=str(barbieri_size or ""))
@@ -1881,6 +2016,12 @@ def build_chart(
                      else ""),
         isis_pieces=(_isis_pc.token_of(_isis_plan, _isis_model)
                      if _isis and _isis_plan is not None else ""),
+        edge_frame_patches=(len(_ring_cells) if _frame_cells is not None
+                            else 0),
+        centre_cross_patches=(len(_cross_cells) if _frame_cells is not None
+                              else 0),
+        edge_frame_notes=tuple(_frame_notes),
+        edge_frame_own=(_frame_colours_n if _frame_cells is not None else 0),
     )
 
 

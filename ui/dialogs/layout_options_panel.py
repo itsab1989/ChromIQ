@@ -33,6 +33,7 @@ from ui.widgets import (
     set_ink,
 )
 from ui.warning_sign import ask, inform
+from ui.dialogs.camera_frame_help import centre_cross_help, edge_frame_help
 from workflow import text_edge_fit as _TEF
 from workflow.hex_support import hex_two_heights_note
 from workflow.layout_engine.presets import LayoutRecipe
@@ -2727,6 +2728,60 @@ class LayoutOptionsPanel(QWidget):
         _basic_v.addWidget(rg)
         self._on_randomize_toggled(True)
 
+        # ---- Camera and scanner targets (a Beta, #223) ----
+        # THE FRAME FOR CAMERA PHOTOS: built only while its Beta is on, and
+        # only in the panel the person works in (Create Chart > Manual), so
+        # with it off this panel is the previous release's widget for widget.
+        # One row: label, combobox, (i). Everything it means is behind the
+        # (i), never under the row (Basti's rule).
+        self.edge_frame_combo = None
+        self._edge_frame_loaded = "off"
+        self.centre_cross_cb = None
+        self._centre_cross_loaded = False
+        #: the group itself: Create Chart puts it in its own column, outside
+        #: this panel, so it is there with the layout engine box unticked too
+        self.camera_group = None
+        from workflow.camera_frame.support import camera_frame_enabled
+        if with_selectors and units_choice and camera_frame_enabled():
+            from workflow.layout_engine import edge_frame as _ef_mod
+            cg = QGroupBox(tr("Camera and scanner targets"), self)
+            cg.setObjectName("camera_targets_group")
+            cgg = QGridLayout(cg)
+            self.edge_frame_combo = ElidingComboBox(self)
+            self.edge_frame_combo.setObjectName("edge_frame_combo")
+            for k, lbl in ((_ef_mod.OFF, tr("Off")),
+                           (_ef_mod.MEASURED,
+                            tr("Measured edge patches, white and black")),
+                           (_ef_mod.GREYS,
+                            tr("Measured edge patches with greys"))):
+                self.edge_frame_combo.addItem(lbl, k)
+            self.edge_frame_combo.currentIndexChanged.connect(self._emit)
+            self._edge_frame_tip = TooltipButton(
+                tr("Frame for camera photos"), edge_frame_help(), self,
+                min_width=640)
+            add_row(cgg, 0, tr("Frame for camera photos:"),
+                    self.edge_frame_combo, tip=self._edge_frame_tip)
+            # THE CENTRE CROSS (Basti, 2026-12-11: "add the center cross as
+            # additional option in the beta independent of the other"): its
+            # own row right below the frame, a checkbox and its (i), and no
+            # text under it. It works with every frame value, Off included.
+            self.centre_cross_cb = WrappingCheckBox(
+                tr("Centre cross of white and black patches"), self)
+            self.centre_cross_cb.setObjectName("centre_cross_cb")
+            self.centre_cross_cb.setChecked(False)
+            self.centre_cross_cb.toggled.connect(self._emit)
+            cgg.addWidget(self.centre_cross_cb, 1, 1)
+            self._centre_cross_tip = TooltipButton(
+                tr("Centre cross of white and black patches"),
+                centre_cross_help(), self, min_width=640)
+            cgg.addWidget(self._centre_cross_tip, 1, 2)
+            _basic_v.addWidget(cg)
+            self.camera_group = cg
+            self._edge_frame_timer = QTimer(self)
+            self._edge_frame_timer.setSingleShot(True)
+            self._edge_frame_timer.setInterval(150)
+            self._edge_frame_timer.timeout.connect(self._sync_edge_frame_room)
+
         # ---- Strip & row label text ----
         # THESE WERE A HIDDEN CARRIER AND ARE NOW REAL CONTROLS. They moved to
         # Preferences → Chart Layout in #93 and the group was built but never
@@ -4576,7 +4631,12 @@ class LayoutOptionsPanel(QWidget):
     _FD9_LIVE_GROUPS = ("Output", "Printer calibration", "Randomisation",
                         # 4.3.25 (F12): the FD-9 has a clip border of its own,
                         # in the trailing band, with the content chosen here.
-                        "Clip-border content")
+                        "Clip-border content",
+                        # the frame for camera photos and the centre cross (a
+                        # Beta, #223): Basti, "the frame should work for all
+                        # instruments", so the FD-9 builds them too
+                        # (`workflow.fd9.chart._build_framed`)
+                        "Camera and scanner targets")
     #: The FD-9 renderer's highest resolution (`workflow.fd9.chart`).
     _FD9_MAX_DPI = 600
 
@@ -4683,7 +4743,10 @@ class LayoutOptionsPanel(QWidget):
 
     #: What an i1iO chart honours besides the groups of `_FD9_LIVE_GROUPS`'s
     #: kind: output, calibration and randomisation, found at any depth.
-    _I1IO_LIVE_GROUPS = ("Output", "Printer calibration", "Randomisation")
+    _I1IO_LIVE_GROUPS = ("Output", "Printer calibration", "Randomisation",
+                         # the frame for camera photos and the centre cross
+                         # (a Beta, #223): built for every instrument
+                         "Camera and scanner targets")
 
     def _i1io_live_controls(self) -> tuple:
         """Controls outside the live groups that an i1iO chart reads: the
@@ -9060,6 +9123,79 @@ class LayoutOptionsPanel(QWidget):
             w.setToolTip(tip)
         self._sync_seed_enabled()
 
+    def _sync_edge_frame_room(self) -> None:
+        """THE FRAME FOR CAMERA PHOTOS (a Beta): grey "Measured edge patches"
+        where a page cannot hold a frame and one patch of the person's own
+        inside it, with the reason as its tooltip; everything else stays
+        open. The chosen value is never changed here (Generate says why it
+        cannot be built, in the same words)."""
+        combo = getattr(self, "edge_frame_combo", None)
+        if combo is None:
+            return
+        from workflow.layout_engine import edge_frame as _ef
+        why = ""
+        why_cross = ""
+        try:
+            r = self.get_recipe()
+            ring_now = _ef.is_measured(r.edge_frame)
+            cross_now = getattr(r, "centre_cross", False) is True
+            if r.instrument == "FD9":
+                from workflow.fd9.chart import grid_shape
+                from workflow import measurement_messages as _mm
+                kw = r.build_kwargs()
+                cols, rows = grid_shape(
+                    r.paper, float(r.patch_w_mm or 8.0),
+                    float(r.patch_h_mm or r.patch_w_mm or 8.0),
+                    # the gap as the Auto count reads it
+                    # (`chart_creator._fd9_frame_per_sheet`)
+                    kw.get("fd9_gap", kw.get("inter_patch", 1.0)) or 1.0,
+                    int(r.dpi or 300), strip_gap_mm=kw.get("strip_gap"))
+                if not _ef._page_holds(cols, rows, True, False):
+                    why = tr(_mm._EDGE_FRAME_TOO_SMALL).format(
+                        strips=cols, steps=rows)
+                elif cross_now and not _ef._page_holds(cols, rows, True, True):
+                    # a frame fits, but not round the ticked cross
+                    why = tr(_mm._CENTRE_CROSS_TOO_SMALL).format(
+                        strips=cols, steps=rows)
+                if not _ef._page_holds(cols, rows, ring_now, True):
+                    why_cross = (why if ring_now and why else
+                                 tr(_mm._CENTRE_CROSS_TOO_SMALL).format(
+                                     strips=cols, steps=rows))
+            else:
+                from workflow.layout_engine import geometry, instruments, papers
+                kw = r.build_kwargs()
+                geom = instruments.geom_from_build_kwargs(kw)
+                w_mm, h_mm = papers.piece_mm_of(kw)
+                per = geometry.patches_per_sheet(geom, w_mm, h_mm)
+                if per:
+                    lay = geometry.compute(geom, w_mm, h_mm, per)
+                    if _ef.too_small(lay):
+                        why = _ef.too_small_message(lay)
+                    elif cross_now and _ef.too_small(lay, True, True):
+                        # a frame fits, but not round the ticked cross
+                        why = _ef.too_small_message(lay, True, True)
+                    if _ef.too_small(lay, ring_now, True):
+                        why_cross = _ef.too_small_message(lay, ring_now, True)
+        except Exception:   # noqa: BLE001 - an unknown room leaves it open
+            why = why_cross = ""
+        # THE CENTRE CROSS: greyed (never unticked) where the page cannot
+        # hold it beside patches of the person's own, the reason as its
+        # tooltip; Generate refuses a ticked one there in the same words
+        cb = getattr(self, "centre_cross_cb", None)
+        if cb is not None:
+            cb.setEnabled(not why_cross or cb.isChecked())
+            cb.setToolTip(why_cross)
+        model = combo.model()
+        # both measured values (with and without greys) take the same places
+        for key in (_ef.MEASURED, _ef.GREYS):
+            i = combo.findData(key)
+            item = (model.item(i) if hasattr(model, "item") and i >= 0
+                    else None)
+            if item is not None:
+                item.setEnabled(not why)
+                item.setToolTip(why)
+        combo.setToolTip(why)
+
     def _sync_seed_enabled(self) -> None:
         if getattr(self, "_order_locked", False):
             for w in (self.fixed_seed_cb, self.new_seed_btn, self.seed_spin):
@@ -10023,6 +10159,10 @@ class LayoutOptionsPanel(QWidget):
         t0 = time.perf_counter()
         # one patch still inside the margins? (4.3.57: no cap but the page)
         self._schedule_margin_room_check()
+        # room for a frame of measured edge patches? (the camera-frame Beta)
+        _eft = getattr(self, "_edge_frame_timer", None)
+        if _eft is not None:
+            _eft.start()
         self._update_text_preview()
         t1 = time.perf_counter()
         self._refresh_clip_preview()
@@ -10643,6 +10783,20 @@ class LayoutOptionsPanel(QWidget):
         self.randomize_cb.setChecked(r.randomize)
         self.avoid_dark_light_cb.setChecked(
             bool(getattr(r, "avoid_dark_light_neighbours", False)))
+        # The frame for camera photos (a Beta): shown in its box while the
+        # Beta is on, kept as loaded while it is off.
+        from workflow.layout_engine.edge_frame import clean as _ef_clean
+        self._edge_frame_loaded = _ef_clean(getattr(r, "edge_frame", "off"))
+        self._centre_cross_loaded = getattr(r, "centre_cross", False) is True
+        _ccb = getattr(self, "centre_cross_cb", None)
+        if _ccb is not None:
+            from PyQt6.QtCore import QSignalBlocker as _QSB
+            with _QSB(_ccb):
+                _ccb.setChecked(self._centre_cross_loaded)
+        _efc = getattr(self, "edge_frame_combo", None)
+        if _efc is not None:
+            _i = _efc.findData(self._edge_frame_loaded)
+            _efc.setCurrentIndex(_i if _i >= 0 else 0)
         # THE TICK COMES FROM THE RECORDED TICK, AND THE NUMBER FROM THE NUMBER.
         #
         # Knut, 2026-09-10, on loading a chart as it was made: the stored seed
@@ -10929,6 +11083,15 @@ class LayoutOptionsPanel(QWidget):
         r.clip_image_offset_y_mm = self.clip_image_offy.value()
         r.randomize = self.randomize_cb.isChecked()
         r.avoid_dark_light_neighbours = self.avoid_dark_light_cb.isChecked()
+        # The frame for camera photos (a Beta): the box's answer while it is
+        # shown, else what the recipe was loaded with, kept untouched for the
+        # day the Beta is on again ("off" for every recipe without one).
+        _efc = getattr(self, "edge_frame_combo", None)
+        r.edge_frame = (str(_efc.currentData() or "off") if _efc is not None
+                        else getattr(self, "_edge_frame_loaded", "off"))
+        _ccb = getattr(self, "centre_cross_cb", None)
+        r.centre_cross = (_ccb.isChecked() if _ccb is not None
+                          else getattr(self, "_centre_cross_loaded", False))
         r.seed = (int(self.seed_spin.value())
                   if r.randomize and self.fixed_seed_cb.isChecked() else None)
         # The tick itself, recorded whatever the seed came out as (Knut,

@@ -49,3 +49,9 @@ libusb-package==1.0.30.1 ; sys_platform != "win32" or platform_machine != "ARM64
 #   importlib_resources — Apache 2.0; libusb-package needs it; pinned to the
 #                    version THIRD-PARTY-NOTICES.md names.
 importlib_resources==7.1.0 ; sys_platform != "win32" or platform_machine != "ARM64"
+#   rawpy — MIT; carries LibRaw (LGPL 2.1 or CDDL) as a separate shared
+#                    library, which the DCP camera profiles Beta loads through
+#                    LibRaw's C interface (workflow/libraw_capi.py); rawpy's own
+#                    module is not used. The universal macOS build pins 0.25.1,
+#                    the newest with an Intel wheel (build-release.yml).
+rawpy>=0.25.1

@@ -6448,6 +6448,12 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             # R7: and nothing re-ordered either, for the same reason: the
             # grid IS the printed sheet.
             self._engine_recipe.avoid_dark_light_neighbours = False
+            # …and no second frame for camera photos (a Beta): a frame the
+            # chart has is in the grid already, as the patches it is made of,
+            # in their places, and stays there while nothing is shuffled
+            self._engine_recipe.edge_frame = "off"
+            # …nor a second centre cross (the same Beta), for that reason
+            self._engine_recipe.centre_cross = False
             self._engine_panel.set_recipe(self._engine_recipe)
         self._refresh_engine_panel_visible()
         self._pending_readout_instrument = self._instrument_of_chart(path, spec)

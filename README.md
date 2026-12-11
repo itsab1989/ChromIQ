@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.101-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.102-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -602,6 +602,20 @@ resolution into the chart image in pixels per inch. Step-by-step instructions
 with pictures, for 35 mm and 9.25 x 7.75 inch film recorder frames:
 [Charts for a film recorder](docs/film_recorder_pages.md).
 
+### Frames for camera photos (beta)
+With **Preferences → Beta → Frame for camera photos (beta)** switched on
+(restart ChromIQ after), Create Chart (Manual, with the ChromIQ layout engine)
+has a group **Camera and scanner targets** with two choices. **Frame for
+camera photos**: Off, or a frame of measured edge patches in fixed
+places round every page, white and black in turn, or white, black and a middle
+grey in turn, as commercial camera targets have.
+**Centre cross of white and black patches**: a cross of measured patches
+through the middle of every page, with or without a frame. Both work with
+every instrument ChromIQ lays charts out for. When the scanner and camera tool
+reads a photo of such a chart, its log says how evenly the sheet was lit,
+whether the middle got the same light as the edge, and how well the photo was
+exposed. The (i) beside each choice explains it (#223).
+
 ### Charts for the Barbieri Spectro 100xy (beta)
 With **Preferences → Beta → Barbieri Spectro 100xy (beta)** switched on,
 "Barbieri Spectro 100xy" is an instrument in Create Chart: a plain grid with
@@ -766,6 +780,7 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.102: two Betas for camera targets, both off by default: a frame of measured white, black and grey patches (and a centre cross) for camera photos, with a light check in Tools > Build profile with scanner or camera, and DCP camera profiles made from the raw photo itself. Also fixes from the #221 scanner window audit, and a new run opens on your saved defaults.
 > - New in 4.3.101: in Tools > Build profile with scanner or camera, a printer measurement of a run's own chart now goes to that run, so its profile can be built in the Build Profile tab (asked first if the run already has one), and Verify a profile shows its whole verdict.
 > - New in 4.3.100: the help of Tools > Verify a profile now says to print the check chart like a profiling chart, with no profile applied, and its field names and tips are translated.
 > - New in 4.3.99: refinement with a pre-conditioning profile starts from the run you checked,

@@ -117,6 +117,10 @@ _NEAR_ENGLISH_OK = (
     "Measurements (*.ti3 *.mxf *.txt *.cxf);;TI3 (*.ti3);;",
     "Patch sets (*.ti1 *.txt *.pxf);;TI1 (*.ti1);;",
     "Scans and photographs (*.tif *.tiff *.jpg *.jpeg *.png);;",
+    # The DCP Beta's scan filter (2026-12-11, #223): the same, with the 27
+    # raw-photo patterns written out; only "raw photos" and "All files" are
+    # words, and German, French and Dutch say "Scans" and "raw" too.
+    "Scans, photographs and raw photos (*.tif *.tiff *.jpg *.jpeg *.png",
     # The layout engine summary (4.3.19): a fixed tag, placeholders filled
     # with translated phrases and the panel's own "Seed:" label, and
     # punctuation. Japanese and Chinese change only the brackets and commas.

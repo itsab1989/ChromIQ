@@ -15,6 +15,23 @@ from core.blas_threads import pin_blas_threads  # noqa: E402
 
 pin_blas_threads()
 
+# CHROMIQ_LIBRAW_CHECK=<library>: the DCP Beta's check of a LibRaw the user
+# picked, run in its own process so a library that crashes cannot take the app
+# with it (workflow/libraw_capi.py). Prints one line and exits. Unset, nothing.
+# BEFORE logging is set up: the check is not a ChromIQ session, and must not
+# write a "session started" line into the log of the app that asked for it.
+if os.environ.get("CHROMIQ_LIBRAW_CHECK"):
+    from workflow.libraw_capi import run_check_if_asked  # noqa: E402
+    run_check_if_asked()
+
+# CHROMIQ_RAW_READ=<job file>: the DCP Beta's reading of a raw photo, in a
+# process of its own so that the window never waits and no LibRaw can take
+# the app down (workflow/raw_read_job.py). Writes its answer and exits.
+if os.environ.get("CHROMIQ_RAW_READ"):
+    from workflow.raw_read_job import run_job_if_asked  # noqa: E402
+    run_job_if_asked()
+
+
 # Configure logging FIRST, before any heavy third-party imports (PyQt6, numpy,
 # etc.).  If a frozen bundle ships with a broken dylib graph, the import below
 # will crash before any application code runs — and without an early file
@@ -37,7 +54,6 @@ ignore_engine_overrides_when_frozen()
 # under Rosetta included); prints one line and exits. Unset, nothing happens.
 from core.selftest import run_if_asked  # noqa: E402
 run_if_asked()
-
 
 def _log_excepthook(exc_type, exc, tb):
     log.critical(
@@ -326,6 +342,9 @@ def main() -> int:
     # …and custom page sizes in inches or pixels (Preferences > Beta).
     from workflow.page_output.support import latch_from as _latch_page
     _latch_page(settings)
+    # …and the frame for camera photos (Preferences > Beta, #223).
+    from workflow.camera_frame.support import latch_from as _latch_frame
+    _latch_frame(settings)
 
     # A1 (4.3.50): the session header, after the latches so it says what this
     # session runs. ArgyllCMS's version and the helper's build follow from a

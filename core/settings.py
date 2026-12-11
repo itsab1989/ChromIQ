@@ -322,6 +322,17 @@ DEFAULTS: dict[str, Any] = {
     #: above a Sample area of ~64 % the sampling box escapes the hexagon and
     #: reads its neighbours. Until both are solved this stays opt-in.
     "scanner_hex_charts":        False,
+    #: Beta (Settings -> Beta, 2026-12-11, #223): the scanner / camera window
+    #: can also write a DCP camera profile (workflow/dcp_profile.py). Off = the
+    #: window offers no DCP rows and writes no .dcp, exactly as before.
+    "dcp_profiles_beta":         False,
+    #: Same Beta (Preferences > Paths > "Raw photos", shown only while it is
+    #: on): a LibRaw the user chose instead of the one that comes with ChromIQ
+    #: ("" = that one), where Adobe DNG Converter is ("" = found by itself),
+    #: and which of the two reads a raw photo first (workflow/raw_photo.py).
+    "raw_libraw_path":           "",
+    "dng_converter_path":        "",
+    "raw_reader_route":          "builtin",
     #: Beta (Settings -> Beta): the X-Rite i1Pro 2's indicator lights while the
     #: ChromIQ chart-reading engine measures (2026-11-13): white while the
     #: instrument waits for the user, off while it calibrates or measures.
@@ -522,6 +533,11 @@ DEFAULTS: dict[str, Any] = {
     #: by a memory budget, and the TIFF's resolution in pixels per inch. Off =
     #: exactly 4.3.42. Restart to apply (`workflow.page_output.support`).
     "page_output_beta":          False,
+    #: Beta (Settings -> Beta, #223): the frame for camera photos in Create
+    #: Chart > Manual (measured edge patches, and a centre cross) and the
+    #: light check of the scanner and camera tool. Off = exactly the previous
+    #: release. Restart to apply (`workflow.camera_frame.support`).
+    "camera_frame_beta":         False,
     #: The page-output Beta's "Units" in Create Chart > Manual: "mm", "in" or
     #: "px" (pixels: the custom page size only). A personal preference, not
     #: part of a target, a preset or a chart; lengths are stored in mm

@@ -314,6 +314,26 @@ gets a saved default of its OWN, beside the hand instruments' (`measure_patch_by
   "Not now" is remembered and it is not offered again.
 * Beta off: none of this is read or written.
 
+### 1.10 ⏳ Awaiting confirmation: the frame for camera photos (2026-12-11, #223)
+
+**Confirmed by:** *nobody yet.*
+
+Preferences ▸ Beta ▸ "Frame for camera photos (beta)" (`camera_frame_beta`,
+off by default, restart to apply) is global: it says whether Create Chart ▸
+Manual offers the choice. The choice itself, "Frame for camera photos" (Off,
+Measured edge patches, white and black, Measured edge patches with greys), is
+part of the target's layout recipe like every layout option: `edge_frame`
+(`measured`, `greys`), written only when it is not Off, so every recipe without a frame is stored exactly as
+before. "Centre cross of white and black patches" (added the same day) is
+stored the same way: `centre_cross`, written only when ticked. It is kept by Save as Defaults, in presets, in the target's stored
+Create Chart state and in the chart's own `.channels.json`. With the Beta
+off the panel shows nothing, a stored frame is kept untouched, and Generate
+refuses to draw a chart that has one, or a centre cross
+(M-EDGE-FRAME-PARTS), rather than draw it without them. The patch set editor
+never adds a second frame or cross: a chart loaded there has them in its grid
+already
+(`tests/test_camera_frame_beta.py`).
+
 ## 2. When settings are loaded
 
 Knut asked for this to be pinned down and checked:

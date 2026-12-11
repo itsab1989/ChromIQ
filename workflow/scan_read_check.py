@@ -574,3 +574,274 @@ def inspect_read(ti3: Path,
         clipped_low=float((dev.min(axis=1) <= CLIP_LOW).sum()) / m,
         highlight=highlight_level_by_device(dev, getattr(scan, "chart_rgb", None)),
         support=fit_support(t.xyz))
+
+
+# ---- the light across the sheet, from the frame (a Beta, #223) -----------------
+
+#: PROPOSED LIMITS, NOT FACTS. The requester (#223, Rouli16, comment
+#: 7627240734) cites them as X-Rite's rule for photographing a ColorChecker
+#: SG; no source for that was found. In 8-bit values of the photo:
+#: every white frame patch within 3 of the whites' average is even light;
+#: the whites ideally about 235, fine from 180 to 242, above 242 they risk
+#: clipping, below 180 the photo is underexposed.
+EVEN_WITHIN = 3.0
+WHITE_IDEAL = 235.0
+WHITE_LOW = 180.0
+WHITE_HIGH = 242.0
+#: PROPOSED, from the same comment, unverified: the white frame patches are
+#: neutral when their red, green and blue (averaged over the whites) are
+#: within 3 of each other (a white-balance check).
+BALANCE_WITHIN = 3.0
+#: PROPOSED, from the same comment, unverified: the middle-grey patches of
+#: a frame with greys should read about 128, give or take 20 (an exposure
+#: or tone-curve check). The printed grey is RGB 50 % of the patch set; how
+#: it photographs depends on the printer, so this is a guide, not a law.
+#: 128 assumes a gamma-encoded (sRGB-like) photo, as a TIFF from a raw
+#: converter's standard curve is; a LINEAR conversion reads a mid grey at
+#: about 45 to 50, so the advice never asks for a linear one.
+GREY_TARGET = 128.0
+GREY_WITHIN = 20.0
+#: A RAW PHOTO CHROMIQ READ ITSELF (the DCP camera profiles Beta) is LINEAR,
+#: in the camera's own colours and NOT white balanced: its whites lean green
+#: and a middle grey reads about 45. The limits above are for a gamma-encoded,
+#: white-balanced photo, so for such a photo only the evenness is judged, as a
+#: share of the whites' average: within 3 % of it. 3 levels at the ideal
+#: white of 235 in an sRGB-encoded photo are 2.9 % of the light, so this is
+#: the same limit, measured on linear values (4.3.102 integration).
+LINEAR_EVEN_WITHIN_PCT = 3.0
+
+
+@dataclass(frozen=True)
+class FrameEvenness:
+    """The frame's whites and blacks on one page of a photo or scan, in
+    8-bit values (0 to 255) of what the scan read."""
+
+    whites: int
+    white_low: float
+    white_high: float
+    white_mean: float
+    worst_off: float            # the largest distance of a white from the mean
+    brighter_side: str          # "left", "right", "top" or "bottom"
+    blacks: int
+    black_low: "float | None"
+    black_high: "float | None"
+    even: bool
+    exposure: str               # "fine", "bright", "dark"
+    #: which patches the light was judged from: "frame" (the measured edge
+    #: patches) or "cross" (the centre cross alone)
+    source: str = "frame"
+    #: with both a frame and a centre cross: the white patches' averages of
+    #: the cross (the middle) and of the frame (the edge); else None
+    centre_mean: "float | None" = None
+    edge_mean: "float | None" = None
+    #: the judged whites' red, green and blue, each averaged over them
+    #: (8-bit), for the white-balance check; None when not known
+    white_rgb: "tuple[float, float, float] | None" = None
+    #: the frame's middle-grey patches (a frame with greys): how many were
+    #: read and their average level (8-bit); 0 and None without greys
+    greys: int = 0
+    grey_mean: "float | None" = None
+    #: the photo was a raw photo read linear (DCP Beta): evenness was judged
+    #: in percent of the whites' average, and exposure, white balance and
+    #: middle grey were not judged at all
+    linear: bool = False
+
+
+def frame_evenness(frame_patches, positions, device,
+                   cross_patches=(), linear: bool = False
+                   ) -> "FrameEvenness | None":
+    """How even the light was, and how the whites were exposed, from the
+    measured edge patches of one page, and with a centre cross how the
+    middle of the sheet compares with its edge.
+
+    *frame_patches*: the page's entries of the chart's ``edge_frame`` record
+    (``{"loc", "colour"}``). *cross_patches*: the same from its
+    ``centre_cross`` record. *positions*: ``{loc: (x, y)}``, the patch
+    centres on the sheet. *device*: ``{loc: (R, G, B)}``, 0-100, what the
+    scan read. The frame's whites are judged when at least four were read;
+    otherwise the cross's (a chart with the cross alone). None when neither
+    has four.
+
+    *linear*: the photo is a raw photo read linear and not white balanced
+    (see :data:`LINEAR_EVEN_WITHIN_PCT`): the spread and the sides are
+    judged in percent of the whites' average, and ``exposure`` is
+    ``"linear"`` (not judged)."""
+    frame_patches = list(frame_patches or ())
+    cross_patches = list(cross_patches or ())
+
+    def level(rgb) -> float:
+        r, g, b = (max(0.0, min(100.0, float(v))) * 2.55 for v in rgb)
+        return (r + g + b) / 3.0
+
+    def whites_of(patches):
+        return [(positions[p["loc"]], level(device[p["loc"]]))
+                for p in patches if p.get("colour") == "white"
+                and p.get("loc") in positions and p.get("loc") in device]
+
+    def blacks_of(patches):
+        return [level(device[p["loc"]]) for p in patches
+                if p.get("colour") == "black" and p.get("loc") in device]
+
+    def rgb_of(patches, colour):
+        return [tuple(max(0.0, min(100.0, float(v))) * 2.55
+                      for v in device[p["loc"]][:3])
+                for p in patches if p.get("colour") == colour
+                and p.get("loc") in positions and p.get("loc") in device]
+
+    source = "frame"
+    whites = whites_of(frame_patches)
+    blacks = blacks_of(frame_patches)
+    cross_whites = whites_of(cross_patches)
+    centre_mean = edge_mean = None
+    if len(whites) >= 4 and cross_whites:
+        centre_mean = (sum(v for _xy, v in cross_whites)
+                       / len(cross_whites))
+        edge_mean = sum(v for _xy, v in whites) / len(whites)
+    white_patches = frame_patches
+    if len(whites) < 4:
+        source = "cross"
+        whites = cross_whites
+        blacks = blacks_of(cross_patches)
+        white_patches = cross_patches
+    if len(whites) < 4:
+        return None
+    _rgbs = [c for c in rgb_of(white_patches, "white") if len(c) == 3]
+    white_rgb = (tuple(sum(c[i] for c in _rgbs) / len(_rgbs)
+                       for i in range(3)) if _rgbs else None)
+    _greys = [sum(c) / len(c) for c in rgb_of(frame_patches, "grey") if c]
+    grey_mean = sum(_greys) / len(_greys) if _greys else None
+    vals = [v for _xy, v in whites]
+    mean = sum(vals) / len(vals)
+    # what is judged: the 8-bit values, or for a linear photo the same
+    # values in percent of their average (a relative spread)
+    judged = whites
+    if linear:
+        judged = [(xy, 100.0 * v / mean if mean > 0 else 0.0)
+                  for xy, v in whites]
+    jvals = [v for _xy, v in judged]
+    jmean = sum(jvals) / len(jvals)
+    worst = max(abs(v - jmean) for v in jvals)
+    xs = [xy[0] for xy, _v in whites]
+    ys = [xy[1] for xy, _v in whites]
+    cx, cy = (min(xs) + max(xs)) / 2.0, (min(ys) + max(ys)) / 2.0
+
+    def side_mean(sel):
+        got = [v for xy, v in judged if sel(xy)]
+        return sum(got) / len(got) if got else None
+
+    sides = {"left": side_mean(lambda xy: xy[0] < cx),
+             "right": side_mean(lambda xy: xy[0] > cx),
+             "top": side_mean(lambda xy: xy[1] < cy),
+             "bottom": side_mean(lambda xy: xy[1] > cy)}
+    opposite = {"left": "right", "right": "left", "top": "bottom",
+                "bottom": "top"}
+    # the brighter side, only when one side really is brighter than its
+    # opposite (by half the evenness limit, in 8-bit values); otherwise
+    # none is named
+    best, gap = "", EVEN_WITHIN / 2.0
+    for side, m in sides.items():
+        o = sides[opposite[side]]
+        if m is None or o is None:
+            continue
+        if m - o > gap:
+            best, gap = side, m - o
+    exposure = ("linear" if linear
+                else "bright" if max(vals) > WHITE_HIGH
+                else "dark" if mean < WHITE_LOW else "fine")
+    limit = LINEAR_EVEN_WITHIN_PCT if linear else EVEN_WITHIN
+    return FrameEvenness(
+        len(whites), min(vals), max(vals), mean, worst, best, len(blacks),
+        min(blacks) if blacks else None, max(blacks) if blacks else None,
+        worst <= limit, exposure, source, centre_mean, edge_mean,
+        white_rgb, len(_greys), grey_mean, linear)
+
+
+def white_cast(rgb) -> str:
+    """The colour the whites lean towards ("" when their red, green and
+    blue are within :data:`BALANCE_WITHIN` of each other): the channel
+    furthest from the three's average names it, towards that colour when it
+    is above, towards its opposite (cyan, magenta, yellow) when below."""
+    if rgb is None or max(rgb) - min(rgb) <= BALANCE_WITHIN:
+        return ""
+    avg = sum(rgb) / 3.0
+    i = max(range(3), key=lambda k: abs(rgb[k] - avg))
+    return (("red", "green", "blue") if rgb[i] > avg
+            else ("cyan", "magenta", "yellow"))[i]
+
+
+def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
+    """The log lines of :func:`frame_evenness` (M-SCAN-LIGHT-PARTS)."""
+    from core.i18n import tr
+    from workflow import measurement_messages as _mm
+    from workflow.layout_engine.edge_frame import side_name
+    side = (side_name(result.brighter_side).lower()
+            if result.brighter_side else "")
+    r = lambda v: str(int(round(v)))                       # noqa: E731
+    out = [tr(_mm._SCAN_LIGHT_WHITES if result.source == "frame"
+              else _mm._SCAN_LIGHT_CROSS_WHITES).format(
+        page=page, n=result.whites, low=r(result.white_low),
+        high=r(result.white_high), mean=r(result.white_mean))]
+    if result.blacks >= 2 and result.black_low is not None:
+        out.append(tr(_mm._SCAN_LIGHT_BLACKS).format(
+            n=result.blacks, low=r(result.black_low),
+            high=r(result.black_high)))
+    if result.linear:
+        # A RAW PHOTO READ LINEAR: evenness only, in percent (4.3.102)
+        out.append(tr(_mm._SCAN_LIGHT_LINEAR))
+        out.append(tr(_mm._SCAN_LIGHT_EVEN_LINEAR) if result.even
+                   else tr(_mm._SCAN_LIGHT_UNEVEN_LINEAR).format(side=side)
+                   if side else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS_LINEAR))
+    else:
+        out.append(tr(_mm._SCAN_LIGHT_EVEN) if result.even
+                   else tr(_mm._SCAN_LIGHT_UNEVEN).format(side=side) if side
+                   else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS))
+    if result.linear:
+        pass                    # exposure, white balance, grey: not judged
+    elif result.exposure == "bright":
+        out.append(tr(_mm._SCAN_LIGHT_BRIGHT).format(
+            high=r(result.white_high)))
+    elif result.exposure == "dark":
+        out.append(tr(_mm._SCAN_LIGHT_DARK).format(mean=r(result.white_mean)))
+    else:
+        out.append(tr(_mm._SCAN_LIGHT_EXPOSED).format(
+            mean=r(result.white_mean)))
+    if result.white_rgb is not None and not result.linear:
+        # THE WHITE BALANCE (proposed limit, BALANCE_WITHIN)
+        kw = {"red": r(result.white_rgb[0]), "green": r(result.white_rgb[1]),
+              "blue": r(result.white_rgb[2])}
+        cast = white_cast(result.white_rgb)
+        names = {"red": tr("red"), "green": tr("green"), "blue": tr("blue"),
+                 "cyan": tr("cyan"), "magenta": tr("magenta"),
+                 "yellow": tr("yellow")}
+        out.append(tr(_mm._SCAN_LIGHT_NEUTRAL).format(**kw) if not cast
+                   else tr(_mm._SCAN_LIGHT_CAST).format(
+                       colour=names[cast], **kw))
+    if result.greys >= 2 and result.grey_mean is not None \
+            and not result.linear:
+        # THE MIDDLE GREY (proposed limit, GREY_TARGET +- GREY_WITHIN)
+        kw = {"mean": r(result.grey_mean)}
+        out.append(tr(_mm._SCAN_LIGHT_GREY_FINE).format(**kw)
+                   if abs(result.grey_mean - GREY_TARGET) <= GREY_WITHIN
+                   else tr(_mm._SCAN_LIGHT_GREY_OFF).format(**kw))
+    if result.centre_mean is not None and result.edge_mean is not None:
+        # THE MIDDLE AGAINST THE EDGE (the centre cross): the same proposed
+        # limit as the frame's own spread, 3 in 8-bit values
+        diff = result.centre_mean - result.edge_mean
+        kw = {"centre": r(result.centre_mean), "edge": r(result.edge_mean)}
+        if result.linear:
+            # in percent of the edge's light (a linear raw photo)
+            diff = (100.0 * diff / result.edge_mean
+                    if result.edge_mean > 0 else 0.0)
+        same = (abs(diff) <= (LINEAR_EVEN_WITHIN_PCT if result.linear
+                              else EVEN_WITHIN))
+        out.append(tr(_mm._SCAN_LIGHT_CENTRE_SAME_LINEAR
+                      if result.linear else
+                      _mm._SCAN_LIGHT_CENTRE_SAME).format(**kw)
+                   if same else
+                   tr(_mm._SCAN_LIGHT_CENTRE_BRIGHTER).format(**kw)
+                   if diff > 0 else
+                   tr(_mm._SCAN_LIGHT_CENTRE_DARKER).format(**kw))
+    elif result.source == "frame":
+        # a frame alone sees only the edge of the sheet
+        out.append(tr(_mm._SCAN_LIGHT_GLARE))
+    return out

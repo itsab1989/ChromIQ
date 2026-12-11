@@ -8154,6 +8154,171 @@ SCAN_PRINTER_RUN_MESSAGES = (
 )
 
 
+# --- PROPOSED: DCP camera profiles, a Beta (2026-12-11, #223) ---------------
+#: The scanner window, with Preferences > Beta > "DCP camera profiles" on and
+#: Profile format "ICC profile and DCP camera profile", writes a .dcp beside the
+#: .icc it built (workflow/dcp_profile.py). All five are log lines, written after
+#: the ICC profile's own lines; the ICC is built as always in every case.
+M_SCAN_DCP_SAVED = _m(
+    "M-SCAN-DCP-SAVED",
+    "DCP camera profile saved: {path}",
+    "Camera model name: “{camera}”. Light on the target: {light}. On the "
+    "patches of this chart that are not clipped, its colours are on average "
+    "{mean} ΔE*ab (1976) from the measured ones, and at most {max}. How to "
+    "install it is explained in the ⓘ next to “Profile format”.",
+    approved=False)
+
+M_SCAN_DCP_NO_CAMERA = _m(
+    "M-SCAN-DCP-NO-CAMERA",
+    "No DCP camera profile was written",
+    "The “Camera model name” box is empty, and a DCP needs it: Lightroom and "
+    "Camera Raw offer a DCP only for raw photos from the camera it names. Type "
+    "the name and build again. The ICC profile was built as usual.",
+    approved=False)
+
+M_SCAN_DCP_NOT_LINEAR = _m(
+    "M-SCAN-DCP-NOT-LINEAR",
+    "No DCP camera profile was written",
+    "The grey patches in this photo do not get brighter in step with their "
+    "measured brightness, so the photo is not linear: it has a tone curve or a "
+    "gamma. A DCP has to be made from the camera's raw photo, which ChromIQ "
+    "reads itself, or from a linear 16-bit TIFF in the camera's own colours "
+    "with no white balance applied. The ⓘ next to “Profile format” says more. "
+    "The ICC profile was built as usual.",
+    approved=False)
+
+M_SCAN_DCP_TOO_FEW_PATCHES = _m(
+    "M-SCAN-DCP-TOO-FEW-PATCHES",
+    "No DCP camera profile was written",
+    "Fewer than nine patches of this chart can be used: the others are clipped "
+    "(too bright for the photo) or have no colour value at all (black). Check "
+    "the exposure of the photo and the placement of the grid, and build again. "
+    "The ICC profile was built as usual.",
+    approved=False)
+
+M_SCAN_DCP_FAILED = _m(
+    "M-SCAN-DCP-FAILED",
+    "No DCP camera profile was written",
+    "ChromIQ could not make a DCP from this read. The reason given was: "
+    "{reason}. The ICC profile was built as usual.",
+    approved=False)
+
+M_SCAN_RAW_READ = _m(
+    "M-SCAN-RAW-READ",
+    "Raw photo read: {file}",
+    "ChromIQ read it itself with {reader}: linear, in the camera's own "
+    "colours and with no white balance. What it read is kept as {tiff} "
+    "while this window is open, never in your photo's folder, and shown "
+    "in the preview. It looks dark and green, and that is "
+    "right. {camera}",
+    approved=False)
+
+M_SCAN_RAW_UNSUPPORTED = _m(
+    "M-SCAN-RAW-UNSUPPORTED",
+    "ChromIQ cannot read this raw photo yet",
+    "LibRaw {version}, the raw library ChromIQ uses, does not know the "
+    "format of {file}. Usually the camera is newer than this LibRaw. You "
+    "can read it without waiting for a new ChromIQ, in one of two "
+    "ways:\n\n• Install Adobe's free DNG Converter (macOS and Windows) from "
+    "<https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html>. "
+    "ChromIQ finds it by itself and uses it in the background for the "
+    "photos its LibRaw cannot read. Then pick the photo again.\n• Or get a "
+    "newer LibRaw (<https://www.libraw.org/download>; development "
+    "versions: <https://github.com/LibRaw/LibRaw>) and choose it in "
+    "Preferences > Paths > “RAW library (LibRaw)”. Its ⓘ says which file "
+    "to take for your computer.\n\nOn Linux, where Adobe makes no DNG "
+    "Converter, the newer LibRaw is the way. If the file is not a raw "
+    "photo at all, pick the raw file straight from the camera instead.",
+    approved=False)
+
+M_SCAN_RAW_CONVERTER_FAILED = _m(
+    "M-SCAN-RAW-CONVERTER-FAILED",
+    "ChromIQ cannot read this raw photo",
+    "Neither LibRaw {version} nor Adobe DNG Converter could read {file}. "
+    "If the camera is very new, Adobe DNG Converter may need an update: "
+    "get the newest one from "
+    "<https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html>. "
+    "A newer LibRaw can help too (<https://www.libraw.org/download>; "
+    "development versions: <https://github.com/LibRaw/LibRaw>), chosen in "
+    "Preferences > Paths > “RAW library (LibRaw)”. If the photo is from a "
+    "camera these programs know, the file may be damaged: try another "
+    "photo of the chart.",
+    approved=False)
+
+M_SCAN_RAW_UNREADABLE = _m(
+    "M-SCAN-RAW-UNREADABLE",
+    "This raw photo could not be read",
+    "LibRaw {version} recognised {file} as a raw photo but could not read "
+    "its picture: the file may be damaged or incomplete, for example "
+    "copied while the card was still being written. Copy it from the "
+    "camera's card again, or take another photo of the chart. Installing "
+    "Adobe's free DNG Converter "
+    "(<https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html>) "
+    "gives ChromIQ a second way to read it.",
+    approved=False)
+
+M_SCAN_RAW_NO_READER = _m(
+    "M-SCAN-RAW-NO-READER",
+    "ChromIQ's raw reader does not load",
+    "The LibRaw library that comes with ChromIQ could not be loaded on "
+    "this computer, so ChromIQ cannot read raw photos here. Please tell "
+    "us on GitHub and attach ChromIQ's log. Until it is fixed, a LibRaw "
+    "you install yourself can be chosen in Preferences > Paths > “RAW "
+    "library (LibRaw)” (<https://www.libraw.org/download>), or you can "
+    "use a linear 16-bit TIFF: see the ⓘ next to “Profile format”.",
+    approved=False)
+
+M_SCAN_RAW_LIBRARY_SKIPPED = _m(
+    "M-SCAN-RAW-LIBRARY-SKIPPED",
+    "The LibRaw chosen in Preferences was not used",
+    "ChromIQ did not use the LibRaw chosen in Preferences, {path}. The "
+    "technical reason: {problem}. ChromIQ turned to the LibRaw that "
+    "comes with it instead. Check the file in Preferences > Paths > "
+    "“RAW library (LibRaw)”; its ⓘ says which file to take.",
+    approved=False)
+
+M_SCAN_DCP_LIGHTS_CLOSE = _m(
+    "M-SCAN-DCP-LIGHTS-CLOSE",
+    "Two lights of this DCP are close together",
+    "{first} and {second} differ by only about {mired} mired, so Lightroom "
+    "and Camera Raw blend between two almost identical lights, and one of "
+    "the two photos adds little. The DCP was written and works. For more "
+    "benefit from more than one light, use lights further apart, for "
+    "example tungsten (standard light A) and daylight D65.",
+    approved=False)
+
+M_SCAN_RAW_FAILED = _m(
+    "M-SCAN-RAW-FAILED",
+    "ChromIQ could not read this raw photo",
+    "Something went wrong while ChromIQ read {file}, and nothing was "
+    "loaded. The technical reason: {problem}. If it says that a folder "
+    "could not be written, copy the photo into a folder of your own "
+    "(for example your Pictures folder) and pick it there. Otherwise "
+    "please tell us on GitHub and attach ChromIQ's log.",
+    approved=False)
+
+#: Round 3, 2026-12-11 (#223): a raw photo is read in a separate process,
+#: so a LibRaw or Adobe DNG Converter that crashes or hangs ends only that
+#: process. Said in the log, once per route that went down; the next route is
+#: then tried, and its own message follows.
+M_SCAN_RAW_READER_CRASHED = _m(
+    "M-SCAN-RAW-READER-CRASHED",
+    "A raw reader stopped working",
+    "While reading {file}, {reader} stopped working. The technical reason: "
+    "{problem}. ChromIQ itself was not affected, because it reads raw photos "
+    "in a separate process. It went on with the next way of reading the "
+    "photo, if there was one; the lines below say how that went.",
+    approved=False)
+
+SCAN_DCP_MESSAGES = (
+    M_SCAN_DCP_SAVED, M_SCAN_DCP_LIGHTS_CLOSE, M_SCAN_DCP_NO_CAMERA, M_SCAN_DCP_NOT_LINEAR,
+    M_SCAN_DCP_TOO_FEW_PATCHES, M_SCAN_DCP_FAILED,
+    M_SCAN_RAW_READ, M_SCAN_RAW_UNSUPPORTED, M_SCAN_RAW_CONVERTER_FAILED,
+    M_SCAN_RAW_UNREADABLE, M_SCAN_RAW_NO_READER, M_SCAN_RAW_LIBRARY_SKIPPED,
+    M_SCAN_RAW_FAILED, M_SCAN_RAW_READER_CRASHED,
+)
+
+
 # --- PROPOSED: the scanner white-point default moved, and said so ----------
 #: 2026-09-05, Basti. The white-point handling a scanner/camera profile is
 #: built with moved from "Map chart white to white" to "Scale white to a
@@ -10904,6 +11069,221 @@ M_PAGE_OUTPUT_PARTS = _m(
                _PAGE_PIXELS_SIZE, _PAGE_PIXELS_OVER, _PAGE_SIZE_OUT_OF_RANGE,
                _PAGE_SIZE_NEVER_FITS, _PAGE_BETA_OFF_NOTE_KEPT,
                _PAGE_BETA_OFF_NOTE_REFUSED, _PAGE_BETA_OFF_REDRAW)),
+    approved=False)
+# --- PROPOSED: the frame for camera photos (a Beta, #223) -------------------
+#: Basti, 2026-12-11: "i would like to have the frame thing built as a beta
+#: option with the usual workflow". The build's notes and its refusal
+#: (`workflow.layout_engine.edge_frame`, `chart.build_chart`), the Create
+#: Chart log lines (`chart_creator`) and the panel's reason for a page too
+#: small for a frame (`layout_options_panel`).
+_EDGE_FRAME_BETA_OFF = (
+    "This chart has a frame for camera photos, made with the beta option "
+    "\u201cFrame for camera photos\u201d, which is switched off now. Nothing "
+    "was drawn: without the option the chart would come out without its "
+    "frame, and so different from the chart you printed. Switch the option "
+    "on in Preferences, on the Beta tab, and restart ChromIQ. If you want "
+    "the chart without a frame, choose Off as its frame after that and "
+    "generate it again.")
+_EDGE_FRAME_ENGINE_ON = (
+    "The frame for camera photos and the centre cross are laid out by the "
+    "ChromIQ layout engine, so \u201cUse the ChromIQ layout engine instead "
+    "of printtarg\u201d was switched on for this chart. Your printtarg "
+    "settings were carried over, as when you tick it yourself.")
+_EDGE_FRAME_ENGINE_OFF = (
+    "\u201cUse the ChromIQ layout engine instead of printtarg\u201d was "
+    "switched off. printtarg cannot lay out a frame for camera photos or a "
+    "centre cross, so both were set to Off.")
+_EDGE_FRAME_PRINTTARG_ONLY = (
+    "Charts for this instrument are laid out by printtarg only. The frame "
+    "for camera photos and the centre cross are drawn by the ChromIQ layout "
+    "engine, which does not lay out charts for this instrument.")
+_EDGE_FRAME_SHARE = (
+    "On page {page}, the frame for camera photos takes {frame} of the "
+    "{total} patches ({share} %). That is a lot: commercial camera targets "
+    "spend about a third of their patches on their frame.")
+_EDGE_FRAME_LOG_MEASURED = (
+    "Frame for camera photos: {frame} edge patches, white and black in turn, "
+    "in fixed places round each page that has room for one, measured with "
+    "the rest, and {colours} patches of your own inside.")
+_EDGE_FRAME_LOG_GREYS = (
+    "Frame for camera photos: {frame} edge patches, white, black and a "
+    "middle grey in turn, in fixed places round each page that has room for "
+    "one, measured with the rest, and {colours} patches of your own inside.")
+_EDGE_FRAME_TOO_SMALL = (
+    "The patches on this page lie in {strips} by {steps} places (strips by "
+    "patches in a strip). A frame of measured edge patches needs at least 3 "
+    "by 3, so that patches of your own fit inside it. Choose a larger page "
+    "or smaller patches, or set the frame to Off.")
+_EDGE_FRAME_PAGE_WITHOUT = (
+    "The patches on page {page} lie in {strips} by {steps} places (strips by "
+    "patches in a strip), too few for a frame with patches of your own "
+    "inside it, so that page has no frame.")
+#: THE CENTRE CROSS (the same Beta; Basti, 2026-12-11: "add the center
+#: cross as additional option in the beta independent of the other").
+_CENTRE_CROSS_BETA_OFF = (
+    "This chart has a centre cross of white and black patches, made with "
+    "the beta option \u201cFrame for camera photos\u201d, which is switched "
+    "off now. Nothing was drawn: without the option the chart would come "
+    "out without its cross, and so different from the chart you printed. "
+    "Switch the option on in Preferences, on the Beta tab, and restart "
+    "ChromIQ. If you want the chart without a cross, untick the centre "
+    "cross after that and generate it again.")
+_CENTRE_CROSS_LOG = (
+    "Centre cross: {cross} patches, white and black, in fixed places "
+    "through the middle of each page that has room for one (one strip and "
+    "one row), measured with the rest.")
+_CENTRE_CROSS_TOO_SMALL = (
+    "The patches on this page lie in {strips} by {steps} places (strips by "
+    "patches in a strip). A centre cross needs at least 3 by 3, or 5 by 5 "
+    "with measured edge patches round it, so that patches of your own fit "
+    "beside it. Choose a larger page or smaller patches, or leave the cross "
+    "off.")
+_CENTRE_CROSS_PAGE_WITHOUT = (
+    "The patches on page {page} lie in {strips} by {steps} places (strips by "
+    "patches in a strip), too few for a centre cross with patches of your "
+    "own beside it, so that page has no cross.")
+M_EDGE_FRAME_PARTS = _m(
+    "M-EDGE-FRAME-PARTS",
+    "Frame for camera photos (beta): the parts of the notes",
+    "\n".join((_EDGE_FRAME_BETA_OFF, _EDGE_FRAME_ENGINE_ON,
+               _EDGE_FRAME_ENGINE_OFF, _EDGE_FRAME_PRINTTARG_ONLY,
+               _EDGE_FRAME_SHARE, _EDGE_FRAME_LOG_MEASURED,
+               _EDGE_FRAME_LOG_GREYS, _EDGE_FRAME_TOO_SMALL,
+               _EDGE_FRAME_PAGE_WITHOUT, _CENTRE_CROSS_BETA_OFF,
+               _CENTRE_CROSS_LOG, _CENTRE_CROSS_TOO_SMALL,
+               _CENTRE_CROSS_PAGE_WITHOUT)),
+    approved=False)
+
+# --- PROPOSED: the light across the sheet, from the frame (a Beta, #223) ----
+#: Tools > Build profile with scanner or camera, after a page of a chart with
+#: measured edge patches is read (`workflow.scan_read_check.frame_evenness`).
+#: The limits (within 3 of the average; whites 180 to 242, about 235 ideal,
+#: in 8-bit values) are PROPOSALS: the requester cites them as X-Rite's rule
+#: for the ColorChecker SG, and no source for that was found.
+_SCAN_LIGHT_WHITES = (
+    "Light across the sheet (page {page}), from the {n} white patches of "
+    "the frame: on a scale of 0 to 255 they read from {low} to {high}, "
+    "{mean} on average.")
+_SCAN_LIGHT_CROSS_WHITES = (
+    "Light across the sheet (page {page}), from the {n} white patches of "
+    "the centre cross: on a scale of 0 to 255 they read from {low} to "
+    "{high}, {mean} on average.")
+_SCAN_LIGHT_BLACKS = (
+    "The {n} black patches read from {low} to {high}.")
+_SCAN_LIGHT_EVEN = (
+    "The light was even across the sheet: every white patch is within 3 of "
+    "their average.")
+_SCAN_LIGHT_UNEVEN = (
+    "The light was uneven across the sheet: some white patches are more "
+    "than 3 away from their average, and the {side} side was "
+    "brighter. Colours on the brighter side come out lighter than they are, "
+    "and the profile learns that. Move the light or the sheet, or add a "
+    "second light, and photograph the sheet again.")
+_SCAN_LIGHT_UNEVEN_SPOTS = (
+    "The light was uneven across the sheet: some white patches are more "
+    "than 3 away from their average, though no one side was brighter than "
+    "the other (brighter or darker spots, or corners). Colours there come "
+    "out lighter or darker than they are, and the profile learns that. Move "
+    "the light or the sheet, or add a second light, and photograph the "
+    "sheet again.")
+_SCAN_LIGHT_EXPOSED = (
+    "The exposure looks right: the white patches average {mean}, between "
+    "180 and 242 (about 235 is ideal).")
+_SCAN_LIGHT_BRIGHT = (
+    "The photo may be too bright: white patches read up to {high}, above "
+    "242, where the lightest colours begin to lose their detail. Expose a "
+    "little less and photograph the sheet again.")
+_SCAN_LIGHT_DARK = (
+    "The photo is too dark: the white patches average {mean}, below 180. "
+    "Expose a little more and photograph the sheet again.")
+_SCAN_LIGHT_GLARE = (
+    "This check sees only the edge of the sheet: a bright spot or a "
+    "reflection in the middle does not show in it.")
+_SCAN_LIGHT_CENTRE_SAME = (
+    "The middle and the edge of the sheet got the same light: the white "
+    "patches of the centre cross ({centre} on average) and of the frame "
+    "({edge}) are within 3 of each other.")
+_SCAN_LIGHT_CENTRE_BRIGHTER = (
+    "The middle of the sheet got more light than its edge: the white "
+    "patches of the centre cross read {centre} on average, those of the "
+    "frame {edge}. A lens or a light that falls off toward the edges does "
+    "this. Move the light further away or use a softer one, close the lens "
+    "aperture a little, and photograph the sheet again.")
+_SCAN_LIGHT_CENTRE_DARKER = (
+    "The middle of the sheet got less light than its edge: the white "
+    "patches of the centre cross read {centre} on average, those of the "
+    "frame {edge}. A shadow over the middle, or lights aimed at the edges, "
+    "does this. Move the lights or the sheet, and photograph the sheet "
+    "again.")
+#: The white balance and the middle grey (#223, the requester's comment
+#: 7627240734: whites' R, G and B within 3 of each other; a middle grey
+#: about 128, give or take 20). Proposed limits, not verified.
+_SCAN_LIGHT_NEUTRAL = (
+    "The white patches are neutral: their red, green and blue average "
+    "{red}, {green} and {blue}, within 3 of each other.")
+_SCAN_LIGHT_CAST = (
+    "The white patches lean towards {colour}: their red, green and blue "
+    "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
+    "set a custom white balance on the camera, from a neutral grey or white "
+    "card in the same light, and photograph the sheet again (from a raw "
+    "file, take the white balance from the card in the raw converter). For "
+    "a scan: switch off the colour correction of the scanner software and "
+    "scan the sheet again.")
+_SCAN_LIGHT_GREY_FINE = (
+    "The middle grey patches read {mean} on average, close to the middle "
+    "of the scale (128, give or take 20).")
+_SCAN_LIGHT_GREY_OFF = (
+    "The middle grey patches read {mean} on average, more than 20 away "
+    "from the middle of the scale (128). The exposure or the tone curve of "
+    "the photo is off: check the exposure, and convert the photo with the "
+    "converter's neutral, standard tone curve, without a picture style or "
+    "extra contrast, then try again.")
+#: A raw photo ChromIQ read itself (the DCP camera profiles Beta) is linear,
+#: in the camera's own colours and not white balanced: only the evenness is
+#: judged, in percent of the whites' average (4.3.102, where the two Betas
+#: meet; `scan_read_check.LINEAR_EVEN_WITHIN_PCT`).
+_SCAN_LIGHT_LINEAR = (
+    "This is a raw photo that ChromIQ read itself: its values are linear, in "
+    "the camera's own colours and not white balanced, so its whites lean "
+    "green and a middle grey reads far below 128. Only how even the light "
+    "was is judged here, as a share of the whites' average. The exposure, "
+    "the white balance and the middle grey are not judged, because their "
+    "limits are meant for a converted photo.")
+_SCAN_LIGHT_EVEN_LINEAR = (
+    "The light was even across the sheet: every white patch is within 3 % "
+    "of their average.")
+_SCAN_LIGHT_UNEVEN_LINEAR = (
+    "The light was uneven across the sheet: some white patches are more "
+    "than 3 % away from their average, and the {side} side was "
+    "brighter. Colours on the brighter side come out lighter than they are, "
+    "and the profile learns that. Move the light or the sheet, or add a "
+    "second light, and photograph the sheet again.")
+_SCAN_LIGHT_UNEVEN_SPOTS_LINEAR = (
+    "The light was uneven across the sheet: some white patches are more "
+    "than 3 % away from their average, though no one side was brighter than "
+    "the other (brighter or darker spots, or corners). Colours there come "
+    "out lighter or darker than they are, and the profile learns that. Move "
+    "the light or the sheet, or add a second light, and photograph the "
+    "sheet again.")
+_SCAN_LIGHT_CENTRE_SAME_LINEAR = (
+    "The middle and the edge of the sheet got the same light: the white "
+    "patches of the centre cross ({centre} on average) and of the frame "
+    "({edge}) are within 3 % of each other.")
+M_SCAN_LIGHT_PARTS = _m(
+    "M-SCAN-LIGHT-PARTS",
+    "Light across the sheet, from the frame for camera photos (beta): the "
+    "parts of the result",
+    "\n".join((_SCAN_LIGHT_WHITES, _SCAN_LIGHT_CROSS_WHITES,
+               _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
+               _SCAN_LIGHT_UNEVEN, _SCAN_LIGHT_UNEVEN_SPOTS,
+               _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_BRIGHT,
+               _SCAN_LIGHT_DARK, _SCAN_LIGHT_GLARE, _SCAN_LIGHT_CENTRE_SAME,
+               _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER,
+               _SCAN_LIGHT_NEUTRAL, _SCAN_LIGHT_CAST,
+               _SCAN_LIGHT_GREY_FINE, _SCAN_LIGHT_GREY_OFF,
+               _SCAN_LIGHT_LINEAR, _SCAN_LIGHT_EVEN_LINEAR,
+               _SCAN_LIGHT_UNEVEN_LINEAR, _SCAN_LIGHT_UNEVEN_SPOTS_LINEAR,
+               _SCAN_LIGHT_CENTRE_SAME_LINEAR)),
     approved=False)
 M_I1IO_SHEET_CHECK_PARTS = _m(
     "M-I1IO-SHEET-CHECK-PARTS",
@@ -17587,6 +17967,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_EDGE_TEXT_PARTS, M_I1IO_FURNITURE_PARTS,
     M_I1IO_SHEET_CHECK_PARTS,
     M_PAGE_OUTPUT_PARTS,
+    M_EDGE_FRAME_PARTS, M_SCAN_LIGHT_PARTS,
     M_FD9_SUPPORT_OFF, M_FD9_NO_ADDRESS, M_FD9_INSERT_SHEET, M_FD9_NEXT_PAGE,
     M_FD9_NO_CONNECTION, M_FD9_WRONG_FIRMWARE, M_FD9_MARKS_NOT_FOUND,
     M_FD9_SHEET_STILL_INSIDE, M_FD9_RESUME_REFUSED, M_FD9_FAILED,
@@ -17617,6 +17998,7 @@ CATALOGUE = {m.id: m for m in (
     M_SCAN_CONVERTED, M_SCAN_FIT_TOO_FAR,
     M_SCAN_PROFILE_ARCHIVED,
     *SCAN_PRINTER_RUN_MESSAGES,
+    *SCAN_DCP_MESSAGES,
     M_SCAN_WP_DEFAULT,
     M_CHART_SLOW_NO_PROFILE,
     M_HELP_COLOUR_VIEW_SEAMS, M_HELP_COLOUR_VIEW_LEGEND,

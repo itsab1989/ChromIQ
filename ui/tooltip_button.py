@@ -414,6 +414,13 @@ class _InfoDialog(QDialog):
         text.setTextFormat(Qt.TextFormat.RichText if _rich
                            else Qt.TextFormat.PlainText)
         text.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        # A marked web link (``<https://...>``, core/help_markup) opens in the
+        # browser through Qt's usual link handling; a body without one is
+        # untouched.
+        if _rich and "<a href=\"https://" in body:
+            text.setOpenExternalLinks(True)
+            text.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse
+                                         | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
 
         # WIDEN THE WINDOW TO THE TEXT IT ALREADY HAS.
         #

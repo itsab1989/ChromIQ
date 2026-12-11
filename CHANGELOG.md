@@ -1,5 +1,30 @@
 # Changelog
 
+## v4.3.102
+
+**Scanner window fixes from the #221 audit, two new Betas for camera targets (a frame for camera photos, DCP camera profiles), and a new run opens on your saved defaults.**
+
+### Fixed
+
+- **Create Chart: a run with nothing stored opens on your saved defaults.** A new or empty run showed the saved instrument and paper beside the factory patch count, optimisation and randomisation. Every row now takes what Save as Defaults stored (or the factory value when nothing was saved).
+- **Tools ▸ Build profile with scanner or camera: fixes from the audit of issue #221.** "A profile for my printer, measured with this scanner" gets a default name of its own ("… scanner measuring"). A rebuild keeps the previous combined measurement with its profile. Picking a chart builds the window's working .cht and .cie in the run's cache folder and never writes over the run's own files. The chart field is filled from the run in the target bar, and file dialogs start in the run (scans in the last scan folder of that run). A stopped or failed build puts the previous measurement back. Tools ▸ Create scanner or camera target says it is not needed for a ChromIQ chart. The longer explanations moved behind (i) buttons. Thanks to jiatao99 and soul-traveller (issue #221).
+
+### New
+
+- **Preferences ▸ Beta ▸ "Frame for camera photos" (off by default).** Create Chart ▸ Manual can put measured white and black patches (or white, black and middle grey) in fixed places round every page, and, on its own switch, a centre cross of white and black patches. Both are laid out by the ChromIQ layout engine, so its box is ticked while one is chosen. Tools ▸ Build profile with scanner or camera then says in its log how evenly the photo or scan was lit, whether the whites are well exposed (about 235, fine from 180 to 242), whether they are neutral (red, green and blue within 3) and whether the middle grey reads about 128. These limits are proposals from the request and are not verified. Thanks to Rouli16 (issue #223).
+- **Preferences ▸ Beta ▸ "DCP camera profiles" (off by default).** The scanner and camera tool can write a DCP camera profile for Lightroom, Camera Raw and RawTherapee beside the ICC profile, for one, two or three lights, with an optional colour table. You can pick the raw photo itself: ChromIQ reads it linear, in the camera's own colours, in a separate process with a Stop button, with its own LibRaw, a newer LibRaw you choose in Preferences ▸ Paths, or Adobe DNG Converter for cameras its LibRaw does not know yet. The linear TIFF it reads is kept in the run's cache folder or a scratch folder while the window is open, never in your photo folder or on your memory card, and is removed when the window closes. Thanks to Rouli16 (issue #223).
+- With both Betas on, a raw photo that ChromIQ read itself is linear and not white balanced, so the light check judges only how even the light was (within 3 % of the whites' average) and says why in one line.
+
+### Known issues
+
+- Both Betas are new and have not been tried by testers yet. With them off, ChromIQ builds the same charts as 4.3.101, byte for byte.
+- The new texts are proposed and wait for approval, as usual. They are already shown in the app:
+  - the notes and log lines of the frame for camera photos (M-EDGE-FRAME-PARTS)
+  - the light check lines (M-SCAN-LIGHT-PARTS), including the five lines for a linear raw photo
+  - "DCP camera profile saved: {path}" and "No DCP camera profile was written" (with its reasons: no camera model name, a photo that is not linear, fewer than nine usable patches, a failed build)
+  - "Two lights of this DCP are close together"
+  - "Raw photo read: {file}", "ChromIQ cannot read this raw photo yet", "ChromIQ cannot read this raw photo", "This raw photo could not be read", "ChromIQ's raw reader does not load", "The LibRaw chosen in Preferences was not used", "ChromIQ could not read this raw photo", "A raw reader stopped working"
+
 ## v4.3.101
 
 **Scanner window: a printer measurement of a run's own chart now goes to that run. Verify a profile shows its whole verdict.**

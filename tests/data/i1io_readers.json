@@ -54,6 +54,11 @@
     "calls": 1,
     "is": "count",
     "XRISIS": "count"
+   },
+   "_sync_edge_frame_room: piece_mm_of": {
+    "calls": 1,
+    "is": "piece",
+    "XRISIS": "piece"
    }
   },
   "ui/dialogs/page_output_panel.py": {

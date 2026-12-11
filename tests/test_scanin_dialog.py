@@ -793,9 +793,12 @@ def test_byo_cht_flow_loads_chart_without_sidecar(_app, _out_dir, tmp_path):
         assert dlg._layout["engine"] == "printtarg"
         assert dlg._pages == [0, 1]
         assert dlg._chart_reject_reason is None
-        # The per-page .cht + .cie were written next to the chart for scanin.
-        assert (tmp_path / "Printer.cie").is_file()
-        assert (tmp_path / "Printer_01.cht").is_file()
+        # The per-page .cht + .cie were written for scanin into the chart
+        # folder's cache/ (#221), never over the chart's own page files.
+        work = tmp_path / "cache" / "scanner-window"
+        assert (work / "Printer.cie").is_file()
+        assert (work / "Printer_01.cht").is_file()
+        assert not (tmp_path / "Printer.cie").exists()
         # And the printer run wires each page to its own written .cht.
         for pg in (0, 1):
             shots = dlg._page_shots(pg)

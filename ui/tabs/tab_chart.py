@@ -9484,6 +9484,18 @@ class TabChart(QWidget):
             _pbar.addWidget(_b)
         inner_layout.addWidget(self._manual_preset_bar)
         self._manual_preset_bar.setVisible(False)
+        # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta, #223) ARE
+        # FOR EVERY CHART, so their group stands on its own below the layout
+        # box, and is there with "Use the ChromIQ layout engine" unticked as
+        # well: choosing a frame or the cross then ticks it (only the engine
+        # lays them out), and unticking it sets them to Off.
+        _cam = getattr(self._manual_layout_panel, "camera_group", None)
+        if _cam is not None:
+            inner_layout.addWidget(_cam)
+            self._manual_layout_panel.edge_frame_combo.activated.connect(
+                self._on_camera_choice)
+            self._manual_layout_panel.centre_cross_cb.clicked.connect(
+                self._on_camera_choice)
 
         # Live command preview — mirrors the guided info box but reflects the
         # actual targen / printtarg args the workflow will build from the
@@ -9553,6 +9565,21 @@ class TabChart(QWidget):
             return False
         return str(instr or "") in ENGINE_ONLY_INSTRUMENTS
 
+    def _engine_box_held_by_camera(self) -> bool:
+        """True while a frame for camera photos or the centre cross is chosen
+        (a Beta, #223) and the engine lays the chart out: only the engine
+        draws them, so the box shows ticked and cannot be changed (Basti,
+        2026-12-11: *"the frame should work with only our layout engine
+        anyway"*). The box is ticked for real (the setting is on), so no
+        build path can take printtarg; it goes back to the person's own
+        choice when both are Off again (`_on_camera_choice`)."""
+        try:
+            return (self._camera_choice_is_on()
+                    and bool(self._settings.get("use_chromiq_layout_engine",
+                                                False)))
+        except Exception:      # noqa: BLE001 — a half-built tab
+            return False
+
     def _sync_engine_box(self) -> None:
         """The engine box as it must stand now, without firing `toggled`.
 
@@ -9569,14 +9596,24 @@ class TabChart(QWidget):
         chk = getattr(self, "_manual_engine_check", None)
         if chk is None:
             return
-        locked = self._engine_box_locked()
+        cr30_locked = self._engine_box_locked()
+        camera = (not cr30_locked) and self._engine_box_held_by_camera()
+        locked = cr30_locked or camera
         want = locked or bool(
             self._settings.get("use_chromiq_layout_engine", False))
         if chk.isChecked() != want:
             chk.blockSignals(True)
             chk.setChecked(want)
             chk.blockSignals(False)
-        if chk.isEnabled() == locked:
+        _tip = (tr("A CR30 chart is always laid out by the ChromIQ layout "
+                   "engine, so this stays on while the CR30 is the instrument.")
+                if cr30_locked else
+                tr("The frame for camera photos and the centre cross are laid "
+                   "out by the ChromIQ layout engine only, so this stays on "
+                   "while one of them is chosen. Set both to Off to choose "
+                   "printtarg again.")
+                if camera else "")
+        if chk.isEnabled() == locked or (locked and chk.toolTip() != _tip):
             chk.setEnabled(not locked)
             # A DISABLED TICKED BOX IS DRAWN EMPTY in both themes (measured on
             # screen: the first cut showed the CR30's lock as an unticked
@@ -9586,10 +9623,7 @@ class TabChart(QWidget):
             chk.setObjectName("locked_on" if locked else "")
             chk.style().unpolish(chk)
             chk.style().polish(chk)
-            chk.setToolTip(tr(
-                "A CR30 chart is always laid out by the ChromIQ layout engine, "
-                "so this stays on while the CR30 is the instrument.")
-                if locked else "")
+            chk.setToolTip(_tip)
 
     def _set_engine_checked(self, on: bool) -> None:
         """Move the engine checkbox WITHOUT it counting as the user's choice.
@@ -9612,6 +9646,14 @@ class TabChart(QWidget):
                     self._on_manual_engine_toggled(bool(on))
                 finally:
                     self._engine_moved_by_app -= 1
+            return
+        if (chk is not None and not on
+                and self._engine_box_held_by_camera()):
+            # HELD BY THE FRAME OR THE CROSS (a Beta, #223): only the engine
+            # draws them, so an app path never unticks the box under them;
+            # what it asked for is what the box goes back to once both are
+            # Off (`_on_camera_choice`)
+            self._engine_before_camera = False
             return
         if chk is None or chk.isChecked() == bool(on):
             return
@@ -9669,6 +9711,9 @@ class TabChart(QWidget):
             self._convert_printtarg_to_engine()
         elif panel_before and not panel_after:
             self._convert_engine_to_printtarg()
+            if (not getattr(self, "_engine_moved_by_app", 0)
+                    and not getattr(self, "_loading_target_settings", False)):
+                self._camera_choice_off_with_the_engine()
         # Re-evaluate the left-clip row: it must hide while the engine is on and
         # reappear (with the user's restored choice) when it goes off.
         self._update_manual_lb_visibility()
@@ -10348,6 +10393,12 @@ class TabChart(QWidget):
             self._estimated_layout = self._predict_layout_info(
                 geom, r.paper, pages_req, npat=_npat,
                 dpi=getattr(r, "dpi", None),
+                # the frame for camera photos (a Beta), only when chosen
+                **({"edge_frame": r.edge_frame}
+                   if getattr(r, "edge_frame", "off") in ("measured", "greys")
+                   else {}),
+                **({"centre_cross": True}
+                   if getattr(r, "centre_cross", False) is True else {}),
                 # (how an i1iO or i1iSis sheet is cut into pieces stands in
                 # its recipe)
                 **({"source": r} if getattr(r, "instrument", "") in (
@@ -13841,10 +13892,98 @@ class TabChart(QWidget):
                         if self._manual_lb_pw is not None else False)
         return self._chromiq_force_l(instr, paper) and not suppress
 
+    def _camera_choice_is_on(self) -> bool:
+        """A frame for camera photos or the centre cross is chosen (a Beta)."""
+        panel = getattr(self, "_manual_layout_panel", None)
+        if getattr(panel, "camera_group", None) is None:
+            return False
+        return (panel.edge_frame_combo.currentData() not in (None, "off")
+                or panel.centre_cross_cb.isChecked())
+
+    def _on_camera_choice(self, *_args) -> None:
+        """A person chose a frame for camera photos or the centre cross (a
+        Beta, #223). Only the ChromIQ layout engine lays them out, so with
+        its box unticked the box is ticked, as the person would, and the log
+        says so (Basti: they work for every chart, never greyed for this)."""
+        chk = getattr(self, "_manual_engine_check", None)
+        if not self._camera_choice_is_on():
+            # BOTH OFF AGAIN: the box goes back to what the person had
+            # before a frame ticked it, and can be changed again
+            before = getattr(self, "_engine_before_camera", None)
+            self._engine_before_camera = None
+            if before is False and chk is not None:
+                self._sync_engine_box()          # unlock first
+                chk.setChecked(False)
+            self._sync_engine_box()
+            return
+        instr = self._manual_get("printtarg", "-i", "i1")
+        if _layout_panel_lays_out(
+                instr, self._settings.get("use_chromiq_layout_engine", False)):
+            self._sync_engine_box()
+            return
+        if chk is None or not chk.isEnabled():
+            return
+        self._engine_before_camera = False
+        panel = self._manual_layout_panel
+        frame = panel.edge_frame_combo.currentIndex()
+        cross = panel.centre_cross_cb.isChecked()
+        chk.setChecked(True)
+        # the printtarg rows carried over keep the panel's own options; the
+        # two choices are put back in case a conversion moved them
+        if panel.edge_frame_combo.currentIndex() != frame:
+            panel.edge_frame_combo.setCurrentIndex(frame)
+        if panel.centre_cross_cb.isChecked() != cross:
+            panel.centre_cross_cb.setChecked(cross)
+        from workflow import measurement_messages as _mm
+        self._on_log_line("[INFO] " + tr(_mm._EDGE_FRAME_ENGINE_ON))
+        self._sync_engine_box()
+
+    def _camera_choice_off_with_the_engine(self) -> None:
+        """The engine box was unticked by a person while a frame for camera
+        photos or the centre cross was chosen: printtarg cannot lay either
+        out, so both go to Off, and the log says so."""
+        if not self._camera_choice_is_on():
+            return
+        panel = self._manual_layout_panel
+        i = panel.edge_frame_combo.findData("off")
+        if i >= 0:
+            panel.edge_frame_combo.setCurrentIndex(i)
+        panel.centre_cross_cb.setChecked(False)
+        from workflow import measurement_messages as _mm
+        self._on_log_line("[INFO] " + tr(_mm._EDGE_FRAME_ENGINE_OFF))
+
+    def _sync_camera_group(self, instr: str) -> None:
+        """The camera group is greyed only for an instrument whose charts
+        printtarg alone lays out (the DTP strip readers): the layout engine,
+        which draws the frame and the cross, cannot lay their charts out."""
+        cam = getattr(getattr(self, "_manual_layout_panel", None),
+                      "camera_group", None)
+        if cam is None:
+            return
+        from workflow.chart_creator import ENGINE_INSTRUMENTS
+        ok = str(instr or "") in ENGINE_INSTRUMENTS
+        cam.setEnabled(ok)
+        from workflow import measurement_messages as _mm
+        cam.setToolTip("" if ok else tr(_mm._EDGE_FRAME_PRINTTARG_ONLY))
+        # A FRAME STAYS LAID OUT BY THE ENGINE. An app move of the engine box
+        # (another instrument after the CR30, whose box only shows ticked)
+        # never runs a person's untick, so a frame or a cross chosen then
+        # would be built by printtarg without it: tick the box, as choosing
+        # it does (review 2, item 4). Not while a target is being loaded.
+        if (ok and not getattr(self, "_loading_target_settings", False)
+                and self._camera_choice_is_on()
+                and not _layout_panel_lays_out(
+                    instr, self._settings.get("use_chromiq_layout_engine",
+                                              False))):
+            self._on_camera_choice()
+        # the engine box held (or let go) by the frame and the cross
+        self._sync_engine_box()
+
     def _update_manual_lb_visibility(self) -> None:
         if self._manual_instr_pw is None:
             return
         instr = self._manual_instr_pw.get_raw_value() or "i1"
+        self._sync_camera_group(instr)
         chromiq_clip = self._chromiq_clip_active_in_ui()
 
         # -L only matters for strip instruments. Even with ChromIQ-style on,
@@ -23795,6 +23934,50 @@ class TabChart(QWidget):
                         exc_info=True)
             return False
 
+    def _reset_row_to_saved_default(self, tool: str, pw) -> None:
+        """One parameter row back to "the saved defaults, else factory" (§4).
+
+        What "Save as Defaults" stored for the row, read as the start-up
+        restore (`_restore_defaults_impl`) reads it, including its guards: an
+        i1iO or removed-entry instrument a Beta cannot show reads as none, and
+        so does a value the row cannot take. With nothing saved the row goes
+        to its parameters.yaml default, as before. The expert enable box is
+        unticked first and re-ticked only from a stored "_enabled".
+        """
+        pw.reset_to_default()
+        s = self._settings
+        cascade = getattr(self, "_d_cascade_widgets", None) or []
+        if any(pw is c for c in cascade):
+            idx = next(i for i, c in enumerate(cascade) if c is pw)
+            key = f"manual_targen_-D_{idx}"
+            v = s.get(key)
+            if v is not None and _value_compatible_with_pw(v, pw):
+                pw.set_value(v)
+            pw.set_user_enabled(bool(s.get(f"{key}_enabled", False)))
+            return
+        key = _pw_settings_key(tool, pw.flag)
+        v = s.get(key)
+        if tool == "printtarg" and pw.flag in ("-i", "-p", "-n", "-P"):
+            stored_i = s.get(_pw_settings_key("printtarg", "-i"))
+            if pw.flag == "-i":
+                healed = self._instrument_b8_1288_left_behind(
+                    self._stored_defaults_recipe())
+                if healed:
+                    v = healed
+            if (pw.flag in ("-i", "-p")
+                    and _saved_beta_instrument_is_off(stored_i)):
+                v = None
+            from data.patch_db import REMOVED_INSTRUMENT_CODES as _REMOVED
+            if pw.flag in ("-n", "-P") and str(stored_i or "") in _REMOVED:
+                v = None
+        if v is None or not _value_compatible_with_pw(v, pw):
+            return
+        pw.set_value(v)
+        if pw.has_separate_enable:
+            en = s.get(f"{key}_enabled")
+            if en is not None:
+                pw.set_user_enabled(en)
+
     def _open_this_target_on_its_defaults(self) -> None:
         """§4 S4-S7: a target with nothing stored opens on its OWN defaults.
 
@@ -23833,11 +24016,18 @@ class TabChart(QWidget):
             # rows for the same reason (see `built_here` below).
             if getattr(self, "_layout_owned_by_build", False):
                 raise _SkipReset
+            # SAVED DEFAULTS, ELSE FACTORY, ROW BY ROW (§4 S4/S5/S8, D1).
+            # Through 4.3.101 every row went back to its parameters.yaml value
+            # here, while the layout panel below went to the saved defaults:
+            # a run with nothing stored opened on the saved instrument and
+            # paper beside the FACTORY patch count, optimisation and
+            # randomisation (driven on screen 2026-12-11: saved 777 patches,
+            # run 2 showed 0).
             for prm in params_for(self):
                 if (prm.tool, prm.flag) in owned_by_calibration:
                     continue
                 for w in prm.widgets:
-                    w.reset_to_default()
+                    self._reset_row_to_saved_default(prm.tool, w)
         except _SkipReset:
             pass
         except Exception:      # noqa: BLE001
@@ -24020,7 +24210,7 @@ class TabChart(QWidget):
             if _missing and not getattr(self, "_layout_owned_by_build", False):
                 for p in _missing:
                     for w in p.widgets:
-                        w.reset_to_default()
+                        self._reset_row_to_saved_default(p.tool, w)
                 log.info("opened %d setting(s) this target has no record of "
                          "on their defaults: %s", len(_missing),
                          ", ".join(p.key for p in _missing[:8]))
@@ -28476,7 +28666,9 @@ class TabChart(QWidget):
 
     def _predict_layout_info(self, geom, paper: str, pages_req: int,
                              npat: "int | None" = None,
-                             dpi: "int | None" = None, source=None):
+                             dpi: "int | None" = None, source=None,
+                             edge_frame: str = "off",
+                             centre_cross: bool = False):
         """Fill the Chart-layout-information panel with the engine's predicted
         grid (#93). With *npat* (the on-screen chart's patch count) the SAME
         patches are laid out under the current settings; otherwise a capacity-
@@ -28508,6 +28700,24 @@ class TabChart(QWidget):
             total = npat if npat else papers.patches_on_a_sheet(
                 per_sheet, src) * max(1, pages_req)
             lay = geometry.compute(geom, w_mm, h_mm, total)
+            # MEASURED EDGE PATCHES (the camera-frame Beta): a fixed set gets
+            # its frame on top, as the build adds it (`edge_frame.fit`); a
+            # capacity fill keeps its places, of which the frame takes some
+            _frame_n = 0
+            _cross_n = 0
+            _frame_fill = 0
+            _ring = edge_frame in ("measured", "greys")
+            if _ring or centre_cross:
+                # …and the centre cross (the same Beta), the same way
+                from workflow.layout_engine import edge_frame as _ef
+                if npat:
+                    lay, _fixed_n, _frame_fill = _ef.fit(
+                        int(npat),
+                        lambda n: geometry.compute(geom, w_mm, h_mm, n),
+                        _ring, centre_cross)
+                _rc, _cc = _ef.split_cells(
+                    _ef.frame_cells(lay, _ring, centre_cross))
+                _frame_n, _cross_n = len(_rc), len(_cc)
             rows = lay.steps_in_pass
             n0 = min(lay.total_patches, lay.patches_per_page)
             cols = (n0 + rows - 1) // rows if rows else 0
@@ -28563,7 +28773,12 @@ class TabChart(QWidget):
             panel.set_estimate(total=lay.total_patches, rows=rows, cols=cols,
                                pages=lay.pages, patch_w=_pw, patch_h=_ph,
                                page_patches=n0, row_pitch=_pitch,
-                               fillup=getattr(lay, "padding", None))
+                               fillup=(getattr(lay, "padding", None)
+                                       if not _frame_fill else
+                                       int(getattr(lay, "padding", 0) or 0)
+                                       + _frame_fill),
+                               **({"frame": _frame_n} if _frame_n else {}),
+                               **({"cross": _cross_n} if _cross_n else {}))
             return lay
         except Exception:
             panel.clear_estimate()
@@ -28614,8 +28829,16 @@ class TabChart(QWidget):
             # paper-white patches, and this row is where Knut read the grown
             # total without an explanation (#124 follow-up).
             designed = _number_of_sets(Path(ti2).with_suffix(".ti1"))
-            fillup = (total - designed
-                      if designed is not None and 0 <= total - designed else None)
+            # the frame for camera photos (a Beta): measured edge patches are
+            # in the .ti2 and not in the .ti1, and they are not fill-up
+            _fm = re.search(r'CHROMIQ_EDGE_FRAME\s+"?(\d+)"?', txt)
+            frame = int(_fm.group(1)) if _fm else 0
+            # …and so are the patches of a centre cross (the same Beta)
+            _cm = re.search(r'CHROMIQ_CENTRE_CROSS\s+"?(\d+)"?', txt)
+            cross = int(_cm.group(1)) if _cm else 0
+            fillup = (total - designed - frame - cross
+                      if designed is not None
+                      and 0 <= total - designed - frame - cross else None)
             # NAME THE AXIS HERE TOO. `set_pitch_axis` was called only from the
             # estimate path, so ONE CLICK after building a turned chart the
             # ACTUAL column read "Row pitch (mm) 10.41" beside "Patch size
@@ -28629,7 +28852,9 @@ class TabChart(QWidget):
                 panel.set_pieces("CHROMIQ_I1IO_PIECES" in txt, "actual")
             panel.set_actual(total=total, rows=rows, cols=cols, pages=len(tiffs),
                              patch_w=pw, patch_h=ph, page_patches=page_patches,
-                             row_pitch=pitch, fillup=fillup)
+                             row_pitch=pitch, fillup=fillup,
+                             **({"frame": frame} if frame else {}),
+                             **({"cross": cross} if cross else {}))
         except Exception:
             panel.clear_actual()
 

@@ -732,6 +732,18 @@ class LayoutRecipe:
     # recipe. A recipe without the key reads it as off. Only meaningful
     # without "Randomise patch order".
     avoid_dark_light_neighbours: bool = False
+    # THE FRAME FOR CAMERA PHOTOS (a Beta, #223, `workflow.layout_engine.
+    # edge_frame`): "off" (every chart before it, and the default),
+    # "measured" or "greys" (edge patches in fixed places). A "thin" written
+    # by the never-released work branch reads as "off"
+    # (`edge_frame.DROPPED_AS_OFF`). Written ONLY when not "off", so every saved recipe, preset and
+    # default without it is byte for byte what it was; a recipe without the
+    # key reads it as "off".
+    edge_frame: str = "off"
+    # THE CENTRE CROSS (the same Beta, independent of the frame): white and
+    # black patches in fixed places through the middle of every page.
+    # Written ONLY when on, as `edge_frame`.
+    centre_cross: bool = False
     nolimit: bool = False
     strip_pattern: str = permutation.DEFAULT_STRIP_PATTERN
     patch_pattern: str = permutation.DEFAULT_PATCH_PATTERN
@@ -828,6 +840,11 @@ class LayoutRecipe:
             d.pop("page_size", None)
         if (d.get("tiff_res_unit") or "cm") == "cm":
             d.pop("tiff_res_unit", None)
+        # The frame for camera photos (a Beta), only when chosen.
+        if _edge_frame_of(d.get("edge_frame")) == "off":
+            d.pop("edge_frame", None)
+        if d.get("centre_cross") is not True:
+            d.pop("centre_cross", None)
         return d
 
     @classmethod
@@ -884,6 +901,10 @@ class LayoutRecipe:
             kw["tiff_res_unit"] = unit if unit in RES_UNITS else "cm"
         if kw.get("instrument") == "SS" and not d.get(SS_TURN_KEY):
             kw["hex_flat_top"] = False          # an older save (`SS_TURN_KEY`)
+        if "edge_frame" in kw:
+            kw["edge_frame"] = _edge_frame_of(kw["edge_frame"])
+        if "centre_cross" in kw:
+            kw["centre_cross"] = kw["centre_cross"] is True
         return cls(**kw)
 
     @classmethod
@@ -1046,6 +1067,9 @@ class LayoutRecipe:
             # build kwargs carry it only when it is on (`build_kwargs`)
             avoid_dark_light_neighbours=bool(
                 d.get("avoid_dark_light_neighbours", False)),
+            # build kwargs carry it only when chosen (`build_kwargs`)
+            edge_frame=_edge_frame_of(d.get("edge_frame")),
+            centre_cross=d.get("centre_cross") is True,
         )
         # The page-output Beta's fields: in build kwargs only when used.
         if "page_size" in d or "tiff_res_unit" in d:
@@ -1382,7 +1406,19 @@ class LayoutRecipe:
                                    else v) for k, v in self.page_size.items()}
         if (self.tiff_res_unit or "cm") != "cm":
             kw["tiff_res_unit"] = self.tiff_res_unit
+        # The frame for camera photos (a Beta, #223): only when chosen, so
+        # every other chart's kwargs stay as they were.
+        if _edge_frame_of(self.edge_frame) != "off":
+            kw["edge_frame"] = _edge_frame_of(self.edge_frame)
+        if self.centre_cross is True:
+            kw["centre_cross"] = True
         return kw
+
+
+def _edge_frame_of(value) -> str:
+    """A stored frame value, cleaned (`edge_frame.clean`)."""
+    from .edge_frame import clean
+    return clean(value)
 
 
 #: The i1iSis recipe fields and their defaults (`LayoutRecipe.isis_*`).
