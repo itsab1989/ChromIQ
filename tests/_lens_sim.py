@@ -35,14 +35,14 @@ def _name(col: int, row: int) -> str:
     return f"{s}{row + 1}"
 
 
-def chart(cols=20, rows=14, size=8.0, seed=1, frame=True, cross=True):
+def chart(cols=20, rows=14, size=8.0, seed=1, frame=True, cross=True, gap=0.0):
     """``(boxes, linear colour per box (N, 3))``."""
     rng = np.random.default_rng(seed)
     boxes, cols_lin = [], []
     for r in range(rows):
         for c in range(cols):
-            boxes.append(ChtBox(_name(c, r), c * size, r * size,
-                                (c + 1) * size, (r + 1) * size))
+            p = size + gap
+            boxes.append(ChtBox(_name(c, r), c * p, r * p, c * p + size, r * p + size))
             edge = frame and (r in (0, rows - 1) or c in (0, cols - 1))
             mid = cross and (r == rows // 2 or c == cols // 2)
             if edge or mid:
@@ -73,14 +73,15 @@ class Photo:
 def make(width=1200, height=900, *, pct_at_chart=-0.04, k2_share=0.0,
          fill=0.80, tilt=0.0, turn_deg=1.2, falloff=0.0, noise=1.5 / 255,
          seed=1, cols=20, rows=14, size=8.0, supersample=2, blur=True,
-         quantise=True, frame=True, cross=True) -> Photo:
+         quantise=True, frame=True, cross=True, gap=0.0) -> Photo:
     """A photo. *pct_at_chart*: the lens stretch at the chart's farthest
     corner (-0.04 = 4 % barrel). *k2_share*: part of it carried by k2
     (a "moustache" when it has the other sign). *fill*: the chart's height
     as a fraction of the frame's. *tilt*: keystone (0.05 = the far edge 5 %
     narrower). *falloff*: light lost at the chart's corners."""
-    boxes, lin = chart(cols, rows, size, seed, frame, cross)
-    cw, ch = cols * size, rows * size
+    boxes, lin = chart(cols, rows, size, seed, frame, cross, gap)
+    pitch = size + gap
+    cw, ch = cols * pitch - gap, rows * pitch - gap
     rng = np.random.default_rng(seed + 100)
     centre, unit = RadialModel.default_frame(width, height)
     # the chart in the straight picture
@@ -114,9 +115,10 @@ def make(width=1200, height=900, *, pct_at_chart=-0.04, k2_share=0.0,
             ux, uy = model.inverse(xx + ox, yy + oy)
             cx, cy = apply_homography(hi, ux, uy)
             cx = np.nan_to_num(cx, nan=-1e9); cy = np.nan_to_num(cy, nan=-1e9)
-            ci = np.floor(cx / size).astype(np.int64)
-            ri = np.floor(cy / size).astype(np.int64)
-            inside = (ci >= 0) & (ci < cols) & (ri >= 0) & (ri < rows)
+            ci = np.floor(cx / pitch).astype(np.int64)
+            ri = np.floor(cy / pitch).astype(np.int64)
+            inside = ((ci >= 0) & (ci < cols) & (ri >= 0) & (ri < rows)
+                      & (cx - ci * pitch < size) & (cy - ri * pitch < size))
             onpaper = ((cx > -0.08 * cw) & (cx < 1.08 * cw)
                        & (cy > -0.08 * ch) & (cy < 1.08 * ch))
             idx = np.clip(ri, 0, rows - 1) * cols + np.clip(ci, 0, cols - 1)

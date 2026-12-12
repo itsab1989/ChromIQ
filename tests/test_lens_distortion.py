@@ -262,3 +262,63 @@ def test_the_log_line_names_the_amount_and_the_quality():
     assert "% at the chart's corners" in line and "of a patch" in line
     assert "—" not in line
     assert math.isfinite(float(line.split("%")[0].split()[-1]))
+
+
+# ------------------------------------------------- review round 1 (findings)
+@pytest.mark.parametrize("gap", [0.4, 1.6])
+def test_a_chart_with_spacers_fits(gap):
+    """Finding 11: with spacers between the patches (5 % and 20 % of a
+    patch here) each patch edge is measured on its own."""
+    ph = S.make(**SMALL, pct_at_chart=-0.05, tilt=0.05, gap=gap)
+    fit = L.estimate_from_chart(ph.image, ph.boxes, ph.corners_photo)
+    assert fit.ok, fit.reason
+    assert fit.k1 == pytest.approx(ph.model.coeffs[2], rel=0.06)
+    assert _centre_error(ph, fit) < 0.03
+
+
+def test_rejected_borders_stay_rejected(monkeypatch):
+    """Finding 4: the robust re-weighting used to bring every rejected
+    border back on the next pass. Move 7 % of the measured borders by 0.3 of
+    a patch (as a mark on the chart would): they are rejected, stay
+    rejected, and the lens comes out as without them."""
+    ph = S.make(**SMALL, pct_at_chart=-0.05, tilt=0.05)
+    real = L._measure
+
+    def spoiled(img, edges, mapping, window, **kw):
+        n = real(img, edges, mapping, window, **kw)
+        for i, e in enumerate(edges):
+            if e.found is not None and i % 14 == 0:
+                e.found = e.found + 0.3 * e.pitch_px * e.normal
+        return n
+    monkeypatch.setattr(L, "_measure", spoiled)
+    fit = L.estimate_from_chart(ph.image, ph.boxes, ph.corners_photo)
+    assert fit.ok, fit.reason
+    assert fit.n_used <= fit.n_edges * 0.95
+    assert fit.k1 == pytest.approx(ph.model.coeffs[2], rel=0.03)
+    assert _centre_error(ph, fit) < 0.02
+    assert 0.05 < fit.outlier_share < 0.1
+
+
+def test_a_float_tiff_stays_float_and_keeps_its_profile(tmp_path):
+    """Finding 5 and 6: a float TIFF was written as 8-bit 0/1, and the
+    embedded ICC profile was lost."""
+    import tifffile
+    ph = S.make(width=320, height=240, cols=8, rows=6, pct_at_chart=-0.05)
+    icc = b"\0\0\0\x80fake-icc-profile-bytes" + b"\0" * 100
+    src = tmp_path / "f.tif"
+    tifffile.imwrite(src, ph.image.astype(np.float32), photometric="rgb", iccprofile=icc)
+    out = L.undistort_file(src, tmp_path / "s.tif", ph.model)
+    with tifffile.TiffFile(out) as tf:
+        a = tf.pages[0].asarray()
+        assert bytes(tf.pages[0].tags[34675].value) == icc
+    assert a.dtype == np.float32 and 0.05 < float(a[120, 160].mean()) < 0.95
+
+
+def test_a_planar_tiff_is_read_as_pixels(tmp_path):
+    import tifffile
+    ph = S.make(width=320, height=240, cols=8, rows=6, pct_at_chart=0.0)
+    q = np.round(ph.image * 255).astype(np.uint8)
+    src = tmp_path / "planar.tif"
+    tifffile.imwrite(src, np.moveaxis(q, -1, 0), photometric="rgb", planarconfig="separate")
+    a, full = L.load_image(src)
+    assert a.shape == (240, 320, 3) and np.allclose(a * 255, q, atol=0.5)

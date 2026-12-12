@@ -49,7 +49,7 @@ def _tiff(end="<", magic=42, ifd0=None, exif=None, maker_note=None) -> bytes:
 
     exif_at = None
     if exif:
-        probe = block(dict(ifd0, **{0x8769: 0}), 8)
+        probe = block({**ifd0, 0x8769: 0}, 8)
         exif_at = 8 + len(probe)
         ifd0[0x8769] = exif_at
     out += block(ifd0, 8)
@@ -157,3 +157,24 @@ def test_the_description_is_one_line():
     i = PhotoInfo(make="Canon", model="Canon EOS R5", lens_model="RF35mm F1.4 L VCM",
                   focal_mm=35.0, f_number=5.6)
     assert i.describe() == "Canon Canon EOS R5, RF35mm F1.4 L VCM, 35 mm, f/5.6"
+
+
+def test_a_huge_array_tag_is_skipped_quickly(tmp_path):
+    """Review finding 7: 200 rational tags of a million values each, all
+    pointing at the same data, used to be decoded in full."""
+    import time
+    n_tags, cnt = 200, 1_000_000
+    data_at = 8 + 2 + 12 * (n_tags + 2) + 4
+    ifd = bytearray(struct.pack("<H", n_tags + 2))
+    ifd += struct.pack("<HHII", 0x010F, 2, 4, 0) [:8] + b"Cam\0"
+    ifd += struct.pack("<HHII", 0x0110, 2, 4, 0)[:8] + b"Mod\0"
+    for i in range(n_tags):
+        ifd += struct.pack("<HHII", 0x9000 + i, 5, cnt, data_at)
+    ifd += struct.pack("<I", 0)
+    blob = b"II*\0" + struct.pack("<I", 8) + bytes(ifd)
+    blob += b"\1\0\0\0\1\0\0\0" * cnt
+    p = tmp_path / "big.tif"; p.write_bytes(blob)
+    t = time.perf_counter()
+    info = read_photo_info(p)
+    assert time.perf_counter() - t < 1.0
+    assert info.make == "Cam" and info.model == "Mod"

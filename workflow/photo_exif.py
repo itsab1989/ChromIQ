@@ -121,6 +121,10 @@ def _read_ifd(buf: bytes, base: int, off: int, end: str) -> "dict[int, object]":
         if size is None or cnt > 10_000_000:
             continue
         nbytes = size * cnt
+        if typ not in (2, 7) and cnt > 64:
+            continue        # nothing read here is a long array (finding 7)
+        if typ == 2 and cnt > 4096:
+            continue
         if nbytes <= 4:
             data = buf[e + 8:e + 8 + nbytes]
             voff = None

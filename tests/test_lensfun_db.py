@@ -196,11 +196,11 @@ def test_on_the_calibration_sensor_the_unit_is_half_the_short_side(tmp_path):
     m, how = LF.radial_model_for(lens, 35, 6000, 4000, 1.0)
     assert how == "exact" and m.unit == pytest.approx(2000.0, rel=1e-3)
     a, b, c = -4.32586e-05, -0.0209166, -0.0125218
-    x, _ = m.forward(m.centre[0] + 2000.0, m.centre[1])
-    assert (x - m.centre[0]) / 2000.0 == pytest.approx(1 * (a + b + c + 1 - a - b - c))
-    x, _ = m.forward(m.centre[0] + 1000.0, m.centre[1])
+    x, _ = m.forward(m.centre[0] + m.unit, m.centre[1])
+    assert (x - m.centre[0]) / m.unit == pytest.approx(1.0)
+    x, _ = m.forward(m.centre[0] + m.unit / 2, m.centre[1])
     r = 0.5
-    assert (x - m.centre[0]) / 2000.0 == pytest.approx(r * (a * r**3 + b * r**2 + c * r + 1 - a - b - c))
+    assert (x - m.centre[0]) / m.unit == pytest.approx(r * (a * r**3 + b * r**2 + c * r + 1 - a - b - c))
 
 
 def test_another_sensor_sees_the_same_lens_at_the_same_place(tmp_path):
@@ -230,6 +230,7 @@ def test_vignetting_is_one_in_the_middle_and_falls_to_the_corners(tmp_path):
     g = LF.vignetting_for(lens, 35, 1.4, 6000, 4000, 1.0, distance=10)
     assert float(g(2999.5, 1999.5)) == pytest.approx(1.0)
     # r = 1 is half the calibration DIAGONAL: the corner is -2.1656+2.4776-1.1682
+    # (Lensfun: the corner pixel's centre is r = 1)
     assert float(g(0, 0)) == pytest.approx(1 - 2.1656 + 2.4776 - 1.1682, rel=1e-3)
 
 
@@ -343,3 +344,90 @@ def test_the_folder_follows_the_presets_and_can_be_overridden(monkeypatch, tmp_p
     assert pp.lens_database_dir() == tmp_path / "x"
     monkeypatch.delenv(pp.LENS_DB_DIR_ENV)
     assert pp.lens_database_dir() == pp.presets_dir().parent / "lensfun"
+
+
+# ------------------------------------------------- review round 1 (findings)
+@pytest.fixture(scope="module")
+def real_db():
+    return LF.LensDatabase.load(root=Path("/nonexistent-chromiq-lensdb"))
+
+
+def test_the_lens_maker_in_the_exif_is_respected(real_db):
+    """Finding 1: a Tamron 17-50 f/2.8 must not become the Sigma one."""
+    m = real_db.match("17-50mm F2.8", lens_make="TAMRON", make="NIKON CORPORATION",
+                      model="NIKON D7000")
+    assert m.ok and m.lens.maker == "Tamron"
+
+
+def test_without_a_lens_maker_a_close_second_makes_it_ambiguous(real_db):
+    m = real_db.match("17-50mm F2.8", make="NIKON CORPORATION", model="NIKON D7000")
+    assert m.ambiguous and m.others
+
+
+def test_a_newer_version_is_not_the_older_lens(real_db):
+    """Finding 2: the III is not in the database; the first version must not
+    stand in for it. The II is, and is found."""
+    assert not real_db.match("EF70-200mm f/2.8L IS III USM").ok
+    assert real_db.match("EF70-200mm f/2.8L IS II USM").lens.model == \
+        "Canon EF 70-200mm f/2.8L IS II USM"
+
+
+@pytest.mark.parametrize("exif, kw, want", [
+    ("50mm F1.4 DG HSM | Art 014", {"lens_make": "SIGMA"}, "Sigma 50mm f/1.4 DG HSM [A]"),
+    ("EF50mm f/1.8 II", {"make": "Canon", "model": "Canon EOS 5D Mark II"}, "Canon EF 50mm f/1.8 MkII"),
+])
+def test_spellings_that_differ_from_the_database(real_db, exif, kw, want):
+    """Finding 3 and what followed: Sigma's year code and Art/[A], Canon's
+    "II" and the database's "MkII"."""
+    assert real_db.match(exif, **kw).lens.model == want
+
+
+def test_numbers_compare_as_numbers():
+    assert LF._tokens("24.0-70.0 mm f/2.8") == LF._tokens("24-70mm F2.8")
+
+
+def test_a_weak_match_is_no_match(real_db):
+    """0.6 let a Yongnuo stand in for a Canon; the threshold is MIN_SCORE."""
+    m = real_db.match("EF50mm f/1.8 II", make="Canon", model="Canon EOS 5D Mark II")
+    assert m.lens.maker == "Canon"
+    assert real_db.match("XY 50mm f/1.8 Q").reason in ("no-close-match", "lens-not-in-database")
+
+
+def test_utf16_xml_is_refused(tmp_path):
+    """Finding 8: in UTF-16 "<!ENTITY" is not those bytes."""
+    evil = '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE x [<!ENTITY a "b">]><lensdatabase/>'
+    db = _db(tmp_path, own={"u16.xml": evil.encode("utf-16")})
+    assert any("u16.xml" in p for p in db.problems)
+
+
+def test_a_doctype_after_a_long_comment_is_refused(tmp_path):
+    late = b"<!--" + b" " * 10000 + b"--><!DOCTYPE x><lensdatabase/>"
+    db = _db(tmp_path, own={"late.xml": late})
+    assert any("late.xml" in p for p in db.problems)
+
+
+def test_an_answer_from_another_address_is_refused(monkeypatch):
+    """Finding 9: redirects are not followed, and the final address is
+    checked again."""
+    import urllib.request
+
+    class Resp:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def geturl(self): return "http://elsewhere.example/version_2.tar.bz2"
+        def read(self, n): return b"x"
+
+    class Opener:
+        def open(self, req, timeout=None): return Resp()
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *h: Opener())
+    with pytest.raises(ValueError):
+        LF._fetch(LF.BASE_URL + "version_2.tar.bz2", 100)
+
+
+def test_a_broken_connection_is_offline_not_a_crash(tmp_path):
+    import http.client
+
+    def fetch(url, limit):
+        raise http.client.IncompleteRead(b"")
+    r = LF.update_database(root=tmp_path, fetch=fetch)
+    assert not r.ok and r.code == "offline"

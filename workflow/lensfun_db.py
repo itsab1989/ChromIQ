@@ -43,6 +43,7 @@ focal length, aperture and distance with Lensfun's inverse-distance weights.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import io
 import json
 import math
@@ -82,6 +83,12 @@ MAX_TOTAL_XML_BYTES = 80 * 1024 * 1024
 #: A downloaded database with fewer lenses than this is not accepted (the
 #: real one has about 1,600).
 MIN_LENSES = 300
+
+#: The photo's lens name must be this well covered by the database name
+#: (share of its words, less the penalties) to be used. 0.6 let "EF50mm
+#: f/1.8 II" on a full-frame body land on a Yongnuo (the only full-frame
+#: calibration with two of its three words).
+MIN_SCORE = 0.8
 
 _SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.xml$")
 
@@ -187,8 +194,43 @@ def _norm(s: str) -> str:
 
 def _tokens(s: str) -> "list[str]":
     """Lower-case words and numbers; letters and digits split ("RF35mm" ->
-    rf 35 mm, "F1.4" -> f 1.4, "f/4" -> f 4)."""
-    return re.findall(r"\d+(?:\.\d+)?|[a-z]+", (s or "").lower().replace(",", "."))
+    rf 35 mm, "F1.4" -> f 1.4, "f/4" -> f 4). Numbers are written the same
+    way whatever the source wrote ("24.0" -> 24, review finding 3), and
+    Sigma's three-digit year code ("| Art 014") is left out: the database
+    names rarely carry it."""
+    out = []
+    for t in re.findall(r"\d+(?:\.\d+)?|[a-z]+", (s or "").lower().replace(",", ".")):
+        if t[0].isdigit():
+            if len(t) == 3 and t[0] == "0":
+                continue
+            t = f"{float(t):g}"
+        else:
+            m = re.match(r"^(?:mk|mark)(i{1,3}|iv|v|vi{1,3})$", t)
+            if m:                       # "MkII" -> ii, as "Mark II" -> mark ii
+                t = m.group(1)
+        out.append(_WORD_ALIASES.get(t, t))
+    return out
+
+
+#: Words that name a VERSION of a lens: a lens with "III" is not the one
+#: without (review finding 2), so a version word in the photo's lens name
+#: must be in the database's name. (Not the other way round: Tamron's
+#: "Di II" is a product line that cameras often leave out.)
+_VERSION_WORDS = {"ii", "iii", "iv", "v", "vi", "vii", "g2"}
+
+#: Sigma writes its lines as words in EXIF and as letters in the database.
+_WORD_ALIASES = {"art": "a", "contemporary": "c", "sports": "s"}
+
+#: Makers that are one company in EXIF and in the database.
+_MAKER_ALIASES = {"om": "olympus", "omsystem": "olympus", "omdigital": "olympus"}
+
+
+def _maker_key(s: str) -> str:
+    words = [w for w in _tokens(s) if w not in
+             {"corporation", "co", "ltd", "imaging", "company", "inc", "optical",
+              "solutions", "digital", "system"}]
+    k = words[0] if words else ""
+    return _MAKER_ALIASES.get(k, k)
 
 
 def _float(v, default=0.0) -> float:
@@ -223,9 +265,15 @@ def _en(el, tag) -> str:
 
 
 def _check_xml(data: bytes) -> None:
-    """Refuse what an XML parser should never be handed from the network."""
-    head = data[:4096].lower()
-    if b"<!doctype" in head or b"<!entity" in data.lower():
+    """Refuse what an XML parser should never be handed from the network:
+    anything but UTF-8/ASCII (a UTF-16 file hides "<!ENTITY" from a byte
+    search, review finding 8), and any DOCTYPE or ENTITY anywhere in the
+    file. In UTF-8 a DOCTYPE can only be written as those bytes, so the whole
+    file is searched, not its head."""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff") or b"\x00" in data:
+        raise ValueError("XML that is not UTF-8")
+    low = data.lower()
+    if b"<!doctype" in low or b"<!entity" in low:
         raise ValueError("XML with a DOCTYPE or ENTITY")
 
 
@@ -394,8 +442,10 @@ class LensDatabase:
             return LensMatch(reason="no-lens-name")
         cam = self.find_camera(make, model) if model else None
         cam_crop = cam.crop if cam else crop
-        noise = {"lens", "zoom", "mm"}
+        noise = {"lens", "zoom", "mm", "mark", "mk"}
         want = _tokens(lens_model)
+        want_ver = set(want) & _VERSION_WORDS
+        lens_maker = _maker_key(lens_make)
         want_nums = {t for t in want if t[0].isdigit()}
         want_words = {t for t in want if not t[0].isdigit()} - noise
         maker_words = set(_tokens(lens_make)) | set(_tokens(make))
@@ -405,6 +455,8 @@ class LensDatabase:
             have_nums = {t for t in have if t[0].isdigit()}
             if have_nums != want_nums or not have_nums:
                 continue
+            if not want_ver <= set(have):
+                continue        # the photo names a version this entry is not
             lm = set(_tokens(le.maker))
             have_words = {t for t in have if not t[0].isdigit()} - noise - lm
             ww = want_words - lm - maker_words
@@ -414,6 +466,8 @@ class LensDatabase:
             # word the database name has on top, so an exact name wins a tie
             score = (len(have_words & ww) / len(ww)) if ww else 1.0
             score -= 0.01 * len(have_words - ww)
+            if lens_maker and _maker_key(le.maker) != lens_maker:
+                score -= 0.5            # EXIF names another lens maker
             if cam_crop and le.crop > cam_crop * 1.02:
                 score -= 0.5            # calibration does not cover this frame
             if cam and cam.mount and cam.mount in le.mounts:
@@ -423,17 +477,20 @@ class LensDatabase:
             return LensMatch(camera=cam, reason="lens-not-in-database")
         best.sort(key=lambda s: -s[0])
         top = best[0][0]
-        if top < 0.6:
+        if top < MIN_SCORE:
             return LensMatch(camera=cam, score=top, reason="no-close-match",
                              others=[f"{l.maker} {l.model}" for s, l in best[:3]])
         ties = [l for s, l in best if s == top]
         if cam_crop:
             ties.sort(key=lambda l: abs(l.crop - cam_crop))
         lens = ties[0]
-        others = [f"{l.maker} {l.model} (crop {l.crop:g})" for l in ties[1:]]
-        return LensMatch(lens=lens, camera=cam, score=top,
-                         ambiguous=bool(others) and any(
-                             o.distortion != lens.distortion for o in ties[1:]),
+        # AMBIGUOUS: another lens scores within 0.05 and is a different lens
+        # (another name, not just another calibration of this one); the
+        # window must then not use the database without asking
+        near = [l for s, l in best if top - s <= 0.05 and l is not lens]
+        others = [f"{l.maker} {l.model} (crop {l.crop:g})" for l in near]
+        ambiguous = any(_norm(l.model) != _norm(lens.model) for l in near)
+        return LensMatch(lens=lens, camera=cam, score=top, ambiguous=ambiguous,
                          others=others)
 
 
@@ -448,7 +505,12 @@ def radial_model_for(lens: Lens, focal: float, width: int, height: int,
                      camera_crop: "float | None" = None):
     """``(RadialModel, how)`` of *lens* at *focal* on a *width* x *height*
     photo from a sensor of *camera_crop* (None: the lens's calibration
-    sensor), or ``(None, reason)``."""
+    sensor), or ``(None, reason)``.
+
+    Assumes the photo covers the whole sensor, as Lensfun does (a raw read
+    by LibRaw does). A photo cropped in the camera (1:1, 16:9, a crop mode)
+    must pass the crop of the PHOTO, ``PhotoInfo.crop_factor`` from the 35 mm
+    equivalent focal length, when the camera wrote one."""
     from workflow.lens_distortion import RadialModel
     if lens.type not in ("rectilinear", ""):
         return None, "not-rectilinear"
@@ -458,7 +520,9 @@ def radial_model_for(lens: Lens, focal: float, width: int, height: int,
     name, p, how = got
     ic = _image_crop(lens, camera_crop)
     # half the calibration sensor's shorter side, in this photo's pixels
-    unit = math.hypot(width, height) / 2.0 * ic / lens.crop / math.sqrt(lens.aspect ** 2 + 1)
+    # Lensfun measures the frame between the corner PIXEL CENTRES (width - 1,
+    # height - 1; lfModifier's constructor), and so does this
+    unit = math.hypot(width - 1, height - 1) / 2.0 * ic / lens.crop / math.sqrt(lens.aspect ** 2 + 1)
     centre = ((width - 1) / 2.0, (height - 1) / 2.0)
     note = f"{lens.maker} {lens.model} at {focal:g} mm, {name} " + " ".join(
         f"{k}={v:.5g}" for k, v in sorted(p.items())) + f" ({how})"
@@ -486,7 +550,7 @@ def vignetting_for(lens: Lens, focal: float, aperture: float, width: int,
     import numpy as np
     k1, k2, k3 = k
     ic = _image_crop(lens, camera_crop)
-    unit = math.hypot(width, height) / 2.0 * ic / lens.crop     # half the cal. diagonal
+    unit = math.hypot(width - 1, height - 1) / 2.0 * ic / lens.crop   # half the cal. diagonal
     cx, cy = (width - 1) / 2.0, (height - 1) / 2.0
 
     def gain(x, y):
@@ -514,9 +578,17 @@ def _fetch(url: str, limit: int) -> bytes:
     import certifi
     if not url.startswith(BASE_URL):
         raise ValueError("refusing a URL outside the Lensfun database address")
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        # the address restriction must hold for every request, so a
+        # redirect (to any host, or to plain http) is an error (finding 9)
+        def redirect_request(self, *a, **k):
+            return None
     req = urllib.request.Request(url, headers={"User-Agent": "ChromIQ-lens-database"})
     ctx = ssl.create_default_context(cafile=certifi.where())
-    with urllib.request.urlopen(req, timeout=30, context=ctx) as resp:
+    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx), _NoRedirect)
+    with opener.open(req, timeout=30) as resp:
+        if not resp.geturl().startswith(BASE_URL):
+            raise ValueError("the answer came from another address")
         data = resp.read(limit + 1)
     if len(data) > limit:
         raise ValueError("answer too large")
@@ -537,7 +609,7 @@ def update_database(*, root: "Path | None" = None, force: bool = False,
         versions = json.loads(raw.decode("utf-8"))
         ts = int(versions[0])
         avail = [int(v) for v in versions[1]]
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, http.client.HTTPException) as exc:
         code = "bad-answer" if isinstance(exc, ValueError) else "offline"
         return UpdateResult(False, code, detail=str(exc))
     except (TypeError, IndexError, KeyError) as exc:
@@ -549,7 +621,7 @@ def update_database(*, root: "Path | None" = None, force: bool = False,
         return UpdateResult(True, "up-to-date", timestamp=have)
     try:
         data = fetch(f"{BASE_URL}version_{DB_VERSION}.tar.bz2", MAX_ARCHIVE_BYTES)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, http.client.HTTPException) as exc:
         return UpdateResult(False, "offline", detail=str(exc))
     try:
         files = _xml_from_archive(data)

@@ -111,6 +111,13 @@ MIN_EDGES = 40
 #: border just as well, so only the distance can tell, as in photo_fit).
 MAX_CORNER_MOVE_PITCH = 0.6
 
+#: A gap between two patches wider than this share of a patch is a spacer:
+#: each patch's edge is then measured on its own (see :func:`_pair`); a
+#: narrower one is measured as one border. Simulated (900 px wide, 16 x 11
+#: patches): gaps of 5 % and of 17 % or more fit within 4 % of the true k1;
+#: about 12 % (two edges 5 px apart) is refused, never accepted wrongly.
+SPACER_MIN_SHARE = 0.15
+
 #: The search windows (fractions of a patch, either side of the predicted
 #: border) of the successive measuring rounds. The first is wide because the
 #: user's corners were placed on a bent grid: half-way along an edge the
@@ -312,24 +319,55 @@ def grid_bend_pitch(points_cht, points_img, pitch_px) -> "tuple[float, float]":
 # ---------------------------------------------------------------------------
 # images
 # ---------------------------------------------------------------------------
-def load_image(path) -> "tuple[np.ndarray, float]":
-    """``(float32 array (H, W, C) scaled 0..1, full scale)``. TIFFs keep their
-    16 bits (tifffile); everything else goes through Pillow."""
+def _read_native(path) -> "tuple[np.ndarray, bytes | None]":
+    """``(array (H, W, C) in the file's own dtype, embedded ICC profile or
+    None)``. Planar TIFFs are turned pixel-interleaved; grey + alpha keeps the
+    grey; a 16-bit grey PNG stays 16-bit."""
     p = Path(path)
+    icc = None
     if p.suffix.lower() in (".tif", ".tiff"):
         import tifffile
-        a = tifffile.imread(str(p))
+        with tifffile.TiffFile(str(p)) as tf:
+            series = tf.series[0]
+            a = series.asarray()
+            axes = series.axes
+            tag = tf.pages[0].tags.get(34675)          # InterColorProfile
+            if tag is not None:
+                icc = bytes(tag.value)
+        if a.ndim == 4:                               # several pages/samples: the first
+            a = a[0]; axes = axes[1:]
+        if a.ndim == 3 and axes.startswith("S"):      # planar: (S, Y, X)
+            a = np.moveaxis(a, 0, -1)
     else:
         from PIL import Image
         Image.MAX_IMAGE_PIXELS = None
         with Image.open(p) as im:
-            a = np.asarray(im.convert("RGB"))
+            icc = im.info.get("icc_profile")
+            if im.mode in ("I;16", "I;16B", "I;16L"):
+                a = np.asarray(im).astype(np.uint16)
+            elif im.mode in ("L", "LA"):
+                a = np.asarray(im.convert("L"))
+            else:
+                a = np.asarray(im.convert("RGB"))
     if a.ndim == 2:
         a = a[:, :, None]
-    if a.shape[2] > 3:
+    if a.shape[2] == 2:                               # grey + alpha
+        a = a[:, :, :1]
+    elif a.shape[2] > 3:
         a = a[:, :, :3]
-    full = float(np.iinfo(a.dtype).max) if np.issubdtype(a.dtype, np.integer) else 1.0
-    return a.astype(np.float32) / full, full
+    return a, icc
+
+
+def _full_scale(dtype) -> float:
+    return float(np.iinfo(dtype).max) if np.issubdtype(dtype, np.integer) else 1.0
+
+
+def load_image(path) -> "tuple[np.ndarray, float]":
+    """``(float32 array (H, W, C) scaled 0..1, full scale)``. TIFFs keep their
+    16 bits (tifffile); everything else goes through Pillow."""
+    a, _ = _read_native(path)
+    full = _full_scale(a.dtype)
+    return a.astype(np.float32) / np.float32(full), full
 
 
 def _bilinear(img, x, y, fill=0.0):
@@ -376,18 +414,26 @@ def undistort_image(img: np.ndarray, model: RadialModel, *, scale: float = 1.0,
 
 
 def undistort_file(src, dst, model: RadialModel) -> Path:
-    """Write the straightened photo as a TIFF of the source's own bit depth
-    (an 8-bit photo stays 8-bit, a 16-bit linear raw TIFF stays 16-bit),
-    rounded, never rescaled. For the "read the straightened picture" route."""
+    """Write the straightened photo as a TIFF in the source's own sample
+    format (8-bit stays 8-bit, a 16-bit linear raw TIFF stays 16-bit, float
+    stays float; a 32-bit integer file is written as 16-bit), rounded, never
+    rescaled, with the source's embedded ICC profile. For the "read the
+    straightened picture" route."""
     import tifffile
-    arr, full = load_image(src)
-    out = undistort_image(arr, model)
-    dtype = np.uint16 if full > 255 else np.uint8
-    q = np.clip(np.rint(out * full), 0, full).astype(dtype)
+    a, icc = _read_native(src)
+    full = _full_scale(a.dtype)
+    out = undistort_image(a.astype(np.float32) / np.float32(full), model)
+    if np.issubdtype(a.dtype, np.floating):
+        q = out.astype(np.float32)
+    else:
+        dtype = a.dtype if a.dtype in (np.uint8, np.uint16) else np.uint16
+        top = _full_scale(dtype)
+        q = np.clip(np.rint(out * top), 0, top).astype(dtype)
     if q.shape[2] == 1:
         q = q[:, :, 0]
     dst = Path(dst)
-    tifffile.imwrite(str(dst), q, photometric="rgb" if q.ndim == 3 else "minisblack")
+    kw = {"iccprofile": icc} if icc else {}
+    tifffile.imwrite(str(dst), q, photometric="rgb" if q.ndim == 3 else "minisblack", **kw)
     return dst
 
 
@@ -408,6 +454,28 @@ class EdgeSample:
     pitch_px: float = 0.0               # the patch size across it, photo px
 
 
+def _pair(end_a, start_b, along, half, depth, vertical) -> "list[EdgeSample]":
+    """The border(s) between a patch ending at *end_a* and the next starting
+    at *start_b*. Touching patches share one border. With a spacer between
+    them (more than :data:`SPACER_MIN_SHARE` of a patch) each patch's own edge is a border of its
+    own, measured against the spacer: one line half-way would sit on neither
+    edge, and which one the search found would change from border to border
+    (review finding 11)."""
+    t = np.array([0.0, 1.0]) if vertical else np.array([1.0, 0.0])
+    n = np.array([1.0, 0.0]) if vertical else np.array([0.0, 1.0])
+
+    def at(c, d):
+        m = np.array([c, along]) if vertical else np.array([along, c])
+        return EdgeSample(m, t, n, half, d)
+    gap = start_b - end_a
+    if gap <= SPACER_MIN_SHARE * depth:
+        return [at((end_a + start_b) / 2.0, depth)]
+    # the plateaus are read 0.12 to 0.38 of "depth" either side: keep the
+    # spacer side inside the spacer
+    d = min(depth, 2.0 * gap)
+    return [at(end_a, d), at(start_b, d)]
+
+
 def _edges(boxes, gap_frac: float = 0.35) -> "list[EdgeSample]":
     """Every border between two neighbouring patches (right and lower
     neighbour of each box, so each border once). Neighbours may have a gap of
@@ -424,10 +492,8 @@ def _edges(boxes, gap_frac: float = 0.35) -> "list[EdgeSample]":
         if len(cand):
             j = cand[np.argmin(gap[cand])]
             ya, yb = max(y1, bx[j, 1]), min(y2, bx[j, 3])
-            xm = (x2 + bx[j, 0]) / 2.0
-            out.append(EdgeSample(np.array([xm, (ya + yb) / 2]), np.array([0.0, 1.0]),
-                                  np.array([1.0, 0.0]), (yb - ya) / 2.0,
-                                  min(w, bx[j, 2] - bx[j, 0])))
+            out += _pair(x2, bx[j, 0], (ya + yb) / 2, (yb - ya) / 2.0,
+                         min(w, bx[j, 2] - bx[j, 0]), vertical=True)
         gap = bx[:, 1] - y2
         ov = np.minimum(bx[:, 2], x2) - np.maximum(bx[:, 0], x1)
         cand = np.where((gap > -0.05 * h) & (gap < gap_frac * h) & (ov > 0.5 * w))[0]
@@ -435,10 +501,8 @@ def _edges(boxes, gap_frac: float = 0.35) -> "list[EdgeSample]":
         if len(cand):
             j = cand[np.argmin(gap[cand])]
             xa, xb = max(x1, bx[j, 0]), min(x2, bx[j, 2])
-            ym = (y2 + bx[j, 1]) / 2.0
-            out.append(EdgeSample(np.array([(xa + xb) / 2, ym]), np.array([1.0, 0.0]),
-                                  np.array([0.0, 1.0]), (xb - xa) / 2.0,
-                                  min(h, bx[j, 3] - bx[j, 1])))
+            out += _pair(y2, bx[j, 1], (xa + xb) / 2, (xb - xa) / 2.0,
+                         min(h, bx[j, 3] - bx[j, 1]), vertical=False)
     return out
 
 
@@ -669,21 +733,25 @@ def estimate_from_chart(image, boxes: Sequence, corners: Sequence, *,
         nn = np.array([e.normal for e in used]); pp = np.array([e.pitch_px for e in used])
         w = np.ones(len(used))
 
-        def resid(q):
+        def resid_raw(q):
             _, photo, _, _ = _params_to_maps(q, qc, qs, centre, unit, nk)
             x, y = photo(ms[:, 0], ms[:, 1])
-            r = ((x - fs[:, 0]) * nn[:, 0] + (y - fs[:, 1]) * nn[:, 1]) / pp
-            return r * w
+            return ((x - fs[:, 0]) * nn[:, 0] + (y - fs[:, 1]) * nn[:, 1]) / pp
+
+        def resid(q):
+            return resid_raw(q) * w
         q = p[:8 + nk]
         for _ in range(4):                       # IRLS, Tukey biweight
             q, r, J = _lm(resid, q)
-            raw = r / np.where(w > 0, w, 1)
-            sig = max(1.4826 * float(np.median(np.abs(raw))), 0.01)
+            # the weights come from the UNWEIGHTED residuals: dividing the
+            # weighted ones by w would make a rejected border (w = 0) look
+            # like a perfect fit and bring it back (review finding 4)
+            raw = resid_raw(q)
+            sig = max(1.4826 * float(np.median(np.abs(raw[w > 0]))), 0.01)
             u = raw / (4.685 * sig)
-            w = np.where(np.abs(u) < 1, (1 - u * u) ** 2, 0.0)
-            w = np.sqrt(w)
+            w = np.sqrt(np.where(np.abs(u) < 1, (1 - u * u) ** 2, 0.0))
         q, r, J = _lm(resid, q)
-        raw = r / np.where(w > 0, w, 1)
+        raw = resid_raw(q)
         return q, raw, w > 0, J, w
 
     used = []
@@ -723,7 +791,10 @@ def estimate_from_chart(image, boxes: Sequence, corners: Sequence, *,
         nn = np.array([e.normal for e in seen]); pp = np.array([e.pitch_px for e in seen])
         x, y = photo(ms[:, 0], ms[:, 1])
         r_all = np.abs((x - fs[:, 0]) * nn[:, 0] + (y - fs[:, 1]) * nn[:, 1]) / pp
-        rms = float(np.sqrt(np.mean(r_all ** 2)))
+        # the RMS of the borders on the lines, and separately the share off
+        # them: a few marked patches must not make a good fit look bad
+        inl = r_all[r_all <= OUTLIER_PITCH]
+        rms = float(np.sqrt(np.mean(inl ** 2))) if len(inl) else float("inf")
         outliers = float(np.mean(r_all > OUTLIER_PITCH))
     else:
         rms, outliers = float("inf"), 1.0
@@ -736,9 +807,11 @@ def estimate_from_chart(image, boxes: Sequence, corners: Sequence, *,
     mc = np.array([((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2) for b in boxes])
     pxy = np.stack(photo(mc[:, 0], mc[:, 1]), 1)
     sxy = np.stack(straight(mc[:, 0], mc[:, 1]), 1)
-    hp = homography(mc, sxy)
-    jac = np.array([[hp[0, 0], hp[0, 1]], [hp[1, 0], hp[1, 1]]]) / hp[2, 2]
-    pitch_px = pitch * math.sqrt(abs(np.linalg.det(jac)))
+    # the patch pitch in straight-picture pixels, measured where the patches
+    # are (median nearest-neighbour distance), not at the .cht's origin
+    d2 = ((sxy[:, None, :] - sxy[None, :, :]) ** 2).sum(-1)
+    np.fill_diagonal(d2, np.inf)
+    pitch_px = float(np.median(np.sqrt(d2.min(1))))
     bend, _ = grid_bend_pitch(mc, pxy, pitch_px)
 
     # its uncertainty: the radial terms' covariance carried to the bend
