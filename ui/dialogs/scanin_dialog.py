@@ -1064,7 +1064,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             f"QPushButton {{ background:{c}; border:1px solid {c}; color:{label};"
             f" font-weight:700; }}"
             f"QPushButton:hover {{ background:{hover}; border-color:{hover}; }}"
-            + disabled_primary_qss(c, mode))
+            + disabled_primary_qss(c, mode) + self._build_row_qss())
 
     def _tip(self, title: str, body: str) -> TooltipButton:
         return TooltipButton(title, body, self, min_width=500, color=SPEC_GREEN)
@@ -3226,6 +3226,11 @@ class ScannerProfileDialog(_ToolDialogBase):
         # widget has to exist and be on screen for anybody to read it.
         self._announce_wp_default_migration()
 
+    #: A wrapped build button's height beyond its lines of text: frame,
+    #: padding and a capital's accent above the first line (see
+    #: `_fit_the_build_button`).
+    WRAPPED_BUTTON_PAD = 18
+
     #: The grid's columns: the build button's column, and Close's.
     _GRID_COLUMNS = (("_save_defaults_btn", "_run_btn", "_reveal_btn"),
                      ("_restore_defaults_btn", "_close_btn", "_install_btn"))
@@ -3260,13 +3265,50 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._run_labels[t] = btn.text()
         btn.setText(self._run_labels.get(current, current))
         reserve_button_labels(btn, tuple(self._run_labels.values()))
-        # Close shares the build button's row: the same height, so the row
-        # reads as one row of two buttons.
+        # TALL ENOUGH FOR EVERY LINE, at every window size. The stylesheet's
+        # min-height is a one-line button's, so at the window's minimum size
+        # the row went back to 42 px and "CRÉER" lost its accent (two lines of
+        # 16 px leave 10 px for frame, padding and the accent; 14 px, the
+        # style's own hint, just showed it). `WRAPPED_BUTTON_PAD` keeps 4 px to
+        # spare, and stays inside the 640 px height floor (a full one-line
+        # padding, 58 px, did not: 644). Close shares the row and takes the
+        # same height, so the row reads as one row of two buttons.
+        from PyQt6.QtGui import QFontMetrics
+        lines = max(t.count("\n") + 1 for t in self._run_labels.values())
+        one_line = max(self._save_defaults_btn.sizeHint().height(),
+                       self._save_defaults_btn.minimumHeight())
+        self._build_row_h = max(
+            one_line, lines * QFontMetrics(btn.font()).lineSpacing()
+            + self.WRAPPED_BUTTON_PAD)
+        # In each button's OWN stylesheet, not setMinimumHeight: every restyle
+        # (the app's appearance, ButtonFontFilter) re-applies the sheet's
+        # min-height and would drop a plain minimum back to one line.
         from PyQt6.QtWidgets import QSizePolicy
         for b in (btn, self._close_btn):
             pol = b.sizePolicy()
             pol.setVerticalPolicy(QSizePolicy.Policy.Minimum)
             b.setSizePolicy(pol)
+        # The rule's number is a content height, inside the style's frame and
+        # padding, so it is set once, measured, and corrected by the
+        # difference (measured: 58 asked gave 72 here).
+        close_sheet = self._close_btn.styleSheet()
+        self._build_row_css = self._build_row_h
+        for _ in range(3):
+            self._style_primary_button()
+            self._close_btn.setStyleSheet(close_sheet + self._build_row_qss())
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+            got = max(btn.minimumSizeHint().height(), btn.minimumHeight())
+            if got == self._build_row_h:
+                break
+            self._build_row_css = max(1, self._build_row_css
+                                      + self._build_row_h - got)
+
+    def _build_row_qss(self) -> str:
+        """The min-height rule that keeps the build button's row as tall as
+        its wrapped label needs (empty while the label is one line)."""
+        css = getattr(self, "_build_row_css", 0)
+        return f"QPushButton {{ min-height: {css}px; }}" if css else ""
 
     def _measure_advanced_width(self) -> None:
         """How wide the fixed left pane has to be with Advanced OPEN.

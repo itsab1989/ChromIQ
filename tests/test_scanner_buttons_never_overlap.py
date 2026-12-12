@@ -12,7 +12,9 @@ Ukrainian did it; the label now goes onto two lines there
 
 Measured in a process per language (`tests/scanner_button_probe.py`), with all
 six buttons shown, Install and Reveal on their longer labels, in scanner and
-printer mode, at the size the window opens and at its minimum size.
+printer mode, at the size the window opens and at its minimum size. A wrapped
+label also gets the height its lines need, capital accents included: at the
+minimum size "CRÉER" first lost its accent in a 42 px button.
 """
 from __future__ import annotations
 

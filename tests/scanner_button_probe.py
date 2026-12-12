@@ -56,9 +56,23 @@ def look(dlg, where: str) -> "list[str]":
         if _text_px(b) > r.width() - 8:
             bad.append(f"{where}: {name}'s label needs {_text_px(b)} px in a "
                        f"{r.width()} px button ({b.text()!r})")
+        lines = (b.text() or " ").count("\n") + 1
+        if lines > 1:
+            # A wrapped label needs every line AND the room above a capital's
+            # accent: "CRÉER" lost its accent at 42 px (two 16 px lines and
+            # 10 px), showed it at 46 (14 px). 18 px keeps 4 to spare.
+            need = lines * QFontMetrics(b.font()).lineSpacing() + 18
+            if r.height() < need:
+                bad.append(f"{where}: {name} is {r.height()} px tall for "
+                           f"{lines} lines, which need {need} ({b.text()!r})")
         if r.right() >= dlg._btn_row_w.width():
             bad.append(f"{where}: {name} ends at {r.right()}, past the grid's "
                        f"{dlg._btn_row_w.width()} px")
+    if ("_run_btn" in rects and "_close_btn" in rects
+            and rects["_run_btn"].height() != rects["_close_btn"].height()):
+        bad.append(f"{where}: the build button and Close are not one height "
+                   f"({rects['_run_btn'].height()} and "
+                   f"{rects['_close_btn'].height()})")
     names = list(rects)
     for i, a in enumerate(names):
         for b in names[i + 1:]:
