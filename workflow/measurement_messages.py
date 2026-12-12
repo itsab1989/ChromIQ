@@ -11396,6 +11396,90 @@ M_SCAN_LIGHT_PARTS = _m(
                _SCAN_LIGHT_UNEVEN_SPOTS_LINEAR,
                _SCAN_LIGHT_CENTRE_SAME_LINEAR)),
     approved=False)
+#: LIGHT FALL-OFF CORRECTION (4.3.105, the frame for camera photos beta,
+#: `workflow/fall_off.py`): what the scanner and camera tool's log says when
+#: the correction ran, why it did not, and the light check's pointer to it.
+_SCAN_FALL_OFF_DONE_FRAME = (
+    "Light fall-off correction (page {page}), from the {n} white patches of "
+    "the frame and the centre cross: the corners of the chart got {pct} % "
+    "less light than its middle. Every patch was evened out to the light of "
+    "the middle before the profile was built (the largest correction was "
+    "{gain} %).")
+_SCAN_FALL_OFF_DONE_SHEET = (
+    "Light fall-off correction (page {page}), from the photo of a plain white "
+    "sheet {file}: the corners of the chart got {pct} % less light than its "
+    "middle. Every patch was evened out to the light of the middle before the "
+    "profile was built (the largest correction was {gain} %).")
+_SCAN_FALL_OFF_NOT_LINEAR = (
+    "This photo is not a raw photo that ChromIQ read itself, so the "
+    "correction took its values as gamma 2.2 encoded, as most converted "
+    "photos are.")
+_SCAN_FALL_OFF_TOO_FEW = (
+    "\u26a0 Light fall-off correction (page {page}): only {n} white patches of "
+    "the frame and the centre cross could be read on this page, and the "
+    "correction needs at least 6. This page was not corrected.")
+_SCAN_FALL_OFF_NO_FRAME = (
+    "\u26a0 Light fall-off correction: \u201cFrom the frame and centre "
+    "cross\u201d needs a chart from Create Chart with a frame for camera "
+    "photos. This chart has none, so nothing was corrected.")
+_SCAN_FALL_OFF_TOO_MUCH = (
+    "\u26a0 Light fall-off correction (page {page}): the light falls off by "
+    "about {pct} % toward the corners, which is too much to correct well. "
+    "Nothing was corrected. Photograph the chart again with more even light, "
+    "the chart smaller in the picture, or the lens closed a little.")
+_SCAN_FALL_OFF_SHEET_MISSING = (
+    "\u26a0 Light fall-off correction: choose the photo of the plain white "
+    "sheet first (\u201cWhite sheet photo\u201d), or set the correction to "
+    "Off.")
+_SCAN_FALL_OFF_SHEET_SIZE = (
+    "\u26a0 The photo of the white sheet {file} is {w} x {h} pixels and the "
+    "chart photo {cw} x {ch}. Both must come from the same camera at the "
+    "same place, with the same lens setting. Nothing was corrected.")
+_SCAN_FALL_OFF_SHEET_TURNED = (
+    "\u26a0 The photo of the white sheet {file} is turned against the chart "
+    "photo ({w} x {h} pixels, the chart {cw} x {ch}). Take it with the "
+    "camera held the same way as for the chart. Nothing was corrected.")
+_SCAN_FALL_OFF_SHEET_CLIPPED = (
+    "\u26a0 The photo of the white sheet {file} is too bright: {pct} % of "
+    "the sheet is at the top of the scale, where the fall-off cannot be "
+    "measured. Expose it like the chart photo, so that the sheet is bright "
+    "but not clipped. Nothing was corrected.")
+_SCAN_FALL_OFF_SHEET_DARK = (
+    "\u26a0 The photo of the white sheet {file} is too dark to measure the "
+    "light from (it reads about {level} on a scale of 0 to 100). Expose it "
+    "like the chart photo. Nothing was corrected.")
+_SCAN_FALL_OFF_SHEET_NOT_PLAIN = (
+    "\u26a0 The photo of the white sheet {file} does not look like a plain "
+    "sheet: in places it differs by up to {pct} % from a smooth fall-off of "
+    "the light. A printed chart, a texture, a shadow, dust or a reflection "
+    "does this. Use a plain, matte white or light grey card that covers the "
+    "whole chart area. Nothing was corrected.")
+_SCAN_FALL_OFF_SHEET_NOT_SAME_READ = (
+    "\u26a0 The photo of the white sheet {file} was not read the same way as "
+    "the chart photo: one is a raw photo ChromIQ read itself and the other is "
+    "not. Give both as raw photos, or both as the same kind of TIFF. Nothing "
+    "was corrected.")
+_SCAN_FALL_OFF_SHEET_UNREADABLE = (
+    "\u26a0 The photo of the white sheet {file} could not be read at the "
+    "chart's grid. Nothing was corrected.")
+_SCAN_FALL_OFF_HINT = (
+    "The corners of the chart got about {pct} % less light than its middle. "
+    "The light fall-off correction in this window can even that out: choose "
+    "it under \u201cLight fall-off correction\u201d, or photograph the chart "
+    "again with more even light.")
+M_SCAN_FALL_OFF_PARTS = _m(
+    "M-SCAN-FALL-OFF-PARTS",
+    "Light fall-off correction, in the frame for camera photos (beta): the "
+    "parts of the result",
+    "\n".join((_SCAN_FALL_OFF_DONE_FRAME, _SCAN_FALL_OFF_DONE_SHEET,
+               _SCAN_FALL_OFF_NOT_LINEAR, _SCAN_FALL_OFF_TOO_FEW,
+               _SCAN_FALL_OFF_NO_FRAME, _SCAN_FALL_OFF_TOO_MUCH,
+               _SCAN_FALL_OFF_SHEET_MISSING, _SCAN_FALL_OFF_SHEET_SIZE,
+               _SCAN_FALL_OFF_SHEET_TURNED, _SCAN_FALL_OFF_SHEET_CLIPPED,
+               _SCAN_FALL_OFF_SHEET_DARK, _SCAN_FALL_OFF_SHEET_NOT_PLAIN,
+               _SCAN_FALL_OFF_SHEET_NOT_SAME_READ,
+               _SCAN_FALL_OFF_SHEET_UNREADABLE, _SCAN_FALL_OFF_HINT)),
+    approved=False)
 M_I1IO_SHEET_CHECK_PARTS = _m(
     "M-I1IO-SHEET-CHECK-PARTS",
     "The i1iO sheet's own check: the parts of the note",
@@ -18078,7 +18162,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_EDGE_TEXT_PARTS, M_I1IO_FURNITURE_PARTS,
     M_I1IO_SHEET_CHECK_PARTS,
     M_PAGE_OUTPUT_PARTS,
-    M_EDGE_FRAME_PARTS, M_SCAN_LIGHT_PARTS,
+    M_EDGE_FRAME_PARTS, M_SCAN_LIGHT_PARTS, M_SCAN_FALL_OFF_PARTS,
     M_FD9_SUPPORT_OFF, M_FD9_NO_ADDRESS, M_FD9_INSERT_SHEET, M_FD9_NEXT_PAGE,
     M_FD9_NO_CONNECTION, M_FD9_WRONG_FIRMWARE, M_FD9_MARKS_NOT_FOUND,
     M_FD9_SHEET_STILL_INSIDE, M_FD9_RESUME_REFUSED, M_FD9_FAILED,

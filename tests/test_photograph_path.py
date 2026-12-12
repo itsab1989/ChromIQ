@@ -254,9 +254,20 @@ def test_the_read_path_never_calls_the_fit():
                 if "refine_corners" in ln and not ln.strip().startswith("#"):
                     callers.append((py.name, i, ln.strip()))
     assert callers, "the fit is not wired up at all"
+    # 4.3.105: Check alignment's corner advice reads the fit to NAME the
+    # corner that is off (the edge lens named the wrong one when a corner
+    # was a patch or more away). It only words a sentence: it never moves
+    # the grid and never reaches the read. Allowed there, and nowhere else.
+    hint_src = inspect.getsource(sd.ScannerProfileDialog._corner_hint)
+    hint_lines = {ln.strip() for ln in hint_src.splitlines()}
     outside = [c for c in callers
-               if c[0] not in ("scan_placement.py", "photo_fit.py")]
+               if c[0] not in ("scan_placement.py", "photo_fit.py")
+               and not (c[0] == "scanin_dialog.py" and c[2] in hint_lines)]
     assert not outside, f"refine_corners is called outside place_grid: {outside}"
+    for moves in ("set_corners", "_capture_current_corners", "_corners =",
+                  "shot[\"corners\"]"):
+        assert moves not in hint_src, (
+            f"the corner advice moves the grid ({moves}); it may only word it")
 
     fn = inspect.getsource(sp.place_grid)
     assert "refine_corners(" in fn, "place_grid does not run the fit"

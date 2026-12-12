@@ -473,7 +473,7 @@ AWAITING_APPROVAL: "set[str]" = {
     # resolution" (#215).
     "M-PAGE-OUTPUT-PARTS",
     # the frame for camera photos (a Beta, #223, 2026-12-11)
-    "M-EDGE-FRAME-PARTS", "M-SCAN-LIGHT-PARTS",
+    "M-EDGE-FRAME-PARTS", "M-SCAN-LIGHT-PARTS", "M-SCAN-FALL-OFF-PARTS",
     # 2026-11-16: an i1iO chart of several pages, one Measure Chart file per
     # sheet (the i1iO Beta).
     "M-I1IO-MEASURE-CHART-PAGES", "M-I1IO-MEASURE-CHART-PAGES-PARTS",

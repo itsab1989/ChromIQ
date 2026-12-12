@@ -215,6 +215,19 @@ def build_app():
     except ImportError:            # imported as scripts.capture_screens
         from scripts.onscreen_capture import FocusGiveBack
     focus = FocusGiveBack().remember()
+    # "Install DCP (Lightroom / Camera Raw)" never writes into Basti's real
+    # Adobe folder from a driver (4.3.105): a sandbox folder unless the driver
+    # names its own.
+    from core.platform_paths import DCP_INSTALL_ENV
+    if not os.environ.get(DCP_INSTALL_ENV):
+        import atexit
+        import shutil
+        import tempfile
+        sandbox = tempfile.mkdtemp(prefix="chromiq-driver-dcp-install-")
+        os.environ[DCP_INSTALL_ENV] = sandbox
+        # Gone with the driver (CLAUDE.md, disk hygiene). A drive that wants
+        # to keep what it installed sets the variable to its own folder.
+        atexit.register(shutil.rmtree, sandbox, ignore_errors=True)
     app = QApplication(sys.argv)
     app._chromiq_focus_give_back = focus.install(app)
     # AS main() DOES: AN EXCEPTION IN A SLOT IS LOGGED, NOT FATAL. With the

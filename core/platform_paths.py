@@ -271,6 +271,31 @@ def icc_install_dir(*, ignore_override: bool = False) -> Path:
     return root / "color" / "icc"
 
 
+#: Tests and drivers point the DCP install at a sandbox folder with this
+#: variable (tests/conftest.py sets it for the whole suite), so that nothing
+#: but a person's own click ever writes into the real Adobe folder.
+DCP_INSTALL_ENV = "CHROMIQ_DCP_INSTALL_DIR"
+
+
+def dcp_install_dir() -> "Path | None":
+    """Where "Install DCP (Lightroom / Camera Raw)" copies a DCP camera
+    profile: Adobe Camera Raw's per-user CameraProfiles folder, which
+    Lightroom Classic, Lightroom and Camera Raw read (4.3.105). None on
+    Linux, where those programs do not run."""
+    override = os.environ.get(DCP_INSTALL_ENV, "").strip()
+    if override:
+        return Path(override).expanduser()
+    if is_windows():
+        appdata = os.environ.get("APPDATA")
+        root = (Path(appdata) if appdata
+                else Path.home() / "AppData" / "Roaming")
+        return root / "Adobe" / "CameraRaw" / "CameraProfiles"
+    if is_macos():
+        return (Path.home() / "Library" / "Application Support" / "Adobe"
+                / "CameraRaw" / "CameraProfiles")
+    return None
+
+
 def icc_system_dirs() -> list[Path]:
     """All system ICC/ICM profile directories worth scanning.
 

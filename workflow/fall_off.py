@@ -1,0 +1,445 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
+"""LIGHT FALL-OFF CORRECTION FOR CAMERA PHOTOS OF A CHART (4.3.105).
+
+Part of the "Frame for camera photos" Beta (#223), no switch of its own.
+Basti, 2026-12-12: *"light fall-off correction, BOTH ways"*, in the scanner
+and camera window, one combobox row, Off by default:
+
+* ``"off"``: nothing here runs; every read is what it was in 4.3.104;
+* ``"frame"``: a smooth, low-order surface is fitted to the white patches of
+  the chart's frame for camera photos and of its centre cross, as they were
+  read, and every patch of that page is divided by it (normalised to the
+  middle of the chart). DCamProf's ``.ti3`` mode, the "speckled with white
+  patches" target (https://torger.se/anders/dcamprof.html);
+* ``"sheet"``: flat-field correction. A second photo of a plain white or grey
+  card, taken with the same lens, aperture, distance and light, is read at
+  the same grid as the chart (the same ``scanin`` values pass the window
+  already uses for its own checks), smoothed by the same surface fit, and
+  divided out (DCamProf's ``testchart-ff``; LENS_PROPOSAL.md section 6).
+
+The correction is made on the patch values of the read ``.ti3`` (``RGB_*``,
+0-100), never on the user's photo. It is made in linear light: a raw photo
+ChromIQ read itself is linear already; any other photo is taken as gamma
+2.2 encoded, decoded, corrected and encoded again.
+
+Nothing here touches Qt; :class:`FallOffError` carries a code the window
+turns into its message (M-SCAN-FALL-OFF-PARTS).
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable, Mapping, Sequence
+
+#: The window's setting key (Save as Defaults), written only with the Beta on.
+SETTING = "scanner_fall_off"
+OFF, FRAME, SHEET = "off", "frame", "sheet"
+MODES = (OFF, FRAME, SHEET)
+DEFAULT = OFF
+
+#: A photo that is not linear is taken as gamma 2.2 encoded.
+GAMMA = 2.2
+#: The frame and cross need this many white patches read on a page.
+MIN_WHITES = 6
+#: The light check says "use the correction" from this much fall-off on
+#: (in percent of the middle's light): the check's own limit is 3 %.
+HINT_FROM_PCT = 5.0
+#: A correction larger than this (a gain of 2, the light halved) is not
+#: made: such a photo is better taken again.
+MAX_GAIN = 2.0
+#: The white-sheet photo: share of its patches allowed at the top of the
+#: scale, the darkest level it may have (linear, 0-1), and how far a patch
+#: may sit from the smooth surface (percent) before it is no plain sheet.
+SHEET_MAX_CLIPPED = 0.02
+SHEET_MIN_LEVEL = 0.03
+SHEET_MAX_ROUGH_PCT = 8.0
+CLIP_AT = 99.5
+
+
+class FallOffError(ValueError):
+    """The correction was not made. ``code``: ``too-few-whites``,
+    ``too-much``, ``sheet-clipped``, ``sheet-dark``, ``sheet-not-plain``,
+    ``sheet-size``, ``sheet-turned``, ``sheet-not-same-read``,
+    ``sheet-unreadable``, ``sheet-missing``. ``values`` holds the numbers
+    the message names."""
+
+    def __init__(self, code: str, **values):
+        super().__init__(code)
+        self.code = code
+        self.values = values
+
+
+def plain_id(sid: str) -> str:
+    """``A01`` -> ``A1`` (as :func:`workflow.scan_read_check._plain_id`)."""
+    m = re.match(r"([A-Za-z]+)0*(\d+)$", str(sid))
+    return (m.group(1) + m.group(2)) if m else str(sid)
+
+
+def to_linear(v100: float, linear: bool) -> float:
+    v = max(0.0, float(v100)) / 100.0
+    return v if linear else v ** GAMMA
+
+
+def from_linear(v: float, linear: bool) -> float:
+    v = max(0.0, float(v))
+    return 100.0 * (v if linear else v ** (1.0 / GAMMA))
+
+
+# ---- the smooth surface ----------------------------------------------------
+def _terms(u: float, v: float, n: int) -> "list[float]":
+    t = [1.0, u, v, u * u, u * v, v * v]
+    if n > 6:
+        t += [u ** 3, u * u * v, u * v * v, v ** 3,
+              u ** 4, u * u * v * v, v ** 4]
+    return t[:n]
+
+
+@dataclass(frozen=True)
+class Surface:
+    """One smooth light surface per channel over a page's patch area."""
+
+    coef: "tuple[tuple[float, ...], ...]"   # per channel
+    nterms: int
+    cx: float
+    cy: float
+    hw: float
+    hh: float
+
+    def at(self, x: float, y: float) -> "tuple[float, float, float]":
+        u = (x - self.cx) / self.hw
+        v = (y - self.cy) / self.hh
+        t = _terms(u, v, self.nterms)
+        return tuple(sum(a * b for a, b in zip(c, t))      # type: ignore
+                     for c in self.coef)
+
+    def middle(self) -> "tuple[float, float, float]":
+        return self.at(self.cx, self.cy)
+
+    def gain(self, x: float, y: float) -> "tuple[float, float, float]":
+        mid, here = self.middle(), self.at(x, y)
+        return tuple((m / h) if h > 0 else float("inf")      # type: ignore
+                     for m, h in zip(mid, here))
+
+    def corners(self) -> "list[tuple[float, float]]":
+        return [(self.cx + sx * self.hw, self.cy + sy * self.hh)
+                for sx in (-1, 1) for sy in (-1, 1)]
+
+    def corner_loss_pct(self) -> float:
+        """How much less light the darkest corner of the patch area got than
+        its middle, in percent (the channels averaged)."""
+        mid = sum(self.middle()) / 3.0
+        if mid <= 0:
+            return 0.0
+        worst = min(sum(self.at(x, y)) / 3.0 for x, y in self.corners())
+        return 100.0 * (1.0 - worst / mid)
+
+
+def fit_surface(points: "Sequence[tuple[float, float, Sequence[float]]]",
+                area: "tuple[float, float, float, float]") -> Surface:
+    """Least-squares surface through ``(x, y, (r, g, b))`` points in LINEAR
+    light. *area*: ``(x0, y0, x1, y1)`` of the page's patches, whose middle
+    is the reference. Quadratic for a frame and cross (few points);
+    quartic for a white sheet (a value at every patch)."""
+    import numpy as np
+    x0, y0, x1, y1 = area
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    hw, hh = max((x1 - x0) / 2.0, 1e-9), max((y1 - y0) / 2.0, 1e-9)
+    n = 13 if len(points) >= 40 else 6
+    a = np.array([_terms((x - cx) / hw, (y - cy) / hh, n)
+                  for x, y, _c in points], float)
+    coef = []
+    for ch in range(3):
+        b = np.array([float(c[ch]) for _x, _y, c in points], float)
+        sol, *_ = np.linalg.lstsq(a, b, rcond=None)
+        coef.append(tuple(float(s) for s in sol))
+    return Surface(tuple(coef), n, cx, cy, hw, hh)
+
+
+def roughness_pct(surface: Surface,
+                  points: "Sequence[tuple[float, float, Sequence[float]]]"
+                  ) -> float:
+    """The largest distance of a point from the surface, in percent of the
+    surface there (channels averaged): small for a plain sheet."""
+    worst = 0.0
+    for x, y, c in points:
+        s = sum(surface.at(x, y)) / 3.0
+        if s > 0:
+            worst = max(worst, 100.0 * abs(sum(c) / 3.0 - s) / s)
+    return worst
+
+
+# ---- the page's geometry ---------------------------------------------------
+def cht_positions(cht: Path) -> "dict[str, tuple[float, float]]":
+    """``{plain patch id: (x, y)}``, the box centres of a ``.cht``."""
+    from core.text_io import read_text
+    from workflow.cht_parser import parse_cht
+    geom = parse_cht(read_text(Path(cht), lenient=True))
+    return {plain_id(b.name): ((b.x1 + b.x2) / 2.0, (b.y1 + b.y2) / 2.0)
+            for b in geom.patches}
+
+
+def area_of(positions: "Mapping[str, tuple[float, float]]"
+            ) -> "tuple[float, float, float, float]":
+    xs = [p[0] for p in positions.values()]
+    ys = [p[1] for p in positions.values()]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+# ---- the .ti3 --------------------------------------------------------------
+def _fmt_like(value: float, token: str) -> str:
+    """*value* with seven significant digits in plain form, as Argyll writes
+    a ``.ti3`` value (``77.66959``, ``9.597483``)."""
+    whole = len(str(int(abs(value)))) if abs(value) >= 1 else 1
+    return f"{value:.{max(0, 7 - whole)}f}"
+
+
+def read_ti3_rgb(ti3: Path) -> "dict[str, tuple[float, float, float]]":
+    """``{plain SAMPLE_ID: (R, G, B)}`` of a scanner ``.ti3`` (0-100)."""
+    out = {}
+    lines, fields, ds, de = _ti3_table(ti3)
+    isid = fields.index("SAMPLE_ID")
+    irgb = [fields.index(c) for c in ("RGB_R", "RGB_G", "RGB_B")]
+    for line in lines[ds + 1:de]:
+        row = line.split()
+        if len(row) <= max(isid, *irgb):
+            continue
+        out[plain_id(row[isid].strip('"'))] = tuple(float(row[i]) for i in irgb)
+    return out
+
+
+def _ti3_table(ti3: Path):
+    from core.text_io import read_text
+    lines = read_text(Path(ti3), lenient=True).splitlines()
+    fs = next(i for i, ln in enumerate(lines)
+              if ln.strip().upper() == "BEGIN_DATA_FORMAT")
+    fields = [f.upper() for f in lines[fs + 1].split()]
+    ds = next(i for i, ln in enumerate(lines)
+              if ln.strip().upper() == "BEGIN_DATA")
+    de = next(i for i, ln in enumerate(lines[ds:], ds)
+              if ln.strip().upper() == "END_DATA")
+    return lines, fields, ds, de
+
+
+def write_corrected_ti3(ti3: Path,
+                        gains: "Mapping[str, tuple[float, float, float]]",
+                        linear: bool) -> int:
+    """Multiply each patch's ``RGB_*`` by its gain, in linear light, in
+    place. Every other line stays as it was, and so do the line endings; a
+    changed row is written back with single spaces between its cells.
+    Returns the patches changed."""
+    from core.text_io import read_text
+    nl = "\r\n" if b"\r\n" in Path(ti3).read_bytes() else "\n"
+    raw = read_text(Path(ti3), lenient=True)
+    lines, fields, ds, de = _ti3_table(ti3)
+    isid = fields.index("SAMPLE_ID")
+    irgb = [fields.index(c) for c in ("RGB_R", "RGB_G", "RGB_B")]
+    changed = 0
+    for k in range(ds + 1, de):
+        row = lines[k].split(" ")
+        cells = [c for c in row if c != ""]
+        if len(cells) <= max(isid, *irgb):
+            continue
+        g = gains.get(plain_id(cells[isid].strip('"')))
+        if g is None:
+            continue
+        for ch, i in enumerate(irgb):
+            v = from_linear(to_linear(float(cells[i]), linear) * g[ch], linear)
+            cells[i] = _fmt_like(min(v, 100.0), cells[i])
+        trail = " " if lines[k].endswith(" ") else ""
+        lines[k] = " ".join(cells) + trail
+        changed += 1
+    Path(ti3).write_text(nl.join(lines) + (nl if raw.endswith(("\n", "\r"))
+                                           else ""), encoding="utf-8",
+                         newline="")
+    return changed
+
+
+# ---- the two ways ----------------------------------------------------------
+@dataclass(frozen=True)
+class Correction:
+    """What one page's correction found and did."""
+
+    corner_loss_pct: float      # the darkest corner against the middle
+    largest_gain_pct: float     # the largest brightening of any patch
+    points: int                 # whites or sheet patches it was fitted to
+    gains: "dict[str, tuple[float, float, float]]"
+
+
+def _gains(surface: Surface, positions) -> "dict[str, tuple[float, float, float]]":
+    out = {}
+    for sid, (x, y) in positions.items():
+        g = surface.gain(x, y)
+        if not all(0 < v <= MAX_GAIN and v >= 1.0 / MAX_GAIN for v in g):
+            raise FallOffError("too-much",
+                               pct=round(surface.corner_loss_pct()))
+        out[sid] = g
+    return out
+
+
+def _correction(surface, positions, points) -> Correction:
+    gains = _gains(surface, positions)
+    largest = max((max(g) for g in gains.values()), default=1.0)
+    return Correction(surface.corner_loss_pct(), 100.0 * (largest - 1.0),
+                      len(points), gains)
+
+
+def white_points(white_ids: Iterable[str], positions, device, linear: bool):
+    """``(x, y, linear rgb)`` of the white patches that were read."""
+    out = []
+    for sid in white_ids:
+        sid = plain_id(sid)
+        if sid in positions and sid in device:
+            x, y = positions[sid]
+            out.append((x, y, tuple(to_linear(v, linear)
+                                    for v in device[sid][:3])))
+    return out
+
+
+def from_frame(white_ids: Iterable[str], positions, device,
+               linear: bool) -> Correction:
+    """The frame and centre cross way. *white_ids*: the page's white frame
+    and cross patches; *positions*: ``{id: (x, y)}`` of every patch of the
+    page; *device*: ``{id: (R, G, B)}`` 0-100, as read."""
+    pts = white_points(white_ids, positions, device, linear)
+    if len(pts) < MIN_WHITES:
+        raise FallOffError("too-few-whites", n=len(pts))
+    surface = fit_surface(pts, area_of(positions))
+    return _correction(surface, positions, pts)
+
+
+def estimate_from_frame(white_ids, positions, device, linear: bool
+                        ) -> "float | None":
+    """The corner loss in percent, or None when it cannot be told (the
+    light check's hint)."""
+    try:
+        pts = white_points(white_ids, positions, device, linear)
+        if len(pts) < MIN_WHITES:
+            return None
+        return fit_surface(pts, area_of(positions)).corner_loss_pct()
+    except Exception:  # noqa: BLE001 - only ever a hint
+        return None
+
+
+def from_sheet(sheet_values: "Mapping[str, Sequence[float]]", positions,
+               linear: bool) -> Correction:
+    """The white-sheet way. *sheet_values*: ``{id: (R, G, B)}`` 0-100, the
+    sheet read at this page's grid. Raises :class:`FallOffError` for a sheet
+    that cannot be used."""
+    vals = {plain_id(k): v for k, v in sheet_values.items()}
+    common = [k for k in positions if k in vals]
+    if len(common) < max(MIN_WHITES, len(positions) // 2):
+        raise FallOffError("sheet-unreadable")
+    clipped = sum(1 for k in common if max(vals[k][:3]) >= CLIP_AT)
+    if clipped > SHEET_MAX_CLIPPED * len(common):
+        raise FallOffError("sheet-clipped",
+                           pct=round(100.0 * clipped / len(common)))
+    pts = [(positions[k][0], positions[k][1],
+            tuple(to_linear(v, linear) for v in vals[k][:3])) for k in common]
+    level = sum(sum(c) / 3.0 for _x, _y, c in pts) / len(pts)
+    if level < SHEET_MIN_LEVEL:
+        raise FallOffError("sheet-dark",
+                           level=round(from_linear(level, linear)))
+    surface = fit_surface(pts, area_of(positions))
+    rough = roughness_pct(surface, pts)
+    if rough > SHEET_MAX_ROUGH_PCT:
+        raise FallOffError("sheet-not-plain", pct=round(rough))
+    return _correction(surface, positions, pts)
+
+
+def image_size(path: Path) -> "tuple[int, int] | None":
+    """``(width, height)`` in pixels of a TIFF (or any image Pillow opens),
+    without decoding it; None when it cannot be told."""
+    try:
+        import tifffile
+        with tifffile.TiffFile(str(path)) as tf:
+            shape = tf.pages[0].shape
+            return int(shape[1]), int(shape[0])
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from PIL import Image
+        Image.MAX_IMAGE_PIXELS = None
+        with Image.open(path) as im:
+            return im.size
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def check_sheet_matches(sheet: Path, photo: Path) -> None:
+    """Refuse a sheet photo whose size is not the chart photo's."""
+    a, b = image_size(sheet), image_size(photo)
+    if a is None or b is None:
+        raise FallOffError("sheet-unreadable")
+    if a == b:
+        return
+    raise FallOffError("sheet-turned" if a == (b[1], b[0]) else "sheet-size",
+                       w=a[0], h=a[1], cw=b[0], ch=b[1])
+
+
+# ---- the window's words ----------------------------------------------------
+def label() -> str:
+    from core.i18n import tr
+    return tr("Light fall-off correction:")
+
+
+def choices() -> "list[tuple[str, str]]":
+    from core.i18n import tr
+    return [(OFF, tr("Off")),
+            (FRAME, tr("From the frame and centre cross")),
+            (SHEET, tr("From a photo of a plain white sheet"))]
+
+
+def help_text() -> "tuple[str, str]":
+    from core.i18n import tr
+    return tr("Light fall-off correction"), "\n\n".join((
+        tr("Most lenses, and many lights, give the corners of a photo less "
+           "light than its middle. A patch in a darker corner then reads "
+           "darker than it is, and the profile learns that. This option "
+           "evens the light out before the profile is built. It changes only "
+           "the values the profile is made from, never your photo."),
+        tr("Off: the patches are used as they were read, as before."),
+        tr("From the frame and centre cross: ChromIQ fits a smooth surface "
+           "through the white patches of the chart's frame for camera photos "
+           "and of its centre cross, and evens every patch out to the light "
+           "of the middle. Offered only for a chart from Create Chart that "
+           "has a frame for camera photos. Nothing extra to photograph, but "
+           "it knows the light only where the white patches are."),
+        tr("From a photo of a plain white sheet: more exact. Right after the "
+           "chart photo, without moving the camera, the light or the zoom, "
+           "and with the same aperture and exposure, put a plain, matte white "
+           "or light grey card where the chart was (it must cover the whole "
+           "chart) and take a second photo. Choose that photo under “White "
+           "sheet photo”. ChromIQ reads it at the same grid as the chart, the "
+           "same way (a raw photo as a raw photo), smooths it and divides it "
+           "out. It refuses a sheet photo that is clipped, too dark, not plain "
+           "or of another size, and says so in the log."),
+        tr("The log says how much less light the corners got than the middle "
+           "and how much was corrected. A photo that is not a raw photo "
+           "ChromIQ read itself is taken as gamma 2.2 encoded. Better light "
+           "and a lens closed to about f/8 are still the best cure: the "
+           "correction cannot bring back detail that was too dark or "
+           "clipped."),
+    ))
+
+
+def sheet_label() -> str:
+    from core.i18n import tr
+    return tr("White sheet photo:")
+
+
+def sheet_placeholder() -> str:
+    from core.i18n import tr
+    return tr("Pick the photo of a plain white sheet…")
+
+
+def sheet_help() -> "tuple[str, str]":
+    from core.i18n import tr
+    return tr("White sheet photo"), tr(
+        "A photo of a plain, matte white or light grey card, taken right "
+        "after the chart photo with the same camera, lens, aperture, "
+        "exposure, distance and light, the card lying where the chart was "
+        "and covering it all. A raw photo is read like a raw chart photo. "
+        "This photo belongs to one build, so it is not saved with the "
+        "defaults.")

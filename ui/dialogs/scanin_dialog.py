@@ -1156,6 +1156,21 @@ class ScannerProfileDialog(_ToolDialogBase):
                 dir=str(_user_profile_dir())))
         self._install_btn.clicked.connect(self._install_profile)
         self._install_btn.setVisible(False)
+        # "Install DCP (Lightroom / Camera Raw)" (4.3.105, the DCP Beta): only
+        # with the Beta on, shown only after a build that wrote a DCP, and
+        # never on Linux, where those programs do not run.
+        self._install_dcp_btn = None
+        self._dcp_written = None
+        from core.platform_paths import dcp_install_dir
+        if dcp_profile.dcp_beta_on(self._settings) \
+                and dcp_install_dir() is not None:
+            self._install_dcp_btn = self._button_box.addButton(
+                dcp_texts.install_dcp_button(),
+                QDialogButtonBox.ButtonRole.ActionRole)
+            self._install_dcp_btn.setToolTip(dcp_texts.install_dcp_tip(
+                str(dcp_install_dir())))
+            self._install_dcp_btn.clicked.connect(self._install_dcp)
+            self._install_dcp_btn.setVisible(False)
         # Both buttons change their words at runtime (`_apply_mode_title`,
         # `_offer_install`): the build button between the printer and the
         # scanner title (cut in eight languages when the window opened in one
@@ -1165,7 +1180,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             tr("Build printer profile"),
             tr("Build profile with scanner or camera")))
         reserve_button_labels(self._install_btn, (
-            tr("Install profile"), tr("Install Profile Anyway")))
+            tr("Install profile"), tr("Install Profile Anyway"))
+            + ((tr("Install ICC profile"), tr("Install ICC Profile Anyway"))
+               if self._install_dcp_btn is not None else ()))
         reserve_button_labels(self._reveal_btn, (
             tr("Reveal profile"), tr("Reveal folder")))
         self.setStyleSheet(self.styleSheet() + neutral_controls_qss(SPEC_GREEN))
@@ -1207,12 +1224,68 @@ class ScannerProfileDialog(_ToolDialogBase):
         # The DCP of the same build is not installed with it (4.4.04
         # picture review B4): say so, and where it is.
         dcp = self._last_profile.with_suffix(".dcp")
-        if dcp.is_file():
+        if dcp.is_file() and getattr(self, "_install_dcp_btn", None) is not None \
+                and self._install_dcp_btn.isVisible():
+            self._log.appendPlainText(tr(
+                "Install ICC profile installs the ICC profile only. The DCP "
+                "camera profile is installed with “Install DCP (Lightroom / "
+                "Camera Raw)”."))
+        elif dcp.is_file():
             self._log.appendPlainText(tr(
                 "Install Profile installs the ICC profile only. The DCP camera "
                 "profile stays at {p}: copy it yourself into the camera "
                 "profiles folder of Lightroom or Camera Raw, as the ⓘ next to "
                 "“Profile format” explains.").format(p=dcp))
+        self._log.ensureCursorVisible()
+
+    def _install_dcp_row_h(self) -> int:
+        """The height the "Install DCP" row takes while it is shown."""
+        b = getattr(self, "_install_dcp_btn", None)
+        if b is None or b.isHidden():
+            return 0
+        return (max(b.sizeHint().height(), b.minimumHeight())
+                + max(self._btn_grid.verticalSpacing(), 0))
+
+    def _show_install_dcp(self, on: bool) -> None:
+        """Show or hide "Install DCP (Lightroom / Camera Raw)", and let the
+        log give or take back the row's height."""
+        b = getattr(self, "_install_dcp_btn", None)
+        if b is None:
+            return
+        b.setVisible(on)
+        b.setEnabled(on)
+        self._let_the_log_give()
+        from PyQt6.QtCore import QTimer
+        QTimer.singleShot(0, self._let_the_log_give)
+
+    def _install_dcp(self) -> None:
+        """Copy the DCP this build wrote into Adobe Camera Raw's camera
+        profiles folder (4.3.105). Asks before replacing one of that name;
+        the window stays open."""
+        dcp = getattr(self, "_dcp_written", None)
+        from core.platform_paths import dcp_install_dir
+        dest_dir = dcp_install_dir()
+        if dest_dir is None:
+            return
+        if dcp is None or not Path(dcp).is_file():
+            self._show_install_dcp(False)      # moved or deleted since
+            return
+        import shutil
+        from ui.install_profile import ask_install_path
+        dest = ask_install_path(self, dest_dir / Path(dcp).name)
+        if dest is None:
+            return
+        try:
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(dcp, dest)
+        except OSError as exc:
+            self._log.appendPlainText("[ERROR] " + dcp_texts.install_dcp_failed(
+                str(exc)))
+            log.warning("DCP not installed into %s: %s", dest_dir, exc)
+            return
+        log.info("DCP installed: %s -> %s", dcp, dest)
+        self._log.appendPlainText(dcp_texts.install_dcp_done(
+            str(dest), dcp_profile.profile_name_of(Path(dcp)) or Path(dcp).stem))
         self._log.ensureCursorVisible()
 
     def _style_primary_button(self) -> None:
@@ -3005,6 +3078,12 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._dcp_box = None
         if dcp_profile.dcp_beta_on(self._settings):
             form.addWidget(self._build_dcp_rows())
+        # Light fall-off correction (4.3.105): one row, inside the frame for
+        # camera photos Beta, built only while it is on.
+        self._fall_off_box = None
+        from workflow.camera_frame.support import camera_frame_enabled
+        if camera_frame_enabled():
+            form.addWidget(self._build_fall_off_rows())
 
         # Command preview: the exact colprof command the current settings run,
         # in a green-accented info box (like the Create Chart info box, #121 Knut).
@@ -3065,6 +3144,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         if self._dcp_box is not None:
             _labels += self._dcp_labels
             self._sync_dcp_rows()
+        if self._fall_off_box is not None:
+            _labels += self._fall_off_labels
+            self._sync_fall_off_rows()
         _w = max(l.sizeHint().width() for l in _labels) + 8
         for _l in _labels:
             _l.setFixedWidth(_w)
@@ -3326,6 +3408,14 @@ class ScannerProfileDialog(_ToolDialogBase):
             b.setSizePolicy(QSizePolicy.Policy.Expanding,
                             b.sizePolicy().verticalPolicy())
             self._btn_grid.addWidget(b, r, c)
+        if self._install_dcp_btn is not None:
+            # its own row under Reveal and Install, across both columns:
+            # the label is long in every language (4.3.105)
+            b = self._install_dcp_btn
+            self._button_box.removeButton(b)
+            b.setSizePolicy(QSizePolicy.Policy.Expanding,
+                            b.sizePolicy().verticalPolicy())
+            self._btn_grid.addWidget(b, 3, 0, 1, 2)
         self._button_box.setVisible(False)
 
         lay = self.layout()
@@ -3401,7 +3491,11 @@ class ScannerProfileDialog(_ToolDialogBase):
         Reveal and Install included, whether they are visible yet or not."""
         cols = [max(getattr(self, n).minimumSizeHint().width() for n in names)
                 for names in self._GRID_COLUMNS]
-        return sum(cols) + max(self._btn_grid.horizontalSpacing(), 0)
+        need = sum(cols) + max(self._btn_grid.horizontalSpacing(), 0)
+        dcp = getattr(self, "_install_dcp_btn", None)
+        if dcp is not None:
+            need = max(need, dcp.minimumSizeHint().width())
+        return need
 
     def _fit_the_build_button(self, room: int) -> None:
         """Put the build button's labels on two lines when its column of a
@@ -3763,6 +3857,10 @@ class ScannerProfileDialog(_ToolDialogBase):
                 log, log_visible_lines() if lines is None else int(lines))
             least = min(full, log_height_for_lines(
                 log, self.LOG_LINES_WHILE_ADVANCED_OPEN))
+            # the "Install DCP" row, shown after a build that wrote a DCP,
+            # is paid for by the log, never by overlapping buttons: the
+            # window's 640 px floor has no room for a fifth row (4.3.105)
+            full = max(least, full - self._install_dcp_row_h())
             shared = scroll.height() + (log.height() if log_h is None
                                         else int(log_h))
             grip = LogResizeGrip.of(log)
@@ -4118,6 +4216,309 @@ class ScannerProfileDialog(_ToolDialogBase):
         for w in (self._dcp_third, self._dcp_third_btn):
             w.setEnabled(has_second)
 
+    # ------------------------------------------------------------------
+    # Light fall-off correction (4.3.105), inside the frame for camera
+    # photos Beta (#223): workflow/fall_off.py
+    # ------------------------------------------------------------------
+    def _build_fall_off_rows(self) -> QWidget:
+        """One combobox row (label, control, ⓘ), and the white-sheet photo's
+        row under it while that way is chosen. Built only with the Beta on."""
+        from workflow import fall_off
+        box = QWidget(self)
+        v = QVBoxLayout(box)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(10)
+        labels = []
+
+        def row(label_text, control, tip):
+            w = QWidget(box)
+            h = QHBoxLayout(w)
+            h.setContentsMargins(0, 0, 0, 0)
+            # The DCP rows above are layouts inside the column's own layout
+            # and take its spacing; a row of its own widget would not, and
+            # its field would stand a few pixels off theirs.
+            h.setSpacing(v.spacing())
+            lab = QLabel(label_text, w)
+            labels.append(lab)
+            h.addWidget(lab)
+            h.addWidget(control, 1)
+            h.addWidget(self._tip(*tip), 0, Qt.AlignmentFlag.AlignVCenter)
+            v.addWidget(w)
+            return w
+
+        self._fall_off = ElidingComboBox(box)
+        for data, text in fall_off.choices():
+            self._fall_off.addItem(text, data)
+        row(fall_off.label(), self._fall_off, fall_off.help_text())
+        self._fall_off_sheet = QLineEdit(box)
+        self._fall_off_sheet.setReadOnly(True)
+        self._fall_off_sheet.setPlaceholderText(fall_off.sheet_placeholder())
+        sheet = QWidget(box)
+        sh = QHBoxLayout(sheet)
+        sh.setContentsMargins(0, 0, 0, 0)
+        sh.addWidget(self._fall_off_sheet, 1)
+        self._fall_off_sheet_btn = make_browse_button(
+            self, fall_off.sheet_label().rstrip(":"), icon="folder")
+        self._fall_off_sheet_btn.clicked.connect(self._pick_fall_off_sheet)
+        sh.addWidget(self._fall_off_sheet_btn)
+        self._fall_off_sheet_row = row(fall_off.sheet_label(), sheet,
+                                       fall_off.sheet_help())
+        self._fall_off_labels = tuple(labels)
+        self._fall_off_box = box
+        #: the sheet photo as scanin reads it (a TIFF), and whether it was
+        #: a raw photo ChromIQ read itself (linear)
+        self._fall_off_sheet_tif = None
+        self._fall_off_sheet_linear = False
+        self._apply_fall_off_val(self._settings.get(fall_off.SETTING,
+                                                    fall_off.DEFAULT))
+        self._fall_off.currentIndexChanged.connect(self._sync_fall_off_rows)
+        return box
+
+    def _apply_fall_off_val(self, val) -> None:
+        from workflow import fall_off
+        i = self._fall_off.findData(val if val in fall_off.MODES
+                                    else fall_off.DEFAULT)
+        self._fall_off.setCurrentIndex(max(i, 0))
+        self._sync_fall_off_rows()
+
+    def _fall_off_mode(self) -> str:
+        """The correction this build makes: "off" while the Beta is off, in
+        printer mode, and for "from the frame" on a chart without one."""
+        from workflow import fall_off
+        if getattr(self, "_fall_off_box", None) is None \
+                or self._printer_mode():
+            return fall_off.OFF
+        return self._fall_off.currentData() or fall_off.OFF
+
+    def _chart_has_light_frame(self) -> bool:
+        """The chart has white frame or centre-cross patches to fit to."""
+        if self._standard_mode():
+            return False
+        lay = getattr(self, "_layout", None) or {}
+        frame = lay.get("edge_frame") or {}
+        cross = lay.get("centre_cross") or {}
+        return any(f.get("colour") == "white"
+                   for f in ((frame.get("patches") or [])
+                             if frame.get("mode") in ("measured", "greys")
+                             else []) + list(cross.get("patches") or []))
+
+    def _sync_fall_off_rows(self, *_args) -> None:
+        if getattr(self, "_fall_off_box", None) is None:
+            return
+        from workflow import fall_off
+        self._fall_off_box.setVisible(not self._printer_mode())
+        # "From the frame" only for a chart that has one
+        item = self._fall_off.model().item(self._fall_off.findData(
+            fall_off.FRAME))
+        has = self._chart_has_light_frame()
+        if item is not None:
+            item.setEnabled(has)
+        if not has and self._fall_off.currentData() == fall_off.FRAME \
+                and getattr(self, "_layout", None) is not None:
+            self._fall_off.setCurrentIndex(self._fall_off.findData(
+                fall_off.OFF))
+        self._fall_off_sheet_row.setVisible(
+            self._fall_off.currentData() == fall_off.SHEET)
+
+    def _fall_off_white_ids(self, page: int) -> "list[str] | None":
+        """The white frame and cross patches of *page* (1-based), or None for
+        a chart without them."""
+        if not self._chart_has_light_frame():
+            return None
+        lay = self._layout or {}
+        frame = lay.get("edge_frame") or {}
+        out = []
+        for rec in ((frame.get("patches") or [])
+                    if frame.get("mode") in ("measured", "greys") else []) \
+                + list((lay.get("centre_cross") or {}).get("patches") or []):
+            if rec.get("colour") == "white" and rec.get("loc") is not None \
+                    and int(rec.get("page", 0)) == page - 1:
+                out.append(str(rec["loc"]))
+        return out
+
+    def _pick_fall_off_sheet(self) -> None:
+        from workflow import raw_photo
+        start = self._fall_off_sheet.text().strip()
+        filt = (tr(_SCAN_FILTER_RAW)
+                if dcp_profile.dcp_beta_on(self._settings) else tr(_SCAN_FILTER))
+        path = open_file_dialog(
+            self, tr("White sheet photo"), filt,
+            start_dir=str(Path(start).parent) if start else str(
+                _initial_dir(self._settings, self.TOOL_KEY)))
+        if not path:
+            return
+        picked = Path(path)
+        self._fall_off_sheet_tif = None
+        self._fall_off_sheet.setText(str(picked))
+        if dcp_profile.dcp_beta_on(self._settings) and raw_photo.is_raw(picked):
+            self._start_sheet_raw_read(picked)
+            return
+        from workflow.photo_fit import as_tiff
+        try:
+            use, _conv = as_tiff(picked, self._convert_dir())
+        except Exception:  # noqa: BLE001 - said at the build
+            log.warning("could not convert %s", picked, exc_info=True)
+            return
+        self._fall_off_sheet_tif = use
+        self._fall_off_sheet_linear = False
+
+    def _start_sheet_raw_read(self, picked: Path) -> None:
+        """The white sheet's raw photo, read exactly as the chart's."""
+        from ui.raw_read_box import RawReadBox, elide_middle
+        from ui.raw_read_process import RawReadProcess
+        from workflow import raw_photo
+        r = getattr(self, "_sheet_reader", None)
+        if r is not None and r.is_running():
+            return
+        st = self._settings
+        kw = {"user_library": str(st.get("raw_libraw_path", "") or ""),
+              "converter": str(st.get("dng_converter_path", "") or ""),
+              "route": str(st.get("raw_reader_route", raw_photo.ROUTE_DEFAULT)
+                           or raw_photo.ROUTE_DEFAULT)}
+        if r is None:
+            r = RawReadProcess(self)
+            r.done.connect(self._sheet_raw_read_done)
+            self._sheet_reader = r
+        box = RawReadBox(self, "", self.ACCENT)
+        box.setLabelText(tr("Reading the raw photo {file}…").format(
+            file=elide_middle(picked.name, box)))
+        box.canceled.connect(self._stop_sheet_raw_read)
+        self._sheet_box = box
+        box.show()
+        r.start(picked, self._raw_tiff_dir(),
+                fallback_dirs=(self._convert_dir(),), **kw)
+
+    def _stop_sheet_raw_read(self) -> None:
+        r = getattr(self, "_sheet_reader", None)
+        if r is not None:
+            r.stop()
+
+    def _sheet_raw_read_done(self, answer) -> None:
+        from workflow import raw_photo
+        box, self._sheet_box = getattr(self, "_sheet_box", None), None
+        if box is not None:
+            box.canceled.disconnect(self._stop_sheet_raw_read)
+            box.close()
+            box.deleteLater()
+        if isinstance(answer, raw_photo.RawRead):
+            if not hasattr(self, "_raw_tiffs"):
+                self._raw_tiffs = []
+            self._raw_tiffs.append(Path(answer.tiff))
+            self._fall_off_sheet_tif = Path(answer.tiff)
+            self._fall_off_sheet_linear = True
+            self._log.appendPlainText(tr(
+                "White sheet photo read: {file}").format(
+                    file=Path(self._fall_off_sheet.text()).name))
+        else:
+            self._fall_off_sheet_tif = None
+            self._log.appendPlainText("⚠ " + tr(
+                "The white sheet photo {file} could not be read.").format(
+                    file=Path(self._fall_off_sheet.text()).name))
+
+    def _fall_off_message(self, key: str, **kw) -> str:
+        from workflow import measurement_messages as M
+        return tr(getattr(M, "_SCAN_FALL_OFF_" + key)).format(**kw)
+
+    def _correct_fall_off(self, job: dict) -> None:
+        """Even out the light of this read, before the profile is built
+        (scanner and camera profiles only; nothing while the option is Off).
+        Never stops a build: a correction that cannot be made is said and
+        the read is used as it is."""
+        from workflow import fall_off
+        mode = self._fall_off_mode()
+        if mode == fall_off.OFF:
+            return
+        p = job["params"]
+        if p.is_printer:
+            return
+        try:
+            page = int(job.get("page", 1) or 1)
+        except (AttributeError, TypeError, ValueError):
+            page = 1
+        sheet_name = Path(self._fall_off_sheet.text()).name
+        try:
+            positions = fall_off.cht_positions(p.cht)
+            device = fall_off.read_ti3_rgb(p.out_ti3)
+        except Exception:  # noqa: BLE001
+            log.warning("fall-off correction: the read could not be "
+                        "paired with its chart", exc_info=True)
+            return
+        linear = self._job_is_linear(job)
+        try:
+            if mode == fall_off.FRAME:
+                whites = self._fall_off_white_ids(page)
+                if whites is None:
+                    if not getattr(self, "_fall_off_said_no_frame", False):
+                        self._fall_off_said_no_frame = True
+                        self._log.appendPlainText(
+                            self._fall_off_message("NO_FRAME"))
+                    return
+                corr = fall_off.from_frame(whites, positions, device, linear)
+                line = self._fall_off_message(
+                    "DONE_FRAME", page=page, n=corr.points,
+                    pct=round(corr.corner_loss_pct),
+                    gain=round(corr.largest_gain_pct))
+            else:
+                sheet = self._fall_off_sheet_tif
+                if sheet is None:
+                    raise fall_off.FallOffError("sheet-unreadable")
+                if bool(self._fall_off_sheet_linear) != bool(linear):
+                    raise fall_off.FallOffError("sheet-not-same-read")
+                fall_off.check_sheet_matches(sheet, p.scan_tif)
+                import tempfile
+
+                from workflow.scan_device_values import \
+                    measure_scan_device_values
+                with tempfile.TemporaryDirectory(
+                        prefix="chromiq-falloff-") as td:
+                    vals = measure_scan_device_values(
+                        self._runner.resolve_tool("scanin"), sheet, p.cht,
+                        Path(td), corners=p.corners,
+                        perspective=p.perspective)
+                if vals is None:
+                    raise fall_off.FallOffError("sheet-unreadable")
+                corr = fall_off.from_sheet(dict(zip(vals.ids, vals.scan_rgb)),
+                                           positions, linear)
+                line = self._fall_off_message(
+                    "DONE_SHEET", page=page, file=sheet_name,
+                    pct=round(corr.corner_loss_pct),
+                    gain=round(corr.largest_gain_pct))
+        except fall_off.FallOffError as exc:
+            key = {"too-few-whites": "TOO_FEW", "too-much": "TOO_MUCH",
+                   }.get(exc.code) or ("SHEET_" + exc.code[len("sheet-"):]
+                                       .replace("-", "_").upper())
+            msg = self._fall_off_message(key, page=page, file=sheet_name,
+                                         **exc.values)
+            self._log.appendPlainText(msg)
+            log.info("fall-off correction not made (%s, page %s)",
+                     exc.code, page)
+            self._light_verdict_add(page, msg)
+            return
+        except Exception:  # noqa: BLE001 - never stops a build
+            log.warning("fall-off correction failed", exc_info=True)
+            return
+        n = fall_off.write_corrected_ti3(p.out_ti3, corr.gains, linear)
+        log.info("fall-off correction (%s): page %s, %d patches, corner "
+                 "loss %.1f %%, largest gain %.1f %%, %d points", mode, page,
+                 n, corr.corner_loss_pct, corr.largest_gain_pct, corr.points)
+        self._log.appendPlainText(line)
+        if not linear and not getattr(self, "_fall_off_said_gamma", False):
+            self._fall_off_said_gamma = True
+            self._log.appendPlainText(self._fall_off_message("NOT_LINEAR"))
+        self._light_verdict_add(page, line)
+
+    def _light_verdict_add(self, page: int, line: str) -> None:
+        """Say *line* again after [DONE] with the page's light check."""
+        verdicts = getattr(self, "_light_verdicts", None)
+        if verdicts is None:
+            return
+        for pg, lines in verdicts:
+            if pg == page:
+                if line not in lines:
+                    lines.append(line)
+                return
+        verdicts.append((page, [line]))
+
     def _snapshot_dcp_second(self) -> "Path | None":
         """A copy of the "Second light from" DCP and its reading, taken when the
         build starts: the build may archive exactly that DCP (same name, same
@@ -4185,6 +4586,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             log.exception("DCP not written for %s: %s", icc, exc)
         else:
             ok = True
+            self._dcp_written = dcp
             close = dcp_profile.close_lights(f.light for f in fits)
             if len(fits) == 3:
                 light = dcp_texts.light_three(*(f.light for f in fits))
@@ -4269,6 +4671,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._apply_read_vals({})
         if getattr(self, "_dcp_box", None) is not None:
             self._apply_dcp_vals({})
+        if getattr(self, "_fall_off_box", None) is not None:
+            from workflow import fall_off
+            self._apply_fall_off_val(fall_off.DEFAULT)
         self._update_command_preview()
         # "Restore defaults" is the user setting the settings themselves, so
         # the window stops choosing for this bucket and says which scenario,
@@ -4502,6 +4907,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._sync_scenario_ui()
         self._maybe_auto_setup()
         self._sync_dcp_rows()
+        self._sync_fall_off_rows()
 
     # ------------------------------------------------------------------
     # The READ options (beta 8, B8-31)
@@ -4579,6 +4985,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._settings.set(self._READ_KEY, self._current_read_vals())
         if getattr(self, "_dcp_box", None) is not None:
             self._settings.set(self._DCP_KEY, self._dcp_vals())
+        if getattr(self, "_fall_off_box", None) is not None:
+            from workflow import fall_off
+            self._settings.set(fall_off.SETTING,
+                               self._fall_off.currentData() or fall_off.OFF)
         if getattr(self, "_log", None) is not None:
             self._log.appendPlainText(tr("Profile settings saved as defaults."))
         # Brief in-place confirmation on the button itself.
@@ -4690,6 +5100,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         # only moment it ever does: it is keyed on the count CHANGING.
         self._maybe_auto_setup()
         self._sync_scenario_ui()
+        self._sync_fall_off_rows()
 
     def _mark_default_combos(self) -> None:
         """Label the factory-default option in each dropdown "(default)" so the
@@ -6726,6 +7137,15 @@ class ScannerProfileDialog(_ToolDialogBase):
             r.done.disconnect(self._raw_read_done)
             r.abandon()
         self._close_raw_box()
+        sr = getattr(self, "_sheet_reader", None)
+        if sr is not None and sr.is_running():
+            sr.done.disconnect(self._sheet_raw_read_done)
+            sr.abandon()
+        sbox = getattr(self, "_sheet_box", None)
+        if sbox is not None:
+            self._sheet_box = None
+            sbox.close()
+            sbox.deleteLater()
         self._drop_raw_tiffs()
         self._close_alignment_result()
         super().done(result)
@@ -7056,6 +7476,18 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._log.clear()
         self._archived_note = None
         self._light_verdicts = []
+        # `_dcp_written` stays, like the profile Install offers: a later
+        # build that fails restores the earlier profiles, and one that
+        # writes no DCP hides the button in `_offer_install`.
+        self._fall_off_said_no_frame = self._fall_off_said_gamma = False
+        from workflow import fall_off as _fo
+        if self._fall_off_mode() == _fo.SHEET \
+                and getattr(self, "_fall_off_sheet_tif", None) is None:
+            # the white sheet's photo is not chosen (or not read): said, and
+            # nothing is built until it is, or the correction is Off
+            self._log.appendPlainText(self._fall_off_message("SHEET_MISSING"))
+            self._finish(False)
+            return
         self._align_warnings = []                # per-page misalignment findings
         self._read_findings = []                 # per-page data findings (review 5)
         self._run_diags: list[Path] = []         # diagnostic images this run writes
@@ -7289,6 +7721,8 @@ class ScannerProfileDialog(_ToolDialogBase):
                 if not job["params"].is_printer:     # printer .ti3 is accumulated;
                     self._sanitize_scanner_ti3(job["params"].out_ti3)  # sanitize at end
                 self._check_page_alignment(job)
+                if not job["params"].is_printer:
+                    self._correct_fall_off(job)
                 self._run_job(i + 1)
 
             self._scanin.run(job["params"], on_line=_watch, on_finish=_done)
@@ -7416,7 +7850,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             job["grid_off"] = bool(on_edge) or (
                 report is not None and report.agreement_pct < floor)
             if on_edge:
-                msg = self._flank_text(where, report, on_edge, p.corners)
+                msg = self._flank_text(where, report, on_edge, p.corners,
+                                       self._corner_hint(p, report, on_edge,
+                                                         exp))
                 self._log.appendPlainText("⚠ " + msg)
                 self._align_warnings.append(msg)
             elif report is not None and report.agreement_pct < floor:
@@ -7490,6 +7926,10 @@ class ScannerProfileDialog(_ToolDialogBase):
             if got is None:
                 return
             lines = frame_evenness_lines(got, page)
+            hint = self._fall_off_hint(on_page + cross_on_page, positions,
+                                       device, self._job_is_linear(job))
+            if hint:
+                lines.append(hint)
             for line in lines:
                 self._log.appendPlainText(line)
                 log.info("light check: %s", line)
@@ -7502,6 +7942,24 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._log.ensureCursorVisible()
         except Exception:  # noqa: BLE001 - a light check never blocks a read
             log.debug("light check from the frame failed", exc_info=True)
+
+    def _fall_off_hint(self, records, positions, device, linear) -> str:
+        """The light check's pointer to the fall-off correction (4.3.105):
+        only while the correction is Off and the corners got at least
+        `fall_off.HINT_FROM_PCT` less light than the middle."""
+        from workflow import fall_off
+        if getattr(self, "_fall_off_box", None) is None \
+                or self._printer_mode() \
+                or self._fall_off.currentData() != fall_off.OFF:
+            return ""
+        whites = [str(r["loc"]) for r in records
+                  if r.get("colour") == "white" and r.get("loc") is not None]
+        pos = {fall_off.plain_id(k): v for k, v in positions.items()}
+        dev = {fall_off.plain_id(k): v for k, v in device.items()}
+        pct = fall_off.estimate_from_frame(whites, pos, dev, linear)
+        if pct is None or pct < fall_off.HINT_FROM_PCT:
+            return ""
+        return self._fall_off_message("HINT", pct=round(pct))
 
     def _job_is_linear(self, job: dict) -> bool:
         """Was this read's photo a raw photo ChromIQ read itself (linear,
@@ -8418,7 +8876,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             a=decimal_text(report.average_pct, 2))
 
     @staticmethod
-    def _flank_text(where: str, report, on_edge: list[str], corners) -> str:
+    def _flank_text(where: str, report, on_edge: list[str], corners,
+                    hint="lens") -> str:
         """The edge lens's finding, and what to do about it (4.4.04, the
         walkthrough's finding 1).
 
@@ -8433,12 +8892,15 @@ class ScannerProfileDialog(_ToolDialogBase):
             "{w}: some sample boxes reach over the edge of their patch, so "
             "they would read part of the neighbouring patch. Boxes on an "
             "edge: {worst}.").format(w=where, worst=", ".join(on_edge[:6]))
-        try:
-            from workflow.placement_probe import flank_hint
-            hint = flank_hint(report, on_edge, list(corners or []))
-        except Exception:  # noqa: BLE001 - advice never breaks the check
-            log.debug("no corner advice", exc_info=True)
-            hint = None
+        if hint == "lens":
+            # (the caller may hand in the advice from the patch fit,
+            # `_corner_hint`, or None for "no advice")
+            try:
+                from workflow.placement_probe import flank_hint
+                hint = flank_hint(report, on_edge, list(corners or []))
+            except Exception:  # noqa: BLE001 - advice never breaks the check
+                log.debug("no corner advice", exc_info=True)
+                hint = None
         if hint is None:
             return msg + " " + tr(
                 "Drag the corners until every box sits inside its patch, "
@@ -8480,6 +8942,82 @@ class ScannerProfileDialog(_ToolDialogBase):
             "up-right": tr("To fix it, drag {corners} up and to the right a "
                            "little, then press “Check alignment” again.")}[way]
         return msg + " " + sentence.format(corners=which)
+
+    def _corner_hint(self, params, report, on_edge, expected_y=None):
+        """Which corners to drag which way, from where the patch fit (the
+        one Auto align uses) finds the patches, never inferred from the
+        flagged boxes alone once the grid is far off (4.3.105: the top-left
+        corner dragged two patches off read "drag the bottom-left corner
+        down"). The edge lens's own advice only when the fit finds the grid
+        already where it fits best; None (no corner named) when the fit
+        cannot tell."""
+        try:
+            from workflow.cht_parser import parse_cht
+            from workflow.photo_fit import patch_pitch_px, refine_corners
+            from workflow.placement_probe import (_homography,
+                                                  corner_hint_from_fit,
+                                                  flank_hint)
+            corners = list(params.corners or [])
+            if len(corners) != 4:
+                return None
+            geom = parse_cht(read_text(params.cht, lenient=True))
+            frac = self._sample_area.value() / 100.0
+
+            class _Box:
+                __slots__ = ("x1", "y1", "x2", "y2", "name")
+
+                def __init__(self, b) -> None:
+                    mg = 0.0
+                    if frac < 0.999:
+                        from workflow.scanin_runner import \
+                            sample_margin_inverse
+                        mg = sample_margin_inverse(b.x2 - b.x1, b.y2 - b.y1,
+                                                   frac)
+                    self.x1, self.y1 = b.x1 - mg, b.y1 - mg
+                    self.x2, self.y2 = b.x2 + mg, b.y2 + mg
+                    self.name = _plain_id(b.name)
+
+            boxes = [_Box(b) for b in geom.patches]
+            if len(boxes) < 4:
+                return None
+            bx0, by0 = min(b.x1 for b in boxes), min(b.y1 for b in boxes)
+            bx1, by1 = max(b.x2 for b in boxes), max(b.y2 for b in boxes)
+            bbox_q = [(bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1)]
+            src = (list(geom.fiducials)
+                   if len(getattr(geom, "fiducials", []) or []) == 4
+                   else bbox_q)
+            h = _homography(src, corners)
+
+            def warp(x, y):
+                d = h[2, 0] * x + h[2, 1] * y + h[2, 2]
+                return ((h[0, 0] * x + h[0, 1] * y + h[0, 2]) / d,
+                        (h[1, 0] * x + h[1, 1] * y + h[1, 2]) / d)
+
+            patch_q = [warp(x, y) for x, y in bbox_q]
+            fit = refine_corners(params.scan_tif, boxes, patch_q)
+            if fit.ok:
+                # only a fit the placement gate would accept (the one Auto
+                # align applies): a fit one whole patch off is refused there
+                from PIL import Image
+
+                from workflow.scan_placement import seated_verdict
+                with Image.open(params.scan_tif) as _im:
+                    size = _im.size
+                if not seated_verdict(params.scan_tif, boxes, fit.corners,
+                                      expected_y=expected_y or None,
+                                      image_size=size)[0]:
+                    log.info("no corner advice: the patch fit is not seated")
+                    return None
+                return corner_hint_from_fit(
+                    patch_q, list(fit.corners),
+                    patch_pitch_px(boxes, patch_q, (bx0, by0, bx1, by1)))
+            if fit.reason == "already-the-best-fit":
+                return flank_hint(report, on_edge, corners)
+            log.info("no corner advice: the patch fit says %s", fit.reason)
+            return None
+        except Exception:  # noqa: BLE001 - advice never breaks the check
+            log.debug("no corner advice", exc_info=True)
+            return None
 
     def _flank_offenders(self, report) -> list[str]:
         """Patches whose sample box sits ON a patch border flank (Knut):
@@ -8835,10 +9373,21 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._reveal_btn.setText(tr("Reveal profile"))
         self._reveal_btn.setVisible(True)
         self._reveal_btn.setEnabled(True)
-        self._install_btn.setText(tr("Install Profile Anyway") if failed_selfcheck
-                                  else tr("Install profile"))
+        dcp = getattr(self, "_dcp_written", None)
+        both = (getattr(self, "_install_dcp_btn", None) is not None
+                and dcp is not None and Path(dcp).is_file())
+        if both:
+            self._install_btn.setText(
+                tr("Install ICC Profile Anyway") if failed_selfcheck
+                else tr("Install ICC profile"))
+        else:
+            self._install_btn.setText(
+                tr("Install Profile Anyway") if failed_selfcheck
+                else tr("Install profile"))
         self._install_btn.setVisible(True)
         self._install_btn.setEnabled(True)
+        if getattr(self, "_install_dcp_btn", None) is not None:
+            self._show_install_dcp(both)
 
     def _build_printer_profile(self, pbase: Path, base: Path) -> None:
         ti3 = artefact(pbase, ".ti3")

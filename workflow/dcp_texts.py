@@ -95,6 +95,17 @@ def lens_tip() -> str:
               "the camera or in software, keep it smaller.")
 
 
+def _fall_off_note() -> "tuple[str, ...]":
+    """With the frame for camera photos beta on, this window can even out
+    the light fall-off (4.3.105); with it off the help is as it was."""
+    from workflow.camera_frame.support import camera_frame_enabled
+    if not camera_frame_enabled():
+        return ()
+    return (tr("With the frame for camera photos beta on, this window can "
+               "even out light that falls off toward the corners: see "
+               "“Light fall-off correction”."),)
+
+
 def format_help() -> "tuple[str, str]":
     return tr("Profile format"), "\n\n".join((
         tr("Which profile files ChromIQ writes when you press the build button."),
@@ -138,22 +149,60 @@ def format_help() -> "tuple[str, str]":
            "is linear (no tone curve), in the camera's own colours and not white "
            "balanced."),
         lens_tip(),
+        *_fall_off_note(),
         tr("When the chart has grey patches from dark to light, as almost every "
            "chart has, ChromIQ checks them. If the photo is not linear, it writes "
            "no DCP and says why in the log. The ICC profile is built as always."),
-        tr("Installing the DCP:\n"
-           "• Lightroom and Camera Raw: quit them, copy the .dcp file into the "
-           "CameraProfiles folder (on a Mac: "
-           "~/Library/Application Support/Adobe/CameraRaw/CameraProfiles, on "
-           "Windows: C:\\Users\\<you>\\AppData\\Roaming\\Adobe\\CameraRaw\\CameraProfiles) "
-           "and start them again. The "
-           "profile then appears in the Profile browser for raw photos from that "
-           "camera.\n"
-           "• RawTherapee: on the Color tab, under Input Profile, choose Custom "
-           "and pick the .dcp file."),
+        programs_help(),
         tr("The DCP carries the Profile description above as its name, or the "
            "file name when the description is empty."),
     ))
+
+
+def programs_help() -> str:
+    """How each raw program takes the profiles (4.3.105)."""
+    return tr(
+        "Using the profiles in your raw program:\n"
+        "• Lightroom Classic, Lightroom and Camera Raw (in Photoshop and "
+        "Bridge) use the DCP. After the build, press “Install DCP (Lightroom "
+        "/ Camera Raw)”, or copy the .dcp file yourself into the "
+        "CameraProfiles folder (on a Mac: "
+        "~/Library/Application Support/Adobe/CameraRaw/CameraProfiles, on "
+        "Windows: C:\\Users\\<you>\\AppData\\Roaming\\Adobe\\CameraRaw\\CameraProfiles). "
+        "Then restart them: the profile appears in the Profile browser, for "
+        "raw photos from that camera, under its name. These programs do not "
+        "run on Linux, so there is no button there.\n"
+        "• RawTherapee: on the Color tab, under Input Profile, choose Custom "
+        "and pick the .dcp or the .icc file.\n"
+        "• Capture One uses the ICC profile: press “Install ICC profile”, "
+        "restart Capture One, and choose the profile under Base "
+        "Characteristics > ICC Profile. If it is not in the list, choose "
+        "“Show all” at the end of the list.\n"
+        "• darktable uses the ICC profile as an input profile: copy the .icc "
+        "file into ~/.config/darktable/color/in/ (on Windows: "
+        "%LOCALAPPDATA%\\darktable\\color\\in\\), restart darktable and choose "
+        "it in the input color profile module.")
+
+
+def install_dcp_button() -> str:
+    return tr("Install DCP (Lightroom / Camera Raw)")
+
+
+def install_dcp_tip(folder: str) -> str:
+    return tr("Copy the DCP camera profile just built into the camera "
+              "profiles folder of Lightroom and Camera Raw ({dir}). Restart "
+              "Lightroom or Photoshop to see it.").format(dir=folder)
+
+
+def install_dcp_done(path: str, name: str) -> str:
+    return tr("[OK] DCP camera profile installed: {p}\nRestart Lightroom or "
+              "Photoshop: it appears in the Profile browser under "
+              "“{name}”, for raw photos from this camera.").format(
+                  p=path, name=name)
+
+
+def install_dcp_failed(error: str) -> str:
+    return tr("Installing the DCP camera profile failed: {e}").format(e=error)
 
 
 def camera_label() -> str:

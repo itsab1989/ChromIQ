@@ -2175,6 +2175,22 @@ def _keep_child_processes_off_the_network() -> None:
         os.environ.pop(var, None)
 
 
+def _suite_alert_volume():
+    """The suite's stand-in for `core.alert_sound._alert_volume`: no
+    AppleScript. Every `osascript` a test started opened a WindowServer
+    connection that is never given back (~320 ports per 5 minutes of gate,
+    2026-12-12_session_crash); near ~306k macOS kills the GUI session."""
+    return None
+
+
+def _no_osascript_from_the_suite():
+    """Stub the one place app code runs `osascript` (core/alert_sound.py)
+    for the whole run, in every worker. Users are not affected: only the
+    suite's process gets the stand-in."""
+    import core.alert_sound as _alert
+    _alert._alert_volume = _suite_alert_volume
+
+
 def pytest_configure(config):
     import tempfile
 
@@ -2200,6 +2216,11 @@ def pytest_configure(config):
     install_in_process_environment()
     _keep_child_processes_off_the_network()
     _snapshot_the_modal_entry_points()
+    _no_osascript_from_the_suite()
+    # "Install DCP (Lightroom / Camera Raw)" writes into a sandbox folder in
+    # the suite, never into the real Adobe folder (4.3.105).
+    from core.platform_paths import DCP_INSTALL_ENV
+    os.environ[DCP_INSTALL_ENV] = tempfile.mkdtemp(prefix="chromiq-dcp-install-")
 
     from PyQt6.QtCore import QSettings
 

@@ -37,13 +37,13 @@ def _text_px(btn) -> int:
                for ln in (btn.text() or " ").split("\n"))
 
 
-def look(dlg, where: str) -> "list[str]":
+def look(dlg, where: str, names=BUTTONS) -> "list[str]":
     """Every overlap, every gap narrower than the grid's spacing, every
     button narrower than its own minimum or its label."""
     bad = []
     gap = max(dlg._btn_grid.horizontalSpacing(), 0)
     rects = {}
-    for name in BUTTONS:
+    for name in names:
         b = getattr(dlg, name)
         if not b.isVisible():
             bad.append(f"{where}: {name} is not shown")
@@ -87,12 +87,24 @@ def look(dlg, where: str) -> "list[str]":
     return bad
 
 
-def measure(app, lang, out_dir):
+def measure(app, lang, out_dir, betas=False):
     from core.i18n import set_language
     set_language(lang)
     require_language(lang)
     from ui.dialogs.scanin_dialog import ScannerProfileDialog
-    dlg = ScannerProfileDialog(object(), FakeSettings(out_dir))
+    names = BUTTONS
+    if betas:
+        # the DCP Beta's "Install DCP (Lightroom / Camera Raw)" (4.3.105),
+        # with the frame Beta's fall-off row in the window as well
+        from workflow.camera_frame.support import set_enabled_for_this_process
+        set_enabled_for_this_process(True)
+        dlg = ScannerProfileDialog(object(), FakeSettings(
+            out_dir, dcp_profiles_beta=True))
+        names = BUTTONS + ("_install_dcp_btn",)
+    else:
+        from workflow.camera_frame.support import set_enabled_for_this_process
+        set_enabled_for_this_process(False)
+        dlg = ScannerProfileDialog(object(), FakeSettings(out_dir))
     dlg.show()
     settle(app, dlg)
     opened = (dlg.width(), dlg.height())
@@ -100,8 +112,11 @@ def measure(app, lang, out_dir):
     dlg._install_btn.setVisible(True)
     # …with the longer of the words each of them can switch to.
     from core.i18n import tr
-    dlg._install_btn.setText(tr("Install Profile Anyway"))
+    dlg._install_btn.setText(tr("Install ICC Profile Anyway") if betas
+                             else tr("Install Profile Anyway"))
     dlg._reveal_btn.setText(tr("Reveal folder"))
+    if betas:
+        dlg._show_install_dcp(True)
     bad = []
     labels = {}
     for mode, printer in (("scanner", False), ("printer", True)):
@@ -113,7 +128,8 @@ def measure(app, lang, out_dir):
                                  (dlg.minimumWidth(), dlg.minimumHeight()))):
             dlg.resize(*size)
             settle(app, dlg, 8)
-            bad += look(dlg, f"{mode}, {size_name} {dlg.width()}x{dlg.height()}")
+            bad += look(dlg, f"{mode}, {size_name} {dlg.width()}x{dlg.height()}",
+                        names)
         labels[mode] = dlg._run_btn.text()
     from core.i18n import current_language
     return {"lang": lang, "language_applied": current_language(),
@@ -124,9 +140,10 @@ def measure(app, lang, out_dir):
 def main(argv):
     lang = argv[1] if len(argv) > 1 else "en"
     out_dir = argv[2] if len(argv) > 2 else "."
+    betas = len(argv) > 3 and argv[3] == "betas"
     app = QApplication.instance() or QApplication([])
     dress_the_app(app)
-    print(json.dumps(measure(app, lang, out_dir), ensure_ascii=False))
+    print(json.dumps(measure(app, lang, out_dir, betas), ensure_ascii=False))
     return 0
 
 
