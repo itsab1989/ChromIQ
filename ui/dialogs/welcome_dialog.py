@@ -1471,8 +1471,11 @@ WORKFLOWS: list[dict] = [
                   "Shoot raw and convert with a neutral, linear setting: no "
                   "creative white balance, no tone curve, no contrast, no "
                   "sharpening. Export a plain TIFF. That is the camera version "
-                  "of turning a scanner's correction off. Fill the frame "
-                  "square-on so the target is flat and undistorted.")))),
+                  "of turning a scanner's correction off. Put the target "
+                  "square-on in the middle of the picture, filling about half "
+                  "of it or less, and use a normal or slightly long lens at "
+                  "about f/8: a lens darkens and bends the corners of a "
+                  "picture, and ChromIQ does not correct that.")))),
             (3, tr("Open Tools ▸ Build profile with scanner or camera and "
                 "answer the first question in the window, “Usage scenario: "
                 "what is this profile for?”. For scans and photographs that "
