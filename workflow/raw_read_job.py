@@ -50,7 +50,8 @@ def result_to_json(rr=None, error=None) -> dict:
         return {"ok": True, "tiff": str(rr.tiff), "camera": rr.camera,
                 "camera_from": rr.camera_from, "size": list(rr.size),
                 "via": rr.via, "libraw_version": rr.libraw_version,
-                "user_library_problem": rr.user_library_problem}
+                "user_library_problem": rr.user_library_problem,
+                "as_shot": list(rr.as_shot)}
     return {"ok": False, "code": error.code, "detail": error.detail,
             "version": error.version,
             "user_library_problem": error.user_library_problem}
@@ -65,7 +66,8 @@ def result_from_json(data: dict):
                        size=tuple(data.get("size") or (0, 0)),
                        via=data.get("via", ""),
                        libraw_version=data.get("libraw_version", ""),
-                       user_library_problem=data.get("user_library_problem", ""))
+                       user_library_problem=data.get("user_library_problem", ""),
+                       as_shot=tuple(float(v) for v in (data.get("as_shot") or ())))
     return RawError(data.get("code", "failed"), data.get("detail", ""),
                     version=data.get("version", ""),
                     user_library_problem=data.get("user_library_problem", ""))

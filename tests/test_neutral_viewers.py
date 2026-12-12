@@ -241,14 +241,43 @@ def test_every_accent_in_these_files_is_the_single_action_value():
     assert SGM._ACCENT_BY_MODE[NEUTRAL].name() == N.NM_ACTION
 
 
-def test_the_marquee_ants_get_an_under_stroke_only_in_neutral():
-    """Green separated itself from any printed ink for free; a near-black ink
-    does not, so in Neutral every stroke is drawn twice — first 2 px wider in
-    the surface value. Light and Dark have no under-stroke and must not grow
-    one."""
+def test_the_marquee_ants_get_an_under_stroke_in_every_appearance():
+    """A near-black ink hides a near-black ant, so in Neutral every stroke is
+    drawn twice, first 2 px wider in the surface value. Light and Dark used to
+    have none ("green separates itself from any printed ink for free") until a
+    linear raw photo, whose paper IS that green, hid the grid (#223 round 4):
+    they draw a dark halo now."""
     assert SGM._UNDER_BY_MODE[NEUTRAL].name() == N.NM_BG_SURFACE
-    assert SGM._UNDER_BY_MODE[LIGHT] is None
-    assert SGM._UNDER_BY_MODE[DARK] is None
+    for mode in (LIGHT, DARK):
+        under = SGM._UNDER_BY_MODE[mode]
+        assert under is not None
+        assert under.lightness() < 60, "the halo must be dark"
+
+
+def test_the_halo_shows_the_grid_on_a_picture_of_the_grid_green(app, monkeypatch):
+    """The #223 round 4 case, painted: a picture filled with the accent green
+    itself (a linear raw photo's paper), Light appearance. Without the halo
+    the grid adds nothing dark to it; with it, dark pixels appear along every
+    line and handle."""
+    from ui.light_styles import make_light_palette
+
+    def dark_pixels() -> int:
+        green = QImage(400, 300, QImage.Format.Format_ARGB32)
+        green.fill(QColor("#56d6a5"))
+        m = SGM.ScanGridMarquee()
+        m.resize(400, 300)
+        m.setPalette(make_light_palette())
+        m.set_image(green)
+        grab = m.grab().toImage()
+        return sum(1 for y in range(0, grab.height(), 2)
+                   for x in range(0, grab.width(), 2)
+                   if grab.pixelColor(x, y).lightness() < 110)
+
+    with_halo = dark_pixels()
+    monkeypatch.setitem(SGM._UNDER_BY_MODE, LIGHT, None)
+    without = dark_pixels()
+    assert without == 0, f"{without} dark px without the halo"
+    assert with_halo > 200, f"the halo paints too little: {with_halo} px"
 
 
 def test_the_under_stroke_actually_reaches_the_pixels(app, monkeypatch):
