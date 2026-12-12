@@ -181,6 +181,15 @@ def measure(app, lang, out_dir, betas=False):
             bad += look(dlg, f"{mode}, {size_name} {dlg.width()}x{dlg.height()}",
                         names)
             if betas and not printer:
+                # set again here: a mode change re-syncs the line (and would
+                # hide an empty one, which the check then reports)
+                from workflow.lens_window import lens_line
+                dlg._lens_info.setText(lens_line(
+                    "Sigma 18-35mm f/1.8 DC HSM Art", 35))
+                dlg._lens_info_row.setVisible(True)
+                settle(app, dlg, 4)
+                if not dlg._lens_info.text():
+                    bad.append("the lens line was emptied before the check")
                 bad += look_rows(dlg, f"{mode}, {size_name} "
                                  f"{dlg.width()}x{dlg.height()}")
         labels[mode] = dlg._run_btn.text()

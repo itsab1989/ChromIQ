@@ -4374,6 +4374,11 @@ class ScannerProfileDialog(_ToolDialogBase):
             row = self._fall_off.findData(data)
             if row >= 0:
                 view.setRowHidden(row, not offered)
+                item = getattr(self._fall_off.model(), "item", None)
+                if item is not None and item(row) is not None:
+                    # hidden is not enough: the wheel and the arrow keys
+                    # still reach a hidden row
+                    item(row).setEnabled(offered)
         if hasattr(self, "_lens_box"):
             self._sync_lens_info()
 
@@ -4591,8 +4596,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         (in the window's cache, gone with the window)."""
         from workflow import lens_distortion, lens_window
         dest = lens_window.straight_path(self._raw_tiff_dir(), sheet)
-        dest = dest.with_name(dest.stem + f"-{abs(hash(model.coeffs)) % 10**8}"
-                              + dest.suffix)
+        import hashlib
+        key = hashlib.sha1(repr((tuple(model.coeffs), tuple(model.centre),
+                                 float(model.unit))).encode()).hexdigest()[:8]
+        dest = dest.with_name(dest.stem + f"-{key}" + dest.suffix)
         if not dest.is_file():
             lens_distortion.undistort_file(sheet, dest, model)
             if not hasattr(self, "_raw_tiffs"):
@@ -4950,6 +4957,17 @@ class ScannerProfileDialog(_ToolDialogBase):
             "dest": lens_window.straight_path(self._raw_tiff_dir(), tif),
             "photo_lens": shot.get("photo_lens")})
 
+    def _drop_straight(self, path) -> None:
+        """Remove a straightened file nobody uses: never the one a shot is
+        showing and reading (two jobs for one photo share its name)."""
+        if path is None:
+            return
+        path = Path(path)
+        if any(Path(sh.get("path") or "") == path
+               for sh in self._all_shots()):
+            return
+        path.unlink(missing_ok=True)
+
     def _lens_busy(self) -> bool:
         """True while a photo is being straightened (tests wait on this)."""
         return getattr(self, "_lens_thread", None) is not None or bool(
@@ -4963,6 +4981,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         from workflow import lens_window
         job = self._lens_jobs.pop(0)
         db = self._lens_db
+        if not hasattr(self, "_lens_dests"):
+            self._lens_dests = []
+        self._lens_dests.append(job["dest"])     # removed on close if unused
 
         def work():
             nonlocal db
@@ -4982,15 +5003,19 @@ class ScannerProfileDialog(_ToolDialogBase):
 
         # busy for a look-up too: a build must not start before the photo's
         # lens is known (the light fall-off ways from the database need it)
-        self._set_busy(True)
-        if job["mode"] != lens_window.OFF:
-            self._set_busy_note(tr("Straightening the photo…"))
+        # ... but never take over a build's or a check's busy state: the job
+        # then leaves it as it found it
+        owns = not getattr(self, "_busy", False)
+        if owns:
+            self._set_busy(True)
+            if job["mode"] != lens_window.OFF:
+                self._set_busy_note(tr("Straightening the photo…"))
         thread, worker = QThread(self), _LensWorker(work)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.done.connect(self._lens_job_done)
         worker.done.connect(thread.quit)
-        self._lens_thread = (thread, worker, True)
+        self._lens_thread = (thread, worker, owns)
         thread.finished.connect(self._release_lens_thread)
         thread.start()
 
@@ -5018,14 +5043,16 @@ class ScannerProfileDialog(_ToolDialogBase):
         if getattr(self, "_lens_closing", False):
             # the window has closed: nothing is applied, nothing is left
             if res is not None and res.straight is not None:
-                Path(res.straight).unlink(missing_ok=True)
+                self._drop_straight(res.straight)
             return
         shot = job["shot"]
         alive = any(s is shot for s in self._all_shots())
         same = alive and Path(shot.get("unstraight") or shot.get("path")
                               or "") == Path(job["tif"])
-        if not same:
-            return                              # the photo changed meanwhile
+        if not same:                            # the photo changed meanwhile
+            if res is not None:
+                self._drop_straight(res.straight)
+            return
         shot["photo_lens"] = pl
         if pl is not None and pl.describe:
             log.info("lens database: %s -> %s%s", pl.describe,
@@ -5039,14 +5066,17 @@ class ScannerProfileDialog(_ToolDialogBase):
             log.info("%s", line)
         if job["mode"] != self._lens_mode() or shot.get("unstraight"):
             # chosen otherwise meanwhile, or already done: the file goes
-            if res.straight is not None:
-                Path(res.straight).unlink(missing_ok=True)
+            self._drop_straight(res.straight)
             return
         if not res.ok:
             if job["mode"] == lens_window.LENS and res.reason not in (
                     "failed", "no-grid"):
-                # the database cannot be used for this photo: Off for it
-                if shot is self._cur_shot():
+                # the database cannot be used for this photo, which stays
+                # as it is. The choice itself goes Off only when no other
+                # photo is (or is about to be) straightened with it.
+                others = any(sh is not shot and sh.get("lens_mode")
+                             == lens_window.LENS for sh in self._all_shots())
+                if not others and not self._lens_jobs:
                     self._apply_lens_val(lens_window.OFF)
                 self._lens_say(lens_window.message("SET_OFF", why=res.say))
             else:
@@ -5062,7 +5092,19 @@ class ScannerProfileDialog(_ToolDialogBase):
         shot["path"] = Path(res.straight)
         shot["lens_model"] = res.model
         shot["lens_mode"] = job["mode"]
-        if res.corners:
+        if shot is self._cur_shot():
+            self._capture_current_corners()
+        now = [tuple(map(float, c)) for c in (shot.get("corners") or [])]
+        then = [tuple(map(float, c)) for c in (job["corners"] or [])]
+        moved = len(now) == 4 and len(then) == 4 and max(
+            abs(a - b) for c, d in zip(now, then) for a, b in zip(c, d)) > 0.5
+        if moved and res.model is not None:
+            # the grid was moved while the photo was straightened: the
+            # user's grid wins, carried onto the straightened picture
+            xs, ys = res.model.inverse([c[0] for c in now],
+                                       [c[1] for c in now])
+            shot["corners"] = [(float(x), float(y)) for x, y in zip(xs, ys)]
+        elif res.corners:
             shot["corners"] = list(res.corners)
         self._forget_align_undo()
         if shot is self._cur_shot():
@@ -5093,6 +5135,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             thread = pair[0]
             thread.quit()
             thread.wait()
+        for job in getattr(self, "_lens_dests", ()):
+            self._drop_straight(job)
 
     def _snapshot_dcp_second(self) -> "Path | None":
         """A copy of the "Second light from" DCP and its reading, taken when the
@@ -7551,6 +7595,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         """Put the scan (or the raw photo's linear TIFF) into the current shot
         and the preview."""
         path = picked
+        # a straightened shot: its grid goes back onto its own photo before
+        # the new photo takes the place (the grid is carried over below)
+        self._unstraighten(self._cur_shot())
         self._cur_shot()["path"] = use
         self._cur_shot()["source"] = picked
         # a raw photo ChromIQ read itself is LINEAR and not white balanced:
@@ -8194,7 +8241,11 @@ class ScannerProfileDialog(_ToolDialogBase):
                 shot_ti3s.append(params.out_ti3)
                 self._jobs.append({"kind": "scanin", "params": params,
                                    "page": pg + 1, "shot": k + 1,
-                                   "shot_ref": s,
+                                   # the lens state this read is made
+                                   # with, not the shot's later one
+                                   "shot_ref": {
+                                       "lens_model": s.get("lens_model"),
+                                       "photo_lens": s.get("photo_lens")},
                                    "nshots": len(shots),
                                    "label": (tr("Reading scan {k} of page {n}…")
                                              if len(shots) > 1 else

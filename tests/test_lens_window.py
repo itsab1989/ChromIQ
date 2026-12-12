@@ -142,6 +142,10 @@ def test_with_the_beta_off_there_is_no_row(qapp, tmp_path, frame_beta_off):
         assert d._lens_box is None
         assert d._lens_mode() == LW.OFF
         assert d._fall_off_box is None
+        # closing the window asks whether a lens job is running: with no
+        # rows there is none, and it must not raise (it did, before review)
+        assert not d._lens_busy()
+        d.reject()
     finally:
         d.deleteLater()
 
@@ -213,7 +217,9 @@ def test_from_the_chart_straightens_and_the_grid_follows(
         p = d._jobs[0]["params"]
         assert p.scan_tif == shot["path"]
         assert Path(p.out_ti3).parent == photo.tif.parent
-        assert d._jobs[0]["shot_ref"] is shot
+        # the read keeps the lens state it was made with (review finding 5)
+        ref = d._jobs[0]["shot_ref"]
+        assert ref is not shot and ref["lens_model"] is shot["lens_model"]
         # Off: the photo itself again, the grid carried back onto it
         _choose(d, LW.OFF)
         _wait(qapp, d)
@@ -450,6 +456,146 @@ def test_lens_then_frame_falls_back_to_the_frame_way_when_they_disagree(
         orig = fo.read_ti3_rgb(tmp_path / "orig.ti3")["A1"][0]
         lin = fo.to_linear(orig, d._job_curve(job)) * 1.1
         assert abs(got - fo.from_linear(lin, d._job_curve(job))) < 0.01
+    finally:
+        d.deleteLater()
+
+
+def test_the_lens_way_carries_straight_positions_back_to_the_photo(
+        qapp, tmp_path, frame_beta, monkeypatch):
+    """Read from the straightened picture: the lens's light is looked up at
+    each patch's place on the PHOTO, i.e. through the model's forward."""
+    d = _dialog(tmp_path)
+    try:
+        d._fall_off.setCurrentIndex(d._fall_off.findData(LV.LENS))
+        model = L.RadialModel.poly5(0.05, centre=(3000.0, 2000.0),
+                                    unit=3000.0)
+        shot = {"photo_lens": LW.PhotoLens(reason="", vignetting=_vign(),
+                                           vignetting_reason=""),
+                "lens_model": model}
+        corners = [(100, 100), (5900, 100), (5900, 3900), (100, 3900)]
+        job = _fall_off_job(tmp_path, shot, corners)
+        monkeypatch.setattr(d, "_job_is_linear", lambda j: True)
+        seen = {}
+        real = LV.lens_only
+
+        def spy(lv, photo):
+            seen.update(photo)
+            return real(lv, photo)
+        monkeypatch.setattr(LV, "lens_only", spy)
+        d._correct_fall_off(job)
+        from workflow import fall_off as F
+        from workflow.cht_parser import parse_cht
+        geom = parse_cht(job["params"].cht.read_text(encoding="utf-8"))
+        straight = LV.photo_positions_from_corners(
+            F.cht_positions(job["params"].cht), list(geom.fiducials), corners)
+        for k, (x, y) in straight.items():
+            fx, fy = model.forward(np.array([x]), np.array([y]))
+            assert abs(seen[k][0] - fx[0]) < 1e-6
+            assert abs(seen[k][1] - fy[0]) < 1e-6
+            assert abs(seen[k][0] - x) + abs(seen[k][1] - y) > 1.0
+    finally:
+        d.deleteLater()
+
+
+def test_a_new_photo_during_a_straightening_leaves_nothing(
+        qapp, tmp_path, frame_beta, photo):
+    """The photo changed while its straightening ran: the result is not
+    applied and its file does not stay (review findings 3 and 6)."""
+    d = _loaded(tmp_path, photo)
+    try:
+        _choose(d, LW.CHART)
+        shot = d._cur_shot()
+        shot["path"] = tmp_path / "another.tif"     # as a new pick does
+        shot.pop("unstraight", None)
+        _wait(qapp, d)
+        assert shot["path"] == tmp_path / "another.tif"
+        assert "unstraight" not in shot
+        assert not list(d._raw_tiff_dir().glob("photo-straight-*"))
+    finally:
+        d.deleteLater()
+
+
+def test_a_file_in_use_is_never_removed(qapp, tmp_path, frame_beta, photo):
+    """Two jobs for one photo share the file name: the second never removes
+    the file the shot already reads (review finding 1)."""
+    d = _loaded(tmp_path, photo)
+    try:
+        _choose(d, LW.CHART)
+        _wait(qapp, d)
+        shot = d._cur_shot()
+        used = shot["path"]
+        d._drop_straight(used)
+        assert used.is_file()
+        # the same choice again while straightened: still there, still read
+        d._queue_lens_job(shot)
+        d._start_next_lens_job()
+        _wait(qapp, d)
+        assert shot["path"] == used and used.is_file()
+    finally:
+        d.done(0)
+        d.deleteLater()
+
+
+def test_a_straightening_leaves_a_build_s_busy_state_alone(
+        qapp, tmp_path, frame_beta, photo):
+    """A lens job that ends during a build does not switch Build, Close and
+    the grid buttons back on (review finding 2)."""
+    d = _loaded(tmp_path, photo)
+    try:
+        d._set_busy(True)                 # a build is running
+        _choose(d, LW.CHART)
+        d._start_next_lens_job()          # the combobox is greyed; by hand
+        _wait(qapp, d)
+        assert d._busy is True
+        assert not d._close_btn.isEnabled()
+        assert not d._auto_align_btn.isEnabled()
+        d._set_busy(False)
+        # and a job that took the busy state gives it back
+        _choose(d, LW.OFF)
+        _choose(d, LW.CHART)
+        assert d._busy is True
+        _wait(qapp, d)
+        assert d._busy is False and d._close_btn.isEnabled()
+    finally:
+        d.done(0)
+        d.deleteLater()
+
+
+def test_a_refusal_for_one_photo_keeps_the_choice_for_the_others(
+        qapp, tmp_path, frame_beta, photo):
+    """The database way refused for one photo while another photo is
+    straightened with it: the choice stays, only that photo is as it is
+    (review finding 4)."""
+    d = _loaded(tmp_path, photo)
+    try:
+        d._apply_lens_val(LW.LENS)
+        other = {"path": tmp_path / "o-straight.tif", "lens_mode": LW.LENS,
+                 "unstraight": tmp_path / "o.tif", "corners": []}
+        d._shots.setdefault(d._page, []).append(other)
+        shot = d._cur_shot()
+        res = LW.Straightened(ok=False, reason="lens-not-in-database",
+                              say=LW.reason_text("lens-not-in-database"))
+        job = {"shot": shot, "mode": LW.LENS, "tif": shot["path"],
+               "corners": None, "dest": tmp_path / "x.tif"}
+        d._lens_job_done((job, None, LW.PhotoLens(), res))
+        assert d._lens.currentData() == LW.LENS
+        assert "unstraight" not in shot
+        d._shots[d._page].remove(other)
+        d._lens_job_done((job, None, LW.PhotoLens(), res))
+        assert d._lens.currentData() == LW.OFF       # nothing else uses it
+    finally:
+        d.deleteLater()
+
+
+def test_hidden_fall_off_ways_cannot_be_reached_with_the_keys(
+        qapp, tmp_path, frame_beta):
+    d = _dialog(tmp_path)
+    try:
+        d._cur_shot()["photo_lens"] = LW.PhotoLens()
+        d._sync_fall_off_rows()
+        model = d._fall_off.model()
+        for data in (LV.LENS, LV.LENS_FRAME):
+            assert not model.item(d._fall_off.findData(data)).isEnabled()
     finally:
         d.deleteLater()
 
