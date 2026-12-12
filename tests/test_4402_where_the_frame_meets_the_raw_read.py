@@ -79,7 +79,7 @@ def test_a_linear_raw_photo_is_judged_relatively():
     got = src.frame_evenness(*_linear(level), linear=True)
     assert not got.even and got.brighter_side == "left"
     lines = src.frame_evenness_lines(got, 1)
-    assert M._SCAN_LIGHT_UNEVEN_LINEAR.format(side="left") in lines
+    assert M._SCAN_LIGHT_UNEVEN_LINEAR_BY_SIDE["left"] in lines
     # 1 % either side is inside 3 %
     level2 = lambda x, y: 1.0 + 0.02 * (1.0 - x / 50.0)     # noqa: E731
     assert src.frame_evenness(*_linear(level2), linear=True).even

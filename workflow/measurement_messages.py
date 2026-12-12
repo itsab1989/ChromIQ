@@ -11173,12 +11173,34 @@ _SCAN_LIGHT_BLACKS = (
 _SCAN_LIGHT_EVEN = (
     "The light was even across the sheet: every white patch is within 3 of "
     "their average.")
-_SCAN_LIGHT_UNEVEN = (
-    "The light was uneven across the sheet: some white patches are more "
-    "than 3 away from their average, and the {side} side was "
-    "brighter. Colours on the brighter side come out lighter than they are, "
-    "and the profile learns that. Move the light or the sheet, or add a "
-    "second light, and photograph the sheet again.")
+#: One whole sentence per side, never a side word put into one (4.3.103:
+#: French read "le côté droite", the word translated on its own).
+_SCAN_LIGHT_UNEVEN_BY_SIDE = {
+    "left": (
+        "The light was uneven across the sheet: some white patches are more "
+        "than 3 away from their average, and the left side was "
+        "brighter. Colours on the brighter side come out lighter than they are, "
+        "and the profile learns that. Move the light or the sheet, or add a "
+        "second light, and photograph the sheet again."),
+    "right": (
+        "The light was uneven across the sheet: some white patches are more "
+        "than 3 away from their average, and the right side was "
+        "brighter. Colours on the brighter side come out lighter than they are, "
+        "and the profile learns that. Move the light or the sheet, or add a "
+        "second light, and photograph the sheet again."),
+    "top": (
+        "The light was uneven across the sheet: some white patches are more "
+        "than 3 away from their average, and the top side was "
+        "brighter. Colours on the brighter side come out lighter than they are, "
+        "and the profile learns that. Move the light or the sheet, or add a "
+        "second light, and photograph the sheet again."),
+    "bottom": (
+        "The light was uneven across the sheet: some white patches are more "
+        "than 3 away from their average, and the bottom side was "
+        "brighter. Colours on the brighter side come out lighter than they are, "
+        "and the profile learns that. Move the light or the sheet, or add a "
+        "second light, and photograph the sheet again."),
+}
 _SCAN_LIGHT_UNEVEN_SPOTS = (
     "The light was uneven across the sheet: some white patches are more "
     "than 3 away from their average, though no one side was brighter than "
@@ -11221,14 +11243,58 @@ _SCAN_LIGHT_CENTRE_DARKER = (
 _SCAN_LIGHT_NEUTRAL = (
     "The white patches are neutral: their red, green and blue average "
     "{red}, {green} and {blue}, within 3 of each other.")
-_SCAN_LIGHT_CAST = (
-    "The white patches lean towards {colour}: their red, green and blue "
-    "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
-    "set a custom white balance on the camera, from a neutral grey or white "
-    "card in the same light, and photograph the sheet again (from a raw "
-    "file, take the white balance from the card in the raw converter). For "
-    "a scan: switch off the colour correction of the scanner software and "
-    "scan the sheet again.")
+#: One whole sentence per colour, like the sides above (a colour name put
+#: into a sentence cannot agree with it in French, Spanish, Italian...).
+_SCAN_LIGHT_CAST_BY_COLOUR = {
+    "red": (
+        "The white patches lean towards red: their red, green and blue "
+        "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
+        "set a custom white balance on the camera, from a neutral grey or white "
+        "card in the same light, and photograph the sheet again (from a raw "
+        "file, take the white balance from the card in the raw converter). For "
+        "a scan: switch off the colour correction of the scanner software and "
+        "scan the sheet again."),
+    "green": (
+        "The white patches lean towards green: their red, green and blue "
+        "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
+        "set a custom white balance on the camera, from a neutral grey or white "
+        "card in the same light, and photograph the sheet again (from a raw "
+        "file, take the white balance from the card in the raw converter). For "
+        "a scan: switch off the colour correction of the scanner software and "
+        "scan the sheet again."),
+    "blue": (
+        "The white patches lean towards blue: their red, green and blue "
+        "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
+        "set a custom white balance on the camera, from a neutral grey or white "
+        "card in the same light, and photograph the sheet again (from a raw "
+        "file, take the white balance from the card in the raw converter). For "
+        "a scan: switch off the colour correction of the scanner software and "
+        "scan the sheet again."),
+    "cyan": (
+        "The white patches lean towards cyan: their red, green and blue "
+        "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
+        "set a custom white balance on the camera, from a neutral grey or white "
+        "card in the same light, and photograph the sheet again (from a raw "
+        "file, take the white balance from the card in the raw converter). For "
+        "a scan: switch off the colour correction of the scanner software and "
+        "scan the sheet again."),
+    "magenta": (
+        "The white patches lean towards magenta: their red, green and blue "
+        "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
+        "set a custom white balance on the camera, from a neutral grey or white "
+        "card in the same light, and photograph the sheet again (from a raw "
+        "file, take the white balance from the card in the raw converter). For "
+        "a scan: switch off the colour correction of the scanner software and "
+        "scan the sheet again."),
+    "yellow": (
+        "The white patches lean towards yellow: their red, green and blue "
+        "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
+        "set a custom white balance on the camera, from a neutral grey or white "
+        "card in the same light, and photograph the sheet again (from a raw "
+        "file, take the white balance from the card in the raw converter). For "
+        "a scan: switch off the colour correction of the scanner software and "
+        "scan the sheet again."),
+}
 _SCAN_LIGHT_GREY_FINE = (
     "The middle grey patches read {mean} on average, close to the middle "
     "of the scale (128, give or take 20).")
@@ -11252,12 +11318,32 @@ _SCAN_LIGHT_LINEAR = (
 _SCAN_LIGHT_EVEN_LINEAR = (
     "The light was even across the sheet: every white patch is within 3 % "
     "of their average.")
-_SCAN_LIGHT_UNEVEN_LINEAR = (
-    "The light was uneven across the sheet: some white patches are more "
-    "than 3 % away from their average, and the {side} side was "
-    "brighter. Colours on the brighter side come out lighter than they are, "
-    "and the profile learns that. Move the light or the sheet, or add a "
-    "second light, and photograph the sheet again.")
+_SCAN_LIGHT_UNEVEN_LINEAR_BY_SIDE = {
+    "left": (
+        "The light was uneven across the sheet: some white patches are more "
+        "than 3 % away from their average, and the left side was "
+        "brighter. Colours on the brighter side come out lighter than they are, "
+        "and the profile learns that. Move the light or the sheet, or add a "
+        "second light, and photograph the sheet again."),
+    "right": (
+        "The light was uneven across the sheet: some white patches are more "
+        "than 3 % away from their average, and the right side was "
+        "brighter. Colours on the brighter side come out lighter than they are, "
+        "and the profile learns that. Move the light or the sheet, or add a "
+        "second light, and photograph the sheet again."),
+    "top": (
+        "The light was uneven across the sheet: some white patches are more "
+        "than 3 % away from their average, and the top side was "
+        "brighter. Colours on the brighter side come out lighter than they are, "
+        "and the profile learns that. Move the light or the sheet, or add a "
+        "second light, and photograph the sheet again."),
+    "bottom": (
+        "The light was uneven across the sheet: some white patches are more "
+        "than 3 % away from their average, and the bottom side was "
+        "brighter. Colours on the brighter side come out lighter than they are, "
+        "and the profile learns that. Move the light or the sheet, or add a "
+        "second light, and photograph the sheet again."),
+}
 _SCAN_LIGHT_UNEVEN_SPOTS_LINEAR = (
     "The light was uneven across the sheet: some white patches are more "
     "than 3 % away from their average, though no one side was brighter than "
@@ -11275,14 +11361,15 @@ M_SCAN_LIGHT_PARTS = _m(
     "parts of the result",
     "\n".join((_SCAN_LIGHT_WHITES, _SCAN_LIGHT_CROSS_WHITES,
                _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
-               _SCAN_LIGHT_UNEVEN, _SCAN_LIGHT_UNEVEN_SPOTS,
+               *_SCAN_LIGHT_UNEVEN_BY_SIDE.values(), _SCAN_LIGHT_UNEVEN_SPOTS,
                _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_BRIGHT,
                _SCAN_LIGHT_DARK, _SCAN_LIGHT_GLARE, _SCAN_LIGHT_CENTRE_SAME,
                _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER,
-               _SCAN_LIGHT_NEUTRAL, _SCAN_LIGHT_CAST,
+               _SCAN_LIGHT_NEUTRAL, *_SCAN_LIGHT_CAST_BY_COLOUR.values(),
                _SCAN_LIGHT_GREY_FINE, _SCAN_LIGHT_GREY_OFF,
                _SCAN_LIGHT_LINEAR, _SCAN_LIGHT_EVEN_LINEAR,
-               _SCAN_LIGHT_UNEVEN_LINEAR, _SCAN_LIGHT_UNEVEN_SPOTS_LINEAR,
+               *_SCAN_LIGHT_UNEVEN_LINEAR_BY_SIDE.values(),
+               _SCAN_LIGHT_UNEVEN_SPOTS_LINEAR,
                _SCAN_LIGHT_CENTRE_SAME_LINEAR)),
     approved=False)
 M_I1IO_SHEET_CHECK_PARTS = _m(
