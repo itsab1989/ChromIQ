@@ -773,9 +773,10 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
     """The log lines of :func:`frame_evenness` (M-SCAN-LIGHT-PARTS)."""
     from core.i18n import tr
     from workflow import measurement_messages as _mm
-    from workflow.layout_engine.edge_frame import side_name
-    side = (side_name(result.brighter_side).lower()
-            if result.brighter_side else "")
+    # The brighter side and the white cast pick a whole sentence of their own
+    # (4.3.103): a side or colour word translated alone and put into one
+    # sentence cannot agree with it ("le côté droite").
+    side = result.brighter_side or ""
     r = lambda v: str(int(round(v)))                       # noqa: E731
     out = [tr(_mm._SCAN_LIGHT_WHITES if result.source == "frame"
               else _mm._SCAN_LIGHT_CROSS_WHITES).format(
@@ -789,11 +790,11 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
         # A RAW PHOTO READ LINEAR: evenness only, in percent (4.3.102)
         out.append(tr(_mm._SCAN_LIGHT_LINEAR))
         out.append(tr(_mm._SCAN_LIGHT_EVEN_LINEAR) if result.even
-                   else tr(_mm._SCAN_LIGHT_UNEVEN_LINEAR).format(side=side)
+                   else tr(_mm._SCAN_LIGHT_UNEVEN_LINEAR_BY_SIDE[side])
                    if side else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS_LINEAR))
     else:
         out.append(tr(_mm._SCAN_LIGHT_EVEN) if result.even
-                   else tr(_mm._SCAN_LIGHT_UNEVEN).format(side=side) if side
+                   else tr(_mm._SCAN_LIGHT_UNEVEN_BY_SIDE[side]) if side
                    else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS))
     if result.linear:
         pass                    # exposure, white balance, grey: not judged
@@ -810,12 +811,8 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
         kw = {"red": r(result.white_rgb[0]), "green": r(result.white_rgb[1]),
               "blue": r(result.white_rgb[2])}
         cast = white_cast(result.white_rgb)
-        names = {"red": tr("red"), "green": tr("green"), "blue": tr("blue"),
-                 "cyan": tr("cyan"), "magenta": tr("magenta"),
-                 "yellow": tr("yellow")}
         out.append(tr(_mm._SCAN_LIGHT_NEUTRAL).format(**kw) if not cast
-                   else tr(_mm._SCAN_LIGHT_CAST).format(
-                       colour=names[cast], **kw))
+                   else tr(_mm._SCAN_LIGHT_CAST_BY_COLOUR[cast]).format(**kw))
     if result.greys >= 2 and result.grey_mean is not None \
             and not result.linear:
         # THE MIDDLE GREY (proposed limit, GREY_TARGET +- GREY_WITHIN)

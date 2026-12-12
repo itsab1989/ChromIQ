@@ -32,13 +32,20 @@ ROOT = Path(__file__).resolve().parents[1]
 needs_posix = pytest.mark.skipif(sys.platform == "win32",
                                  reason="the stand-ins are scripts")
 
+# The stand-in "crashes" with SIGKILL, not abort(): a SIGABRT or SIGSEGV makes
+# macOS write a crash report and show "Python quit unexpectedly" on the user's
+# screen at every suite run (4.3.103). The reader treats any death by a signal
+# (QProcess CrashExit) the same way, so the test proves the same thing.
+# tests/test_no_test_crashes_a_process_for_real.py keeps it that way.
 CRASHING_LIBRAW_C = r"""
 #include <dlfcn.h>
 #include <string.h>
 #include <stdlib.h>
+#include <signal.h>
+#include <unistd.h>
 typedef int (*open_fn)(void *, const char *);
 int libraw_open_file(void *data, const char *name) {
-    if (!strstr(name, "libraw_check")) { abort(); }
+    if (!strstr(name, "libraw_check")) { kill(getpid(), SIGKILL); }
     static open_fn real;
     if (!real) {
         void *h = dlopen("%s", RTLD_NOW);
@@ -288,10 +295,12 @@ def _stand_in(tmp_path, monkeypatch, body: str):
 def test_a_crash_of_the_built_in_libraw_is_said_and_chromiq_stays(tmp_path, monkeypatch):
     from PyQt6.QtWidgets import QMessageBox
     monkeypatch.setattr(QMessageBox, "exec", lambda box: 0)
+    # SIGKILL, not os.abort(): see CRASHING_LIBRAW_C.
     _stand_in(tmp_path, monkeypatch,
               "if 'libraw' not in job['skip']:\n"
               "    print('chromiq-raw-stage libraw', flush=True)\n"
-              "    os.abort()\n"
+              "    import signal\n"
+              "    os.kill(os.getpid(), signal.SIGKILL)\n"
               "sys.exit(run_real())\n")
     dng = _dng(tmp_path, "IMG_12.dng")
     dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))

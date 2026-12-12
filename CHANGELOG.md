@@ -1,5 +1,23 @@
 # Changelog
 
+## v4.3.103
+
+**Two fixes seen in the #223 guide (the scanner and camera window's build button in four languages, and the light check's sentences in every language), and test runs no longer make macOS report a crash.**
+
+### Fixed
+
+- **Tools ▸ Build profile with scanner or camera: the build button no longer runs into Close.** In French, Polish, Russian and Ukrainian the build button's label was longer than its place and ran under the Close button. The label now wraps onto two lines and the row grows to hold both lines at every window size. Seen in the #223 guide.
+- **The light check reads as whole sentences in every language.** The line about uneven light named its brighter side, and the white balance line its colour, by putting a word translated on its own into one sentence, which could not agree with it: French read "le côté droite". Each side and each colour now has a whole sentence of its own, in all 13 languages. The English wording is unchanged. Seen in the #223 guide.
+
+### For contributors
+
+- **Test runs no longer make macOS show "Python quit unexpectedly".** The tests that crash a process on purpose (the DCP raw reader's crash handling) now end it with SIGKILL, which macOS does not report. A guard test fails on any new test that would plant a reported crash.
+
+### Known issues
+
+- The changed texts are proposed and wait for approval, as usual. They are already shown in the app:
+  - the light check's uneven-light line, now one sentence per brighter side (left, right, top, bottom), and its white balance line, one sentence per colour (M-SCAN-LIGHT-PARTS)
+
 ## v4.3.102
 
 **Scanner window fixes from the #221 audit, two new Betas for camera targets (a frame for camera photos, DCP camera profiles), and a new run opens on your saved defaults.**

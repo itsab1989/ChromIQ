@@ -1064,7 +1064,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             f"QPushButton {{ background:{c}; border:1px solid {c}; color:{label};"
             f" font-weight:700; }}"
             f"QPushButton:hover {{ background:{hover}; border-color:{hover}; }}"
-            + disabled_primary_qss(c, mode))
+            + disabled_primary_qss(c, mode) + self._build_row_qss())
 
     def _tip(self, title: str, body: str) -> TooltipButton:
         return TooltipButton(title, body, self, min_width=500, color=SPEC_GREEN)
@@ -3188,8 +3188,24 @@ class ScannerProfileDialog(_ToolDialogBase):
         want = max(content_w + self._pane_bar_w,
                    self._btn_row_w.sizeHint().width(),
                    self._log.minimumWidth(), 580)
+        # …and the button grid with its HIDDEN row counted (4.3.103). Reveal
+        # and Install appear only after a build, and a layout skips a hidden
+        # widget, so the hint above never saw them. In French, Polish, Russian
+        # and Ukrainian the build button and "Install Profile Anyway" then
+        # needed more than the pane: the grid squeezed the build button below
+        # its minimum and its green label ran under "Close" (Basti's #223 how-to
+        # picture). The build label goes onto two lines instead, which is what
+        # the app's long button labels already do (`rewrap_button_label`); the
+        # pane only grows if a single word is wider than the room it has.
         self._pane_w_closed = want + self._PANE_GAP
         self._measure_advanced_width()
+        # (after Advanced: that is what decides the pane's width in most
+        # languages, so it is the room the grid really gets)
+        room = self._pane_w_closed - self._PANE_GAP
+        self._fit_the_build_button(room)
+        if self._button_grid_need() > room:
+            self._pane_w_closed = self._pane_w_open = (
+                self._button_grid_need() + self._PANE_GAP)
         self._left_pane_w.setFixedWidth(self._pane_w_closed)
         # The right pane's floor, read off its content for the same reason. A
         # guessed number does not work here: 360 let the window report a floor
@@ -3209,6 +3225,90 @@ class ScannerProfileDialog(_ToolDialogBase):
         # default having moved. Here rather than in `__init__` because the log
         # widget has to exist and be on screen for anybody to read it.
         self._announce_wp_default_migration()
+
+    #: A wrapped build button's height beyond its lines of text: frame,
+    #: padding and a capital's accent above the first line (see
+    #: `_fit_the_build_button`).
+    WRAPPED_BUTTON_PAD = 18
+
+    #: The grid's columns: the build button's column, and Close's.
+    _GRID_COLUMNS = (("_save_defaults_btn", "_run_btn", "_reveal_btn"),
+                     ("_restore_defaults_btn", "_close_btn", "_install_btn"))
+
+    def _button_grid_need(self) -> int:
+        """The width the bottom button grid needs with EVERY row shown,
+        Reveal and Install included, whether they are visible yet or not."""
+        cols = [max(getattr(self, n).minimumSizeHint().width() for n in names)
+                for names in self._GRID_COLUMNS]
+        return sum(cols) + max(self._btn_grid.horizontalSpacing(), 0)
+
+    def _fit_the_build_button(self, room: int) -> None:
+        """Put the build button's labels on two lines when its column of a
+        grid ``room`` px wide is narrower than the label. Both labels
+        (scanner and printer) are wrapped the same way, so a switch of mode
+        cannot bring back a label wider than the column."""
+        from ui.widgets import _COMFORTABLE_CHROME, rewrap_button_label
+        btn = self._run_btn
+        plain = (tr("Build printer profile"),
+                 tr("Build profile with scanner or camera"))
+        self._run_labels = {t: t for t in plain}
+        reserve_button_labels(btn, plain)
+        if self._button_grid_need() <= room:
+            return
+        other = max(getattr(self, n).minimumSizeHint().width()
+                    for n in self._GRID_COLUMNS[1])
+        col = room - max(self._btn_grid.horizontalSpacing(), 0) - other
+        current = btn.text()
+        for t in plain:
+            btn.setText(t)
+            rewrap_button_label(btn, max(col - _COMFORTABLE_CHROME, 40))
+            self._run_labels[t] = btn.text()
+        btn.setText(self._run_labels.get(current, current))
+        reserve_button_labels(btn, tuple(self._run_labels.values()))
+        # TALL ENOUGH FOR EVERY LINE, at every window size. The stylesheet's
+        # min-height is a one-line button's, so at the window's minimum size
+        # the row went back to 42 px and "CRÉER" lost its accent (two lines of
+        # 16 px leave 10 px for frame, padding and the accent; 14 px, the
+        # style's own hint, just showed it). `WRAPPED_BUTTON_PAD` keeps 4 px to
+        # spare, and stays inside the 640 px height floor (a full one-line
+        # padding, 58 px, did not: 644). Close shares the row and takes the
+        # same height, so the row reads as one row of two buttons.
+        from PyQt6.QtGui import QFontMetrics
+        lines = max(t.count("\n") + 1 for t in self._run_labels.values())
+        one_line = max(self._save_defaults_btn.sizeHint().height(),
+                       self._save_defaults_btn.minimumHeight())
+        self._build_row_h = max(
+            one_line, lines * QFontMetrics(btn.font()).lineSpacing()
+            + self.WRAPPED_BUTTON_PAD)
+        # In each button's OWN stylesheet, not setMinimumHeight: every restyle
+        # (the app's appearance, ButtonFontFilter) re-applies the sheet's
+        # min-height and would drop a plain minimum back to one line.
+        from PyQt6.QtWidgets import QSizePolicy
+        for b in (btn, self._close_btn):
+            pol = b.sizePolicy()
+            pol.setVerticalPolicy(QSizePolicy.Policy.Minimum)
+            b.setSizePolicy(pol)
+        # The rule's number is a content height, inside the style's frame and
+        # padding, so it is set once, measured, and corrected by the
+        # difference (measured: 58 asked gave 72 here).
+        close_sheet = self._close_btn.styleSheet()
+        self._build_row_css = self._build_row_h
+        for _ in range(3):
+            self._style_primary_button()
+            self._close_btn.setStyleSheet(close_sheet + self._build_row_qss())
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+            got = max(btn.minimumSizeHint().height(), btn.minimumHeight())
+            if got == self._build_row_h:
+                break
+            self._build_row_css = max(1, self._build_row_css
+                                      + self._build_row_h - got)
+
+    def _build_row_qss(self) -> str:
+        """The min-height rule that keeps the build button's row as tall as
+        its wrapped label needs (empty while the label is one line)."""
+        css = getattr(self, "_build_row_css", 0)
+        return f"QPushButton {{ min-height: {css}px; }}" if css else ""
 
     def _measure_advanced_width(self) -> None:
         """How wide the fixed left pane has to be with Advanced OPEN.
@@ -5583,7 +5683,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         a printer profile, or a scanner/camera profile (Knut, #121)."""
         title = (tr("Build printer profile") if self._printer_mode()
                  else tr("Build profile with scanner or camera"))
-        self._run_btn.setText(title)
+        # The label as `_fit_the_build_button` laid it out for this language
+        # (on two lines where one does not fit the grid's column).
+        self._run_btn.setText(getattr(self, "_run_labels", {}).get(title, title))
         self.setWindowTitle(title)
         if getattr(self, "_header", None) is not None:
             self._header.set_texts(self.EYEBROW, title)
