@@ -423,6 +423,7 @@ def install_qt_translator(app) -> None:
                 app.installTranslator(t)
                 _qt_translator = t
                 log.info("Qt base translations loaded: qtbase_%s", cand)
+                _install_qt_gaps(app, t)
                 _install_button_names(app)
                 return
         # PyQt6 ships no qtbase .qm for this language (e.g. Norwegian).
@@ -477,14 +478,49 @@ def _install_button_names(app) -> None:
              _language, ", ".join(sorted(names)))
 
 
+#: Strings Qt's own file dialog asks for WITH a mnemonic, while most of
+#: Qt 6's qtbase catalogues hold them only WITHOUT one (4.3.104). Measured on
+#: PyQt6's qtbase_*.qm: "Files of &type:" is in de and sv only, "Files of
+#: type:" in every catalogue but nb, so the label beside the file-type box
+#: of the file chooser read English in French, Spanish, Japanese and seven
+#: more. ``(context, asked for, the form the catalogue has)``.
+QT_MNEMONIC_GAPS = (
+    ("QFileDialog", "Files of &type:", "Files of type:"),
+)
+
+_gap_translator = None      # kept alive for as long as the app runs
+
+
+def _install_qt_gaps(app, base) -> None:
+    """Answer a string of :data:`QT_MNEMONIC_GAPS` that *base* (the loaded
+    qtbase catalogue) has only without its mnemonic, from that form, with
+    the ``&`` on its first letter. Nothing is installed when the catalogue
+    has them all."""
+    global _gap_translator
+    found = {}
+    for ctx, asked, plain in QT_MNEMONIC_GAPS:
+        if base.translate(ctx, asked):
+            continue
+        have = base.translate(ctx, plain)
+        if have:
+            found[(ctx, asked)] = "&" + have
+    if not found or _QtPairTranslator is None:
+        return
+    tr_ = _QtPairTranslator(found, app)
+    app.installTranslator(tr_)
+    _gap_translator = tr_
+    log.info("Qt translations filled in for %r: %s", _language,
+             ", ".join(a for _c, a in found))
+
+
 def remove_qt_translators(app) -> None:
     """Take out what `install_qt_translator` put in (a test, or a language
     switch inside one process, starts again from Qt's English)."""
-    global _qt_translator, _button_translator
-    for t in (_button_translator, _qt_translator):
+    global _qt_translator, _button_translator, _gap_translator
+    for t in (_button_translator, _gap_translator, _qt_translator):
         if t is not None:
             app.removeTranslator(t)
-    _qt_translator = _button_translator = None
+    _qt_translator = _button_translator = _gap_translator = None
 
 
 # Qt-internal contexts whose user-visible strings the fallback covers.
@@ -541,6 +577,32 @@ try:
     _JsonQtTranslator = _make_json_qt_translator()
 except Exception:  # PyQt6 absent (pure-logic test environments)
     _JsonQtTranslator = None
+
+
+def _make_pair_qt_translator():
+    from PyQt6.QtCore import QTranslator
+
+    class _QtPairTranslator(QTranslator):
+        """Answers ``(context, source)`` pairs from a dict; None (Qt's null
+        string) for everything else, so the next translator speaks."""
+
+        def __init__(self, pairs: dict, parent=None):
+            super().__init__(parent)
+            self._pairs = pairs
+
+        def isEmpty(self) -> bool:  # noqa: N802 - Qt naming
+            return False
+
+        def translate(self, context, source, disambiguation=None, n=-1):
+            return self._pairs.get((context, source)) or None
+
+    return _QtPairTranslator
+
+
+try:
+    _QtPairTranslator = _make_pair_qt_translator()
+except Exception:  # PyQt6 absent (pure-logic test environments)
+    _QtPairTranslator = None
 
 
 # ----------------------------------------------------------------------

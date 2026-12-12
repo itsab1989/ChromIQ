@@ -4027,7 +4027,8 @@ class ScannerProfileDialog(_ToolDialogBase):
                 light = dcp_texts.light_name(vals["light"])
             title, body = M.M_SCAN_DCP_SAVED.render(
                 path=str(dcp), camera=vals["camera"], light=light,
-                mean=f"{fit.mean_de:.2f}", max=f"{fit.max_de:.2f}")
+                mean=M.locale_decimal(f"{fit.mean_de:.2f}"),
+                max=M.locale_decimal(f"{fit.max_de:.2f}"))
             for f in fits:
                 if f.hue_sat_map is None:
                     table = "none"

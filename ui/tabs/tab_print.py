@@ -183,7 +183,7 @@ _TT_BODY_PRINT_MACOS_BYPASS = (
     "best accuracy with pigment inks) before measuring. Wet ink reads "
     "wrong.\n\n"
     "If you'd rather use the macOS print dialog (e.g. to pick a specific "
-    "paper feed), enable \"Use default macOS printer dialog\" in Preferences. "
+    "paper feed), enable \u201cUse default macOS printer dialog\u201d in Preferences. "
     "The dialog works with any printer."
 )
 
@@ -220,7 +220,7 @@ _TT_BODY_PRINT_MACOS_NATIVE = (
     "• Pick the right paper / media type and print quality.\n"
     "• You don't need to change any colour setting.\n\n"
     "Prefer ChromIQ to print straight to the queue with no dialog? Untick "
-    "\"Use default macOS printer dialog\" in Preferences to use the lp path "
+    "\u201cUse default macOS printer dialog\u201d in Preferences to use the lp path "
     "instead.\n\n"
     "Let the print dry fully (1 h minimum, 24 h for pigment inks) before "
     "measuring."
@@ -290,7 +290,7 @@ _TT_PRINT_WINDOWS_DIALOG_EXTRA = (
     "shrinking it.\n\n**CMYK and multi-ink charts** cannot go through the "
     "Windows print dialog, because Windows passes only RGB colours to the "
     "printer driver. ChromIQ tells you if you try.\n\n**Prefer to print "
-    "without a dialog?** Untick \"Use default Windows printer dialog\" in "
+    "without a dialog?** Untick \u201cUse default Windows printer dialog\u201d in "
     "Preferences. ChromIQ then sends the chart directly to a PostScript "
     "printer, bypassing the printer driver, so no colour setting can get "
     "in the way."
@@ -323,7 +323,7 @@ _TT_BODY_PRINT_WINDOWS_DIRECT = (
     "printer.\n\n**After printing:** let the print dry fully (at least 1 "
     "hour, 24 h for best accuracy with pigment inks) before measuring. Wet "
     "ink reads wrong.\n\nIf you'd rather use the Windows print dialog for "
-    "every printer, tick \"Use default Windows printer dialog\" in "
+    "every printer, tick \u201cUse default Windows printer dialog\u201d in "
     "Preferences."
 )
 
@@ -333,8 +333,8 @@ _WIN_DIALOG_NOTICE_EXTRA = (
     "ChromIQ prints the chart at exactly 100% size, centred on the paper, "
     "so choose a paper size in the dialog that the chart fits on. CMYK and "
     "multi-ink charts cannot go through this dialog: ChromIQ tells you if "
-    "you try.\n\nWould you rather print without a dialog? Untick \"Use "
-    "default Windows printer dialog\" in Preferences. A PostScript printer "
+    "you try.\n\nWould you rather print without a dialog? Untick \u201cUse "
+    "default Windows printer dialog\u201d in Preferences. A PostScript printer "
     "then receives the chart directly from ChromIQ, bypassing the printer "
     "driver, so no colour setting can get in the way."
 )
@@ -5030,7 +5030,7 @@ class TabPrint(QWidget):
                   "This works with any printer: where the driver has paper "
                   "profiles, its own dialog chooses one. You don't need to change "
                   "any colour setting.\n\n"
-                  "Prefer no dialog at all? Untick \"Use default macOS printer dialog\" "
+                  "Prefer no dialog at all? Untick \u201cUse default macOS printer dialog\u201d "
                   "in Preferences to send the chart straight to the queue via lp.\n\n"
                   "Allow pigment inks to dry fully before measuring "
                   "(at least 1 h; 24 h for best accuracy).")

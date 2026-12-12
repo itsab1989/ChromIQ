@@ -601,6 +601,19 @@ BALANCE_WITHIN = 3.0
 #: about 45 to 50, so the advice never asks for a linear one.
 GREY_TARGET = 128.0
 GREY_WITHIN = 20.0
+#: A PHOTO CONVERTED LINEAR, AS THE CAMERA TIPS ADVISE (4.3.104). The tips
+#: (`CAMERA_HELP`, the welcome guide) say to convert the raw photo with a
+#: neutral, linear setting, which is ArgyllCMS's own advice for a camera
+#: (Scenarios.html, "Profiling Scanners and other input devices": as "raw"
+#: a mode as possible; for a camera in RAW mode a matrix profile, "the camera
+#: response is completely linear"), and colprof's shaper curves fit a linear
+#: TIFF as well as a gamma-encoded one. Such a photo reads the frame's middle
+#: grey (RGB 50 % printed, about 20 % of the paper's light) at about a fifth
+#: of its whites, where a gamma-encoded photo reads it at about half. Until
+#: 4.3.103 the check called that "off" and asked for a standard tone curve,
+#: against the tips. A grey between these shares of the whites' average is
+#: read as a linear conversion and is fine; outside both bands it is off.
+LINEAR_GREY_SHARE = (0.10, 0.35)
 #: A RAW PHOTO CHROMIQ READ ITSELF (the DCP camera profiles Beta) is LINEAR,
 #: in the camera's own colours and NOT white balanced: its whites lean green
 #: and a middle grey reads about 45. The limits above are for a gamma-encoded,
@@ -666,8 +679,17 @@ def frame_evenness(frame_patches, positions, device,
     (see :data:`LINEAR_EVEN_WITHIN_PCT`): the spread and the sides are
     judged in percent of the whites' average, and ``exposure`` is
     ``"linear"`` (not judged)."""
-    frame_patches = list(frame_patches or ())
-    cross_patches = list(cross_patches or ())
+    # EVERY ID ON THE PLAIN FORM (4.3.104). scanin zero-pads the SAMPLE_LOC
+    # it writes ("A01") and the chart's frame record does not ("A1"): on the
+    # scanner and camera path, which reads the .ti3, only the locations with
+    # a two-digit number paired, so a 21 x 25 page with 30 white frame
+    # patches reported 17 (and 17 of 29 blacks and greys).
+    frame_patches = [dict(p, loc=_plain_id(str(p["loc"])))
+                     for p in (frame_patches or ()) if p.get("loc") is not None]
+    cross_patches = [dict(p, loc=_plain_id(str(p["loc"])))
+                     for p in (cross_patches or ()) if p.get("loc") is not None]
+    positions = {_plain_id(str(k)): v for k, v in (positions or {}).items()}
+    device = {_plain_id(str(k)): v for k, v in (device or {}).items()}
 
     def level(rgb) -> float:
         r, g, b = (max(0.0, min(100.0, float(v))) * 2.55 for v in rgb)
@@ -817,9 +839,16 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
             and not result.linear:
         # THE MIDDLE GREY (proposed limit, GREY_TARGET +- GREY_WITHIN)
         kw = {"mean": r(result.grey_mean)}
-        out.append(tr(_mm._SCAN_LIGHT_GREY_FINE).format(**kw)
-                   if abs(result.grey_mean - GREY_TARGET) <= GREY_WITHIN
-                   else tr(_mm._SCAN_LIGHT_GREY_OFF).format(**kw))
+        share = (result.grey_mean / result.white_mean
+                 if result.white_mean > 0 else 0.0)
+        if abs(result.grey_mean - GREY_TARGET) <= GREY_WITHIN:
+            out.append(tr(_mm._SCAN_LIGHT_GREY_FINE).format(**kw))
+        elif LINEAR_GREY_SHARE[0] <= share <= LINEAR_GREY_SHARE[1]:
+            # a linear conversion, as the camera tips advise (4.3.104)
+            out.append(tr(_mm._SCAN_LIGHT_GREY_LINEAR).format(
+                white=r(result.white_mean), **kw))
+        else:
+            out.append(tr(_mm._SCAN_LIGHT_GREY_OFF).format(**kw))
     if result.centre_mean is not None and result.edge_mean is not None:
         # THE MIDDLE AGAINST THE EDGE (the centre cross): the same proposed
         # limit as the frame's own spread, 3 in 8-bit values
