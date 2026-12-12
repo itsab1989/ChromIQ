@@ -1,5 +1,26 @@
 # Changelog
 
+## v4.3.104
+
+**Fixes from the #223 guide for Tools > Build profile with scanner or camera: the camera photo preview, Auto align and Check alignment, the light check, where raw photo results are saved, and better camera photo advice.**
+
+### Fixed
+
+- **The raw photo preview is white balanced and brightened,** and the grid shows on any picture, light or dark.
+- **Auto align fits photos taken at a slight angle.** The bottom row of the chart was refused before.
+- **Check alignment keeps one result window.** It names which corners to drag and which way.
+- **The light check counts all frame patches,** accepts linear photos, no longer shows lines that contradict each other, and repeats its verdict at the end.
+- **Results of a raw photo (.ti3, .icc, .dcp) are saved beside the photo** and named "camera".
+- **Install Profile says that the .dcp file is not installed.**
+- **Buttons are greyed while a job runs.**
+- **The camera photo advice is corrected:** the chart in the middle, about half the picture, up to about 80 % with a good macro lens at f/5.6 to f/8. ChromIQ corrects neither lens distortion nor light fall-off.
+- **The scanner window's rows no longer overlap** (#221), and the line about the moved profile comes last in the log.
+- **French texts and the Qt file dialog labels** are translated; the Open Project title and file filter too.
+
+### Known issues
+
+- The changed texts are proposed and wait for approval, as usual. They are already shown in the app.
+
 ## v4.3.103
 
 **Two fixes seen in the #223 guide (the scanner and camera window's build button in four languages, and the light check's sentences in every language), and test runs no longer make macOS report a crash.**
