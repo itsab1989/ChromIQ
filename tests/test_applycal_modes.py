@@ -24,6 +24,7 @@ import pytest
 
 from workflow import applycal_runner as AR
 from workflow.applycal_runner import ApplycalRunner
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = (ROOT / "tests/data/g_basti_et8550_run1_verify"
@@ -73,7 +74,7 @@ def test_a_checks_answer_is_read_from_its_exit_and_its_line(code, lines,
 # ---------------------------------------------------------------------------
 
 def _applycal() -> "str | None":
-    p = Path("/Applications/Argyll/bin/applycal")
+    p = (suite_bin() / "applycal")
     return str(p) if p.is_file() else shutil.which("applycal")
 
 

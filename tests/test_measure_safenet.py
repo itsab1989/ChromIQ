@@ -18,8 +18,9 @@ import pytest
 pytest.importorskip("PyQt6")
 sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import HELPER, ReplaySession, write_replay_script  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 
 def _make_chart(tmp: Path, name: str = "SN") -> Path:

@@ -12,9 +12,10 @@ import pytest
 
 from core.version import APP_VERSION
 from workflow import ti3_provenance as tp
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 
 def _a_ti3(tmp_path) -> Path:

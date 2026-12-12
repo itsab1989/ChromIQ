@@ -41,10 +41,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import HELPER, ReplaySession  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 INSTLIB = REPO / "native" / "instlib"
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 FIXED = "*((int *)&iv[-0-1]) = n;"
 UPSTREAM = "*((int *)&iv[-1-1]) = n;"

@@ -46,8 +46,9 @@ from replay_tools import HELPER, ReplaySession  # noqa: E402
 from workflow.layout_engine import alphix                       # noqa: E402
 from workflow.layout_engine.labels import (ChartLabels,         # noqa: E402
                                            labels_for_chart)
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 #: (strip pattern, patch pattern, patches, max strip length in mm or None,
 #:  where the pair comes from)

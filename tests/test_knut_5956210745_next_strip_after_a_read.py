@@ -292,6 +292,7 @@ def test_a_measurement_window_holds_the_move_until_answered(
 
 sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import HELPER, ReplaySession, write_replay_script  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 
 @pytest.mark.slow
@@ -303,7 +304,7 @@ def test_the_engine_itself_re_arms_the_strip_it_has_just_read(tmp_path):
     If a future engine moves on by itself, this fails, and the app's move
     becomes a second, redundant step to remove.
     """
-    targen = shutil.which("targen") or "/Applications/Argyll/bin/targen"
+    targen = shutil.which("targen") or str(suite_bin() / "targen")
     if not Path(targen).exists():
         pytest.skip("Argyll targen not available")
     base = tmp_path / "chart"

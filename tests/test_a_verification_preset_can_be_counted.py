@@ -39,6 +39,7 @@ from PyQt6.QtWidgets import QApplication                            # noqa: E402
 
 from core.settings import AppSettings                               # noqa: E402
 from workflow import preset_eligibility as PE                       # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 _REPO = Path(__file__).resolve().parents[1]
 
@@ -143,7 +144,7 @@ def test_the_page_count_is_what_decides_the_star(demo_pack):
     # worker holds: another test of the same worker may have pointed them at
     # a folder with no printtarg in it (seen in a loaded gate), and a preset
     # that cannot be laid out answers no evenness row
-    argyll = Path("/Applications/Argyll/bin")
+    argyll = suite_bin()
     if not (argyll / "printtarg").is_file():
         pytest.skip("printtarg is needed to lay the preset out")
     recipe = dict(l1.recipe or {}, argyll_bin=str(argyll))

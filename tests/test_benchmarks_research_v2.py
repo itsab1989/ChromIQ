@@ -21,8 +21,9 @@ import pytest
 
 from benchmarks.research import colour, noise
 from benchmarks.research.printers import build_printers
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin/icclu")
+ARGYLL = (suite_bin() / "icclu")
 
 
 @pytest.fixture(scope="module")

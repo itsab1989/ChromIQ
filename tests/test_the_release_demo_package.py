@@ -28,6 +28,7 @@ import time
 from pathlib import Path
 
 import pytest
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -353,7 +354,7 @@ def _ensure_package(cache: Path, key: str, root_name: str,
 @pytest.fixture(scope="module")
 def built_package(tmp_path_factory):
     pkg = _pkg()
-    if not Path("/Applications/Argyll/bin/targen").exists() and not \
+    if not (suite_bin() / "targen").exists() and not \
             os.environ.get("CHROMIQ_ARGYLL_BIN"):
         pytest.skip("ArgyllCMS is needed to build the demo package")
     cache = Path(os.environ.get("CHROMIQ_RELEASE_DEMO_CACHE",

@@ -29,6 +29,7 @@ from PyQt6.QtCore import QSettings                   # noqa: E402
 
 from core.measure_pace import MODEL_DEFAULTS, model_key  # noqa: E402
 from data.patch_db import EXTERNAL_INSTRUMENTS, INSTRUMENT_LABELS  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 INSTLIB = ROOT / "native" / "instlib"
@@ -113,8 +114,8 @@ def test_a_chart_alone_falls_back_to_its_familys_row(tmp_path, code, want):
     chart, the 3 Plus included (printtarg.c: "3p" is instI1Pro with a layout
     modifier). The family's row is the slowest of its members, which is the
     safe side of Knut's rule."""
-    targen = shutil.which("targen") or "/Applications/Argyll/bin/targen"
-    printtarg = shutil.which("printtarg") or "/Applications/Argyll/bin/printtarg"
+    targen = shutil.which("targen") or str(suite_bin() / "targen")
+    printtarg = shutil.which("printtarg") or str(suite_bin() / "printtarg")
     if not (Path(targen).exists() and Path(printtarg).exists()):
         pytest.skip("Argyll targen/printtarg not available")
     base = tmp_path / "c"

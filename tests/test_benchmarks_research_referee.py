@@ -16,6 +16,7 @@ import numpy as np
 import pytest
 
 from benchmarks.research import colour
+from tests.argyll_env import suite_bin  # noqa: E402
 
 
 # Sharma, Wu, Dalal (2005), Table 1, pairs 1, 7, 17, 25, 34.
@@ -67,7 +68,7 @@ def test_paired_bootstrap_null_is_a_tie():
     assert r["diff"] == 0.0 and r["ci95"] == [0.0, 0.0]
 
 
-@pytest.mark.skipif(not Path("/Applications/Argyll/bin/icclu").exists(),
+@pytest.mark.skipif(not (suite_bin() / "icclu").exists(),
                     reason="ArgyllCMS not installed")
 def test_all_readouts_agree_on_a_table_every_kernel_reads_alike(tmp_path):
     """A 2x2x2 A2B whose nodes are an affine function of the device values:

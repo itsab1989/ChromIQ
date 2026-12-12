@@ -232,8 +232,9 @@ def test_on_start_asks_before_every_question_that_writes_and_the_archive():
 
 sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import HELPER, ReplaySession, write_replay_script  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 
 def _engine_chart(tmp: Path) -> Path:

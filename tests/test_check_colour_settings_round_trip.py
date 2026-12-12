@@ -25,11 +25,12 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = (ROOT / "tests/data/g_basti_et8550_run1_verify"
        / "ET8550_EpsPremSG_AdobeRGB_CM_Okt26-verify.ti3")
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 
 def _bin(tool: str) -> "str | None":

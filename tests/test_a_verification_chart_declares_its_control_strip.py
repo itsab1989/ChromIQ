@@ -50,8 +50,9 @@ from core.settings import AppSettings                     # noqa: E402
 from ui.measurement_target_bar import MeasurementTargetController  # noqa: E402
 from workflow import control_strip as cs                  # noqa: E402
 from workflow import measurement_report as mr             # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 #: (name, patch count). 17 is under the line and 21 is over it, MEASURED on the
 #: charts targen really builds — see the module docstring.

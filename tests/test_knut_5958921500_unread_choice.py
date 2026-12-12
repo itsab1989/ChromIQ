@@ -657,6 +657,7 @@ def test_the_window_is_german_in_german(monkeypatch):
 
 sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import HELPER, ReplaySession, write_replay_script  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 
 class _PipeRunner:
@@ -679,7 +680,7 @@ def test_the_real_engine_on_a_partial_chart(tmp_path):
     """A resumed chart with its last strip unread: re-reading the first strip
     sends the engine to the unread strip; ChromIQ asks, and Continue to next
     puts it on the second strip."""
-    targen = shutil.which("targen") or "/Applications/Argyll/bin/targen"
+    targen = shutil.which("targen") or str(suite_bin() / "targen")
     if not Path(targen).exists():
         pytest.skip("Argyll targen not available")
     base = tmp_path / "chart"

@@ -47,8 +47,9 @@ from workflow import gamut_target as gt                   # noqa: E402
 from workflow.measurement_report import (CUBE_CORNERS,    # noqa: E402
                                          build_report, row_values)
 from workflow.ti3_analysis import parse_ti3               # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 #: A few hundred patches, as a user's verification chart has. The body patch
 #: at device (0,0,0) that the corner search used to read the composite black
 #: off is put into the chart by the fixture (4.3.5 no longer picks one).

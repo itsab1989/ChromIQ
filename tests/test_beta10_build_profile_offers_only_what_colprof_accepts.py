@@ -23,6 +23,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from ui.tabs import tab_profile as tp                       # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 #: colprof 3.5.0's own -i list (usage text), and -f's (it adds M0, M1, M2).
 COLPROF_I = {"A", "C", "D50", "D50M2", "D65", "F5", "F8", "F10"}
@@ -43,7 +44,7 @@ def test_every_listed_illuminant_is_one_colprof_accepts():
 def test_colprofs_own_usage_lists_them(tmp_path):
     """Read colprof's usage text (safe: no instrument, no input) when the
     binaries are here."""
-    exe = shutil.which("colprof") or "/Applications/Argyll/bin/colprof"
+    exe = shutil.which("colprof") or str(suite_bin() / "colprof")
     if not Path(exe).exists():
         pytest.skip("ArgyllCMS colprof is not installed here")
     out = subprocess.run([exe], capture_output=True, text=True, encoding="utf-8",

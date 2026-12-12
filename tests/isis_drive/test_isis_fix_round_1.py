@@ -30,6 +30,7 @@ from workflow.isis.drive.job import ASK_INSERT, ChartJob
 
 from .charts import side_for, write_ti2
 from .sim import SimIsis
+from tests.argyll_env import suite_bin  # noqa: E402
 
 
 def _ended_safely(sim):
@@ -354,7 +355,7 @@ def test_the_ti3_names_its_condition_and_why(tmp_path, a4):
     assert read_condition(res.ti3) == "M2"
     text = res.ti3.read_text(encoding="utf-8")
     assert 'CHROMIQ_CONDITION_BASIS "M2 because' in text
-    spec2cie = shutil.which("spec2cie") or "/Applications/Argyll/bin/spec2cie"
+    spec2cie = shutil.which("spec2cie") or str(suite_bin() / "spec2cie")
     if not shutil.which(spec2cie):
         pytest.skip("ArgyllCMS not installed")
     out = tmp_path / "x.ti3"

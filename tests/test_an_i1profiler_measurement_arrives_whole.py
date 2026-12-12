@@ -44,6 +44,7 @@ from workflow.measurement_import import assess                      # noqa: E402
 from workflow.measurement_state import expected_patches             # noqa: E402
 from workflow.reference_convert import repair_converted_cie         # noqa: E402
 from workflow.ti3_analysis import Ti3ParseError, parse_ti3          # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 # Her export's own bands, trimmed to five so the fixture stays readable.
 _BANDS = (380.0, 420.0)
@@ -124,7 +125,7 @@ def test_a_file_with_no_colour_at_all_is_still_refused(tmp_path):
 # 2 · the CIE columns txt2ti3 leaves wrong, or leaves out
 # ---------------------------------------------------------------------------
 
-_ARGYLL = Path("/Applications/Argyll/bin")
+_ARGYLL = suite_bin()
 _needs_argyll = pytest.mark.skipif(
     not (_ARGYLL / "spec2cie").is_file(),
     reason="ArgyllCMS is not installed here")

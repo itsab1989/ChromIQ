@@ -42,8 +42,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from workflow import control_strip as cs                  # noqa: E402
 from workflow.measurement_report import CONTROL_STRIP_MIN  # noqa: E402
 from workflow.ti3_analysis import parse_ti3               # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 
 def _argyll(tool: str) -> str:

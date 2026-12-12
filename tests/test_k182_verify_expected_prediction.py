@@ -38,6 +38,7 @@ from PyQt6.QtWidgets import QApplication, QWidget  # noqa: E402
 
 from workflow import verify_expected as ve  # noqa: E402
 from workflow.measurement_report import engine_patch_de, per_patch_overlay  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 # A small RGB chart: (loc, device RGB 0..100, the .ti2's sRGB estimate XYZ).
 PATCHES = [
@@ -772,7 +773,7 @@ def _argyll_bin():
     exe = shutil.which("xicclu")
     if exe and shutil.which("cctiff"):
         return Path(exe).parent
-    p = Path("/Applications/Argyll/bin")
+    p = suite_bin()
     return p if (p / "xicclu").exists() and (p / "cctiff").exists() else None
 
 

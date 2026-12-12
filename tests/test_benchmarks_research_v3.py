@@ -21,9 +21,10 @@ import pytest
 
 from benchmarks.research import charts, colour, noise, zfamily as Z
 from benchmarks.research.printers import build_printers
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin/icclu")
-TARGEN = Path("/Applications/Argyll/bin/targen")
+ARGYLL = (suite_bin() / "icclu")
+TARGEN = (suite_bin() / "targen")
 HAS_GS = shutil.which("gs") is not None
 
 

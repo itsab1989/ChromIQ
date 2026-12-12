@@ -35,8 +35,9 @@ from pathlib import Path
 import pytest
 
 from workflow.chart_import import chart_page_tiffs, rebuild_missing_pages
+from tests.argyll_env import suite_bin  # noqa: E402
 
-_BIN = Path("/Applications/Argyll/bin")
+_BIN = suite_bin()
 
 
 @pytest.fixture(scope="module")
