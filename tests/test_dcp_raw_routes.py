@@ -251,8 +251,10 @@ def test_a_crash_or_a_hang_of_the_check_process_is_a_plain_failure(tmp_path, mon
     """Real processes: one that dies by a signal, one that never ends (ended
     by the time limit, and at once by the window's Stop)."""
     import time
+    # Death by SIGKILL, not SIGSEGV: a segfaulting process puts a crash report
+    # and a "quit unexpectedly" window on the user's Mac at every run.
     crash = tmp_path / "crash"
-    crash.write_text("#!/bin/sh\nkill -SEGV $$\n", encoding="utf-8")
+    crash.write_text("#!/bin/sh\nkill -KILL $$\n", encoding="utf-8")
     hang = tmp_path / "hang"
     hang.write_text("#!/bin/sh\nexec sleep 60\n", encoding="utf-8")
     for f in (crash, hang):
@@ -260,7 +262,7 @@ def test_a_crash_or_a_hang_of_the_check_process_is_a_plain_failure(tmp_path, mon
     monkeypatch.setattr(lc.sys, "executable", str(crash))
     monkeypatch.setattr(lc.sys, "frozen", True, raising=False)
     out = lc.check_library("/some/libraw")
-    assert out == {"ok": False, "error": "the check process ended with code -11"}
+    assert out == {"ok": False, "error": "the check process ended with code -9"}
     monkeypatch.setattr(lc.sys, "executable", str(hang))
     t = time.monotonic()
     out = lc.check_library("/some/libraw", timeout_s=1)
