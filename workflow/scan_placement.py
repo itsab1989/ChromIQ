@@ -455,7 +455,8 @@ def place_grid(scanin_exe: str | Path,
         return res
 
     # ---- 2. the refinement, from whichever placement that is -------------
-    fit = refine_corners(scan, boxes, working, sample_frac=fit_sample_frac)
+    fit = refine_corners(scan, boxes, working, sample_frac=fit_sample_frac,
+                         polish=not hexagonal)
     res.fit_reason = fit.reason
     res.fitted = bool(fit.ok)
     res.moved = float(fit.moved_pitch or 0.0)

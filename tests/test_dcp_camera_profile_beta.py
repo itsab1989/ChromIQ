@@ -274,7 +274,7 @@ def test_the_build_writes_the_dcp_only_after_a_good_icc():
     import inspect
     from ui.dialogs.scanin_dialog import ScannerProfileDialog
     src = inspect.getsource(ScannerProfileDialog._build_profile)
-    ok = src.index('Scanner profile saved: {p}')
+    ok = src.index('Scanner or camera profile saved: {p}')
     assert src.index("self._write_dcp(") > ok
     assert src.count("self._write_dcp(") == 1
 

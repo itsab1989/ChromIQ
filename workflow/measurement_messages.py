@@ -8380,7 +8380,7 @@ M_SCAN_WP_DEFAULT = _m(
 #: loaded, what it will be read AS, and that nothing has been checked yet.
 M_SCAN_LOADED = _m(
     "M-SCAN-LOADED",
-    "Scan loaded",
+    "Scan or photo loaded",
     "{file} \u2014 {w} \u00d7 {h} pixels. It will be read as \u201c{target}\u201d, "
     "which has {n} patches.\n"
     "Nothing has been checked yet. Place the grid over the patch area, then "
@@ -11215,6 +11215,13 @@ _SCAN_LIGHT_UNEVEN_SPOTS = (
 _SCAN_LIGHT_EXPOSED = (
     "The exposure looks right: the white patches average {mean}, between "
     "180 and 242 (about 235 is ideal).")
+#: The whites in range on a photo whose middle grey is off (4.4.04, the
+#: walkthrough's finding 7): "the exposure looks right" stood next to "the
+#: exposure or the conversion of the photo is off". The whites are reported
+#: without a verdict on the exposure, and the grey line says what is off.
+_SCAN_LIGHT_WHITES_IN_RANGE = (
+    "The white patches average {mean}, between 180 and 242 (about 235 is "
+    "ideal).")
 _SCAN_LIGHT_BRIGHT = (
     "The photo may be too bright: white patches read up to {high}, above "
     "242, where the lightest colours begin to lose their detail. Expose a "
@@ -11377,7 +11384,8 @@ M_SCAN_LIGHT_PARTS = _m(
     "\n".join((_SCAN_LIGHT_WHITES, _SCAN_LIGHT_CROSS_WHITES,
                _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
                *_SCAN_LIGHT_UNEVEN_BY_SIDE.values(), _SCAN_LIGHT_UNEVEN_SPOTS,
-               _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_BRIGHT,
+               _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_WHITES_IN_RANGE,
+               _SCAN_LIGHT_BRIGHT,
                _SCAN_LIGHT_DARK, _SCAN_LIGHT_GLARE, _SCAN_LIGHT_CENTRE_SAME,
                _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER,
                _SCAN_LIGHT_NEUTRAL, *_SCAN_LIGHT_CAST_BY_COLOUR.values(),

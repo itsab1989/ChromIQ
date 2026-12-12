@@ -486,6 +486,18 @@ def _install_button_names(app) -> None:
 #: more. ``(context, asked for, the form the catalogue has)``.
 QT_MNEMONIC_GAPS = (
     ("QFileDialog", "Files of &type:", "Files of type:"),
+    # 4.4.04 (the walkthrough's finding 14): the folder box of the same
+    # dialog read "Look in:" in French; fr, es, it, ja, nl, pl, pt, ru, uk
+    # and zh_CN hold it only without its "&"
+    ("QFileDialog", "&Look in:", "Look in:"),
+)
+
+#: Strings Qt asks for under one context while a catalogue holds them only
+#: under another (4.4.04, the walkthrough's finding 14): the file list's Type
+#: column read "Folder" in French, where qtbase_fr has "Dossier" only for
+#: QFileDialog. ``(context asked, source, context the catalogue has)``.
+QT_CONTEXT_GAPS = (
+    ("QAbstractFileIconProvider", "Folder", "QFileDialog"),
 )
 
 _gap_translator = None      # kept alive for as long as the app runs
@@ -504,6 +516,12 @@ def _install_qt_gaps(app, base) -> None:
         have = base.translate(ctx, plain)
         if have:
             found[(ctx, asked)] = "&" + have
+    for ctx, src, other in QT_CONTEXT_GAPS:
+        if base.translate(ctx, src):
+            continue
+        have = base.translate(other, src)
+        if have:
+            found[(ctx, src)] = have
     if not found or _QtPairTranslator is None:
         return
     tr_ = _QtPairTranslator(found, app)

@@ -85,6 +85,16 @@ def format_choices() -> "list[tuple[str, str]]":
             (FORMAT_ICC_DCP, tr("ICC profile and DCP camera profile"))]
 
 
+def lens_tip() -> str:
+    """How much of the picture the chart may fill, by lens (4.4.04, Basti and
+    the requester of #223): the cautious "half or less" stays the default
+    advice, and a good lens may take more."""
+    return tr("With a good macro or normal lens at f/5.6 to f/8 the chart may "
+              "fill more of the picture, up to about 80 %. With a zoom, a "
+              "wide-angle lens or a recent lens that relies on correction in "
+              "the camera or in software, keep it smaller.")
+
+
 def format_help() -> "tuple[str, str]":
     return tr("Profile format"), "\n\n".join((
         tr("Which profile files ChromIQ writes when you press the build button."),
@@ -127,6 +137,7 @@ def format_help() -> "tuple[str, str]":
            "• A 16-bit TIFF from another raw program also works, as long as it "
            "is linear (no tone curve), in the camera's own colours and not white "
            "balanced."),
+        lens_tip(),
         tr("When the chart has grey patches from dark to light, as almost every "
            "chart has, ChromIQ checks them. If the photo is not linear, it writes "
            "no DCP and says why in the log. The ICC profile is built as always."),

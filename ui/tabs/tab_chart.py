@@ -11848,8 +11848,11 @@ class TabChart(QWidget):
         start = str(root) if root.exists() else str(Path.home())
         picked = open_file_dialog(
             self,
-            tr("Open a printer profile"),
-            name_filter=tr("ChromIQ profile (project.json)") + " (project.json)",
+            # the masthead button's own words, and the pattern once (4.4.04,
+            # the walkthrough's finding 15: "Open a printer profile" over a
+            # filter that read "(project.json) (project.json)")
+            tr("Open a printer profile project"),
+            name_filter=tr("ChromIQ project") + " (project.json)",
             start_dir=start,
         )
         if not picked:

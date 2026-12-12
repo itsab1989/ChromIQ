@@ -404,6 +404,11 @@ def _profiling_print_notes() -> "tuple[tuple[str, str], ...]":
             _inks_note())
 
 
+def _lens_tip() -> str:
+    from workflow.dcp_texts import lens_tip
+    return lens_tip()
+
+
 WORKFLOWS: list[dict] = [
     {
         "key": "first_profile",
@@ -1475,7 +1480,8 @@ WORKFLOWS: list[dict] = [
                   "square-on in the middle of the picture, filling about half "
                   "of it or less, and use a normal or slightly long lens at "
                   "about f/8: a lens darkens and bends the corners of a "
-                  "picture, and ChromIQ does not correct that.")))),
+                  "picture, and ChromIQ does not correct that.")
+               + " " + _lens_tip()))),
             (3, tr("Open Tools ▸ Build profile with scanner or camera and "
                 "answer the first question in the window, “Usage scenario: "
                 "what is this profile for?”. For scans and photographs that "

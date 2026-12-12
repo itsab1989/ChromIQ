@@ -708,7 +708,10 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
 
     # ------------------------------------------------------------------
     def _refresh(self) -> None:
-        self._run_btn.setEnabled(self._can_run())
+        # Never while a run is going (4.4.04, the walkthrough's finding 10:
+        # a field changing during a build re-enabled the button, and a press
+        # then was ignored without a word).
+        self._run_btn.setEnabled(not self._busy and self._can_run())
 
     def _on_run_clicked(self) -> None:
         if not self._can_run():

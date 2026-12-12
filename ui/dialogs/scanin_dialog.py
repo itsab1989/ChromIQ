@@ -21,6 +21,7 @@ import sys as _sys
 from core.stem_paths import artefact
 
 import math
+import os
 import re
 from pathlib import Path
 
@@ -146,20 +147,25 @@ SCANNING_TIPS_HELP = tr(
 CAMERA_HELP = tr(
     "Profiling a camera\n\n"
     "This tool works for a digital camera too, not just a scanner: ArgyllCMS "
-    "reads camera and scanner targets the same way. Use the “standard target” "
-    "mode with a camera target (an X-Rite ColorChecker, IT8, and so on), and "
-    "wherever ChromIQ says “scan”, a photo of the target works just the same.\n\n"
+    "reads camera and scanner targets the same way. Use a chart you made in "
+    "ChromIQ, or the “standard target” mode with a camera target (an X-Rite "
+    "ColorChecker, IT8, and so on). Wherever ChromIQ says “scan”, a photo of "
+    "the target works just the same.\n\n"
     "For a camera the capture matters more than the software:\n\n"
     "• Even light. A camera profile is only valid for the light you shot under, "
     "so light the target flatly and evenly, with no glare or hot-spots, under the "
     "lighting you'll actually use (daylight, studio strobe, and so on).\n"
-    "• Shoot flat. Photograph raw and convert with a neutral, linear setting "
-    "(no creative white balance, tone curve, contrast or sharpening), then export "
-    "a plain TIFF. That's the camera version of turning a scanner's correction "
-    "off.\n"
+    "• Shoot flat. Photograph raw and convert with a neutral setting, best "
+    "linear (no tone curve), or else with the converter's standard tone "
+    "curve; no creative white balance, picture style, extra contrast or "
+    "sharpening. Then export a plain TIFF. That's the camera version of "
+    "turning a scanner's correction off.\n"
     "• Put the target in the middle of the picture, square-on, filling about "
     "half of it or less, and use a normal or slightly long lens at about f/8. "
-    "A lens darkens the picture and bends straight lines most toward the "
+    "With a good macro or normal lens at f/5.6 to f/8 the chart may fill more "
+    "of the picture, up to about 80 %. With a zoom, a wide-angle lens or a "
+    "recent lens that relies on correction in the camera or in software, keep "
+    "it smaller. A lens darkens the picture and bends straight lines most toward the "
     "corners, and ChromIQ corrects neither. On a ChromIQ chart with a frame "
     "for camera photos or a centre cross, the log says how even the light "
     "was.\n"
@@ -239,6 +245,77 @@ def _user_profile_dir() -> Path:
     Preferences → Paths (Knut #108) — one source of truth in platform_paths."""
     from core.platform_paths import icc_install_dir
     return icc_install_dir()
+
+
+#: Check alignment's temporary folders still held by an open result window.
+#: Removed when the window closes, when the scanner window closes, and as a
+#: last resort when the app quits with a window still open (4.4.04, the
+#: walkthrough's finding 2: 14 folders of about 70 MB each were left behind).
+_ALIGNCHECK_TMPS: "set[Path]" = set()
+_ALIGNCHECK_EXIT_HOOKED = False
+
+
+def _drop_aligncheck_tmp(tmp: Path) -> None:
+    import shutil
+    shutil.rmtree(tmp, ignore_errors=True)
+    _ALIGNCHECK_TMPS.discard(tmp)
+
+
+def _drop_all_aligncheck_tmps() -> None:
+    for tmp in list(_ALIGNCHECK_TMPS):
+        _drop_aligncheck_tmp(tmp)
+
+
+def _remove_aligncheck_tmps_at_exit() -> None:
+    """Hook the clean-up to the app's quit and the interpreter's exit, once."""
+    global _ALIGNCHECK_EXIT_HOOKED
+    if _ALIGNCHECK_EXIT_HOOKED:
+        return
+    _ALIGNCHECK_EXIT_HOOKED = True
+    import atexit
+    atexit.register(_drop_all_aligncheck_tmps)
+    app = QApplication.instance()
+    if app is not None:
+        app.aboutToQuit.connect(_drop_all_aligncheck_tmps)
+
+
+class _NoHeightForWidthBox(QWidget):
+    """A box of rows in the scanner window's left column that its column
+    lays out by its minimum height, never by a height-for-width answer.
+
+    4.4.04, the walkthrough's finding 11: choosing the printer scenario drew
+    the scanner-profile row, the chart row and the .cht row on top of each
+    other, and they stayed so. Measured on the window: the box's own
+    ``heightForWidth`` said 261 px, while the column's layout item for it kept
+    answering 115 from an earlier state, and invalidating every layout up the
+    chain did not clear it (Qt keeps that answer in the item's own cache).
+    The left pane has a fixed width, so a height that follows the width buys
+    nothing here; laid out by its minimum, the box always gets what its rows
+    need."""
+
+    def hasHeightForWidth(self) -> bool:  # noqa: N802 - Qt naming
+        return False
+
+    def minimumSizeHint(self):  # noqa: N802 - Qt naming
+        """…but a word-wrapped note inside it (the chart line can run to
+        three lines in German) still gets its lines: at the width the box
+        has now, the minimum is what its rows need at that width."""
+        hint = super().minimumSizeHint()
+        lay = self.layout()
+        if lay is not None and lay.hasHeightForWidth() and self.width() > 0:
+            hint.setHeight(max(hint.height(),
+                               lay.totalHeightForWidth(self.width())))
+        return hint
+
+    def sizeHint(self):  # noqa: N802 - Qt naming
+        hint = super().sizeHint()
+        hint.setHeight(max(hint.height(), self.minimumSizeHint().height()))
+        return hint
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        super().resizeEvent(event)
+        if event.oldSize().width() != event.size().width():
+            self.updateGeometry()
 
 
 def _load_scan_qimage(path) -> "QImage":
@@ -1885,7 +1962,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._mode_chromiq.toggled.connect(self._on_mode_changed)
 
     def _build_chromiq_inputs(self, form) -> None:
-        self._chromiq_box = QWidget(self)
+        self._chromiq_box = _NoHeightForWidthBox(self)
         v = QVBoxLayout(self._chromiq_box)
         v.setContentsMargins(0, 0, 0, 0)
         # The printer-mode switch sits FIRST: it changes the labels and fields
@@ -1988,7 +2065,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                           0, Qt.AlignmentFlag.AlignVCenter)
         v.addLayout(_pr_row)
 
-        self._printer_box = QWidget(self)
+        self._printer_box = _NoHeightForWidthBox(self)
         pv = QVBoxLayout(self._printer_box)
         # Flush with the other rows — the old 22px indent left the label and
         # a shorter field floating right of everything else (Basti, #108).
@@ -2518,6 +2595,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._align_undo: list | None = None
         self._align_before: list = []
         self._align_thread = None
+        self._align_result_dlg = None      # the one Check alignment window
         self._marquee.changed.connect(self._forget_align_undo)
         self._reset_btn = QPushButton(tr("Reset view"), self)
         self._reset_btn.clicked.connect(self._marquee._reset_view)
@@ -4758,7 +4836,20 @@ class ScannerProfileDialog(_ToolDialogBase):
         title, body = M.M_SCAN_PROFILE_ARCHIVED.render(folder=str(dest))
         self._log.appendPlainText(title)
         self._log.appendPlainText(body)
+        # said again at the very end of a build that succeeds, where the user
+        # looks: colprof's output pushed it out of view (4.4.04, the
+        # walkthrough's finding 11)
+        self._archived_note = (title, body)
         return dest
+
+    def _say_archived_again(self) -> None:
+        """Repeat the moved-profile lines as the last lines of the log."""
+        note = getattr(self, "_archived_note", None)
+        self._archived_note = None
+        if note:
+            for line in note:
+                self._log.appendPlainText(line)
+            self._log.ensureCursorVisible()
 
     #: Where `_keep_previous_ti3` parks the measurement a build is about to
     #: write over, inside the folder's ``cache/`` (safe to delete).
@@ -4831,6 +4922,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             park = prev[1].parent
             if park.is_dir() and not any(park.iterdir()):
                 park.rmdir()
+                # ...and the cache/ folder made for it, when nothing else is
+                # in it (4.4.04, the walkthrough's finding 15: an empty cache
+                # folder was left in the photo's folder after every build)
+                cache = park.parent
+                if cache.is_dir() and not any(cache.iterdir()):
+                    cache.rmdir()
         except OSError:
             pass
 
@@ -5751,7 +5848,12 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._run_btn.setText(getattr(self, "_run_labels", {}).get(title, title))
         self.setWindowTitle(title)
         if getattr(self, "_header", None) is not None:
-            self._header.set_texts(self.EYEBROW, title)
+            # the breadcrumb follows the title (4.4.04, the walkthrough's
+            # finding 11: "SCANNER / CAMERA PROFILE" over "Build printer
+            # profile")
+            self._header.set_texts(
+                tr("MEASURE · PRINTER PROFILE FROM A SCAN")
+                if self._printer_mode() else self.EYEBROW, title)
 
     def _pick_scanner_profile(self) -> None:
         start = str(self._printer_scan_profile.parent) if self._printer_scan_profile \
@@ -6284,7 +6386,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                  if self._standard_mode() else self._scan_start_dir())
         flt = (_both_letter_cases(tr(_SCAN_FILTER_RAW))
                if dcp_profile.dcp_beta_on(self._settings) else tr(_SCAN_FILTER))
-        path = open_file_dialog(self, tr("Choose the scan"), flt,
+        path = open_file_dialog(self, tr("Choose the scan or photo"), flt,
                                 start_dir=str(start),
                                 declutter_settings=self._settings)
         if not path:
@@ -6551,6 +6653,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             r.abandon()
         self._close_raw_box()
         self._drop_raw_tiffs()
+        self._close_alignment_result()
         super().done(result)
 
     def _raw_read_done(self, answer) -> None:
@@ -6877,6 +6980,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         # grid the app had itself just called wrong (review 5, A3). It now runs
         # where the user has said yes: see `_remember_accepted_placement`.
         self._log.clear()
+        self._archived_note = None
         self._align_warnings = []                # per-page misalignment findings
         self._read_findings = []                 # per-page data findings (review 5)
         self._run_diags: list[Path] = []         # diagnostic images this run writes
@@ -6972,13 +7076,21 @@ class ScannerProfileDialog(_ToolDialogBase):
                 # said "… scanner" (Knut, beta.7). The ordinary case now writes
                 # the read under the profile's own name, so the file, the
                 # measurement and the embedded description are one string.
+                out_name = (f"{self._default_profile_name(base)}.ti3"
+                            if len(pages) == 1 and len(shots) == 1 else
+                            f"{base.name}-p{pg + 1}s{k + 1}-scanner.ti3")
+                # A RAW PHOTO'S RESULTS GO BESIDE THE RAW PHOTO (4.4.04, the
+                # walkthrough's finding 3). scanin writes beside the image it
+                # reads, and for a raw that is the linear TIFF in the run's
+                # cache/raw-photos/, a folder the app calls safe to delete:
+                # the .ti3, the .icc and the .dcp ended up only there. A scan
+                # or a TIFF photo already gets its results beside itself; a
+                # raw now does the same, and only the big TIFF stays in cache.
+                out_name = str(self._result_dir(s, scan) / out_name)
                 params = ScaninParams(
                     scan, cht, cie,
                     corners=self._scanin_corners(s["corners"], orig_cht),
-                    diag=diag,
-                    out_name=(f"{self._default_profile_name(base)}.ti3"
-                              if len(pages) == 1 and len(shots) == 1 else
-                              f"{base.name}-p{pg + 1}s{k + 1}-scanner.ti3"))
+                    diag=diag, out_name=out_name)
                 shot_ti3s.append(params.out_ti3)
                 self._jobs.append({"kind": "scanin", "params": params,
                                    "page": pg + 1, "shot": k + 1,
@@ -7007,6 +7119,27 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._previous_ti3 = None
         self._jobs.append({"kind": "colprof", "ti3s": page_ti3s, "base": base})
         self._run_job(0)
+
+    @staticmethod
+    def _result_dir(shot: dict, scan: Path) -> Path:
+        """Where a shot's read and profile are written: beside the file the
+        user picked. That is the scan itself for a scan or a TIFF photo, and
+        the raw photo for a raw one (whose linear TIFF lives in cache/); a
+        folder that cannot be written to (a camera card) keeps the old place
+        beside the TIFF."""
+        src = shot.get("source")
+        if src is None:
+            return Path(scan).parent
+        src = Path(src)
+        try:
+            from workflow import raw_photo
+            if not raw_photo.is_raw(src):
+                return Path(scan).parent
+        except Exception:  # noqa: BLE001
+            return Path(scan).parent
+        if os.access(src.parent, os.W_OK):
+            return src.parent
+        return Path(scan).parent
 
     def _say_about_empty_shot_slots(self, pages: "list[int]") -> None:
         """Name every averaging slot this build is about to walk past.
@@ -7201,13 +7334,14 @@ class ScannerProfileDialog(_ToolDialogBase):
                 "scanner_check_agreement", 0.85))
             where = self._page_label(job.get("page", 1) - 1)
             on_edge = self._flank_offenders(report) if report else []
+            # A misplaced grid reads the white patches as their neighbours,
+            # which looks exactly like a dark scan: the exposure finding
+            # below is not raised for a page the grid checks already flagged
+            # (4.4.04, the walkthrough's finding 9).
+            job["grid_off"] = bool(on_edge) or (
+                report is not None and report.agreement_pct < floor)
             if on_edge:
-                msg = tr(
-                    "{w}: sample boxes sit on patch edges — realign the "
-                    "grid. Worst placed: {worst}. (Placement agreement: "
-                    "{a}.)").format(
-                        w=where, worst=", ".join(on_edge[:6]),
-                        a=self._agreement_txt(report))
+                msg = self._flank_text(where, report, on_edge, p.corners)
                 self._log.appendPlainText("⚠ " + msg)
                 self._align_warnings.append(msg)
             elif report is not None and report.agreement_pct < floor:
@@ -7497,8 +7631,13 @@ class ScannerProfileDialog(_ToolDialogBase):
             # pure scale. Measured on Knut's own Wolf Faust sheet darkened
             # 30 %: coverage unchanged, agreement +0.9839 -> +0.9838, clipped
             # share unmoved by a patch — and the profile 21.7 dE out.
+            #     Not when the grid is off or the read is not this chart:
+            #     the white patches were then read from their neighbours, and
+            #     "the scan came out darker" blamed the scan for the grid
+            #     (4.4.04, the walkthrough's finding 9).
             if got.underexposed(float(self._settings.get(
-                    "scanner_min_highlight", 60.0))):
+                    "scanner_min_highlight", 60.0))) and not (
+                    job.get("grid_off") or got.disagrees(floor)):
                 t, b = M.M_SCAN_DARK.render(pct=f"{got.highlight:.0f} %")
                 if (page, t) not in seen:
                     self._read_findings.append((page, t, b))
@@ -7655,6 +7794,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         from workflow.scan_placement import place_grid, search_region_for
 
         if self._align_thread is not None:
+            return
+        if getattr(self, "_busy", False) and self._runner_busy():
             return
         if self._align_undo is not None:
             self._marquee.set_corners([tuple(p) for p in self._align_undo])
@@ -8033,6 +8174,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             return
         note = tr("Checking the grid — {w}…").format(w=self._page_label(pg))
         self._log.appendPlainText(note)
+        self._set_busy(True)
         self._set_busy_note(note)
 
         def _done(code: int) -> None:
@@ -8056,9 +8198,20 @@ class ScannerProfileDialog(_ToolDialogBase):
             return tr("Page {n}").format(n=pg + 1)
         return tr("Target")
 
+    def _set_busy(self, busy: bool) -> None:
+        """The base, plus the two grid buttons: neither can do anything
+        while a build or a check runs, so they are greyed instead of being
+        pressed and ignored (4.4.04, the walkthrough's finding 10)."""
+        super()._set_busy(busy)
+        for b in (getattr(self, "_check_align_btn", None),
+                  getattr(self, "_auto_align_btn", None)):
+            if b is not None:
+                b.setEnabled(not busy)
+
     def _runner_busy(self) -> bool:
         runner = getattr(self._scanin, "_runner", None)
-        if runner is not None and getattr(runner, "is_running", False):
+        if getattr(self, "_busy", False) or (
+                runner is not None and getattr(runner, "is_running", False)):
             self._log.appendPlainText(tr(
                 "Another ArgyllCMS task is still running — wait for it to "
                 "finish, then check again."))
@@ -8122,12 +8275,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             agree = report.agreement_pct
             on_edge = self._flank_offenders(report)
             if on_edge:
-                out.append(tr(
-                    "⚠ {w}: sample boxes sit on patch edges — realign the "
-                    "grid. Worst placed: {worst}. (Placement agreement: "
-                    "{a}.)").format(
-                        w=where, worst=", ".join(on_edge[:6]),
-                        a=self._agreement_txt(report)))
+                out.append("⚠ " + self._flank_text(where, report, on_edge,
+                                                   params.corners))
             floor = 100.0 * float(self._settings.get(
                 "scanner_check_agreement", 0.85))
             if not on_edge and agree < floor:
@@ -8140,6 +8289,22 @@ class ScannerProfileDialog(_ToolDialogBase):
                     "reading furthest from expectation: {worst}.)").format(
                         w=where, a=self._agreement_txt(report),
                         f=f"{floor:.0f}", worst=worst))
+        # A misplaced grid reads the white patches from their neighbours,
+        # which looks like a dark scan: say what is wrong with the GRID and
+        # leave the exposure out of it (4.4.04, the walkthrough's finding 9).
+        dark, dark_head = None, None
+        try:
+            from workflow import measurement_messages as M
+            dark_head = "⚠ " + M.M_SCAN_DARK.render(pct="")[0]
+        except Exception:  # noqa: BLE001
+            pass
+        if dark_head is not None and any(
+                v.startswith("⚠") and v != dark_head for v in out):
+            dark = [v for v in out if v == dark_head]
+            out = [v for v in out if v != dark_head]
+        if dark:
+            log.info("alignment check: exposure finding left out, the grid "
+                     "or the read was flagged first")
         if not out:
             if agree is not None:
                 out.append(tr(
@@ -8161,6 +8326,61 @@ class ScannerProfileDialog(_ToolDialogBase):
         return tr("worst {w} %, average {a} %").format(
             w=decimal_text(report.agreement_pct, 2),
             a=decimal_text(report.average_pct, 2))
+
+    @staticmethod
+    def _flank_text(where: str, report, on_edge: list[str], corners) -> str:
+        """The edge lens's finding, and what to do about it (4.4.04, the
+        walkthrough's finding 1).
+
+        No placement agreement in it any more. That number comes from the
+        OTHER lens (how the colours rank), it read "worst 99.12 %" in the very
+        sentence that refused the grid, and a flat scan passed at a lower one:
+        the two numbers looked like one scale with two verdicts. The edge lens
+        decides here, so the sentence says what it saw, which boxes, and,
+        when the boxes agree on a direction, which corners to drag which way
+        (:func:`workflow.placement_probe.flank_hint`)."""
+        msg = tr(
+            "{w}: some sample boxes reach over the edge of their patch, so "
+            "they would read part of the neighbouring patch. Boxes on an "
+            "edge: {worst}.").format(w=where, worst=", ".join(on_edge[:6]))
+        try:
+            from workflow.placement_probe import flank_hint
+            hint = flank_hint(report, on_edge, list(corners or []))
+        except Exception:  # noqa: BLE001 - advice never breaks the check
+            log.debug("no corner advice", exc_info=True)
+            hint = None
+        if hint is None:
+            return msg + " " + tr(
+                "Drag the corners until every box sits inside its patch, "
+                "then press “Check alignment” again.")
+        names, way = hint
+        corner_names = {
+            "top-left": tr("the top-left corner"),
+            "top-right": tr("the top-right corner"),
+            "bottom-left": tr("the bottom-left corner"),
+            "bottom-right": tr("the bottom-right corner")}
+        if len(names) == 4:
+            which = tr("all four corners")
+        elif len(names) == 2 and names[0].split("-")[0] == names[1].split("-")[0]:
+            which = (tr("the two top corners") if names[0].startswith("top")
+                     else tr("the two bottom corners"))
+        elif len(names) == 2 and names[0].split("-")[1] == names[1].split("-")[1]:
+            which = (tr("the two left corners") if names[0].endswith("left")
+                     else tr("the two right corners"))
+        else:
+            which = corner_names[names[0]]
+        # one whole sentence per direction, never a direction word put into
+        # one (the 4.3.103 lesson: a word translated alone cannot agree)
+        sentence = {
+            "down": tr("To fix it, drag {corners} down a little, then press "
+                       "“Check alignment” again."),
+            "up": tr("To fix it, drag {corners} up a little, then press "
+                     "“Check alignment” again."),
+            "left": tr("To fix it, drag {corners} to the left a little, then "
+                       "press “Check alignment” again."),
+            "right": tr("To fix it, drag {corners} to the right a little, "
+                        "then press “Check alignment” again.")}[way]
+        return msg + " " + sentence.format(corners=which)
 
     def _flank_offenders(self, report) -> list[str]:
         """Patches whose sample box sits ON a patch border flank (Knut):
@@ -8265,8 +8485,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         it (Knut: no clutter and leftovers on drive). The image pans (drag)
         and zooms (scroll / pinch) like the marquee pop-out, so misalignment
         can be studied patch by patch (Knut)."""
-        import shutil
         from PyQt6.QtGui import QPixmap
+        # ONE result window at a time (4.4.04, the walkthrough's finding 2):
+        # each press used to open another one and leave the last on screen,
+        # each holding a temporary folder of about 70 MB until it was closed.
+        self._close_alignment_result()
+        _ALIGNCHECK_TMPS.add(tmp)
+        _remove_aligncheck_tmps_at_exit()
         dlg = QDialog(self)
         dlg.setWindowTitle(
             tr("Alignment check — {w}").format(w=self._page_label(pg)))
@@ -8296,10 +8521,35 @@ class ScannerProfileDialog(_ToolDialogBase):
         bb.rejected.connect(dlg.reject)
         bb.accepted.connect(dlg.accept)
         v.addWidget(bb)
-        dlg.finished.connect(
-            lambda _r: shutil.rmtree(tmp, ignore_errors=True))
+        dlg.setProperty("aligncheck_tmp", str(tmp))
+        dlg.finished.connect(self._alignment_result_closed)
         dlg.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
+        self._align_result_dlg = dlg
         dlg.show()
+
+    def _alignment_result_closed(self, _result: int = 0) -> None:
+        """The result window closed: its temporary folder goes with it."""
+        dlg = self.sender()
+        tmp = dlg.property("aligncheck_tmp") if dlg is not None else None
+        if tmp:
+            _drop_aligncheck_tmp(Path(tmp))
+        if getattr(self, "_align_result_dlg", None) is dlg:
+            self._align_result_dlg = None
+
+    def _close_alignment_result(self) -> None:
+        """Close the open alignment result window, if there is one (a new
+        check replaces it, and it closes with this window)."""
+        dlg = getattr(self, "_align_result_dlg", None)
+        self._align_result_dlg = None
+        if dlg is None:
+            return
+        try:
+            tmp = dlg.property("aligncheck_tmp")
+            dlg.close()
+        except RuntimeError:          # already deleted by Qt
+            return
+        if tmp:
+            _drop_aligncheck_tmp(Path(tmp))
 
     def _stop_before_colprof(self, tip: bool = True) -> None:
         """Everything Stop does, whichever window asked. Factored out when the
@@ -8536,6 +8786,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             # profile", so the user read a success headline, then "do not
             # trust this", then an instruction to install it — and the button
             # said "Install profile" either way.
+            self._say_archived_again()
             failed = self._selfcheck_verdict(_check)
             self._last_profile = icc
             self._offer_install(failed)
@@ -8706,12 +8957,17 @@ class ScannerProfileDialog(_ToolDialogBase):
                     self._log.appendPlainText(raw or tr("(colprof produced no output)"))
                 self._finish(False)
                 return
-            self._log.appendPlainText(tr("[OK] Scanner profile saved: {p}").format(p=icc))
+            # "scanner" alone read wrong after a camera build (4.4.04, the
+            # walkthrough's finding 14)
             self._log.appendPlainText(tr(
-                "Install it as your scanner's input profile. Use the diagnostic "
-                "image (if you saved one) to check the patches were read correctly."))
+                "[OK] Scanner or camera profile saved: {p}").format(p=icc))
+            self._log.appendPlainText(tr(
+                "Install it as the input profile of the scanner or camera it "
+                "was made for. Use the diagnostic image (if you saved one) to "
+                "check the patches were read correctly."))
             self._write_dcp(combined, icc, custom or "", second, third)
             # LAST, not sandwiched — see `_build_printer_profile._done`.
+            self._say_archived_again()
             failed = self._selfcheck_verdict(_check)
             self._last_profile = icc
             self._offer_install(failed)

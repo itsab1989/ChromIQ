@@ -77,6 +77,11 @@ class PlacementReport:
         # patch border shows its neighbour's colour along that side. Range-
         # normalised; ≈ noise for boxes fully inside flat colour.
         self.flank_by_patch: dict[str, float] = {}
+        # Which side of each flagged box the border line runs along, in the
+        # picture ("top", "bottom", "left", "right"), and where each patch
+        # sits on the chart (0..1 across, 0..1 down): see :func:`flank_hint`.
+        self.flank_side_by_patch: dict[str, str] = {}
+        self.patch_uv: dict[str, tuple[float, float]] = {}
 
 
 def _isotonic(ys: list[float]) -> list[float]:
@@ -804,6 +809,7 @@ def dense_placement_agreement(
         all_peaks.extend(v for k, v in enumerate(user_cells[b.name])
                          if 2 <= k // G <= G - 3 and 2 <= k % G <= G - 3)
     fbp: dict[str, float] = {}
+    side_by_patch: dict[str, str] = {}
     if all_peaks:
         gfloor = float(np.percentile(all_peaks, 75))
         thr = gfloor + 0.5 * (float(np.percentile(all_peaks, 99)) - gfloor)
@@ -893,5 +899,84 @@ def dense_placement_agreement(
             hot = sorted(((v - gfloor) / lum_range
                           for v, a in zip(vals, mask) if a), reverse=True)
             fbp[n] = max(0.0, hot[min(3, len(hot)) - 1])
+            # WHICH SIDE of the box the border line is on, in the picture's
+            # own directions (the cells are row-major, y down): the centre of
+            # the hot cells against the middle of the grid. "top" means the
+            # box reaches into the patch above it, so the grid sits too high
+            # there (4.4.04, the walkthrough's finding 1: the user was told
+            # the grid was off and not which way to move it).
+            hc = [(k % G, k // G) for k, (v, a) in enumerate(zip(vals, mask))
+                  if a and v > thr]
+            if hc:
+                di = sum(c[0] for c in hc) / len(hc) - (G - 1) / 2.0
+                dj = sum(c[1] for c in hc) / len(hc) - (G - 1) / 2.0
+                side_by_patch[n] = (("top" if dj < 0 else "bottom")
+                                    if abs(dj) >= abs(di) else
+                                    ("left" if di < 0 else "right"))
     rep.flank_by_patch = fbp
+    rep.flank_side_by_patch = side_by_patch
+    # Where each patch sits on the chart, 0..1 across and down the patch
+    # area, for :func:`flank_hint` to name the corners to move.
+    if named:
+        bx0 = min(b.x1 for b in named)
+        by0 = min(b.y1 for b in named)
+        bw = max(b.x2 for b in named) - bx0 or 1.0
+        bh = max(b.y2 for b in named) - by0 or 1.0
+        rep.patch_uv = {b.name: (((b.x1 + b.x2) / 2.0 - bx0) / bw,
+                                 ((b.y1 + b.y2) / 2.0 - by0) / bh)
+                        for b in named}
     return rep
+
+
+#: Which way the grid has to go when a box reaches into the patch on this side.
+_AWAY = {"top": "down", "bottom": "up", "left": "right", "right": "left"}
+
+
+def flank_hint(report, flagged: list[str],
+               corners: list[tuple[float, float]]
+               ) -> tuple[list[str], str] | None:
+    """Which marquee corners to drag, and which way, for the boxes the edge
+    lens flagged: ``(["bottom-left", "bottom-right"], "down")``, or None when
+    the flagged boxes do not agree on a direction.
+
+    The DIRECTION is the side most of the flagged boxes touch (a box reaching
+    into the patch above sits too high, so the grid goes down). The CORNERS
+    are the ones nearest to the flagged boxes: each box shares itself out over
+    the four corners as the grid's own bilinear weights do, and every corner
+    holding at least half of the largest share is named. Corners are named by
+    where they are IN THE PICTURE (the user drags what they see), so a chart
+    photographed on its side still gets "the two bottom corners" for the two
+    at the bottom of the screen. All four means the whole grid is off."""
+    sides = getattr(report, "flank_side_by_patch", {}) or {}
+    uv = getattr(report, "patch_uv", {}) or {}
+    got = [(sides[n], uv[n]) for n in flagged if n in sides and n in uv]
+    if not got or not corners or len(corners) != 4:
+        return None
+    count: dict[str, int] = {}
+    for s, _p in got:
+        count[s] = count.get(s, 0) + 1
+    side, many = max(count.items(), key=lambda t: t[1])
+    if many < 0.6 * len(got):
+        return None
+    w = [0.0, 0.0, 0.0, 0.0]
+    for s, (u, v) in got:
+        if s != side:
+            continue
+        w[0] += (1 - u) * (1 - v)
+        w[1] += u * (1 - v)
+        w[2] += u * v
+        w[3] += (1 - u) * v
+    top = max(w)
+    if top <= 0:
+        return None
+    pick = [i for i in range(4) if w[i] >= 0.5 * top]
+    if len(pick) == 3 or (len(pick) == 2 and (pick[1] - pick[0]) == 2):
+        # three corners, or two across a diagonal: name the strongest pair of
+        # NEIGHBOURS instead (a grid edge), which is what a hand moves
+        pairs = [(0, 1), (1, 2), (2, 3), (0, 3)]
+        pick = list(max(pairs, key=lambda p: w[p[0]] + w[p[1]]))
+    cx = sum(c[0] for c in corners) / 4.0
+    cy = sum(c[1] for c in corners) / 4.0
+    names = [("top" if corners[i][1] < cy else "bottom") + "-"
+             + ("left" if corners[i][0] < cx else "right") for i in pick]
+    return names, _AWAY[side]

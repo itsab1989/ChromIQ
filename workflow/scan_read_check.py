@@ -826,7 +826,17 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
     elif result.exposure == "dark":
         out.append(tr(_mm._SCAN_LIGHT_DARK).format(mean=r(result.white_mean)))
     else:
-        out.append(tr(_mm._SCAN_LIGHT_EXPOSED).format(
+        # "looks right" only when the middle grey does not say otherwise
+        # (4.4.04, the walkthrough's finding 7)
+        grey_off = False
+        if result.greys >= 2 and result.grey_mean is not None:
+            share = (result.grey_mean / result.white_mean
+                     if result.white_mean > 0 else 0.0)
+            grey_off = not (
+                abs(result.grey_mean - GREY_TARGET) <= GREY_WITHIN
+                or LINEAR_GREY_SHARE[0] <= share <= LINEAR_GREY_SHARE[1])
+        out.append(tr(_mm._SCAN_LIGHT_WHITES_IN_RANGE if grey_off
+                      else _mm._SCAN_LIGHT_EXPOSED).format(
             mean=r(result.white_mean)))
     if result.white_rgb is not None and not result.linear:
         # THE WHITE BALANCE (proposed limit, BALANCE_WITHIN)
