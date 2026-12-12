@@ -1,0 +1,120 @@
+"""One process per language: the scanner/camera window's bottom button grid.
+
+    python tests/scanner_button_probe.py <language> <output-root>
+
+Prints one JSON object on stdout. Run by
+`tests/test_scanner_buttons_never_overlap.py`. A process per language for the
+reason `tests/scanner_floor_probe.py` gives: the build button's label is
+captured in strings that keep the language they were imported in.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.parent))
+
+from PyQt6.QtGui import QFont, QFontMetrics                    # noqa: E402
+from PyQt6.QtWidgets import QApplication                       # noqa: E402
+
+from tests.scanner_floor_probe import (FakeSettings, dress_the_app,  # noqa: E402
+                                       require_language, settle)
+
+#: The six buttons of the grid, every one shown: Reveal and Install appear
+#: after a build, and they are the row that pushed the build button under
+#: "Close" in French (4.3.103).
+BUTTONS = ("_save_defaults_btn", "_restore_defaults_btn", "_run_btn",
+           "_close_btn", "_reveal_btn", "_install_btn")
+
+
+def _text_px(btn) -> int:
+    f = btn.font()
+    fm = QFontMetrics(f)
+    up = f.capitalization() == QFont.Capitalization.AllUppercase
+    return max(fm.horizontalAdvance(ln.upper() if up else ln)
+               for ln in (btn.text() or " ").split("\n"))
+
+
+def look(dlg, where: str) -> "list[str]":
+    """Every overlap, every gap narrower than the grid's spacing, every
+    button narrower than its own minimum or its label."""
+    bad = []
+    gap = max(dlg._btn_grid.horizontalSpacing(), 0)
+    rects = {}
+    for name in BUTTONS:
+        b = getattr(dlg, name)
+        if not b.isVisible():
+            bad.append(f"{where}: {name} is not shown")
+            continue
+        r = b.geometry()
+        rects[name] = r
+        if r.width() < b.minimumSizeHint().width():
+            bad.append(f"{where}: {name} is {r.width()} px, below its minimum "
+                       f"{b.minimumSizeHint().width()} ({b.text()!r})")
+        if _text_px(b) > r.width() - 8:
+            bad.append(f"{where}: {name}'s label needs {_text_px(b)} px in a "
+                       f"{r.width()} px button ({b.text()!r})")
+        if r.right() >= dlg._btn_row_w.width():
+            bad.append(f"{where}: {name} ends at {r.right()}, past the grid's "
+                       f"{dlg._btn_row_w.width()} px")
+    names = list(rects)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            ra, rb = rects[a], rects[b]
+            if ra.intersects(rb):
+                bad.append(f"{where}: {a} {ra.getRect()} overlaps {b} {rb.getRect()}")
+            elif (ra.top() <= rb.bottom() and rb.top() <= ra.bottom()):
+                between = max(rb.left() - ra.right() - 1, ra.left() - rb.right() - 1)
+                if between < gap:
+                    bad.append(f"{where}: {a} and {b} are {between} px apart, "
+                               f"less than the grid's {gap}")
+    return bad
+
+
+def measure(app, lang, out_dir):
+    from core.i18n import set_language
+    set_language(lang)
+    require_language(lang)
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    dlg = ScannerProfileDialog(object(), FakeSettings(out_dir))
+    dlg.show()
+    settle(app, dlg)
+    opened = (dlg.width(), dlg.height())
+    dlg._reveal_btn.setVisible(True)
+    dlg._install_btn.setVisible(True)
+    # …with the longer of the words each of them can switch to.
+    from core.i18n import tr
+    dlg._install_btn.setText(tr("Install Profile Anyway"))
+    dlg._reveal_btn.setText(tr("Reveal folder"))
+    bad = []
+    labels = {}
+    for mode, printer in (("scanner", False), ("printer", True)):
+        dlg._mode_chromiq.setChecked(True)
+        dlg._printer_cb.setChecked(printer)
+        dlg._apply_mode_title()
+        for size_name, size in (("as it opens", opened),
+                                ("at its minimum size",
+                                 (dlg.minimumWidth(), dlg.minimumHeight()))):
+            dlg.resize(*size)
+            settle(app, dlg, 8)
+            bad += look(dlg, f"{mode}, {size_name} {dlg.width()}x{dlg.height()}")
+        labels[mode] = dlg._run_btn.text()
+    from core.i18n import current_language
+    return {"lang": lang, "language_applied": current_language(),
+            "bad": bad, "labels": labels,
+            "pane": dlg._left_pane_w.width()}
+
+
+def main(argv):
+    lang = argv[1] if len(argv) > 1 else "en"
+    out_dir = argv[2] if len(argv) > 2 else "."
+    app = QApplication.instance() or QApplication([])
+    dress_the_app(app)
+    print(json.dumps(measure(app, lang, out_dir), ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
