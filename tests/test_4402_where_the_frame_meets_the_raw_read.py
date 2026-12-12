@@ -66,7 +66,10 @@ def test_a_linear_raw_photo_in_even_light_is_even_and_nothing_else_is_judged():
     plain = "\n".join(src.frame_evenness_lines(
         src.frame_evenness(*_linear(lambda x, y: 1.0, grey=7.0)), 1))
     assert "The photo is too dark" in plain and "lean towards green" in plain
-    assert "more than 20 away" in plain
+    # its greys sit at a linear share of the whites, so the grey line says so
+    # (guide review A1) instead of calling the conversion off
+    assert "about a fifth of the whites" in plain
+    assert "more than 20 away" not in plain
     assert M._SCAN_LIGHT_LINEAR not in plain
 
 

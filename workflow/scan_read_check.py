@@ -613,7 +613,7 @@ GREY_WITHIN = 20.0
 #: 4.3.103 the check called that "off" and asked for a standard tone curve,
 #: against the tips. A grey between these shares of the whites' average is
 #: read as a linear conversion and is fine; outside both bands it is off.
-LINEAR_GREY_SHARE = (0.12, 0.35)
+LINEAR_GREY_SHARE = (0.10, 0.35)
 #: A RAW PHOTO CHROMIQ READ ITSELF (the DCP camera profiles Beta) is LINEAR,
 #: in the camera's own colours and NOT white balanced: its whites lean green
 #: and a middle grey reads about 45. The limits above are for a gamma-encoded,

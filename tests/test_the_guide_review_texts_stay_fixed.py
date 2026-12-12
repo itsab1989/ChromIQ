@@ -37,12 +37,13 @@ def test_the_file_dialog_names_its_type_box_in_french(qapp):
         i18n.remove_qt_translators(qapp)
 
 
-def test_the_masthead_tagline_follows_the_language():
-    from ui import masthead_header as mh
-    i18n.set_language("fr")
-    assert mh._tagline() == "PROFILAGE D'IMPRIMANTE"
-    i18n.set_language("en")
-    assert mh._tagline() == "PRINTER PROFILING"
+def test_the_masthead_tagline_stays_the_word_mark():
+    """Review A6 asked for the masthead tag in the UI language. It is not
+    translated on purpose: it is set in the logo's letterforms and a longer
+    word does not fit the mark (scripts/i18n_extract.py exemption)."""
+    src = (ROOT / "ui" / "masthead_header.py").read_text(encoding="utf-8")
+    assert 'horizontalAdvance("PRINTER PROFILING")' in src
+    assert 'p.drawText(18, base, "PRINTER PROFILING")' in src
 
 
 def test_french_never_breaks_a_line_before_its_punctuation():
