@@ -78,6 +78,8 @@ def argyll_ref_dir() -> Path | None:
 # another Argyll (CHROMIQ_ARGYLL_BIN set by the caller, or
 # CHROMIQ_REAL_ARGYLL=1). Otherwise the installed Argyll, and the run header
 # says why. Linux, Windows and CI are untouched. The app never sees any of it.
+import functools as _functools
+import hashlib as _hashlib
 import json as _json
 import re as _re
 import subprocess as _subprocess
@@ -111,7 +113,8 @@ def suite_bin() -> Path:
     build when the run uses it, otherwise ``/Applications/Argyll/bin`` exactly
     as the tests always hard-coded (so nothing changes off macOS). Use this,
     never the literal (tests/test_no_hardcoded_argyll_bin_in_tests.py)."""
-    if os.environ.get(_DECISION_ENV) == "headless":
+    if (os.environ.get(_DECISION_ENV) == "headless"
+            and os.environ.get(_HEADLESS_ENV)):
         return Path(os.environ[_HEADLESS_ENV])
     return Path(_MAC_DEFAULT)
 
@@ -125,12 +128,20 @@ def argyll_version(bin_dir: Path) -> str | None:
     """``X.Y.Z`` from ``targen``'s usage line (one launch), or None."""
     try:
         out = _subprocess.run([str(bin_dir / argyll_binary("targen"))],
-                              capture_output=True, text=True, timeout=60,
+                              capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=60,
                               stdin=_subprocess.DEVNULL)
     except (OSError, _subprocess.SubprocessError):
         return None
     m = _re.search(r"Version (\d+\.\d+\.\d+)", out.stdout + out.stderr)
     return m.group(1) if m else None
+
+
+def _sha256(p: Path) -> str | None:
+    try:
+        return _hashlib.sha256(Path(p).read_bytes()).hexdigest()
+    except OSError:
+        return None
 
 
 def _decide() -> tuple[str, str, Path | None, Path | None]:
@@ -152,7 +163,7 @@ def _decide() -> tuple[str, str, Path | None, Path | None]:
         return ("official", f"no headless build for {version} (build it: "
                 "scripts/build_headless_argyll.sh <Argyll source zip>)", None, official)
     try:
-        s = _json.loads(stamp.read_text())
+        s = _json.loads(stamp.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return "official", f"unreadable stamp {stamp}: {exc}", None, official
     if s.get("version") != version:
@@ -161,6 +172,21 @@ def _decide() -> tuple[str, str, Path | None, Path | None]:
     if not s.get("checks_passed"):
         return ("official", f"the headless {version} build failed its checks "
                 f"({stamp})", None, official)
+    # the SAME official binaries it was proven against (a rebuilt keg of the
+    # same version, another install) and the patches now in the repo
+    against = s.get("checked_against") or {}
+    if against.get("bin") != str(official.resolve()):
+        return ("official", f"the headless build was checked against "
+                f"{against.get('bin')}, not {official.resolve()}", None, official)
+    for tool, digest in (against.get("sha256") or {"targen": None}).items():
+        if digest != _sha256(official / tool):
+            return ("official", f"the installed {tool} is not the one the "
+                    "headless build was checked against: rebuild it", None, official)
+    patches = Path(__file__).resolve().parents[1] / "native" / "argyll_headless"
+    now = {p.name: _sha256(p) for p in sorted(patches.glob("*.patch"))}
+    if s.get("patches") != now:
+        return ("official", "native/argyll_headless/*.patch changed since the "
+                "headless build was made: rebuild it", None, official)
     if not (home / "bin" / "targen").exists():
         return "official", f"{home / 'bin'} has no targen", None, official
     return "headless", f"same version {version} as {official}", home / "bin", official
@@ -178,7 +204,11 @@ def configure_suite_argyll(cs, ini: str, child_ini: str) -> None:
         decision = os.environ[_DECISION_ENV]
         why = os.environ.get(_REASON_ENV, "")
         headless = (Path(os.environ[_HEADLESS_ENV])
-                    if decision == "headless" else None)
+                    if decision == "headless" and os.environ.get(_HEADLESS_ENV)
+                    else None)
+        if headless is None and decision == "headless":
+            decision, why = "official", "the headless folder was not inherited"
+            os.environ[_DECISION_ENV] = decision
         official = Path(os.environ.get(_OFFICIAL_ENV) or _MAC_DEFAULT)
     else:
         decision, why, headless, official = _decide()
@@ -243,7 +273,10 @@ def _mapped(prog):
         name = os.path.basename(s)
         if name not in OFFICIAL_ONLY and name in _redirect["tools"]:
             try:
-                if os.path.dirname(os.path.realpath(s)) == _redirect["official"]:
+                real = os.path.realpath(s)
+                if (os.path.dirname(real) == _redirect["official"]
+                        or real == os.path.realpath(
+                            os.path.join(_redirect["official_dir"], name))):
                     hit = os.path.join(_redirect["headless"], name)
             except OSError:
                 pass
@@ -251,7 +284,7 @@ def _mapped(prog):
     if hit == s:
         return prog
     if _redirect["log"]:
-        with open(_redirect["log"], "a") as f:
+        with open(_redirect["log"], "a", encoding="utf-8") as f:
             f.write(f"{os.getpid()} redirected {s}\n")
     return hit
 
@@ -261,16 +294,23 @@ def _install_launch_redirect(headless: Path, official: Path) -> None:
     /Applications/Argyll/bin, /opt/homebrew/bin, the keg) through
     ``subprocess.Popen`` or ``QProcess`` to the headless build. The settings
     and the swept tests already ask for the headless build; this catches a
-    hand-written settings double or a new test that names the official one."""
+    hand-written settings double or a new test that names the official one.
+
+    Known gaps, by design: only argv[0] / the program is rewritten (not a
+    ``Popen(executable=...)``), ``official_calls`` is process-wide rather than
+    per thread, and a Python child process has no net (it gets
+    ``CHROMIQ_ARGYLL_BIN``, ``PATH`` and the seeded child settings instead)."""
     if _redirect:
         return
     _redirect.update(
-        official=os.path.realpath(official), headless=str(headless),
+        official=os.path.realpath(official), official_dir=str(official),
+        headless=str(headless),
         tools={p.name for p in headless.iterdir()}, cache={},
         log=os.environ.get("CHROMIQ_ARGYLL_LAUNCH_LOG", ""))
 
     orig_init = _subprocess.Popen.__init__
 
+    @_functools.wraps(orig_init)       # keeps Popen's signature visible
     def popen_init(self, args, *a, **kw):
         if isinstance(args, (list, tuple)) and args:
             m = _mapped(args[0])
@@ -285,6 +325,7 @@ def _install_launch_redirect(headless: Path, official: Path) -> None:
     from PyQt6.QtCore import QProcess
     orig_start, orig_set = QProcess.start, QProcess.setProgram
 
+    @_functools.wraps(orig_start)
     def start(self, *a, **kw):
         if a and isinstance(a[0], (str, os.PathLike)):
             a = (_mapped(a[0]), *a[1:])
@@ -295,6 +336,7 @@ def _install_launch_redirect(headless: Path, official: Path) -> None:
                 orig_set(self, m)
         return orig_start(self, *a, **kw)
 
+    @_functools.wraps(orig_set)
     def set_program(self, program):
         return orig_set(self, _mapped(program))
 

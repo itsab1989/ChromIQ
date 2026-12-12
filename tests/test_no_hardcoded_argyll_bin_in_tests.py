@@ -32,6 +32,7 @@ ALLOWED = {
     "test_the_conversion_never_ruins_a_correct_measurement.py": (1, "a docstring"),
     "test_a_build_that_cannot_start_archives_nothing.py": (1, "a docstring"),
     "test_colprof_algorithms_fit_the_device_class.py": (1, "an Argyll error line as data"),
+    "test_every_import_door_can_draw_the_pages.py": (1, "the app's own fallback for a blank setting"),
 }
 
 
@@ -61,3 +62,14 @@ def test_the_allowed_list_is_not_stale():
     stale = {f: (found.get(f, 0), n) for f, (n, _) in ALLOWED.items()
              if found.get(f, 0) < n}
     assert not stale, f"lower the counts in ALLOWED (found, allowed): {stale}"
+
+
+def test_the_build_links_the_same_official_only_tools_the_suite_expects():
+    """The build script and tests/argyll_env.py name the window and instrument
+    tools that stay official; the two lists must not drift apart."""
+    import re
+    from tests.argyll_env import OFFICIAL_ONLY
+    sh = (TESTS.parent / "scripts" / "build_headless_argyll.sh").read_text(
+        encoding="utf-8")
+    m = re.search(r"^for t in ([a-z0-9 ]+); do", sh, re.M)
+    assert m and set(m.group(1).split()) == set(OFFICIAL_ONLY)

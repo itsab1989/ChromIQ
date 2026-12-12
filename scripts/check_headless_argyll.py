@@ -93,7 +93,7 @@ STEPS: list[tuple] = [
 #: A fast, representative subset for the suite (every tool family the suite
 #: leans on; a few seconds per build). Steps it depends on are included.
 QUICK = ("targen1", "targen3", "printtarg1", "printtarg3", "fakeread1",
-         "fakeread3", "colprof2", "colprof4", "profcheck1", "xicclu1",
+         "fakeread3", "colprof1", "colprof2", "colprof4", "profcheck1", "xicclu1",
          "icclu1", "spec2cie1", "scanin1")
 
 STEP_TIMEOUT_S = 600
@@ -255,7 +255,7 @@ def run_pair(official: Path, headless: Path, out_a: Path, out_b: Path,
         rcs[out_a].append(f"{name} {rc_a}\n")
         rcs[out_b].append(f"{name} {rc_b}\n")
     for out, lines in rcs.items():
-        (out / "rc.txt").write_text("".join(lines))
+        (out / "rc.txt").write_text("".join(lines), encoding="utf-8")
 
 
 def identity_check(headless: Path, official: Path, work: Path, only=None) -> dict:
@@ -264,10 +264,16 @@ def identity_check(headless: Path, official: Path, work: Path, only=None) -> dic
     run_pair(official, headless, work / "official", work / "headless",
              inputs, only, [b.encode() for b in bins])
     rows = compare_dirs(work / "official", work / "headless", bins)
+    # a step that fails (or times out) in BOTH builds would compare only its
+    # error output: every step must succeed in both
+    failed = [ln for out in ("official", "headless")
+              for ln in (work / out / "rc.txt").read_text(encoding="utf-8").splitlines()
+              if not ln.endswith(" 0")]
     counts = {k: sum(1 for _, r in rows if r == k)
               for k in ("raw", "masked", "DIFF", "MISSING")}
     bad = [n for n, r in rows if r in ("DIFF", "MISSING")]
-    return {"files": len(rows), **counts, "bad": bad, "passed": not bad and bool(rows)}
+    return {"files": len(rows), **counts, "bad": bad, "failed_steps": failed,
+            "passed": not bad and not failed and bool(rows)}
 
 
 def ref_check(headless: Path, official: Path) -> dict:
@@ -285,9 +291,10 @@ def ref_check(headless: Path, official: Path) -> dict:
 def windowserver_ports() -> int | None:
     try:
         pid = subprocess.run(["pgrep", "-x", "WindowServer"], capture_output=True,
-                             text=True, timeout=30).stdout.split()[0]
+                             text=True, encoding="utf-8", timeout=30).stdout.split()[0]
         out = subprocess.run(["top", "-l", "1", "-pid", pid, "-stats", "ports"],
-                             capture_output=True, text=True, timeout=60).stdout
+                             capture_output=True, text=True, encoding="utf-8",
+                             timeout=60).stdout
         return int(re.sub(r"\D", "", out.strip().splitlines()[-1]))
     except Exception:                               # noqa: BLE001
         return None
@@ -359,7 +366,7 @@ def main(argv=None) -> int:
     res["passed"] = all(v.get("passed") for v in res.values() if isinstance(v, dict))
     print(json.dumps(res, indent=2))
     if a.json:
-        a.json.write_text(json.dumps(res, indent=2) + "\n")
+        a.json.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
     return 0 if res["passed"] else 1
 
 

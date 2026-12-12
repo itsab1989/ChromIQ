@@ -49,7 +49,8 @@ done
 command -v jam >/dev/null || { echo "jam not found (brew install argyll-cms provides /opt/homebrew/bin/jam)" >&2; exit 2; }
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/chromiq-headless-argyll-build-XXXXXX")
-trap 'rm -rf "$WORK"' EXIT
+NEW=""
+trap 'rm -rf "$WORK"; [[ -n $NEW ]] && rm -rf "$NEW"' EXIT
 
 if [[ -f $SRC ]]; then
   SRC_HASH=$(shasum -a 256 "$SRC" | cut -d' ' -f1)
@@ -107,23 +108,32 @@ python3 -I - "$NEW" "$VERSION" "$SRC_KIND" "$SRC_HASH" "$OFFICIAL" "${OFFICIAL_V
 import hashlib, json, sys, time, platform
 from pathlib import Path
 new, version, kind, src_hash, official, off_version, patches = sys.argv[1:]
-checks = json.loads((Path(new) / "checks.json").read_text())
+cj = Path(new) / "checks.json"
+checks = (json.loads(cj.read_text(encoding="utf-8")) if cj.is_file()
+          else {"passed": False, "why": "the check script wrote no result"})
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 stamp = {
     "version": version,
     "source": {"kind": kind, "sha256": src_hash},
     "patches": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                 for p in sorted(Path(patches).glob("*.patch"))},
-    "checked_against": {"bin": official, "version": off_version},
+    # what the suite compares before it trusts this build (tests/argyll_env.py)
+    "checked_against": {"bin": str(Path(official).resolve()), "version": off_version,
+                        "sha256": {t: sha(Path(official) / t)
+                                   for t in ("targen", "colprof", "printtarg")}},
     "checks": checks,
     "checks_passed": bool(checks.get("passed")) and off_version == version,
     "built": time.strftime("%Y-%m-%d %H:%M:%S"),
     "macos": platform.mac_ver()[0], "arch": platform.machine(),
 }
-(Path(new) / "stamp.json").write_text(json.dumps(stamp, indent=2) + "\n")
+(Path(new) / "stamp.json").write_text(json.dumps(stamp, indent=2) + "\n",
+                                      encoding="utf-8")
 print("stamp: checks_passed =", stamp["checks_passed"])
 PY
 
-rm -rf "$DEST"; mv "$NEW" "$DEST"
+rm -rf "$DEST"; mv "$NEW" "$DEST"; NEW=""
 echo "installed: $DEST"
 [[ $CHECK_RC == 0 ]] || { echo "CHECKS FAILED: the suite will NOT use this build (see $DEST/stamp.json)" >&2; exit 5; }
 echo "the suite will use $DEST/bin while the installed Argyll is $VERSION"
