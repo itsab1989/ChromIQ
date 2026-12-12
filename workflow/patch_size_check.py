@@ -201,7 +201,8 @@ def panel_line(finding: ShortPatches) -> str:
 
 def _mm(v: float) -> str:
     from workflow.measurement_messages import locale_decimal
-    text = f"{float(v):.1f}"
-    if text.endswith(".0"):
-        text = text[:-2]
+    # two places, as Create Chart's layout table shows the patch size: the
+    # log said 8.6 mm beside a table reading 8.55 (4.4.04, the walkthrough's
+    # finding 15)
+    text = f"{float(v):.2f}".rstrip("0").rstrip(".")
     return locale_decimal(text)

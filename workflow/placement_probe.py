@@ -26,10 +26,13 @@ and the worst patches are named. worst ≤ average holds by construction.
 """
 from __future__ import annotations
 
+import logging
 import math
 from pathlib import Path
 
 __all__ = ["PlacementReport", "dense_placement_agreement"]
+
+log = logging.getLogger(__name__)
 
 # Linear share of each patch the edge check's sensing grid covers (Knut's
 # #119 activation-box design, refined twice): the G×G sub-cell grid spans an
@@ -77,6 +80,14 @@ class PlacementReport:
         # patch border shows its neighbour's colour along that side. Range-
         # normalised; ≈ noise for boxes fully inside flat colour.
         self.flank_by_patch: dict[str, float] = {}
+        # Which side of each flagged box the border line runs along, in the
+        # picture ("top", "bottom", "left", "right"), and where each patch
+        # sits on the chart (0..1 across, 0..1 down): see :func:`flank_hint`.
+        self.flank_side_by_patch: dict[str, str] = {}
+        #: the same as a direction in the picture (x right, y down, length 1):
+        #: where in the box the border line sits, for a slanting offset
+        self.flank_vec_by_patch: dict[str, tuple[float, float]] = {}
+        self.patch_uv: dict[str, tuple[float, float]] = {}
 
 
 def _isotonic(ys: list[float]) -> list[float]:
@@ -804,6 +815,8 @@ def dense_placement_agreement(
         all_peaks.extend(v for k, v in enumerate(user_cells[b.name])
                          if 2 <= k // G <= G - 3 and 2 <= k % G <= G - 3)
     fbp: dict[str, float] = {}
+    side_by_patch: dict[str, str] = {}
+    vec_by_patch: dict[str, tuple[float, float]] = {}
     if all_peaks:
         gfloor = float(np.percentile(all_peaks, 75))
         thr = gfloor + 0.5 * (float(np.percentile(all_peaks, 99)) - gfloor)
@@ -893,5 +906,127 @@ def dense_placement_agreement(
             hot = sorted(((v - gfloor) / lum_range
                           for v, a in zip(vals, mask) if a), reverse=True)
             fbp[n] = max(0.0, hot[min(3, len(hot)) - 1])
+            # WHICH SIDE of the box the border line is on, in the picture's
+            # own directions (the cells are row-major, y down): the centre of
+            # the hot cells against the middle of the grid. "top" means the
+            # box reaches into the patch above it, so the grid sits too high
+            # there (4.4.04, the walkthrough's finding 1: the user was told
+            # the grid was off and not which way to move it).
+            hc = [(k % G, k // G) for k, (v, a) in enumerate(zip(vals, mask))
+                  if a and v > thr]
+            if hc:
+                di = sum(c[0] for c in hc) / len(hc) - (G - 1) / 2.0
+                dj = sum(c[1] for c in hc) / len(hc) - (G - 1) / 2.0
+                side_by_patch[n] = (("top" if dj < 0 else "bottom")
+                                    if abs(dj) >= abs(di) else
+                                    ("left" if di < 0 else "right"))
+                norm = math.hypot(di, dj)
+                if norm > 0:
+                    vec_by_patch[n] = (di / norm, dj / norm)
     rep.flank_by_patch = fbp
+    rep.flank_side_by_patch = side_by_patch
+    rep.flank_vec_by_patch = vec_by_patch
+    # Where each patch sits on the chart, 0..1 across and down the patch
+    # area, for :func:`flank_hint` to name the corners to move.
+    if named:
+        bx0 = min(b.x1 for b in named)
+        by0 = min(b.y1 for b in named)
+        bw = max(b.x2 for b in named) - bx0 or 1.0
+        bh = max(b.y2 for b in named) - by0 or 1.0
+        rep.patch_uv = {b.name: (((b.x1 + b.x2) / 2.0 - bx0) / bw,
+                                 ((b.y1 + b.y2) / 2.0 - by0) / bh)
+                        for b in named}
     return rep
+
+
+#: Which way the grid has to go when a box reaches into the patch on this side.
+_AWAY = {"top": "down", "bottom": "up", "left": "right", "right": "left"}
+
+#: The side a box reaches over, as a direction in the picture (x, y down).
+_SIDE_VEC = {"top": (0.0, -1.0), "bottom": (0.0, 1.0),
+             "left": (-1.0, 0.0), "right": (1.0, 0.0)}
+
+
+def flank_hint(report, flagged: list[str],
+               corners: list[tuple[float, float]]
+               ) -> tuple[list[str], str] | None:
+    """Which marquee corners to drag, and which way, for the boxes the edge
+    lens flagged: ``(["bottom-left", "bottom-right"], "down")``,
+    ``(["top-left"], "down-right")``, or None when the boxes do not point to
+    one move.
+
+    Every box the lens looked at is evidence, not only the flagged ones: a
+    box that reaches over its edge says "the grid must go the other way
+    here, about this much", a clean box says "nothing to move here". The
+    four corners' moves are fitted to that by least squares through the
+    grid's own bilinear weights, so a grid wrong only at its bottom gets
+    "the two bottom corners" (the boxes there reach, the ones at the top do
+    not), a whole slipped grid gets all four, and one corner pulled off on a
+    slant gets that corner and the slanting direction (4.4.04 recheck: the
+    first version counted only the flagged boxes and named all four corners
+    for a bottom-only offset, and nothing for a slanting one).
+
+    Corners are named by where they are IN THE PICTURE (the user drags what
+    they see); directions are in the picture too."""
+    vecs = dict(getattr(report, "flank_vec_by_patch", {}) or {})
+    sides = getattr(report, "flank_side_by_patch", {}) or {}
+    for n, sd in sides.items():
+        vecs.setdefault(n, _SIDE_VEC[sd])
+    uv = getattr(report, "patch_uv", {}) or {}
+    flank = getattr(report, "flank_by_patch", {}) or {}
+    flagged_set = set(flagged)
+    if not flagged_set or not corners or len(corners) != 4:
+        return None
+    rows, ys = [], []
+    for n, (u, v) in uv.items():
+        if n in flagged_set and n in vecs:
+            mag = max(float(flank.get(n, 1.0)), 1e-3)
+        elif n in flagged_set:
+            continue                      # flagged, but no direction known
+        else:
+            mag = 0.0                     # looked at, nothing to move here
+        if n in vecs and mag > 0:
+            vx, vy = vecs[n]
+            ys.append((-vx * mag, -vy * mag))     # move AWAY from the edge
+        else:
+            ys.append((0.0, 0.0))
+        rows.append(((1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v))
+    if not any(abs(a) + abs(b) > 0 for a, b in ys):
+        return None
+    import numpy as np
+    A = np.asarray(rows, float)
+    Y = np.asarray(ys, float)
+    move, *_ = np.linalg.lstsq(A, Y, rcond=None)      # 4 corners x (dx, dy)
+    size = np.hypot(move[:, 0], move[:, 1])
+    top = float(size.max())
+    if top <= 1e-9:
+        return None
+    pick = [i for i in range(4) if size[i] >= 0.5 * top]
+    if len(pick) == 3 or (len(pick) == 2 and (pick[1] - pick[0]) == 2):
+        # three corners, or two across a diagonal: the strongest pair of
+        # NEIGHBOURS (a grid edge), which is what a hand moves
+        pairs = [(0, 1), (1, 2), (2, 3), (0, 3)]
+        pick = list(max(pairs, key=lambda p: size[p[0]] + size[p[1]]))
+    mean = move[pick].mean(axis=0)
+    mlen = float(np.hypot(*mean))
+    if mlen <= 1e-9:
+        return None
+    for i in pick:                 # the picked corners must agree on the way
+        if float(move[i] @ mean) < 0.5 * size[i] * mlen:
+            return None
+    mx, my = float(mean[0]), float(mean[1])
+    big = max(abs(mx), abs(my))
+    # a second direction counts from 30 % of the first: on screen a corner
+    # pulled 20 px right and 14 down fitted as (-0.48, -0.18), the edge
+    # lens seeing less of the smaller side; the whole grid slipped one way
+    # fitted its other axis at 3 %
+    log.info("corner advice: corner moves %s, picked %s, mean (%.3f, %.3f)",
+             [tuple(round(float(x), 3) for x in m) for m in move], pick, mx, my)
+    way_y = ("down" if my > 0 else "up") if abs(my) >= 0.3 * big else ""
+    way_x = ("right" if mx > 0 else "left") if abs(mx) >= 0.3 * big else ""
+    way = "-".join(w for w in (way_y, way_x) if w)
+    cx = sum(c[0] for c in corners) / 4.0
+    cy = sum(c[1] for c in corners) / 4.0
+    names = [("top" if corners[i][1] < cy else "bottom") + "-"
+             + ("left" if corners[i][0] < cx else "right") for i in pick]
+    return names, way

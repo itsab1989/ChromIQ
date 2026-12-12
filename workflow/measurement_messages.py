@@ -8209,8 +8209,9 @@ M_SCAN_RAW_READ = _m(
     "ChromIQ read it itself with {reader}: linear, in the camera's own "
     "colours and with no white balance. What it read is kept as {tiff} "
     "while this window is open, never in your photo's folder, and shown "
-    "in the preview. It looks dark and green, and that is "
-    "right. {camera}",
+    "in the preview. In the preview it is white balanced and brightened, "
+    "so that you can see the patches and the grid; that is only for the "
+    "screen, and the profile is made from the unchanged values. {camera}",
     approved=False)
 
 M_SCAN_RAW_UNSUPPORTED = _m(
@@ -8225,7 +8226,7 @@ M_SCAN_RAW_UNSUPPORTED = _m(
     "photos its LibRaw cannot read. Then pick the photo again.\n• Or get a "
     "newer LibRaw (<https://www.libraw.org/download>; development "
     "versions: <https://github.com/LibRaw/LibRaw>) and choose it in "
-    "Preferences > Paths > “RAW library (LibRaw)”. Its ⓘ says which file "
+    "Preferences > Paths > “Raw library (LibRaw)”. Its ⓘ says which file "
     "to take for your computer.\n\nOn Linux, where Adobe makes no DNG "
     "Converter, the newer LibRaw is the way. If the file is not a raw "
     "photo at all, pick the raw file straight from the camera instead.",
@@ -8240,7 +8241,7 @@ M_SCAN_RAW_CONVERTER_FAILED = _m(
     "<https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html>. "
     "A newer LibRaw can help too (<https://www.libraw.org/download>; "
     "development versions: <https://github.com/LibRaw/LibRaw>), chosen in "
-    "Preferences > Paths > “RAW library (LibRaw)”. If the photo is from a "
+    "Preferences > Paths > “Raw library (LibRaw)”. If the photo is from a "
     "camera these programs know, the file may be damaged: try another "
     "photo of the chart.",
     approved=False)
@@ -8263,7 +8264,7 @@ M_SCAN_RAW_NO_READER = _m(
     "The LibRaw library that comes with ChromIQ could not be loaded on "
     "this computer, so ChromIQ cannot read raw photos here. Please tell "
     "us on GitHub and attach ChromIQ's log. Until it is fixed, a LibRaw "
-    "you install yourself can be chosen in Preferences > Paths > “RAW "
+    "you install yourself can be chosen in Preferences > Paths > “Raw "
     "library (LibRaw)” (<https://www.libraw.org/download>), or you can "
     "use a linear 16-bit TIFF: see the ⓘ next to “Profile format”.",
     approved=False)
@@ -8274,7 +8275,7 @@ M_SCAN_RAW_LIBRARY_SKIPPED = _m(
     "ChromIQ did not use the LibRaw chosen in Preferences, {path}. The "
     "technical reason: {problem}. ChromIQ turned to the LibRaw that "
     "comes with it instead. Check the file in Preferences > Paths > "
-    "“RAW library (LibRaw)”; its ⓘ says which file to take.",
+    "“Raw library (LibRaw)”; its ⓘ says which file to take.",
     approved=False)
 
 M_SCAN_DCP_LIGHTS_CLOSE = _m(
@@ -8379,7 +8380,7 @@ M_SCAN_WP_DEFAULT = _m(
 #: loaded, what it will be read AS, and that nothing has been checked yet.
 M_SCAN_LOADED = _m(
     "M-SCAN-LOADED",
-    "Scan loaded",
+    "Scan or photo loaded",
     "{file} \u2014 {w} \u00d7 {h} pixels. It will be read as \u201c{target}\u201d, "
     "which has {n} patches.\n"
     "Nothing has been checked yet. Place the grid over the patch area, then "
@@ -8590,7 +8591,7 @@ M_SCAN_ALIGN_REPEATS = _m(
     "Drag the four corners onto the four corner patches of the chart, as "
     "close as you can, and press Auto align again. Starting from your "
     "corners, it fine-tunes the grid onto the patches by itself.\n\n"
-    "Then press “Check alignment” below to make sure the grid reads the right "
+    "Then press “Check alignment” under the picture to make sure the grid reads the right "
     "patches before you build anything.\n\n"
     "If the grid still does not fit, check that the chart in the "
     "“{chart_row}” row above is the one you scanned and, for a chart with "
@@ -8619,11 +8620,11 @@ M_SCAN_ALIGN_NO_BETTER = _m(
     _ALIGN_KEPT,
     "ChromIQ searched the picture for the chart, and then looked around the "
     "four corners you placed for a better place to put the grid. Neither "
-    "found one worth moving them for \u2014 what you have is already the "
+    "found one worth moving them for: what you have is already the "
     "closest match it can see.\n"
     "That is not the same as saying the grid is on the right patches: a grid a "
     "whole patch out reads every patch as its neighbour and looks just as even. "
-    "Press \u201cCheck alignment\u201d below \u2014 that reads the scan and "
+    "Press \u201cCheck alignment\u201d under the picture: it reads the scan and "
     "can tell the difference.",
     approved=False)
 
@@ -8632,9 +8633,12 @@ M_SCAN_ALIGN_DONE = _m(
     "Auto align put the grid on the patches",
     "What the grid reads now agrees with this chart's own reference to {rho}, "
     "on a scale where 1.00 is a perfect match and anything below 0.80 is "
-    "refused. Press “Check alignment” below to look at the read "
+    "refused. Press “Check alignment” under the picture to look at the read "
     "before you build anything. Nothing else has changed, and you can still "
-    "drag any corner by hand.")
+    "drag any corner by hand.",
+    # 4.3.104: "below" became "under the picture" (the button is under the
+    # scan's picture, beside the log), so the body awaits review again
+    approved=False)
 
 M_SCAN_ALIGN_NO_INPUT = _m(
     "M-SCAN-ALIGN-NO-INPUT",
@@ -8737,7 +8741,7 @@ M_SCAN_ALIGN_PLACED_UNCHECKED = _m(
     "a different chart.\n\n"
     "Check it before you build anything. Look at the file in the "
     "\u201c{ref_row}\u201d row above, press \u201cCheck alignment\u201d "
-    "below to read the scan and see which patches it is really taking, and "
+    "under the picture to read the scan and see which patches it is really taking, and "
     "drag any corner by hand. \u201cUndo auto align\u201d puts your own "
     "corners back.",
     approved=False)
@@ -8754,7 +8758,7 @@ M_SCAN_ALIGN_PLACED_NOT_SEATED = _m(
     "sheet further from the camera comes out smaller, so no single shape fits "
     "both ends of it. A flatbed scan does not have the problem at all.\n\n"
     "Check it before you build anything. Press \u201cCheck alignment\u201d "
-    "below, and drag the corners that are off onto the patches by hand. "
+    "under the picture, and drag the corners that are off onto the patches by hand. "
     "\u201cUndo auto align\u201d puts your own corners back.",
     approved=False)
 
@@ -11211,6 +11215,13 @@ _SCAN_LIGHT_UNEVEN_SPOTS = (
 _SCAN_LIGHT_EXPOSED = (
     "The exposure looks right: the white patches average {mean}, between "
     "180 and 242 (about 235 is ideal).")
+#: The whites in range on a photo whose middle grey is off (4.4.04, the
+#: walkthrough's finding 7): "the exposure looks right" stood next to "the
+#: exposure or the conversion of the photo is off". The whites are reported
+#: without a verdict on the exposure, and the grey line says what is off.
+_SCAN_LIGHT_WHITES_IN_RANGE = (
+    "The white patches average {mean}, between 180 and 242 (about 235 is "
+    "ideal).")
 _SCAN_LIGHT_BRIGHT = (
     "The photo may be too bright: white patches read up to {high}, above "
     "242, where the lightest colours begin to lose their detail. Expose a "
@@ -11300,10 +11311,21 @@ _SCAN_LIGHT_GREY_FINE = (
     "of the scale (128, give or take 20).")
 _SCAN_LIGHT_GREY_OFF = (
     "The middle grey patches read {mean} on average, more than 20 away "
-    "from the middle of the scale (128). The exposure or the tone curve of "
-    "the photo is off: check the exposure, and convert the photo with the "
-    "converter's neutral, standard tone curve, without a picture style or "
-    "extra contrast, then try again.")
+    "from the middle of the scale (128), and not about a fifth of the whites "
+    "either, as they would be in a photo converted linear. The exposure or "
+    "the conversion of the photo is off: check the exposure, and convert the "
+    "photo with a neutral setting, either linear as the \u24d8 next to "
+    "\u201cScan or photo of the target\u201d advises or with the converter's "
+    "standard tone curve, without a picture style or extra contrast. Then "
+    "try again.")
+#: A photo converted linear, as the camera tips advise (4.3.104,
+#: `scan_read_check.LINEAR_GREY_SHARE`): the grey reads about a fifth of
+#: the whites, far below 128, and that is right for it.
+_SCAN_LIGHT_GREY_LINEAR = (
+    "The middle grey patches read {mean} on average, about a fifth of the "
+    "whites ({white}): the photo looks converted linear, as the \u24d8 next "
+    "to \u201cScan or photo of the target\u201d advises. In a linear photo a "
+    "middle grey reads far below 128, and that is right for the profile.")
 #: A raw photo ChromIQ read itself (the DCP camera profiles Beta) is linear,
 #: in the camera's own colours and not white balanced: only the evenness is
 #: judged, in percent of the whites' average (4.3.102, where the two Betas
@@ -11362,11 +11384,13 @@ M_SCAN_LIGHT_PARTS = _m(
     "\n".join((_SCAN_LIGHT_WHITES, _SCAN_LIGHT_CROSS_WHITES,
                _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
                *_SCAN_LIGHT_UNEVEN_BY_SIDE.values(), _SCAN_LIGHT_UNEVEN_SPOTS,
-               _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_BRIGHT,
+               _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_WHITES_IN_RANGE,
+               _SCAN_LIGHT_BRIGHT,
                _SCAN_LIGHT_DARK, _SCAN_LIGHT_GLARE, _SCAN_LIGHT_CENTRE_SAME,
                _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER,
                _SCAN_LIGHT_NEUTRAL, *_SCAN_LIGHT_CAST_BY_COLOUR.values(),
                _SCAN_LIGHT_GREY_FINE, _SCAN_LIGHT_GREY_OFF,
+               _SCAN_LIGHT_GREY_LINEAR,
                _SCAN_LIGHT_LINEAR, _SCAN_LIGHT_EVEN_LINEAR,
                *_SCAN_LIGHT_UNEVEN_LINEAR_BY_SIDE.values(),
                _SCAN_LIGHT_UNEVEN_SPOTS_LINEAR,

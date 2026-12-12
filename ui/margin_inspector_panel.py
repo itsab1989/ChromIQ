@@ -135,6 +135,10 @@ class MarginInspectorPanel(QGroupBox):
         row = 1
         for key, label in _edges():
             name = QLabel(label, self)
+            # A LONG NAME WRAPS, it is never cut (4.3.104): in French "Largeur
+            # de plage (sens de lecture de la bande)" ran under the mm column
+            # of a narrow panel.
+            name.setWordWrap(True)
             mm = QLabel("—", self)
             inch = QLabel("—", self)
             thr = QLabel("—", self)
@@ -152,6 +156,7 @@ class MarginInspectorPanel(QGroupBox):
             row += 1
 
         strip_name = QLabel(tr("Patch width (in strip reading direction)"), self)
+        strip_name.setWordWrap(True)
         self._strip_mm = QLabel("—", self)
         self._strip_in = QLabel("—", self)
         self._strip_mm.setAlignment(Qt.AlignmentFlag.AlignRight)
@@ -164,6 +169,7 @@ class MarginInspectorPanel(QGroupBox):
         row += 1
 
         len_name = QLabel(tr("Strip length"), self)
+        len_name.setWordWrap(True)
         self._striplen_mm = QLabel("—", self)
         self._striplen_in = QLabel("—", self)
         self._striplen_mm.setAlignment(Qt.AlignmentFlag.AlignRight)

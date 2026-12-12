@@ -53,7 +53,8 @@ from core.logger import get_logger
 log = get_logger(__name__)
 
 __all__ = ["RefineResult", "refine_corners", "patch_pitch_px", "as_tiff",
-           "TIFF_SUFFIXES", "CLAMP_PITCHES", "SEARCH_PITCHES", "MIN_GAIN"]
+           "TIFF_SUFFIXES", "CLAMP_PITCHES", "SEARCH_PITCHES", "MIN_GAIN",
+           "POLISH_SHARE", "POLISH_TOLERANCE"]
 
 #: How far any one corner may END UP from where the user put it, in patch
 #: pitches. This number is the ENTIRE safety argument of this module, so it is
@@ -86,6 +87,26 @@ SEARCH_PITCHES = 1.0
 #: The objective must improve by this fraction before the corners are moved at
 #: all — otherwise a placement that is already right is nudged for nothing.
 MIN_GAIN = 0.02
+
+#: THE SECOND, FINER LOOK (4.4.04, the walkthrough's finding 1). The fit above
+#: judges each patch by a box of about two thirds of it, and that box is BLIND
+#: to any placement that keeps it inside the patch: on a simulated camera photo
+#: (3000 x 4000, 1.2 degrees, keystone) the search answered 16 to 22 px off the
+#: true corners, 0.15 to 0.2 of a pitch, and the fit called that "already the
+#: best fit". The read's own box (60 % Sample area) then overhung the
+#: neighbouring patch along the bottom row and the build's edge check refused
+#: it, rightly. The polish judges the same placement by a box of this share of
+#: the WHOLE patch, so a box that is not centred straddles a border and costs;
+#: from the same start it lands within 1.5 px of the truth, and from the truth
+#: it does not move. 0.88 leaves 6 % of the patch on each side for the blur of
+#: a border (0.92 and over starts measuring the blur itself).
+POLISH_SHARE = 0.88
+
+#: The polish may not make the first fit's own measure worse by more than this
+#: fraction. That measure says "every box is inside its patch"; the polish only
+#: centres the boxes, and on a sheet that no single quad fits (a bowed sheet)
+#: centring some boxes could push others out. This keeps it from doing so.
+POLISH_TOLERANCE = 0.01
 
 #: What ``scanin`` can actually open. Everything else is a photograph's format
 #: and has to be converted before Argyll sees it.
@@ -250,8 +271,13 @@ def refine_corners(scan: str | Path, boxes: Sequence,
                    clamp_pitches: float = CLAMP_PITCHES,
                    search_pitches: float = SEARCH_PITCHES,
                    max_side: int = 1800,
-                   min_gain: float = MIN_GAIN) -> RefineResult:
+                   min_gain: float = MIN_GAIN,
+                   polish: bool = True) -> RefineResult:
     """Move the four *corners* onto the chart's patches, or refuse and say why.
+
+    *polish* adds the finer second look (:data:`POLISH_SHARE`): False keeps
+    the first fit alone, which is what a honeycomb chart gets, because its
+    rectangle boxes hold the corners of the neighbouring hexagons.
 
     *sample_frac* is the fraction of each patch the FIT looks at, and it is
     deliberately larger than the fraction the READ uses: a small centred box
@@ -291,7 +317,7 @@ def refine_corners(scan: str | Path, boxes: Sequence,
     # The four corners of every sample box, in .cht units, in one array.
     quads = np.stack([sb[:, [0, 1]], sb[:, [2, 1]], sb[:, [2, 3]], sb[:, [0, 3]]], 1)
 
-    def objective(c):
+    def objective(c, quads=quads, share=0.36):
         try:
             hm = _homography(src, c)
         except (ValueError, np.linalg.LinAlgError):
@@ -306,7 +332,7 @@ def refine_corners(scan: str | Path, boxes: Sequence,
         # The axis-aligned box inscribed in each projected sample quad — the
         # same shape the read's own box takes once scanin has mapped it.
         cx = u.mean(1); cy = v.mean(1)
-        hw = (u.max(1) - u.min(1)) * 0.36; hh = (v.max(1) - v.min(1)) * 0.36
+        hw = (u.max(1) - u.min(1)) * share; hh = (v.max(1) - v.min(1)) * share
         ax = np.round(cx - hw).astype(np.int64); bx = np.round(cx + hw).astype(np.int64)
         ay = np.round(cy - hh).astype(np.int64); by = np.round(cy + hh).astype(np.int64)
         if (ax < 0).any() or (ay < 0).any() or (bx > w).any() or (by > h).any():
@@ -347,8 +373,42 @@ def refine_corners(scan: str | Path, boxes: Sequence,
     best, after = _nelder_mead(bounded, c0.flatten(), step=limit / 4.0)
     best, after = _nelder_mead(bounded, best, step=limit / 40.0)
     got = best.reshape(4, 2)
+    improved = after < before * (1.0 - min_gain)
+    if polish and moved_px(got) <= clamp_pitches * pitch * scale:
+        # The whole patch, each box judged by POLISH_SHARE of it, starting
+        # from the first fit's answer (or the user's corners when it found
+        # nothing better) and bounded by the same distance from the user's.
+        fb = _sample_boxes(boxes, 1.0)
+        fquads = np.stack([fb[:, [0, 1]], fb[:, [2, 1]], fb[:, [2, 3]],
+                           fb[:, [0, 3]]], 1)
+        share = POLISH_SHARE / 2.0
+
+        # bounded by the CLAMP, not the wider search limit: a polish that
+        # walked past it would turn an accepted first fit into a refusal
+        reach = clamp_pitches * pitch * scale
+
+        def fine(p):
+            c = p.reshape(4, 2)
+            if moved_px(c) > reach:
+                return 1e9
+            return objective(c, fquads, share)
+
+        start = got if improved else c0
+        if fine(start.flatten()) < 1e9:
+            pb, f_end = _nelder_mead(fine, start.flatten(), step=limit / 10.0)
+            pb, f_end = _nelder_mead(fine, pb, step=limit / 40.0)
+            pc = pb.reshape(4, 2)
+            # Used only when it really centres the boxes (the same MIN_GAIN as
+            # the first fit, against the user's own corners) and does not
+            # undo what the first fit achieved.
+            if (f_end < fine(c0.flatten()) * (1.0 - min_gain)
+                    and objective(pc) <= objective(start)
+                    * (1.0 + POLISH_TOLERANCE)):
+                got = pc
+                after = objective(pc)
+                improved = True
     moved = moved_px(got) / (pitch * scale)
-    if after >= before * (1.0 - min_gain):
+    if not improved:
         return RefineResult(reason="already-the-best-fit", before=before,
                             after=after, moved_pitch=moved)
     if moved > clamp_pitches:

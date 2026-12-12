@@ -188,7 +188,7 @@ def test_the_old_english_keys_are_gone_from_every_catalogue():
 # tr("Raw — no profile") (ui/tabs/tab_print.py), quoted in the help and the
 # file guide line. Russian translates the button as "Без профиля" only.
 RAW = {
-    "de": "„Roh“", "es": "\"En bruto\"", "fr": "« Brut »", "it": "«Raw»",
+    "de": "„Roh“", "es": "\"En bruto\"", "fr": "«\u00a0Brut\u00a0»", "it": "«Raw»",
     "ja": "「そのまま」", "nl": "‘Raw’", "no": "«Rå»", "pl": "„Surowy”",
     "pt": "«Em bruto»", "ru": "«Без профиля»", "sv": "\"Rått\"",
     "uk": "«Без перетворення»", "zh_CN": "「原样」",

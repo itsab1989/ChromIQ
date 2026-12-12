@@ -771,13 +771,31 @@ def test_a_grey_far_from_128_names_exposure_or_curve():
         lines = src.frame_evenness_lines(got, 1)
         assert any("more than 20 away" in ln and "tone curve" in ln
                    for ln in lines), lines
-    # never the advice to convert linearly: a linear photo reads a mid grey
-    # at about 45 to 50, further from 128 (review of the drop, 2026-12-11)
+    # 4.3.104: the advice offers BOTH neutral settings, linear (what the
+    # camera tips advise, ArgyllCMS's own advice) or the standard tone
+    # curve; until then it said "never linear" and so contradicted the tips
     from workflow import measurement_messages as mm
-    assert "linear" not in mm._SCAN_LIGHT_GREY_OFF
+    assert "linear" in mm._SCAN_LIGHT_GREY_OFF
+    assert "standard tone curve" in mm._SCAN_LIGHT_GREY_OFF
     # 128 +- 20 is fine: 108 and 148 still are
     got = src.frame_evenness(*_ring_read(grey=(43.0, 43.0, 43.0)))  # 109.65
     assert any("close to the middle" in ln
+               for ln in src.frame_evenness_lines(got, 1))
+
+
+def test_a_photo_converted_linear_as_the_tips_advise_is_not_called_off():
+    """A1 of the review of the #223 guide pictures (2026-12-12): the camera
+    tips say to convert linear, and a linear photo reads the frame's middle
+    grey at about a fifth of its whites. That is recognised, not judged off."""
+    from workflow import scan_read_check as src
+    # whites 234.6, greys 51 (0.22 of the whites): a linear conversion
+    got = src.frame_evenness(*_ring_read(grey=(20.0, 20.0, 20.0)))
+    lines = src.frame_evenness_lines(got, 1)
+    assert any("about a fifth of the whites" in ln for ln in lines), lines
+    assert not any("more than 20 away" in ln for ln in lines), lines
+    # far below even that (0.09 of the whites): off
+    got = src.frame_evenness(*_ring_read(grey=(8.0, 8.0, 8.0)))
+    assert any("more than 20 away" in ln
                for ln in src.frame_evenness_lines(got, 1))
 
 

@@ -46,6 +46,6 @@ def test_each_catalogue_quotes_its_own_t_label(lang):
     assert keys == [_english()]
     value = d[keys[0]]
     t = d.get("T", "T")
-    assert len(re.findall(r"[“„«「”] ?" + re.escape(t) + r" ?[”“»」]", value)) == 3, value
+    assert len(re.findall(r"[“„«「”][ \u00a0]?" + re.escape(t) + r"[ \u00a0]?[”“»」]", value)) == 3, value
     if lang in OLD:
         assert OLD[lang] not in value

@@ -1363,12 +1363,12 @@ def test_the_warning_is_the_last_thing_the_user_reads(_app, _out_dir):
     import inspect
     from ui.dialogs import scanin_dialog
     for fn, saved in ((scanin_dialog.ScannerProfileDialog._build_profile,
-                       "[OK] Scanner profile saved"),
+                       "[OK] Scanner or camera profile saved"),
                       (scanin_dialog.ScannerProfileDialog._build_printer_profile,
                        "[OK] Printer profile saved")):
         src = inspect.getsource(fn)
         i_ok = src.index(saved)
-        i_install = src.index("Install it as your")
+        i_install = src.index("Install it as")
         i_check = src.index("_selfcheck_verdict(")
         assert i_ok < i_install < i_check, (
             f"{fn.__name__}: the self-check verdict is printed at {i_check}, "

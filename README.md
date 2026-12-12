@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.103-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.104-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -780,6 +780,7 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.104: fixes from the #223 camera and scanner window guide: the raw photo preview is white balanced and brightened, the grid shows on any picture, Auto align fits photos taken at a slight angle, Check alignment keeps one result window and says which corners to drag and which way, the light check counts every frame patch and accepts linear photos, raw photo results are saved beside the photo and named "camera", and the camera photo advice is corrected (chart centred, about half the picture). Also #221 scanner window layout fixes and French texts.
 > - New in 4.3.103: fixes seen in the #223 guide: in Tools > Build profile with scanner or camera the build button no longer runs into Close in French, Polish, Russian and Ukrainian, and the light check reads as whole sentences in every language. Test runs no longer make macOS report a crash.
 > - New in 4.3.102: two Betas for camera targets, both off by default: a frame of measured white, black and grey patches (and a centre cross) for camera photos, with a light check in Tools > Build profile with scanner or camera, and DCP camera profiles made from the raw photo itself. Also fixes from the #221 scanner window audit, and a new run opens on your saved defaults.
 > - New in 4.3.101: in Tools > Build profile with scanner or camera, a printer measurement of a run's own chart now goes to that run, so its profile can be built in the Build Profile tab (asked first if the run already has one), and Verify a profile shows its whole verdict.

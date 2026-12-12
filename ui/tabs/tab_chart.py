@@ -11848,8 +11848,11 @@ class TabChart(QWidget):
         start = str(root) if root.exists() else str(Path.home())
         picked = open_file_dialog(
             self,
-            tr("Open a printer profile"),
-            name_filter=tr("ChromIQ profile (project.json)") + " (project.json)",
+            # the masthead button's own words, and the pattern once (4.4.04,
+            # the walkthrough's finding 15: "Open a printer profile" over a
+            # filter that read "(project.json) (project.json)")
+            tr("Open a printer profile project"),
+            name_filter=tr("ChromIQ project") + " (project.json)",
             start_dir=start,
         )
         if not picked:
@@ -27913,7 +27916,7 @@ class TabChart(QWidget):
                 return
             res = turned.write_turned_export(ti2, out_dir, stem)
             for e in res.written:
-                self._log.appendPlainText(f"wrote {e.name}")
+                self._log.appendPlainText(tr("wrote {name}").format(name=e.name))
             if res.skipped:
                 self._log.appendPlainText(res.skipped)
         except Exception:  # noqa: BLE001 — never block on the sidecars
@@ -28145,7 +28148,7 @@ class TabChart(QWidget):
                     ti2.with_suffix(".ti1"), exports_subdir(ti2.parent), stem,
                     also_shuffled=self._settings.get("export_shuffled_pxf", False))
                 for e in extras:
-                    self._log.appendPlainText(f"wrote {e.name}")
+                    self._log.appendPlainText(tr("wrote {name}").format(name=e.name))
                 # an i1iSis chart (a Beta) that got no i1Profiler test chart
                 # (not RGB): said, not only logged to the file
                 from workflow.isis.support import chart_names_isis, isis_enabled

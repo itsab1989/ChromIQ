@@ -85,6 +85,16 @@ def format_choices() -> "list[tuple[str, str]]":
             (FORMAT_ICC_DCP, tr("ICC profile and DCP camera profile"))]
 
 
+def lens_tip() -> str:
+    """How much of the picture the chart may fill, by lens (4.4.04, Basti and
+    the requester of #223): the cautious "half or less" stays the default
+    advice, and a good lens may take more."""
+    return tr("With a good macro or normal lens at f/5.6 to f/8 the chart may "
+              "fill more of the picture, up to about 80 %. With a zoom, a "
+              "wide-angle lens or a recent lens that relies on correction in "
+              "the camera or in software, keep it smaller.")
+
+
 def format_help() -> "tuple[str, str]":
     return tr("Profile format"), "\n\n".join((
         tr("Which profile files ChromIQ writes when you press the build button."),
@@ -98,9 +108,17 @@ def format_help() -> "tuple[str, str]":
            "it uses the ICC profile."),
         tr("A DCP belongs to raw files, so it has to be made from a photo that "
            "still has the camera's own colours:"),
-        tr("• Photograph the chart in raw, evenly lit and without glare, so that "
-           "it fills most of the picture. Expose it so that the white patch is "
-           "bright but not clipped.\n"
+        tr("• Photograph the chart in raw, evenly lit and without glare. Put "
+           "it in the middle of the picture, square-on, and let it fill about "
+           "half of the picture's width or less: a lens darkens the picture and "
+           "bends straight lines most toward the corners. A normal or slightly "
+           "long lens (about 50 to 100 mm on a full-frame camera) at about f/8 "
+           "works well. Expose it so that the white patch is bright but not "
+           "clipped.\n"
+           "• ChromIQ does not correct lens distortion or light that falls off "
+           "toward the corners. On a chart with a frame for camera photos or a "
+           "centre cross, the log says how even the light was after the chart "
+           "has been read.\n"
            "• A custom white balance set in the camera on a grey card is good "
            "practice, but it does not change the raw numbers the profile is made "
            "from.\n"
@@ -109,7 +127,9 @@ def format_help() -> "tuple[str, str]":
            "no white balance. It keeps what it read as a TIFF in a working folder "
            "of its own while this window is open, never in your photo's folder, "
            "and shows that in the preview. "
-           "It looks dark and green, and that is right.\n"
+           "In the preview it is white balanced and brightened, so that "
+           "you can see the patches and the grid; that is only for the "
+           "screen, and the profile is made from the unchanged values.\n"
            "• If your camera is newer than ChromIQ's raw reader, install "
            "Adobe's free DNG Converter: ChromIQ then uses it by itself for the "
            "photos it cannot read, in the background. Or choose a newer LibRaw. "
@@ -117,6 +137,7 @@ def format_help() -> "tuple[str, str]":
            "• A 16-bit TIFF from another raw program also works, as long as it "
            "is linear (no tone curve), in the camera's own colours and not white "
            "balanced."),
+        lens_tip(),
         tr("When the chart has grey patches from dark to light, as almost every "
            "chart has, ChromIQ checks them. If the photo is not linear, it writes "
            "no DCP and says why in the log. The ICC profile is built as always."),
@@ -398,7 +419,7 @@ def raw_group_title() -> str:
 
 
 def libraw_label() -> str:
-    return tr("RAW library (LibRaw):")
+    return tr("Raw library (LibRaw):")
 
 
 def libraw_placeholder(version: str) -> str:
@@ -409,7 +430,7 @@ def libraw_placeholder(version: str) -> str:
 
 
 def libraw_help() -> "tuple[str, str]":
-    return tr("RAW library (LibRaw)"), "\n\n".join((
+    return tr("Raw library (LibRaw)"), "\n\n".join((
         tr("ChromIQ reads raw photos with LibRaw, a free library for raw "
            "files, and a copy of it comes with ChromIQ. New cameras are added to "
            "LibRaw from time to time. With this field you can use a newer LibRaw "
@@ -481,8 +502,9 @@ def converter_help() -> "tuple[str, str]":
            "often before LibRaw has them."),
         tr("When ChromIQ's LibRaw cannot read a raw photo, ChromIQ starts DNG "
            "Converter in the background (no window opens), lets it turn the "
-           "photo into a DNG in the photo's folder, reads that DNG and deletes it "
-           "again. Your photo itself is never changed."),
+           "photo into a DNG in a temporary folder of its own (never in your "
+           "photo's folder, which may be a camera card), reads that DNG and "
+           "deletes it again. Your photo itself is never changed."),
         tr("**Where to get it:** free from Adobe, for macOS and Windows: "
            "<https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html>. "
            "Download the installer for your computer (on Windows: x64 for Intel "
@@ -493,7 +515,7 @@ def converter_help() -> "tuple[str, str]":
            "for it in {place} by itself. If you installed it somewhere else, "
            "pick the program with the folder button.").format(place=where),
         tr("**Linux:** Adobe makes no DNG Converter for Linux, so on Linux this "
-           "way is not there. Use a newer LibRaw instead (see the ⓘ of “RAW "
+           "way is not there. Use a newer LibRaw instead (see the ⓘ of “Raw "
            "library (LibRaw)”)."),
         tr("**Default:** empty (found by itself)"),
     ))

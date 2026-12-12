@@ -440,8 +440,14 @@ class _InfoDialog(QDialog):
                                                   marked=_bold_parts)
         else:
             _wrapped_w = self._hand_wrapped_width(text, body) if not _rich else 0
+        # A GUTTER BEFORE THE SCROLLBAR (4.3.104): the body's lines ran right
+        # up to the scrollbar, a pixel or two from it ("Commercial", "neutral"
+        # in the frame's help), and read as running under it. The label keeps
+        # this much free on its right, and a hand-wrapped width grows by it,
+        # so no line wraps differently.
+        text.setContentsMargins(0, 0, self._GUTTER, 0)
         if _wrapped_w:
-            text.setMinimumWidth(_wrapped_w)
+            text.setMinimumWidth(_wrapped_w + self._GUTTER)
 
         scroll = _BodyScrollArea(self)
         scroll.setWidget(text)
@@ -499,6 +505,9 @@ class _InfoDialog(QDialog):
     #: would stretch every such card to the maximum width. Those keep the width
     #: their caller asked for.
     _MAX_MEASURED_BODY_PX = 700
+
+    #: Free pixels between the body's text and the scrollbar beside it.
+    _GUTTER = 10
 
     @staticmethod
     def _hand_wrapped_width(label: QLabel, body: str, marked: str = "") -> int:
