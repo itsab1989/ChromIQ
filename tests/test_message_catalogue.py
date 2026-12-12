@@ -1304,6 +1304,10 @@ AWAITING_APPROVAL: "set[str]" = {
                                  # than one position, so they cannot say
                                  # where the grid belongs.
                                  "M-SCAN-ALIGN-REPEATS",
+                                 # 4.3.104 (review of the #223 guide
+                                 # pictures): approved 2026-09-03, its body
+                                 # now says "under the picture", not "below".
+                                 "M-SCAN-ALIGN-DONE",
                                  # #182, 2026-09-11. Knut ruled that Auto
                                  # align must "place its best attempt and tell
                                  # user to check it" instead of leaving the

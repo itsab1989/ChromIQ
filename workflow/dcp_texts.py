@@ -398,7 +398,7 @@ def raw_group_title() -> str:
 
 
 def libraw_label() -> str:
-    return tr("RAW library (LibRaw):")
+    return tr("Raw library (LibRaw):")
 
 
 def libraw_placeholder(version: str) -> str:
@@ -409,7 +409,7 @@ def libraw_placeholder(version: str) -> str:
 
 
 def libraw_help() -> "tuple[str, str]":
-    return tr("RAW library (LibRaw)"), "\n\n".join((
+    return tr("Raw library (LibRaw)"), "\n\n".join((
         tr("ChromIQ reads raw photos with LibRaw, a free library for raw "
            "files, and a copy of it comes with ChromIQ. New cameras are added to "
            "LibRaw from time to time. With this field you can use a newer LibRaw "
@@ -493,7 +493,7 @@ def converter_help() -> "tuple[str, str]":
            "for it in {place} by itself. If you installed it somewhere else, "
            "pick the program with the folder button.").format(place=where),
         tr("**Linux:** Adobe makes no DNG Converter for Linux, so on Linux this "
-           "way is not there. Use a newer LibRaw instead (see the ⓘ of “RAW "
+           "way is not there. Use a newer LibRaw instead (see the ⓘ of “Raw "
            "library (LibRaw)”)."),
         tr("**Default:** empty (found by itself)"),
     ))

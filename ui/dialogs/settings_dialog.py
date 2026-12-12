@@ -6738,7 +6738,7 @@ class SettingsDialog(QDialog):
         def _pick_libraw() -> None:
             from ui.widgets import open_file_dialog
             f = open_file_dialog(
-                self, tr("RAW library (LibRaw)"),
+                self, tr("Raw library (LibRaw)"),
                 tr("LibRaw library (*.dylib *.so *.so.* *.dll);;All files (*)"),
                 start_dir=str(Path(self._raw_libraw_edit.text()).parent)
                 if self._raw_libraw_edit.text().strip() else "")

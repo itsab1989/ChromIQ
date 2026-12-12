@@ -20,6 +20,13 @@ from core.i18n import tr
 from ui.keyboard_help import keys_for, with_shortcut
 
 
+def _tagline() -> str:
+    """The rail's left tag, in the UI language and in capitals as drawn
+    (4.3.104: it stayed "PRINTER PROFILING" in every language, beside a
+    translated window title)."""
+    return tr("Printer Profiling").upper()
+
+
 def _name_from_tooltip(tooltip: str, action: str) -> str:
     """A button's accessible name: its tooltip's first line, without the
     " (shortcut)" that `with_shortcut(..., action)` appended to it."""
@@ -464,7 +471,7 @@ class MastheadHeader(QWidget):
         tag = QFont(mono)
         tag.setPixelSize(9)
         tag.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 148)
-        tag_w = QFontMetricsF(tag).horizontalAdvance("PRINTER PROFILING")
+        tag_w = QFontMetricsF(tag).horizontalAdvance(_tagline())
         ver = QFont(mono)
         ver.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 115)
         ver_w = (QFontMetricsF(ver).horizontalAdvance(f"v{self._version}")
@@ -622,7 +629,7 @@ class MastheadHeader(QWidget):
             tag_font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 148)
             p.setFont(tag_font)
             p.setPen(QColor(pal["tag_fg"]))
-            p.drawText(18, base, "PRINTER PROFILING")
+            p.drawText(18, base, _tagline())
 
         # ---- Centred wordmark ----
         body_cy = (self.STRIPE_H + ver_y) / 2
