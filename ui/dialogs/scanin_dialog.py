@@ -10270,7 +10270,17 @@ class ScannerProfileDialog(_ToolDialogBase):
                 _remove_empty_icc(icc)
                 self._restore_archived_profile(stash)
                 fail = self._profiler.primary_failure()
-                if fail:
+                if self._profiler.no_b2a_retry == "failed":
+                    # colprof's rare "CAM clip" stop, and the build once more
+                    # without the B2A table failed too (4.3.105)
+                    from workflow import measurement_messages as M
+                    title, body = M.M_SCAN_COLPROF_NO_B2A_FAILED.render()
+                    self._log.appendPlainText(f"[ERROR] {title}")
+                    self._log.appendPlainText(body)
+                    self._log.appendPlainText(
+                        self._profiler.last_output()
+                        or tr("(colprof produced no output)"))
+                elif fail:
                     self._log.appendPlainText(f"[ERROR] {fail[1]}")
                 else:
                     # No recognised pattern — show what colprof actually said, so
@@ -10296,7 +10306,11 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._finish(True)
 
         on_line, _check = self._watch_profile_check()
-        self._profiler.build(params, on_line=on_line, on_finish=_done)
+        # Only this scanner / camera build: colprof's rare "CAM clip" stop in
+        # the optional B2A table is built once more with -bn (4.3.105). The
+        # printer build above is left as it is.
+        self._profiler.build(params, on_line=on_line, on_finish=_done,
+                             retry_camclip_without_b2a=True)
 
     def _combine_ti3(self, page_ti3s: list[Path], base: Path) -> Path:
         """Single page → use it directly; multi-page → concatenate the data rows

@@ -476,6 +476,9 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-EDGE-FRAME-PARTS", "M-SCAN-LIGHT-PARTS", "M-SCAN-FALL-OFF-PARTS",
     # lens distortion and the lens database (the same Beta, 4.3.105)
     "M-SCAN-LENS-PARTS",
+    # colprof's rare "CAM clip" stop: the scanner window builds once more
+    # without the optional B2A table (4.3.105)
+    "M-SCAN-COLPROF-NO-B2A-RETRY", "M-SCAN-COLPROF-NO-B2A-FAILED",
     # 2026-11-16: an i1iO chart of several pages, one Measure Chart file per
     # sheet (the i1iO Beta).
     "M-I1IO-MEASURE-CHART-PAGES", "M-I1IO-MEASURE-CHART-PAGES-PARTS",

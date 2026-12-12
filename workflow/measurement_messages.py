@@ -8320,6 +8320,40 @@ SCAN_DCP_MESSAGES = (
 )
 
 
+# --- PROPOSED: colprof's rare "CAM clip" stop, built again without B2A -------
+#: 2026-12-12, for 4.3.105 (~/Desktop/ChromIQ-work/2026-12-12_colprof_camclip):
+#: on Apple Silicon colprof 3.5.0 sometimes stops with "Unexpected failure to
+#: return 1 solution on CAM clip for input to output table" while it builds the
+#: OPTIONAL B2A table of a scanner or camera profile (-ax -qh -u -R, about one
+#: build in 200). The scanner window then builds once more with -bn; A2B0,
+#: wtpt and bkpt come out byte-identical to a normal build. Both are log lines
+#: of the scanner window (`ProfileBuilder.build(retry_camclip_without_b2a=)`).
+M_SCAN_COLPROF_NO_B2A_RETRY = _m(
+    "M-SCAN-COLPROF-NO-B2A-RETRY",
+    "Building the profile once more, without its optional reverse table",
+    "colprof stopped with a rare internal error (“CAM clip”) while it was "
+    "building the profile's optional reverse table (B2A), which turns colours "
+    "back into scanner or camera values. ChromIQ is building the profile once "
+    "more without that table. The part that editing programs use to read the "
+    "colours of your scans and photos (A2B) comes out exactly as in a normal "
+    "build.",
+    approved=False)
+
+M_SCAN_COLPROF_NO_B2A_FAILED = _m(
+    "M-SCAN-COLPROF-NO-B2A-FAILED",
+    "The profile could not be built",
+    "colprof stopped with a rare internal error (“CAM clip”) while it was "
+    "building the profile's optional reverse table, and the second build "
+    "without that table did not finish either. What colprof said the second "
+    "time is below. Setting “Quality (-q)” to “Medium” and building again may "
+    "avoid the error.",
+    approved=False)
+
+SCAN_COLPROF_NO_B2A_MESSAGES = (
+    M_SCAN_COLPROF_NO_B2A_RETRY, M_SCAN_COLPROF_NO_B2A_FAILED,
+)
+
+
 # --- PROPOSED: the scanner white-point default moved, and said so ----------
 #: 2026-09-05, Basti. The white-point handling a scanner/camera profile is
 #: built with moved from "Map chart white to white" to "Scale white to a
@@ -18321,6 +18355,7 @@ CATALOGUE = {m.id: m for m in (
     M_SCAN_PROFILE_ARCHIVED,
     *SCAN_PRINTER_RUN_MESSAGES,
     *SCAN_DCP_MESSAGES,
+    *SCAN_COLPROF_NO_B2A_MESSAGES,
     M_SCAN_WP_DEFAULT,
     M_CHART_SLOW_NO_PROFILE,
     M_HELP_COLOUR_VIEW_SEAMS, M_HELP_COLOUR_VIEW_LEGEND,
