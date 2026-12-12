@@ -363,7 +363,7 @@ def installed_timestamp(root: "Path | None" = None) -> "int | None":
     none."""
     p = (root or user_root()) / "downloaded" / "timestamp.txt"
     try:
-        return int(p.read_text().strip())
+        return int(p.read_text(encoding='utf-8').strip())
     except (OSError, ValueError):
         return None
 
@@ -640,13 +640,13 @@ def update_database(*, root: "Path | None" = None, force: bool = False,
         new.mkdir()
         for name, blob in files.items():
             (new / name).write_bytes(blob)
-        (new / "timestamp.txt").write_text(str(ts))
+        (new / "timestamp.txt").write_text(str(ts), encoding="utf-8")
         (new / "source.json").write_text(json.dumps({
             "url": f"{BASE_URL}version_{DB_VERSION}.tar.bz2", "timestamp": ts,
             "downloaded": time.strftime("%Y-%m-%d %H:%M:%S"),
             "sha256": hashlib.sha256(data).hexdigest(), "lenses": n,
             "licence": "CC BY-SA 3.0, the Lensfun project (https://lensfun.github.io)"},
-            indent=1))
+            indent=1), encoding="utf-8")
         if cur.exists():
             shutil.rmtree(prev, ignore_errors=True)
             os.replace(cur, prev)

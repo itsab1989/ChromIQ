@@ -121,7 +121,7 @@ def test_the_bundled_snapshot_is_attributed():
     digest = hashlib.sha256((root / "data" / "lensfun" / "version_2.tar.bz2").read_bytes()).hexdigest()
     assert digest in readme, "README.md must name the bundled archive's SHA-256"
     for spec in ("ChromIQ.spec", "ChromIQWin.spec", "ChromIQLinux.spec"):
-        assert "('data/lensfun', 'data/lensfun')" in (root / spec).read_text(), spec
+        assert "('data/lensfun', 'data/lensfun')" in (root / spec).read_text(encoding='utf-8'), spec
 
 
 def test_a_file_with_a_doctype_is_never_parsed(tmp_path):
@@ -274,7 +274,7 @@ def test_an_update_downloads_from_lensfun_only_and_installs(tmp_path):
     assert r.ok and r.code == "updated" and r.lenses > 1500
     assert calls == [LF.BASE_URL + "versions.json", LF.BASE_URL + "version_2.tar.bz2"]
     assert LF.installed_timestamp(tmp_path) == 1796650163
-    src = json.loads((tmp_path / "downloaded" / "source.json").read_text())
+    src = json.loads((tmp_path / "downloaded" / "source.json").read_text(encoding="utf-8"))
     assert "CC BY-SA 3.0" in src["licence"] and len(src["sha256"]) == 64
     db = LF.LensDatabase.load(root=tmp_path)
     assert any(l.startswith("downloaded (15") for l in db.layers)
@@ -284,7 +284,7 @@ def test_an_update_keeps_the_copy_before_it(tmp_path):
     LF.update_database(root=tmp_path, fetch=_fetcher([100, [2], []], _real_archive(), []))
     r = LF.update_database(root=tmp_path, fetch=_fetcher([200, [2], []], _real_archive(), []))
     assert r.code == "updated"
-    assert (tmp_path / "downloaded.previous" / "timestamp.txt").read_text() == "100"
+    assert (tmp_path / "downloaded.previous" / "timestamp.txt").read_text(encoding="utf-8") == "100"
     assert LF.installed_timestamp(tmp_path) == 200
 
 
