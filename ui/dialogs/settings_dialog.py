@@ -4593,6 +4593,13 @@ class SettingsDialog(QDialog):
         _cfrow.addWidget(camera_frame_tip)
         _beta.addLayout(_cfrow)
         _beta.addWidget(self._camera_frame_restart_hint)
+        # The lens database (4.3.105), under its switch, shown while it is
+        # ticked: which copy is used, Update lens database, Open lens folder.
+        from ui.lens_database_box import LensDatabaseBox
+        self._lens_db_box = LensDatabaseBox(self)
+        self._lens_db_box.setVisible(False)
+        self._camera_frame_check.toggled.connect(self._lens_db_box.setVisible)
+        _beta.addWidget(self._lens_db_box)
 
         # THE SPLASH ESCAPE HATCH, WITH A ROW OF ITS OWN.
         #

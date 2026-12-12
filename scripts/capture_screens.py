@@ -228,6 +228,16 @@ def build_app():
         # Gone with the driver (CLAUDE.md, disk hygiene). A drive that wants
         # to keep what it installed sets the variable to its own folder.
         atexit.register(shutil.rmtree, sandbox, ignore_errors=True)
+    # …and "Update lens database" / "Open lens folder" (4.3.105) write into
+    # a sandbox lens folder, never into the user's own.
+    from core.platform_paths import LENS_DB_DIR_ENV
+    if not os.environ.get(LENS_DB_DIR_ENV):
+        import atexit
+        import shutil
+        import tempfile
+        lens_sb = tempfile.mkdtemp(prefix="chromiq-driver-lensdb-")
+        os.environ[LENS_DB_DIR_ENV] = lens_sb
+        atexit.register(shutil.rmtree, lens_sb, ignore_errors=True)
     app = QApplication(sys.argv)
     app._chromiq_focus_give_back = focus.install(app)
     # AS main() DOES: AN EXCEPTION IN A SLOT IS LOGGED, NOT FATAL. With the

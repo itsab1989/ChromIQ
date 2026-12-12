@@ -11479,6 +11479,133 @@ M_SCAN_FALL_OFF_PARTS = _m(
                _SCAN_FALL_OFF_SHEET_NOT_SAME_READ,
                _SCAN_FALL_OFF_SHEET_UNREADABLE, _SCAN_FALL_OFF_HINT)),
     approved=False)
+#: LENS DISTORTION AND THE LENS DATABASE (4.3.105, the frame for camera
+#: photos beta, `workflow/lens_window.py`): what the scanner and camera tool
+#: says when it straightens a photo or why it does not, the two light
+#: fall-off ways from the lens database, and Preferences' "Update lens
+#: database".
+_SCAN_LENS_DONE_CHART = (
+    "Lens distortion, from the chart: the lens bent the rows of patches by up "
+    "to {bend} of a patch ({pct} % at the chart's corners). The preview now "
+    "shows the straightened photo; check the grid on it. The colours are read "
+    "from the straightened photo, and your own photo file is not changed.")
+_SCAN_LENS_DONE_LENS = (
+    "Lens distortion, from the lens database ({lens} at {focal} mm): the lens "
+    "moves the photo's corners by up to {px} pixels ({pct} %). The preview "
+    "now shows the straightened photo; check the grid on it. The colours are "
+    "read from the straightened photo, and your own photo file is not "
+    "changed.")
+_SCAN_LENS_NOT_NEEDED = (
+    "The lens bends this chart by less than 5 % of a patch, so no correction "
+    "is needed.")
+_SCAN_LENS_TOO_FEW_BORDERS = (
+    "Not enough patch edges could be found to measure the lens. Place the "
+    "grid on the chart first, then choose this again.")
+_SCAN_LENS_BORDERS_IN_PART = (
+    "Patch edges were found in only part of the chart, so the lens could not "
+    "be measured reliably.")
+_SCAN_LENS_NOT_ONE_LENS = (
+    "The patch rows are bent in a way no lens explains (a curled sheet, or a "
+    "chart that does not match the chart file). The photo is read without "
+    "distortion correction.")
+_SCAN_LENS_UNCERTAIN = (
+    "The chart covers too little of the photo to measure the lens reliably. "
+    "Try \u201cFrom the lens database\u201d with a raw photo, or fill more of "
+    "the frame with the chart.")
+_SCAN_LENS_GRID_MOVED = (
+    "Please place the grid corners closer to the chart's corners and choose "
+    "this again.")
+_SCAN_LENS_NO_GRID = (
+    "Place the grid on the chart first (or press Auto align), then choose "
+    "this again.")
+_SCAN_LENS_NOT_RAW = (
+    "Only for raw photos: a camera JPEG or a developed TIFF is usually "
+    "corrected for the lens already.")
+_SCAN_LENS_NOT_IN_DATABASE = "This lens is not in the lens database."
+_SCAN_LENS_NO_LENS_NAME = "The photo does not say which lens took it."
+_SCAN_LENS_AMBIGUOUS = (
+    "This lens name fits more than one lens in the lens database ({lenses}). "
+    "Please use \u201cFrom the chart\u201d.")
+_SCAN_LENS_NO_DISTORTION_DATA = (
+    "The lens database has no distortion measurements for this lens.")
+_SCAN_LENS_NO_FOCAL_LENGTH = (
+    "The photo does not say at which focal length it was taken.")
+_SCAN_LENS_NO_VIGNETTING_DATA = (
+    "The lens database has no light fall-off measurements for this lens.")
+_SCAN_LENS_NO_APERTURE = "The photo does not say at which aperture it was taken."
+_SCAN_LENS_FAILED = (
+    "The straightened photo could not be made, so the photo is read without "
+    "distortion correction.")
+_SCAN_LENS_CHECK_BAD = (
+    "On the straightened photo the rows of patches are still bent by {bend} "
+    "of a patch, so the lens database may not fit this photo (another lens, "
+    "or a photo cropped in the camera). Try \u201cFrom the chart\u201d.")
+_SCAN_LENS_SET_OFF = (
+    "\u26a0 Lens distortion: \u201cFrom the lens database\u201d cannot be used "
+    "for this photo, so the correction is Off for it. {why}")
+_SCAN_LENS_FALL_OFF_DONE_LENS = (
+    "Light fall-off correction (page {page}), from the lens database ({lens} "
+    "at {focal} mm, f/{f}): the lens gives the corners of the chart {pct} % "
+    "less light than its middle. Every patch was evened out to the light of "
+    "the middle before the profile was built.")
+_SCAN_LENS_FALL_OFF_DONE_LENS_FRAME = (
+    "Light fall-off correction (page {page}), from the lens database ({lens} "
+    "at {focal} mm, f/{f}) and then the {n} white patches of the frame and "
+    "the centre cross: the lens gives the corners of the chart {pct} % less "
+    "light than its middle, and {left} % of uneven light was left after it. "
+    "Every patch was evened out to the light of the middle before the "
+    "profile was built.")
+_SCAN_LENS_FALL_OFF_DISAGREE = (
+    "\u26a0 The lens database and the white patches of the chart disagree "
+    "({pct} % left over). The lens may have been taken for another one, or "
+    "the light on the chart is very uneven. The frame and centre cross alone "
+    "were used.")
+_SCAN_LENS_FALL_OFF_NOT_OFFERED = (
+    "\u26a0 Light fall-off correction: \u201cFrom the lens database\u201d needs "
+    "a raw photo whose lens, with its light fall-off measurements, is in the "
+    "lens database. {why} Nothing was corrected.")
+_SCAN_LENS_FALL_OFF_NOT_OFFERED_FRAME = (
+    "\u26a0 Light fall-off correction: the lens database cannot be used for "
+    "this photo, so the frame and centre cross alone were used. {why}")
+_SCAN_LENS_STATUS_DOWNLOADED = "Lens database: {n} lenses, updated {date}"
+_SCAN_LENS_STATUS_BUNDLED = (
+    "Lens database: the copy shipped with ChromIQ ({date})")
+_SCAN_LENS_UPDATING = "Downloading the lens database\u2026"
+_SCAN_LENS_UPDATE_DONE = (
+    "The lens database is up to date: {n} lenses, from {date}.")
+_SCAN_LENS_UPDATE_NOTHING_NEW = (
+    "The lens database is already the newest ({date}).")
+_SCAN_LENS_UPDATE_OFFLINE = (
+    "The lens database could not be downloaded. Please check the internet "
+    "connection and try again. The lens database you have stays as it is.")
+_SCAN_LENS_UPDATE_BAD = (
+    "The downloaded lens database was not complete, so it was not used. The "
+    "lens database you have stays as it is.")
+_SCAN_LENS_UPDATE_WRITE_FAILED = (
+    "The downloaded lens database could not be saved on this computer. The "
+    "lens database you have stays as it is.")
+M_SCAN_LENS_PARTS = _m(
+    "M-SCAN-LENS-PARTS",
+    "Lens distortion and the lens database, in the frame for camera photos "
+    "(beta): the parts of the result",
+    "\n".join((_SCAN_LENS_DONE_CHART, _SCAN_LENS_DONE_LENS,
+               _SCAN_LENS_NOT_NEEDED, _SCAN_LENS_TOO_FEW_BORDERS,
+               _SCAN_LENS_BORDERS_IN_PART, _SCAN_LENS_NOT_ONE_LENS,
+               _SCAN_LENS_UNCERTAIN, _SCAN_LENS_GRID_MOVED, _SCAN_LENS_NO_GRID,
+               _SCAN_LENS_NOT_RAW, _SCAN_LENS_NOT_IN_DATABASE,
+               _SCAN_LENS_NO_LENS_NAME, _SCAN_LENS_AMBIGUOUS,
+               _SCAN_LENS_NO_DISTORTION_DATA, _SCAN_LENS_NO_FOCAL_LENGTH,
+               _SCAN_LENS_NO_VIGNETTING_DATA, _SCAN_LENS_NO_APERTURE,
+               _SCAN_LENS_FAILED, _SCAN_LENS_CHECK_BAD, _SCAN_LENS_SET_OFF,
+               _SCAN_LENS_FALL_OFF_DONE_LENS,
+               _SCAN_LENS_FALL_OFF_DONE_LENS_FRAME,
+               _SCAN_LENS_FALL_OFF_DISAGREE, _SCAN_LENS_FALL_OFF_NOT_OFFERED,
+               _SCAN_LENS_FALL_OFF_NOT_OFFERED_FRAME,
+               _SCAN_LENS_STATUS_DOWNLOADED, _SCAN_LENS_STATUS_BUNDLED,
+               _SCAN_LENS_UPDATING, _SCAN_LENS_UPDATE_DONE,
+               _SCAN_LENS_UPDATE_NOTHING_NEW, _SCAN_LENS_UPDATE_OFFLINE,
+               _SCAN_LENS_UPDATE_BAD, _SCAN_LENS_UPDATE_WRITE_FAILED)),
+    approved=False)
 M_I1IO_SHEET_CHECK_PARTS = _m(
     "M-I1IO-SHEET-CHECK-PARTS",
     "The i1iO sheet's own check: the parts of the note",
@@ -18162,6 +18289,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_SHEET_CHECK_PARTS,
     M_PAGE_OUTPUT_PARTS,
     M_EDGE_FRAME_PARTS, M_SCAN_LIGHT_PARTS, M_SCAN_FALL_OFF_PARTS,
+    M_SCAN_LENS_PARTS,
     M_FD9_SUPPORT_OFF, M_FD9_NO_ADDRESS, M_FD9_INSERT_SHEET, M_FD9_NEXT_PAGE,
     M_FD9_NO_CONNECTION, M_FD9_WRONG_FIRMWARE, M_FD9_MARKS_NOT_FOUND,
     M_FD9_SHEET_STILL_INSIDE, M_FD9_RESUME_REFUSED, M_FD9_FAILED,
