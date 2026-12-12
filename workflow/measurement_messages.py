@@ -11412,8 +11412,7 @@ _SCAN_FALL_OFF_DONE_SHEET = (
     "profile was built (the largest correction was {gain} %).")
 _SCAN_FALL_OFF_NOT_LINEAR = (
     "This photo is not a raw photo that ChromIQ read itself, so the "
-    "correction took its values as gamma 2.2 encoded, as most converted "
-    "photos are.")
+    "correction first turned its values back into light with {curve}.")
 _SCAN_FALL_OFF_TOO_FEW = (
     "\u26a0 Light fall-off correction (page {page}): only {n} white patches of "
     "the frame and the centre cross could be read on this page, and the "

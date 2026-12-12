@@ -139,6 +139,10 @@ def command() -> "tuple[str, list[str]]":
         return sys.executable, []
     root = str(Path(__file__).resolve().parent.parent)
     return sys.executable, [
-        "-c", "import sys; sys.path.insert(0, sys.argv[1]); "
+        # sys.path[0] is the working folder under -c: REPLACED by ChromIQ's
+        # own folder, never put in front of it. A file there named like a
+        # module (a scratch numbers.py, 4.4.05 walkthrough) was imported in
+        # its place and the read failed with that file's TypeError.
+        "-c", "import sys; sys.path[0] = sys.argv[1]; "
               "from workflow.raw_read_job import run_job_if_asked; "
               "run_job_if_asked()", root]

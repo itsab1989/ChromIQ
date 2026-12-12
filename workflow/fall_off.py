@@ -20,8 +20,11 @@ and camera window, one combobox row, Off by default:
 
 The correction is made on the patch values of the read ``.ti3`` (``RGB_*``,
 0-100), never on the user's photo. It is made in linear light: a raw photo
-ChromIQ read itself is linear already; any other photo is taken as gamma
-2.2 encoded, decoded, corrected and encoded again.
+ChromIQ read itself is linear already; any other photo is decoded with the
+tone curve of its own colour profile, or the sRGB curve when it names none
+(the standard reading of an untagged picture), corrected and encoded again.
+A pure gamma of 2.2 was used before the walkthrough checks: on sRGB photos
+it left the dark patches up to 3 % wrong, place by place.
 
 Nothing here touches Qt; :class:`FallOffError` carries a code the window
 turns into its message (M-SCAN-FALL-OFF-PARTS).
@@ -39,7 +42,7 @@ OFF, FRAME, SHEET = "off", "frame", "sheet"
 MODES = (OFF, FRAME, SHEET)
 DEFAULT = OFF
 
-#: A photo that is not linear is taken as gamma 2.2 encoded.
+#: Kept for reference: what Adobe RGB (1998) encodes with (563/256).
 GAMMA = 2.2
 #: The frame and cross need this many white patches read on a page.
 MIN_WHITES = 6
@@ -77,14 +80,167 @@ def plain_id(sid: str) -> str:
     return (m.group(1) + m.group(2)) if m else str(sid)
 
 
-def to_linear(v100: float, linear: bool) -> float:
+class ToneCurve:
+    """How a photo's values (0-1) turn into light (0-1), per channel, and
+    back. ``name`` is for the log: "" for linear, "sRGB" when the photo
+    names no profile, else the profile's own description."""
+
+    def __init__(self, name: str, fwd, inv, named: bool = True):
+        self.name, self._fwd, self._inv, self.named = name, fwd, inv, named
+
+    def to_light(self, v: float, ch: int = 0) -> float:
+        return self._fwd[ch](min(1.0, max(0.0, v)))
+
+    def to_value(self, light: float, ch: int = 0) -> float:
+        return self._inv[ch](max(0.0, light))
+
+
+def _srgb_fwd(v: float) -> float:
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def _srgb_inv(v: float) -> float:
+    return v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055
+
+
+def _ident(v: float) -> float:
+    return v
+
+
+LINEAR = ToneCurve("", (_ident,) * 3, (_ident,) * 3)
+SRGB = ToneCurve("sRGB", (_srgb_fwd,) * 3, (_srgb_inv,) * 3, named=False)
+
+
+def _curve(linear) -> ToneCurve:
+    """``True`` linear, ``False`` sRGB (an untagged photo), or a curve."""
+    if isinstance(linear, ToneCurve):
+        return linear
+    return LINEAR if linear else SRGB
+
+
+def to_linear(v100: float, linear, ch: int = 0) -> float:
+    c = _curve(linear)
     v = max(0.0, float(v100)) / 100.0
-    return v if linear else v ** GAMMA
+    # above 1 (a value over 100) stays linear in the value: never a cliff
+    return c.to_light(v, ch) * (v if v > 1.0 else 1.0)
 
 
-def from_linear(v: float, linear: bool) -> float:
-    v = max(0.0, float(v))
-    return 100.0 * (v if linear else v ** (1.0 / GAMMA))
+def from_linear(v: float, linear, ch: int = 0) -> float:
+    return 100.0 * _curve(linear).to_value(float(v), ch)
+
+
+def _table_curve(table: "Sequence[float]"):
+    """A sampled ``curv`` (0-1 in, 0-1 out, rising) and its inverse."""
+    n = len(table)
+    xs = [i / (n - 1) for i in range(n)]
+    ys = list(table)
+    for i in range(1, n):                 # never falling, so it inverts
+        ys[i] = max(ys[i], ys[i - 1])
+
+    def lerp(x, a, b):
+        import bisect
+        i = min(max(bisect.bisect_right(a, x) - 1, 0), n - 2)
+        span = a[i + 1] - a[i]
+        t = 0.0 if span <= 0 else (x - a[i]) / span
+        return b[i] + t * (b[i + 1] - b[i])
+    return (lambda x: lerp(x, xs, ys)), (lambda y: lerp(y, ys, xs))
+
+
+def _trc(data: bytes, offset: int, size: int):
+    """``(forward, inverse)`` of one ICC tone curve tag, or None."""
+    import struct
+    kind = data[offset:offset + 4]
+    if kind == b"curv":
+        n = struct.unpack_from(">I", data, offset + 8)[0]
+        if n == 0:
+            return _ident, _ident
+        if n == 1:
+            g = struct.unpack_from(">H", data, offset + 12)[0] / 256.0
+            if g <= 0:
+                return None
+            return (lambda x: x ** g), (lambda y: y ** (1.0 / g))
+        vals = struct.unpack_from(f">{n}H", data, offset + 12)
+        return _table_curve([v / 65535.0 for v in vals])
+    if kind == b"para":
+        from workflow.icc_convert import _eval_para
+        func = struct.unpack_from(">H", data, offset + 8)[0]
+        k = {0: 1, 1: 3, 2: 4, 3: 5, 4: 7}.get(func)
+        if k is None:
+            return None
+        p = [struct.unpack_from(">i", data, offset + 12 + 4 * i)[0] / 65536.0
+             for i in range(k)]
+        return _table_curve([_eval_para(func, p, i / 4095.0)
+                             for i in range(4096)])
+    return None
+
+
+def _profile_name(data: bytes, table) -> str:
+    import struct
+    off_size = table.get(b"desc")
+    if not off_size:
+        return ""
+    off, size = off_size
+    kind = data[off:off + 4]
+    try:
+        if kind == b"desc":
+            n = struct.unpack_from(">I", data, off + 8)[0]
+            return data[off + 12:off + 12 + n].split(b"\0")[0].decode(
+                "latin-1").strip()
+        if kind == b"mluc":
+            count = struct.unpack_from(">I", data, off + 8)[0]
+            ln, at = struct.unpack_from(">II", data, off + 16 + 4)
+            if count:
+                return data[off + at:off + at + ln].decode(
+                    "utf-16-be", "replace").strip("\0 ")
+    except (struct.error, UnicodeDecodeError):
+        pass
+    return ""
+
+
+def curve_from_icc(data: bytes) -> "ToneCurve | None":
+    """The tone curve of an RGB matrix profile (``rTRC`` / ``gTRC`` /
+    ``bTRC``), or None when it has none (a LUT profile, a broken one)."""
+    from workflow.icc_convert import _tag_table
+    try:
+        if len(data) < 132 or data[16:20] != b"RGB ":
+            return None
+        table = _tag_table(data)
+        parts = [_trc(data, *table[t]) if t in table else None
+                 for t in (b"rTRC", b"gTRC", b"bTRC")]
+    except Exception:  # noqa: BLE001 - a profile we cannot read names none
+        return None
+    if any(p is None for p in parts):
+        return None
+    name = _profile_name(data, table) or "?"
+    return ToneCurve(name, tuple(p[0] for p in parts),
+                     tuple(p[1] for p in parts))
+
+
+def embedded_profile(photo) -> bytes:
+    """The colour profile embedded in a photo (TIFF, JPEG, PNG), or b""."""
+    photo = Path(photo)
+    try:
+        import tifffile
+        with tifffile.TiffFile(photo) as tf:
+            tag = tf.pages[0].tags.get(34675)
+            if tag is not None:
+                return bytes(tag.value)
+            return b""
+    except Exception:  # noqa: BLE001 - not a TIFF: ask PIL
+        pass
+    try:
+        from PIL import Image
+        with Image.open(photo) as im:
+            return bytes(im.info.get("icc_profile") or b"")
+    except Exception:  # noqa: BLE001
+        return b""
+
+
+def tone_curve_of(photo) -> ToneCurve:
+    """How to linearise a photo that is not a raw photo ChromIQ read: its
+    own profile's tone curve, else sRGB."""
+    data = embedded_profile(photo) if photo else b""
+    return (curve_from_icc(data) if data else None) or SRGB
 
 
 # ---- the smooth surface ----------------------------------------------------
@@ -224,7 +380,7 @@ def _ti3_table(ti3: Path):
 
 def write_corrected_ti3(ti3: Path,
                         gains: "Mapping[str, tuple[float, float, float]]",
-                        linear: bool) -> int:
+                        linear) -> int:
     """Multiply each patch's ``RGB_*`` by its gain, in linear light, in
     place. Every other line stays as it was, and so do the line endings; a
     changed row is written back with single spaces between its cells.
@@ -245,7 +401,8 @@ def write_corrected_ti3(ti3: Path,
         if g is None:
             continue
         for ch, i in enumerate(irgb):
-            v = from_linear(to_linear(float(cells[i]), linear) * g[ch], linear)
+            v = from_linear(to_linear(float(cells[i]), linear, ch) * g[ch],
+                            linear, ch)
             cells[i] = _fmt_like(min(v, 100.0), cells[i])
         trail = " " if lines[k].endswith(" ") else ""
         lines[k] = " ".join(cells) + trail
@@ -285,20 +442,20 @@ def _correction(surface, positions, points) -> Correction:
                       len(points), gains)
 
 
-def white_points(white_ids: Iterable[str], positions, device, linear: bool):
+def white_points(white_ids: Iterable[str], positions, device, linear):
     """``(x, y, linear rgb)`` of the white patches that were read."""
     out = []
     for sid in white_ids:
         sid = plain_id(sid)
         if sid in positions and sid in device:
             x, y = positions[sid]
-            out.append((x, y, tuple(to_linear(v, linear)
-                                    for v in device[sid][:3])))
+            out.append((x, y, tuple(to_linear(v, linear, ch)
+                                    for ch, v in enumerate(device[sid][:3]))))
     return out
 
 
 def from_frame(white_ids: Iterable[str], positions, device,
-               linear: bool) -> Correction:
+               linear) -> Correction:
     """The frame and centre cross way. *white_ids*: the page's white frame
     and cross patches; *positions*: ``{id: (x, y)}`` of every patch of the
     page; *device*: ``{id: (R, G, B)}`` 0-100, as read."""
@@ -309,7 +466,7 @@ def from_frame(white_ids: Iterable[str], positions, device,
     return _correction(surface, positions, pts)
 
 
-def estimate_from_frame(white_ids, positions, device, linear: bool
+def estimate_from_frame(white_ids, positions, device, linear
                         ) -> "float | None":
     """The corner loss in percent, or None when it cannot be told (the
     light check's hint)."""
@@ -323,7 +480,7 @@ def estimate_from_frame(white_ids, positions, device, linear: bool
 
 
 def from_sheet(sheet_values: "Mapping[str, Sequence[float]]", positions,
-               linear: bool) -> Correction:
+               linear) -> Correction:
     """The white-sheet way. *sheet_values*: ``{id: (R, G, B)}`` 0-100, the
     sheet read at this page's grid. Raises :class:`FallOffError` for a sheet
     that cannot be used."""
@@ -336,11 +493,12 @@ def from_sheet(sheet_values: "Mapping[str, Sequence[float]]", positions,
         raise FallOffError("sheet-clipped",
                            pct=round(100.0 * clipped / len(common)))
     pts = [(positions[k][0], positions[k][1],
-            tuple(to_linear(v, linear) for v in vals[k][:3])) for k in common]
+            tuple(to_linear(v, linear, ch) for ch, v in enumerate(vals[k][:3])))
+           for k in common]
     level = sum(sum(c) / 3.0 for _x, _y, c in pts) / len(pts)
     if level < SHEET_MIN_LEVEL:
         raise FallOffError("sheet-dark",
-                           level=round(from_linear(level, linear)))
+                           level=round(from_linear(level, linear, 1)))
     surface = fit_surface(pts, area_of(positions))
     rough = roughness_pct(surface, pts)
     if rough > SHEET_MAX_ROUGH_PCT:
@@ -417,7 +575,8 @@ def help_text() -> "tuple[str, str]":
            "or of another size, and says so in the log."),
         tr("The log says how much less light the corners got than the middle "
            "and how much was corrected. A photo that is not a raw photo "
-           "ChromIQ read itself is taken as gamma 2.2 encoded. Better light "
+           "ChromIQ read itself is decoded with the tone curve of its colour "
+           "profile, or as sRGB when it has none. Better light "
            "and a lens closed to about f/8 are still the best cure: the "
            "correction cannot bring back detail that was too dark or "
            "clipped."),

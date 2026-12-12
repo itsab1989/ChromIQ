@@ -4443,7 +4443,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             log.warning("fall-off correction: the read could not be "
                         "paired with its chart", exc_info=True)
             return
-        linear = self._job_is_linear(job)
+        is_raw = self._job_is_linear(job)
+        linear = self._job_curve(job)
         try:
             if mode == fall_off.FRAME:
                 whites = self._fall_off_white_ids(page)
@@ -4462,8 +4463,10 @@ class ScannerProfileDialog(_ToolDialogBase):
                 sheet = self._fall_off_sheet_tif
                 if sheet is None:
                     raise fall_off.FallOffError("sheet-unreadable")
-                if bool(self._fall_off_sheet_linear) != bool(linear):
+                if bool(self._fall_off_sheet_linear) != is_raw:
                     raise fall_off.FallOffError("sheet-not-same-read")
+                sheet_curve = (True if self._fall_off_sheet_linear else
+                               self._curve_of(self._fall_off_sheet.text()))
                 fall_off.check_sheet_matches(sheet, p.scan_tif)
                 import tempfile
 
@@ -4478,7 +4481,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                 if vals is None:
                     raise fall_off.FallOffError("sheet-unreadable")
                 corr = fall_off.from_sheet(dict(zip(vals.ids, vals.scan_rgb)),
-                                           positions, linear)
+                                           positions, sheet_curve)
                 line = self._fall_off_message(
                     "DONE_SHEET", page=page, file=sheet_name,
                     pct=round(corr.corner_loss_pct),
@@ -4502,9 +4505,14 @@ class ScannerProfileDialog(_ToolDialogBase):
                  "loss %.1f %%, largest gain %.1f %%, %d points", mode, page,
                  n, corr.corner_loss_pct, corr.largest_gain_pct, corr.points)
         self._log.appendPlainText(line)
-        if not linear and not getattr(self, "_fall_off_said_gamma", False):
+        if not is_raw and not getattr(self, "_fall_off_said_gamma", False):
             self._fall_off_said_gamma = True
-            self._log.appendPlainText(self._fall_off_message("NOT_LINEAR"))
+            curve = (tr("the sRGB curve (the photo names no colour profile)")
+                     if not linear.named else
+                     tr("the curve of its colour profile “{name}”").format(
+                         name=linear.name))
+            self._log.appendPlainText(self._fall_off_message(
+                "NOT_LINEAR", curve=curve))
         self._light_verdict_add(page, line)
 
     def _light_verdict_add(self, page: int, line: str) -> None:
@@ -7927,7 +7935,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                 return
             lines = frame_evenness_lines(got, page)
             hint = self._fall_off_hint(on_page + cross_on_page, positions,
-                                       device, self._job_is_linear(job))
+                                       device, self._job_curve(job))
             if hint:
                 lines.append(hint)
             for line in lines:
@@ -7960,6 +7968,34 @@ class ScannerProfileDialog(_ToolDialogBase):
         if pct is None or pct < fall_off.HINT_FROM_PCT:
             return ""
         return self._fall_off_message("HINT", pct=round(pct))
+
+    def _curve_of(self, photo) -> "object":
+        """The tone curve of a photo that is not a raw photo ChromIQ read:
+        its colour profile's, else sRGB (`workflow.fall_off.tone_curve_of`),
+        read once per file."""
+        from workflow import fall_off
+        cache = self.__dict__.setdefault("_tone_curves", {})
+        key = str(photo or "")
+        if key not in cache:
+            cache[key] = fall_off.tone_curve_of(photo) if key else \
+                fall_off.SRGB
+        return cache[key]
+
+    def _job_curve(self, job: dict):
+        """True for a raw photo ChromIQ read (linear), else the tone curve
+        of the photo the user picked for this read."""
+        if self._job_is_linear(job):
+            return True
+        try:
+            shots = [s for s in self._page_shots(int(job.get("page", 1)) - 1)
+                     if s.get("path")]
+            k = job.get("shot")
+            if k is not None and 0 < int(k) <= len(shots):
+                shots = [shots[int(k) - 1]]
+            src = shots[0].get("source") or shots[0].get("path")
+        except (AttributeError, TypeError, ValueError, IndexError):
+            src = None
+        return self._curve_of(src)
 
     def _job_is_linear(self, job: dict) -> bool:
         """Was this read's photo a raw photo ChromIQ read itself (linear,

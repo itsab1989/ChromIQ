@@ -302,7 +302,7 @@ def test_the_frame_way_corrects_the_read_in_the_window(
         d._correct_fall_off(job)
         text = d._log.toPlainText()
         assert "the corners of the chart got 18 % less light" in text
-        assert "gamma 2.2" in text                 # a TIFF, not a raw read
+        assert "the sRGB curve" in text      # an untagged TIFF, not a raw read
         assert fo.read_ti3_rgb(job["params"].out_ti3)["A1"][0] > 77.67
     finally:
         d.deleteLater()
@@ -569,3 +569,31 @@ def test_install_dcp_hides_itself_when_the_dcp_is_gone(qapp, tmp_path):
         assert d._install_dcp_btn.isHidden()
     finally:
         d.deleteLater()
+
+
+def test_a_reading_process_never_imports_from_its_working_folder(tmp_path):
+    """The raw reading process (and the LibRaw check) start with ``-c``, so
+    the working folder is ``sys.path[0]``. A file there named like a module
+    (a scratch ``numbers.py``, 4.4.05) was imported in its place and every
+    raw read failed with that file's own TypeError. ChromIQ's folder now
+    REPLACES that entry."""
+    import inspect
+    import subprocess
+    import sys
+
+    from workflow import libraw_capi, raw_read_job
+    prog, args = raw_read_job.command()
+    head = args[1].split("from workflow")[0]
+    assert "sys.path[0] = sys.argv[1]" in head
+    assert "sys.path[0] = sys.argv[1]" in inspect.getsource(
+        libraw_capi.check_library)
+    assert "sys.path.insert(0, sys.argv[1])" not in inspect.getsource(
+        libraw_capi.check_library)
+    (tmp_path / "numbers.py").write_text(
+        "raise SystemExit('the scratch numbers.py was imported')\n",
+        encoding="utf-8")
+    out = subprocess.run(
+        [prog, "-c", head + "import numpy, fractions; print('clean')",
+         args[-1]], cwd=tmp_path, capture_output=True, text=True, encoding="utf-8",
+        timeout=120)
+    assert out.stdout.strip() == "clean", out.stderr[-500:]

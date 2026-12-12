@@ -325,7 +325,7 @@ def check_library(path, timeout_s: float = CHECK_TIMEOUT_S, keep_going=None) -> 
         cmd = [sys.executable]
     else:
         cmd = [sys.executable, "-c",
-               "import sys; sys.path.insert(0, sys.argv[1]); "
+               "import sys; sys.path[0] = sys.argv[1]; "
                "from workflow.libraw_capi import run_check_if_asked; "
                "run_check_if_asked()", str(ROOT)]
     kw = {}
