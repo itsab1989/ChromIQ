@@ -129,7 +129,8 @@ SPACER_MIN_SHARE = 0.15
 #: apart, 12 % of a patch, about 12 px in a photo) that put 40 % of the row
 #: borders 0.06 of a patch off and every photo, a straight one included, was
 #: refused as "not one lens" (the 4.3.105 walkthrough). Below this width the
-#: two steps are one blur and the crossing is used as before.
+#: two steps are one blur and the crossing is used as before, so a photo that
+#: small (the camera chart under about 550 px across) can still be refused.
 SPACER_TWO_STEPS_PX = 3.0
 
 #: The search windows (fractions of a patch, either side of the predicted
