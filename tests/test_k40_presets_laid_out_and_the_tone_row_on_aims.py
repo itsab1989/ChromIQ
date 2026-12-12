@@ -32,9 +32,10 @@ from PyQt6.QtWidgets import QApplication                           # noqa: E402
 from workflow import measurement_report as MR                      # noqa: E402
 from workflow import preset_eligibility as PE                      # noqa: E402
 from workflow import preset_layout as PL                           # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-ARGYLL = Path(os.environ.get("CHROMIQ_ARGYLL_BIN", "/Applications/Argyll/bin"))
+ARGYLL = Path(os.environ.get("CHROMIQ_ARGYLL_BIN", str(suite_bin())))
 needs_printtarg = pytest.mark.skipif(
     not (ARGYLL / "printtarg").exists(), reason="ArgyllCMS printtarg is needed")
 FPG = ROOT / "tests" / "fixtures" / "charts" / "fpg_k31"

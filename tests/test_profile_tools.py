@@ -10,6 +10,7 @@ from PIL import Image
 
 from workflow.icc_info import IccParseError, is_v4, read_icc
 from workflow.softproof_runner import _decode_lab_tiff, lab_d50_to_srgb_array
+from tests.argyll_env import suite_bin  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -131,7 +132,7 @@ def test_resolve_custom_source_profile(tmp_path: Path):
 
     class S:
         def get(self, k, d=None):
-            return "/Applications/Argyll/bin" if k == "argyll_bin_path" else d
+            return str(suite_bin()) if k == "argyll_bin_path" else d
 
     img = tmp_path / "x.tif"
     Image.new("RGB", (4, 4), (10, 20, 30)).save(img)

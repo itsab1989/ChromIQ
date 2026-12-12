@@ -1,0 +1,144 @@
+ChromIQ test-suite patch for ArgyllCMS (headless macOS build). NOT SHIPPED.
+
+What: on macOS, numlib/ui.c supplies main() for every Argyll tool that includes
+ui.h (targen, printtarg, colprof, xicclu, profcheck, scanin, fakeread, ...). That
+main() creates an NSApplication, so each launch registers with WindowServer, and
+on macOS 27.2 WindowServer never frees the Mach port it took for the client:
++1 port per launch, the GUI session dies near ~306k (1, 5, 12 Dec 2026; Apple
+feedback filed 12 Dec 2026). With -DUI_HEADLESS this patch builds a second
+main() that does the same (mutexes, the Foundation thread hint, the 8 MB-stack
+thread running callMain()) without the three AppKit calls; anything that wants
+a window prints a refusal and exits -1 instead of waiting on an event loop that
+does not exist.
+
+Used only by ChromIQ's test suite (scripts/build_headless_argyll.sh,
+tests/argyll_env.py). ChromIQ itself always runs the user's installed Argyll.
+
+Provenance and licence: ArgyllCMS is Copyright Graeme W. Gill and licensed
+under the GNU Affero General Public License version 3 (AGPLv3). This patch is a
+modification of ArgyllCMS 3.5.0 (numlib/ui.c, numlib/Jamfile), made by the
+ChromIQ project on 2026-12-12 and distributed under the same AGPLv3 terms; the
+unmodified source is Argyll_V3.5.0_src.zip from https://www.argyllcms.com/
+(sha256 f8576ce5589fd15620abb73ff049ea31f55ddbd1bba6d1ffa87452658e7bc85f, the
+hash Homebrew's argyll-cms formula pins). The build it produces is never
+distributed; it stays on the developer's machine.
+
+Apply in the top of an extracted Argyll_V3.5.0 tree with: patch -p1 < ui_headless.patch
+
+--- a/numlib/ui.c	2026-02-09 23:25:15
++++ b/numlib/ui.c	2026-12-12 15:41:08
+@@ -115,7 +115,15 @@
+ 
+ @end
+ 
++#ifdef UI_HEADLESS
++/* Headless variant (ChromIQ test build): identical to the main() below except that it
++   never creates an NSApplication, so the process never registers with WindowServer.
++   The application main() still runs in its own 8 MB-stack thread via callMain(),
++   exactly as in the GUI variant. Anything that wants a window is refused. */
+ int main(int argc, char ** argv) {
++	int rv;
++	pthread_attr_t stackSzAtrbt;
++	pthread_t thid;
+ 
+ 	pthread_mutex_init(&ui_lock1, NULL);
+ 	pthread_mutex_init(&ui_lock2, NULL);
+@@ -124,6 +132,50 @@
+ 
+ 	ui_thid = pthread_self();
+ 
++	{
++		NSAutoreleasePool *pool = [NSAutoreleasePool new];
++		/* As in the GUI variant: tell Cocoa we are multi-threaded (Foundation only) */
++		[NSThread detachNewThreadSelector:@selector(dummyfunc:) toTarget:[MainClass class] withObject:nil];
++		(void)pool;
++	}
++
++	g_argc = argc;
++	g_argv = argv;
++
++	ui_initialized = 1;
++
++	if ((rv = pthread_attr_init(&stackSzAtrbt)) != 0
++	 || (rv = pthread_attr_setstacksize(&stackSzAtrbt, 8 * 1024 * 1024)) != 0) {
++		fprintf(stderr,"ui: thread_attr_setstacksize failed with %d\n",rv);
++		return -1;
++	}
++
++	if ((rv = pthread_create(&thid, &stackSzAtrbt, callMain, (void *)NULL)) != 0) {
++		fprintf(stderr,"ui: pthread_create failed with %d\n",rv);
++		return -1;
++	}
++
++	/* callMain() calls exit() when the application main() returns */
++	pthread_join(thid, NULL);
++	return 0;
++}
++
++static void ui_headless_refuse(void) {
++	fprintf(stderr,"ui: this ArgyllCMS build is headless (no WindowServer); "
++	               "plots and windows are not available\n");
++	exit(-1);
++}
++
++#else /* !UI_HEADLESS */
++int main(int argc, char ** argv) {
++
++	pthread_mutex_init(&ui_lock1, NULL);
++	pthread_mutex_init(&ui_lock2, NULL);
++	pthread_cond_init(&ui_cond1, NULL);
++	pthread_cond_init(&ui_cond2, NULL);
++
++	ui_thid = pthread_self();
++
+ 	/* Create an NSApp */
+ 	static NSAutoreleasePool *pool = nil;
+ 
+@@ -207,11 +259,16 @@
+ //	[NSApp terminate: nil];
+ }
+ 
++#endif /* !UI_HEADLESS */
++
+ /* Call this if we decide we are actually going to display something in the GUI. */
+ /* We switch to "interact with the Dock" mode. */
+ void ui_UsingGUI() {
+ 	static int attached = 0;
+ 	ProcessSerialNumber psn = { 0, 0 };
++#ifdef UI_HEADLESS
++	ui_headless_refuse();
++#endif
+ 
+ 	if (!attached) {
+ #if MAC_OS_X_VERSION_MIN_REQUIRED >= 1060
+@@ -249,6 +306,9 @@
+ /* Run a function in the main thread and return when it is complete. */
+ /* (It's up to the function to record it's result status in its context) */
+ void ui_runInMainThreadAndWait(void *cntx, void (*function)(void *cntx)) {
++#ifdef UI_HEADLESS
++	ui_headless_refuse();
++#endif
+ 
+ 	NSEvent *event;
+ 	NSPoint point = { 0.0, 0.0 };
+@@ -290,6 +350,9 @@
+ /* Wait until we are sure our UI change is complete, */
+ /* because our event has trickled through. */
+ void ui_waitForEvents() {
++#ifdef UI_HEADLESS
++	ui_headless_refuse();
++#endif
+ 	NSEvent *event;
+ 	NSPoint point = { 0.0, 0.0 };
+ 	int rv;
+--- a/numlib/Jamfile	2026-02-09 23:25:14
++++ b/numlib/Jamfile	2026-12-12 15:41:08
+@@ -30,7 +30,7 @@
+ 
+ # Compile .c as .m
+ if $(OS) = MACOSX {
+-	ObjectCcFlags ui : -ObjC ;
++	ObjectCcFlags ui : -ObjC -DUI_HEADLESS ;
+ }
+ 
+ # UI setup library

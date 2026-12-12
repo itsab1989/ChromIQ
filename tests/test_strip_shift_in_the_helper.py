@@ -35,8 +35,9 @@ sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import HELPER, ReplaySession, parse_ti2_rows  # noqa: E402
 
 from workflow import slipped_strip as SS  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 PAPER_READ = (88.6, 91.8, 76.0)       # a paper as an instrument reads it
 
 

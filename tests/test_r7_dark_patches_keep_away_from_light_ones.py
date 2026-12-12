@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 
 from workflow.layout_engine import neighbour_order as N
+from tests.argyll_env import suite_bin  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -353,7 +354,7 @@ def test_targen_charts_lose_their_start_pair_and_log_no_false_left(tmp_path):
     spacers: the start pair is cleared and LEFT appears only when true."""
     import shutil
     import subprocess
-    targen = shutil.which("targen") or "/Applications/Argyll/bin/targen"
+    targen = shutil.which("targen") or str(suite_bin() / "targen")
     if not Path(targen).exists():
         pytest.skip("ArgyllCMS targen not available")
     from workflow.layout_engine.chart import build_chart

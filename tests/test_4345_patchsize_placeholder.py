@@ -36,6 +36,7 @@ from workflow.layout_engine import chart, raster
 from workflow.layout_engine.chart import (patch_size_text,
                                           text_placeholder_context)
 from workflow.layout_engine.presets import LayoutRecipe
+from tests.argyll_env import suite_bin  # noqa: E402
 
 TI1 = Path(__file__).parent / "data" / "targen350_rgb.ti1"
 
@@ -404,7 +405,7 @@ def test_printtargs_own_cht_against_its_printed_page(tmp_path, args,
     """Measured on the page printtarg prints (without -s): the patch is
     the .cht's box, the first strip of a -s page aside."""
     from core.resource_path import argyll_binary
-    pt = Path("/Applications/Argyll/bin") / argyll_binary("printtarg")
+    pt = suite_bin() / argyll_binary("printtarg")
     if not pt.exists():
         pytest.skip("ArgyllCMS printtarg not installed")
     for sub, extra in (("s", ["-s", "-t72"]), ("n", ["-T200"])):

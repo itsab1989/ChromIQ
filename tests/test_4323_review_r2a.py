@@ -27,6 +27,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests.test_4323_review_r1 import _ti3
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 EM_DASH = "—"
@@ -293,7 +294,7 @@ def test_s_a3_without_a_yes_nothing_is_merged(tmp_path):
     assert not out.exists()
 
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 needs_argyll = pytest.mark.skipif(not (ARGYLL / "average").exists(),
                                   reason="ArgyllCMS average not installed")
 

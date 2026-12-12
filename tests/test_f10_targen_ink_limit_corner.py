@@ -23,8 +23,9 @@ from workflow.chart_creator import ChartCreator, ChartParams
 from workflow.targen_ink_limit import (
     corner_limit, corner_safe_argv, restore_recorded_ink_limit,
 )
+from tests.argyll_env import suite_bin  # noqa: E402
 
-TARGEN = Path("/Applications/Argyll/bin/targen")
+TARGEN = (suite_bin() / "targen")
 
 # Every combination reproduced as failing with the stock targen 3.5.0.
 REPRODUCED = [

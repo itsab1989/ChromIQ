@@ -115,6 +115,8 @@ How these fit together: [`docs/adding_an_instrument.md`](adding_an_instrument.md
 | `scripts/make_demo_projects.py` | demo projects for tests (the suite caches them) | read its docstring |
 | `scripts/check_bundle_load_paths.py`, `scripts/check_bundle_min_macos.py` | checks of a built `ChromIQ.app` | read their docstrings |
 | `scripts/vendor_instlib.py` | vendors ArgyllCMS's instrument library into `native/instlib` | read its docstring |
+| `scripts/build_headless_argyll.sh` | builds the HEADLESS ArgyllCMS the test suite runs on macOS (no WindowServer connection, so no leaked Mach port per launch) from an official source zip, installs it into `~/Library/Application Support/ChromIQ-dev/argyll-headless/<version>`, checks it and writes `stamp.json`; rebuild after every Argyll update | `scripts/build_headless_argyll.sh Argyll_V3.5.0_src.zip` |
+| `scripts/check_headless_argyll.py` | proves a headless build answers like the installed official one (41 invocations, every file and log compared, only time stamps masked) and leaks no WindowServer port | `python3 -I scripts/check_headless_argyll.py --headless BIN` |
 
 The gate commands themselves are in [`CLAUDE.md`](../CLAUDE.md) ("Test"): read pytest's own exit
 code, never through a pipe, and never edit a file while any tier runs.
@@ -145,7 +147,7 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (574 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (576 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
 ### Driven instruments and recordings (16)
 
@@ -168,16 +170,18 @@ Every file in `scripts/` (574 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/recordings/plugins/i1io2_table.py` | example | Plug-in for the X-Rite i1iO 2 table (USB 0971:2004) with an i1Pro 2 (0971:2000) in its arm. | - |
 | `scripts/recordings/synthetic.py` | TOOL | Make a small INVENTED recording of an i1iO 2 table session, to try the recording tools on. | - |
 
-### Release, gates and packaging (20)
+### Release, gates and packaging (22)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
 | `scripts/adv17c_the_route_gate_one_names.py` | example | Adversary 17c: the OTHER sentence in the same message, which nothing asks the sheet about. | display, settings sandbox |
 | `scripts/adv17d_the_gates_assume_monotonicity.py` | example | Adversary 17d, probe 2: both new gates assume "B at the bottom of its range is the best B", and the code's own docstring says it is not. | display, settings sandbox |
 | `scripts/adv17e_the_gates_the_ceiling_and_the_markers.py` | example | Adversary 17e / P4-P6, driven in a real window. | display, settings sandbox |
+| `scripts/build_headless_argyll.sh` | TOOL | Build the HEADLESS ArgyllCMS that ChromIQ's TEST SUITE uses on macOS (never shipped). | ArgyllCMS |
 | `scripts/build_icons.py` | example | Generate platform icons from assets/app_icon.png. | - |
 | `scripts/check_bundle_load_paths.py` | TOOL | Fail when a binary in ChromIQ.app loads a library that is not in the app. | - |
 | `scripts/check_bundle_min_macos.py` | TOOL | Fail when any binary in ChromIQ.app needs a newer macOS than the app says. | - |
+| `scripts/check_headless_argyll.py` | TOOL | Prove that a headless ArgyllCMS build (scripts/build_headless_argyll.sh) answers exactly like the installed official one, and that it does not leak WindowServer Mach ports. Test tooling only; ChromIQ never runs this ... | ArgyllCMS |
 | `scripts/check_pdf_export_windows.py` | example | On-screen smoke check for the measurement-report PDF export. | - |
 | `scripts/compare_with_release.py` | TOOL | Does this tree still build the charts a release built? Byte for byte. | settings sandbox, ArgyllCMS |
 | `scripts/drive_182_combined_round2_two_windows.py` | example | Combined round 2: can the dated-verification protection be walked around? | display, settings sandbox |

@@ -39,6 +39,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication, QMessageBox, QPushButton  # noqa: E402
 from PyQt6.QtCore import QPoint                                     # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 
 #: The body Knut's box carried, in shape: printtarg's banner, its one useful
@@ -196,7 +197,7 @@ class _Settings(dict):
 def _editor(_app, tmp_path):
     from ui.dialogs.ti2_relayout_dialog import Ti2RelayoutDialog
     dlg = Ti2RelayoutDialog(object(), _Settings({
-        "argyll_bin_path": "/Applications/Argyll/bin",
+        "argyll_bin_path": str(suite_bin()),
         "custom_output_path": str(tmp_path),
     }))
     yield dlg

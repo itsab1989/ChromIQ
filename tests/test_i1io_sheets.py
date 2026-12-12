@@ -22,6 +22,7 @@ import tifffile
 from core import file_manager as FM
 from workflow.i1io import pieces as P
 from workflow.i1io import sheets as S
+from tests.argyll_env import suite_bin  # noqa: E402
 
 A3 = "v1;sheet=297x420;piece=210x297;turn=1;at=0,0/0,210;cut_x=;cut_y=210"
 INKS = {"RGB": ["RGB_R", "RGB_G", "RGB_B"], "CMY": ["CMY_C", "CMY_M", "CMY_Y"],
@@ -454,7 +455,7 @@ def test_the_print_files_have_the_sheets_size(tmp_path, rep):
 def test_a_verification_sheet_is_converted_like_a_page(tmp_path):
     """cctiff reads the sheet and gives it back at its own size."""
     from workflow import verification_print as V
-    bin_dir = "/Applications/Argyll/bin"
+    bin_dir = str(suite_bin())
     if not (Path(bin_dir) / "cctiff").exists():
         pytest.skip("no ArgyllCMS")
     src = V.source_profile_path(bin_dir)

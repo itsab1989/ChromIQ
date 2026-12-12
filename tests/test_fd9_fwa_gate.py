@@ -24,12 +24,13 @@ from PyQt6.QtWidgets import QApplication
 
 from core.argyll_runner import ArgyllRunner
 from core.settings import AppSettings
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 #: A real 616-patch spectral measurement (36 bands, 380-730 nm) in the repo.
 BASE = (ROOT / "tests/data/g_basti_et8550_run1_verify/"
         "ET8550_EpsPremSG_AdobeRGB_CM_Okt26-verify.ti3")
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 FD9_NAMES = ("Konica Minolta FD-9", "FD-9")
 #: Measurements ArgyllCMS applies -f to (`workflow.fwa_gate`): unchanged.

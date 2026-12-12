@@ -2288,6 +2288,12 @@ def pytest_configure(config):
     # nothing, because `AppSettings` still calls the sandboxed name. Never at
     # import (`tests/test_no_test_file_sets_the_settings_file_at_import.py`).
     _set("CHROMIQ_SETTINGS_FILE", str(sandbox / "child-settings.ini"))
+    # THE HEADLESS ARGYLL (macOS only): every stock Argyll launch leaks a
+    # WindowServer port for good; the suite runs the proven headless build of
+    # the same version when one is installed, else says why not in the header.
+    # All of it lives in tests/argyll_env.py.
+    from tests.argyll_env import configure_suite_argyll
+    configure_suite_argyll(_cs, str(ini), str(sandbox / "child-settings.ini"))
     # One thing it DOES change here: `AppSettings()` now logs its "Settings
     # SANDBOXED" line at WARNING, and tests that assert "no warning was
     # logged" (test_b17_cr30_device_info_and_connection.py) then fail on it.
@@ -2539,6 +2545,9 @@ def pytest_report_header(config):
                    "(tests/_engine_tier.py); `python scripts/gate_tier.py` "
                    "says whether this change needs --runengine")
     out.append(f"  output root: {os.environ.get('CHROMIQ_OUTPUT_ROOT', 'NOT SANDBOXED - the real ~/ChromIQ')}")
+    from tests.argyll_env import header_line as _argyll_line
+    if _argyll_line():
+        out.append(_argyll_line())
     out.append("  a census of every skip this run took, grouped by reason, "
                "is printed at the end.")
     return out

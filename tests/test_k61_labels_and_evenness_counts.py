@@ -39,10 +39,11 @@ from core import i18n                                          # noqa: E402
 from workflow import compliance_sets as CS                     # noqa: E402
 from workflow import measurement_report as MR                  # noqa: E402
 from workflow import preset_eligibility as PE                  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DE = json.loads((ROOT / "data" / "i18n" / "de.json").read_text("utf-8"))
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 #: a quoted stretch of text, in the report's quotation marks (English “…”,
 #: German „…“) or in plain ones

@@ -378,6 +378,7 @@ def test_the_window_says_what_i_read_strip_b_does():
 
 sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import HELPER, ReplaySession, write_replay_script  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 
 @pytest.mark.slow
@@ -391,7 +392,7 @@ def test_the_engine_files_the_reading_as_b_and_saves_it_there(tmp_path):
     nothing under C."""
     from workflow.measure_manager import MeasureManager
     from workflow.ti3_analysis import parse_ti3
-    targen = shutil.which("targen") or "/Applications/Argyll/bin/targen"
+    targen = shutil.which("targen") or str(suite_bin() / "targen")
     if not Path(targen).exists():
         pytest.skip("Argyll targen not available")
     base = tmp_path / "chart"
@@ -542,7 +543,7 @@ def test_the_engine_files_it_after_a_misread_of_the_next_strip(tmp_path):
     the misread's retry brings, and the engine moves the reading to B."""
     from workflow.measure_manager import MeasureManager
     from workflow.ti3_analysis import parse_ti3
-    targen = shutil.which("targen") or "/Applications/Argyll/bin/targen"
+    targen = shutil.which("targen") or str(suite_bin() / "targen")
     if not Path(targen).exists():
         pytest.skip("Argyll targen not available")
     base = tmp_path / "chart"
@@ -664,7 +665,7 @@ def test_a_backward_swipe_of_b_lands_on_b_the_right_way_round(tmp_path,
                                                               backwards):
     from workflow.layout_engine.chart import build_chart
     from workflow.ti3_analysis import parse_ti3
-    targen = shutil.which("targen") or "/Applications/Argyll/bin/targen"
+    targen = shutil.which("targen") or str(suite_bin() / "targen")
     if not Path(targen).exists():
         pytest.skip("Argyll targen not available")
     base = tmp_path / "chart"

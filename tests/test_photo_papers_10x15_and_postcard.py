@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 import data.patch_db as DB
+from tests.argyll_env import suite_bin  # noqa: E402
 
 NEW = ("10x15cm", "postcard")
 TABLES = [n for n in dir(DB) if n.startswith("_PER_SHEET_CAPACITY")
@@ -108,7 +109,7 @@ def test_the_dropdown_row_is_translated():
     assert DB.paper_display_label("10x15cm") == "10 × 15 cm (100 × 150 mm) Portrait"
 
 
-_ARGYLL = Path(os.environ.get("ARGYLL_BIN", "/Applications/Argyll/bin"))
+_ARGYLL = Path(os.environ.get("ARGYLL_BIN", str(suite_bin())))
 
 
 @pytest.mark.skipif(not (_ARGYLL / "printtarg").exists(), reason="no ArgyllCMS")

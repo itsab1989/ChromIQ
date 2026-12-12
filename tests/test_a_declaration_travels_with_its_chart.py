@@ -61,8 +61,9 @@ from core.settings import AppSettings                     # noqa: E402
 from ui.measurement_target_bar import MeasurementTargetController  # noqa: E402
 from workflow import control_strip as cs                  # noqa: E402
 from workflow import measurement_report as mr             # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 #: Big enough to fill the ladder well past ``CONTROL_STRIP_MIN`` — the point
 #: here is the file's journey, not the ladder, which

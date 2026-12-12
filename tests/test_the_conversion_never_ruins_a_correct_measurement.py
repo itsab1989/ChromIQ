@@ -50,8 +50,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from workflow.reference_convert import (                           # noqa: E402
     _table, _xyz_scale_verdict, cie_columns_are_unscaled,
     finalize_converted_ti3, repair_converted_cie)
+from tests.argyll_env import suite_bin  # noqa: E402
 
-_ARGYLL = Path("/Applications/Argyll/bin")
+_ARGYLL = suite_bin()
 _needs_argyll = pytest.mark.skipif(
     not (_ARGYLL / "txt2ti3").is_file(),
     reason="ArgyllCMS is not installed here")

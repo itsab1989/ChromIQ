@@ -20,8 +20,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import (  # noqa: E402
     HELPER, ReplaySession, parse_ti2_rows, write_replay_script)
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 pytestmark = pytest.mark.skipif(
     not HELPER.exists(), reason="chromiq-chartread helper not built")

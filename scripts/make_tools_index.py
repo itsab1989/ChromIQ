@@ -47,6 +47,7 @@ TOOLS = {
     "scripts/vendor_instlib.py", "scripts/decode_i1profiler_probe.py",
     "scripts/check_bundle_load_paths.py", "scripts/ptyrun.py", "scripts/run_release_gates.sh",
     "scripts/check_bundle_min_macos.py", "scripts/make_release_demo_package.py",
+    "scripts/build_headless_argyll.sh", "scripts/check_headless_argyll.py",
 }
 
 #: (topic, regular expression on the file's path); the first that matches wins.
@@ -54,7 +55,7 @@ TOPICS = (
     ("Driven instruments and recordings", r"recording|driven_instrument|planted|i1profiler_probe|"
                                           r"i1io|isis|fd9|tablescan|table_"),
     ("Release, gates and packaging", r"gate|release|bundle|homebrew|vendor|build_icons|"
-                                     r"run_tests|tools_index|windows|win_"),
+                                     r"run_tests|tools_index|windows|win_|headless_argyll"),
     ("Disk hygiene", r"disk|cleanup|session_clean"),
     ("Languages and texts", r"i18n|em_dash|german|translat|_de_|_de\.|lang|txt_round|tone|"
                             r"wording|words|text"),

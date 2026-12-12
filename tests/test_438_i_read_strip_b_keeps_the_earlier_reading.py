@@ -34,10 +34,11 @@ import pytest  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import HELPER, ReplaySession, write_replay_script  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 
 def _targen():
-    t = shutil.which("targen") or "/Applications/Argyll/bin/targen"
+    t = shutil.which("targen") or str(suite_bin() / "targen")
     if not Path(t).exists():
         pytest.skip("Argyll targen not available")
     return t

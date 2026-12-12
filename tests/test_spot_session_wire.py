@@ -36,12 +36,13 @@ import time
 from pathlib import Path
 
 import pytest
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 HELPER_SRC = ROOT / "native" / "chartread_helper"
 SHAPE = json.loads((ROOT / "tests" / "data" / "i1pro2_dual_wire_shape.json")
                    .read_text(encoding="utf-8"))
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 DUAL = ["--dual-scale", "1.1560", "--dual-scale-source", "standard",
         "--dual-white", "instrument", "--dual-chosen", "M1"]
 

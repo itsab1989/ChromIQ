@@ -19,8 +19,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from core.measurement_target import (RUN_TYPE_CALIBRATION,  # noqa: E402
                                      RUN_TYPE_VERIFICATION)
+from tests.argyll_env import suite_bin  # noqa: E402
 
-_TARGEN = Path("/Applications/Argyll/bin/targen")
+_TARGEN = (suite_bin() / "targen")
 requires_argyll = pytest.mark.skipif(
     not _TARGEN.exists() and shutil.which("targen") is None,
     reason="ArgyllCMS targen is not installed here")

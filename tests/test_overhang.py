@@ -8,6 +8,7 @@ import pytest
 from PIL import Image
 
 from workflow import overhang as O
+from tests.argyll_env import suite_bin  # noqa: E402
 
 FOUR_BY_SIX = (101.6, 152.4)
 POSTCARD = (100.0, 148.0)
@@ -409,7 +410,7 @@ def test_the_dtp51_has_no_caption(tmp_path):
     assert O.caption_box(p) is None
 
 
-_ARGYLL = __import__("pathlib").Path("/Applications/Argyll/bin")
+_ARGYLL = suite_bin()
 
 
 @pytest.mark.skipif(not (_ARGYLL / "printtarg").exists(), reason="no ArgyllCMS")

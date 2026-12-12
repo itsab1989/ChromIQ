@@ -58,3 +58,248 @@ def argyll_ref_dir() -> Path | None:
         return d.parent / "ref"
     mac = Path("/Applications/Argyll/ref")
     return mac if mac.is_dir() else None
+
+
+# ---------------------------------------------------------------------------
+# THE HEADLESS ARGYLL FOR THE SUITE (macOS, 2026-12-12)
+# ---------------------------------------------------------------------------
+# Every launch of a stock macOS Argyll tool that includes ui.h (targen,
+# printtarg, colprof, xicclu, profcheck, scanin, ...) creates an NSApplication,
+# and WindowServer keeps one Mach port per launch for ever. A gate launches
+# Argyll tens of thousands of times; near ~306k ports macOS kills WindowServer
+# and the whole GUI session ends (1, 5 and 12 Dec 2026). The suite therefore
+# runs a headless build of the SAME Argyll version
+# (scripts/build_headless_argyll.sh, native/argyll_headless/ui_headless.patch),
+# proven byte-identical apart from time stamps (scripts/check_headless_argyll.py)
+# and re-proven on every run by tests/test_headless_argyll_matches_official.py.
+#
+# Used only when ALL hold: macOS; the build's stamp exists, says every check
+# passed and names the installed Argyll's version; nobody pinned the suite to
+# another Argyll (CHROMIQ_ARGYLL_BIN set by the caller, or
+# CHROMIQ_REAL_ARGYLL=1). Otherwise the installed Argyll, and the run header
+# says why. Linux, Windows and CI are untouched. The app never sees any of it.
+import json as _json
+import re as _re
+import subprocess as _subprocess
+import sys as _sys
+
+_MAC_DEFAULT = "/Applications/Argyll/bin"
+HEADLESS_ROOT = Path(os.environ.get(
+    "CHROMIQ_HEADLESS_ARGYLL_ROOT",
+    Path.home() / "Library" / "Application Support" / "ChromIQ-dev"
+    / "argyll-headless"))
+
+#: Tools that open windows or talk to real instruments: they stay on the
+#: official build (the headless build installs them as links to it).
+OFFICIAL_ONLY = frozenset({
+    "dispcal", "dispread", "dispwin", "specplot", "spotread", "chartread",
+    "ccxxmake", "illumread", "oeminst"})
+
+#: The decision, made once per run by the controller and inherited by every
+#: worker and child through the environment (so the official version is asked
+#: once, not once per worker): "headless" or "official".
+_DECISION_ENV = "CHROMIQ_SUITE_ARGYLL"
+_REASON_ENV = "CHROMIQ_SUITE_ARGYLL_WHY"
+_OFFICIAL_ENV = "CHROMIQ_OFFICIAL_ARGYLL_BIN"
+_HEADLESS_ENV = "CHROMIQ_HEADLESS_ARGYLL_BIN"
+
+_header_line: str | None = None
+
+
+def suite_bin() -> Path:
+    """The Argyll bin folder this test run launches tools from: the headless
+    build when the run uses it, otherwise ``/Applications/Argyll/bin`` exactly
+    as the tests always hard-coded (so nothing changes off macOS). Use this,
+    never the literal (tests/test_no_hardcoded_argyll_bin_in_tests.py)."""
+    if os.environ.get(_DECISION_ENV) == "headless":
+        return Path(os.environ[_HEADLESS_ENV])
+    return Path(_MAC_DEFAULT)
+
+
+def official_bin() -> Path:
+    """The installed, official Argyll bin folder, whatever the run uses."""
+    return Path(os.environ.get(_OFFICIAL_ENV) or _MAC_DEFAULT)
+
+
+def argyll_version(bin_dir: Path) -> str | None:
+    """``X.Y.Z`` from ``targen``'s usage line (one launch), or None."""
+    try:
+        out = _subprocess.run([str(bin_dir / argyll_binary("targen"))],
+                              capture_output=True, text=True, timeout=60,
+                              stdin=_subprocess.DEVNULL)
+    except (OSError, _subprocess.SubprocessError):
+        return None
+    m = _re.search(r"Version (\d+\.\d+\.\d+)", out.stdout + out.stderr)
+    return m.group(1) if m else None
+
+
+def _decide() -> tuple[str, str, Path | None, Path | None]:
+    """(decision, reason, headless bin, official bin)."""
+    if os.environ.get("CHROMIQ_REAL_ARGYLL") == "1":
+        return "official", "CHROMIQ_REAL_ARGYLL=1 asked for it", None, None
+    if os.environ.get("CHROMIQ_ARGYLL_BIN"):
+        return ("official", "CHROMIQ_ARGYLL_BIN is set by the caller "
+                f"({os.environ['CHROMIQ_ARGYLL_BIN']})", None, None)
+    official = Path(_MAC_DEFAULT)
+    if not (official / "targen").exists():
+        return "official", f"no Argyll at {official}", None, None
+    version = argyll_version(official)
+    if not version:
+        return "official", f"could not read the version of {official}", None, official
+    home = HEADLESS_ROOT / version
+    stamp = home / "stamp.json"
+    if not stamp.is_file():
+        return ("official", f"no headless build for {version} (build it: "
+                "scripts/build_headless_argyll.sh <Argyll source zip>)", None, official)
+    try:
+        s = _json.loads(stamp.read_text())
+    except (OSError, ValueError) as exc:
+        return "official", f"unreadable stamp {stamp}: {exc}", None, official
+    if s.get("version") != version:
+        return ("official", f"the headless build is {s.get('version')}, the "
+                f"installed Argyll is {version}", None, official)
+    if not s.get("checks_passed"):
+        return ("official", f"the headless {version} build failed its checks "
+                f"({stamp})", None, official)
+    if not (home / "bin" / "targen").exists():
+        return "official", f"{home / 'bin'} has no targen", None, official
+    return "headless", f"same version {version} as {official}", home / "bin", official
+
+
+def configure_suite_argyll(cs, ini: str, child_ini: str) -> None:
+    """Called from tests/conftest.py::pytest_configure in every process.
+
+    *cs* is ``core.settings`` (DEFAULTS is moved), *ini* the sandboxed store
+    and *child_ini* the one child processes get (both seeded)."""
+    global _header_line
+    if _sys.platform != "darwin":
+        return
+    if _DECISION_ENV in os.environ:        # a worker or child: inherit
+        decision = os.environ[_DECISION_ENV]
+        why = os.environ.get(_REASON_ENV, "")
+        headless = (Path(os.environ[_HEADLESS_ENV])
+                    if decision == "headless" else None)
+        official = Path(os.environ.get(_OFFICIAL_ENV) or _MAC_DEFAULT)
+    else:
+        decision, why, headless, official = _decide()
+        os.environ[_DECISION_ENV] = decision
+        os.environ[_REASON_ENV] = why
+        if official is not None:
+            os.environ[_OFFICIAL_ENV] = str(official)
+    if decision != "headless" or headless is None:
+        _header_line = ("  ArgyllCMS: the INSTALLED build, NOT the headless test "
+                        f"build: {why}. Every Argyll launch adds a WindowServer "
+                        "port for good (CLAUDE.md, headless Argyll).")
+        return
+    _header_line = f"  ArgyllCMS: headless test build {headless} ({why})"
+    os.environ[_HEADLESS_ENV] = str(headless)
+    os.environ["CHROMIQ_ARGYLL_BIN"] = str(headless)
+    # PATH too: shutil.which("targen") and a child's PATH discovery find it first
+    path = os.environ.get("PATH", "")
+    if path.split(os.pathsep)[0] != str(headless):
+        os.environ["PATH"] = str(headless) + os.pathsep + path
+    cs.DEFAULTS["argyll_bin_path"] = str(headless)
+    from PyQt6.QtCore import QSettings
+    for f in (ini, child_ini):
+        QSettings(str(f), QSettings.Format.IniFormat).setValue(
+            "argyll_bin_path", str(headless))
+    _install_launch_redirect(headless, official or Path(_MAC_DEFAULT))
+
+
+def header_line() -> str | None:
+    return _header_line
+
+
+# --- the safety net: a launch of the official build goes to the headless one
+_redirect: dict = {}
+_official_depth = 0
+
+
+class official_calls:
+    """``with official_calls(): ...`` lets launches inside reach the official
+    build untouched (the tests that compare the two builds)."""
+
+    def __enter__(self):
+        global _official_depth
+        _official_depth += 1
+        return self
+
+    def __exit__(self, *exc):
+        global _official_depth
+        _official_depth -= 1
+        return False
+
+
+def _mapped(prog):
+    """The headless twin of an official Argyll tool path, else *prog*."""
+    if not _redirect or _official_depth:
+        return prog
+    s = os.fspath(prog) if isinstance(prog, os.PathLike) else prog
+    if not isinstance(s, str) or not os.path.isabs(s):
+        return prog
+    hit = _redirect["cache"].get(s)
+    if hit is None:
+        hit = s
+        name = os.path.basename(s)
+        if name not in OFFICIAL_ONLY and name in _redirect["tools"]:
+            try:
+                if os.path.dirname(os.path.realpath(s)) == _redirect["official"]:
+                    hit = os.path.join(_redirect["headless"], name)
+            except OSError:
+                pass
+        _redirect["cache"][s] = hit
+    if hit == s:
+        return prog
+    if _redirect["log"]:
+        with open(_redirect["log"], "a") as f:
+            f.write(f"{os.getpid()} redirected {s}\n")
+    return hit
+
+
+def _install_launch_redirect(headless: Path, official: Path) -> None:
+    """Route every launch of an official Argyll tool (whatever path names it:
+    /Applications/Argyll/bin, /opt/homebrew/bin, the keg) through
+    ``subprocess.Popen`` or ``QProcess`` to the headless build. The settings
+    and the swept tests already ask for the headless build; this catches a
+    hand-written settings double or a new test that names the official one."""
+    if _redirect:
+        return
+    _redirect.update(
+        official=os.path.realpath(official), headless=str(headless),
+        tools={p.name for p in headless.iterdir()}, cache={},
+        log=os.environ.get("CHROMIQ_ARGYLL_LAUNCH_LOG", ""))
+
+    orig_init = _subprocess.Popen.__init__
+
+    def popen_init(self, args, *a, **kw):
+        if isinstance(args, (list, tuple)) and args:
+            m = _mapped(args[0])
+            if m is not args[0]:
+                args = [m, *args[1:]]
+        elif not kw.get("shell"):
+            args = _mapped(args)
+        return orig_init(self, args, *a, **kw)
+
+    _subprocess.Popen.__init__ = popen_init
+
+    from PyQt6.QtCore import QProcess
+    orig_start, orig_set = QProcess.start, QProcess.setProgram
+
+    def start(self, *a, **kw):
+        if a and isinstance(a[0], (str, os.PathLike)):
+            a = (_mapped(a[0]), *a[1:])
+        else:
+            prog = self.program()
+            m = _mapped(prog)
+            if m is not prog:
+                orig_set(self, m)
+        return orig_start(self, *a, **kw)
+
+    def set_program(self, program):
+        return orig_set(self, _mapped(program))
+
+    try:
+        QProcess.start = start
+        QProcess.setProgram = set_program
+    except (AttributeError, TypeError):    # a sip type that refuses: the
+        pass                               # settings still point headless

@@ -29,8 +29,9 @@ import make_report_limit_demos as LIMITS                          # noqa: E402
 import make_verification_preset_demos as PRESETS                  # noqa: E402
 
 from core import printtarg_env as PE                              # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path(os.environ.get("CHROMIQ_ARGYLL_BIN", "/Applications/Argyll/bin"))
+ARGYLL = Path(os.environ.get("CHROMIQ_ARGYLL_BIN", str(suite_bin())))
 
 
 def test_macos_gets_the_fresh_large_block_setting():

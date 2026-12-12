@@ -30,6 +30,7 @@ from workflow.reference_convert import (                               # noqa: E
     XYZ_METHOD_KEYWORD, ReferenceConvertError, condition_from_label,
     cxf_measurement_to_ti3)
 from workflow.ti3_merge import settle_combined_xyz_method              # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -302,7 +303,7 @@ def test_settling_the_condition_settles_the_method_too(tmp_path, two_imports):
 
 
 def _average() -> "str | None":
-    p = Path("/Applications/Argyll/bin/average")
+    p = (suite_bin() / "average")
     return str(p) if p.exists() else shutil.which("average")
 
 

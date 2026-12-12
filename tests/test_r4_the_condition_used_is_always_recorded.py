@@ -35,6 +35,7 @@ from replay_tools import HELPER, ReplaySession, helper_env  # noqa: E402
 from workflow.measurement_condition import (  # noqa: E402
     condition_fits_normal_mode, default_condition, read_condition,
     record_condition)
+from tests.argyll_env import suite_bin  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -214,8 +215,8 @@ def test_the_apps_readers_read_the_same_data(measured):
 
 def _argyll(tool):
     return shutil.which(tool) or (
-        str(Path("/Applications/Argyll/bin") / tool)
-        if (Path("/Applications/Argyll/bin") / tool).exists() else None)
+        str(suite_bin() / tool)
+        if (suite_bin() / tool).exists() else None)
 
 
 @pytest.mark.skipif(not _argyll("colprof"), reason="ArgyllCMS not installed")

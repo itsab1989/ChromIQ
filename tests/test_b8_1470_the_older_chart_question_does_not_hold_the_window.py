@@ -29,8 +29,9 @@ from core.file_manager import FileManager  # noqa: E402
 from core.settings import AppSettings  # noqa: E402
 from ui.tabs import tab_chart as TC  # noqa: E402
 from ui.tabs.tab_chart import TabChart  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-TARGEN = Path("/Applications/Argyll/bin/targen")
+TARGEN = (suite_bin() / "targen")
 needs_targen = pytest.mark.skipif(not TARGEN.is_file(),
                                   reason="ArgyllCMS targen is not installed")
 

@@ -25,6 +25,7 @@ from workflow.profile_engine.ti3_data import xyz_to_lab              # noqa: E40
 from workflow.reference_convert import (                             # noqa: E402
     XYZ_METHOD_KEYWORD, cxf_measurement_to_ti3)
 from workflow.ti3_analysis import parse_ti3                          # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 _LAM10 = np.arange(380, 731, 10.0)
 _X = np.arange(36)
@@ -93,7 +94,7 @@ def test_uneven_wavelengths_are_refused():
 # ---- against ArgyllCMS itself ------------------------------------------------
 
 def _spec2cie() -> "str | None":
-    p = Path("/Applications/Argyll/bin/spec2cie")
+    p = (suite_bin() / "spec2cie")
     return str(p) if p.exists() else shutil.which("spec2cie")
 
 

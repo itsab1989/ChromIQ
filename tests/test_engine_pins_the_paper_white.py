@@ -29,9 +29,10 @@ import pytest
 from benchmarks.iccread import IccProfile
 from tests.test_profile_engine import write_synth_ti3
 from workflow.profile_engine import BuildSettings, build_profile
+from tests.argyll_env import suite_bin  # noqa: E402
 
 _TS = datetime(2026, 9, 4, tzinfo=timezone.utc)
-_XICCLU = Path("/Applications/Argyll/bin/xicclu")
+_XICCLU = (suite_bin() / "xicclu")
 
 _CASES = [
     ("iRGB", ["RGB_R", "RGB_G", "RGB_B"], True),

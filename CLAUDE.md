@@ -443,6 +443,37 @@ projects get built twice per run. Tests copy what they use, because
 suite has alive — two tests that took 0.2 s alone cost 29 s inside a full run.
 Style the widget under test instead; it measures the same thing.
 
+**ON macOS THE SUITE RUNS A HEADLESS ARGYLL (2026-12-12).** Every launch of a
+stock macOS Argyll tool that includes `ui.h` (targen, printtarg, colprof,
+xicclu, scanin, ...) creates an NSApplication, and WindowServer keeps one Mach
+port per launch for ever; near ~306k ports macOS kills WindowServer and the
+whole session ends (1, 5 and 12 Dec, `~/Desktop/ChromIQ-work/2026-12-12_session_crash/`).
+A gate launches Argyll tens of thousands of times. So the suite (never the app,
+which always runs the user's installed Argyll) uses a build of the SAME version
+without the NSApplication (`native/argyll_headless/ui_headless.patch`, AGPLv3
+notes in it), in `~/Library/Application Support/ChromIQ-dev/argyll-headless/<version>/`.
+* `tests/argyll_env.py::configure_suite_argyll` (from `pytest_configure`) uses it
+  only when its `stamp.json` says every check passed AND its version equals the
+  installed Argyll's; then `CHROMIQ_ARGYLL_BIN`, `PATH`, the settings default
+  and both sandboxed ini files point at it, and a `Popen`/`QProcess` net sends
+  any launch of an official tool there too. Otherwise (no build, another
+  version, failed checks, `CHROMIQ_REAL_ARGYLL=1`, `CHROMIQ_ARGYLL_BIN` set by
+  the caller) the installed Argyll runs and the header says why, in one line.
+  Linux, Windows and CI are unchanged.
+* dispcal, dispread, dispwin, specplot, spotread, chartread, ccxxmake,
+  illumread and oeminst (windows, real instruments) are links to the official
+  tools inside the headless bin.
+* Tests name Argyll through `tests.argyll_env.suite_bin()` / `argyll_tool()`,
+  never `/Applications/Argyll/bin` (`tests/test_no_hardcoded_argyll_bin_in_tests.py`).
+  `tests/test_headless_argyll_matches_official.py` (marker `argyll_official`)
+  runs the official tools on every run and compares their outputs with the
+  headless ones: drift is red.
+* **After an Argyll update** the header says the suite fell back. Rebuild:
+  `scripts/build_headless_argyll.sh <Argyll_VX.Y.Z_src.zip>` (add the zip's
+  sha256, the one Homebrew's `argyll-cms` formula pins, to `KNOWN` in the
+  script). It patches, builds with Homebrew's `jam`, checks byte identity
+  (`scripts/check_headless_argyll.py`) and the port delta, and writes the stamp.
+
 ## DISK HYGIENE: CHROMIQ WORK MUST NOT FILL THE DISK
 
 Basti, 2026-10-01: *"my hard drive used to be filling up significantly from

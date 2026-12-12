@@ -34,12 +34,13 @@ from workflow.fd9.measurement import (first_table, measure_chart,
                                       publish_measurement, resume_plan)
 from workflow.fd9 import native_export as NE
 from workflow.reference_convert import XYZ_METHOD_ARGYLL, XYZ_METHOD_KEYWORD
+from tests.argyll_env import suite_bin  # noqa: E402
 
 LAM = np.arange(380, 731, 10.0)
 
 
 def _spec2cie():
-    p = Path("/Applications/Argyll/bin/spec2cie")
+    p = (suite_bin() / "spec2cie")
     return str(p) if p.exists() else shutil.which("spec2cie")
 
 

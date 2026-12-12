@@ -23,13 +23,14 @@ import pytest
 
 from benchmarks.research import metrics, oogq, stats3
 from benchmarks.research.printers import build_printers
+from tests.argyll_env import suite_bin  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 DEFECTS = HERE / "data" / "v31_defects"
 WORKSPACE = Path(os.environ.get("CHROMIQ_V31_DEFECTS",
                                 "/Users/Basti/develop/ProfileEngineResearch/Validation/"
                                 "v31-defect-profiles"))
-ARGYLL = Path("/Applications/Argyll/bin/icclu")
+ARGYLL = (suite_bin() / "icclu")
 needs_ws = pytest.mark.skipif(not WORKSPACE.exists(),
                               reason="5-7 ink defect profiles are in the research folder only")
 

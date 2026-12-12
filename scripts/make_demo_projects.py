@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import shutil
 import subprocess
@@ -280,7 +281,10 @@ def _run_tool(cmd: list[str], *, cwd: Path | None = None, timeout: int) -> None:
 
 # ---------------------------------------------------------------------------
 def _argyll(tool: str) -> str:
-    for base in ("/Applications/Argyll/bin", "/usr/local/bin", "/opt/homebrew/bin"):
+    # CHROMIQ_ARGYLL_BIN first: the test suite points it at its headless
+    # Argyll build on macOS (tests/argyll_env.py)
+    for base in (os.environ.get("CHROMIQ_ARGYLL_BIN") or "/Applications/Argyll/bin",
+                 "/usr/local/bin", "/opt/homebrew/bin"):
         p = Path(base) / tool
         if p.exists():
             return str(p)
