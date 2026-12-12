@@ -502,8 +502,9 @@ def converter_help() -> "tuple[str, str]":
            "often before LibRaw has them."),
         tr("When ChromIQ's LibRaw cannot read a raw photo, ChromIQ starts DNG "
            "Converter in the background (no window opens), lets it turn the "
-           "photo into a DNG in the photo's folder, reads that DNG and deletes it "
-           "again. Your photo itself is never changed."),
+           "photo into a DNG in a temporary folder of its own (never in your "
+           "photo's folder, which may be a camera card), reads that DNG and "
+           "deletes it again. Your photo itself is never changed."),
         tr("**Where to get it:** free from Adobe, for macOS and Windows: "
            "<https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html>. "
            "Download the installer for your computer (on Windows: x64 for Intel "

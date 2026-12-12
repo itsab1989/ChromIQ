@@ -119,9 +119,67 @@ def test_corners_are_named_where_they_are_in_the_picture():
     bottom right of the picture, and that is the name the user gets."""
     from workflow.placement_probe import flank_hint
     upside_down = [(100, 80), (0, 80), (0, 0), (100, 0)]
-    rep = _Report({"A": "top", "B": "top"}, {"A": (0.0, 0.0), "B": (0.05, 0.0)})
-    corners, _way = flank_hint(rep, ["A", "B"], upside_down)
+    rep, flagged = _field(lambda u, v: (0.0, 12.0 * (1 - u) * (1 - v)))
+    corners, _way = flank_hint(rep, flagged, upside_down)
     assert corners == ["bottom-right"]
+
+
+def _field(move_at):
+    """A 15 x 15 grid of boxes; a box reaches over its edge where the grid
+    is more than a third of the largest move out, the way the edge lens sees
+    it. *move_at(u, v)* is how far the grid sits off there (dx, dy)."""
+    uv, vec, flank, flagged = {}, {}, {}, []
+    worst = max(math.hypot(*move_at(i / 14, j / 14))
+                for i in range(15) for j in range(15))
+    for i in range(15):
+        for j in range(15):
+            n = f"P{i}_{j}"
+            u, v = i / 14, j / 14
+            uv[n] = (u, v)
+            dx, dy = move_at(u, v)
+            off = math.hypot(dx, dy)
+            if off > worst / 3:
+                vec[n] = (dx / off, dy / off)
+                flank[n] = off / worst
+                flagged.append(n)
+    rep = _Report({}, uv)
+    rep.flank_vec_by_patch = vec
+    rep.flank_by_patch = flank
+    return rep, flagged
+
+
+def test_only_the_bottom_corners_off_names_only_the_bottom_corners():
+    """The recheck of 425d3290c: the two bottom corners 18 px too high gave
+    "drag all four corners down"."""
+    from workflow.placement_probe import flank_hint
+    rep, flagged = _field(lambda u, v: (0.0, -18.0 * v))   # grid too high
+    corners, way = flank_hint(rep, flagged, SQUARE)
+    assert sorted(corners) == ["bottom-left", "bottom-right"] and way == "down"
+
+
+def test_the_whole_grid_off_names_all_four():
+    from workflow.placement_probe import flank_hint
+    rep, flagged = _field(lambda u, v: (15.0, 0.0))
+    corners, way = flank_hint(rep, flagged, SQUARE)
+    assert len(corners) == 4 and way == "left"
+
+
+def test_one_corner_pulled_off_on_a_slant_names_that_corner_and_the_slant():
+    """The recheck: one corner moved diagonally got no corner at all."""
+    from workflow.placement_probe import flank_hint
+    rep, flagged = _field(lambda u, v: (20.0 * (1 - u) * (1 - v),
+                                        14.0 * (1 - u) * (1 - v)))
+    corners, way = flank_hint(rep, flagged, SQUARE)
+    assert corners == ["top-left"] and way == "up-left"
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog as D
+    text = D._flank_text("Page 1", rep, flagged, SQUARE)
+    assert "drag the top-left corner up and to the left a little" in text
+
+
+def test_the_moved_profile_note_is_the_last_line_after_done():
+    from ui.dialogs import scanin_dialog
+    src = inspect.getsource(scanin_dialog.ScannerProfileDialog._finish)
+    assert src.index("super()._finish(success)") < src.index("_say_archived_again")
 
 
 def test_the_edge_sentence_has_no_percentage_and_says_what_to_drag():
@@ -206,7 +264,6 @@ def test_the_left_column_boxes_are_laid_out_by_their_minimum():
     src = inspect.getsource(scanin_dialog.ScannerProfileDialog)
     assert "self._chromiq_box = _NoHeightForWidthBox(self)" in src
     assert "self._printer_box = _NoHeightForWidthBox(self)" in src
-    assert "_say_archived_again" in src
     assert 'tr("MEASURE · PRINTER PROFILE FROM A SCAN")' in src
 
 
@@ -229,3 +286,44 @@ def test_open_project_has_one_title_and_one_pattern():
     src = inspect.getsource(tab_chart)
     assert 'tr("ChromIQ project") + " (project.json)"' in src
     assert 'tr("Open a printer profile project")' in src
+
+
+# ------------------------------------- picture review of 425d3290c (B items)
+def test_a_camera_build_is_named_a_camera_profile():
+    from ui.dialogs import scanin_dialog
+    src = inspect.getsource(scanin_dialog.ScannerProfileDialog._default_profile_name)
+    assert "'camera' if self._is_camera_build() else 'scanner'" in src
+    src = inspect.getsource(scanin_dialog.ScannerProfileDialog._is_camera_build)
+    assert "_dcp_wanted()" in src and "is_raw" in src
+
+
+def test_the_light_verdicts_are_said_again_after_done_and_never_from_a_bad_grid():
+    from ui.dialogs import scanin_dialog
+    D = scanin_dialog.ScannerProfileDialog
+    fin = inspect.getsource(D._finish)
+    assert fin.index("super()._finish(success)") < fin.index("_say_light_again")
+    read = inspect.getsource(D._check_read_is_this_chart)
+    assert 'job.get("grid_off")' in read and "light check skipped" in read
+
+
+def test_install_says_the_dcp_is_copied_by_hand():
+    from ui.dialogs import scanin_dialog
+    src = inspect.getsource(scanin_dialog.ScannerProfileDialog._install_profile)
+    assert 'with_suffix(".dcp")' in src and "Install Profile installs the ICC profile only" in src
+
+
+def test_the_dng_converter_help_says_where_the_dng_really_goes():
+    from workflow.dcp_texts import converter_help
+    _t, body = converter_help()
+    assert "temporary folder" in body and "in the photo's folder" not in body
+
+
+def test_the_raw_reading_window_grows_with_its_text(qapp):
+    from ui.raw_read_box import RawReadBox
+    box = RawReadBox(None, "short", "#4c9")
+    h0 = box.sizeHint().height()
+    box.setLabelText("Lecture de la photo raw " + "tres-long-nom-de-fichier " * 12)
+    assert box._label.height() >= box._label.heightForWidth(box._label.width())
+    assert box.height() > h0 - 1
+    box._closing = True
+    box.close()

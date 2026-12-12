@@ -70,6 +70,7 @@ class RawReadBox(QDialog):
         self._label.setWordWrap(True)
         self._label.setFixedWidth(TEXT_WIDTH)
         lay.addWidget(self._label)
+        self._fit_label()
 
         self._bar = QProgressBar(self)
         self._bar.setRange(0, 0)                 # busy: no percentage is known
@@ -97,6 +98,20 @@ class RawReadBox(QDialog):
     # ---- the QProgressDialog surface the window uses
     def setLabelText(self, text: str) -> None:  # noqa: N802 (Qt vocabulary)
         self._label.setText(text)
+        self._fit_label()
+
+    def _fit_label(self) -> None:
+        """The label as tall as its wrapped lines, and the window grown to
+        hold it. A window does not lay a word-wrapped label out by its
+        height-for-width, so a longer text (the file name, French) pushed
+        Stop under the bottom edge (4.4.04 picture review B5, fr-20b)."""
+        self._label.setFixedHeight(
+            max(self._label.heightForWidth(TEXT_WIDTH),
+                self._label.fontMetrics().height()))
+        lay = self.layout()
+        if lay is not None:
+            lay.activate()
+        self.adjustSize()
 
     def labelText(self) -> str:  # noqa: N802
         return self._label.text()

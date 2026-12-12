@@ -169,7 +169,7 @@ CAMERA_HELP = tr(
     "corners, and ChromIQ corrects neither. On a ChromIQ chart with a frame "
     "for camera photos or a centre cross, the log says how even the light "
     "was.\n"
-    "• Keep the profile type on Matrix for a small target like a 24-patch "
+    "• Keep the profile type on “Shaper + matrix” for a small target like a 24-patch "
     "ColorChecker; a LUT needs a many-patch target.\n\n"
     "The profile applies to that camera under that light. A camera isn't a "
     "colorimeter, so treat it as a very good approximation: great for consistent "
@@ -432,6 +432,12 @@ class _ZoomPanImageView(QWidget):
         # 0.00 at 4x. Below 1:1 the two are indistinguishable (2.10 vs 2.11),
         # so this costs nothing where smoothing was actually earning its place.
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, s < 1.0)
+        if self._scale is None:
+            # fitted: in the middle of the view, not against its left edge
+            # (4.4.04 picture review B5: a portrait page left the right half
+            # of the window empty)
+            p.translate((self.width() - self._pm.width() * s) / 2.0,
+                        (self.height() - self._pm.height() * s) / 2.0)
         p.translate(-self._off[0] * s, -self._off[1] * s)
         p.scale(s, s)
         p.drawPixmap(0, 0, self._pm)
@@ -439,6 +445,11 @@ class _ZoomPanImageView(QWidget):
 
     def wheelEvent(self, ev) -> None:  # noqa: N802
         s = self._scale or self._fit_scale()
+        if self._scale is None:
+            # leaving the fitted view: its centring becomes the offset, so
+            # the picture does not jump under the cursor
+            self._off = [self._off[0] - (self.width() - self._pm.width() * s) / 2.0 / s,
+                         self._off[1] - (self.height() - self._pm.height() * s) / 2.0 / s]
         factor = 1.0015 ** ev.angleDelta().y()
         new = max(self._fit_scale() * 0.5, min(8.0, s * factor))
         # zoom about the cursor: keep the image point under it fixed
@@ -1193,6 +1204,16 @@ class ScannerProfileDialog(_ToolDialogBase):
             tr("[OK] Profile installed: {p}").format(p=dest))
         self._log.appendPlainText(tr(
             "Colour-managed programs list it after they restart."))
+        # The DCP of the same build is not installed with it (4.4.04
+        # picture review B4): say so, and where it is.
+        dcp = self._last_profile.with_suffix(".dcp")
+        if dcp.is_file():
+            self._log.appendPlainText(tr(
+                "Install Profile installs the ICC profile only. The DCP camera "
+                "profile stays at {p}: copy it yourself into the camera "
+                "profiles folder of Lightroom or Camera Raw, as the ⓘ next to "
+                "“Profile format” explains.").format(p=dcp))
+        self._log.ensureCursorVisible()
 
     def _style_primary_button(self) -> None:
         mode = resolve_mode(self._settings.get("appearance", "auto"))
@@ -4082,6 +4103,12 @@ class ScannerProfileDialog(_ToolDialogBase):
     def _sync_dcp_rows(self, *_args) -> None:
         if getattr(self, "_dcp_box", None) is None:
             return
+        # with the Beta on, a raw photo is accepted too (4.4.04 picture
+        # review B5: the field still said "(TIFF)")
+        if getattr(self, "_scan_field", None) is not None:
+            self._scan_field.setPlaceholderText(
+                tr("Pick the scan or photo (TIFF)…") if self._printer_mode()
+                else tr("Pick the scan or photo (TIFF or raw)…"))
         self._dcp_box.setVisible(not self._printer_mode())
         on = self._dcp_format.currentData() == dcp_profile.FORMAT_ICC_DCP
         for w in (self._dcp_camera, self._dcp_light, self._dcp_second,
@@ -4756,7 +4783,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             # scenario is clicked while it runs (review of #221).
             return fixed[1]
         import re as _re
-        raw = f"{base.name} scanner"
+        # A CAMERA BUILD IS CALLED A CAMERA PROFILE (4.4.04 picture review
+        # B2): "<target> scanner.dcp" is what Lightroom then listed. A build
+        # is a camera's when it writes a DCP or reads a raw photo; a TIFF
+        # photo cannot be told from a scan and keeps the scanner name, and so
+        # does every build before this (nothing looks a profile up by name).
+        raw = f"{base.name} {'camera' if self._is_camera_build() else 'scanner'}"
         if self._is_measuring_scenario():
             raw += self.MEASURING_SUFFIX
         return _re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", raw).strip(". ") or "scanner"
@@ -4764,6 +4796,22 @@ class ScannerProfileDialog(_ToolDialogBase):
     #: What scenario 2's default name adds to scenario 1's (#221). Not
     #: translated: it is part of a file name, like " scanner" before it.
     MEASURING_SUFFIX = " measuring"
+
+    def _is_camera_build(self) -> bool:
+        """This build makes a camera profile: it writes a DCP, or one of its
+        shots is a raw photo (only a camera writes one)."""
+        try:
+            if self._dcp_wanted():
+                return True
+            from workflow import raw_photo
+            for pg in getattr(self, "_pages", []) or []:
+                for shot in self._page_shots(pg):
+                    src = shot.get("source")
+                    if src is not None and raw_photo.is_raw(Path(src)):
+                        return True
+        except Exception:  # noqa: BLE001 - a name never breaks a build
+            log.debug("camera build check failed", exc_info=True)
+        return False
 
     def _is_measuring_scenario(self) -> bool:
         """True when the lit usage scenario is "stand in for a measuring
@@ -4909,6 +4957,32 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._drop_previous_ti3_folder()
         self._build_name = None
         super()._finish(success)
+        # The moved-profile lines come LAST, after "[DONE]" (4.4.04 recheck:
+        # repeated before the self-check and the end lines, they could still
+        # sit above the last lines of a build, out of sight).
+        if success:
+            self._say_light_again()
+            self._say_archived_again()
+        else:
+            self._archived_note = None
+        self._light_verdicts = []
+
+    def _say_light_again(self) -> None:
+        """The light check's verdicts again, after "[DONE]": they were
+        printed with the read, hundreds of colprof lines further up, and the
+        user who looks at the end of the log never saw them (4.4.04 picture
+        review B3). Only from a build that made the check."""
+        seen = set()
+        for page, lines in getattr(self, "_light_verdicts", []) or []:
+            if not lines or page in seen:
+                continue
+            seen.add(page)
+            self._log.appendPlainText(tr(
+                "Light check, page {page} (said again from further up):")
+                .format(page=page))
+            for line in lines:
+                self._log.appendPlainText(line)
+        self._log.ensureCursorVisible()
 
     def _drop_previous_ti3_folder(self) -> None:
         """Remove the parked copy if still there, its (then empty) folder,
@@ -6981,6 +7055,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         # where the user has said yes: see `_remember_accepted_placement`.
         self._log.clear()
         self._archived_note = None
+        self._light_verdicts = []
         self._align_warnings = []                # per-page misalignment findings
         self._read_findings = []                 # per-page data findings (review 5)
         self._run_diags: list[Path] = []         # diagnostic images this run writes
@@ -7414,9 +7489,16 @@ class ScannerProfileDialog(_ToolDialogBase):
                                  linear=self._job_is_linear(job))
             if got is None:
                 return
-            for line in frame_evenness_lines(got, page):
+            lines = frame_evenness_lines(got, page)
+            for line in lines:
                 self._log.appendPlainText(line)
                 log.info("light check: %s", line)
+            # the verdicts (not the numbers) are said again at the end of the
+            # build, where the user is looking (4.4.04 picture review B3)
+            skip = 1 + (1 if got.blacks >= 2 and got.black_low is not None
+                        else 0)
+            if job.get("kind") == "scanin":
+                self._light_verdicts.append((page, lines[skip:]))
             self._log.ensureCursorVisible()
         except Exception:  # noqa: BLE001 - a light check never blocks a read
             log.debug("light check from the frame failed", exc_info=True)
@@ -7569,8 +7651,16 @@ class ScannerProfileDialog(_ToolDialogBase):
                    else scan_reference_correlation(ti3))
             _scan = self._scan_device_values(p)
             # the light across the sheet, from a frame of measured edge
-            # patches (a Beta): only a chart that has one says anything
-            self._report_light_evenness(job, ti3, _scan)
+            # patches (a Beta): only a chart that has one says anything.
+            # Not from a grid that is off its patches or a read that is not
+            # this chart: its "white" patches are their neighbours, and the
+            # light check then blamed the light for the grid (4.4.04 picture
+            # review A: "the centre cross read 59, the frame 135").
+            _min_rho = float(self._settings.get("scanner_min_agreement", 0.25))
+            if job.get("grid_off") or (rho is not None and rho < _min_rho):
+                log.info("light check skipped: the grid or the read is off")
+            else:
+                self._report_light_evenness(job, ti3, _scan)
             got = inspect_read(ti3, rho, scan=_scan)
             if got is None:
                 return
@@ -8379,7 +8469,16 @@ class ScannerProfileDialog(_ToolDialogBase):
             "left": tr("To fix it, drag {corners} to the left a little, then "
                        "press “Check alignment” again."),
             "right": tr("To fix it, drag {corners} to the right a little, "
-                        "then press “Check alignment” again.")}[way]
+                        "then press “Check alignment” again."),
+            "down-left": tr("To fix it, drag {corners} down and to the left "
+                            "a little, then press “Check alignment” again."),
+            "down-right": tr("To fix it, drag {corners} down and to the "
+                             "right a little, then press “Check alignment” "
+                             "again."),
+            "up-left": tr("To fix it, drag {corners} up and to the left a "
+                          "little, then press “Check alignment” again."),
+            "up-right": tr("To fix it, drag {corners} up and to the right a "
+                           "little, then press “Check alignment” again.")}[way]
         return msg + " " + sentence.format(corners=which)
 
     def _flank_offenders(self, report) -> list[str]:
@@ -8786,7 +8885,6 @@ class ScannerProfileDialog(_ToolDialogBase):
             # profile", so the user read a success headline, then "do not
             # trust this", then an instruction to install it — and the button
             # said "Install profile" either way.
-            self._say_archived_again()
             failed = self._selfcheck_verdict(_check)
             self._last_profile = icc
             self._offer_install(failed)
@@ -8967,7 +9065,6 @@ class ScannerProfileDialog(_ToolDialogBase):
                 "check the patches were read correctly."))
             self._write_dcp(combined, icc, custom or "", second, third)
             # LAST, not sandwiched — see `_build_printer_profile._done`.
-            self._say_archived_again()
             failed = self._selfcheck_verdict(_check)
             self._last_profile = icc
             self._offer_install(failed)
