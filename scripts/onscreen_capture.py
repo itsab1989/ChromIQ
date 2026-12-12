@@ -670,8 +670,9 @@ class FocusGiveBack:
 # -- buttons in every language ------------------------------------------------
 def _norm_label(text: str) -> str:
     """A button's text as a user reads it: no mnemonic '&', no trailing
-    ellipsis, no surrounding blanks, case-blind."""
-    t = (text or "").replace("&", "").strip()
+    ellipsis, no surrounding blanks, case-blind, and a label wrapped onto
+    two lines (`rewrap_button_label`) read as one line."""
+    t = " ".join((text or "").replace("&", "").split())
     for tail in ("…", "..."):
         if t.endswith(tail):
             t = t[: -len(tail)].rstrip()

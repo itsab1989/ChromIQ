@@ -43,18 +43,28 @@ PATTERNS = {
     "os.kill(..., SIG...)": re.compile(r"os\.kill(?:pg)?\s*\([^\n]*?SIG" + _REPORTED),
     "signal.raise_signal": re.compile(r"raise_signal\s*\(\s*(?:signal\.)?SIG" + _REPORTED),
     "ctypes.string_at(0)": re.compile(r"string_at\s*\(\s*0\b"),
+    "libc .abort()": re.compile(r"(?:libc|CDLL\([^)]*\))\.abort\s*\("),
+    "send_signal(SIG...)": re.compile(
+        r"(?:send_signal|pthread_kill|killpg)\s*\([^\n]*?SIG" + _REPORTED),
+    "os.kill(..., <number>)": re.compile(
+        r"os\.kill(?:pg)?\s*\([^\n]*,\s*(?:3|4|5|6|7|8|10|11|12)\s*\)"),
+    "[\"kill\", \"-SIG\"]": re.compile(
+        r"[\"']kill[\"']\s*,\s*[\"']-(?:s[\"']\s*,\s*[\"'])?(?:SIG)?"
+        r"(?:" + _REPORTED[3:-1] + r"|3|4|5|6|7|8|10|11|12)\b"),
     "faulthandler._<crash>": re.compile(
         r"faulthandler\._(?:sigsegv|sigabrt|sigfpe|read_null|fatal_error"
         r"|stack_overflow|fatal_error_c_thread)\b"),
 }
 
-#: path relative to the repo -> why it is allowed to match.
+#: path relative to the repo -> (the one pattern it may match, why).
+#: Only that pattern: anything else planted in the file is still caught.
 ALLOWED = {
-    "tests/test_crash_log_is_readable.py":
+    "tests/test_crash_log_is_readable.py": (
+        "os.kill(..., SIG...)",
         "sends itself SIGSEGV only after setting SIGSEGV to SIG_IGN; faulthandler "
         "writes its dump, hands the signal back to 'ignore' and the process leaves "
         "through os._exit(0). Nothing dies, nothing is reported (its own guard, "
-        "test_no_test_here_crashes_a_process_for_real, keeps it so).",
+        "test_no_test_here_crashes_a_process_for_real, keeps it so)."),
 }
 
 _SCANNED = ("tests", "scripts")
@@ -86,9 +96,10 @@ def test_no_test_or_script_crashes_a_process_for_real():
     bad = []
     for p in _files():
         rel = p.relative_to(ROOT).as_posix()
-        if rel in ALLOWED:
-            continue
+        allowed = ALLOWED.get(rel, ("", ""))[0]
         for no, name, line in _hits(p.read_text(encoding="utf-8", errors="replace")):
+            if name == allowed:
+                continue
             bad.append(f"{rel}:{no}: {name}: {line}")
     assert not bad, (
         "A real crash in a test or script puts a crash report and a 'quit "
@@ -99,11 +110,12 @@ def test_no_test_or_script_crashes_a_process_for_real():
 
 
 def test_every_allowed_file_exists_and_still_needs_its_entry():
-    for rel, why in ALLOWED.items():
+    for rel, (pattern, why) in ALLOWED.items():
         p = ROOT / rel
         assert p.is_file(), f"{rel} is on ALLOWED but no longer exists"
+        assert pattern in PATTERNS, f"{rel}: {pattern!r} is not a pattern"
         assert len(why) > 40, f"{rel}: give the reason in full"
-        assert _hits(p.read_text(encoding="utf-8")), (
+        assert any(h[1] == pattern for h in _hits(p.read_text(encoding="utf-8"))), (
             f"{rel} no longer plants a reported signal: take it off ALLOWED")
 
 
@@ -123,6 +135,13 @@ def test_the_guard_finds_each_way_of_crashing():
         'ctypes.string_at(0)',
         'faulthandler._sigsegv()',
         '__builtin_trap();',
+        'proc.send_signal(signal.SIGSEGV)',
+        'os.kill(pid, 11)',
+        'subprocess.run(["kill", "-SEGV", str(pid)])',
+        "subprocess.run(['kill', '-11', str(pid)])",
+        'ctypes.CDLL(None).abort()',
+        'libc.abort()',
+        'signal.pthread_kill(t, signal.SIGABRT)',
     ]
     for line in planted:
         assert _hits(line), f"the guard misses: {line}"
@@ -135,6 +154,9 @@ def test_the_guard_finds_each_way_of_crashing():
         'self._manager.abort()',
         'os.killpg(pid, signal.SIGKILL)',
         'proc.send_signal(signal.SIGTERM)',
+        'os.kill(pid, 9)',
+        'subprocess.run(["kill", "-KILL", str(pid)])',
+        'os.kill(pid, 0)',
     ]
     for line in fine:
         assert not _hits(line), f"the guard wrongly flags: {line}"
