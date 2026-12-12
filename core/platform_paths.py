@@ -243,6 +243,25 @@ def reference_sets_dir() -> Path:
     return presets_dir().parent / "reference_sets"
 
 
+#: Overrides :func:`lens_database_dir` (the test suite and drivers set it).
+LENS_DB_DIR_ENV = "CHROMIQ_LENS_DB_DIR"
+
+
+def lens_database_dir() -> Path:
+    """Where the user's lens database lives, beside their presets
+    (``.../ChromIQ/lensfun``): ``downloaded/`` holds the Lensfun database the
+    "Update lens database" action fetched, ``own/`` the user's own Lensfun
+    XML files. The third reason, after :func:`compliance_dir` and
+    :func:`reference_sets_dir`, for a known per-user folder: Basti,
+    2026-12-12, the lens database *"must also be updateable by the user
+    without relying on an update from chromiq"*. ``CHROMIQ_LENS_DB_DIR``
+    overrides it."""
+    override = os.environ.get(LENS_DB_DIR_ENV, "").strip()
+    if override:
+        return Path(override)
+    return presets_dir().parent / "lensfun"
+
+
 # User override for icc_install_dir (Settings → Paths, Knut #108). Set at
 # startup and on Settings save; platform_paths must not import core.settings
 # (settings imports from here), so the value is pushed in.

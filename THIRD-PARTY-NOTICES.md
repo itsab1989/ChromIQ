@@ -397,6 +397,26 @@ it, is not part of ChromIQ and is not shipped with it.
 
 ---
 
+## Lens database — `data/lensfun/`
+
+The lens distortion correction in the "Frame for camera photos" Beta reads
+the **Lensfun lens database** (copyright the Lensfun project and its
+contributors, https://lensfun.github.io, https://github.com/lensfun/lensfun).
+The database is licensed under the **Creative Commons Attribution-ShareAlike
+3.0** licence (CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/),
+as Lensfun's README states. `data/lensfun/version_2.tar.bz2` is Lensfun's own
+database archive, unchanged, as published at
+https://lensfun.github.io/db/version_2.tar.bz2 (database timestamp 1796650163;
+SHA-256 in `data/lensfun/README.md`). Any change to the data would be shared
+under the same licence; ChromIQ makes none.
+
+Only the data is used. ChromIQ reads the XML itself
+(`workflow/lensfun_db.py`); the Lensfun library (LGPL 3) and its tools are not
+part of ChromIQ. "Update lens database" downloads the same archive, newer, from
+the same address into the user's own folder.
+
+---
+
 ## ChromIQ's own
 
 Listed so the sweep is exhaustive:

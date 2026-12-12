@@ -396,6 +396,8 @@ def test_a_printtarg_run_forgets_the_pages(tmp_path):
 #: Places that write an image or start printtarg and never write a page of a
 #: chart the edge note or the overhang plan reads, with why.
 _NOT_CHART_PAGES = {
+    "workflow/lens_distortion.py::undistort_file":
+        "the straightened copy of a camera photo of a chart, never a chart page",
     "workflow/raw_photo.py::read_linear":
         "the DCP Beta's linear TIFF of a raw camera photo, never a chart page",
     "workflow/i1io/table/job.py::TableJob._file_dual_conditions":

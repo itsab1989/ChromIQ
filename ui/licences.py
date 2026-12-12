@@ -86,6 +86,7 @@ NOTICE_SECTIONS: "tuple[str, ...]" = (
     "CIE colorimetric tables",
     "DNG technology",
     "Raw photo reader",
+    "Lens database",
     "ChromIQ's own",
 )
 
