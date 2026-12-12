@@ -262,6 +262,63 @@ def _load_scan_qimage(path) -> "QImage":
         return QImage()
 
 
+#: the last balanced preview made, keyed by the file, its size and date and the
+#: white balance: repainting or switching page does not compute it again.
+#: Only one is held (a 45-megapixel preview is 135 MB), so switching between
+#: two raw shots for averaging does compute it again (0.3 s at 45 MP).
+_PREVIEW_CACHE: dict = {}
+
+
+def _linear_preview_qimage(path, as_shot=()) -> "QImage":
+    """The preview of a raw photo's LINEAR TIFF, white balanced and with a
+    display tone curve (workflow/raw_preview.py), at the TIFF's own pixel size
+    so the grid's corners mean the same pixels. FOR THE EYE ONLY: scanin reads
+    the file on disk, which this never touches. A null QImage when it cannot
+    be made; the caller then shows the file as it is."""
+    try:
+        st = Path(path).stat()
+        key = (str(path), st.st_size, st.st_mtime_ns, tuple(as_shot or ()))
+    except OSError:
+        key = None
+    if key is not None and key in _PREVIEW_CACHE:
+        return _PREVIEW_CACHE[key]
+    try:
+        import numpy as np
+        import tifffile
+        from workflow import raw_preview
+        arr = tifffile.imread(str(path))
+        if arr.dtype != np.uint16 or arr.ndim != 3 or arr.shape[2] < 3:
+            return QImage()
+        rgb, info = raw_preview.display_rgb8(arr, as_shot)
+        del arr
+        rgb = np.ascontiguousarray(rgb)
+        h, w = rgb.shape[:2]
+        img = QImage(rgb.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
+        del rgb
+        _PREVIEW_CACHE.clear()
+        if key is not None:
+            _PREVIEW_CACHE[key] = img
+        log.info("raw photo preview of %s: white balance %s (%s), brightened "
+                 "x%s, sRGB tone curve; for display only",
+                 Path(path).name, info["white_balance"], info["from"], info["gain"])
+        return img
+    except Exception:  # noqa: BLE001 — the plain file is shown instead
+        log.warning("could not make the balanced preview of %s", path,
+                    exc_info=True)
+        return QImage()
+
+
+def _shot_qimage(shot: dict) -> "QImage":
+    """What the marquee shows for *shot*: a raw photo ChromIQ read itself is
+    shown balanced (`_linear_preview_qimage`), every other picture as it is."""
+    path = shot.get("path")
+    if shot.get("linear"):
+        img = _linear_preview_qimage(path, shot.get("as_shot") or ())
+        if not img.isNull():
+            return img
+    return _load_scan_qimage(path)
+
+
 class _ZoomPanImageView(QWidget):
     """Minimal zoom/pan image viewer for the alignment-check result (Knut):
     scroll (or pinch) zooms about the cursor, dragging pans, double-click
@@ -2307,7 +2364,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         shown = shot.get("source") or scan
         self._scan_field.setText(str(shown) if shown else "")
         if scan and Path(scan).is_file():
-            self._marquee.set_image(_load_scan_qimage(scan))
+            self._marquee.set_image(_shot_qimage(shot))
             self._apply_shot_corners(shot)
         else:
             self._marquee.set_image(QImage())
@@ -6322,6 +6379,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         # a raw photo ChromIQ read itself is LINEAR and not white balanced:
         # the frame's light check judges only its evenness (4.3.102)
         self._cur_shot()["linear"] = raw_read is not None
+        # the camera's white balance, for the preview only
+        self._cur_shot()["as_shot"] = (tuple(raw_read.as_shot)
+                                       if raw_read is not None else ())
         self._scan_field.setText(str(picked))
         _remember_dir(self._settings, self.TOOL_KEY, picked.parent)
         if not self._standard_mode():
@@ -6342,7 +6402,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             title, body = M.M_SCAN_CONVERTED.render(file=picked.name)
             self._log.appendPlainText(title)
             self._log.appendPlainText(body)
-        img = _load_scan_qimage(use if raw_read is not None else path)
+        # A raw photo ChromIQ read itself is SHOWN white balanced and
+        # brightened (round 4); its file, which scanin reads, is unchanged.
+        if raw_read is None:
+            _PREVIEW_CACHE.clear()     # a plain scan: let the 135 MB go
+        img = _shot_qimage(self._cur_shot()) if raw_read is not None \
+            else _load_scan_qimage(path)
         self._marquee.set_image(img)
         if img.isNull():
             # Never leave the user staring at an empty marquee without a word —
@@ -6371,7 +6436,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         """Read the raw photo in a separate process (ui/raw_read_process.py).
         The window waits in a small window with a Stop; it never blocks, and
         no LibRaw is loaded in ChromIQ itself."""
-        from PyQt6.QtWidgets import QProgressDialog
+        from ui.raw_read_box import RawReadBox, elide_middle
         from ui.raw_read_process import RawReadProcess
         from workflow import raw_photo
         if self._raw_reading():
@@ -6389,14 +6454,11 @@ class ScannerProfileDialog(_ToolDialogBase):
             reader.stage.connect(self._raw_read_stage)
             reader.done.connect(self._raw_read_done)
             self._raw_reader = reader
-        box = QProgressDialog(
-            tr("Reading the raw photo {file}…").format(file=picked.name),
-            tr("Stop"), 0, 0, self)
-        box.setWindowTitle(tr("Reading the raw photo"))
-        box.setWindowModality(Qt.WindowModality.WindowModal)
-        box.setMinimumDuration(0)
-        box.setAutoClose(False)
-        box.setAutoReset(False)
+        # The app's own small window, not a QProgressDialog (round 4: the
+        # bar was macOS blue and Stop looked like the primary action).
+        box = RawReadBox(self, "", self.ACCENT)
+        box.setLabelText(tr("Reading the raw photo {file}…").format(
+            file=elide_middle(picked.name, box)))
         box.canceled.connect(self._stop_raw_read)
         self._raw_box = box
         box.show()
@@ -6459,7 +6521,8 @@ class ScannerProfileDialog(_ToolDialogBase):
                                     "photo {file}. This can take a minute…"),
                 }.get(route)
         if text:
-            box.setLabelText(text.format(file=picked.name))
+            from ui.raw_read_box import elide_middle
+            box.setLabelText(text.format(file=elide_middle(picked.name, box)))
 
     def _stop_raw_read(self) -> None:
         r = getattr(self, "_raw_reader", None)
@@ -6474,6 +6537,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             box.deleteLater()
 
     def done(self, result: int) -> None:  # noqa: D102
+        _PREVIEW_CACHE.clear()            # its 135 MB go with the window
         # The window closes while a raw photo is read: the reading process and
         # anything it started end with it, and nothing is loaded afterwards.
         r = getattr(self, "_raw_reader", None)
@@ -6587,7 +6651,11 @@ class ScannerProfileDialog(_ToolDialogBase):
         from workflow import measurement_messages as M
         from workflow.scan_diagnostic_image import verdict_for_qimage
         try:
-            verdict = verdict_for_qimage(img)
+            # the FILE is judged, never the balanced raw preview: its capped
+            # highlights are exactly neutral, which this check counts
+            judged = (_load_scan_qimage(path)
+                      if self._cur_shot().get("linear") else img)
+            verdict = verdict_for_qimage(judged)
         except Exception:      # noqa: BLE001 — a guess must never block a load
             log.debug("could not judge whether this is a diagnostic image",
                       exc_info=True)
@@ -6601,10 +6669,28 @@ class ScannerProfileDialog(_ToolDialogBase):
         title, body = M.M_SCAN_LOADED.render(
             file=path.name, w=img.width(), h=img.height(),
             target=self._loaded_target_name(),
-            n=len(self._std_grid.rects) if self._std_grid else 0)
+            n=self._loaded_patch_count())
         self._log.appendPlainText(title)
         self._log.appendPlainText(body)
         self._log.ensureCursorVisible()
+
+    def _loaded_patch_count(self) -> int:
+        """How many patches the scan will be read as: the grid ON SCREEN.
+
+        It used to count ``self._std_grid``, which only a standard target
+        has: on a ChromIQ chart it is None, and the log said "which has 0
+        patches" right under "Ready: 525 patches on one page" (4.3.103, the
+        #223 how-to drive). The marquee's grid is the one scanin reads for the
+        page shown, for both kinds."""
+        if not self._standard_mode() and self._layout:
+            # the .ti3 named in the line holds the WHOLE chart, every page
+            n = len(self._layout.get("patches") or self._layout.get("locs") or [])
+            if n:
+                return n
+        n = self._marquee.patch_count()
+        if n:
+            return n
+        return len(self._std_grid.rects) if self._std_grid else 0
 
     def _loaded_target_name(self) -> str:
         """What the scan will be read AS, in the words on screen — but WITHOUT

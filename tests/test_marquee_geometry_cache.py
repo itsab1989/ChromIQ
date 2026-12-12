@@ -153,8 +153,9 @@ def test_only_the_under_stroke_is_aliased_while_the_button_is_down(qapp, monkeyp
 
 def test_an_appearance_with_no_under_stroke_draws_a_drag_exactly_as_it_rests(
         qapp, monkeypatch):
-    """Light and Dark have no under-stroke, so there is nothing wide to alias
-    and a drag must be pixel-for-pixel the resting frame. This is what pins that
+    """Light and Dark have no drag-time aliasing (their halo, since #223
+    round 4, is aliased on the cells at rest too, and smooth on the frame and
+    handles), so a drag must be pixel-for-pixel the resting frame. This is what pins that
     the ACCENT is never aliased: if the speed-up ever widens to that pass, this
     is the test that goes red."""
     for mode in ("light", "dark"):
@@ -174,3 +175,38 @@ def test_releasing_the_mouse_repaints(qapp):
     src = inspect.getsource(ScanGridMarquee.mouseReleaseEvent)
     assert "self.update()" in src, \
         "mouseReleaseEvent does not repaint — the aliased mesh would stay up"
+
+
+def _polys(m):
+    from ui.scan_grid_marquee import unit_quad_homography
+    cells, samples = m._cell_polygons(unit_quad_homography(m._corners))
+    return ([[(p.x(), p.y()) for p in c] for c in cells],
+            [[(p.x(), p.y()) for p in s] for s in samples])
+
+
+def test_the_cell_polygons_are_built_once_and_follow_every_change(qapp):
+    """#223 round 4: the halo pass and the green pass share one set of cell
+    polygons. They must be the very vertices `_map_cells` gives, reused while
+    nothing moved, and rebuilt when the corners, the view, the sample area or
+    the chart change, or a stale grid would be drawn."""
+    from ui.scan_grid_marquee import unit_quad_homography
+    m = _marquee(qapp, CHT_A, 0.60)
+    h = unit_quad_homography(m._corners)
+    c1, s1 = m._cell_polygons(h)
+    c2, s2 = m._cell_polygons(h)
+    assert c1 is c2 and s1 is s2, "built again although nothing moved"
+    xs, ys, stride = m._map_cells(h)
+    pts = np.column_stack([xs, ys]).reshape(-1, stride, 2)
+    got = np.array([[(p.x(), p.y()) for p in c] for c in c1])
+    assert np.array_equal(got, pts[:, :stride - 4]), "not the mapped vertices"
+    before = _polys(m)
+    m.set_sample_fraction(0.30)
+    assert _polys(m)[1] != before[1] and _polys(m)[0] == before[0]
+    moved = [(x + 7.0, y) for x, y in m._corners]
+    m.set_corners(moved)
+    assert _polys(m)[0] != before[0]
+    unzoomed = _polys(m)[0]
+    m._zoom_at_centre(2.0)
+    assert _polys(m)[0] != unzoomed, "the view zoomed and the grid did not"
+    m.set_grid(GridSpec([(0.0, 0.0, 0.5, 0.5)]))
+    assert len(_polys(m)[0]) == 1

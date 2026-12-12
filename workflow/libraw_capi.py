@@ -182,6 +182,23 @@ class LibRaw:
                               else "unreadable", f"{rc} {msg}")
         return h
 
+    #: the camera's "as shot" white balance (R, G, B multipliers) of the last
+    #: photo `decode` read, () when this LibRaw cannot say. FOR THE PREVIEW
+    #: ONLY (workflow/raw_preview.py): the decoded values stay unbalanced.
+    last_as_shot: tuple = ()
+
+    def _as_shot(self, h) -> tuple:
+        fn = getattr(self.lib, "libraw_get_cam_mul", None)
+        if fn is None:
+            return ()
+        fn.restype = ctypes.c_float
+        fn.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        try:
+            mul = tuple(float(fn(h, i)) for i in range(3))
+        except (OSError, ValueError):
+            return ()
+        return mul if all(m > 0 and m == m for m in mul) else ()
+
     def camera(self, photo) -> "tuple[str, str]":
         """LibRaw's normalised (make, model) of ``photo``, ("", "") if unknown."""
         if not hasattr(self.lib, "libraw_get_iparams"):
@@ -229,6 +246,7 @@ class LibRaw:
                     msg = (L.libraw_strerror(rc) or b"").decode("ascii", "replace")
                     raise LibRawError("unsupported" if rc == LIBRAW_FILE_UNSUPPORTED
                                       else "unreadable", f"{rc} {msg}")
+            self.last_as_shot = self._as_shot(h)
             err = ctypes.c_int(0)
             ptr = L.libraw_dcraw_make_mem_image(h, ctypes.byref(err))
             if not ptr:

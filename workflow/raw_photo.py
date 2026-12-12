@@ -216,6 +216,7 @@ class RawRead:
     via: str                 # "user-libraw", "libraw" or "dng-converter"
     libraw_version: str      # the LibRaw that decoded it
     user_library_problem: str = ""   # why the user's LibRaw was not used
+    as_shot: tuple = ()      # the camera's white balance, for the PREVIEW only
 
 
 def _libraries(user_library: str, skip=frozenset(),
@@ -384,4 +385,5 @@ def read_linear(path, dest_dir, *, fallback_dirs=(), user_library: str = "",
              lib.path, name, where or "nowhere")
     return RawRead(tiff=out, camera=name, camera_from=where,
                    size=(int(img.shape[1]), int(img.shape[0])), via=via,
-                   libraw_version=lib.version, user_library_problem=problem)
+                   libraw_version=lib.version, user_library_problem=problem,
+                   as_shot=tuple(getattr(lib, "last_as_shot", ()) or ()))

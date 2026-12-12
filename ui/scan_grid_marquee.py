@@ -420,16 +420,24 @@ _ACCENT = QColor("#56d6a5")
 #: near-black ink has no such luck: over a solid black patch the ants would
 #: vanish exactly where the user is trying to aim. So in Neutral every stroke is
 #: drawn twice, the first pass 2 px wider in the surface value, and the ants
-#: keep their edge over a patch of any density. Light and Dark have no
-#: under-stroke, which is why this is a mapping and not a constant.
+#: keep their edge over a patch of any density.
+#:
+#: **Light and Dark have one too since round 4 of #223 (2026-12-12): a dark
+#: halo.** "No patch a printer lays down is that green" stopped being true
+#: the day ChromIQ read raw photos: a linear camera picture has no white
+#: balance and its paper IS that green (a simulated one measured 90/217/173
+#: against the accent's 86/214/165), so the grid and its handles vanished on
+#: it (Basti, the French #223 how-to drive). A real raw preview is greenish
+#: too, and a photo may hold anything. Display only: nothing read from the
+#: picture depends on how the grid is drawn.
 _ACCENT_BY_MODE = {
     "light":   QColor("#56d6a5"),
     "dark":    QColor("#56d6a5"),
     "neutral": QColor(neutral_styles.NM_ACTION),
 }
 _UNDER_BY_MODE = {
-    "light":   None,
-    "dark":    None,
+    "light":   QColor("#16201c"),
+    "dark":    QColor("#16201c"),
     "neutral": QColor(neutral_styles.NM_BG_SURFACE),
 }
 
@@ -633,6 +641,10 @@ class ScanGridMarquee(QWidget):
         ``scanin -F``."""
         return [(c[0], c[1]) for c in self._corners]
 
+    def patch_count(self) -> int:
+        """How many patches the grid on screen has (0 without one)."""
+        return len(self._grid.rects) if self._grid is not None else 0
+
     def image_size(self) -> tuple[int, int]:
         """(width, height) of the loaded (rotated) image, or (0, 0) if none —
         lets the dialog store a placement as fractions and restore it at any
@@ -742,8 +754,8 @@ class ScanGridMarquee(QWidget):
         # 3.0-3.4 px it costs 5.7x. So one pass is worth aliasing and the other
         # is not.
         #
-        # Real widget, Neutral (the only appearance with an under-stroke, and
-        # therefore the only one that draws the overlay twice):
+        # Real widget, Neutral (measured when it was the only appearance with
+        # an under-stroke; since #223 round 4 Light and Dark draw one too):
         #     both passes smooth, as shipped   48.7 ms   21 fps
         #     both passes aliased              15.6 ms   64 fps
         #     this — under-stroke only         25.2 ms   40 fps
@@ -761,17 +773,49 @@ class ScanGridMarquee(QWidget):
         moving = (self._drag >= 0 or self._side_drag >= 0
                   or self._moving or self._panning)
         # THE UNDER-STROKE PASS. Same geometry, 2 px wider, in the surface
-        # value, so the accent pass that follows keeps its edge over a patch of
-        # any density. Only Neutral has one — see _UNDER_BY_MODE.
+        # value (a dark halo in Light and Dark), so the accent pass that
+        # follows keeps its edge over any picture — see _UNDER_BY_MODE.
         under = _UNDER_BY_MODE[mode]
         if under is not None:
-            if moving:
+            # THE HALO OF LIGHT AND DARK (#223 round 4) IS ALWAYS ALIASED ON THE
+            # CELLS. Measured in the real window, 525 patches: an antialiased
+            # halo took a repaint from 23 to 48 ms and a corner drag from 28 to
+            # 17 frames a second (1,200 patches: 43 to 100 ms); offscreen the
+            # pass alone is 37 ms smooth and 5 ms aliased. It is a dark band
+            # UNDER a smooth line, on a grid that is nearly axis-aligned, so
+            # its edge steps are not seen. The frame and the round handles,
+            # which are few and curved, stay smooth. Neutral keeps its rule
+            # (aliased only while moving). A drag in Light and Dark therefore
+            # still draws exactly what the resting window draws.
+            # Light and Dark's halo is 1 px wider than the line it is under,
+            # half a widget pixel a side: one DEVICE pixel a side on a Retina
+            # screen. Every pen here is in widget pixels and zoom only moves
+            # vertices, so this does not grow when zoomed (Basti, round 4: a
+            # thick outline would hide the patch edges the corners are
+            # aligned to). Neutral keeps its 2 px.
+            self._ink_colour, self._ink_widen, self._ink_hollow = (
+                under, 2.0 if mode == "neutral" else 1.0, True)
+            if mode == "neutral":
+                if moving:
+                    p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+                self._draw_grid(p)
+                self._draw_quad(p)
+                if moving:  # the accent, the frame and its handles stay smooth
+                    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            else:
+                # ... and it rings the SAMPLE boxes only (what scanin reads and
+                # what the eye aims with; the dotted ink-block guide and the
+                # fiducial frame keep theirs), not the faint patch-cell outlines:
+                # a halo on those turned every cell edge into a dark band and
+                # dimmed the patches, and cost twice as much.
                 p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-            self._ink_colour, self._ink_widen, self._ink_hollow = under, 2.0, True
-            self._draw_grid(p)
-            self._draw_quad(p)
-            if moving:      # the accent, the frame and its handles stay smooth
+                self._halo_samples_only = True
+                try:
+                    self._draw_grid(p)
+                finally:
+                    self._halo_samples_only = False
                 p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+                self._draw_quad(p)
         self._ink_colour, self._ink_widen, self._ink_hollow = (
             _ACCENT_BY_MODE[mode], 0.0, False)
         self._draw_grid(p)
@@ -842,12 +886,32 @@ class ScanGridMarquee(QWidget):
         return (self._ox + self._pan[0] + (x / w) * s,
                 self._oy + self._pan[1] + (y / w) * s, stride)
 
+    def _cell_polygons(self, h: np.ndarray) -> tuple[list, list]:
+        """Every cell's outline and sample polygon in widget pixels, built
+        once per placement and view and reused by both passes (the halo and
+        the green): the same vertices, built half as often (#223 round 4)."""
+        uv = self._cell_uv()       # a new object whenever the grid or the
+        key = (tuple(map(tuple, self._corners)), self._scale, self._zoom,
+               tuple(self._pan), self._ox, self._oy)   # sample area changes
+        got = getattr(self, "_poly_cache", None)
+        if got is not None and got[0] == key and got[3] is uv:
+            return got[1], got[2]
+        xs, ys, stride = self._map_cells(h)
+        nc = stride - 4                          # points in the cell outline
+        cells, samples = [], []
+        for i in range(0, len(xs), stride):
+            cells.append(QPolygonF([QPointF(xs[j], ys[j])
+                                    for j in range(i, i + nc)]))
+            samples.append(QPolygonF([QPointF(xs[j], ys[j])
+                                      for j in range(i + nc, i + stride)]))
+        self._poly_cache = (key, cells, samples, uv)
+        return cells, samples
+
     def _draw_grid(self, p: QPainter) -> None:
         if not self._grid.rects or len(self._corners) != 4:
             return
         h = unit_quad_homography(self._corners)
-        xs, ys, stride = self._map_cells(h)
-        nc = stride - 4                          # points in the cell outline
+        cells, samples = self._cell_polygons(h)
         outline = QPen(self._ink(90))             # full patch cell — faint
         outline.setWidthF(1.0 + self._ink_widen)
         sample = QPen(self._ink(220))             # sampled sub-area — solid
@@ -866,15 +930,19 @@ class ScanGridMarquee(QWidget):
         # the pens, the joins and the alpha compositing are exactly what they
         # were — only the coordinates arrive from one vectorised transform
         # instead of eight scalar ones.
-        for i in range(0, len(xs), stride):
-            p.setPen(outline)
-            p.setBrush(nobrush)
-            p.drawPolygon(QPolygonF([QPointF(xs[j], ys[j])
-                                     for j in range(i, i + nc)]))
+        if self._halo_samples_only:
             p.setPen(sample)
-            p.setBrush(fill)
-            p.drawPolygon(QPolygonF([QPointF(xs[j], ys[j])
-                                     for j in range(i + nc, i + stride)]))
+            p.setBrush(nobrush)
+            for box in samples:
+                p.drawPolygon(box)
+        else:
+            for cell, box in zip(cells, samples):
+                p.setPen(outline)
+                p.setBrush(nobrush)
+                p.drawPolygon(cell)
+                p.setPen(sample)
+                p.setBrush(fill)
+                p.drawPolygon(box)
         p.setBrush(nobrush)
 
         # Ink-block guide (engine charts, #119): a dashed line one spacer
@@ -996,6 +1064,7 @@ class ScanGridMarquee(QWidget):
     _ink_colour = _ACCENT
     _ink_widen = 0.0
     _ink_hollow = False
+    _halo_samples_only = False
 
     def _ink(self, alpha: int) -> QColor:
         """The current pass's colour at *alpha*."""
