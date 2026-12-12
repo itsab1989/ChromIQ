@@ -276,6 +276,92 @@ def test_a_chart_with_spacers_fits(gap):
     assert _centre_error(ph, fit) < 0.03
 
 
+
+# ------------------------------- ChromIQ's camera chart (4.3.105 walkthrough)
+#: ChromIQ's camera chart: touching columns, rows 1 mm apart (12 % of a
+#: patch). Every photo of it was refused as "not one lens", a straight one
+#: included, because each row border was measured on one edge of the gap or
+#: the other by its colours (half a gap off either way).
+CAM = dict(width=1200, height=900, cols=16, rows=12, row_gap=0.96)
+
+
+@pytest.mark.parametrize("pct", [-0.04, 0.04, -0.08])
+def test_the_camera_chart_with_row_gaps_fits(pct):
+    ph = S.make(**CAM, pct_at_chart=pct, tilt=0.03)
+    fit = L.estimate_from_chart(ph.image, ph.boxes, ph.corners_photo)
+    assert fit.ok, (fit.reason, fit.outlier_share, fit.rms_pitch)
+    assert fit.needed
+    assert fit.k1 == pytest.approx(ph.model.coeffs[2], rel=0.04)
+    assert fit.outlier_share < 0.02 and fit.rms_pitch < 0.02
+    assert _centre_error(ph, fit) < 0.02
+
+
+def test_the_camera_chart_flat_and_square_on_fits():
+    ph = S.make(**CAM, pct_at_chart=-0.04, tilt=0.0, turn_deg=0.0)
+    fit = L.estimate_from_chart(ph.image, ph.boxes, ph.corners_photo)
+    assert fit.ok, fit.reason
+    assert fit.k1 == pytest.approx(ph.model.coeffs[2], rel=0.04)
+
+
+def test_a_straight_photo_of_the_camera_chart_needs_no_correction():
+    """The walkthrough's control photo: no lens at all. It is accepted and
+    said to need nothing, never refused."""
+    ph = S.make(**CAM, pct_at_chart=0.0, tilt=0.03)
+    fit = L.estimate_from_chart(ph.image, ph.boxes, ph.corners_photo)
+    assert fit.ok, (fit.reason, fit.outlier_share)
+    assert not fit.needed and abs(fit.percent_at_chart) < 0.2
+
+
+def test_a_row_border_with_a_gap_is_found_half_way_across_it():
+    """At the true place of every border, each one with a gap in it is
+    measured within 0.02 of a patch of its middle line (it was 0.06 off,
+    one way or the other, before)."""
+    ph = S.make(**CAM, pct_at_chart=-0.04)
+
+    def photo(x, y):
+        return ph.model.forward(*L.apply_homography(
+            ph.h_straight, np.asarray(x, float), np.asarray(y, float)))
+    edges = L._edges(ph.boxes)
+    L._measure(ph.image, edges, photo, L.CHECK_WINDOW)
+    gapped = [e for e in edges if e.gap > 0 and e.found is not None]
+    assert len(gapped) > 60
+    r = []
+    for e in gapped:
+        x, y = photo([e.m[0]], [e.m[1]])
+        r.append(((x[0] - e.found[0]) * e.normal[0]
+                  + (y[0] - e.found[1]) * e.normal[1]) / e.pitch_px)
+    assert np.abs(r).max() < 0.02
+
+
+@pytest.mark.parametrize("share", [0.12, 0.15])
+def test_spacers_at_and_below_the_split_share_fit(share):
+    """Both sides of SPACER_MIN_SHARE: 15 % exactly used to be split for
+    some borders and not for others by rounding, and was refused."""
+    ph = S.make(**SMALL, pct_at_chart=-0.05, tilt=0.05, gap=8.0 * share)
+    fit = L.estimate_from_chart(ph.image, ph.boxes, ph.corners_photo)
+    assert fit.ok, (fit.reason, fit.outlier_share)
+    assert fit.k1 == pytest.approx(ph.model.coeffs[2], rel=0.04)
+
+
+def test_a_rippled_camera_chart_is_still_refused():
+    ph = S.make(**CAM, pct_at_chart=-0.04)
+    img = ph.image
+    h, w = img.shape[:2]
+    pitch = np.median(np.hypot(*np.diff(ph.centres_photo[:2], axis=0).T))
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    rippled = L._bilinear(img, xx, yy + 0.3 * pitch * np.sin(xx / w * 4 * np.pi))
+    fit = L.estimate_from_chart(rippled, ph.boxes, ph.corners_photo)
+    assert not fit.ok and fit.reason == "borders-not-on-one-lens"
+
+
+def test_the_wrong_cht_on_the_camera_chart_is_still_refused():
+    """A .cht one column short."""
+    ph = S.make(**CAM, pct_at_chart=-0.04)
+    narrow = [ChtBox(b.name, b.x1 * 16 / 15, b.y1, b.x2 * 16 / 15, b.y2)
+              for b in ph.boxes if not b.name.startswith("P")]
+    fit = L.estimate_from_chart(ph.image, narrow, ph.corners_photo)
+    assert not fit.ok and fit.reason == "borders-not-on-one-lens"
+
 def test_rejected_borders_stay_rejected(monkeypatch):
     """Finding 4: the robust re-weighting used to bring every rejected
     border back on the next pass. Move 7 % of the measured borders by 0.3 of
