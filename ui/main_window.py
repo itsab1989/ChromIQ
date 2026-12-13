@@ -1890,8 +1890,7 @@ class MainWindow(QMainWindow):
         wrote the project left when it was left (§3 W6); nothing is written
         here, the new project has no folder yet."""
         for tab in (self._tab_measure, self._tab_print, self._tab_profile):
-            fn = (getattr(tab, "open_new_project_on_saved_defaults", None)
-                  or getattr(tab, "open_on_saved_defaults", None))
+            fn = getattr(tab, "open_on_saved_defaults", None)
             if not callable(fn):
                 continue
             try:

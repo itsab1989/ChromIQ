@@ -2675,34 +2675,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return False
 
     def open_on_saved_defaults(self) -> None:
-        """This tab's half of §4 "saved defaults, else factory": a target with
-        nothing stored, and a NEW project started while another was open
-        (§4 NP-1, Basti 2026-12-13)."""
-        self._loading_measure_settings = True
-        self._note_target_pbp(None)
-        _only_strips(self, "from_record", None)
-        _aim_at(self, "from_record", None)
+        """§4 NP-1 (Basti, 2026-12-13): a NEW project started while another
+        was open opens on the saved defaults, else factory, through the very
+        branch a target with nothing stored takes."""
+        self._opening_new_project = True
         try:
-            self._restore_defaults()
-        except Exception:      # noqa: BLE001
-            log.warning("Could not restore the Measure defaults",
-                        exc_info=True)
+            self.load_target_settings()
         finally:
-            self._loading_measure_settings = False
-        self._show_table_pbp_default()
-        self._reassert_guided_refinement()
-        # …and the CR30 patch-by-patch lock, for the same reason: a stored
-        # or default `false` has just been written onto the screen (#159).
-        self._apply_cr30_pbp_lock()
-        self._apply_cr30_dead_options()
-
-    def open_new_project_on_saved_defaults(self) -> None:
-        """§4 NP-1: a NEW project started while another was open. The
-        verification mode of the target left is let go of first, as a load
-        does (F1a), and there is no store to record one in."""
-        _verify_mode(self, "before_load")
-        self.open_on_saved_defaults()
-        _verify_mode(self, "after_load", None, None)
+            self._opening_new_project = False
 
     def load_target_settings(self) -> bool:
         """Put the selected target's Measure settings on screen (§2 L1).
@@ -2715,10 +2695,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # the saved defaults before any other target is put on screen (ui/verify_mode_ui.py)
         _verify_mode(self, "before_load")
         store = store_for_target(getattr(self, "_target_ctl", None))
-        if store is None:
+        # §4 NP-1: a NEW project (no folder yet) opens on the defaults, the
+        # same branch as a target with nothing stored (`open_on_saved_defaults`)
+        new_project = getattr(self, "_opening_new_project", False)
+        if store is None and not new_project:
             return False
         try:
-            stored = getattr(store.load_meta(), "measure_settings", None)
+            stored = (None if store is None else
+                      getattr(store.load_meta(), "measure_settings", None))
         except Exception:      # noqa: BLE001
             log.warning("Could not read the target's Measure settings",
                         exc_info=True)
@@ -2736,7 +2720,23 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # `_restore_defaults` is the tab's own saved-defaults loader, so the
             # values are the ones the user chose under "Save as Defaults" — not
             # a second idea of what a default is.
-            self.open_on_saved_defaults()
+            self._loading_measure_settings = True
+            self._note_target_pbp(None)
+            _only_strips(self, "from_record", None)
+            _aim_at(self, "from_record", None)
+            try:
+                self._restore_defaults()
+            except Exception:      # noqa: BLE001
+                log.warning("Could not restore the Measure defaults",
+                            exc_info=True)
+            finally:
+                self._loading_measure_settings = False
+            self._show_table_pbp_default()
+            self._reassert_guided_refinement()
+            # …and the CR30 patch-by-patch lock, for the same reason: a stored
+            # or default `false` has just been written onto the screen (#159).
+            self._apply_cr30_pbp_lock()
+            self._apply_cr30_dead_options()
             _verify_mode(self, "after_load", store, stored)
             return False
         self._loading_measure_settings = True

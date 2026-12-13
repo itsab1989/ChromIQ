@@ -22,8 +22,9 @@ the field emits `changed` as it always did. For every route, switching from A
 
 Some routes did not do all of that on 4.3.27 either, and are pinned as they
 were, NOT changed (reported, not fixed): the #70 rename on leaving the field
-and Generate with a typed new name emit no `changed` of their own and leave
-Create Chart's store on the project left behind; a session restore made
+and Generate with a typed new name emit no `changed` of their own, and
+Generate leaves Create Chart's store on the project left behind (the rename
+on leaving the field lets go of it since 4.3.106, §4e NP-2); a session restore made
 while another project is open (the app restores at start-up, with nothing
 open) emits none either; and after a patch set is loaded into a new project
 a later no-op `changed` calls `_drop_preset_bindings`.
@@ -50,7 +51,11 @@ OLD = {
     'load_patch_set_new_project': {"changed": 1, "settings_loaded": True, "project": "Charlie", "runs_on_bar": ["Run 1 (overwrite)", "New run"], "store": "None", "no_op_drops_nothing": False},
     'load_patch_set_new_project[printtarg]': {"changed": 1, "settings_loaded": True, "project": "Charlie", "runs_on_bar": ["Run 1 (overwrite)", "New run"], "store": "None", "no_op_drops_nothing": False},
     'close_project': {"changed": 1, "settings_loaded": True, "project": None, "runs_on_bar": ["New run"], "store": "None", "no_op_drops_nothing": True},
-    'rename_on_leaving_the_field': {"changed": 0, "settings_loaded": False, "project": None, "runs_on_bar": ["Run 1 (overwrite)", "New run"], "store": "Alpha/runs/run1", "no_op_drops_nothing": False},
+    # 4.3.106 (per_target_settings.md §4e NP-1/NP-2, Basti 2026-12-13): the
+    # new project lets go of the store of the project left (was
+    # "Alpha/runs/run1") and its bindings are already dropped, so a no-op
+    # `changed` has none left to drop (was False)
+    'rename_on_leaving_the_field': {"changed": 0, "settings_loaded": False, "project": None, "runs_on_bar": ["Run 1 (overwrite)", "New run"], "store": "None", "no_op_drops_nothing": True},
     'generate_with_a_typed_new_name': {"changed": 0, "settings_loaded": False, "project": "Delta", "runs_on_bar": ["New run"], "store": "Alpha/runs/run1", "no_op_drops_nothing": False},
 }
 

@@ -24014,7 +24014,9 @@ class TabChart(QWidget):
         # rows too; its caller puts the calibration's values back after.
         owned_by_calibration = (
             {(tool, flag) for tool, flag, _v in self._CAL_VALUES}
-            if on_calibration and not every_row else set())
+            if on_calibration else set())
+        if every_row:
+            owned_by_calibration = set()
         self._loading_target_settings = True
         try:
             from workflow.per_target_settings import params_for
