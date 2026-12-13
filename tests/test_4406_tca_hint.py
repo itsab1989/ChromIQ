@@ -146,6 +146,19 @@ def test_photo_lens_carries_the_tca_only_for_a_known_lens(tmp_path, db):
     assert LW.photo_lens(raw, db, FW, FH, info=PhotoInfo(
         make="Canon", model="Canon EOS R6",
         lens_model="RF35mm F1.8 MACRO IS STM")).tca is None   # no focal
+    # an ambiguous match never carries the TCA
+    from workflow.lensfun_db import LensMatch
+    real = db.match
+    try:
+        le = _lens(db, "RF 35mm F1.8 MACRO")
+        db.match = lambda *a, **k: LensMatch(lens=le, ambiguous=True,
+                                             others=["X"])
+        amb = LW.photo_lens(raw, db, FW, FH, info=PhotoInfo(
+            make="Canon", model="Canon EOS R6", lens_model="RF35mm F1.8",
+            focal_mm=35.0))
+    finally:
+        db.match = real
+    assert amb.reason == "ambiguous" and amb.tca is None
 
 
 # ---------------------------------------------------------------- the rule
@@ -353,9 +366,13 @@ def test_the_window_says_the_hint_and_again_after_done(
         assert "⚠ Some patches may be too small" in added
         assert "near the top right corner of the photo" in added
         assert len(lines) == 1 and "worst" in lines[0]
-        # the same read again (a second shot that says the same): once
-        _run(d, _job(tmp_path, _worst_pl(db)), caplog)
-        assert len(d._tca_hints) == 1
+        # another shot of the same page (averaging): not said again live,
+        # and after [DONE] once, with the shot that flags the most patches
+        added, lines = _run(d, _job(tmp_path, _worst_pl(db), frac=0.40), caplog)
+        assert added == "" and len(lines) == 1
+        added, lines = _run(d, _job(tmp_path, _worst_pl(db), frac=0.80), caplog)
+        assert added == "" and len(d._tca_hints) == 1
+        assert d._tca_hints[0][1] > 300          # the 80 % shot flags more
         before = d._log.toPlainText()
         d._say_tca_hints_again()
         assert d._log.toPlainText()[len(before):].count(
@@ -382,8 +399,24 @@ def test_nothing_is_said_off_the_path(qapp, tmp_path, frame_beta, db, caplog):
         job = _job(tmp_path, _worst_pl(db))
         del job["sample_frac"]
         assert _run(d, job, caplog) == ("", [])
+        # printer mode: the read job never reaches the hint
+        import inspect
+
+        from ui.dialogs.scanin_dialog import ScannerProfileDialog as D
+        src = inspect.getsource(D._run_job)
+        assert src.index('if not job["params"].is_printer:') < \
+            src.index("self._report_tca_hint(job)")
     finally:
         d.deleteLater()
+
+
+def test_the_up_to_shift_is_the_largest_flagged_one():
+    a = T.PatchCheck("A1", 0, 0, 27.0, 3.0, 4.0)        # worst by ratio
+    b = T.PatchCheck("A2", 0, 0, 60.0, 6.0, 7.5)        # the larger shift
+    v = T.TcaVerdict(total=10, flagged=[a, b], worst=a, corners=[T.TR])
+    body = T.hint_text(v, page=1, lens="L", focal=35.0)[1]
+    assert "up to 7.5 px" in body and "about 27 px wide" in body
+    assert "only 3.0 px away" in body
 
 
 def test_nothing_is_said_with_the_beta_off(qapp, tmp_path, frame_beta_off,
@@ -401,13 +434,16 @@ def test_nothing_is_said_with_the_beta_off(qapp, tmp_path, frame_beta_off,
 
 def test_the_read_carries_its_sample_area_and_the_hint_follows_the_fall_off():
     import inspect
+    import re
 
     from ui.dialogs.scanin_dialog import ScannerProfileDialog as D
     src = inspect.getsource(D)
-    assert '"sample_frac": frac,' in src
-    at = src.index("self._correct_fall_off(job)\n                    "
-                   "self._report_tca_hint(job)")
-    assert at > 0
+    assert re.search(r'"sample_frac":\s*frac,', src)
+    assert re.search(r"self\._correct_fall_off\(job\)\s+self\._report_tca_hint\(job\)",
+                     src)
+    ex = inspect.getsource(D._execute)
+    assert ex.index("self._light_verdicts = []") < ex.index("self._tca_hints = []")
     fin = inspect.getsource(D._finish)
+    assert "self._tca_hints = []" in fin
     assert fin.index("_say_light_again") < fin.index("_say_tca_hints_again") \
         < fin.index("_say_archived_again")

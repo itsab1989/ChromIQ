@@ -8758,12 +8758,19 @@ class ScannerProfileDialog(_ToolDialogBase):
                                              lens=pl.lens_name,
                                              focal=float(pl.focal or 0))
             text = "\u26a0 " + title + "\n" + body
-            self._log.appendPlainText(text)
             log.info("%s", tca_hint.log_line(verdict, page=page,
                                              note=tca.note))
+            # ONE HINT PER PAGE (review): several shots of a page averaged
+            # are each checked, but the window says it once, with the shot
+            # that flags the most patches (after [DONE] that one is said)
             hints = self.__dict__.setdefault("_tca_hints", [])
-            if text not in hints:
-                hints.append(text)
+            for k, (pg, n, _t) in enumerate(hints):
+                if pg == page:
+                    if len(verdict.flagged) > n:
+                        hints[k] = (page, len(verdict.flagged), text)
+                    return
+            hints.append((page, len(verdict.flagged), text))
+            self._log.appendPlainText(text)
             self._log.ensureCursorVisible()
         except Exception:  # noqa: BLE001 - a hint never blocks a read
             log.debug("colour fringes hint failed", exc_info=True)
@@ -8771,7 +8778,7 @@ class ScannerProfileDialog(_ToolDialogBase):
     def _say_tca_hints_again(self) -> None:
         """The colour fringes hints again after [DONE], as the light check's
         verdicts: said with the read, hundreds of colprof lines further up."""
-        for text in getattr(self, "_tca_hints", None) or []:
+        for _page, _n, text in getattr(self, "_tca_hints", None) or []:
             self._log.appendPlainText(text)
         if getattr(self, "_tca_hints", None):
             self._log.ensureCursorVisible()

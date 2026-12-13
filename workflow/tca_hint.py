@@ -151,10 +151,17 @@ def check_read(cht: Path, frac: float, corners: Sequence, tca,
         return TcaVerdict()
     fid = list(getattr(geom, "fiducials", []) or [])
     if len(fid) != 4:
-        bx0 = min(b.x1 for b in geom.patches)
-        by0 = min(b.y1 for b in geom.patches)
-        bx1 = max(b.x2 for b in geom.patches)
-        by1 = max(b.y2 for b in geom.patches)
+        # the patch area, grown back from the sample boxes (the window
+        # always writes an F line; this is only a fallback)
+        from workflow.scanin_runner import sample_margin_inverse
+
+        def m(b):
+            return (sample_margin_inverse(b.x2 - b.x1, b.y2 - b.y1, frac)
+                    if frac < 0.999 else 0.0)
+        bx0 = min(b.x1 - m(b) for b in geom.patches)
+        by0 = min(b.y1 - m(b) for b in geom.patches)
+        bx1 = max(b.x2 + m(b) for b in geom.patches)
+        by1 = max(b.y2 + m(b) for b in geom.patches)
         fid = [(bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1)]
     hm = homography(np.asarray(fid, float),
                     np.asarray([tuple(map(float, c)) for c in corners], float))
@@ -200,10 +207,14 @@ def hint_text(verdict: TcaVerdict, *, page: int, lens: str, focal: float
     from workflow import measurement_messages as M
     from workflow.lens_window import _shown
     w = verdict.worst
+    # "up to": the largest shift of a flagged patch (review: the worst
+    # patch by ratio need not have the largest shift); the width and the
+    # room are the worst patch's
+    top = max(pc.shift_px for pc in verdict.flagged)
     return M.M_SCAN_TCA_HINT.render(
         n=len(verdict.flagged), total=verdict.total, page=page, lens=lens,
         focal=_shown(f"{focal:g}"), where=where_text(verdict.corners),
-        shift=_shown(f"{w.shift_px:.1f}"), margin=_shown(f"{w.margin_px:.1f}"),
+        shift=_shown(f"{top:.1f}"), margin=_shown(f"{w.margin_px:.1f}"),
         width=_shown(f"{w.width_px:.0f}"))
 
 
