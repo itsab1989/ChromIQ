@@ -43,6 +43,9 @@ MAX_SCAN_BYTES = 64 * 1024 * 1024
 _TAG_MAKE, _TAG_MODEL = 0x010F, 0x0110
 _TAG_EXIF_IFD = 0x8769
 _TAG_FNUMBER, _TAG_FOCAL = 0x829D, 0x920A
+#: exposure time, ISO and the light source (a printer profile measured with a
+#: camera, 4.3.107: the record compares them between the two photos)
+_TAG_EXPOSURE_TIME, _TAG_ISO, _TAG_LIGHT_SOURCE = 0x829A, 0x8827, 0x9208
 _TAG_FOCAL35 = 0xA405
 _TAG_LENS_MAKE, _TAG_LENS_MODEL = 0xA433, 0xA434
 _TAG_SUBJECT_DISTANCE = 0x9206
@@ -66,6 +69,9 @@ class PhotoInfo:
     focal_35mm: "float | None" = None       # EXIF FocalLengthIn35mmFormat
     f_number: "float | None" = None
     distance_m: "float | None" = None       # EXIF SubjectDistance, if written
+    exposure_s: "float | None" = None       # EXIF ExposureTime, seconds
+    iso: "float | None" = None              # EXIF ISO speed
+    light_source: "int | None" = None       # EXIF LightSource (3 = tungsten)
     source: str = ""                        # where it was found (for the log)
 
     @property
@@ -204,13 +210,18 @@ def _info_from_tags(tags: dict, source: str) -> PhotoInfo:
     info.f_number = num(_TAG_FNUMBER)
     d = num(_TAG_SUBJECT_DISTANCE)
     info.distance_m = d if d and d < 1e6 else None
+    info.exposure_s = num(_TAG_EXPOSURE_TIME)
+    info.iso = num(_TAG_ISO)
+    ls = _first(tags.get(_TAG_LIGHT_SOURCE))
+    info.light_source = ls if isinstance(ls, int) and ls else None
     return info
 
 
 def _merge(a: PhotoInfo, b: PhotoInfo) -> PhotoInfo:
     """*a*, with what it lacks taken from *b*."""
     for f in ("make", "model", "lens_make", "lens_model", "focal_mm",
-              "focal_35mm", "f_number", "distance_m"):
+              "focal_35mm", "f_number", "distance_m", "exposure_s", "iso",
+              "light_source"):
         if not getattr(a, f) and getattr(b, f):
             setattr(a, f, getattr(b, f))
             if b.source and b.source not in a.source:
@@ -306,6 +317,10 @@ def _libraw_lens(path) -> PhotoInfo:
                 info.focal_mm = float(ot.focal_len)
             if 0 < ot.aperture < 200:
                 info.f_number = round(float(ot.aperture), 2)
+            if 0 < ot.iso_speed < 1e7:
+                info.iso = float(ot.iso_speed)
+            if 0 < ot.shutter < 1e5:
+                info.exposure_s = float(ot.shutter)
         finally:
             L.libraw_close(h)
         make, model = lr.camera(path)
