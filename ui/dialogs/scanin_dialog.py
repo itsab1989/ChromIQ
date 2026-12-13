@@ -66,6 +66,22 @@ _TI3_FILTER = "Measured chart (*.ti3);;All files (*)"
 #: `_corner_hint`'s answer when the patch fit says the grid is too far off
 #: the patches to tell which corner to move (4.3.105 walkthrough).
 CORNER_HINT_FAR = "far"
+#: what `_alignment_verdicts`' *hint_for* answers when Check alignment works
+#: the corner advice out off the GUI thread afterwards (`_PendingFlank`)
+_HINT_PENDING = object()
+
+
+class _PendingFlank(str):
+    """A verdict line Check alignment finishes once the patch fit behind
+    its corner advice is done (off the GUI thread: about a second on a
+    45 MP photo, 4.3.105). A ``str`` so that the verdict list's own tests
+    ("⚠" first) treat it as the warning it will become."""
+
+    def __new__(cls, where, report, on_edge, corners):
+        obj = super().__new__(cls, "\u26a0")
+        obj.where, obj.report = where, report
+        obj.on_edge, obj.corners = on_edge, corners
+        return obj
 # Printer mode reads the chart's device + aim values from its .ti2, so a chart you
 # only PRINTED (never measured) is fine — accept either file.
 _CHART_FILTER = "Chart you printed (*.ti2);;All files (*)"
@@ -4987,7 +5003,11 @@ class ScannerProfileDialog(_ToolDialogBase):
                       else self._lens_boxes(shot)),
             "corners": list(shot.get("corners") or []) or None,
             "dest": lens_window.straight_path(self._raw_tiff_dir(), tif),
-            "photo_lens": shot.get("photo_lens")})
+            "photo_lens": shot.get("photo_lens"),
+            # the patch fit after the straightening polishes as Auto align
+            # does: not on a honeycomb
+            "hexagonal": (not self._standard_mode()
+                          and self._chart_is_hexagonal())})
 
     def _drop_straight(self, path) -> None:
         """Remove a straightened file nobody uses: never the one a shot is
@@ -5009,7 +5029,6 @@ class ScannerProfileDialog(_ToolDialogBase):
         if getattr(self, "_lens_box", None) is None \
                 or self._lens_thread is not None or not self._lens_jobs:
             return
-        from PyQt6.QtCore import QThread
         from workflow import lens_window
         job = self._lens_jobs.pop(0)
         db = self._lens_db
@@ -5030,7 +5049,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             if job["mode"] != lens_window.OFF:
                 res = lens_window.straighten(
                     job["mode"], job["tif"], job["dest"], job["boxes"],
-                    job["corners"], pl)
+                    job["corners"], pl, hexagonal=job.get("hexagonal", False))
             return job, db, pl, res
 
         # busy for a look-up too: a build must not start before the photo's
@@ -5042,14 +5061,21 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._set_busy(True)
             if job["mode"] != lens_window.OFF:
                 self._set_busy_note(tr("Straightening the photo…"))
-        thread, worker = QThread(self), _LensWorker(work)
-        worker.moveToThread(thread)
-        thread.started.connect(worker.run)
-        worker.done.connect(self._lens_job_done)
-        worker.done.connect(thread.quit)
+        thread, worker = self._worker_thread(work, self._lens_job_done)
         self._lens_thread = (thread, worker, owns)
         thread.finished.connect(self._release_lens_thread)
         thread.start()
+
+    def _worker_thread(self, work, on_done):
+        """A QThread and a `_LensWorker` running *work* on it, its answer
+        to the bound method *on_done* on the GUI thread; not started."""
+        from PyQt6.QtCore import QThread
+        thread, worker = QThread(self), _LensWorker(work)
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.done.connect(on_done)
+        worker.done.connect(thread.quit)
+        return thread, worker
 
     def _release_lens_thread(self) -> None:
         """As `_release_align_thread`: wait for the thread, drop the worker
@@ -5144,7 +5170,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             abs(a - b) for c, d in zip(now, then) for a, b in zip(c, d)) > 0.5
         if moved and res.model is not None:
             # the grid was moved while the photo was straightened: the
-            # user's grid wins, carried onto the straightened picture
+            # user's grid wins, carried onto the straightened picture (not
+            # fitted to its patches: Auto align or Check alignment can)
             xs, ys = res.model.inverse([c[0] for c in now],
                                        [c[1] for c in now])
             shot["corners"] = [(float(x), float(y)) for x, y in zip(xs, ys)]
@@ -7827,6 +7854,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             sbox.deleteLater()
         if getattr(self, "_lens_box", None) is not None:
             self._wait_for_lens_job()
+        self._wait_for_hint_job()
         self._drop_raw_tiffs()
         self._close_alignment_result()
         super().done(result)
@@ -9445,18 +9473,98 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._set_busy_note(note)
 
         def _done(code: int) -> None:
+            asked = []
+
+            def _later(_p, report, on_edge, exp):
+                asked.append((report, on_edge, exp))
+                return _HINT_PENDING
             try:
-                verdicts = self._alignment_verdicts(params, printer, pg, code)
+                verdicts = self._alignment_verdicts(params, printer, pg, code,
+                                                    hint_for=_later)
             except Exception:  # noqa: BLE001 — verdicts must never crash the UI
                 log.warning("alignment check failed", exc_info=True)
                 verdicts = [tr("The check couldn't judge this read — see the "
                                "status log.")]
-            self._finish(True)
-            for v in verdicts:
-                self._log.appendPlainText(v)
-            self._show_alignment_result(pg, verdicts, diag, tmp)
+                asked = []
+            if asked:
+                # the corner advice's patch fit, off the GUI thread; the
+                # window stays busy until it is done (4.3.105)
+                self._start_hint_job(params, asked[0], pg, verdicts, diag,
+                                     tmp)
+                return
+            self._end_alignment_check(pg, verdicts, diag, tmp)
 
         self._scanin.run(params, on_line=self._log_line, on_finish=_done)
+
+    def _end_alignment_check(self, pg, verdicts, diag, tmp) -> None:
+        self._finish(True)
+        for v in verdicts:
+            self._log.appendPlainText(v)
+        self._show_alignment_result(pg, verdicts, diag, tmp)
+
+    def _start_hint_job(self, params, asked, pg, verdicts, diag,
+                        tmp) -> None:
+        """Check alignment's corner advice (`_corner_hint_work`) on a worker
+        thread, as the lens jobs run: measured 0.7 to 1.0 s on the GUI
+        thread for a 45 MP photo (4.3.105), now none."""
+        report, on_edge, exp = asked
+        frac = self._sample_area.value() / 100.0
+        work_fn = ScannerProfileDialog._corner_hint_work
+
+        def work():
+            return (work_fn(params, report, on_edge, exp, frac),)
+
+        self._hint_closing = False
+        self._hint_ctx = (pg, verdicts, diag, tmp)
+        thread, worker = self._worker_thread(work, self._hint_job_done)
+        self._hint_thread = (thread, worker)
+        thread.finished.connect(self._release_hint_thread)
+        thread.start()
+
+    def _release_hint_thread(self) -> None:
+        """As `_release_lens_thread`: wait, drop the worker on the GUI
+        thread (it moved itself home at the end of its run)."""
+        pair, self._hint_thread = getattr(self, "_hint_thread", None), None
+        if pair is not None:
+            thread, _worker = pair
+            thread.wait()
+            del _worker
+
+    def _hint_job_done(self, payload) -> None:
+        ctx, self._hint_ctx = getattr(self, "_hint_ctx", None), None
+        if ctx is None:
+            return
+        pg, verdicts, diag, tmp = ctx
+        if getattr(self, "_hint_closing", False):
+            import shutil
+            shutil.rmtree(tmp, ignore_errors=True)
+            return
+        hint = payload[0] if payload else None      # None: no corner named
+        out = []
+        for v in verdicts:
+            if isinstance(v, _PendingFlank):
+                try:
+                    v = "⚠ " + self._flank_text(v.where, v.report, v.on_edge,
+                                                v.corners, hint)
+                except Exception:  # noqa: BLE001 - never crashes the UI
+                    log.warning("alignment check failed", exc_info=True)
+                    v = tr("The check couldn't judge this read — see the "
+                           "status log.")
+            out.append(str(v))
+        self._end_alignment_check(pg, out, diag, tmp)
+
+    def _wait_for_hint_job(self) -> None:
+        """The window closes: let a running corner advice end, apply
+        nothing (its temporary folder goes)."""
+        self._hint_closing = True
+        pair = getattr(self, "_hint_thread", None)
+        if pair is not None:
+            pair[0].quit()
+            pair[0].wait()
+        ctx, self._hint_ctx = getattr(self, "_hint_ctx", None), None
+        if ctx is not None:
+            import shutil
+            shutil.rmtree(ctx[3], ignore_errors=True)
 
     def _page_label(self, pg: int) -> str:
         """"Page {n}" only when there ARE multiple pages — a single-page
@@ -9487,9 +9595,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         return False
 
     def _alignment_verdicts(self, params, printer: bool, pg: int,
-                            code: int) -> list[str]:
+                            code: int, hint_for=None) -> list[str]:
         """The build's layered checks plus the probe comparison, phrased as
-        an honest verdict — praise only when the probes back it up (Knut)."""
+        an honest verdict — praise only when the probes back it up (Knut).
+
+        *hint_for* stands in for `_corner_hint`; when it answers
+        ``_HINT_PENDING`` the flagged-boxes line is a `_PendingFlank` that
+        the caller finishes with the advice."""
         out: list[str] = []
         where = self._page_label(pg)
         ti3 = params.out_ti3
@@ -9547,9 +9659,14 @@ class ScannerProfileDialog(_ToolDialogBase):
                 # it (4.3.105 walkthrough: Check alignment read the flagged
                 # boxes alone and named the OPPOSITE corner for a grid about
                 # a patch and a half off, 8 of 8)
-                out.append("⚠ " + self._flank_text(
-                    where, report, on_edge, params.corners,
-                    self._corner_hint(params, report, on_edge, exp)))
+                hint = (hint_for or self._corner_hint)(
+                    params, report, on_edge, exp)
+                if hint is _HINT_PENDING:
+                    out.append(_PendingFlank(where, report, on_edge,
+                                             params.corners))
+                else:
+                    out.append("⚠ " + self._flank_text(
+                        where, report, on_edge, params.corners, hint))
             floor = 100.0 * float(self._settings.get(
                 "scanner_check_agreement", 0.85))
             if not on_edge and agree < floor:
@@ -9672,6 +9789,12 @@ class ScannerProfileDialog(_ToolDialogBase):
         return msg + " " + sentence.format(corners=which)
 
     def _corner_hint(self, params, report, on_edge, expected_y=None):
+        """`_corner_hint_work` with this window's sample area."""
+        return self._corner_hint_work(params, report, on_edge, expected_y,
+                                      self._sample_area.value() / 100.0)
+
+    @staticmethod
+    def _corner_hint_work(params, report, on_edge, expected_y, frac):
         """Which corners to drag which way, from where the patch fit (the
         one Auto align uses) finds the patches, never inferred from the
         flagged boxes alone once the grid is far off (4.3.105: the top-left
@@ -9683,7 +9806,11 @@ class ScannerProfileDialog(_ToolDialogBase):
         boxes cannot tell then either, because a box a patch or more off
         reaches over the edge on the side that points AWAY from the move
         (4.3.105 walkthrough: the opposite corner named, 8 of 8); None (no
-        corner named) when the fit cannot be made at all."""
+        corner named) when the fit cannot be made at all.
+
+        Touches no widget (*frac*: the sample area, 0..1), so Check
+        alignment runs it on a worker thread: on a 45 MP photo the patch fit
+        and the seating check take about a second."""
         try:
             from workflow.cht_parser import parse_cht
             from workflow.photo_fit import patch_pitch_px, refine_corners
@@ -9694,7 +9821,6 @@ class ScannerProfileDialog(_ToolDialogBase):
             if len(corners) != 4:
                 return None
             geom = parse_cht(read_text(params.cht, lenient=True))
-            frac = self._sample_area.value() / 100.0
 
             class _Box:
                 __slots__ = ("x1", "y1", "x2", "y2", "name")
