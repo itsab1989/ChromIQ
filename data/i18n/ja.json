@@ -11159,5 +11159,6 @@
  "This run was measured with the camera": "この実行はカメラで測定されています",
  "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠「{name}」は RGB チャートではありません。このウィンドウは RGB チャートからのみプロファイルを作成します。",
  "This is a camera reference, not a scanner or camera profile": "これはカメラリファレンスであり、スキャナーやカメラのプロファイルではありません",
- "“{file}” was built by ChromIQ to measure printed charts with your camera. It reads the camera's colours only in “A profile for my printer, measured with this camera”, so it was not used here. Pick it there (Tools > Build profile with scanner or camera, Usage scenario), or pick a profile made for your scanner or camera here.": "「{file}」は、印刷したチャートをカメラで測定するために ChromIQ が作成したものです。カメラの色を読み取れるのは「このカメラで測定する、プリンターのプロファイル」の中だけなので、ここでは使用しませんでした。そちらで選ぶか（ツール > スキャナー／カメラでプロファイルを作成、使用シナリオ）、ここではスキャナーやカメラ用に作成したプロファイルを選んでください。"
+ "“{file}” was built by ChromIQ to measure printed charts with your camera. It reads the camera's colours only in “A profile for my printer, measured with this camera”, so it was not used here. Pick it there (Tools > Build profile with scanner or camera, Usage scenario), or pick a profile made for your scanner or camera here.": "「{file}」は、印刷したチャートをカメラで測定するために ChromIQ が作成したものです。カメラの色を読み取れるのは「このカメラで測定する、プリンターのプロファイル」の中だけなので、ここでは使用しませんでした。そちらで選ぶか（ツール > スキャナー／カメラでプロファイルを作成、使用シナリオ）、ここではスキャナーやカメラ用に作成したプロファイルを選んでください。",
+ "Building the DCP…": "DCP プロファイルを作成中…"
 }

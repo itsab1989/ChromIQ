@@ -405,7 +405,10 @@ def test_nothing_is_said_off_the_path(qapp, tmp_path, frame_beta, db, caplog):
         from ui.dialogs.scanin_dialog import ScannerProfileDialog as D
         src = inspect.getsource(D._run_job)
         assert src.index('if not job["params"].is_printer:') < \
-            src.index("self._report_tca_hint(job)")
+            src.index("self._sheet_ahead_then(i, job)")
+        # the white sheet's worker goes on to the hint (4.3.107)
+        assert "self._report_tca_hint(job)" in inspect.getsource(
+            D._after_page_read)
     finally:
         d.deleteLater()
 

@@ -190,4 +190,4 @@ def test_the_dcp_gets_the_reading_as_the_camera_gave_it(tmp_path):
 
     from ui.dialogs import scanin_dialog
     src = inspect.getsource(scanin_dialog.ScannerProfileDialog._build_profile)
-    assert "self._write_dcp(raw or combined" in src
+    assert "self._dcp_fit_job(raw or combined" in src

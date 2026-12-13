@@ -148,5 +148,6 @@ def test_no_worker_thread_of_the_window_has_the_window_as_parent():
     src = (ROOT / "ui/dialogs/scanin_dialog.py").read_text(encoding="utf-8")
     assert "QThread(self)" not in src
     assert src.count("        _keep_thread(thread, worker)\n") == 2
-    # every release lets go of its thread in the module list first
-    assert src.count("            _forget_thread(thread)\n") == 3
+    # every release lets go of its thread in the module list first (the
+    # lens, the corner hint, Auto align, the white sheet and the DCP fit)
+    assert src.count("            _forget_thread(thread)\n") == 5

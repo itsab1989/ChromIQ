@@ -11159,5 +11159,6 @@
  "This run was measured with the camera": "这次运行是用相机测量的",
  "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠「{name}」不是 RGB 色卡。这个窗口只能用 RGB 色卡生成配置文件。",
  "This is a camera reference, not a scanner or camera profile": "这是相机参考，不是扫描仪或相机的配置文件",
- "“{file}” was built by ChromIQ to measure printed charts with your camera. It reads the camera's colours only in “A profile for my printer, measured with this camera”, so it was not used here. Pick it there (Tools > Build profile with scanner or camera, Usage scenario), or pick a profile made for your scanner or camera here.": "「{file}」是 ChromIQ 为用相机测量打印色卡而创建的。它只在「用这台相机测量、为我的打印机制作的配置文件」中读取相机的颜色，因此这里没有使用它。请在那里选择它（工具 > 使用扫描仪或相机创建配置文件，使用场景），或在这里选择为您的扫描仪或相机制作的配置文件。"
+ "“{file}” was built by ChromIQ to measure printed charts with your camera. It reads the camera's colours only in “A profile for my printer, measured with this camera”, so it was not used here. Pick it there (Tools > Build profile with scanner or camera, Usage scenario), or pick a profile made for your scanner or camera here.": "「{file}」是 ChromIQ 为用相机测量打印色卡而创建的。它只在「用这台相机测量、为我的打印机制作的配置文件」中读取相机的颜色，因此这里没有使用它。请在那里选择它（工具 > 使用扫描仪或相机创建配置文件，使用场景），或在这里选择为您的扫描仪或相机制作的配置文件。",
+ "Building the DCP…": "正在构建 DCP 配置文件…"
 }

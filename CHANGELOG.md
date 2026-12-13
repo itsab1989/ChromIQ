@@ -22,11 +22,9 @@
 - **Three folder buttons in the scanner and camera window had the wrong colour** (White sheet photo, and the second and third light of the DCP Beta); they now match the others.
 - **The light check repeated after [DONE]** keeps its "judged on the sRGB scale" line for a photo with its own colour profile.
 - **A camera reference cannot be picked as a scanner profile** in "A profile for my printer, measured with this scanner"; the window explains where it belongs.
+- **The scanner and camera window no longer stops responding while it prepares the white sheet** for the light fall-off correction. Straightening the sheet photo for the lens correction of the "Frame for camera photos" Beta, and reading it, now run in the background, and the steps shown in the window keep moving.
+- **The scanner and camera window no longer stops responding while it builds the DCP** (the DCP camera profiles Beta). The DCP is now fitted in the background with "Building the DCP…" in the window, and the DCP's lines, the Install DCP button and [DONE] follow as before.
 - **The white sheet fall-off correction now also works on a plain sheet without lines** (Tools > Build profile with scanner or camera, "Light fall-off" from a photo of a white sheet). ChromIQ reads the sheet itself where scanin finds no lines to align on, and the log no longer shows scanin's failure as a warning.
-
-### Known issues
-
-- **Straightening the white sheet** for the lens correction of the "Frame for camera photos" Beta is not yet done in the background in step 2 of "A profile for my printer, measured with this camera", so the window can stop responding for a few seconds. Reading the photo and measuring it through the camera reference already run in the background.
 
 ## v4.3.106
 
