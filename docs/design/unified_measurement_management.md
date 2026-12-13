@@ -8967,6 +8967,33 @@ recommendation identical to that mode's default is refused by a test.
 |---|---|
 | **{option} (recommended cLUT)** | {option} (empfohlene cLUT) |
 
+##### ⏳ Awaiting confirmation — the scanner markers follow the patch-count rule (4.3.105)
+
+**Confirmed by:** *nobody yet.*
+
+This CHANGES the confirmed table above for scanner / camera mode, so it needs
+Basti's (or Knut's) approval. A forum user with a chart of more than 200
+patches read "Shaper + matrix (default)" as "matrix is recommended for my
+chart", while Knut's patch-count rule (`setup_for_patch_count`, beta 10) had
+set cLUT XYZ for it. The two markers now say that rule, the way the white
+point entries say theirs (`WP_MODE_RECOMMENDED`). Printer mode is unchanged.
+
+| mode | what the dropdown reads |
+|---|---|
+| scanner / camera | Shaper + matrix **(recommended under 100 patches)** · Matrix only · cLUT — XYZ table **(recommended from 100 patches)** · cLUT — Lab table |
+| printer | cLUT — XYZ table · cLUT — Lab table **(default)** |
+
+Proposed texts: **{option} (recommended under 100 patches)**, **{option}
+(recommended from 100 patches)**. "(recommended cLUT)" is no longer shown (the
+XYZ table carries the second marker).
+
+And the line under the usage scenarios that says saved settings are being left
+alone ("You saved settings for this kind of profile, so ChromIQ is leaving them
+alone. Your target has {n} patches; from that it would otherwise set …") is
+shown in the window's warning box, with ⚠, whenever the loaded target's rule
+would set a different profile type, quality or white point than the saved ones
+in force; otherwise it stays the grey hint it was. The wording is unchanged.
+
 #### 4 · Three live notes, carried inside that same ⓘ
 
 Not a new control, and nothing new on the face of the window:

@@ -78,7 +78,6 @@ class LensDatabaseBox(QWidget):
         from ui.tooltip_button import TooltipButton
         title, body = lens_window.database_help()
         self.help_btn = TooltipButton(title, body, self, min_width=600)
-        self.help_btn.setObjectName("lens_db_help")
         row.addWidget(self.help_btn)
         v.addLayout(row)
         self.result = QLabel("", self)

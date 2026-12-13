@@ -209,13 +209,20 @@ def programs_help() -> str:
       profiles", "Capture One and curves"); a profile for it is built from a
       TIFF exported by Capture One with ICC Profile "No Color Correction",
       Curve "Linear Response" and "Embed camera profile" (DCamProf manual;
-      Calibrite's Capture One ICC guide).
+      Calibrite's Capture One ICC guide). The curve stays at "Linear
+      Response" while the profile is used: Capture One applies its curve
+      before the ICC, so another curve feeds the profile other values than it
+      was measured on (DCamProf manual; Calibrite's guide sets it back to
+      Auto, which contradicts that). The TIFF is white balanced, so it makes
+      an ICC profile only: a DCP is defined on unbalanced camera colours.
     * RawTherapee: "For ICC profiles you should export with white balance
       applied" (RawPedia, Color Management, Save Reference Image).
     * darktable white balances in its white balance module before the input
       color profile (darktable manual, white balance); its manual gives no
       way to make an input ICC and steers to the color calibration module's
-      colour checker instead. So: no ICC advice for darktable.
+      colour checker instead. So: no ICC advice for darktable. (With its
+      white balance set to neutral, coefficients 1, the ICC would fit; that
+      is not how darktable is normally used, so the text says "usual".)
     """
     return tr(
         "Using the profiles in your raw program:\n"
@@ -241,13 +248,17 @@ def programs_help() -> str:
         "Color Correction” (under Effects; choose “Show all” if it is not "
         "listed) and Curve to “Linear Response”, and export it as an "
         "uncompressed 16-bit TIFF with “Embed camera profile”. Pick that TIFF "
-        "here as the scan and build. Then press “Install ICC profile”, "
-        "restart Capture One, choose the profile under Base Characteristics "
-        "> ICC Profile and set the Curve back to Auto. This profile fits "
+        "here as the scan, choose “ICC profile” as the Profile format (this "
+        "TIFF is white balanced, and a DCP needs a picture that is not) and "
+        "build. Then press “Install ICC profile”, restart Capture One and "
+        "choose the profile under Base Characteristics > ICC Profile. Keep "
+        "the Curve at “Linear Response” while you use it: Capture One applies "
+        "its curve before the profile, so another curve gives the profile "
+        "other values than the ones it was measured on. This profile fits "
         "Capture One only.\n"
         "• darktable white balances a photo before its input color profile, "
         "so an ICC profile built here from the raw file does not fit it "
-        "either, and darktable's manual describes no way to make one. "
+        "either with its usual white balance, and darktable's manual describes no way to make one. "
         "darktable's own color calibration module can be matched to a "
         "colour chart instead: see “extracting settings using a color "
         "checker” in darktable's manual.")

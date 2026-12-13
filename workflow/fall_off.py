@@ -74,6 +74,21 @@ SHEET_CHECK_MIN_WHITES = 24
 #: out, and the difference from which the log warns that the light had spots
 HELD_OUT_MIN_WHITES = 12
 FRAME_LEFT_WARN_PCT = 4.0
+#: the same for the six-term surface of a frame under 40 whites, which bends
+#: less: measured on simulated frames of 27 and 33 whites, a smooth cos^4
+#: fall-off of 30 to 45 % with 0.3 % noise leaves 1.2 to 4.4, a 25 % hot
+#: spot 9.3 to 15.4
+FRAME_LEFT_WARN_PCT_SIX_TERMS = 6.0
+
+
+def frame_left_warns(left_pct: "float | None", whites: int) -> bool:
+    """Whether the frame way's held-out difference (`held_out_pct`) is
+    large enough to say the light had spots, for a frame of *whites*."""
+    if left_pct is None:
+        return False
+    limit = (FRAME_LEFT_WARN_PCT if whites >= 40
+             else FRAME_LEFT_WARN_PCT_SIX_TERMS)
+    return left_pct > limit
 
 
 class FallOffError(ValueError):
@@ -495,14 +510,26 @@ def held_out_pct(points, area, nterms: "int | None" = None
     the patches between the whites keep part of it (a hot spot: 39 % of it
     removed, 10 % left). Each white is left out of the fit once and compared
     with what the surface through the others predicts there: the largest
-    difference, in percent. Measured on simulated frames of 47 whites: a
-    smooth 30 % fall-off with 0.3 to 1 % read noise gives 0.8 to 1.7, the
-    same with a hot spot of 25 % gives 8.8 to 9.2. None with fewer than
-    :data:`HELD_OUT_MIN_WHITES` whites (too few to leave one out)."""
+    difference, in percent. The white nearest each corner of the area is
+    not left out: without it the surface would have to reach that corner
+    from the inside, and on a strong smooth fall-off that guess alone was
+    off by 5 to 10 % on frames under 40 whites (the review of 4.3.105).
+    Measured on simulated frames of 47 whites: a smooth 30 % fall-off with
+    0.3 to 1 % read noise gives 0.8 to 1.7, the same with a hot spot of 25 %
+    gives 8.8 to 9.2; the limits are :func:`frame_left_warns`. None with
+    fewer than :data:`HELD_OUT_MIN_WHITES` whites (too few to leave one
+    out)."""
     if len(points) < HELD_OUT_MIN_WHITES:
         return None
+    x0, y0, x1, y1 = area
+    corners = {min(range(len(points)),
+                   key=lambda i: (points[i][0] - cx) ** 2
+                   + (points[i][1] - cy) ** 2)
+               for cx, cy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))}
     worst = 0.0
     for i, (x, y, c) in enumerate(points):
+        if i in corners:
+            continue
         s = fit_surface(points[:i] + points[i + 1:], area, nterms)
         p = sum(s.at(x, y)) / 3.0
         if p > 0:

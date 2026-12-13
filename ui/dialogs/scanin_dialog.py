@@ -1933,8 +1933,16 @@ class ScannerProfileDialog(_ToolDialogBase):
         saved = (want == scanner_colprof.SCENARIO_EVERYDAY
                  and ctx in self._ctx_stored)
         diffs = [] if saved else self._scenario_divergence(want)
+        # THE SAVED-SETTINGS NOTE IS A WARNING WHEN THE RULE DISAGREES
+        # (4.3.105, a forum user): saved settings from a small chart kept
+        # Shaper + matrix for a 300-patch chart, and the one line that said
+        # so was grey small print. When the loaded chart's rule would set
+        # something else, it is shown in the window's warning box.
+        warn = saved and self._saved_bucket_disagrees()
+        self._style_scenario_note(warn)
         if saved:
-            self._scenario_note.setText(self._saved_bucket_note())
+            note = self._saved_bucket_note()
+            self._scenario_note.setText(("⚠ " + note) if warn else note)
         elif diffs:
             # …and THIS one is a warning, so it carries a warning's mark. It
             # is the one line in this group whose whole job is to be noticed,
@@ -1951,6 +1959,35 @@ class ScannerProfileDialog(_ToolDialogBase):
                 "Pick one to have ChromIQ fill the settings in, or leave it "
                 "as it is."))
         self._scenario_note.setVisible(saved or bool(diffs) or want is None)
+
+    def _saved_bucket_disagrees(self) -> bool:
+        """Whether the patch-count rule, for the target now loaded, would set
+        another profile type, quality or white point than the saved ones in
+        force."""
+        setup = scanner_colprof.setup_for_patch_count(
+            self._known_patch_count())
+        if not setup:
+            return False
+        now = {"ptype": self._ptype.currentData() or "",
+               "quality": self._pq.currentData() or "",
+               "wp_mode": str(self._adv_vals.get(
+                   "wp_mode", scanner_colprof.WP_MODE_DEFAULT))}
+        return any(now.get(k) != v for k, v in setup.items())
+
+    def _style_scenario_note(self, warn: bool) -> None:
+        """The scenario note as the window's warning box (`QLabel#warning`,
+        styled by every theme) or as the usual grey hint."""
+        lbl = self._scenario_note
+        if warn:
+            lbl.setObjectName("warning")
+            lbl.setStyleSheet("")
+            lbl.setContentsMargins(0, 0, 0, 0)
+        else:
+            lbl.setObjectName("")
+            lbl.setStyleSheet(f"color:{self._hint}; font-size:12px;")
+            lbl.setContentsMargins(0, 8, 0, 0)
+        lbl.style().unpolish(lbl)
+        lbl.style().polish(lbl)
 
     def _saved_bucket_note(self) -> str:
         """Why the everyday scenario is setting nothing for a saved bucket.
@@ -4579,8 +4616,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                     gain=round(corr.largest_gain_pct),
                     **self._fall_off_stops(corr.corner_loss_pct,
                                            corr.largest_gain_pct))
-                if corr.left_pct is not None and \
-                        corr.left_pct > fall_off.FRAME_LEFT_WARN_PCT:
+                if fall_off.frame_left_warns(corr.left_pct, corr.points):
                     line += "\n" + self._fall_off_message(
                         "FRAME_LEFT", page=page, left=round(corr.left_pct))
             else:
@@ -4779,7 +4815,11 @@ class ScannerProfileDialog(_ToolDialogBase):
             return True
         n = fall_off.write_corrected_ti3(p.out_ti3, gains, linear)
         log.info("fall-off correction (%s): page %s, %d patches", mode, page, n)
-        self._fall_off_corrected_pages().add(page)
+        if mode != LV.LENS:
+            # the lens database alone corrects only the lens's own
+            # vignetting: a lamp off to one side is still there, so the
+            # light check's advice about it stays in the repeat (review)
+            self._fall_off_corrected_pages().add(page)
         self._log.appendPlainText(line)
         self._light_verdict_add(page, line)
         return True
@@ -5858,9 +5898,26 @@ class ScannerProfileDialog(_ToolDialogBase):
                 (self._ptype, scanner_colprof.ptype_choices(printer), ptype_default),
                 (self._pq, scanner_colprof.QUALITY_CHOICES, "m")):
             for i, (data, label) in enumerate(choices):
-                if data == default:
+                if combo is self._ptype and not printer and data in (
+                        scanner_colprof.SETUP_SMALL["ptype"],
+                        scanner_colprof.SETUP_LARGE["ptype"]):
+                    # SCANNER / CAMERA: THE MARKERS ARE THE PATCH-COUNT RULE
+                    # (4.3.105, a forum user's 200+ patch chart). "(default)"
+                    # on Shaper + matrix stood there even when the rule had
+                    # set cLUT XYZ for a big chart, and read as "matrix is
+                    # recommended for yours". `setup_for_patch_count` is the
+                    # one table; these two labels say it out loud, the way
+                    # the white point entries say theirs.
+                    label = (tr("{option} (recommended under 100 patches)")
+                             if data == scanner_colprof.SETUP_SMALL["ptype"]
+                             else tr("{option} (recommended from 100 "
+                                     "patches)")).format(option=label)
+                elif data == default:
                     label = tr("{option} (default)").format(option=label)
                 elif combo is self._ptype and data == recommended_clut:
+                    # (in scanner mode the XYZ table already carries the
+                    # patch-count marker above, and printer mode has no
+                    # recommended cLUT: kept for a future table that differs)
                     label = tr("{option} (recommended cLUT)").format(option=label)
                 combo.setItemText(i, label)
 
@@ -8698,8 +8755,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             lines = frame_evenness_lines(got, page)
             # what it says about uneven light, left out of the repeat after
             # [DONE] once a fall-off correction evened the page out
-            self.__dict__.setdefault("_light_uneven", {})[page] = set(
-                uneven_light_lines(got))
+            # (every shot of an averaged page adds its own sentences)
+            self.__dict__.setdefault("_light_uneven", {}).setdefault(
+                page, set()).update(uneven_light_lines(got))
             hint = self._fall_off_hint(on_page + cross_on_page, positions,
                                        device, self._job_curve(job))
             if hint:

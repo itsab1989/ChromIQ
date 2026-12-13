@@ -1189,7 +1189,10 @@ def test_window_title_and_defaults_are_mode_aware(_app, _out_dir):
         # scanner mode: input-profile title + shaper+matrix marked default
         assert dlg.windowTitle() == "Build profile with scanner or camera"
         ptypes = [dlg._ptype.itemText(i) for i in range(dlg._ptype.count())]
-        assert "Shaper + matrix (default)" in ptypes
+        # 4.3.105: in scanner mode the two markers follow the patch-count rule
+        assert "Shaper + matrix (recommended under 100 patches)" in ptypes
+        assert "cLUT — XYZ table (recommended from 100 patches)" in ptypes
+        assert not any("(default)" in t for t in ptypes)
         quals = [dlg._pq.itemText(i) for i in range(dlg._pq.count())]
         assert "Medium (default)" in quals
         # printer mode: title changes, Lab cLUT becomes the marked default & selection
@@ -1199,7 +1202,7 @@ def test_window_title_and_defaults_are_mode_aware(_app, _out_dir):
         assert dlg._ptype.currentData() == "l"                 # Lab cLUT default
         ptypes = [dlg._ptype.itemText(i) for i in range(dlg._ptype.count())]
         assert "cLUT — Lab table (default)" in ptypes
-        assert "Shaper + matrix (default)" not in ptypes       # marker moved
+        assert not any("recommended" in t for t in ptypes)    # printer: none
     finally:
         dlg.deleteLater()
 

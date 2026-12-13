@@ -228,6 +228,31 @@ def test_the_frame_way_tells_smooth_light_from_light_with_a_spot():
     b = fo.from_frame(whites, pos, hot, True)
     assert a.left_pct is not None and a.left_pct < 2.0
     assert b.left_pct > fo.FRAME_LEFT_WARN_PCT
+    assert not fo.frame_left_warns(a.left_pct, a.points)
+    assert fo.frame_left_warns(b.left_pct, b.points)
+
+
+def test_a_small_frame_with_strong_smooth_fall_off_is_not_called_spotty():
+    """Review of the fix: under 40 whites the surface has six terms, and
+    leaving a corner white out made a smooth 45 % fall-off read as spots.
+    Corners are kept in, and the six-term limit is higher."""
+    w, h = 140.0, 90.0
+    pos = _grid(15, 10, w, h)
+    whites = [k for k, (x, y) in pos.items()
+              if (x in (0.0, w) or y in (0.0, h)) and
+              round(x / 10 + y / 10) % 2 == 0]
+    assert fo.HELD_OUT_MIN_WHITES <= len(whites) < 40
+
+    def cos4(x, y, loss, hot=0.0):
+        u, v = (x - w / 2) / (w / 2), (y - h / 2) / (h / 2)
+        t2 = (1 - loss) ** -0.5 - 1
+        base = 1 / (1 + t2 * (u * u + v * v) / 2) ** 2
+        return base * (1.0 + hot * math.exp(
+            -((x - 0.75 * w) ** 2 + (y - 0.3 * h) ** 2) / (2 * 17.0 ** 2)))
+    for loss in (0.3, 0.45):
+        smooth = {k: (80 * cos4(x, y, loss),) * 3 for k, (x, y) in pos.items()}
+        c = fo.from_frame(whites, pos, smooth, True)
+        assert not fo.frame_left_warns(c.left_pct, c.points), c.left_pct
 
 
 def test_the_sheet_way_tells_no_held_out_number():
@@ -399,3 +424,35 @@ def test_with_the_beta_off_the_panes_split_where_they_did(qapp, tmp_path,
         assert d._right_first == d._photo_rows_at
     finally:
         d.deleteLater()
+
+
+# --------------------------------------------- after the independent review
+def test_capture_one_keeps_linear_response_and_builds_an_icc_only():
+    from workflow import dcp_texts
+    text = dcp_texts.programs_help()
+    assert "set the Curve back to Auto" not in text
+    assert "Keep the Curve at “Linear Response”" in text
+    assert "choose “ICC profile” as the Profile format" in text
+    assert "with its usual white balance" in text
+
+
+def test_the_lens_database_alone_keeps_the_light_advice_in_the_repeat():
+    """Only the lens's own vignetting is corrected from the lens database:
+    a lamp off to one side is still there, so the page is not marked."""
+    import inspect
+    from ui.dialogs import scanin_dialog as sd
+    src = inspect.getsource(sd.ScannerProfileDialog)
+    i = src.index('log.info("fall-off correction (%s): page %s, %d patches", '
+                  'mode, page, n)')
+    tail = src[i:i + 600]
+    assert "if mode != LV.LENS:" in tail
+    assert tail.index("if mode != LV.LENS:") < \
+        tail.index("_fall_off_corrected_pages().add(page)")
+
+
+def test_every_shot_of_an_averaged_page_adds_its_uneven_sentences():
+    import inspect
+    from ui.dialogs import scanin_dialog as sd
+    src = inspect.getsource(sd.ScannerProfileDialog)
+    assert ".setdefault(\n                page, set()).update(" \
+        "uneven_light_lines(got))" in src
