@@ -228,6 +228,24 @@ def build_app():
         # Gone with the driver (CLAUDE.md, disk hygiene). A drive that wants
         # to keep what it installed sets the variable to its own folder.
         atexit.register(shutil.rmtree, sandbox, ignore_errors=True)
+    # "Install Profile" (every ICC Install button) likewise: a sandbox folder
+    # unless the driver names its own (2026-12-13: a sandboxed drive still
+    # had the real ColorSync folder as its install target). Set to "" by a
+    # driver that must exercise the Preferences folder instead.
+    from core.platform_paths import ICC_INSTALL_ENV
+    if ICC_INSTALL_ENV not in os.environ:
+        import atexit
+        import shutil
+        import tempfile
+        icc_sb = tempfile.mkdtemp(prefix="chromiq-driver-icc-install-")
+        os.environ[ICC_INSTALL_ENV] = icc_sb
+        atexit.register(shutil.rmtree, icc_sb, ignore_errors=True)
+    # And whatever folder an install resolves to, a DRIVEN app refuses the
+    # person's real ColorSync and Camera Raw folders
+    # (core.platform_paths.refuse_real_install).
+    # CHROMIQ_DRIVER_ALLOW_REAL_INSTALL=1 is the explicit opt-out.
+    from core.platform_paths import DRIVEN_ENV
+    os.environ[DRIVEN_ENV] = "1"
     # …and "Update lens database" / "Open lens folder" (4.3.105) write into
     # a sandbox lens folder, never into the user's own.
     from core.platform_paths import LENS_DB_DIR_ENV

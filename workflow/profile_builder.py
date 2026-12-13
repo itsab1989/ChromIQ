@@ -414,14 +414,17 @@ def install_profile_file(icc_path: Path,
     (``ui.install_profile.ask_install_path``, *dest_name*).
     """
     profile_dir = _profile_dir()
+    dest = install_destination(icc_path, install_name,
+                               fallback_stem=fallback_stem, dest_name=dest_name)
+    # A driven app never writes into the real profile folder (2026-12-13).
+    from core.platform_paths import refuse_real_install
+    refuse_real_install(dest)
     try:
         profile_dir.mkdir(parents=True, exist_ok=True)
     except PermissionError:
         log.warning("Cannot create profile dir %s — elevation may be required",
                     profile_dir)
         raise
-    dest = install_destination(icc_path, install_name,
-                               fallback_stem=fallback_stem, dest_name=dest_name)
     shutil.copy2(icc_path, dest)
     if description:
         from core.icc_text import set_description

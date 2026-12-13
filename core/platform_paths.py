@@ -273,11 +273,26 @@ def set_icc_install_override(path: str) -> None:
     _icc_install_override = (path or "").strip()
 
 
+#: Drivers and the test suite point every ICC "Install Profile" at a sandbox
+#: folder with this variable (``scripts/capture_screens.build_app`` sets it),
+#: so that nothing but a person's own click ever writes into the real
+#: ColorSync folder. It wins over the Preferences folder too: a sandboxed
+#: settings file can still hold any path. Unset (the shipped app), nothing
+#: changes. A driver that must exercise the Preferences folder sets it to an
+#: empty string, and :func:`refuse_real_install` still guards the write.
+ICC_INSTALL_ENV = "CHROMIQ_ICC_INSTALL_DIR"
+
+
 def icc_install_dir(*, ignore_override: bool = False) -> Path:
     """Where ``Install Profile`` writes the freshly built .icc. Honours the
-    user's "Profile install folder" (Settings → Paths) when set;
+    sandbox folder of a driver or the suite (:data:`ICC_INSTALL_ENV`) first,
+    then the user's "Profile install folder" (Settings → Paths) when set;
     *ignore_override* answers "what would the platform default be" (the
     Settings placeholder needs it while an override is active)."""
+    if not ignore_override:
+        sandbox = os.environ.get(ICC_INSTALL_ENV, "").strip()
+        if sandbox:
+            return Path(sandbox).expanduser()
     if _icc_install_override and not ignore_override:
         return Path(_icc_install_override).expanduser()
     if is_windows():
@@ -313,6 +328,99 @@ def dcp_install_dir() -> "Path | None":
         return (Path.home() / "Library" / "Application Support" / "Adobe"
                 / "CameraRaw" / "CameraProfiles")
     return None
+
+
+#: Set to "1" by ``scripts/capture_screens.build_app``: this process is a
+#: DRIVEN app, so :func:`refuse_real_install` refuses the real profile folders.
+DRIVEN_ENV = "CHROMIQ_DRIVEN"
+#: A driver that really must install into the real folders sets this to "1"
+#: (an explicit opt-out, never a default).
+ALLOW_REAL_INSTALL_ENV = "CHROMIQ_DRIVER_ALLOW_REAL_INSTALL"
+#: Every install the guard refused in this process (for a drive's verdict).
+REFUSED_INSTALLS: list[str] = []
+
+
+def install_guard_active() -> bool:
+    """True when this process is driven or sandboxed (a driver, a suite
+    child): :data:`DRIVEN_ENV` is "1" or a sandboxed settings file
+    (``CHROMIQ_SETTINGS_FILE``) is in use, and the driver has not opted out
+    with :data:`ALLOW_REAL_INSTALL_ENV`. False in the shipped app."""
+    if os.environ.get(ALLOW_REAL_INSTALL_ENV, "").strip() == "1":
+        return False
+    return (os.environ.get(DRIVEN_ENV, "").strip() == "1"
+            or bool(os.environ.get("CHROMIQ_SETTINGS_FILE", "").strip()))
+
+
+def real_install_dirs() -> list[Path]:
+    """The person's real profile folders an install could write into, on
+    every platform at once (a path is only compared, never touched): the ICC
+    folders (user, system, Windows' spool folder, Linux' XDG and system
+    ones) and Adobe Camera Raw's folders. The sandbox variables are ignored
+    here on purpose: this is what they protect."""
+    home = Path.home()
+    windir = Path(os.environ.get("WINDIR", r"C:\Windows"))
+    appdata = os.environ.get("APPDATA")
+    roaming = Path(appdata) if appdata else home / "AppData" / "Roaming"
+    programdata = Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData"))
+    xdg = os.environ.get("XDG_DATA_HOME")
+    user_data = Path(xdg) if xdg else home / ".local" / "share"
+    return [
+        home / "Library" / "ColorSync",
+        Path("/Library/ColorSync"),
+        Path("/System/Library/ColorSync"),
+        home / "Library" / "Application Support" / "Adobe" / "CameraRaw",
+        Path("/Library/Application Support/Adobe/CameraRaw"),
+        windir / "System32" / "spool" / "drivers" / "color",
+        Path(r"C:\Windows") / "System32" / "spool" / "drivers" / "color",
+        roaming / "Adobe" / "CameraRaw",
+        programdata / "Adobe" / "CameraRaw",
+        user_data / "color" / "icc",
+        home / ".local" / "share" / "color" / "icc",
+        home / ".color" / "icc",
+        Path("/usr/share/color/icc"),
+        Path("/usr/local/share/color/icc"),
+        Path("/var/lib/colord/icc"),
+    ]
+
+
+def _norm(p: Path) -> str:
+    try:
+        p = Path(p).expanduser().resolve(strict=False)
+    except (OSError, RuntimeError):
+        p = Path(p).expanduser()
+    s = str(p).replace("\\", "/").rstrip("/")
+    return s.casefold()
+
+
+def is_real_install_target(path: "Path | str") -> bool:
+    """True when *path* is one of :func:`real_install_dirs` or inside one
+    (links resolved, case not counted, either slash)."""
+    target = _norm(Path(path))
+    for root in real_install_dirs():
+        r = _norm(root)
+        if target == r or target.startswith(r + "/"):
+            return True
+    return False
+
+
+def refuse_real_install(path: "Path | str") -> None:
+    """THE GUARD every Install button passes before it writes (2026-12-13:
+    a sandboxed drive still had the real ColorSync folder as its install
+    target). In a driven or sandboxed process (:func:`install_guard_active`)
+    a write into the person's real profile folders raises PermissionError and
+    is logged and recorded in :data:`REFUSED_INSTALLS`; the callers already
+    turn an OSError into their "install failed" line. Does nothing in the
+    shipped app."""
+    if not install_guard_active() or not is_real_install_target(path):
+        return
+    REFUSED_INSTALLS.append(str(path))
+    import logging
+    logging.getLogger(__name__).warning(
+        "DRIVEN APP: refused to install into the real profile folder %s "
+        "(set %s or %s to a sandbox folder; %s=1 opts out)",
+        path, ICC_INSTALL_ENV, DCP_INSTALL_ENV, ALLOW_REAL_INSTALL_ENV)
+    raise PermissionError(
+        f"A driven ChromIQ does not install into the real profile folder: {path}")
 
 
 def icc_system_dirs() -> list[Path]:

@@ -1254,6 +1254,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         if dest is None:
             return
         try:
+            # A driven app never writes into the real profile folder.
+            from core.platform_paths import refuse_real_install
+            refuse_real_install(dest)
             dest_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(self._last_profile, dest)
             # One profile of a name: an .icm of this name goes when the .icc
@@ -1323,6 +1326,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         if dest is None:
             return
         try:
+            # A driven app never writes into the real Adobe folder.
+            from core.platform_paths import refuse_real_install
+            refuse_real_install(dest)
             dest_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(dcp, dest)
         except OSError as exc:

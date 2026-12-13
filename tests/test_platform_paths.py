@@ -160,7 +160,8 @@ def test_log_dir_linux_fallback(fresh_module):
 # ---------------------------------------------------------------------------
 
 def test_icc_install_windows(fresh_module):
-    pp = fresh_module("win32", {"WINDIR": r"C:\Windows"})
+    pp = fresh_module("win32", {"WINDIR": r"C:\Windows",
+                                 "CHROMIQ_ICC_INSTALL_DIR": None})
     # On macOS test runners ``Path`` is PosixPath, so the join normalises
     # to forward slashes after the WINDIR prefix; compare to the same
     # expression rather than a hardcoded backslash literal.
@@ -170,17 +171,19 @@ def test_icc_install_windows(fresh_module):
 
 
 def test_icc_install_macos(fresh_module):
-    pp = fresh_module("darwin")
+    pp = fresh_module("darwin", {"CHROMIQ_ICC_INSTALL_DIR": None})
     assert pp.icc_install_dir() == Path.home() / "Library" / "ColorSync" / "Profiles"
 
 
 def test_icc_install_linux_xdg(fresh_module):
-    pp = fresh_module("linux", {"XDG_DATA_HOME": "/var/test-xdg/data"})
+    pp = fresh_module("linux", {"XDG_DATA_HOME": "/var/test-xdg/data",
+                                 "CHROMIQ_ICC_INSTALL_DIR": None})
     assert pp.icc_install_dir() == Path("/var/test-xdg/data") / "color" / "icc"
 
 
 def test_icc_install_linux_fallback(fresh_module):
-    pp = fresh_module("linux", {"XDG_DATA_HOME": None})
+    pp = fresh_module("linux", {"XDG_DATA_HOME": None,
+                                 "CHROMIQ_ICC_INSTALL_DIR": None})
     assert pp.icc_install_dir() == Path.home() / ".local" / "share" / "color" / "icc"
 
 
