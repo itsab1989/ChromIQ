@@ -218,6 +218,6 @@ def test_a_markdown_document_link_takes_the_colour_too(_app, mode):
 
 
 def test_the_licence_page_colours_its_links():
-    src = (REPO / "ui" / "dialogs" / "settings_dialog.py").read_text()
+    src = (REPO / "ui" / "dialogs" / "settings_dialog.py").read_text(encoding="utf-8")
     i = src.index("body.setMarkdown(notices)")
     assert "colour_document_links(body.document()" in src[i:i + 600]
