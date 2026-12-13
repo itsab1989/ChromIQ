@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.105-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.106-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -782,6 +782,7 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.106: step-by-step guides with pictures and an FAQ (docs/guides, docs/FAQ.md), a new project starts on your saved defaults, Capture One help checked in Capture One itself with a ready-made style and export recipe, in the "Frame for camera photos" Beta the frame and centre cross only with the layout engine and kept by the patch set editor, a colour fringe hint, and shorter camera help.
 > - New in 4.3.105: in the "Frame for camera photos" Beta of Tools > Build profile with scanner or camera, light fall-off correction (from the frame and centre cross, a white sheet photo, or the lens database) and lens distortion correction (from the chart or the lens database, with a straightened preview), a lens database you can update in Preferences > Beta (Lensfun), Install DCP (Lightroom / Camera Raw) beside Install ICC profile, help for each raw program, and Check alignment corner advice that never names a wrong corner. Also a workaround for a rare colprof stop on Apple Silicon.
 > - New in 4.3.104: fixes from the #223 camera and scanner window guide: the raw photo preview is white balanced and brightened, the grid shows on any picture, Auto align fits photos taken at a slight angle, Check alignment keeps one result window and, when the grid is only a little off, says which corners to drag and which way, the light check counts every frame patch and accepts linear photos, raw photo results are saved beside the photo and named "camera", and the camera photo advice is corrected (chart centred, about half the picture). Also #221 scanner window layout fixes and French texts.
 > - New in 4.3.103: fixes seen in the #223 guide: in Tools > Build profile with scanner or camera the build button no longer runs into Close in French, Polish, Russian and Ukrainian, and the light check reads as whole sentences in every language. Test runs no longer make macOS report a crash.
