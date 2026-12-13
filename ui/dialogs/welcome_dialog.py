@@ -4349,7 +4349,10 @@ class WelcomeDialog(QDialog):
                     if has_markup(str(wf["body"])):
                         # Bold lead-ins, as in every help window (Knut,
                         # #182 5856723428); plain otherwise, as always.
-                        body = QLabel(to_html(str(wf["body"])),
+                        from ui.styles import SPEC_MAGENTA
+                        from ui.theme import colour_links
+                        body = QLabel(colour_links(to_html(str(wf["body"])),
+                                                   SPEC_MAGENTA),
                                       self._steps_host)
                         body.setTextFormat(Qt.TextFormat.RichText)
                     else:

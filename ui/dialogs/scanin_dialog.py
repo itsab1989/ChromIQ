@@ -2298,10 +2298,17 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             text = tr("You have changed settings from this scenario's "
                       "defaults.")
         link = tr("Use the scenario's settings again")
-        return ('<span>{}</span>&nbsp; <span style="white-space: nowrap;">'
-                '<a href="scenario-again" style="font-weight: normal;">{}</a>'
-                '</span>').format(_html.escape(text, quote=False),
-                                  _html.escape(link, quote=False))
+        from ui.theme import colour_links
+        # In the window's Measure accent, not Qt's default link blue (Basti,
+        # 2026-12-13); main ink and underlined in Neutral.
+        return colour_links(
+            ('<span>{}</span>&nbsp; <span style="white-space: nowrap;">'
+             '<a href="scenario-again" style="font-weight: normal;">{}</a>'
+             '</span>').format(_html.escape(text, quote=False),
+                               _html.escape(link, quote=False)),
+            SPEC_GREEN, resolve_mode(self._settings.get("appearance", "auto")),
+            # in the ⚠ saved-settings box, the box's own colour
+            widget=self._scenario_note)
 
     def _on_scenario_activated(self, _index: int = -1) -> None:
         """The user picked an entry in the list, possibly the one already
@@ -8611,7 +8618,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         box.setWindowTitle(title)
         box.setTextFormat(Qt.TextFormat.RichText)
         box.setText(f"<b>{_html_escape(title)}</b>")
-        box.setInformativeText(to_html(body))
+        from ui.theme import colour_links
+        box.setInformativeText(colour_links(
+            to_html(body), SPEC_GREEN,
+            resolve_mode(self._settings.get("appearance", "auto"))))
         box.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         for lab in box.findChildren(QLabel):
             lab.setOpenExternalLinks(True)

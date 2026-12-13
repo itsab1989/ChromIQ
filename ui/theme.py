@@ -414,6 +414,72 @@ def ink_for(colour: str, mode: "str | None" = None, *,
     return colour
 
 
+def _is_warning_box(widget) -> bool:
+    """Whether ``widget`` is the window's warning box (``QLabel#warning``)."""
+    try:
+        return widget is not None and widget.objectName() == "warning"
+    except RuntimeError:          # a deleted Qt object
+        return False
+
+
+def link_colour(accent: str, mode: "str | None" = None, *,
+                widget=None, warning: bool = False) -> str:
+    """The colour of an in-app LINK: THE ONE RULE for every link in ui/.
+
+    * Outside a box, the window's ``accent`` in Light and Dark, the way
+      Preferences' "Website" link and the Profile run list's "click here"
+      take their window's colour (Basti, 2026-12-13: a link in Qt's default
+      blue appeared nowhere else).
+    * Inside a warning box (``widget`` is a ``QLabel#warning``, or
+      ``warning=True``), the box's own title colour instead, never the green
+      or magenta accent on cream: Light ``LM_WARN_TITLE`` (#8a6500 on
+      #fff8e1, 5.0:1), Dark the box's amber ``ACCENT_WARN``.
+    * Neutral has no hues, so a link is main ink there, in a box or not.
+
+    Every link is underlined as well (:func:`colour_links`), so it is never
+    told apart by hue only.
+    """
+    mode = mode or active_mode()
+    if mode == APPEARANCE_NEUTRAL:
+        return ink_for(accent, mode)
+    if warning or _is_warning_box(widget):
+        if mode == APPEARANCE_LIGHT:
+            return light_styles.LM_WARN_TITLE
+        return styles.ACCENT_WARN
+    return accent_for(accent, mode)
+
+
+_A_TAG_RE = None
+
+
+def colour_links(markup: str, accent: str, mode: "str | None" = None, *,
+                 widget=None, warning: bool = False) -> str:
+    """``markup`` with every ``<a ...>`` that names no colour painted in
+    :func:`link_colour` and underlined. Applied AFTER ``tr()`` and
+    ``format()``, so no catalogue key changes and no translation can lose
+    the colour. Pass ``widget`` (the label the markup goes into) so a link in
+    a warning box takes the box's colour."""
+    import re
+    global _A_TAG_RE
+    if _A_TAG_RE is None:
+        _A_TAG_RE = re.compile(r"<a\b([^>]*)>", re.IGNORECASE)
+    colour = link_colour(accent, mode, widget=widget, warning=warning)
+    style = f"color:{colour}; text-decoration: underline;"
+
+    def one(m):
+        attrs = m.group(1)
+        if re.search(r"color\s*:", attrs, re.IGNORECASE):
+            return m.group(0)
+        sm = re.search(r"""style\s*=\s*(["'])""", attrs, re.IGNORECASE)
+        if sm:
+            k = sm.end()
+            attrs = attrs[:k] + style + " " + attrs[k:]
+        else:
+            attrs = attrs + f' style="{style}"'
+        return f"<a{attrs}>"
+    return _A_TAG_RE.sub(one, markup)
+
+
 def by_mode(light, dark, neutral, mode: "str | None" = None):
     """Pick a value per appearance.
 

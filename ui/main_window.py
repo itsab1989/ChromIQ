@@ -3163,9 +3163,11 @@ class MainWindow(QMainWindow):
         else:
             where = tr(_ARGYLL_WHERE_LINUX)
 
+        from ui.styles import SPEC_MAGENTA
+        from ui.theme import colour_links
         msg = QLabel(
-            tr(_ARGYLL_NOT_FOUND_MSG).format(
-                url=argyll_download_page(), where=where),
+            colour_links(tr(_ARGYLL_NOT_FOUND_MSG).format(
+                url=argyll_download_page(), where=where), SPEC_MAGENTA),
             dlg,
         )
         msg.setOpenExternalLinks(True)
