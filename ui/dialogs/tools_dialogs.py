@@ -321,6 +321,20 @@ def _last_dir_key(tool_key: str) -> str:
     return f"tools_last_dir_{tool_key}"
 
 
+def busy_elapsed_text(secs: int) -> str:
+    """The busy bar's running time: nothing for the first 3 s, seconds
+    under a minute, then minutes and seconds (4.3.107: a camera profile can
+    build for half an hour, and "1869 s" is hard to read)."""
+    if secs < 3:
+        return ""
+    if secs < 60:
+        return tr("{n} s – still working").format(n=secs)
+    minutes, rest = divmod(secs, 60)
+    if minutes == 1:
+        return tr("1 min {s} s – still working").format(s=rest)
+    return tr("{m} min {s} s – still working").format(m=minutes, s=rest)
+
+
 def _initial_dir(settings: "AppSettings", tool_key: str) -> Path:
     stored = str(settings.get(_last_dir_key(tool_key), ""))
     if stored:
@@ -760,8 +774,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         import time
         secs = int(time.monotonic() - self._busy_started)
         self._busy_bar.set_label(
-            self._busy_note or tr("Working…"),
-            tr("{n} s — still working").format(n=secs) if secs >= 3 else "")
+            self._busy_note or tr("Working…"), busy_elapsed_text(secs))
 
     def _finish(self, success: bool) -> None:
         self._set_busy(False)

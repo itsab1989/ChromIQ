@@ -655,8 +655,11 @@ class ProfileBuilder:
             on_line(line)
 
         def _finished(code: int) -> None:
+            # never when the build already had no B2A (-bn, the scanner and
+            # camera default since 4.3.107): there is nothing to leave out
             if (code != 0 and retry_camclip_without_b2a
                     and not self.no_b2a_retry
+                    and params.b2a_quality != "n"
                     and CAMCLIP_FAILURE in self._last_log):
                 self._retry_without_b2a(args, cwd, _accumulate, _finished,
                                         on_line)

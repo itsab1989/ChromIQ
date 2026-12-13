@@ -61,6 +61,12 @@ The (i) of "Usage scenario" explains all three and the order to do them in:
 
    ![Scenario 1 built](../issue221_howto/s221-06-scenario1-built-4407.png)
 
+   Since 4.3.107 a scanner profile is built without its reverse table (B2A),
+   which makes the build much faster. Your scanning software uses only the
+   forward table; tick **"Also build the reverse table (B2A)"** under
+   Advanced > Expert Options only if you want to convert pictures INTO the
+   scanner profile.
+
 5. **INSTALL PROFILE** copies it into your system's profile folder, for your
    scanning software.
 

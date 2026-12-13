@@ -972,7 +972,17 @@ DEFAULT_GAMUT_MODE = "S"
 OUTPUT_ONLY_KEYS = ("-s", "-S", "-t", "-T", "-b", "gamut_mode", "gamut_path",
                     "perc_on", "perc_val", "sat_on", "sat_val", "b2a_on", "b2a_q")
 # …and the reverse: white-point handling only applies to a scanner INPUT profile.
-INPUT_ONLY_KEYS = ("wp_mode", "wp_scale")
+INPUT_ONLY_KEYS = ("wp_mode", "wp_scale", "b2a_input")
+
+#: Expert Options switch of a scanner / camera INPUT profile: also build the
+#: reverse (B2A) table. Off by default since 4.3.107 (Basti, 2026-12-13): the
+#: profile is then built with ``-bn``. Its A2B is byte-identical either way;
+#: without B2A it works as an input profile everywhere tested (Capture One,
+#: RawTherapee, Photoshop, Preview) and only cannot be a conversion
+#: DESTINATION (~/Desktop/ChromIQ-work/2026-12-13_b2a_check/RESULTS.md). The
+#: B2A took nearly all of a camera build's time: 120 of 130 s from a TIFF,
+#: more than 25 minutes from a raw photo ChromIQ read.
+B2A_INPUT_KEY = "b2a_input"
 
 
 def default_gamut_path(ref_dir) -> str:
@@ -1005,6 +1015,9 @@ def effective_adv_vals(adv_vals: dict[str, Any], printer: bool, ref_dir) -> dict
     else:
         for k in OUTPUT_ONLY_KEYS:
             v.pop(k, None)
+        # no reverse table unless the Expert Options switch asks for it
+        # (4.3.107); -b is an OUTPUT_ONLY key, so nothing else sets it here
+        v["-b"] = "" if v.get(B2A_INPUT_KEY) else "n"
         # A bucket nobody has saved has no wp_mode at all, and an ABSENT key is
         # not the same thing as a stored "". `setdefault`, so a user who has
         # deliberately chosen "Map chart white to white" keeps it.
@@ -1529,6 +1542,14 @@ class ScannerAdvancedDialog(QDialog):
         # opened. Stacked it is the width of one switch: 360 px at its worst.
         # Five related switches as a list also read better than a 2 + 2 + 1
         # block whose second column starts at a different place on every row.
+        if not printer:
+            # 4.3.107: an input profile is built without its reverse table
+            # unless this is ticked (§M M-SCAN-B2A-OPTION)
+            from workflow import measurement_messages as M
+            # before "-R", so the note on the "-R" lock stays right under it
+            specs.insert(len(specs) - 1,
+                         (B2A_INPUT_KEY, tr(M.M_SCAN_B2A_OPTION.title),
+                          M.M_SCAN_B2A_OPTION.title, M.M_SCAN_B2A_OPTION.body))
         for i, (flag, label, tip_title, tip_body) in enumerate(specs):
             cb = QCheckBox(label, grp)
             g.addWidget(cb, i, 0)
