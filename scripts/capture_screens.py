@@ -206,6 +206,33 @@ def install_logging_excepthook() -> None:
     sys.excepthook = _hook
 
 
+def sandbox_installs() -> None:
+    """Point every Install button of a DRIVEN app at a sandbox folder and
+    switch the real-folder guard on (2026-12-13: a sandboxed drive still had
+    the real ColorSync folder as its install target). Called by
+    :func:`build_app` and by ``userdrive.Drive`` before anything else, so a
+    driver that built its own QApplication is covered too. Idempotent.
+
+    A variable the driver set itself is kept: a folder of its own, or "" to
+    use the Preferences / platform folder (the guard still refuses the real
+    ColorSync and Camera Raw folders then).
+    ``CHROMIQ_DRIVER_ALLOW_REAL_INSTALL=1`` is the explicit opt-out."""
+    import atexit
+    import shutil
+    import tempfile
+    from core.platform_paths import DCP_INSTALL_ENV, DRIVEN_ENV, ICC_INSTALL_ENV
+    for env, prefix in ((DCP_INSTALL_ENV, "chromiq-driver-dcp-install-"),
+                        (ICC_INSTALL_ENV, "chromiq-driver-icc-install-")):
+        if env in os.environ:
+            continue
+        sandbox = tempfile.mkdtemp(prefix=prefix)
+        os.environ[env] = sandbox
+        # Gone with the driver (CLAUDE.md, disk hygiene). A drive that wants
+        # to keep what it installed sets the variable to its own folder.
+        atexit.register(shutil.rmtree, sandbox, ignore_errors=True)
+    os.environ[DRIVEN_ENV] = "1"
+
+
 def build_app():
     # Remember who has the keyboard BEFORE the app exists, and hand it back
     # whenever the app takes it (onscreen_capture.FocusGiveBack): a driver must
@@ -215,19 +242,7 @@ def build_app():
     except ImportError:            # imported as scripts.capture_screens
         from scripts.onscreen_capture import FocusGiveBack
     focus = FocusGiveBack().remember()
-    # "Install DCP (Lightroom / Camera Raw)" never writes into Basti's real
-    # Adobe folder from a driver (4.3.105): a sandbox folder unless the driver
-    # names its own.
-    from core.platform_paths import DCP_INSTALL_ENV
-    if not os.environ.get(DCP_INSTALL_ENV):
-        import atexit
-        import shutil
-        import tempfile
-        sandbox = tempfile.mkdtemp(prefix="chromiq-driver-dcp-install-")
-        os.environ[DCP_INSTALL_ENV] = sandbox
-        # Gone with the driver (CLAUDE.md, disk hygiene). A drive that wants
-        # to keep what it installed sets the variable to its own folder.
-        atexit.register(shutil.rmtree, sandbox, ignore_errors=True)
+    sandbox_installs()
     # …and "Update lens database" / "Open lens folder" (4.3.105) write into
     # a sandbox lens folder, never into the user's own.
     from core.platform_paths import LENS_DB_DIR_ENV
