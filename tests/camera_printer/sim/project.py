@@ -82,3 +82,23 @@ def white_sheet(chart: C.Chart, printer: Printer, shot: R.Shot, out: Path,
     return R.write_dng(out, img, model=model, exif=exif or {
         "exposure_s": 1 / 60, "f_number": 8, "iso": 100, "focal_mm": 100,
         "lens": "Sim 100mm Macro"})
+
+
+def add_run(sim: Sim, n: int, printer: Printer, *, patches: int = 300,
+            kind: str = "RGB", paper: str = "Premium Glossy",
+            seed: int = 23) -> C.Chart:
+    """A further run with a printed (unmeasured) chart."""
+    pj = sim.root / "project.json"
+    data = json.loads(pj.read_text(encoding="utf-8"))
+    data["runs"] = list(data["runs"]) + [f"run{n}"]
+    pj.write_text(json.dumps(data), encoding="utf-8")
+    ch = C.make_chart(sim.run(n), sim.name, patches, kind=kind, seed=seed)
+    _meta(sim.run(n), f"run{n}", paper, f"uid-run-{n}")
+    return ch
+
+
+def set_paper(sim: Sim, n: int, paper: str) -> None:
+    m = sim.run(n) / "meta.json"
+    data = json.loads(m.read_text(encoding="utf-8"))
+    data["paper"] = paper
+    m.write_text(json.dumps(data), encoding="utf-8")

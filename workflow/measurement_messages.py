@@ -8652,9 +8652,8 @@ M_CAMPRINT_REF_SAVED = _m(
 M_CAMPRINT_MEASURED = _m(
     "M-CAMPRINT-MEASURED",
     "The chart was measured with your camera",
-    "{n} patches were measured through the camera reference {reference}. "
-    "Build the printer profile in the Build Profile tab, with all of its "
-    "settings, as for any run: press “Go to Build Profile” below.",
+    "{n} patches were measured through the camera reference "
+    "{reference}.",
     approved=False)
 
 #: The reference run's spectrophotometer measurement has white below b* -4.
@@ -8698,6 +8697,57 @@ M_CAMPRINT_LIMITS_SHORT = _m(
     "not for proofing. The ⓘ above says more.",
     approved=False)
 
+#: Step 2's hand-over to the chart's run, as the scanner's printer scenario
+#: does it (M-SCAN-PRINTER-TO-RUN and the three after it), in words for a
+#: photo: no printer profile is built in this window, and the measurement
+#: the run did not take is kept in a durable place (the run's "camera"
+#: folder, or beside a chart that is not a run's), never in cache/.
+M_CAMPRINT_TO_RUN = _m(
+    "M-CAMPRINT-TO-RUN",
+    "The measurement is now part of Run {run} in “{project}”",
+    "It is saved as {path}, beside the run's own chart. Build the "
+    "printer profile in the Build Profile tab, with all of its "
+    "settings, as for any run: press “Go to Build Profile” below.",
+    approved=False)
+
+M_CAMPRINT_RUN_HAS_MEASUREMENT = _m(
+    "M-CAMPRINT-RUN-HAS-MEASUREMENT",
+    "Run {run} already has a measurement",
+    "The chart in your photo is the chart of Run {run} in “{project}”, and "
+    "that run already holds a measurement.\n\n"
+    "Patches measured: {have} in the run, {new} with the camera.\n\n"
+    "Do you want the camera's measurement to take its place? The measurement "
+    "that is there now moves to the run's “old” folder, and nothing is "
+    "deleted. If the run already has a profile, build it again in the Build "
+    "Profile tab afterwards, so that it matches the new measurement.\n\n"
+    "If you keep the one in the run, nothing in the run changes, and the "
+    "camera's measurement is kept in the run's “camera” folder.",
+    approved=False)
+
+M_CAMPRINT_RUN_KEPT = _m(
+    "M-CAMPRINT-RUN-KEPT",
+    "Run {run} keeps the measurement it had",
+    "The camera's measurement was not added to the run. It is saved as "
+    "{path}.",
+    approved=False)
+
+M_CAMPRINT_RUN_BUSY = _m(
+    "M-CAMPRINT-RUN-BUSY",
+    "Run {run} is in use right now, so this measurement was not added to it",
+    "A measurement or a profile build is going on in Run {run}, and ChromIQ "
+    "does not change a run's measurement while that happens. The camera's "
+    "measurement is saved as {path}. When the run is free, press “Measure "
+    "with the camera” once more, and the measurement goes to the run then.",
+    approved=False)
+
+#: The chart picked is not a run's own chart, so there is no run to hand to.
+M_CAMPRINT_SAVED_BESIDE = _m(
+    "M-CAMPRINT-SAVED-BESIDE",
+    "The measurement is saved beside the chart",
+    "It is saved as {path}. Load it in the Build Profile tab to build "
+    "the printer profile: press “Go to Build Profile” below.",
+    approved=False)
+
 CAMPRINT_MESSAGES = (
     M_CAMPRINT_NEED_REFERENCE, M_CAMPRINT_REF_NOT_DEVICE,
     M_CAMPRINT_REF_NOT_DEVICE_PARTS, M_CAMPRINT_FEW_PATCHES,
@@ -8709,7 +8759,9 @@ CAMPRINT_MESSAGES = (
     M_CAMPRINT_NO_FALLOFF, M_CAMPRINT_FALLOFF_DIFFERS, M_CAMPRINT_PATCH_PX,
     M_CAMPRINT_REF_RESULT, M_CAMPRINT_REF_RESULT_PARTS, M_CAMPRINT_REF_SAVED,
     M_CAMPRINT_MEASURED, M_CAMPRINT_OBA, M_CAMPRINT_REF_STALE,
-    M_CAMPRINT_OUTSIDE, M_CAMPRINT_LIMITS_SHORT,
+    M_CAMPRINT_OUTSIDE, M_CAMPRINT_LIMITS_SHORT, M_CAMPRINT_TO_RUN,
+    M_CAMPRINT_RUN_HAS_MEASUREMENT, M_CAMPRINT_RUN_KEPT, M_CAMPRINT_RUN_BUSY,
+    M_CAMPRINT_SAVED_BESIDE,
 )
 
 # --- PROPOSED: colprof's rare "CAM clip" stop, built again without B2A -------

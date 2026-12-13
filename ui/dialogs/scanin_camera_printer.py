@@ -819,31 +819,58 @@ class CameraPrinterMixin:
             self._say_finding(f)
         self._remember_accepted_placement()
         title, body = M.M_CAMPRINT_MEASURED.render(
-            n=n, reference=str(icc))
+            n=n, reference=Path(icc).name)
         say(title)
         say(body)
-        handed = self._hand_measurement_to_run(measured, base)
-        target = measured
-        if handed and run is not None and Path(run.measurement_ti3).is_file() \
-                and V.measured_with_camera(Path(run.measurement_ti3)):
+        # A durable copy first: what the run does not take (kept, busy) is
+        # named in the log and must not sit in cache/, which may be emptied.
+        keep = self._camera_keep_path(base, run)
+        try:
+            keep.parent.mkdir(parents=True, exist_ok=True)
+            import shutil
+            shutil.copy2(measured, keep)
+        except OSError:
+            keep = measured
+        handed = self._hand_measurement_to_run(keep, base, {
+            "to_run": M.M_CAMPRINT_TO_RUN, "busy": M.M_CAMPRINT_RUN_BUSY,
+            "kept": M.M_CAMPRINT_RUN_KEPT,
+            "ask": {"message": M.M_CAMPRINT_RUN_HAS_MEASUREMENT,
+                    "use_label": tr("Use the camera's measurement")}})
+        target = keep
+        if handed and run is not None and self._run_took(run, keep):
             target = Path(run.measurement_ti3)
             self._write_measurement_record(run, base, b, ref, setup, findings,
                                            factor, how, n)
+            if keep != measured:
+                try:
+                    keep.unlink()       # the run holds the same file now
+                    keep.parent.rmdir()          # only when it is empty
+                except OSError:
+                    pass
         elif not handed:
-            keep = base.parent / f"{base.name} camera.ti3"
-            try:
-                import shutil
-                shutil.copy2(measured, keep)
-                target = keep
-            except OSError:
-                pass
-            say(tr("The measurement is saved here: {path}. Load it in the "
-                   "Build Profile tab to build the printer profile.").format(
-                path=str(target)))
+            title, body = M.M_CAMPRINT_SAVED_BESIDE.render(path=str(keep))
+            say(title)
+            say(body)
         self._show_go_to_build(target)
         log.info("camera measurement of %s: %d patches through %s -> %s",
                  base.name, n, icc, target)
         return True
+
+    def _camera_keep_path(self, base: Path, run) -> Path:
+        """Where step 2's measurement stays when no run takes it: the run's
+        "camera" folder for a run's own chart, else beside the chart."""
+        if run is not None:
+            return Path(run.dir) / "camera" / f"{base.name} camera measurement.ti3"
+        return base.parent / f"{base.name} camera.ti3"
+
+    @staticmethod
+    def _run_took(run, keep: Path) -> bool:
+        """The run's measurement is now the very file step 2 wrote."""
+        try:
+            mine = Path(run.measurement_ti3)
+            return mine.is_file() and mine.read_bytes() == keep.read_bytes()
+        except OSError:
+            return False
 
     def _write_measurement_record(self, run, base, b, ref, setup, findings,
                                   factor, how, n) -> None:

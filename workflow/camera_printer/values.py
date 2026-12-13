@@ -27,7 +27,7 @@ one would, and only adds what the old one could not do.
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from core.cgats_date import created_stamp
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -156,7 +156,7 @@ def write_printer_ti3(chart_ti2: Path, xyz_by_id: "Mapping[str, Sequence[float]]
         "CTI3", "",
         'DESCRIPTOR "Argyll Calibration Target chart information 3"',
         'ORIGINATOR "ChromIQ camera measurement"',
-        f'CREATED "{datetime.now().strftime("%a %b %d %H:%M:%S %Y")}"',
+        f'CREATED "{created_stamp()}"',   # English, as ArgyllCMS writes it
         f'KEYWORD "{MEASURED_WITH}"', f'{MEASURED_WITH} "camera"',
     ]
     if reference_tag:

@@ -155,7 +155,9 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-CAMPRINT-OBA",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
     "M-CAMPRINT-REF-STALE",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
     "M-CAMPRINT-OUTSIDE",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
-    "M-CAMPRINT-LIMITS-SHORT",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-LIMITS-SHORT", "M-CAMPRINT-TO-RUN",
+    "M-CAMPRINT-RUN-HAS-MEASUREMENT", "M-CAMPRINT-RUN-KEPT",
+    "M-CAMPRINT-RUN-BUSY", "M-CAMPRINT-SAVED-BESIDE",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
     "M-SCAN-TCA-HINT",  # 2026-12-13, 4.3.106: patches too small for the lens's colour fringes (TCA)
     "M-SCAN-DCP-NO-CAMERA",  # 2026-12-11, #223: DCP camera profiles Beta
     "M-SCAN-DCP-NOT-LINEAR",  # 2026-12-11, #223: DCP camera profiles Beta

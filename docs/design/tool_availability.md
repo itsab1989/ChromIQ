@@ -545,3 +545,38 @@ beneficial"*. `ui/file_drop.py`, `tests/test_4333_drop_files_everywhere.py`
   it saves.
 * Every other tool works on the pieces as on the pages of any chart; the printed sheets are for
   printing only.
+
+### ⏳ Awaiting confirmation — a printer profile measured with a camera (Beta, 4.3.107)
+
+**Confirmed by:** *nobody yet.*
+
+Preferences > Beta > "Printer profile measured with a camera (beta)", off by
+default. Off: the scanner and camera window is the one 4.3.106 had (with the
+Usage scenario list) and nothing below exists. Design:
+`~/Desktop/ChromIQ-work/2026-12-13_camera_printer_design/DESIGN.md`, Basti
+approved it on 2026-12-13.
+
+* **Build profile with scanner or camera** `scanner_profile` gets two more
+  Usage scenario entries below its three: "A profile for my camera, so it can
+  stand in for a measuring instrument" (step 1) and "A profile for my printer,
+  measured with this camera" (step 2). The three old entries behave as with
+  the Beta off.
+* **Where step 1 writes.** On a run's own chart (measured once with a
+  spectrophotometer): the run's `camera/` folder, `<name> camera
+  reference.icc`, the `.ti3` colprof took, and `<name>.camera.json` (the
+  photo's setup, the light, the checks, the run's uid and the sha256 of its
+  measurement). An earlier reference there moves to the run's `old/`. The
+  run's own measurement and profile are never touched. A bought chart ("A
+  standard target I own"): where the scanner window writes a scanner profile,
+  with M-CAMPRINT-GENERIC each time.
+* **Where step 2 writes.** On a run's own chart: the run's `<name>.ti3`
+  (`CHROMIQ_MEASURED_WITH "camera"`), through the scanner's #221 hand-over
+  with the camera's own texts (M-CAMPRINT-TO-RUN and the three after it); a
+  run that already holds a measurement is asked first. The camera's
+  measurement the run did not take is kept in the run's `camera/` folder,
+  never in `cache/`. Any other chart: `<name> camera.ti3` beside it. No
+  printer profile is built in this window: "Go to Build Profile" opens the
+  Build Profile tab, which builds it as for any run.
+* **The camera profile row** of step 2 is filled with the newest camera
+  reference of the chart's project and can be changed by hand; the
+  scanner's printer scenario (entry 3) is not filled automatically.

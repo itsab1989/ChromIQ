@@ -349,6 +349,22 @@ Off once the load is over, with a log line, and the box keeps the stored value;
 a printtarg-only instrument (the DTP strip readers) never offers them; a frame stored
 with the box ticked loads as before (`tests/test_4406_frame_only_with_the_engine.py`).
 
+### 1.11 ⏳ Awaiting confirmation: a printer profile measured with a camera (Beta, 4.3.107)
+
+**Confirmed by:** *nobody yet.*
+
+* **Global**, like every scanner window setting: the switch
+  `camera_printer_beta` (Preferences > Beta, latched at start-up) and
+  "Light on the chart" (`camera_printer_light`, saved when it is chosen).
+* **The two camera entries use the window's two existing buckets**: step 1
+  the scanner bucket that entries 1 and 2 share (set up with entry 2's
+  measuring-instrument settings), step 2 the printer bucket of entry 3. The
+  entry last chosen is remembered in its bucket; with the Beta off a
+  remembered camera entry reads as the Custom state (nothing chosen).
+* **Per target, nothing new.** What belongs to a run is written into the run
+  (its `camera/` folder, its `.ti3`, `<name>.camera.json`), never into a
+  per-target setting.
+
 ## 2. When settings are loaded
 
 Knut asked for this to be pinned down and checked:

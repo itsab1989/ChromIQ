@@ -37,7 +37,8 @@ class Printer:
 
     def __init__(self, kind: str = "RGB", *, oba: bool = False,
                  paper_tint: float = 0.0, yn: float = 1.8,
-                 dot_gain: float = 0.12) -> None:
+                 dot_gain: float = 0.12,
+                 densities: "dict | None" = None) -> None:
         self.kind = kind
         self.inks = ("C", "M", "Y") + (("K",) if kind == "CMYK" else ())
         self.paper = paper(oba, paper_tint)
@@ -46,7 +47,7 @@ class Printer:
         self._subsets = np.array(subsets, float)
         prim = []
         for s in subsets:
-            d = sum((DENSITY[i] for i, on in zip(self.inks, s) if on),
+            d = sum(((densities or DENSITY)[i] for i, on in zip(self.inks, s) if on),
                     np.zeros(len(WL)))
             prim.append(self.paper * 10.0 ** (-d))
         self._prim_n = np.array(prim) ** (1.0 / yn)
@@ -62,3 +63,13 @@ class Printer:
         w = np.prod(np.where(s[None, :, :] > 0, a[:, None, :],
                              1.0 - a[:, None, :]), axis=2)
         return (w @ self._prim_n) ** self.yn
+
+
+#: Other colourants than the printer's inks: the dyes of a bought chart
+#: (a ColorChecker or an IT8), narrower and shifted. A camera reference made
+#: from them misses the printer's inks: that is M-CAMPRINT-GENERIC's point.
+OTHER_COLOURANTS = {
+    "C": 1.6 * _gauss(655, 38) + 0.35 * _gauss(560, 30),
+    "M": 1.5 * _gauss(520, 26) + 0.30 * _gauss(410, 25),
+    "Y": 1.4 * _gauss(465, 22) + 0.25 * _gauss(400, 30),
+}

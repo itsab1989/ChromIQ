@@ -10698,22 +10698,29 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         on_line, _check = self._watch_profile_check()
         self._profiler.build(params, on_line=on_line, on_finish=_done)
 
-    def _hand_measurement_to_run(self, measured: Path, base: Path) -> bool:
+    def _hand_measurement_to_run(self, measured: Path, base: Path,
+                                 words: "dict | None" = None) -> bool:
         """#221, Basti 2026-12-10 (option a): when the chart this printer
         measurement read is a project run's own chart, the measurement becomes
         that run's ``<name>.ti3``, so Build Profile can build from it. A run
         that already holds another measurement is asked first, and nothing is
         replaced without a yes. Returns False when the chart is not a run's
-        own chart (nothing is done, as before 4.3.101)."""
+        own chart (nothing is done, as before 4.3.101). *words* replaces
+        the scanner's texts (the camera printer Beta: its own four messages
+        and the window's button), key by key."""
         from workflow import scanner_run_handover as H
         from workflow import measurement_messages as M
+        w = {"to_run": M.M_SCAN_PRINTER_TO_RUN,
+             "busy": M.M_SCAN_PRINTER_RUN_BUSY,
+             "kept": M.M_SCAN_PRINTER_RUN_KEPT, "ask": {}}
+        w.update(words or {})
         run = H.project_run_of_chart(artefact(base, ".ti2"))
         if run is None or not measured.is_file():
             return False
         names = dict(run=H.run_label(run), project=H.project_name(run))
         in_use = getattr(self, "run_in_use", None)
         if self._shared_runner_busy() or (in_use is not None and in_use(run.dir)):
-            title, body = M.M_SCAN_PRINTER_RUN_BUSY.render(
+            title, body = w["busy"].render(
                 path=str(measured), **names)
             self._log.appendPlainText(title)
             self._log.appendPlainText(body)
@@ -10723,8 +10730,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         if H.holds_other_measurement(run, measured) \
                 and not self._ask_replace_run_measurement(
                     have=H.patches_in(run.measurement_ti3),
-                    new=H.patches_in(measured), **names):
-            title, body = M.M_SCAN_PRINTER_RUN_KEPT.render(
+                    new=H.patches_in(measured), **names, **w["ask"]):
+            title, body = w["kept"].render(
                 path=str(measured), **names)
             self._log.appendPlainText(title)
             self._log.appendPlainText(body)
@@ -10741,7 +10748,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 folder=str(archived))
             self._log.appendPlainText(title)
             self._log.appendPlainText(body)
-        title, body = M.M_SCAN_PRINTER_TO_RUN.render(path=str(target), **names)
+        title, body = w["to_run"].render(path=str(target), **names)
         self._log.appendPlainText(title)
         self._log.appendPlainText(body)
         log.info("scanner printer measurement handed to run %s: %s -> %s",
@@ -10759,7 +10766,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             return False
 
     def _ask_replace_run_measurement(self, run: str, project: str,
-                                     have: int = 0, new: int = 0) -> bool:
+                                     have: int = 0, new: int = 0,
+                                     message=None, use_label=None) -> bool:
         """M-SCAN-PRINTER-RUN-HAS-MEASUREMENT. True only for an explicit
         "Use this scan"; Escape, closing the window and "Keep the one in the
         run" all keep the run as it is."""
@@ -10768,14 +10776,14 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         from ui.widgets import (fit_message_box_buttons,
                                 keep_message_box_inside_the_work_area,
                                 spread_message_box_buttons)
-        title, body = M.M_SCAN_PRINTER_RUN_HAS_MEASUREMENT.render(
+        title, body = (message or M.M_SCAN_PRINTER_RUN_HAS_MEASUREMENT).render(
             run=run, project=project, have=have, new=new)
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.NoIcon)
         box.setWindowTitle(title)
         box.setText(title)
         box.setInformativeText(body)
-        use = box.addButton(tr("Use this scan"),
+        use = box.addButton(use_label or tr("Use this scan"),
                             QMessageBox.ButtonRole.AcceptRole)
         keep = box.addButton(tr("Keep the one in the run"),
                              QMessageBox.ButtonRole.RejectRole)

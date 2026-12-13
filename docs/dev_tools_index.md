@@ -147,7 +147,7 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (577 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (578 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
 ### Driven instruments and recordings (16)
 
@@ -442,7 +442,7 @@ Every file in `scripts/` (577 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/probe_print_chart_buttons.py` | example | The four Print Chart buttons, measured in a real window, in one language. | settings sandbox |
 | `scripts/ti1_to_i1profiler.py` | example | CLI wrapper around workflow.i1profiler_export. | - |
 
-### Printing (23)
+### Printing (24)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
@@ -450,6 +450,7 @@ Every file in `scripts/` (577 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/adv17e_a_larger_paper_does_help.py` | example | Adversary 17e / P1: "A larger paper does not help": driven on screen. | display, settings sandbox |
 | `scripts/adv20d_the_larger_paper_denial.py` | example | Adversary 20d, in a REAL window. | display, settings sandbox |
 | `scripts/adv21b_the_lock_the_paper_and_the_levers.py` | example | Adversary 21b: the tick, the paper sentence and the two levers. | display, settings sandbox |
+| `scripts/compare_printer_profiles.py` | example | Compare a printer profile with the one you trust, on a 9x9x9 RGB grid. | - |
 | `scripts/drive_b22_the_pdf_door_on_screen.py` | example | B8-364 on screen: the PDF door closes while the red line is up. | display, settings sandbox |
 | `scripts/drive_b8_1221_paper_filter_matrix.py` | example | B8-1221: the paper filter's MATRIX, on screen (a maintainer, #182 5838170697 to 5838625234, beta 43). | display, settings sandbox, ArgyllCMS |
 | `scripts/drive_b8_1490_help_headings.py` | example | B8-1490 (a maintainer, #182 5856723428): the help windows show their topic lead-ins and headings in bold, driven ON SCREEN in the real app. | display, settings sandbox |

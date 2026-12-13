@@ -12,6 +12,7 @@ the guide says where.
 | [Camera profiles](camera-profiles.md) | A camera profile from a chart you make and measure yourself: the frame and centre cross, printing, photographing, the light check, light fall-off and lens corrections, building an ICC profile and a DCP |
 | [Capture One](capture-one.md) | An ICC profile that fits Capture One: the export settings, several pages, building in ChromIQ, installing, the restart, and the ready-made style and export recipe |
 | [Lightroom and Camera Raw](lightroom-camera-raw.md) | Installing the DCP camera profile and finding it in the Profile browser |
+| [A printer profile measured with a camera (Beta)](printer-profile-with-camera.md) | Your camera measures a printed chart instead of a spectrophotometer: the camera reference from a chart measured once, measuring a new chart with the camera, building the printer profile, what to expect and the warnings |
 | [Scanner profiles](scanner-profiles.md) | A scanner profile, a scanner that stands in for a measuring instrument, and a printer profile measured with the scanner |
 | [X-Rite i1iO and i1iSis (Beta)](i1io_and_i1isis_beta.md) | Charts for the i1iO 2 table and the i1iSis, and measuring with them (written for ChromIQ 4.3.92) |
 
