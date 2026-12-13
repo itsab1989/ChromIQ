@@ -11236,19 +11236,6 @@ _EDITOR_FIXED_FILL_ONE = (
 _EDITOR_FIXED_FILL = (
     "{fill} paper white patches are added so that the last strip is "
     "complete.")
-#: 4.3.106: an imported chart that came without its pages had them drawn by
-#: printtarg, which puts the patches in its own order; a frame or cross it
-#: claimed is no longer in its places, so the claim is dropped (the audit
-#: of 2026-12-13, row 25).
-_EDGE_FRAME_IMPORT_DROPPED = (
-    "The pages of {name} were drawn again with printtarg, because none came"
-    " with the chart. printtarg puts the patches in its own order, so the "
-    "patches this chart had in fixed places (its frame for camera photos or"
-    " its centre cross) are no longer there. ChromIQ no longer counts them "
-    "as a frame or a cross: they are measured like any other patches, and "
-    "the light check is not offered for this chart. To have a frame, "
-    "generate the chart again in the Create Chart tab with the frame "
-    "chosen.")
 M_EDGE_FRAME_PARTS = _m(
     "M-EDGE-FRAME-PARTS",
     "Frame for camera photos (beta): the parts of the notes",
@@ -11261,8 +11248,7 @@ M_EDGE_FRAME_PARTS = _m(
                _CENTRE_CROSS_LOG, _CENTRE_CROSS_TOO_SMALL,
                _CENTRE_CROSS_PAGE_WITHOUT,
                _EDITOR_FIXED_FRAME_AND_CROSS, _EDITOR_FIXED_FRAME,
-               _EDITOR_FIXED_CROSS, _EDITOR_FIXED_FILL_ONE, _EDITOR_FIXED_FILL,
-               _EDGE_FRAME_IMPORT_DROPPED)),
+               _EDITOR_FIXED_CROSS, _EDITOR_FIXED_FILL_ONE, _EDITOR_FIXED_FILL)),
     approved=False)
 
 # --- PROPOSED: the light across the chart, from the frame (a Beta, #223) ----

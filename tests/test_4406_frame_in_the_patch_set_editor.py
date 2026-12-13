@@ -518,13 +518,12 @@ def test_a_frame_claim_is_dropped_where_it_is_not(tmp_path, beta_on):
     from workflow.chart_import import drop_frame_claim
     ti2 = _copy_old(tmp_path)
     before = ti2.read_bytes()
-    line = drop_frame_claim(ti2)
-    assert line and "are no longer there" in line
+    assert drop_frame_claim(ti2) is True
     # the imported .ti2 stays byte for byte (Knut, #182, 2026-09-11)
     assert ti2.read_bytes() == before
     lay = json.loads(ti2.with_suffix(".channels.json").read_text(encoding="utf-8"))["layout"]
     assert "edge_frame" not in lay and "centre_cross" not in lay
-    assert drop_frame_claim(ti2) is None            # said once
+    assert drop_frame_claim(ti2) is False           # nothing left to drop
 
 
 def test_a_chart_without_a_frame_is_left_byte_for_byte(tmp_path):
@@ -538,7 +537,7 @@ def test_a_chart_without_a_frame_is_left_byte_for_byte(tmp_path):
     doc["layout"].pop("edge_frame")
     ch.write_text(json.dumps(doc), encoding="utf-8")
     b2, bc = ti2.read_bytes(), ch.read_bytes()
-    assert drop_frame_claim(ti2) is None
+    assert drop_frame_claim(ti2) is False
     assert ti2.read_bytes() == b2 and ch.read_bytes() == bc
 
 
@@ -580,6 +579,9 @@ def test_the_new_lines_are_in_the_catalogue():
     from workflow import measurement_messages as mm
     for t in (mm._EDITOR_FIXED_FRAME_AND_CROSS, mm._EDITOR_FIXED_FRAME,
               mm._EDITOR_FIXED_CROSS, mm._EDITOR_FIXED_FILL_ONE,
-              mm._EDITOR_FIXED_FILL, mm._EDGE_FRAME_IMPORT_DROPPED):
+              mm._EDITOR_FIXED_FILL):
         assert t in mm.M_EDGE_FRAME_PARTS.body
         assert "—" not in t
+    # the import of a chart without pages says nothing to the user (Knut,
+    # #182, 2026-09-11): no text for it
+    assert not hasattr(mm, "_EDGE_FRAME_IMPORT_DROPPED")

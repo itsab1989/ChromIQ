@@ -416,14 +416,15 @@ def rebuild_missing_pages(ti2_path: "Path | str",
     return out
 
 
-def drop_frame_claim(ti2_path: "Path | str") -> "str | None":
+def drop_frame_claim(ti2_path: "Path | str") -> bool:
     """THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS ARE CLAIMED ONLY
     WHERE THEY ARE (4.3.106, the audit of 2026-12-13, row 25). Pages drawn
     again by printtarg put every patch in printtarg's own order, so a frame
     or cross recorded for the chart (``channels.json`` / ``strips.json``) is
     no longer in its fixed places. That record is removed (the patches stay,
-    as ordinary patches) and one log line says so. Returns that line, or
-    None when nothing was recorded.
+    as ordinary patches), silently: Knut's ruling above says this tells
+    the user nothing (a line goes to the log file only). Returns whether
+    anything was recorded.
 
     The ``.ti2`` itself is NOT touched, as Knut ruled above: it stays byte
     for byte. Its ``CHROMIQ_EDGE_FRAME`` / ``CHROMIQ_CENTRE_CROSS`` keywords
@@ -451,10 +452,10 @@ def drop_frame_claim(ti2_path: "Path | str") -> "str | None":
         if hit:
             side.write_text(json.dumps(doc), encoding="utf-8")
             dropped = True
-    if not dropped:
-        return None
-    from core.i18n import tr
-    from workflow import measurement_messages as _mm
-    line = tr(_mm._EDGE_FRAME_IMPORT_DROPPED).format(name=ti2.name)
-    log.info("%s", line)
-    return line
+    if dropped:
+        # for the log file only: Knut's ruling above, this says nothing to
+        # the user
+        log.info("%s: pages drawn by printtarg, the frame/cross record of "
+                 "the chart was removed (its patches are ordinary now)",
+                 ti2.name)
+    return dropped
