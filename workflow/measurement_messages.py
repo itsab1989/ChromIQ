@@ -8411,6 +8411,64 @@ M_SCAN_COLPROF_NO_B2A_RETRY = _m(
     "build.",
     approved=False)
 
+
+# --- PROPOSED: a scanner or camera profile that takes long to build -----------
+#: 2026-12-13, for 4.3.107 (Basti: "yes do it for 4.3.107"). Measured on the
+#: 4.3.106 walkthrough's 525-patch camera charts, colprof 3.5.0, on a busy
+#: machine (load 15-21): a cLUT XYZ profile at Quality High took 130 s from a
+#: TIFF with its own profile, and more than 25 minutes from a raw photo
+#: ChromIQ read itself (linear, not white balanced); nearly all of it in the
+#: reverse (B2A) table. Medium took 18 s and 5 min. The camera study
+#: (2026-12-13) measured Medium 0.2 dE2000 less exact in the mean.
+#: ~/Desktop/ChromIQ-work/speed_notes/2026-12-13_camera_profile_build_time.md
+#: Said in the scanner window's log when such a build starts (a cLUT type,
+#: Quality High or Ultra, not the printer path); {quality} is the quality's
+#: label as the window shows it.
+M_SCAN_LONG_BUILD = _m(
+    "M-SCAN-LONG-BUILD",
+    "This profile can take several minutes to build",
+    "A cLUT profile at quality “{quality}” is the slowest kind of scanner or "
+    "camera profile to build. Most of the time goes into its reverse table, "
+    "and on a computer that is busy with other work this can take several "
+    "minutes. The window keeps working all the while, and the counter above "
+    "the coloured bar shows how long the build has been running, so nothing "
+    "has frozen. If you need it sooner, quality “Medium” builds much faster; "
+    "its profile is a little less exact.",
+    approved=False)
+
+#: The same, when a photo of the build is a raw photo ChromIQ read itself.
+M_SCAN_LONG_BUILD_RAW = _m(
+    "M-SCAN-LONG-BUILD-RAW",
+    "This profile can take a long time to build",
+    "This is a raw photo that ChromIQ read itself, and from such a photo a "
+    "cLUT profile at quality “{quality}” takes longest to build. Most of the "
+    "time goes into its reverse table: in our tests on a busy computer it "
+    "took more than 25 minutes, so allow up to about half an hour. The window "
+    "keeps working all the while, and the counter above the coloured bar "
+    "shows how long the build has been running, so nothing has frozen. If "
+    "you need it sooner, quality “Medium” builds much faster; its profile is "
+    "a little less exact.",
+    approved=False)
+
+#: Once per build, when colprof has started its reverse table ("Creating B
+#: to A tables" in its -v output) and the build has run for
+#: `LONG_BUILD_B2A_AFTER_S`; only for the builds above.
+M_SCAN_LONG_BUILD_B2A = _m(
+    "M-SCAN-LONG-BUILD-B2A",
+    "Still building: the slowest step is running",
+    "colprof has finished the main table of the profile and is now making "
+    "its reverse table (called B2A, from colours back to the camera's or "
+    "scanner's own values). This is the slowest step, and colprof reports "
+    "no progress while it works, so the log stays quiet for a while. The "
+    "counter above the coloured bar shows that the build is still going.",
+    approved=False)
+
+#: seconds into a long build before M-SCAN-LONG-BUILD-B2A may be said
+LONG_BUILD_B2A_AFTER_S = 120
+
+SCAN_LONG_BUILD_MESSAGES = (
+    M_SCAN_LONG_BUILD, M_SCAN_LONG_BUILD_RAW, M_SCAN_LONG_BUILD_B2A)
+
 M_SCAN_COLPROF_NO_B2A_FAILED = _m(
     "M-SCAN-COLPROF-NO-B2A-FAILED",
     "The profile could not be built",
@@ -18299,6 +18357,7 @@ PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
 CATALOGUE = {m.id: m for m in (
     *VERIFY_MODE_MESSAGES,
     M_SCAN_TCA_HINT,
+    *SCAN_LONG_BUILD_MESSAGES,
     *PIECE_MESSAGES.values(),
     *ONLY_STRIPS_MESSAGES,
     *AIM_AT_MESSAGES,

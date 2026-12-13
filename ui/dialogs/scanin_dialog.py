@@ -6305,6 +6305,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                             "back", exc_info=True)
         self._drop_previous_ti3_folder()
         self._build_name = None
+        self._long_build = False        # no B2A line after the build
         super()._finish(success)
         # The moved-profile lines come LAST, after "[DONE]" (4.4.04 recheck:
         # repeated before the self-check and the end lines, they could still
@@ -10525,6 +10526,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             m = _PROFCHECK_RE.search(line)
             if m:
                 found.append((float(m.group(1)), float(m.group(2))))
+            if "Creating B to A tables" in line:
+                # colprof's reverse table, the slow step (4.3.107)
+                self._b2a_seen = True
             self._log_line(line)
 
         return _on_line, found
@@ -10793,6 +10797,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         desc = custom or default_name
         params = scanner_colprof.make_profile_params(       # #121: main + advanced
             combined, desc, self._current_main_vals(), self._effective_adv())
+        self._say_long_build(params)
 
         def _done(code: int) -> None:
             # Resolve the profile the same robust way the printer builder does:
@@ -10846,6 +10851,60 @@ class ScannerProfileDialog(_ToolDialogBase):
         # printer build above is left as it is.
         self._profiler.build(params, on_line=on_line, on_finish=_done,
                              retry_camclip_without_b2a=True)
+
+    def _is_long_build(self, params) -> bool:
+        """A scanner or camera cLUT profile at Quality High or Ultra: the
+        builds that take minutes, nearly all in the reverse (B2A) table
+        (4.3.107, measured: 130 s from a TIFF, over 25 min from a raw photo
+        ChromIQ read, on a busy machine). Never the printer path."""
+        return (not self._printer_mode()
+                and params.algorithm in scanner_colprof.CLUT_ALGOS
+                and params.quality in ("h", "u"))
+
+    def _say_long_build(self, params) -> None:
+        """M-SCAN-LONG-BUILD(-RAW) as the build starts, and arm the one
+        M-SCAN-LONG-BUILD-B2A line (`_update_busy_label`)."""
+        import time
+        self._long_build = self._is_long_build(params)
+        self._b2a_seen = False
+        self._b2a_said = False
+        self._colprof_started = time.monotonic()
+        if not self._long_build:
+            return
+        from workflow import measurement_messages as M
+        raw = any(s.get("linear") for s in self._all_shots())
+        label = scanner_colprof.label_for(scanner_colprof.QUALITY_CHOICES,
+                                          params.quality)
+        msg = M.M_SCAN_LONG_BUILD_RAW if raw else M.M_SCAN_LONG_BUILD
+        title, body = msg.render(quality=label)
+        self._log.appendPlainText(title)
+        self._log.appendPlainText(body)
+        log.info("long build: %s (%s, -a%s -q%s)", msg.id,
+                 "raw photo" if raw else "photo or scan", params.algorithm,
+                 params.quality)
+
+    def _update_busy_label(self) -> None:
+        super()._update_busy_label()
+        self._say_b2a_running()
+
+    def _say_b2a_running(self) -> None:
+        """Once per long build, when colprof is in its reverse table and the
+        build has run for `LONG_BUILD_B2A_AFTER_S` (4.3.107)."""
+        if not getattr(self, "_long_build", False) \
+                or getattr(self, "_b2a_said", True) \
+                or not getattr(self, "_b2a_seen", False):
+            return
+        import time
+        from workflow import measurement_messages as M
+        if time.monotonic() - self._colprof_started \
+                < M.LONG_BUILD_B2A_AFTER_S:
+            return
+        self._b2a_said = True
+        title, body = M.M_SCAN_LONG_BUILD_B2A.render()
+        self._log.appendPlainText(title)
+        self._log.appendPlainText(body)
+        self._log.ensureCursorVisible()
+        log.info("long build: %s", M.M_SCAN_LONG_BUILD_B2A.id)
 
     def _combine_ti3(self, page_ti3s: list[Path], base: Path) -> Path:
         """Single page → use it directly; multi-page → concatenate the data rows

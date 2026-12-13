@@ -897,7 +897,6 @@
   "{name} is already in Argyll's measurement format — it will be used as it is.",
   "{name} is an i1Profiler measurement (CxF3) — ChromIQ reads it directly, no export step needed.",
   "{n} reversals — possible misread",
-  "{n} s — still working",
   "{path}  —  no readings yet",
   "{path}  —  {held} of {expected} patches measured",
   "{run} keeps a copy of the chart it was measured with, so its measurement always describes a sheet you still have. The chart loaded now is a different one.\n\nWhat each choice does:\n\n•  {replace} — the copy is updated to the chart you are about to measure. Use this when the new chart is the one this run should keep.\n\n•  {keep} — the copy is left exactly as it is, and the measurement still goes ahead. Use this to try a chart out. The copy will then describe an earlier measurement, and ChromIQ says so on the “{restore}” button.\n\n•  Cancel — nothing is written and no measurement starts.",
