@@ -41,8 +41,12 @@ camera, so choose **Show All** near the bottom:
 ![The ICC Profile list, with Show All at the bottom](images/capture-one/c1-03a-icc-profile-list-show-all.png)
 
 Open the list again: it now lists every profile, and Show All has become
-**Show Recommended**. Open **Effects** and choose **No color correction**.
-Capture One writes it like this, in lower case, in every language:
+**Show Recommended**:
+
+![The full ICC Profile list, with Effects, Other and Show Recommended](images/capture-one/c1-03c-icc-profile-list-all.png)
+
+Open **Effects** and choose **No color correction**. Capture One writes it
+like this, in lower case, in every language:
 
 ![Effects > No color correction](images/capture-one/c1-03b-effects-no-color-correction.png)
 
@@ -96,6 +100,8 @@ settings under **Export Format & Size**:
 Like No color correction, **Embed camera profile** is listed only after
 **Show All** in the recipe's ICC Profile list (the short list offers only
 Adobe RGB and sRGB):
+
+![The recipe's short ICC Profile list, with Show All](images/capture-one/c1-06a-recipe-icc-short-list.png)
 
 ![The recipe's ICC Profile list after Show All](images/capture-one/c1-06-recipe-embed-camera-profile.png)
 
@@ -228,8 +234,9 @@ recipe folder there was not checked.
 
    ![ChromIQ profiling applied, at the top of Styles and Presets](images/capture-one/c1-13-style-in-custom-styles.png)
 
-2. Check Base Characteristics: ICC Profile reads "No color correction" and
-   Curve reads "Linear Response" (as in the picture of step 2).
+2. Check Base Characteristics: ICC Profile reads "Phase One Effects No
+   color correction" and Curve reads "Linear Response" (as in the picture of
+   step 2).
 3. Tick the recipe **ChromIQ profiling TIFF** (only that one) and press
    **Export**. It writes the TIFF into a sub folder "ChromIQ profiling", named
    like the photo.
