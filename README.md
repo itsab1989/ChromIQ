@@ -65,6 +65,7 @@ so you never have to memorise a single flag.
 - [The five-step workflow](#the-five-step-workflow)
 - [Screenshots](#screenshots)
 - [Feature highlights](#feature-highlights)
+- [Guides and FAQ](#guides-and-faq)
 - [Troubleshooting](#troubleshooting)
 - [Configuration & logs](#configuration--logs)
 - [For developers](#for-developers)
@@ -615,6 +616,7 @@ every instrument ChromIQ lays charts out for. When the scanner and camera tool
 reads a photo of such a chart, its log says how evenly the sheet was lit,
 whether the middle got the same light as the edge, and how well the photo was
 exposed. The (i) beside each choice explains it (#223).
+Step by step, with pictures: [Camera profiles](docs/guides/camera-profiles.md).
 
 ### Charts for the Barbieri Spectro 100xy (beta)
 With **Preferences → Beta → Barbieri Spectro 100xy (beta)** switched on,
@@ -1150,6 +1152,24 @@ the ones this chart cannot answer.
   version are printed down the right edge of the sheet. It is off by default.
 
 ---
+
+## Guides and FAQ
+
+Step-by-step guides with pictures of the real app are in
+[docs/guides](docs/guides/README.md):
+
+- [Camera profiles](docs/guides/camera-profiles.md): the frame and centre
+  cross, photographing the chart, the light check, light fall-off and lens
+  corrections, ICC and DCP profiles.
+- [Capture One](docs/guides/capture-one.md): an ICC profile that fits Capture
+  One, with a ready-made style and export recipe.
+- [Lightroom and Camera Raw](docs/guides/lightroom-camera-raw.md): installing
+  the DCP and finding it in the Profile browser.
+- [Scanner profiles](docs/guides/scanner-profiles.md): scanner profiles, and a
+  printer profile measured with the scanner.
+- [The i1iO 2 table and the i1iSis](docs/guides/i1io_and_i1isis_beta.md).
+
+Short answers to common questions: the [FAQ](docs/FAQ.md).
 
 ## Troubleshooting
 
