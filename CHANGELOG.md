@@ -1,5 +1,42 @@
 # Changelog
 
+## v4.3.106
+
+**Step-by-step guides and an FAQ, a new project that starts on your saved defaults, Capture One help checked in Capture One itself, and fixes for the frame for camera photos.**
+
+### New
+
+- **Guides with pictures and an FAQ** on GitHub: camera profiles, Capture One, Lightroom and Camera Raw, scanner profiles (docs/guides), and 15 common questions (docs/FAQ.md). The README and the website link to them.
+- **A ready-made Capture One style and export recipe** ("ChromIQ profiling", "ChromIQ profiling TIFF") in docs/guides/presets/capture-one, with how to install, use and remove them.
+- **A colour fringe hint** in Tools > Build profile with scanner or camera: when a camera photo shows coloured fringes (chromatic aberration) near the edges, the log says so and how to avoid it.
+- **Profile type labels** for the scanner markers, which follow the patch count, and a warning box when saved settings are loaded.
+
+### Changed
+
+- **A new project starts on your saved defaults** (or the factory settings) in Create Chart, Print, Measure and Build Profile, also after Close Project. The project you leave keeps its values.
+- **The frame and centre cross for camera photos are offered only while the layout engine lays out the chart** (Create Chart > Manual, "Frame for camera photos" Beta). Unticking the layout engine turns them off and says so in the log.
+- **The patch set editor keeps the frame and centre cross** in their fixed places: they are not listed, and survive Save As, Overwrite, a shuffle and a changed patch count.
+- **Shorter help in the scanner and camera window** while the camera Betas are on, with a link to the guides; the click-by-click steps for each raw program moved to the guides. With the Betas off the help reads as before.
+- **The white balance tip** now tells a TIFF made in a raw program apart from a raw file picked in the window, which is read without white balance.
+
+### Fixed
+
+- **Capture One help** matches what Capture One really shows: "No color correction" under Show All > Effects, "Embed camera profile" after Show All, restart Capture One, then the profile is under Show All > Other. Copy and Apply Adjustments for charts with several pages.
+- **The light check on a photo with an embedded colour profile** (for example a TIFF from Capture One) is judged on the sRGB scale and says so; when the white is too bright it suggests lowering the exposure in the raw program. Untagged, sRGB and raw photos get the same messages as before.
+- **Light fall-off correction reads the right tone curve** from a photo's colour profile when the profile's curves and its colour table disagree (as in Capture One's exports). This can change the correction slightly for such photos.
+- **The camera help and the welcome guide no longer say that ChromIQ corrects neither lens distortion nor light fall-off** while the "Frame for camera photos" Beta is on; they name the two corrections.
+- **After choosing "Keep" for a new project name,** the bar shows the new project and its run, and nothing more is written to the old project. Generate with a newly typed name no longer writes into the old project's settings.
+- **Save as Defaults** stores both the Guided and the Manual value of controls that exist in both, so the saved value comes back in either mode.
+
+### For contributors
+
+- Drivers install profiles only into a sandbox folder, never into the real ColorSync or Camera Raw folders.
+- A test that compared the whole temp folder now checks only that nothing new is left behind.
+
+### Known issues
+
+- The changed texts are proposed and wait for approval, as usual. They are already shown in the app.
+
 ## v4.3.105
 
 **Lens and light corrections for camera photos in the "Frame for camera photos" Beta of Tools > Build profile with scanner or camera, a button that installs the DCP for Lightroom and Camera Raw, help for each raw program, and corner advice in Check alignment that never names a wrong corner.**
