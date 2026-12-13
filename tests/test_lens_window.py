@@ -340,14 +340,16 @@ def test_lens_numbers_are_written_as_the_language_writes_them():
     from core import i18n
     try:
         i18n.set_language("fr")
-        t = LW.message("DONE_CHART", bend="0.15", pct="2.2")
+        t = LW.message("DONE_CHART_BARREL", bend="0.15", pct="2.2")
         assert "0,15" in t and "2,2" in t and "0.15" not in t
-        t = LW.message("DONE_LENS", lens="RF35mm F1.4 L VCM", focal="35",
+        t = LW.message("DONE_LENS_PINCUSHION", lens="RF35mm F1.4 L VCM",
+                       focal="35",
                        px="27", pct="5.7")
         assert "RF35mm F1.4 L VCM" in t and "5,7" in t
         assert "0,1" in LW.message("CHECK_BAD", bend=0.1)
         i18n.set_language("en")
-        assert "0.15" in LW.message("DONE_CHART", bend="0.15", pct="2.2")
+        assert "0.15" in LW.message("DONE_CHART_BARREL", bend="0.15",
+                                    pct="2.2")
     finally:
         i18n.set_language("en")
 
@@ -775,13 +777,12 @@ def test_update_lens_database_four_outcomes(qapp, tmp_path):
         _run_update(qapp, box, _offline)
         assert box.result.text() == LW.message("UPDATE_OFFLINE")
         _run_update(qapp, box, _archive_fetch())
-        assert box.result.text().startswith("The lens database is up to date:")
+        assert box.result.text() == LW.message("UPDATE_DONE")
         assert "1581 lenses" in box.status.text()
         root = Path(os.environ["CHROMIQ_LENS_DB_DIR"])
         before = sorted(p.name for p in (root / "downloaded").iterdir())
         _run_update(qapp, box, _archive_fetch())
-        assert box.result.text().startswith(
-            "The lens database is already the newest")
+        assert box.result.text() == LW.message("UPDATE_NOTHING_NEW")
 
         def broken(url, limit):
             if url.endswith("versions.json"):

@@ -80,7 +80,7 @@ def help_text() -> "tuple[str, str]":
 def lens_line(lens: str, focal: float) -> str:
     from core.i18n import tr
     return tr("Lens: {lens} at {focal} mm").format(lens=lens,
-                                                   focal=f"{focal:g}")
+                                                   focal=_shown(f"{focal:g}"))
 
 
 def no_lens_line() -> str:
@@ -118,6 +118,42 @@ def update_label() -> str:
 def open_folder_label() -> str:
     from core.i18n import tr
     return tr("Open lens folder")
+
+
+def database_help() -> "tuple[str, str]":
+    """The ⓘ of Preferences' lens database box (4.3.105 review B6): what the
+    database is, whose it is and on which licence, what it is used for, what
+    "Update lens database" does and what the lens folder is for."""
+    from core.i18n import tr
+    return tr("Lens database"), "\n\n".join((
+        tr("The lens database is Lensfun's: the free, open collection of lens "
+           "measurements made by the Lensfun project and its contributors "
+           "(https://lensfun.github.io). It is shared under the Creative "
+           "Commons Attribution-ShareAlike 3.0 licence (CC BY-SA 3.0); the "
+           "Licences page of Preferences names it. ChromIQ ships a copy of "
+           "it, unchanged, and reads only its data."),
+        tr("It is used only in Tools > Build profile with scanner or camera, "
+           "and only for raw photos: “Lens distortion: From the lens "
+           "database” straightens the photo with the distortion measured for "
+           "your lens, and the two lens database entries of “Light fall-off "
+           "correction” put back the light your lens loses toward the "
+           "corners. ChromIQ finds the lens, the focal length and the aperture "
+           "in the raw photo itself."),
+        tr("The line above the buttons says which copy is in use: the one "
+           "shipped with ChromIQ, or one you downloaded, and from when."),
+        tr("Update lens database: downloads Lensfun's current database from "
+           "lensfun.github.io, so that lenses which are newer than this "
+           "ChromIQ are known too. The copy you have is replaced only when the "
+           "download is complete and could be read; without an internet "
+           "connection nothing changes."),
+        tr("Open lens folder: shows the folder for your own lens files. Put "
+           "Lensfun XML files there, for example a lens you measured "
+           "yourself, or a newer file from Lensfun's page on GitHub. ChromIQ "
+           "reads them the next time a photo is opened in the scanner and "
+           "camera window, and a lens there wins over the same lens in the "
+           "downloaded or the shipped database. A README file in the folder "
+           "says the same."),
+    ))
 
 
 # ---------------------------------------------------------------------------
@@ -171,6 +207,12 @@ def message(key: str, **values) -> str:
     from workflow import measurement_messages as M
     return tr(getattr(M, "_SCAN_LENS_" + key)).format(
         **{k: _shown(v) for k, v in values.items()})
+
+
+def _kind(percent: float) -> str:
+    """BARREL for a negative stretch at the corners, else PINCUSHION
+    (`lens_distortion.RadialModel.percent_at_corner`)."""
+    return "BARREL" if percent < 0 else "PINCUSHION"
 
 
 def reason_text(reason: str, **values) -> str:
@@ -325,7 +367,10 @@ def straighten(mode: str, tif: Path, dest: Path, boxes: Sequence,
                 return out
             out.model = fit.model
             out.corners = [tuple(map(float, c)) for c in fit.corners_straight]
-            say = message("DONE_CHART", bend=f"{fit.bend_pitch:.2f}",
+            # barrel or pincushion, as a photographer names it (4.3.105
+            # review B5): a negative stretch is barrel
+            say = message("DONE_CHART_" + _kind(fit.percent_at_chart),
+                          bend=f"{fit.bend_pitch:.2f}",
                           pct=f"{abs(fit.percent_at_chart):.1f}")
         elif mode == LENS:
             if lens is None or lens.reason or lens.model is None:
@@ -349,7 +394,7 @@ def straighten(mode: str, tif: Path, dest: Path, boxes: Sequence,
                 f"lens distortion: from the lens database: {model.note}; "
                 f"{pct:+.2f} % at the photo's corners, largest shift "
                 f"{px:.0f} px")
-            say = message("DONE_LENS", lens=lens.lens_name,
+            say = message("DONE_LENS_" + _kind(pct), lens=lens.lens_name,
                           focal=f"{lens.focal:g}", px=f"{px:.0f}",
                           pct=f"{abs(pct):.1f}")
         else:

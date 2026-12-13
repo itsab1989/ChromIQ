@@ -791,6 +791,51 @@ def white_cast(rgb) -> str:
             else ("cyan", "magenta", "yellow"))[i]
 
 
+def _uneven_line(result: FrameEvenness) -> str:
+    """The light check's "uneven light" sentence (only when not even)."""
+    from core.i18n import tr
+    from workflow import measurement_messages as _mm
+    side = result.brighter_side or ""
+    if result.linear:
+        return (tr(_mm._SCAN_LIGHT_UNEVEN_LINEAR_BY_SIDE[side]) if side
+                else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS_LINEAR))
+    return (tr(_mm._SCAN_LIGHT_UNEVEN_BY_SIDE[side]) if side
+            else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS))
+
+
+def _centre_line(result: FrameEvenness) -> str:
+    """The "middle brighter / darker than the edge" sentence, "" when the
+    two got the same light or there is no centre cross."""
+    from core.i18n import tr
+    from workflow import measurement_messages as _mm
+    if result.centre_mean is None or result.edge_mean is None:
+        return ""
+    r = lambda v: str(int(round(v)))                       # noqa: E731
+    diff = result.centre_mean - result.edge_mean
+    kw = {"centre": r(result.centre_mean), "edge": r(result.edge_mean)}
+    if result.linear:
+        # in percent of the edge's light (a linear raw photo)
+        diff = (100.0 * diff / result.edge_mean
+                if result.edge_mean > 0 else 0.0)
+    if abs(diff) <= (LINEAR_EVEN_WITHIN_PCT if result.linear
+                     else EVEN_WITHIN):
+        return ""
+    return tr(_mm._SCAN_LIGHT_CENTRE_BRIGHTER if diff > 0
+              else _mm._SCAN_LIGHT_CENTRE_DARKER).format(**kw)
+
+
+def uneven_light_lines(result: FrameEvenness) -> "list[str]":
+    """The sentences of :func:`frame_evenness_lines` about light that falls
+    off or is uneven across the chart, each of which asks for a new photo.
+    After a light fall-off correction they are no longer the last word, so
+    the repeat after [DONE] leaves them out (4.3.105 review B1)."""
+    out = [] if result.even else [_uneven_line(result)]
+    centre = _centre_line(result)
+    if centre:
+        out.append(centre)
+    return out
+
+
 def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
     """The log lines of :func:`frame_evenness` (M-SCAN-LIGHT-PARTS)."""
     from core.i18n import tr
@@ -798,7 +843,6 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
     # The brighter side and the white cast pick a whole sentence of their own
     # (4.3.103): a side or colour word translated alone and put into one
     # sentence cannot agree with it ("le côté droite").
-    side = result.brighter_side or ""
     r = lambda v: str(int(round(v)))                       # noqa: E731
     out = [tr(_mm._SCAN_LIGHT_WHITES if result.source == "frame"
               else _mm._SCAN_LIGHT_CROSS_WHITES).format(
@@ -812,12 +856,10 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
         # A RAW PHOTO READ LINEAR: evenness only, in percent (4.3.102)
         out.append(tr(_mm._SCAN_LIGHT_LINEAR))
         out.append(tr(_mm._SCAN_LIGHT_EVEN_LINEAR) if result.even
-                   else tr(_mm._SCAN_LIGHT_UNEVEN_LINEAR_BY_SIDE[side])
-                   if side else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS_LINEAR))
+                   else _uneven_line(result))
     else:
         out.append(tr(_mm._SCAN_LIGHT_EVEN) if result.even
-                   else tr(_mm._SCAN_LIGHT_UNEVEN_BY_SIDE[side]) if side
-                   else tr(_mm._SCAN_LIGHT_UNEVEN_SPOTS))
+                   else _uneven_line(result))
     if result.linear:
         pass                    # exposure, white balance, grey: not judged
     elif result.exposure == "bright":
@@ -862,21 +904,11 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
     if result.centre_mean is not None and result.edge_mean is not None:
         # THE MIDDLE AGAINST THE EDGE (the centre cross): the same proposed
         # limit as the frame's own spread, 3 in 8-bit values
-        diff = result.centre_mean - result.edge_mean
         kw = {"centre": r(result.centre_mean), "edge": r(result.edge_mean)}
-        if result.linear:
-            # in percent of the edge's light (a linear raw photo)
-            diff = (100.0 * diff / result.edge_mean
-                    if result.edge_mean > 0 else 0.0)
-        same = (abs(diff) <= (LINEAR_EVEN_WITHIN_PCT if result.linear
-                              else EVEN_WITHIN))
-        out.append(tr(_mm._SCAN_LIGHT_CENTRE_SAME_LINEAR
+        out.append(_centre_line(result) or
+                   tr(_mm._SCAN_LIGHT_CENTRE_SAME_LINEAR
                       if result.linear else
-                      _mm._SCAN_LIGHT_CENTRE_SAME).format(**kw)
-                   if same else
-                   tr(_mm._SCAN_LIGHT_CENTRE_BRIGHTER).format(**kw)
-                   if diff > 0 else
-                   tr(_mm._SCAN_LIGHT_CENTRE_DARKER).format(**kw))
+                      _mm._SCAN_LIGHT_CENTRE_SAME).format(**kw))
     elif result.source == "frame":
         # a frame alone sees only the edge of the sheet
         out.append(tr(_mm._SCAN_LIGHT_GLARE))
