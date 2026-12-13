@@ -69,21 +69,26 @@ def _digests(folder: Path) -> dict:
 # ---------------------------------------------------------------- 1. names
 def test_scenario_one_keeps_its_name_and_scenario_two_gets_its_own(dlg):
     base = Path("/x/Demo-Full-RGB")
-    dlg._scenario_radios[sc.SCENARIO_EVERYDAY].setChecked(True)
+    dlg._select_scenario(sc.SCENARIO_EVERYDAY)
     first = dlg._default_profile_name(base)
     assert first == "Demo-Full-RGB scanner"            # byte-identical to before
-    dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+    dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
     second = dlg._default_profile_name(base)
     assert second == "Demo-Full-RGB scanner measuring"
     assert second != first
 
 
 def test_a_custom_state_keeps_the_plain_name(dlg):
-    """No radio lit (settings that match no scenario) is not scenario 2."""
+    """Nothing chosen in the dropdown (settings that match no scenario) is
+    not scenario 2."""
     base = Path("/x/T")
-    dlg._scenario_group.setExclusive(False)
-    for rb in dlg._scenario_radios.values():
-        rb.setChecked(False)
+    dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
+    dlg._syncing_scenario = True        # the window's own re-lighting
+    try:
+        dlg._select_scenario(None)
+    finally:
+        dlg._syncing_scenario = False
+    assert dlg._lit_scenario() is None
     assert dlg._default_profile_name(base) == "T scanner"
 
 
@@ -93,7 +98,7 @@ def test_scenario_two_does_not_archive_scenario_one(dlg, tmp_path):
     folder.mkdir()
     (folder / "T scanner.icc").write_bytes(b"1" * 2000)
     (folder / "T scanner.ti3").write_text("CTI3 one\n", encoding="utf-8")
-    dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+    dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
     name = dlg._default_profile_name(folder / "T")
     read = folder / (name + ".ti3")
     read.write_text("CTI3 two\n", encoding="utf-8")
@@ -219,10 +224,10 @@ def _one_build_started(dlg, run, monkeypatch):
 
 def test_the_name_is_fixed_for_the_whole_build(dlg, run, monkeypatch):
     """A scenario clicked while the build runs does not rename its files."""
-    dlg._scenario_radios[sc.SCENARIO_EVERYDAY].setChecked(True)
+    dlg._select_scenario(sc.SCENARIO_EVERYDAY)
     _one_build_started(dlg, run, monkeypatch)
     base = run.dir / PROJ
-    dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+    dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
     assert dlg._default_profile_name(base) == f"{PROJ} scanner"
     dlg._finish(False)
     assert dlg._default_profile_name(base) == f"{PROJ} scanner measuring"

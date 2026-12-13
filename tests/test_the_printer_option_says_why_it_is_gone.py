@@ -184,7 +184,7 @@ def _labels(d):
 def test_the_note_says_the_scenario_was_switched_and_to_which(dlg):
     from ui.dialogs import scanner_colprof as sc
     dlg._mode_chromiq.setChecked(True)
-    dlg._scenario_radios[sc.SCENARIO_PRINTER].setChecked(True)
+    dlg._select_scenario(sc.SCENARIO_PRINTER)
     assert dlg._printer_mode()
     dlg._mode_standard.setChecked(True)
     txt = dlg._mode_note.text()
@@ -195,7 +195,7 @@ def test_the_note_says_the_scenario_was_switched_and_to_which(dlg):
     assert now != sc.SCENARIO_PRINTER
     # from which, to which, and the way back, all by the names on screen
     assert f"from “{labels[sc.SCENARIO_PRINTER]}” to “{labels[now]}”" in head
-    assert dlg._scenario_radios[now].isChecked()
+    assert dlg._lit_scenario() == now
     assert "“A chart I made in ChromIQ”" in head
     assert head.count(labels[sc.SCENARIO_PRINTER]) == 2
     # …and the reason it always gave is still there, word for word.
@@ -230,7 +230,7 @@ def test_choosing_a_scenario_yourself_ends_the_switch_sentence(dlg):
     dlg._printer_cb.setChecked(True)
     dlg._mode_standard.setChecked(True)
     assert dlg._mode_note.text().startswith(_CHANGED)
-    dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+    dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
     assert dlg._mode_note.text() == dlg._mode_note_reason
 
 
@@ -253,7 +253,7 @@ def test_with_own_saved_settings_the_note_says_no_scenario_is_selected(_app, _ou
         assert f"“{_labels(d)[sc.SCENARIO_PRINTER]}” is no longer selected" in head
         assert "your own settings for bought targets are in force" in head
         assert "“A chart I made in ChromIQ”" in head
-        assert not any(rb.isChecked() for rb in d._scenario_radios.values())
+        assert d._lit_scenario() is None
     finally:
         d.deleteLater()
 

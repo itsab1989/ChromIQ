@@ -963,6 +963,18 @@ class _LensWorker(QObject):
         self.done.emit(r)
 
 
+class _ScenarioComboBox(ElidingComboBox):
+    """The usage-scenario dropdown: THE WHEEL NEVER CHANGES IT, focused or
+    not (independent review of 4.3.107). A pick applies settings (profile
+    type, quality, white point, the printer tick and its settings bucket), and
+    a focused box under the pointer while the column is scrolled would apply
+    one scenario after another. A wheel over the radios did nothing; the
+    event goes on to the scrolling column instead."""
+
+    def wheelEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        event.ignore()
+
+
 class ScannerProfileDialog(_ToolDialogBase):
     TOOL_KEY    = "scanner_profile"
     #: #221: the run's own ``<name>.ti3`` once a printer measurement of a
@@ -1551,12 +1563,37 @@ class ScannerProfileDialog(_ToolDialogBase):
                 + tr("What each one is for, in full:") + "\n\n" + detail)
 
     def _build_scenario_selector(self, form) -> None:
+        """The usage scenario as ONE DROPDOWN (Basti, 2026-12-13, 4.3.107).
+
+        *"actually i want the combobox even without the beta active"*: the
+        three radios became one combobox for everyone. The entries are the
+        same `tr()` labels in the same order (`_scenarios()`), each carrying
+        its scenario key as item data, so the per-scenario settings stores and
+        a saved choice ("everyday", "instrument", "printer") are untouched by
+        the change: a stored key simply selects the entry that carries it.
+        Later entries (the camera scenarios behind a Beta) are appended with
+        `_add_scenario_entry`, after the three, and nothing here assumes three.
+
+        NO STATE IS LOST. "No radio lit" (the Custom state of a bucket saved
+        before scenarios existed) is index -1: the box shows nothing chosen,
+        exactly as no radio was lit. A scenario that does not apply (the
+        printer one for a bought target) is a disabled entry, greyed in the
+        list, as the radio was greyed.
+
+        Measured on screen at the 1079-px cap (window 934 px tall), 4.3.107:
+        from the top of the question to the next question the block is 118 px
+        with the radios and 98 px with the box, in English, German and
+        Italian (the longest labels), so the left column gains 20 px; no
+        control overlaps in any scenario in any of the three
+        (~/Desktop/ChromIQ-work/2026-12-13_scenario_combo/).
+        """
         col = QVBoxLayout()
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(4)
         head = QHBoxLayout()
-        head.addWidget(QLabel(tr("Usage scenario: what is this profile for?"),
-                              self))
+        self._scenario_label = QLabel(
+            tr("Usage scenario: what is this profile for?"), self)
+        head.addWidget(self._scenario_label)
         head.addStretch(1)
         head.addWidget(self._tip(
             tr("Usage scenario"),
@@ -1564,30 +1601,78 @@ class ScannerProfileDialog(_ToolDialogBase):
             0, Qt.AlignmentFlag.AlignVCenter)
         col.addLayout(head)
 
-        #: The three glosses are levelled against one another, so a language in
-        #: which one wraps and the others do not still has one block height.
+        #: Kept, empty, for the layout probes: there is no gloss under the
+        #: control (Basti, 2026-11-25 and 2026-12-11: no explanatory text in
+        #: panels or under controls; the full text is behind the ⓘ above).
         self._scenario_glosses: list = []
-        self._scenario_group = QButtonGroup(self)
-        self._scenario_group.setExclusive(True)
-        self._scenario_radios: dict = {}
-        for key, label, gloss, _full in self._scenarios():
-            rb = QRadioButton(label, self)
-            self._scenario_group.addButton(rb)
-            self._scenario_radios[key] = rb
-            line = QHBoxLayout()
-            line.setContentsMargins(0, 0, 0, 0)
-            line.addSpacing(14)
-            line.addWidget(rb)
-            line.addStretch(1)
-            col.addLayout(line)
-            # NO GLOSS UNDER THE RADIO ANY MORE (Basti, 2026-11-25 and
-            # 2026-12-11: no explanatory text in panels or under controls,
-            # explanations only in the window the ⓘ opens). The full text of
-            # every scenario was already behind the ⓘ above (`_scenario_help`);
-            # `_scenario_glosses` stays, empty, for the layout probes.
-            # A BOUND METHOD, never a lambda holding `self` on a child's signal.
-            rb.toggled.connect(self._on_scenario_toggled)
+        #: An ElidingComboBox like the profile type below it (a long label is
+        #: elided in the box with the full text in its tooltip and in the open
+        #: list, a disabled entry is drawn grey), except that the wheel never
+        #: changes it: `_ScenarioComboBox`.
+        self._scenario_combo = _ScenarioComboBox(self)
+        for key, label, _gloss, _full in self._scenarios():
+            self._scenario_combo.addItem(label, key)
+        self._scenario_combo.setCurrentIndex(-1)
+        self._scenario_label.setBuddy(self._scenario_combo)
+        self._scenario_combo.setAccessibleName(self._scenario_label.text())
+        line = QHBoxLayout()
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(self._scenario_combo, 1)
+        col.addLayout(line)
+        # A BOUND METHOD, never a lambda holding `self` on a child's signal.
+        # currentIndexChanged, like the radios' `toggled`, also fires for a
+        # change made in code; `_syncing_scenario` keeps the window's own
+        # re-lighting from being taken for a pick.
+        self._scenario_combo.currentIndexChanged.connect(
+            self._on_scenario_toggled)
         form.addLayout(col)
+
+    def _add_scenario_entry(self, key: str, label: str) -> None:
+        """Append an entry after the existing ones (for the later Beta
+        entries). Its key goes into the item data, like the first three."""
+        self._scenario_combo.addItem(label, key)
+
+    def _scenario_keys(self) -> list:
+        """The keys of the entries, in the order the list shows them."""
+        c = self._scenario_combo
+        return [c.itemData(i) for i in range(c.count())]
+
+    def _lit_scenario(self) -> "str | None":
+        """The scenario the dropdown shows, or None (nothing chosen)."""
+        c = getattr(self, "_scenario_combo", None)
+        if c is None or c.currentIndex() < 0:
+            return None
+        return c.currentData()
+
+    def _select_scenario(self, key: "str | None") -> None:
+        """Choose *key* in the dropdown (None: nothing chosen), as a pick in
+        the open list does: the handler runs unless the window is re-lighting
+        it itself. What a click on a radio used to be in drivers and tests."""
+        c = self._scenario_combo
+        i = -1 if key is None else c.findData(key)
+        if key is not None and i < 0:
+            # The radio dict raised KeyError here; a typo or a key whose entry
+            # is not in the list must not quietly mean "nothing chosen".
+            raise KeyError(key)
+        c.setCurrentIndex(i)
+
+    def _scenario_enabled(self, key: str) -> bool:
+        c = self._scenario_combo
+        i = c.findData(key)
+        if i < 0:
+            return False
+        idx = c.model().index(i, c.modelColumn())
+        return bool(c.model().flags(idx) & Qt.ItemFlag.ItemIsEnabled)
+
+    def _set_scenario_enabled(self, key: str, enabled: bool) -> None:
+        """Grey one entry of the list (the radio's setEnabled)."""
+        c = self._scenario_combo
+        i = c.findData(key)
+        if i < 0:
+            return
+        item = c.model().item(i)
+        if item is not None and item.isEnabled() != enabled:
+            item.setEnabled(enabled)
 
     # ------------------------------------------------------------------
     # The notes, and WHY THEY ARE BELOW BOTH RADIO GROUPS (Basti, beta 9)
@@ -1911,15 +1996,14 @@ class ScannerProfileDialog(_ToolDialogBase):
                 scanner_colprof.WP_MODE_CHOICES,
                 str(self._adv_vals.get("wp_mode", "")))))
 
-    def _on_scenario_toggled(self, checked: bool) -> None:
-        """A scenario radio was clicked: apply it once, now."""
-        if not checked or self._applying_setup or self._syncing_scenario:
+    def _on_scenario_toggled(self, _index: int = -1) -> None:
+        """A usage scenario was chosen in the dropdown: apply it once, now.
+
+        (The name is kept from the radios it replaced: what it does did not
+        change.)"""
+        if self._applying_setup or self._syncing_scenario:
             return
-        key = None
-        for k, rb in self._scenario_radios.items():
-            if rb.isChecked():
-                key = k
-                break
+        key = self._lit_scenario()
         if key is None:
             return
         if self._switched_off_printer:
@@ -1970,7 +2054,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._sync_scenario_ui()
 
     def _sync_scenario_ui(self) -> None:
-        """Light the right radio, grey the one that does not apply here, and
+        """Show the right scenario, grey the one that does not apply here, and
         say what no longer matches. Changes NO setting."""
         if getattr(self, "_scenario_note", None) is None:
             return
@@ -1978,12 +2062,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         want = self._scenario_for(self._active_ctx)
         self._syncing_scenario = True
         try:
-            self._scenario_radios[
-                scanner_colprof.SCENARIO_PRINTER].setEnabled(not std)
-            self._scenario_group.setExclusive(False)
-            for k, rb in self._scenario_radios.items():
-                rb.setChecked(k == want)
-            self._scenario_group.setExclusive(True)
+            self._set_scenario_enabled(scanner_colprof.SCENARIO_PRINTER,
+                                       not std)
+            self._select_scenario(
+                want if want in self._scenario_keys() else None)
         finally:
             self._syncing_scenario = False
         ctx = self._active_ctx
@@ -6094,11 +6176,9 @@ class ScannerProfileDialog(_ToolDialogBase):
 
     def _is_measuring_scenario(self) -> bool:
         """True when the lit usage scenario is "stand in for a measuring
-        instrument" (scenario 2). A Custom state (no radio lit) is not it."""
-        rb = getattr(self, "_scenario_radios", {}).get(
-            scanner_colprof.SCENARIO_INSTRUMENT)
-        return bool(rb is not None and rb.isChecked()
-                    and not self._printer_mode())
+        instrument" (scenario 2). A Custom state (nothing chosen) is not it."""
+        return (self._lit_scenario() == scanner_colprof.SCENARIO_INSTRUMENT
+                and not self._printer_mode())
 
     def _archive_previous_profile(self, ti3: Path,
                                   default_stem: "str | None" = None) -> "Path | None":

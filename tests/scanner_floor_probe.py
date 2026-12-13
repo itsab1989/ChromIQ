@@ -313,8 +313,7 @@ def _steadiness_anchors(dlg):
     """
     out = {"source: a chart I made in ChromIQ": dlg._mode_chromiq,
            "source: a standard target I own": dlg._mode_standard}
-    for key, rb in dlg._scenario_radios.items():
-        out[f"scenario: {key}"] = rb
+    out["scenario: the dropdown"] = dlg._scenario_combo
     return out
 
 
@@ -344,9 +343,8 @@ def radio_steadiness(app, dlg):
 
     def scenario(key):
         def go():
-            rb = dlg._scenario_radios[key]
-            if rb.isEnabled():
-                rb.setChecked(True)
+            if dlg._scenario_enabled(key):
+                dlg._select_scenario(key)
         return go
 
     # Each transition is (a state to start from, the click, what to call it).
@@ -368,7 +366,7 @@ def radio_steadiness(app, dlg):
     for height in (opens_at, 700):
         for start, click, label in transitions:
             dlg._mode_chromiq.setChecked(True)
-            dlg._scenario_radios[sc.SCENARIO_EVERYDAY].setChecked(True)
+            dlg._select_scenario(sc.SCENARIO_EVERYDAY)
             start()
             dlg.resize(dlg.width(), height)
             settle(app, dlg, 8)
@@ -386,7 +384,7 @@ def radio_steadiness(app, dlg):
                         f"at {height}px, {label}: “{name}” moved "
                         f"{y} -> {now[name]} ({now[name] - y:+d}px)")
     dlg._mode_chromiq.setChecked(True)
-    dlg._scenario_radios[sc.SCENARIO_EVERYDAY].setChecked(True)
+    dlg._select_scenario(sc.SCENARIO_EVERYDAY)
     dlg.resize(dlg.width(), opens_at)
     settle(app, dlg, 8)
     return findings
