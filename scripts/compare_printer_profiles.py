@@ -50,7 +50,8 @@ def xicclu(bindir: Path, icc: Path, rows: np.ndarray, flags) -> np.ndarray:
     exe = bindir / ("xicclu.exe" if os.name == "nt" else "xicclu")
     text = "\n".join(" ".join(f"{v:.6f}" for v in r) for r in rows) + "\n"
     out = subprocess.run([str(exe), "-v0", *flags, str(icc)], input=text,
-                         capture_output=True, text=True, check=True,
+                         capture_output=True, text=True, encoding="utf-8",
+                         check=True,
                          timeout=600).stdout
     return np.array([[float(x) for x in ln.split()]
                      for ln in out.strip().splitlines()])

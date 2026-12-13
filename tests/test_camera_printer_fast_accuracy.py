@@ -9,26 +9,29 @@ on the target bar, the printer profile built in the window. Its limits are
 loose, so they hold on a loaded machine, and still far from what a real
 mistake gives.
 
-Measured 2026-12-13 (this Mac, under load, a sandbox script driving the
-same Case), a 200-patch chart to measure, ΔE2000 of the measured patches
-against the simulated truth:
+Measured 2026-12-13 (this Mac, a sandbox script driving the same Case),
+a 200-patch chart to measure, ΔE2000 of the measured patches against the
+simulated truth; since the camera reference is balanced on its paper white
+(values.BALANCE_WHITE, the 4.3.107 accuracy gap):
 
 =====================================  ======  ======  ========
 case                                   mean    p95     mean ΔL*
 =====================================  ======  ======  ========
-as here (sheet-corrected fall-off)     0.802   2.82    +0.37
-the same chart in even light           0.855   2.83    +0.51
-MUTATION: no fall-off correction       0.990   2.92    -0.07
+as here (sheet-corrected fall-off)     0.702   2.67    +0.33
+the same chart in even light           0.754   2.72    +0.47
+MUTATION: no fall-off correction       0.871   2.66    -0.11
+MUTATION: step 2 without the gains     16.6    26.7    -6.46
 MUTATION: patch values shifted by one  41.7    68.5    +23.1
 MUTATION: another run's .ti2 picked    24.1    30.1    +29.5
 =====================================  ======  ======  ========
 
-(The +0.5 ΔL* is the Low-quality camera profile's own; the full check at
-High has it near 0.) Each mutation turns this file red: the shifted values
-and the wrong chart fail the mean limit (and "The photo does not look like
-this chart" is asked), and a skipped correction moves ΔL* 0.58 away from
-the even-light read where the limit is 0.3 (the corrected read: 0.14).
-Step 1 takes about 13 s and each step 2 about 20 s, one test each.
+(The last two were measured before the balance; the ΔL* of about +0.4 is
+the Low-quality camera profile's own, the full check at High has it near
+0.) Each mutation turns this file red: the shifted values, the wrong chart
+and the missing gains fail the mean limit (and "The photo does not look like
+this chart" is asked), and a skipped correction moves ΔL* 0.58 away from the
+even-light read where the limit is 0.3 (the corrected read: 0.14).
+Step 1 takes about 10 s and each step 2 about 15 s, one test each.
 """
 from __future__ import annotations
 
@@ -49,8 +52,8 @@ pytestmark = [
                        reason="rawpy's LibRaw is not installed"),
 ]
 
-MEAN_MAX = 1.1      # measured 0.80
-P95_MAX = 4.0       # measured 2.82
+MEAN_MAX = 1.1      # measured 0.70
+P95_MAX = 4.0       # measured 2.67
 DL_EVEN_MAX = 0.3   # measured 0.14; no correction: 0.58
 
 
@@ -186,3 +189,61 @@ def test_a_camera_measured_run_is_never_made_a_reference(case, corrected):
     assert M.M_CAMPRINT_REF_FROM_CAMERA.render(run="2")[0] \
         in d._log.toPlainText()
     assert not R.camera_dir(case.sim.run(2)).exists()
+
+
+def test_step2_reads_off_the_gui_thread_and_saves_its_diagnostic(
+        case, corrected, monkeypatch):
+    """Step 2's scanin read and its xicclu conversion run on a worker
+    thread: the window's event loop keeps turning (a timer ticks, the step
+    strip shows the step) while they work. And "Save a diagnostic image"
+    writes one per page photo into cache/ beside it, as for a scanner."""
+    import threading
+    import time
+    from pathlib import Path
+
+    from PyQt6.QtCore import QTimer
+
+    from workflow import scan_device_values as SDV
+    from workflow.camera_printer import values as V
+    gui = threading.current_thread()
+    seen = {"threads": set(), "ticks": 0, "notes": set()}
+    read, conv = SDV.measure_scan_device_values, V.xyz_through
+
+    def slow_read(*a, **k):
+        seen["threads"].add(threading.current_thread() is gui)
+        time.sleep(1.0)
+        return read(*a, **k)
+
+    def slow_conv(*a, **k):
+        seen["threads"].add(threading.current_thread() is gui)
+        time.sleep(1.0)
+        return conv(*a, **k)
+
+    monkeypatch.setattr(SDV, "measure_scan_device_values", slow_read)
+    monkeypatch.setattr(V, "xyz_through", slow_conv)
+    d = case.dlg
+    d._diag.setChecked(True)
+
+    def tick():
+        if d._camera_busy():
+            seen["ticks"] += 1
+            seen["notes"].add(d._busy_note or "")
+    timer = QTimer()
+    timer.timeout.connect(tick)
+    timer.start(100)
+    try:
+        log = case.step2(name="diag", shot=case.shot(seed=5))
+    finally:
+        timer.stop()
+        d._diag.setChecked(False)
+    assert "[OK] Printer profile saved" in log
+    assert seen["threads"] == {False}        # never on the GUI thread
+    assert seen["ticks"] >= 10               # ~2 s of work, ticks of 100 ms
+    # the step strip names the step while it works
+    assert any(n.startswith("Step ") and "camera" in n for n in seen["notes"]
+               ), seen["notes"]
+    # one per page photo, in cache/ beside the picture scanin read (a raw
+    # photo's linear TIFF), as the scanner's printer path names them
+    shot = Path(d._cur_shot()["path"])
+    diag = shot.parent / "cache" / f"{shot.stem}-diag.tif"
+    assert diag.is_file() and diag.stat().st_size > 10000, diag

@@ -13,16 +13,20 @@ be the largest real-world error of a camera. So this route does it in steps:
 2. the light fall-off and lens correction, the same way step 1 made it (the
    window runs its own correction on the page's camera-RGB ``.ti3``, written
    by :func:`write_camera_rgb_ti3`);
-3. exposure normalisation (:func:`exposure_scale`);
-4. ``xicclu -ff -ia -pX`` through the camera reference: absolute XYZ;
+3. exposure normalisation (:func:`exposure_scale`), then the camera
+   reference's per-channel gains (:data:`BALANCE_WHITE`,
+   :func:`reference_gain`);
+4. ``xicclu -ff -ia -pX`` through the camera reference: absolute XYZ
+   (forward only: the reference is built without a reverse table);
 5. a ``.ti3`` with the chart's own device columns, copied from the run's
    ``.ti2`` whatever they are (RGB or CMYK), and that XYZ
    (:func:`write_printer_ti3`).
 
-With no fall-off, equal exposure and a camera reference built as step 1
-builds it, the result matches ``scanin -c`` within 0.01 ΔE2000
-(``tests/test_camera_printer_values.py``): the route measures what the old
-one would, and only adds what the old one could not do.
+With no fall-off, equal exposure and a camera reference built without the
+gains, the result matched ``scanin -c`` within 0.01 ΔE2000 (measured
+2026-12-13): the route measures what the old one would, and only adds what
+the old one could not do. Since the gains (4.3.107) ``scanin -c`` cannot
+read through a camera reference at all, as it has no place for them.
 """
 from __future__ import annotations
 
@@ -91,6 +95,130 @@ def exposure_scale(ref_white: "Sequence[float] | None",
     if ev_brighter is not None:
         return 2.0 ** (-float(ev_brighter)), "exif"
     return 1.0, "none"
+
+
+#: Each channel of the paper white is set to this level (0..100) before the
+#: camera reference is fitted, and step 2 multiplies its camera RGB by the
+#: same gains before it goes through that reference.
+#:
+#: WHY (the 4.3.107 accuracy gap, measured 2026-12-13 on the simulation,
+#: ~/Desktop/ChromIQ-work/2026-12-13_camera_printer_build/accgap/). A raw
+#: photo is not white balanced: under daylight the paper white's blue sits at
+#: about a third of the range, under halogen far lower, and colprof's cLUT
+#: then spends a third (or less) of its grid on that channel. The fit came out
+#: unstable: the same 504 readings built 0.55 or 0.86 ΔE2000 mean depending
+#: on nothing but the row order, and halogen 1.7. With the channels evened
+#: out first (as the study's fits did, "white balance on the paper white"):
+#: 0.15 mean, 0.27 p95 on the same readings. A per-channel gain is linear, so
+#: it changes nothing a linear camera measures; it only spreads the values
+#: over the grid.
+BALANCE_WHITE = 85.0
+#: no row is lifted above this (a patch brighter than the paper white in
+#: one channel, a brightener under the camera's light)
+BALANCE_MAX = 99.0
+#: the gains in the camera reference's ``.ti3`` header (its record has them
+#: too, as ``rgb_gain``)
+RGB_GAIN = "CHROMIQ_CAMERA_RGB_GAIN"
+
+
+def balance_gain(rgb: Sequence[Sequence[float]],
+                 xyz: Sequence[Sequence[float]]
+                 ) -> "tuple[float, float, float] | None":
+    """The per-channel gains that put the paper white at
+    :data:`BALANCE_WHITE`: the paper white is the mean camera RGB of the rows
+    whose Y is within 0.5 of the brightest (the chart's white patches). A
+    channel is never lifted past :data:`BALANCE_MAX` in any row (colprof
+    refuses a device value above 100). None when there is nothing to
+    balance on (a channel at or near zero)."""
+    import numpy as np
+    try:
+        r = np.asarray(rgb, float).reshape(-1, 3)
+        y = np.asarray(xyz, float).reshape(-1, 3)[:, 1]
+    except (TypeError, ValueError):
+        return None
+    if not len(r) or len(r) != len(y):
+        return None
+    white = r[y >= y.max() - 0.5].mean(0)
+    if not np.all(np.isfinite(white)) or white.min() <= 0.5:
+        return None
+    top = r.max(0)
+    return tuple(float(min(BALANCE_WHITE / w, BALANCE_MAX / t))
+                 for w, t in zip(white, top))
+
+
+def balance_reference_ti3(ti3: Path) -> "tuple[float, float, float] | None":
+    """Rewrites a camera reference's ``.ti3`` (scanin's combined reading,
+    before colprof) with each channel multiplied by :func:`balance_gain`:
+    ``RGB_*`` and ``STDEV_*``, and the gains as a header keyword. Returns the
+    gains, or None when the file was left as it was."""
+    from core.text_io import read_text
+    path = Path(ti3)
+    lines = read_text(path, lenient=True).splitlines()
+    try:
+        fs = next(i for i, l in enumerate(lines)
+                  if l.strip().upper() == "BEGIN_DATA_FORMAT")
+        fields = lines[fs + 1].split()
+        ds = next(i for i, l in enumerate(lines)
+                  if l.strip().upper() == "BEGIN_DATA")
+        de = next(i for i, l in enumerate(lines[ds:], ds)
+                  if l.strip().upper() == "END_DATA")
+        ir = [fields.index(k) for k in ("RGB_R", "RGB_G", "RGB_B")]
+        ix = [fields.index(k) for k in ("XYZ_X", "XYZ_Y", "XYZ_Z")]
+    except (StopIteration, ValueError, IndexError):
+        return None
+    isd = [fields.index(k) if k in fields else None
+           for k in ("STDEV_R", "STDEV_G", "STDEV_B")]
+    rows = []
+    for k in range(ds + 1, de):
+        t = re.findall(r'"[^"]*"|\S+', lines[k])
+        if len(t) < len(fields):
+            continue
+        try:
+            rows.append((k, t, [float(t[i]) for i in ir],
+                         [float(t[i]) for i in ix]))
+        except ValueError:
+            continue
+    gain = balance_gain([r[2] for r in rows], [r[3] for r in rows])
+    if gain is None:
+        return None
+    for k, t, rgb, _x in rows:
+        for c in range(3):
+            t[ir[c]] = f"{rgb[c] * gain[c]:.6f}"
+            if isd[c] is not None:
+                try:
+                    t[isd[c]] = f"{float(t[isd[c]]) * gain[c]:.6f}"
+                except ValueError:
+                    pass
+        lines[k] = " ".join(t)
+    value = " ".join(f"{g:.6f}" for g in gain)
+    head = [f'KEYWORD "{RGB_GAIN}"', f'{RGB_GAIN} "{value}"']
+    nf = next((i for i, l in enumerate(lines)
+               if l.strip().upper().startswith("NUMBER_OF_FIELDS")), fs)
+    lines[nf:nf] = head
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    log.info("camera reference %s balanced on its paper white: gains %s",
+             path.name, value)
+    return gain
+
+
+def reference_gain(record: "Mapping | None", ref_ti3: "Path | None"
+                   ) -> "tuple[float, float, float]":
+    """The gains step 2 multiplies its camera RGB by: the reference record's
+    ``rgb_gain``, else the keyword in the reference's ``.ti3``, else none
+    (1, 1, 1: a camera profile built without them)."""
+    g = (record or {}).get("rgb_gain")
+    if not g and ref_ti3 is not None:
+        try:
+            g = [float(v) for v in read_keyword(ref_ti3, RGB_GAIN).split()]
+        except ValueError:
+            g = None
+    try:
+        g = tuple(float(v) for v in g) if g else ()
+    except (TypeError, ValueError):
+        g = ()
+    if len(g) != 3 or not all(v > 0 for v in g):
+        return (1.0, 1.0, 1.0)
+    return g
 
 
 def xyz_through(camera_icc: Path, rgb100: Sequence[Sequence[float]],

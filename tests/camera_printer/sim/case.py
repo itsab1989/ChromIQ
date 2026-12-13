@@ -68,6 +68,7 @@ def _xicclu(icc: Path, rows: np.ndarray, flags) -> np.ndarray:
     text = "\n".join(" ".join(f"{v:.6f}" for v in r) for r in rows) + "\n"
     out = subprocess.run([_tool("xicclu"), "-v0", *flags, str(icc)],
                          input=text, capture_output=True, text=True,
+                         encoding="utf-8",
                          check=True, timeout=300).stdout
     return np.array([[float(x) for x in ln.split()]
                      for ln in out.strip().splitlines()])

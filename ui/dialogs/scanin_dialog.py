@@ -359,6 +359,28 @@ _LIVE_THREADS: "list[tuple]" = []
 _THREADS_QUIT_HOOKED = False
 
 
+def read_white_sheet(scanin, sheet, cht, corners, perspective):
+    """The white sheet's camera RGB at the chart's boxes, ``{id: (R, G, B)}``
+    or None: scanin's values pass, and where scanin finds no lines to align
+    on (a plain sheet), ChromIQ's own read of the boxes (4.3.107). No widget
+    is touched, so a worker thread may call it."""
+    import tempfile
+
+    from workflow import fall_off
+    from workflow.scan_device_values import measure_scan_device_values
+    with tempfile.TemporaryDirectory(prefix="chromiq-falloff-") as td:
+        vals = measure_scan_device_values(
+            scanin, sheet, cht, Path(td), corners=corners,
+            perspective=perspective, expect_failure=True)
+    if vals is not None:
+        return dict(zip(vals.ids, vals.scan_rgb))
+    # a plain sheet has no lines for scanin to find: ChromIQ reads the boxes
+    # itself, and that is no fault
+    log.info("white sheet %s read by ChromIQ itself (a plain sheet has no "
+             "lines for scanin to find)", Path(sheet).name)
+    return fall_off.sample_sheet(sheet, cht, corners)
+
+
 def _keep_thread(thread, worker) -> None:
     """Hold *thread* and its *worker* until the thread has finished. Pairs
     that have finished are let go here, on the GUI thread (their workers
@@ -4881,19 +4903,15 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 sheet_curve = (True if self._fall_off_sheet_linear else
                                self._curve_of(self._fall_off_sheet.text()))
                 fall_off.check_sheet_matches(sheet, p.scan_tif)
-                import tempfile
-
-                from workflow.scan_device_values import \
-                    measure_scan_device_values
-                with tempfile.TemporaryDirectory(
-                        prefix="chromiq-falloff-") as td:
-                    vals = measure_scan_device_values(
+                # read already, off the GUI thread (step 2 of the camera
+                # printer Beta), when it is this very sheet
+                pre = job.get("sheet_read")
+                if pre is not None and pre[0] == str(sheet):
+                    read = pre[1]
+                else:
+                    read = read_white_sheet(
                         self._runner.resolve_tool("scanin"), sheet, p.cht,
-                        Path(td), corners=p.corners,
-                        perspective=p.perspective)
-                read = (dict(zip(vals.ids, vals.scan_rgb)) if vals is not None
-                        # a plain sheet has no lines for scanin to find
-                        else fall_off.sample_sheet(sheet, p.cht, p.corners))
+                        p.corners, p.perspective)
                 if read is None:
                     raise fall_off.FallOffError("sheet-unreadable")
                 corr = fall_off.from_sheet(read, positions, sheet_curve)
@@ -5547,7 +5565,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         goes. What they answer is handled as before (`_lens_closing`,
         `_hint_closing` are set by `done`); after a deferred delete it is
         never delivered."""
-        for name in ("_lens_thread", "_hint_thread", "_align_thread"):
+        # step 2 of the camera printer Beta: its worker's answer is dropped
+        self._camera_closing = True
+        for name in ("_lens_thread", "_hint_thread", "_align_thread",
+                     "_camera_thread"):
             pair = getattr(self, name, None)
             if pair is not None:
                 pair[0].quit()
@@ -10955,6 +10976,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             self._finish(False)
             return
         self._remember_accepted_placement()
+        # a camera reference (the camera printer Beta): each channel evened
+        # out on the paper white before the fit; step 2 applies the same
+        # gains (`values.BALANCE_WHITE`, the 4.3.107 accuracy gap)
+        self._balance_camera_reference(combined)
         self._log.appendPlainText(self._camera_building_note()
                                   or tr("Building the scanner profile…"))
         default_name = self._default_profile_name(base)

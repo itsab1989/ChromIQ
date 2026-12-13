@@ -595,6 +595,22 @@ class CameraPrinterMixin:
         except Exception:  # noqa: BLE001
             return False
 
+    def _balance_camera_reference(self, combined: Path) -> None:
+        """Step 1, before colprof: the reading's channels evened out on the
+        paper white (`values.balance_reference_ti3`); the gains go into the
+        record. Never fails a build: unbalanced, the reference is built as
+        before and step 2 applies no gains."""
+        b = self._camera_build
+        if not b or b.get("mode") != "reference":
+            return
+        from workflow.camera_printer import values as V
+        try:
+            gain = V.balance_reference_ti3(combined)
+        except Exception:  # noqa: BLE001
+            log.warning("camera reference not balanced", exc_info=True)
+            gain = None
+        b["rgb_gain"] = list(gain) if gain is not None else None
+
     def _after_camera_reference(self, combined: Path, icc: Path,
                                 base: Path) -> None:
         """After a camera reference was built: its record, the held-out
@@ -622,6 +638,9 @@ class CameraPrinterMixin:
         ids = sorted(rows)
         arr = np.array([rows[i] for i in ids], float)
         rgb, xyz = arr[:, :3], arr[:, 3:]
+        # the reading as the camera gave it (the .ti3 holds it balanced)
+        gain = b.get("rgb_gain")
+        raw_gain = np.array(gain, float) if gain else np.ones(3)
         say = self._log.appendPlainText
         findings = []
         photo = self._first_source()
@@ -644,6 +663,9 @@ class CameraPrinterMixin:
                             wp_mode=str(self._effective_adv().get(
                                 "wp_mode", ""))),
             "patches": len(ids),
+            # each channel's gain before the fit (values.BALANCE_WHITE);
+            # step 2 multiplies its camera RGB by the same
+            "rgb_gain": [round(float(g), 6) for g in raw_gain],
         }
         run = b.get("run")
         kind, dev_ids, dev_rows = "", [], []
@@ -688,7 +710,7 @@ class CameraPrinterMixin:
         w = [rows[i] for i in whites if i in rows]
         if w:
             wa = np.array(w, float)
-            white_rgb = [float(v) for v in wa[:, :3].mean(0)]
+            white_rgb = [float(v) for v in wa[:, :3].mean(0) / raw_gain]
             record["paper_white_rgb"] = white_rgb
             lab = A.xyz_to_lab(wa[:, 3:].mean(0, keepdims=True))[0]
             record["paper_white_lab"] = [round(float(v), 3) for v in lab]
@@ -780,12 +802,20 @@ class CameraPrinterMixin:
             cht = self._prepare_scanin_cht(orig_cht, s["corners"], frac, base,
                                            f"camera-p{pg + 1}")
             out = work / f"{base.name}-camera-p{pg + 1}.ti3"
+            # "Save a diagnostic image": one per page photo, in cache/
+            # beside it, as the scanner's printer path writes them
+            diag = None
+            if self._diag.isChecked():
+                diag = (ensure_subdir(cache_subdir(Path(s["path"]).parent))
+                        / f"{Path(s['path']).stem}-diag.tif")
+                self._run_diags.append(diag)
             params = ScaninParams(
                 s["path"], cht,
                 corners=self._scanin_corners(s["corners"], orig_cht),
-                out_name=str(out))
+                out_name=str(out), diag=diag)
             self._jobs.append({
                 "kind": "camera_values", "params": params, "page": pg + 1,
+                "diag": diag,
                 "shot": 1, "nshots": 1, "sample_frac": frac,
                 "shot_ref": {"lens_model": s.get("lens_model"),
                              "photo_lens": s.get("photo_lens")},
@@ -810,21 +840,79 @@ class CameraPrinterMixin:
         self._run_job(0)
 
     def _run_camera_job(self, i: int, job: dict) -> None:
+        """One step 2 job. The slow part (scanin's read of a page, xicclu
+        through the camera reference) runs on a worker thread, as the
+        window's lens and Auto align work does, so the window stays live and
+        its step strip keeps moving; the rest runs here, on the GUI thread,
+        when the worker has answered (`_release_camera_thread`)."""
         total = len(self._jobs)
         step = tr("Step {k} of {n}").format(k=i + 1, n=total)
-        if job["kind"] == "camera_values":
-            self._log.appendPlainText(job["label"])
-            self._set_busy_note(f"{step}: {job['label']}", fraction=i / total)
-            if not self._camera_values(job):
-                self._finish(False)
-                return
-            self._run_job(i + 1)
-            return
-        label = tr("Measuring the chart through your camera reference…")
+        label = (job["label"] if job["kind"] == "camera_values" else
+                 tr("Measuring the chart through your camera reference…"))
         self._log.appendPlainText(label)
         self._set_busy_note(f"{step}: {label}", fraction=i / total)
         try:
-            ok = self._camera_measure(job)
+            work = (self._camera_values_work(job)
+                    if job["kind"] == "camera_values"
+                    else self._camera_measure_start(job))
+        except Exception as exc:  # noqa: BLE001 - said, never a crash
+            log.warning("camera measurement failed", exc_info=True)
+            self._log.appendPlainText(f"[ERROR] {exc}")
+            work = None
+        if work is None:
+            self._finish(False)
+            return
+        self._start_camera_work(i, job, work)
+
+    def _start_camera_work(self, i: int, job: dict, work) -> None:
+        def run():
+            # on the worker thread: files and Argyll only, no widget
+            try:
+                return ("ok", work())
+            except Exception as exc:  # noqa: BLE001 - said on the GUI thread
+                log.warning("camera measurement job failed", exc_info=True)
+                return ("error", str(exc))
+
+        self._camera_ctx = (i, job)
+        self._camera_answer = None
+        thread, worker = self._worker_thread(run, self._camera_work_done)
+        self._camera_thread = (thread, worker)
+        thread.finished.connect(self._release_camera_thread)
+        thread.start()
+
+    def _camera_work_done(self, payload) -> None:
+        """The worker's answer (before its thread has ended): kept for
+        `_release_camera_thread`, which goes on once the thread is gone."""
+        self._camera_answer = payload
+
+    def _release_camera_thread(self) -> None:
+        """As `_release_lens_thread`: wait for the thread, let it go on the
+        GUI thread, then the job's GUI part and the next job. A window that
+        is closing goes no further."""
+        from ui.dialogs import scanin_dialog as _sd
+        pair, self._camera_thread = getattr(self, "_camera_thread", None), None
+        if pair is not None:
+            thread, _worker = pair
+            thread.wait()
+            _sd._forget_thread(thread)
+            del _worker
+        ctx, self._camera_ctx = getattr(self, "_camera_ctx", None), None
+        payload, self._camera_answer = getattr(self, "_camera_answer",
+                                               None), None
+        if ctx is None or getattr(self, "_camera_closing", False):
+            return
+        i, job = ctx
+        status, value = payload if payload else ("error", "")
+        try:
+            if status != "ok":
+                if value:
+                    self._log.appendPlainText(f"[ERROR] {value}")
+                ok = job["kind"] == "camera_values" and \
+                    self._camera_values_done(job, None)
+            elif job["kind"] == "camera_values":
+                ok = self._camera_values_done(job, value)
+            else:
+                ok = self._camera_measure_done(job, value)
         except Exception as exc:  # noqa: BLE001 - said, never a crash
             log.warning("camera measurement failed", exc_info=True)
             self._log.appendPlainText(f"[ERROR] {exc}")
@@ -834,15 +922,47 @@ class CameraPrinterMixin:
             return
         self._run_job(i + 1)
 
-    def _camera_values(self, job: dict) -> bool:
-        from workflow.camera_printer import values as V
+    def _camera_busy(self) -> bool:
+        """True while step 2's worker runs (tests wait on this)."""
+        return getattr(self, "_camera_thread", None) is not None
+
+    def _camera_values_work(self, job: dict):
+        """The read of one page (``scanin -o``), for the worker thread."""
         from workflow.scan_device_values import measure_scan_device_values
         p = job["params"]
-        work = self._camera_build["work"]
-        vals = measure_scan_device_values(
-            self._runner.resolve_tool("scanin"), p.scan_tif, p.cht,
-            work / f"p{job['page']}", corners=p.corners,
-            perspective=p.perspective)
+        scanin = self._runner.resolve_tool("scanin")
+        into = self._camera_build["work"] / f"p{job['page']}"
+        diag = job.get("diag")
+        # the white sheet is read here too, on the same worker, when the
+        # light correction will want it as it is (no lens straightening)
+        from workflow import fall_off
+        sheet = None
+        if self._fall_off_mode() == fall_off.SHEET \
+                and getattr(self, "_fall_off_sheet_tif", None) is not None \
+                and (job.get("shot_ref") or {}).get("lens_model") is None:
+            sheet = Path(self._fall_off_sheet_tif)
+
+        def work():
+            from ui.dialogs.scanin_dialog import read_white_sheet
+            vals = measure_scan_device_values(
+                scanin, p.scan_tif, p.cht, into, corners=p.corners,
+                perspective=p.perspective, diag=diag)
+            read = None
+            if sheet is not None and vals is not None:
+                try:
+                    read = (str(sheet), read_white_sheet(
+                        scanin, sheet, p.cht, p.corners, p.perspective))
+                except Exception:  # noqa: BLE001 - read again on the GUI
+                    log.debug("white sheet not read ahead", exc_info=True)
+            return vals, read
+        return work
+
+    def _camera_values_done(self, job: dict, answer) -> bool:
+        from workflow.camera_printer import values as V
+        p = job["params"]
+        vals, sheet_read = answer if answer else (None, None)
+        if sheet_read is not None and sheet_read[1] is not None:
+            job["sheet_read"] = sheet_read
         if vals is None or not vals.ids:
             self._log.appendPlainText("[ERROR] " + tr(
                 "ScanIn couldn't read this page."))
@@ -871,11 +991,13 @@ class CameraPrinterMixin:
             log.debug("light check not made", exc_info=True)
         return True
 
-    def _camera_measure(self, job: dict) -> bool:
+    def _camera_measure_start(self, job: dict):
+        """The GUI part before the conversion (the checks, the exposure and
+        the camera reference's gains); returns the xicclu call for the
+        worker thread, or None when there is nothing to measure."""
         import numpy as np
 
         from workflow import measurement_messages as M
-        from workflow.camera_printer import accuracy as A
         from workflow.camera_printer import checks as K
         from workflow.camera_printer import reference as R
         from workflow.camera_printer import values as V
@@ -887,7 +1009,7 @@ class CameraPrinterMixin:
             rgb.update(V.read_camera_rgb(pj["params"].out_ti3))
         if not rgb:
             say("[ERROR] " + tr("ScanIn couldn't read this page."))
-            return False
+            return None
         rec = ref.record if ref is not None else {}
         findings = []
         if ref is not None and R.is_stale(ref):
@@ -965,13 +1087,41 @@ class CameraPrinterMixin:
                               else M._CAMPRINT_EVENED_EXIF)}))
             else:
                 factor = 1.0
-        ids = sorted(rgb)
-        cam = np.array([rgb[i] for i in ids], float) * factor
-        bin_dir = Path(self._runner.resolve_tool("xicclu")).parent
-        xyz = V.xyz_through(icc, cam, bin_dir)
-        by = dict(zip(ids, xyz))
-        # colours outside the reference
+        # the camera reference was fitted on its reading with each channel
+        # evened out on the paper white: the same gains here
         ref_ti3 = self._reference_ti3(ref, icc)
+        gain = V.reference_gain(rec, ref_ti3)
+        ids = sorted(rgb)
+        cam = np.array([rgb[i] for i in ids], float) * factor \
+            * np.array(gain, float)
+        b.update(ids=ids, findings=findings, setup=setup, factor=factor,
+                 how=how, run=run, rgb_gain=list(gain), ref_ti3=ref_ti3)
+        bin_dir = Path(self._runner.resolve_tool("xicclu")).parent
+
+        def work():
+            # forward only: camera RGB -> XYZ (A2B, -ff -ia)
+            return V.xyz_through(icc, cam, bin_dir)
+        return work
+
+    def _camera_measure_done(self, job: dict, xyz) -> bool:
+        import numpy as np
+
+        from core.stem_paths import artefact
+        from workflow import measurement_messages as M
+        from workflow.camera_printer import accuracy as A
+        from workflow.camera_printer import checks as K
+        from workflow.camera_printer import reference as R
+        from workflow.camera_printer import values as V
+        b = self._camera_build
+        base, ti2, icc, ref = b["base"], b["ti2"], b["icc"], b["ref"]
+        findings = b["findings"]
+        say = self._log.appendPlainText
+        if not xyz:
+            say("[ERROR] " + tr("ScanIn couldn't read this page."))
+            return False
+        by = dict(zip(b["ids"], xyz))
+        # colours outside the reference
+        ref_ti3 = b.get("ref_ti3")
         if ref_ti3 is not None:
             try:
                 rx = np.array(list(V.read_ti3_columns(
@@ -1003,10 +1153,11 @@ class CameraPrinterMixin:
         except OSError as exc:
             say(f"[ERROR] {exc}")
             return False
-        b.update(n=n, setup=setup, findings=findings, factor=factor, how=how,
-                 run=run)
-        log.info("camera measurement of %s: %d patches through %s -> %s",
-                 base.name, n, icc, artefact(pbase, ".ti3"))
+        b.update(n=n)
+        log.info("camera measurement of %s: %d patches through %s (gains "
+                 "%s) -> %s", base.name, n, icc,
+                 " ".join(f"{g:.3f}" for g in b.get("rgb_gain") or ()),
+                 artefact(pbase, ".ti3"))
         return True
 
     # ---------------------------------------------------- step 2's hand-over

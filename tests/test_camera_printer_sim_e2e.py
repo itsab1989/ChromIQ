@@ -15,31 +15,36 @@ a 200-patch reference, and the synthetic "gauss-a" camera used here 0.41,
 inside that range. The window itself measured 0.23 mean / 0.86 p95 with
 gauss-a.
 
-Each build here is a real colprof -ax -qh: about 70 s for the camera
-reference and 35 s for each printer profile, so these files are the camera
+Each build here is a real colprof -ax -qh (the camera reference without
+its reverse table, -bn, since 4.3.107), so these files are the camera
 accuracy check (marker ``camera_accuracy``, in no gate:
 ``pytest --runcamera-accuracy -m camera_accuracy``).
 
-THE CHECK, RUN 2026-12-13 18:03 (this Mac, -n 3, load about 4, 14:46):
-13 passed, 2 failed, both thresholds the window does not reach yet:
+THE CHECK, RUN 2026-12-13 19:07 (this Mac, -n 3, load about 4): 15 passed
+in 5:27. The run before (18:03, 14:46) failed two thresholds: the 500-patch
+reference (0.855 / 2.79 against ≤ 0.45 / 1.3) and the halogen round trip
+(1.72 / 4.80 against ≤ 0.9 / 2.0). The cause was not colprof's settings but
+the raw camera RGB: not white balanced, the paper white's blue sat at a
+third of the range (far lower under halogen), the cLUT used a third of its
+grid on it, and the fit came out unstable (the same 504 readings: 0.55 or
+0.86 mean by row order alone). Step 1 now evens each channel out on the
+paper white before the fit and step 2 applies the same gains
+(values.BALANCE_WHITE). Measured through this window on the simulation,
+step 2 mean / p95 ΔE2000:
 
-* 500-patch reference, step 2 mean / p95: 0.855 / 2.79 against ≤ 0.45 / 1.3
-  (study 0.28 / 0.86); the 200-patch case passes ≤ 0.6 / 1.7;
-* halogen, printer profile round trip: 1.72 / 4.80 against ≤ 0.9 / 2.0
-  (study 0.61 / 1.38).
+* gauss-a, 200 patches, daylight 0.18 / 0.43 (was 0.23 / 0.86);
+* gauss-a, 500 patches, daylight 0.14 / 0.26 (was 0.86 / 2.79);
+* gauss-a, 200 patches, halogen 0.19 / 0.50 (was 1.43 / 4.43);
+* the Jiang et al. curves (not committed): Canon 5D Mark II 0.18 / 0.54
+  (500 patches 0.16 / 0.34, halogen 0.19 / 0.49), Nikon D40 0.13 / 0.32,
+  Sony NEX-5N 0.18 / 0.50; the Canon was 1.92 / 6.79 before.
 
-The study fitted the camera with a root-polynomial; the window builds an
-Argyll cLUT (-ax -qh -ua). The same gap shows on the Jiang Canon 5D Mark II
-curves through colprof (1.92 / 6.79 against 0.32 through the fit). Whether
--u -R instead of -ua closes it (DESIGN §5 item 5) is not measured yet: one
--qh build of it did not finish within 25 minutes on the loaded machine.
-The thresholds stay as the design set them; they are not loosened to pass.
+The thresholds are the design's, unchanged.
 """
 from __future__ import annotations
 
 import json
 import os
-import subprocess
 
 import pytest
 
@@ -113,54 +118,41 @@ def test_the_printer_profile_round_trip_is_within_the_threshold(case):
     assert mean <= 0.75 and p95 <= 1.6, (mean, p95)
 
 
-def test_the_value_route_reads_what_scanin_c_would(case):
-    """values.py reads camera RGB with scanin -o and converts it with xicclu;
-    the old route is scanin -c with the camera profile. Same photo, same
-    grid: within 0.01 ΔE2000 (here -ua holds, DESIGN §5 point 5)."""
+def test_step2_measures_through_the_reference_with_its_gains(case):
+    """The camera reference was fitted on its reading with each channel
+    evened out on the paper white (values.BALANCE_WHITE); step 2's XYZ is
+    exactly its own camera RGB times those gains, through that reference
+    (forward only). Before 4.3.107's balance this compared with scanin -c,
+    which cannot apply a gain."""
     import numpy as np
 
     from workflow.camera_printer import accuracy as A
     from workflow.camera_printer import reference as R
     from workflow.camera_printer import values as V
-    from workflow.fall_off import plain_id
-    d = case.dlg
-    shot = d._cur_shot()
-    tif = shot["path"]
-    icc = R.reference_icc(case.sim.run(1), case.sim.name)
-    cht = next((case.sim.run(2) / "cache").glob("*-patchbox-sample.cht"))
-    work = case.root / "parity"
-    work.mkdir(exist_ok=True)
-    import shutil
-    shutil.copy2(case.sim.tgt.ti2, work / "pc.ti2")
-    from workflow.scanin_runner import scanin_printer_args
-    subprocess.run([K._tool("scanin")] + scanin_printer_args(
-        tif, cht, icc, work / "pc", corners=shot["corners"], verbose=False),
-        cwd=work, check=True, timeout=300, capture_output=True)
-    # scanin -c keys its rows by the .ti2's SAMPLE_ID: map them to places
-    loc = {k: v[0] for k, v in _id_to_loc(case.sim.tgt.ti2).items()}
-    old = V.read_ti3_columns(work / "pc.ti3", ("XYZ_X", "XYZ_Y", "XYZ_Z"))
-    old = {plain_id(loc.get(k, k)): v for k, v in old.items()}
+    from tests.argyll_env import suite_bin
+    run1 = case.sim.run(1)
+    rec = json.loads(R.reference_record(run1, case.sim.name)
+                     .read_text("utf-8"))
+    gain = rec["rgb_gain"]
+    assert len(gain) == 3 and max(gain) > 1.2          # really balanced
+    ref_ti3 = R.reference_ti3(run1, case.sim.name)
+    assert V.reference_gain({}, ref_ti3) == pytest.approx(gain, rel=1e-5)
+    # the record keeps the paper white as the camera gave it
+    white = np.array(rec["paper_white_rgb"]) * np.array(gain)
+    assert white == pytest.approx([V.BALANCE_WHITE] * 3, rel=0.02)
+    work = next((case.sim.run(2) / "cache").glob("camera-measure"))
+    rgb = {}
+    for p in sorted(work.glob("*-camera-p*.ti3")):
+        rgb.update(V.read_camera_rgb(p))
+    ids = sorted(rgb)
+    factor = case.dlg._camera_build["factor"]
+    icc = R.reference_icc(run1, case.sim.name)
+    want = V.xyz_through(icc, np.array([rgb[i] for i in ids]) * factor
+                         * np.array(gain), suite_bin())
     new = V.read_ti3_columns(case.sim.run(2) / f"{case.sim.name}.ti3",
                              ("XYZ_X", "XYZ_Y", "XYZ_Z"))
-    ids = [i for i in new if i in old]
-    assert len(ids) == 420
-    de = A.de2000(A.xyz_to_lab(np.array([new[i] for i in ids])),
-                  A.xyz_to_lab(np.array([old[i] for i in ids])))
-    assert de.mean() <= 0.01, de.mean()
-
-
-def _id_to_loc(ti2):
-    """{SAMPLE_ID: (SAMPLE_LOC,)} of a .ti2."""
-    import re
-    lines = ti2.read_text(encoding="utf-8").splitlines()
-    fs = lines.index("BEGIN_DATA_FORMAT")
-    f = lines[fs + 1].split()
-    ds = lines.index("BEGIN_DATA")
-    de = lines.index("END_DATA")
-    i_id, i_loc = f.index("SAMPLE_ID"), f.index("SAMPLE_LOC")
-    out = {}
-    for line in lines[ds + 1:de]:
-        t = re.findall(r'"[^"]*"|\S+', line)
-        out[t[i_id].strip('"')] = (t[i_loc].strip('"'),)
-    return out
-
+    both = [k for k, i in enumerate(ids) if i in new]
+    assert len(both) == 420
+    de = A.de2000(A.xyz_to_lab(np.array([new[ids[k]] for k in both])),
+                  A.xyz_to_lab(np.array([want[k] for k in both])))
+    assert de.max() <= 0.01, de.max()
