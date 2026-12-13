@@ -25,6 +25,7 @@ import os
 import re
 from pathlib import Path
 
+from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import (
@@ -361,8 +362,11 @@ def _keep_thread(thread, worker) -> None:
     that have finished are let go here, on the GUI thread (their workers
     moved home at the end of their run)."""
     global _THREADS_QUIT_HOOKED
+    # wait(0) is True only once the thread has really ended (isFinished is
+    # already True inside QThread's own finish)
     _LIVE_THREADS[:] = [pair for pair in _LIVE_THREADS
-                        if not pair[0].isFinished()]
+                        if not sip.isdeleted(pair[0])
+                        and not pair[0].wait(0)]
     _LIVE_THREADS.append((thread, worker))
     if not _THREADS_QUIT_HOOKED:
         app = QApplication.instance()
@@ -371,12 +375,19 @@ def _keep_thread(thread, worker) -> None:
             app.aboutToQuit.connect(_wait_for_live_threads)
 
 
+def _forget_thread(thread) -> None:
+    """The window released *thread* itself (it waited for it): let go."""
+    _LIVE_THREADS[:] = [pair for pair in _LIVE_THREADS
+                        if pair[0] is not thread]
+
+
 def _wait_for_live_threads() -> None:
     """The app quits: every worker thread ends before anything is torn
     down (`wait` releases the GIL, so a worker still in Python finishes)."""
     for thread, _worker in list(_LIVE_THREADS):
-        thread.quit()
-        thread.wait()
+        if not sip.isdeleted(thread):
+            thread.quit()
+            thread.wait()
     _LIVE_THREADS.clear()
 
 
@@ -989,14 +1000,16 @@ class _LensWorker(QObject):
 
     @pyqtSlot()
     def run(self) -> None:
+        from core.worker_home import go_home
+        r = None
         try:
             r = self._work()
         except Exception:  # noqa: BLE001 - never kills the window
             log.warning("lens distortion worker failed", exc_info=True)
             r = None
-        self._work = None
-        from core.worker_home import go_home
-        go_home(self)
+        finally:
+            self._work = None
+            go_home(self)
         self.done.emit(r)
 
 
@@ -5274,6 +5287,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         if pair is not None:
             thread, _worker, busy = pair
             thread.wait()
+            _forget_thread(thread)
             del _worker
             if busy:
                 self._set_busy(False)
@@ -9571,6 +9585,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             thread, worker = pair
             pair = None
             thread.wait()
+            _forget_thread(thread)
             del worker          # the last reference: destroyed right here
             thread.deleteLater()
 
@@ -9857,6 +9872,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         if pair is not None:
             thread, _worker = pair
             thread.wait()
+            _forget_thread(thread)
             del _worker
 
     def _hint_job_done(self, payload) -> None:

@@ -80,6 +80,29 @@ def start(which):
     while not started:
         time.sleep(0.01)
 
+if CASE == "cycle":
+    # the window stays: an align-style job and a lens job end and are
+    # released by the window itself (Auto align's release deleteLater()s
+    # its thread), then more jobs start and the app quits with one running
+    import ui.dialogs.scanin_dialog as sd
+
+    def settle(attr):
+        for _ in range(400):
+            app.processEvents()
+            if getattr(d, attr, None) is None:
+                return
+            time.sleep(0.01)
+        raise SystemExit(f"{{attr}} was never released")
+
+    started.clear(); start("align"); settle("_align_thread")
+    app.processEvents()            # the align thread's deleteLater
+    started.clear(); start("lens"); settle("_lens_thread")
+    assert sd._LIVE_THREADS == [], sd._LIVE_THREADS
+    started.clear(); start("lens")      # still running at the quit
+    QTimer.singleShot(0, app.quit)
+    app.exec()
+    print("SURVIVED", flush=True)
+    raise SystemExit(0)
 start("align" if CASE == "align" else "lens")
 if CASE in ("delete", "align"):
     d.deleteLater()
@@ -100,7 +123,8 @@ print("SURVIVED", flush=True)
 '''
 
 
-@pytest.mark.parametrize("case", ["delete", "parent", "quit", "align"])
+@pytest.mark.parametrize("case", ["delete", "parent", "quit", "align",
+                                  "cycle"])
 def test_the_window_goes_while_a_worker_thread_runs(tmp_path, case):
     script = tmp_path / "child.py"
     script.write_text(_CHILD.format(root=str(ROOT), case=case,
@@ -123,3 +147,5 @@ def test_no_worker_thread_of_the_window_has_the_window_as_parent():
     src = (ROOT / "ui/dialogs/scanin_dialog.py").read_text(encoding="utf-8")
     assert "QThread(self)" not in src
     assert src.count("_keep_thread(thread, worker)") == 2
+    # every release lets go of its thread in the module list first
+    assert src.count("_forget_thread(thread)") == 3
