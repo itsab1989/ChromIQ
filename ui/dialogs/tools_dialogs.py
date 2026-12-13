@@ -3249,6 +3249,10 @@ def build_tool_dialog(
         take = getattr(parent, "take_scanner_measurement", None)
         if take is not None:
             dlg.measurement_in_run.connect(take)
+        # the camera printer Beta's "Go to Build Profile"
+        show = getattr(parent, "show_build_profile", None)
+        if show is not None:
+            dlg.go_to_build_profile.connect(show)
         dlg.run_in_use = getattr(parent, "scanner_run_in_use", None)
         # #221: the chart field starts from the run on the target bar.
         bar_run = getattr(parent, "scanner_bar_run", None)

@@ -4601,6 +4601,31 @@ class SettingsDialog(QDialog):
         self._camera_frame_check.toggled.connect(self._lens_db_box.setVisible)
         _beta.addWidget(self._lens_db_box)
 
+        # A printer profile measured with a camera (4.3.107). Restart to
+        # apply (`workflow.camera_printer.support`): the scanner window's
+        # scenario list is built once. Asks first, like the instrument Betas.
+        from ui.dialogs import camera_printer_help as _cph
+        self._camera_printer_check = QCheckBox(_cph.switch_label(), self)
+        self._camera_printer_check.setObjectName("camera_printer_check")
+        camera_printer_tip = TooltipButton(
+            _cph.switch_label(), _cph.camera_printer_beta_help(), self,
+            min_width=680)
+        self._camera_printer_restart_hint = QLabel(
+            tr("Takes effect after you restart ChromIQ."), self)
+        _ink(self._camera_printer_restart_hint, "#e6a23c",
+             " font-size: 11px;")
+        self._camera_printer_restart_hint.setVisible(False)
+        self._camera_printer_check.toggled.connect(
+            self._camera_printer_toggled)
+        self._camera_printer_check.clicked.connect(
+            self._on_camera_printer_clicked)
+        _cprow = QHBoxLayout()
+        _cprow.addWidget(self._camera_printer_check)
+        _cprow.addStretch()
+        _cprow.addWidget(camera_printer_tip)
+        _beta.addLayout(_cprow)
+        _beta.addWidget(self._camera_printer_restart_hint)
+
         # THE SPLASH ESCAPE HATCH, WITH A ROW OF ITS OWN.
         #
         # The setting existed and the changelog told users to reach for it, but
@@ -7903,6 +7928,9 @@ class SettingsDialog(QDialog):
         self._camera_frame_check.setChecked(
             bool(s.get("camera_frame_beta", False)))
         self._camera_frame_toggled()
+        self._camera_printer_check.setChecked(
+            bool(s.get("camera_printer_beta", False)))
+        self._camera_printer_toggled()
         from workflow.fd9.support import stored_rotation as _fd9_rot
         _i = self._fd9_rotation_combo.findData(_fd9_rot(s))
         self._fd9_rotation_combo.setCurrentIndex(max(0, _i))
@@ -8406,6 +8434,55 @@ class SettingsDialog(QDialog):
         from workflow.camera_frame.support import camera_frame_enabled
         self._camera_frame_restart_hint.setVisible(
             self._camera_frame_check.isChecked() != camera_frame_enabled())
+
+    def _camera_printer_toggled(self, *_a) -> None:
+        """Restart to apply (`workflow.camera_printer.support`): say so while
+        the box differs from what this session runs."""
+        from workflow.camera_printer.support import camera_printer_enabled
+        self._camera_printer_restart_hint.setVisible(
+            self._camera_printer_check.isChecked()
+            != camera_printer_enabled())
+
+    def _on_camera_printer_clicked(self, checked: bool) -> None:
+        """A printer profile measured with a camera is switched on at the
+        user's own risk, and the window says so first, as for the Barbieri
+        charts (`_on_barbieri_charts_clicked`): no icon, "Keep it off" the
+        default, the confirm marked as the risky choice. Nothing is asked on
+        switching off; switching on again asks again."""
+        if not checked:
+            return
+        from PyQt6.QtWidgets import (QDialogButtonBox, QMessageBox,
+                                     QSizePolicy, QSpacerItem)
+        from PyQt6.QtGui import QFontMetrics
+        from ui.dialogs import camera_printer_help as _cph
+        box = QMessageBox(self)
+        box.setWindowTitle(_cph.switch_label())
+        box.setIcon(QMessageBox.Icon.NoIcon)
+        box.setText(_cph.camera_printer_consent_text())
+        box.setStandardButtons(QMessageBox.StandardButton.Ok
+                               | QMessageBox.StandardButton.Cancel)
+        ok_btn = box.button(QMessageBox.StandardButton.Ok)
+        cancel_btn = box.button(QMessageBox.StandardButton.Cancel)
+        ok_btn.setText(tr("Turn it on"))
+        from ui.default_button import mark_destructive
+        mark_destructive(ok_btn)
+        cancel_btn.setText(tr("Keep it off"))
+        for b in (ok_btn, cancel_btn):
+            w = QFontMetrics(b.font()).horizontalAdvance(b.text()) + 44
+            b.setMinimumWidth(w)
+        bbox = box.findChild(QDialogButtonBox)
+        if bbox is not None:
+            bbox.setCenterButtons(True)
+        grid = box.layout()
+        if grid is not None:
+            grid.addItem(QSpacerItem(620, 1, QSizePolicy.Policy.Minimum,
+                                     QSizePolicy.Policy.Minimum),
+                         grid.rowCount(), 0, 1, grid.columnCount())
+        box.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        from ui.widgets import keep_message_box_inside_the_work_area
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        if box.exec() != QMessageBox.StandardButton.Ok:
+            self._camera_printer_check.setChecked(False)
 
     def _page_output_toggled(self, *_a) -> None:
         """Restart to apply (`workflow.page_output.support`): say so while
@@ -9832,6 +9909,10 @@ class SettingsDialog(QDialog):
         if self._camera_frame_check.isChecked() != bool(
                 s.get("camera_frame_beta", False)):
             s.set("camera_frame_beta", self._camera_frame_check.isChecked())
+        if self._camera_printer_check.isChecked() != bool(
+                s.get("camera_printer_beta", False)):
+            s.set("camera_printer_beta",
+                  self._camera_printer_check.isChecked())
         s.set("fd9_display_rotation",
               int(self._fd9_rotation_combo.currentData() or 0))
         s.set("splash_classic", self._splash_classic_check.isChecked())

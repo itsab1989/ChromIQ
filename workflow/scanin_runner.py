@@ -485,7 +485,8 @@ VAL_FULL_SCALE = 255.0
 def scanin_values_args(scan_tif: Path, cht: Path, out_name: str,
                        corners: list[tuple[float, float]] | None = None,
                        perspective: bool = True,
-                       verbose: bool = False) -> list[str]:
+                       verbose: bool = False,
+                       diag: "Path | None" = None) -> list[str]:
     """Build the ``scanin -o`` argument list: **the scan's own device values**.
 
     ``scanin -o [opts] input.tif recog.cht`` samples every patch box and writes
@@ -519,7 +520,13 @@ def scanin_values_args(scan_tif: Path, cht: Path, out_name: str,
     # abort a honeycomb read outright. See the long note in `scanin_args`.
     if perspective and corners is None:
         args.append("-p")
+    # a diagnostic image, as the other two modes write it (measured with
+    # Argyll 3.5.0: ``-o -dipon ... diag.tif`` writes the .val and the image)
+    if diag is not None:
+        args.append("-dipon")
     args += ["-O", out_name, str(scan_tif), str(cht)]
+    if diag is not None:
+        args.append(str(diag))
     return args
 
 

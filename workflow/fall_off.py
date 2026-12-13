@@ -488,6 +488,67 @@ def cht_positions(cht: Path) -> "dict[str, tuple[float, float]]":
             for b in geom.patches}
 
 
+def sample_sheet(sheet_tif: Path, cht: Path, corners
+                 ) -> "dict[str, tuple[float, float, float]] | None":
+    """The white sheet read at the chart's grid, ``{plain id: (R, G, B)}``
+    on 0-100 like a ``scanin -o`` ``.val``: the mean of every patch box of
+    *cht* (the window's sample-area copy), carried into the photo through
+    the window's four corners. None when it cannot be done.
+
+    Why not scanin: ``scanin -o -F`` still searches the picture for lines
+    to work out its rotation, and a plain white sheet has none, so it ends
+    with "Not enough valid lines to compute rotation angle" on every sheet
+    that is really plain (measured 2026-12-13 with Argyll 3.5.0: with and
+    without -p, -m, -a, and with noise). The corners already say where
+    every box is."""
+    try:
+        import numpy as np
+        import tifffile
+
+        from core.text_io import read_text
+        from workflow.cht_parser import parse_cht
+        from workflow.lens_distortion import apply_homography, homography
+        if not corners or len(corners) != 4:
+            return None
+        geom = parse_cht(read_text(Path(cht), lenient=True))
+        boxes = list(geom.patches)
+        if not boxes:
+            return None
+        fid = list(getattr(geom, "fiducials", []) or [])
+        if len(fid) != 4:
+            x0 = min(b.x1 for b in boxes)
+            y0 = min(b.y1 for b in boxes)
+            x1 = max(b.x2 for b in boxes)
+            y1 = max(b.y2 for b in boxes)
+            fid = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        hm = homography(np.asarray(fid, float), np.asarray(corners, float))
+        img = tifffile.imread(str(sheet_tif))
+        if img.ndim == 3 and img.shape[0] in (3, 4) \
+                and img.shape[2] not in (3, 4):
+            img = np.moveaxis(img, 0, -1)       # a planar TIFF
+        if img.ndim != 3 or img.shape[2] < 3:
+            return None
+        full = float(np.iinfo(img.dtype).max) \
+            if np.issubdtype(img.dtype, np.integer) else 1.0
+        h, w = img.shape[:2]
+        out: "dict[str, tuple[float, float, float]]" = {}
+        for b in boxes:
+            # the whole box, as scanin reads the window's sample-area .cht
+            px, py = apply_homography(
+                hm, np.array([b.x1, b.x2]), np.array([b.y1, b.y2]))
+            xa, xb = sorted(int(round(v)) for v in px)
+            ya, yb = sorted(int(round(v)) for v in py)
+            xa, ya = max(xa, 0), max(ya, 0)
+            xb, yb = min(max(xb, xa + 1), w), min(max(yb, ya + 1), h)
+            if xa >= w or ya >= h:
+                continue
+            m = img[ya:yb, xa:xb, :3].reshape(-1, 3).astype(float).mean(0)
+            out[plain_id(b.name)] = tuple(float(v) * 100.0 / full for v in m)
+        return out or None
+    except Exception:  # noqa: BLE001 - "not read", never a crash
+        return None
+
+
 def area_of(positions: "Mapping[str, tuple[float, float]]"
             ) -> "tuple[float, float, float, float]":
     xs = [p[0] for p in positions.values()]

@@ -73,7 +73,9 @@ def _latched() -> str:
                           ("page_output", "workflow.page_output.support",
                            "page_output_enabled"),
                           ("camera_frame", "workflow.camera_frame.support",
-                           "camera_frame_enabled")):
+                           "camera_frame_enabled"),
+                          ("camera_printer", "workflow.camera_printer.support",
+                           "camera_printer_enabled")):
         try:
             import importlib
             out.append(f"{name}={show(bool(getattr(importlib.import_module(mod), fn)()))}")

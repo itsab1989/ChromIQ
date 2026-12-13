@@ -11,6 +11,14 @@
 
 - **A long scanner or camera build says so in the log**: when the reverse table is built at Quality High or Ultra, one line as it starts and one when its slow part is running, so a quiet log does not look frozen.
 
+### Fixed
+
+- **The white sheet fall-off correction now also works on a plain sheet without lines** (Tools > Build profile with scanner or camera, "Light fall-off" from a photo of a white sheet). ChromIQ reads the sheet itself where scanin finds no lines to align on, and the log no longer shows scanin's failure as a warning.
+
+### Known issues
+
+- **Straightening the white sheet** for the lens correction of the "Frame for camera photos" Beta is not yet done in the background in step 2 of "A profile for my printer, measured with this camera", so the window can stop responding for a few seconds. Reading the photo and measuring it through the camera reference already run in the background.
+
 ## v4.3.106
 
 **Step-by-step guides and an FAQ, a new project that starts on your saved defaults, Capture One help checked in Capture One itself, and fixes for the frame for camera photos.**

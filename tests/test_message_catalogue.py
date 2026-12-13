@@ -128,6 +128,40 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-SCAN-DCP-SAVED",  # 2026-12-11, #223: DCP camera profiles Beta
     "M-SCAN-DCP-SAVED-INSTALL",  # 2026-12-13, 4.3.105 review B8: points to the Install DCP button
     "M-SCAN-RAW-ICC-NOTE",  # 2026-12-13, 4.3.105 review A2: which programs the raw ICC fits
+    "M-CAMPRINT-NEED-REFERENCE",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-REF-NOT-DEVICE",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-REF-NOT-DEVICE-PARTS",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-FEW-PATCHES",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-FEW-PATCHES-MILD",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-GENERIC",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-SETUP-DIFFERS",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-LENS-SETTING",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-LIGHT-CHANGED",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-NO-EXIF",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-NO-LIGHT",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-OTHER-PAPER",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-HALOGEN",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-CLIPPED",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-DARK",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-EXPOSURE-EVENED",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-EXPOSURE-PARTS",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-NO-FALLOFF",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-FALLOFF-DIFFERS",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-PATCH-PX",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-REF-RESULT",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-REF-RESULT-PARTS",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-REF-SAVED",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-MEASURED",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-OBA",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-REF-STALE",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-OUTSIDE",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-LIMITS-SHORT",
+    "M-CAMPRINT-RUN-HAS-MEASUREMENT", "M-CAMPRINT-RUN-KEPT",
+    "M-CAMPRINT-RUN-BUSY", "M-CAMPRINT-REFERENCE-RUN",
+    "M-CAMPRINT-NOT-THIS-CHART",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-REF-RUN-BUSY",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-REF-FROM-CAMERA",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-REF-NOT-INPUT",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
     "M-SCAN-TCA-HINT",  # 2026-12-13, 4.3.106: patches too small for the lens's colour fringes (TCA)
     "M-SCAN-B2A-OPTION",  # 2026-12-13, 4.3.107: the reverse table only when asked for
     "M-SCAN-LONG-BUILD",  # 2026-12-13, 4.3.107: a long scanner / camera cLUT build starts

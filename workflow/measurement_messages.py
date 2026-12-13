@@ -8392,6 +8392,423 @@ M_SCAN_TCA_HINT = _m(
         "profile is built as usual."),
     count_key="n", approved=False)
 
+# --- PROPOSED: a printer profile measured with a camera, a Beta (4.3.107) ----
+#: Preferences > Beta > "Printer profile measured with a camera". The scanner
+#: and camera window's two camera scenarios: "A profile for my camera, so it
+#: can stand in for a measuring instrument" (step 1, the camera reference) and
+#: "A profile for my printer, measured with this camera" (step 2). The design:
+#: ~/Desktop/ChromIQ-work/2026-12-13_camera_printer_design/DESIGN.md §3; the
+#: checks are workflow/camera_printer/checks.py. Every one WARNS, except
+#: NEED-REFERENCE in step 2, where nothing can be measured without one. Shown
+#: from the beta that proposes them (Knut, 2026-10-14).
+#:
+#: Step 2 opened without a camera reference: the window's note under the
+#: scenario list; the build button stays grey (the one refusal).
+M_CAMPRINT_NEED_REFERENCE = _m(
+    "M-CAMPRINT-NEED-REFERENCE",
+    "First, teach ChromIQ your camera",
+    "To measure a chart with your camera, ChromIQ first needs a camera "
+    "reference: a photo of a chart printed on this printer, with these inks, "
+    "that you also measured once with your spectrophotometer. Choose that run "
+    "on the bar, choose “A profile for my camera, so it can stand in for a "
+    "measuring instrument” under Usage scenario, and build it. You only do "
+    "this once for each camera, lens and light. If your camera reference is "
+    "in another project, press the folder button next to “Camera profile "
+    "(.icc)” and pick it there.",
+    approved=False)
+
+#: Step 1: the reference is not a profiling chart in device values. {why} is
+#: one of the _CAMPRINT_WHY_* phrases. A log warning; the build goes on.
+_CAMPRINT_WHY_VERIFICATION = "is a verification chart"
+_CAMPRINT_WHY_THROUGH_PROFILE = "was printed through a profile"
+_CAMPRINT_WHY_NO_TI2 = ("has no list of the colour values it was printed "
+                        "with (its .ti2 file)")
+_CAMPRINT_WHY_CORNER = "has no patch at full {colours}"
+_CAMPRINT_COLOUR_WHITE = "paper white"
+_CAMPRINT_COLOUR_BLACK = "black"
+_CAMPRINT_COLOUR_RED = "red"
+_CAMPRINT_COLOUR_GREEN = "green"
+_CAMPRINT_COLOUR_BLUE = "blue"
+_CAMPRINT_COLOUR_CYAN = "cyan"
+_CAMPRINT_COLOUR_MAGENTA = "magenta"
+_CAMPRINT_COLOUR_YELLOW = "yellow"
+M_CAMPRINT_REF_NOT_DEVICE = _m(
+    "M-CAMPRINT-REF-NOT-DEVICE",
+    "This chart does not show your printer's strongest colours",
+    "A camera reference works best from a profiling chart that ChromIQ made "
+    "for this printer, printed with colour management off. This chart {why}, "
+    "so the camera learns nothing about your printer's most saturated "
+    "colours, and those are measured less accurately. In a test with a "
+    "verification chart, the largest errors doubled. You can go on, or make a "
+    "profiling chart in Create Chart and use that instead.",
+    approved=False)
+M_CAMPRINT_REF_NOT_DEVICE_PARTS = _m(
+    "M-CAMPRINT-REF-NOT-DEVICE-PARTS",
+    "Why a chart does not show the printer's strongest colours: the parts",
+    "\n".join((_CAMPRINT_WHY_VERIFICATION, _CAMPRINT_WHY_THROUGH_PROFILE,
+               _CAMPRINT_WHY_NO_TI2, _CAMPRINT_WHY_CORNER,
+               _CAMPRINT_COLOUR_WHITE, _CAMPRINT_COLOUR_BLACK,
+               _CAMPRINT_COLOUR_RED, _CAMPRINT_COLOUR_GREEN,
+               _CAMPRINT_COLOUR_BLUE, _CAMPRINT_COLOUR_CYAN,
+               _CAMPRINT_COLOUR_MAGENTA, _CAMPRINT_COLOUR_YELLOW)),
+    approved=False)
+
+#: Step 1: fewer than 100 reference patches (a log warning), and 100 to 199
+#: (one log line).
+M_CAMPRINT_FEW_PATCHES = _m(
+    "M-CAMPRINT-FEW-PATCHES",
+    "{n} patches is a small reference",
+    "With fewer than 100 patches, the camera reference is about twice as far "
+    "off as with 200 or more. 200 to 500 patches is the sweet spot; more than "
+    "500 adds little. You can go on and use it.",
+    approved=False)
+M_CAMPRINT_FEW_PATCHES_MILD = _m(
+    "M-CAMPRINT-FEW-PATCHES-MILD",
+    "Camera reference: {n} patches",
+    "200 or more give a noticeably better result.",
+    approved=False)
+
+#: Step 1 with "A standard target I own": a window with one OK button, every
+#: time; it cannot be ticked away.
+M_CAMPRINT_GENERIC = _m(
+    "M-CAMPRINT-GENERIC",
+    "A bought chart makes a less accurate reference",
+    "A ColorChecker or IT8 is printed with different colourants from your "
+    "inks, and the camera cannot fully tell them apart. A printer profile "
+    "measured this way is about three times further off than one measured "
+    "with a reference printed on your own printer. It is fine for everyday "
+    "prints, not for careful matching. For the best result, print a "
+    "profiling chart on this printer and measure it once with a "
+    "spectrophotometer.",
+    approved=False)
+
+#: Step 2: the photo's camera, lens or light differs from the reference's.
+#: {ref_setup} and {this_setup}: "Canon EOS R5, RF 100mm, 100 mm, f/8,
+#: Daylight or flash". A log warning.
+M_CAMPRINT_SETUP_DIFFERS = _m(
+    "M-CAMPRINT-SETUP-DIFFERS",
+    "This photo was taken differently from your camera reference",
+    "Your camera reference was made with {ref_setup}; this photo with "
+    "{this_setup}. A camera reference is meant for one camera, lens and "
+    "light. With a different one the measurement can be noticeably off, and "
+    "ChromIQ cannot tell by how much. For the best result, photograph this "
+    "chart the way you photographed the reference, or make a new reference "
+    "for this setup.",
+    approved=False)
+#: Step 2: the focal length (more than 10 % apart) or the f-number (more than
+#: a third of a stop apart) differs. A log note.
+M_CAMPRINT_LENS_SETTING = _m(
+    "M-CAMPRINT-LENS-SETTING",
+    "The zoom or the aperture differs a little from your reference photo",
+    "Your reference photo was taken at {ref_setting}, this one at "
+    "{this_setting}. Use the same focal length and f-number for both "
+    "photos, because both change how the light falls across the chart.",
+    approved=False)
+#: Step 2, raw photos on the same paper: the paper white's colour moved more
+#: than 3 %. A log line.
+M_CAMPRINT_LIGHT_CHANGED = _m(
+    "M-CAMPRINT-LIGHT-CHANGED",
+    "The light has probably changed",
+    "The paper looks a little different in colour than in your reference "
+    "photo ({pct} %). Use the same lamps in the same places as for the "
+    "reference.",
+    approved=False)
+#: Step 2: a photo without camera information. A log line.
+M_CAMPRINT_NO_EXIF = _m(
+    "M-CAMPRINT-NO-EXIF",
+    "This photo carries no camera information",
+    "So ChromIQ cannot check that it matches your camera reference. Please "
+    "make sure it does: the same camera, lens, settings and light.",
+    approved=False)
+#: Step 1: "Light on the chart" was left unchosen. A log line.
+M_CAMPRINT_NO_LIGHT = _m(
+    "M-CAMPRINT-NO-LIGHT",
+    "“Light on the chart” is not chosen",
+    "ChromIQ keeps the light with your camera reference, so it can warn you "
+    "when a later photo is taken under other light. Choose it under “Light "
+    "on the chart” before you build, next time.",
+    approved=False)
+#: Step 2: the reference was made on another paper (Basti, 2026-12-13:
+#: allowed, with a warning). A log warning.
+M_CAMPRINT_OTHER_PAPER = _m(
+    "M-CAMPRINT-OTHER-PAPER",
+    "Your camera reference was made on another paper",
+    "Your camera reference was made on “{ref_paper}”, and this chart is on "
+    "“{this_paper}”. That can work when the printer and the inks are the "
+    "same, but it has not been tested: the paper changes how the inks "
+    "spread, how glossy the surface is and how brighteners glow. A reference "
+    "on the same paper is safer. If the colours of this profile look off, "
+    "make a camera reference on this paper.",
+    approved=False)
+
+#: Halogen or tungsten chosen, or the photo's EXIF says tungsten. Once, as a
+#: log line.
+M_CAMPRINT_HALOGEN = _m(
+    "M-CAMPRINT-HALOGEN",
+    "Halogen light makes a camera measure less accurately",
+    "Under halogen or tungsten light, a camera tells colours apart less well "
+    "than under daylight or a good LED. In tests the error was up to twice as "
+    "large. If you can, use daylight-like lamps with a high colour rendering "
+    "(CRI 90 or more), the same for the reference and for every chart.",
+    approved=False)
+
+#: Raw photos: the paper white at 97 % or more of the camera's range (CLIPPED)
+#: or below 25 % (DARK). Log warnings.
+M_CAMPRINT_CLIPPED = _m(
+    "M-CAMPRINT-CLIPPED",
+    "Some white patches are too bright",
+    "The brightest patches reach the top of what your camera can record, so "
+    "their colour is lost. Take the photo again about a third of a stop "
+    "darker, so the paper white is bright but not at the limit.",
+    approved=False)
+M_CAMPRINT_DARK = _m(
+    "M-CAMPRINT-DARK",
+    "The photo is quite dark",
+    "The paper white uses only {pct} % of what the camera can record, so the "
+    "darker colours are noisy. Take the photo again a little brighter, "
+    "without letting the white reach the limit.",
+    approved=False)
+#: Step 2: this photo's exposure differed from the reference photo's and was
+#: evened out. {first} is one of the two _CAMPRINT_EXPOSURE_* sentences,
+#: {how} one of the two _CAMPRINT_EVENED_* phrases. A log line.
+_CAMPRINT_EXPOSURE_BRIGHTER = ("This photo was {ev} EV brighter than your "
+                               "reference photo.")
+_CAMPRINT_EXPOSURE_DARKER = ("This photo was {ev} EV darker than your "
+                             "reference photo.")
+_CAMPRINT_EVENED_PAPER = "the paper white of both photos"
+_CAMPRINT_EVENED_EXIF = "the exposure settings your camera recorded"
+M_CAMPRINT_EXPOSURE_EVENED = _m(
+    "M-CAMPRINT-EXPOSURE-EVENED",
+    "The exposure was evened out",
+    "{first} ChromIQ evened that out using {how}. Next time, use the same "
+    "exposure for both.",
+    approved=False)
+M_CAMPRINT_EXPOSURE_PARTS = _m(
+    "M-CAMPRINT-EXPOSURE-PARTS",
+    "The exposure was evened out: the parts",
+    "\n".join((_CAMPRINT_EXPOSURE_BRIGHTER, _CAMPRINT_EXPOSURE_DARKER,
+               _CAMPRINT_EVENED_PAPER, _CAMPRINT_EVENED_EXIF)),
+    approved=False)
+
+#: The light fall-off correction is Off (both steps), or step 2's differs from
+#: the reference's. {ref_mode}, {this_mode}: the choices' names as the
+#: "Light fall-off correction" list shows them.
+M_CAMPRINT_NO_FALLOFF = _m(
+    "M-CAMPRINT-NO-FALLOFF",
+    "Light fall-off correction is off",
+    "Uneven light is the biggest error when a camera measures a chart. A "
+    "photo of a plain white sheet, taken right after the chart photo, lets "
+    "ChromIQ even it out: choose “From a photo of a plain white sheet” under "
+    "“Light fall-off correction”.",
+    approved=False)
+M_CAMPRINT_FALLOFF_DIFFERS = _m(
+    "M-CAMPRINT-FALLOFF-DIFFERS",
+    "The light correction differs from your reference",
+    "Your camera reference was made with “{ref_mode}”, and this photo uses "
+    "“{this_mode}”. Use the same correction for both, so the colours are "
+    "measured the same way.",
+    approved=False)
+
+#: The part of each patch that is read is smaller than 20 x 20 pixels.
+M_CAMPRINT_PATCH_PX = _m(
+    "M-CAMPRINT-PATCH-PX",
+    "The patches are small in this photo",
+    "The part of each patch that ChromIQ reads is only about {px} by {px} "
+    "pixels, so noise and the lens's colour fringes count for more. Move the "
+    "camera closer or use a longer lens, so the chart fills more of the "
+    "photo, or use a chart with fewer, larger patches.",
+    approved=False)
+
+#: Step 1's result: the held-out check (workflow/camera_printer/accuracy.py).
+#: {verdict} is one of the three _CAMPRINT_VERDICT_* sentences. A log line.
+_CAMPRINT_VERDICT_GOOD = "That is a good setup."
+_CAMPRINT_VERDICT_USABLE = "That is usable for everyday prints."
+_CAMPRINT_VERDICT_CHECK = ("That is high: look for glare, uneven light or a "
+                           "photo that is too dark or too bright.")
+M_CAMPRINT_REF_RESULT = _m(
+    "M-CAMPRINT-REF-RESULT",
+    "Camera reference ready",
+    "On {k} patches it was not fitted to, the camera read {mean} ΔE2000 on "
+    "average and {p95} for the worst one in twenty, against your "
+    "spectrophotometer. {verdict}",
+    approved=False)
+M_CAMPRINT_REF_RESULT_PARTS = _m(
+    "M-CAMPRINT-REF-RESULT-PARTS",
+    "Camera reference ready: the parts",
+    "\n".join((_CAMPRINT_VERDICT_GOOD, _CAMPRINT_VERDICT_USABLE,
+               _CAMPRINT_VERDICT_CHECK)),
+    approved=False)
+#: Step 1: where the camera reference was saved, and what comes next. Log.
+M_CAMPRINT_REF_SAVED = _m(
+    "M-CAMPRINT-REF-SAVED",
+    "Your camera reference is saved in Run {run}",
+    "It is in the run's “camera” folder: {path}. Next, make a new run for "
+    "the chart you want to measure with the camera, print it on the same "
+    "printer, paper and inks, and photograph it the way you photographed "
+    "this one. Then choose “A profile for my printer, measured with this "
+    "camera” under Usage scenario.",
+    approved=False)
+#: Step 2: the measurement is done. Log, before the hand-over lines.
+M_CAMPRINT_MEASURED = _m(
+    "M-CAMPRINT-MEASURED",
+    "The chart was measured with your camera",
+    "{n} patches were measured through the camera reference "
+    "{reference}.",
+    approved=False)
+
+#: The reference run's spectrophotometer measurement has white below b* -4.
+M_CAMPRINT_OBA = _m(
+    "M-CAMPRINT-OBA",
+    "This paper contains optical brighteners",
+    "Under your lamps they may glow differently than under your "
+    "spectrophotometer's light, so the paper white and the light tints can "
+    "be off by more than usual.",
+    approved=False)
+
+#: Step 2: the reference run was measured again after the camera reference
+#: was made. A log warning.
+M_CAMPRINT_REF_STALE = _m(
+    "M-CAMPRINT-REF-STALE",
+    "Your camera reference is older than its measurement",
+    "Run {run} was measured again after the camera reference was made. Do "
+    "step 1 again with the new measurement, so they match.",
+    approved=False)
+
+#: Step 2: more than 5 % of the chart's patches are outside the reference.
+M_CAMPRINT_OUTSIDE = _m(
+    "M-CAMPRINT-OUTSIDE",
+    "Some colours are outside your reference",
+    "{n} of this chart's patches are more saturated or darker than anything "
+    "on your reference, so ChromIQ had to estimate them. A reference with "
+    "more patches near the edges of your printer's colours helps.",
+    body_one=(
+        "One of this chart's patches is more saturated or darker than "
+        "anything on your reference, so ChromIQ had to estimate it. A "
+        "reference with more patches near the edges of your printer's "
+        "colours helps."),
+    count_key="n", approved=False)
+
+#: The one line under the Usage scenario list while a camera scenario is
+#: chosen (the window's note area). The title is not shown.
+M_CAMPRINT_LIMITS_SHORT = _m(
+    "M-CAMPRINT-LIMITS-SHORT",
+    "What to expect",
+    "Needs a spectrophotometer once. Best case about 0.5 ΔE2000 on average; "
+    "not for proofing. The ⓘ above says more.",
+    approved=False)
+
+#: Step 2 builds the printer profile and hands its measurement to the
+#: chart's run exactly as the scanner's printer scenario does; the scanner's
+#: M-SCAN-PRINTER-TO-RUN and -RUN-REPLACED fit a photo as they are, these
+#: three replace the ones that speak of "this scan".
+M_CAMPRINT_RUN_HAS_MEASUREMENT = _m(
+    "M-CAMPRINT-RUN-HAS-MEASUREMENT",
+    "Run {run} already has a measurement",
+    "The chart in your photo is the chart of Run {run} in “{project}”, and "
+    "that run already holds a measurement.\n\n"
+    "Patches measured: {have} in the run, {new} with the camera.\n\n"
+    "Do you want the camera's measurement to take its place? The measurement "
+    "that is there now moves to the run's “old” folder, and nothing is "
+    "deleted. If the run already has a profile, build it again in the Build "
+    "Profile tab afterwards, so that it matches the new measurement.\n\n"
+    "If you keep the one in the run, nothing in the run changes, and the "
+    "camera's measurement stays next to your photos.",
+    approved=False)
+
+M_CAMPRINT_RUN_KEPT = _m(
+    "M-CAMPRINT-RUN-KEPT",
+    "Run {run} keeps the measurement it had",
+    "The camera's measurement was not added to the run. It is saved as "
+    "{path}.",
+    approved=False)
+
+M_CAMPRINT_RUN_BUSY = _m(
+    "M-CAMPRINT-RUN-BUSY",
+    "Run {run} is in use right now, so this measurement was not added to it",
+    "A measurement or a profile build is going on in Run {run}, and ChromIQ "
+    "does not change a run's measurement while that happens. The camera's "
+    "measurement is saved as {path}. When the run is free, press “Build "
+    "printer profile” once more, and the measurement goes to the run then.",
+    approved=False)
+
+#: The chart picked is not a run's own chart, so there is no run to hand to.
+
+#: Step 2 on the chart of a run a camera reference was made from: refused,
+#: under the Usage scenario list and in the log. That run's .ti3 is the
+#: reference's spectrophotometer measurement; step 2 never writes into it.
+M_CAMPRINT_REFERENCE_RUN = _m(
+    "M-CAMPRINT-REFERENCE-RUN",
+    "This is the chart your camera reference was made from",
+    "Run {run} holds the spectrophotometer measurement your camera "
+    "reference was made from, and a measurement with the camera never "
+    "replaces it. Choose the run of the chart you photographed: on the bar "
+    "at the top, or with the folder button of the chart row.",
+    approved=False)
+
+#: Step 2: what the camera read does not rank with the colours the chart
+#: was printed with (another chart's .ti2, or a grid far off its patches).
+#: A read finding, asked before the printer profile is built, as the
+#: scanner's own read findings are.
+M_CAMPRINT_NOT_THIS_CHART = _m(
+    "M-CAMPRINT-NOT-THIS-CHART",
+    "The photo does not look like this chart",
+    "The patches read from the photo do not match the colours this chart "
+    "was printed with (agreement {pct} %). Check that the photo shows the "
+    "chart picked in the chart row, of the same run, and that the grid sits "
+    "on its patches.",
+    approved=False)
+
+#: Step 1 on a run that is in use: the camera reference goes into the run's
+#: camera/ folder, which is not written while a measurement or a build is
+#: going on in that run. Nothing is built.
+M_CAMPRINT_REF_RUN_BUSY = _m(
+    "M-CAMPRINT-REF-RUN-BUSY",
+    "Run {run} is in use right now, so the camera reference was not built",
+    "A measurement or a profile build is going on in Run {run}, and the "
+    "camera reference is saved in that run's folder. When it has finished, "
+    "press the build button once more.",
+    approved=False)
+
+#: Step 1 on a run whose measurement came from the camera itself (step 2):
+#: refused. A camera reference must come from a spectrophotometer; one made
+#: from a camera's own reading would only learn the camera's mistakes.
+M_CAMPRINT_REF_FROM_CAMERA = _m(
+    "M-CAMPRINT-REF-FROM-CAMERA",
+    "This run was measured with the camera",
+    "Run {run} holds a measurement made through a camera reference, not "
+    "with a spectrophotometer, so a camera reference made from it would "
+    "only repeat the camera's own mistakes. Choose the run you measured with "
+    "your spectrophotometer.",
+    approved=False)
+
+M_CAMPRINT_REF_NOT_INPUT = _m(
+    "M-CAMPRINT-REF-NOT-INPUT",
+    "This is a camera reference, not a scanner or camera profile",
+    "“{file}” was built by ChromIQ to measure printed charts with your "
+    "camera. It reads the camera's colours only in “A profile for my "
+    "printer, measured with this camera”, so it was not used here. Pick it "
+    "there (Tools > Build profile with scanner or camera, Usage scenario), "
+    "or pick a profile made for your scanner or camera here.",
+    approved=False)
+
+CAMPRINT_MESSAGES = (
+    M_CAMPRINT_NEED_REFERENCE, M_CAMPRINT_REF_NOT_DEVICE,
+    M_CAMPRINT_REF_NOT_DEVICE_PARTS, M_CAMPRINT_FEW_PATCHES,
+    M_CAMPRINT_FEW_PATCHES_MILD, M_CAMPRINT_GENERIC,
+    M_CAMPRINT_SETUP_DIFFERS, M_CAMPRINT_LENS_SETTING,
+    M_CAMPRINT_LIGHT_CHANGED, M_CAMPRINT_NO_EXIF, M_CAMPRINT_NO_LIGHT,
+    M_CAMPRINT_OTHER_PAPER, M_CAMPRINT_HALOGEN, M_CAMPRINT_CLIPPED,
+    M_CAMPRINT_DARK, M_CAMPRINT_EXPOSURE_EVENED, M_CAMPRINT_EXPOSURE_PARTS,
+    M_CAMPRINT_NO_FALLOFF, M_CAMPRINT_FALLOFF_DIFFERS, M_CAMPRINT_PATCH_PX,
+    M_CAMPRINT_REF_RESULT, M_CAMPRINT_REF_RESULT_PARTS, M_CAMPRINT_REF_SAVED,
+    M_CAMPRINT_MEASURED, M_CAMPRINT_OBA, M_CAMPRINT_REF_STALE,
+    M_CAMPRINT_OUTSIDE, M_CAMPRINT_LIMITS_SHORT,
+    M_CAMPRINT_RUN_HAS_MEASUREMENT, M_CAMPRINT_RUN_KEPT, M_CAMPRINT_RUN_BUSY,
+    M_CAMPRINT_REFERENCE_RUN, M_CAMPRINT_NOT_THIS_CHART,
+    M_CAMPRINT_REF_RUN_BUSY, M_CAMPRINT_REF_FROM_CAMERA,
+    M_CAMPRINT_REF_NOT_INPUT,
+)
+
 # --- PROPOSED: colprof's rare "CAM clip" stop, built again without B2A -------
 #: 2026-12-12, for 4.3.105 (~/Desktop/ChromIQ-work/2026-12-12_colprof_camclip):
 #: on Apple Silicon colprof 3.5.0 sometimes stops with "Unexpected failure to
@@ -18667,6 +19084,7 @@ CATALOGUE = {m.id: m for m in (
     M_SCAN_PROFILE_ARCHIVED,
     *SCAN_PRINTER_RUN_MESSAGES,
     *SCAN_DCP_MESSAGES,
+    *CAMPRINT_MESSAGES,
     *SCAN_COLPROF_NO_B2A_MESSAGES,
     M_SCAN_WP_DEFAULT,
     M_CHART_SLOW_NO_PROFILE,
