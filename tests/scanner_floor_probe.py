@@ -411,15 +411,15 @@ def measure(app, lang, out_dir):
 
     def chart():
         dlg._mode_chromiq.setChecked(True)
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
 
     def standard():
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
         dlg._mode_standard.setChecked(True)
 
     def printer():
         dlg._mode_chromiq.setChecked(True)
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
 
     # Every state that changes how wide the window has to be: the three source
     # modes, each with the Advanced section closed and open. The left column
@@ -485,7 +485,7 @@ def measure(app, lang, out_dir):
     # …and now the same window's STEADINESS: what a radio click moves, in this
     # language, at the height it opens at and at one the user has shrunk.
     dlg._mode_chromiq.setChecked(True)
-    dlg._printer_cb.setChecked(False)
+    dlg._select_scenario("everyday")
     settle(app, dlg)
     jumps = radio_steadiness(app, dlg)
     glosses = gloss_heights(dlg)

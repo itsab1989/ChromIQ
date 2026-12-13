@@ -80,18 +80,19 @@ def test_the_gate_itself_is_unchanged(dlg):
     """The verdict is "justified", so the behaviour must not have drifted:
     a standard target still cannot be put into printer mode."""
     dlg._mode_chromiq.setChecked(True)
-    assert dlg._printer_cb.isVisible() or not dlg.isVisible()
-    dlg._printer_cb.setChecked(True)
+    assert dlg._scenario_enabled("printer")
+    dlg._select_scenario("printer")
     assert dlg._printer_mode() is True
 
     dlg._mode_standard.setChecked(True)
-    assert dlg._printer_cb.isChecked() is False, (
+    assert dlg._printer_on is False, (
         "switching to a standard target must also switch printer mode off")
     assert dlg._printer_mode() is False
-    # …and ticking it behind the mode's back still cannot turn printer mode on.
-    dlg._printer_cb.setChecked(True)
+    # …and choosing it behind the mode's back still cannot turn printer
+    # mode on (the entry is greyed; this is code choosing it).
+    dlg._select_scenario("printer")
     assert dlg._printer_mode() is False, (
-        "_printer_mode() must be gated on the mode, not only on the checkbox")
+        "_printer_mode() must be gated on the mode, not only on its state")
 
 
 def test_standard_mode_now_says_why_the_printer_option_is_not_there(dlg):
@@ -101,9 +102,10 @@ def test_standard_mode_now_says_why_the_printer_option_is_not_there(dlg):
     note = dlg._mode_note
     assert note.isVisibleTo(dlg), "the explanation is not shown in standard mode"
     txt = note.text()
-    # It has to name the control that is missing, or the reader cannot connect
-    # the explanation to the thing they were looking for.
-    assert "Profile my printer from this scan" in txt
+    # It has to name the entry that is greyed, or the reader cannot connect
+    # the explanation to the thing they were looking for (since 4.3.107 the
+    # printer scenario is the only control for it).
+    assert "A profile for my printer, measured with this scanner" in txt
     # It has to give the REASON, not just the fact.
     assert "printed" in txt.lower()
     # It has to say where to go instead, by the name on screen…
@@ -123,7 +125,7 @@ def test_the_explanation_is_hidden_when_the_option_is_present(dlg):
     assert dlg._mode_note.isVisibleTo(dlg)
     dlg._mode_chromiq.setChecked(True)
     assert not dlg._mode_note.isVisibleTo(dlg)
-    assert dlg._printer_cb.isVisibleTo(dlg)
+    assert dlg._scenario_enabled("printer")
 
 
 def test_the_explanation_and_the_tick_are_never_both_shown_or_both_hidden(dlg):
@@ -131,7 +133,7 @@ def test_the_explanation_and_the_tick_are_never_both_shown_or_both_hidden(dlg):
     this file exists for, and a state with both contradicts itself."""
     for standard in (False, True, False, True):
         dlg._mode_standard.setChecked(standard)
-        assert dlg._printer_cb.isVisibleTo(dlg) != dlg._mode_note.isVisibleTo(dlg)
+        assert dlg._scenario_enabled("printer") != dlg._mode_note.isVisibleTo(dlg)
 
 
 # ------------------------------------------------- the undiscoverable route
@@ -165,7 +167,8 @@ def test_the_source_help_explains_the_standard_target_side_too(dlg):
         "the bullet no longer says which control it is about")
     assert "manufacturer" in tail, (
         "the standard-target bullet does not say who printed the target")
-    assert "Profile my printer from this scan" in tail
+    assert "a profile for your printer cannot be chosen as the usage " \
+        "scenario on this side" in tail
 
 
 # ------------------------------------- the switch is said (Knut, 4.3.25)
@@ -204,7 +207,7 @@ def test_the_note_says_the_scenario_was_switched_and_to_which(dlg):
 
 def test_without_a_switch_the_note_is_the_reason_alone(dlg):
     dlg._mode_chromiq.setChecked(True)
-    dlg._printer_cb.setChecked(False)
+    dlg._select_scenario("everyday")
     dlg._mode_standard.setChecked(True)
     assert dlg._mode_note.text() == dlg._mode_note_reason
     assert _CHANGED not in dlg._mode_note.text()
@@ -214,7 +217,7 @@ def test_the_switch_sentence_does_not_outlive_the_switch(dlg):
     """Back to a chart and to a bought target again, with the printer
     scenario no longer lit: nothing was switched this time."""
     dlg._mode_chromiq.setChecked(True)
-    dlg._printer_cb.setChecked(True)
+    dlg._select_scenario("printer")
     dlg._mode_standard.setChecked(True)
     assert dlg._mode_note.text().startswith(_CHANGED)
     dlg._mode_chromiq.setChecked(True)
@@ -227,7 +230,7 @@ def test_choosing_a_scenario_yourself_ends_the_switch_sentence(dlg):
     and could name a scenario that is no longer lit."""
     from ui.dialogs import scanner_colprof as sc
     dlg._mode_chromiq.setChecked(True)
-    dlg._printer_cb.setChecked(True)
+    dlg._select_scenario("printer")
     dlg._mode_standard.setChecked(True)
     assert dlg._mode_note.text().startswith(_CHANGED)
     dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
@@ -244,7 +247,7 @@ def test_with_own_saved_settings_the_note_says_no_scenario_is_selected(_app, _ou
         scanner_colprof_configs={"standard": {"quality": "m"}}))
     try:
         d._mode_chromiq.setChecked(True)
-        d._printer_cb.setChecked(True)
+        d._select_scenario("printer")
         d._mode_standard.setChecked(True)
         assert d._scenario_for(d._active_ctx) is None
         txt = d._mode_note.text()

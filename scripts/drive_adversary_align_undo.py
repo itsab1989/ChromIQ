@@ -153,7 +153,7 @@ def main() -> int:
     install_modal_watchdog(app, shots)
 
     # "Profile my printer from this scan": the chart was printed, never measured.
-    dlg._printer_cb.setChecked(True)
+    dlg._select_scenario("printer")
     pump(app, 600)
     dlg._set_chart(CHART)
     pump(app, 1500)

@@ -454,7 +454,8 @@ ADV_SCHEMA_VERSION = 2
 def ptype_help(printer: bool) -> "tuple[str, str]":
     """The ⓘ title and body for the Profile type / Quality row.
 
-    *printer* is the state of "Profile my printer from this scan", i.e. the same
+    *printer* is the window's printer mode (the printer usage scenario; until
+    4.3.107 the tick "Profile my printer from this scan"), i.e. the same
     key `PTYPE_DEFAULT` and `PTYPE_RECOMMENDED_CLUT` are keyed by, so the three
     can never drift apart.
     """
@@ -476,15 +477,15 @@ def ptype_help(printer: bool) -> "tuple[str, str]":
     if printer:
         return title, "\n\n".join((
             tr("How the printer profile models colour."),
-            tr("“Profile my printer from this scan” is ticked, so this window "
-               "is building a PRINTER profile: your scanner is the measuring "
-               "instrument, and the chart it reads is the one you printed. "
-               "That changes what to choose here, so this is not the same "
-               "advice you get for a scanner or camera profile."),
-            tr("Profile type (-a): the shape of the maths inside the "
-               "profile, and how it describes what your printer does with "
-               "colour. There are two here, not the four you get with the "
-               "tick off, and both build a working profile."),
+            tr("The usage scenario above is a profile for your printer, so "
+               "this window is building a PRINTER profile: your scanner is "
+               "the measuring instrument, and the chart it reads is the one "
+               "you printed. That changes what to choose here, so this is not "
+               "the same advice you get for a scanner or camera profile."),
+            tr("Profile type (-a): the shape of the maths inside the profile, "
+               "and how it describes what your printer does with colour. "
+               "There are two here, not the four you get for a scanner or "
+               "camera profile, and both build a working profile."),
             tr("• cLUT — Lab table — the default here, and what a printer "
                "profile should normally be. “cLUT” means a look-up table: "
                "instead of reducing your printer to a formula, the profile "
@@ -508,18 +509,18 @@ def ptype_help(printer: bool) -> "tuple[str, str]":
                "the paper it prints on — so that reason does not apply here, "
                "and the Lab default stands."),
             tr("“Shaper + matrix” and “Matrix only”, which this list offers "
-               "with the tick off, are not here. That is ArgyllCMS's rule and "
-               "not a ChromIQ choice: colprof refuses to build a printer "
-               "profile from a formula, and refuses it before it has read a "
-               "single patch. The rule is not arbitrary either. By the way "
-               "the ICC format works, a matrix-based profile cannot carry a "
-               "perceptual or a saturation intent at all, so it would have "
-               "nothing to fall back on when a colour is out of the "
-               "printer's reach."),
+               "for a scanner or camera profile, are not here. That is "
+               "ArgyllCMS's rule and not a ChromIQ choice: colprof refuses to "
+               "build a printer profile from a formula, and refuses it before "
+               "it has read a single patch. The rule is not arbitrary either. "
+               "By the way the ICC format works, a matrix-based profile "
+               "cannot carry a perceptual or a saturation intent at all, so "
+               "it would have nothing to fall back on when a colour is out of "
+               "the printer's reach."),
             quality,
-            tr("Untick “Profile my printer from this scan” and this control "
+            tr("Choose a scanner or camera usage scenario and this control "
                "goes back to building a scanner or camera profile, where the "
-               "default is “Shaper + matrix” and the advice is different — "
+               "default is “Shaper + matrix” and the advice is different: "
                "open this ⓘ again and it will tell you that story instead. "
                "Either way you won't find a working space (like sRGB) or a "
                "rendering intent in this row: the working space the gamut "
@@ -618,13 +619,15 @@ def ptype_help(printer: bool) -> "tuple[str, str]":
            "window built, that is the first thing to mention when you report "
            "it."),
         quality,
-        tr("If you tick “Profile my printer from this scan”, this same control "
-           "builds the printer profile instead — a different kind of device, "
-           "with different advice. The type then defaults to “cLUT — Lab "
-           "table”; open this ⓘ again with the box ticked and it will explain "
-           "why. Either way you won't find a working space (like sRGB) or a "
-           "rendering intent here; a rendering intent is something you choose "
-           "when you print, not when you build a profile from measurements."),
+        tr("If you choose a profile for your printer as the usage "
+           "scenario, this same control builds the printer profile "
+           "instead: a different kind of device, with different advice. "
+           "The type then defaults to “cLUT — Lab table”; open this ⓘ "
+           "again with that scenario chosen and it will explain why. "
+           "Either way you won't find a working space (like sRGB) or a "
+           "rendering intent here; a rendering intent is something you "
+           "choose when you print, not when you build a profile from "
+           "measurements."),
         tr("None of the recommendations above is received wisdom. Profiles "
            "were built from part of two real scanned targets and then scored "
            "only on the patches the fit had never seen, which is the only way "

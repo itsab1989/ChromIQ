@@ -1737,6 +1737,11 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # re-lighting from being taken for a pick.
         self._scenario_combo.currentIndexChanged.connect(
             self._on_scenario_toggled)
+        # Picking the entry that is already chosen sends no index change, but
+        # it is a choice too: it loads the scenario's settings (4.3.107, one
+        # rule). `activated` comes after `currentIndexChanged`, so a pick of
+        # another entry has already been applied and nothing differs.
+        self._scenario_combo.activated.connect(self._on_scenario_activated)
         form.addLayout(col)
 
     def _add_scenario_entry(self, key: str, label: str) -> None:
@@ -1842,14 +1847,15 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         #: printer scenario, `_refresh_mode_note` puts a sentence saying so in
         #: front of it (Knut, 4.3.25: he never noticed the scenario had moved).
         self._mode_note_reason = tr(
-            "Not available for a bought target: an IT8 or a ColorChecker was "
-            "printed and measured by its manufacturer, not by your printer, "
-            "so there is no record of the colour values that went in and "
-            "nothing to compare a scan against. “Profile my printer from this "
-            "scan” is not offered below for the same reason. Choose “A chart "
-            "I made in ChromIQ” instead, which also accepts a chart made in "
-            "another program, as long as you have its .ti2 and its .cht page "
-            "files.")
+            "A profile for your printer is not available for a bought "
+            "target: an IT8 or a ColorChecker was printed and measured by its "
+            "manufacturer, not by your printer, so there is no record of the "
+            "colour values that went in and nothing to compare a scan "
+            "against, which is why “A profile for my printer, measured with "
+            "this scanner” is greyed out in the usage scenario list. Choose "
+            "“A chart I made in ChromIQ” instead, which also accepts a chart "
+            "made in another program, as long as you have its .ti2 and its "
+            ".cht page files.")
         #: True only between a switch that really moved the user off the
         #: printer scenario and their next own choice of scenario.
         self._switched_off_printer = False
@@ -1873,6 +1879,13 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # left and hard against the last gloss, it read as a fourth gloss
         # belonging to the printer scenario.
         self._scenario_note.setContentsMargins(0, 8, 0, 0)
+        # "Use the scenario's settings again" (4.3.107): a link in the line,
+        # not a button, so the line adds no row of its own.
+        self._scenario_note.setOpenExternalLinks(False)
+        self._scenario_note.setTextInteractionFlags(
+            Qt.TextInteractionFlag.LinksAccessibleByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
+        self._scenario_note.linkActivated.connect(self._on_scenario_note_link)
         srow = QHBoxLayout()
         srow.setContentsMargins(0, 0, 0, 0)
         srow.addSpacing(14)
@@ -1881,10 +1894,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._build_camera_note(col)
         form.addLayout(col)
 
-    #: The general half of the usage-scenario ⓘ, unchanged and therefore
-    #: still carrying its twelve translations. `_scenario_help` appends the
+    #: The general half of the usage-scenario ⓘ. `_scenario_help` appends the
     #: per-scenario detail to it rather than editing it, because `tr()` is
-    #: keyed on the exact English source.
+    #: keyed on the exact English source. (4.3.107: one sentence now names the
+    #: "changed settings" line and its link.)
     _SCENARIO_HELP_HEAD = tr(
         "What you are going to do with the profile, which is the one "
         "question that decides how it should be built.\n\n"
@@ -1893,8 +1906,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         "Advanced…. It fills them in ONCE, at the moment you pick it. "
         "Nothing is locked, every control stays yours to change, and "
         "ChromIQ never quietly puts a setting back. If you do change "
-        "one, a line under the list says which setting no longer "
-        "matches the scenario and leaves it exactly as you set it.\n\n"
+        "one, a short line under the list says so and leaves it exactly "
+        "as you set it; its link, “Use the scenario's settings again”, "
+        "puts the scenario's own settings back, and so does choosing the "
+        "scenario in the list again.\n\n"
         "The three are listed in the order you would do them, and the "
         "middle one is worth reading even if you think you want the "
         "last one: a profile for your printer is built from a scan, "
@@ -2129,13 +2144,18 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             return
         if key == scanner_colprof.SCENARIO_PRINTER:
             if not self._printer_mode():
-                self._printer_cb.setChecked(True)     # switches the context too
+                self._set_printer_on(True)            # switches the context too
             self._sync_scenario_ui()
             return
         if self._printer_mode():
-            # Leaving the printer scenario: untick first, so the settings the
-            # scenario is about to apply land in the scanner bucket.
-            self._printer_cb.setChecked(False)
+            # Leaving the printer scenario: printer mode off first, so the
+            # settings the scenario is about to apply land in the scanner
+            # bucket.
+            self._set_printer_on(False)
+            # ONE RULE, NO EXCEPTION (Basti, 2026-12-13): choosing an entry
+            # always loads that scenario's settings, coming back from the
+            # printer scenario too, and settings changed by hand in that
+            # bucket are replaced by the scenario's, as with any choice.
         ctx = self._active_ctx
         self._scenario_ctx[ctx] = key
         self._touched_ctx.discard(ctx)                # the user asked, again
@@ -2205,25 +2225,40 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # something else, it is shown in the window's warning box.
         warn = saved and self._saved_bucket_disagrees()
         self._style_scenario_note(warn)
+        note_lbl = self._scenario_note
+        note_lbl.setTextFormat(Qt.TextFormat.PlainText)
+        note_lbl.setToolTip("")
         if saved:
             note = self._saved_bucket_note()
-            self._scenario_note.setText(("⚠ " + note) if warn else note)
+            if warn:
+                # Saved settings that differ from what the scenario sets get
+                # the same way back as a hand change (4.3.107).
+                note_lbl.setTextFormat(Qt.TextFormat.RichText)
+                note_lbl.setText(self._scenario_changed_markup("⚠ " + note))
+            else:
+                note_lbl.setText(note)
         elif diffs:
-            # …and THIS one is a warning, so it carries a warning's mark. It
-            # is the one line in this group whose whole job is to be noticed,
-            # and without a mark it read as a fourth gloss of the scenario
-            # above it (CL-4). The mark is added HERE and not inside the
-            # translated string, so no catalogue can lose it.
-            self._scenario_note.setText("⚠ " + tr(
-                "Your settings no longer match this scenario: {differences}. "
-                "That is allowed and nothing has been changed back."
-            ).format(differences="; ".join(diffs)))
+            # ONE SHORT LINE AND A WAY BACK (Basti, 2026-12-13, 4.3.107). The
+            # entry stays chosen, so the window keeps its mode (title, rows,
+            # -ua, the printer path); the line only says that settings this
+            # scenario sets were changed, and the link puts the scenario's
+            # own settings back. It is DERIVED from the values on screen
+            # (`_scenario_divergence`, exactly the values `scenario_setup`
+            # applies), so it goes when they match again, however that
+            # happened. Which settings differ is in the tooltip.
+            note_lbl.setTextFormat(Qt.TextFormat.RichText)
+            note_lbl.setText(self._scenario_changed_markup())
+            note_lbl.setToolTip("\n".join(diffs))
         elif want is None:
             self._scenario_note.setText(tr(
                 "Your own settings are in force, so no scenario is selected. "
                 "Pick one to have ChromIQ fill the settings in, or leave it "
                 "as it is."))
-        self._scenario_note.setVisible(saved or bool(diffs) or want is None)
+        shown = saved or bool(diffs) or want is None
+        if not shown:
+            note_lbl.setText("")         # no hidden markup left behind
+        self._scenario_note.setVisible(shown)
+        note_lbl.updateGeometry()
         self._sync_camera_ui()
 
     def _saved_bucket_disagrees(self) -> bool:
@@ -2254,6 +2289,37 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             lbl.setContentsMargins(0, 8, 0, 0)
         lbl.style().unpolish(lbl)
         lbl.style().polish(lbl)
+
+    def _scenario_changed_markup(self, text: "str | None" = None) -> str:
+        """The line (or *text*) and its link, as one paragraph; the link
+        never breaks."""
+        import html as _html
+        if text is None:
+            text = tr("You have changed settings from this scenario's "
+                      "defaults.")
+        link = tr("Use the scenario's settings again")
+        return ('<span>{}</span>&nbsp; <span style="white-space: nowrap;">'
+                '<a href="scenario-again" style="font-weight: normal;">{}</a>'
+                '</span>').format(_html.escape(text, quote=False),
+                                  _html.escape(link, quote=False))
+
+    def _on_scenario_activated(self, _index: int = -1) -> None:
+        """The user picked an entry in the list, possibly the one already
+        chosen: when the settings differ from it, it is applied again."""
+        if 'href="scenario-again"' in self._scenario_note.text() \
+                and self._scenario_note.isVisibleTo(self):
+            self._on_scenario_note_link("scenario-again")
+
+    def _on_scenario_note_link(self, href: str) -> None:
+        """"Use the scenario's settings again": the scenario on screen is
+        applied as if it had just been chosen. Printer mode, the source and
+        the chosen entry do not change."""
+        if str(href) != "scenario-again":
+            return
+        key = self._lit_scenario()
+        if key is None or self._printer_mode():
+            return
+        self._on_scenario_toggled()
 
     def _saved_bucket_note(self) -> str:
         """Why the everyday scenario is setting nothing for a saved bucket.
@@ -2333,33 +2399,34 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._mode_group.addButton(self._mode_standard)
         tip = self._tip(
             tr("Which source?"),
-            tr("The second question, after the usage scenario above: where the "
-            "target's true colours are going to come from. Two ways to profile "
-            "a scanner or camera, and only one of them can also profile your "
-            "printer.\n\n"
-            "• A chart you printed yourself, the option labelled “A chart I "
-            "made in ChromIQ”. Print and measure a chart, then scan the print; "
-            "ChromIQ already knows its exact patch colours.\n"
-            "Despite that label, this option is not limited to ChromIQ's own "
-            "charts. ANY chart you printed yourself belongs here, including one "
-            "made in another program: i1Profiler, ProfileMaker, or ArgyllCMS's "
-            "printtarg on the command line. Pick its .ti2 and, if there is no "
-            "ChromIQ layout file beside it, ChromIQ asks you for the .cht page "
-            "files that came with it instead.\n"
-            "This is also the only option that can build a profile for your "
-            "PRINTER, and the reason is the .ti2: that file lists the exact "
-            "colour values that were sent to the printer, and a printer profile "
-            "is built by comparing those values with what actually came out on "
-            "paper. Without it there is nothing to compare the scan against.\n\n"
-            "• A target you bought, the option labelled “A standard target I "
-            "own”. A reflective target such as a Wolf Faust IT8, a LaserSoft "
-            "target or an X-Rite ColorChecker. Pick its type and the reference "
-            "data file that came with it (.cie / .txt), then scan it. No "
-            "printing or measuring needed.\n"
-            "This profiles your SCANNER or CAMERA only. The target was printed "
-            "and measured by its manufacturer, not by your printer, so nothing "
-            "about it can describe how your printer behaves, which is why "
-            "“Profile my printer from this scan” is not offered on this side."))
+            tr("The second question, after the usage scenario above: where "
+               "the target's true colours are going to come from. Two ways to "
+               "profile a scanner or camera, and only one of them can also "
+               "profile your printer.\n\n• A chart you printed yourself, the "
+               "option labelled “A chart I made in ChromIQ”. Print and "
+               "measure a chart, then scan the print; ChromIQ already knows "
+               "its exact patch colours.\nDespite that label, this option is "
+               "not limited to ChromIQ's own charts. ANY chart you printed "
+               "yourself belongs here, including one made in another program: "
+               "i1Profiler, ProfileMaker, or ArgyllCMS's printtarg on the "
+               "command line. Pick its .ti2 and, if there is no ChromIQ "
+               "layout file beside it, ChromIQ asks you for the .cht page "
+               "files that came with it instead.\nThis is also the only option "
+               "that can build a profile for your PRINTER, and the reason is "
+               "the .ti2: that file lists the exact colour values that were "
+               "sent to the printer, and a printer profile is built by "
+               "comparing those values with what actually came out on paper. "
+               "Without it there is nothing to compare the scan against.\n\n• A "
+               "target you bought, the option labelled “A standard target I "
+               "own”. A reflective target such as a Wolf Faust IT8, a "
+               "LaserSoft target or an X-Rite ColorChecker. Pick its type and "
+               "the reference data file that came with it (.cie / .txt), then "
+               "scan it. No printing or measuring needed.\nThis profiles your "
+               "SCANNER or CAMERA only. The target was printed and measured "
+               "by its manufacturer, not by your printer, so nothing about it "
+               "can describe how your printer behaves, which is why a profile "
+               "for your printer cannot be chosen as the usage scenario on "
+               "this side."))
         # The two options go on their own lines UNDER the question rather than
         # trailing after it. On one line the row has to be as wide as the label
         # plus BOTH options — 717 px in German — and it sits in the fixed-width
@@ -2393,107 +2460,108 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._chromiq_box = _NoHeightForWidthBox(self)
         v = QVBoxLayout(self._chromiq_box)
         v.setContentsMargins(0, 0, 0, 0)
-        # The printer-mode switch sits FIRST: it changes the labels and fields
-        # below it (".ti3" vs ".ti2", the .cht row, the scanner profile), so it
-        # must be seen before them (Knut, #108).
-        # --- Printer-profile mode: use the scanner as the measuring instrument ---
-        self._printer_cb = QCheckBox(
-            tr("Profile my printer from this scan (scanner as the instrument)"), self)
-        # Help lives only behind the ⓘ (click to open) — no hover tooltip on the
-        # checkbox itself.
+        # PRINTER MODE HAS NO TICK OF ITS OWN (Basti, 2026-12-13, 4.3.107).
+        # "Profile my printer from this scan" duplicated the printer entry of
+        # the usage scenario list, so it was removed: printer mode is now
+        # `_printer_on`, set only by `_set_printer_on` from the scenario list
+        # (and cleared by the switch to a bought target). Its help, which is
+        # still the long answer to "what does a scanner have to be to measure
+        # a print", moved under the ⓘ of the scanner profile row below, the
+        # first row the printer scenario opens.
+        self._printer_on = False
         _pr_help = tr(
-            "Turn this on to build a profile for your PRINTER from this scan, using "
-            "your flat-bed scanner in place of a spectrophotometer, instead of a "
-            "profile for the scanner itself.\n\n"
-            "**How it works:** you print one of your own ChromIQ charts, scan the print, "
-            "and ChromIQ reads the patches and measures their colour through a "
-            "scanner profile you made earlier. That gives colprof what it needs to "
-            "build a printer profile, with no spectrophotometer required.\n\n"
-            "**What you need first:** a profile for THIS scanner, and it has to have "
-            "been built FOR THIS JOB, which is not the same as one built to make "
-            "scans look right. The short way to get one is the usage scenario at "
-            "the top of this window: choose “A profile for my scanner, so it can "
-            "stand in for a measuring instrument”, and ChromIQ sets all three of "
-            "the settings below for you before you press Build.\n\n"
-            "Build it in this window's ordinary scanner mode, from EITHER source. "
-            "A target you bought (an IT8 or LaserSoft sheet) is the usual one, "
-            "because it arrives already measured. A chart you made in ChromIQ does "
-            "the job just as well, as long as somebody has measured it with a real "
-            "spectrophotometer: your own earlier measurement of it, or one made for "
-            "you by somebody who has the instrument. What matters is that the "
-            "reference colours are real measurements, not where the sheet came "
-            "from. Whichever you use, these are the three settings:\n\n"
-            "• Profile type: “cLUT — XYZ table”. A cLUT (colour look-up table) "
-            "is "
-            "the detailed kind of profile: instead of one curve and a 3×3 matrix "
-            "it stores a whole grid of measured colours. Measured on a real IT8 "
-            "scan it is about twice as accurate as the “Shaper + matrix” type this "
-            "window offers for a small target: 0.48 against 0.91 average ΔE00. Do "
-            "NOT pick “cLUT — Lab table” for this: a Lab table cannot record "
-            "anything "
-            "lighter than your target's own white patch, so every patch on your "
-            "print brighter than that is measured as the same colour.\n\n"
-            "• Quality: “High”. This is the single biggest improvement available. "
-            "On that same scan it cut the average error by about 30 % (0.48 to "
-            "0.34 ΔE00), more than any white-point setting. It costs only a few "
-            "seconds of build time, because the profile is built without its "
-            "reverse table (B2A). Only if you tick “Also build the reverse "
-            "table (B2A)” under Expert Options does the build take minutes.\n\n"
-            "• Advanced… ▸ White Point Handling: “Force Absolute Colorimetric "
-            "(-ua)”. Absolute colorimetric means the profile reports the colour "
-            "that is really there, measured against a perfect white surface, "
-            "instead of reporting it relative to your target's own white patch. "
-            "That is what you want from an instrument. Left on any other setting, "
-            "the profile calls your target's white “white”, and a photographic "
-            "IT8's board measures only about 84 % reflectance, so most inkjet and "
-            "office paper is brighter than it. ArgyllCMS says the same in its own "
-            "documentation: “If the purpose of the input profile is to use it as a "
-            "substitute for a colorimeter, then the -ua flag should be used to "
-            "force Absolute Colorimetric intent, and avoid clipping colors above "
-            "the test chart white point.”\n\n"
-            "Two things that are easy to get wrong about that flag. First, "
-            "choosing “cLUT — XYZ table” does not set it: the profile type and "
-            "the white point handling are separate settings and you have to set "
-            "both, or let the usage scenario above set them together. Second, the "
-            "reason it looks like a small change inside ChromIQ is neither of "
-            "them: when ChromIQ reads your scan it asks the scanner profile for "
-            "absolute colour itself, whatever that profile was built with, so with "
-            "an XYZ table the flag moves what ChromIQ measures by only about "
-            "0.5 ΔE00 over a test grid (measured here).\n\n"
-            "**It matters much more outside ChromIQ.** Any other program that measures "
-            "through this profile reads it relative to your target's white unless "
-            "the flag is there, so the flag is the difference between a profile "
-            "that reports colour and one that reports colour relative to a chart. "
-            "It is also what would rescue a Lab-table profile from being unusable "
-            "for measuring, although the right answer there is to take the XYZ "
-            "table in the first place. Setting it costs nothing, so set White "
-            "Point Handling to “Force Absolute Colorimetric (-ua)”.\n\n"
-            "A scanner profile built this way is a different thing from one built "
-            "to open scans that already look finished: it makes ordinary scans "
-            "arrive darker and keeps the slight tint of your target's paper. That "
-            "is correct for measuring and wrong for looking at, so keep it as a "
-            "separate file with a name that says what it is for.\n\n"
-            "The printer profile is only as good as that scanner profile, and note "
-            "the order the two go in: profile the scanner first, then use it to "
-            "profile the printer. The usage scenarios at the top of this window "
-            "are listed in that order for exactly this reason.\n\n"
-            "**Honest expectations:** a scanner-based printer profile is great for "
-            "clearing colour casts and making everyday prints look better, but it "
-            "won't match a profile made with a real spectrophotometer. For critical "
-            "or proofing work, a spectro is still the way.\n\n"
-            "**Good to know:** a printer profile and a scanner profile are different "
-            "things, so this window keeps their settings apart. Turning this on or "
-            "off switches the profile type, quality, description and Advanced "
-            "options to the ones you last used for that kind of profile, and your "
-            "printer choices and your scanner choices never overwrite each other.")
-        self._printer_cb.toggled.connect(self._on_printer_toggled)
-        # An always-visible ⓘ next to the checkbox opens the help on click.
-        _pr_row = QHBoxLayout()
-        _pr_row.addWidget(self._printer_cb)
-        _pr_row.addStretch(1)
-        _pr_row.addWidget(self._tip(tr("Printer profile from a scan"), _pr_help),
-                          0, Qt.AlignmentFlag.AlignVCenter)
-        v.addLayout(_pr_row)
+            "The usage scenario “A profile for my printer, measured with "
+            "this scanner” builds a profile for your PRINTER from this "
+            "scan, using your flat-bed scanner in place of a "
+            "spectrophotometer, instead of a profile for the scanner "
+            "itself.\n\n**How it works:** you print one of your own ChromIQ "
+            "charts, scan the print, and ChromIQ reads the patches and "
+            "measures their colour through a scanner profile you made "
+            "earlier. That gives colprof what it needs to build a printer "
+            "profile, with no spectrophotometer required.\n\n**What you need "
+            "first:** a profile for THIS scanner, and it has to have been "
+            "built FOR THIS JOB, which is not the same as one built to "
+            "make scans look right. The short way to get one is the usage "
+            "scenario at the top of this window: choose “A profile for my "
+            "scanner, so it can stand in for a measuring instrument”, and "
+            "ChromIQ sets all three of the settings below for you before "
+            "you press Build.\n\nBuild it in this window's ordinary scanner "
+            "mode, from EITHER source. A target you bought (an IT8 or "
+            "LaserSoft sheet) is the usual one, because it arrives already "
+            "measured. A chart you made in ChromIQ does the job just as "
+            "well, as long as somebody has measured it with a real "
+            "spectrophotometer: your own earlier measurement of it, or one "
+            "made for you by somebody who has the instrument. What matters "
+            "is that the reference colours are real measurements, not "
+            "where the sheet came from. Whichever you use, these are the "
+            "three settings:\n\n• Profile type: “cLUT — XYZ table”. A cLUT "
+            "(colour look-up table) is the detailed kind of profile: "
+            "instead of one curve and a 3×3 matrix it stores a whole grid "
+            "of measured colours. Measured on a real IT8 scan it is about "
+            "twice as accurate as the “Shaper + matrix” type this window "
+            "offers for a small target: 0.48 against 0.91 average ΔE00. Do "
+            "NOT pick “cLUT — Lab table” for this: a Lab table cannot "
+            "record anything lighter than your target's own white patch, "
+            "so every patch on your print brighter than that is measured "
+            "as the same colour.\n\n• Quality: “High”. This is the single "
+            "biggest improvement available. On that same scan it cut the "
+            "average error by about 30 % (0.48 to 0.34 ΔE00), more than "
+            "any white-point setting. It costs only a few seconds of build "
+            "time, because the profile is built without its reverse table "
+            "(B2A). Only if you tick “Also build the reverse table (B2A)” "
+            "under Expert Options does the build take minutes.\n\n• "
+            "Advanced… ▸ White Point Handling: “Force Absolute "
+            "Colorimetric (-ua)”. Absolute colorimetric means the profile "
+            "reports the colour that is really there, measured against a "
+            "perfect white surface, instead of reporting it relative to "
+            "your target's own white patch. That is what you want from an "
+            "instrument. Left on any other setting, the profile calls your "
+            "target's white “white”, and a photographic IT8's board "
+            "measures only about 84 % reflectance, so most inkjet and "
+            "office paper is brighter than it. ArgyllCMS says the same in "
+            "its own documentation: “If the purpose of the input profile "
+            "is to use it as a substitute for a colorimeter, then the -ua "
+            "flag should be used to force Absolute Colorimetric intent, "
+            "and avoid clipping colors above the test chart white "
+            "point.”\n\nTwo things that are easy to get wrong about that "
+            "flag. First, choosing “cLUT — XYZ table” does not set it: the "
+            "profile type and the white point handling are separate "
+            "settings and you have to set both, or let the usage scenario "
+            "above set them together. Second, the reason it looks like a "
+            "small change inside ChromIQ is neither of them: when ChromIQ "
+            "reads your scan it asks the scanner profile for absolute "
+            "colour itself, whatever that profile was built with, so with "
+            "an XYZ table the flag moves what ChromIQ measures by only "
+            "about 0.5 ΔE00 over a test grid (measured here).\n\n**It "
+            "matters much more outside ChromIQ.** Any other program that "
+            "measures through this profile reads it relative to your "
+            "target's white unless the flag is there, so the flag is the "
+            "difference between a profile that reports colour and one that "
+            "reports colour relative to a chart. It is also what would "
+            "rescue a Lab-table profile from being unusable for measuring, "
+            "although the right answer there is to take the XYZ table in "
+            "the first place. Setting it costs nothing, so set White Point "
+            "Handling to “Force Absolute Colorimetric (-ua)”.\n\nA scanner "
+            "profile built this way is a different thing from one built to "
+            "open scans that already look finished: it makes ordinary "
+            "scans arrive darker and keeps the slight tint of your "
+            "target's paper. That is correct for measuring and wrong for "
+            "looking at, so keep it as a separate file with a name that "
+            "says what it is for.\n\nThe printer profile is only as good as "
+            "that scanner profile, and note the order the two go in: "
+            "profile the scanner first, then use it to profile the "
+            "printer. The usage scenarios at the top of this window are "
+            "listed in that order for exactly this reason.\n\n**Honest "
+            "expectations:** a scanner-based printer profile is great for "
+            "clearing colour casts and making everyday prints look better, "
+            "but it won't match a profile made with a real "
+            "spectrophotometer. For critical or proofing work, a spectro "
+            "is still the way.\n\n**Good to know:** a printer profile and a "
+            "scanner profile are different things, so this window keeps "
+            "their settings apart. Choosing that scenario switches the "
+            "profile type, quality, description and Advanced options to the "
+            "ones you last used for a printer profile, and your printer "
+            "choices and your scanner choices never overwrite each other.")
 
         self._printer_box = _NoHeightForWidthBox(self)
         pv = QVBoxLayout(self._printer_box)
@@ -2505,36 +2573,39 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         pv.addLayout(_prow_lab := self._labelled(
             tr("Scanner profile (.icc):"), tr("Scanner profile"),
             tr("The profile for THIS scanner that ChromIQ uses to turn the "
-            "scanned colours into real, measured colour: the step that makes the "
-            "printer profile trustworthy.\n\n"
-            "You built this earlier in the normal scanner mode. It can come from a "
-            "target you bought (an IT8 or LaserSoft sheet) or from a chart you made "
-            "in ChromIQ, as long as that chart has been measured with a real "
-            "spectrophotometer, by you or by somebody who has one. Press Build "
-            "there and you get a scanner .icc; pick that file here.\n\n"
-            "Not every scanner profile is a good instrument, though, and a profile "
-            "set up for making scans look right is not set up for measuring. A "
-            "profile meant for this job should have been built with Profile type "
-            "“cLUT — XYZ table”, Quality “High”, and Advanced… ▸ White Point "
-            "Handling set to “Force Absolute Colorimetric (-ua)”, which is the "
-            "setting that makes the profile report the colour that is really "
-            "there, against a perfect white surface, instead of reporting it "
-            "relative to the white patch of the target you scanned. ArgyllCMS asks "
-            "for that flag whenever an input profile is used “as a substitute for "
-            "a colorimeter”. The usage scenario “A profile for my scanner, so it "
-            "can stand in for a measuring instrument” sets all three for you, and "
-            "the ⓘ beside “Profile my printer from this scan” explains what each "
-            "one is worth.\n\n"
-            "If the profile you pick here was built the ordinary way it will still "
-            "work. It is not rejected, and with an XYZ table profile the difference "
-            "is small. It is a “cLUT — Lab table” profile built the ordinary way "
-            "that does real damage: it cannot record anything lighter than the "
-            "target's own "
-            "white patch, so your paper white and the lightest tints all read as "
-            "one colour.\n\n"
-            "Without any profile at all, the scan would be raw scanner colour, "
-            "carrying the scanner's own cast, and the printer profile would come "
-            "out wrong. That is why it is required for this mode.")))
+               "scanned colours into real, measured colour: the step that "
+               "makes the printer profile trustworthy.\n\nYou built this "
+               "earlier in the normal scanner mode. It can come from a target "
+               "you bought (an IT8 or LaserSoft sheet) or from a chart you "
+               "made in ChromIQ, as long as that chart has been measured with "
+               "a real spectrophotometer, by you or by somebody who has one. "
+               "Press Build there and you get a scanner .icc; pick that file "
+               "here.\n\nNot every scanner profile is a good instrument, "
+               "though, and a profile set up for making scans look right is "
+               "not set up for measuring. A profile meant for this job should "
+               "have been built with Profile type “cLUT — XYZ table”, Quality "
+               "“High”, and Advanced… ▸ White Point Handling set to “Force "
+               "Absolute Colorimetric (-ua)”, which is the setting that makes "
+               "the profile report the colour that is really there, against a "
+               "perfect white surface, instead of reporting it relative to "
+               "the white patch of the target you scanned. ArgyllCMS asks for "
+               "that flag whenever an input profile is used “as a substitute "
+               "for a colorimeter”. The usage scenario “A profile for my "
+               "scanner, so it can stand in for a measuring instrument” sets "
+               "all three for you, and what each one is worth is explained "
+               "further down in this help.\n\nIf the profile you pick here was "
+               "built the ordinary way it will still work. It is not "
+               "rejected, and with an XYZ table profile the difference is "
+               "small. It is a “cLUT — Lab table” profile built the ordinary "
+               "way that does real damage: it cannot record anything lighter "
+               "than the target's own white patch, so your paper white and "
+               "the lightest tints all read as one colour.\n\nWithout any "
+               "profile at all, the scan would be raw scanner colour, "
+               "carrying the scanner's own cast, and the printer profile "
+               "would come out wrong. That is why it is required for this "
+               "mode.")
+            + "\n\n**" + tr("Printer profile from a scan") + "**\n\n"
+            + _pr_help))
         prow = QHBoxLayout()
         self._printer_prof_field = QLineEdit(self)
         self._printer_prof_field.setReadOnly(True)
@@ -2560,18 +2631,18 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         _chart_row.addStretch(1)
         _chart_row.addWidget(self._tip(
             tr("Which chart to read"),
-            tr("Which chart your scan is of.\n\n"
-            "• For a scanner or camera profile — pick a chart you have already "
-            "MEASURED (its .ti3). ChromIQ compares the chart's known, measured "
-            "colours with how your device saw them, and builds the profile from the "
-            "difference.\n\n"
-            "• For a printer profile (the “Profile my printer from this scan” tick "
-            "below) — you can pick a chart you simply PRINTED, even if you never "
-            "measured it. Pick its .ti2 — the file ChromIQ wrote when it created the "
-            "chart, holding the exact colour values it sent to the printer. This time "
-            "the scanner does the measuring, so no spectrophotometer reading is "
-            "needed.\n\n"
-            "Both files live in the chart's own folder, next to the chart image."),
+            tr("Which chart your scan is of.\n\n• For a scanner or camera "
+               "profile, pick a chart you have already MEASURED (its .ti3). "
+               "ChromIQ compares the chart's known, measured colours with how "
+               "your device saw them, and builds the profile from the "
+               "difference.\n\n• For a printer profile (when the usage scenario "
+               "is a profile for your printer), you can pick a chart you "
+               "simply PRINTED, even if you never measured it. Pick its .ti2: "
+               "the file ChromIQ wrote when it created the chart, holding the "
+               "exact colour values it sent to the printer. This time the "
+               "scanner does the measuring, so no spectrophotometer reading "
+               "is needed.\n\nBoth files live in the chart's own folder, next "
+               "to the chart image."),
             ), 0, Qt.AlignmentFlag.AlignVCenter)
         v.addLayout(_chart_row)
         row = QHBoxLayout()
@@ -3407,22 +3478,21 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         row4.addWidget(self._prof_name, 1)
         row4.addWidget(self._tip(
             tr("Profile description (-D)"),
-            tr("The name embedded in the finished profile (colprof's -D). It's "
-               "used for the .icc file itself and is the name colour-managed "
-               "programs — Photoshop, your scanning software, Preview — show in "
-               "their profile lists.\n\n"
-               "Use a consistent format that says what the profile is, so the "
-               "right one is easy to find later. For a scanner or camera, a good "
-               "recipe is device, media, film/print type, and date:\n\n"
-               "  Device · Media · Type · Date\n"
-               "  e.g. “Epson V850 · Photo paper · Positive · 2026-07”\n"
-               "  e.g. “Canon R5 · IT8 target · 2026-07”\n\n"
-               "A name like “Moab_Satin_240gsm” is easy to mistake for a paper "
-               "or printer profile later, so name it for the scanner/camera it "
-               "actually is.\n\n"
-               "Leave it blank and the profile is named after the chart or target "
-               "scan it was built from. When “Profile my printer from this scan” "
-               "is ticked, this name applies to the printer profile instead.")))
+            tr("The name embedded in the finished profile (colprof's -D). "
+               "It's used for the .icc file itself and is the name "
+               "colour-managed programs (Photoshop, your scanning software, "
+               "Preview) show in their profile lists.\n\nUse a consistent "
+               "format that says what the profile is, so the right one is "
+               "easy to find later. For a scanner or camera, a good recipe is "
+               "device, media, film/print type, and date:\n\n  Device · Media · "
+               "Type · Date\n  e.g. “Epson V850 · Photo paper · Positive · "
+               "2026-07”\n  e.g. “Canon R5 · IT8 target · 2026-07”\n\nA name "
+               "like “Moab_Satin_240gsm” is easy to mistake for a paper or "
+               "printer profile later, so name it for the scanner/camera it "
+               "actually is.\n\nLeave it blank and the profile is named after "
+               "the chart or target scan it was built from. When the usage "
+               "scenario is a profile for your printer, this name applies to "
+               "the printer profile instead.")))
         form.addLayout(row4)
 
         # DCP camera profiles (Beta, #223, 2026-12-11): three rows, built only
@@ -7115,9 +7185,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                        "below.")).format(n=n_patches, p=len(chart_pages)))
             else:
                 self._chart_note.setText(tr(
-                    "✓ {n} patches. This chart hasn't been measured — tick “Profile my "
-                    "printer from this scan” below to build a printer profile from it "
-                    "(no spectrophotometer needed).").format(n=n_patches))
+                    "✓ {n} patches. This chart hasn't been measured. To build a "
+                    "printer profile from it (no spectrophotometer needed), choose "
+                    "“A profile for my printer, measured with this scanner” under "
+                    "Usage scenario above.").format(n=n_patches))
         else:
             self._chart_note.setText((
                 tr("✓ Ready — {n} patches on one page.")
@@ -7481,12 +7552,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # off below: that is the one case in which this click changes the
         # usage scenario behind the user's back, and Knut (4.3.25) did not
         # notice it had. Any other switch keeps the note as it always was.
-        self._switched_off_printer = bool(
-            std and self._printer_cb.isChecked())
-        self._printer_cb.setVisible(not std)
+        self._switched_off_printer = bool(std and self._printer_on)
         self._mode_note.setVisible(std)
         if std:
-            self._printer_cb.setChecked(False)
+            self._set_printer_on(False)
         # A standard-target scanner profile and a ChromIQ-chart scanner profile
         # keep separate settings, so switching target kind loads the right bucket
         # (Knut, #121).
@@ -7535,7 +7604,19 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
     def _printer_mode(self) -> bool:
         """True when building a PRINTER profile from this scan (scanner as the
         instrument) — only offered for a ChromIQ chart, which carries the .ti2."""
-        return not self._standard_mode() and self._printer_cb.isChecked()
+        return not self._standard_mode() and self._printer_on
+
+    #: Printer mode's state (it had a tick of its own until 4.3.107).
+    _printer_on = False
+
+    def _set_printer_on(self, on: bool) -> None:
+        """Printer mode on or off, with everything the old tick's `toggled`
+        did, and only on a change (as `toggled` fired only on a change)."""
+        on = bool(on)
+        if on == self._printer_on:
+            return
+        self._printer_on = on
+        self._on_printer_toggled(on)
 
     #: Said in the LOG the moment printer mode is switched on — Knut, beta 9:
     #: *"the workflow steps in help cards and help descriptions must be clear
@@ -7584,8 +7665,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 "pick the second usage scenario at the top of this window, “A "
                 "profile for my scanner, so it can stand in for a measuring "
                 "instrument”, and ChromIQ sets all three for you. The ⓘ beside "
-                "the tick explains what each is worth, and what happens "
-                "without them."))
+                "“Scanner profile (.icc):” explains what each is worth, and "
+                "what happens without them."))
         # The Chart-geometry (.cht) row only matters in printer mode (#105).
         self._byo_row_w.setVisible(checked)
         self._refresh_shot_bar()   # averaging affordances hide in printer mode

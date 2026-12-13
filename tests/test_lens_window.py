@@ -722,7 +722,7 @@ def test_printer_mode_has_no_distortion_row(qapp, tmp_path, frame_beta):
     d = _dialog(tmp_path, **{LW.SETTING: LW.CHART})
     try:
         d.show()
-        d._printer_cb.setChecked(True)
+        d._select_scenario("printer")
         qapp.processEvents()
         assert d._printer_mode()
         d._sync_lens_rows()

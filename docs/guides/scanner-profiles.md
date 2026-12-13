@@ -23,7 +23,7 @@ You choose one from the **Usage scenario** list at the top of the window:
 
 The (i) of "Usage scenario" explains all three and the order to do them in:
 
-![The (i) of Usage scenario](../issue221_howto/s221-03-usage-scenario-info-4404.png)
+![The (i) of Usage scenario](../issue221_howto/s221-03-usage-scenario-info-4407c.png)
 
 ## Before you start
 
@@ -43,7 +43,7 @@ The (i) of "Usage scenario" explains all three and the order to do them in:
 1. Open your project on the run you measured, then the tool. The **Measured
    chart (.ti3)** field is filled in from the run.
 
-   ![The chart filled in from the run](../issue221_howto/s221-02-window-chart-filled-4407.png)
+   ![The chart filled in from the run](../issue221_howto/s221-02-window-chart-filled-4407b.png)
 
 2. Pick your scan with the folder button of **"Scan or photo of the target"**.
    For a chart with several pages, a Page list appears: pick the scan of each
@@ -51,7 +51,7 @@ The (i) of "Usage scenario" explains all three and the order to do them in:
 3. Press **AUTO ALIGN**, then **CHECK ALIGNMENT**, and drag any corner that is
    off.
 
-   ![The scan with the grid placed](../issue221_howto/s221-05-scan-aligned-4407.png)
+   ![The scan with the grid placed](../issue221_howto/s221-05-scan-aligned-4407b.png)
 
 4. Press **BUILD PROFILE WITH SCANNER OR CAMERA**. The profile is saved next to
    your scan as "*project* scanner.icc" (for a chart with several pages, or
@@ -59,7 +59,7 @@ The (i) of "Usage scenario" explains all three and the order to do them in:
    the place). A profile of the same name that was already there moves to an
    `old/` folder beside it, into a folder with the date, and the log says so.
 
-   ![Scenario 1 built](../issue221_howto/s221-06-scenario1-built-4407.png)
+   ![Scenario 1 built](../issue221_howto/s221-06-scenario1-built-4407b.png)
 
    Since 4.3.107 a scanner profile is built without its reverse table (B2A),
    which makes the build much faster. Your scanning software uses only the
@@ -78,17 +78,18 @@ settings.
 Choose the second scenario under **Usage scenario** and build again from the same scan. It gets its own
 name, "*project* scanner measuring.icc", so the scenario 1 profile stays.
 
-![Scenario 2 built](../issue221_howto/s221-07-scenario2-built-4407.png)
+![Scenario 2 built](../issue221_howto/s221-07-scenario2-built-4407b.png)
 
 ## Scenario 3: a printer profile measured with the scanner
 
 1. Under **Usage scenario**, choose **"A profile for my printer, measured with
    this scanner"**. The
    window becomes **Build printer profile**, **Chart you printed (.ti2)** is
-   filled in from the run, and "Profile my printer from this scan (scanner as
-   the instrument)" is ticked.
+   filled in from the run, and the **Scanner profile (.icc)** row appears.
+   (Until 4.3.106 a separate tick, "Profile my printer from this scan", did
+   the same; it is gone, and this list is the only switch.)
 
-   ![Scenario 3 chosen](../issue221_howto/s221-09a-scenario3-chosen-4407.png)
+   ![Scenario 3 chosen](../issue221_howto/s221-09a-scenario3-chosen-4407b.png)
 
 2. In **"Scanner profile (.icc)"**, pick the **measuring** profile from
    scenario 2.

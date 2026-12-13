@@ -95,6 +95,14 @@ def dlg(_app, _out_dir):
 
 def _tip(d, title):
     from ui.tooltip_button import TooltipButton
+    if title == "Printer profile from a scan":
+        # Since 4.3.107 (the printer tick removed) it is the second half of
+        # the scanner profile row's ⓘ, under its own heading.
+        head = "**Printer profile from a scan**\n\n"
+        return next((t._body.split(head, 1)[1]
+                     for t in d.findChildren(TooltipButton)
+                     if t._title == "Scanner profile" and head in t._body),
+                    None)
     return next((t._body for t in d.findChildren(TooltipButton)
                  if t._title == title), None)
 
@@ -198,7 +206,7 @@ def test_ticking_the_box_says_the_requirement_without_being_asked(dlg):
     user is told unprompted, and told all three settings."""
     dlg._mode_chromiq.setChecked(True)
     dlg._log.clear()
-    dlg._printer_cb.setChecked(True)
+    dlg._select_scenario("printer")
     said = dlg._log.toPlainText()
     assert said.strip(), "ticking the box says nothing at all"
     assert "-ua" in said
@@ -211,9 +219,9 @@ def test_ticking_the_box_says_the_requirement_without_being_asked(dlg):
 def test_it_is_not_repeated_when_the_box_is_switched_off(dlg):
     """A note that reappears on every toggle is noise."""
     dlg._mode_chromiq.setChecked(True)
-    dlg._printer_cb.setChecked(True)
+    dlg._select_scenario("printer")
     dlg._log.clear()
-    dlg._printer_cb.setChecked(False)
+    dlg._select_scenario("everyday")
     assert "-ua" not in dlg._log.toPlainText()
 
 

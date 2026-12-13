@@ -168,7 +168,7 @@ ChromIQ: skip this part.
    **"A chart I made in ChromIQ"**. The **Measured chart (.ti3)** field is
    filled in from the run, and the line below it says how many patches the chart has.
 
-   ![The window: the two choices](../issue223_howto/en-12-scanner-camera-window-choices-4407.png)
+   ![The window: the two choices](../issue223_howto/en-12-scanner-camera-window-choices-4407b.png)
 
 3. With the folder button of **"Scan or photo of the target"**, pick your photo
    (a TIFF, or, with the DCP option on, the raw file itself: see part G). For a
@@ -239,7 +239,7 @@ With the frame option on, two rows appear right below "Scan or photo of the
 target": **"Lens distortion"** and **"Light fall-off correction"**. Both start
 at **Off**: then the profile is built exactly as without them.
 
-![The two rows](../issue223_howto/en-h01-beta-rows-4405.png)
+![The two rows](../issue223_howto/en-h01-beta-rows-4407b.png)
 
 **Lens distortion.** A lens bends straight lines a little, most towards the
 edges of the picture.
@@ -255,7 +255,7 @@ With "From the chart", the preview shows **the straightened photo** and the
 grid is fitted to it again; the colours are read from the straightened photo.
 Your photo file is never changed. Click CHECK ALIGNMENT again afterwards.
 
-![The straightened photo](../issue223_howto/en-h05-straightened-4405.png)
+![The straightened photo](../issue223_howto/en-h05-straightened-4407b.png)
 
 **Light fall-off.** Most lenses, and many lights, give the corners less light
 than the middle; a patch in a darker corner then reads darker than it is. This
@@ -275,7 +275,7 @@ correction evens the light out **before** the profile is built.
 The log says how much the light fell off towards the corners, in % and in EV
 (1 EV less is half the light):
 
-![The fall-off line in the log](../issue223_howto/en-h07-fall-off-log-4405.png)
+![The fall-off line in the log](../issue223_howto/en-h07-fall-off-log-4407b.png)
 
 Better light and a lens closed to about f/8 are still the best cure: no
 correction brings back detail that was too dark or clipped.

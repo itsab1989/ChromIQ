@@ -867,15 +867,15 @@ def j19(c):
 def j20(c):
     d = c.dlg
     d._mode_chromiq.setChecked(True); pump(500)
-    was = d._printer_cb.isEnabled()
-    d._printer_cb.setChecked(True); pump(600)
+    was = d._scenario_enabled("printer")
+    d._select_scenario("printer"); pump(600)
     label = d._chart_label.text()
     prof_row = d._printer_prof_field.isVisible()
-    d._printer_cb.setChecked(False); pump(400)
+    d._select_scenario("everyday"); pump(400)
     label_off = d._chart_label.text()
     record("J20", "Printer mode toggle",
            "PASS" if (label != label_off and prof_row) else "FAIL",
-           f"the printer checkbox is enabled in ChromIQ-chart mode={was}; the chart "
+           f"the printer scenario is enabled in ChromIQ-chart mode={was}; the chart "
            f"row is labelled {label!r} with printer mode on and {label_off!r} with "
            f"it off; the scanner-profile row appears={prof_row}",
            shot(d, "J20-printer-mode.png"))
@@ -1399,7 +1399,7 @@ def j31(c):
         return
     d = c.dlg
     d._mode_chromiq.setChecked(True); pump(400)
-    d._printer_cb.setChecked(True); pump(500)
+    d._select_scenario("printer"); pump(500)
     c.pick("_pick_chart", CHART / "Knut-Scanner.ti2")
     pump(700)
     c.pick("_pick_scanner_profile", icc)

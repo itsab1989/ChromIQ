@@ -139,7 +139,7 @@ say(f"left pane width  : {dlg._left_pane_w.width()}")
 # settings area is in frame and a reader can see what moves.
 # ---------------------------------------------------------------------------
 dlg._mode_chromiq.setChecked(True)
-dlg._printer_cb.setChecked(False)
+dlg._select_scenario("everyday")
 settle(1.0)
 open_h = dlg.height()
 say("")

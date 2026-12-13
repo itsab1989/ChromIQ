@@ -195,11 +195,6 @@ def camera_profile_help() -> "tuple[str, str]":
         "was made from, as “<chart name> camera reference.icc”."))
 
 
-def camera_printer_checkbox() -> str:
-    """The printer tick's words while the camera printer scenario is on."""
-    return tr("Profile my printer from this photo (camera as the instrument)")
-
-
 def go_to_build_profile() -> str:
     return tr("Go to Build Profile")
 

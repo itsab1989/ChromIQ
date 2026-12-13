@@ -564,7 +564,7 @@ def test_a_raw_photo_feeds_the_plain_icc_profile_and_the_type_info_says_matrix_o
         assert "self._load_scan(picked, rr.tiff, False, rr)" in __import__(
             "inspect").getsource(type(dlg)._raw_read_done)
         # printer mode: the note is not for an output profile
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         dlg._refresh()
         assert T.raw_ptype_note() not in dlg._ptype_tip.live_note()
     finally:

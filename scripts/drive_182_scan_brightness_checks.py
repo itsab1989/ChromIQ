@@ -202,7 +202,7 @@ def main() -> int:
     # ICC to convert through.
     dlg._ti3 = ti3
     dlg._pages = [0, 1]
-    dlg._printer_cb.setChecked(True)
+    dlg._select_scenario("printer")
     dlg._printer_scan_profile = SRGB
     pump(app, 400)
     print(f"printer mode on: {dlg._printer_mode()}   "

@@ -63,7 +63,7 @@ def dlg(qapp, tmp_path, beta):
 def _state(d) -> dict:
     """What a user sees of the window's controls, in a scenario."""
     out = {"run": d._run_btn.text(), "title": d.windowTitle(),
-           "printer": d._printer_mode(), "cb": d._printer_cb.text(),
+           "printer": d._printer_mode(),
            "prof_label": d._printer_prof_label.text(),
            "placeholder": d._printer_prof_field.placeholderText(),
            "ptype": d._ptype.currentData(), "q": d._pq.currentData(),
@@ -153,7 +153,6 @@ def test_camera_printer_entry_is_the_printer_bucket_with_camera_words(
     st = _state(dlg)
     assert st["printer"] and dlg._camera_printer_mode()
     assert st["prof_label"] == H.camera_profile_label()
-    assert st["cb"] == H.camera_printer_checkbox()
     # the scanner printer scenario's own words: it builds the printer
     # profile here too (Basti, 2026-12-13)
     assert st["run"] == "Build printer profile"
@@ -167,7 +166,6 @@ def test_camera_printer_entry_is_the_printer_bucket_with_camera_words(
     qapp.processEvents()
     st = _state(dlg)
     assert st["prof_label"] == "Scanner profile (.icc):"
-    assert st["cb"].startswith("Profile my printer from this scan")
     assert st["run"] == "Build printer profile"
     assert st["enabled"] == (True, True, True)
     assert not st["_light_box"] and not st["_camera_note"]

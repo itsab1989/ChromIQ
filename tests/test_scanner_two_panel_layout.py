@@ -382,7 +382,7 @@ def test_advanced_shows_the_options_of_the_profile_being_built(_app, _out_dir):
         dlg._adv_editor._flags["-ni"].setChecked(True)
         _settle(_app, dlg)
 
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         _settle(_app, dlg, 8)
         printer = _adv_groups(dlg)
         assert any("Gamut" in t for t in printer)
@@ -390,7 +390,7 @@ def test_advanced_shows_the_options_of_the_profile_being_built(_app, _out_dir):
         # a printer profile keeps its own settings, so it did not inherit -ni
         assert not dlg._adv_vals.get("-ni")
 
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
         _settle(_app, dlg, 8)
         assert _adv_groups(dlg) == scanner
         assert dlg._adv_vals.get("-ni") is True     # …and the scanner kept its
@@ -600,15 +600,15 @@ def test_every_combo_in_this_window_can_shorten_what_it_cannot_show(_app, _out_d
     try:
         def chart():
             dlg._mode_chromiq.setChecked(True)
-            dlg._printer_cb.setChecked(False)
+            dlg._select_scenario("everyday")
 
         def standard():
-            dlg._printer_cb.setChecked(False)
+            dlg._select_scenario("everyday")
             dlg._mode_standard.setChecked(True)
 
         def printer():
             dlg._mode_chromiq.setChecked(True)
-            dlg._printer_cb.setChecked(True)
+            dlg._select_scenario("printer")
 
         plain = []
         seen = 0
@@ -706,12 +706,12 @@ def test_printer_mode_leaves_no_orphaned_info_button(_app, _out_dir):
     dlg = _make(_app, _out_dir)
     try:
         dlg._mode_chromiq.setChecked(True)
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
         _settle(_app, dlg)
         assert dlg._add_shot_btn.isVisible(), "the averaging row should be here"
         assert dlg._avg_tip.isVisible(), "…and so should the ⓘ that explains it"
 
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         _settle(_app, dlg)
         assert not dlg._add_shot_btn.isVisible(), (
             "printer mode reads one scan per page — the add button belongs hidden")
