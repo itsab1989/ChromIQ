@@ -4,7 +4,7 @@
 
 ### Changed
 
-- **Scanner and camera profiles are built without the reverse table (B2A)** in Tools > Build profile with scanner or camera, which makes a camera profile at Quality High build in seconds instead of minutes (from a raw photo read by ChromIQ, instead of half an hour or more). The forward table, the part that turns your photos' colours into real colours, is exactly the same. Such a profile works as an input profile in Capture One, RawTherapee, Photoshop and macOS Preview; only converting INTO it is not possible. Tick the new Expert Option "Also build the reverse table (B2A)" if you need that. Printer profiles are not changed.
+- **Scanner and camera profiles are built without the reverse table (B2A)** in Tools > Build profile with scanner or camera, which makes a camera profile at Quality High build in under a minute (11 to 36 s for a 525-patch chart in our tests) instead of minutes, or of half an hour and more from a raw photo read by ChromIQ. The forward table, the part that turns your photos' colours into real colours, is exactly the same. Such a profile works as an input profile in Capture One, RawTherapee, Photoshop and macOS Preview; only converting INTO it is not possible. Tick the new Expert Option "Also build the reverse table (B2A)" if you need that. Printer profiles are not changed.
 - **The busy counter of the tool windows counts in minutes** from one minute on ("2 min 5 s – still working").
 
 ### New
