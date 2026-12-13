@@ -8967,12 +8967,11 @@ recommendation identical to that mode's default is refused by a test.
 |---|---|
 | **{option} (recommended cLUT)** | {option} (empfohlene cLUT) |
 
-##### ⏳ Awaiting confirmation — the scanner markers follow the patch-count rule (4.3.105)
+##### ✅ Confirmed behaviour — the scanner markers follow the patch-count rule (4.3.106)
 
-**Confirmed by:** *nobody yet.*
+**Confirmed by:** Sebastian, 2026-12-13 (*"yes to both, labels and hint"*).
 
-This CHANGES the confirmed table above for scanner / camera mode, so it needs
-Basti's (or Knut's) approval. A forum user with a chart of more than 200
+This REPLACES the confirmed table above for scanner / camera mode. A forum user with a chart of more than 200
 patches read "Shaper + matrix (default)" as "matrix is recommended for my
 chart", while Knut's patch-count rule (`setup_for_patch_count`, beta 10) had
 set cLUT XYZ for it. The two markers now say that rule, the way the white
@@ -8983,11 +8982,15 @@ point entries say theirs (`WP_MODE_RECOMMENDED`). Printer mode is unchanged.
 | scanner / camera | Shaper + matrix **(recommended under 100 patches)** · Matrix only · cLUT — XYZ table **(recommended from 100 patches)** · cLUT — Lab table |
 | printer | cLUT — XYZ table · cLUT — Lab table **(default)** |
 
-Proposed texts: **{option} (recommended under 100 patches)**, **{option}
+Approved texts: **{option} (recommended under 100 patches)**, **{option}
 (recommended from 100 patches)**. "(recommended cLUT)" is no longer shown (the
 XYZ table carries the second marker).
 
-And the line under the usage scenarios that says saved settings are being left
+##### ⏳ Awaiting confirmation — saved settings that differ from the rule (4.3.105)
+
+**Confirmed by:** *nobody yet.*
+
+The line under the usage scenarios that says saved settings are being left
 alone ("You saved settings for this kind of profile, so ChromIQ is leaving them
 alone. Your target has {n} patches; from that it would otherwise set …") is
 shown in the window's warning box, with ⚠, whenever the loaded target's rule
