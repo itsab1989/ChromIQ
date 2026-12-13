@@ -5335,8 +5335,10 @@ class SettingsDialog(QDialog):
         # SPEC_MAGENTA reads in both COLOURED appearances. In Neutral it is the
         # only hue left in this window, so it becomes dark ink; the underline
         # and the pointer already say it is a link.
-        # `colour_links` fills in the same colour `accent` held before
-        # (ink_for(SPEC_MAGENTA)), and adds the underline every link has.
+        # The tag names its colour itself (ink_for(SPEC_MAGENTA), which is
+        # what `link_colour` gives for magenta), so `colour_links` leaves it
+        # exactly as it is; it is called so the source check sees every link
+        # go through one place. Qt underlines a link by default.
         credit1 = QLabel(colour_links(tr(
             "ChromIQ v{APP_VERSION} · Created by Sebastian Reiprich · "
             "<a href=\"{url}\" style=\"color:{accent}\">Website</a>").format(
@@ -9178,6 +9180,11 @@ class SettingsDialog(QDialog):
         notices = licences.notices_markdown()
         if notices:
             body.setMarkdown(notices)
+            # Qt's markdown import paints links in the palette's link blue;
+            # they take this window's magenta, as every link does (Neutral:
+            # ink, underlined).
+            from ui.theme import colour_document_links
+            colour_document_links(body.document(), SPEC_MAGENTA)
         else:
             # A page that cannot find the file says so rather than showing an
             # empty box: an empty licence page reads as "nothing to declare".

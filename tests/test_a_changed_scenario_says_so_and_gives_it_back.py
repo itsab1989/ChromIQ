@@ -365,3 +365,73 @@ def test_no_help_text_says_saved_settings_are_never_set():
                "\"\n" not in src
     head = scanin_dialog.ScannerProfileDialog._SCENARIO_HELP_HEAD
     assert "Choosing a scenario in the list is saying otherwise" in head
+
+
+# ------- review of the finding-1 fix: a pick hands a saved bucket back
+def _saved_everyday_store():
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    store = _FakeSettings()
+    d = ScannerProfileDialog(object(), store)
+    try:
+        d._select_scenario(sc.SCENARIO_EVERYDAY)
+        d._save_defaults_clicked()
+    finally:
+        d.deleteLater()
+    return store
+
+
+@pytest.mark.parametrize("first,then", [(24, 300), (300, 24)])
+def test_a_pick_over_saved_settings_follows_later_targets(_app, first, then):
+    """Save everyday, reopen, load a chart, pick everyday again: the rule
+    for that chart. Then a chart of the other size: the rule for THAT one,
+    and no line saying the user changed something."""
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    from tests.test_the_window_says_what_the_profile_is_for import _load_chart
+    d = ScannerProfileDialog(object(), _saved_everyday_store())
+    try:
+        _load_chart(d, first)
+        d._select_scenario(sc.SCENARIO_INSTRUMENT)
+        d._select_scenario(sc.SCENARIO_EVERYDAY)            # a real pick
+        assert _three(d) == sc.setup_for_patch_count(first)
+        assert not d._scenario_note.isVisibleTo(d)
+        _load_chart(d, then)
+        assert _three(d) == sc.setup_for_patch_count(then)
+        assert not _line_shown(d)
+        assert "leaving them alone" not in d._scenario_note.text()
+    finally:
+        d.deleteLater()
+
+
+@pytest.mark.parametrize("first,then", [(24, 300), (300, 24)])
+def test_without_a_pick_saved_settings_stay_and_say_so(_app, first, then):
+    """Unchanged: opening with saved defaults and changing the target
+    without choosing a scenario leaves the saved settings alone."""
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    from tests.test_the_window_says_what_the_profile_is_for import _load_chart
+    d = ScannerProfileDialog(object(), _saved_everyday_store())
+    try:
+        saved = _three(d)
+        _load_chart(d, first)
+        assert _three(d) == saved
+        _load_chart(d, then)
+        assert _three(d) == saved
+        assert "leaving them alone" in d._scenario_note.text()
+    finally:
+        d.deleteLater()
+
+
+def test_saving_again_makes_the_bucket_saved_again(_app):
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    from tests.test_the_window_says_what_the_profile_is_for import _load_chart
+    d = ScannerProfileDialog(object(), _saved_everyday_store())
+    try:
+        _load_chart(d, 24)
+        d._select_scenario(sc.SCENARIO_INSTRUMENT)
+        d._select_scenario(sc.SCENARIO_EVERYDAY)
+        d._save_defaults_clicked()
+        kept = _three(d)
+        _load_chart(d, 300)
+        assert _three(d) == kept
+        assert "leaving them alone" in d._scenario_note.text()
+    finally:
+        d.deleteLater()

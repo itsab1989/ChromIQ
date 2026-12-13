@@ -480,6 +480,34 @@ def colour_links(markup: str, accent: str, mode: "str | None" = None, *,
     return _A_TAG_RE.sub(one, markup)
 
 
+def colour_document_links(doc, accent: str, mode: "str | None" = None, *,
+                          warning: bool = False) -> int:
+    """:func:`colour_links` for a document Qt built itself (``setMarkdown``):
+    every anchor is painted in :func:`link_colour` and underlined. Returns
+    how many anchor runs were painted."""
+    from PyQt6.QtGui import QColor, QTextCharFormat, QTextCursor
+    colour = QColor(link_colour(accent, mode, warning=warning))
+    runs = []
+    block = doc.begin()
+    while block.isValid():
+        it = block.begin()
+        while not it.atEnd():
+            frag = it.fragment()
+            if frag.isValid() and frag.charFormat().isAnchor():
+                runs.append((frag.position(), frag.length()))
+            it += 1
+        block = block.next()
+    for pos, length in runs:
+        cur = QTextCursor(doc)
+        cur.setPosition(pos)
+        cur.setPosition(pos + length, QTextCursor.MoveMode.KeepAnchor)
+        fmt = QTextCharFormat()
+        fmt.setForeground(colour)
+        fmt.setFontUnderline(True)
+        cur.mergeCharFormat(fmt)
+    return len(runs)
+
+
 def by_mode(light, dark, neutral, mode: "str | None" = None):
     """Pick a value per appearance.
 

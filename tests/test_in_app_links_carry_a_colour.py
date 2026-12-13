@@ -199,3 +199,25 @@ def test_the_saved_settings_warning_link_is_the_box_colour(_app, mode):
         assert m.group(1) == want
     finally:
         d.deleteLater()
+
+
+@pytest.mark.parametrize("mode", [APPEARANCE_LIGHT, APPEARANCE_NEUTRAL])
+def test_a_markdown_document_link_takes_the_colour_too(_app, mode):
+    """Preferences' licence page is a QTextBrowser.setMarkdown, whose links
+    Qt paints in the palette's blue."""
+    from PyQt6.QtWidgets import QTextBrowser
+    from ui.styles import SPEC_MAGENTA
+    from ui.theme import colour_document_links
+    b = QTextBrowser()
+    b.setMarkdown("See [the licence](https://example.org/l) here.")
+    assert colour_document_links(b.document(), SPEC_MAGENTA, mode) == 1
+    html = b.toHtml()
+    want = link_colour(SPEC_MAGENTA, mode).lower()
+    assert re.search(r'<a href="https://example.org/l"><span style="[^"]*'
+                     r'text-decoration: underline;[^"]*color:' + want, html), html
+
+
+def test_the_licence_page_colours_its_links():
+    src = (REPO / "ui" / "dialogs" / "settings_dialog.py").read_text()
+    i = src.index("body.setMarkdown(notices)")
+    assert "colour_document_links(body.document()" in src[i:i + 600]

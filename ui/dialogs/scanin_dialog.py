@@ -1958,7 +1958,15 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
     # bucket, and it clears the "touched" mark because the question has been
     # answered again.
     def _may_auto_setup(self, ctx: str) -> bool:
-        return ctx not in self._ctx_stored and ctx not in self._touched_ctx
+        # A CHOICE OVER SAVED SETTINGS HANDS THE BUCKET BACK TO THE SCENARIO
+        # (4.3.107, review of the walkthrough fix): once the user has chosen
+        # a scenario there, the patch-count rule follows later targets again,
+        # until Save as Defaults is pressed again. Without this, a pick
+        # loaded the rule once and the next target of another size changed
+        # nothing and was then reported as the user's own change (CL-1).
+        saved = (ctx in self._ctx_stored
+                 and ctx not in getattr(self, "_picked_over_saved", ()))
+        return not saved and ctx not in self._touched_ctx
 
     def _scenario_for(self, ctx: str) -> "str | None":
         """The scenario a bucket is on, or None for the Custom state.
