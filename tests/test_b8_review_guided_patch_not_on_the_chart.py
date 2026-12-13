@@ -33,6 +33,7 @@ from test_211_a_measurement_that_does_not_fit_the_chart import (  # noqa: E402
     _chart, _write)
 
 from workflow.measurement_pairing import resume_fit       # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 
 def _not_found(loc):
@@ -95,7 +96,7 @@ def test_the_engine_answers_a_jump_it_cannot_make_as_the_guard_expects(
     from replay_tools import HELPER, ReplaySession, write_replay_script
     if not HELPER.exists():
         pytest.skip("chromiq-chartread helper not built")
-    argyll = Path("/Applications/Argyll/bin")
+    argyll = suite_bin()
     targen = shutil.which("targen") or str(argyll / "targen")
     printtarg = shutil.which("printtarg") or str(argyll / "printtarg")
     if not (Path(targen).exists() and Path(printtarg).exists()):

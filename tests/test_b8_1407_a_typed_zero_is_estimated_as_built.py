@@ -23,8 +23,9 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest                                                  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-TARGEN = Path("/Applications/Argyll/bin/targen")
+TARGEN = (suite_bin() / "targen")
 pytestmark = pytest.mark.skipif(not TARGEN.exists(), reason="needs ArgyllCMS")
 
 

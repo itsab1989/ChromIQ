@@ -37,9 +37,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from core.resource_path import resource_path                    # noqa: E402
 from workflow.targen_device_types import (TARGEN_DEVICE_TYPES,   # noqa: E402
                                           color_rep_of, device_type_for)
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-ARGYLL = Path(os.environ.get("CHROMIQ_ARGYLL_BIN", "/Applications/Argyll/bin"))
+ARGYLL = Path(os.environ.get("CHROMIQ_ARGYLL_BIN", str(suite_bin())))
 
 
 # --- 1. the table is targen's own answer ----------------------------------

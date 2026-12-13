@@ -308,11 +308,11 @@ def test_even_light_reads_even_and_well_exposed():
     assert got.even and got.exposure == "fine"
     assert round(got.white_mean) == 235
     lines = frame_evenness_lines(got, 1)
-    assert lines[0].startswith("Light across the sheet (page 1), from the ")
+    assert lines[0].startswith("Light across the chart (page 1), from the ")
     assert "235 on average" in lines[0]
     assert any(ln.startswith("The light was even") for ln in lines)
     assert any(ln.startswith("The exposure looks right") for ln in lines)
-    assert "only the edge of the sheet" in lines[-1]
+    assert "only the edge of the chart" in lines[-1]
 
 
 def test_light_from_the_left_reads_uneven_and_names_the_side():
@@ -543,16 +543,16 @@ def _cross_synthetic(centre_gain, edge_white=92.0):
 
 def test_light_middle_against_edge():
     from workflow.scan_read_check import frame_evenness, frame_evenness_lines
-    for gain, start in ((1.0, "The middle and the edge of the sheet got the "
+    for gain, start in ((1.0, "The middle and the edge of the chart got the "
                                "same light"),
-                        (1.04, "The middle of the sheet got more light"),
-                        (0.95, "The middle of the sheet got less light")):
+                        (1.04, "The middle of the chart got more light"),
+                        (0.95, "The middle of the chart got less light")):
         ring_p, cross_p, pos, dev = _cross_synthetic(gain)
         got = frame_evenness(ring_p, pos, dev, cross_p)
         assert got.source == "frame" and got.centre_mean is not None
         lines = frame_evenness_lines(got, 1)
         assert any(ln.startswith(start) for ln in lines), lines
-        assert not any("only the edge of the sheet" in ln for ln in lines)
+        assert not any("only the edge of the chart" in ln for ln in lines)
 
 
 def test_light_from_the_cross_alone():
@@ -571,7 +571,7 @@ def test_light_from_the_cross_alone():
     assert got is not None and got.source == "cross" and got.even
     lines = frame_evenness_lines(got, 1)
     assert "white patches of the centre cross" in lines[0]
-    assert not any("only the edge of the sheet" in ln for ln in lines)
+    assert not any("only the edge of the chart" in ln for ln in lines)
 
 
 def test_beta_on_the_cross_row_sits_below_the_frame(qapp, beta_on):

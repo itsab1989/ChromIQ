@@ -573,6 +573,24 @@ class ProfileParams:
     black_depth: str = "neutral"
 
 
+#: colprof's own words when it stops in the optional B2A table's CAM-space
+#: clip (Argyll 3.5.0 xicc/xlut.c:1386, an internal consistency check, "This
+#: would be unexpected"). On Apple Silicon about one scanner / camera build in
+#: 200 with -ax -qh -u -R hits it, depending on floating-point rounding
+#: (~/Desktop/ChromIQ-work/2026-12-12_colprof_camclip/FINDINGS.md). The
+#: printer path (profout.c) sets the same CAM clip and could in principle hit
+#: it too; it was never seen there and is NOT retried.
+CAMCLIP_FAILURE = ("Unexpected failure to return 1 solution on CAM clip for "
+                   "input to output table")
+
+
+def with_no_b2a(args: "list[str]") -> "list[str]":
+    """*args* with ``-bn`` (no B2A table) added just before the final file
+    argument. Always added: a ``"-bn"`` already in *args* may be the VALUE of
+    -D or -M, and colprof takes a repeated -b, the last one winning."""
+    return list(args[:-1]) + ["-bn"] + list(args[-1:])
+
+
 class ProfileBuilder:
     def __init__(self, runner: "ArgyllRunner") -> None:
         self._runner = runner
@@ -581,6 +599,10 @@ class ProfileBuilder:
         self._matched_errors: list[tuple[str, str]] = []
         self._matched_warnings: list[tuple[str, str]] = []
         self._ti3_path: "Path | None" = None
+        #: What the last build did about colprof's rare "CAM clip" stop
+        #: (`CAMCLIP_FAILURE`): "" nothing, "retried" built once more with
+        #: -bn and that build succeeded, "failed" the -bn build failed too.
+        self.no_b2a_retry: str = ""
 
     # ------------------------------------------------------------------
 
@@ -589,7 +611,16 @@ class ProfileBuilder:
         params: ProfileParams,
         on_line: Callable[[str], None],
         on_finish: Callable[[int], None],
+        *,
+        retry_camclip_without_b2a: bool = False,
     ) -> None:
+        """Run colprof for *params*.
+
+        *retry_camclip_without_b2a* is for the scanner / camera window only:
+        when, and only when, colprof ends with `CAMCLIP_FAILURE`, it is run
+        once more with the same arguments and ``-bn`` (no B2A table), and the
+        log says so (M-SCAN-COLPROF-NO-B2A-RETRY). Every other failure, and
+        every printer build, is untouched."""
         # A measurement whose copy of the printer calibration an earlier
         # engine wrote damaged is put right first (workflow/cal_repair.py).
         from workflow.cal_repair import repair_embedded_cal
@@ -613,6 +644,7 @@ class ProfileBuilder:
         self._last_log = ""
         self._matched_errors = []
         self._matched_warnings = []
+        self.no_b2a_retry = ""
 
         def _accumulate(line: str) -> None:
             self._last_log += line + "\n"
@@ -620,6 +652,14 @@ class ProfileBuilder:
             on_line(line)
 
         def _finished(code: int) -> None:
+            if (code != 0 and retry_camclip_without_b2a
+                    and not self.no_b2a_retry
+                    and CAMCLIP_FAILURE in self._last_log):
+                self._retry_without_b2a(args, cwd, _accumulate, _finished,
+                                        on_line)
+                return
+            if self.no_b2a_retry == "retried" and code != 0:
+                self.no_b2a_retry = "failed"
             # The result into chromiq.log too, not only the command line: the
             # Build Profile tab's own box is gone with the session.
             if code == 0:
@@ -638,6 +678,28 @@ class ProfileBuilder:
             on_line=_accumulate,
             on_finish=_finished,
         )
+
+    def _retry_without_b2a(self, args: "list[str]", cwd: Path,
+                           on_line_acc: Callable[[str], None],
+                           on_finish: Callable[[int], None],
+                           on_line: Callable[[str], None]) -> None:
+        """colprof stopped with `CAMCLIP_FAILURE` while building the optional
+        B2A table: say so, then run it once more with ``-bn`` added in front
+        of the file name (colprof reads its options before the file)."""
+        from workflow import measurement_messages as M
+        log.warning("colprof stopped with the CAM clip error while building "
+                    "the optional B2A table; building once more with -bn")
+        title, body = M.M_SCAN_COLPROF_NO_B2A_RETRY.render()
+        on_line(title)
+        on_line(body)
+        self.no_b2a_retry = "retried"
+        retry = with_no_b2a(args)
+        log.info("colprof: %s  [cwd=%s]", " ".join(retry), cwd)
+        self._last_log = ""
+        self._matched_errors = []
+        self._matched_warnings = []
+        self._runner.run("colprof", retry, cwd,
+                         on_line=on_line_acc, on_finish=on_finish)
 
     def _restore_accents(self, params: ProfileParams) -> None:
         """Put the accents colprof dropped back into the finished profile.

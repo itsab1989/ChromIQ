@@ -25,7 +25,7 @@ import os
 import re
 from pathlib import Path
 
-from PyQt6.QtCore import QEvent, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import (
     QApplication, QButtonGroup, QCheckBox, QDialog, QDialogButtonBox, QGridLayout,
@@ -63,6 +63,25 @@ from ui.warning_sign import set_warning_icon, warn
 log = get_logger(__name__)
 
 _TI3_FILTER = "Measured chart (*.ti3);;All files (*)"
+#: `_corner_hint`'s answer when the patch fit says the grid is too far off
+#: the patches to tell which corner to move (4.3.105 walkthrough).
+CORNER_HINT_FAR = "far"
+#: what `_alignment_verdicts`' *hint_for* answers when Check alignment works
+#: the corner advice out off the GUI thread afterwards (`_PendingFlank`)
+_HINT_PENDING = object()
+
+
+class _PendingFlank(str):
+    """A verdict line Check alignment finishes once the patch fit behind
+    its corner advice is done (off the GUI thread: about a second on a
+    45 MP photo, 4.3.105). A ``str`` so that the verdict list's own tests
+    ("⚠" first) treat it as the warning it will become."""
+
+    def __new__(cls, where, report, on_edge, corners):
+        obj = super().__new__(cls, "\u26a0")
+        obj.where, obj.report = where, report
+        obj.on_edge, obj.corners = on_edge, corners
+        return obj
 # Printer mode reads the chart's device + aim values from its .ti2, so a chart you
 # only PRINTED (never measured) is fine — accept either file.
 _CHART_FILTER = "Chart you printed (*.ti2);;All files (*)"
@@ -875,6 +894,30 @@ class _LevelHint(_WrapHint):
         return max((h.heightForWidth(w) for h in self._group), default=0)
 
 
+class _LensWorker(QObject):
+    """Runs one straightening (or one lens look-up) off the GUI thread, as
+    Auto align's worker does: a decorated slot, and home to the GUI thread
+    before the thread ends (the 4.3.91 gate hang, CLAUDE.md)."""
+
+    done = pyqtSignal(object)
+
+    def __init__(self, work) -> None:
+        super().__init__()
+        self._work = work
+
+    @pyqtSlot()
+    def run(self) -> None:
+        try:
+            r = self._work()
+        except Exception:  # noqa: BLE001 - never kills the window
+            log.warning("lens distortion worker failed", exc_info=True)
+            r = None
+        self._work = None
+        from core.worker_home import go_home
+        go_home(self)
+        self.done.emit(r)
+
+
 class ScannerProfileDialog(_ToolDialogBase):
     TOOL_KEY    = "scanner_profile"
     #: #221: the run's own ``<name>.ti3`` once a printer measurement of a
@@ -919,6 +962,10 @@ class ScannerProfileDialog(_ToolDialogBase):
     #: scroll area, so a small one still reaches every row; below this it stops
     #: being a pane and becomes a slit.
     MIN_LEFT_SCROLL_H = 96
+    #: The preview's own floor (see where the marquee is made): low enough
+    #: that the preview pane never has to scroll its tool row out of view at
+    #: the window's minimum height, in any language.
+    PREVIEW_MIN_H = 200
 
     #: WHILE "Advanced…" IS OPEN, the settings area is given at least this much
     #: height by the log below it, which then shows fewer lines (never fewer
@@ -1156,6 +1203,21 @@ class ScannerProfileDialog(_ToolDialogBase):
                 dir=str(_user_profile_dir())))
         self._install_btn.clicked.connect(self._install_profile)
         self._install_btn.setVisible(False)
+        # "Install DCP (Lightroom / Camera Raw)" (4.3.105, the DCP Beta): only
+        # with the Beta on, shown only after a build that wrote a DCP, and
+        # never on Linux, where those programs do not run.
+        self._install_dcp_btn = None
+        self._dcp_written = None
+        from core.platform_paths import dcp_install_dir
+        if dcp_profile.dcp_beta_on(self._settings) \
+                and dcp_install_dir() is not None:
+            self._install_dcp_btn = self._button_box.addButton(
+                dcp_texts.install_dcp_button(),
+                QDialogButtonBox.ButtonRole.ActionRole)
+            self._install_dcp_btn.setToolTip(dcp_texts.install_dcp_tip(
+                str(dcp_install_dir())))
+            self._install_dcp_btn.clicked.connect(self._install_dcp)
+            self._install_dcp_btn.setVisible(False)
         # Both buttons change their words at runtime (`_apply_mode_title`,
         # `_offer_install`): the build button between the printer and the
         # scanner title (cut in eight languages when the window opened in one
@@ -1165,7 +1227,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             tr("Build printer profile"),
             tr("Build profile with scanner or camera")))
         reserve_button_labels(self._install_btn, (
-            tr("Install profile"), tr("Install Profile Anyway")))
+            tr("Install profile"), tr("Install Profile Anyway"))
+            + ((tr("Install ICC profile"), tr("Install ICC Profile Anyway"))
+               if self._install_dcp_btn is not None else ()))
         reserve_button_labels(self._reveal_btn, (
             tr("Reveal profile"), tr("Reveal folder")))
         self.setStyleSheet(self.styleSheet() + neutral_controls_qss(SPEC_GREEN))
@@ -1207,12 +1271,68 @@ class ScannerProfileDialog(_ToolDialogBase):
         # The DCP of the same build is not installed with it (4.4.04
         # picture review B4): say so, and where it is.
         dcp = self._last_profile.with_suffix(".dcp")
-        if dcp.is_file():
+        if dcp.is_file() and getattr(self, "_install_dcp_btn", None) is not None \
+                and self._install_dcp_btn.isVisible():
+            self._log.appendPlainText(tr(
+                "Install ICC profile installs the ICC profile only. The DCP "
+                "camera profile is installed with “Install DCP (Lightroom / "
+                "Camera Raw)”."))
+        elif dcp.is_file():
             self._log.appendPlainText(tr(
                 "Install Profile installs the ICC profile only. The DCP camera "
                 "profile stays at {p}: copy it yourself into the camera "
                 "profiles folder of Lightroom or Camera Raw, as the ⓘ next to "
                 "“Profile format” explains.").format(p=dcp))
+        self._log.ensureCursorVisible()
+
+    def _install_dcp_row_h(self) -> int:
+        """The height the "Install DCP" row takes while it is shown."""
+        b = getattr(self, "_install_dcp_btn", None)
+        if b is None or b.isHidden():
+            return 0
+        return (max(b.sizeHint().height(), b.minimumHeight())
+                + max(self._btn_grid.verticalSpacing(), 0))
+
+    def _show_install_dcp(self, on: bool) -> None:
+        """Show or hide "Install DCP (Lightroom / Camera Raw)", and let the
+        log give or take back the row's height."""
+        b = getattr(self, "_install_dcp_btn", None)
+        if b is None:
+            return
+        b.setVisible(on)
+        b.setEnabled(on)
+        self._let_the_log_give()
+        from PyQt6.QtCore import QTimer
+        QTimer.singleShot(0, self._let_the_log_give)
+
+    def _install_dcp(self) -> None:
+        """Copy the DCP this build wrote into Adobe Camera Raw's camera
+        profiles folder (4.3.105). Asks before replacing one of that name;
+        the window stays open."""
+        dcp = getattr(self, "_dcp_written", None)
+        from core.platform_paths import dcp_install_dir
+        dest_dir = dcp_install_dir()
+        if dest_dir is None:
+            return
+        if dcp is None or not Path(dcp).is_file():
+            self._show_install_dcp(False)      # moved or deleted since
+            return
+        import shutil
+        from ui.install_profile import ask_install_path
+        dest = ask_install_path(self, dest_dir / Path(dcp).name)
+        if dest is None:
+            return
+        try:
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(dcp, dest)
+        except OSError as exc:
+            self._log.appendPlainText("[ERROR] " + dcp_texts.install_dcp_failed(
+                str(exc)))
+            log.warning("DCP not installed into %s: %s", dest_dir, exc)
+            return
+        log.info("DCP installed: %s -> %s", dcp, dest)
+        self._log.appendPlainText(dcp_texts.install_dcp_done(
+            str(dest), dcp_profile.profile_name_of(Path(dcp)) or Path(dcp).stem))
         self._log.ensureCursorVisible()
 
     def _style_primary_button(self) -> None:
@@ -1829,8 +1949,16 @@ class ScannerProfileDialog(_ToolDialogBase):
         saved = (want == scanner_colprof.SCENARIO_EVERYDAY
                  and ctx in self._ctx_stored)
         diffs = [] if saved else self._scenario_divergence(want)
+        # THE SAVED-SETTINGS NOTE IS A WARNING WHEN THE RULE DISAGREES
+        # (4.3.105, a forum user): saved settings from a small chart kept
+        # Shaper + matrix for a 300-patch chart, and the one line that said
+        # so was grey small print. When the loaded chart's rule would set
+        # something else, it is shown in the window's warning box.
+        warn = saved and self._saved_bucket_disagrees()
+        self._style_scenario_note(warn)
         if saved:
-            self._scenario_note.setText(self._saved_bucket_note())
+            note = self._saved_bucket_note()
+            self._scenario_note.setText(("⚠ " + note) if warn else note)
         elif diffs:
             # …and THIS one is a warning, so it carries a warning's mark. It
             # is the one line in this group whose whole job is to be noticed,
@@ -1847,6 +1975,35 @@ class ScannerProfileDialog(_ToolDialogBase):
                 "Pick one to have ChromIQ fill the settings in, or leave it "
                 "as it is."))
         self._scenario_note.setVisible(saved or bool(diffs) or want is None)
+
+    def _saved_bucket_disagrees(self) -> bool:
+        """Whether the patch-count rule, for the target now loaded, would set
+        another profile type, quality or white point than the saved ones in
+        force."""
+        setup = scanner_colprof.setup_for_patch_count(
+            self._known_patch_count())
+        if not setup:
+            return False
+        now = {"ptype": self._ptype.currentData() or "",
+               "quality": self._pq.currentData() or "",
+               "wp_mode": str(self._adv_vals.get(
+                   "wp_mode", scanner_colprof.WP_MODE_DEFAULT))}
+        return any(now.get(k) != v for k, v in setup.items())
+
+    def _style_scenario_note(self, warn: bool) -> None:
+        """The scenario note as the window's warning box (`QLabel#warning`,
+        styled by every theme) or as the usual grey hint."""
+        lbl = self._scenario_note
+        if warn:
+            lbl.setObjectName("warning")
+            lbl.setStyleSheet("")
+            lbl.setContentsMargins(0, 0, 0, 0)
+        else:
+            lbl.setObjectName("")
+            lbl.setStyleSheet(f"color:{self._hint}; font-size:12px;")
+            lbl.setContentsMargins(0, 8, 0, 0)
+        lbl.style().unpolish(lbl)
+        lbl.style().polish(lbl)
 
     def _saved_bucket_note(self) -> str:
         """Why the everyday scenario is setting nothing for a saved bucket.
@@ -2568,6 +2725,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._on_scan_dropped, guard=self._scan_browse, remember=False,
             declutter=self._settings)
 
+        # Where the photo's own rows go, right under the photo (4.3.105
+        # review C1): lens distortion changes the preview before the grid is
+        # placed, so it belongs next to the photo, not under the profile
+        # settings. They are built further down and put here.
+        self._photo_rows_at = form.count()
+
         # THE RIGHT PANE STARTS HERE. The window is two columns (see
         # `_build_two_panel_layout`): the preview and everything that acts on
         # it go on the right, the settings and the log stay on the left. The
@@ -2575,7 +2738,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         # an index, so inserting a row above never silently moves the cut.
         self._right_first = form.count()
         self._marquee = ScanGridMarquee(self)
-        self._marquee.setMinimumHeight(460)
+        # The preview takes the spare height (its stretch, below), so this
+        # floor only decides what happens in a SHORT window: at 460 the right
+        # pane scrolled and the tool row under the preview (Rotate, Reset
+        # view, ...) was cut off at the window's minimum height in every
+        # language (4.3.105 walkthrough, French and English). At this floor
+        # the preview gives the room instead, and the row stays in view.
+        self._marquee.setMinimumHeight(self.PREVIEW_MIN_H)
         self._marquee_box = QVBoxLayout()
         self._marquee_box.setContentsMargins(0, 0, 0, 0)
         self._marquee_box.addWidget(self._marquee)
@@ -3005,6 +3174,21 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._dcp_box = None
         if dcp_profile.dcp_beta_on(self._settings):
             form.addWidget(self._build_dcp_rows())
+        # Lens distortion, then light fall-off correction (4.3.105), inside
+        # the frame for camera photos Beta and built only while it is on
+        # (workflow/lens_window.py, workflow/fall_off.py): right under the
+        # photo (`_photo_rows_at`), in the left column, so the two panes'
+        # boundary moves down by the rows put above it.
+        self._fall_off_box = None
+        self._lens_box = None
+        from workflow.camera_frame.support import camera_frame_enabled
+        if camera_frame_enabled():
+            fall_off_rows = self._build_fall_off_rows()   # built first, as
+            lens_rows = self._build_lens_rows()           # before the move
+            for at, box in enumerate((lens_rows, fall_off_rows)):
+                form.insertWidget(self._photo_rows_at + at, box)
+                self._right_first += 1
+                self._right_last += 1
 
         # Command preview: the exact colprof command the current settings run,
         # in a green-accented info box (like the Create Chart info box, #121 Knut).
@@ -3065,6 +3249,12 @@ class ScannerProfileDialog(_ToolDialogBase):
         if self._dcp_box is not None:
             _labels += self._dcp_labels
             self._sync_dcp_rows()
+        if self._fall_off_box is not None:
+            _labels += self._fall_off_labels
+            self._sync_fall_off_rows()
+        if self._lens_box is not None:
+            _labels += self._lens_labels
+            self._sync_lens_rows()
         _w = max(l.sizeHint().width() for l in _labels) + 8
         for _l in _labels:
             _l.setFixedWidth(_w)
@@ -3326,6 +3516,14 @@ class ScannerProfileDialog(_ToolDialogBase):
             b.setSizePolicy(QSizePolicy.Policy.Expanding,
                             b.sizePolicy().verticalPolicy())
             self._btn_grid.addWidget(b, r, c)
+        if self._install_dcp_btn is not None:
+            # its own row under Reveal and Install, across both columns:
+            # the label is long in every language (4.3.105)
+            b = self._install_dcp_btn
+            self._button_box.removeButton(b)
+            b.setSizePolicy(QSizePolicy.Policy.Expanding,
+                            b.sizePolicy().verticalPolicy())
+            self._btn_grid.addWidget(b, 3, 0, 1, 2)
         self._button_box.setVisible(False)
 
         lay = self.layout()
@@ -3401,7 +3599,11 @@ class ScannerProfileDialog(_ToolDialogBase):
         Reveal and Install included, whether they are visible yet or not."""
         cols = [max(getattr(self, n).minimumSizeHint().width() for n in names)
                 for names in self._GRID_COLUMNS]
-        return sum(cols) + max(self._btn_grid.horizontalSpacing(), 0)
+        need = sum(cols) + max(self._btn_grid.horizontalSpacing(), 0)
+        dcp = getattr(self, "_install_dcp_btn", None)
+        if dcp is not None:
+            need = max(need, dcp.minimumSizeHint().width())
+        return need
 
     def _fit_the_build_button(self, room: int) -> None:
         """Put the build button's labels on two lines when its column of a
@@ -3763,6 +3965,10 @@ class ScannerProfileDialog(_ToolDialogBase):
                 log, log_visible_lines() if lines is None else int(lines))
             least = min(full, log_height_for_lines(
                 log, self.LOG_LINES_WHILE_ADVANCED_OPEN))
+            # the "Install DCP" row, shown after a build that wrote a DCP,
+            # is paid for by the log, never by overlapping buttons: the
+            # window's 640 px floor has no room for a fifth row (4.3.105)
+            full = max(least, full - self._install_dcp_row_h())
             shared = scroll.height() + (log.height() if log_h is None
                                         else int(log_h))
             grip = LogResizeGrip.of(log)
@@ -4118,6 +4324,985 @@ class ScannerProfileDialog(_ToolDialogBase):
         for w in (self._dcp_third, self._dcp_third_btn):
             w.setEnabled(has_second)
 
+    # ------------------------------------------------------------------
+    # Light fall-off correction (4.3.105), inside the frame for camera
+    # photos Beta (#223): workflow/fall_off.py
+    # ------------------------------------------------------------------
+    def _build_fall_off_rows(self) -> QWidget:
+        """One combobox row (label, control, ⓘ), and the white-sheet photo's
+        row under it while that way is chosen. Built only with the Beta on."""
+        from workflow import fall_off
+        box = QWidget(self)
+        v = QVBoxLayout(box)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(10)
+        labels = []
+
+        def row(label_text, control, tip):
+            w = QWidget(box)
+            h = QHBoxLayout(w)
+            h.setContentsMargins(0, 0, 0, 0)
+            # The DCP rows above are layouts inside the column's own layout
+            # and take its spacing; a row of its own widget would not, and
+            # its field would stand a few pixels off theirs.
+            h.setSpacing(v.spacing())
+            lab = QLabel(label_text, w)
+            labels.append(lab)
+            h.addWidget(lab)
+            h.addWidget(control, 1)
+            h.addWidget(self._tip(*tip), 0, Qt.AlignmentFlag.AlignVCenter)
+            v.addWidget(w)
+            return w
+
+        self._fall_off = ElidingComboBox(box)
+        for data, text in fall_off.choices():
+            self._fall_off.addItem(text, data)
+        # …and the lens database's two ways (4.3.105), in the list only
+        # while the photo on screen is a raw photo whose lens has light
+        # fall-off data (`_sync_fall_off_rows`)
+        from workflow import lens_window
+        for data, text in lens_window.fall_off_choices():
+            self._fall_off.addItem(text, data)
+        _t, _b = fall_off.help_text()
+        row(fall_off.label(), self._fall_off,
+            (_t, _b + "\n\n" + lens_window.fall_off_help()))
+        self._fall_off_sheet = QLineEdit(box)
+        self._fall_off_sheet.setReadOnly(True)
+        self._fall_off_sheet.setPlaceholderText(fall_off.sheet_placeholder())
+        sheet = QWidget(box)
+        sh = QHBoxLayout(sheet)
+        sh.setContentsMargins(0, 0, 0, 0)
+        sh.addWidget(self._fall_off_sheet, 1)
+        self._fall_off_sheet_btn = make_browse_button(
+            self, fall_off.sheet_label().rstrip(":"), icon="folder")
+        self._fall_off_sheet_btn.clicked.connect(self._pick_fall_off_sheet)
+        sh.addWidget(self._fall_off_sheet_btn)
+        self._fall_off_sheet_row = row(fall_off.sheet_label(), sheet,
+                                       fall_off.sheet_help())
+        self._fall_off_labels = tuple(labels)
+        self._fall_off_box = box
+        #: the sheet photo as scanin reads it (a TIFF), and whether it was
+        #: a raw photo ChromIQ read itself (linear)
+        self._fall_off_sheet_tif = None
+        self._fall_off_sheet_linear = False
+        self._apply_fall_off_val(self._settings.get(fall_off.SETTING,
+                                                    fall_off.DEFAULT))
+        self._fall_off.currentIndexChanged.connect(self._sync_fall_off_rows)
+        return box
+
+    def _apply_fall_off_val(self, val) -> None:
+        from workflow import fall_off, lens_vignetting
+        modes = fall_off.MODES + (lens_vignetting.LENS,
+                                  lens_vignetting.LENS_FRAME)
+        i = self._fall_off.findData(val if val in modes
+                                    else fall_off.DEFAULT)
+        self._fall_off.setCurrentIndex(max(i, 0))
+        self._sync_fall_off_rows()
+
+    def _fall_off_mode(self) -> str:
+        """The correction this build makes: "off" while the Beta is off, in
+        printer mode, and for "from the frame" on a chart without one."""
+        from workflow import fall_off
+        if getattr(self, "_fall_off_box", None) is None \
+                or self._printer_mode():
+            return fall_off.OFF
+        return self._fall_off.currentData() or fall_off.OFF
+
+    def _chart_has_light_frame(self) -> bool:
+        """The chart has white frame or centre-cross patches to fit to."""
+        if self._standard_mode():
+            return False
+        lay = getattr(self, "_layout", None) or {}
+        frame = lay.get("edge_frame") or {}
+        cross = lay.get("centre_cross") or {}
+        return any(f.get("colour") == "white"
+                   for f in ((frame.get("patches") or [])
+                             if frame.get("mode") in ("measured", "greys")
+                             else []) + list(cross.get("patches") or []))
+
+    def _sync_fall_off_rows(self, *_args) -> None:
+        if getattr(self, "_fall_off_box", None) is None:
+            return
+        from workflow import fall_off
+        self._fall_off_box.setVisible(not self._printer_mode())
+        # "From the frame" only for a chart that has one
+        item = self._fall_off.model().item(self._fall_off.findData(
+            fall_off.FRAME))
+        has = self._chart_has_light_frame()
+        if item is not None:
+            item.setEnabled(has)
+        if not has and self._fall_off.currentData() == fall_off.FRAME \
+                and getattr(self, "_layout", None) is not None:
+            self._fall_off.setCurrentIndex(self._fall_off.findData(
+                fall_off.OFF))
+        self._fall_off_sheet_row.setVisible(
+            self._fall_off.currentData() == fall_off.SHEET)
+        # The lens database's two ways: in the list only for a raw photo
+        # whose lens has light fall-off data. A saved choice stays chosen
+        # (it is a default); a build says why it cannot be made
+        # (`_correct_fall_off`).
+        from workflow import lens_vignetting, lens_window
+        pl = self._cur_shot().get("photo_lens") if hasattr(
+            self, "_shots") else None
+        offered = pl is not None and pl.vignetting is not None
+        # the reason, as the lens row gives it for its own greyed entry: the
+        # list can still show the two entries greyed (4.3.105 walkthrough:
+        # greyed for a TIFF or a JPEG with nothing to say why)
+        why = "" if offered else lens_window.reason_text(
+            (getattr(pl, "vignetting_reason", "") or "not-raw")
+            if pl is not None else "not-raw",
+            lenses=", ".join(getattr(pl, "others", ()) or ()))
+        view = self._fall_off.view()
+        for data in (lens_vignetting.LENS, lens_vignetting.LENS_FRAME):
+            row = self._fall_off.findData(data)
+            if row >= 0:
+                view.setRowHidden(row, not offered)
+                item = getattr(self._fall_off.model(), "item", None)
+                if item is not None and item(row) is not None:
+                    # hidden is not enough: the wheel and the arrow keys
+                    # still reach a hidden row
+                    item(row).setEnabled(offered)
+                    item(row).setToolTip(why)
+        if hasattr(self, "_lens_box"):
+            self._sync_lens_info()
+
+    def _fall_off_white_ids(self, page: int) -> "list[str] | None":
+        """The white frame and cross patches of *page* (1-based), or None for
+        a chart without them."""
+        if not self._chart_has_light_frame():
+            return None
+        lay = self._layout or {}
+        frame = lay.get("edge_frame") or {}
+        out = []
+        for rec in ((frame.get("patches") or [])
+                    if frame.get("mode") in ("measured", "greys") else []) \
+                + list((lay.get("centre_cross") or {}).get("patches") or []):
+            if rec.get("colour") == "white" and rec.get("loc") is not None \
+                    and int(rec.get("page", 0)) == page - 1:
+                out.append(str(rec["loc"]))
+        return out
+
+    def _pick_fall_off_sheet(self) -> None:
+        from workflow import raw_photo
+        start = self._fall_off_sheet.text().strip()
+        filt = (tr(_SCAN_FILTER_RAW)
+                if dcp_profile.dcp_beta_on(self._settings) else tr(_SCAN_FILTER))
+        path = open_file_dialog(
+            self, tr("White sheet photo"), filt,
+            start_dir=str(Path(start).parent) if start else str(
+                _initial_dir(self._settings, self.TOOL_KEY)))
+        if not path:
+            return
+        picked = Path(path)
+        self._fall_off_sheet_tif = None
+        self._fall_off_sheet.setText(str(picked))
+        if dcp_profile.dcp_beta_on(self._settings) and raw_photo.is_raw(picked):
+            self._start_sheet_raw_read(picked)
+            return
+        from workflow.photo_fit import as_tiff
+        try:
+            use, _conv = as_tiff(picked, self._convert_dir())
+        except Exception:  # noqa: BLE001 - said at the build
+            log.warning("could not convert %s", picked, exc_info=True)
+            return
+        self._fall_off_sheet_tif = use
+        self._fall_off_sheet_linear = False
+
+    def _start_sheet_raw_read(self, picked: Path) -> None:
+        """The white sheet's raw photo, read exactly as the chart's."""
+        from ui.raw_read_box import RawReadBox, elide_middle
+        from ui.raw_read_process import RawReadProcess
+        from workflow import raw_photo
+        r = getattr(self, "_sheet_reader", None)
+        if r is not None and r.is_running():
+            return
+        st = self._settings
+        kw = {"user_library": str(st.get("raw_libraw_path", "") or ""),
+              "converter": str(st.get("dng_converter_path", "") or ""),
+              "route": str(st.get("raw_reader_route", raw_photo.ROUTE_DEFAULT)
+                           or raw_photo.ROUTE_DEFAULT)}
+        if r is None:
+            r = RawReadProcess(self)
+            r.done.connect(self._sheet_raw_read_done)
+            self._sheet_reader = r
+        box = RawReadBox(self, "", self.ACCENT)
+        box.setLabelText(tr("Reading the raw photo {file}…").format(
+            file=elide_middle(picked.name, box)))
+        box.canceled.connect(self._stop_sheet_raw_read)
+        self._sheet_box = box
+        box.show()
+        r.start(picked, self._raw_tiff_dir(),
+                fallback_dirs=(self._convert_dir(),), **kw)
+
+    def _stop_sheet_raw_read(self) -> None:
+        r = getattr(self, "_sheet_reader", None)
+        if r is not None:
+            r.stop()
+
+    def _sheet_raw_read_done(self, answer) -> None:
+        from workflow import raw_photo
+        box, self._sheet_box = getattr(self, "_sheet_box", None), None
+        if box is not None:
+            box.canceled.disconnect(self._stop_sheet_raw_read)
+            box.close()
+            box.deleteLater()
+        if isinstance(answer, raw_photo.RawRead):
+            if not hasattr(self, "_raw_tiffs"):
+                self._raw_tiffs = []
+            self._raw_tiffs.append(Path(answer.tiff))
+            self._fall_off_sheet_tif = Path(answer.tiff)
+            self._fall_off_sheet_linear = True
+            self._log.appendPlainText(tr(
+                "White sheet photo read: {file}").format(
+                    file=Path(self._fall_off_sheet.text()).name))
+        else:
+            self._fall_off_sheet_tif = None
+            self._log.appendPlainText("⚠ " + tr(
+                "The white sheet photo {file} could not be read.").format(
+                    file=Path(self._fall_off_sheet.text()).name))
+
+    def _fall_off_message(self, key: str, **kw) -> str:
+        from workflow import measurement_messages as M
+        return tr(getattr(M, "_SCAN_FALL_OFF_" + key)).format(**kw)
+
+    @staticmethod
+    def _fall_off_stops(loss_pct: float, gain_pct: float) -> dict:
+        """The corner loss and the largest brightening as EV (exposure
+        stops), as a photographer counts light (4.3.105 review B5)."""
+        from workflow import fall_off
+        return {"stops": fall_off.ev_text(max(1.0 - loss_pct / 100.0, 1e-6)),
+                "gain_stops": fall_off.ev_text(1.0 + gain_pct / 100.0)}
+
+    def _fall_off_corrected_pages(self) -> set:
+        """The pages of this build whose light was evened out: their light
+        check, said again after [DONE], was measured before it (4.3.105
+        review B1)."""
+        pages = getattr(self, "_fall_off_done_pages", None)
+        if pages is None:
+            pages = self._fall_off_done_pages = set()
+        return pages
+
+    def _correct_fall_off(self, job: dict) -> None:
+        """Even out the light of this read, before the profile is built
+        (scanner and camera profiles only; nothing while the option is Off).
+        Never stops a build: a correction that cannot be made is said and
+        the read is used as it is."""
+        from workflow import fall_off
+        mode = self._fall_off_mode()
+        if mode == fall_off.OFF:
+            return
+        p = job["params"]
+        if p.is_printer:
+            return
+        from workflow import lens_vignetting
+        if mode in (lens_vignetting.LENS, lens_vignetting.LENS_FRAME):
+            # the lens database's two ways (4.3.105); "then frame and centre
+            # cross" falls back to the frame way alone when the database
+            # cannot be used for this photo
+            if self._correct_fall_off_lens(job, mode):
+                return
+            mode = fall_off.FRAME
+        try:
+            page = int(job.get("page", 1) or 1)
+        except (AttributeError, TypeError, ValueError):
+            page = 1
+        sheet_name = Path(self._fall_off_sheet.text()).name
+        try:
+            positions = fall_off.cht_positions(p.cht)
+            device = fall_off.read_ti3_rgb(p.out_ti3)
+        except Exception:  # noqa: BLE001
+            log.warning("fall-off correction: the read could not be "
+                        "paired with its chart", exc_info=True)
+            return
+        is_raw = self._job_is_linear(job)
+        linear = self._job_curve(job)
+        try:
+            if mode == fall_off.FRAME:
+                whites = self._fall_off_white_ids(page)
+                if whites is None:
+                    if not getattr(self, "_fall_off_said_no_frame", False):
+                        self._fall_off_said_no_frame = True
+                        self._log.appendPlainText(
+                            self._fall_off_message("NO_FRAME"))
+                    return
+                corr = fall_off.from_frame(whites, positions, device, linear)
+                line = self._fall_off_message(
+                    "DONE_FRAME", page=page, n=corr.points,
+                    pct=round(corr.corner_loss_pct),
+                    gain=round(corr.largest_gain_pct),
+                    **self._fall_off_stops(corr.corner_loss_pct,
+                                           corr.largest_gain_pct))
+                if fall_off.frame_left_warns(corr.left_pct, corr.points):
+                    line += "\n" + self._fall_off_message(
+                        "FRAME_LEFT", page=page, left=round(corr.left_pct))
+            else:
+                sheet = self._fall_off_sheet_tif
+                if sheet is None:
+                    raise fall_off.FallOffError("sheet-unreadable")
+                # a chart read from its straightened photo: the sheet is
+                # straightened with the same lens, so both are read at the
+                # same grid (4.3.105)
+                model = (job.get("shot_ref") or {}).get("lens_model")
+                if model is not None:
+                    sheet = self._straight_sheet(Path(sheet), model)
+                if bool(self._fall_off_sheet_linear) != is_raw:
+                    raise fall_off.FallOffError("sheet-not-same-read")
+                sheet_curve = (True if self._fall_off_sheet_linear else
+                               self._curve_of(self._fall_off_sheet.text()))
+                fall_off.check_sheet_matches(sheet, p.scan_tif)
+                import tempfile
+
+                from workflow.scan_device_values import \
+                    measure_scan_device_values
+                with tempfile.TemporaryDirectory(
+                        prefix="chromiq-falloff-") as td:
+                    vals = measure_scan_device_values(
+                        self._runner.resolve_tool("scanin"), sheet, p.cht,
+                        Path(td), corners=p.corners,
+                        perspective=p.perspective)
+                if vals is None:
+                    raise fall_off.FallOffError("sheet-unreadable")
+                corr = fall_off.from_sheet(dict(zip(vals.ids, vals.scan_rgb)),
+                                           positions, sheet_curve)
+                # the chart's own white frame and centre cross must agree
+                # (4.3.105 walkthrough: a sheet with a shadow made the
+                # colours worse, one taken under other light left 11 %)
+                try:
+                    fall_off.check_sheet_evens_whites(
+                        corr, self._fall_off_white_ids(page) or [], positions,
+                        device, linear)
+                except fall_off.FallOffError:
+                    raise
+                except Exception:  # noqa: BLE001 - a failed check is no refusal
+                    log.debug("white-sheet check could not run", exc_info=True)
+                line = self._fall_off_message(
+                    "DONE_SHEET", page=page, file=sheet_name,
+                    pct=round(corr.corner_loss_pct),
+                    gain=round(corr.largest_gain_pct),
+                    **self._fall_off_stops(corr.corner_loss_pct,
+                                           corr.largest_gain_pct))
+        except fall_off.FallOffError as exc:
+            # from the frame, "too much" names the white-sheet way, which
+            # can correct more (4.3.105 review B3)
+            key = {"too-few-whites": "TOO_FEW",
+                   "too-much": ("TOO_MUCH_FRAME" if mode == fall_off.FRAME
+                                else "TOO_MUCH"),
+                   }.get(exc.code) or ("SHEET_" + exc.code[len("sheet-"):]
+                                       .replace("-", "_").upper())
+            msg = self._fall_off_message(key, page=page, file=sheet_name,
+                                         **exc.values)
+            self._log.appendPlainText(msg)
+            log.info("fall-off correction not made (%s, page %s)",
+                     exc.code, page)
+            self._light_verdict_add(page, msg)
+            return
+        except Exception:  # noqa: BLE001 - never stops a build
+            log.warning("fall-off correction failed", exc_info=True)
+            return
+        n = fall_off.write_corrected_ti3(p.out_ti3, corr.gains, linear)
+        log.info("fall-off correction (%s): page %s, %d patches, corner "
+                 "loss %.1f %%, largest gain %.1f %%, %d points%s", mode, page,
+                 n, corr.corner_loss_pct, corr.largest_gain_pct, corr.points,
+                 "" if corr.left_pct is None
+                 else ", held-out whites up to %.1f %%" % corr.left_pct)
+        self._fall_off_corrected_pages().add(page)
+        self._log.appendPlainText(line)
+        if not is_raw and not getattr(self, "_fall_off_said_gamma", False):
+            self._fall_off_said_gamma = True
+            curve = (tr("the sRGB curve (the photo names no colour profile)")
+                     if not linear.named else
+                     tr("the curve of its colour profile “{name}”").format(
+                         name=linear.name))
+            self._log.appendPlainText(self._fall_off_message(
+                "NOT_LINEAR", curve=curve))
+        self._light_verdict_add(page, line)
+
+    def _straight_sheet(self, sheet: Path, model) -> Path:
+        """The white sheet's photo straightened with the chart photo's lens
+        (in the window's cache, gone with the window)."""
+        from workflow import lens_distortion, lens_window
+        dest = lens_window.straight_path(self._raw_tiff_dir(), sheet)
+        import hashlib
+        key = hashlib.sha1(repr((tuple(model.coeffs), tuple(model.centre),
+                                 float(model.unit))).encode()).hexdigest()[:8]
+        dest = dest.with_name(dest.stem + f"-{key}" + dest.suffix)
+        if not dest.is_file():
+            lens_distortion.undistort_file(sheet, dest, model)
+            if not hasattr(self, "_raw_tiffs"):
+                self._raw_tiffs = []
+            self._raw_tiffs.append(dest)
+            log.info("lens distortion: the white sheet photo straightened "
+                     "with the chart photo's lens: %s", dest)
+        return dest
+
+    def _correct_fall_off_lens(self, job: dict, mode: str) -> bool:
+        """The lens database's light fall-off for this read. True when it was
+        made or refused; False for "then frame and centre cross" on a photo
+        the database cannot be used for (the frame way alone then runs)."""
+        import numpy as np
+
+        from workflow import fall_off
+        from workflow import lens_vignetting as LV
+        from workflow import lens_window
+        from workflow.cht_parser import parse_cht
+        p = job["params"]
+        try:
+            page = int(job.get("page", 1) or 1)
+        except (AttributeError, TypeError, ValueError):
+            page = 1
+        shot = job.get("shot_ref") or {}
+        pl = shot.get("photo_lens")
+        lv = getattr(pl, "vignetting", None)
+        if lv is None or not self._job_is_linear(job):
+            why = lens_window.reason_text(
+                (getattr(pl, "vignetting_reason", "") or "not-raw")
+                if self._job_is_linear(job) else "not-raw")
+            if mode == LV.LENS:
+                msg = lens_window.message("FALL_OFF_NOT_OFFERED", why=why)
+                self._log.appendPlainText(msg)
+                self._light_verdict_add(page, msg)
+                log.info("lens fall-off not made (page %s): %s", page,
+                         getattr(pl, "vignetting_reason", "no photo lens"))
+                return True
+            self._log.appendPlainText(lens_window.message(
+                "FALL_OFF_NOT_OFFERED_FRAME", why=why))
+            return False
+        try:
+            positions = fall_off.cht_positions(p.cht)
+            device = fall_off.read_ti3_rgb(p.out_ti3)
+            geom = parse_cht(read_text(p.cht, lenient=True))
+            fid = list(getattr(geom, "fiducials", []) or [])
+            if len(fid) != 4:
+                bx0 = min(b.x1 for b in geom.patches)
+                by0 = min(b.y1 for b in geom.patches)
+                bx1 = max(b.x2 for b in geom.patches)
+                by1 = max(b.y2 for b in geom.patches)
+                fid = [(bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1)]
+            if not p.corners or len(p.corners) != 4:
+                raise LV.LensFallOffError("positions-missing")
+            photo = LV.photo_positions_from_corners(positions, fid, p.corners)
+            model = shot.get("lens_model")
+            if model is not None:
+                # read from the straightened picture: the lens's light is a
+                # matter of the PHOTO's pixels, so carry each patch back
+                ids = list(photo)
+                xy = np.array([photo[k] for k in ids], float)
+                fx, fy = model.forward(xy[:, 0], xy[:, 1])
+                photo = {k: (float(a), float(b))
+                         for k, a, b in zip(ids, fx, fy)}
+            linear = self._job_curve(job)
+            f_args = {"page": page, "lens": lv.lens_name,
+                      "focal": f"{lv.focal:g}", "f": f"{lv.aperture:g}"}
+            log.info("%s", lv.log_line())
+            if mode == LV.LENS:
+                gains, loss = LV.lens_only(lv, photo)
+                line = lens_window.message(
+                    "FALL_OFF_DONE_LENS", pct=round(loss),
+                    **self._lens_gain_args(gains, loss), **f_args)
+            else:
+                whites = [fall_off.plain_id(w)
+                          for w in (self._fall_off_white_ids(page) or [])]
+                cb = LV.combined(lv, whites, positions, photo, device, True)
+                log.info("%s", cb.log_line())
+                if cb.disagree:
+                    gains = cb.frame_gains
+                    line = lens_window.message(
+                        "FALL_OFF_DISAGREE", pct=round(max(
+                            abs(cb.ring_left_pct), cb.light_left_pct)))
+                else:
+                    gains = cb.gains
+                    line = lens_window.message(
+                        "FALL_OFF_DONE_LENS_FRAME", n=cb.whites,
+                        pct=round(cb.lens_loss_pct),
+                        left=round(cb.light_left_pct),
+                        **self._lens_gain_args(gains, cb.lens_loss_pct),
+                        **f_args)
+        except LV.LensFallOffError as exc:
+            key = {"too-few-whites": "TOO_FEW", "too-much": "TOO_MUCH",
+                   }.get(exc.code)
+            log.info("lens fall-off not made (%s, page %s)", exc.code, page)
+            if key is not None:
+                msg = self._fall_off_message(key, page=page, **exc.values)
+                self._log.appendPlainText(msg)
+                self._light_verdict_add(page, msg)
+            return True
+        except Exception:  # noqa: BLE001 - never stops a build
+            log.warning("lens fall-off correction failed", exc_info=True)
+            return True
+        n = fall_off.write_corrected_ti3(p.out_ti3, gains, linear)
+        log.info("fall-off correction (%s): page %s, %d patches", mode, page, n)
+        if mode != LV.LENS:
+            # the lens database alone corrects only the lens's own
+            # vignetting: a lamp off to one side is still there, so the
+            # light check's advice about it stays in the repeat (review)
+            self._fall_off_corrected_pages().add(page)
+        self._log.appendPlainText(line)
+        self._light_verdict_add(page, line)
+        return True
+
+    def _lens_gain_args(self, gains, loss_pct: float) -> dict:
+        """{gain}, {stops} and {gain_stops} of a lens database line: the
+        largest brightening of any patch, as the other two ways say it
+        (4.3.105 review C4)."""
+        largest = max((max(g) for g in (gains or {}).values()), default=1.0)
+        gain = 100.0 * (largest - 1.0)
+        return {"gain": round(gain), **self._fall_off_stops(loss_pct, gain)}
+
+    def _light_verdict_add(self, page: int, line: str) -> None:
+        """Say *line* again after [DONE] with the page's light check."""
+        verdicts = getattr(self, "_light_verdicts", None)
+        if verdicts is None:
+            return
+        for pg, lines in verdicts:
+            if pg == page:
+                if line not in lines:
+                    lines.append(line)
+                return
+        verdicts.append((page, [line]))
+
+    # ------------------------------------------------------------------
+    # Lens distortion (4.3.105), inside the frame for camera photos Beta
+    # (#223): workflow/lens_window.py. Off: nothing below runs.
+    # ------------------------------------------------------------------
+    def _build_lens_rows(self) -> QWidget:
+        """One combobox row (label, control, ⓘ) and, under it, a read-only
+        line naming the lens the database matched. Built only with the Beta
+        on."""
+        from workflow import lens_window
+        box = QWidget(self)
+        v = QVBoxLayout(box)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(10)
+        w = QWidget(box)
+        h = QHBoxLayout(w)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.setSpacing(v.spacing())          # as the fall-off row (its test)
+        lab = QLabel(lens_window.label(), w)
+        h.addWidget(lab)
+        self._lens = ElidingComboBox(w)
+        for data, text in lens_window.choices():
+            self._lens.addItem(text, data)
+        h.addWidget(self._lens, 1)
+        h.addWidget(self._tip(*lens_window.help_text()), 0,
+                    Qt.AlignmentFlag.AlignVCenter)
+        v.addWidget(w)
+        info = QWidget(box)
+        ih = QHBoxLayout(info)
+        ih.setContentsMargins(0, 0, 0, 0)
+        ih.setSpacing(v.spacing())
+        # an empty label in the label column, so the line starts under the
+        # combobox; its width is set with the column's (`_lens_labels`)
+        spacer = QLabel("", info)
+        ih.addWidget(spacer)
+        self._lens_info = QLabel("", info)
+        self._lens_info.setWordWrap(True)
+        self._lens_info.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse)
+        ih.addWidget(self._lens_info, 1)
+        ih.addSpacing(32)                  # the ⓘ column
+        v.addWidget(info)
+        self._lens_info_row = info
+        self._lens_labels = (lab, spacer)
+        self._lens_box = box
+        #: the lens database, read once per window (in the worker)
+        self._lens_db = None
+        #: shots waiting to be straightened, and the one being done
+        self._lens_jobs: list = []
+        self._lens_thread = None
+        self._apply_lens_val(self._settings.get(lens_window.SETTING,
+                                                lens_window.DEFAULT))
+        # `activated`, not `currentIndexChanged`: it also fires when the same
+        # entry is chosen again ("choose this again" after placing the grid);
+        # a change made by the window itself calls the slot directly
+        self._lens.activated.connect(self._on_lens_mode_changed)
+        self._lens.currentIndexChanged.connect(self._sync_lens_rows)
+        return box
+
+    def _apply_lens_val(self, val) -> None:
+        from workflow import lens_window
+        i = self._lens.findData(val if val in lens_window.MODES
+                                else lens_window.DEFAULT)
+        self._lens.blockSignals(True)
+        self._lens.setCurrentIndex(max(i, 0))
+        self._lens.blockSignals(False)
+        self._sync_lens_rows()
+
+    def _lens_mode(self) -> str:
+        """The distortion correction this window makes: "off" while the Beta
+        is off and in printer mode."""
+        from workflow import lens_window
+        if getattr(self, "_lens_box", None) is None or self._printer_mode():
+            return lens_window.OFF
+        return self._lens.currentData() or lens_window.OFF
+
+    def _all_shots(self) -> list:
+        return [sh for shots in self._shots.values() for sh in shots]
+
+    def _sync_lens_rows(self, *_args) -> None:
+        if getattr(self, "_lens_box", None) is None:
+            return
+        from workflow import lens_window
+        printer = self._printer_mode()
+        self._lens_box.setVisible(not printer)
+        was = getattr(self, "_lens_was_printer", False)
+        self._lens_was_printer = printer
+        if printer and any(sh.get("unstraight") for sh in self._all_shots()):
+            # printer mode reads the photo as it is
+            self._unstraighten_all()
+        elif was and not printer and self._lens_mode() != lens_window.OFF \
+                and any(sh.get("path") for sh in self._all_shots()):
+            # back from printer mode: straightened again, as chosen
+            self._on_lens_mode_changed()
+            return
+        # "From the lens database": greyed for a photo it cannot be used for,
+        # with the reason as the entry's tooltip. Until a photo is loaded (or
+        # while its lens is being looked up) nothing is known, so it is left
+        # as it is.
+        item = self._lens.model().item(self._lens.findData(lens_window.LENS))
+        shot = self._cur_shot()
+        pl = shot.get("photo_lens")
+        if item is not None:
+            usable = pl is None or pl.reason == ""
+            item.setEnabled(usable)
+            item.setToolTip("" if usable else lens_window.reason_text(
+                pl.reason, lenses=", ".join(pl.others)))
+        self._sync_lens_info()
+
+    def _sync_lens_info(self) -> None:
+        """The line under the row: the lens the database matched, shown while
+        a database way is chosen (distortion or light fall-off)."""
+        if getattr(self, "_lens_box", None) is None:
+            return
+        from workflow import lens_vignetting, lens_window
+        fo = (self._fall_off.currentData()
+              if getattr(self, "_fall_off_box", None) is not None else None)
+        wanted = (self._lens.currentData() == lens_window.LENS
+                  or fo in (lens_vignetting.LENS, lens_vignetting.LENS_FRAME))
+        pl = self._cur_shot().get("photo_lens")
+        text = ""
+        if wanted and pl is not None and pl.describe:
+            text = (lens_window.lens_line(pl.lens_name, pl.focal)
+                    if pl.lens_name and pl.focal else
+                    lens_window.no_lens_line())
+        self._lens_info.setText(text)
+        self._lens_info_row.setVisible(bool(text) and not self._printer_mode())
+
+    def _lens_say(self, text: str) -> None:
+        if text:
+            self._log.appendPlainText(text)
+            self._log.ensureCursorVisible()
+
+    # ---- straightening and back ------------------------------------
+    def _unstraighten(self, shot: dict) -> bool:
+        """Put the shot back on its own (uncorrected) picture, the grid
+        carried back onto it. True when something changed."""
+        tif = shot.pop("unstraight", None)
+        model = shot.pop("lens_model", None)
+        shot.pop("lens_mode", None)
+        if tif is None:
+            return False
+        from workflow import lens_window
+        if shot is self._cur_shot():
+            self._capture_current_corners()
+        back = lens_window.corners_back(model, shot.get("corners"))
+        shot["path"] = Path(tif)
+        if back is not None:
+            shot["corners"] = back
+        return True
+
+    def _unstraighten_all(self) -> None:
+        changed = False
+        for sh in self._all_shots():
+            changed |= self._unstraighten(sh)
+        if changed:
+            self._forget_align_undo()
+            self._show_current_shot()
+
+    def _show_current_shot(self) -> None:
+        shot = self._cur_shot()
+        if shot.get("path") and Path(shot["path"]).is_file():
+            self._marquee.set_image(_shot_qimage(shot))
+            self._apply_shot_corners(shot)
+
+    def _on_lens_mode_changed(self, *_args) -> None:
+        """The user chose a way (or chose the same one again): every photo is
+        put back on its own picture, then straightened the chosen way."""
+        if getattr(self, "_lens_box", None) is None:
+            return
+        from workflow import lens_window
+        self._capture_current_corners()
+        self._lens_jobs = []
+        self._unstraighten_all()
+        for sh in self._all_shots():
+            if sh.get("path"):
+                self._queue_lens_job(sh)
+        self._sync_lens_rows()
+        self._start_next_lens_job()
+
+    def _lens_photo_loaded(self, shot: dict) -> None:
+        """A new picture in *shot*: forget the old one's lens, then look its
+        lens up (raw photos) and straighten it, as chosen."""
+        for k in ("unstraight", "lens_model", "lens_mode", "photo_lens"):
+            shot.pop(k, None)
+        if getattr(self, "_lens_box", None) is None:
+            return
+        from workflow import raw_photo
+        src = shot.get("source")
+        if src is None or not raw_photo.is_raw(Path(src)) \
+                or not shot.get("linear"):
+            from workflow.lens_window import PhotoLens
+            shot["photo_lens"] = PhotoLens()           # not a raw read
+        self._lens_jobs = [j for j in self._lens_jobs if j["shot"] is not shot]
+        self._queue_lens_job(shot)
+        self._sync_lens_rows()
+        self._start_next_lens_job()
+
+    def _lens_boxes(self, shot: dict) -> list:
+        """The patch boxes of the chart page *shot* belongs to."""
+        from workflow.cht_parser import parse_cht
+        pg = next((p for p, shots in self._shots.items()
+                   if any(s is shot for s in shots)), self._page)
+        try:
+            if self._standard_mode():
+                cht = self._std_cht
+            else:
+                if self._ti3 is None:
+                    return []
+                cht, _cie = self._files_for_page(pg, _chart_base(self._ti3))
+            if cht is None:
+                return []
+            return list(parse_cht(read_text(cht, lenient=True)).patches)
+        except Exception:  # noqa: BLE001 - no boxes: the chart way refuses
+            log.debug("no chart boxes for the lens", exc_info=True)
+            return []
+
+    def _queue_lens_job(self, shot: dict) -> None:
+        from workflow import lens_window
+        mode = self._lens_mode()
+        if not shot.get("path"):
+            return
+        if mode == lens_window.OFF and shot.get("photo_lens") is not None:
+            return                                      # nothing to find out
+        if shot is self._cur_shot():
+            self._capture_current_corners()
+        elif mode == lens_window.CHART and not shot.get("corners") \
+                and shot.get("photo_lens") is not None:
+            return          # another scan whose grid was never placed
+        tif = Path(shot.get("unstraight") or shot["path"])
+        self._lens_jobs.append({
+            "shot": shot, "mode": mode, "tif": tif,
+            "source": shot.get("source"),
+            # the chart way fits to them; the database way checks with them
+            "boxes": ([] if mode == lens_window.OFF
+                      else self._lens_boxes(shot)),
+            "corners": list(shot.get("corners") or []) or None,
+            "dest": lens_window.straight_path(self._raw_tiff_dir(), tif),
+            "photo_lens": shot.get("photo_lens"),
+            # the patch fit after the straightening polishes as Auto align
+            # does: not on a honeycomb
+            "hexagonal": (not self._standard_mode()
+                          and self._chart_is_hexagonal())})
+
+    def _drop_straight(self, path) -> None:
+        """Remove a straightened file nobody uses: never the one a shot is
+        showing and reading (two jobs for one photo share its name)."""
+        if path is None:
+            return
+        path = Path(path)
+        if any(Path(sh.get("path") or "") == path
+               for sh in self._all_shots()):
+            return
+        path.unlink(missing_ok=True)
+
+    def _lens_busy(self) -> bool:
+        """True while a photo is being straightened (tests wait on this)."""
+        return getattr(self, "_lens_thread", None) is not None or bool(
+            getattr(self, "_lens_jobs", None))
+
+    def _start_next_lens_job(self) -> None:
+        if getattr(self, "_lens_box", None) is None \
+                or self._lens_thread is not None or not self._lens_jobs:
+            return
+        from workflow import lens_window
+        job = self._lens_jobs.pop(0)
+        db = self._lens_db
+        if not hasattr(self, "_lens_dests"):
+            self._lens_dests = []
+        self._lens_dests.append(job["dest"])     # removed on close if unused
+
+        def work():
+            nonlocal db
+            pl = job["photo_lens"]
+            if pl is None:
+                from workflow.lensfun_db import LensDatabase
+                if db is None:
+                    db = LensDatabase.load()
+                w, h = lens_window._image_size(job["tif"])
+                pl = lens_window.photo_lens(job["source"], db, w, h)
+            res = None
+            if job["mode"] != lens_window.OFF:
+                res = lens_window.straighten(
+                    job["mode"], job["tif"], job["dest"], job["boxes"],
+                    job["corners"], pl, hexagonal=job.get("hexagonal", False))
+            return job, db, pl, res
+
+        # busy for a look-up too: a build must not start before the photo's
+        # lens is known (the light fall-off ways from the database need it)
+        # ... but never take over a build's or a check's busy state: the job
+        # then leaves it as it found it
+        owns = not getattr(self, "_busy", False)
+        if owns:
+            self._set_busy(True)
+            if job["mode"] != lens_window.OFF:
+                self._set_busy_note(tr("Straightening the photo…"))
+        thread, worker = self._worker_thread(work, self._lens_job_done)
+        self._lens_thread = (thread, worker, owns)
+        thread.finished.connect(self._release_lens_thread)
+        thread.start()
+
+    def _worker_thread(self, work, on_done):
+        """A QThread and a `_LensWorker` running *work* on it, its answer
+        to the bound method *on_done* on the GUI thread; not started."""
+        from PyQt6.QtCore import QThread
+        thread, worker = QThread(self), _LensWorker(work)
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.done.connect(on_done)
+        worker.done.connect(thread.quit)
+        return thread, worker
+
+    def _release_lens_thread(self) -> None:
+        """As `_release_align_thread`: wait for the thread, drop the worker
+        on the GUI thread (it moved itself home at the end of its run)."""
+        pair = self._lens_thread
+        self._lens_thread = None
+        if pair is not None:
+            thread, _worker, busy = pair
+            thread.wait()
+            del _worker
+            if busy:
+                self._set_busy(False)
+        self._start_next_lens_job()
+
+    def _lens_job_done(self, payload) -> None:
+        from workflow import lens_window
+        if payload is None:                     # the worker raised
+            self._lens_say("⚠ " + lens_window.reason_text("failed"))
+            return
+        job, db, pl, res = payload
+        if db is not None:
+            self._lens_db = db
+        if getattr(self, "_lens_closing", False):
+            # the window has closed: nothing is applied, nothing is left
+            if res is not None and res.straight is not None:
+                self._drop_straight(res.straight)
+            return
+        shot = job["shot"]
+        alive = any(s is shot for s in self._all_shots())
+        same = alive and Path(shot.get("unstraight") or shot.get("path")
+                              or "") == Path(job["tif"])
+        if not same:                            # the photo changed meanwhile
+            if res is not None:
+                self._drop_straight(res.straight)
+            return
+        shot["photo_lens"] = pl
+        if pl is not None and pl.describe:
+            log.info("lens database: %s -> %s%s", pl.describe,
+                     pl.lens_name or "no lens", f" ({pl.reason})"
+                     if pl.reason else "")
+        if res is None:
+            self._sync_lens_rows()
+            self._sync_fall_off_rows()
+            return
+        for line in res.log_lines:
+            log.info("%s", line)
+        if job["mode"] != self._lens_mode() or shot.get("unstraight"):
+            # chosen otherwise meanwhile, or already done: the file goes
+            self._drop_straight(res.straight)
+            return
+        if not res.ok:
+            by_db = job["mode"] == lens_window.LENS and res.reason not in (
+                "failed", "no-grid")
+            # "From the chart" that could not measure the lens: nothing was
+            # straightened, so the row must not go on saying "From the
+            # chart" (the 4.3.105 walkthrough saw it stay chosen after a
+            # refusal). "Not needed" is no refusal: the choice stays; nor
+            # are "no grid yet" and "failed": the choice stays so that Auto
+            # align measures the lens once it has placed the grid
+            # (`_lens_after_auto_align`, review).
+            by_chart = (job["mode"] == lens_window.CHART
+                        and res.reason not in ("not-needed", "no-grid",
+                                               "failed"))
+            if by_db or by_chart:
+                # this photo stays as it is. The choice itself goes Off only
+                # when no other photo is (or is about to be) straightened
+                # with it.
+                others = any(sh is not shot and sh.get("lens_mode")
+                             == job["mode"] for sh in self._all_shots())
+                if not others and not self._lens_jobs:
+                    self._apply_lens_val(lens_window.OFF)
+                self._lens_say(lens_window.message(
+                    "SET_OFF" if by_db else "SET_OFF_CHART", why=res.say))
+            else:
+                self._lens_say("⚠ " + res.say if res.reason
+                               != "not-needed" else res.say)
+            self._sync_lens_rows()
+            self._sync_fall_off_rows()
+            return
+        if not hasattr(self, "_raw_tiffs"):
+            self._raw_tiffs = []
+        self._raw_tiffs.append(Path(res.straight))   # gone with the window
+        shot["unstraight"] = Path(job["tif"])
+        shot["path"] = Path(res.straight)
+        shot["lens_model"] = res.model
+        shot["lens_mode"] = job["mode"]
+        if shot is self._cur_shot():
+            self._capture_current_corners()
+        now = [tuple(map(float, c)) for c in (shot.get("corners") or [])]
+        then = [tuple(map(float, c)) for c in (job["corners"] or [])]
+        moved = len(now) == 4 and len(then) == 4 and max(
+            abs(a - b) for c, d in zip(now, then) for a, b in zip(c, d)) > 0.5
+        if moved and res.model is not None:
+            # the grid was moved while the photo was straightened: the
+            # user's grid wins, carried onto the straightened picture (not
+            # fitted to its patches: Auto align or Check alignment can)
+            xs, ys = res.model.inverse([c[0] for c in now],
+                                       [c[1] for c in now])
+            shot["corners"] = [(float(x), float(y)) for x, y in zip(xs, ys)]
+        elif res.corners:
+            shot["corners"] = list(res.corners)
+        self._forget_align_undo()
+        if shot is self._cur_shot():
+            self._show_current_shot()
+        self._lens_say(res.say)
+        self._sync_lens_rows()
+        self._sync_fall_off_rows()
+
+    def _lens_after_auto_align(self) -> None:
+        """"From the chart" chosen and the photo not straightened yet (the
+        grid was not placed when it was chosen): Auto align has just placed
+        it, so measure the lens now."""
+        from workflow import lens_window
+        shot = self._cur_shot()
+        if self._lens_mode() != lens_window.CHART or shot.get("unstraight") \
+                or not shot.get("path"):
+            return
+        self._queue_lens_job(shot)
+        self._start_next_lens_job()
+
+    def _wait_for_lens_job(self) -> None:
+        """The window closes: let a running straightening end (it cannot be
+        interrupted inside numpy), drop the rest."""
+        self._lens_jobs = []
+        self._lens_closing = True
+        pair = getattr(self, "_lens_thread", None)
+        if pair is not None:
+            thread = pair[0]
+            thread.quit()
+            thread.wait()
+        for job in getattr(self, "_lens_dests", ()):
+            self._drop_straight(job)
+
     def _snapshot_dcp_second(self) -> "Path | None":
         """A copy of the "Second light from" DCP and its reading, taken when the
         build starts: the build may archive exactly that DCP (same name, same
@@ -4185,6 +5370,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             log.exception("DCP not written for %s: %s", icc, exc)
         else:
             ok = True
+            self._dcp_written = dcp
             close = dcp_profile.close_lights(f.light for f in fits)
             if len(fits) == 3:
                 light = dcp_texts.light_three(*(f.light for f in fits))
@@ -4192,7 +5378,12 @@ class ScannerProfileDialog(_ToolDialogBase):
                 light = dcp_texts.light_pair(fits[0].light, fits[1].light)
             else:
                 light = dcp_texts.light_name(vals["light"])
-            title, body = M.M_SCAN_DCP_SAVED.render(
+            # where the window has the Install DCP button, the line points
+            # to it (4.3.105 review B8); on Linux, to the ⓘ as before
+            saved = (M.M_SCAN_DCP_SAVED_INSTALL
+                     if getattr(self, "_install_dcp_btn", None) is not None
+                     else M.M_SCAN_DCP_SAVED)
+            title, body = saved.render(
                 path=str(dcp), camera=vals["camera"], light=light,
                 mean=M.locale_decimal(f"{fit.mean_de:.2f}"),
                 max=M.locale_decimal(f"{fit.max_de:.2f}"))
@@ -4269,6 +5460,14 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._apply_read_vals({})
         if getattr(self, "_dcp_box", None) is not None:
             self._apply_dcp_vals({})
+        if getattr(self, "_fall_off_box", None) is not None:
+            from workflow import fall_off
+            self._apply_fall_off_val(fall_off.DEFAULT)
+        if getattr(self, "_lens_box", None) is not None:
+            from workflow import lens_window
+            if self._lens.currentData() != lens_window.DEFAULT:
+                self._apply_lens_val(lens_window.DEFAULT)
+                self._on_lens_mode_changed()
         self._update_command_preview()
         # "Restore defaults" is the user setting the settings themselves, so
         # the window stops choosing for this bucket and says which scenario,
@@ -4502,6 +5701,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._sync_scenario_ui()
         self._maybe_auto_setup()
         self._sync_dcp_rows()
+        self._sync_fall_off_rows()
 
     # ------------------------------------------------------------------
     # The READ options (beta 8, B8-31)
@@ -4579,6 +5779,14 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._settings.set(self._READ_KEY, self._current_read_vals())
         if getattr(self, "_dcp_box", None) is not None:
             self._settings.set(self._DCP_KEY, self._dcp_vals())
+        if getattr(self, "_fall_off_box", None) is not None:
+            from workflow import fall_off
+            self._settings.set(fall_off.SETTING,
+                               self._fall_off.currentData() or fall_off.OFF)
+        if getattr(self, "_lens_box", None) is not None:
+            from workflow import lens_window
+            self._settings.set(lens_window.SETTING,
+                               self._lens.currentData() or lens_window.OFF)
         if getattr(self, "_log", None) is not None:
             self._log.appendPlainText(tr("Profile settings saved as defaults."))
         # Brief in-place confirmation on the button itself.
@@ -4690,6 +5898,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         # only moment it ever does: it is keyed on the count CHANGING.
         self._maybe_auto_setup()
         self._sync_scenario_ui()
+        self._sync_fall_off_rows()
+        self._sync_lens_rows()
 
     def _mark_default_combos(self) -> None:
         """Label the factory-default option in each dropdown "(default)" so the
@@ -4966,6 +6176,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         else:
             self._archived_note = None
         self._light_verdicts = []
+        self._fall_off_done_pages = set()
+        self._light_uneven = {}
 
     def _say_light_again(self) -> None:
         """The light check's verdicts again, after "[DONE]": they were
@@ -4973,13 +6185,28 @@ class ScannerProfileDialog(_ToolDialogBase):
         user who looks at the end of the log never saw them (4.4.04 picture
         review B3). Only from a build that made the check."""
         seen = set()
+        corrected = getattr(self, "_fall_off_done_pages", None) or set()
+        uneven = getattr(self, "_light_uneven", None) or {}
         for page, lines in getattr(self, "_light_verdicts", []) or []:
             if not lines or page in seen:
                 continue
             seen.add(page)
-            self._log.appendPlainText(tr(
-                "Light check, page {page} (said again from further up):")
-                .format(page=page))
+            if page in corrected:
+                # measured BEFORE the light fall-off correction: its "uneven
+                # light, photograph the chart again" no longer stands, the
+                # correction's own line says what was evened out and what is
+                # left (4.3.105 review B1)
+                self._log.appendPlainText(tr(
+                    "Light check, page {page} (said again from further up). "
+                    "It was measured before the light fall-off correction "
+                    "below, so what it said about uneven light is left out "
+                    "here:").format(page=page))
+                lines = [ln for ln in lines
+                         if ln not in uneven.get(page, set())]
+            else:
+                self._log.appendPlainText(tr(
+                    "Light check, page {page} (said again from further up):")
+                    .format(page=page))
             for line in lines:
                 self._log.appendPlainText(line)
         self._log.ensureCursorVisible()
@@ -6555,6 +7782,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         """Put the scan (or the raw photo's linear TIFF) into the current shot
         and the preview."""
         path = picked
+        # a straightened shot: its grid goes back onto its own photo before
+        # the new photo takes the place (the grid is carried over below)
+        self._unstraighten(self._cur_shot())
         self._cur_shot()["path"] = use
         self._cur_shot()["source"] = picked
         # a raw photo ChromIQ read itself is LINEAR and not white balanced:
@@ -6576,6 +7806,8 @@ class ScannerProfileDialog(_ToolDialogBase):
                 camera=dcp_texts.camera_found(raw_read.camera))
             self._log.appendPlainText(title)
             self._log.appendPlainText(strip_markup(body))
+            # which program the ICC from a raw photo fits (4.3.105 review A2)
+            self._log.appendPlainText(M.M_SCAN_RAW_ICC_NOTE.render()[1])
             if raw_read.camera and getattr(self, "_dcp_box", None) is not None:
                 self._dcp_camera.setText(raw_read.camera)
         elif converted:
@@ -6604,6 +7836,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         elif self._restore_placement():          # reuse last session's placement
             self._cur_shot()["corners"] = self._marquee.corners_image_px()
             self._cur_shot()["corners_size"] = self._marquee.image_size()
+        # lens distortion (4.3.105): look the lens up, straighten as chosen;
+        # nothing at all without the frame Beta
+        self._lens_photo_loaded(self._cur_shot())
         self._refresh_shot_bar()
         self._refresh()
 
@@ -6726,6 +7961,18 @@ class ScannerProfileDialog(_ToolDialogBase):
             r.done.disconnect(self._raw_read_done)
             r.abandon()
         self._close_raw_box()
+        sr = getattr(self, "_sheet_reader", None)
+        if sr is not None and sr.is_running():
+            sr.done.disconnect(self._sheet_raw_read_done)
+            sr.abandon()
+        sbox = getattr(self, "_sheet_box", None)
+        if sbox is not None:
+            self._sheet_box = None
+            sbox.close()
+            sbox.deleteLater()
+        if getattr(self, "_lens_box", None) is not None:
+            self._wait_for_lens_job()
+        self._wait_for_hint_job()
         self._drop_raw_tiffs()
         self._close_alignment_result()
         super().done(result)
@@ -7056,6 +8303,20 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._log.clear()
         self._archived_note = None
         self._light_verdicts = []
+        self._fall_off_done_pages = set()
+        self._light_uneven = {}
+        # `_dcp_written` stays, like the profile Install offers: a later
+        # build that fails restores the earlier profiles, and one that
+        # writes no DCP hides the button in `_offer_install`.
+        self._fall_off_said_no_frame = self._fall_off_said_gamma = False
+        from workflow import fall_off as _fo
+        if self._fall_off_mode() == _fo.SHEET \
+                and getattr(self, "_fall_off_sheet_tif", None) is None:
+            # the white sheet's photo is not chosen (or not read): said, and
+            # nothing is built until it is, or the correction is Off
+            self._log.appendPlainText(self._fall_off_message("SHEET_MISSING"))
+            self._finish(False)
+            return
         self._align_warnings = []                # per-page misalignment findings
         self._read_findings = []                 # per-page data findings (review 5)
         self._run_diags: list[Path] = []         # diagnostic images this run writes
@@ -7161,7 +8422,10 @@ class ScannerProfileDialog(_ToolDialogBase):
                 # the .ti3, the .icc and the .dcp ended up only there. A scan
                 # or a TIFF photo already gets its results beside itself; a
                 # raw now does the same, and only the big TIFF stays in cache.
-                out_name = str(self._result_dir(s, scan) / out_name)
+                # (a straightened photo lives in the cache: its results go
+                # where the photo's own would, 4.3.105)
+                out_name = str(self._result_dir(
+                    s, s.get("unstraight") or scan) / out_name)
                 params = ScaninParams(
                     scan, cht, cie,
                     corners=self._scanin_corners(s["corners"], orig_cht),
@@ -7169,6 +8433,11 @@ class ScannerProfileDialog(_ToolDialogBase):
                 shot_ti3s.append(params.out_ti3)
                 self._jobs.append({"kind": "scanin", "params": params,
                                    "page": pg + 1, "shot": k + 1,
+                                   # the lens state this read is made
+                                   # with, not the shot's later one
+                                   "shot_ref": {
+                                       "lens_model": s.get("lens_model"),
+                                       "photo_lens": s.get("photo_lens")},
                                    "nshots": len(shots),
                                    "label": (tr("Reading scan {k} of page {n}…")
                                              if len(shots) > 1 else
@@ -7289,6 +8558,8 @@ class ScannerProfileDialog(_ToolDialogBase):
                 if not job["params"].is_printer:     # printer .ti3 is accumulated;
                     self._sanitize_scanner_ti3(job["params"].out_ti3)  # sanitize at end
                 self._check_page_alignment(job)
+                if not job["params"].is_printer:
+                    self._correct_fall_off(job)
                 self._run_job(i + 1)
 
             self._scanin.run(job["params"], on_line=_watch, on_finish=_done)
@@ -7416,7 +8687,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             job["grid_off"] = bool(on_edge) or (
                 report is not None and report.agreement_pct < floor)
             if on_edge:
-                msg = self._flank_text(where, report, on_edge, p.corners)
+                msg = self._flank_text(where, report, on_edge, p.corners,
+                                       self._corner_hint(p, report, on_edge,
+                                                         exp))
                 self._log.appendPlainText("⚠ " + msg)
                 self._align_warnings.append(msg)
             elif report is not None and report.agreement_pct < floor:
@@ -7484,12 +8757,22 @@ class ScannerProfileDialog(_ToolDialogBase):
                 device = {str(n): tuple(float(v) for v in rgb)
                           for n, rgb in zip(names, data.rgb)}
             from workflow.scan_read_check import (frame_evenness,
-                                                  frame_evenness_lines)
+                                                  frame_evenness_lines,
+                                                  uneven_light_lines)
             got = frame_evenness(on_page, positions, device, cross_on_page,
                                  linear=self._job_is_linear(job))
             if got is None:
                 return
             lines = frame_evenness_lines(got, page)
+            # what it says about uneven light, left out of the repeat after
+            # [DONE] once a fall-off correction evened the page out
+            # (every shot of an averaged page adds its own sentences)
+            self.__dict__.setdefault("_light_uneven", {}).setdefault(
+                page, set()).update(uneven_light_lines(got))
+            hint = self._fall_off_hint(on_page + cross_on_page, positions,
+                                       device, self._job_curve(job))
+            if hint:
+                lines.append(hint)
             for line in lines:
                 self._log.appendPlainText(line)
                 log.info("light check: %s", line)
@@ -7502,6 +8785,52 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._log.ensureCursorVisible()
         except Exception:  # noqa: BLE001 - a light check never blocks a read
             log.debug("light check from the frame failed", exc_info=True)
+
+    def _fall_off_hint(self, records, positions, device, linear) -> str:
+        """The light check's pointer to the fall-off correction (4.3.105):
+        only while the correction is Off and the corners got at least
+        `fall_off.HINT_FROM_PCT` less light than the middle."""
+        from workflow import fall_off
+        if getattr(self, "_fall_off_box", None) is None \
+                or self._printer_mode() \
+                or self._fall_off.currentData() != fall_off.OFF:
+            return ""
+        whites = [str(r["loc"]) for r in records
+                  if r.get("colour") == "white" and r.get("loc") is not None]
+        pos = {fall_off.plain_id(k): v for k, v in positions.items()}
+        dev = {fall_off.plain_id(k): v for k, v in device.items()}
+        pct = fall_off.estimate_from_frame(whites, pos, dev, linear)
+        if pct is None or pct < fall_off.HINT_FROM_PCT:
+            return ""
+        return self._fall_off_message("HINT", pct=round(pct))
+
+    def _curve_of(self, photo) -> "object":
+        """The tone curve of a photo that is not a raw photo ChromIQ read:
+        its colour profile's, else sRGB (`workflow.fall_off.tone_curve_of`),
+        read once per file."""
+        from workflow import fall_off
+        cache = self.__dict__.setdefault("_tone_curves", {})
+        key = str(photo or "")
+        if key not in cache:
+            cache[key] = fall_off.tone_curve_of(photo) if key else \
+                fall_off.SRGB
+        return cache[key]
+
+    def _job_curve(self, job: dict):
+        """True for a raw photo ChromIQ read (linear), else the tone curve
+        of the photo the user picked for this read."""
+        if self._job_is_linear(job):
+            return True
+        try:
+            shots = [s for s in self._page_shots(int(job.get("page", 1)) - 1)
+                     if s.get("path")]
+            k = job.get("shot")
+            if k is not None and 0 < int(k) <= len(shots):
+                shots = [shots[int(k) - 1]]
+            src = shots[0].get("source") or shots[0].get("path")
+        except (AttributeError, TypeError, ValueError, IndexError):
+            src = None
+        return self._curve_of(src)
 
     def _job_is_linear(self, job: dict) -> bool:
         """Was this read's photo a raw photo ChromIQ read itself (linear,
@@ -8203,6 +9532,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         else:
             self._say_align(M.scan_align_unchecked(
                 getattr(result, "ending", "") or ""))
+        if getattr(self, "_lens_box", None) is not None:
+            self._lens_after_auto_align()
 
     def _on_check_alignment(self) -> None:
         """Knut's pre-build check: read ONLY the page on screen into a
@@ -8268,18 +9599,98 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._set_busy_note(note)
 
         def _done(code: int) -> None:
+            asked = []
+
+            def _later(_p, report, on_edge, exp):
+                asked.append((report, on_edge, exp))
+                return _HINT_PENDING
             try:
-                verdicts = self._alignment_verdicts(params, printer, pg, code)
+                verdicts = self._alignment_verdicts(params, printer, pg, code,
+                                                    hint_for=_later)
             except Exception:  # noqa: BLE001 — verdicts must never crash the UI
                 log.warning("alignment check failed", exc_info=True)
                 verdicts = [tr("The check couldn't judge this read — see the "
                                "status log.")]
-            self._finish(True)
-            for v in verdicts:
-                self._log.appendPlainText(v)
-            self._show_alignment_result(pg, verdicts, diag, tmp)
+                asked = []
+            if asked:
+                # the corner advice's patch fit, off the GUI thread; the
+                # window stays busy until it is done (4.3.105)
+                self._start_hint_job(params, asked[0], pg, verdicts, diag,
+                                     tmp)
+                return
+            self._end_alignment_check(pg, verdicts, diag, tmp)
 
         self._scanin.run(params, on_line=self._log_line, on_finish=_done)
+
+    def _end_alignment_check(self, pg, verdicts, diag, tmp) -> None:
+        self._finish(True)
+        for v in verdicts:
+            self._log.appendPlainText(v)
+        self._show_alignment_result(pg, verdicts, diag, tmp)
+
+    def _start_hint_job(self, params, asked, pg, verdicts, diag,
+                        tmp) -> None:
+        """Check alignment's corner advice (`_corner_hint_work`) on a worker
+        thread, as the lens jobs run: measured 0.7 to 1.0 s on the GUI
+        thread for a 45 MP photo (4.3.105), now none."""
+        report, on_edge, exp = asked
+        frac = self._sample_area.value() / 100.0
+        work_fn = ScannerProfileDialog._corner_hint_work
+
+        def work():
+            return (work_fn(params, report, on_edge, exp, frac),)
+
+        self._hint_closing = False
+        self._hint_ctx = (pg, verdicts, diag, tmp)
+        thread, worker = self._worker_thread(work, self._hint_job_done)
+        self._hint_thread = (thread, worker)
+        thread.finished.connect(self._release_hint_thread)
+        thread.start()
+
+    def _release_hint_thread(self) -> None:
+        """As `_release_lens_thread`: wait, drop the worker on the GUI
+        thread (it moved itself home at the end of its run)."""
+        pair, self._hint_thread = getattr(self, "_hint_thread", None), None
+        if pair is not None:
+            thread, _worker = pair
+            thread.wait()
+            del _worker
+
+    def _hint_job_done(self, payload) -> None:
+        ctx, self._hint_ctx = getattr(self, "_hint_ctx", None), None
+        if ctx is None:
+            return
+        pg, verdicts, diag, tmp = ctx
+        if getattr(self, "_hint_closing", False):
+            import shutil
+            shutil.rmtree(tmp, ignore_errors=True)
+            return
+        hint = payload[0] if payload else None      # None: no corner named
+        out = []
+        for v in verdicts:
+            if isinstance(v, _PendingFlank):
+                try:
+                    v = "⚠ " + self._flank_text(v.where, v.report, v.on_edge,
+                                                v.corners, hint)
+                except Exception:  # noqa: BLE001 - never crashes the UI
+                    log.warning("alignment check failed", exc_info=True)
+                    v = tr("The check couldn't judge this read — see the "
+                           "status log.")
+            out.append(str(v))
+        self._end_alignment_check(pg, out, diag, tmp)
+
+    def _wait_for_hint_job(self) -> None:
+        """The window closes: let a running corner advice end, apply
+        nothing (its temporary folder goes)."""
+        self._hint_closing = True
+        pair = getattr(self, "_hint_thread", None)
+        if pair is not None:
+            pair[0].quit()
+            pair[0].wait()
+        ctx, self._hint_ctx = getattr(self, "_hint_ctx", None), None
+        if ctx is not None:
+            import shutil
+            shutil.rmtree(ctx[3], ignore_errors=True)
 
     def _page_label(self, pg: int) -> str:
         """"Page {n}" only when there ARE multiple pages — a single-page
@@ -8294,7 +9705,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         pressed and ignored (4.4.04, the walkthrough's finding 10)."""
         super()._set_busy(busy)
         for b in (getattr(self, "_check_align_btn", None),
-                  getattr(self, "_auto_align_btn", None)):
+                  getattr(self, "_auto_align_btn", None),
+                  getattr(self, "_lens", None)):
             if b is not None:
                 b.setEnabled(not busy)
 
@@ -8309,9 +9721,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         return False
 
     def _alignment_verdicts(self, params, printer: bool, pg: int,
-                            code: int) -> list[str]:
+                            code: int, hint_for=None) -> list[str]:
         """The build's layered checks plus the probe comparison, phrased as
-        an honest verdict — praise only when the probes back it up (Knut)."""
+        an honest verdict — praise only when the probes back it up (Knut).
+
+        *hint_for* stands in for `_corner_hint`; when it answers
+        ``_HINT_PENDING`` the flagged-boxes line is a `_PendingFlank` that
+        the caller finishes with the advice."""
         out: list[str] = []
         where = self._page_label(pg)
         ti3 = params.out_ti3
@@ -8365,8 +9781,18 @@ class ScannerProfileDialog(_ToolDialogBase):
             agree = report.agreement_pct
             on_edge = self._flank_offenders(report)
             if on_edge:
-                out.append("⚠ " + self._flank_text(where, report, on_edge,
-                                                   params.corners))
+                # the advice from the patch fit, as the build's check gives
+                # it (4.3.105 walkthrough: Check alignment read the flagged
+                # boxes alone and named the OPPOSITE corner for a grid about
+                # a patch and a half off, 8 of 8)
+                hint = (hint_for or self._corner_hint)(
+                    params, report, on_edge, exp)
+                if hint is _HINT_PENDING:
+                    out.append(_PendingFlank(where, report, on_edge,
+                                             params.corners))
+                else:
+                    out.append("⚠ " + self._flank_text(
+                        where, report, on_edge, params.corners, hint))
             floor = 100.0 * float(self._settings.get(
                 "scanner_check_agreement", 0.85))
             if not on_edge and agree < floor:
@@ -8418,7 +9844,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             a=decimal_text(report.average_pct, 2))
 
     @staticmethod
-    def _flank_text(where: str, report, on_edge: list[str], corners) -> str:
+    def _flank_text(where: str, report, on_edge: list[str], corners,
+                    hint="lens") -> str:
         """The edge lens's finding, and what to do about it (4.4.04, the
         walkthrough's finding 1).
 
@@ -8433,12 +9860,20 @@ class ScannerProfileDialog(_ToolDialogBase):
             "{w}: some sample boxes reach over the edge of their patch, so "
             "they would read part of the neighbouring patch. Boxes on an "
             "edge: {worst}.").format(w=where, worst=", ".join(on_edge[:6]))
-        try:
-            from workflow.placement_probe import flank_hint
-            hint = flank_hint(report, on_edge, list(corners or []))
-        except Exception:  # noqa: BLE001 - advice never breaks the check
-            log.debug("no corner advice", exc_info=True)
-            hint = None
+        if hint == "lens":
+            # (the caller may hand in the advice from the patch fit,
+            # `_corner_hint`, or None for "no advice")
+            try:
+                from workflow.placement_probe import flank_hint
+                hint = flank_hint(report, on_edge, list(corners or []))
+            except Exception:  # noqa: BLE001 - advice never breaks the check
+                log.debug("no corner advice", exc_info=True)
+                hint = None
+        if hint == CORNER_HINT_FAR:
+            # no list of boxes: a grid a patch or more off flags boxes far
+            # from the corner that moved (4.3.105 review B7)
+            from workflow import measurement_messages as M
+            return tr(M._SCAN_CHECK_CORNERS_FAR).format(w=where)
         if hint is None:
             return msg + " " + tr(
                 "Drag the corners until every box sits inside its patch, "
@@ -8480,6 +9915,98 @@ class ScannerProfileDialog(_ToolDialogBase):
             "up-right": tr("To fix it, drag {corners} up and to the right a "
                            "little, then press “Check alignment” again.")}[way]
         return msg + " " + sentence.format(corners=which)
+
+    def _corner_hint(self, params, report, on_edge, expected_y=None):
+        """`_corner_hint_work` with this window's sample area."""
+        return self._corner_hint_work(params, report, on_edge, expected_y,
+                                      self._sample_area.value() / 100.0)
+
+    @staticmethod
+    def _corner_hint_work(params, report, on_edge, expected_y, frac):
+        """Which corners to drag which way, from where the patch fit (the
+        one Auto align uses) finds the patches, never inferred from the
+        flagged boxes alone once the grid is far off (4.3.105: the top-left
+        corner dragged two patches off read "drag the bottom-left corner
+        down"). The edge lens's own advice only when the fit finds the grid
+        already where it fits best; ``CORNER_HINT_FAR`` when the fit says
+        the grid is too far off the patches to tell (more than the fit may
+        move it, or a fit that does not sit on the patches): the flagged
+        boxes cannot tell then either, because a box a patch or more off
+        reaches over the edge on the side that points AWAY from the move
+        (4.3.105 walkthrough: the opposite corner named, 8 of 8); None (no
+        corner named) when the fit cannot be made at all.
+
+        Touches no widget (*frac*: the sample area, 0..1), so Check
+        alignment runs it on a worker thread: on a 45 MP photo the patch fit
+        and the seating check take about a second."""
+        try:
+            from workflow.cht_parser import parse_cht
+            from workflow.photo_fit import patch_pitch_px, refine_corners
+            from workflow.placement_probe import (_homography,
+                                                  corner_hint_from_fit,
+                                                  flank_hint)
+            corners = list(params.corners or [])
+            if len(corners) != 4:
+                return None
+            geom = parse_cht(read_text(params.cht, lenient=True))
+
+            class _Box:
+                __slots__ = ("x1", "y1", "x2", "y2", "name")
+
+                def __init__(self, b) -> None:
+                    mg = 0.0
+                    if frac < 0.999:
+                        from workflow.scanin_runner import \
+                            sample_margin_inverse
+                        mg = sample_margin_inverse(b.x2 - b.x1, b.y2 - b.y1,
+                                                   frac)
+                    self.x1, self.y1 = b.x1 - mg, b.y1 - mg
+                    self.x2, self.y2 = b.x2 + mg, b.y2 + mg
+                    self.name = _plain_id(b.name)
+
+            boxes = [_Box(b) for b in geom.patches]
+            if len(boxes) < 4:
+                return None
+            bx0, by0 = min(b.x1 for b in boxes), min(b.y1 for b in boxes)
+            bx1, by1 = max(b.x2 for b in boxes), max(b.y2 for b in boxes)
+            bbox_q = [(bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1)]
+            src = (list(geom.fiducials)
+                   if len(getattr(geom, "fiducials", []) or []) == 4
+                   else bbox_q)
+            h = _homography(src, corners)
+
+            def warp(x, y):
+                d = h[2, 0] * x + h[2, 1] * y + h[2, 2]
+                return ((h[0, 0] * x + h[0, 1] * y + h[0, 2]) / d,
+                        (h[1, 0] * x + h[1, 1] * y + h[1, 2]) / d)
+
+            patch_q = [warp(x, y) for x, y in bbox_q]
+            fit = refine_corners(params.scan_tif, boxes, patch_q)
+            if fit.ok:
+                # only a fit the placement gate would accept (the one Auto
+                # align applies): a fit one whole patch off is refused there
+                from PIL import Image
+
+                from workflow.scan_placement import seated_verdict
+                with Image.open(params.scan_tif) as _im:
+                    size = _im.size
+                if not seated_verdict(params.scan_tif, boxes, fit.corners,
+                                      expected_y=expected_y or None,
+                                      image_size=size)[0]:
+                    log.info("no corner advice: the patch fit is not seated")
+                    return CORNER_HINT_FAR
+                return corner_hint_from_fit(
+                    patch_q, list(fit.corners),
+                    patch_pitch_px(boxes, patch_q, (bx0, by0, bx1, by1)))
+            if fit.reason == "already-the-best-fit":
+                return flank_hint(report, on_edge, corners)
+            log.info("no corner advice: the patch fit says %s", fit.reason)
+            if fit.reason == "too-far-to-fit":
+                return CORNER_HINT_FAR
+            return None
+        except Exception:  # noqa: BLE001 - advice never breaks the check
+            log.debug("no corner advice", exc_info=True)
+            return None
 
     def _flank_offenders(self, report) -> list[str]:
         """Patches whose sample box sits ON a patch border flank (Knut):
@@ -8835,10 +10362,21 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._reveal_btn.setText(tr("Reveal profile"))
         self._reveal_btn.setVisible(True)
         self._reveal_btn.setEnabled(True)
-        self._install_btn.setText(tr("Install Profile Anyway") if failed_selfcheck
-                                  else tr("Install profile"))
+        dcp = getattr(self, "_dcp_written", None)
+        both = (getattr(self, "_install_dcp_btn", None) is not None
+                and dcp is not None and Path(dcp).is_file())
+        if both:
+            self._install_btn.setText(
+                tr("Install ICC Profile Anyway") if failed_selfcheck
+                else tr("Install ICC profile"))
+        else:
+            self._install_btn.setText(
+                tr("Install Profile Anyway") if failed_selfcheck
+                else tr("Install profile"))
         self._install_btn.setVisible(True)
         self._install_btn.setEnabled(True)
+        if getattr(self, "_install_dcp_btn", None) is not None:
+            self._show_install_dcp(both)
 
     def _build_printer_profile(self, pbase: Path, base: Path) -> None:
         ti3 = artefact(pbase, ".ti3")
@@ -9045,7 +10583,17 @@ class ScannerProfileDialog(_ToolDialogBase):
                 _remove_empty_icc(icc)
                 self._restore_archived_profile(stash)
                 fail = self._profiler.primary_failure()
-                if fail:
+                if self._profiler.no_b2a_retry == "failed":
+                    # colprof's rare "CAM clip" stop, and the build once more
+                    # without the B2A table failed too (4.3.105)
+                    from workflow import measurement_messages as M
+                    title, body = M.M_SCAN_COLPROF_NO_B2A_FAILED.render()
+                    self._log.appendPlainText(f"[ERROR] {title}")
+                    self._log.appendPlainText(body)
+                    self._log.appendPlainText(
+                        self._profiler.last_output()
+                        or tr("(colprof produced no output)"))
+                elif fail:
                     self._log.appendPlainText(f"[ERROR] {fail[1]}")
                 else:
                     # No recognised pattern — show what colprof actually said, so
@@ -9071,7 +10619,11 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._finish(True)
 
         on_line, _check = self._watch_profile_check()
-        self._profiler.build(params, on_line=on_line, on_finish=_done)
+        # Only this scanner / camera build: colprof's rare "CAM clip" stop in
+        # the optional B2A table is built once more with -bn (4.3.105). The
+        # printer build above is left as it is.
+        self._profiler.build(params, on_line=on_line, on_finish=_done,
+                             retry_camclip_without_b2a=True)
 
     def _combine_ti3(self, page_ti3s: list[Path], base: Path) -> Path:
         """Single page → use it directly; multi-page → concatenate the data rows

@@ -29,8 +29,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import HELPER, ReplaySession, write_replay_script  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 pytestmark = [
     pytest.mark.slow,

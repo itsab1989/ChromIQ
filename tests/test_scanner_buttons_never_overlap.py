@@ -52,6 +52,28 @@ def test_the_bottom_buttons_never_overlap(tmp_path, lang):
     assert not res["bad"], f"{lang}: " + "; ".join(res["bad"][:6])
 
 
+@pytest.mark.parametrize("lang", shipped_languages())
+def test_the_install_dcp_button_never_overlaps(tmp_path, lang):
+    """4.3.105: with the DCP Beta on, "Install DCP (Lightroom / Camera Raw)"
+    is a fourth row under Reveal and "Install ICC Profile Anyway", across
+    both columns; the frame Beta's fall-off row is in the window too. Same
+    checks, every language, both sizes, scanner and printer mode."""
+    try:
+        done = subprocess.run(
+            [sys.executable, str(PROBE), lang, str(tmp_path), "betas"],
+            cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8",
+            timeout=PROBE_TIMEOUT,
+            env={**os.environ, "QT_QPA_PLATFORM": "offscreen",
+                 "PYTHONIOENCODING": "utf-8"})
+    except subprocess.TimeoutExpired:
+        pytest.fail(f"the button probe for {lang!r} did not finish within "
+                    f"{PROBE_TIMEOUT}s: that is a hang, not a failed check")
+    assert done.returncode == 0, done.stderr[-2500:]
+    res = json.loads(done.stdout.strip().splitlines()[-1])
+    assert res["language_applied"] == lang
+    assert not res["bad"], f"{lang}: " + "; ".join(res["bad"][:6])
+
+
 def test_english_keeps_its_one_line_label(tmp_path):
     """The wrap is only for a language that needs it."""
     done = subprocess.run(

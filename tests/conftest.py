@@ -2175,6 +2175,22 @@ def _keep_child_processes_off_the_network() -> None:
         os.environ.pop(var, None)
 
 
+def _suite_alert_volume():
+    """The suite's stand-in for `core.alert_sound._alert_volume`: no
+    AppleScript. Every `osascript` a test started opened a WindowServer
+    connection that is never given back (~320 ports per 5 minutes of gate,
+    2026-12-12_session_crash); near ~306k macOS kills the GUI session."""
+    return None
+
+
+def _no_osascript_from_the_suite():
+    """Stub the one place app code runs `osascript` (core/alert_sound.py)
+    for the whole run, in every worker. Users are not affected: only the
+    suite's process gets the stand-in."""
+    import core.alert_sound as _alert
+    _alert._alert_volume = _suite_alert_volume
+
+
 def pytest_configure(config):
     import tempfile
 
@@ -2200,6 +2216,11 @@ def pytest_configure(config):
     install_in_process_environment()
     _keep_child_processes_off_the_network()
     _snapshot_the_modal_entry_points()
+    _no_osascript_from_the_suite()
+    # "Install DCP (Lightroom / Camera Raw)" writes into a sandbox folder in
+    # the suite, never into the real Adobe folder (4.3.105).
+    from core.platform_paths import DCP_INSTALL_ENV
+    os.environ[DCP_INSTALL_ENV] = tempfile.mkdtemp(prefix="chromiq-dcp-install-")
 
     from PyQt6.QtCore import QSettings
 
@@ -2288,6 +2309,12 @@ def pytest_configure(config):
     # nothing, because `AppSettings` still calls the sandboxed name. Never at
     # import (`tests/test_no_test_file_sets_the_settings_file_at_import.py`).
     _set("CHROMIQ_SETTINGS_FILE", str(sandbox / "child-settings.ini"))
+    # THE HEADLESS ARGYLL (macOS only): every stock Argyll launch leaks a
+    # WindowServer port for good; the suite runs the proven headless build of
+    # the same version when one is installed, else says why not in the header.
+    # All of it lives in tests/argyll_env.py.
+    from tests.argyll_env import configure_suite_argyll
+    configure_suite_argyll(_cs, str(ini), str(sandbox / "child-settings.ini"))
     # One thing it DOES change here: `AppSettings()` now logs its "Settings
     # SANDBOXED" line at WARNING, and tests that assert "no warning was
     # logged" (test_b17_cr30_device_info_and_connection.py) then fail on it.
@@ -2539,6 +2566,9 @@ def pytest_report_header(config):
                    "(tests/_engine_tier.py); `python scripts/gate_tier.py` "
                    "says whether this change needs --runengine")
     out.append(f"  output root: {os.environ.get('CHROMIQ_OUTPUT_ROOT', 'NOT SANDBOXED - the real ~/ChromIQ')}")
+    from tests.argyll_env import header_line as _argyll_line
+    if _argyll_line():
+        out.append(_argyll_line())
     out.append("  a census of every skip this run took, grouped by reason, "
                "is printed at the end.")
     return out

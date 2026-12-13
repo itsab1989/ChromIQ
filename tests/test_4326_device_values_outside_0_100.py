@@ -26,6 +26,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from workflow import device_range as D                         # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 _TABLES = """CTI1
 
@@ -314,7 +315,7 @@ def test_a_ti3_with_0_is_accepted_by_the_import(tmp_path):
 
 # --- printtarg, layout engine off: 0, not 196 --------------------------------
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 
 class _SubprocessRunner:

@@ -243,6 +243,25 @@ def reference_sets_dir() -> Path:
     return presets_dir().parent / "reference_sets"
 
 
+#: Overrides :func:`lens_database_dir` (the test suite and drivers set it).
+LENS_DB_DIR_ENV = "CHROMIQ_LENS_DB_DIR"
+
+
+def lens_database_dir() -> Path:
+    """Where the user's lens database lives, beside their presets
+    (``.../ChromIQ/lensfun``): ``downloaded/`` holds the Lensfun database the
+    "Update lens database" action fetched, ``own/`` the user's own Lensfun
+    XML files. The third reason, after :func:`compliance_dir` and
+    :func:`reference_sets_dir`, for a known per-user folder: Basti,
+    2026-12-12, the lens database *"must also be updateable by the user
+    without relying on an update from chromiq"*. ``CHROMIQ_LENS_DB_DIR``
+    overrides it."""
+    override = os.environ.get(LENS_DB_DIR_ENV, "").strip()
+    if override:
+        return Path(override)
+    return presets_dir().parent / "lensfun"
+
+
 # User override for icc_install_dir (Settings → Paths, Knut #108). Set at
 # startup and on Settings save; platform_paths must not import core.settings
 # (settings imports from here), so the value is pushed in.
@@ -269,6 +288,31 @@ def icc_install_dir(*, ignore_override: bool = False) -> Path:
     xdg_data = os.environ.get("XDG_DATA_HOME")
     root = Path(xdg_data) if xdg_data else Path.home() / ".local" / "share"
     return root / "color" / "icc"
+
+
+#: Tests and drivers point the DCP install at a sandbox folder with this
+#: variable (tests/conftest.py sets it for the whole suite), so that nothing
+#: but a person's own click ever writes into the real Adobe folder.
+DCP_INSTALL_ENV = "CHROMIQ_DCP_INSTALL_DIR"
+
+
+def dcp_install_dir() -> "Path | None":
+    """Where "Install DCP (Lightroom / Camera Raw)" copies a DCP camera
+    profile: Adobe Camera Raw's per-user CameraProfiles folder, which
+    Lightroom Classic, Lightroom and Camera Raw read (4.3.105). None on
+    Linux, where those programs do not run."""
+    override = os.environ.get(DCP_INSTALL_ENV, "").strip()
+    if override:
+        return Path(override).expanduser()
+    if is_windows():
+        appdata = os.environ.get("APPDATA")
+        root = (Path(appdata) if appdata
+                else Path.home() / "AppData" / "Roaming")
+        return root / "Adobe" / "CameraRaw" / "CameraProfiles"
+    if is_macos():
+        return (Path.home() / "Library" / "Application Support" / "Adobe"
+                / "CameraRaw" / "CameraProfiles")
+    return None
 
 
 def icc_system_dirs() -> list[Path]:

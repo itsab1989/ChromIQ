@@ -16,8 +16,9 @@ import pytest
 
 from workflow.layout_engine import contrast
 from workflow.layout_engine.neighbour_order import alike_pairs_in_ti2
+from tests.argyll_env import suite_bin  # noqa: E402
 
-TARGEN = shutil.which("targen") or "/Applications/Argyll/bin/targen"
+TARGEN = shutil.which("targen") or str(suite_bin() / "targen")
 
 
 def _chart(tmp, spacer_mode, randomize=False):

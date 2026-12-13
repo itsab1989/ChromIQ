@@ -707,3 +707,12 @@ def dcp_beta_on(settings) -> bool:
         return bool(settings.get("dcp_profiles_beta", False))
     except Exception:      # noqa: BLE001
         return False
+
+
+def profile_name_of(path: Path) -> str:
+    """The ProfileName a DCP carries (what Lightroom and Camera Raw list it
+    as), or "" when it cannot be read."""
+    try:
+        return str(read_dcp(path).get(TAG_PROFILE_NAME, "") or "")
+    except Exception:  # noqa: BLE001
+        return ""

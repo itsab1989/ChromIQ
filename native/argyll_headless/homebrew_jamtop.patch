@@ -1,0 +1,65 @@
+Homebrew's argyll-cms build adjustments (the formula's Jamtop inreplaces and
+CCFLAGS += -fno-strict-aliasing), as a patch, so the headless test build is
+compiled the way the installed Homebrew bottle is: same system/Homebrew
+libraries, same flags. Unrelated to the headless change itself; see
+ui_headless.patch for provenance and licence (ArgyllCMS, AGPLv3, Graeme W. Gill;
+this adaptation by the ChromIQ project, 2026-12-12, same terms).
+
+--- a/Jamtop	2026-02-09 23:25:03
++++ b/Jamtop	2026-12-12 15:40:16
+@@ -89,8 +89,8 @@
+ 
+ 	# Hmm. Would be nice to use pkg-config here, if system has it.
+ 	} else {
+-		if [ GLOB /usr/X11R6/include/X11 : X.h ] {
+-			LibWinH = /usr/X11R6/include ;
++		if [ GLOB /opt/homebrew/include/X11 : X.h ] {
++			LibWinH = /opt/homebrew/include ;
+ 		} else if [ GLOB /usr/include/X11 : X.h ] {
+ 			LibWinH = /usr/include ;
+ 		} else if [ GLOB /usr/local/include/X11 : X.h ] {
+@@ -100,8 +100,8 @@
+ 		}
+ 
+ 		if $(HOST64) {
+-			if [ GLOB /usr/X11R6/lib : libX11.so libX11.a ] {
+-				LibWinD = /usr/X11R6/lib ;
++			if [ GLOB /opt/homebrew/lib : libX11.so libX11.a ] {
++				LibWinD = /opt/homebrew/lib ;
+ 			} else if [ GLOB /usr/lib/x86_64-linux-gnu : libX11.so libX11.a ] {
+ 				LibWinD = /usr/lib/x86_64-linux-gnu ;
+ 			} else if [ GLOB /usr/lib64 : libX11.so libX11.a ] {
+@@ -114,8 +114,8 @@
+ 				ECHO Unable to locate the 64 bit X11 library files ;
+ 			}
+ 		} else {
+-			if [ GLOB /usr/X11R6/lib : libX11.so libX11.a ] {
+-				LibWinD = /usr/X11R6/lib ;
++			if [ GLOB /opt/homebrew/lib : libX11.so libX11.a ] {
++				LibWinD = /opt/homebrew/lib ;
+ 			} else if [ GLOB /usr/lib/i386-linux-gnu : libX11.so libX11.a ] {
+ 				LibWinD = /usr/lib/i386-linux-gnu ;
+ 			} else if [ GLOB /usr/lib : libX11.so libX11.a ] {
+@@ -159,7 +159,7 @@
+ 	}
+ 
+ 	if ! $(BUILTIN_$(UCASE)) && $(UNIX) {
+-	    if  [ GLOB /usr/include$(subd) : $(lcase).h $(lcase)lib.h ]
++	    if  [ GLOB /opt/homebrew/opt/openssl@4/include$(subd) : $(lcase).h $(lcase)lib.h ] || [ GLOB /opt/homebrew/include$(subd) : $(lcase).h $(lcase)lib.h ] || [ GLOB /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include$(subd) : $(lcase).h $(lcase)lib.h ]
+ 		 || [ GLOB /usr/local/include$(subd) : $(lcase).h $(lcase)lib.h ]
+ 		 || [ GLOB /usr/include/x86_64-linux-gnu$(subd) : $(lcase).h $(lcase)lib.h ]
+ 		 || [ GLOB /usr/include/i386-linux-gnu$(subd) : $(lcase).h $(lcase)lib.h ]
+@@ -186,7 +186,7 @@
+ 		 || [ GLOB /usr/include/sparc-linux-gnu$(subd) : $(lcase).h $(lcase)lib.h ]
+ 		 || [ GLOB /usr/include/sparc64-linux-gnu$(subd) : $(lcase).h $(lcase)lib.h ]
+ 		 || [ GLOB /usr/include/x86_64-linux-gnux32$(subd) : $(lcase).h $(lcase)lib.h ] {
+-		    if  [ GLOB /usr/lib : lib$(lcase).so ]  || [ GLOB /usr/lib : lib$(lcase).a ]
++		    if  [ GLOB /opt/homebrew/opt/openssl@4/lib : lib$(lcase).dylib ] || [ GLOB /opt/homebrew/lib : lib$(lcase).dylib ] || [ GLOB /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib : lib$(lcase).dylib lib$(lcase).tbd ]  || [ GLOB /usr/lib : lib$(lcase).a ]
+ 			 || [ GLOB /usr/local/lib : lib$(lcase).so ]
+ 			 || [ GLOB /usr/local/lib : lib$(lcase).a ]
+ 			 || [ GLOB /usr/lib64 : lib$(lcase).so ]
+@@ -277,3 +277,4 @@
+ # testing
+ #DSTDIR = var ;
+ #SRCDIR = .. ;
++CCFLAGS += -fno-strict-aliasing ;

@@ -36,8 +36,9 @@ import pytest
 pytest.importorskip("PyQt6")
 sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import HELPER, ReplaySession, parse_ti2_rows  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 SLIPPED = 1          # index of the strip read one patch out
 PAPER = (82.0, 85.0, 70.0)   # the blank paper the slipped swipe starts on
 

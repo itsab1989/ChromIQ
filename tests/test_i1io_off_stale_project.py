@@ -25,9 +25,10 @@ import sys
 from pathlib import Path
 
 import pytest
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 PROBE = r"""
 import json, os, sys, time

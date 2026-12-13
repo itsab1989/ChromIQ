@@ -17,6 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 from workflow.layout_engine import instruments as I
+from tests.argyll_env import suite_bin  # noqa: E402
 
 EXPECTED = {
     # found by colour edges along a strip
@@ -66,7 +67,7 @@ def test_the_short_patch_minimum_is_only_its_own(key):
     assert P.judge(key, [3.0]) is None or EXPECTED[key]
 
 
-TARGEN = shutil.which("targen") or "/Applications/Argyll/bin/targen"
+TARGEN = shutil.which("targen") or str(suite_bin() / "targen")
 
 
 @pytest.mark.parametrize("spacers", [True, False])

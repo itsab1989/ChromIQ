@@ -28,6 +28,7 @@ import pytest
 import tifffile
 
 from workflow.layout_engine import calibration, chart
+from tests.argyll_env import suite_bin  # noqa: E402
 
 TI1_RGB = textwrap.dedent("""\
     CTI1
@@ -176,7 +177,7 @@ def _argyll(tool):
     import pathlib
     return shutil.which(tool) or next(
         (str(p) for p in (pathlib.Path("/opt/homebrew/bin") / tool,
-                          pathlib.Path("/Applications/Argyll/bin") / tool)
+                          suite_bin() / tool)
          if p.exists()), None)
 
 

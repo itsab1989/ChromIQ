@@ -245,6 +245,7 @@ a = Analysis(
         *_usb_licences,
         *_rawpy_licences,
         ('data/raw', 'data/raw'),   # DCP Beta: the LibRaw check photo
+        ('data/lensfun', 'data/lensfun'),   # lens distortion: Lensfun database (CC BY-SA 3.0)
         ('vendor/fd9-independent/LICENSE', 'licenses/fd9-independent'),
         ('vendor/fd9-independent/docs/PROVENANCE.md', 'licenses/fd9-independent'),
         # #182 F3: a licence page can only show what actually travelled. These

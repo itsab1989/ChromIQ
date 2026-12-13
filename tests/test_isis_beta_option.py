@@ -9,10 +9,11 @@ import shutil
 from pathlib import Path
 
 import pytest
+from tests.argyll_env import suite_bin  # noqa: E402
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-_TARGEN = Path("/Applications/Argyll/bin/targen")
+_TARGEN = (suite_bin() / "targen")
 requires_argyll = pytest.mark.skipif(
     not _TARGEN.exists() and shutil.which("targen") is None,
     reason="ArgyllCMS targen is not installed here")

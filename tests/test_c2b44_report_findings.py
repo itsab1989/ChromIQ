@@ -41,6 +41,7 @@ from tests.test_k37_paper_white_from_the_profile import (      # noqa: E402,F401
     _fpg_sheet, _project)
 from workflow import measurement_report as MR                  # noqa: E402
 import ui.dialogs.measurement_report_dialog as mrd             # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -123,7 +124,7 @@ def test_a_perfect_print_reads_zero_in_both_intents_through_argyll(tmp_path):
     each intent from one profile, a sheet fakeread through the same profile
     (a printer that prints exactly as profiled), judged against ISO
     12647-7. Before: relative 2.94 / 2.13, absolute 0.01 / 0.02."""
-    argyll = Path("/Applications/Argyll/bin")
+    argyll = suite_bin()
     if not (argyll / "xicclu").exists():
         pytest.skip("ArgyllCMS is not installed")
     import sys

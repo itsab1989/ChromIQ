@@ -1030,3 +1030,60 @@ def flank_hint(report, flagged: list[str],
     names = [("top" if corners[i][1] < cy else "bottom") + "-"
              + ("left" if corners[i][0] < cx else "right") for i in pick]
     return names, way
+
+
+#: A corner is named when the fit moves it at least this share of the
+#: largest corner move, and at least this share of a patch pitch.
+FIT_HINT_SHARE = 0.5
+FIT_HINT_MIN_PITCH = 0.08
+
+
+def corner_hint_from_fit(corners: "list[tuple[float, float]]",
+                         fitted: "list[tuple[float, float]]",
+                         pitch_px: float
+                         ) -> "tuple[list[str], str] | None":
+    """Which corners to drag which way, from where the patch fit put them
+    (4.3.105, the guide driver's finding on 4.3.104).
+
+    :func:`flank_hint` reads the advice off the boxes the edge lens flagged.
+    That is only right while the grid is less than about half a patch off:
+    a box a whole patch off sits cleanly inside the wrong patch, and one 0.7
+    of a patch off reaches over the edge on the OTHER side. The top-left
+    corner dragged two patches right and down then read "drag the bottom-left
+    corner down a little". The patch fit (``workflow.photo_fit``, the one
+    Auto align uses) finds the patches themselves, so its corners
+    minus the user's are the move, and nothing has to be inferred.
+
+    *corners* and *fitted*: the patch area's four corners in the picture,
+    in the same order; *pitch_px*: one patch in picture pixels. None when
+    no corner moves enough, or the moving corners do not agree on a way."""
+    if len(corners) != 4 or len(fitted) != 4 or pitch_px <= 0:
+        return None
+    moves = [(f[0] - c[0], f[1] - c[1]) for c, f in zip(corners, fitted)]
+    size = [math.hypot(*m) for m in moves]
+    top = max(size)
+    if top < FIT_HINT_MIN_PITCH * pitch_px:
+        return None
+    pick = [i for i in range(4) if size[i] >= FIT_HINT_SHARE * top]
+    if len(pick) == 3 or (len(pick) == 2 and (pick[1] - pick[0]) == 2):
+        pairs = [(0, 1), (1, 2), (2, 3), (0, 3)]
+        pick = list(max(pairs, key=lambda p: size[p[0]] + size[p[1]]))
+    mx = sum(moves[i][0] for i in pick) / len(pick)
+    my = sum(moves[i][1] for i in pick) / len(pick)
+    mlen = math.hypot(mx, my)
+    if mlen <= 1e-9:
+        return None
+    for i in pick:
+        if moves[i][0] * mx + moves[i][1] * my < 0.5 * size[i] * mlen:
+            return None
+    big = max(abs(mx), abs(my))
+    way_y = ("down" if my > 0 else "up") if abs(my) >= 0.3 * big else ""
+    way_x = ("right" if mx > 0 else "left") if abs(mx) >= 0.3 * big else ""
+    way = "-".join(w for w in (way_y, way_x) if w)
+    cx = sum(c[0] for c in corners) / 4.0
+    cy = sum(c[1] for c in corners) / 4.0
+    names = [("top" if corners[i][1] < cy else "bottom") + "-"
+             + ("left" if corners[i][0] < cx else "right") for i in pick]
+    log.info("corner advice from the fit: moves %s, picked %s",
+             [tuple(round(v, 1) for v in m) for m in moves], pick)
+    return names, way

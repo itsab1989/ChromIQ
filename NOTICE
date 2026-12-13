@@ -154,7 +154,7 @@ allow:
 
 Everything else ChromIQ ships that somebody else wrote (fonts, sounds, a
 test image, a JavaScript bundle, USB libraries and drivers, the LibRaw raw
-photo reader, reference data)
+photo reader, the Lensfun lens database, reference data)
 is listed with its terms in THIRD-PARTY-NOTICES.md.
 
 

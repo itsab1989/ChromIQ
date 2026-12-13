@@ -72,6 +72,14 @@ def test_a_refused_margin_reading_is_rescued_with_the_ordinary_values(
         tmp_path, monkeypatch, margin, reason, rule):
     monkeypatch.setenv("CHROMIQ_REPLAY_INSTRUMENT", "i1pro2")
     base, replay = _chart(tmp_path / "rescued")
+    # THE SAME CHART, COPIED, NOT MADE AGAIN: under load `targen -G` puts
+    # the eight cube corners in another order now and then (measured 2 of
+    # 16 runs at load 36, never at idle), so a second targen run was a
+    # different chart and this comparison failed about one run in five,
+    # on master too.
+    import shutil
+    shutil.copytree(tmp_path / "rescued", tmp_path / "plain")
+    base2, replay2 = tmp_path / "plain" / base.name, tmp_path / "plain" / replay.name
     on = _run(base, replay, ["--ruler", "--margin-tolerance"],
               [dict(MISREAD, reason=reason, margin=margin), {"ruler": "clean"}])
     head = next(e for e in on.events if e.get("event") == "ruler")
@@ -99,7 +107,6 @@ def test_a_refused_margin_reading_is_rescued_with_the_ordinary_values(
     reads = [e for e in on.events if e.get("event") == "strip_read"]
     assert len(reads) == 2
     # the same chart read the ordinary way, with nothing refused
-    base2, replay2 = _chart(tmp_path / "plain")
     _run(base2, replay2, ["--ruler", "--margin-tolerance"],
          [{"ruler": "clean"}, {"ruler": "clean"}])
     assert _ti3(base) == _ti3(base2)

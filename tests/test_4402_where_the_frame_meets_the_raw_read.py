@@ -53,7 +53,7 @@ def test_a_linear_raw_photo_in_even_light_is_even_and_nothing_else_is_judged():
     got = src.frame_evenness(*_linear(lambda x, y: 1.0, grey=7.0), linear=True)
     assert got.linear and got.even and got.exposure == "linear"
     lines = src.frame_evenness_lines(got, 1)
-    assert lines[0].startswith("Light across the sheet (page 1), from the ")
+    assert lines[0].startswith("Light across the chart (page 1), from the ")
     assert M._SCAN_LIGHT_LINEAR in lines
     assert M._SCAN_LIGHT_EVEN_LINEAR in lines
     text = "\n".join(lines)

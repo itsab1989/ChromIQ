@@ -188,6 +188,7 @@ a = Analysis(
         *_usb_licences,
         *_rawpy_licences,
         ('data/raw', 'data/raw'),   # DCP Beta: the LibRaw check photo
+        ('data/lensfun', 'data/lensfun'),   # lens distortion: Lensfun database (CC BY-SA 3.0)
         *_driver_installer_licences,
         ('LICENSE',              '.'),
         ('NOTICE',               '.'),

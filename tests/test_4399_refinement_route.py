@@ -19,6 +19,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from core.file_manager import Project, Run, RunMeta, meta_to_json   # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 TI3 = """CTI3
 
@@ -513,7 +514,7 @@ def test_s5_a_duplicate_without_merged_profile_starts_without_a_record(tmp_path)
 
 
 # ------------------------------------------------- S4 / S6 (2026-12-10)
-ARGYLL = Path("/Applications/Argyll/bin")
+ARGYLL = suite_bin()
 
 
 def _rows(path: Path) -> "list[tuple]":

@@ -37,6 +37,7 @@ from tests.test_i1profiler_turned_review_4318 import (             # noqa: E402
     _half_turn_symmetric_chart, _layout)
 from tests.test_i1profiler_turned_review_4318_r2 import (          # noqa: E402
     _candidates, _source_run, _straight_ti3, _txfs, _verdicts, uniform)
+from tests.argyll_env import suite_bin  # noqa: E402
 
 __all__ = ["uniform"]       # the fixture is used by name below
 
@@ -135,7 +136,7 @@ def test_a_txt2ti3_file_is_still_asked(uniform, tmp_path):
 def _argyll_txt2ti3() -> "Path | None":
     from core.resource_path import argyll_tool_path
     for folder in (os.environ.get("CHROMIQ_ARGYLL_BIN"),
-                   "/Applications/Argyll/bin", "/opt/homebrew/bin",
+                   str(suite_bin()), "/opt/homebrew/bin",
                    "/usr/local/bin"):
         if folder:
             exe = argyll_tool_path(Path(folder), "txt2ti3")

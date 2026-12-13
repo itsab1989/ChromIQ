@@ -617,6 +617,7 @@ def test_the_session_ending_first_drops_the_question(tab, qapp, monkeypatch):
 
 sys.path.insert(0, str(Path(__file__).parent / "helpers"))
 from replay_tools import HELPER, ReplaySession, write_replay_script  # noqa: E402
+from tests.argyll_env import suite_bin  # noqa: E402
 
 
 @pytest.mark.slow
@@ -626,7 +627,7 @@ def test_the_engine_files_c_as_d_and_the_check_sees_it(tmp_path):
     """The real helper, -S as ChromIQ runs it: C's readings swiped while the
     reader is on D are accepted and filed as D, and the strip_read event the
     app receives carries what the check needs to say so."""
-    targen = shutil.which("targen") or "/Applications/Argyll/bin/targen"
+    targen = shutil.which("targen") or str(suite_bin() / "targen")
     if not Path(targen).exists():
         pytest.skip("Argyll targen not available")
     base = tmp_path / "chart"

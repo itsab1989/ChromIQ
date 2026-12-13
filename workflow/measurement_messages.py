@@ -8168,6 +8168,20 @@ M_SCAN_DCP_SAVED = _m(
     "install it is explained in the ⓘ next to “Profile format”.",
     approved=False)
 
+#: The same, where the window has the "Install DCP (Lightroom / Camera
+#: Raw)" button (every system but Linux): the line points to the button
+#: right above it rather than to the ⓘ (4.3.105 review B8).
+M_SCAN_DCP_SAVED_INSTALL = _m(
+    "M-SCAN-DCP-SAVED-INSTALL",
+    "DCP camera profile saved: {path}",
+    "Camera model name: “{camera}”. Light on the target: {light}. On the "
+    "patches of this chart that are not clipped, its colours are on average "
+    "{mean} ΔE*ab (1976) from the measured ones, and at most {max}. To use it "
+    "in Lightroom or Camera Raw, press “Install DCP (Lightroom / Camera "
+    "Raw)” below. The ⓘ next to “Profile format” explains the other "
+    "programs.",
+    approved=False)
+
 M_SCAN_DCP_NO_CAMERA = _m(
     "M-SCAN-DCP-NO-CAMERA",
     "No DCP camera profile was written",
@@ -8212,6 +8226,19 @@ M_SCAN_RAW_READ = _m(
     "in the preview. In the preview it is white balanced and brightened, "
     "so that you can see the patches and the grid; that is only for the "
     "screen, and the profile is made from the unchanged values. {camera}",
+    approved=False)
+
+#: Said under M-SCAN-RAW-READ (4.3.105 review A2): the ICC profile built
+#: from ChromIQ's own raw read fits photos read that way, and the raw
+#: programs white balance a photo before their input profile.
+M_SCAN_RAW_ICC_NOTE = _m(
+    "M-SCAN-RAW-ICC-NOTE",
+    "The ICC profile from a raw photo",
+    "The ICC profile built from this raw photo fits pictures read the same "
+    "way: linear, in the camera's own colours and without white balance. "
+    "Capture One, RawTherapee and darktable white balance a photo before "
+    "they apply an input profile, so this ICC profile does not fit them; the "
+    "ⓘ next to “Profile format” says what to use for each.",
     approved=False)
 
 M_SCAN_RAW_UNSUPPORTED = _m(
@@ -8312,11 +8339,46 @@ M_SCAN_RAW_READER_CRASHED = _m(
     approved=False)
 
 SCAN_DCP_MESSAGES = (
-    M_SCAN_DCP_SAVED, M_SCAN_DCP_LIGHTS_CLOSE, M_SCAN_DCP_NO_CAMERA, M_SCAN_DCP_NOT_LINEAR,
+    M_SCAN_DCP_SAVED, M_SCAN_DCP_SAVED_INSTALL, M_SCAN_DCP_LIGHTS_CLOSE,
+    M_SCAN_DCP_NO_CAMERA, M_SCAN_DCP_NOT_LINEAR,
     M_SCAN_DCP_TOO_FEW_PATCHES, M_SCAN_DCP_FAILED,
-    M_SCAN_RAW_READ, M_SCAN_RAW_UNSUPPORTED, M_SCAN_RAW_CONVERTER_FAILED,
+    M_SCAN_RAW_READ, M_SCAN_RAW_ICC_NOTE, M_SCAN_RAW_UNSUPPORTED, M_SCAN_RAW_CONVERTER_FAILED,
     M_SCAN_RAW_UNREADABLE, M_SCAN_RAW_NO_READER, M_SCAN_RAW_LIBRARY_SKIPPED,
     M_SCAN_RAW_FAILED, M_SCAN_RAW_READER_CRASHED,
+)
+
+
+# --- PROPOSED: colprof's rare "CAM clip" stop, built again without B2A -------
+#: 2026-12-12, for 4.3.105 (~/Desktop/ChromIQ-work/2026-12-12_colprof_camclip):
+#: on Apple Silicon colprof 3.5.0 sometimes stops with "Unexpected failure to
+#: return 1 solution on CAM clip for input to output table" while it builds the
+#: OPTIONAL B2A table of a scanner or camera profile (-ax -qh -u -R, about one
+#: build in 200). The scanner window then builds once more with -bn; A2B0,
+#: wtpt and bkpt come out byte-identical to a normal build. Both are log lines
+#: of the scanner window (`ProfileBuilder.build(retry_camclip_without_b2a=)`).
+M_SCAN_COLPROF_NO_B2A_RETRY = _m(
+    "M-SCAN-COLPROF-NO-B2A-RETRY",
+    "Building the profile once more, without its optional reverse table",
+    "colprof stopped with a rare internal error (“CAM clip”) while it was "
+    "building the profile's optional reverse table (B2A), which turns colours "
+    "back into scanner or camera values. ChromIQ is building the profile once "
+    "more without that table. The part that editing programs use to read the "
+    "colours of your scans and photos (A2B) comes out exactly as in a normal "
+    "build.",
+    approved=False)
+
+M_SCAN_COLPROF_NO_B2A_FAILED = _m(
+    "M-SCAN-COLPROF-NO-B2A-FAILED",
+    "The profile could not be built",
+    "colprof stopped with a rare internal error (“CAM clip”) while it was "
+    "building the profile's optional reverse table, and the second build "
+    "without that table did not finish either. What colprof said the second "
+    "time is below. Setting “Quality (-q)” to “Medium” and building again may "
+    "avoid the error.",
+    approved=False)
+
+SCAN_COLPROF_NO_B2A_MESSAGES = (
+    M_SCAN_COLPROF_NO_B2A_RETRY, M_SCAN_COLPROF_NO_B2A_FAILED,
 )
 
 
@@ -11158,60 +11220,60 @@ M_EDGE_FRAME_PARTS = _m(
                _CENTRE_CROSS_PAGE_WITHOUT)),
     approved=False)
 
-# --- PROPOSED: the light across the sheet, from the frame (a Beta, #223) ----
+# --- PROPOSED: the light across the chart, from the frame (a Beta, #223) ----
 #: Tools > Build profile with scanner or camera, after a page of a chart with
 #: measured edge patches is read (`workflow.scan_read_check.frame_evenness`).
 #: The limits (within 3 of the average; whites 180 to 242, about 235 ideal,
 #: in 8-bit values) are PROPOSALS: the requester cites them as X-Rite's rule
 #: for the ColorChecker SG, and no source for that was found.
 _SCAN_LIGHT_WHITES = (
-    "Light across the sheet (page {page}), from the {n} white patches of "
+    "Light across the chart (page {page}), from the {n} white patches of "
     "the frame: on a scale of 0 to 255 they read from {low} to {high}, "
     "{mean} on average.")
 _SCAN_LIGHT_CROSS_WHITES = (
-    "Light across the sheet (page {page}), from the {n} white patches of "
+    "Light across the chart (page {page}), from the {n} white patches of "
     "the centre cross: on a scale of 0 to 255 they read from {low} to "
     "{high}, {mean} on average.")
 _SCAN_LIGHT_BLACKS = (
     "The {n} black patches read from {low} to {high}.")
 _SCAN_LIGHT_EVEN = (
-    "The light was even across the sheet: every white patch is within 3 of "
+    "The light was even across the chart: every white patch is within 3 of "
     "their average.")
 #: One whole sentence per side, never a side word put into one (4.3.103:
 #: French read "le côté droite", the word translated on its own).
 _SCAN_LIGHT_UNEVEN_BY_SIDE = {
     "left": (
-        "The light was uneven across the sheet: some white patches are more "
+        "The light was uneven across the chart: some white patches are more "
         "than 3 away from their average, and the left side was "
         "brighter. Colours on the brighter side come out lighter than they are, "
-        "and the profile learns that. Move the light or the sheet, or add a "
-        "second light, and photograph the sheet again."),
+        "and the profile learns that. Move the light or the chart, or add a "
+        "second light, and photograph the chart again."),
     "right": (
-        "The light was uneven across the sheet: some white patches are more "
+        "The light was uneven across the chart: some white patches are more "
         "than 3 away from their average, and the right side was "
         "brighter. Colours on the brighter side come out lighter than they are, "
-        "and the profile learns that. Move the light or the sheet, or add a "
-        "second light, and photograph the sheet again."),
+        "and the profile learns that. Move the light or the chart, or add a "
+        "second light, and photograph the chart again."),
     "top": (
-        "The light was uneven across the sheet: some white patches are more "
+        "The light was uneven across the chart: some white patches are more "
         "than 3 away from their average, and the top side was "
         "brighter. Colours on the brighter side come out lighter than they are, "
-        "and the profile learns that. Move the light or the sheet, or add a "
-        "second light, and photograph the sheet again."),
+        "and the profile learns that. Move the light or the chart, or add a "
+        "second light, and photograph the chart again."),
     "bottom": (
-        "The light was uneven across the sheet: some white patches are more "
+        "The light was uneven across the chart: some white patches are more "
         "than 3 away from their average, and the bottom side was "
         "brighter. Colours on the brighter side come out lighter than they are, "
-        "and the profile learns that. Move the light or the sheet, or add a "
-        "second light, and photograph the sheet again."),
+        "and the profile learns that. Move the light or the chart, or add a "
+        "second light, and photograph the chart again."),
 }
 _SCAN_LIGHT_UNEVEN_SPOTS = (
-    "The light was uneven across the sheet: some white patches are more "
+    "The light was uneven across the chart: some white patches are more "
     "than 3 away from their average, though no one side was brighter than "
     "the other (brighter or darker spots, or corners). Colours there come "
     "out lighter or darker than they are, and the profile learns that. Move "
-    "the light or the sheet, or add a second light, and photograph the "
-    "sheet again.")
+    "the light or the chart, or add a second light, and photograph the "
+    "chart again.")
 _SCAN_LIGHT_EXPOSED = (
     "The exposure looks right: the white patches average {mean}, between "
     "180 and 242 (about 235 is ideal).")
@@ -11225,28 +11287,28 @@ _SCAN_LIGHT_WHITES_IN_RANGE = (
 _SCAN_LIGHT_BRIGHT = (
     "The photo may be too bright: white patches read up to {high}, above "
     "242, where the lightest colours begin to lose their detail. Expose a "
-    "little less and photograph the sheet again.")
+    "little less and photograph the chart again.")
 _SCAN_LIGHT_DARK = (
     "The photo is too dark: the white patches average {mean}, below 180. "
-    "Expose a little more and photograph the sheet again.")
+    "Expose a little more and photograph the chart again.")
 _SCAN_LIGHT_GLARE = (
-    "This check sees only the edge of the sheet: a bright spot or a "
+    "This check sees only the edge of the chart: a bright spot or a "
     "reflection in the middle does not show in it.")
 _SCAN_LIGHT_CENTRE_SAME = (
-    "The middle and the edge of the sheet got the same light: the white "
+    "The middle and the edge of the chart got the same light: the white "
     "patches of the centre cross ({centre} on average) and of the frame "
     "({edge}) are within 3 of each other.")
 _SCAN_LIGHT_CENTRE_BRIGHTER = (
-    "The middle of the sheet got more light than its edge: the white "
+    "The middle of the chart got more light than its edge: the white "
     "patches of the centre cross read {centre} on average, those of the "
     "frame {edge}. A lens or a light that falls off toward the edges does "
     "this. Move the light further away or use a softer one, close the lens "
-    "aperture a little, and photograph the sheet again.")
+    "aperture a little, and photograph the chart again.")
 _SCAN_LIGHT_CENTRE_DARKER = (
-    "The middle of the sheet got less light than its edge: the white "
+    "The middle of the chart got less light than its edge: the white "
     "patches of the centre cross read {centre} on average, those of the "
     "frame {edge}. A shadow over the middle, or lights aimed at the edges, "
-    "does this. Move the lights or the sheet, and photograph the sheet "
+    "does this. Move the lights or the chart, and photograph the chart "
     "again.")
 #: The white balance and the middle grey (#223, the requester's comment
 #: 7627240734: whites' R, G and B within 3 of each other; a middle grey
@@ -11261,50 +11323,50 @@ _SCAN_LIGHT_CAST_BY_COLOUR = {
         "The white patches lean towards red: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the sheet again (from a raw "
+        "card in the same light, and photograph the chart again (from a raw "
         "file, take the white balance from the card in the raw converter). For "
         "a scan: switch off the colour correction of the scanner software and "
-        "scan the sheet again."),
+        "scan the chart again."),
     "green": (
         "The white patches lean towards green: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the sheet again (from a raw "
+        "card in the same light, and photograph the chart again (from a raw "
         "file, take the white balance from the card in the raw converter). For "
         "a scan: switch off the colour correction of the scanner software and "
-        "scan the sheet again."),
+        "scan the chart again."),
     "blue": (
         "The white patches lean towards blue: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the sheet again (from a raw "
+        "card in the same light, and photograph the chart again (from a raw "
         "file, take the white balance from the card in the raw converter). For "
         "a scan: switch off the colour correction of the scanner software and "
-        "scan the sheet again."),
+        "scan the chart again."),
     "cyan": (
         "The white patches lean towards cyan: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the sheet again (from a raw "
+        "card in the same light, and photograph the chart again (from a raw "
         "file, take the white balance from the card in the raw converter). For "
         "a scan: switch off the colour correction of the scanner software and "
-        "scan the sheet again."),
+        "scan the chart again."),
     "magenta": (
         "The white patches lean towards magenta: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the sheet again (from a raw "
+        "card in the same light, and photograph the chart again (from a raw "
         "file, take the white balance from the card in the raw converter). For "
         "a scan: switch off the colour correction of the scanner software and "
-        "scan the sheet again."),
+        "scan the chart again."),
     "yellow": (
         "The white patches lean towards yellow: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the sheet again (from a raw "
+        "card in the same light, and photograph the chart again (from a raw "
         "file, take the white balance from the card in the raw converter). For "
         "a scan: switch off the colour correction of the scanner software and "
-        "scan the sheet again."),
+        "scan the chart again."),
 }
 _SCAN_LIGHT_GREY_FINE = (
     "The middle grey patches read {mean} on average, close to the middle "
@@ -11338,48 +11400,48 @@ _SCAN_LIGHT_LINEAR = (
     "the white balance and the middle grey are not judged, because their "
     "limits are meant for a converted photo.")
 _SCAN_LIGHT_EVEN_LINEAR = (
-    "The light was even across the sheet: every white patch is within 3 % "
+    "The light was even across the chart: every white patch is within 3 % "
     "of their average.")
 _SCAN_LIGHT_UNEVEN_LINEAR_BY_SIDE = {
     "left": (
-        "The light was uneven across the sheet: some white patches are more "
+        "The light was uneven across the chart: some white patches are more "
         "than 3 % away from their average, and the left side was "
         "brighter. Colours on the brighter side come out lighter than they are, "
-        "and the profile learns that. Move the light or the sheet, or add a "
-        "second light, and photograph the sheet again."),
+        "and the profile learns that. Move the light or the chart, or add a "
+        "second light, and photograph the chart again."),
     "right": (
-        "The light was uneven across the sheet: some white patches are more "
+        "The light was uneven across the chart: some white patches are more "
         "than 3 % away from their average, and the right side was "
         "brighter. Colours on the brighter side come out lighter than they are, "
-        "and the profile learns that. Move the light or the sheet, or add a "
-        "second light, and photograph the sheet again."),
+        "and the profile learns that. Move the light or the chart, or add a "
+        "second light, and photograph the chart again."),
     "top": (
-        "The light was uneven across the sheet: some white patches are more "
+        "The light was uneven across the chart: some white patches are more "
         "than 3 % away from their average, and the top side was "
         "brighter. Colours on the brighter side come out lighter than they are, "
-        "and the profile learns that. Move the light or the sheet, or add a "
-        "second light, and photograph the sheet again."),
+        "and the profile learns that. Move the light or the chart, or add a "
+        "second light, and photograph the chart again."),
     "bottom": (
-        "The light was uneven across the sheet: some white patches are more "
+        "The light was uneven across the chart: some white patches are more "
         "than 3 % away from their average, and the bottom side was "
         "brighter. Colours on the brighter side come out lighter than they are, "
-        "and the profile learns that. Move the light or the sheet, or add a "
-        "second light, and photograph the sheet again."),
+        "and the profile learns that. Move the light or the chart, or add a "
+        "second light, and photograph the chart again."),
 }
 _SCAN_LIGHT_UNEVEN_SPOTS_LINEAR = (
-    "The light was uneven across the sheet: some white patches are more "
+    "The light was uneven across the chart: some white patches are more "
     "than 3 % away from their average, though no one side was brighter than "
     "the other (brighter or darker spots, or corners). Colours there come "
     "out lighter or darker than they are, and the profile learns that. Move "
-    "the light or the sheet, or add a second light, and photograph the "
-    "sheet again.")
+    "the light or the chart, or add a second light, and photograph the "
+    "chart again.")
 _SCAN_LIGHT_CENTRE_SAME_LINEAR = (
-    "The middle and the edge of the sheet got the same light: the white "
+    "The middle and the edge of the chart got the same light: the white "
     "patches of the centre cross ({centre} on average) and of the frame "
     "({edge}) are within 3 % of each other.")
 M_SCAN_LIGHT_PARTS = _m(
     "M-SCAN-LIGHT-PARTS",
-    "Light across the sheet, from the frame for camera photos (beta): the "
+    "Light across the chart, from the frame for camera photos (beta): the "
     "parts of the result",
     "\n".join((_SCAN_LIGHT_WHITES, _SCAN_LIGHT_CROSS_WHITES,
                _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
@@ -11395,6 +11457,303 @@ M_SCAN_LIGHT_PARTS = _m(
                *_SCAN_LIGHT_UNEVEN_LINEAR_BY_SIDE.values(),
                _SCAN_LIGHT_UNEVEN_SPOTS_LINEAR,
                _SCAN_LIGHT_CENTRE_SAME_LINEAR)),
+    approved=False)
+#: LIGHT FALL-OFF CORRECTION (4.3.105, the frame for camera photos beta,
+#: `workflow/fall_off.py`): what the scanner and camera tool's log says when
+#: the correction ran, why it did not, and the light check's pointer to it.
+#: The light as a photographer counts it too (4.3.105 review B5): {stops}
+#: and {gain_stops} in EV (exposure stops, one decimal), beside the percent.
+_SCAN_FALL_OFF_DONE_FRAME = (
+    "Light fall-off correction (page {page}), from the {n} white patches of "
+    "the frame and the centre cross: the corners of the chart got {pct} % "
+    "less light than its middle (about {stops} EV). Every patch was evened "
+    "out to the light of the middle, as far as these white patches show the "
+    "light, before the profile was built (the patch that needed it most was "
+    "brightened by {gain} %, about {gain_stops} EV).")
+_SCAN_FALL_OFF_DONE_SHEET = (
+    "Light fall-off correction (page {page}), from the photo of a plain white "
+    "sheet {file}: the corners of the chart got {pct} % less light than its "
+    "middle (about {stops} EV). Every patch was evened out to the light of "
+    "the middle before the profile was built (the patch that needed it most "
+    "was brightened by {gain} %, about {gain_stops} EV).")
+#: 4.3.105 review B4: the frame way fits one smooth surface through the
+#: white patches; light with a bright or dark spot does not follow one, and
+#: the patches between the whites keep part of it. Each white is left out of
+#: the fit once and compared with what the others predict ({left}, percent).
+_SCAN_FALL_OFF_FRAME_LEFT = (
+    "\u26a0 Light fall-off correction (page {page}): the white patches of the "
+    "frame and the centre cross do not follow one smooth fall-off. Left out "
+    "of the fit one at a time, they differ by up to {left} % from what the "
+    "others predict, so the light had brighter or darker spots that this way "
+    "cannot even out, and part of that uneven light is still in the values "
+    "the profile was built from. \u201cFrom a photo of a plain white "
+    "sheet\u201d can correct it, or light the chart more evenly and "
+    "photograph it again.")
+_SCAN_FALL_OFF_NOT_LINEAR = (
+    "This photo is not a raw photo that ChromIQ read itself, so the "
+    "correction first turned its values back into light with {curve}.")
+_SCAN_FALL_OFF_TOO_FEW = (
+    "\u26a0 Light fall-off correction (page {page}): only {n} white patches of "
+    "the frame and the centre cross could be read on this page, and the "
+    "correction needs at least 6. This page was not corrected.")
+_SCAN_FALL_OFF_NO_FRAME = (
+    "\u26a0 Light fall-off correction: \u201cFrom the frame and centre "
+    "cross\u201d needs a chart from Create Chart with a frame for camera "
+    "photos. This chart has none, so nothing was corrected.")
+_SCAN_FALL_OFF_TOO_MUCH = (
+    "\u26a0 Light fall-off correction (page {page}): the light falls off by "
+    "about {pct} % toward the corners, which is too much to correct well. "
+    "Nothing was corrected. Photograph the chart again with more even light, "
+    "the chart smaller in the picture, or the lens closed a little.")
+#: The same from the frame way (4.3.105 review B3): the white-sheet way can
+#: correct more, so it is named first.
+_SCAN_FALL_OFF_TOO_MUCH_FRAME = (
+    "\u26a0 Light fall-off correction (page {page}): the light falls off by "
+    "about {pct} % toward the corners, which is too much to correct well from "
+    "the frame and the centre cross alone. Nothing was corrected. Choose "
+    "\u201cFrom a photo of a plain white sheet\u201d, which can correct "
+    "more, or photograph the chart again with more even light, the chart "
+    "smaller in the picture, or the lens closed a little.")
+_SCAN_FALL_OFF_SHEET_MISSING = (
+    "\u26a0 Light fall-off correction: choose the photo of the plain white "
+    "sheet first (\u201cWhite sheet photo\u201d), or set the correction to "
+    "Off.")
+_SCAN_FALL_OFF_SHEET_SIZE = (
+    "\u26a0 The photo of the white sheet {file} is {w} x {h} pixels and the "
+    "chart photo {cw} x {ch}. Both must come from the same camera at the "
+    "same place, with the same lens setting. Nothing was corrected.")
+_SCAN_FALL_OFF_SHEET_TURNED = (
+    "\u26a0 The photo of the white sheet {file} is turned against the chart "
+    "photo ({w} x {h} pixels, the chart {cw} x {ch}). Take it with the "
+    "camera held the same way as for the chart. Nothing was corrected.")
+_SCAN_FALL_OFF_SHEET_CLIPPED = (
+    "\u26a0 The photo of the white sheet {file} is too bright: {pct} % of "
+    "the sheet is at the top of the scale, where the fall-off cannot be "
+    "measured. Expose it like the chart photo, so that the sheet is bright "
+    "but not clipped. Nothing was corrected.")
+_SCAN_FALL_OFF_SHEET_DARK = (
+    "\u26a0 The photo of the white sheet {file} is too dark to measure the "
+    "light from (it reads about {level} on a scale of 0 to 100). Expose it "
+    "like the chart photo. Nothing was corrected.")
+_SCAN_FALL_OFF_SHEET_NOT_PLAIN = (
+    "\u26a0 The photo of the white sheet {file} does not look like a plain "
+    "sheet: in places it differs by up to {pct} % from a smooth fall-off of "
+    "the light. A printed chart, a texture, a shadow, dust or a reflection "
+    "does this. Use a plain, matte white or light grey card that covers the "
+    "whole chart area. Nothing was corrected.")
+#: 4.3.105 walkthrough: a sheet that passed the checks above and still did
+#: not even out the chart's own white frame and centre cross patches (a
+#: shadow on the sheet, or the sheet taken under other light).
+_SCAN_FALL_OFF_SHEET_NOT_EVEN = (
+    "\u26a0 Light fall-off correction (page {page}): the photo of the white "
+    "sheet {file} does not even out the light on this chart. After the "
+    "correction, the white patches of the frame and the centre cross still "
+    "differ by about {pct} % between the corners and the middle. The sheet "
+    "was probably photographed under other light, with a shadow on it, or "
+    "with another zoom or aperture. Nothing was corrected. Photograph the "
+    "sheet again under the same light, lying exactly where the chart was, or "
+    "choose \u201cFrom the frame and centre cross\u201d.")
+_SCAN_FALL_OFF_SHEET_NOT_SAME_READ = (
+    "\u26a0 The photo of the white sheet {file} was not read the same way as "
+    "the chart photo: one is a raw photo ChromIQ read itself and the other is "
+    "not. Give both as raw photos, or both as the same kind of TIFF. Nothing "
+    "was corrected.")
+_SCAN_FALL_OFF_SHEET_UNREADABLE = (
+    "\u26a0 The photo of the white sheet {file} could not be read at the "
+    "chart's grid. Nothing was corrected.")
+_SCAN_FALL_OFF_HINT = (
+    "The corners of the chart got about {pct} % less light than its middle. "
+    "The light fall-off correction in this window can even that out: choose "
+    "it under \u201cLight fall-off correction\u201d, or photograph the chart "
+    "again with more even light.")
+M_SCAN_FALL_OFF_PARTS = _m(
+    "M-SCAN-FALL-OFF-PARTS",
+    "Light fall-off correction, in the frame for camera photos (beta): the "
+    "parts of the result",
+    "\n".join((_SCAN_FALL_OFF_DONE_FRAME, _SCAN_FALL_OFF_DONE_SHEET,
+               _SCAN_FALL_OFF_NOT_LINEAR, _SCAN_FALL_OFF_TOO_FEW,
+               _SCAN_FALL_OFF_NO_FRAME, _SCAN_FALL_OFF_TOO_MUCH,
+               _SCAN_FALL_OFF_TOO_MUCH_FRAME, _SCAN_FALL_OFF_FRAME_LEFT,
+               _SCAN_FALL_OFF_SHEET_MISSING, _SCAN_FALL_OFF_SHEET_SIZE,
+               _SCAN_FALL_OFF_SHEET_TURNED, _SCAN_FALL_OFF_SHEET_CLIPPED,
+               _SCAN_FALL_OFF_SHEET_DARK, _SCAN_FALL_OFF_SHEET_NOT_PLAIN,
+               _SCAN_FALL_OFF_SHEET_NOT_EVEN,
+               _SCAN_FALL_OFF_SHEET_NOT_SAME_READ,
+               _SCAN_FALL_OFF_SHEET_UNREADABLE, _SCAN_FALL_OFF_HINT)),
+    approved=False)
+#: CHECK ALIGNMENT'S CORNER ADVICE (4.3.105 walkthrough): the patch fit
+#: says the grid is too far off the patches to tell which corner to move,
+#: so no corner is named (the flagged boxes named the opposite one).
+#: 4.3.105 review B7: {w} is the page; the list of boxes on an edge is left
+#: out, because boxes a patch or more off sit far from the corner that moved.
+_SCAN_CHECK_CORNERS_FAR = (
+    "{w}: the grid is too far off the patches to tell which corner to move. "
+    "Press \u201cAuto align\u201d, or drag the corners until every box sits "
+    "inside its patch, then press \u201cCheck alignment\u201d again.")
+M_SCAN_CHECK_CORNERS_PARTS = _m(
+    "M-SCAN-CHECK-CORNERS-PARTS",
+    "Check alignment's corner advice: the parts of the result",
+    _SCAN_CHECK_CORNERS_FAR,
+    approved=False)
+#: LENS DISTORTION AND THE LENS DATABASE (4.3.105, the frame for camera
+#: photos beta, `workflow/lens_window.py`): what the scanner and camera tool
+#: says when it straightens a photo or why it does not, the two light
+#: fall-off ways from the lens database, and Preferences' "Update lens
+#: database".
+#: Barrel or pincushion, as a photographer names it (4.3.105 review B5), one
+#: whole sentence each: {pct} the stretch at the corners in percent.
+_SCAN_LENS_DONE_CHART_BARREL = (
+    "Lens distortion, from the chart: the lens has barrel distortion of about "
+    "{pct} % at the chart's corners, which bowed the rows of patches outward "
+    "by up to {bend} of a patch. The preview now shows the straightened "
+    "photo; check the grid on it. The colours are read from the straightened "
+    "photo, and your own photo file is not changed.")
+_SCAN_LENS_DONE_CHART_PINCUSHION = (
+    "Lens distortion, from the chart: the lens has pincushion distortion of "
+    "about {pct} % at the chart's corners, which bowed the rows of patches "
+    "inward by up to {bend} of a patch. The preview now shows the "
+    "straightened photo; check the grid on it. The colours are read from the "
+    "straightened photo, and your own photo file is not changed.")
+_SCAN_LENS_DONE_LENS_BARREL = (
+    "Lens distortion, from the lens database ({lens} at {focal} mm): the lens "
+    "has barrel distortion of about {pct} % at the photo's corners, which "
+    "moves them by up to {px} pixels. The preview now shows the straightened "
+    "photo; check the grid on it. The colours are read from the straightened "
+    "photo, and your own photo file is not changed.")
+_SCAN_LENS_DONE_LENS_PINCUSHION = (
+    "Lens distortion, from the lens database ({lens} at {focal} mm): the lens "
+    "has pincushion distortion of about {pct} % at the photo's corners, which "
+    "moves them by up to {px} pixels. The preview now shows the straightened "
+    "photo; check the grid on it. The colours are read from the straightened "
+    "photo, and your own photo file is not changed.")
+_SCAN_LENS_NOT_NEEDED = (
+    "The lens bends this chart by less than 5 % of a patch, so no correction "
+    "is needed.")
+_SCAN_LENS_TOO_FEW_BORDERS = (
+    "Not enough patch edges could be found to measure the lens. Place the "
+    "grid on the chart first, then choose this again.")
+_SCAN_LENS_BORDERS_IN_PART = (
+    "Patch edges were found in only part of the chart, so the lens could not "
+    "be measured reliably.")
+_SCAN_LENS_NOT_ONE_LENS = (
+    "The lens could not be measured reliably from this photo: the patch edges "
+    "do not line up the way a lens bends them. A curled or folded sheet, or a "
+    "chart that does not match the chart file, can cause this.")
+_SCAN_LENS_UNCERTAIN = (
+    "The chart covers too little of the photo to measure the lens reliably. "
+    "Try \u201cFrom the lens database\u201d with a raw photo, or fill more of "
+    "the frame with the chart.")
+_SCAN_LENS_GRID_MOVED = (
+    "Please place the grid corners closer to the chart's corners and choose "
+    "this again.")
+_SCAN_LENS_NO_GRID = (
+    "Place the grid on the chart first (or press Auto align), then choose "
+    "this again.")
+_SCAN_LENS_NOT_RAW = (
+    "Only for raw photos: a camera JPEG or a developed TIFF is usually "
+    "corrected for the lens already.")
+_SCAN_LENS_NOT_IN_DATABASE = "This lens is not in the lens database."
+_SCAN_LENS_NO_LENS_NAME = "The photo does not say which lens took it."
+_SCAN_LENS_AMBIGUOUS = (
+    "This lens name fits more than one lens in the lens database ({lenses}). "
+    "Please use \u201cFrom the chart\u201d.")
+_SCAN_LENS_NO_DISTORTION_DATA = (
+    "The lens database has no distortion measurements for this lens.")
+_SCAN_LENS_NO_FOCAL_LENGTH = (
+    "The photo does not say at which focal length it was taken.")
+_SCAN_LENS_NO_VIGNETTING_DATA = (
+    "The lens database has no light fall-off measurements for this lens.")
+_SCAN_LENS_NO_APERTURE = "The photo does not say at which aperture it was taken."
+_SCAN_LENS_FAILED = (
+    "The straightened photo could not be made, so the photo is read without "
+    "distortion correction.")
+_SCAN_LENS_CHECK_BAD = (
+    "On the straightened photo the rows of patches are still bent by {bend} "
+    "of a patch, so the lens database may not fit this photo (another lens, "
+    "or a photo cropped in the camera). Try \u201cFrom the chart\u201d.")
+#: the grid carried onto the straightened photo could not be fitted to
+#: its patches (FINDING3 of the 4.3.105 walkthrough): it stays as carried
+_SCAN_LENS_REFIT_FAILED = (
+    "The grid could not be fitted to the patches of the straightened photo, "
+    "so it stays where the straightening put it, and it may be a little off "
+    "the patches. Press \u201cAuto align\u201d, or check that every box "
+    "sits inside its patch before you build.")
+_SCAN_LENS_SET_OFF = (
+    "\u26a0 Lens distortion: \u201cFrom the lens database\u201d cannot be used "
+    "for this photo, so the correction is Off for it. {why}")
+_SCAN_LENS_SET_OFF_CHART = (
+    "\u26a0 Lens distortion: \u201cFrom the chart\u201d could not be used for "
+    "this photo, so the correction is Off for it and the photo was not "
+    "straightened. {why}")
+_SCAN_LENS_FALL_OFF_DONE_LENS = (
+    "Light fall-off correction (page {page}), from the lens database ({lens} "
+    "at {focal} mm, f/{f}): the lens gives the corners of the chart {pct} % "
+    "less light than its middle (about {stops} EV). Every patch was evened "
+    "out to the light of the middle before the profile was built (the patch "
+    "that needed it most was brightened by {gain} %, about {gain_stops} EV).")
+_SCAN_LENS_FALL_OFF_DONE_LENS_FRAME = (
+    "Light fall-off correction (page {page}), from the lens database ({lens} "
+    "at {focal} mm, f/{f}) and then the {n} white patches of the frame and "
+    "the centre cross: the lens gives the corners of the chart {pct} % less "
+    "light than its middle (about {stops} EV), and {left} % of uneven light "
+    "was left after it. Every patch was evened out to the light of the "
+    "middle before the profile was built (the patch that needed it most was "
+    "brightened by {gain} %, about {gain_stops} EV).")
+_SCAN_LENS_FALL_OFF_DISAGREE = (
+    "\u26a0 The lens database and the white patches of the chart disagree "
+    "({pct} % left over). The lens may have been taken for another one, or "
+    "the light on the chart is very uneven. The frame and centre cross alone "
+    "were used.")
+_SCAN_LENS_FALL_OFF_NOT_OFFERED = (
+    "\u26a0 Light fall-off correction: \u201cFrom the lens database\u201d needs "
+    "a raw photo whose lens, with its light fall-off measurements, is in the "
+    "lens database. {why} Nothing was corrected.")
+_SCAN_LENS_FALL_OFF_NOT_OFFERED_FRAME = (
+    "\u26a0 Light fall-off correction: the lens database cannot be used for "
+    "this photo, so the frame and centre cross alone were used. {why}")
+_SCAN_LENS_STATUS_DOWNLOADED = "Lens database: {n} lenses, updated {date}"
+_SCAN_LENS_STATUS_BUNDLED = (
+    "Lens database: the copy shipped with ChromIQ ({date})")
+_SCAN_LENS_UPDATING = "Downloading the lens database\u2026"
+#: After "Update lens database" the line above already names the copy in
+#: use, its lenses and its date (4.3.105 review B6), so these do not.
+_SCAN_LENS_UPDATE_DONE = (
+    "Done: the newer lens database was downloaded and is now in use.")
+_SCAN_LENS_UPDATE_NOTHING_NEW = (
+    "Nothing to download: you already have the newest lens database.")
+_SCAN_LENS_UPDATE_OFFLINE = (
+    "The lens database could not be downloaded. Please check the internet "
+    "connection and try again. The lens database you have stays as it is.")
+_SCAN_LENS_UPDATE_BAD = (
+    "The downloaded lens database was not complete, so it was not used. The "
+    "lens database you have stays as it is.")
+_SCAN_LENS_UPDATE_WRITE_FAILED = (
+    "The downloaded lens database could not be saved on this computer. The "
+    "lens database you have stays as it is.")
+M_SCAN_LENS_PARTS = _m(
+    "M-SCAN-LENS-PARTS",
+    "Lens distortion and the lens database, in the frame for camera photos "
+    "(beta): the parts of the result",
+    "\n".join((_SCAN_LENS_DONE_CHART_BARREL, _SCAN_LENS_DONE_CHART_PINCUSHION,
+               _SCAN_LENS_DONE_LENS_BARREL, _SCAN_LENS_DONE_LENS_PINCUSHION,
+               _SCAN_LENS_NOT_NEEDED, _SCAN_LENS_TOO_FEW_BORDERS,
+               _SCAN_LENS_BORDERS_IN_PART, _SCAN_LENS_NOT_ONE_LENS,
+               _SCAN_LENS_UNCERTAIN, _SCAN_LENS_GRID_MOVED, _SCAN_LENS_NO_GRID,
+               _SCAN_LENS_NOT_RAW, _SCAN_LENS_NOT_IN_DATABASE,
+               _SCAN_LENS_NO_LENS_NAME, _SCAN_LENS_AMBIGUOUS,
+               _SCAN_LENS_NO_DISTORTION_DATA, _SCAN_LENS_NO_FOCAL_LENGTH,
+               _SCAN_LENS_NO_VIGNETTING_DATA, _SCAN_LENS_NO_APERTURE,
+               _SCAN_LENS_FAILED, _SCAN_LENS_CHECK_BAD,
+               _SCAN_LENS_REFIT_FAILED, _SCAN_LENS_SET_OFF,
+               _SCAN_LENS_SET_OFF_CHART,
+               _SCAN_LENS_FALL_OFF_DONE_LENS,
+               _SCAN_LENS_FALL_OFF_DONE_LENS_FRAME,
+               _SCAN_LENS_FALL_OFF_DISAGREE, _SCAN_LENS_FALL_OFF_NOT_OFFERED,
+               _SCAN_LENS_FALL_OFF_NOT_OFFERED_FRAME,
+               _SCAN_LENS_STATUS_DOWNLOADED, _SCAN_LENS_STATUS_BUNDLED,
+               _SCAN_LENS_UPDATING, _SCAN_LENS_UPDATE_DONE,
+               _SCAN_LENS_UPDATE_NOTHING_NEW, _SCAN_LENS_UPDATE_OFFLINE,
+               _SCAN_LENS_UPDATE_BAD, _SCAN_LENS_UPDATE_WRITE_FAILED)),
     approved=False)
 M_I1IO_SHEET_CHECK_PARTS = _m(
     "M-I1IO-SHEET-CHECK-PARTS",
@@ -18078,7 +18437,8 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_EDGE_TEXT_PARTS, M_I1IO_FURNITURE_PARTS,
     M_I1IO_SHEET_CHECK_PARTS,
     M_PAGE_OUTPUT_PARTS,
-    M_EDGE_FRAME_PARTS, M_SCAN_LIGHT_PARTS,
+    M_EDGE_FRAME_PARTS, M_SCAN_LIGHT_PARTS, M_SCAN_FALL_OFF_PARTS,
+    M_SCAN_LENS_PARTS, M_SCAN_CHECK_CORNERS_PARTS,
     M_FD9_SUPPORT_OFF, M_FD9_NO_ADDRESS, M_FD9_INSERT_SHEET, M_FD9_NEXT_PAGE,
     M_FD9_NO_CONNECTION, M_FD9_WRONG_FIRMWARE, M_FD9_MARKS_NOT_FOUND,
     M_FD9_SHEET_STILL_INSIDE, M_FD9_RESUME_REFUSED, M_FD9_FAILED,
@@ -18110,6 +18470,7 @@ CATALOGUE = {m.id: m for m in (
     M_SCAN_PROFILE_ARCHIVED,
     *SCAN_PRINTER_RUN_MESSAGES,
     *SCAN_DCP_MESSAGES,
+    *SCAN_COLPROF_NO_B2A_MESSAGES,
     M_SCAN_WP_DEFAULT,
     M_CHART_SLOW_NO_PROFILE,
     M_HELP_COLOUR_VIEW_SEAMS, M_HELP_COLOUR_VIEW_LEGEND,

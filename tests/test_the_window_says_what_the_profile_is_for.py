@@ -1020,13 +1020,19 @@ def test_the_divergence_line_carries_a_warning_mark(_app):
         assert dlg._scenario_note.text().startswith("⚠ ")
         assert dlg._scenario_note.contentsMargins().top() > 0, (
             "the warning is hard against the gloss above it")
-        # the saved-bucket line is information, not a warning
+        # the saved-bucket line is information while the rule agrees with
+        # the saved settings, and a warning when it does not (4.3.105, a
+        # forum user's 200+ patch chart kept on Shaper + matrix)
         dlg2 = _dialog()
         try:
             _load_chart(dlg2, 288)
             dlg2._save_defaults_clicked()
-            _load_chart(dlg2, 24)
+            _load_chart(dlg2, 300)
+            assert "leaving them alone" in dlg2._scenario_note.text()
             assert not dlg2._scenario_note.text().startswith("⚠")
+            _load_chart(dlg2, 24)
+            assert dlg2._scenario_note.text().startswith("⚠ You saved")
+            assert dlg2._scenario_note.objectName() == "warning"
         finally:
             dlg2.deleteLater()
     finally:
@@ -1135,3 +1141,30 @@ def test_the_lab_note_does_not_contradict_the_profile_type_help(_app):
     _, help_body = sc.ptype_help(False)
     for claim in ("114 %", "94 %"):
         assert claim in help_body, "the ⓘ and its live note disagree again"
+
+
+def test_saved_settings_the_rule_disagrees_with_are_shown_as_a_warning(_app):
+    """4.3.105, a forum user: saved settings kept Shaper + matrix for a big
+    chart, and the one line that said so was grey small print. When the
+    loaded target's rule would set something else, the note is the window's
+    warning box (`QLabel#warning`) with a ⚠; when it agrees, the grey hint."""
+    dlg = _dialog(_saved(scenario=sc.SCENARIO_EVERYDAY))
+    try:
+        _load_chart(dlg, 864)
+        dlg._sync_scenario_ui()
+        note = dlg._scenario_note
+        assert dlg._saved_bucket_disagrees()
+        assert note.objectName() == "warning"
+        assert note.text().startswith("⚠ You saved settings")
+        assert "864" in note.text()
+        assert not note.isHidden()
+        # the same saved settings, now matching what the rule would set
+        dlg._ptype.setCurrentIndex(dlg._ptype.findData(sc.SETUP_LARGE["ptype"]))
+        dlg._pq.setCurrentIndex(dlg._pq.findData(sc.SETUP_LARGE["quality"]))
+        dlg._adv_vals["wp_mode"] = sc.SETUP_LARGE["wp_mode"]
+        dlg._sync_scenario_ui()
+        assert not dlg._saved_bucket_disagrees()
+        assert note.objectName() == ""
+        assert not note.text().startswith("⚠")
+    finally:
+        dlg.deleteLater()

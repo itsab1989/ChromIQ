@@ -29,6 +29,7 @@ import pytest
 
 from workflow import gamut_target as gt
 import workflow.xicclu_runner as xr
+from tests.argyll_env import suite_bin  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_PROFILE = (ROOT / "tests/data/g_basti_et8550_run1_verify/"
@@ -119,7 +120,7 @@ def test_the_eight_corners_are_always_there_and_last(stand_in_printer):
 
 
 @pytest.mark.skipif(shutil.which("xicclu") is None
-                    and not Path("/Applications/Argyll/bin/xicclu").exists(),
+                    and not (suite_bin() / "xicclu").exists(),
                     reason="needs ArgyllCMS xicclu")
 def test_a_real_profile_chart_leaves_no_big_hole(tmp_path):
     """Through a real printer profile (the presets' certificate profile),

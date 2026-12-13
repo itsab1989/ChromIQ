@@ -85,7 +85,7 @@ def test_the_binaries_are_read_the_way_the_rest_of_the_app_reads_them(qapp,
     st = AppSettings()
     st._qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
     st.set("argyll_bin_path", "")
-    default = Path("/Applications/Argyll/bin")
+    default = Path("/Applications/Argyll/bin")   # the app's own fallback
     got = _bin_dir(st)
     assert got == (default if default.is_dir() else None), got
 
