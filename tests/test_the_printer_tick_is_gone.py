@@ -15,9 +15,9 @@ What this file holds the change to:
 * nothing ever stored the tick (it was never saved), so a settings file
   written while it existed opens exactly as it did, and its printer bucket
   comes back when the printer scenario is chosen;
-* leaving the printer scenario for the scenario the bucket was already on,
-  with the user's own settings in it, applies nothing, as unticking did; a
-  bucket ChromIQ fills itself, and any other scenario, behave as before;
+* leaving the printer scenario applies the chosen scenario, as every
+  choice in the list does (one rule, Basti 2026-12-13; the line that offers
+  changed settings back is `test_a_changed_scenario_says_so_and_gives_it_back`);
 * the colprof command line of every scenario is what the window built with
   the tick (recorded on screen from the 4.3.107 tree before the change).
 """
@@ -205,22 +205,6 @@ def test_every_scenario_builds_the_command_it_built_with_the_tick(_app):
 
 
 # --------------------------------------------- leaving the printer scenario
-def test_leaving_printer_for_the_same_scenario_keeps_the_users_settings(_app):
-    """What unticking did: the bucket comes back as it was left."""
-    d = _open()
-    try:
-        d._select_scenario(sc.SCENARIO_INSTRUMENT)
-        i = d._pq.findData("m")
-        d._pq.setCurrentIndex(i)                      # the user's own change
-        assert "chart" in d._touched_ctx
-        d._select_scenario(sc.SCENARIO_PRINTER)
-        d._select_scenario(sc.SCENARIO_INSTRUMENT)
-        assert d._pq.currentData() == "m", "the user's change was overwritten"
-        assert d._lit_scenario() == sc.SCENARIO_INSTRUMENT
-    finally:
-        d.deleteLater()
-
-
 def test_leaving_printer_for_another_scenario_applies_it(_app):
     d = _open()
     try:

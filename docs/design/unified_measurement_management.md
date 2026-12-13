@@ -8974,6 +8974,29 @@ the app, these sentences now read:
   is “Shaper + matrix” and the advice is different: open this ⓘ again and it
   will tell you that story instead. ..."
 
+##### ⏳ Awaiting confirmation: choosing a usage scenario always loads it, and a short line says when its settings were changed (4.3.107)
+
+**Confirmed by:** *nobody yet.* (Basti decided the rule on 2026-12-13; the
+result has not been reviewed on screen by him.)
+
+* Choosing an entry in the Usage scenario list always loads that scenario's
+  settings (profile type, quality, white point handling: exactly what
+  `scanner_colprof.scenario_setup` sets), coming back from the printer
+  scenario too. One rule, no exception.
+* The entry stays chosen when the user changes one of those settings, so the
+  window keeps its mode (title, rows, `-ua`, the printer path). There is no
+  "Custom" entry.
+* While the settings on screen differ from the chosen scenario's own, one
+  short line under the scenario block reads "You have changed settings from
+  this scenario's defaults." with the link "Use the scenario's settings
+  again", which applies them. Which settings differ, with both values, is the
+  line's tooltip. The line is derived from the values on screen (no stored
+  flag), so it goes when they match again, by the link or by hand. It replaces
+  the 4.3.106 warning "⚠ Your settings no longer match this scenario: ...
+  That is allowed and nothing has been changed back."
+* The printer scenario sets nothing, so it never shows the line, and the link
+  never changes the printer or measuring mode.
+
 #### 3 · The dropdown's second marker
 
 The factory default already carries "(default)", and that is unchanged. A

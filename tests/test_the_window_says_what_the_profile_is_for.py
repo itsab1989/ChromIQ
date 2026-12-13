@@ -226,13 +226,14 @@ def test_a_scenario_locks_nothing(_app):
 def test_the_window_names_the_divergence_when_the_user_overrides(_app):
     """*"…and name the divergence when the user overrides."* It names the
     SETTING and both values, because "your settings do not match" is not
-    something anybody can act on."""
+    something anybody can act on. Since 4.3.107 the line itself is short
+    (Basti, 2026-12-13) and the setting and both values are on hover."""
     dlg = _dialog()
     try:
         dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
         assert not dlg._scenario_note.isVisibleTo(dlg)
         dlg._ptype.setCurrentIndex(dlg._ptype.findData("s"))
-        said = dlg._scenario_note.text()
+        said = dlg._scenario_note.toolTip()
         assert dlg._scenario_note.isVisibleTo(dlg), "the override is not named"
         assert "Profile type" in said
         assert "Shaper + matrix" in said and "XYZ table" in said
@@ -832,7 +833,7 @@ def test_a_hand_edit_under_an_unknown_count_is_named_in_the_note(_app):
         dlg._on_advanced_changed()
         assert "chart" in dlg._touched_ctx
         assert dlg._scenario_note.isVisibleTo(dlg)
-        assert "White point handling" in dlg._scenario_note.text()
+        assert "White point handling" in dlg._scenario_note.toolTip()
     finally:
         dlg.deleteLater()
 
@@ -1003,23 +1004,25 @@ def test_a_hand_edit_is_still_named_as_a_divergence(_app):
     try:
         dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
         dlg._ptype.setCurrentIndex(dlg._ptype.findData("s"))
-        said = dlg._scenario_note.text()
-        assert "no longer match" in said
-        assert "Profile type" in said
+        assert "You have changed settings" in dlg._scenario_note.text()
+        assert "Profile type" in dlg._scenario_note.toolTip()
     finally:
         dlg.deleteLater()
 
 
-def test_the_divergence_line_carries_a_warning_mark(_app):
-    """CL-4. It is the one line in this group whose whole job is to be
-    noticed, and without a mark it read as a fourth gloss of the scenario
-    above it. The mark is added outside the translated string, so no catalogue
-    can lose it, and the informational lines do NOT carry one."""
+def test_the_changed_line_is_a_plain_hint_and_the_saved_line_warns(_app):
+    """Until 4.3.106 the divergence line carried a warning mark (CL-4). Since
+    4.3.107 it is one short, plain line in the window's hint style with a link
+    back (Basti, 2026-12-13: "looks good and clear without taking up too much
+    space"): it no longer reads as a gloss because the link says what it is
+    for. It is still set off from the rows above it."""
     dlg = _dialog()
     try:
         dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
         dlg._ptype.setCurrentIndex(dlg._ptype.findData("s"))
-        assert dlg._scenario_note.text().startswith("⚠ ")
+        assert not dlg._scenario_note.text().startswith("⚠")
+        assert "Use the scenario's settings again" in dlg._scenario_note.text()
+        assert dlg._scenario_note.objectName() != "warning"
         assert dlg._scenario_note.contentsMargins().top() > 0, (
             "the warning is hard against the gloss above it")
         # the saved-bucket line is information while the rule agrees with
@@ -1033,7 +1036,7 @@ def test_the_divergence_line_carries_a_warning_mark(_app):
             assert "leaving them alone" in dlg2._scenario_note.text()
             assert not dlg2._scenario_note.text().startswith("⚠")
             _load_chart(dlg2, 24)
-            assert dlg2._scenario_note.text().startswith("⚠ You saved")
+            assert "⚠ You saved" in dlg2._scenario_note.text()
             assert dlg2._scenario_note.objectName() == "warning"
         finally:
             dlg2.deleteLater()
@@ -1157,8 +1160,15 @@ def test_saved_settings_the_rule_disagrees_with_are_shown_as_a_warning(_app):
         note = dlg._scenario_note
         assert dlg._saved_bucket_disagrees()
         assert note.objectName() == "warning"
-        assert note.text().startswith("⚠ You saved settings")
+        assert "⚠ You saved settings" in note.text()
         assert "864" in note.text()
+        # 4.3.107: the same way back as a hand change
+        assert 'href="scenario-again"' in note.text()
+        note.linkActivated.emit("scenario-again")
+        assert (dlg._ptype.currentData(), dlg._pq.currentData()) == (
+            sc.SETUP_LARGE["ptype"], sc.SETUP_LARGE["quality"])
+        assert str(dlg._adv_vals.get("wp_mode")) == sc.SETUP_LARGE["wp_mode"]
+        assert note.objectName() != "warning"
         assert not note.isHidden()
         # the same saved settings, now matching what the rule would set
         dlg._ptype.setCurrentIndex(dlg._ptype.findData(sc.SETUP_LARGE["ptype"]))

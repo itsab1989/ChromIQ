@@ -1846,6 +1846,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # left and hard against the last gloss, it read as a fourth gloss
         # belonging to the printer scenario.
         self._scenario_note.setContentsMargins(0, 8, 0, 0)
+        # "Use the scenario's settings again" (4.3.107): a link in the line,
+        # not a button, so the line adds no row of its own.
+        self._scenario_note.setOpenExternalLinks(False)
+        self._scenario_note.linkActivated.connect(self._on_scenario_note_link)
         srow = QHBoxLayout()
         srow.setContentsMargins(0, 0, 0, 0)
         srow.addSpacing(14)
@@ -1854,10 +1858,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._build_camera_note(col)
         form.addLayout(col)
 
-    #: The general half of the usage-scenario ⓘ, unchanged and therefore
-    #: still carrying its twelve translations. `_scenario_help` appends the
+    #: The general half of the usage-scenario ⓘ. `_scenario_help` appends the
     #: per-scenario detail to it rather than editing it, because `tr()` is
-    #: keyed on the exact English source.
+    #: keyed on the exact English source. (4.3.107: one sentence now names the
+    #: "changed settings" line and its link.)
     _SCENARIO_HELP_HEAD = tr(
         "What you are going to do with the profile, which is the one "
         "question that decides how it should be built.\n\n"
@@ -1866,8 +1870,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         "Advanced…. It fills them in ONCE, at the moment you pick it. "
         "Nothing is locked, every control stays yours to change, and "
         "ChromIQ never quietly puts a setting back. If you do change "
-        "one, a line under the list says which setting no longer "
-        "matches the scenario and leaves it exactly as you set it.\n\n"
+        "one, a short line under the list says so and leaves it exactly "
+        "as you set it; its link, “Use the scenario's settings again”, "
+        "puts the scenario's own settings back, and so does choosing the "
+        "scenario in the list again.\n\n"
         "The three are listed in the order you would do them, and the "
         "middle one is worth reading even if you think you want the "
         "last one: a profile for your printer is built from a scan, "
@@ -2110,18 +2116,11 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # settings the scenario is about to apply land in the scanner
             # bucket.
             self._set_printer_on(False)
-            if (self._scenario_for(self._active_ctx) == key
-                    and not self._may_auto_setup(self._active_ctx)):
-                # BACK TO THE SCENARIO THAT BUCKET WAS ALREADY ON, WITH THE
-                # USER'S OWN SETTINGS IN IT (saved, or changed this session):
-                # nothing is applied, exactly as unticking "Profile my printer
-                # from this scan" did before the tick was removed (4.3.107).
-                # Without this the only way out of printer mode would overwrite
-                # them. A bucket ChromIQ fills by itself is set up as before,
-                # so it follows a chart picked meanwhile; another scenario
-                # always applies its own settings.
-                self._sync_scenario_ui()
-                return
+            # ONE RULE, NO EXCEPTION (Basti, 2026-12-13): choosing an entry
+            # always loads that scenario's settings, coming back from the
+            # printer scenario too. Settings changed by hand are not lost
+            # silently: the line under the list says so and offers them back
+            # ("Use the scenario's settings again").
         ctx = self._active_ctx
         self._scenario_ctx[ctx] = key
         self._touched_ctx.discard(ctx)                # the user asked, again
@@ -2191,19 +2190,30 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # something else, it is shown in the window's warning box.
         warn = saved and self._saved_bucket_disagrees()
         self._style_scenario_note(warn)
+        note_lbl = self._scenario_note
+        note_lbl.setTextFormat(Qt.TextFormat.PlainText)
+        note_lbl.setToolTip("")
         if saved:
             note = self._saved_bucket_note()
-            self._scenario_note.setText(("⚠ " + note) if warn else note)
+            if warn:
+                # Saved settings that differ from what the scenario sets get
+                # the same way back as a hand change (4.3.107).
+                note_lbl.setTextFormat(Qt.TextFormat.RichText)
+                note_lbl.setText(self._scenario_changed_markup("⚠ " + note))
+            else:
+                note_lbl.setText(note)
         elif diffs:
-            # …and THIS one is a warning, so it carries a warning's mark. It
-            # is the one line in this group whose whole job is to be noticed,
-            # and without a mark it read as a fourth gloss of the scenario
-            # above it (CL-4). The mark is added HERE and not inside the
-            # translated string, so no catalogue can lose it.
-            self._scenario_note.setText("⚠ " + tr(
-                "Your settings no longer match this scenario: {differences}. "
-                "That is allowed and nothing has been changed back."
-            ).format(differences="; ".join(diffs)))
+            # ONE SHORT LINE AND A WAY BACK (Basti, 2026-12-13, 4.3.107). The
+            # entry stays chosen, so the window keeps its mode (title, rows,
+            # -ua, the printer path); the line only says that settings this
+            # scenario sets were changed, and the link puts the scenario's
+            # own settings back. It is DERIVED from the values on screen
+            # (`_scenario_divergence`, exactly the values `scenario_setup`
+            # applies), so it goes when they match again, however that
+            # happened. Which settings differ is in the tooltip.
+            note_lbl.setTextFormat(Qt.TextFormat.RichText)
+            note_lbl.setText(self._scenario_changed_markup())
+            note_lbl.setToolTip("\n".join(diffs))
         elif want is None:
             self._scenario_note.setText(tr(
                 "Your own settings are in force, so no scenario is selected. "
@@ -2240,6 +2250,30 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             lbl.setContentsMargins(0, 8, 0, 0)
         lbl.style().unpolish(lbl)
         lbl.style().polish(lbl)
+
+    def _scenario_changed_markup(self, text: "str | None" = None) -> str:
+        """The line (or *text*) and its link, as one paragraph; the link
+        never breaks."""
+        import html as _html
+        if text is None:
+            text = tr("You have changed settings from this scenario's "
+                      "defaults.")
+        link = tr("Use the scenario's settings again")
+        return ('<span>{}</span>&nbsp; <span style="white-space: nowrap;">'
+                '<a href="scenario-again" style="font-weight: normal;">{}</a>'
+                '</span>').format(_html.escape(text, quote=False),
+                                  _html.escape(link, quote=False))
+
+    def _on_scenario_note_link(self, href: str) -> None:
+        """"Use the scenario's settings again": the scenario on screen is
+        applied as if it had just been chosen. Printer mode, the source and
+        the chosen entry do not change."""
+        if str(href) != "scenario-again":
+            return
+        key = self._lit_scenario()
+        if key is None or self._printer_mode():
+            return
+        self._on_scenario_toggled()
 
     def _saved_bucket_note(self) -> str:
         """Why the everyday scenario is setting nothing for a saved bucket.
