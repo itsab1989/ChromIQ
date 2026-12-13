@@ -786,9 +786,14 @@ def test_the_window_poll_ends_when_no_window_comes(qapp, monkeypatch):
         while _time.monotonic() < end:
             qapp.processEvents()
             _time.sleep(0.002)
-    spin(0.2)
+    # Wait for the poll by what it does, not by a fixed 0.2 s: on a loaded
+    # gate a 10 ms timer can be late enough that 0.2 s saw only the first
+    # arm (one red tier, 2026-12-13, passing alone).
+    end = _time.monotonic() + 5.0
+    while mine["n"] <= 1 and _time.monotonic() < end:
+        spin(0.02)
     assert mine["n"] > 1, "the poll did not run"
-    spin(0.4)                       # past its 0.3 s
+    spin(1.0)                       # well past its 0.3 s
     n = mine["n"]
-    spin(0.3)
+    spin(0.5)
     assert mine["n"] == n, "the poll is still re-arming after its deadline"
