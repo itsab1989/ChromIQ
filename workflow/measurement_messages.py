@@ -8464,7 +8464,7 @@ M_CAMPRINT_FEW_PATCHES = _m(
     approved=False)
 M_CAMPRINT_FEW_PATCHES_MILD = _m(
     "M-CAMPRINT-FEW-PATCHES-MILD",
-    "Camera reference: {n} patches.",
+    "Camera reference: {n} patches",
     "200 or more give a noticeably better result.",
     approved=False)
 
@@ -8697,19 +8697,10 @@ M_CAMPRINT_LIMITS_SHORT = _m(
     "not for proofing. The ⓘ above says more.",
     approved=False)
 
-#: Step 2's hand-over to the chart's run, as the scanner's printer scenario
-#: does it (M-SCAN-PRINTER-TO-RUN and the three after it), in words for a
-#: photo: no printer profile is built in this window, and the measurement
-#: the run did not take is kept in a durable place (the run's "camera"
-#: folder, or beside a chart that is not a run's), never in cache/.
-M_CAMPRINT_TO_RUN = _m(
-    "M-CAMPRINT-TO-RUN",
-    "The measurement is now part of Run {run} in “{project}”",
-    "It is saved as {path}, beside the run's own chart. Build the "
-    "printer profile in the Build Profile tab, with all of its "
-    "settings, as for any run: press “Go to Build Profile” below.",
-    approved=False)
-
+#: Step 2 builds the printer profile and hands its measurement to the
+#: chart's run exactly as the scanner's printer scenario does; the scanner's
+#: M-SCAN-PRINTER-TO-RUN and -RUN-REPLACED fit a photo as they are, these
+#: three replace the ones that speak of "this scan".
 M_CAMPRINT_RUN_HAS_MEASUREMENT = _m(
     "M-CAMPRINT-RUN-HAS-MEASUREMENT",
     "Run {run} already has a measurement",
@@ -8721,7 +8712,7 @@ M_CAMPRINT_RUN_HAS_MEASUREMENT = _m(
     "deleted. If the run already has a profile, build it again in the Build "
     "Profile tab afterwards, so that it matches the new measurement.\n\n"
     "If you keep the one in the run, nothing in the run changes, and the "
-    "camera's measurement is kept in the run's “camera” folder.",
+    "camera's measurement stays next to your photos.",
     approved=False)
 
 M_CAMPRINT_RUN_KEPT = _m(
@@ -8741,11 +8732,30 @@ M_CAMPRINT_RUN_BUSY = _m(
     approved=False)
 
 #: The chart picked is not a run's own chart, so there is no run to hand to.
-M_CAMPRINT_SAVED_BESIDE = _m(
-    "M-CAMPRINT-SAVED-BESIDE",
-    "The measurement is saved beside the chart",
-    "It is saved as {path}. Load it in the Build Profile tab to build "
-    "the printer profile: press “Go to Build Profile” below.",
+
+#: Step 2 on the chart of a run a camera reference was made from: refused,
+#: under the Usage scenario list and in the log. That run's .ti3 is the
+#: reference's spectrophotometer measurement; step 2 never writes into it.
+M_CAMPRINT_REFERENCE_RUN = _m(
+    "M-CAMPRINT-REFERENCE-RUN",
+    "This is the chart your camera reference was made from",
+    "Run {run} holds the spectrophotometer measurement your camera "
+    "reference was made from, and a measurement with the camera never "
+    "replaces it. Choose the run of the chart you photographed: on the bar "
+    "at the top, or with the folder button of the chart row.",
+    approved=False)
+
+#: Step 2: what the camera read does not rank with the colours the chart
+#: was printed with (another chart's .ti2, or a grid far off its patches).
+#: A read finding, asked before the printer profile is built, as the
+#: scanner's own read findings are.
+M_CAMPRINT_NOT_THIS_CHART = _m(
+    "M-CAMPRINT-NOT-THIS-CHART",
+    "The photo does not look like this chart",
+    "The patches read from the photo do not match the colours this chart "
+    "was printed with (agreement {pct} %). Check that the photo shows the "
+    "chart picked in the chart row, of the same run, and that the grid sits "
+    "on its patches.",
     approved=False)
 
 CAMPRINT_MESSAGES = (
@@ -8759,9 +8769,9 @@ CAMPRINT_MESSAGES = (
     M_CAMPRINT_NO_FALLOFF, M_CAMPRINT_FALLOFF_DIFFERS, M_CAMPRINT_PATCH_PX,
     M_CAMPRINT_REF_RESULT, M_CAMPRINT_REF_RESULT_PARTS, M_CAMPRINT_REF_SAVED,
     M_CAMPRINT_MEASURED, M_CAMPRINT_OBA, M_CAMPRINT_REF_STALE,
-    M_CAMPRINT_OUTSIDE, M_CAMPRINT_LIMITS_SHORT, M_CAMPRINT_TO_RUN,
+    M_CAMPRINT_OUTSIDE, M_CAMPRINT_LIMITS_SHORT,
     M_CAMPRINT_RUN_HAS_MEASUREMENT, M_CAMPRINT_RUN_KEPT, M_CAMPRINT_RUN_BUSY,
-    M_CAMPRINT_SAVED_BESIDE,
+    M_CAMPRINT_REFERENCE_RUN, M_CAMPRINT_NOT_THIS_CHART,
 )
 
 # --- PROPOSED: colprof's rare "CAM clip" stop, built again without B2A -------

@@ -82,9 +82,10 @@ def scenario_detail() -> "list[tuple[str, str]]":
             "pick that run. “Camera profile (.icc)” is filled in with this "
             "project's camera reference; you can pick another one. ChromIQ "
             "measures the chart with the camera, evens out the light the same "
-            "way as for the reference, and gives the measurement to the run. "
-            "You then build the printer profile in the Build Profile tab, as "
-            "for any run.")),
+            "way as for the reference, and builds the printer profile, as for "
+            "a scanner. The measurement also goes to the run, so you can build "
+            "the profile again in the Build Profile tab. The run the camera "
+            "reference was made from is never measured into.")),
     ]
 
 
@@ -199,19 +200,9 @@ def camera_printer_checkbox() -> str:
     return tr("Profile my printer from this photo (camera as the instrument)")
 
 
-def reference_button() -> str:
-    """The build button in the camera reference scenario."""
-    return tr("Build camera reference")
-
-
-def measure_button() -> str:
-    """The build button in the camera printer scenario."""
-    return tr("Measure with the camera")
-
-
 def go_to_build_profile() -> str:
     return tr("Go to Build Profile")
 
 
 def measure_eyebrow() -> str:
-    return tr("MEASURE · PRINTER CHART WITH A CAMERA")
+    return tr("MEASURE · PRINTER PROFILE FROM A PHOTO")

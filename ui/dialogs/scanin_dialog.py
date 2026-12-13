@@ -3412,6 +3412,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         if self._lens_box is not None:
             _labels += self._lens_labels
             self._sync_lens_rows()
+        if getattr(self, "_light_box", None) is not None:
+            _labels += self._light_labels
         _w = max(l.sizeHint().width() for l in _labels) + 8
         for _l in _labels:
             _l.setFixedWidth(_w)
@@ -3770,8 +3772,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         from ui.widgets import _COMFORTABLE_CHROME, rewrap_button_label
         btn = self._run_btn
         plain = (tr("Build printer profile"),
-                 tr("Build profile with scanner or camera")) \
-            + self._camera_button_labels()
+                 tr("Build profile with scanner or camera"))
         self._run_labels = {t: t for t in plain}
         reserve_button_labels(btn, plain)
         if self._button_grid_need() <= room:
@@ -7331,7 +7332,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                  else tr("Build profile with scanner or camera"))
         # The label as `_fit_the_build_button` laid it out for this language
         # (on two lines where one does not fit the grid's column).
-        label = self._camera_run_label() or title
+        label = title
         self._run_btn.setText(getattr(self, "_run_labels", {}).get(label, label))
         self.setWindowTitle(title)
         if getattr(self, "_header", None) is not None:
@@ -8328,6 +8329,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 else self._target_combo.currentText().split("  ·  ")[0])
     # ------------------------------------------------------------------ run
     def _can_run(self) -> bool:
+        if self._camera_refuses_run():
+            return False
         if self._standard_mode():
             return (bool(self._std_chts) and self._std_ref is not None
                     and self._std_grid is not None and bool(self._std_grid.rects)
@@ -8782,7 +8785,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 fraction=i / total)
             self._build_printer_profile(job["pbase"], job["base"])
         else:
+            building = self._camera_building_note()
             self._set_busy_note(
+                f"{step}: {building}" if building else
                 f"{step} — " + tr("Building the scanner profile…"),
                 fraction=i / total)
             self._build_profile(job["ti3s"], job["base"])
@@ -10657,7 +10662,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._log.appendPlainText(tr("Building the printer profile…"))
         stash = self._archive_previous_profile(ti3)
         ti3, custom = self._apply_profile_name(ti3)
-        desc = custom or f"{base.name} (scanner-measured)"
+        desc = (custom or self._camera_profile_desc(base)
+                or f"{base.name} (scanner-measured)")
         params = scanner_colprof.make_profile_params(       # #121: same settings
             ti3, desc, self._current_main_vals(), self._effective_adv())
 
@@ -10680,7 +10686,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # #221 (Basti, 2026-12-10): a run's own chart gets its measurement
             # handed to the run, and the log says so instead of sending the
             # user to load a file the Build Profile tab could not take.
-            if not self._hand_measurement_to_run(measured, base):
+            if not self._hand_measurement_to_run(
+                    measured, base, self._camera_handover_words()):
                 self._log.appendPlainText(tr(
                     "Install it as your printer's profile. The measurement (.ti3) sits "
                     "next to it — load that in the Build Profile tab if you want to "
@@ -10693,6 +10700,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             failed = self._selfcheck_verdict(_check)
             self._last_profile = icc
             self._offer_install(failed)
+            self._after_camera_measurement(measured)
             self._finish(True)
 
         on_line, _check = self._watch_profile_check()
@@ -10836,7 +10844,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             self._finish(False)
             return
         self._remember_accepted_placement()
-        self._log.appendPlainText(tr("Building the scanner profile…"))
+        self._log.appendPlainText(self._camera_building_note()
+                                  or tr("Building the scanner profile…"))
         default_name = self._default_profile_name(base)
         # Before the archive below, which may move this very DCP away.
         second = self._snapshot_dcp_second()

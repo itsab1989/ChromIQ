@@ -90,7 +90,6 @@ def test_off_the_window_has_three_scenarios_and_nothing_new(dlg):
     for key in OLD:
         dlg._select_scenario(key)
         assert dlg._camera_scenario() is None
-        assert dlg._camera_run_label() is None
 
 
 def test_on_the_two_camera_entries_follow_the_three(dlg):
@@ -155,8 +154,11 @@ def test_camera_printer_entry_is_the_printer_bucket_with_camera_words(
     assert st["printer"] and dlg._camera_printer_mode()
     assert st["prof_label"] == H.camera_profile_label()
     assert st["cb"] == H.camera_printer_checkbox()
-    assert st["run"] == H.measure_button()
-    assert st["enabled"] == (False, False, False)
+    # the scanner printer scenario's own words: it builds the printer
+    # profile here too (Basti, 2026-12-13)
+    assert st["run"] == "Build printer profile"
+    assert st["title"] == "Build printer profile"
+    assert st["enabled"] == (True, True, True)
     # no reference yet: the one refusal, said under the list
     assert dlg._camera_note.text().startswith("⚠ First, teach ChromIQ")
     assert not dlg._can_run()
@@ -202,3 +204,27 @@ def test_a_saved_camera_choice_with_the_beta_off_is_nothing_chosen(
             d.deleteLater()
     finally:
         support.set_enabled_for_this_process(None)
+
+
+def test_the_runs_question_speaks_of_the_camera(dlg, monkeypatch):
+    """Step 2 asks with its own words before replacing a run's measurement
+    (M-CAMPRINT-RUN-HAS-MEASUREMENT), and keeping the run's is the default."""
+    from PyQt6.QtWidgets import QMessageBox
+    from workflow import measurement_messages as M
+    seen = {}
+
+    def exec_(box):
+        seen["text"] = box.text() + "\n" + box.informativeText()
+        seen["buttons"] = [b.text() for b in box.buttons()]
+        seen["default"] = box.defaultButton().text()
+        return 0
+    monkeypatch.setattr(QMessageBox, "exec", exec_)
+    took = dlg._ask_replace_run_measurement(
+        run="2", project="P", have=420, new=420,
+        message=M.M_CAMPRINT_RUN_HAS_MEASUREMENT,
+        use_label="Use the camera's measurement")
+    assert took is False
+    assert "The chart in your photo" in seen["text"]
+    assert "this scan" not in seen["text"]
+    assert "Use the camera's measurement" in seen["buttons"]
+    assert seen["default"] == "Keep the one in the run"

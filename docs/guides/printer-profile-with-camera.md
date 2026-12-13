@@ -11,9 +11,10 @@ takes two steps:
    ChromIQ makes a **camera reference**: a profile of your camera that knows
    how it sees *your* inks on *your* paper.
 2. **After that**, you can print a new chart, photograph it the same way, and
-   ChromIQ measures it through the camera reference. The measurement goes into
-   the chart's run, and you build the printer profile in **4. Build Profile**
-   as for any run.
+   ChromIQ measures it through the camera reference and builds the printer
+   profile, as it does for a scanner. The measurement also goes into the
+   chart's run, so you can build the profile again in **4. Build Profile**
+   with all of its settings.
 
 **About the pictures.** We have no printer, camera or instrument where the
 pictures are made, so the chart photos, the raw files and the measurements are
@@ -129,7 +130,8 @@ in this guide. Write them down.
 
 6. Press **AUTO ALIGN**, then **CHECK ALIGNMENT**, and drag any corner that
    is off, as in the scanner guide.
-7. Press **BUILD CAMERA REFERENCE**. It takes about a minute.
+7. Press **BUILD PROFILE WITH SCANNER OR CAMERA**. It takes a minute or
+   more; the line above the button says what it is doing.
 
 When it is done, the log says how well the camera reference reads the
 patches it was **not** made from, against your spectrophotometer:
@@ -178,27 +180,35 @@ You do not measure this chart with the spectrophotometer.
 
 4. Pick the chart's raw photo, the same **"Light on the chart"** and the white
    sheet photo, as in part D, and align the grid.
-5. Press **MEASURE WITH THE CAMERA**. It takes a few seconds: nothing is
-   built here.
+5. Press **BUILD PRINTER PROFILE**. ChromIQ measures the chart through the
+   camera reference and builds the printer profile, which takes a minute or
+   so. The profile is saved next to your photo as "*project*-printer.icc";
+   **REVEAL PROFILE** and **INSTALL PROFILE** work as for a scanner.
 
    ![Step 2 done: the measurement is part of Run 2](images/camera-printer/en-07-step2-done.png)
 
 The measurement becomes **Run 2's own measurement**. If Run 2 already holds
 one, ChromIQ asks first, and nothing is replaced without your yes. If you
 take the camera's, the earlier measurement moves to the run's "old" folder;
-if you keep the run's, the camera's is kept in the run's "camera" folder.
+if you keep the run's, the camera's stays next to your photo.
+
+Step 2 never measures into the run you made the camera reference from: if the
+bar at the top is on that run, the line under the list says **"This is the
+chart your camera reference was made from"** and the button stays grey.
+Choose the run of the chart you photographed.
 
 ---
 
-## G. Build and check the printer profile
+## G. Build it again in Build Profile, and check it
 
-1. Press **GO TO BUILD PROFILE** under the log. ChromIQ shows the
+1. If you want other settings than the window's (intents, quality, and so
+   on), press **GO TO BUILD PROFILE** under the log. ChromIQ shows the
    **4. Build Profile** tab.
 
    ![The Go to Build Profile button](images/camera-printer/en-08-go-to-build.png)
 
 2. With **Run 2** chosen on the bar at the top, build the profile as for any
-   run, with all of its settings.
+   run. The profile the window built stays where it is.
 3. Check it: measure a few patches with the spectrophotometer and compare
    them with **Tools ▸ Verify a profile**, or print a test image through the
    profile and look at it under good light.

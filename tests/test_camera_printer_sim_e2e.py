@@ -74,11 +74,16 @@ def test_step2_measures_within_the_threshold_and_goes_to_run_2(case):
     assert mean <= 0.6 and p95 <= 1.7, (mean, p95)
     log = case.logs["tgt"]
     assert K.fired(log, M.M_CAMPRINT_MEASURED)
-    assert K.fired(log, M.M_CAMPRINT_TO_RUN, run="2", project=case.sim.name,
-                   path="")
+    assert K.fired(log, M.M_SCAN_PRINTER_TO_RUN, run="2",
+                   project=case.sim.name, path="")
+    # the printer profile is built in the window too, as for a scanner,
+    # beside the photo, and the measurement handed to run 2
+    assert "[OK] Printer profile saved" in log
+    photo_dir = case.root / "photos"
+    assert (photo_dir / f"{case.sim.name}-printer.ti3").is_file()
+    assert any(photo_dir.glob(f"{case.sim.name}-printer*.icc"))
     rec = case.sim.run(2) / f"{case.sim.name}.camera.json"
     assert json.loads(rec.read_text("utf-8"))["patches"] == 420
-    # nothing left behind in a "camera" folder of run 2
     assert not (case.sim.run(2) / "camera").exists()
 
 
@@ -141,3 +146,25 @@ def _id_to_loc(ti2):
         t = re.findall(r'"[^"]*"|\S+', line)
         out[t[i_id].strip('"')] = (t[i_loc].strip('"'),)
     return out
+
+
+def test_step2_never_writes_into_the_reference_run(case):
+    """Basti, 2026-12-13: the bar on the reference run in step 2 must not
+    measure into it. The button stays grey, the line under the list says
+    why, and even a forced start refuses; run 1's .ti3 stays byte-identical."""
+    from ui.dialogs import scanner_colprof as sc
+    from tests.camera_printer.sim import window as W
+    d = case.dlg
+    ti3 = case.sim.run(1) / f"{case.sim.name}.ti3"
+    before = ti3.read_bytes()
+    W.choose(d, case.sim.ref.ti2, sc.SCENARIO_CAMERA_PRINTER, "daylight")
+    title = M.M_CAMPRINT_REFERENCE_RUN.title
+    assert d._camera_note.text().startswith("⚠ " + title)
+    assert not d._can_run()
+    d._log.clear()
+    from ui.dialogs.scanin_dialog import _chart_base
+    d._set_busy(True)
+    d._execute_camera_printer(_chart_base(case.sim.ref.ti2), 0.5)
+    assert title in d._log.toPlainText()
+    assert ti3.read_bytes() == before
+    assert not (case.sim.run(1) / "old").exists()

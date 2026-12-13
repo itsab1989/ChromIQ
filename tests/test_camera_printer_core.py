@@ -67,8 +67,8 @@ def test_main_latches_it_and_the_session_header_names_it():
     assert "workflow.camera_printer.support import latch_from" in src
     assert src.index("_latch_camprint(settings)") > src.index(
         "_latch_frame(settings)")
-    assert ("camera_printer", "workflow.camera_printer.support",
-            "camera_printer_enabled") in session_header._latched
+    assert '"workflow.camera_printer.support"' in inspect.getsource(
+        session_header._latched)
 
 
 def test_preferences_row_saves_and_asks_first(qapp, tmp_path, monkeypatch,

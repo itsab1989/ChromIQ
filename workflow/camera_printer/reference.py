@@ -54,7 +54,9 @@ LIGHTS = (LIGHT_DAYLIGHT, LIGHT_LED_HIGH_CRI, LIGHT_LED_OTHER, LIGHT_HALOGEN)
 #: (P) a focal length further apart than this share, or an f-number further
 #: apart than this many stops, adds a log note (DESIGN §3 item 5)
 FOCAL_NOTE_SHARE = 0.10
-F_NUMBER_NOTE_STOPS = 1.0 / 3.0
+#: (a third of a stop, with room for the rounded f-numbers cameras record:
+#: f/9 is 0.34 stops from f/8, f/7.1 0.34 the other way)
+F_NUMBER_NOTE_STOPS = 0.4
 #: (P) step 2's EXIF exposure further from step 1's than this (EV) is said
 EXPOSURE_NOTE_EV = 0.1
 

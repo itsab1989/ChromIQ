@@ -342,3 +342,49 @@ def white_ids(kind: str, ids: "Sequence[str]",
     return [plain_id(i) for i, r in zip(ids, rows)
             if len(r) == len(corner)
             and all(abs(a - b) <= CORNER_TOLERANCE for a, b in zip(r, corner))]
+
+
+#: (P) below this rank agreement the camera's read is not this chart
+#: (another chart's .ti2, or a grid far off its patches). A good read of the
+#: simulated charts ranks at 0.95 and above; a read of the wrong chart at
+#: about 0.
+NOT_THIS_CHART_RHO = 0.6
+
+
+def not_this_chart(read_rgb: "dict[str, Sequence[float]]", ti2: Path
+                   ) -> "Finding | None":
+    """M-CAMPRINT-NOT-THIS-CHART: the camera's green against the lightness
+    the chart's device values ask for, ranked (Spearman) over the patches
+    both name. Only for RGB and CMYK charts with at least 20 such patches."""
+    import numpy as np
+    from workflow.fall_off import plain_id
+    try:
+        kind, ids, rows = read_device_values(ti2)
+    except (OSError, StopIteration, ValueError):
+        return None
+    if kind not in ("RGB", "CMYK"):
+        return None
+    read = {plain_id(k): v for k, v in read_rgb.items()}
+    pairs = [(read[plain_id(i)], r) for i, r in zip(ids, rows)
+             if plain_id(i) in read]
+    if len(pairs) < 20:
+        return None
+    cam = np.array([float(p[0][1]) for p in pairs])
+    dev = np.array([p[1] for p in pairs], float) / 100.0
+    if kind == "RGB":
+        want = dev @ np.array([0.3, 0.59, 0.11])
+    else:
+        want = -(dev[:, :3] @ np.array([0.3, 0.59, 0.11]) + dev[:, 3])
+
+    def rank(a):
+        r = np.empty(len(a))
+        r[np.argsort(a, kind="stable")] = np.arange(len(a))
+        return r
+    ra, rb = rank(cam), rank(want)
+    if ra.std() == 0 or rb.std() == 0:
+        return None
+    rho = float(np.corrcoef(ra, rb)[0, 1])
+    if rho < NOT_THIS_CHART_RHO:
+        return Finding("M-CAMPRINT-NOT-THIS-CHART",
+                       {"pct": int(round(max(rho, 0.0) * 100))})
+    return None

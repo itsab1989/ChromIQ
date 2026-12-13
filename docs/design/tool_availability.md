@@ -571,12 +571,15 @@ approved it on 2026-12-13.
   with M-CAMPRINT-GENERIC each time.
 * **Where step 2 writes.** On a run's own chart: the run's `<name>.ti3`
   (`CHROMIQ_MEASURED_WITH "camera"`), through the scanner's #221 hand-over
-  with the camera's own texts (M-CAMPRINT-TO-RUN and the three after it); a
-  run that already holds a measurement is asked first. The camera's
-  measurement the run did not take is kept in the run's `camera/` folder,
-  never in `cache/`. Any other chart: `<name> camera.ti3` beside it. No
-  printer profile is built in this window: "Go to Build Profile" opens the
-  Build Profile tab, which builds it as for any run.
+  with the camera words where the scanner says "scan" (M-CAMPRINT-RUN-HAS-MEASUREMENT, -KEPT, -BUSY); a
+  run that already holds a measurement is asked first. As in the scanner's
+  printer scenario, the window also builds the printer profile from it,
+  `<name>-printer.ti3` and `.icc` beside the photo (Reveal profile, Install
+  profile); "Go to Build Profile" opens the Build Profile tab to build it
+  again with that tab's settings. The chart of a run a camera reference was
+  made from is refused (M-CAMPRINT-REFERENCE-RUN): step 2 never writes into
+  it. A read that does not rank with the chart's printed colours is a read
+  finding asked before the build (M-CAMPRINT-NOT-THIS-CHART).
 * **The camera profile row** of step 2 is filled with the newest camera
   reference of the chart's project and can be changed by hand; the
   scanner's printer scenario (entry 3) is not filled automatically.

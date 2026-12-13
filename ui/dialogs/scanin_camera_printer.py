@@ -31,6 +31,7 @@ import json
 from pathlib import Path
 
 from core.i18n import tr
+from core.stem_paths import artefact
 from core.logger import get_logger
 from ui.dialogs import scanner_colprof
 
@@ -253,6 +254,10 @@ class CameraPrinterMixin:
             warn = False
             if scen is None:
                 text = ""
+            elif self._camera_printer_mode() and (blocked := (
+                    self._reference_run_of_chart(self._camera_chart_base()))):
+                title, body = M.M_CAMPRINT_REFERENCE_RUN.render(run=blocked)
+                text, warn = "⚠ " + title + "\n" + body, True
             elif self._camera_printer_mode() \
                     and self._printer_scan_profile is None:
                 title, body = M.M_CAMPRINT_NEED_REFERENCE.render()
@@ -273,23 +278,55 @@ class CameraPrinterMixin:
             self._autofill_camera_reference()
         if getattr(self, "_run_btn", None) is not None:
             self._apply_mode_title()
-        # the printer profile is built in Build Profile, not here: its
-        # settings say nothing about this measurement
-        off = self._camera_printer_mode()
-        for name in ("_ptype", "_pq", "_prof_name"):
-            w = getattr(self, name, None)
-            if w is not None and w.isEnabled() == off:
-                w.setEnabled(not off)
 
-    def _camera_run_label(self) -> "str | None":
-        """The build button's words in a camera scenario, or None."""
-        if not _on():
+    def _reference_run_of_chart(self, base: "Path | None") -> "str | None":
+        """The run label ("1") when *base*'s chart is the chart of a run a
+        camera reference was made from (its ``camera/`` folder holds one, or
+        it is the run of the camera profile picked), else None. Step 2 never
+        measures into such a run: its ``.ti3`` is the reference's
+        spectrophotometer measurement."""
+        if base is None:
             return None
-        from ui.dialogs import camera_printer_help as H
-        if self._camera_printer_mode():
-            return H.measure_button()
-        if self._camera_reference_mode() and not self._standard_mode():
-            return H.reference_button()
+        run = self._run_of_chart(Path(base))
+        if run is None:
+            return None
+        from workflow.camera_printer import reference as R
+        try:
+            mine = Path(run.dir).resolve()
+            if R.reference_record(Path(run.dir), Path(base).name).is_file() \
+                    or R.reference_icc(Path(run.dir), Path(base).name).is_file():
+                return self._run_label(run)
+            icc = getattr(self, "_printer_scan_profile", None)
+            ref = R.reference_from_icc(icc) if icc is not None else None
+            if ref is not None and not ref.generic \
+                    and Path(ref.run_dir).resolve() == mine:
+                return self._run_label(run)
+        except (OSError, ValueError, AttributeError):
+            return None
+        return None
+
+    def _camera_chart_base(self) -> "Path | None":
+        ti3 = getattr(self, "_ti3", None)
+        if not ti3:
+            return None
+        from ui.dialogs.scanin_dialog import _chart_base
+        try:
+            return _chart_base(Path(ti3))
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _camera_refuses_run(self) -> bool:
+        """The build button stays grey in step 2 on a reference run's chart."""
+        if not self._camera_printer_mode():
+            return False
+        return self._reference_run_of_chart(self._camera_chart_base()) \
+            is not None
+
+    def _camera_building_note(self) -> "str | None":
+        """The progress line's words while step 1 builds, else None (the
+        scanner's words)."""
+        if self._camera_reference_mode() and _on():
+            return tr("Building the camera profile…")
         return None
 
     def _camera_eyebrow(self) -> "str | None":
@@ -298,13 +335,6 @@ class CameraPrinterMixin:
         from ui.dialogs import camera_printer_help as H
         return H.measure_eyebrow()
 
-    def _camera_button_labels(self) -> tuple:
-        if not _on():
-            return ()
-        from ui.dialogs import camera_printer_help as H
-        return (H.reference_button(), H.measure_button())
-
-    # ------------------------------------------------------ the light row
     def _build_light_row(self):
         """"Light on the chart": four choices and none chosen at first.
         Built only with this Beta on, shown only in the camera scenarios."""
@@ -316,7 +346,11 @@ class CameraPrinterMixin:
         h = QHBoxLayout(box)
         h.setContentsMargins(0, 0, 0, 0)
         h.setSpacing(10)
-        h.addWidget(QLabel(H.light_label(), box))
+        # its label joins the window's one label column (`_build_inputs`),
+        # so the field starts at the same x as the fall-off and lens rows
+        lab = QLabel(H.light_label(), box)
+        self._light_labels = (lab,)
+        h.addWidget(lab)
         self._light = ElidingComboBox(box)
         self._light.setObjectName("camera_light_combo")
         for key, text in H.light_choices():
@@ -497,7 +531,7 @@ class CameraPrinterMixin:
         setup = R.photo_setup(info, b.get("light"))
         record = {
             "kind": "camera reference",
-            "reference": R.GENERIC if b.get("generic") else "run",
+            "reference": R.GENERIC if b.get("generic") else R.OWN_PRINTER,
             "created": R.now_stamp(),
             "chromiq": __version__,
             "icc": icc.name,
@@ -613,6 +647,16 @@ class CameraPrinterMixin:
             return
         icc = self._printer_scan_profile
         ref = R.reference_from_icc(icc) if icc is not None else None
+        blocked = self._reference_run_of_chart(base)
+        if blocked is not None:
+            # never: step 2 does not write into a run a camera reference
+            # was made from (its .ti3 is that reference's measurement)
+            from workflow import measurement_messages as M
+            title, body = M.M_CAMPRINT_REFERENCE_RUN.render(run=blocked)
+            self._log.appendPlainText("⚠ " + title)
+            self._log.appendPlainText(body)
+            self._finish(False)
+            return
         self._camera_build = {"mode": "measure", "ref": ref, "icc": icc,
                               "light": self._light_choice(),
                               "fall_off": self._fall_off_mode(),
@@ -652,7 +696,15 @@ class CameraPrinterMixin:
         if not self._jobs:
             self._finish(False)
             return
+        source = self._first_source()
+        if source is None:
+            self._finish(False)
+            return
+        pbase = Path(source).parent / f"{base.name}-printer"
+        self._camera_build["pbase"] = pbase
         self._jobs.append({"kind": "camera_measure", "base": base})
+        self._jobs.append({"kind": "colprof_printer", "pbase": pbase,
+                           "base": base})
         self._run_job(0)
 
     def _run_camera_job(self, i: int, job: dict) -> None:
@@ -660,7 +712,7 @@ class CameraPrinterMixin:
         step = tr("Step {k} of {n}").format(k=i + 1, n=total)
         if job["kind"] == "camera_values":
             self._log.appendPlainText(job["label"])
-            self._set_busy_note(f"{step} — {job['label']}", fraction=i / total)
+            self._set_busy_note(f"{step}: {job['label']}", fraction=i / total)
             if not self._camera_values(job):
                 self._finish(False)
                 return
@@ -668,14 +720,17 @@ class CameraPrinterMixin:
             return
         label = tr("Measuring the chart through your camera reference…")
         self._log.appendPlainText(label)
-        self._set_busy_note(f"{step} — {label}", fraction=i / total)
+        self._set_busy_note(f"{step}: {label}", fraction=i / total)
         try:
             ok = self._camera_measure(job)
         except Exception as exc:  # noqa: BLE001 - said, never a crash
             log.warning("camera measurement failed", exc_info=True)
             self._log.appendPlainText(f"[ERROR] {exc}")
             ok = False
-        self._finish(ok)
+        if not ok:
+            self._finish(False)
+            return
+        self._run_job(i + 1)
 
     def _camera_values(self, job: dict) -> bool:
         from workflow.camera_printer import values as V
@@ -692,6 +747,19 @@ class CameraPrinterMixin:
             return False
         V.write_camera_rgb_ti3(p.out_ti3, vals.ids, vals.scan_rgb)
         self._camera_build["pages"].append(job)
+        # is this the chart picked? (another run's .ti2, a grid off its
+        # patches): a read finding, asked before the profile is built
+        try:
+            from workflow.camera_printer import checks as K
+            from workflow import measurement_messages as M
+            f = K.not_this_chart(V.read_camera_rgb(p.out_ti3),
+                                 self._camera_build["ti2"])
+            if f is not None:
+                self._say_finding(f)
+                t, body = M.M_CAMPRINT_NOT_THIS_CHART.render(**f.values)
+                self._read_findings.append((job["page"], t, body))
+        except Exception:  # noqa: BLE001 - a check never stops a read
+            log.debug("chart check not made", exc_info=True)
         # the same light correction as for any camera read, and its hints
         self._correct_fall_off(job)
         self._report_tca_hint(job)
@@ -822,55 +890,63 @@ class CameraPrinterMixin:
             n=n, reference=Path(icc).name)
         say(title)
         say(body)
-        # A durable copy first: what the run does not take (kept, busy) is
-        # named in the log and must not sit in cache/, which may be emptied.
-        keep = self._camera_keep_path(base, run)
+        # As the scanner's printer scenario: the measurement is
+        # "<chart>-printer.ti3" beside the photo (never in cache/), the
+        # printer profile is built from it in this window (the next job,
+        # colprof_printer), and then handed to the chart's run.
+        pbase = b["pbase"]
         try:
-            keep.parent.mkdir(parents=True, exist_ok=True)
             import shutil
-            shutil.copy2(measured, keep)
-        except OSError:
-            keep = measured
-        handed = self._hand_measurement_to_run(keep, base, {
-            "to_run": M.M_CAMPRINT_TO_RUN, "busy": M.M_CAMPRINT_RUN_BUSY,
-            "kept": M.M_CAMPRINT_RUN_KEPT,
-            "ask": {"message": M.M_CAMPRINT_RUN_HAS_MEASUREMENT,
-                    "use_label": tr("Use the camera's measurement")}})
-        target = keep
-        if handed and run is not None and self._run_took(run, keep):
-            target = Path(run.measurement_ti3)
-            self._write_measurement_record(run, base, b, ref, setup, findings,
-                                           factor, how, n)
-            if keep != measured:
-                try:
-                    keep.unlink()       # the run holds the same file now
-                    keep.parent.rmdir()          # only when it is empty
-                except OSError:
-                    pass
-        elif not handed:
-            title, body = M.M_CAMPRINT_SAVED_BESIDE.render(path=str(keep))
-            say(title)
-            say(body)
-        self._show_go_to_build(target)
+            shutil.copy2(measured, artefact(pbase, ".ti3"))
+        except OSError as exc:
+            say(f"[ERROR] {exc}")
+            return False
+        b.update(n=n, setup=setup, findings=findings, factor=factor, how=how,
+                 run=run)
         log.info("camera measurement of %s: %d patches through %s -> %s",
-                 base.name, n, icc, target)
+                 base.name, n, icc, artefact(pbase, ".ti3"))
         return True
 
-    def _camera_keep_path(self, base: Path, run) -> Path:
-        """Where step 2's measurement stays when no run takes it: the run's
-        "camera" folder for a run's own chart, else beside the chart."""
-        if run is not None:
-            return Path(run.dir) / "camera" / f"{base.name} camera measurement.ti3"
-        return base.parent / f"{base.name} camera.ti3"
+    # ---------------------------------------------------- step 2's hand-over
+    def _camera_handover_words(self) -> "dict | None":
+        """The run hand-over's texts in step 2 (`_hand_measurement_to_run`):
+        the scanner's M-SCAN-PRINTER-TO-RUN and -RUN-REPLACED fit a photo as
+        they are; the three that speak of "this scan" have camera words."""
+        if not self._camera_printer_mode():
+            return None
+        from workflow import measurement_messages as M
+        return {"busy": M.M_CAMPRINT_RUN_BUSY, "kept": M.M_CAMPRINT_RUN_KEPT,
+                "ask": {"message": M.M_CAMPRINT_RUN_HAS_MEASUREMENT,
+                        "use_label": tr("Use the camera's measurement")}}
 
-    @staticmethod
-    def _run_took(run, keep: Path) -> bool:
-        """The run's measurement is now the very file step 2 wrote."""
+    def _camera_profile_desc(self, base: Path) -> "str | None":
+        if not self._camera_printer_mode():
+            return None
+        return f"{base.name} (camera-measured)"
+
+    def _after_camera_measurement(self, measured: Path) -> None:
+        """After the printer profile is built and the hand-over is done: the
+        record of a measurement that is now the run's own, and the button to
+        the Build Profile tab."""
+        b = self._camera_build
+        if not b or b.get("mode") != "measure":
+            return
+        from workflow.camera_printer import values as V
+        run = b.get("run")
+        target = Path(measured)
         try:
-            mine = Path(run.measurement_ti3)
-            return mine.is_file() and mine.read_bytes() == keep.read_bytes()
+            if run is not None and Path(run.measurement_ti3).is_file() \
+                    and V.measured_with_camera(Path(run.measurement_ti3)) \
+                    and Path(run.measurement_ti3).read_bytes() \
+                    == Path(measured).read_bytes():
+                target = Path(run.measurement_ti3)
+                self._write_measurement_record(
+                    run, b["base"], b, b.get("ref"), b.get("setup") or {},
+                    b.get("findings") or [], b.get("factor"), b.get("how"),
+                    b.get("n") or 0)
         except OSError:
-            return False
+            log.debug("measurement record not written", exc_info=True)
+        self._show_go_to_build(target)
 
     def _write_measurement_record(self, run, base, b, ref, setup, findings,
                                   factor, how, n) -> None:

@@ -70,8 +70,6 @@ path construction are owned by `core/file_manager.py` via three classes:
         <name> camera reference.icc  #   reference made from this run's chart
         <name> camera reference.ti3  #   (camera RGB with the run's XYZ, what
         <name>.camera.json           #   colprof took) and its record
-        <name> camera measurement.ti3  # step 2's measurement when the run
-                                     #   kept the one it had (or was busy)
       <name>.camera.json             # camera printer Beta: this run's measurement
                                      #   was made with a camera (the link to the
                                      #   reference, EXIF, checks); its <name>.ti3
