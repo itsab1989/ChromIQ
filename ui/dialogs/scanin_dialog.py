@@ -8918,9 +8918,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             for line in lines:
                 self._log.appendPlainText(line)
                 log.info("light check: %s", line)
-            # the verdicts (not the numbers) are said again at the end of the
-            # build, where the user is looking (4.4.04 picture review B3).
-            # Only the whites and blacks lines are left out: the line that a
+            # the verdicts are said again at the end of the build, where the
+            # user is looking (4.4.04 picture review B3), without the whites
+            # and blacks number lines. The line that a
             # photo with its own profile is judged on the sRGB scale stays,
             # as the raw photo's line does, or a repeated "247" would not
             # say which scale it is on (4.3.107, the 4.3.106 walkthrough)
