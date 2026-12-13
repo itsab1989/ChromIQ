@@ -199,6 +199,27 @@ def test_an_old_framed_chart_opens_with_only_its_own_patches(
     assert "8 paper white patches" in note
 
 
+def _places(ti2):
+    """SAMPLE_LOC -> RGB of every patch of a .ti2."""
+    return {loc: tuple(rgb) for _i, loc, rgb in _rows(ti2)}
+
+
+def test_an_edited_framed_patch_set_is_laid_out_from_the_grid(
+        qapp, tmp_path, beta_on):
+    """Only an UNCHANGED patch set is built from the chart's own .ti1; one
+    edit and the grid is what goes out, with the frame laid out again."""
+    ed = _editor(qapp, tmp_path)
+    ed._load_chart_from(_copy_old(tmp_path))
+    ed._grid.takeItem(0)
+    ed._renumber()
+    own = ed._program_from_grid()
+    out = tmp_path / "out"
+    out.mkdir()
+    ed._write_engine_chart_into(out, "ed")
+    _check_saved(out / "ed.ti2", own)
+    assert _sets(out / "ed.ti1") == 99
+
+
 def test_save_as_unchanged_keeps_the_frame(qapp, tmp_path, beta_on):
     ed = _editor(qapp, tmp_path)
     src = _copy_old(tmp_path)
@@ -208,11 +229,20 @@ def test_save_as_unchanged_keeps_the_frame(qapp, tmp_path, beta_on):
     out.mkdir()
     ed._write_engine_chart_into(out, "ed")
     assert _check_saved(out / "ed.ti2", own) == (1, 46, 0, 8)
-    old = json.loads(src.with_suffix(".channels.json").read_text())
-    new = json.loads((out / "ed.channels.json").read_text())
+    old = json.loads(src.with_suffix(".channels.json").read_text(encoding="utf-8"))
+    new = json.loads((out / "ed.channels.json").read_text(encoding="utf-8"))
     assert ([(e["loc"], e["colour"]) for e in old["layout"]["edge_frame"]
              ["patches"]] == [(e["loc"], e["colour"]) for e in
                               new["layout"]["edge_frame"]["patches"]])
+    # and every place of the sheet holds what it held: an unchanged patch
+    # set is the printed chart again (review of 4.3.106: the paper patches
+    # completing the last strip sat among the person's own, and leaving
+    # them out of the grid moved 86 of 154 places)
+    was, now = _places(src), _places(out / "ed.ti2")
+    assert was.keys() == now.keys()
+    moved = [loc for loc in was
+             if max(abs(a - b) for a, b in zip(was[loc], now[loc])) > 1e-3]
+    assert not moved, moved[:10]
     # and opened again, it is the same 100 patches of the person's own
     ed2 = _editor(qapp, tmp_path)
     ed2._load_chart_from(out / "ed.ti2")
@@ -229,10 +259,10 @@ def test_beta_off_the_editor_is_as_before(qapp, tmp_path, beta_off):
 
 def test_a_chart_without_a_frame_loads_as_before(qapp, tmp_path, beta_on):
     src = _copy_old(tmp_path)
-    doc = json.loads(src.with_suffix(".channels.json").read_text())
+    doc = json.loads(src.with_suffix(".channels.json").read_text(encoding="utf-8"))
     doc["layout"].pop("edge_frame")
     doc["layout"]["recipe"]["edge_frame"] = "off"
-    src.with_suffix(".channels.json").write_text(json.dumps(doc))
+    src.with_suffix(".channels.json").write_text(json.dumps(doc), encoding="utf-8")
     ed = _editor(qapp, tmp_path)
     ed._load_chart_from(src)
     assert ed._grid.count() == 154
@@ -254,8 +284,8 @@ def test_shuffle_leaves_the_frame_in_its_places(qapp, tmp_path, beta_on):
     out.mkdir()
     ed._write_engine_chart_into(out, "sh")
     _check_saved(out / "sh.ti2", own)
-    old = json.loads(src.with_suffix(".channels.json").read_text())
-    new = json.loads((out / "sh.channels.json").read_text())
+    old = json.loads(src.with_suffix(".channels.json").read_text(encoding="utf-8"))
+    new = json.loads((out / "sh.channels.json").read_text(encoding="utf-8"))
     assert old["layout"]["edge_frame"]["patches"] == \
         new["layout"]["edge_frame"]["patches"]
 
@@ -487,13 +517,12 @@ def test_the_estimate_is_the_build_with_a_frame_area_first(
 def test_a_frame_claim_is_dropped_where_it_is_not(tmp_path, beta_on):
     from workflow.chart_import import drop_frame_claim
     ti2 = _copy_old(tmp_path)
-    before = _rows(ti2)
+    before = ti2.read_bytes()
     line = drop_frame_claim(ti2)
-    assert line and "no longer in their fixed places" in line
-    text = ti2.read_text(encoding="utf-8")
-    assert "CHROMIQ_EDGE_FRAME" not in text
-    assert _rows(ti2) == before                     # the patches are kept
-    lay = json.loads(ti2.with_suffix(".channels.json").read_text())["layout"]
+    assert line and "are no longer there" in line
+    # the imported .ti2 stays byte for byte (Knut, #182, 2026-09-11)
+    assert ti2.read_bytes() == before
+    lay = json.loads(ti2.with_suffix(".channels.json").read_text(encoding="utf-8"))["layout"]
     assert "edge_frame" not in lay and "centre_cross" not in lay
     assert drop_frame_claim(ti2) is None            # said once
 
@@ -505,9 +534,9 @@ def test_a_chart_without_a_frame_is_left_byte_for_byte(tmp_path):
                   "", ti2.read_text(encoding="utf-8"), flags=re.MULTILINE)
     ti2.write_text(text, encoding="utf-8")
     ch = ti2.with_suffix(".channels.json")
-    doc = json.loads(ch.read_text())
+    doc = json.loads(ch.read_text(encoding="utf-8"))
     doc["layout"].pop("edge_frame")
-    ch.write_text(json.dumps(doc))
+    ch.write_text(json.dumps(doc), encoding="utf-8")
     b2, bc = ti2.read_bytes(), ch.read_bytes()
     assert drop_frame_claim(ti2) is None
     assert ti2.read_bytes() == b2 and ch.read_bytes() == bc
@@ -524,9 +553,14 @@ def test_rebuilt_pages_drop_the_claim(tmp_path, beta_on, monkeypatch):
         tif.write_bytes(b"II*\x00")
         return type("Res", (), {"tiffs": [tif]})()
     monkeypatch.setattr(R, "regenerate", _fake)
+    before = ti2.read_bytes()
     out = ci.rebuild_missing_pages(ti2, tmp_path)
     assert out
-    assert "CHROMIQ_EDGE_FRAME" not in ti2.read_text(encoding="utf-8")
+    # the .ti2 stays byte for byte, and its keyword alone claims nothing:
+    # no record, so no frame, no cross (the layout information and the
+    # scanner window both read the record)
+    assert ti2.read_bytes() == before
+    assert ef.chart_record(ti2) == ({}, {}) or not any(ef.chart_record(ti2))
 
 
 # ---- the texts ------------------------------------------------------------------------
@@ -539,7 +573,7 @@ def test_the_note_names_only_what_is_there():
     assert both.startswith("Plus 88 frame patches and 41 centre cross")
     assert "paper" not in both
     assert ef.fixed_places_note(46, 0, 1).endswith(
-        "One paper white patch completes the last strip.")
+        "One paper white patch is added so that the last strip is complete.")
 
 
 def test_the_new_lines_are_in_the_catalogue():

@@ -420,27 +420,19 @@ def drop_frame_claim(ti2_path: "Path | str") -> "str | None":
     """THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS ARE CLAIMED ONLY
     WHERE THEY ARE (4.3.106, the audit of 2026-12-13, row 25). Pages drawn
     again by printtarg put every patch in printtarg's own order, so a frame
-    or cross the chart names (its ``.ti2`` keywords, its record in
-    ``channels.json`` / ``strips.json``) is no longer in its fixed places.
-    Both are removed (the patches themselves stay, as ordinary patches) and
-    one log line says so. Returns that line, or None when the chart claimed
-    neither. Nothing else in the files changes."""
+    or cross recorded for the chart (``channels.json`` / ``strips.json``) is
+    no longer in its fixed places. That record is removed (the patches stay,
+    as ordinary patches) and one log line says so. Returns that line, or
+    None when nothing was recorded.
+
+    The ``.ti2`` itself is NOT touched, as Knut ruled above: it stays byte
+    for byte. Its ``CHROMIQ_EDGE_FRAME`` / ``CHROMIQ_CENTRE_CROSS`` keywords
+    may stay in it, and nothing counts a frame from them alone
+    (`edge_frame.chart_record` is the record)."""
     import json
-    import re
     from workflow.layout_engine import edge_frame as _ef
     ti2 = Path(ti2_path)
     dropped = False
-    try:
-        text = ti2.read_text(encoding="utf-8", errors="surrogateescape")
-    except OSError:
-        return None
-    kws = (_ef.KEYWORD, _ef.CROSS_KEYWORD)
-    pat = re.compile(r'^(?:KEYWORD\s+"(?:%s)"|(?:%s)\s+.*)\r?\n'
-                     % ("|".join(kws), "|".join(kws)), re.MULTILINE)
-    new = pat.sub("", text)
-    if new != text:
-        ti2.write_text(new, encoding="utf-8", errors="surrogateescape")
-        dropped = True
     for side in (ti2.with_suffix(".channels.json"),
                  ti2.with_suffix(".strips.json")):
         try:

@@ -10393,7 +10393,6 @@ class TabChart(QWidget):
                     {**_kw, "area_target_count": int(n)})
             self._estimated_layout = self._predict_layout_info(
                 geom, r.paper, pages_req, npat=_npat,
-                geom_for=(_geom_for if _npat else None),
                 dpi=getattr(r, "dpi", None),
                 # the frame for camera photos (a Beta), only when chosen
                 **({"edge_frame": r.edge_frame}
@@ -10401,6 +10400,13 @@ class TabChart(QWidget):
                    else {}),
                 **({"centre_cross": True}
                    if getattr(r, "centre_cross", False) is True else {}),
+                # the build's patch size per count, only on the frame path
+                # (`_geom_for`), so a chart without a frame is asked as before
+                **({"geom_for": _geom_for}
+                   if _npat and (getattr(r, "edge_frame", "off")
+                                 in ("measured", "greys")
+                                 or getattr(r, "centre_cross", False) is True)
+                   else {}),
                 # (how an i1iO or i1iSis sheet is cut into pieces stands in
                 # its recipe)
                 **({"source": r} if getattr(r, "instrument", "") in (

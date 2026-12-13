@@ -5341,6 +5341,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # completing the last strip), and the preview slots they take, drawn
         # greyed and never selectable (4.3.106, Basti's option 1)
         self._fixed_places = None
+        self._fixed_original = None
         self._fixed_counts: tuple = (0, 0, 0)
         self._engine_fixed_slots: set = set()
         # Debounced engine preview: re-render via the engine after the last edit.
@@ -6479,6 +6480,19 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
              self._fixed_places.fill_count)
             if self._fixed_places is not None else (0, 0, 0))
         self._engine_fixed_slots = set()
+        # What an UNCHANGED framed chart is built from, so Save As without an
+        # edit gives the printed sheet back place for place: its own .ti1 and
+        # its own shuffle. The grid leaves the paper patches completing the
+        # last strip out, and they sat among the person's patches on the
+        # sheet, so the grid's order alone would move every patch after them
+        # (review of 4.3.106, 86 of 154 places).
+        self._fixed_original = (
+            (tuple(tuple(c) for c in program),
+             bool(self._engine_recipe.randomize),
+             bool(self._engine_recipe.avoid_dark_light_neighbours),
+             self._engine_recipe.seed)
+            if self._fixed_places is not None and self._engine_ti1 is not None
+            else None)
         # A loaded chart with no engine recipe is a printtarg chart → stay
         # printtarg even if the engine setting is on (preserve its real layout).
         self._loaded_printtarg_chart = self._engine_recipe is None
@@ -6704,9 +6718,28 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
 
     def _reset_fixed_places(self) -> None:
         self._fixed_places = None
+        self._fixed_original = None
         self._fixed_counts = (0, 0, 0)
         self._engine_fixed_slots = set()
         self._refresh_fixed_note()
+
+    def _as_loaded_build(self, kw: dict, ti1: Path) -> Path:
+        """For a framed chart whose patch set is exactly as it was loaded:
+        build from the chart's own .ti1 with its own shuffle, which lays the
+        sheet out as it was printed. Anything else is left as it is."""
+        orig = getattr(self, "_fixed_original", None)
+        if orig is None or self._engine_ti1 is None:
+            return ti1
+        prog, randomize, avoid, seed = orig
+        if tuple(tuple(c) for c in self._program_from_grid()) != prog:
+            return ti1
+        import shutil
+        shutil.copy(self._engine_ti1, ti1)
+        kw["randomize"] = randomize
+        kw["seed"] = seed
+        if avoid and not randomize:
+            kw["avoid_dark_light_neighbours"] = True
+        return ti1
 
     @staticmethod
     def _keeps_fixed_choice(choice) -> bool:
@@ -9157,9 +9190,11 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # so the saved chart reflects edits AND _import_applied_chart finds a
         # .ti1 to adopt (#93).
         self._engine_grid_ti1(target / f"{name}.ti1")
+        _kw = recipe.build_kwargs()
+        self._as_loaded_build(_kw, target / f"{name}.ti1")
         result = le_chart.build_chart(str(target / f"{name}.ti1"), target / name,
                                       project=name, i1io_landscape=True,
-                                      **recipe.build_kwargs())
+                                      **_kw)
         # Fold the strip geometry + recipe into channels.json, mirroring the
         # Create Chart build (workflow.chart_creator._embed_layout_geometry).
         sidecar = target / f"{name}.channels.json"

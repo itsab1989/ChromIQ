@@ -11217,33 +11217,38 @@ _CENTRE_CROSS_PAGE_WITHOUT = (
 #: frame has at least 8 patches and a cross at least 5, so neither count is
 #: ever 1).
 _EDITOR_FIXED_FRAME_AND_CROSS = (
-    "Plus {frame} frame patches and {cross} centre cross patches, placed "
-    "automatically by the layout. They are not listed here and stay in "
-    "their places, whatever you change in the patch set.")
+    "Plus {frame} frame patches and {cross} centre cross patches, which the"
+    " layout places by itself. They are not listed here, so nothing you do "
+    "in the patch set can move, change or remove them. If the number of "
+    "patches changes, the layout places them again to fit.")
 _EDITOR_FIXED_FRAME = (
-    "Plus {frame} frame patches, placed automatically by the layout. They "
-    "are not listed here and stay in their places, whatever you change in "
-    "the patch set.")
+    "Plus {frame} frame patches, which the layout places by itself. They "
+    "are not listed here, so nothing you do in the patch set can move, "
+    "change or remove them. If the number of patches changes, the layout "
+    "places them again to fit.")
 _EDITOR_FIXED_CROSS = (
-    "Plus {cross} centre cross patches, placed automatically by the layout. "
-    "They are not listed here and stay in their places, whatever you change "
-    "in the patch set.")
+    "Plus {cross} centre cross patches, which the layout places by itself. "
+    "They are not listed here, so nothing you do in the patch set can move,"
+    " change or remove them. If the number of patches changes, the layout "
+    "places them again to fit.")
 _EDITOR_FIXED_FILL_ONE = (
-    "One paper white patch completes the last strip.")
+    "One paper white patch is added so that the last strip is complete.")
 _EDITOR_FIXED_FILL = (
-    "{fill} paper white patches complete the last strip.")
+    "{fill} paper white patches are added so that the last strip is "
+    "complete.")
 #: 4.3.106: an imported chart that came without its pages had them drawn by
 #: printtarg, which puts the patches in its own order; a frame or cross it
 #: claimed is no longer in its places, so the claim is dropped (the audit
 #: of 2026-12-13, row 25).
 _EDGE_FRAME_IMPORT_DROPPED = (
-    "The pages of {name} were drawn again with printtarg, because none came "
-    "with the chart. printtarg puts the patches in its own order, so the "
-    "frame for camera photos and the centre cross of this chart are no "
-    "longer in their fixed places. ChromIQ no longer counts them as a frame "
-    "or a cross: their patches are measured like any others, and the light "
-    "check is not offered for this chart. To have a frame, generate the "
-    "chart again in Create Chart with the frame chosen.")
+    "The pages of {name} were drawn again with printtarg, because none came"
+    " with the chart. printtarg puts the patches in its own order, so the "
+    "patches this chart had in fixed places (its frame for camera photos or"
+    " its centre cross) are no longer there. ChromIQ no longer counts them "
+    "as a frame or a cross: they are measured like any other patches, and "
+    "the light check is not offered for this chart. To have a frame, "
+    "generate the chart again in the Create Chart tab with the frame "
+    "chosen.")
 M_EDGE_FRAME_PARTS = _m(
     "M-EDGE-FRAME-PARTS",
     "Frame for camera photos (beta): the parts of the notes",
