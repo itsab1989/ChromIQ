@@ -97,51 +97,64 @@ def test_the_recommended_clut_is_xyz_for_a_scanner_and_nothing_for_a_printer():
             == set(scanner_colprof.PTYPE_DEFAULT))
 
 
+SMALL = "(recommended under 100 patches)"
+LARGE = "(recommended from 100 patches)"
+
+
 def test_the_dropdown_points_at_the_xyz_clut_in_scanner_mode(_app, tmp_path):
+    """4.3.105 (a forum user's 200+ patch chart): in scanner/camera mode the
+    markers ARE the patch-count rule. "(default)" on Shaper + matrix read as
+    "matrix is recommended" for a chart the rule had set to cLUT XYZ."""
     dlg = _dialog(_app, tmp_path)
     try:
         labels = _labels(dlg._ptype)
-        assert "cLUT — XYZ table (recommended cLUT)" in labels
+        assert "cLUT — XYZ table " + LARGE in labels
+        assert "Shaper + matrix " + SMALL in labels
         assert "cLUT — Lab table" in labels          # plain: still a real choice
-        assert "Shaper + matrix (default)" in labels  # the default has not moved
-        # Neither marker may be dropped, and neither may land twice.
-        assert sum("(recommended cLUT)" in l for l in labels) == 1
-        assert sum("(default)" in l for l in labels) == 1
+        assert "Matrix only" in labels
+        assert not any("(default)" in l for l in labels), labels
+        assert sum(SMALL in l for l in labels) == 1
+        assert sum(LARGE in l for l in labels) == 1
+    finally:
+        dlg.deleteLater()
+
+
+def test_the_scanner_markers_are_the_patch_count_rule(_app, tmp_path):
+    """The two markers sit on exactly the types `setup_for_patch_count`
+    chooses, below and from its crossover, and the XYZ table is still the
+    recommended cLUT."""
+    assert scanner_colprof.SETUP_CROSSOVER == 100
+    assert (scanner_colprof.SETUP_LARGE["ptype"]
+            == scanner_colprof.PTYPE_RECOMMENDED_CLUT[False])
+    dlg = _dialog(_app, tmp_path)
+    try:
+        labels = _labels(dlg._ptype)
+        data = [dlg._ptype.itemData(i) for i in range(dlg._ptype.count())]
+        assert data[next(i for i, l in enumerate(labels) if SMALL in l)] == \
+            scanner_colprof.setup_for_patch_count(99)["ptype"]
+        assert data[next(i for i, l in enumerate(labels) if LARGE in l)] == \
+            scanner_colprof.setup_for_patch_count(100)["ptype"]
     finally:
         dlg.deleteLater()
 
 
 def test_a_recommendation_is_never_the_default_and_is_never_swallowed(_app, tmp_path):
-    """A "(default)" that also said "(recommended cLUT)" would be the window
-    contradicting itself — and the printer default IS a cLUT.
-
-    Written this way after the mutation run: `_mark_default_combos` lets the
-    default win, so setting the recommendation EQUAL to the default does not
-    produce a double-marked item at all — it silently drops the recommendation,
-    and a test that only looked for a double marker would have passed. The
-    invariant that actually holds is the pair: a recommendation must differ from
-    that mode's default, and when there is one it must be on screen exactly
-    once.
-    """
+    """No item may say "(default)" and recommend something at once, and each
+    marker a mode has is on screen exactly once (B8-56; since 4.3.105 the
+    scanner side's markers are the patch-count rule's two)."""
     dlg = _dialog(_app, tmp_path)
     try:
         for printer in (False, True):
             dlg._printer_cb.setChecked(printer)
             labels = _labels(dlg._ptype)
-            rec = scanner_colprof.PTYPE_RECOMMENDED_CLUT[printer]
             assert not [l for l in labels
-                        if "(default)" in l and "(recommended cLUT)" in l], labels
-            assert sum("(default)" in l for l in labels) == 1, labels
-            if rec is None:
-                assert not any("(recommended cLUT)" in l for l in labels), labels
-                continue
-            assert rec != scanner_colprof.PTYPE_DEFAULT[printer], (
-                "recommending the default is not a recommendation, and this "
-                "window would show nothing for it")
-            assert sum("(recommended cLUT)" in l for l in labels) == 1, labels
-            marked = dlg._ptype.itemData(
-                next(i for i, l in enumerate(labels) if "(recommended cLUT)" in l))
-            assert marked == rec
+                        if "(default)" in l and "recommended" in l], labels
+            if printer:
+                assert sum("(default)" in l for l in labels) == 1, labels
+                assert not any("recommended" in l for l in labels), labels
+            else:
+                assert sum(SMALL in l for l in labels) == 1, labels
+                assert sum(LARGE in l for l in labels) == 1, labels
     finally:
         dlg.deleteLater()
 
@@ -156,10 +169,11 @@ def test_printer_mode_recommends_nothing_and_keeps_the_lab_default(_app, tmp_pat
         dlg._printer_cb.setChecked(True)
         labels = _labels(dlg._ptype)
         assert "cLUT — Lab table (default)" in labels
-        assert not any("(recommended cLUT)" in l for l in labels), labels
-        # …and it comes back when the tick does.
+        assert sum("(default)" in l for l in labels) == 1
+        assert not any("recommended" in l for l in labels), labels
+        # …and the scanner markers come back when the tick does.
         dlg._printer_cb.setChecked(False)
-        assert "cLUT — XYZ table (recommended cLUT)" in _labels(dlg._ptype)
+        assert "cLUT — XYZ table " + LARGE in _labels(dlg._ptype)
     finally:
         dlg.deleteLater()
 

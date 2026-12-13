@@ -5949,9 +5949,26 @@ class ScannerProfileDialog(_ToolDialogBase):
                 (self._ptype, scanner_colprof.ptype_choices(printer), ptype_default),
                 (self._pq, scanner_colprof.QUALITY_CHOICES, "m")):
             for i, (data, label) in enumerate(choices):
-                if data == default:
+                if combo is self._ptype and not printer and data in (
+                        scanner_colprof.SETUP_SMALL["ptype"],
+                        scanner_colprof.SETUP_LARGE["ptype"]):
+                    # SCANNER / CAMERA: THE MARKERS ARE THE PATCH-COUNT RULE
+                    # (4.3.105, a forum user's 200+ patch chart). "(default)"
+                    # on Shaper + matrix stood there even when the rule had
+                    # set cLUT XYZ for a big chart, and read as "matrix is
+                    # recommended for yours". `setup_for_patch_count` is the
+                    # one table; these two labels say it out loud, the way
+                    # the white point entries say theirs.
+                    label = (tr("{option} (recommended under 100 patches)")
+                             if data == scanner_colprof.SETUP_SMALL["ptype"]
+                             else tr("{option} (recommended from 100 "
+                                     "patches)")).format(option=label)
+                elif data == default:
                     label = tr("{option} (default)").format(option=label)
                 elif combo is self._ptype and data == recommended_clut:
+                    # (in scanner mode the XYZ table already carries the
+                    # patch-count marker above, and printer mode has no
+                    # recommended cLUT: kept for a future table that differs)
                     label = tr("{option} (recommended cLUT)").format(option=label)
                 combo.setItemText(i, label)
 
