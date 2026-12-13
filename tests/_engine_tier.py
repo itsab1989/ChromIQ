@@ -50,6 +50,17 @@ HEAVY_FILES: tuple[str, ...] = (
     "test_engine_accurate_neutral_highlight_and_black.py",
     "test_engine_names_patches_the_way_the_sheet_does.py",
     "test_f08_gammap_helper_survives_an_optimising_compiler.py",
+    # Not the engine: the camera printer Beta's simulated end-to-end tests
+    # (4.3.107, DESIGN §4c thresholds). Each builds a real camera cLUT
+    # (-ax -qh) and -qh printer profiles, a minute or more each; Basti,
+    # 2026-12-13: full-accuracy camera builds run in the FULL gate only.
+    # The window's logic stays in the normal gate
+    # (test_camera_printer_window.py, test_camera_printer_core.py).
+    "test_camera_printer_sim_e2e.py",
+    "test_camera_printer_sim_light.py",
+    "test_camera_printer_sim_runs.py",
+    "test_camera_printer_sim_references.py",
+    "test_camera_printer_sim_generic.py",
 )
 
 #: Single tests in the heavy engine tier, as ``tests/<file>.py::<function>``
