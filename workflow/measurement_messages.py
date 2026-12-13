@@ -8423,18 +8423,21 @@ M_SCAN_COLPROF_NO_B2A_RETRY = _m(
 #: (2026-12-13) measured Medium 0.2 dE2000 less exact in the mean.
 #: ~/Desktop/ChromIQ-work/speed_notes/2026-12-13_camera_profile_build_time.md
 #: Said in the scanner window's log when such a build starts (a cLUT type,
-#: Quality High or Ultra, not the printer path); {quality} is the quality's
-#: label as the window shows it.
+#: Quality High or Ultra, "Also build the reverse table (B2A)" ticked, not
+#: the printer path); {quality} is the quality's label as the window shows it.
+#: Without the reverse table (the default since 4.3.107) nothing is said.
 M_SCAN_LONG_BUILD = _m(
     "M-SCAN-LONG-BUILD",
     "This profile can take several minutes to build",
-    "A cLUT profile at quality “{quality}” is the slowest kind of scanner or "
-    "camera profile to build. Most of the time goes into its reverse table, "
-    "and on a computer that is busy with other work this can take several "
-    "minutes. The window keeps working all the while, and the counter above "
-    "the coloured bar shows how long the build has been running, so nothing "
-    "has frozen. If you need it sooner, quality “Medium” builds much faster; "
-    "its profile is a little less exact.",
+    "A cLUT profile at quality “{quality}” with its reverse table (B2A) is "
+    "the slowest kind of scanner or camera profile to build. Most of the "
+    "time goes into the reverse table, and on a computer that is busy with "
+    "other work this can take several minutes. The window keeps working all "
+    "the while, and the counter above the coloured bar shows how long the "
+    "build has been running, so nothing has frozen. If you do not need the "
+    "reverse table, untick “Also build the reverse table (B2A)” under Expert "
+    "Options: the profile is then built in seconds, and its forward table is "
+    "exactly the same.",
     approved=False)
 
 #: The same, when a photo of the build is a raw photo ChromIQ read itself.
@@ -8442,13 +8445,15 @@ M_SCAN_LONG_BUILD_RAW = _m(
     "M-SCAN-LONG-BUILD-RAW",
     "This profile can take a long time to build",
     "This is a raw photo that ChromIQ read itself, and from such a photo a "
-    "cLUT profile at quality “{quality}” takes longest to build. Most of the "
-    "time goes into its reverse table: in our tests on a busy computer it "
-    "was still running after 25 minutes, so it can take half an hour or "
-    "more. The window keeps working all the while, and the counter above "
-    "the coloured bar shows how long the build has been running, so nothing "
-    "has frozen. If you need it sooner, quality “Medium” took about five "
-    "minutes in the same tests; its profile is a little less exact.",
+    "cLUT profile at quality “{quality}” with its reverse table (B2A) takes "
+    "longest to build. Most of the time goes into the reverse table: in our "
+    "tests on a busy computer it was still running after 25 minutes, so it "
+    "can take half an hour or more. The window keeps working all the while, "
+    "and the counter above the coloured bar shows how long the build has "
+    "been running, so nothing has frozen. If you do not need the reverse "
+    "table, untick “Also build the reverse table (B2A)” under Expert "
+    "Options: the profile is then built much faster, and its forward table "
+    "is exactly the same.",
     approved=False)
 
 #: Once per build, when colprof has started its reverse table ("Creating B
@@ -8468,8 +8473,29 @@ M_SCAN_LONG_BUILD_B2A = _m(
 #: seconds into a long build before M-SCAN-LONG-BUILD-B2A may be said
 LONG_BUILD_B2A_AFTER_S = 120
 
+#: 2026-12-13, for 4.3.107 (Basti approved): a scanner or camera profile is
+#: built without its reverse table unless this Expert Options switch is
+#: ticked. The title is the switch's label, the body its ⓘ. Evidence:
+#: ~/Desktop/ChromIQ-work/2026-12-13_b2a_check/RESULTS.md
+M_SCAN_B2A_OPTION = _m(
+    "M-SCAN-B2A-OPTION",
+    "Also build the reverse table (B2A)",
+    "A scanner or camera profile does its job with its forward table (A2B): "
+    "it turns the colours of your scans and photos into real colours. ChromIQ "
+    "builds it without the reverse table (B2A), which goes the other way and "
+    "takes most of the build time: in our tests about 2 minutes instead of 10 "
+    "seconds from a TIFF, and more than 25 minutes from a raw photo ChromIQ "
+    "read. The forward table is exactly the same either way.\n\n"
+    "Without the reverse table the profile works as an input profile in every "
+    "program we tested: Capture One, RawTherapee, Photoshop and macOS Preview. "
+    "What it cannot be is the destination of a conversion, for example "
+    "“Convert to Profile” into the camera profile in Photoshop, which then "
+    "refuses it. Tick this if you need that.",
+    approved=False)
+
 SCAN_LONG_BUILD_MESSAGES = (
-    M_SCAN_LONG_BUILD, M_SCAN_LONG_BUILD_RAW, M_SCAN_LONG_BUILD_B2A)
+    M_SCAN_LONG_BUILD, M_SCAN_LONG_BUILD_RAW, M_SCAN_LONG_BUILD_B2A,
+    M_SCAN_B2A_OPTION)
 
 M_SCAN_COLPROF_NO_B2A_FAILED = _m(
     "M-SCAN-COLPROF-NO-B2A-FAILED",

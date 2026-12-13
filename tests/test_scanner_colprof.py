@@ -70,7 +70,9 @@ def test_advanced_dialog_is_mode_aware(_app):
     dp = sc.ScannerAdvancedDialog({}, printer=True)
     try:
         # both modes share the full curve/embed diagnostics + primary clamp, and metadata
-        assert set(ds._flags) == set(dp._flags) == {"-ni", "-no", "-np", "-nc", "-R"}
+        assert set(dp._flags) == {"-ni", "-no", "-np", "-nc", "-R"}
+        # 4.3.107: an input profile's reverse table only when asked for
+        assert set(ds._flags) == set(dp._flags) | {sc.B2A_INPUT_KEY}
         assert set(ds._meta) == set(dp._meta) == {"A", "M", "C"}     # incl. Model
         # Gamut mapping + B2A are printer/output-only; white-point handling scanner-only
         assert not hasattr(ds, "_gam_mode") and ds._b2a_check is None
@@ -174,7 +176,11 @@ def test_clayrgb_preselected_as_default_gamut_source(_app, tmp_path):
     # scanner build never carries a printer gamut choice
     stripped = sc.effective_adv_vals(
         {"-S": "/x/Clay.icm", "gamut_mode": "S", "-t": "p", "-b": "h"}, False, ref)
-    assert all(k not in stripped for k in ("-S", "-t", "-b", "gamut_mode"))
+    assert all(k not in stripped for k in ("-S", "-t", "gamut_mode"))
+    # …and "-b" is the input profile's own since 4.3.107: no reverse table
+    # unless "Also build the reverse table (B2A)" is ticked, never the
+    # printer's "-bh"
+    assert stripped["-b"] == "n"
 
 
 def test_scanner_white_point_options_wire_and_round_trip(_app):

@@ -16,6 +16,7 @@ Measured: ~/Desktop/ChromIQ-work/speed_notes/2026-12-13_camera_profile_build_tim
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -56,8 +57,10 @@ def test_the_counter_is_translated():
 
 
 # ---------------------------------------------------------- the start line
-def _params(algo, quality):
-    return SimpleNamespace(algorithm=algo, quality=quality)
+def _params(algo, quality, b2a=""):
+    """b2a "": "Also build the reverse table (B2A)" ticked; "n": not (-bn,
+    the default since 4.3.107)."""
+    return SimpleNamespace(algorithm=algo, quality=quality, b2a_quality=b2a)
 
 
 def _log(d) -> str:
@@ -80,6 +83,35 @@ def test_the_start_line_only_for_a_clut_at_high(qapp, tmp_path, algo,
         assert d._long_build is long_
         if long_:
             assert ("“High”" if quality == "h" else "“Ultra”") in _log(d)
+    finally:
+        d.deleteLater()
+
+
+@pytest.mark.parametrize("quality", ["h", "u"])
+def test_no_start_line_without_the_reverse_table(qapp, tmp_path, quality):
+    """The default since 4.3.107: -bn, built in seconds from a TIFF."""
+    d = _dialog(tmp_path)
+    try:
+        d._all_shots = lambda: [{"path": "x.tif", "linear": True}]
+        d._log.clear()
+        d._say_long_build(_params("x", quality, "n"))
+        assert _log(d) == ""
+        assert d._long_build is False
+    finally:
+        d.deleteLater()
+
+
+def test_the_window_builds_without_the_reverse_table_by_default(qapp,
+                                                                tmp_path):
+    from ui.dialogs import scanner_colprof as sc
+    d = _dialog(tmp_path)
+    try:
+        assert not d._printer_mode()
+        p = sc.make_profile_params(Path("x.ti3"), "d",
+                                   {"ptype": "x", "quality": "h"},
+                                   d._effective_adv())
+        assert p.b2a_quality == "n"
+        assert d._is_long_build(p) is False
     finally:
         d.deleteLater()
 
@@ -211,5 +243,8 @@ def test_the_texts_promise_nothing_unmeasured_and_have_no_em_dash():
     # in the reverse table, so the text gives no upper limit
     assert "still running after 25 minutes" in M.M_SCAN_LONG_BUILD_RAW.body
     assert "or more" in M.M_SCAN_LONG_BUILD_RAW.body
-    assert "“Medium”" in M.M_SCAN_LONG_BUILD.body
+    for m in (M.M_SCAN_LONG_BUILD, M.M_SCAN_LONG_BUILD_RAW):
+        # the quicker choice named is the one that leaves the A2B unchanged
+        assert f"untick “{M.M_SCAN_B2A_OPTION.title}”" in m.body
+        assert "Medium" not in m.body
     assert M.LONG_BUILD_B2A_AFTER_S == 120

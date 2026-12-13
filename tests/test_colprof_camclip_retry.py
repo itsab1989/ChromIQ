@@ -42,6 +42,7 @@ DATA = Path(__file__).parent / "data" / "colprof_camclip_frame.ti3"
 #:   other    - another colprof error, always
 #:   ok       - a profile, always
 #:   always   - the CAM clip error without -bn, another error with -bn
+#:   anyway   - the CAM clip error, with or without -bn
 _FAKE = r"""#!/bin/sh
 printf '%s\n' "$@" >> "{calls}"
 echo "--END--" >> "{calls}"
@@ -63,6 +64,9 @@ case "$mode" in
     [ $has_bn = 1 ] && profile
     : > "$base.icc"
     echo "Creating B to A tables"
+    echo "colprof: Error - {msg}"; exit 1 ;;
+  anyway)
+    : > "$base.icc"
     echo "colprof: Error - {msg}"; exit 1 ;;
   always)
     if [ $has_bn = 1 ]; then echo "colprof: Error - Still broken"; exit 1; fi
@@ -224,10 +228,15 @@ def test_only_the_scanner_build_asks_for_the_retry():
     assert "retry_camclip_without_b2a" not in inspect.getsource(tab_profile)
 
 
-def _window_build(qtbot, settings, tmp_path):
+def _window_build(qtbot, settings, tmp_path, b2a=True):
+    """*b2a*: "Also build the reverse table (B2A)" ticked. The retry is only
+    ever needed then: without it (the default since 4.3.107) the build
+    already has -bn."""
     from core.argyll_runner import ArgyllRunner
+    from ui.dialogs import scanner_colprof
     from ui.dialogs.scanin_dialog import ScannerProfileDialog
     dlg = ScannerProfileDialog(ArgyllRunner(settings), settings)
+    dlg._adv_vals[scanner_colprof.B2A_INPUT_KEY] = b2a
     scan = tmp_path / "scans" / "photo.ti3"
     scan.parent.mkdir()
     scan.write_text(DATA.read_text(encoding="utf-8"), encoding="utf-8")
@@ -267,6 +276,40 @@ def test_the_window_gives_a_clear_message_when_the_retry_fails(app, qtbot,
         assert "Still broken" in log.split(body, 1)[1]
     finally:
         dlg.deleteLater()
+
+
+def test_without_the_reverse_table_there_is_nothing_to_retry(app, qtbot,
+                                                              tmp_path,
+                                                              fake_colprof):
+    """4.3.107: the default build already has -bn, so it runs once."""
+    s, calls, mode = fake_colprof
+    mode("camclip")
+    dlg, ok = _window_build(qtbot, s, tmp_path, b2a=False)
+    try:
+        runs = _calls(calls)
+        assert ok and len(runs) == 1 and runs[0].count("-bn") == 1, runs
+        title, _ = M.M_SCAN_COLPROF_NO_B2A_RETRY.render()
+        assert title not in dlg._log.toPlainText()
+    finally:
+        dlg.deleteLater()
+
+
+def test_a_build_with_bn_is_never_retried(app, qtbot, tmp_path, fake_colprof):
+    """Even if the message came: -bn twice would build the same thing."""
+    import dataclasses
+    from core.argyll_runner import ArgyllRunner
+    s, calls, mode = fake_colprof
+    mode("anyway")
+    builder = ProfileBuilder(ArgyllRunner(s))
+    params = dataclasses.replace(_scanner_params(_ti3(tmp_path)),
+                                 b2a_quality="n")
+    codes: list[int] = []
+    builder.build(params, on_line=lambda _l: None, on_finish=codes.append,
+                  retry_camclip_without_b2a=True)
+    qtbot.waitUntil(lambda: bool(codes), timeout=60_000)
+    assert codes[0] != 0
+    assert len(_calls(calls)) == 1
+    assert builder.no_b2a_retry == ""
 
 
 # ---- the real colprof ------------------------------------------------------

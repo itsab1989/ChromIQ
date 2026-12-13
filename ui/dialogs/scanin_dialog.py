@@ -10859,7 +10859,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         ChromIQ read, on a busy machine). Never the printer path."""
         return (not self._printer_mode()
                 and params.algorithm in scanner_colprof.CLUT_ALGOS
-                and params.quality in ("h", "u"))
+                and params.quality in ("h", "u")
+                # with no reverse table (-bn, the default since 4.3.107) the
+                # build takes seconds from a TIFF
+                and params.b2a_quality != "n")
 
     def _say_long_build(self, params) -> None:
         """M-SCAN-LONG-BUILD(-RAW) as the build starts, and arm the one
