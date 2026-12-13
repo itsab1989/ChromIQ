@@ -8677,6 +8677,18 @@ class TabProfile(QWidget):
         # saved only while the Beta is on (Basti, 2026-11-15).
         if self._conditions_on():
             s.set(BUILD_FROM_DEFAULT_KEY, getattr(self, "_build_from", ""))
+        # ONE VALUE SHOWN TWICE IS ONE SAVED DEFAULT (`_LINKED_HEADER_FIELDS`):
+        # each module saved only its own key, and a restore that found the
+        # two different let the older one win in both (2026-12-13).
+        guided = self._current_mode() == "guided"
+        for tag in ("mfr", "model", "copy"):
+            for suffix in ("_enabled", ""):
+                g_key = f"colprof_{tag}{suffix}"
+                m_key = f"manual2_colprof_{tag}{suffix}"
+                src, dst = (g_key, m_key) if guided else (m_key, g_key)
+                v = s.get(src)
+                if v is not None:
+                    s.set(dst, v)
         self._log.appendPlainText("Profile settings saved as defaults.")
         self._log.ensureCursorVisible()
 

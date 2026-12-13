@@ -1644,6 +1644,16 @@ class MainWindow(QMainWindow):
         guidance = self._no_chart_guidance_text()
         self._tab_print.set_chart_notice(guidance)
         self._tab_measure.set_chart_notice(guidance)
+        # 3b. …and on the saved defaults, else factory, so the next project
+        #     started does not take the closed one's values (§4e NP-4). The
+        #     close has written them first (its settings flush); nothing of
+        #     the closed project is held any more (`forget_target_store`).
+        try:
+            self._tab_chart._open_on_saved_defaults_as_a_fresh_start()
+        except Exception:      # noqa: BLE001 — a close must never end in a crash
+            log.warning("Could not put Create Chart on its defaults",
+                        exc_info=True)
+        self._open_other_tabs_on_saved_defaults()
         # 4. The bar redraws itself against an empty disk.
         try:
             self._target_bar.refresh()
@@ -1889,6 +1899,11 @@ class MainWindow(QMainWindow):
         Basti 2026-12-13). Create Chart has already done its own. Each tab
         wrote the project left when it was left (§3 W6); nothing is written
         here, the new project has no folder yet."""
+        try:
+            self._target_bar.refresh()
+        except Exception:      # noqa: BLE001
+            log.warning("Could not refresh the bar for a new start",
+                        exc_info=True)
         for tab in (self._tab_measure, self._tab_print, self._tab_profile):
             fn = getattr(tab, "open_on_saved_defaults", None)
             if not callable(fn):

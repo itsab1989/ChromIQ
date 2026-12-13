@@ -269,9 +269,8 @@ def test_on_run_type_calibration_the_old_projects_values_do_not_come_back(
         app, qapp):
     """Review finding: on Calibration the six calibration rows were skipped
     and the project left's pre-calibration snapshot came back on leaving
-    Calibration later."""
-    from core.measurement_target import (RUN_TYPE_CALIBRATION,
-                                         RUN_TYPE_PROFILING)
+    Calibration later. A new project now starts on Profiling (NP-1)."""
+    from core.measurement_target import RUN_TYPE_CALIBRATION
     tab = app._tab_chart
     _save_defaults(app)
     _alpha_values(app)
@@ -280,7 +279,157 @@ def test_on_run_type_calibration_the_old_projects_values_do_not_come_back(
     _settle(qapp)
     assert tab._pre_cal_snapshot is not None, "the premise: on Calibration"
     _new_project(app, qapp)
-    assert tab._pre_cal_snapshot is not None, "still a calibration chart"
-    tab._apply_calibration_knobs(False)               # leaving Calibration
-    assert _row(tab, "targen", "-f").get_raw_value() == SAVED[("targen", "-f")]
-    assert RUN_TYPE_PROFILING  # imported for the reader: the type left to
+    assert not app._target_ctl.target.is_calibration()
+    assert tab._pre_cal_snapshot is None
+    assert _shown(tab) == SAVED
+
+
+# ---- the coordinator's four faults (2026-12-13) ----------------------------
+
+def _tree(root):
+    """Every file under *root* with its bytes, to prove nothing was written."""
+    return {str(p.relative_to(root)): p.read_bytes()
+            for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+def _everything_writes(app, qapp):
+    """Every write event a person can cause after the switch: an edit, each
+    tab entered and left, a pulldown opened, a target change, quitting."""
+    tab = app._tab_chart
+    _row(tab, "targen", "-f").set_value(555)
+    for i in range(app._tabs.count()):
+        app._tabs.setCurrentIndex(i)
+        _settle(qapp)
+    app._tabs.setCurrentIndex(0)
+    _settle(qapp)
+    app._save_settings_of_visible_tab()
+    app._target_ctl.about_to_change_target.emit()
+    app._target_ctl.changed.emit()
+    _settle(qapp)
+    for t in (app._tab_chart, app._tab_measure, app._tab_print,
+              app._tab_profile):
+        t.save_target_settings()
+    app._save_settings_of_tab_left()
+
+
+def test_1_the_bar_follows_the_new_project(app, qapp):
+    _save_defaults(app)
+    _alpha_values(app)
+    _new_project(app, qapp)
+    t = app._target_ctl.target
+    assert t.profile_run == "" and not t.is_calibration() \
+        and not t.is_verification(), f"the bar kept {t}"
+    combo = app._target_bar._run_combo
+    items = [combo.itemText(i) for i in range(combo.count())]
+    assert not any("Run 1" in x for x in items), items
+    where = app._target_ctl.location_being_edited()
+    assert "Bravo/runs/run1" in where and "Alpha" not in where, where
+    assert _shown(app._tab_chart) == SAVED
+
+
+def test_1_nothing_is_written_to_the_old_location_afterwards(app, qapp):
+    _save_defaults(app)
+    _alpha_values(app)
+    _new_project(app, qapp)
+    before = _tree(app.work / "Alpha")
+    _everything_writes(app, qapp)
+    assert _tree(app.work / "Alpha") == before
+    assert not (app.work / "Bravo").exists(), "nothing builds Bravo yet"
+
+
+def test_2_a_project_named_by_a_build_takes_the_store_with_it(app, qapp):
+    """Generate with a newly typed name names the project inside the build
+    (`self._file_mgr.set_target_name(name)`), with no `changed` of the bar:
+    Create Chart's store must follow at once, and nothing written afterwards
+    may reach the project left."""
+    tab = app._tab_chart
+    _alpha_values(app)
+    tab.save_target_settings()
+    assert tab._settings_store is not None, "the premise: Alpha's store held"
+    before = _tree(app.work / "Alpha")
+    app._file_mgr.set_target_name("Delta")             # as the build does
+    assert tab._settings_store is None
+    _everything_writes(app, qapp)
+    assert _tree(app.work / "Alpha") == before
+
+
+def test_3_after_close_project_the_next_project_starts_on_the_defaults(
+        app, qapp):
+    tab = app._tab_chart
+    _save_defaults(app)
+    _alpha_values(app)
+    tab.save_target_settings()                          # the close's flush
+    app._reset_after_project_gone(deleted=False)
+    _settle(qapp)
+    assert _shown(tab) == SAVED
+    assert _alpha_stored(app) == ALPHA, "the closed project keeps its own"
+    from PyQt6.QtTest import QTest
+    edit = tab._manual_target_name_edit
+    QTest.keyClicks(edit, "Echo")
+    edit.editingFinished.emit()
+    _settle(qapp)
+    assert _shown(tab) == SAVED
+
+
+def test_3_without_saved_defaults_close_leaves_the_factory(app, qapp):
+    tab = app._tab_chart
+    _alpha_values(app)
+    tab.save_target_settings()
+    app._reset_after_project_gone(deleted=False)
+    _settle(qapp)
+    assert _shown(tab) == _factory(tab)
+
+
+@pytest.mark.parametrize("saved_in", ["guided", "manual"])
+def test_4_a_measure_pair_comes_back_as_saved_in_both_modules(app, qapp,
+                                                              saved_in):
+    m = app._tab_measure
+    m._switch_mode(saved_in)
+    for g_name, m_name in m._LINKED_PAIRS:
+        g, mm = getattr(m, g_name, None), getattr(m, m_name, None)
+        if g is None or mm is None or not hasattr(g, "setChecked"):
+            continue
+        if g_name in ("_resume_cb", "_pbp_cb"):
+            continue                   # not a saved default / locked by CR30
+        shown = g if saved_in == "guided" else mm
+        want = not shown.isChecked()
+        shown.setChecked(want)
+        m._on_save_defaults()
+        g.setChecked(not want)          # the screen moves on
+        m._restore_defaults()
+        assert g.isChecked() is want and mm.isChecked() is want, (
+            f"{g_name}/{m_name} saved {want} in {saved_in} came back "
+            f"{g.isChecked()}/{mm.isChecked()}")
+
+
+def test_4_a_measure_chartread_row_comes_back_as_saved_in_both_modules(
+        app, qapp):
+    m = app._tab_measure
+    m._switch_mode("guided")
+    g = next(o for o in m._chartread_opts if o.key == "tolerance")
+    mm = next(o for o in m._m_chartread_opts if o.key == "tolerance")
+    g.widget.setValue(1.3)
+    m._on_save_defaults()
+    g.widget.setValue(0.4)
+    m._restore_defaults()
+    assert g.widget.value() == pytest.approx(1.3)
+    assert mm.widget.value() == pytest.approx(1.3)
+
+
+@pytest.mark.parametrize("saved_in", ["guided", "manual"])
+def test_4_a_build_profile_header_pair_comes_back_as_saved(app, qapp,
+                                                           saved_in):
+    p = app._tab_profile
+    # the OTHER module's older default, which used to win
+    other = "manual2_colprof_mfr" if saved_in == "guided" else "colprof_mfr"
+    app._settings.set(other, "Old maker")
+    app._settings.set(other.replace("mfr", "mfr_enabled"), True)
+    p._switch_mode(saved_in)
+    edit = p._mfr_edit if saved_in == "guided" else p._m_mfr_edit
+    check = p._mfr_check if saved_in == "guided" else p._m_mfr_check
+    check.setChecked(True)
+    edit.setText("New maker")
+    p._on_save_defaults()
+    edit.setText("typed later")
+    p.open_on_saved_defaults()
+    assert p._mfr_edit.text() == p._m_mfr_edit.text() == "New maker"
