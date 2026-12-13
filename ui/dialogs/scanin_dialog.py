@@ -2478,11 +2478,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             "spectrophotometer. For critical or proofing work, a spectro "
             "is still the way.\n\n**Good to know:** a printer profile and a "
             "scanner profile are different things, so this window keeps "
-            "their settings apart. Choosing that scenario, or leaving it "
-            "for another, switches the profile type, quality, description "
-            "and Advanced options to the ones you last used for that kind "
-            "of profile, and your printer choices and your scanner choices "
-            "never overwrite each other.")
+            "their settings apart. Choosing that scenario switches the "
+            "profile type, quality, description and Advanced options to the "
+            "ones you last used for a printer profile, and your printer "
+            "choices and your scanner choices never overwrite each other.")
 
         self._printer_box = _NoHeightForWidthBox(self)
         pv = QVBoxLayout(self._printer_box)

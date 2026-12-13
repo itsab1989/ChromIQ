@@ -454,7 +454,8 @@ ADV_SCHEMA_VERSION = 2
 def ptype_help(printer: bool) -> "tuple[str, str]":
     """The ⓘ title and body for the Profile type / Quality row.
 
-    *printer* is the state of "Profile my printer from this scan", i.e. the same
+    *printer* is the window's printer mode (the printer usage scenario; until
+    4.3.107 the tick "Profile my printer from this scan"), i.e. the same
     key `PTYPE_DEFAULT` and `PTYPE_RECOMMENDED_CLUT` are keyed by, so the three
     can never drift apart.
     """
