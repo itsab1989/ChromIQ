@@ -34,7 +34,7 @@ from ui import neutral_styles
 from ui.fade_scroll import attach_edge_fades
 from ui.styles import BG_INPUT, BORDER, SPEC_GREEN, TAB_COLORS, TEXT_MAIN
 from ui.tab_header import dialog_masthead
-from ui.theme import resolve_mode
+from ui.theme import colour_links, resolve_mode
 from ui.tooltip_button import TooltipButton
 from ui.widgets import open_files_dialog
 
@@ -11780,7 +11780,9 @@ class MeasurementReportDialog(QDialog):
         if was_cut and self._generated_full:
             self._type_blurb.setText(
                 f"{_html.escape(shown)}&nbsp;&nbsp;"
-                f"<a href='#generated'>{_html.escape(link_txt)}</a>")
+                + colour_links(
+                    f"<a href='#generated'>{_html.escape(link_txt)}</a>",
+                    SPEC_GREEN))
         else:
             self._type_blurb.setText(shown)
         self._type_blurb.setToolTip(self._generated_full or self._type_blurb_full)

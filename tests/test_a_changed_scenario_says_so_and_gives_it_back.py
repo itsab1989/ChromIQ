@@ -310,3 +310,128 @@ def test_the_standard_target_side_follows_the_same_rule(dlg):
     dlg._on_scenario_note_link("scenario-again")
     assert _three(dlg) == _own(sc.SCENARIO_INSTRUMENT)
     assert not dlg._scenario_note.isVisibleTo(dlg)
+
+
+# ------------------- the walkthrough of 2026-12-13, finding 1: saved, then picked
+def test_a_pick_over_saved_defaults_loads_it_and_no_note_says_otherwise(_app):
+    """Scenario 1, Quality Low, Save as Defaults, close, reopen: Low is back
+    and the saved-settings note is right. Pick the everyday entry again:
+    Quality goes to the scenario's own value, and no text may still say
+    ChromIQ is leaving the saved settings alone."""
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    store = _FakeSettings()
+    d = ScannerProfileDialog(object(), store)
+    try:
+        d._select_scenario(sc.SCENARIO_EVERYDAY)
+        _change_quality(d, "l")
+        d._save_defaults_clicked()
+    finally:
+        d.deleteLater()
+    d = ScannerProfileDialog(object(), store)                  # reopened
+    try:
+        assert d._lit_scenario() == sc.SCENARIO_EVERYDAY
+        assert d._pq.currentData() == "l"                      # saved, shown
+        assert "leaving them alone" in d._scenario_note.text()
+        i = d._scenario_combo.currentIndex()
+        d._scenario_combo.activated.emit(i)                    # picked again
+        assert _three(d) == _own(sc.SCENARIO_EVERYDAY)
+        assert "leaving them alone" not in d._scenario_note.text()
+        assert not d._scenario_note.isVisibleTo(d)
+        # a change after the pick is the usual line with its link
+        _change_quality(d, "l")
+        assert _line_shown(d)
+        # saving again makes them the saved settings once more
+        d._save_defaults_clicked()
+        assert "leaving them alone" in d._scenario_note.text()
+    finally:
+        d.deleteLater()
+    d = ScannerProfileDialog(object(), store)                  # and again
+    try:
+        assert d._pq.currentData() == "l"
+        assert "leaving them alone" in d._scenario_note.text()
+    finally:
+        d.deleteLater()
+
+
+def test_no_help_text_says_saved_settings_are_never_set():
+    """The texts that described saved defaults as untouchable now say that
+    choosing a scenario fills its settings in."""
+    import inspect
+    from ui.dialogs import scanin_dialog, welcome_dialog
+    for mod in (scanin_dialog, welcome_dialog):
+        src = inspect.getsource(mod)
+        assert "One thing it will not do: touch settings" not in src
+        assert "ChromIQ shows what you saved and sets nothing, " \
+               "\"\n" not in src
+    head = scanin_dialog.ScannerProfileDialog._SCENARIO_HELP_HEAD
+    assert "Choosing a scenario in the list is saying otherwise" in head
+
+
+# ------- review of the finding-1 fix: a pick hands a saved bucket back
+def _saved_everyday_store():
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    store = _FakeSettings()
+    d = ScannerProfileDialog(object(), store)
+    try:
+        d._select_scenario(sc.SCENARIO_EVERYDAY)
+        d._save_defaults_clicked()
+    finally:
+        d.deleteLater()
+    return store
+
+
+@pytest.mark.parametrize("first,then", [(24, 300), (300, 24)])
+def test_a_pick_over_saved_settings_follows_later_targets(_app, first, then):
+    """Save everyday, reopen, load a chart, pick everyday again: the rule
+    for that chart. Then a chart of the other size: the rule for THAT one,
+    and no line saying the user changed something."""
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    from tests.test_the_window_says_what_the_profile_is_for import _load_chart
+    d = ScannerProfileDialog(object(), _saved_everyday_store())
+    try:
+        _load_chart(d, first)
+        d._select_scenario(sc.SCENARIO_INSTRUMENT)
+        d._select_scenario(sc.SCENARIO_EVERYDAY)            # a real pick
+        assert _three(d) == sc.setup_for_patch_count(first)
+        assert not d._scenario_note.isVisibleTo(d)
+        _load_chart(d, then)
+        assert _three(d) == sc.setup_for_patch_count(then)
+        assert not _line_shown(d)
+        assert "leaving them alone" not in d._scenario_note.text()
+    finally:
+        d.deleteLater()
+
+
+@pytest.mark.parametrize("first,then", [(24, 300), (300, 24)])
+def test_without_a_pick_saved_settings_stay_and_say_so(_app, first, then):
+    """Unchanged: opening with saved defaults and changing the target
+    without choosing a scenario leaves the saved settings alone."""
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    from tests.test_the_window_says_what_the_profile_is_for import _load_chart
+    d = ScannerProfileDialog(object(), _saved_everyday_store())
+    try:
+        saved = _three(d)
+        _load_chart(d, first)
+        assert _three(d) == saved
+        _load_chart(d, then)
+        assert _three(d) == saved
+        assert "leaving them alone" in d._scenario_note.text()
+    finally:
+        d.deleteLater()
+
+
+def test_saving_again_makes_the_bucket_saved_again(_app):
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    from tests.test_the_window_says_what_the_profile_is_for import _load_chart
+    d = ScannerProfileDialog(object(), _saved_everyday_store())
+    try:
+        _load_chart(d, 24)
+        d._select_scenario(sc.SCENARIO_INSTRUMENT)
+        d._select_scenario(sc.SCENARIO_EVERYDAY)
+        d._save_defaults_clicked()
+        kept = _three(d)
+        _load_chart(d, 300)
+        assert _three(d) == kept
+        assert "leaving them alone" in d._scenario_note.text()
+    finally:
+        d.deleteLater()
