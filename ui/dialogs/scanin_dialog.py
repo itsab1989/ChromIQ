@@ -5069,16 +5069,24 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._drop_straight(res.straight)
             return
         if not res.ok:
-            if job["mode"] == lens_window.LENS and res.reason not in (
-                    "failed", "no-grid"):
-                # the database cannot be used for this photo, which stays
-                # as it is. The choice itself goes Off only when no other
-                # photo is (or is about to be) straightened with it.
+            by_db = job["mode"] == lens_window.LENS and res.reason not in (
+                "failed", "no-grid")
+            # "From the chart" that could not measure the lens: nothing was
+            # straightened, so the row must not go on saying "From the
+            # chart" (the 4.3.105 walkthrough saw it stay chosen after a
+            # refusal). "Not needed" is no refusal: the choice stays.
+            by_chart = (job["mode"] == lens_window.CHART
+                        and res.reason != "not-needed")
+            if by_db or by_chart:
+                # this photo stays as it is. The choice itself goes Off only
+                # when no other photo is (or is about to be) straightened
+                # with it.
                 others = any(sh is not shot and sh.get("lens_mode")
-                             == lens_window.LENS for sh in self._all_shots())
+                             == job["mode"] for sh in self._all_shots())
                 if not others and not self._lens_jobs:
                     self._apply_lens_val(lens_window.OFF)
-                self._lens_say(lens_window.message("SET_OFF", why=res.say))
+                self._lens_say(lens_window.message(
+                    "SET_OFF" if by_db else "SET_OFF_CHART", why=res.say))
             else:
                 self._lens_say("⚠ " + res.say if res.reason
                                != "not-needed" else res.say)

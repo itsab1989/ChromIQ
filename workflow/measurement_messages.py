@@ -11505,9 +11505,9 @@ _SCAN_LENS_BORDERS_IN_PART = (
     "Patch edges were found in only part of the chart, so the lens could not "
     "be measured reliably.")
 _SCAN_LENS_NOT_ONE_LENS = (
-    "The patch rows are bent in a way no lens explains (a curled sheet, or a "
-    "chart that does not match the chart file). The photo is read without "
-    "distortion correction.")
+    "The lens could not be measured reliably from this photo: the patch edges "
+    "do not line up the way a lens bends them. A curled or folded sheet, or a "
+    "chart that does not match the chart file, can cause this.")
 _SCAN_LENS_UNCERTAIN = (
     "The chart covers too little of the photo to measure the lens reliably. "
     "Try \u201cFrom the lens database\u201d with a raw photo, or fill more of "
@@ -11543,6 +11543,10 @@ _SCAN_LENS_CHECK_BAD = (
 _SCAN_LENS_SET_OFF = (
     "\u26a0 Lens distortion: \u201cFrom the lens database\u201d cannot be used "
     "for this photo, so the correction is Off for it. {why}")
+_SCAN_LENS_SET_OFF_CHART = (
+    "\u26a0 Lens distortion: \u201cFrom the chart\u201d could not be used for "
+    "this photo, so the correction is Off for it and the photo was not "
+    "straightened. {why}")
 _SCAN_LENS_FALL_OFF_DONE_LENS = (
     "Light fall-off correction (page {page}), from the lens database ({lens} "
     "at {focal} mm, f/{f}): the lens gives the corners of the chart {pct} % "
@@ -11597,6 +11601,7 @@ M_SCAN_LENS_PARTS = _m(
                _SCAN_LENS_NO_DISTORTION_DATA, _SCAN_LENS_NO_FOCAL_LENGTH,
                _SCAN_LENS_NO_VIGNETTING_DATA, _SCAN_LENS_NO_APERTURE,
                _SCAN_LENS_FAILED, _SCAN_LENS_CHECK_BAD, _SCAN_LENS_SET_OFF,
+               _SCAN_LENS_SET_OFF_CHART,
                _SCAN_LENS_FALL_OFF_DONE_LENS,
                _SCAN_LENS_FALL_OFF_DONE_LENS_FRAME,
                _SCAN_LENS_FALL_OFF_DISAGREE, _SCAN_LENS_FALL_OFF_NOT_OFFERED,
