@@ -197,12 +197,31 @@ CAMERA_HELP = tr(
 # the white balance from a card (the camera-frame Beta, #223): its own key, so
 # CAMERA_HELP keeps its translations, and shown only while the Beta is on
 # (`_camera_help`), so that with it off this window says what it said before.
+# 4.3.106 (Basti, 2026-12-13): it only holds for a TIFF the person makes; a
+# raw file picked here is read without white balance (RAW_WHITE_BALANCE_TIP).
 WHITE_BALANCE_TIP = tr(
-    "One more tip for the photograph: before you take it, set a custom white "
-    "balance on the camera from a neutral grey or white card, held where the "
-    "chart will be and under the same light (most cameras can do this). If "
-    "you photograph raw, take the white balance from the card in the raw "
-    "converter instead.")
+    "One more tip for the photograph, about white balance. If you make the "
+    "TIFF for this window yourself, its white balance goes into the profile: "
+    "before you take the photo, set a custom white balance on the camera from "
+    "a neutral grey or white card, held where the chart will be and under the "
+    "same light (most cameras can do this). If you photograph raw and make "
+    "the TIFF in a raw program, you can instead set the white balance there "
+    "from a photo of that card, before you export the TIFF.")
+
+# a raw file picked in this window (the DCP camera profiles Beta reads it,
+# `workflow.raw_photo`, `workflow.libraw_capi`: every channel multiplier 1,
+# only the preview is balanced): shown after WHITE_BALANCE_TIP while both
+# Betas are on.
+RAW_WHITE_BALANCE_TIP = tr(
+    "If you pick the raw file itself in this window instead, the white "
+    "balance does not matter for the profile: ChromIQ reads a raw file "
+    "without any white balance, linear and in the camera's own colours, "
+    "which is what a DCP camera profile needs (only the preview is white "
+    "balanced, so that you can see the patches). For a DCP, choose the "
+    "light the chart was photographed in under “Light on the target”. "
+    "Still, keep a photo of the grey or white card taken in the same light: "
+    "you set the white balance later, in Lightroom or another raw program "
+    "that uses DCP profiles, for the photos you use the profile with.")
 
 # a small standard target without a frame (the same Beta, #223, the
 # requester's comment 7627240734): two photos turned by half a turn
@@ -217,12 +236,16 @@ SMALL_TARGET_TIP = tr(
     "whether the whites are neutral, and how well the photo was exposed.")
 
 
-def _camera_help() -> str:
+def _camera_help(settings=None) -> str:
     """CAMERA_HELP, with the white-balance tip while the camera-frame Beta
-    is on."""
+    is on, and the raw file's own tip while the DCP camera profiles Beta,
+    which reads raw files, is on as well (*settings*)."""
     from workflow.camera_frame.support import camera_frame_enabled
     if camera_frame_enabled():
-        return (CAMERA_HELP + "\n\n" + WHITE_BALANCE_TIP + "\n\n"
+        raw = ""
+        if settings is not None and dcp_profile.dcp_beta_on(settings):
+            raw = "\n\n" + RAW_WHITE_BALANCE_TIP
+        return (CAMERA_HELP + "\n\n" + WHITE_BALANCE_TIP + raw + "\n\n"
                 + SMALL_TARGET_TIP)
     return CAMERA_HELP
 
@@ -1097,10 +1120,11 @@ class ScannerProfileDialog(_ToolDialogBase):
         "printer (using the scanner as the measuring instrument).")
 
     def __init__(self, runner, settings, parent: QWidget | None = None) -> None:
-        if _camera_help() != CAMERA_HELP:
+        if _camera_help(settings) != CAMERA_HELP:
             # the camera-frame Beta's white-balance tip, after the camera
             # section (the class's own text is the Beta-off one)
-            self.HELP = type(self).HELP.replace(CAMERA_HELP, _camera_help(), 1)
+            self.HELP = type(self).HELP.replace(
+                CAMERA_HELP, _camera_help(settings), 1)
         super().__init__(settings, parent)
         self._runner = runner
         self._scanin = ScaninRunner(runner)
@@ -2711,7 +2735,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             "another scan to average” below.")
             + "\n\n───────────────\n" + SCAN_SETUP_HELP
             + "\n\n───────────────\n" + SCANNING_TIPS_HELP
-            + "\n\n───────────────\n" + _camera_help()))
+            + "\n\n───────────────\n" + _camera_help(self._settings)))
         row2 = QHBoxLayout()
         self._scan_field = QLineEdit(self)
         self._scan_field.setReadOnly(True)

@@ -334,6 +334,21 @@ never adds a second frame or cross: a chart loaded there has them in its grid
 already
 (`tests/test_camera_frame_beta.py`).
 
+*Changed 2026-12-13 for 4.3.106, Basti's ruling: "the guide says that choosing
+a frame automatically chooses the layout engine. i would rather not have it
+offered in printtarg at all". It replaces his ruling of 2026-12-11 ("the frame
+should work with only our layout engine anyway"), under which choosing a frame
+or the cross ticked "Use the ChromIQ layout engine instead of printtarg" and
+held it ticked.* Now the group "Camera and scanner targets" is shown only while
+that box is ticked, or for an instrument only the engine lays out (the CR30,
+FD-9, i1iO, i1iSis, Barbieri); choosing a frame never ticks the box. A person
+unticking the box while a frame or the cross is chosen sets both to Off, with
+a log line (M-EDGE-FRAME-PARTS). A frame or cross stored with the box unticked
+(a target's stored Create Chart state, a preset, Save as Defaults) loads as
+Off once the load is over, with a log line, and the box keeps the stored value;
+a printtarg-only instrument (the DTP strip readers) never offers them; a frame stored
+with the box ticked loads as before (`tests/test_4406_frame_only_with_the_engine.py`).
+
 ## 2. When settings are loaded
 
 Knut asked for this to be pinned down and checked:

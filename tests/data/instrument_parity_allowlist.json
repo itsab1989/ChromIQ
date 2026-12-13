@@ -3591,6 +3591,24 @@
    "aspect": "present",
    "expected": true,
    "reason": "These instruments are laid out by the panel with the engine box unticked, so their clip border's content, Alignment included, stays on screen."
+  },
+  {
+   "check": "control",
+   "mode": "manual_engine_off",
+   "instrument": [
+    "CR30",
+    "FD9",
+    "IO2",
+    "XRISIS",
+    "B100XY"
+   ],
+   "item": [
+    "panel.centre_cross_cb",
+    "panel.edge_frame_combo"
+   ],
+   "aspect": "present",
+   "expected": true,
+   "reason": "The frame for camera photos and the centre cross (a Beta) are offered only where the ChromIQ layout engine lays the chart out (Basti, 2026-12-13): these instruments are always laid out by it, the i1Pro with the engine box unticked by printtarg."
   }
  ],
  "known_to_review": [
