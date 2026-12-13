@@ -134,6 +134,7 @@ def test_the_window_goes_while_a_worker_thread_runs(tmp_path, case):
     try:
         out = subprocess.run([sys.executable, str(script)], cwd=tmp_path,
                              env=env, capture_output=True, text=True,
+                             encoding="utf-8", errors="replace",
                              timeout=180)
     except subprocess.TimeoutExpired:
         pytest.fail(f"{case}: the child did not finish in 180 s")

@@ -350,7 +350,7 @@ def _remove_aligncheck_tmps_at_exit() -> None:
 #: unexpectedly"). Parented to the window, a lens look-up (the Lensfun
 #: database, seconds of bz2) or Auto align died with any destruction path
 #: that skipped `done()`: a deleteLater, the main window deleting its
-#: children. So each thread is a QThread() without a parent, kept here
+#: children. So each thread is a QThread without a parent, kept here
 #: until it has finished, and the window waits for its own on every way
 #: out (`_end_worker_threads`); the app's quit waits for all of them.
 _LIVE_THREADS: "list[tuple]" = []
@@ -5271,7 +5271,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         to the bound method *on_done* on the GUI thread; not started."""
         from PyQt6.QtCore import QThread
         # no parent: see `_LIVE_THREADS`
-        thread, worker = QThread(), _LensWorker(work)
+        from core.thread_stack import roomy
+        thread, worker = roomy(QThread()), _LensWorker(work)
         _keep_thread(thread, worker)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
@@ -9545,7 +9546,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._set_busy_note(note)
         self._auto_align_btn.setEnabled(False)
         gui_thread = QThread.currentThread()      # read in `_Worker.run`
-        thread, worker = QThread(), _Worker()     # no parent: `_LIVE_THREADS`
+        from core.thread_stack import roomy
+        # no parent: `_LIVE_THREADS`
+        thread, worker = roomy(QThread()), _Worker()
         _keep_thread(thread, worker)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
