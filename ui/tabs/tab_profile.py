@@ -3594,6 +3594,40 @@ class TabProfile(QWidget):
                         exc_info=True)
             return False
 
+    def _defaults_for_nothing_stored(self, why: str) -> None:
+        """The saved defaults, else factory, on screen (§4), *why* logged as
+        the source of every colour setting it changes (issue 217)."""
+        from ui.setting_change_log import setting_source
+        with setting_source(why):
+            self._restore_defaults()
+        if hasattr(self, "_load_build_from"):
+            self._load_build_from(None)
+        # a film measurement on a target with nothing stored: the
+        # defaults put Reflective back, so the preselection follows
+        # (asked for by name: the per-target tests run this method
+        # on a stand-in tab without it)
+        _film = getattr(self, "_preselect_for_loaded_film", None)
+        if _film is not None:
+            _film()
+
+    def open_on_saved_defaults(self) -> None:
+        """A NEW project started while another was open opens on the saved
+        defaults, else factory (§4 NP-1, Basti 2026-12-13)."""
+        self._loading_profile_settings = True
+        self._header_mirror_paused = True
+        try:
+            self._defaults_for_nothing_stored("a new project")
+        except Exception:      # noqa: BLE001
+            log.warning("Could not open the Build Profile tab on its defaults",
+                        exc_info=True)
+        finally:
+            try:
+                self._settle_linked_header_fields(None)
+            except Exception:      # noqa: BLE001
+                self._header_mirror_paused = False
+                log.debug("linked header fields not settled", exc_info=True)
+            self._loading_profile_settings = False
+
     def load_target_settings(self) -> bool:
         """Put the selected target's Build Profile settings on screen (§2 L1)."""
         from workflow.per_target_settings import store_for_target
@@ -3619,18 +3653,8 @@ class TabProfile(QWidget):
                 # §4 S4–S7 — and the fault the Measure tab had: returning here
                 # leaves the PREVIOUS target's values on screen, which is how a
                 # setting leaks from one run to another.
-                with setting_source(
-                        f"the target ({_where}) has no stored settings"):
-                    self._restore_defaults()
-                if hasattr(self, "_load_build_from"):
-                    self._load_build_from(None)
-                # a film measurement on a target with nothing stored: the
-                # defaults put Reflective back, so the preselection follows
-                # (asked for by name: the per-target tests run this method
-                # on a stand-in tab without it)
-                _film = getattr(self, "_preselect_for_loaded_film", None)
-                if _film is not None:
-                    _film()
+                self._defaults_for_nothing_stored(
+                    f"the target ({_where}) has no stored settings")
                 return False
             with setting_source(f"the target's stored settings ({_where})"):
                 self._m_apply_preset_data(stored)

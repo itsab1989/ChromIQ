@@ -6784,6 +6784,10 @@ class TabChart(QWidget):
     # uses it to skip routing TIFFs/TI2 to the Print and Measure tabs.
     chart_finished  = pyqtSignal(object, object, bool)
     target_started  = pyqtSignal()
+    # A NEW project was started while another one was open (the project name
+    # typed anew, "Keep" or "Delete" in the chooser). The host puts the other
+    # tabs on the saved defaults too (per_target_settings.md §4, NP-1).
+    new_project_started = pyqtSignal()
     # Asks the host to open the Edit / Create Chart Patch Set editor on the
     # current chart (from the "last page not full" hint, #93, Knut).
     edit_patch_set_requested = pyqtSignal()
@@ -11600,6 +11604,12 @@ class TabChart(QWidget):
         from core.file_manager import same_entry as _same_entry
         if new_root.exists() and not _same_entry(old_root, new_root):
             return                                   # a different project owns the new name
+        # §2.1: THE OUTGOING PROJECT IS WRITTEN FIRST, while it is still the
+        # selected target, whatever the chooser below is then answered.
+        try:
+            self.save_target_settings()
+        except Exception:      # noqa: BLE001 — never block the rename
+            log.warning("Could not write the project being left", exc_info=True)
         if not self._handle_target_rename(new_name):
             edit.setText(old_name)                   # cancelled → keep the old name shown
             return
@@ -11608,6 +11618,10 @@ class TabChart(QWidget):
         # doesn't prompt a second time.
         self._file_mgr.set_target_name(new_name)
         self._last_target_name = new_name
+        # "Keep" and "Delete" start a NEW project (no folder yet); "Rename"
+        # moved the open one, which keeps its settings.
+        if self._file_mgr.is_named() and not self._file_mgr.has_project():
+            self._open_new_project_on_saved_defaults()
 
     def _offer_rename_for_a_renamed_folder(self, root) -> bool:
         """Offer to rename a project whose folder is not called what its
@@ -23981,7 +23995,8 @@ class TabChart(QWidget):
             if en is not None:
                 pw.set_user_enabled(en)
 
-    def _open_this_target_on_its_defaults(self) -> None:
+    def _open_this_target_on_its_defaults(self, every_row: bool = False
+                                          ) -> None:
         """§4 S4-S7: a target with nothing stored opens on its OWN defaults.
 
         It used to be done in one of the two "nothing stored" branches and not
@@ -23995,9 +24010,11 @@ class TabChart(QWidget):
         on_calibration = bool(
             ctl is not None
             and getattr(ctl.target, "is_calibration", bool)())
+        # `every_row`: a new project (NP-1) resets the calibration's six
+        # rows too; its caller puts the calibration's values back after.
         owned_by_calibration = (
             {(tool, flag) for tool, flag, _v in self._CAL_VALUES}
-            if on_calibration else set())
+            if on_calibration and not every_row else set())
         self._loading_target_settings = True
         try:
             from workflow.per_target_settings import params_for
@@ -24101,6 +24118,53 @@ class TabChart(QWidget):
                                 "defaults", exc_info=True)
         finally:
             self._loading_target_settings = False
+
+    def _open_new_project_on_saved_defaults(self) -> None:
+        """A NEW project started while another was open opens on the saved
+        defaults, else factory, like a run with nothing stored (§4 NP-1).
+
+        Basti, 2026-12-13: *"saved defaults, go ahead"*. Until 4.3.105 the
+        new project took the open project's values off the screen: its
+        paper, instrument, patch count and mistakes were carried over in
+        silence and filed into the new project at its first Generate. Save as
+        Defaults and the presets are the ways to carry settings over.
+
+        The caller has already written the outgoing project (§2.1). Here the
+        tab lets go of that project's store, so no later write can reach it,
+        and then takes the same path as a target with nothing stored: the
+        rows, the layout panel and the ui-state on their saved defaults, the
+        run's two texts empty, no patch set bound. The other tabs follow
+        through `new_project_started`.
+        """
+        if self._layout_owned_by_build or self._chart_build_in_flight():
+            # a build names its own project; what it builds with is what the
+            # person pressed Generate on, and stays (§4 S10)
+            log.info("new project %s started by a build: it keeps what the "
+                     "build was started with (§4 S10)",
+                     self._file_mgr.get_target_name())
+            return
+        self.forget_target_store()
+        # RUN TYPE = CALIBRATION: step out with the project left's values
+        # (its `_pre_cal_snapshot`), reset every row, step back in. Otherwise
+        # the six calibration rows kept the old project's values and, on
+        # leaving Calibration later, its snapshot came back on screen.
+        on_cal = self._pre_cal_snapshot is not None
+        if on_cal:
+            self._apply_calibration_knobs(False)
+        self._pending_editor_recipe = None
+        self._new_run_text = None
+        self._set_target_text_fields("", "")
+        try:
+            self._scope_bindings_to_target()
+        except Exception:      # noqa: BLE001 — never block the new project
+            log.debug("bindings not rescoped", exc_info=True)
+        self._open_this_target_on_its_defaults(every_row=True)
+        if on_cal:
+            self._apply_calibration_knobs(True)
+        log.info("new project %s opened on the saved defaults (else factory), "
+                 "not on the values of the project left",
+                 self._file_mgr.get_target_name())
+        self.new_project_started.emit()
 
     def load_target_settings(self) -> bool:
         """Put the selected target's stored settings on screen (§2 L1).

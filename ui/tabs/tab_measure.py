@@ -2674,6 +2674,36 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         exc_info=True)
             return False
 
+    def open_on_saved_defaults(self) -> None:
+        """This tab's half of §4 "saved defaults, else factory": a target with
+        nothing stored, and a NEW project started while another was open
+        (§4 NP-1, Basti 2026-12-13)."""
+        self._loading_measure_settings = True
+        self._note_target_pbp(None)
+        _only_strips(self, "from_record", None)
+        _aim_at(self, "from_record", None)
+        try:
+            self._restore_defaults()
+        except Exception:      # noqa: BLE001
+            log.warning("Could not restore the Measure defaults",
+                        exc_info=True)
+        finally:
+            self._loading_measure_settings = False
+        self._show_table_pbp_default()
+        self._reassert_guided_refinement()
+        # …and the CR30 patch-by-patch lock, for the same reason: a stored
+        # or default `false` has just been written onto the screen (#159).
+        self._apply_cr30_pbp_lock()
+        self._apply_cr30_dead_options()
+
+    def open_new_project_on_saved_defaults(self) -> None:
+        """§4 NP-1: a NEW project started while another was open. The
+        verification mode of the target left is let go of first, as a load
+        does (F1a), and there is no store to record one in."""
+        _verify_mode(self, "before_load")
+        self.open_on_saved_defaults()
+        _verify_mode(self, "after_load", None, None)
+
     def load_target_settings(self) -> bool:
         """Put the selected target's Measure settings on screen (§2 L1).
 
@@ -2706,23 +2736,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # `_restore_defaults` is the tab's own saved-defaults loader, so the
             # values are the ones the user chose under "Save as Defaults" — not
             # a second idea of what a default is.
-            self._loading_measure_settings = True
-            self._note_target_pbp(None)
-            _only_strips(self, "from_record", None)
-            _aim_at(self, "from_record", None)
-            try:
-                self._restore_defaults()
-            except Exception:      # noqa: BLE001
-                log.warning("Could not restore the Measure defaults",
-                            exc_info=True)
-            finally:
-                self._loading_measure_settings = False
-            self._show_table_pbp_default()
-            self._reassert_guided_refinement()
-            # …and the CR30 patch-by-patch lock, for the same reason: a stored
-            # or default `false` has just been written onto the screen (#159).
-            self._apply_cr30_pbp_lock()
-            self._apply_cr30_dead_options()
+            self.open_on_saved_defaults()
             _verify_mode(self, "after_load", store, stored)
             return False
         self._loading_measure_settings = True
