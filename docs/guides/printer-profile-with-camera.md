@@ -55,6 +55,9 @@ lines are exactly what the app shows.
 
 ## A. Switch it on
 
+If your ChromIQ has no such switch, the feature is already part of ChromIQ:
+skip this step.
+
 1. Open **Preferences** (the sliders icon at the top right) and its **Beta**
    tab.
 2. Tick **"Printer profile measured with a camera (beta)"**. Its (i) says
@@ -68,9 +71,6 @@ lines are exactly what the app shows.
    ![The window that asks before the option is switched on](images/camera-printer/en-02-consent.png)
 
 4. Click **OK**, then **quit ChromIQ and start it again**.
-
-If your ChromIQ has no such switch, the feature is already part of ChromIQ:
-skip this step.
 
 You do **not** need the other camera options ("Frame for camera photos",
 "DCP camera profiles") for this: inside the two camera entries the window
@@ -103,16 +103,21 @@ Photograph the printed and measured chart:
   sheet** of the same paper in the same place. ChromIQ evens out uneven light
   with it.
 
-Use the same camera, lens, zoom, f-number, exposure and lamps for every photo
-in this guide. Write them down.
+Use **one fixed setup** for the reference and for every later chart: the
+same camera, lens, zoom, f-number, exposure, lamps, distance and angle.
+**Write it down**, and set it up the same way each time. Users of camera
+measuring tools report that the results depend more on this than on
+anything else.
 
 ---
 
 ## D. Step 1: teach ChromIQ your camera
 
 1. Open your project on **Run 1** (the run you measured), then **Tools ▸
-   Build profile with scanner or camera**. The **Measured chart (.ti3)**
-   field is filled in from the run.
+   Build profile with scanner or camera (from a scan or photo)**. With
+   **"Create profile using: A chart I made in ChromIQ"** (keep it so), the
+   **Measured chart (.ti3)** field is filled in from the run. If it is empty,
+   pick Run 1's `.ti3` with the folder button of that row.
 2. Under **Usage scenario**, choose **"A profile for my camera, so it can
    stand in for a measuring instrument"**. A short note below the
    **"Create profile using"** choices says what to expect; the (i) beside the
@@ -123,11 +128,14 @@ in this guide. Write them down.
 3. Under **"Scan or photo of the target"**, pick the **raw photo** of the
    chart. ChromIQ reads the raw file in a small window, which takes a few
    seconds.
-4. Under **"Light on the chart"**, choose the light you used. ChromIQ keeps it
+4. Scroll down the left column a little. Under **"Light on the chart"**,
+   choose the light you used. ChromIQ keeps it
    with the camera reference and warns you if a later photo looks as if it
    was taken under another light.
 5. Under **"Light fall-off correction"**, choose **"From a photo of a plain
-   white sheet"** and pick the white sheet's raw photo.
+   white sheet"** and pick the white sheet's raw photo. Leave **"Lens
+   distortion"** on **Off** unless your lens bends straight lines visibly
+   (the camera profiles guide, part E, says more).
 
    ![Step 1: photo, light and white sheet chosen](images/camera-printer/en-04-step1-ready.png)
 
@@ -141,6 +149,9 @@ patches it was **not** made from, against your spectrophotometer:
 
 ![Step 1 done: the result line and where the camera reference is saved](images/camera-printer/en-05-step1-done.png)
 
+(The picture's reference chart has only 126 patches, so the log adds that
+200 or more would be better.)
+
 - **"That is a good setup."**: go on.
 - **"That is usable for everyday prints."**: it works; better light or a
   better photo may improve it.
@@ -149,17 +160,21 @@ patches it was **not** made from, against your spectrophotometer:
 
 The camera reference is saved in the run's **"camera"** folder (here
 `runs/run1/camera/`). Run 1's own measurement and profile are not touched.
+The camera reference is a measuring tool for step 2, not a profile to
+install, so there is no Install button here.
 
 ---
 
 ## E. Make, print and photograph the chart to measure
 
-1. In **1. Create Chart**, make a **new run** of the same project (here
-   **Run 2**) with the chart you want to measure with the camera, for example
-   one with more patches for the final profile.
+1. On the bar at the top, open the run list and choose **New run** (here
+   **Run 2**). Then, in **1. Create Chart**, make the chart you want to
+   measure with the camera, for example one with more patches for the final
+   profile.
 2. Print it **on the same printer, paper and inks**, with colour management
    off.
-3. Photograph it exactly as in part C, with a white sheet photo after it.
+3. Photograph it exactly as in part C, with your written-down setup, and a
+   white sheet photo after it.
 
 You do not measure this chart with the spectrophotometer.
 
@@ -168,7 +183,8 @@ You do not measure this chart with the spectrophotometer.
 ## F. Step 2: measure it with the camera
 
 1. Close the window, choose **Run 2** on the bar at the top, and open
-   **Tools ▸ Build profile with scanner or camera** again.
+   **Tools ▸ Build profile with scanner or camera (from a scan or photo)**
+   again.
 2. Under **Usage scenario**, choose **"A profile for my printer, measured
    with this camera"**. The **"Chart you printed (.ti2)"** field fills itself
    with Run 2's chart. (You can also pick a chart's `.ti2` with the folder
@@ -189,7 +205,8 @@ You do not measure this chart with the spectrophotometer.
    so. The profile is saved next to your photo as "*project*-printer.icc";
    **REVEAL PROFILE** and **INSTALL PROFILE** work as for a scanner.
 
-   ![Step 2 done: the measurement is part of Run 2](images/camera-printer/en-07-step2-done.png)
+   The log ends with **"The measurement is now part of Run 2"** and the
+   light fall-off line.
 
 The measurement becomes **Run 2's own measurement**. If Run 2 already holds
 one, ChromIQ asks first, and nothing is replaced without your yes. If you
@@ -208,7 +225,8 @@ Choose the run of the chart you photographed.
 1. If you want other settings than the window's (intents, quality, and so
    on), press **GO TO BUILD PROFILE** below **REVEAL PROFILE** and **INSTALL
    PROFILE**. The window closes and ChromIQ shows the **4. Build Profile**
-   tab.
+   tab. The button appears only when the measurement went into Run 2: if
+   you kept the run's earlier measurement, it does not appear.
 
    ![The Go to Build Profile button](images/camera-printer/en-08-go-to-build.png)
 
@@ -217,6 +235,9 @@ Choose the run of the chart you photographed.
 3. Check it: measure a few patches with the spectrophotometer and compare
    them with **Tools ▸ Verify a profile**, or print a test image through the
    profile and look at it under good light.
+4. For a second pass, make a further run whose chart uses this profile as
+   its **"Refinement profile"** (in **1. Create Chart**), and measure it the
+   same way. One such pass may help; further ones usually add little.
 
 ---
 
@@ -232,7 +253,8 @@ chart still measured, unless a line says otherwise.
   no list of the colour values it was printed with, or has no patch at full
   ink. Use a profiling chart made in ChromIQ for this printer, printed with
   colour management off.
-- **"{n} patches is a small reference"**: a reference with fewer than 200
+- **"{n} patches is a small reference"** (fewer than 100 patches) or the
+  line **"Camera reference: {n} patches"** (100 to 199): fewer than 200
   patches is less accurate; 200 to 500 is the sweet spot.
 - **"This photo was taken differently from your camera reference"**: another
   camera, lens or light than the reference photo. Use the same setup, or make
@@ -260,10 +282,20 @@ chart still measured, unless a line says otherwise.
 - **"The patches are small in this photo"**: move the camera closer, or use a
   chart with larger patches.
 - **"This paper contains optical brighteners"**: under your lamps the paper
-  may glow differently than under the spectrophotometer's light. Expect a
-  larger error.
+  may glow differently than under the spectrophotometer's light, and a
+  camera cannot see what the ultraviolet does. Papers with optical
+  brighteners are a known weak spot of measuring with a camera: expect a
+  larger error, and prefer a paper without them.
 - **"Your camera reference is older than its measurement"**: Run 1 was
   measured again after the camera reference was made. Do part D again.
+- **"The photo does not look like this chart"**: the colours read from the
+  photo do not match the chart in the **"Chart you printed"** row. Check that
+  you picked the photo of this run's chart, and that the grid sits on its
+  patches (CHECK ALIGNMENT). ChromIQ asks before it builds.
+- **"This run was measured with the camera"**: step 1 needs a run measured
+  with your spectrophotometer. Choose that run.
+- **"Run {n} is in use right now"**: a measurement or a profile build is
+  running in that run. Wait until it has finished, then build again.
 - **"Some colours are outside your reference"**: some patches are more
   saturated or darker than anything on the reference chart, so ChromIQ had to
   estimate them. A reference with more patches near the edges of the

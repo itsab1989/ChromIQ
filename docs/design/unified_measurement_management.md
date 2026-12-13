@@ -10865,7 +10865,7 @@ alone.
 > The downloaded lens database was not complete, so it was not used. The lens database you have stays as it is.
 > The downloaded lens database could not be saved on this computer. The lens database you have stays as it is.
 
-### M-CAMPRINT-NEED-REFERENCE · PROPOSED · step 2 without a camera reference: the note under the Usage scenario list, and the log when the build is pressed (the one refusal of the Beta)
+### M-CAMPRINT-NEED-REFERENCE · PROPOSED · step 2 without a camera reference: the note under the Usage scenario list, and the build button stays grey
 
 *New 2026-12-13 for 4.3.107, the Beta “Printer profile measured with a camera” (Preferences > Beta, off by default; Basti approved the design on 13 Dec, ~/Desktop/ChromIQ-work/2026-12-13_camera_printer_design/DESIGN.md §3). Shown from the beta that proposes it.*
 

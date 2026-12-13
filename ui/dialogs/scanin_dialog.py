@@ -10917,10 +10917,13 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # walkthrough's finding 14)
             self._log.appendPlainText(tr(
                 "[OK] Scanner or camera profile saved: {p}").format(p=icc))
-            self._log.appendPlainText(tr(
-                "Install it as the input profile of the scanner or camera it "
-                "was made for. Use the diagnostic image (if you saved one) to "
-                "check the patches were read correctly."))
+            if not self._camera_reference_mode():
+                # a camera reference is a measuring profile for step 2, not
+                # an input profile to install (the beginner test, 13 Dec)
+                self._log.appendPlainText(tr(
+                    "Install it as the input profile of the scanner or camera it "
+                    "was made for. Use the diagnostic image (if you saved one) to "
+                    "check the patches were read correctly."))
             self._write_dcp(combined, icc, custom or "", second, third)
             # a camera reference (the camera printer Beta): its record and
             # the log's result lines
@@ -10929,6 +10932,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             failed = self._selfcheck_verdict(_check)
             self._last_profile = icc
             self._offer_install(failed)
+            if self._camera_reference_mode():
+                self._install_btn.setVisible(False)
             self._finish(True)
 
         on_line, _check = self._watch_profile_check()

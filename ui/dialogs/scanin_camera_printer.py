@@ -241,7 +241,7 @@ class CameraPrinterMixin:
             self._printer_prof_field.setPlaceholderText(
                 self._printer_prof_words[1])
             self._printer_prof_tip.set_content(*self._printer_prof_words[2])
-            self._printer_cb.setText(self._printer_prof_words[3])
+            self._printer_cb.setText(self._camera_cb_text())
             if self._scanner_profile_kept is not None:
                 (prof,) = self._scanner_profile_kept
                 self._scanner_profile_kept = None
@@ -249,6 +249,15 @@ class CameraPrinterMixin:
                 self._printer_scan_profile = prof
                 self._printer_prof_field.setText(str(prof) if prof else "")
         self._apply_mode_title()
+
+    def _camera_cb_text(self) -> str:
+        """The printer tick's words: the camera's in both camera entries
+        (the beginner test of 2026-12-13 read "this scan (scanner as the
+        instrument)" in step 1), the scanner's otherwise."""
+        from ui.dialogs import camera_printer_help as H
+        if self._camera_scenario() is not None:
+            return H.camera_printer_checkbox()
+        return self._printer_prof_words[3]
 
     def _keep_printer_prof_words(self, label, tip, placeholder) -> None:
         """The scanner words of the profile row, to put back."""
@@ -280,6 +289,10 @@ class CameraPrinterMixin:
         if getattr(self, "_light_box", None) is not None:
             self._light_box.setVisible(scen is not None)
         self._fit_camera_label_column()
+        if getattr(self, "_printer_prof_words", None) is not None:
+            text = self._camera_cb_text()
+            if self._printer_cb.text() != text:
+                self._printer_cb.setText(text)
         if self._camera_printer_mode():
             self._camera_fill_from_bar_run()
         note = self._camera_note

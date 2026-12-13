@@ -8403,7 +8403,7 @@ M_SCAN_TCA_HINT = _m(
 #: from the beta that proposes them (Knut, 2026-10-14).
 #:
 #: Step 2 opened without a camera reference: the window's note under the
-#: scenario list, and the log when the build is pressed (the one refusal).
+#: scenario list; the build button stays grey (the one refusal).
 M_CAMPRINT_NEED_REFERENCE = _m(
     "M-CAMPRINT-NEED-REFERENCE",
     "First, teach ChromIQ your camera",
