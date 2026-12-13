@@ -99,6 +99,12 @@ def from_bar(d, run_dir: Path, scenario: str,
 def press(d, runner, limit: float = 900.0) -> str:
     """Press the window's build button; the log it wrote."""
     d._log.clear()
+    # the button is greyed while the photo's lens is looked up: a user
+    # presses it after that (a press during it would see the look-up end
+    # the build's busy state, and the build look finished)
+    busy = getattr(d, "_lens_busy", None)
+    if busy is not None:
+        assert pump(lambda: not busy(), 300), "the lens look-up did not end"
     assert d._can_run(), "the button is not ready"
     d._on_run_clicked()
     assert pump(idle(d, runner), limit), "the window did not finish"

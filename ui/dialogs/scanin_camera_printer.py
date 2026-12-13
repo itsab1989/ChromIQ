@@ -995,26 +995,19 @@ class CameraPrinterMixin:
         scanin = self._runner.resolve_tool("scanin")
         into = self._camera_build["work"] / f"p{job['page']}"
         diag = job.get("diag")
-        # the white sheet is read here too, on the same worker, when the
-        # light correction will want it as it is (no lens straightening)
-        from workflow import fall_off
-        sheet = None
-        if self._fall_off_mode() == fall_off.SHEET \
-                and getattr(self, "_fall_off_sheet_tif", None) is not None \
-                and (job.get("shot_ref") or {}).get("lens_model") is None:
-            sheet = Path(self._fall_off_sheet_tif)
+        # the white sheet is straightened (lens correction on) and read here
+        # too, on the same worker, for the light correction
+        sheet_work = self._sheet_ahead_work(job)
 
         def work():
-            from ui.dialogs.scanin_dialog import read_white_sheet
             vals = measure_scan_device_values(
                 scanin, p.scan_tif, p.cht, into, corners=p.corners,
                 perspective=p.perspective, diag=diag)
             read = None
-            if sheet is not None and vals is not None:
+            if sheet_work is not None and vals is not None:
                 try:
-                    read = (str(sheet), read_white_sheet(
-                        scanin, sheet, p.cht, p.corners, p.perspective))
-                except Exception:  # noqa: BLE001 - read again on the GUI
+                    read = sheet_work()
+                except Exception:  # noqa: BLE001 - done again on the GUI
                     log.debug("white sheet not read ahead", exc_info=True)
             return vals, read
         return work

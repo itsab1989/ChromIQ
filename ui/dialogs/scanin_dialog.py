@@ -381,6 +381,27 @@ def read_white_sheet(scanin, sheet, cht, corners, perspective):
     return fall_off.sample_sheet(sheet, cht, corners)
 
 
+def straighten_sheet(sheet: Path, dest: Path, model) -> Path:
+    """Write the white sheet's photo straightened with *model* to *dest*,
+    whole or not at all: a half-written file left by a failure is never
+    taken for the straightened sheet. No widget is touched, so a worker
+    thread may call it."""
+    from workflow import lens_distortion
+    dest = Path(dest)
+    part = dest.with_name(dest.stem + ".part" + dest.suffix)
+    try:
+        lens_distortion.undistort_file(sheet, part, model)
+        os.replace(part, dest)
+    finally:
+        try:
+            part.unlink(missing_ok=True)
+        except OSError:
+            log.debug("could not remove %s", part, exc_info=True)
+    log.info("lens distortion: the white sheet photo straightened with the "
+             "chart photo's lens: %s", dest)
+    return dest
+
+
 def _keep_thread(thread, worker) -> None:
     """Hold *thread* and its *worker* until the thread has finished. Pairs
     that have finished are let go here, on the GUI thread (their workers
@@ -4968,23 +4989,62 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 "NOT_LINEAR", curve=curve))
         self._light_verdict_add(page, line)
 
-    def _straight_sheet(self, sheet: Path, model) -> Path:
-        """The white sheet's photo straightened with the chart photo's lens
-        (in the window's cache, gone with the window)."""
-        from workflow import lens_distortion, lens_window
+    def _straight_sheet_dest(self, sheet: Path, model) -> Path:
+        """Where the white sheet's photo straightened with *model* goes (the
+        window's cache), held for removal when the window closes: from here
+        on, whether or not it is ever written."""
+        from workflow import lens_window
         dest = lens_window.straight_path(self._raw_tiff_dir(), sheet)
         import hashlib
         key = hashlib.sha1(repr((tuple(model.coeffs), tuple(model.centre),
                                  float(model.unit))).encode()).hexdigest()[:8]
         dest = dest.with_name(dest.stem + f"-{key}" + dest.suffix)
-        if not dest.is_file():
-            lens_distortion.undistort_file(sheet, dest, model)
-            if not hasattr(self, "_raw_tiffs"):
-                self._raw_tiffs = []
+        if not hasattr(self, "_raw_tiffs"):
+            self._raw_tiffs = []
+        if dest not in self._raw_tiffs:
             self._raw_tiffs.append(dest)
-            log.info("lens distortion: the white sheet photo straightened "
-                     "with the chart photo's lens: %s", dest)
         return dest
+
+    def _straight_sheet(self, sheet: Path, model) -> Path:
+        """The white sheet's photo straightened with the chart photo's lens
+        (in the window's cache, gone with the window). A build has done it
+        already on its worker (`_sheet_ahead_work`); this is the fallback."""
+        dest = self._straight_sheet_dest(sheet, model)
+        if not dest.is_file():
+            straighten_sheet(sheet, dest, model)
+        return dest
+
+    def _sheet_ahead_work(self, job: dict):
+        """The white sheet's part of the light correction that is slow (its
+        straightening with the chart photo's lens, and its read), as work
+        for a worker thread, or None when this read will not want the sheet.
+        Built here, on the GUI thread; the work touches files and Argyll
+        only. Its answer, ``(str(sheet), read)``, goes to
+        ``job["sheet_read"]``, where `_correct_fall_off` takes it (4.3.107:
+        the window stays live while a large photo is straightened)."""
+        from workflow import fall_off
+        p = job["params"]
+        if p.is_printer or self._fall_off_mode() != fall_off.SHEET:
+            return None
+        sheet = getattr(self, "_fall_off_sheet_tif", None)
+        if sheet is None:
+            return None
+        sheet = Path(sheet)
+        model = (job.get("shot_ref") or {}).get("lens_model")
+        dest = (self._straight_sheet_dest(sheet, model)
+                if model is not None else None)
+        scanin = self._runner.resolve_tool("scanin")
+        cht, corners, perspective = p.cht, p.corners, p.perspective
+
+        def work():
+            use = sheet
+            if dest is not None:
+                if not dest.is_file():
+                    straighten_sheet(sheet, dest, model)
+                use = dest
+            return (str(use), read_white_sheet(scanin, use, cht, corners,
+                                               perspective))
+        return work
 
     def _correct_fall_off_lens(self, job: dict, mode: str) -> bool:
         """The lens database's light fall-off for this read. True when it was
@@ -5559,16 +5619,81 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         for job in getattr(self, "_lens_dests", ()):
             self._drop_straight(job)
 
+    def _sheet_ahead_then(self, i: int, job: dict) -> None:
+        """A scanner or camera read (step 1 of the camera printer Beta
+        included) is in: straighten and read the white sheet on a worker
+        when the light correction wants it, then `_after_page_read`."""
+        try:
+            work = self._sheet_ahead_work(job)
+        except Exception:  # noqa: BLE001 - done on the GUI as before
+            log.debug("white sheet not prepared ahead", exc_info=True)
+            work = None
+        if work is None:
+            self._after_page_read(i, job)
+            return
+
+        def run():
+            # on the worker thread: files and Argyll only, no widget
+            try:
+                return work()
+            except Exception:  # noqa: BLE001 - done again on the GUI
+                log.debug("white sheet not read ahead", exc_info=True)
+                return None
+
+        self._sheet_ctx = (i, job)
+        self._sheet_answer = None
+        thread, worker = self._worker_thread(run, self._sheet_work_done)
+        self._sheet_thread = (thread, worker)
+        thread.finished.connect(self._release_sheet_thread)
+        thread.start()
+
+    def _sheet_work_done(self, payload) -> None:
+        """The sheet worker's answer, kept for `_release_sheet_thread`."""
+        self._sheet_answer = payload
+
+    def _release_sheet_thread(self) -> None:
+        """As `_release_camera_thread`: wait for the thread, let it go on the
+        GUI thread, then the page's light correction and the next job. A
+        window that is closing goes no further (the straightened sheet is
+        held in `_raw_tiffs` from the start, so it goes with the window)."""
+        pair, self._sheet_thread = getattr(self, "_sheet_thread", None), None
+        if pair is not None:
+            thread, _worker = pair
+            thread.wait()
+            _forget_thread(thread)
+            del _worker
+        ctx, self._sheet_ctx = getattr(self, "_sheet_ctx", None), None
+        answer, self._sheet_answer = getattr(self, "_sheet_answer",
+                                             None), None
+        if ctx is None or getattr(self, "_camera_closing", False):
+            return
+        i, job = ctx
+        if answer is not None and answer[1] is not None:
+            job["sheet_read"] = answer
+        self._after_page_read(i, job)
+
+    def _sheet_busy(self) -> bool:
+        """True while the white sheet's worker runs (tests wait on this)."""
+        return getattr(self, "_sheet_thread", None) is not None
+
+    def _after_page_read(self, i: int, job: dict) -> None:
+        """A scanner or camera page read: its light correction, the colour
+        fringes hint, then the next job."""
+        self._correct_fall_off(job)
+        self._report_tca_hint(job)
+        self._run_job(i + 1)
+
     def _end_worker_threads(self) -> None:
         """Every way out of the window (4.3.107): the lens look-up or
         straightening, the corner hint and Auto align end before the window
         goes. What they answer is handled as before (`_lens_closing`,
         `_hint_closing` are set by `done`); after a deferred delete it is
         never delivered."""
-        # step 2 of the camera printer Beta: its worker's answer is dropped
+        # step 2 of the camera printer Beta and the white sheet's worker:
+        # their answers are dropped
         self._camera_closing = True
         for name in ("_lens_thread", "_hint_thread", "_align_thread",
-                     "_camera_thread"):
+                     "_camera_thread", "_sheet_thread"):
             pair = getattr(self, name, None)
             if pair is not None:
                 pair[0].quit()
@@ -8884,8 +9009,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                     self._sanitize_scanner_ti3(job["params"].out_ti3)  # sanitize at end
                 self._check_page_alignment(job)
                 if not job["params"].is_printer:
-                    self._correct_fall_off(job)
-                    self._report_tca_hint(job)
+                    # the white sheet's slow part on a worker first
+                    # (4.3.107), then the light correction here
+                    self._sheet_ahead_then(i, job)
+                    return
                 self._run_job(i + 1)
 
             self._scanin.run(job["params"], on_line=_watch, on_finish=_done)
