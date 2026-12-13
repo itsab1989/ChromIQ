@@ -449,7 +449,8 @@ def test_the_advice_from_the_fit_for_a_whole_edge_and_for_nothing():
 
 def test_far_off_grids_get_no_corner_named(qapp, tmp_path, monkeypatch):
     """The fit refuses (too far, or not seated): no corner is named, the
-    window says to drag the corners until the boxes sit in their patches."""
+    window says the grid is too far off to tell (4.3.105 walkthrough,
+    `tests/test_4405_walkthrough_fixes.py`)."""
     from ui.dialogs.scanin_dialog import ScannerProfileDialog as D
     import workflow.photo_fit as pf
     d = _dialog(tmp_path)
@@ -467,10 +468,13 @@ def test_far_off_grids_get_no_corner_named(qapp, tmp_path, monkeypatch):
             "  X 1 4 A B 10 10 0 0 10 10\n", encoding="utf-8")
         p = SimpleNamespace(corners=list(SQUARE), cht=cht,
                             scan_tif=tmp_path / "x.tif")
-        assert d._corner_hint(p, None, ["A1"]) is None
+        from ui.dialogs.scanin_dialog import CORNER_HINT_FAR
+        hint = d._corner_hint(p, None, ["A1"])
+        assert hint == CORNER_HINT_FAR
         assert asked == [1]          # the fit was asked and refused
-        text = D._flank_text("Page 1", None, ["A1"], SQUARE, None)
-        assert "Drag the corners until every box sits inside its patch" in text
+        text = D._flank_text("Page 1", None, ["A1"], SQUARE, hint)
+        assert "too far off the patches to tell which corner to move" in text
+        assert "drag the corners until every box sits inside its patch" in text
     finally:
         d.deleteLater()
 
