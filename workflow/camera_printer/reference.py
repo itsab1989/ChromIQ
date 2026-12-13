@@ -336,3 +336,62 @@ def describe_setup(setup: "dict[str, Any]", light_name) -> str:
 
 def now_stamp() -> str:
     return datetime.now().isoformat(timespec="seconds")
+
+
+# --------------------------------------------------- the profile's own sign
+#: Written into a camera reference's copyright tag (``colprof -C``) when its
+#: camera RGB was scaled per channel before the fit (values.BALANCE_WHITE,
+#: 4.3.107): such a profile reads ONLY the scaled RGB of step 2, so it must
+#: never be taken where an ordinary scanner or camera profile is expected.
+#: ASCII, as a v2 ``text`` tag holds nothing else.
+ICC_MARK = ("ChromIQ camera reference: camera RGB scaled per channel, for "
+            "the camera printer entry only")
+
+
+def icc_copyright(icc: Path) -> str:
+    """The text of a profile's copyright tag (``cprt``: v2 ``text`` or v4
+    ``mluc``), or "" when the file is no ICC profile or has none."""
+    import struct
+    try:
+        with open(icc, "rb") as f:
+            data = f.read(4 << 20)
+    except OSError:
+        return ""
+    if len(data) < 132 or data[36:40] != b"acsp":
+        return ""
+    try:
+        (n,) = struct.unpack(">I", data[128:132])
+        for k in range(min(n, 200)):
+            sig, off, size = struct.unpack(">4sII",
+                                           data[132 + 12 * k:144 + 12 * k])
+            if sig != b"cprt":
+                continue
+            tag = data[off:off + size]
+            if tag[:4] == b"text":
+                return tag[8:].split(b"\x00", 1)[0].decode("ascii", "replace")
+            if tag[:4] == b"mluc":
+                count, rec = struct.unpack(">II", tag[8:16])
+                if count:
+                    ln, lo = struct.unpack(">II", tag[20:28])
+                    return tag[lo:lo + ln].decode("utf-16-be", "replace")
+            return ""
+    except (struct.error, ValueError):
+        return ""
+    return ""
+
+
+def is_camera_reference_icc(icc: "Path | None") -> bool:
+    """True for a camera reference profile: the mark in the profile itself
+    (:data:`ICC_MARK`), or a camera reference record beside it. Never by the
+    file name alone."""
+    if icc is None:
+        return False
+    icc = Path(icc)
+    if ICC_MARK in icc_copyright(icc):
+        return True
+    for rec_path in {record_for_icc(icc), generic_record(icc)}:
+        rec = read_record(rec_path)
+        if rec and rec.get("kind") == "camera reference" \
+                and str(rec.get("icc") or icc.name) == icc.name:
+            return True
+    return False

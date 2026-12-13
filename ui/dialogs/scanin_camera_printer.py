@@ -615,6 +615,38 @@ class CameraPrinterMixin:
             gain = None
         b["rgb_gain"] = list(gain) if gain is not None else None
 
+    def _mark_camera_reference(self, params) -> None:
+        """Step 1: a reference built on scaled RGB gets
+        `reference.ICC_MARK` in its copyright tag (after the user's own
+        copyright, if any)."""
+        b = self._camera_build
+        if not b or b.get("mode") != "reference" or not b.get("rgb_gain"):
+            return
+        from workflow.camera_printer import reference as R
+        own = (params.copyright or "").strip()
+        params.copyright = f"{own} ({R.ICC_MARK})" if own else R.ICC_MARK
+
+    def _refuse_camera_reference(self, icc) -> bool:
+        """A camera reference picked where an ordinary scanner or camera
+        profile is expected (anywhere but step 2 of the camera printer
+        entry): said in the log, and True. False for any other profile."""
+        if icc is None or self._camera_printer_mode():
+            return False
+        from workflow.camera_printer import reference as R
+        try:
+            if not R.is_camera_reference_icc(Path(icc)):
+                return False
+        except Exception:  # noqa: BLE001 - a check never blocks a profile
+            log.debug("camera reference check failed", exc_info=True)
+            return False
+        from workflow import measurement_messages as M
+        title, body = M.M_CAMPRINT_REF_NOT_INPUT.render(file=Path(icc).name)
+        self._log.appendPlainText("⚠ " + title)
+        self._log.appendPlainText(body)
+        log.info("camera reference %s refused outside the camera printer "
+                 "entry", icc)
+        return True
+
     def _unbalanced_reference_ti3(self, combined: Path) -> "Path | None":
         """A temporary copy of a balanced camera reference's reading as the
         camera gave it (for the DCP, which fits the camera's own RGB); None

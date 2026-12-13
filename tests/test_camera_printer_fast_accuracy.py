@@ -87,6 +87,10 @@ def test_step1_builds_the_camera_reference(case):
     from workflow.camera_printer import reference as R
     assert "[OK]" in case.logs["step1"]
     assert R.find_references(case.sim.root)
+    # built on scaled RGB, so it carries its sign inside the profile
+    icc = R.reference_icc(case.sim.run(1), case.sim.name)
+    assert R.ICC_MARK in R.icc_copyright(icc)
+    assert R.is_camera_reference_icc(icc)
 
 
 def test_step2_from_the_bar_measures_and_builds(case, corrected):

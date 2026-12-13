@@ -8781,6 +8781,16 @@ M_CAMPRINT_REF_FROM_CAMERA = _m(
     "your spectrophotometer.",
     approved=False)
 
+M_CAMPRINT_REF_NOT_INPUT = _m(
+    "M-CAMPRINT-REF-NOT-INPUT",
+    "This is a camera reference, not a scanner or camera profile",
+    "“{file}” was built by ChromIQ to measure printed charts with your "
+    "camera. It reads the camera's colours only in “A profile for my "
+    "printer, measured with this camera”, so it was not used here. Pick it "
+    "there (Tools > Build profile with scanner or camera, Usage scenario), "
+    "or pick a profile made for your scanner or camera here.",
+    approved=False)
+
 CAMPRINT_MESSAGES = (
     M_CAMPRINT_NEED_REFERENCE, M_CAMPRINT_REF_NOT_DEVICE,
     M_CAMPRINT_REF_NOT_DEVICE_PARTS, M_CAMPRINT_FEW_PATCHES,
@@ -8796,6 +8806,7 @@ CAMPRINT_MESSAGES = (
     M_CAMPRINT_RUN_HAS_MEASUREMENT, M_CAMPRINT_RUN_KEPT, M_CAMPRINT_RUN_BUSY,
     M_CAMPRINT_REFERENCE_RUN, M_CAMPRINT_NOT_THIS_CHART,
     M_CAMPRINT_REF_RUN_BUSY, M_CAMPRINT_REF_FROM_CAMERA,
+    M_CAMPRINT_REF_NOT_INPUT,
 )
 
 # --- PROPOSED: colprof's rare "CAM clip" stop, built again without B2A -------

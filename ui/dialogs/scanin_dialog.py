@@ -7478,6 +7478,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
 
     def _use_scanner_profile(self, p) -> None:
         """The scanner profile chosen with Browse, or dropped on its row."""
+        if self._refuse_camera_reference(Path(p)):
+            return
         self._printer_scan_profile = Path(p)
         self._printer_prof_field.setText(str(p))
         self._refresh()
@@ -8920,6 +8922,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         ``<pbase>.ti3``; then colprof builds a printer profile from it. The flat-bed
         scanner is the measuring instrument."""
         import shutil
+        # a camera reference reads only step 2's scaled RGB: never here
+        if self._refuse_camera_reference(self._printer_scan_profile):
+            self._finish(False)
+            return
         chart_ti2 = artefact(base, ".ti2")
         if not chart_ti2.is_file():
             self._log.appendPlainText(tr(
@@ -10991,6 +10997,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         desc = custom or default_name
         params = scanner_colprof.make_profile_params(       # #121: main + advanced
             combined, desc, self._current_main_vals(), self._effective_adv())
+        # a camera reference built on scaled RGB carries its sign inside the
+        # profile, so no other path takes it for an input profile
+        self._mark_camera_reference(params)
         self._say_long_build(params)
 
         def _done(code: int) -> None:

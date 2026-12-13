@@ -161,6 +161,7 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-CAMPRINT-NOT-THIS-CHART",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
     "M-CAMPRINT-REF-RUN-BUSY",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
     "M-CAMPRINT-REF-FROM-CAMERA",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
+    "M-CAMPRINT-REF-NOT-INPUT",  # 2026-12-13, 4.3.107: printer profile measured with a camera (Beta)
     "M-SCAN-TCA-HINT",  # 2026-12-13, 4.3.106: patches too small for the lens's colour fringes (TCA)
     "M-SCAN-B2A-OPTION",  # 2026-12-13, 4.3.107: the reverse table only when asked for
     "M-SCAN-LONG-BUILD",  # 2026-12-13, 4.3.107: a long scanner / camera cLUT build starts

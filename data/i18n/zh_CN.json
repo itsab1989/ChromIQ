@@ -11157,5 +11157,7 @@
  "Run {run} holds a measurement made through a camera reference, not with a spectrophotometer, so a camera reference made from it would only repeat the camera's own mistakes. Choose the run you measured with your spectrophotometer.": "运行 {run} 中的测量是通过相机参考得到的，不是用分光光度计测量的，因此用它生成的相机参考只会重复相机自身的误差。请选择你用分光光度计测量过的那次运行。",
  "Run {run} is in use right now, so the camera reference was not built": "运行 {run} 正在使用中，因此没有生成相机参考",
  "This run was measured with the camera": "这次运行是用相机测量的",
- "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠「{name}」不是 RGB 色卡。这个窗口只能用 RGB 色卡生成配置文件。"
+ "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠「{name}」不是 RGB 色卡。这个窗口只能用 RGB 色卡生成配置文件。",
+ "This is a camera reference, not a scanner or camera profile": "这是相机参考，不是扫描仪或相机的配置文件",
+ "“{file}” was built by ChromIQ to measure printed charts with your camera. It reads the camera's colours only in “A profile for my printer, measured with this camera”, so it was not used here. Pick it there (Tools > Build profile with scanner or camera, Usage scenario), or pick a profile made for your scanner or camera here.": "「{file}」是 ChromIQ 为用相机测量打印色卡而创建的。它只在「用这台相机测量、为我的打印机制作的配置文件」中读取相机的颜色，因此这里没有使用它。请在那里选择它（工具 > 使用扫描仪或相机创建配置文件，使用场景），或在这里选择为您的扫描仪或相机制作的配置文件。"
 }
