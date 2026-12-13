@@ -25,6 +25,7 @@ import os
 import re
 from pathlib import Path
 
+from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import (
@@ -341,6 +342,53 @@ def _remove_aligncheck_tmps_at_exit() -> None:
     app = QApplication.instance()
     if app is not None:
         app.aboutToQuit.connect(_drop_all_aligncheck_tmps)
+
+
+#: THE WINDOW'S WORKER THREADS LIVE HERE, NOT IN THE WINDOW (4.3.107). A
+#: QThread destroyed while it still runs ends the process ("QThread:
+#: Destroyed while thread is still running", qFatal, SIGABRT: "Python quit
+#: unexpectedly"). Parented to the window, a lens look-up (the Lensfun
+#: database, seconds of bz2) or Auto align died with any destruction path
+#: that skipped `done()`: a deleteLater, the main window deleting its
+#: children. So each thread is a QThread without a parent, kept here
+#: until it has finished, and the window waits for its own on every way
+#: out (`_end_worker_threads`); the app's quit waits for all of them.
+_LIVE_THREADS: "list[tuple]" = []
+_THREADS_QUIT_HOOKED = False
+
+
+def _keep_thread(thread, worker) -> None:
+    """Hold *thread* and its *worker* until the thread has finished. Pairs
+    that have finished are let go here, on the GUI thread (their workers
+    moved home at the end of their run)."""
+    global _THREADS_QUIT_HOOKED
+    # wait(0) is True only once the thread has really ended (isFinished is
+    # already True inside QThread's own finish)
+    _LIVE_THREADS[:] = [pair for pair in _LIVE_THREADS
+                        if not sip.isdeleted(pair[0])
+                        and not pair[0].wait(0)]
+    _LIVE_THREADS.append((thread, worker))
+    if not _THREADS_QUIT_HOOKED:
+        app = QApplication.instance()
+        if app is not None:
+            _THREADS_QUIT_HOOKED = True
+            app.aboutToQuit.connect(_wait_for_live_threads)
+
+
+def _forget_thread(thread) -> None:
+    """The window released *thread* itself (it waited for it): let go."""
+    _LIVE_THREADS[:] = [pair for pair in _LIVE_THREADS
+                        if pair[0] is not thread]
+
+
+def _wait_for_live_threads() -> None:
+    """The app quits: every worker thread ends before anything is torn
+    down (`wait` releases the GIL, so a worker still in Python finishes)."""
+    for thread, _worker in list(_LIVE_THREADS):
+        if not sip.isdeleted(thread):
+            thread.quit()
+            thread.wait()
+    _LIVE_THREADS.clear()
 
 
 class _NoHeightForWidthBox(QWidget):
@@ -952,14 +1000,16 @@ class _LensWorker(QObject):
 
     @pyqtSlot()
     def run(self) -> None:
+        from core.worker_home import go_home
+        r = None
         try:
             r = self._work()
         except Exception:  # noqa: BLE001 - never kills the window
             log.warning("lens distortion worker failed", exc_info=True)
             r = None
-        self._work = None
-        from core.worker_home import go_home
-        go_home(self)
+        finally:
+            self._work = None
+            go_home(self)
         self.done.emit(r)
 
 
@@ -2319,8 +2369,10 @@ class ScannerProfileDialog(_ToolDialogBase):
             "print brighter than that is measured as the same colour.\n\n"
             "• Quality: “High”. This is the single biggest improvement available. "
             "On that same scan it cut the average error by about 30 % (0.48 to "
-            "0.34 ΔE00), more than any white-point setting. It costs a few extra "
-            "minutes of build time and nothing else.\n\n"
+            "0.34 ΔE00), more than any white-point setting. It costs only a few "
+            "seconds of build time, because the profile is built without its "
+            "reverse table (B2A). Only if you tick “Also build the reverse "
+            "table (B2A)” under Expert Options does the build take minutes.\n\n"
             "• Advanced… ▸ White Point Handling: “Force Absolute Colorimetric "
             "(-ua)”. Absolute colorimetric means the profile reports the colour "
             "that is really there, measured against a perfect white surface, "
@@ -4014,6 +4066,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         The guard is against the invalidation above posting the event that runs
         it again; the pass that changes nothing is what stops it recurring.
         """
+        if e.type() == QEvent.Type.DeferredDelete:
+            # deleted without being closed (4.3.107): no thread may still
+            # be running for it, nor deliver to it afterwards
+            self._end_worker_threads()
         handled = super().event(e)
         if (e.type() == QEvent.Type.LayoutRequest
                 and self._sized_once
@@ -4369,7 +4425,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         sh.setContentsMargins(0, 0, 0, 0)
         sh.addWidget(self._dcp_second, 1)
         self._dcp_second_btn = make_browse_button(
-            self, dcp_texts.second_label().rstrip(":"), icon="folder")
+            self, dcp_texts.second_label().rstrip(":"), icon="folder_measure")
         self._dcp_second_btn.clicked.connect(self._pick_dcp_second)
         sh.addWidget(self._dcp_second_btn)
         row(dcp_texts.second_label(), second, dcp_texts.second_help())
@@ -4381,7 +4437,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         th.setContentsMargins(0, 0, 0, 0)
         th.addWidget(self._dcp_third, 1)
         self._dcp_third_btn = make_browse_button(
-            self, dcp_texts.third_label().rstrip(":"), icon="folder")
+            self, dcp_texts.third_label().rstrip(":"), icon="folder_measure")
         self._dcp_third_btn.clicked.connect(self._pick_dcp_third)
         th.addWidget(self._dcp_third_btn)
         row(dcp_texts.third_label(), third, dcp_texts.third_help())
@@ -4508,7 +4564,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         sh.setContentsMargins(0, 0, 0, 0)
         sh.addWidget(self._fall_off_sheet, 1)
         self._fall_off_sheet_btn = make_browse_button(
-            self, fall_off.sheet_label().rstrip(":"), icon="folder")
+            self, fall_off.sheet_label().rstrip(":"), icon="folder_measure")
         self._fall_off_sheet_btn.clicked.connect(self._pick_fall_off_sheet)
         sh.addWidget(self._fall_off_sheet_btn)
         self._fall_off_sheet_row = row(fall_off.sheet_label(), sheet,
@@ -5298,7 +5354,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         """A QThread and a `_LensWorker` running *work* on it, its answer
         to the bound method *on_done* on the GUI thread; not started."""
         from PyQt6.QtCore import QThread
-        thread, worker = QThread(self), _LensWorker(work)
+        # no parent: see `_LIVE_THREADS`
+        from core.thread_stack import roomy
+        thread, worker = roomy(QThread()), _LensWorker(work)
+        _keep_thread(thread, worker)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.done.connect(on_done)
@@ -5313,6 +5372,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         if pair is not None:
             thread, _worker, busy = pair
             thread.wait()
+            _forget_thread(thread)
             del _worker
             if busy:
                 self._set_busy(False)
@@ -5436,6 +5496,18 @@ class ScannerProfileDialog(_ToolDialogBase):
             thread.wait()
         for job in getattr(self, "_lens_dests", ()):
             self._drop_straight(job)
+
+    def _end_worker_threads(self) -> None:
+        """Every way out of the window (4.3.107): the lens look-up or
+        straightening, the corner hint and Auto align end before the window
+        goes. What they answer is handled as before (`_lens_closing`,
+        `_hint_closing` are set by `done`); after a deferred delete it is
+        never delivered."""
+        for name in ("_lens_thread", "_hint_thread", "_align_thread"):
+            pair = getattr(self, name, None)
+            if pair is not None:
+                pair[0].quit()
+                pair[0].wait()
 
     def _snapshot_dcp_second(self) -> "Path | None":
         """A copy of the "Second light from" DCP and its reading, taken when the
@@ -6315,6 +6387,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                             "back", exc_info=True)
         self._drop_previous_ti3_folder()
         self._build_name = None
+        self._long_build = False        # no B2A line after the build
         super()._finish(success)
         # The moved-profile lines come LAST, after "[DONE]" (4.4.04 recheck:
         # repeated before the self-check and the end lines, they could still
@@ -8124,6 +8197,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         if getattr(self, "_lens_box", None) is not None:
             self._wait_for_lens_job()
         self._wait_for_hint_job()
+        self._end_worker_threads()
         self._drop_raw_tiffs()
         self._close_alignment_result()
         super().done(result)
@@ -8998,11 +9072,14 @@ class ScannerProfileDialog(_ToolDialogBase):
             for line in lines:
                 self._log.appendPlainText(line)
                 log.info("light check: %s", line)
-            # the verdicts (not the numbers) are said again at the end of the
-            # build, where the user is looking (4.4.04 picture review B3)
+            # the verdicts are said again at the end of the build, where the
+            # user is looking (4.4.04 picture review B3), without the whites
+            # and blacks number lines. The line that a
+            # photo with its own profile is judged on the sRGB scale stays,
+            # as the raw photo's line does, or a repeated "247" would not
+            # say which scale it is on (4.3.107, the 4.3.106 walkthrough)
             skip = 1 + (1 if got.blacks >= 2 and got.black_low is not None
-                        else 0) + (1 if got.profile and not got.linear
-                                   else 0)
+                        else 0)
             if job.get("kind") == "scanin":
                 self._light_verdicts.append((page, lines[skip:]))
             self._log.ensureCursorVisible()
@@ -9552,7 +9629,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._set_busy_note(note)
         self._auto_align_btn.setEnabled(False)
         gui_thread = QThread.currentThread()      # read in `_Worker.run`
-        thread, worker = QThread(self), _Worker()
+        from core.thread_stack import roomy
+        # no parent: `_LIVE_THREADS`
+        thread, worker = roomy(QThread()), _Worker()
+        _keep_thread(thread, worker)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         # A bound method, never a self-capturing lambda: PyQt6 6.11 faults
@@ -9591,6 +9671,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             thread, worker = pair
             pair = None
             thread.wait()
+            _forget_thread(thread)
             del worker          # the last reference: destroyed right here
             thread.deleteLater()
 
@@ -9877,6 +9958,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         if pair is not None:
             thread, _worker = pair
             thread.wait()
+            _forget_thread(thread)
             del _worker
 
     def _hint_job_done(self, payload) -> None:
@@ -10526,6 +10608,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             m = _PROFCHECK_RE.search(line)
             if m:
                 found.append((float(m.group(1)), float(m.group(2))))
+            if "Creating B to A tables" in line:
+                # colprof's reverse table, the slow step (4.3.107)
+                self._b2a_seen = True
             self._log_line(line)
 
         return _on_line, found
@@ -10794,6 +10879,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         desc = custom or default_name
         params = scanner_colprof.make_profile_params(       # #121: main + advanced
             combined, desc, self._current_main_vals(), self._effective_adv())
+        self._say_long_build(params)
 
         def _done(code: int) -> None:
             # Resolve the profile the same robust way the printer builder does:
@@ -10847,6 +10933,66 @@ class ScannerProfileDialog(_ToolDialogBase):
         # printer build above is left as it is.
         self._profiler.build(params, on_line=on_line, on_finish=_done,
                              retry_camclip_without_b2a=True)
+
+    def _is_long_build(self, params) -> bool:
+        """A scanner or camera cLUT profile at Quality High or Ultra: the
+        builds that take minutes, nearly all in the reverse (B2A) table
+        (4.3.107, measured: 130 s from a TIFF, over 25 min from a raw photo
+        ChromIQ read, on a busy machine). Never the printer path."""
+        return (not self._printer_mode()
+                and params.algorithm in scanner_colprof.CLUT_ALGOS
+                and params.quality in ("h", "u")
+                # with no reverse table (-bn, the default since 4.3.107) the
+                # build takes seconds from a TIFF
+                and params.b2a_quality != "n")
+
+    def _say_long_build(self, params) -> None:
+        """M-SCAN-LONG-BUILD(-RAW) as the build starts, and arm the one
+        M-SCAN-LONG-BUILD-B2A line (`_update_busy_label`)."""
+        import time
+        self._long_build = self._is_long_build(params)
+        self._b2a_seen = False
+        self._b2a_said = False
+        self._colprof_started = time.monotonic()
+        if not self._long_build:
+            return
+        from workflow import measurement_messages as M
+        raw = any(s.get("linear") for s in self._all_shots())
+        label = scanner_colprof.label_for(scanner_colprof.QUALITY_CHOICES,
+                                          params.quality)
+        msg = M.M_SCAN_LONG_BUILD_RAW if raw else M.M_SCAN_LONG_BUILD
+        title, body = msg.render(quality=label)
+        self._log.appendPlainText(title)
+        self._log.appendPlainText(body)
+        log.info("long build: %s (%s, -a%s -q%s)", msg.id,
+                 "raw photo" if raw else "photo or scan", params.algorithm,
+                 params.quality)
+
+    def _update_busy_label(self) -> None:
+        super()._update_busy_label()
+        self._say_b2a_running()
+
+    def _say_b2a_running(self) -> None:
+        """Once per long build, when colprof is in its reverse table and the
+        build has run for `LONG_BUILD_B2A_AFTER_S` (4.3.107)."""
+        if not getattr(self, "_long_build", False) \
+                or getattr(self, "_b2a_said", True) \
+                or not getattr(self, "_b2a_seen", False):
+            return
+        if getattr(self._profiler, "no_b2a_retry", ""):
+            # the "CAM clip" retry builds no reverse table at all
+            return
+        import time
+        from workflow import measurement_messages as M
+        if time.monotonic() - self._colprof_started \
+                < M.LONG_BUILD_B2A_AFTER_S:
+            return
+        self._b2a_said = True
+        title, body = M.M_SCAN_LONG_BUILD_B2A.render()
+        self._log.appendPlainText(title)
+        self._log.appendPlainText(body)
+        self._log.ensureCursorVisible()
+        log.info("long build: %s", M.M_SCAN_LONG_BUILD_B2A.id)
 
     def _combine_ti3(self, page_ti3s: list[Path], base: Path) -> Path:
         """Single page → use it directly; multi-page → concatenate the data rows

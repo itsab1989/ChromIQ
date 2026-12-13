@@ -191,6 +191,14 @@ ChromIQ: skip this part.
    several photos averaged, it goes into the run folder next to the chart; the
    log names the place. A profile of that name that was already there is
    moved into an `old/` folder beside it, into a folder with the date.
+
+   Since 4.3.107 the profile is built without its reverse table (B2A), which
+   took nearly all of the build time. It works as an input profile in
+   Capture One, RawTherapee, Photoshop and macOS Preview; only converting a
+   picture INTO the camera profile needs the reverse table. If you need that, tick **"Also build the
+   reverse table (B2A)"** under Advanced > Expert Options before you build;
+   the build then takes minutes (from a raw file, half an hour or more), and
+   the log says so.
 7. **The light check.** While reading, the log writes a few lines about the
    photo, and says them again at the end. On this simulated photo, made too
    dark on the left and with a blue cast on purpose, it says:
