@@ -1,9 +1,9 @@
 # Capture One files for making a camera profile with ChromIQ
 
 Two optional files that set up Capture One the way ChromIQ needs a chart photo
-for an ICC camera profile. You can do the same by hand: the ⓘ next to
-"Profile format" in ChromIQ's "Build profile with scanner or camera" window
-explains every step (Preferences > Beta > "DCP camera profiles" on).
+for an ICC camera profile. You can do the same by hand: the guide
+[A camera profile for Capture One](../../capture-one.md) shows every step,
+with pictures, and how to install, use and uninstall these two files.
 
 Tested with Capture One Pro 16.9.2 on a Mac, December 2026.
 

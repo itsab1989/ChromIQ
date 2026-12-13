@@ -257,24 +257,43 @@ def test_the_new_lines_are_in_the_catalogue_and_in_section_m():
 
 # ---------------------------------------------------------------- the help
 def test_the_capture_one_help_names_what_capture_one_shows():
+    """4.3.106 (Basti, 2026-12-13): the (i) keeps only what matters most and
+    links the guides; the click-by-click steps moved to
+    docs/guides/capture-one.md. Both still use Capture One's own names."""
     from workflow import dcp_texts
     text = dcp_texts.programs_help()
     c1 = text.split("• Capture One")[1].split("• darktable")[0]
-    for words in ("“Show All”", "“No color correction”", "“Effects”",
-                  "“Linear Response”", "“Embed camera profile”",
-                  "Adjustments > Copy Adjustments",
-                  "Adjustments > Apply Adjustments",
-                  "Press “Install profile”", "quit Capture One and start it "
-                  "again", "ICC Profile > Show All > Other",
-                  "under its file name", "Keep the Curve at “Linear Response”",
-                  "“ChromIQ profiling”", "“ChromIQ profiling TIFF”",
-                  "https://github.com/itsab1989/ChromIQ/tree/master/docs/"
-                  "guides", "“Import Styles and Style Brushes…”",
-                  "Capture One/Recipes165"):
+    for words in ("“No color correction”", "“Linear Response”",
+                  "TIFF exported by Capture One", "not from the raw file",
+                  "choose “ICC profile” as the Profile format",
+                  "After “Install profile”, restart Capture One",
+                  "keep the Curve at “Linear Response”",
+                  "fits Capture One only"):
         assert words in c1, words
+    assert ("<https://github.com/itsab1989/ChromIQ/tree/master/docs/"
+            "guides>") in text
     assert "No Color Correction" not in text
     assert "Install ICC profile" not in c1
     assert "—" not in text
+    guide = (ROOT / "docs/guides/capture-one.md").read_text(encoding="utf-8")
+    for words in ("**Show All**", "**No color correction**", "**Effects**",
+                  "**Linear Response**", "**Embed camera profile**",
+                  "**Adjustments > Copy Adjustments**",
+                  "**Adjustments > Apply Adjustments**",
+                  "**INSTALL PROFILE**", "Quit Capture One",
+                  "ICC Profile > Show All > Other**", "file name",
+                  "**ChromIQ profiling**", "**ChromIQ profiling TIFF**",
+                  "**Import Styles and Style Brushes…**", "Recipes165"):
+        assert words in guide, words
+    assert "No Color Correction" not in guide
+    assert "—" not in guide
+
+
+def test_the_raw_program_help_links_the_guides_clickably():
+    from core.help_markup import links
+    from workflow import dcp_texts
+    assert links(dcp_texts.format_help()[1]) == [dcp_texts.GUIDES_URL]
+    assert (ROOT / "docs/guides/README.md").is_file()
 
 
 def test_the_button_the_help_names_is_the_button_an_icc_build_shows():
@@ -293,13 +312,9 @@ def test_german_uses_capture_ones_german_names():
     de = json.loads((ROOT / "data/i18n/de.json").read_text(encoding="utf-8"))
     steps = [de[k] for k in _help_keys(dcp_texts)]
     text = "\n".join(steps)
-    for words in ("Basismerkmale", "„Alle anzeigen“", "„No color correction“",
-                  "„Effekte“", "„Lineare Wiedergabe“",
-                  "Anpassungen > Anpassungen kopieren",
-                  "Anpassungen > Anpassungen zuweisen",
-                  "„Kameraprofil einbetten“", "„Profil installieren“",
-                  "Alle anzeigen > Sonstige", "Stile und Voreinstellungen",
-                  "„Stile und Stil-Pinsel importieren…“", "{url}"):
+    for words in ("ICC-Profil „No color correction“",
+                  "Kurve „Lineare Wiedergabe“", "„Profil installieren“",
+                  "„ICC-Profil“ als Profilformat"):
         assert words in text, words
     assert "Show All" not in text and "Linear Response" not in text
 

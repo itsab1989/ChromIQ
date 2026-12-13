@@ -105,11 +105,14 @@ def test_no_raw_program_is_sent_to_the_raw_read_icc():
     rt, c1, dt = (text.split("• RawTherapee")[1].split("•")[0],
                   text.split("• Capture One")[1].split("•")[0],
                   text.split("• darktable")[1])
-    assert "pick the .dcp file" in rt and "not the ICC profile" in rt
+    assert "use the DCP" in rt and "does not fit RawTherapee" in rt
     assert "white balance" in rt
-    # Capture One: its own exported TIFF, as its profiling guides say
+    # Capture One: its own exported TIFF, as its profiling guides say (4.3.106:
+    # the in-app text is short; the export settings are in the guide, pinned
+    # in test_4406_capture_one_light_check_and_help.py)
     for word in ("No color correction", "Linear Response",
-                 "Embed camera profile", "TIFF, 16 bit", "does not fit"):
+                 "TIFF exported by Capture One", "not from the raw file",
+                 "does not fit"):
         assert word in c1, word
     # darktable: no ICC advice it cannot back up; its own chart tool instead
     assert "~/.config/darktable/color/in" not in dt
@@ -431,7 +434,7 @@ def test_capture_one_keeps_linear_response_and_builds_an_icc_only():
     from workflow import dcp_texts
     text = dcp_texts.programs_help()
     assert "set the Curve back to Auto" not in text
-    assert "Keep the Curve at “Linear Response”" in text
+    assert "keep the Curve at “Linear Response”" in text
     assert "choose “ICC profile” as the Profile format" in text
     assert "with its usual white balance" in text
 
