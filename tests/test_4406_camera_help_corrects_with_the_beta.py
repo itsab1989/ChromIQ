@@ -283,3 +283,81 @@ def test_the_window_help_follows_the_beta(qapp, tmp_path, beta_on):
         assert sd.CAMERA_HELP_FRAME_BETA not in d.HELP
     finally:
         d.deleteLater()
+
+
+# ------------------------------------------- the welcome guide's camera note
+#: sha256 of the help card's "Photographing the target, for a camera profile"
+#: note (heading, NUL, body) with the frame Beta off, per language, on
+#: release/4406 before this change (3e219fca2), when it was a fixed tuple.
+WELCOME_NOTE_OFF = {
+    "en": "d9ac6a94495e987701e2f45c269ca2b57c9b4679d2a0b58e65eb58eac63eb56e",
+    "de": "6985954d944bf5236f4cd46f1be7232fc14b5f292bc9047f8eac301a850e95a8",
+    "es": "2c658feac14ea02cde155455734b38f1d6b04ed5bb6cbd47cbb8a90463a2a7fa",
+    "fr": "bd96ce891478583442ab21be9e5a9c379fab29774c0888f279ffb471551dd933",
+    "it": "72a0410c99a8e16fe9867d9d09fe8fb59cd52a3bdd2bfd563e6ee6a81d5e9ee1",
+    "ja": "6e285129cd590cae2afe436da478d9a19eb4eb73b38fe6e33844d5a796dba103",
+    "nl": "39f09910de287e5831578f6b011649841b2a374fdbba9c8a6e12c27fd6a59744",
+    "no": "7d2ecd015de8f65ebbffbb7fcf4b4073a48bfa2acc06ead26cd137824c25512c",
+    "pl": "4f79cc86968272b17a48242451e0cbdee5eec76ecb0559a38fa5dffcebee87dc",
+    "pt": "3d9dfe5096f2720d533499620ea39861d585a47c8822c43428760da4f77a1f09",
+    "ru": "36e4c9cf535a2e00d38a6b22b0aa130526ac4a17d18fd4270907883942834a0b",
+    "sv": "7deaa091f0a7a440a8e3354082f18531bf1096990adce97c5f88a6d7867c3d6c",
+    "uk": "b963400b04d38da84a4f0f6873e14ab0e56b9505ce1038f0c949bfb76e66c3f1",
+    "zh_CN": "596fb96c29bfd819d353a3ff649e6afadab0ee197fe5cd4619ca7af3159e8396",
+}
+
+#: The welcome note's "does not correct" clause as each language words it.
+WELCOME_DOES_NOT_CORRECT = {
+    "en": "ChromIQ does not correct that",
+    "de": "ChromIQ korrigiert das nicht",
+    "es": "ChromIQ no lo corrige",
+    "fr": "ChromIQ ne le corrige pas",
+    "it": "ChromIQ non lo corregge",
+    "ja": "ChromIQ はそれを補正しません",
+    "nl": "ChromIQ corrigeert dat niet",
+    "no": "ChromIQ korrigerer ikke det",
+    "pl": "ChromIQ tego nie koryguje",
+    "pt": "o ChromIQ não corrige isso",
+    "ru": "ChromIQ этого не исправляет",
+    "sv": "ChromIQ korrigerar inte det",
+    "uk": "ChromIQ цього не виправляє",
+    "zh_CN": "ChromIQ 不会校正这一点",
+}
+
+
+def _welcome_note():
+    """The scanner card's second note of the capture step, as the window
+    reads it (live notes resolved)."""
+    from ui.dialogs import welcome_dialog as w
+    card = next(wf for wf in w.WORKFLOWS if wf["key"] == "scanner_profile")
+    head = i18n.tr("Photographing the target, for a camera profile")
+    found = [n for st in card["steps"] if len(st) > 3 for n in st[3]
+             if n[0] == head]
+    assert len(found) == 1, "the camera note is gone"
+    return found[0]
+
+
+@pytest.mark.parametrize("lang", ("en",) + LANGUAGES)
+def test_beta_off_the_welcome_note_is_byte_identical(lang, language,
+                                                     beta_off):
+    language(lang)
+    head, body = _welcome_note()
+    assert _sha(head + "\0" + body) == WELCOME_NOTE_OFF[lang]
+    assert WELCOME_DOES_NOT_CORRECT[lang] in body
+
+
+@pytest.mark.parametrize("lang", ("en",) + LANGUAGES)
+def test_beta_on_the_welcome_note_says_the_window_can_correct(lang, language,
+                                                              beta_on):
+    from workflow import fall_off, lens_window
+    language(lang)
+    head, body = _welcome_note()
+    assert WELCOME_DOES_NOT_CORRECT[lang] not in body
+    assert CORRECTS_NEITHER[lang] not in body
+    assert lens_window.help_text()[0] in body
+    assert fall_off.help_text()[0] in body
+    assert i18n.tr("Build profile with scanner or camera") in body
+    assert "—" not in body
+    if lang == "en":
+        assert "can straighten the photo and even out the light" in body
+        assert "well-centred target is still best" in body

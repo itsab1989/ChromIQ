@@ -408,6 +408,47 @@ def _lens_tip() -> str:
     from workflow.dcp_texts import lens_tip
     return lens_tip()
 
+def _photographing_note() -> "tuple[str, str]":
+    """The camera card's "Photographing the target" note, a live note
+    (`ui.help_beta_notes.LiveNotes`). With the frame for camera photos Beta
+    off it is the text it always was, byte for byte, in every language; with
+    it on (4.3.106) it no longer says that ChromIQ does not correct a lens's
+    dark, bent corners: the scanner and camera window's "Lens distortion" and
+    "Light fall-off correction" rows can (workflow/lens_window.py,
+    workflow/fall_off.py)."""
+    from workflow.camera_frame.support import camera_frame_enabled
+    head = tr("Photographing the target, for a camera profile")
+    if not camera_frame_enabled():
+        return head, (
+            tr("A camera profile is only valid for the light you shot "
+               "under, so light the target flatly and evenly, with no glare "
+               "or hot-spots, under the lighting you will actually use. "
+               "Shoot raw and convert with a neutral, linear setting: no "
+               "creative white balance, no tone curve, no contrast, no "
+               "sharpening. Export a plain TIFF. That is the camera version "
+               "of turning a scanner's correction off. Put the target "
+               "square-on in the middle of the picture, filling about half "
+               "of it or less, and use a normal or slightly long lens at "
+               "about f/8: a lens darkens and bends the corners of a "
+               "picture, and ChromIQ does not correct that.")
+            + " " + _lens_tip())
+    return head, (
+        tr("A camera profile is only valid for the light you shot "
+           "under, so light the target flatly and evenly, with no glare "
+           "or hot-spots, under the lighting you will actually use. "
+           "Shoot raw and convert with a neutral, linear setting: no "
+           "creative white balance, no tone curve, no contrast, no "
+           "sharpening. Export a plain TIFF. That is the camera version "
+           "of turning a scanner's correction off. Put the target "
+           "square-on in the middle of the picture, filling about half "
+           "of it or less, and use a normal or slightly long lens at "
+           "about f/8: a lens darkens and bends the corners of a "
+           "picture. “Lens distortion” and “Light fall-off correction” in "
+           "“Build profile with scanner or camera” can straighten the photo "
+           "and even out the light, but a well-centred target is still "
+           "best.")
+        + " " + _lens_tip())
+
 
 WORKFLOWS: list[dict] = [
     {
@@ -1469,19 +1510,7 @@ WORKFLOWS: list[dict] = [
                   "average carries the scanner's own noise into the profile. "
                   "More pixels per patch is simply a quieter measurement, and "
                   "it costs nothing but scan time.")),
-              (tr("Photographing the target, for a camera profile"),
-               tr("A camera profile is only valid for the light you shot "
-                  "under, so light the target flatly and evenly, with no glare "
-                  "or hot-spots, under the lighting you will actually use. "
-                  "Shoot raw and convert with a neutral, linear setting: no "
-                  "creative white balance, no tone curve, no contrast, no "
-                  "sharpening. Export a plain TIFF. That is the camera version "
-                  "of turning a scanner's correction off. Put the target "
-                  "square-on in the middle of the picture, filling about half "
-                  "of it or less, and use a normal or slightly long lens at "
-                  "about f/8: a lens darkens and bends the corners of a "
-                  "picture, and ChromIQ does not correct that.")
-               + " " + _lens_tip()))),
+              _photographing_note)),
             (3, tr("Open Tools ▸ Build profile with scanner or camera and "
                 "answer the first question in the window, “Usage scenario: "
                 "what is this profile for?”. For scans and photographs that "
