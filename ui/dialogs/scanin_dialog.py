@@ -343,6 +343,43 @@ def _remove_aligncheck_tmps_at_exit() -> None:
         app.aboutToQuit.connect(_drop_all_aligncheck_tmps)
 
 
+#: THE WINDOW'S WORKER THREADS LIVE HERE, NOT IN THE WINDOW (4.3.107). A
+#: QThread destroyed while it still runs ends the process ("QThread:
+#: Destroyed while thread is still running", qFatal, SIGABRT: "Python quit
+#: unexpectedly"). Parented to the window, a lens look-up (the Lensfun
+#: database, seconds of bz2) or Auto align died with any destruction path
+#: that skipped `done()`: a deleteLater, the main window deleting its
+#: children. So each thread is a QThread() without a parent, kept here
+#: until it has finished, and the window waits for its own on every way
+#: out (`_end_worker_threads`); the app's quit waits for all of them.
+_LIVE_THREADS: "list[tuple]" = []
+_THREADS_QUIT_HOOKED = False
+
+
+def _keep_thread(thread, worker) -> None:
+    """Hold *thread* and its *worker* until the thread has finished. Pairs
+    that have finished are let go here, on the GUI thread (their workers
+    moved home at the end of their run)."""
+    global _THREADS_QUIT_HOOKED
+    _LIVE_THREADS[:] = [pair for pair in _LIVE_THREADS
+                        if not pair[0].isFinished()]
+    _LIVE_THREADS.append((thread, worker))
+    if not _THREADS_QUIT_HOOKED:
+        app = QApplication.instance()
+        if app is not None:
+            _THREADS_QUIT_HOOKED = True
+            app.aboutToQuit.connect(_wait_for_live_threads)
+
+
+def _wait_for_live_threads() -> None:
+    """The app quits: every worker thread ends before anything is torn
+    down (`wait` releases the GIL, so a worker still in Python finishes)."""
+    for thread, _worker in list(_LIVE_THREADS):
+        thread.quit()
+        thread.wait()
+    _LIVE_THREADS.clear()
+
+
 class _NoHeightForWidthBox(QWidget):
     """A box of rows in the scanner window's left column that its column
     lays out by its minimum height, never by a height-for-width answer.
@@ -3932,6 +3969,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         The guard is against the invalidation above posting the event that runs
         it again; the pass that changes nothing is what stops it recurring.
         """
+        if e.type() == QEvent.Type.DeferredDelete:
+            # deleted without being closed (4.3.107): no thread may still
+            # be running for it, nor deliver to it afterwards
+            self._end_worker_threads()
         handled = super().event(e)
         if (e.type() == QEvent.Type.LayoutRequest
                 and self._sized_once
@@ -4287,7 +4328,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         sh.setContentsMargins(0, 0, 0, 0)
         sh.addWidget(self._dcp_second, 1)
         self._dcp_second_btn = make_browse_button(
-            self, dcp_texts.second_label().rstrip(":"), icon="folder")
+            self, dcp_texts.second_label().rstrip(":"), icon="folder_measure")
         self._dcp_second_btn.clicked.connect(self._pick_dcp_second)
         sh.addWidget(self._dcp_second_btn)
         row(dcp_texts.second_label(), second, dcp_texts.second_help())
@@ -4299,7 +4340,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         th.setContentsMargins(0, 0, 0, 0)
         th.addWidget(self._dcp_third, 1)
         self._dcp_third_btn = make_browse_button(
-            self, dcp_texts.third_label().rstrip(":"), icon="folder")
+            self, dcp_texts.third_label().rstrip(":"), icon="folder_measure")
         self._dcp_third_btn.clicked.connect(self._pick_dcp_third)
         th.addWidget(self._dcp_third_btn)
         row(dcp_texts.third_label(), third, dcp_texts.third_help())
@@ -4426,7 +4467,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         sh.setContentsMargins(0, 0, 0, 0)
         sh.addWidget(self._fall_off_sheet, 1)
         self._fall_off_sheet_btn = make_browse_button(
-            self, fall_off.sheet_label().rstrip(":"), icon="folder")
+            self, fall_off.sheet_label().rstrip(":"), icon="folder_measure")
         self._fall_off_sheet_btn.clicked.connect(self._pick_fall_off_sheet)
         sh.addWidget(self._fall_off_sheet_btn)
         self._fall_off_sheet_row = row(fall_off.sheet_label(), sheet,
@@ -5216,7 +5257,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         """A QThread and a `_LensWorker` running *work* on it, its answer
         to the bound method *on_done* on the GUI thread; not started."""
         from PyQt6.QtCore import QThread
-        thread, worker = QThread(self), _LensWorker(work)
+        # no parent: see `_LIVE_THREADS`
+        thread, worker = QThread(), _LensWorker(work)
+        _keep_thread(thread, worker)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.done.connect(on_done)
@@ -5354,6 +5397,18 @@ class ScannerProfileDialog(_ToolDialogBase):
             thread.wait()
         for job in getattr(self, "_lens_dests", ()):
             self._drop_straight(job)
+
+    def _end_worker_threads(self) -> None:
+        """Every way out of the window (4.3.107): the lens look-up or
+        straightening, the corner hint and Auto align end before the window
+        goes. What they answer is handled as before (`_lens_closing`,
+        `_hint_closing` are set by `done`); after a deferred delete it is
+        never delivered."""
+        for name in ("_lens_thread", "_hint_thread", "_align_thread"):
+            pair = getattr(self, name, None)
+            if pair is not None:
+                pair[0].quit()
+                pair[0].wait()
 
     def _snapshot_dcp_second(self) -> "Path | None":
         """A copy of the "Second light from" DCP and its reading, taken when the
@@ -8044,6 +8099,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         if getattr(self, "_lens_box", None) is not None:
             self._wait_for_lens_job()
         self._wait_for_hint_job()
+        self._end_worker_threads()
         self._drop_raw_tiffs()
         self._close_alignment_result()
         super().done(result)
@@ -9475,7 +9531,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._set_busy_note(note)
         self._auto_align_btn.setEnabled(False)
         gui_thread = QThread.currentThread()      # read in `_Worker.run`
-        thread, worker = QThread(self), _Worker()
+        thread, worker = QThread(), _Worker()     # no parent: `_LIVE_THREADS`
+        _keep_thread(thread, worker)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         # A bound method, never a self-capturing lambda: PyQt6 6.11 faults
