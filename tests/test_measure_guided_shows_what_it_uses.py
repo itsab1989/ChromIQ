@@ -262,23 +262,31 @@ def test_the_transfer_he_fears_has_nothing_to_travel_through(tab):
 def test_save_as_defaults_in_guided_leaves_manuals_defaults_alone(tab):
     """The same worry one level down: Guided's *Save as Defaults* must not write
     Manual's ``manual2_*`` keys, or the next Restore would hand Manual whatever
-    Guided had on screen."""
-    for o in tab._m_chartread_opts:
-        if o.checkbox is not None:
-            o.checkbox.setChecked(True)
+    Guided had on screen.
+
+    MANUAL'S OWN ROWS ONLY (4.3.106, per_target_settings.md §4e NP-7). A row
+    linked by key is ONE value shown in both modules, so it is one saved
+    default and Guided's save writes Manual's key too: saved apart, the
+    restore let Manual's older value win in both modules. What this test
+    guards is unchanged for every row Guided does not show."""
+    linked = {o.key for o in tab._chartread_opts}
+    own = [o for o in tab._m_chartread_opts
+           if o.checkbox is not None and o.key not in linked]
+    assert own, "the premise: Manual has rows of its own"
+    for o in own:
+        o.checkbox.setChecked(True)
     tab._switch_mode("manual")
     tab._on_save_defaults()
     saved = {o.key: tab._settings.get(f"manual2_chartread_{o.key}_enabled")
-             for o in tab._m_chartread_opts if o.checkbox is not None}
+             for o in own}
     assert any(saved.values()), "Manual's own save wrote nothing"
 
-    for o in tab._m_chartread_opts:
-        if o.checkbox is not None:
-            o.checkbox.setChecked(False)
+    for o in own:
+        o.checkbox.setChecked(False)
     tab._switch_mode("guided")
     tab._on_save_defaults()
     after = {o.key: tab._settings.get(f"manual2_chartread_{o.key}_enabled")
-             for o in tab._m_chartread_opts if o.checkbox is not None}
+             for o in own}
     assert after == saved, "saving defaults in Guided rewrote Manual's defaults"
 
 

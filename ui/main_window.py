@@ -1645,7 +1645,7 @@ class MainWindow(QMainWindow):
         self._tab_print.set_chart_notice(guidance)
         self._tab_measure.set_chart_notice(guidance)
         # 3b. …and on the saved defaults, else factory, so the next project
-        #     started does not take the closed one's values (§4e NP-4). The
+        #     started does not take the closed one's values (§4e NP-6). The
         #     close has written them first (its settings flush); nothing of
         #     the closed project is held any more (`forget_target_store`).
         try:

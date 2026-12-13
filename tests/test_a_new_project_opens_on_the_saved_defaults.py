@@ -358,11 +358,12 @@ def test_3_after_close_project_the_next_project_starts_on_the_defaults(
     tab = app._tab_chart
     _save_defaults(app)
     _alpha_values(app)
-    tab.save_target_settings()                          # the close's flush
-    app._reset_after_project_gone(deleted=False)
+    _row(tab, "targen", "-f").set_value(334)            # not written yet
+    app.close_current_project()                         # writes, then resets
     _settle(qapp)
     assert _shown(tab) == SAVED
-    assert _alpha_stored(app) == ALPHA, "the closed project keeps its own"
+    assert _alpha_stored(app) == {**ALPHA, ("targen", "-f"): 334}, (
+        "the closed project keeps its own, the last edit included")
     from PyQt6.QtTest import QTest
     edit = tab._manual_target_name_edit
     QTest.keyClicks(edit, "Echo")
@@ -374,32 +375,62 @@ def test_3_after_close_project_the_next_project_starts_on_the_defaults(
 def test_3_without_saved_defaults_close_leaves_the_factory(app, qapp):
     tab = app._tab_chart
     _alpha_values(app)
-    tab.save_target_settings()
-    app._reset_after_project_gone(deleted=False)
+    app.close_current_project()
     _settle(qapp)
     assert _shown(tab) == _factory(tab)
 
 
+def _other_value(w):
+    """Another value a person could choose, or None."""
+    if hasattr(w, "setChecked"):
+        return not w.isChecked()
+    if w.count() < 2:
+        return None
+    return w.itemData((w.currentIndex() + 1) % w.count())
+
+
+def _value(w):
+    return w.isChecked() if hasattr(w, "setChecked") else w.currentData()
+
+
+def _put(w, v):
+    if hasattr(w, "setChecked"):
+        w.setChecked(v)
+    else:
+        w.setCurrentIndex(w.findData(v))
+
+
 @pytest.mark.parametrize("saved_in", ["guided", "manual"])
-def test_4_a_measure_pair_comes_back_as_saved_in_both_modules(app, qapp,
-                                                              saved_in):
+def test_4_every_measure_pair_comes_back_as_saved_in_both_modules(
+        app, qapp, saved_in):
+    """Every pair of `_LINKED_PAIRS` that Save as Defaults keeps (resume is
+    not a saved default); the Auto bidir box is unticked first so the bidir
+    mode combo is the person's."""
     m = app._tab_measure
     m._switch_mode(saved_in)
+    for cb in (m._bidir_auto_cb, m._m_bidir_auto_cb):
+        cb.setChecked(False)
+    tried = []
     for g_name, m_name in m._LINKED_PAIRS:
-        g, mm = getattr(m, g_name, None), getattr(m, m_name, None)
-        if g is None or mm is None or not hasattr(g, "setChecked"):
+        if g_name == "_resume_cb":
             continue
-        if g_name in ("_resume_cb", "_pbp_cb"):
-            continue                   # not a saved default / locked by CR30
+        g, mm = getattr(m, g_name), getattr(m, m_name)
         shown = g if saved_in == "guided" else mm
-        want = not shown.isChecked()
-        shown.setChecked(want)
+        want = _other_value(shown)
+        if want is None:
+            continue
+        _put(shown, want)
+        if _value(shown) != want:
+            continue                   # this chart locks it (CR30 -p)
         m._on_save_defaults()
-        g.setChecked(not want)          # the screen moves on
+        _put(shown, _other_value(shown))  # the screen moves on
         m._restore_defaults()
-        assert g.isChecked() is want and mm.isChecked() is want, (
-            f"{g_name}/{m_name} saved {want} in {saved_in} came back "
-            f"{g.isChecked()}/{mm.isChecked()}")
+        tried.append(g_name)
+        assert _value(g) == want and _value(mm) == want, (
+            f"{g_name}/{m_name} saved {want!r} in {saved_in} came back "
+            f"{_value(g)!r}/{_value(mm)!r}")
+    assert {"_pbp_cb", "_bidir_combo", "_g_overlay_mode",
+            "_g_aim_help"} <= set(tried), tried
 
 
 def test_4_a_measure_chartread_row_comes_back_as_saved_in_both_modules(
@@ -433,3 +464,53 @@ def test_4_a_build_profile_header_pair_comes_back_as_saved(app, qapp,
     edit.setText("typed later")
     p.open_on_saved_defaults()
     assert p._mfr_edit.text() == p._m_mfr_edit.text() == "New maker"
+
+
+def test_5_a_new_run_seed_folder_never_follows_a_build_into_another_project(
+        app, qapp):
+    """Review finding: on "New run" there is no store but a seed folder in
+    the project left; a build naming a new project must let go of it too."""
+    tab = app._tab_chart
+    _alpha_values(app)
+    app._target_ctl.set_profile_run("")                 # New run
+    _settle(qapp)
+    tab.save_target_settings()
+    assert tab._new_run_seed_dir is not None, "the premise: a seed folder"
+    before = _tree(app.work / "Alpha")
+    tab._layout_owned_by_build = True                   # as a build does
+    app._file_mgr.set_target_name("Delta")
+    tab._layout_owned_by_build = False
+    assert tab._new_run_seed_dir is None
+    _everything_writes(app, qapp)
+    assert _tree(app.work / "Alpha") == before
+
+
+def test_5_a_build_that_puts_the_old_project_back_gets_its_store_back(
+        app, qapp):
+    """Review finding: `restore_target` after a "No" (preset route) left the
+    tab with no store, although the app is back where it was."""
+    tab = app._tab_chart
+    _alpha_values(app)
+    tab.save_target_settings()
+    store = tab._settings_store
+    snap = app._file_mgr.target_snapshot()
+    tab._layout_owned_by_build = True
+    app._file_mgr.set_target_name("Delta")
+    assert tab._settings_store is None
+    app._file_mgr.restore_target(snap)
+    tab._layout_owned_by_build = False
+    assert tab._settings_store is store
+
+
+def test_5_outside_a_build_the_project_left_is_written_first(app, qapp):
+    """§2.1 for a route that opens another project without writing first
+    (an import's `open_project_at`): the screen is still the project
+    left's, so it is written there before the store is let go of."""
+    tab = app._tab_chart
+    _alpha_values(app)
+    tab.save_target_settings()
+    _row(tab, "targen", "-f").set_value(336)            # not written yet
+    other = Project.create(app.work / "Golf", "Golf")
+    other.current_run().ensure_dir()
+    app._file_mgr.open_project_at(app.work / "Golf")
+    assert _alpha_stored(app)[("targen", "-f")] == 336

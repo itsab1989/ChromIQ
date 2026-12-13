@@ -24166,13 +24166,14 @@ class TabChart(QWidget):
         self.new_project_started.emit()
 
     def _open_on_saved_defaults_as_a_fresh_start(self) -> None:
-        """The screen of a NEW start (§4 NP-1, NP-4): every row, the layout
+        """The screen of a NEW start (§4e NP-1, NP-4, NP-6): every row, the layout
         panel and the ui-state on the saved defaults, else factory; the
         run's two texts empty; no patch set bound; no store held, so nothing
         shown afterwards can be written into the project left. Run type =
         Calibration is stepped out of first, so the project left's
         pre-calibration values (`_pre_cal_snapshot`) can never come back."""
         self.forget_target_store()
+        self._store_put_aside = None
         if self._pre_cal_snapshot is not None:
             self._apply_calibration_knobs(False)
         self._pending_editor_recipe = None
@@ -24185,35 +24186,72 @@ class TabChart(QWidget):
         self._open_this_target_on_its_defaults(every_row=True)
 
     def _on_open_project_changed(self) -> None:
-        """The FileManager names another project (or none): a store that is
-        not inside the project now open is let go of AT ONCE (§2.1, NP-2).
+        """The FileManager names another project (or none): a store, or a
+        New-run seed folder, outside the project now open is let go of AT
+        ONCE (§2.1, §4e NP-5).
 
         A route that changes the project without a `changed` of the bar
-        (Generate with a newly typed name, a preset or a patch set building a
-        new project, a session restore) left `_settings_store` on the project
-        left, and the next target change wrote the screen, now the new
-        project's, into it. A route that must write the project it leaves
-        writes it before it changes the name (`_maybe_rename_on_edit`,
-        `_write_the_target_the_open_leaves`)."""
-        st = getattr(self, "_settings_store", None)
-        d = getattr(st, "dir", None)
-        if d is None:
-            return
+        (Generate with a newly typed name, a preset or patch set building a
+        new project, a session restore, an import opening its project) left
+        `_settings_store` (or the New-run seed folder) on the project left,
+        and the next target change wrote the screen, by then the new
+        project's, into it.
+
+        Outside a build the screen still shows the project left, so it is
+        written there first, the §2.1 write (an Open has made it already and
+        `_the_open_ends_on` refuses a second). Inside a build the screen is
+        what the NEW project is built with, so nothing is written to the
+        project left. A build that names a project and then puts the old one
+        back (`restore_target` on a "No") gets its store back, as long as no
+        target change came in between.
+        """
         root = None
         try:
             if self._file_mgr.is_named():
-                root = Path(self._file_mgr.working_dir())
+                root = Path(self._file_mgr.working_dir()).resolve()
         except Exception:      # noqa: BLE001 — a question must not raise
             root = None
-        if root is not None:
+
+        def _inside(folder) -> bool:
+            if folder is None or root is None:
+                return False
             try:
-                Path(d).resolve().relative_to(root.resolve())
-                return                      # still inside the open project
+                Path(folder).resolve().relative_to(root)
+                return True
             except (ValueError, OSError):
-                pass
+                return False
+
+        st = getattr(self, "_settings_store", None)
+        d = getattr(st, "dir", None)
+        seed = getattr(self, "_new_run_seed_dir", None)
+        if d is None and seed is None:
+            held = getattr(self, "_store_put_aside", None)
+            if (held is not None and _inside(getattr(held[0], "dir", None)
+                                              or held[1])
+                    and not getattr(self, "_opening_project", False)):
+                # the project put back: its store comes back with it
+                self._settings_store, self._new_run_seed_dir, \
+                    self._settings_key = held
+                log.info("the project left is open again: Create Chart "
+                         "takes its store back")
+            self._store_put_aside = None
+            return
+        if (d is None or _inside(d)) and (seed is None or _inside(seed)):
+            return                          # still inside the open project
+        building = bool(getattr(self, "_layout_owned_by_build", False)
+                        or self._chart_build_in_flight())
+        if not building and st is not None:
+            try:
+                self.save_target_settings(st, getattr(self, "_settings_key",
+                                                      None))
+            except Exception:      # noqa: BLE001 — never block the switch
+                log.warning("Could not write the project left",
+                            exc_info=True)
+        held = (st, seed, getattr(self, "_settings_key", None))
         log.info("the open project changed: Create Chart lets go of the "
-                 "store of the project left (%s)", d)
+                 "store of the project left (%s)", d or seed)
         self.forget_target_store()
+        self._store_put_aside = held
 
     def load_target_settings(self) -> bool:
         """Put the selected target's stored settings on screen (§2 L1).
@@ -27788,6 +27826,9 @@ class TabChart(QWidget):
         if getattr(self, "_inside_target_change", False):
             return
         self._inside_target_change = True
+        # a store put aside by a change of project (§4e NP-5) is not taken
+        # back after a target change
+        self._store_put_aside = None
         # The Pages value Guided remembered when the FD-9 was picked belongs
         # to the OUTGOING target; it must never reach this one (review r3
         # R3-3: an i1Pro project's 5 pages turned up in an FD-9 project).
