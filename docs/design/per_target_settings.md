@@ -779,6 +779,7 @@ never the last run's.
 | S8 | Calibration, nothing stored | saved defaults, else factory |
 | S9 | a run made before this feature | saved defaults, else factory, and it records its own the first time it is used |
 | S10 | a target a **preset** has just created | **the preset** — see §4b |
+| S11 | a **NEW project** started while another project is open | saved defaults, else factory; see §4e |
 
 S2–S5 are the rows Knut added: *"Missing cases (some cases can occur if user
 deletes a file)."* His parenthesis is the important part — **a target with a
@@ -1112,6 +1113,42 @@ Knut, 2026-10-07, #182 [6045500910](https://github.com/itsab1989/ChromIQ/issues/
 * **A record without the stamp key** (written before the key existed) is a target with nothing stored for this control and opens on the saved default, else off.
 * The checkbox itself starts unticked when the window is built, and Create Chart's "Restore defaults" unticks it.
 * **ST-4, a Guided chart is printed without the stamp** (beta 15, k42). Knut, #182 [6059912998](https://github.com/itsab1989/ChromIQ/issues/182#issuecomment-6059912998), answer 3: *"I suggest, Guided should not show the stamp if there is no stamp control. Ask Sebastian to confirm this, as this was his design."* Confirmed by Sebastian for beta 15. Guided has no "Stamp settings down the right edge" control; until beta 14 every Guided chart was stamped (`ChartParams.stamp_commands` defaults on and Guided never set it). Now `_collect_guided` sets it off, whatever Manual's checkbox or the saved defaults say, so the layout keeps no strip clear for it either. Save as Defaults pressed in Guided leaves Manual's stored stamp choice (`chart_stamp_commands`) as it was: it is Manual's control, and a Guided save used to write Guided's value into it (review of beta 15). Test: `tests/test_k42_guided_charts_carry_no_stamp.py`.
+
+### 4e. A new project started while another project is open
+
+Until 4.3.105 a new project took the OPEN project's values off the screen: its
+paper, instrument, patch count, Measure and Build Profile choices, and its
+mistakes, carried over in silence and were filed into the new project at its
+first Generate. §4 was silent on the case (the 4.3.102 plan asked it as an
+open question).
+
+#### ✅ Confirmed behaviour: a new project opens on the saved defaults
+
+**Confirmed by:** Sebastian, 2026-12-13 (*"saved defaults, go ahead"*, to the
+proposal: the same rule everywhere; inheriting from whatever is open carries
+its paper, instrument, patch count and mistakes over silently; Save as
+Defaults and the presets exist for carrying settings over)
+
+| # | Rule | As built |
+|---|---|---|
+| **NP-1** | A NEW project started while another project is open opens on the saved defaults, else factory, in every tab, exactly like a run with nothing stored (S4/S5/S8). Its run description and chart notes start empty and no patch set stays bound. | The project name typed anew in Create Chart (Manual or Guided) and the chooser answered "Keep" or "Delete": `TabChart._maybe_rename_on_edit` -> `_open_new_project_on_saved_defaults` (Create Chart through `_open_this_target_on_its_defaults`, the S4 path), then `new_project_started` -> `MainWindow._open_other_tabs_on_saved_defaults` (Measure, Print, Build Profile: each tab's `open_on_saved_defaults`, the same code as its own nothing-stored branch) |
+| **NP-2** | The OUTGOING project is written first (§2.1), with what was on screen, and nothing the new project shows can reach it afterwards. The tab written is the one on screen, Create Chart; the other tabs wrote it when they were left (§2.0, W6) | `save_target_settings()` before the chooser; the tab then lets go of the outgoing store (`forget_target_store`) |
+| **NP-3** | Unchanged: "Rename" (the open project moved, not a new one) keeps its values; opening an existing project loads its own (S1 to S3, or S4 when it has nothing stored); a project made by an import or a copy opens through the ordinary open and so already lands on S4; a build route (Generate, including a new name typed and Generate pressed without leaving the name box; a preset; a loaded patch set) builds the new project with what Generate was pressed on (S10, §4b), and the other tabs then open the new run on S4 at their next visit | `_open_new_project_on_saved_defaults` stands down while a build owns the layout |
+
+Test: `tests/test_a_new_project_opens_on_the_saved_defaults.py`.
+
+#### ⏳ Awaiting confirmation: what follows from NP-1 where §4 is silent (2026-12-13)
+
+**Confirmed by:** *nobody yet.* Built as faults of §2.0/§2.1 and of NP-1
+(coordinator's list after the 4.3.106 review); the behaviour below is what the
+app now does, not yet confirmed by a human.
+
+| # | Rule | Follows from | As built |
+|---|---|---|---|
+| **NP-4** | After "Keep" or "Delete" the bar shows the NEW project: Run type Profiling (a Calibration selected in the project left is stepped out of, so its pre-calibration values never come back), Profile run "New run", "Location being edited" naming `<new name>/runs/run1/`. Nothing is written to the project left afterwards, whatever the person does next | §2.0 (a setting's owner is the selected target), §2.1 | `MeasurementTargetController.start_new_project` |
+| **NP-5** | No route holds Create Chart's store (or its New-run seed folder) across a change of project: the moment the FileManager names another project (Generate with a newly typed name, a preset or patch set building a new project, a session restore, an import opening its project), a store outside it is let go of. Outside a build the screen is still the project left's and is written there first (§2.1); inside a build it is the new project's and nothing is written to the project left. A build that puts the old project back ("No", a failed archive) takes its store back | §2.1 (the write that precedes a target change belongs to the outgoing target; nothing after it) | `TabChart._on_open_project_changed` (a FileManager named-state listener) |
+| **NP-6** | Close Project (and Delete the whole project) puts every tab on the saved defaults, else factory, after the close has written the project: the next project started opens on them, as at launch | NP-1, and Close's own promise "back to the state a fresh start has" | `MainWindow._reset_after_project_gone` -> `TabChart._open_on_saved_defaults_as_a_fresh_start`, `_open_other_tabs_on_saved_defaults` |
+| **NP-7** | A control shown in Guided and in Manual as ONE linked value (Measure's `_LINKED_PAIRS` and the chartread rows linked by key; Build Profile's manufacturer, model and copyright with their switches) is ONE saved default: Save as Defaults writes both keys, so it comes back as saved in both modules. Until 4.3.105 a default saved in Guided came back as Manual's older or factory value | §4 "saved defaults, else factory" | `TabMeasure._save_the_twin_defaults`, `TabProfile._on_save_defaults` |
 
 ## 5. Scope
 

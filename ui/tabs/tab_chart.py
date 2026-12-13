@@ -6800,6 +6800,10 @@ class TabChart(QWidget):
     # uses it to skip routing TIFFs/TI2 to the Print and Measure tabs.
     chart_finished  = pyqtSignal(object, object, bool)
     target_started  = pyqtSignal()
+    # A NEW project was started while another one was open (the project name
+    # typed anew, "Keep" or "Delete" in the chooser). The host puts the other
+    # tabs on the saved defaults too (per_target_settings.md §4, NP-1).
+    new_project_started = pyqtSignal()
     # Asks the host to open the Edit / Create Chart Patch Set editor on the
     # current chart (from the "last page not full" hint, #93, Knut).
     edit_patch_set_requested = pyqtSignal()
@@ -6814,6 +6818,10 @@ class TabChart(QWidget):
         super().__init__(parent)
         self._runner  = runner
         self._file_mgr = file_mgr
+        # §2.1 / NP-2: a store is never held across a change of project
+        _add = getattr(file_mgr, "add_named_state_listener", None)
+        if callable(_add):
+            _add(self._on_open_project_changed)
         self._settings = settings
         # THE SAVED DEFAULT, BEFORE ANY RUN CAN HAVE WRITTEN OVER IT.
         # `use_chromiq_layout_engine` is a preference AND the running
@@ -11608,6 +11616,12 @@ class TabChart(QWidget):
         from core.file_manager import same_entry as _same_entry
         if new_root.exists() and not _same_entry(old_root, new_root):
             return                                   # a different project owns the new name
+        # §2.1: THE OUTGOING PROJECT IS WRITTEN FIRST, while it is still the
+        # selected target, whatever the chooser below is then answered.
+        try:
+            self.save_target_settings()
+        except Exception:      # noqa: BLE001 — never block the rename
+            log.warning("Could not write the project being left", exc_info=True)
         if not self._handle_target_rename(new_name):
             edit.setText(old_name)                   # cancelled → keep the old name shown
             return
@@ -11616,6 +11630,10 @@ class TabChart(QWidget):
         # doesn't prompt a second time.
         self._file_mgr.set_target_name(new_name)
         self._last_target_name = new_name
+        # "Keep" and "Delete" start a NEW project (no folder yet); "Rename"
+        # moved the open one, which keeps its settings.
+        if self._file_mgr.is_named() and not self._file_mgr.has_project():
+            self._open_new_project_on_saved_defaults()
 
     def _offer_rename_for_a_renamed_folder(self, root) -> bool:
         """Offer to rename a project whose folder is not called what its
@@ -23997,7 +24015,8 @@ class TabChart(QWidget):
             if en is not None:
                 pw.set_user_enabled(en)
 
-    def _open_this_target_on_its_defaults(self) -> None:
+    def _open_this_target_on_its_defaults(self, every_row: bool = False
+                                          ) -> None:
         """§4 S4-S7: a target with nothing stored opens on its OWN defaults.
 
         It used to be done in one of the two "nothing stored" branches and not
@@ -24011,9 +24030,13 @@ class TabChart(QWidget):
         on_calibration = bool(
             ctl is not None
             and getattr(ctl.target, "is_calibration", bool)())
+        # `every_row`: a new project (NP-1) resets the calibration's six
+        # rows too; its caller puts the calibration's values back after.
         owned_by_calibration = (
             {(tool, flag) for tool, flag, _v in self._CAL_VALUES}
             if on_calibration else set())
+        if every_row:
+            owned_by_calibration = set()
         self._loading_target_settings = True
         try:
             from workflow.per_target_settings import params_for
@@ -24117,6 +24140,134 @@ class TabChart(QWidget):
                                 "defaults", exc_info=True)
         finally:
             self._loading_target_settings = False
+
+    def _open_new_project_on_saved_defaults(self) -> None:
+        """A NEW project started while another was open opens on the saved
+        defaults, else factory, like a run with nothing stored (§4 NP-1).
+
+        Basti, 2026-12-13: *"saved defaults, go ahead"*. Until 4.3.105 the
+        new project took the open project's values off the screen: its
+        paper, instrument, patch count and mistakes were carried over in
+        silence and filed into the new project at its first Generate. Save as
+        Defaults and the presets are the ways to carry settings over.
+
+        The caller has already written the outgoing project (§2.1). Here the
+        tab lets go of that project's store, so no later write can reach it,
+        and then takes the same path as a target with nothing stored: the
+        rows, the layout panel and the ui-state on their saved defaults, the
+        run's two texts empty, no patch set bound. The other tabs follow
+        through `new_project_started`.
+        """
+        if self._layout_owned_by_build or self._chart_build_in_flight():
+            # a build names its own project; what it builds with is what the
+            # person pressed Generate on, and stays (§4 S10)
+            log.info("new project %s started by a build: it keeps what the "
+                     "build was started with (§4 S10)",
+                     self._file_mgr.get_target_name())
+            return
+        name = self._file_mgr.get_target_name()
+        self._open_on_saved_defaults_as_a_fresh_start()
+        # THE BAR FOLLOWS (§2.1): Profiling, New run of the NEW project, its
+        # location line naming the folder Generate will make. Through
+        # 4.3.105 it went on showing the project left ("Run 1 (overwrite)",
+        # projects/Alpha/runs/run1/).
+        ctl = getattr(self, "_target_ctl", None)
+        if ctl is not None and hasattr(ctl, "start_new_project"):
+            ctl.start_new_project(name)
+        # the bar's `changed` reloads the tab; a new project has no store,
+        # so the defaults go on screen again, last
+        self._open_on_saved_defaults_as_a_fresh_start()
+        log.info("new project %s opened on the saved defaults (else factory), "
+                 "not on the values of the project left", name)
+        self.new_project_started.emit()
+
+    def _open_on_saved_defaults_as_a_fresh_start(self) -> None:
+        """The screen of a NEW start (§4e NP-1, NP-4, NP-6): every row, the layout
+        panel and the ui-state on the saved defaults, else factory; the
+        run's two texts empty; no patch set bound; no store held, so nothing
+        shown afterwards can be written into the project left. Run type =
+        Calibration is stepped out of first, so the project left's
+        pre-calibration values (`_pre_cal_snapshot`) can never come back."""
+        self.forget_target_store()
+        self._store_put_aside = None
+        if self._pre_cal_snapshot is not None:
+            self._apply_calibration_knobs(False)
+        self._pending_editor_recipe = None
+        self._new_run_text = None
+        self._set_target_text_fields("", "")
+        try:
+            self._scope_bindings_to_target()
+        except Exception:      # noqa: BLE001 — never block a fresh start
+            log.debug("bindings not rescoped", exc_info=True)
+        self._open_this_target_on_its_defaults(every_row=True)
+
+    def _on_open_project_changed(self) -> None:
+        """The FileManager names another project (or none): a store, or a
+        New-run seed folder, outside the project now open is let go of AT
+        ONCE (§2.1, §4e NP-5).
+
+        A route that changes the project without a `changed` of the bar
+        (Generate with a newly typed name, a preset or patch set building a
+        new project, a session restore, an import opening its project) left
+        `_settings_store` (or the New-run seed folder) on the project left,
+        and the next target change wrote the screen, by then the new
+        project's, into it.
+
+        Outside a build the screen still shows the project left, so it is
+        written there first, the §2.1 write (an Open has made it already and
+        `_the_open_ends_on` refuses a second). Inside a build the screen is
+        what the NEW project is built with, so nothing is written to the
+        project left. A build that names a project and then puts the old one
+        back (`restore_target` on a "No") gets its store back, as long as no
+        target change came in between.
+        """
+        root = None
+        try:
+            if self._file_mgr.is_named():
+                root = Path(self._file_mgr.working_dir()).resolve()
+        except Exception:      # noqa: BLE001 — a question must not raise
+            root = None
+
+        def _inside(folder) -> bool:
+            if folder is None or root is None:
+                return False
+            try:
+                Path(folder).resolve().relative_to(root)
+                return True
+            except (ValueError, OSError):
+                return False
+
+        st = getattr(self, "_settings_store", None)
+        d = getattr(st, "dir", None)
+        seed = getattr(self, "_new_run_seed_dir", None)
+        if d is None and seed is None:
+            held = getattr(self, "_store_put_aside", None)
+            if (held is not None and _inside(getattr(held[0], "dir", None)
+                                              or held[1])
+                    and not getattr(self, "_opening_project", False)):
+                # the project put back: its store comes back with it
+                self._settings_store, self._new_run_seed_dir, \
+                    self._settings_key = held
+                log.info("the project left is open again: Create Chart "
+                         "takes its store back")
+            self._store_put_aside = None
+            return
+        if (d is None or _inside(d)) and (seed is None or _inside(seed)):
+            return                          # still inside the open project
+        building = bool(getattr(self, "_layout_owned_by_build", False)
+                        or self._chart_build_in_flight())
+        if not building and st is not None:
+            try:
+                self.save_target_settings(st, getattr(self, "_settings_key",
+                                                      None))
+            except Exception:      # noqa: BLE001 — never block the switch
+                log.warning("Could not write the project left",
+                            exc_info=True)
+        held = (st, seed, getattr(self, "_settings_key", None))
+        log.info("the open project changed: Create Chart lets go of the "
+                 "store of the project left (%s)", d or seed)
+        self.forget_target_store()
+        self._store_put_aside = held
 
     def load_target_settings(self) -> bool:
         """Put the selected target's stored settings on screen (§2 L1).
@@ -27691,6 +27842,9 @@ class TabChart(QWidget):
         if getattr(self, "_inside_target_change", False):
             return
         self._inside_target_change = True
+        # a store put aside by a change of project (§4e NP-5) is not taken
+        # back after a target change
+        self._store_put_aside = None
         # The Pages value Guided remembered when the FD-9 was picked belongs
         # to the OUTGOING target; it must never reach this one (review r3
         # R3-3: an i1Pro project's 5 pages turned up in an FD-9 project).
