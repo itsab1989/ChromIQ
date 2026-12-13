@@ -1,5 +1,30 @@
 # Changelog
 
+## v4.3.105
+
+**Lens and light corrections for camera photos in the "Frame for camera photos" Beta of Tools > Build profile with scanner or camera, a button that installs the DCP for Lightroom and Camera Raw, help for each raw program, and corner advice in Check alignment that never names a wrong corner.**
+
+### New
+
+- **Light fall-off correction** (in the "Frame for camera photos" Beta, Off by default). Choose where ChromIQ learns how the light falls off: from the frame and centre cross of the chart, from a photo of a plain white sheet (with an evenness check, so a sheet with a shadow or other light is refused), from the lens database, or from the lens database and then the frame and cross (the lens database ways need a raw photo of a lens with vignetting data). The patches are evened out in linear light before the profile is built, and the log says by how much, in % and in EV. TIFF photos are decoded with their own tone curve for it (sRGB when they carry none).
+- **Lens distortion correction:** Off, from the chart itself, or from the lens database. The preview shows the straightened photo with a straight grid, and the grid is fitted again to the patches of the straightened photo.
+- **A lens database you can update** (Lensfun, CC BY-SA 3.0) in Preferences > Beta: which copy is used, Update lens database, and a folder for your own lens files.
+- **Install DCP (Lightroom / Camera Raw)** beside Install ICC profile, after a build that wrote a DCP (DCP Beta). It asks before it replaces a file. Not on Linux.
+- **Help for each raw program:** Lightroom, Camera Raw and RawTherapee use the DCP. For Capture One, build the ICC profile from a TIFF exported from Capture One with no colour correction, and keep the curve at Linear Response. darktable uses its own color calibration module.
+
+### Fixed
+
+- **Check alignment's corner advice never names a wrong corner.** It now comes from the patch fit, and when the fit cannot tell, it says so instead of guessing. The advice is worked out without freezing the window.
+- **A rare colprof stop on Apple Silicon** ("CAM clip") in the scanner and camera window: the profile is built once more without the optional reverse table. The colour transform the profile uses is unchanged.
+
+### For contributors
+
+- On macOS the test suite runs a headless build of ArgyllCMS (same version, checked byte for byte), so test runs no longer use up the window server's resources.
+
+### Known issues
+
+- The changed texts are proposed and wait for approval, as usual. They are already shown in the app.
+
 ## v4.3.104
 
 **Fixes from the #223 guide for Tools > Build profile with scanner or camera: the camera photo preview, Auto align and Check alignment, the light check, where raw photo results are saved, and better camera photo advice.**
