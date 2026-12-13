@@ -11363,6 +11363,27 @@ _SCAN_LIGHT_BRIGHT = (
     "The photo may be too bright: white patches read up to {high}, above "
     "242, where the lightest colours begin to lose their detail. Expose a "
     "little less and photograph the chart again.")
+#: A TIFF that carries a colour profile whose tone curve is clearly not
+#: sRGB's (4.3.106, from a real Capture One export with ICC Profile "No
+#: color correction", whose profile encodes about gamma 1.8): the limits are
+#: for sRGB-encoded photos, so its values are judged as an sRGB photo of the
+#: same light reads them, and the log says so once, after the whites (and
+#: blacks). {profile} is the profile's own name, {photo} the whites' average
+#: in the photo's own values.
+_SCAN_LIGHT_CONVERTED = (
+    "This photo carries its own colour profile, \u201c{profile}\u201d, "
+    "whose tone curve differs from the sRGB curve that the limits of this "
+    "check are made for. So its values were first turned into light through "
+    "that curve, and then into the values a photo in sRGB would have for the "
+    "same light; this check shows and judges those values. In the photo "
+    "itself the white patches average {photo}.")
+#: After "may be too bright", for such a photo only: lowering the exposure
+#: in the raw program is enough when the raw photo itself is not clipped.
+_SCAN_LIGHT_BRIGHT_RAW_PROGRAM = (
+    "If you photographed raw and made this TIFF in a raw program, you can "
+    "instead lower the exposure there a little, for example by a third of a "
+    "stop, and export the TIFF again. That is enough as long as the raw "
+    "photo itself is not clipped.")
 _SCAN_LIGHT_DARK = (
     "The photo is too dark: the white patches average {mean}, below 180. "
     "Expose a little more and photograph the chart again.")
@@ -11534,7 +11555,7 @@ M_SCAN_LIGHT_PARTS = _m(
                _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
                *_SCAN_LIGHT_UNEVEN_BY_SIDE.values(), _SCAN_LIGHT_UNEVEN_SPOTS,
                _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_WHITES_IN_RANGE,
-               _SCAN_LIGHT_BRIGHT,
+               _SCAN_LIGHT_BRIGHT, _SCAN_LIGHT_BRIGHT_RAW_PROGRAM,
                _SCAN_LIGHT_DARK, _SCAN_LIGHT_GLARE, _SCAN_LIGHT_CENTRE_SAME,
                _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER,
                _SCAN_LIGHT_NEUTRAL, *_SCAN_LIGHT_CAST_BY_COLOUR.values(),
@@ -11543,7 +11564,7 @@ M_SCAN_LIGHT_PARTS = _m(
                _SCAN_LIGHT_LINEAR, _SCAN_LIGHT_EVEN_LINEAR,
                *_SCAN_LIGHT_UNEVEN_LINEAR_BY_SIDE.values(),
                _SCAN_LIGHT_UNEVEN_SPOTS_LINEAR,
-               _SCAN_LIGHT_CENTRE_SAME_LINEAR)),
+               _SCAN_LIGHT_CENTRE_SAME_LINEAR, _SCAN_LIGHT_CONVERTED)),
     approved=False)
 #: LIGHT FALL-OFF CORRECTION (4.3.105, the frame for camera photos beta,
 #: `workflow/fall_off.py`): what the scanner and camera tool's log says when

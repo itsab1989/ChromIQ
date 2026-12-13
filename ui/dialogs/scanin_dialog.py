@@ -8875,8 +8875,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             from workflow.scan_read_check import (frame_evenness,
                                                   frame_evenness_lines,
                                                   uneven_light_lines)
+            # a TIFF whose own profile encodes light otherwise than sRGB
+            # is judged on the sRGB scale (4.3.106, a Capture One export)
+            linear = self._job_is_linear(job)
             got = frame_evenness(on_page, positions, device, cross_on_page,
-                                 linear=self._job_is_linear(job))
+                                 linear=linear,
+                                 curve=None if linear else self._job_curve(job))
             if got is None:
                 return
             lines = frame_evenness_lines(got, page)
@@ -8895,7 +8899,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             # the verdicts (not the numbers) are said again at the end of the
             # build, where the user is looking (4.4.04 picture review B3)
             skip = 1 + (1 if got.blacks >= 2 and got.black_low is not None
-                        else 0)
+                        else 0) + (1 if got.profile and not got.linear
+                                   else 0)
             if job.get("kind") == "scanin":
                 self._light_verdicts.append((page, lines[skip:]))
             self._log.ensureCursorVisible()

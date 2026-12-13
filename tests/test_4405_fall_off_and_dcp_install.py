@@ -401,7 +401,7 @@ def test_the_dcp_help_names_every_program():
     from workflow import dcp_texts
     body = dcp_texts.format_help()[1]
     for word in ("Lightroom Classic", "Camera Raw", "RawTherapee",
-                 "Capture One", "Base Characteristics", "Show all",
+                 "Capture One", "Base Characteristics", "Show All",
                  "darktable", "color calibration",
                  "Install DCP (Lightroom / Camera Raw)"):
         assert word in body, word

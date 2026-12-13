@@ -224,8 +224,8 @@ def programs_help() -> str:
       white balance set to neutral, coefficients 1, the ICC would fit; that
       is not how darktable is normally used, so the text says "usual".)
     """
-    return tr(
-        "Using the profiles in your raw program:\n"
+    return "\n".join((
+        tr("Using the profiles in your raw program:\n"
         "• Lightroom Classic, Lightroom and Camera Raw (in Photoshop and "
         "Bridge) use the DCP. After the build, press “Install DCP (Lightroom "
         "/ Camera Raw)”, or copy the .dcp file yourself into the "
@@ -239,29 +239,74 @@ def programs_help() -> str:
         "and pick the .dcp file. Use the DCP there, not the ICC profile: "
         "RawTherapee's own manual asks for an ICC input profile made from its "
         "“Save Reference Image” with white balance applied, and the ICC "
-        "profile built here from the raw file has none.\n"
-        "• Capture One uses ICC profiles, but it applies them after its own "
-        "white balance and part of its own tone curve, so an ICC profile "
-        "built here from the raw file does not fit it. Make the profile from "
-        "Capture One's own picture of the chart instead: open the chart "
-        "photo in Capture One, set Base Characteristics > ICC Profile to “No "
-        "Color Correction” (under Effects; choose “Show all” if it is not "
-        "listed) and Curve to “Linear Response”, and export it as an "
-        "uncompressed 16-bit TIFF with “Embed camera profile”. Pick that TIFF "
-        "here as the scan, choose “ICC profile” as the Profile format (this "
-        "TIFF is white balanced, and a DCP needs a picture that is not) and "
-        "build. Then press “Install ICC profile”, restart Capture One and "
-        "choose the profile under Base Characteristics > ICC Profile. Keep "
-        "the Curve at “Linear Response” while you use it: Capture One applies "
-        "its curve before the profile, so another curve gives the profile "
-        "other values than the ones it was measured on. This profile fits "
-        "Capture One only.\n"
-        "• darktable white balances a photo before its input color profile, "
+        "profile built here from the raw file has none."),
+        *capture_one_help(),
+        tr("• darktable white balances a photo before its input color profile, "
         "so an ICC profile built here from the raw file does not fit it "
         "either with its usual white balance, and darktable's manual describes no way to make one. "
         "darktable's own color calibration module can be matched to a "
         "colour chart instead: see “extracting settings using a color "
-        "checker” in darktable's manual.")
+        "checker” in darktable's manual."),
+    ))
+
+
+#: ChromIQ's guides page, where the Capture One style and export recipe are
+#: (docs/guides/presets/capture-one, from 4.3.106).
+GUIDES_URL = "https://github.com/itsab1989/ChromIQ/tree/master/docs/guides"
+
+
+def capture_one_help() -> "list[str]":
+    """The Capture One part of :func:`programs_help`, one line per step.
+
+    CHECKED IN CAPTURE ONE PRO 16.9.2 (4.3.106, on screen, German interface;
+    ~/Desktop/ChromIQ-work/2026-12-13_c1_test/RESULTS.md). The names are
+    Capture One's own: English from its language files, and every
+    translation uses the name Capture One shows in that language (its
+    ``*.lproj`` files; German also seen on screen). "No color correction"
+    is the name of a profile and is not translated by Capture One. It is
+    listed under Effects only after Show All; "Embed camera profile" in the
+    export recipe likewise. A newly installed profile appears only after a
+    restart, under Show All > Other, by its file name. The button is
+    "Install profile" here (`ScannerProfileDialog._offer_install`): it reads
+    "Install ICC profile" only when a DCP was built too, and these steps
+    choose the Profile format "ICC profile"."""
+    return [
+        tr("• Capture One uses ICC profiles, but it applies them after its own "
+           "white balance and part of its own tone curve, so an ICC profile "
+           "built here from the raw file does not fit it. Make the profile "
+           "from Capture One's own picture of the chart instead, in five "
+           "steps:"),
+        tr("1. Open the chart photo in Capture One. In Base Characteristics, "
+           "open the ICC Profile list, choose “Show All” and then “No color "
+           "correction”, which is listed under “Effects”. Set Curve to "
+           "“Linear Response”."),
+        tr("2. A chart with several pages: set this on the photo of one page, "
+           "choose Adjustments > Copy Adjustments, select the photos of the "
+           "other pages and choose Adjustments > Apply Adjustments."),
+        tr("3. Export the photos with one export recipe: TIFF, 16 bit, "
+           "uncompressed, and in the recipe's ICC Profile list “Embed camera "
+           "profile”, which is also listed only after “Show All”."),
+        tr("4. Pick the TIFF of each page here as the scan, choose “ICC "
+           "profile” as the Profile format (this TIFF is white balanced, and "
+           "a DCP needs a picture that is not) and build."),
+        tr("5. Press “Install profile”. Then quit Capture One and start it "
+           "again: it lists a new profile only after a restart. Choose the "
+           "profile in Base Characteristics > ICC Profile > Show All > "
+           "Other, where it is listed under its file name."),
+        tr("Keep the Curve at “Linear Response” while you use the profile: "
+           "Capture One applies its curve before the profile, so another "
+           "curve gives the profile other values than the ones it was "
+           "measured on. This profile fits Capture One only."),
+        tr("If you like, two ready-made Capture One files do steps 1 and 3 for "
+           "you: the style “ChromIQ profiling” and the export recipe “ChromIQ "
+           "profiling TIFF”, on ChromIQ's guides page ({url}, in the folder "
+           "presets/capture-one). To install the style, click “…” in the "
+           "Styles and Presets tool and choose “Import Styles and Style "
+           "Brushes…”. To install the recipe on a Mac, quit Capture One and "
+           "copy its .xml file into ~/Library/Application Support/Capture "
+           "One/Recipes165 (the folder of Capture One 16.9).").format(
+               url=GUIDES_URL),
+    ]
 
 
 def install_dcp_button() -> str:
