@@ -516,6 +516,23 @@ _MULTI_INK_SETUP_TIP = (
     "CMYK too, where the difference is smaller.")
 
 
+def _fixed_places_per_page(recipe, geom, w_mm: float, h_mm: float,
+                           per_page: int) -> int:
+    """The places of one full page of *per_page* patches that the frame for
+    camera photos and the centre cross of *recipe* take (a Beta; 0 without
+    them), so that a count of free places counts only the person's own
+    (4.3.106)."""
+    from workflow.layout_engine import edge_frame as _ef
+    ring = _ef.is_measured(getattr(recipe, "edge_frame", "off"))
+    cross = getattr(recipe, "centre_cross", False) is True
+    if not (ring or cross) or per_page <= 0:
+        return 0
+    from workflow.layout_engine import geometry
+    layout = geometry.compute(geom, w_mm, h_mm, int(per_page))
+    return min(int(per_page),
+               _ef.frame_per_full_page(layout, ring, cross))
+
+
 def _patches_label(n: int) -> str:
     """Count-bearing patch label with explicit singular / plural (no "(s)")."""
     return (tr("{n} patch") if n == 1 else tr("{n} patches")).format(n=n)
@@ -1042,8 +1059,12 @@ class _NewChartDialog(QDialog):
 
     def __init__(self, bin_dir: Path, settings=None,
                  parent: QWidget | None = None,
-                 initial_recipe: dict | None = None) -> None:
+                 initial_recipe: dict | None = None,
+                 fixed_choice: "tuple[str, bool]" = ("off", False)) -> None:
         super().__init__(parent)
+        # the frame for camera photos and the centre cross (a Beta) the new
+        # patch set keeps: they take places on every page (4.3.106)
+        self._fixed_choice = fixed_choice
         self.setWindowTitle(tr("New patch set"))
         self.setMinimumWidth(620)
         self._bin_dir = bin_dir
@@ -3540,8 +3561,12 @@ class _NewChartDialog(QDialog):
                 rec.nolimit = self._eng_nocap.isChecked()
             geom = instruments.geom_from_build_kwargs(rec.build_kwargs())
             w_mm, h_mm = papers.piece_mm_of(rec)
+            per_page = geometry.patches_per_sheet(geom, w_mm, h_mm)
+            mode, cross = getattr(self, "_fixed_choice", ("off", False))
+            rec.edge_frame, rec.centre_cross = mode, bool(cross)
             return papers.patches_on_a_sheet(
-                geometry.patches_per_sheet(geom, w_mm, h_mm), rec)
+                per_page - _fixed_places_per_page(rec, geom, w_mm, h_mm,
+                                                  per_page), rec)
         except Exception:
             return 0
 
@@ -4949,8 +4974,10 @@ class _AddPatchesDialog(_NewChartDialog):
     """
 
     def __init__(self, settings=None, parent: QWidget | None = None,
-                 existing_patches=None, initial_recipe=None) -> None:
+                 existing_patches=None, initial_recipe=None,
+                 fixed_choice=("off", False)) -> None:
         QDialog.__init__(self, parent)
+        self._fixed_choice = fixed_choice
         self.setWindowTitle(tr("Add patches"))
         self.setMinimumWidth(620)
         self._settings = settings
@@ -5308,6 +5335,15 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._engine_spacer_rects: list = []        # spacer hit-boxes (preview dpi)
         self._engine_patch_rects: dict = {}         # (page,slot) -> rect dict
         self._engine_slots: list = []               # grid index -> slot
+        # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta): the
+        # loaded chart's recorded places (`edge_frame.RecordedPlaces`), the
+        # counts the line under the grid names (frame, cross, paper patches
+        # completing the last strip), and the preview slots they take, drawn
+        # greyed and never selectable (4.3.106, Basti's option 1)
+        self._fixed_places = None
+        self._fixed_original = None
+        self._fixed_counts: tuple = (0, 0, 0)
+        self._engine_fixed_slots: set = set()
         # Debounced engine preview: re-render via the engine after the last edit.
         self._engine_preview_timer = QTimer(self)
         self._engine_preview_timer.setSingleShot(True)
@@ -5673,6 +5709,16 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             "color: #b0b0b0; font-size: 11px; padding: 2px 2px;")
         self._grid_count_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
         lv.addWidget(self._grid_count_lbl, 0)
+        # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta) are not
+        # among the patches above: one line says how many the layout adds by
+        # itself (4.3.106, Basti's option 1). Hidden for every other chart.
+        self._fixed_note_lbl = QLabel("", left)
+        self._fixed_note_lbl.setObjectName("fixed_places_note")
+        self._fixed_note_lbl.setWordWrap(True)
+        self._fixed_note_lbl.setStyleSheet(
+            "color: #b0b0b0; font-size: 11px; padding: 2px 2px;")
+        self._fixed_note_lbl.setVisible(False)
+        lv.addWidget(self._fixed_note_lbl, 0)
         # Status / info line sits under the patch grid (left column only), not
         # spanning the whole window. Auto-hides a few seconds after each message.
         self._status = _AutoHideLabel(left)
@@ -6419,6 +6465,34 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             path.with_suffix(".channels.json"))
         _t1 = path.with_suffix(".ti1")
         self._engine_ti1 = _t1 if _t1.is_file() else None
+        # the frame for camera photos and the centre cross (a Beta), by
+        # their recorded places: out of the grid (see below)
+        self._fixed_places = (self._recorded_fixed_places(path, spec)
+                              if self._engine_recipe is not None else None)
+        if self._fixed_places is not None:
+            from dataclasses import replace as _replace_spec
+            spec = _replace_spec(spec, patches=[
+                p for p in spec.patches
+                if not self._fixed_places.holds(p.sample_id, p.loc)])
+            program = R.default_program(spec)
+        self._fixed_counts = (
+            (self._fixed_places.frame_count, self._fixed_places.cross_count,
+             self._fixed_places.fill_count)
+            if self._fixed_places is not None else (0, 0, 0))
+        self._engine_fixed_slots = set()
+        # What an UNCHANGED framed chart is built from, so Save As without an
+        # edit gives the printed sheet back place for place: its own .ti1 and
+        # its own shuffle. The grid leaves the paper patches completing the
+        # last strip out, and they sat among the person's patches on the
+        # sheet, so the grid's order alone would move every patch after them
+        # (review of 4.3.106, 86 of 154 places).
+        self._fixed_original = (
+            (tuple(tuple(c) for c in program),
+             bool(self._engine_recipe.randomize),
+             bool(self._engine_recipe.avoid_dark_light_neighbours),
+             self._engine_recipe.seed)
+            if self._fixed_places is not None and self._engine_ti1 is not None
+            else None)
         # A loaded chart with no engine recipe is a printtarg chart → stay
         # printtarg even if the engine setting is on (preserve its real layout).
         self._loaded_printtarg_chart = self._engine_recipe is None
@@ -6448,12 +6522,21 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             # R7: and nothing re-ordered either, for the same reason: the
             # grid IS the printed sheet.
             self._engine_recipe.avoid_dark_light_neighbours = False
-            # …and no second frame for camera photos (a Beta): a frame the
-            # chart has is in the grid already, as the patches it is made of,
-            # in their places, and stays there while nothing is shuffled
-            self._engine_recipe.edge_frame = "off"
-            # …nor a second centre cross (the same Beta), for that reason
-            self._engine_recipe.centre_cross = False
+            # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta) ARE
+            # NOT PATCHES OF THE SET (4.3.106, Basti's option 1, 2026-12-13:
+            # "they should survive even if one is choosing to make a new
+            # patchset there"). Their places come from the chart's record
+            # alone (`edge_frame.recorded_places`), never from a colour; they
+            # are left out of the grid, so nothing can replace, move, shuffle
+            # or delete them, and the layout adds them again in their places
+            # for the preview, Save As and anything built from here. Without
+            # a record (or with the Beta off) a frame is not recognised and
+            # the recipe has none, as before.
+            places = self._fixed_places
+            self._engine_recipe.edge_frame = (places.mode if places is not None
+                                              else "off")
+            self._engine_recipe.centre_cross = bool(places is not None
+                                                    and places.cross)
             self._engine_panel.set_recipe(self._engine_recipe)
         self._refresh_engine_panel_visible()
         self._pending_readout_instrument = self._instrument_of_chart(path, spec)
@@ -6474,14 +6557,17 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             warn(self, tr("Could not load chart"),
                                 tr("No colour values were found in that file."))
             return False
+        _choice = self._fixed_choice()   # before the window forgets it
         self._options = R.LayoutOptions()
         self._basename = path.stem or "chart"
         self._chart_recipe = None
         self._engine_recipe = None
         self._engine_ti1 = None
         self._loaded_printtarg_chart = False   # follow the engine setting
+        self._reset_fixed_places()
         spec = R.ChartSpec.new("i1", "A4")
-        if (bool(self._settings.get("use_chromiq_layout_engine", False))
+        if ((bool(self._settings.get("use_chromiq_layout_engine", False))
+                or self._keeps_fixed_choice(_choice))
                 and self._engine_panel is not None):
             from workflow.layout_engine.presets import default_recipe
             try:
@@ -6490,6 +6576,10 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                 # is re-ordered behind it unless they tick the option.
                 rec.avoid_dark_light_neighbours = False
                 rec.randomize = False
+                if self._carry_fixed_choice(rec, _choice):
+                    # the frame and the cross survive a new patch set, laid
+                    # out by the engine that draws them
+                    self._engine_recipe = rec
                 self._engine_panel.set_recipe(rec)
             except Exception as exc:  # noqa: BLE001
                 log.warning("seed engine panel for loaded colours failed: %s", exc)
@@ -6514,10 +6604,12 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         initial = (self._preset_recipe if self._preset_recipe is not None
                    else self._chart_recipe)
         dlg = _NewChartDialog(self._bin_dir, self._settings, self,
-                              initial_recipe=initial)
+                              initial_recipe=initial,
+                              fixed_choice=self._fixed_choice())
         if dlg.exec() != QDialog.DialogCode.Accepted or dlg.result_spec is None:
             return
         self._preset_recipe = None       # this window's own design from here on
+        _choice = self._fixed_choice()   # before the window forgets it
         if dlg.result_options is not None:
             self._options = dlg.result_options
         self._basename = dlg.result_basename or "chart"
@@ -6527,8 +6619,10 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._engine_recipe = None
         self._engine_ti1 = None
         self._loaded_printtarg_chart = False
+        self._reset_fixed_places()
         spec = dlg.result_spec
-        if (bool(self._settings.get("use_chromiq_layout_engine", False))
+        if ((bool(self._settings.get("use_chromiq_layout_engine", False))
+                or self._keeps_fixed_choice(_choice))
                 and self._engine_panel is not None):
             from workflow.layout_engine.presets import default_recipe
             inst = "i1" if spec.instrument_flag in ("i1", "3p") else spec.instrument_flag
@@ -6545,6 +6639,10 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                 else:
                     rec.clip_border = bool(getattr(dlg, "result_engine_clip", True))
                     rec.nolimit = bool(getattr(dlg, "result_engine_nocap", False))
+                if self._carry_fixed_choice(rec, _choice):
+                    # the frame and the cross survive a new patch set (Basti,
+                    # 2026-12-13), laid out by the engine that draws them
+                    self._engine_recipe = rec
                 self._engine_panel.set_recipe(rec)
             except Exception as exc:  # noqa: BLE001
                 log.warning("seed engine panel for new chart failed: %s", exc)
@@ -6556,6 +6654,110 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         if moved:
             note += " — " + moved
         self._set_chart(spec, dlg.result_program or [], note)
+
+    @staticmethod
+    def _recorded_fixed_places(path: Path, spec):
+        """The frame for camera photos and the centre cross of the chart at
+        *path* (a Beta), from its record only (`edge_frame.recorded_places`),
+        or None: with the Beta off, or when the chart records none."""
+        try:
+            from workflow.camera_frame.support import camera_frame_enabled
+            if not camera_frame_enabled():
+                return None
+            from workflow.layout_engine import edge_frame as _ef
+            return _ef.recorded_places(
+                path, [(p.sample_id, p.loc) for p in spec.patches])
+        except Exception:  # noqa: BLE001 - a chart still loads without it
+            log.warning("could not read the frame record of %s", path,
+                        exc_info=True)
+            return None
+
+    def _fixed_choice(self) -> "tuple[str, bool]":
+        """The frame and the cross the chart in this window has, as
+        ``(edge_frame, centre_cross)`` of its layout recipe."""
+        rec = None
+        if self._engine_panel is not None and self._engine_active():
+            try:
+                rec = self._engine_panel.get_recipe()
+            except Exception:  # noqa: BLE001
+                rec = None
+        if rec is None:
+            return "off", False
+        from workflow.layout_engine import edge_frame as _ef
+        return (_ef.clean(getattr(rec, "edge_frame", "off")),
+                getattr(rec, "centre_cross", False) is True)
+
+    def _note_fixed_from_build(self, result) -> None:
+        """Take the frame, the cross and the paper patches completing the
+        last strip from a build of this window's patch set: their counts for
+        the line under the grid, and the places they take for the preview."""
+        frame = int(getattr(result, "edge_frame_patches", 0) or 0)
+        cross = int(getattr(result, "centre_cross_patches", 0) or 0)
+        if not (frame or cross):
+            self._fixed_counts = (0, 0, 0)
+            self._engine_fixed_slots = set()
+            self._refresh_fixed_note()
+            return
+        own = self._grid.count()
+        total = int(result.layout.total_patches)
+        fill = max(0, total - own - frame - cross)
+        self._fixed_counts = (frame, cross, fill)
+        slots = list(self._engine_slots)
+        self._engine_fixed_slots = {slots[i] for i in range(own, len(slots))}
+        self._refresh_fixed_note()
+
+    def _refresh_fixed_note(self) -> None:
+        """The line under the grid: what the layout adds by itself."""
+        lbl = getattr(self, "_fixed_note_lbl", None)
+        if lbl is None:
+            return
+        from workflow.layout_engine import edge_frame as _ef
+        text = _ef.fixed_places_note(*self._fixed_counts)
+        lbl.setText(text)
+        lbl.setVisible(bool(text))
+
+    def _reset_fixed_places(self) -> None:
+        self._fixed_places = None
+        self._fixed_original = None
+        self._fixed_counts = (0, 0, 0)
+        self._engine_fixed_slots = set()
+        self._refresh_fixed_note()
+
+    def _as_loaded_build(self, kw: dict, ti1: Path) -> Path:
+        """For a framed chart whose patch set is exactly as it was loaded:
+        build from the chart's own .ti1 with its own shuffle, which lays the
+        sheet out as it was printed. Anything else is left as it is."""
+        orig = getattr(self, "_fixed_original", None)
+        if orig is None or self._engine_ti1 is None:
+            return ti1
+        prog, randomize, avoid, seed = orig
+        if tuple(tuple(c) for c in self._program_from_grid()) != prog:
+            return ti1
+        import shutil
+        shutil.copy(self._engine_ti1, ti1)
+        kw["randomize"] = randomize
+        kw["seed"] = seed
+        if avoid and not randomize:
+            kw["avoid_dark_light_neighbours"] = True
+        return ti1
+
+    @staticmethod
+    def _keeps_fixed_choice(choice) -> bool:
+        from workflow.layout_engine import edge_frame as _ef
+        return _ef.is_measured(choice[0]) or bool(choice[1])
+
+    def _carry_fixed_choice(self, rec, choice) -> bool:
+        """A new patch set made in this window keeps the frame and the cross
+        of the chart it replaces (Basti, 2026-12-13: "they should survive
+        even if one is choosing to make a new patchset there"). True when
+        there was one to keep."""
+        mode, cross = choice
+        from workflow.layout_engine import edge_frame as _ef
+        if not (_ef.is_measured(mode) or cross):
+            return False
+        rec.edge_frame = mode
+        rec.centre_cross = bool(cross)
+        return True
 
     @staticmethod
     def _instrument_of_chart(path: Path, spec) -> str:
@@ -6867,6 +7069,7 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
     def _refresh_info(self) -> None:
         """Rewrite the header readout from the live grid count + chart flags."""
         self._update_grid_count()
+        self._refresh_fixed_note()
         if self._spec is None:
             return
         note = getattr(self, "_chart_note", "")
@@ -6962,7 +7165,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             return
         dlg = _AddPatchesDialog(self._settings, self,
                                 existing_patches=self._program_from_grid(),
-                                initial_recipe=self._chart_recipe)
+                                initial_recipe=self._chart_recipe,
+                                fixed_choice=self._fixed_choice())
         if dlg.exec() != QDialog.DialogCode.Accepted or not dlg.result_program:
             return
         # The chart's stored design is NOT touched here. Knut's rule (#130,
@@ -8143,8 +8347,10 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             from workflow.layout_engine import geometry, papers
             recipe = self._engine_panel.get_recipe()
             geom, w_mm, h_mm = self._engine_geom_from_recipe(recipe)
+            per_page = geometry.patches_per_sheet(geom, w_mm, h_mm)
             return papers.patches_on_a_sheet(
-                geometry.patches_per_sheet(geom, w_mm, h_mm), recipe)
+                per_page - _fixed_places_per_page(recipe, geom, w_mm, h_mm,
+                                                  per_page), recipe)
         except Exception:  # noqa: BLE001 — best-effort
             return 0
 
@@ -8266,6 +8472,11 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                     or permutation.location_permutation(
                         result.layout.total_patches, result.seed,
                         recipe.randomize))
+                # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta)
+                # come after the grid's patches in the build's order, then
+                # the paper patches completing the last strip: their places
+                # are drawn greyed and never map to a grid row
+                self._note_fixed_from_build(result)
                 self._status.setText(tr("Engine preview · {n} patches · seed {s}")
                                      .format(n=result.layout.total_patches,
                                              s=result.seed))
@@ -8411,6 +8622,21 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # Painter coords are logical, but the canvas was created at device
         # pixels with DPR baked in — so logical scale = self._preview_scale
         # and the border offset is just B (logical px).
+        if self._engine_fixed_slots and self._engine_active():
+            # THE PLACES THE LAYOUT FILLS BY ITSELF (the frame for camera
+            # photos, the centre cross and the paper patches completing the
+            # last strip, a Beta): fixed, greyed, never selectable, never
+            # free space (4.3.106, Basti's option 1)
+            p = QPainter(pm)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+            p.setBrush(QColor(128, 128, 128, 170))
+            p.setPen(QPen(QColor(110, 110, 110), 1))
+            for slot in self._engine_fixed_slots:
+                d = self._engine_patch_rects.get((self._page, slot))
+                if d is not None:
+                    self._draw_image_rect(p, d["x"], d["y"], d["x"] + d["w"],
+                                          d["y"] + d["h"])
+            p.end()
         if (self._mode_spacers.isChecked()
                 and self._sel_spacers and self._spacers):
             # Fill + outline — a translucent yellow
@@ -8964,9 +9190,11 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         # so the saved chart reflects edits AND _import_applied_chart finds a
         # .ti1 to adopt (#93).
         self._engine_grid_ti1(target / f"{name}.ti1")
+        _kw = recipe.build_kwargs()
+        self._as_loaded_build(_kw, target / f"{name}.ti1")
         result = le_chart.build_chart(str(target / f"{name}.ti1"), target / name,
                                       project=name, i1io_landscape=True,
-                                      **recipe.build_kwargs())
+                                      **_kw)
         # Fold the strip geometry + recipe into channels.json, mirroring the
         # Create Chart build (workflow.chart_creator._embed_layout_geometry).
         sidecar = target / f"{name}.channels.json"

@@ -492,3 +492,132 @@ def too_small_message(layout, frame: bool = True,
     if frame and not ring(strips, steps):
         return tr(_mm._EDGE_FRAME_TOO_SMALL).format(strips=strips, steps=steps)
     return tr(_mm._CENTRE_CROSS_TOO_SMALL).format(strips=strips, steps=steps)
+
+
+# ---- a chart that has them: its places, from its record ------------------------
+
+class RecordedPlaces:
+    """The fixed places of a chart that was laid out with a frame for camera
+    photos or a centre cross, found ONLY from the chart's own record (the
+    ``edge_frame`` / ``centre_cross`` entries of its ``channels.json`` or
+    ``strips.json``), never from the colours of its patches: a white, black
+    or grey patch of the person's own is never taken for one of them (the
+    patch set editor, 4.3.106, Basti's option 1).
+
+    *frame_locs* and *cross_locs* are the recorded sheet names
+    (``SAMPLE_LOC``); *fill_ids* the ``SAMPLE_ID`` of the paper patches the
+    build added after them to complete the last strip (the build numbers the
+    person's own patches first, then the frame and the cross, then those
+    paper patches, `chart.build_chart`), so they are told apart by number,
+    never by colour."""
+
+    def __init__(self, mode: str, cross: bool, frame_locs, cross_locs,
+                 fill_ids=()) -> None:
+        self.mode = clean(mode) if mode else OFF
+        self.cross = bool(cross)
+        self.frame_locs = frozenset(frame_locs)
+        self.cross_locs = frozenset(cross_locs)
+        self.fill_ids = frozenset(str(i) for i in fill_ids)
+
+    @property
+    def frame_count(self) -> int:
+        return len(self.frame_locs)
+
+    @property
+    def cross_count(self) -> int:
+        return len(self.cross_locs)
+
+    @property
+    def fill_count(self) -> int:
+        return len(self.fill_ids)
+
+    def holds(self, sample_id, loc) -> bool:
+        """True for a patch the layout places by itself."""
+        return (loc in self.frame_locs or loc in self.cross_locs
+                or str(sample_id) in self.fill_ids)
+
+
+def chart_record(ti2_path) -> "tuple[dict, dict]":
+    """``(edge_frame, centre_cross)`` as the chart at *ti2_path* records
+    them in its ``channels.json`` (or a ``strips.json`` not yet folded into
+    it); empty dicts when it records none."""
+    import json
+    from pathlib import Path
+    p = Path(ti2_path)
+    for side in (p.with_suffix(".channels.json"), p.with_suffix(".strips.json")):
+        try:
+            doc = json.loads(side.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        lay = doc.get("layout", doc) if isinstance(doc, dict) else {}
+        if not isinstance(lay, dict):
+            continue
+        frame = lay.get(RECORD_KEY) or {}
+        cross = lay.get(CROSS_RECORD_KEY) or {}
+        if frame or cross:
+            return (frame if isinstance(frame, dict) else {},
+                    cross if isinstance(cross, dict) else {})
+    return {}, {}
+
+
+def recorded_places(ti2_path, patches) -> "RecordedPlaces | None":
+    """The fixed places of the chart at *ti2_path* (`RecordedPlaces`), or
+    None when it records none or its record does not match its patches.
+
+    *patches*: the chart's patches as ``(sample_id, loc)``. Every recorded
+    place must be one of them, else nothing is recognised (a chart whose
+    record is not its own is treated as having no fixed places)."""
+    frame, cross = chart_record(ti2_path)
+    frame_locs = [str(e.get("loc")) for e in (frame.get("patches") or [])
+                  if isinstance(e, dict) and e.get("loc")]
+    cross_locs = [str(e.get("loc")) for e in (cross.get("patches") or [])
+                  if isinstance(e, dict) and e.get("loc")]
+    mode = clean(frame.get("mode")) if frame_locs else OFF
+    if frame_locs and mode == OFF:
+        mode = MEASURED
+    if not frame_locs and not cross_locs:
+        return None
+    pats = [(str(sid), str(loc) if loc is not None else None)
+            for sid, loc in patches]
+    by_loc = {loc: sid for sid, loc in pats if loc}
+    fixed = set(frame_locs) | set(cross_locs)
+    if not fixed <= set(by_loc):
+        return None
+    # the paper patches that complete the last strip come after the frame
+    # and the cross, by number: only when the numbers say so plainly (the
+    # person's own 1..a-1, the fixed a..b, the paper b+1..n)
+    fill: list = []
+    try:
+        ids = sorted(int(sid) for sid, _l in pats)
+        fixed_ids = sorted(int(by_loc[loc]) for loc in fixed)
+        a, b = fixed_ids[0], fixed_ids[-1]
+        if (ids == list(range(1, len(ids) + 1))
+                and fixed_ids == list(range(a, b + 1))):
+            fill = [str(i) for i in ids if i > b]
+    except (TypeError, ValueError):
+        fill = []
+    return RecordedPlaces(mode, bool(cross_locs), frame_locs, cross_locs,
+                          fill)
+
+
+def fixed_places_note(frame: int, cross: int, fill: int = 0) -> str:
+    """M-EDGE-FRAME-PARTS: the patch set editor's line under its patches for
+    a chart with a frame for camera photos or a centre cross: what the
+    layout adds by itself (only what is there). Empty when nothing is."""
+    from core.i18n import tr
+    from workflow import measurement_messages as _mm
+    frame, cross, fill = int(frame or 0), int(cross or 0), int(fill or 0)
+    if frame and cross:
+        text = tr(_mm._EDITOR_FIXED_FRAME_AND_CROSS).format(frame=frame,
+                                                            cross=cross)
+    elif frame:
+        text = tr(_mm._EDITOR_FIXED_FRAME).format(frame=frame)
+    elif cross:
+        text = tr(_mm._EDITOR_FIXED_CROSS).format(cross=cross)
+    else:
+        return ""
+    if fill == 1:
+        text += " " + tr(_mm._EDITOR_FIXED_FILL_ONE)
+    elif fill > 1:
+        text += " " + tr(_mm._EDITOR_FIXED_FILL).format(fill=fill)
+    return text

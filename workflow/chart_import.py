@@ -411,4 +411,51 @@ def rebuild_missing_pages(ti2_path: "Path | str",
     finally:
         shutil.rmtree(work, ignore_errors=True)
     log.info("drew %d pages for the imported chart %s", len(out), ti2.name)
+    if out:
+        drop_frame_claim(ti2)
     return out
+
+
+def drop_frame_claim(ti2_path: "Path | str") -> bool:
+    """THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS ARE CLAIMED ONLY
+    WHERE THEY ARE (4.3.106, the audit of 2026-12-13, row 25). Pages drawn
+    again by printtarg put every patch in printtarg's own order, so a frame
+    or cross recorded for the chart (``channels.json`` / ``strips.json``) is
+    no longer in its fixed places. That record is removed (the patches stay,
+    as ordinary patches), silently: Knut's ruling above says this tells
+    the user nothing (a line goes to the log file only). Returns whether
+    anything was recorded.
+
+    The ``.ti2`` itself is NOT touched, as Knut ruled above: it stays byte
+    for byte. Its ``CHROMIQ_EDGE_FRAME`` / ``CHROMIQ_CENTRE_CROSS`` keywords
+    may stay in it, and nothing counts a frame from them alone
+    (`edge_frame.chart_record` is the record)."""
+    import json
+    from workflow.layout_engine import edge_frame as _ef
+    ti2 = Path(ti2_path)
+    dropped = False
+    for side in (ti2.with_suffix(".channels.json"),
+                 ti2.with_suffix(".strips.json")):
+        try:
+            doc = json.loads(side.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        lay = doc.get("layout") if isinstance(doc, dict) else None
+        holder = lay if isinstance(lay, dict) else doc
+        if not isinstance(holder, dict):
+            continue
+        hit = False
+        for key in (_ef.RECORD_KEY, _ef.CROSS_RECORD_KEY):
+            if key in holder:
+                holder.pop(key)
+                hit = True
+        if hit:
+            side.write_text(json.dumps(doc), encoding="utf-8")
+            dropped = True
+    if dropped:
+        # for the log file only: Knut's ruling above, this says nothing to
+        # the user
+        log.info("%s: pages drawn by printtarg, the frame/cross record of "
+                 "the chart was removed (its patches are ordinary now)",
+                 ti2.name)
+    return dropped
