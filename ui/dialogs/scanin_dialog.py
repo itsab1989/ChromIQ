@@ -381,6 +381,13 @@ def read_white_sheet(scanin, sheet, cht, corners, perspective):
     return fall_off.sample_sheet(sheet, cht, corners)
 
 
+def _drop_folder_of(path: "Path | None") -> None:
+    """Remove the temporary folder holding *path* (None: nothing)."""
+    if path is not None:
+        import shutil
+        shutil.rmtree(Path(path).parent, ignore_errors=True)
+
+
 def straighten_sheet(sheet: Path, dest: Path, model) -> Path:
     """Write the white sheet's photo straightened with *model* to *dest*,
     whole or not at all: a half-written file left by a failure is never
@@ -5693,11 +5700,15 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # their answers are dropped
         self._camera_closing = True
         for name in ("_lens_thread", "_hint_thread", "_align_thread",
-                     "_camera_thread", "_sheet_thread"):
+                     "_camera_thread", "_sheet_thread", "_dcp_thread"):
             pair = getattr(self, name, None)
             if pair is not None:
                 pair[0].quit()
                 pair[0].wait()
+        # the DCP fit's end now, while the window is still whole (its
+        # temporary reading goes, a camera reference keeps its record)
+        if getattr(self, "_dcp_job", None) is not None:
+            self._release_dcp_thread()
 
     def _snapshot_dcp_second(self) -> "Path | None":
         """A copy of the "Second light from" DCP and its reading, taken when the
@@ -5733,17 +5744,56 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
     def _write_dcp(self, ti3: Path, icc: Path, desc: str,
                    second: "Path | None" = None,
                    third: "Path | None" = None) -> None:
-        """After a good ICC build: the DCP beside it, and two log lines."""
-        if not self._dcp_wanted():
+        """After a good ICC build: the DCP beside it, and two log lines (all
+        here, on the calling thread; a build fits it on a worker instead,
+        `_start_dcp_fit`)."""
+        job = self._dcp_fit_job(ti3, icc, desc, second, third)
+        if job is None:
             return
-        from workflow import measurement_messages as M
+        self._say_dcp(job, job["work"]())
+
+    def _dcp_fit_job(self, ti3: Path, icc: Path, desc: str,
+                     second: "Path | None" = None,
+                     third: "Path | None" = None) -> "dict | None":
+        """The DCP fit for this build, None while no DCP is wanted. Its
+        ``work`` touches files only (a worker thread may run it) and answers
+        ``("ok", fits)`` or ``("error", exc)``; the DCP is written whole or
+        not at all (``.part``, then renamed), so a window closed during the
+        fit never leaves half a DCP."""
+        if not self._dcp_wanted():
+            return None
         vals = self._dcp_vals()
         dcp = icc.with_suffix(".dcp")
+        name = desc or icc.stem
+
+        def work():
+            part = dcp.with_name(dcp.name + ".part")
+            try:
+                fits = dcp_profile.build(
+                    ti3, part, vals["camera"], name, vals["light"],
+                    table=vals["table"], second=second, third=third)
+                os.replace(part, dcp)
+                return ("ok", fits)
+            except Exception as exc:  # noqa: BLE001 - said by `_say_dcp`
+                return ("error", exc)
+            finally:
+                try:
+                    part.unlink(missing_ok=True)
+                except OSError:
+                    log.debug("could not remove %s", part, exc_info=True)
+        return {"vals": vals, "dcp": dcp, "icc": icc, "work": work}
+
+    def _say_dcp(self, job: dict, outcome) -> None:
+        """The fit's answer, on the GUI thread: the log lines it always
+        had, in the same order."""
+        from workflow import measurement_messages as M
+        vals, dcp, icc = job["vals"], job["dcp"], job["icc"]
         ok, close = False, []
         try:
-            fits = dcp_profile.build(
-                ti3, dcp, vals["camera"], desc or icc.stem, vals["light"],
-                table=vals["table"], second=second, third=third)
+            status, value = outcome
+            if status != "ok":
+                raise value
+            fits = value
             fit = fits[0]
         except dcp_profile.DcpError as exc:
             msg = {"no-camera": M.M_SCAN_DCP_NO_CAMERA,
@@ -11175,22 +11225,20 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # reference hands it the reading as the camera gave it
             raw = self._unbalanced_reference_ti3(combined)
             try:
-                self._write_dcp(raw or combined, icc, custom or "",
-                                second, third)
-            finally:
-                if raw is not None:
-                    import shutil
-                    shutil.rmtree(raw.parent, ignore_errors=True)
-            # a camera reference (the camera printer Beta): its record and
-            # the log's result lines
-            self._after_camera_reference(combined, icc, base)
-            # LAST, not sandwiched — see `_build_printer_profile._done`.
-            failed = self._selfcheck_verdict(_check)
-            self._last_profile = icc
-            self._offer_install(failed)
-            if self._camera_reference_mode():
-                self._install_btn.setVisible(False)
-            self._finish(True)
+                job = self._dcp_fit_job(raw or combined, icc, custom or "",
+                                        second, third)
+            except Exception:
+                _drop_folder_of(raw)
+                raise
+            if job is not None:
+                # the fit takes seconds: on a worker, the window live; the
+                # rest of the build's end follows when it has answered
+                job["raw"] = raw
+                job["end"] = (combined, icc, base, _check)
+                self._start_dcp_fit(job)
+                return
+            _drop_folder_of(raw)
+            self._end_scanner_build(combined, icc, base, _check)
 
         on_line, _check = self._watch_profile_check()
         # Only this scanner / camera build: colprof's rare "CAM clip" stop in
@@ -11198,6 +11246,71 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # printer build above is left as it is.
         self._profiler.build(params, on_line=on_line, on_finish=_done,
                              retry_camclip_without_b2a=True)
+
+    def _end_scanner_build(self, combined: Path, icc: Path, base: Path,
+                           check) -> None:
+        """A scanner or camera build's end after its DCP (or without one):
+        the camera reference's record, the self-check, the Install buttons,
+        [DONE]."""
+        # a camera reference (the camera printer Beta): its record and
+        # the log's result lines
+        self._after_camera_reference(combined, icc, base)
+        # LAST, not sandwiched — see `_build_printer_profile._done`.
+        failed = self._selfcheck_verdict(check)
+        self._last_profile = icc
+        self._offer_install(failed)
+        if self._camera_reference_mode():
+            self._install_btn.setVisible(False)
+        self._finish(True)
+
+    def _start_dcp_fit(self, job: dict) -> None:
+        """The DCP fit on a worker thread (4.3.107), the step strip naming
+        it; `_release_dcp_thread` goes on."""
+        self._set_busy_note(tr("Building the DCP…"))
+        self._dcp_job = job
+        self._dcp_answer = None
+        thread, worker = self._worker_thread(job["work"], self._dcp_fit_done)
+        self._dcp_thread = (thread, worker)
+        thread.finished.connect(self._release_dcp_thread)
+        thread.start()
+
+    def _dcp_fit_done(self, payload) -> None:
+        """The fit's answer, kept for `_release_dcp_thread`."""
+        self._dcp_answer = payload
+
+    def _dcp_busy(self) -> bool:
+        """True while the DCP is fitted (tests wait on this)."""
+        return getattr(self, "_dcp_thread", None) is not None
+
+    def _release_dcp_thread(self) -> None:
+        """As `_release_camera_thread`: wait for the thread, let it go on the
+        GUI thread, then the DCP's log lines and the build's end, in the
+        order they always came. A window that is closing says nothing more;
+        the camera reference still gets its record beside its profile."""
+        pair, self._dcp_thread = getattr(self, "_dcp_thread", None), None
+        if pair is not None:
+            thread, _worker = pair
+            thread.wait()
+            _forget_thread(thread)
+            del _worker
+        job, self._dcp_job = getattr(self, "_dcp_job", None), None
+        answer, self._dcp_answer = getattr(self, "_dcp_answer", None), None
+        if job is None:
+            return
+        _drop_folder_of(job.get("raw"))
+        combined, icc, base, check = job["end"]
+        if getattr(self, "_camera_closing", False):
+            try:
+                self._after_camera_reference(combined, icc, base)
+            except Exception:  # noqa: BLE001
+                log.debug("camera reference record not written",
+                          exc_info=True)
+            return
+        try:
+            self._say_dcp(job, answer if answer is not None else (
+                "error", RuntimeError("the DCP fit gave no answer")))
+        finally:
+            self._end_scanner_build(combined, icc, base, check)
 
     def _is_long_build(self, params) -> bool:
         """A scanner or camera cLUT profile at Quality High or Ultra: the

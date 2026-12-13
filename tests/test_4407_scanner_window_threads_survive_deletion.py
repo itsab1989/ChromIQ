@@ -149,5 +149,5 @@ def test_no_worker_thread_of_the_window_has_the_window_as_parent():
     assert "QThread(self)" not in src
     assert src.count("        _keep_thread(thread, worker)\n") == 2
     # every release lets go of its thread in the module list first (the
-    # lens, the corner hint, Auto align and the white sheet's worker)
-    assert src.count("            _forget_thread(thread)\n") == 4
+    # lens, the corner hint, Auto align, the white sheet and the DCP fit)
+    assert src.count("            _forget_thread(thread)\n") == 5

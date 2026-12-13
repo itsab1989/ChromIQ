@@ -1370,6 +1370,13 @@ def test_the_warning_is_the_last_thing_the_user_reads(_app, _out_dir):
                       (scanin_dialog.ScannerProfileDialog._build_printer_profile,
                        "[OK] Printer profile saved")):
         src = inspect.getsource(fn)
+        if fn is scanin_dialog.ScannerProfileDialog._build_profile:
+            # the build's end after the DCP fit (4.3.107: on a worker) is
+            # its own method, called after the saved and install lines
+            assert src.index("self._end_scanner_build(") > \
+                src.index("Install it as")
+            src += inspect.getsource(
+                scanin_dialog.ScannerProfileDialog._end_scanner_build)
         i_ok = src.index(saved)
         i_install = src.index("Install it as")
         i_check = src.index("_selfcheck_verdict(")

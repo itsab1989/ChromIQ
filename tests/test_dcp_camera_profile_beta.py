@@ -275,8 +275,10 @@ def test_the_build_writes_the_dcp_only_after_a_good_icc():
     from ui.dialogs.scanin_dialog import ScannerProfileDialog
     src = inspect.getsource(ScannerProfileDialog._build_profile)
     ok = src.index('Scanner or camera profile saved: {p}')
-    assert src.index("self._write_dcp(") > ok
-    assert src.count("self._write_dcp(") == 1
+    # the fit is set up after the [OK] line and runs once (on a worker
+    # since 4.3.107, `_start_dcp_fit`)
+    assert src.index("self._dcp_fit_job(") > ok
+    assert src.count("self._dcp_fit_job(") == 1
 
 
 def test_preferences_writes_the_switch_only_once_it_was_on(_app, tmp_path):
