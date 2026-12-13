@@ -117,6 +117,10 @@ class Lens:
     distortion: list = field(default_factory=list)
     #: (focal, aperture, distance, k1, k2, k3)
     vignetting: list = field(default_factory=list)
+    #: lateral chromatic aberration: (focal, model, {param: value}), model
+    #: "poly3" (vr, cr, br, vb, cb, bb) or "linear" (kr, kb); read for the
+    #: patch-size hint only (4.3.106), never used to correct a picture
+    tca: list = field(default_factory=list)
     origin: str = ""                 # "bundled" / "downloaded" / "own: file.xml"
 
     @property
@@ -144,6 +148,29 @@ class Lens:
             return m, {k: p0.get(k, 0.0) + t * (p1.get(k, 0.0) - p0.get(k, 0.0))
                        for k in set(p0) | set(p1)}, "interpolated"
         f, m, p = min(ds, key=lambda d: abs(d[0] - focal))
+        return m, dict(p), "nearest"
+
+    def tca_at(self, focal: float) -> "tuple[str, dict, str] | None":
+        """``(model, params, how)`` of the lateral chromatic aberration at
+        *focal* mm, the way :meth:`distortion_at` interpolates: exact, linear
+        between the two calibrated neighbours of the same model, else the
+        nearest calibrated focal length."""
+        if not self.tca:
+            return None
+        ts = sorted(self.tca, key=lambda d: d[0])
+        for f, m, p in ts:
+            if abs(f - focal) < 1e-3:
+                return m, dict(p), "exact"
+        lo = [d for d in ts if d[0] < focal]
+        hi = [d for d in ts if d[0] > focal]
+        if lo and hi and lo[-1][1] == hi[0][1]:
+            (f0, m, p0), (f1, _, p1) = lo[-1], hi[0]
+            t = (focal - f0) / (f1 - f0)
+            base = _TCA_DEFAULTS.get(m, {})
+            return m, {k: p0.get(k, base.get(k, 0.0)) + t * (
+                p1.get(k, base.get(k, 0.0)) - p0.get(k, base.get(k, 0.0)))
+                for k in set(p0) | set(p1)}, "interpolated"
+        f, m, p = min(ts, key=lambda d: abs(d[0] - focal))
         return m, dict(p), "nearest"
 
     def vignetting_at(self, focal: float, aperture: float,
@@ -277,6 +304,15 @@ def _check_xml(data: bytes) -> None:
         raise ValueError("XML with a DOCTYPE or ENTITY")
 
 
+#: Lensfun's TCA models and their parameters' defaults (lfLensCalibTCA:
+#: ``linear`` R_d = R_u k; ``poly3`` R_d = R_u (b R_u^2 + c R_u + v)), for
+#: the red (r) and the blue (b) plane against green
+_TCA_DEFAULTS = {
+    "linear": {"kr": 1.0, "kb": 1.0},
+    "poly3": {"vr": 1.0, "cr": 0.0, "br": 0.0, "vb": 1.0, "cb": 0.0, "bb": 0.0},
+}
+
+
 def parse_xml(data: bytes, origin: str):
     """``(cameras, lenses, mounts)`` of one Lensfun XML file."""
     _check_xml(data)
@@ -304,6 +340,13 @@ def parse_xml(data: bytes, origin: str):
                         "ptlens": ("a", "b", "c")}[model]
                 lens.distortion.append((_float(d.get("focal")), model,
                                         {k: _float(d.get(k)) for k in keys}))
+            for t in cal.findall("tca"):
+                model = t.get("model", "")
+                if model not in _TCA_DEFAULTS:
+                    continue
+                lens.tca.append((_float(t.get("focal")), model,
+                                 {k: _float(t.get(k), dv) for k, dv in
+                                  _TCA_DEFAULTS[model].items()}))
             for v in cal.findall("vignetting"):
                 if v.get("model") != "pa":
                     continue
@@ -535,6 +578,50 @@ def radial_model_for(lens: Lens, focal: float, width: int, height: int,
         m = RadialModel.poly5(p["k1"], p.get("k2", 0.0), centre=centre, unit=unit,
                               source="lensfun", note=note)
     return m, how
+
+
+@dataclass
+class TcaModel:
+    """A lens's lateral chromatic aberration on one photo: how far the red
+    and the blue picture lie from the green one, in photo pixels."""
+
+    model: str
+    params: dict
+    how: str                    # "exact" / "interpolated" / "nearest"
+    centre: "tuple[float, float]"
+    unit: float                 # Lensfun's radius 1 (half the shorter side), px
+    note: str = ""
+
+    def shift_px(self, x, y):
+        """The larger of the red and the blue shift (px) at photo pixels
+        *x*, *y* (arrays or numbers)."""
+        import numpy as np
+        r = np.hypot(np.asarray(x, float) - self.centre[0],
+                     np.asarray(y, float) - self.centre[1]) / self.unit
+        p = self.params
+        if self.model == "linear":
+            fr, fb = p.get("kr", 1.0), p.get("kb", 1.0)
+        else:
+            fr = p.get("br", 0.0) * r * r + p.get("cr", 0.0) * r + p.get("vr", 1.0)
+            fb = p.get("bb", 0.0) * r * r + p.get("cb", 0.0) * r + p.get("vb", 1.0)
+        return np.maximum(np.abs(fr - 1.0), np.abs(fb - 1.0)) * r * self.unit
+
+
+def tca_for(lens: Lens, focal: float, width: int, height: int,
+            camera_crop: "float | None" = None) -> "TcaModel | None":
+    """*lens*'s lateral chromatic aberration at *focal* on a *width* x
+    *height* photo (the radius as :func:`radial_model_for` measures it:
+    Lensfun normalises TCA like distortion), or None without TCA data."""
+    got = lens.tca_at(focal)
+    if got is None:
+        return None
+    name, p, how = got
+    ic = _image_crop(lens, camera_crop)
+    unit = math.hypot(width - 1, height - 1) / 2.0 * ic / lens.crop / math.sqrt(lens.aspect ** 2 + 1)
+    centre = ((width - 1) / 2.0, (height - 1) / 2.0)
+    note = f"{lens.maker} {lens.model} at {focal:g} mm, TCA {name} " + " ".join(
+        f"{k}={v:.6g}" for k, v in sorted(p.items())) + f" ({how})"
+    return TcaModel(name, p, how, centre, unit, note)
 
 
 def vignetting_for(lens: Lens, focal: float, aperture: float, width: int,

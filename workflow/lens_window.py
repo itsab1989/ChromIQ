@@ -244,6 +244,10 @@ class PhotoLens:
     vignetting: object = None
     vignetting_reason: str = "not-raw"
     describe: str = ""            # PhotoInfo.describe(), for the log
+    #: ``lensfun_db.TcaModel`` (the lens's lateral chromatic aberration at
+    #: this focal length) or None; only for the patch-size hint
+    #: (``workflow/tca_hint.py``, 4.3.106), never used to correct the photo
+    tca: object = None
 
 
 def lens_display_name(lens) -> str:
@@ -289,6 +293,12 @@ def photo_lens(source, db, width: int, height: int, *, info=None) -> PhotoLens:
     # the PHOTO's crop when the camera wrote a 35 mm equivalent, else the
     # camera's from the database, else the lens's calibration sensor
     crop = info.crop_factor or (m.camera.crop if m.camera else None)
+    try:
+        from workflow.lensfun_db import tca_for
+        out.tca = tca_for(m.lens, info.focal_mm, width, height, crop)
+    except Exception:  # noqa: BLE001 - only a hint depends on it
+        log.debug("no TCA model for the photo", exc_info=True)
+        out.tca = None
     model, how = radial_model_for(m.lens, info.focal_mm, width, height, crop)
     if model is None:
         out.reason = how or "no-distortion-data"
