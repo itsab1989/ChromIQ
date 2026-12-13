@@ -145,7 +145,7 @@ def test_a_recommendation_is_never_the_default_and_is_never_swallowed(_app, tmp_
     dlg = _dialog(_app, tmp_path)
     try:
         for printer in (False, True):
-            dlg._printer_cb.setChecked(printer)
+            dlg._select_scenario("printer" if printer else "everyday")
             labels = _labels(dlg._ptype)
             assert not [l for l in labels
                         if "(default)" in l and "recommended" in l], labels
@@ -166,13 +166,13 @@ def test_printer_mode_recommends_nothing_and_keeps_the_lab_default(_app, tmp_pat
     alone."""
     dlg = _dialog(_app, tmp_path)
     try:
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         labels = _labels(dlg._ptype)
         assert "cLUT — Lab table (default)" in labels
         assert sum("(default)" in l for l in labels) == 1
         assert not any("recommended" in l for l in labels), labels
         # …and the scanner markers come back when the tick does.
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
         assert "cLUT — XYZ table " + LARGE in _labels(dlg._ptype)
     finally:
         dlg.deleteLater()
@@ -216,9 +216,9 @@ def test_the_help_follows_the_printer_tick_in_the_real_window(_app, tmp_path):
     dlg = _dialog(_app, tmp_path)
     try:
         assert dlg._ptype_tip.dialog_body() == scanner_colprof.ptype_help(False)[1]
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert dlg._ptype_tip.dialog_body() == scanner_colprof.ptype_help(True)[1]
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
         assert dlg._ptype_tip.dialog_body() == scanner_colprof.ptype_help(False)[1]
     finally:
         dlg.deleteLater()
@@ -303,7 +303,7 @@ def test_the_note_reaches_the_tooltip_and_leaves_again(_app, tmp_path):
         # Ticking the printer box silences it too — nothing was measured there.
         dlg._ptype.setCurrentIndex(dlg._ptype.findData("s"))
         assert dlg._ptype_tip.live_note()
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert dlg._ptype_tip.live_note() == ""
     finally:
         dlg.deleteLater()

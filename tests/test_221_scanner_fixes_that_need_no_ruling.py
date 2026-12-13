@@ -268,7 +268,7 @@ def test_the_printer_scenario_does_not_replace_a_measured_cie(dlg, run):
     build_scanin_target(run)
     measured = (run.dir / f"{PROJ}.cie").read_bytes()
     dlg._set_chart(run.measurement_ti3)
-    dlg._printer_cb.setChecked(True)
+    dlg._select_scenario("printer")
     assert Path(dlg._ti3).suffix == ".ti2"
     assert (run.dir / f"{PROJ}.cie").read_bytes() == measured
 
@@ -296,7 +296,7 @@ def test_the_chart_is_filled_in_from_the_bars_run(dlg, run):
 
 
 def test_the_printer_scenario_fills_in_the_ti2(dlg, run):
-    dlg._printer_cb.setChecked(True)
+    dlg._select_scenario("printer")
     dlg.use_bar_run(run)
     assert Path(dlg._ti3_field.text()) == run.chart_ti2
 

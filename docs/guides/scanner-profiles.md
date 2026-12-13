@@ -85,8 +85,9 @@ name, "*project* scanner measuring.icc", so the scenario 1 profile stays.
 1. Under **Usage scenario**, choose **"A profile for my printer, measured with
    this scanner"**. The
    window becomes **Build printer profile**, **Chart you printed (.ti2)** is
-   filled in from the run, and "Profile my printer from this scan (scanner as
-   the instrument)" is ticked.
+   filled in from the run, and the **Scanner profile (.icc)** row appears.
+   (Until 4.3.106 a separate tick, "Profile my printer from this scan", did
+   the same; it is gone, and this list is the only switch.)
 
    ![Scenario 3 chosen](../issue221_howto/s221-09a-scenario3-chosen-4407.png)
 

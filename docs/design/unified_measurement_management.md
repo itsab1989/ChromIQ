@@ -8948,6 +8948,32 @@ of the two "(default)" markers.
 >
 > Nimm den Haken bei „Meinen Drucker aus diesem Scan profilieren“ heraus, dann baut dieses Bedienelement wieder ein Scanner- oder Kameraprofil, wo die Voreinstellung „Shaper + Matrix“ heißt und die Empfehlung eine andere ist – öffne dieses ⓘ dann noch einmal, es erzählt dir stattdessen jene Geschichte. So oder so findest du in dieser Zeile keinen Arbeitsfarbraum (etwa sRGB) und kein Rendering-Intent: Der Arbeitsfarbraum, den das Gamut-Mapping benutzt, steht unter Erweitert… ▸ Gamut-Mapping, und ein Rendering-Intent wählst du beim Drucken, nicht beim Erstellen eines Profils aus Messwerten.
 
+##### ⏳ Awaiting confirmation — the tick is gone, five sentences name the usage scenario instead (4.3.107)
+
+**Confirmed by:** *nobody yet.* (Basti approved removing the tick on
+2026-12-13; the new wording itself has not been reviewed.)
+
+"Profile my printer from this scan" was removed from the window in 4.3.107: it
+duplicated the printer entry of the Usage scenario list, which is now the only
+switch. The quoted texts in 1 and 2 above are kept as they were confirmed; in
+the app, these sentences now read:
+
+* 1, last paragraph but one: "If you choose a profile for your printer as the
+  usage scenario, this same control builds the printer profile instead: a
+  different kind of device, with different advice. The type then defaults to
+  “cLUT — Lab table”; open this ⓘ again with that scenario chosen and it will
+  explain why. ..."
+* 2, second paragraph: "The usage scenario above is a profile for your
+  printer, so this window is building a PRINTER profile: ..."
+* 2, third paragraph: "... There are two here, not the four you get for a
+  scanner or camera profile, and both build a working profile."
+* 2, "Shaper + matrix" paragraph: "“Shaper + matrix” and “Matrix only”, which
+  this list offers for a scanner or camera profile, are not here. ..."
+* 2, last paragraph: "Choose a scanner or camera usage scenario and this
+  control goes back to building a scanner or camera profile, where the default
+  is “Shaper + matrix” and the advice is different: open this ⓘ again and it
+  will tell you that story instead. ..."
+
 #### 3 · The dropdown's second marker
 
 The factory default already carries "(default)", and that is unchanged. A

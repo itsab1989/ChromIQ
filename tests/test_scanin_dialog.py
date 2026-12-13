@@ -197,9 +197,9 @@ def test_printer_mode_switches_default_profile_type(_app, _out_dir):
     dlg = _dialog(_app, _out_dir)
     try:
         assert dlg._ptype.currentData() == "s"           # scanner default
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert dlg._ptype.currentData() == "l"           # printer → Lab cLUT
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
         assert dlg._ptype.currentData() == "s"           # back to shaper+matrix
         # Each context keeps its own choice: a type picked in printer mode is
         # remembered for printer mode and doesn't bleed into scanner mode.
@@ -210,15 +210,15 @@ def test_printer_mode_switches_default_profile_type(_app, _out_dir):
         # test was pinning that it could be chosen there. The property it
         # exists for is the per-bucket memory, which is unchanged, so it is
         # proved with a type printer mode really offers.
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert dlg._ptype.findData("m") == -1, \
             "Matrix only is on offer for a printer profile again"
         assert dlg._ptype.findData("s") == -1
         dlg._ptype.setCurrentIndex(dlg._ptype.findData("x"))
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
         assert dlg._ptype.currentData() == "s"           # scanner bucket unchanged
         assert dlg._ptype.findData("m") >= 0             # …and still offered there
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert dlg._ptype.currentData() == "x"           # printer bucket remembered
     finally:
         dlg.deleteLater()
@@ -564,7 +564,7 @@ def test_printer_mode_diag_on_every_page(_app, _out_dir, tmp_path):
         dlg._ti3 = tmp_path / "mychart.ti2"
         dlg._layout = {"patches": [{"page": 0}, {"page": 1}]}
         dlg._pages = [0, 1]
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         dlg._printer_scan_profile = tmp_path / "scanner.icc"
         for pg in (0, 1):
             shots = dlg._page_shots(pg)
@@ -632,7 +632,7 @@ def test_chart_without_sidecar_is_rejected_loudly(_app, _out_dir, tmp_path):
     (tmp_path / "mychart.ti3").write_text("CTI3\n", encoding="utf-8")   # "measured", no sidecar
     dlg = _dialog(_app, _out_dir)
     try:
-        assert not dlg._printer_cb.isChecked()        # scanner-profile mode
+        assert not dlg._printer_mode()                 # scanner-profile mode
         dlg._set_chart(tmp_path / "mychart.ti3")
         assert dlg._layout is None
         assert dlg._chart_reject_reason
@@ -654,7 +654,7 @@ def test_sidecar_found_by_folder_fallback(_app, _out_dir, tmp_path):
     _engine_channels(tmp_path / "original.channels.json", locs)
     dlg = _dialog(_app, _out_dir)
     try:
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         dlg._set_chart(tmp_path / "renamed-copy.ti2")
         assert dlg._layout is not None
         assert dlg._chart_reject_reason is None
@@ -671,7 +671,7 @@ def test_matching_sidecar_still_wins(_app, _out_dir, tmp_path):
     _engine_channels(tmp_path / "mychart.channels.json", locs)
     dlg = _dialog(_app, _out_dir)
     try:
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         dlg._set_chart(tmp_path / "mychart.ti2")
         assert dlg._layout is not None and dlg._chart_reject_reason is None
     finally:
@@ -733,7 +733,7 @@ def test_explicit_ti2_pick_is_not_swapped_for_sibling_ti3(_app, _out_dir, tmp_pa
     _engine_channels(tmp_path / "Printer.channels.json", locs)
     dlg = _dialog(_app, _out_dir)
     try:
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         dlg._set_chart(tmp_path / "Printer.ti2")
         assert dlg._ti3 == tmp_path / "Printer.ti2"   # the pick, not the swap
         assert "Printer.ti2" in dlg._ti3_field.text()
@@ -770,7 +770,7 @@ def test_byo_cht_flow_loads_chart_without_sidecar(_app, _out_dir, tmp_path):
     _tiny_cht(tmp_path / "Printer_02.cht", locs[2:])
     dlg = _dialog(_app, _out_dir)
     try:
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert dlg._byo_row_w.isVisibleTo(dlg)
         dlg._set_chart(tmp_path / "Printer.ti2")
         assert dlg._byo_awaiting and dlg._layout is None
@@ -823,7 +823,7 @@ def test_byo_cht_wrong_pages_rejected_but_retryable(_app, _out_dir, tmp_path):
     _tiny_cht(tmp_path / "Printer_01.cht", locs[:2])   # page 2 missing
     dlg = _dialog(_app, _out_dir)
     try:
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         dlg._set_chart(tmp_path / "Printer.ti2")
         import ui.widgets as _w
         orig = _w.open_files_dialog
@@ -848,7 +848,7 @@ def test_byo_state_resets_on_new_chart_pick(_app, _out_dir, tmp_path):
     _engine_channels(tmp_path / "chromiq.channels.json", locs)
     dlg = _dialog(_app, _out_dir)
     try:
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         dlg._set_chart(tmp_path / "outside.ti2")
         # note: the single usable sidecar in the folder belongs to chromiq —
         # the #101 folder fallback adopts it only when the locs align, which
@@ -926,7 +926,7 @@ def test_printer_checkbox_sits_above_chart_row(_app, _out_dir):
                         if lay.itemAt(j).widget() is w:
                             return i
             return -1
-        assert _index_of(dlg._printer_cb) < _index_of(dlg._chart_label)
+        assert _index_of(dlg._printer_box) < _index_of(dlg._chart_label)
         # The page selector moved out to the shared form, above the scan field.
         assert _index_of(dlg._page_widget) == -1
         assert dlg._page_widget.parent() is not None
@@ -951,7 +951,7 @@ def test_printer_mode_hides_averaging_and_says_first_scan_wins(_app, _out_dir, t
             (tmp_path / f"s{k}.tif").write_bytes(b"II*\0")
             shots.append({"path": tmp_path / f"s{k}.tif",
                           "corners": [(0, 0), (9, 0), (9, 9), (0, 9)]})
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert not dlg._add_shot_btn.isVisibleTo(dlg)
         assert not dlg._avg_row_w.isVisibleTo(dlg)
         dlg._printer_scan_profile = tmp_path / "scanner.icc"
@@ -959,7 +959,7 @@ def test_printer_mode_hides_averaging_and_says_first_scan_wins(_app, _out_dir, t
         dlg._execute_printer(tmp_path / "mychart", 0.9)
         assert "first scan of each page" in dlg._log.toPlainText()
         # Scanner mode gets the button back.
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
         assert dlg._add_shot_btn.isVisibleTo(dlg)
     finally:
         dlg.deleteLater()
@@ -1129,7 +1129,7 @@ def test_page_count_mismatch_geometry_is_rejected(_app, _out_dir, tmp_path):
         (tmp_path / f"chart_{i:02d}.tif").write_bytes(b"II*\0")
     dlg = _dialog(_app, _out_dir)
     try:
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         dlg._set_chart(tmp_path / "chart.ti2")
         assert dlg._layout is None
         # Real plurals since 2026-08-01 — both counts are phrased separately
@@ -1196,7 +1196,7 @@ def test_window_title_and_defaults_are_mode_aware(_app, _out_dir):
         quals = [dlg._pq.itemText(i) for i in range(dlg._pq.count())]
         assert "Medium (default)" in quals
         # printer mode: title changes, Lab cLUT becomes the marked default & selection
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert dlg.windowTitle() == "Build printer profile"
         assert dlg._header._title_lbl.text() == "Build printer profile"
         assert dlg._ptype.currentData() == "l"                 # Lab cLUT default
@@ -1221,13 +1221,13 @@ def test_colprof_settings_are_stored_per_context(_app, _out_dir):
         dlg._pq.setCurrentIndex(dlg._pq.findData("h"))
         dlg._prof_name.setText("chart-scan")
         # printer context is independent (defaults to Lab cLUT), not carried over
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert dlg._active_ctx == "printer" and dlg._ptype.currentData() == "l"
         assert dlg._prof_name.text() == ""                     # printer bucket own description
         dlg._prof_name.setText("printer-prof")
         dlg._save_defaults_clicked()                           # save printer bucket only
         # standard-target context is a third independent bucket
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
         assert dlg._active_ctx == "chart" and dlg._prof_name.text() == "chart-scan"
         dlg._mode_standard.setChecked(True)
         # The bucket is a third independent one, and it is EMPTY — so Knut's

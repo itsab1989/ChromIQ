@@ -259,14 +259,14 @@ def test_the_window_help_names_the_build_button_in_both_of_its_states(dlg):
         assert wanted in help_text, (
             f"the help never names the button state {wanted!r}")
     # …and the window really does use both, so neither is a guess.
-    dlg._printer_cb.setChecked(False)
+    dlg._select_scenario("everyday")
     dlg._apply_mode_title()
     scanner_label = dlg._run_btn.text()
     dlg._mode_chromiq.setChecked(True)
-    dlg._printer_cb.setChecked(True)
+    dlg._select_scenario("printer")
     dlg._apply_mode_title()
     printer_label = dlg._run_btn.text()
-    dlg._printer_cb.setChecked(False)
+    dlg._select_scenario("everyday")
     dlg._apply_mode_title()
     assert scanner_label != printer_label, (
         "the build button no longer changes with the mode, so this help "

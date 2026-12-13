@@ -336,7 +336,7 @@ def _scanin_target(settings):
 
 
 def _printer_on(w):
-    w._printer_cb.setChecked(True)
+    w._select_scenario("printer")
 
 
 def _standard_other(w):

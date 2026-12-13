@@ -193,7 +193,7 @@ def measure(app, lang, out_dir, betas=False):
     labels = {}
     for mode, printer in (("scanner", False), ("printer", True)):
         dlg._mode_chromiq.setChecked(True)
-        dlg._printer_cb.setChecked(printer)
+        dlg._select_scenario("printer" if printer else "everyday")
         dlg._apply_mode_title()
         for size_name, size in (("as it opens", opened),
                                 ("at its minimum size",

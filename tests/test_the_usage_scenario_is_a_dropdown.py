@@ -192,18 +192,17 @@ def test_choosing_the_measuring_scenario_sets_all_three(dlg):
     assert dlg._is_measuring_scenario()
 
 
-def test_choosing_the_printer_scenario_is_the_printer_tick_and_its_box(dlg):
+def test_choosing_the_printer_scenario_is_printer_mode_and_its_box(dlg):
     dlg.show()
     dlg._select_scenario(sc.SCENARIO_PRINTER)
     QApplication.processEvents()
-    assert dlg._printer_cb.isChecked() and dlg._printer_mode()
+    assert dlg._printer_mode()
     assert dlg._printer_box.isVisible()
     dlg._select_scenario(sc.SCENARIO_EVERYDAY)
     QApplication.processEvents()
-    assert not dlg._printer_cb.isChecked()
+    assert not dlg._printer_mode()
     assert not dlg._printer_box.isVisible()
-    # …and the tick, the other way round, moves the dropdown
-    dlg._printer_cb.setChecked(True)
+    dlg._select_scenario("printer")
     assert dlg._lit_scenario() == sc.SCENARIO_PRINTER
 
 
@@ -260,7 +259,7 @@ def test_a_choice_saved_with_the_radios_opens_on_its_entry(_app, scenario):
 def test_a_saved_printer_bucket_opens_on_the_printer_entry(_app):
     d = _open(_saved("printer", sc.SCENARIO_PRINTER))
     try:
-        d._printer_cb.setChecked(True)
+        d._select_scenario("printer")
         assert d._lit_scenario() == sc.SCENARIO_PRINTER
     finally:
         d.deleteLater()

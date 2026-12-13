@@ -237,9 +237,9 @@ def test_beta_on_rows_save_restore_and_printer_mode(_app, tmp_path):
         dlg._restore_defaults_clicked()
         assert dlg._dcp_format.currentData() == dp.FORMAT_ICC
         assert dlg._dcp_camera.text() == ""
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert dlg._dcp_box.isHidden() and not dlg._dcp_wanted()
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
         assert not dlg._dcp_box.isHidden()
     finally:
         dlg.deleteLater()

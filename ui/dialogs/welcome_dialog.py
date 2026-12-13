@@ -1675,14 +1675,13 @@ WORKFLOWS: list[dict] = [
                 "profile."),
              False,
              ((tr("What that scenario changes in the window"),
-               tr("It ticks “Profile my printer from this scan” for you and "
-                  "opens the rows that go with it: the scanner profile to "
-                  "measure through, and, for a chart made outside ChromIQ, its "
-                  ".cht page files. The chart row asks for the chart you "
-                  "PRINTED rather than one you measured, and the build button "
-                  "and the window's own title both change to “Build printer "
-                  "profile”, so it is always visible which of the two things "
-                  "you are about to make.")),
+               tr("It opens the rows a printer profile needs: the scanner "
+                  "profile to measure through, and, for a chart made outside "
+                  "ChromIQ, its .cht page files. The chart row asks for the "
+                  "chart you PRINTED rather than one you measured, and the build "
+                  "button and the window's own title both change to “Build "
+                  "printer profile”, so it is always visible which of the two "
+                  "things you are about to make.")),
               (tr("Why a bought target cannot do this job"),
                tr("An IT8 or a ColorChecker was printed and measured by its "
                   "manufacturer, not by your printer, so there is no record of "
