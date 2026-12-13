@@ -73,6 +73,12 @@ class LensDatabaseBox(QWidget):
         row.addWidget(self.update_btn)
         row.addWidget(self.folder_btn)
         row.addStretch()
+        # what the database is, whose, and what the two buttons do (4.3.105
+        # review B6: the box named neither Lensfun nor the folder's purpose)
+        from ui.tooltip_button import TooltipButton
+        title, body = lens_window.database_help()
+        self.help_btn = TooltipButton(title, body, self, min_width=600)
+        row.addWidget(self.help_btn)
         v.addLayout(row)
         self.result = QLabel("", self)
         self.result.setWordWrap(True)

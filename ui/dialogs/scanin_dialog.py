@@ -1949,8 +1949,16 @@ class ScannerProfileDialog(_ToolDialogBase):
         saved = (want == scanner_colprof.SCENARIO_EVERYDAY
                  and ctx in self._ctx_stored)
         diffs = [] if saved else self._scenario_divergence(want)
+        # THE SAVED-SETTINGS NOTE IS A WARNING WHEN THE RULE DISAGREES
+        # (4.3.105, a forum user): saved settings from a small chart kept
+        # Shaper + matrix for a 300-patch chart, and the one line that said
+        # so was grey small print. When the loaded chart's rule would set
+        # something else, it is shown in the window's warning box.
+        warn = saved and self._saved_bucket_disagrees()
+        self._style_scenario_note(warn)
         if saved:
-            self._scenario_note.setText(self._saved_bucket_note())
+            note = self._saved_bucket_note()
+            self._scenario_note.setText(("⚠ " + note) if warn else note)
         elif diffs:
             # …and THIS one is a warning, so it carries a warning's mark. It
             # is the one line in this group whose whole job is to be noticed,
@@ -1967,6 +1975,35 @@ class ScannerProfileDialog(_ToolDialogBase):
                 "Pick one to have ChromIQ fill the settings in, or leave it "
                 "as it is."))
         self._scenario_note.setVisible(saved or bool(diffs) or want is None)
+
+    def _saved_bucket_disagrees(self) -> bool:
+        """Whether the patch-count rule, for the target now loaded, would set
+        another profile type, quality or white point than the saved ones in
+        force."""
+        setup = scanner_colprof.setup_for_patch_count(
+            self._known_patch_count())
+        if not setup:
+            return False
+        now = {"ptype": self._ptype.currentData() or "",
+               "quality": self._pq.currentData() or "",
+               "wp_mode": str(self._adv_vals.get(
+                   "wp_mode", scanner_colprof.WP_MODE_DEFAULT))}
+        return any(now.get(k) != v for k, v in setup.items())
+
+    def _style_scenario_note(self, warn: bool) -> None:
+        """The scenario note as the window's warning box (`QLabel#warning`,
+        styled by every theme) or as the usual grey hint."""
+        lbl = self._scenario_note
+        if warn:
+            lbl.setObjectName("warning")
+            lbl.setStyleSheet("")
+            lbl.setContentsMargins(0, 0, 0, 0)
+        else:
+            lbl.setObjectName("")
+            lbl.setStyleSheet(f"color:{self._hint}; font-size:12px;")
+            lbl.setContentsMargins(0, 8, 0, 0)
+        lbl.style().unpolish(lbl)
+        lbl.style().polish(lbl)
 
     def _saved_bucket_note(self) -> str:
         """Why the everyday scenario is setting nothing for a saved bucket.
@@ -2688,6 +2725,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._on_scan_dropped, guard=self._scan_browse, remember=False,
             declutter=self._settings)
 
+        # Where the photo's own rows go, right under the photo (4.3.105
+        # review C1): lens distortion changes the preview before the grid is
+        # placed, so it belongs next to the photo, not under the profile
+        # settings. They are built further down and put here.
+        self._photo_rows_at = form.count()
+
         # THE RIGHT PANE STARTS HERE. The window is two columns (see
         # `_build_two_panel_layout`): the preview and everything that acts on
         # it go on the right, the settings and the log stay on the left. The
@@ -3131,17 +3174,21 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._dcp_box = None
         if dcp_profile.dcp_beta_on(self._settings):
             form.addWidget(self._build_dcp_rows())
-        # Light fall-off correction (4.3.105): one row, inside the frame for
-        # camera photos Beta, built only while it is on.
+        # Lens distortion, then light fall-off correction (4.3.105), inside
+        # the frame for camera photos Beta and built only while it is on
+        # (workflow/lens_window.py, workflow/fall_off.py): right under the
+        # photo (`_photo_rows_at`), in the left column, so the two panes'
+        # boundary moves down by the rows put above it.
         self._fall_off_box = None
+        self._lens_box = None
         from workflow.camera_frame.support import camera_frame_enabled
         if camera_frame_enabled():
-            form.addWidget(self._build_fall_off_rows())
-        # Lens distortion (4.3.105), the same Beta, under the fall-off row;
-        # built only while it is on (workflow/lens_window.py).
-        self._lens_box = None
-        if camera_frame_enabled():
-            form.addWidget(self._build_lens_rows())
+            fall_off_rows = self._build_fall_off_rows()   # built first, as
+            lens_rows = self._build_lens_rows()           # before the move
+            for at, box in enumerate((lens_rows, fall_off_rows)):
+                form.insertWidget(self._photo_rows_at + at, box)
+                self._right_first += 1
+                self._right_last += 1
 
         # Command preview: the exact colprof command the current settings run,
         # in a green-accented info box (like the Create Chart info box, #121 Knut).
@@ -4518,6 +4565,23 @@ class ScannerProfileDialog(_ToolDialogBase):
         from workflow import measurement_messages as M
         return tr(getattr(M, "_SCAN_FALL_OFF_" + key)).format(**kw)
 
+    @staticmethod
+    def _fall_off_stops(loss_pct: float, gain_pct: float) -> dict:
+        """The corner loss and the largest brightening as EV (exposure
+        stops), as a photographer counts light (4.3.105 review B5)."""
+        from workflow import fall_off
+        return {"stops": fall_off.ev_text(max(1.0 - loss_pct / 100.0, 1e-6)),
+                "gain_stops": fall_off.ev_text(1.0 + gain_pct / 100.0)}
+
+    def _fall_off_corrected_pages(self) -> set:
+        """The pages of this build whose light was evened out: their light
+        check, said again after [DONE], was measured before it (4.3.105
+        review B1)."""
+        pages = getattr(self, "_fall_off_done_pages", None)
+        if pages is None:
+            pages = self._fall_off_done_pages = set()
+        return pages
+
     def _correct_fall_off(self, job: dict) -> None:
         """Even out the light of this read, before the profile is built
         (scanner and camera profiles only; nothing while the option is Off).
@@ -4565,7 +4629,12 @@ class ScannerProfileDialog(_ToolDialogBase):
                 line = self._fall_off_message(
                     "DONE_FRAME", page=page, n=corr.points,
                     pct=round(corr.corner_loss_pct),
-                    gain=round(corr.largest_gain_pct))
+                    gain=round(corr.largest_gain_pct),
+                    **self._fall_off_stops(corr.corner_loss_pct,
+                                           corr.largest_gain_pct))
+                if fall_off.frame_left_warns(corr.left_pct, corr.points):
+                    line += "\n" + self._fall_off_message(
+                        "FRAME_LEFT", page=page, left=round(corr.left_pct))
             else:
                 sheet = self._fall_off_sheet_tif
                 if sheet is None:
@@ -4609,9 +4678,15 @@ class ScannerProfileDialog(_ToolDialogBase):
                 line = self._fall_off_message(
                     "DONE_SHEET", page=page, file=sheet_name,
                     pct=round(corr.corner_loss_pct),
-                    gain=round(corr.largest_gain_pct))
+                    gain=round(corr.largest_gain_pct),
+                    **self._fall_off_stops(corr.corner_loss_pct,
+                                           corr.largest_gain_pct))
         except fall_off.FallOffError as exc:
-            key = {"too-few-whites": "TOO_FEW", "too-much": "TOO_MUCH",
+            # from the frame, "too much" names the white-sheet way, which
+            # can correct more (4.3.105 review B3)
+            key = {"too-few-whites": "TOO_FEW",
+                   "too-much": ("TOO_MUCH_FRAME" if mode == fall_off.FRAME
+                                else "TOO_MUCH"),
                    }.get(exc.code) or ("SHEET_" + exc.code[len("sheet-"):]
                                        .replace("-", "_").upper())
             msg = self._fall_off_message(key, page=page, file=sheet_name,
@@ -4626,8 +4701,11 @@ class ScannerProfileDialog(_ToolDialogBase):
             return
         n = fall_off.write_corrected_ti3(p.out_ti3, corr.gains, linear)
         log.info("fall-off correction (%s): page %s, %d patches, corner "
-                 "loss %.1f %%, largest gain %.1f %%, %d points", mode, page,
-                 n, corr.corner_loss_pct, corr.largest_gain_pct, corr.points)
+                 "loss %.1f %%, largest gain %.1f %%, %d points%s", mode, page,
+                 n, corr.corner_loss_pct, corr.largest_gain_pct, corr.points,
+                 "" if corr.left_pct is None
+                 else ", held-out whites up to %.1f %%" % corr.left_pct)
+        self._fall_off_corrected_pages().add(page)
         self._log.appendPlainText(line)
         if not is_raw and not getattr(self, "_fall_off_said_gamma", False):
             self._fall_off_said_gamma = True
@@ -4718,8 +4796,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             log.info("%s", lv.log_line())
             if mode == LV.LENS:
                 gains, loss = LV.lens_only(lv, photo)
-                line = lens_window.message("FALL_OFF_DONE_LENS",
-                                           pct=round(loss), **f_args)
+                line = lens_window.message(
+                    "FALL_OFF_DONE_LENS", pct=round(loss),
+                    **self._lens_gain_args(gains, loss), **f_args)
             else:
                 whites = [fall_off.plain_id(w)
                           for w in (self._fall_off_white_ids(page) or [])]
@@ -4735,7 +4814,9 @@ class ScannerProfileDialog(_ToolDialogBase):
                     line = lens_window.message(
                         "FALL_OFF_DONE_LENS_FRAME", n=cb.whites,
                         pct=round(cb.lens_loss_pct),
-                        left=round(cb.light_left_pct), **f_args)
+                        left=round(cb.light_left_pct),
+                        **self._lens_gain_args(gains, cb.lens_loss_pct),
+                        **f_args)
         except LV.LensFallOffError as exc:
             key = {"too-few-whites": "TOO_FEW", "too-much": "TOO_MUCH",
                    }.get(exc.code)
@@ -4750,9 +4831,22 @@ class ScannerProfileDialog(_ToolDialogBase):
             return True
         n = fall_off.write_corrected_ti3(p.out_ti3, gains, linear)
         log.info("fall-off correction (%s): page %s, %d patches", mode, page, n)
+        if mode != LV.LENS:
+            # the lens database alone corrects only the lens's own
+            # vignetting: a lamp off to one side is still there, so the
+            # light check's advice about it stays in the repeat (review)
+            self._fall_off_corrected_pages().add(page)
         self._log.appendPlainText(line)
         self._light_verdict_add(page, line)
         return True
+
+    def _lens_gain_args(self, gains, loss_pct: float) -> dict:
+        """{gain}, {stops} and {gain_stops} of a lens database line: the
+        largest brightening of any patch, as the other two ways say it
+        (4.3.105 review C4)."""
+        largest = max((max(g) for g in (gains or {}).values()), default=1.0)
+        gain = 100.0 * (largest - 1.0)
+        return {"gain": round(gain), **self._fall_off_stops(loss_pct, gain)}
 
     def _light_verdict_add(self, page: int, line: str) -> None:
         """Say *line* again after [DONE] with the page's light check."""
@@ -5284,7 +5378,12 @@ class ScannerProfileDialog(_ToolDialogBase):
                 light = dcp_texts.light_pair(fits[0].light, fits[1].light)
             else:
                 light = dcp_texts.light_name(vals["light"])
-            title, body = M.M_SCAN_DCP_SAVED.render(
+            # where the window has the Install DCP button, the line points
+            # to it (4.3.105 review B8); on Linux, to the ⓘ as before
+            saved = (M.M_SCAN_DCP_SAVED_INSTALL
+                     if getattr(self, "_install_dcp_btn", None) is not None
+                     else M.M_SCAN_DCP_SAVED)
+            title, body = saved.render(
                 path=str(dcp), camera=vals["camera"], light=light,
                 mean=M.locale_decimal(f"{fit.mean_de:.2f}"),
                 max=M.locale_decimal(f"{fit.max_de:.2f}"))
@@ -6077,6 +6176,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         else:
             self._archived_note = None
         self._light_verdicts = []
+        self._fall_off_done_pages = set()
+        self._light_uneven = {}
 
     def _say_light_again(self) -> None:
         """The light check's verdicts again, after "[DONE]": they were
@@ -6084,13 +6185,28 @@ class ScannerProfileDialog(_ToolDialogBase):
         user who looks at the end of the log never saw them (4.4.04 picture
         review B3). Only from a build that made the check."""
         seen = set()
+        corrected = getattr(self, "_fall_off_done_pages", None) or set()
+        uneven = getattr(self, "_light_uneven", None) or {}
         for page, lines in getattr(self, "_light_verdicts", []) or []:
             if not lines or page in seen:
                 continue
             seen.add(page)
-            self._log.appendPlainText(tr(
-                "Light check, page {page} (said again from further up):")
-                .format(page=page))
+            if page in corrected:
+                # measured BEFORE the light fall-off correction: its "uneven
+                # light, photograph the chart again" no longer stands, the
+                # correction's own line says what was evened out and what is
+                # left (4.3.105 review B1)
+                self._log.appendPlainText(tr(
+                    "Light check, page {page} (said again from further up). "
+                    "It was measured before the light fall-off correction "
+                    "below, so what it said about uneven light is left out "
+                    "here:").format(page=page))
+                lines = [ln for ln in lines
+                         if ln not in uneven.get(page, set())]
+            else:
+                self._log.appendPlainText(tr(
+                    "Light check, page {page} (said again from further up):")
+                    .format(page=page))
             for line in lines:
                 self._log.appendPlainText(line)
         self._log.ensureCursorVisible()
@@ -7690,6 +7806,8 @@ class ScannerProfileDialog(_ToolDialogBase):
                 camera=dcp_texts.camera_found(raw_read.camera))
             self._log.appendPlainText(title)
             self._log.appendPlainText(strip_markup(body))
+            # which program the ICC from a raw photo fits (4.3.105 review A2)
+            self._log.appendPlainText(M.M_SCAN_RAW_ICC_NOTE.render()[1])
             if raw_read.camera and getattr(self, "_dcp_box", None) is not None:
                 self._dcp_camera.setText(raw_read.camera)
         elif converted:
@@ -8185,6 +8303,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._log.clear()
         self._archived_note = None
         self._light_verdicts = []
+        self._fall_off_done_pages = set()
+        self._light_uneven = {}
         # `_dcp_written` stays, like the profile Install offers: a later
         # build that fails restores the earlier profiles, and one that
         # writes no DCP hides the button in `_offer_install`.
@@ -8637,12 +8757,18 @@ class ScannerProfileDialog(_ToolDialogBase):
                 device = {str(n): tuple(float(v) for v in rgb)
                           for n, rgb in zip(names, data.rgb)}
             from workflow.scan_read_check import (frame_evenness,
-                                                  frame_evenness_lines)
+                                                  frame_evenness_lines,
+                                                  uneven_light_lines)
             got = frame_evenness(on_page, positions, device, cross_on_page,
                                  linear=self._job_is_linear(job))
             if got is None:
                 return
             lines = frame_evenness_lines(got, page)
+            # what it says about uneven light, left out of the repeat after
+            # [DONE] once a fall-off correction evened the page out
+            # (every shot of an averaged page adds its own sentences)
+            self.__dict__.setdefault("_light_uneven", {}).setdefault(
+                page, set()).update(uneven_light_lines(got))
             hint = self._fall_off_hint(on_page + cross_on_page, positions,
                                        device, self._job_curve(job))
             if hint:
@@ -9744,8 +9870,10 @@ class ScannerProfileDialog(_ToolDialogBase):
                 log.debug("no corner advice", exc_info=True)
                 hint = None
         if hint == CORNER_HINT_FAR:
+            # no list of boxes: a grid a patch or more off flags boxes far
+            # from the corner that moved (4.3.105 review B7)
             from workflow import measurement_messages as M
-            return msg + " " + tr(M._SCAN_CHECK_CORNERS_FAR)
+            return tr(M._SCAN_CHECK_CORNERS_FAR).format(w=where)
         if hint is None:
             return msg + " " + tr(
                 "Drag the corners until every box sits inside its patch, "

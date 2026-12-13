@@ -74,7 +74,9 @@ def test_french_has_one_apostrophe():
 
 def test_the_dcp_line_writes_decimals_in_the_language():
     src = (ROOT / "ui" / "dialogs" / "scanin_dialog.py").read_text("utf-8")
-    i = src.index("M.M_SCAN_DCP_SAVED.render(")
+    # one render for the two DCP saved lines (with and without the Install
+    # DCP button, 4.3.105 review B8)
+    i = src.index("title, body = saved.render(")
     call = src[i:src.index(")\n", src.index("max=", i)) + 1]
     assert "locale_decimal" in call and 'mean=f"' not in call
 

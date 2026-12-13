@@ -402,7 +402,7 @@ def test_the_dcp_help_names_every_program():
     body = dcp_texts.format_help()[1]
     for word in ("Lightroom Classic", "Camera Raw", "RawTherapee",
                  "Capture One", "Base Characteristics", "Show all",
-                 "darktable", "~/.config/darktable/color/in/",
+                 "darktable", "color calibration",
                  "Install DCP (Lightroom / Camera Raw)"):
         assert word in body, word
     assert "—" not in dcp_texts.programs_help()

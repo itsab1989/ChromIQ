@@ -32,7 +32,7 @@ turns into its message (M-SCAN-FALL-OFF-PARTS).
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
@@ -70,6 +70,25 @@ SHEET_MAX_LEFT_PCT = 8.0
 # fewest chart whites the sheet check fits its surface through (4 x the six
 # terms of a quadratic): below it the check is skipped, never guessed
 SHEET_CHECK_MIN_WHITES = 24
+#: the frame way's own check (`held_out_pct`): whites needed to leave one
+#: out, and the difference from which the log warns that the light had spots
+HELD_OUT_MIN_WHITES = 12
+FRAME_LEFT_WARN_PCT = 4.0
+#: the same for the six-term surface of a frame under 40 whites, which bends
+#: less: measured on simulated frames of 27 and 33 whites, a smooth cos^4
+#: fall-off of 30 to 45 % with 0.3 % noise leaves 1.2 to 4.4, a 25 % hot
+#: spot 9.3 to 15.4
+FRAME_LEFT_WARN_PCT_SIX_TERMS = 6.0
+
+
+def frame_left_warns(left_pct: "float | None", whites: int) -> bool:
+    """Whether the frame way's held-out difference (`held_out_pct`) is
+    large enough to say the light had spots, for a frame of *whites*."""
+    if left_pct is None:
+        return False
+    limit = (FRAME_LEFT_WARN_PCT if whites >= 40
+             else FRAME_LEFT_WARN_PCT_SIX_TERMS)
+    return left_pct > limit
 
 
 class FallOffError(ValueError):
@@ -434,6 +453,10 @@ class Correction:
     largest_gain_pct: float     # the largest brightening of any patch
     points: int                 # whites or sheet patches it was fitted to
     gains: "dict[str, tuple[float, float, float]]"
+    #: the frame way only: how far a white patch, left out of the fit, is
+    #: from what the others predict (the largest, percent); None when it is
+    #: not told (the sheet way, or too few whites to leave one out)
+    left_pct: "float | None" = None
 
 
 def _gains(surface: Surface, positions) -> "dict[str, tuple[float, float, float]]":
@@ -475,7 +498,55 @@ def from_frame(white_ids: Iterable[str], positions, device,
     if len(pts) < MIN_WHITES:
         raise FallOffError("too-few-whites", n=len(pts))
     surface = fit_surface(pts, area_of(positions))
-    return _correction(surface, positions, pts)
+    corr = _correction(surface, positions, pts)
+    return replace(corr, left_pct=held_out_pct(pts, area_of(positions),
+                                               surface.nterms))
+
+
+def held_out_pct(points, area, nterms: "int | None" = None
+                 ) -> "float | None":
+    """THE FRAME WAY'S OWN CHECK (4.3.105 review B4). The surface through the
+    white patches is smooth; light with a bright or dark spot is not, and
+    the patches between the whites keep part of it (a hot spot: 39 % of it
+    removed, 10 % left). Each white is left out of the fit once and compared
+    with what the surface through the others predicts there: the largest
+    difference, in percent. The white nearest each corner of the area is
+    not left out: without it the surface would have to reach that corner
+    from the inside, and on a strong smooth fall-off that guess alone was
+    off by 5 to 10 % on frames under 40 whites (the review of 4.3.105).
+    Measured on simulated frames of 47 whites: a smooth 30 % fall-off with
+    0.3 to 1 % read noise gives 0.8 to 1.7, the same with a hot spot of 25 %
+    gives 8.8 to 9.2; the limits are :func:`frame_left_warns`. None with
+    fewer than :data:`HELD_OUT_MIN_WHITES` whites (too few to leave one
+    out)."""
+    if len(points) < HELD_OUT_MIN_WHITES:
+        return None
+    x0, y0, x1, y1 = area
+    corners = {min(range(len(points)),
+                   key=lambda i: (points[i][0] - cx) ** 2
+                   + (points[i][1] - cy) ** 2)
+               for cx, cy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))}
+    worst = 0.0
+    for i, (x, y, c) in enumerate(points):
+        if i in corners:
+            continue
+        s = fit_surface(points[:i] + points[i + 1:], area, nterms)
+        p = sum(s.at(x, y)) / 3.0
+        if p > 0:
+            worst = max(worst, 100.0 * abs(sum(c) / 3.0 - p) / p)
+    return worst
+
+
+def stops(light_ratio: float) -> float:
+    """A ratio of light as exposure stops (EV): 0.5 is 1 stop less."""
+    import math
+    return abs(math.log2(light_ratio)) if light_ratio > 0 else 0.0
+
+
+def ev_text(light_ratio: float) -> str:
+    """:func:`stops` with one decimal, in the language's decimal mark."""
+    from core.i18n import decimal_text
+    return decimal_text(round(stops(light_ratio), 1), 1)
 
 
 def estimate_from_frame(white_ids, positions, device, linear
@@ -628,7 +699,9 @@ def help_text() -> "tuple[str, str]":
            "and of its centre cross, and evens every patch out to the light "
            "of the middle. Offered only for a chart from Create Chart that "
            "has a frame for camera photos. Nothing extra to photograph, but "
-           "it knows the light only where the white patches are."),
+           "it knows the light only where the white patches are: when the "
+           "light has a brighter or darker spot between them, the log says "
+           "so."),
         tr("From a photo of a plain white sheet: more exact. Right after the "
            "chart photo, without moving the camera, the light or the zoom, "
            "and with the same aperture and exposure, put a plain, matte white "
@@ -636,10 +709,13 @@ def help_text() -> "tuple[str, str]":
            "chart) and take a second photo. Choose that photo under “White "
            "sheet photo”. ChromIQ reads it at the same grid as the chart, the "
            "same way (a raw photo as a raw photo), smooths it and divides it "
-           "out. It refuses a sheet photo that is clipped, too dark, not plain "
-           "or of another size, and says so in the log."),
+           "out. It refuses a sheet photo that is clipped, too dark, not "
+           "plain, turned or of another size, or one that does not even out "
+           "the white patches of the chart's own frame and centre cross (a "
+           "shadow on the sheet, or other light), and says why in the log."),
         tr("The log says how much less light the corners got than the middle "
-           "and how much was corrected. A photo that is not a raw photo "
+           "and how much was corrected, in percent and in EV (exposure "
+           "stops: 1 EV less is half the light). A photo that is not a raw photo "
            "ChromIQ read itself is decoded with the tone curve of its colour "
            "profile, or as sRGB when it has none. Better light "
            "and a lens closed to about f/8 are still the best cure: the "

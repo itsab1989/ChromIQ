@@ -158,7 +158,9 @@ def test_the_far_text_is_the_catalogues_and_names_no_corner():
     from ui.dialogs.scanin_dialog import ScannerProfileDialog as D
     from workflow import measurement_messages as M
     text = D._flank_text("Target", None, ["A1"], SQUARE, CORNER_HINT_FAR)
-    assert text.endswith(M._SCAN_CHECK_CORNERS_FAR)
+    # the page and the catalogue's line, without the list of boxes (4.3.105
+    # review B7)
+    assert text == M._SCAN_CHECK_CORNERS_FAR.format(w="Target")
     assert "corner to move" in text
     for name in NAMES:
         assert f"the {name} corner" not in text
