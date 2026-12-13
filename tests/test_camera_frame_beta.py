@@ -895,8 +895,12 @@ def test_beta_on_the_scanner_help_has_the_white_balance_tip(beta_on):
     from ui.dialogs import scanin_dialog as sd
     assert sd.WHITE_BALANCE_TIP in sd._camera_help()
     # a small standard target without a frame: two photos, turned 180°
-    assert sd._camera_help().endswith(sd.SMALL_TARGET_TIP)
-    assert "180°" in sd.SMALL_TARGET_TIP and "within 3" in sd.SMALL_TARGET_TIP
+    # then the guides link, once, last (4.3.106)
+    assert sd.SMALL_TARGET_TIP in sd._camera_help()
+    assert sd._camera_help().endswith(sd.SMALL_TARGET_TIP + "\n\n"
+                                      + sd._guides_line())
+    assert "180°" in sd.SMALL_TARGET_TIP \
+        and "differ by no more than 3" in sd.SMALL_TARGET_TIP
 
 
 def test_beta_off_the_scanner_help_has_no_small_target_tip(beta_off):

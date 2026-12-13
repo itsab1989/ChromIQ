@@ -194,59 +194,81 @@ CAMERA_HELP = tr(
     "colorimeter, so treat it as a very good approximation: great for consistent "
     "studio or repro work, less so across mixed lighting.")
 
-# the white balance from a card (the camera-frame Beta, #223): its own key, so
-# CAMERA_HELP keeps its translations, and shown only while the Beta is on
-# (`_camera_help`), so that with it off this window says what it said before.
-# 4.3.106 (Basti, 2026-12-13): it only holds for a TIFF the person makes; a
-# raw file picked here is read without white balance (RAW_WHITE_BALANCE_TIP).
+# THE CAMERA HELP WITH THE FRAME FOR CAMERA PHOTOS BETA ON (4.3.106). Two
+# changes against CAMERA_HELP, which is what the window shows with the Beta
+# off and stays byte for byte as it was, in every language:
+# * that Beta adds this window's lens distortion and light fall-off
+#   corrections (workflow/lens_window.py, workflow/fall_off.py, 4.3.105), so
+#   "ChromIQ corrects neither" is wrong there (the same split as
+#   workflow/dcp_texts.py::format_help, 4.3.105 review A2);
+# * SHORT (Basti, 2026-12-13): the details live in
+#   docs/guides/camera-profiles.md, linked once at the end
+#   (dcp_texts.GUIDES_URL). What must stay here: convert linear, and the
+#   white balance rule (a TIFF takes its white balance into the profile; a
+#   raw file picked here is read without one).
+CAMERA_HELP_FRAME_BETA = tr(
+    "Profiling a camera\n\n"
+    "A photo works just like a scan here, of a chart made in ChromIQ or, in "
+    "the “standard target” mode, of a camera target such as an X-Rite "
+    "ColorChecker.\n\n"
+    "• Light it evenly, without glare, with the light you will use: the "
+    "profile holds only for that camera under that light.\n"
+    "• Shoot raw and convert neutrally, best linear (no tone curve), with "
+    "no picture style, contrast or sharpening, to a plain TIFF.\n"
+    "• Put the chart square-on in the middle, filling half the picture or "
+    "less. “Lens distortion” and “Light fall-off correction” under the "
+    "photo can straighten the photo and even out the light toward the "
+    "corners, but a well-centred chart is still best.\n"
+    "• For a small target such as a 24-patch ColorChecker, keep the profile "
+    "type on “Shaper + matrix”.")
+
+# the white balance rule, shown only while the camera-frame Beta is on
+# (`_camera_help`). Short since 4.3.106 (docs/guides/camera-profiles.md,
+# part C step 4, has the long version).
 WHITE_BALANCE_TIP = tr(
-    "One more tip for the photograph, about white balance. If you make the "
-    "TIFF for this window yourself, its white balance goes into the profile: "
-    "before you take the photo, set a custom white balance on the camera from "
-    "a neutral grey or white card, held where the chart will be and under the "
-    "same light (most cameras can do this). If you photograph raw and make "
-    "the TIFF in a raw program, you can instead set the white balance there "
-    "from a photo of that card, before you export the TIFF.")
+    "White balance: a TIFF you make yourself takes its white balance into "
+    "the profile. Set it from a neutral grey or white card in the same "
+    "light, on the camera or in the raw program before you export.")
 
 # a raw file picked in this window (the DCP camera profiles Beta reads it,
 # `workflow.raw_photo`, `workflow.libraw_capi`: every channel multiplier 1,
 # only the preview is balanced): shown after WHITE_BALANCE_TIP while both
 # Betas are on.
 RAW_WHITE_BALANCE_TIP = tr(
-    "If you pick the raw file itself in this window instead, the white "
-    "balance does not matter for the profile: ChromIQ reads a raw file "
-    "without any white balance, linear and in the camera's own colours, "
-    "which is what a DCP camera profile needs (only the preview is white "
-    "balanced, so that you can see the patches). For a DCP, choose the "
-    "light the chart was photographed in under “Light on the target”. "
-    "Still, keep a photo of the grey or white card taken in the same light: "
-    "you set the white balance later, in Lightroom or another raw program "
-    "that uses DCP profiles, for the photos you use the profile with.")
+    "A raw file picked here is read without white balance, linear and in "
+    "the camera's own colours; only the preview is balanced. Keep a photo of "
+    "the card: you set the white balance later, in your raw program.")
 
-# a small standard target without a frame (the same Beta, #223, the
-# requester's comment 7627240734): two photos turned by half a turn
+# how even the light was (the same Beta, #223), and for a small standard
+# target without a frame (the requester's comment 7627240734) two photos
+# turned by half a turn
 SMALL_TARGET_TIP = tr(
-    "A small standard target without a frame, such as a 24-patch "
-    "ColorChecker Classic, cannot show how even the light was. Photograph it "
-    "twice, the second time turned round by half a turn (180°), and compare "
-    "its white patch in the two photos: they should be within 3 of each "
-    "other (on the 0 to 255 scale). Or photograph two targets side by side. "
-    "A chart from Create Chart with a frame of measured edge patches does "
-    "this check for you: this tool's log then says how even the light was, "
-    "whether the whites are neutral, and how well the photo was exposed.")
+    "On a chart with a frame for camera photos or a centre cross, the log "
+    "says how even the light was. A small target without one, such as a "
+    "ColorChecker Classic, cannot show it: photograph it twice, turned by "
+    "half a turn (180°), and compare its white patch: the two photos should "
+    "differ by no more than 3 (of 255).")
+
+
+def _guides_line() -> str:
+    """The one link to the guides at the end of the Beta-on camera help."""
+    return tr("Step-by-step guides with pictures: {url}").format(
+        url=f"<{dcp_texts.GUIDES_URL}>")
 
 
 def _camera_help(settings=None) -> str:
-    """CAMERA_HELP, with the white-balance tip while the camera-frame Beta
-    is on, and the raw file's own tip while the DCP camera profiles Beta,
-    which reads raw files, is on as well (*settings*)."""
+    """CAMERA_HELP; while the camera-frame Beta is on, its short Beta-on
+    version (the window can correct lens distortion and light fall-off) with
+    the white-balance tip, the raw file's own tip while the DCP camera
+    profiles Beta, which reads raw files, is on as well (*settings*), the
+    light check and small-target tip, and the guides link."""
     from workflow.camera_frame.support import camera_frame_enabled
     if camera_frame_enabled():
         raw = ""
         if settings is not None and dcp_profile.dcp_beta_on(settings):
-            raw = "\n\n" + RAW_WHITE_BALANCE_TIP
-        return (CAMERA_HELP + "\n\n" + WHITE_BALANCE_TIP + raw + "\n\n"
-                + SMALL_TARGET_TIP)
+            raw = " " + RAW_WHITE_BALANCE_TIP
+        return (CAMERA_HELP_FRAME_BETA + "\n\n" + WHITE_BALANCE_TIP + raw
+                + "\n\n" + SMALL_TARGET_TIP + "\n\n" + _guides_line())
     return CAMERA_HELP
 
 

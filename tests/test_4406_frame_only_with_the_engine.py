@@ -279,10 +279,11 @@ class _S(dict):
 def test_the_white_balance_tip_is_for_a_tiff_you_make(beta_on):
     from ui.dialogs import scanin_dialog as sd
     tip = sd.WHITE_BALANCE_TIP
-    assert "If you make the TIFF for this window yourself" in tip
+    # short since 4.3.106 (docs/guides/camera-profiles.md has the long one)
+    assert "a TIFF you make yourself takes its white balance" in tip
     assert "take the white balance from the card in the raw converter" \
         not in tip
-    assert "before you export the TIFF" in tip
+    assert "in the raw program before you export" in tip
 
 
 def test_the_raw_tip_comes_only_with_the_dcp_beta(beta_on):
@@ -295,9 +296,11 @@ def test_the_raw_tip_comes_only_with_the_dcp_beta(beta_on):
     assert on.index(sd.WHITE_BALANCE_TIP) < on.index(sd.RAW_WHITE_BALANCE_TIP) \
         < on.index(sd.SMALL_TARGET_TIP)
     raw = sd.RAW_WHITE_BALANCE_TIP
-    assert "does not matter for the profile" in raw
-    assert "without any white balance" in raw
-    assert "“Light on the target”" in raw and "Lightroom" in raw
+    # short since 4.3.106: the light to choose is the row's own ⓘ and the
+    # guide's part G
+    assert "read without white balance" in raw
+    assert "only the preview is balanced" in raw
+    assert "later, in your raw program" in raw
 
 
 def test_the_raw_tip_says_what_the_reader_does():

@@ -82,7 +82,8 @@ def test_the_format_help_says_does_not_correct_only_with_the_beta_off(
     cf.set_enabled_for_this_process(True)
     on = dcp_texts.format_help()[1]
     assert "ChromIQ does not correct" not in on
-    assert "This window can correct both lens distortion" in on
+    # short since 4.3.106
+    assert "even out the light toward the corners" in on
     assert "“Lens distortion”" in on and "“Light fall-off correction”" in on
 
 
