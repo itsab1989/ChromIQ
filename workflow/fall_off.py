@@ -227,16 +227,107 @@ def _profile_name(data: bytes, table) -> str:
     return ""
 
 
+def _lut_neutral(data: bytes, offset: int, pcs: bytes):
+    """The neutral axis of a ``lut16Type`` / ``lut8Type`` A2B0 table: the
+    luminance Y (0-1, the table's own white = 1) of R = G = B = v, sampled
+    at 256 values of v; None for any other table or a broken one.
+
+    Capture One embeds its "No color correction" profile in every TIFF it
+    exports that way (4.3.106, ~/Desktop/ChromIQ-work/2026-12-13_c1_test):
+    a scanner profile with a Lab ``mft2`` A2B0 whose neutral axis is about
+    gamma 1.8, while its ``rTRC`` / ``gTRC`` / ``bTRC`` (which the ICC
+    specification uses only for matrix profiles, and which a CMM ignores
+    when an A2B0 is there) bend the other way. Read through those curves,
+    a middle grey of 123 became light 0.66 instead of 0.27."""
+    import struct
+    kind = data[offset:offset + 4]
+    if kind not in (b"mft2", b"mft1"):
+        return None
+    nin, nout, grid = data[offset + 8], data[offset + 9], data[offset + 10]
+    if nin != 3 or nout != 3 or grid < 2:
+        return None
+    if kind == b"mft2":
+        n, m = struct.unpack_from(">HH", data, offset + 48)
+        at, fmt, top = offset + 52, ">{}H", 65535.0
+    else:
+        n, m = 256, 256
+        at, fmt, top = offset + 48, ">{}B", 255.0
+    if n < 2 or m < 2:
+        return None
+    size = 2 if kind == b"mft2" else 1
+    ins = struct.unpack_from(fmt.format(3 * n), data, at)
+    at += 3 * n * size
+    clut = struct.unpack_from(fmt.format(grid ** 3 * 3), data, at)
+    at += grid ** 3 * 3 * size
+    outs = struct.unpack_from(fmt.format(3 * m), data, at)
+
+    def table(vals, k, cnt, x):
+        x = min(1.0, max(0.0, x)) * (cnt - 1)
+        i = min(int(x), cnt - 2)
+        t = x - i
+        a, b = vals[k * cnt + i], vals[k * cnt + i + 1]
+        return (a + t * (b - a)) / top
+
+    def at_grid(i, j, k, c):
+        return clut[((i * grid + j) * grid + k) * 3 + c] / top
+
+    def evaluate(v):
+        x = [table(ins, c, n, v) * (grid - 1) for c in range(3)]
+        i0 = [min(int(t), grid - 2) for t in x]
+        f = [t - i for t, i in zip(x, i0)]
+        out = []
+        for c in range(3):
+            acc = 0.0
+            for di in (0, 1):
+                for dj in (0, 1):
+                    for dk in (0, 1):
+                        w = ((f[0] if di else 1 - f[0])
+                             * (f[1] if dj else 1 - f[1])
+                             * (f[2] if dk else 1 - f[2]))
+                        if w:
+                            acc += w * at_grid(i0[0] + di, i0[1] + dj,
+                                               i0[2] + dk, c)
+            out.append(table(outs, c, m, acc))
+        if pcs == b"XYZ ":
+            # lut16 XYZ: 1.0 is 0x8000 of 0xFFFF
+            return out[1] * (65535.0 / 32768.0 if size == 2 else 1.0)
+        # Lab, the legacy 16-bit encoding (L* 100 at 0xFF00), or 8-bit
+        lstar = out[0] * (65535.0 / 65280.0 if size == 2 else 1.0) * 100.0
+        fy = (lstar + 16.0) / 116.0
+        return fy ** 3 if fy ** 3 > 216.0 / 24389.0 else lstar * 27.0 / 24389.0
+
+    ys = [evaluate(i / 255.0) for i in range(256)]
+    white = ys[-1]
+    if not white > 0:
+        return None
+    ys = [max(0.0, y / white) for y in ys]
+    if ys[-1] - ys[0] < 0.5:            # no tone scale worth the name
+        return None
+    return ys
+
+
 def curve_from_icc(data: bytes) -> "ToneCurve | None":
-    """The tone curve of an RGB matrix profile (``rTRC`` / ``gTRC`` /
-    ``bTRC``), or None when it has none (a LUT profile, a broken one)."""
+    """The tone curve of an RGB profile: the neutral axis of its A2B1 or
+    A2B0 table when it has one (lut16 or lut8, as the ICC specification has
+    a CMM use it), else its ``rTRC`` / ``gTRC`` / ``bTRC``; None when it has neither
+    (an A2B0 of another kind and no curves, a broken profile)."""
     from workflow.icc_convert import _tag_table
     try:
         if len(data) < 132 or data[16:20] != b"RGB ":
             return None
         table = _tag_table(data)
-        parts = [_trc(data, *table[t]) if t in table else None
-                 for t in (b"rTRC", b"gTRC", b"bTRC")]
+        neutral = None
+        # the colorimetric table first (A2B1), else the one every profile
+        # with tables has (A2B0, perceptual; Capture One's has only that)
+        for sig in (b"A2B1", b"A2B0"):
+            if neutral is None and sig in table:
+                neutral = _lut_neutral(data, table[sig][0], data[20:24])
+        if neutral is not None:
+            fwd, inv = _table_curve(neutral)
+            parts = [(fwd, inv)] * 3
+        else:
+            parts = [_trc(data, *table[t]) if t in table else None
+                     for t in (b"rTRC", b"gTRC", b"bTRC")]
     except Exception:  # noqa: BLE001 - a profile we cannot read names none
         return None
     if any(p is None for p in parts):
@@ -244,6 +335,36 @@ def curve_from_icc(data: bytes) -> "ToneCurve | None":
     name = _profile_name(data, table) or "?"
     return ToneCurve(name, tuple(p[0] for p in parts),
                      tuple(p[1] for p in parts))
+
+
+#: How far (in 8-bit levels) a photo's own tone curve may put a value from
+#: where the sRGB curve puts the same light, over the range the light check
+#: judges (whites and middle greys, 40 % of the scale and up), before the
+#: check converts the photo's values first (4.3.106). Adobe RGB (gamma 2.2)
+#: stays within 1.5 levels there and is judged as it is; gamma 1.8
+#: (ProPhoto, a Capture One "No color correction" export) is up to about
+#: 18 off.
+SRGB_LIKE_WITHIN = 2.0
+
+
+def differs_from_srgb(curve) -> bool:
+    """Does a photo's tone curve encode light clearly otherwise than the
+    sRGB curve (:data:`SRGB_LIKE_WITHIN`)? False for linear (``True``), for
+    an untagged photo (sRGB) and for a profile with the sRGB curve."""
+    if not isinstance(curve, ToneCurve) or curve is SRGB or curve is LINEAR:
+        return False
+    worst = 0.0
+    for i in range(102, 256):
+        v = i / 255.0
+        for ch in range(3):
+            got = SRGB.to_value(curve.to_light(v, ch))
+            worst = max(worst, abs(got - v) * 255.0)
+    return worst > SRGB_LIKE_WITHIN
+
+
+def to_srgb_scale(v100: float, curve, ch: int = 0) -> float:
+    """A photo's value (0-100) as an sRGB photo of the same light reads it."""
+    return from_linear(to_linear(v100, curve, ch), False, ch)
 
 
 def embedded_profile(photo) -> bytes:

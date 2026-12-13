@@ -108,8 +108,8 @@ def test_no_raw_program_is_sent_to_the_raw_read_icc():
     assert "pick the .dcp file" in rt and "not the ICC profile" in rt
     assert "white balance" in rt
     # Capture One: its own exported TIFF, as its profiling guides say
-    for word in ("No Color Correction", "Linear Response",
-                 "Embed camera profile", "16-bit TIFF", "does not fit"):
+    for word in ("No color correction", "Linear Response",
+                 "Embed camera profile", "TIFF, 16 bit", "does not fit"):
         assert word in c1, word
     # darktable: no ICC advice it cannot back up; its own chart tool instead
     assert "~/.config/darktable/color/in" not in dt
