@@ -269,8 +269,8 @@ def _chart_refusal(d, tmp_path, reason):
 
 
 @pytest.mark.parametrize("reason", ["borders-not-on-one-lens", "too-few-borders",
-                                    "uncertain", "grid-moved", "no-grid",
-                                    "failed"])
+                                    "uncertain", "grid-moved",
+                                    "borders-in-part-of-the-chart"])
 def test_a_chart_refusal_sets_the_choice_off_and_says_so(
         qapp, tmp_path, frame_beta, photo, reason):
     d = _loaded(tmp_path, photo)
@@ -281,6 +281,24 @@ def test_a_chart_refusal_sets_the_choice_off_and_says_so(
         assert "unstraight" not in shot
         assert LW.message("SET_OFF_CHART", why=LW.reason_text(reason)) \
             in d._log.toPlainText()
+    finally:
+        d.deleteLater()
+
+
+@pytest.mark.parametrize("reason", ["no-grid", "failed"])
+def test_no_grid_yet_keeps_from_the_chart_for_auto_align(
+        qapp, tmp_path, frame_beta, photo, reason):
+    """Chosen before the grid was placed: the choice stays (with the line
+    saying to place the grid), so Auto align then measures the lens."""
+    d = _loaded(tmp_path, photo)
+    try:
+        d._apply_lens_val(LW.CHART)
+        shot = _chart_refusal(d, tmp_path, reason)
+        assert d._lens.currentData() == LW.CHART
+        assert "⚠ " + LW.reason_text(reason) in d._log.toPlainText()
+        d._lens_after_auto_align()
+        _wait(qapp, d)
+        assert shot.get("unstraight") == photo.tif
     finally:
         d.deleteLater()
 

@@ -5074,9 +5074,13 @@ class ScannerProfileDialog(_ToolDialogBase):
             # "From the chart" that could not measure the lens: nothing was
             # straightened, so the row must not go on saying "From the
             # chart" (the 4.3.105 walkthrough saw it stay chosen after a
-            # refusal). "Not needed" is no refusal: the choice stays.
+            # refusal). "Not needed" is no refusal: the choice stays; nor
+            # are "no grid yet" and "failed": the choice stays so that Auto
+            # align measures the lens once it has placed the grid
+            # (`_lens_after_auto_align`, review).
             by_chart = (job["mode"] == lens_window.CHART
-                        and res.reason != "not-needed")
+                        and res.reason not in ("not-needed", "no-grid",
+                                               "failed"))
             if by_db or by_chart:
                 # this photo stays as it is. The choice itself goes Off only
                 # when no other photo is (or is about to be) straightened

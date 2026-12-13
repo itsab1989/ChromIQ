@@ -150,17 +150,14 @@ _REASON_KEYS = {
 }
 
 
-#: A value that is a plain number ("0.15", "-2.2", "35"): written with the
-#: reader's decimal mark. A lens name ("RF35mm F1.4") or a date is not one.
-_PLAIN_NUMBER = re.compile(r"-?\d+(\.\d+)?")
-
-
 def _shown(value):
-    """*value* as the reader's language writes it, when it is a number."""
+    """*value* as the reader's language writes it, when it is a number: a
+    float, or text that is a plain number ("0.15", "-2.2", "35"). A lens
+    name ("RF35mm F1.4") or a date is not one and stays as it is."""
     from core.i18n import decimal_text
     if isinstance(value, float):
         return decimal_text(value)
-    if isinstance(value, str) and _PLAIN_NUMBER.fullmatch(value):
+    if isinstance(value, str) and re.fullmatch(r"-?\d+(\.\d+)?", value):
         return decimal_text(value)
     return value
 
