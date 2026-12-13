@@ -16,7 +16,24 @@ inside that range. The window itself measured 0.23 mean / 0.86 p95 with
 gauss-a.
 
 Each build here is a real colprof -ax -qh: about 70 s for the camera
-reference and 35 s for each printer profile, so the file carries ``slow``.
+reference and 35 s for each printer profile, so these files are the camera
+accuracy check (marker ``camera_accuracy``, in no gate:
+``pytest --runcamera-accuracy -m camera_accuracy``).
+
+THE CHECK, RUN 2026-12-13 18:03 (this Mac, -n 3, load about 4, 14:46):
+13 passed, 2 failed, both thresholds the window does not reach yet:
+
+* 500-patch reference, step 2 mean / p95: 0.855 / 2.79 against ≤ 0.45 / 1.3
+  (study 0.28 / 0.86); the 200-patch case passes ≤ 0.6 / 1.7;
+* halogen, printer profile round trip: 1.72 / 4.80 against ≤ 0.9 / 2.0
+  (study 0.61 / 1.38).
+
+The study fitted the camera with a root-polynomial; the window builds an
+Argyll cLUT (-ax -qh -ua). The same gap shows on the Jiang Canon 5D Mark II
+curves through colprof (1.92 / 6.79 against 0.32 through the fit). Whether
+-u -R instead of -ua closes it (DESIGN §5 item 5) is not measured yet: one
+-qh build of it did not finish within 25 minutes on the loaded machine.
+The thresholds stay as the design set them; they are not loosened to pass.
 """
 from __future__ import annotations
 
