@@ -5,6 +5,14 @@ photos Beta on as well, while that Beta adds both corrections to this window
 in 4.3.105 (review A2), fixed the same way: a key of its own for the Beta-on
 text (`CAMERA_HELP_FRAME_BETA`), so that with the Beta off `CAMERA_HELP` and
 its 13 translations are byte for byte what 4.3.105 shipped.
+
+And SHORT (Basti, 2026-12-13): with the frame Beta on, the camera section of
+the window's ⓘ and the ⓘ of Profile format (workflow/dcp_texts.py) are about
+a third of what they were, the rest is in docs/guides/camera-profiles.md, and
+each ends with the guides link once. What must stay in the app: a linear
+photo or TIFF in the camera's own colours, and the white balance rule.
+With the Beta off, the Profile format ⓘ and the window's ⓘ are byte for byte
+what release/4406 had before this change (3e219fca2), in every language.
 """
 from __future__ import annotations
 
@@ -59,6 +67,36 @@ CORRECTS_NEITHER = {
 }
 
 
+#: sha256 of dcp_texts.format_help() (title, NUL, body) with the frame Beta
+#: off, per language, on release/4406 before this change (3e219fca2).
+FORMAT_HELP_OFF = {
+    "en": "ffd900ad302ecf1eaba054ce7f8f0a49d2039d01720bbd367683200b82962592",
+    "de": "023985b4c869026757feb940b5407e2ddfb4606bb3bee2cb9248522f04b129ef",
+    "es": "67acf0c0d8f2d89e3a1e6dec23aae88ed604e0ef6e4e9257fb8e8dd07196af95",
+    "fr": "5fe05683fe84bd552d474613e9c7b88e8f9134bcfe203a9fe6b6a1d2f3224a73",
+    "it": "0f7f448a614bf76db4e7916b1cb4a5a30a0779f9f61454505264ad7fbfbbd109",
+    "ja": "3fb1600f09777a58f43b5aca85e40bebe214a311edd073aee4a7c7ed4ade71fd",
+    "nl": "a0a8f39ddf3ec2da975a03d5dc704ea6045e3ee179b171711a3d44ab8c78771e",
+    "no": "62fad3b318fd8f8f157ba289112557e919cfaa95a934d037f2cd88c95d043a42",
+    "pl": "f74a23acca352ceb451b6ddff1766d25e29f3220caab89f863f34667ebf19990",
+    "pt": "ccd67908fa18b2da3b3cbf12d7bef34539cc77edee00e047af3f103dfeb522ce",
+    "ru": "a5eef90fee6c6eb40e60ac86aaa6b11544d29854a8c0407d0735c1355301d987",
+    "sv": "65978b5eb1ed3a753217f6bfc1fafdd3668addb1fc733ff4dc493c79a3a5b52d",
+    "uk": "199c10dec4de4510fa8c6882f934bde32cc33880d1b76ef49dce5a122df9e6cc",
+    "zh_CN": "c7acacce726a3a32ce35c279e46a74ce1ddfabbeffc1f2e50be07db4f617ab58",
+}
+
+#: sha256 of ScannerProfileDialog.HELP (the class's text, the one shown with
+#: the frame Beta off), English, on 3e219fca2.
+WINDOW_HELP_OFF_EN = (
+    "219e360ca2fb907762ce2e237b91a371ae9f09469e6cd5d6880d6679e0f89ed4")
+
+#: The English characters of the shortened Beta-on texts before this change
+#: (camera section with both Betas on, and the Profile format ⓘ without its
+#: raw-program part, which was already short).
+LONG_BEFORE = 7311
+
+
 def _sha(s: str) -> str:
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
@@ -102,49 +140,120 @@ def test_beta_off_every_translation_is_the_4405_text(lang, language):
     assert CORRECTS_NEITHER[lang] in text
 
 
-def test_beta_on_the_camera_help_says_this_window_corrects_both(beta_on):
+class _DcpOn:
+    """Settings with the DCP camera profiles Beta on."""
+
+    def get(self, key, default=None):
+        return True if key == "dcp_profiles_beta" else default
+
+
+def _links(text: str) -> list:
+    import re
+    return re.findall(r"<(https?://[^>]+)>", text)
+
+
+def test_beta_on_the_camera_help_is_short_and_true(beta_on):
     from ui.dialogs import scanin_dialog as sd
-    on = sd._camera_help()
+    from workflow import dcp_profile, dcp_texts, fall_off, lens_window
+    assert dcp_profile.dcp_beta_on(_DcpOn())
+    on = sd._camera_help(_DcpOn())
     assert on.startswith(sd.CAMERA_HELP_FRAME_BETA)
     assert sd.CAMERA_HELP not in on
-    assert "corrects neither" not in on
-    assert "This window can correct both" in on
-    # the rows by the names they carry in the window
-    from workflow import fall_off, lens_window
+    assert "corrects neither" not in on and "does not correct" not in on
+    # the two rows by the names they carry in the window, and "still best"
     assert "“" + lens_window.help_text()[0] + "”" in on
     assert "“" + fall_off.help_text()[0] + "”" in on
-    # every way the two rows offer, and the raw-only ones said as such
-    assert "chart's own rows of patches" in on
-    assert "plain white sheet" in on
-    assert "frame for camera photos and centre cross" in on
-    assert on.count("for a raw photo") == 2
-    assert "well in the middle of the picture is still best" in on
-    assert "—" not in sd.CAMERA_HELP_FRAME_BETA
+    assert "can correct the corners" in on
+    assert "well-centred chart is still best" in on
+    # what must stay (Basti, 2026-12-13): convert linear, and the white
+    # balance rule for a TIFF and for a raw file
+    assert "best linear (no tone curve)" in on
+    assert "a TIFF you make yourself takes its white balance into the profile" in on
+    assert "grey or white card" in on
+    assert ("A raw file picked here is read without white balance, linear "
+            "and in the camera's own colours; only the preview is balanced"
+            ) in on
+    # the light check and the small target
+    assert "the log says how even the light was" in on
+    assert "180°" in on and "within 3" in on
+    # the guides link, once, at the end
+    assert _links(on) == [dcp_texts.GUIDES_URL]
+    assert on.rstrip().endswith(f"<{dcp_texts.GUIDES_URL}>")
+    assert "—" not in on
 
 
-def test_beta_on_only_the_lens_sentence_changed():
-    """The rest of the Beta-on text is the old one, word for word."""
+def test_beta_on_without_the_dcp_beta_no_raw_file_tip(beta_on):
+    """Without the DCP Beta a raw file cannot be picked: no tip about it."""
     from ui.dialogs import scanin_dialog as sd
-    old_head, old_tail = sd.CAMERA_HELP.split(
-        "A lens darkens the picture", 1)
-    new_head, new_tail = sd.CAMERA_HELP_FRAME_BETA.split(
-        "A lens darkens the picture", 1)
-    assert old_head == new_head
-    keep = " On a ChromIQ chart with a frame for camera photos"
-    assert old_tail.split(keep, 1)[1] == new_tail.split(keep, 1)[1]
+    on = sd._camera_help(None)
+    assert sd.RAW_WHITE_BALANCE_TIP not in on
+    assert sd.WHITE_BALANCE_TIP in on
+
+
+def test_beta_on_the_format_help_is_short_and_true(beta_on):
+    from workflow import dcp_texts
+    title, body = dcp_texts.format_help()
+    assert "corrects neither" not in body and "does not correct" not in body
+    assert "can correct the corners" in body
+    # rule 2: linear, in the camera's own colours; the raw file without white
+    # balance, only the preview balanced; a TIFF that is not white balanced
+    assert ("ChromIQ reads it linear, in the camera's own colours and "
+            "without white balance (only the preview is balanced)") in body
+    assert ("16-bit, linear (no tone curve), in the camera's own colours and "
+            "not white balanced") in body
+    # a photo that is not linear gets no DCP: said, as the warning it is
+    assert "If it is not, it writes no DCP and says why in the log" in body
+    assert "named after the Profile description" in body
+    assert body.endswith(dcp_texts.programs_help())
+    assert _links(body) == [dcp_texts.GUIDES_URL]
+    assert body.rstrip().endswith(f"<{dcp_texts.GUIDES_URL}>")
+
+
+def test_beta_on_the_texts_are_about_a_third(beta_on):
+    from ui.dialogs import scanin_dialog as sd
+    from workflow import dcp_texts
+    cam = sd._camera_help(_DcpOn())
+    cam = cam[:cam.rindex("\n\n")]                # the link line aside
+    rest = dcp_texts.format_help()[1].replace(dcp_texts.programs_help(), "")
+    assert len(cam) + len(rest) <= 0.4 * LONG_BEFORE
+
+
+@pytest.mark.parametrize("lang", ("en",) + LANGUAGES)
+def test_beta_off_the_format_help_is_byte_identical(lang, language,
+                                                    beta_off):
+    from workflow import dcp_texts
+    language(lang)
+    title, body = dcp_texts.format_help()
+    assert _sha(title + "\0" + body) == FORMAT_HELP_OFF[lang]
+
+
+def test_beta_off_the_window_help_is_byte_identical(beta_off):
+    from ui.dialogs import scanin_dialog as sd
+    assert _sha(sd.ScannerProfileDialog.HELP) == WINDOW_HELP_OFF_EN
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)
-def test_beta_on_no_translation_says_corrects_neither(lang, language):
+def test_beta_on_every_language_has_the_short_texts(lang, language):
     from ui.dialogs import scanin_dialog as sd
+    from workflow import dcp_texts, fall_off, lens_window
     language(lang)
-    text = i18n.tr(sd.CAMERA_HELP_FRAME_BETA)
-    assert text != sd.CAMERA_HELP_FRAME_BETA, f"{lang}: no translation"
-    assert CORRECTS_NEITHER[lang] not in text
-    assert "ⓘ" in text and "—" not in text
-    from workflow import fall_off, lens_window
-    assert lens_window.help_text()[0] in text
-    assert fall_off.help_text()[0] in text
+    for src in (sd.CAMERA_HELP_FRAME_BETA, sd.WHITE_BALANCE_TIP,
+                sd.RAW_WHITE_BALANCE_TIP, sd.SMALL_TARGET_TIP):
+        text = i18n.tr(src)
+        assert text != src, f"{lang}: no translation"
+        assert CORRECTS_NEITHER[lang] not in text
+        assert "—" not in text
+    cam = i18n.tr(sd.CAMERA_HELP_FRAME_BETA)
+    assert lens_window.help_text()[0] in cam
+    assert fall_off.help_text()[0] in cam
+    cf.set_enabled_for_this_process(True)
+    try:
+        body = dcp_texts.format_help()[1]
+    finally:
+        cf.set_enabled_for_this_process(None)
+    assert _links(body) == [dcp_texts.GUIDES_URL]
+    assert sd._guides_line().count(dcp_texts.GUIDES_URL) == 1
+    assert "—" not in body
 
 
 def test_the_window_help_follows_the_beta(qapp, tmp_path, beta_on):

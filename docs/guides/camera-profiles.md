@@ -8,9 +8,19 @@ ChromIQ can make a profile for your camera from a chart you print on your own
 printer and measure with your own instrument. The camera photographs the chart,
 ChromIQ compares the photo with the measurement, and builds:
 
-- an **ICC profile**, for programs that take an ICC input profile;
-- and, if you like, a **DCP camera profile**, for Adobe Lightroom, Adobe Camera
-  Raw and RawTherapee.
+- an **ICC profile**, for programs that take an ICC input profile. It fits
+  pictures made the same way as the one it was built from: use it in your
+  scanning software, Photoshop or any other colour-managed program that takes
+  an ICC input profile for such pictures;
+- and, if you like, a **DCP camera profile** (DNG Camera Profile, Adobe's
+  profile format for raw photos), for Adobe Lightroom, Adobe Camera Raw (in
+  Photoshop and Bridge) and RawTherapee. Capture One does not use DCP files:
+  it uses the ICC profile.
+
+The scanner and camera window works the same way for a camera as for a
+scanner (ArgyllCMS reads camera and scanner targets the same way): wherever
+ChromIQ says "scan", a photo of the chart works just the same. A bought camera
+target works too: see part I.
 
 Which one your raw program needs, and how to install it, is in part H and in
 the guides for [Capture One](capture-one.md) and
@@ -111,10 +121,13 @@ ChromIQ: skip this part.
    usual. This measurement is the reference for the camera profile, frame and
    cross included.
 3. **Photograph the sheet**:
-   * **Even light**, no glare, no hot spot, with the light you will really use.
-     Two lamps, one on each side at 45°, are a good start.
+   * **Even light**, no glare, no hot spot, with the light you will really use
+     (daylight, studio flash, and so on): a camera profile is valid only for
+     the light you shot under. Two lamps, one on each side at 45°, are a good
+     start.
    * **The chart in the middle of the picture, square-on, filling about half of
-     it or less.** A normal or slightly long lens at about f/8 works well. With
+     it or less.** A normal or slightly long lens (about 50 to 100 mm on a
+     full-frame camera) at about f/8 works well. With
      a good macro or normal lens at f/5.6 to f/8 the chart may fill more, up to
      about 80 %. With a zoom, a wide-angle lens or a lens that relies on
      correction in the camera or in software, keep it smaller.
@@ -127,15 +140,19 @@ ChromIQ: skip this part.
      camera from a neutral grey or white card, held where the chart is and in
      the same light; or set it in the raw program from a photo of that card
      before you export the TIFF. Convert neutrally: best linear (no tone
-     curve), else with the converter's standard tone curve, no picture style,
-     no extra contrast or sharpening.
+     curve), else with the converter's standard tone curve, no creative white
+     balance, no picture style, no extra contrast or sharpening, and export a
+     plain TIFF. That is the camera version of turning a scanner's own
+     correction off.
    * **The raw file itself, picked in ChromIQ** (part G, with the DCP option
      of part A on): the white balance
      does **not** matter for the profile. ChromIQ reads a raw file without any
      white balance, linear and in the camera's own colours, which is what a DCP
      needs. Keep a photo of the grey or white card in the same light anyway:
      you set the white balance later, in your raw program, for the photos you
-     use the profile with.
+     use the profile with. A custom white balance set in the camera is still
+     good practice, but it does not change the raw numbers the profile is
+     made from.
 
    The white balance tip is also in the app, in the **(i)** of "Scan or photo
    of the target" in the window of part D.
@@ -196,6 +213,11 @@ ChromIQ: skip this part.
    * For a **raw file** read by ChromIQ, only the evenness is judged (within
      3 % of the average, as raw values are not on the 0 to 255 scale): exposure,
      white balance and middle grey limits are meant for a converted photo.
+   * **A small standard target without a frame**, such as a 24-patch
+     ColorChecker Classic, cannot show how even the light was. Photograph it
+     twice, the second time turned round by half a turn (180°), and compare
+     its white patch in the two photos: they should be within 3 of each
+     other (on the 0 to 255 scale). Or photograph two targets side by side.
    * A TIFF that carries **its own colour profile** (a Capture One export, for
      example) is judged on the sRGB scale: ChromIQ first turns its values into
      the values an sRGB photo would have for the same light, and says so.
@@ -281,13 +303,17 @@ times as far from the edge as at 60 %).
 ## G. A DCP from the raw file
 
 With the DCP option on (part A), the same window can write a DCP next to the
-ICC profile.
+ICC profile. A DCP belongs to raw files, so it has to be made from a photo that
+still has the camera's own colours: the raw file itself, or a 16-bit TIFF from
+another raw program that is linear (no tone curve), in the camera's own colours
+and not white balanced.
 
 1. Scroll down to the DCP rows and set **Profile format** to **"ICC profile and
    DCP camera profile"**. **Camera model name** is filled in from the raw file;
    **Light on the target** is the light the chart was photographed in. Leave
    "Second light from" and "Third light from" empty for a one-light DCP (their
-   (i) explain two and three lights).
+   (i) explain two and three lights). The DCP carries the **Profile
+   description** as its name, or the file name when the description is empty.
 
    ![The DCP rows](../issue223_howto/en-17-dcp-rows-4404.png)
 
@@ -298,8 +324,10 @@ ICC profile.
 
 3. ChromIQ reads it in a separate process, with a **STOP** button. It reads it
    linear, in the camera's own colours, with no white balance. **The preview
-   is white balanced and brightened** so you can see the patches; the profile
-   is built from the unchanged values.
+   is white balanced and brightened** so you can see the patches and the
+   grid; the profile is built from the unchanged values. ChromIQ keeps what it
+   read as a TIFF in a working folder of its own while the window is open,
+   never in your photo's folder, and shows that in the preview.
 
    ![Reading the raw photo](../issue223_howto/en-20b-reading-raw-window-4404.png)
 
@@ -309,7 +337,10 @@ ICC profile.
 
 5. AUTO ALIGN, CHECK ALIGNMENT, then **BUILD PROFILE WITH SCANNER OR CAMERA**.
    The log says "DCP camera profile saved: …" and how far the DCP's colours
-   are from the measured ones.
+   are from the measured ones. **The linearity check:** when the chart has
+   grey patches from dark to light, as almost every chart has, ChromIQ checks
+   them. If the photo is not linear, it writes no DCP and says why in the log;
+   the ICC profile is built as always.
 
    ![The DCP saved](../issue223_howto/en-23-dcp-saved-4404.png)
 
@@ -340,6 +371,22 @@ under "Raw photos".
 The short version is in the app too, in the **(i)** next to "Profile format":
 
 ![The (i) of Profile format: the raw programs](images/camera/en-20-info-raw-programs.png)
+
+---
+
+## I. A bought camera target, and what to expect
+
+* **A bought target** (an X-Rite ColorChecker, an IT8 and so on): in the
+  scanner and camera window choose **"A standard target I own (IT8,
+  ColorChecker…)"**, pick its type from the list and load the reference data
+  file that came with it in **"Target reference data"**. Photograph it as in
+  part C.
+* **Profile type:** keep it on **"Shaper + matrix"** for a small target like a
+  24-patch ColorChecker; a LUT needs a target with many patches.
+* **What a camera profile is:** it applies to that camera under that light. A
+  camera is not a colorimeter, so treat the profile as a very good
+  approximation: great for consistent studio or repro work, less so across
+  mixed lighting.
 
 ---
 
