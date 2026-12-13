@@ -1537,7 +1537,9 @@ class ScannerAdvancedDialog(QDialog):
             # 4.3.107: an input profile is built without its reverse table
             # unless this is ticked (§M M-SCAN-B2A-OPTION)
             from workflow import measurement_messages as M
-            specs.append((B2A_INPUT_KEY, tr(M.M_SCAN_B2A_OPTION.title),
+            # before "-R", so the note on the "-R" lock stays right under it
+            specs.insert(len(specs) - 1,
+                         (B2A_INPUT_KEY, tr(M.M_SCAN_B2A_OPTION.title),
                           M.M_SCAN_B2A_OPTION.title, M.M_SCAN_B2A_OPTION.body))
         for i, (flag, label, tip_title, tip_body) in enumerate(specs):
             cb = QCheckBox(label, grp)

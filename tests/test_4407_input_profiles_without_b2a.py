@@ -90,6 +90,8 @@ def test_the_switch_is_in_the_input_panel_only_off_by_default(_app):
         assert not cb.isChecked()
         assert cb.text() == M.M_SCAN_B2A_OPTION.title
         assert ds.values()[KEY] is False
+        # the -R switch stays last, right above its lock note
+        assert list(ds._flags)[-2:] == [KEY, "-R"]
         assert KEY not in dp._flags and KEY not in dp.values()
     finally:
         ds.deleteLater()
