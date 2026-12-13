@@ -11035,7 +11035,16 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                     "Install it as the input profile of the scanner or camera it "
                     "was made for. Use the diagnostic image (if you saved one) to "
                     "check the patches were read correctly."))
-            self._write_dcp(combined, icc, custom or "", second, third)
+            # a DCP is fitted on the camera's own RGB: a balanced camera
+            # reference hands it the reading as the camera gave it
+            raw = self._unbalanced_reference_ti3(combined)
+            try:
+                self._write_dcp(raw or combined, icc, custom or "", second,
+                                third)
+            finally:
+                if raw is not None:
+                    import shutil
+                    shutil.rmtree(raw.parent, ignore_errors=True)
             # a camera reference (the camera printer Beta): its record and
             # the log's result lines
             self._after_camera_reference(combined, icc, base)

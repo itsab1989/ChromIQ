@@ -605,11 +605,33 @@ class CameraPrinterMixin:
             return
         from workflow.camera_printer import values as V
         try:
+            b["unbalanced_text"] = Path(combined).read_bytes()
+        except OSError:
+            b["unbalanced_text"] = None
+        try:
             gain = V.balance_reference_ti3(combined)
         except Exception:  # noqa: BLE001
             log.warning("camera reference not balanced", exc_info=True)
             gain = None
         b["rgb_gain"] = list(gain) if gain is not None else None
+
+    def _unbalanced_reference_ti3(self, combined: Path) -> "Path | None":
+        """A temporary copy of a balanced camera reference's reading as the
+        camera gave it (for the DCP, which fits the camera's own RGB); None
+        when the reading was not balanced. The caller removes its folder."""
+        b = self._camera_build
+        if not b or b.get("mode") != "reference" or not b.get("rgb_gain") \
+                or not b.get("unbalanced_text"):
+            return None
+        import tempfile
+        try:
+            d = Path(tempfile.mkdtemp(prefix="chromiq-dcp-"))
+            out = d / Path(combined).name
+            out.write_bytes(b["unbalanced_text"])
+            return out
+        except OSError:
+            log.warning("unbalanced reading not written", exc_info=True)
+            return None
 
     def _after_camera_reference(self, combined: Path, icc: Path,
                                 base: Path) -> None:
@@ -899,7 +921,15 @@ class CameraPrinterMixin:
         ctx, self._camera_ctx = getattr(self, "_camera_ctx", None), None
         payload, self._camera_answer = getattr(self, "_camera_answer",
                                                None), None
-        if ctx is None or getattr(self, "_camera_closing", False):
+        if ctx is None:
+            return
+        if getattr(self, "_camera_closing", False):
+            # the window closed during step 2: nothing goes on, and nothing
+            # parked for the hand-over stays behind
+            try:
+                self._drop_previous_ti3_folder()
+            except Exception:  # noqa: BLE001
+                log.debug("parked measurement not dropped", exc_info=True)
             return
         i, job = ctx
         status, value = payload if payload else ("error", "")

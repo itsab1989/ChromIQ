@@ -136,7 +136,8 @@ def balance_gain(rgb: Sequence[Sequence[float]],
         y = np.asarray(xyz, float).reshape(-1, 3)[:, 1]
     except (TypeError, ValueError):
         return None
-    if not len(r) or len(r) != len(y):
+    if not len(r) or len(r) != len(y) or not np.all(np.isfinite(r)) \
+            or not np.all(np.isfinite(y)):
         return None
     white = r[y >= y.max() - 0.5].mean(0)
     if not np.all(np.isfinite(white)) or white.min() <= 0.5:
@@ -170,16 +171,21 @@ def balance_reference_ti3(ti3: Path) -> "tuple[float, float, float] | None":
            for k in ("STDEV_R", "STDEV_G", "STDEV_B")]
     rows = []
     for k in range(ds + 1, de):
-        t = re.findall(r'"[^"]*"|\S+', lines[k])
-        if len(t) < len(fields):
+        if not lines[k].strip():
             continue
+        t = re.findall(r'"[^"]*"|\S+', lines[k])
         try:
             rows.append((k, t, [float(t[i]) for i in ir],
                          [float(t[i]) for i in ix]))
-        except ValueError:
-            continue
+        except (ValueError, IndexError):
+            # never a file with some rows balanced and some not
+            log.info("camera reference %s not balanced: a row does not "
+                     "parse", path.name)
+            return None
     gain = balance_gain([r[2] for r in rows], [r[3] for r in rows])
     if gain is None:
+        log.info("camera reference %s not balanced: no paper white to "
+                 "balance on", path.name)
         return None
     for k, t, rgb, _x in rows:
         for c in range(3):

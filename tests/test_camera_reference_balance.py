@@ -149,3 +149,45 @@ def test_a_channel_is_never_lifted_past_what_colprof_takes():
                        [[80, 85, 70], [20, 20, 30]])
     assert g[2] == pytest.approx(V.BALANCE_MAX / 40)
     assert 40 * g[2] <= 100
+
+
+def test_a_row_that_does_not_parse_leaves_the_file_as_it_was(tmp_path):
+    p = tmp_path / "ref.ti3"
+    bad = TI3.replace("A04 3.0 3.1 4.0 2.0 2.5 1.9", "A04 3.0 3.1 4.0 x 2.5 1.9")
+    p.write_text(bad, encoding="utf-8")
+    assert V.balance_reference_ti3(p) is None
+    assert p.read_text(encoding="utf-8") == bad
+
+
+def test_a_nan_is_nothing_to_balance_on():
+    nan = float("nan")
+    assert V.balance_gain([[50, 60, 30], [10, 10, 10]],
+                          [[80, nan, 70], [20, 20, 30]]) is None
+
+
+def test_the_dcp_gets_the_reading_as_the_camera_gave_it(tmp_path):
+    """A DCP fits the camera's own RGB, so a balanced camera reference hands
+    it an unbalanced copy (the review of 4.3.107)."""
+    from ui.dialogs.scanin_camera_printer import CameraPrinterMixin
+
+    class _W(CameraPrinterMixin):
+        _camera_build = None
+    w = _W()
+    p = tmp_path / "ref.ti3"
+    p.write_text(TI3, encoding="utf-8")
+    w._camera_build = {"mode": "reference"}
+    w._balance_camera_reference(p)
+    assert w._camera_build["rgb_gain"]
+    raw = w._unbalanced_reference_ti3(p)
+    try:
+        assert raw.read_text(encoding="utf-8") == TI3
+    finally:
+        import shutil
+        shutil.rmtree(raw.parent)
+    w._camera_build = {"mode": "measure"}
+    assert w._unbalanced_reference_ti3(p) is None
+    import inspect
+
+    from ui.dialogs import scanin_dialog
+    src = inspect.getsource(scanin_dialog.ScannerProfileDialog._build_profile)
+    assert "self._write_dcp(raw or combined" in src
