@@ -193,3 +193,30 @@ def read_keyword(ti3: Path, key: str) -> str:
 
 def measured_with_camera(ti3: Path) -> bool:
     return read_keyword(ti3, MEASURED_WITH) == "camera"
+
+
+def read_ti3_columns(path: Path, names: Sequence[str]
+                     ) -> "dict[str, tuple[float, ...]]":
+    """``{plain id: (values of *names*)}`` of a ``.ti3`` (SAMPLE_LOC when it
+    has one, else SAMPLE_ID); rows that do not parse are left out."""
+    from core.text_io import read_text
+    lines = read_text(Path(path), lenient=True).splitlines()
+    fs = next(i for i, l in enumerate(lines)
+              if l.strip().upper() == "BEGIN_DATA_FORMAT")
+    fields = lines[fs + 1].split()
+    ds = next(i for i, l in enumerate(lines) if l.strip().upper() == "BEGIN_DATA")
+    de = next(i for i, l in enumerate(lines[ds:], ds)
+              if l.strip().upper() == "END_DATA")
+    key = fields.index("SAMPLE_LOC") if "SAMPLE_LOC" in fields \
+        else fields.index("SAMPLE_ID")
+    idx = [fields.index(n) for n in names]
+    out = {}
+    for line in lines[ds + 1:de]:
+        t = re.findall(r'"[^"]*"|\S+', line)
+        if len(t) < len(fields):
+            continue
+        try:
+            out[_plain(t[key].strip('"'))] = tuple(float(t[i]) for i in idx)
+        except ValueError:
+            continue
+    return out

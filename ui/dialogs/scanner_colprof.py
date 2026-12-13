@@ -206,6 +206,15 @@ SCENARIO_EVERYDAY = "everyday"
 SCENARIO_INSTRUMENT = "instrument"
 SCENARIO_PRINTER = "printer"
 SCENARIOS = (SCENARIO_EVERYDAY, SCENARIO_INSTRUMENT, SCENARIO_PRINTER)
+#: The two camera entries of the "Printer profile measured with a camera"
+#: Beta (4.3.107, `workflow/camera_printer`), listed after the three only
+#: while the Beta is on. The camera form of scenarios 2 and 3: the first
+#: builds a camera reference with scenario 2's settings, the second measures
+#: a printer chart through it. A saved camera choice read with the Beta off
+#: is the Custom state (nothing chosen), as an unknown key always was.
+SCENARIO_CAMERA_INSTRUMENT = "camera_instrument"
+SCENARIO_CAMERA_PRINTER = "camera_printer"
+CAMERA_SCENARIOS = (SCENARIO_CAMERA_INSTRUMENT, SCENARIO_CAMERA_PRINTER)
 
 #: What scenario 2 sets, and every one of the three is a measurement rather
 #: than colour-management lore (B8-69, on two real scans, every figure scored
@@ -243,7 +252,7 @@ def scenario_setup(scenario: str,
     """
     if scenario == SCENARIO_EVERYDAY:
         return setup_for_patch_count(n_patches)
-    if scenario == SCENARIO_INSTRUMENT:
+    if scenario in (SCENARIO_INSTRUMENT, SCENARIO_CAMERA_INSTRUMENT):
         return dict(SETUP_INSTRUMENT)
     return None
 

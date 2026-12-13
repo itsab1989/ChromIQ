@@ -6,7 +6,7 @@ sensitivities, pixel by pixel. The result is linear camera RGB, not white
 balanced, in data numbers above black: what ChromIQ's raw reader writes from a
 raw photo. :func:`write_linear_tiff` writes it the way that reader does;
 :func:`write_dng` writes a Bayer DNG that LibRaw decodes back to the same
-picture (2x2 binned), with EXIF.
+picture (demosaiced), with EXIF.
 """
 from __future__ import annotations
 
@@ -124,16 +124,20 @@ def write_linear_tiff(path: Path, img: np.ndarray) -> Path:
 
 def write_dng(path: Path, img: np.ndarray, *, make: str = "Simulation",
               model: str = "Camera A", exif: "dict | None" = None) -> Path:
-    """A Bayer (RGGB) DNG whose 2x2-binned decode is *img*, with EXIF
+    """A Bayer (RGGB) DNG whose decode is *img* (same size), with EXIF
     (ExposureTime, FNumber, ISO, FocalLength, LensModel, LightSource) in
     IFD0, where ChromIQ's EXIF reader and LibRaw both find it."""
     exif = dict(exif or {})
     h, w = img.shape[:2]
-    mosaic = np.empty((2 * h, 2 * w))
-    mosaic[0::2, 0::2] = img[..., 0]
-    mosaic[0::2, 1::2] = img[..., 1]
-    mosaic[1::2, 0::2] = img[..., 1]
-    mosaic[1::2, 1::2] = img[..., 2]
+    h, w = h - h % 2, w - w % 2
+    img = img[:h, :w]
+    # each photosite keeps its own colour of the picture (RGGB): LibRaw's
+    # demosaicing gives the picture back, exactly inside even patches
+    mosaic = np.empty((h, w))
+    mosaic[0::2, 0::2] = img[0::2, 0::2, 0]
+    mosaic[0::2, 1::2] = img[0::2, 1::2, 1]
+    mosaic[1::2, 0::2] = img[1::2, 0::2, 1]
+    mosaic[1::2, 1::2] = img[1::2, 1::2, 2]
     pixels = np.round(np.clip(mosaic, 0, WHITE_LEVEL)).astype("<u2").tobytes()
     camera = f"{make} {model}"
 
@@ -150,12 +154,12 @@ def write_dng(path: Path, img: np.ndarray, *, make: str = "Simulation",
 
     cm = np.array([[0.9, -0.2, -0.1], [-0.4, 1.3, 0.1], [-0.05, 0.2, 0.6]])
     e = [
-        (254, 4, 1, struct.pack("<I", 0)), (256, 4, 1, struct.pack("<I", 2 * w)),
-        (257, 4, 1, struct.pack("<I", 2 * h)), (258, 3, 1, struct.pack("<H", 16)),
+        (254, 4, 1, struct.pack("<I", 0)), (256, 4, 1, struct.pack("<I", w)),
+        (257, 4, 1, struct.pack("<I", h)), (258, 3, 1, struct.pack("<H", 16)),
         (259, 3, 1, struct.pack("<H", 1)), (262, 3, 1, struct.pack("<H", 32803)),
         (271, 2, len(asc(make)), asc(make)), (272, 2, len(asc(model)), asc(model)),
         (273, 4, 1, None), (274, 3, 1, struct.pack("<H", 1)),
-        (277, 3, 1, struct.pack("<H", 1)), (278, 4, 1, struct.pack("<I", 2 * h)),
+        (277, 3, 1, struct.pack("<H", 1)), (278, 4, 1, struct.pack("<I", h)),
         (279, 4, 1, struct.pack("<I", len(pixels))), (284, 3, 1, struct.pack("<H", 1)),
         (33421, 3, 2, struct.pack("<HH", 2, 2)), (33422, 1, 4, bytes([0, 1, 1, 2])),
     ]

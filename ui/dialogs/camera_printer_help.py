@@ -127,3 +127,91 @@ def camera_printer_consent_text() -> str:
            "issues. Every report helps."),
         tr("Would you like to switch it on?"),
     ))
+
+
+# ------------------------------------------------------------ the window
+def light_label() -> str:
+    """The "Light on the chart" row's label (both camera scenarios)."""
+    return tr("Light on the chart:")
+
+
+def light_choices() -> "list[tuple[str, str]]":
+    """(stored key, text) of the light row; nothing is chosen at first."""
+    from workflow.camera_printer import reference as R
+    return [
+        (R.LIGHT_DAYLIGHT, tr("Daylight or flash")),
+        (R.LIGHT_LED_HIGH_CRI,
+         tr("LED with high colour rendering (CRI 90 or more)")),
+        (R.LIGHT_LED_OTHER, tr("Other LED")),
+        (R.LIGHT_HALOGEN, tr("Halogen or tungsten")),
+    ]
+
+
+def light_name(key: str) -> str:
+    return dict(light_choices()).get(key, key)
+
+
+def light_placeholder() -> str:
+    return tr("Choose the light the chart was photographed under")
+
+
+def light_help() -> "tuple[str, str]":
+    return (tr("Light on the chart"), tr(
+        "The light the chart was photographed under. ChromIQ keeps it with "
+        "your camera reference, and when you measure a chart with the camera "
+        "it warns you if that photo was taken under other light, because a "
+        "camera reference is only right for the light it was made under.\n\n"
+        "Daylight-like light is best: daylight, a flash, or LED lamps with a "
+        "high colour rendering (CRI 90 or more). Other LEDs work when you use "
+        "the same lamps for the reference and for every chart. Halogen or "
+        "tungsten light makes a camera tell colours apart less well; in "
+        "tests the error was up to twice as large.\n\n"
+        "Light the chart from two sides at about 45 degrees, so there is no "
+        "glare on the patches, and keep the lamps where they are between the "
+        "reference photo and the later ones."))
+
+
+def camera_profile_label() -> str:
+    """The printer box's profile row, in the camera printer scenario."""
+    return tr("Camera profile (.icc):")
+
+
+def camera_profile_placeholder() -> str:
+    return tr("Pick your camera reference (.icc)…")
+
+
+def camera_profile_help() -> "tuple[str, str]":
+    return (tr("Camera profile"), tr(
+        "The camera reference this chart is measured through: the profile "
+        "of your camera that you built with “A profile for my camera, so it "
+        "can stand in for a measuring instrument”, from a chart printed on "
+        "this printer and measured once with your spectrophotometer.\n\n"
+        "ChromIQ fills this in with the newest camera reference of this "
+        "project. You can pick another one with the folder button, also one "
+        "from another project; ChromIQ then warns you if it was made on "
+        "another paper or with another camera, lens or light.\n\n"
+        "A camera reference is saved in the “camera” folder of the run it "
+        "was made from, as “<chart name> camera reference.icc”."))
+
+
+def camera_printer_checkbox() -> str:
+    """The printer tick's words while the camera printer scenario is on."""
+    return tr("Profile my printer from this photo (camera as the instrument)")
+
+
+def reference_button() -> str:
+    """The build button in the camera reference scenario."""
+    return tr("Build camera reference")
+
+
+def measure_button() -> str:
+    """The build button in the camera printer scenario."""
+    return tr("Measure with the camera")
+
+
+def go_to_build_profile() -> str:
+    return tr("Go to Build Profile")
+
+
+def measure_eyebrow() -> str:
+    return tr("MEASURE · PRINTER CHART WITH A CAMERA")

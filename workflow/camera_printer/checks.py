@@ -295,3 +295,50 @@ def stale(is_stale: bool, run_label: str) -> "Finding | None":
     if is_stale:
         return Finding("M-CAMPRINT-REF-STALE", {"run": run_label})
     return None
+
+
+def sample_boxes_px(cht: Path, corners: "Sequence[Sequence[float]]"
+                    ) -> "list[tuple[float, float]]":
+    """(width, height) in photo pixels of every sample box of a prepared
+    ``.cht`` (the boxes scanin reads, after the sample area), carried onto
+    the photo through the ``F`` line and the four *corners* scanin was given.
+    Empty when either is missing."""
+    import numpy as np
+
+    from core.text_io import read_text
+    from workflow.cht_parser import parse_cht
+    from workflow.lens_distortion import apply_homography, homography
+    if not corners or len(corners) != 4:
+        return []
+    try:
+        geom = parse_cht(read_text(Path(cht), lenient=True))
+    except (OSError, ValueError):
+        return []
+    fid = list(getattr(geom, "fiducials", []) or [])
+    if len(fid) != 4 or not geom.patches:
+        return []
+    hm = homography(np.asarray(fid, float),
+                    np.asarray([tuple(map(float, c)) for c in corners], float))
+    out = []
+    for b in geom.patches:
+        xs, ys = apply_homography(hm, np.array([b.x1, b.x2, b.x2, b.x1]),
+                                  np.array([b.y1, b.y1, b.y2, b.y2]))
+        xs, ys = np.asarray(xs, float), np.asarray(ys, float)
+        w = 0.5 * (math.hypot(xs[1] - xs[0], ys[1] - ys[0])
+                   + math.hypot(xs[2] - xs[3], ys[2] - ys[3]))
+        h = 0.5 * (math.hypot(xs[3] - xs[0], ys[3] - ys[0])
+                   + math.hypot(xs[2] - xs[1], ys[2] - ys[1]))
+        out.append((w, h))
+    return out
+
+
+def white_ids(kind: str, ids: "Sequence[str]",
+              rows: "Sequence[Sequence[float]]") -> "list[str]":
+    """The patches printed as paper white (no ink), by plain id."""
+    from workflow.fall_off import plain_id
+    corner = _corners(kind).get("white")
+    if corner is None:
+        return []
+    return [plain_id(i) for i, r in zip(ids, rows)
+            if len(r) == len(corner)
+            and all(abs(a - b) <= CORNER_TOLERANCE for a, b in zip(r, corner))]

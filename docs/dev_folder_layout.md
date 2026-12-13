@@ -66,6 +66,15 @@ path construction are owned by `core/file_manager.py` via three classes:
       cache/                         # #127: tool intermediates — always safe to delete
         *-patchbox.cht / *-sample.cht / *-diag.tif
         fd9-preview-<hash>.png       # FD-9 (Beta): the Measure tab's layout preview
+      camera/                        # camera printer Beta (4.3.107): a camera
+        <name> camera reference.icc  #   reference made from this run's chart
+        <name> camera reference.ti3  #   (camera RGB with the run's XYZ, what
+        <name>.camera.json           #   colprof took) and its record
+      <name>.camera.json             # camera printer Beta: this run's measurement
+                                     #   was made with a camera (the link to the
+                                     #   reference, EXIF, checks); its <name>.ti3
+                                     #   carries CHROMIQ_MEASURED_WITH "camera"
+      cache/camera-measure/          # camera printer Beta: the per-page camera RGB
       <target-name>.fd9.json         # FD-9 (Beta): the physical grid and marks
       fd9-sessions/                  # FD-9 (Beta): one folder per Start (Run.fd9_sessions_dir)
         <session id>/                #   scan.pgm, wire/, progress.json, the
