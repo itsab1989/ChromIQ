@@ -1,7 +1,7 @@
 # A camera profile from a chart you make yourself
 
-**Valid from ChromIQ 4.3.106.** Pictures of ChromIQ 4.3.104 to 4.3.106 on a Mac,
-English interface. (The version shown in a picture's corner may be older; where
+**Valid from ChromIQ 4.3.107.** Pictures of ChromIQ 4.3.104 to 4.3.107 on a Mac,
+English interface. Since 4.3.107 the usage scenario is a dropdown list. (The version shown in a picture's corner may be older; where
 4.3.106 behaves differently, the picture was taken again.)
 
 ChromIQ can make a profile for your camera from a chart you print on your own
@@ -163,11 +163,12 @@ ChromIQ: skip this part.
 
 1. Open the project on the measured run, then **Tools ▸ Build profile with
    scanner or camera (from a scan or photo)**.
-2. Choose **"A profile for my scanner or camera, for everyday scanning"** and
+2. Under **Usage scenario**, choose **"A profile for my scanner or camera, for
+   everyday scanning"** from the list, and under **Create profile using**,
    **"A chart I made in ChromIQ"**. The **Measured chart (.ti3)** field is
    filled in from the run, and the line below it says how many patches the chart has.
 
-   ![The window: the two choices](../issue223_howto/en-12-scanner-camera-window-choices-4404.png)
+   ![The window: the two choices](../issue223_howto/en-12-scanner-camera-window-choices-4407.png)
 
 3. With the folder button of **"Scan or photo of the target"**, pick your photo
    (a TIFF, or, with the DCP option on, the raw file itself: see part G). For a
