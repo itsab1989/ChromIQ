@@ -63,6 +63,9 @@ from ui.warning_sign import set_warning_icon, warn
 log = get_logger(__name__)
 
 _TI3_FILTER = "Measured chart (*.ti3);;All files (*)"
+#: `_corner_hint`'s answer when the patch fit says the grid is too far off
+#: the patches to tell which corner to move (4.3.105 walkthrough).
+CORNER_HINT_FAR = "far"
 # Printer mode reads the chart's device + aim values from its .ti2, so a chart you
 # only PRINTED (never measured) is fine — accept either file.
 _CHART_FILTER = "Chart you printed (*.ti2);;All files (*)"
@@ -943,6 +946,10 @@ class ScannerProfileDialog(_ToolDialogBase):
     #: scroll area, so a small one still reaches every row; below this it stops
     #: being a pane and becomes a slit.
     MIN_LEFT_SCROLL_H = 96
+    #: The preview's own floor (see where the marquee is made): low enough
+    #: that the preview pane never has to scroll its tool row out of view at
+    #: the window's minimum height, in any language.
+    PREVIEW_MIN_H = 200
 
     #: WHILE "Advanced…" IS OPEN, the settings area is given at least this much
     #: height by the log below it, which then shows fewer lines (never fewer
@@ -2672,7 +2679,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         # an index, so inserting a row above never silently moves the cut.
         self._right_first = form.count()
         self._marquee = ScanGridMarquee(self)
-        self._marquee.setMinimumHeight(460)
+        # The preview takes the spare height (its stretch, below), so this
+        # floor only decides what happens in a SHORT window: at 460 the right
+        # pane scrolled and the tool row under the preview (Rotate, Reset
+        # view, ...) was cut off at the window's minimum height in every
+        # language (4.3.105 walkthrough, French and English). At this floor
+        # the preview gives the room instead, and the row stays in view.
+        self._marquee.setMinimumHeight(self.PREVIEW_MIN_H)
         self._marquee_box = QVBoxLayout()
         self._marquee_box.setContentsMargins(0, 0, 0, 0)
         self._marquee_box.addWidget(self._marquee)
@@ -4365,10 +4378,17 @@ class ScannerProfileDialog(_ToolDialogBase):
         # whose lens has light fall-off data. A saved choice stays chosen
         # (it is a default); a build says why it cannot be made
         # (`_correct_fall_off`).
-        from workflow import lens_vignetting
+        from workflow import lens_vignetting, lens_window
         pl = self._cur_shot().get("photo_lens") if hasattr(
             self, "_shots") else None
         offered = pl is not None and pl.vignetting is not None
+        # the reason, as the lens row gives it for its own greyed entry: the
+        # list can still show the two entries greyed (4.3.105 walkthrough:
+        # greyed for a TIFF or a JPEG with nothing to say why)
+        why = "" if offered else lens_window.reason_text(
+            (getattr(pl, "vignetting_reason", "") or "not-raw")
+            if pl is not None else "not-raw",
+            lenses=", ".join(getattr(pl, "others", ()) or ()))
         view = self._fall_off.view()
         for data in (lens_vignetting.LENS, lens_vignetting.LENS_FRAME):
             row = self._fall_off.findData(data)
@@ -4379,6 +4399,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                     # hidden is not enough: the wheel and the arrow keys
                     # still reach a hidden row
                     item(row).setEnabled(offered)
+                    item(row).setToolTip(why)
         if hasattr(self, "_lens_box"):
             self._sync_lens_info()
 
@@ -4558,6 +4579,17 @@ class ScannerProfileDialog(_ToolDialogBase):
                     raise fall_off.FallOffError("sheet-unreadable")
                 corr = fall_off.from_sheet(dict(zip(vals.ids, vals.scan_rgb)),
                                            positions, sheet_curve)
+                # the chart's own white frame and centre cross must agree
+                # (4.3.105 walkthrough: a sheet with a shadow made the
+                # colours worse, one taken under other light left 11 %)
+                try:
+                    fall_off.check_sheet_evens_whites(
+                        corr, self._fall_off_white_ids(page) or [], positions,
+                        device, linear)
+                except fall_off.FallOffError:
+                    raise
+                except Exception:  # noqa: BLE001 - a failed check is no refusal
+                    log.debug("white-sheet check could not run", exc_info=True)
                 line = self._fall_off_message(
                     "DONE_SHEET", page=page, file=sheet_name,
                     pct=round(corr.corner_loss_pct),
@@ -9511,8 +9543,13 @@ class ScannerProfileDialog(_ToolDialogBase):
             agree = report.agreement_pct
             on_edge = self._flank_offenders(report)
             if on_edge:
-                out.append("⚠ " + self._flank_text(where, report, on_edge,
-                                                   params.corners))
+                # the advice from the patch fit, as the build's check gives
+                # it (4.3.105 walkthrough: Check alignment read the flagged
+                # boxes alone and named the OPPOSITE corner for a grid about
+                # a patch and a half off, 8 of 8)
+                out.append("⚠ " + self._flank_text(
+                    where, report, on_edge, params.corners,
+                    self._corner_hint(params, report, on_edge, exp)))
             floor = 100.0 * float(self._settings.get(
                 "scanner_check_agreement", 0.85))
             if not on_edge and agree < floor:
@@ -9589,6 +9626,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             except Exception:  # noqa: BLE001 - advice never breaks the check
                 log.debug("no corner advice", exc_info=True)
                 hint = None
+        if hint == CORNER_HINT_FAR:
+            from workflow import measurement_messages as M
+            return msg + " " + tr(M._SCAN_CHECK_CORNERS_FAR)
         if hint is None:
             return msg + " " + tr(
                 "Drag the corners until every box sits inside its patch, "
@@ -9637,8 +9677,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         flagged boxes alone once the grid is far off (4.3.105: the top-left
         corner dragged two patches off read "drag the bottom-left corner
         down"). The edge lens's own advice only when the fit finds the grid
-        already where it fits best; None (no corner named) when the fit
-        cannot tell."""
+        already where it fits best; ``CORNER_HINT_FAR`` when the fit says
+        the grid is too far off the patches to tell (more than the fit may
+        move it, or a fit that does not sit on the patches): the flagged
+        boxes cannot tell then either, because a box a patch or more off
+        reaches over the edge on the side that points AWAY from the move
+        (4.3.105 walkthrough: the opposite corner named, 8 of 8); None (no
+        corner named) when the fit cannot be made at all."""
         try:
             from workflow.cht_parser import parse_cht
             from workflow.photo_fit import patch_pitch_px, refine_corners
@@ -9695,13 +9740,15 @@ class ScannerProfileDialog(_ToolDialogBase):
                                       expected_y=expected_y or None,
                                       image_size=size)[0]:
                     log.info("no corner advice: the patch fit is not seated")
-                    return None
+                    return CORNER_HINT_FAR
                 return corner_hint_from_fit(
                     patch_q, list(fit.corners),
                     patch_pitch_px(boxes, patch_q, (bx0, by0, bx1, by1)))
             if fit.reason == "already-the-best-fit":
                 return flank_hint(report, on_edge, corners)
             log.info("no corner advice: the patch fit says %s", fit.reason)
+            if fit.reason == "too-far-to-fit":
+                return CORNER_HINT_FAR
             return None
         except Exception:  # noqa: BLE001 - advice never breaks the check
             log.debug("no corner advice", exc_info=True)

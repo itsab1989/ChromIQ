@@ -479,6 +479,9 @@ AWAITING_APPROVAL: "set[str]" = {
     # colprof's rare "CAM clip" stop: the scanner window builds once more
     # without the optional B2A table (4.3.105)
     "M-SCAN-COLPROF-NO-B2A-RETRY", "M-SCAN-COLPROF-NO-B2A-FAILED",
+    # Check alignment's corner advice when the grid is too far off (4.3.105
+    # walkthrough)
+    "M-SCAN-CHECK-CORNERS-PARTS",
     # 2026-11-16: an i1iO chart of several pages, one Measure Chart file per
     # sheet (the i1iO Beta).
     "M-I1IO-MEASURE-CHART-PAGES", "M-I1IO-MEASURE-CHART-PAGES-PARTS",

@@ -132,6 +132,28 @@ def look_rows(dlg, where: str) -> "list[str]":
     return bad
 
 
+def look_preview_row(dlg, where: str) -> "list[str]":
+    """The tool row under the preview (Rotate 90, Reset view, Pop out, Reset
+    grid, Auto align, Check alignment) is wholly in view, and the preview's
+    pane does not have to scroll to show it (4.3.105 walkthrough: at the
+    window's minimum height the row was cut off at the bottom, French and
+    English, because the preview kept a 460 px floor)."""
+    bad = []
+    vp = dlg._scroll_right.viewport()
+    row = dlg._preview_btn_row
+    if not row.isVisible():
+        return [f"{where}: the preview's tool row is not shown"]
+    top = row.mapTo(vp, row.rect().topLeft()).y()
+    bottom = row.mapTo(vp, row.rect().bottomLeft()).y()
+    if top < 0 or bottom >= vp.height():
+        bad.append(f"{where}: the preview's tool row spans {top}..{bottom}, "
+                   f"outside the {vp.height()} px the pane shows")
+    if dlg._scroll_right.verticalScrollBar().maximum() > 0:
+        bad.append(f"{where}: the preview's pane scrolls "
+                   f"({dlg._scroll_right.verticalScrollBar().maximum()} px)")
+    return bad
+
+
 def measure(app, lang, out_dir, betas=False):
     from core.i18n import set_language
     set_language(lang)
@@ -180,6 +202,8 @@ def measure(app, lang, out_dir, betas=False):
             settle(app, dlg, 8)
             bad += look(dlg, f"{mode}, {size_name} {dlg.width()}x{dlg.height()}",
                         names)
+            bad += look_preview_row(
+                dlg, f"{mode}, {size_name} {dlg.width()}x{dlg.height()}")
             if betas and not printer:
                 # set again here: a mode change re-syncs the line (and would
                 # hide an empty one, which the check then reports)

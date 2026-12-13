@@ -11487,6 +11487,18 @@ _SCAN_FALL_OFF_SHEET_NOT_PLAIN = (
     "the light. A printed chart, a texture, a shadow, dust or a reflection "
     "does this. Use a plain, matte white or light grey card that covers the "
     "whole chart area. Nothing was corrected.")
+#: 4.3.105 walkthrough: a sheet that passed the checks above and still did
+#: not even out the chart's own white frame and centre cross patches (a
+#: shadow on the sheet, or the sheet taken under other light).
+_SCAN_FALL_OFF_SHEET_NOT_EVEN = (
+    "\u26a0 Light fall-off correction (page {page}): the photo of the white "
+    "sheet {file} does not even out the light on this chart. After the "
+    "correction, the white patches of the frame and the centre cross still "
+    "differ by about {pct} % between the corners and the middle. The sheet "
+    "was probably photographed under other light, with a shadow on it, or "
+    "with another zoom or aperture. Nothing was corrected. Photograph the "
+    "sheet again under the same light, lying exactly where the chart was, or "
+    "choose \u201cFrom the frame and centre cross\u201d.")
 _SCAN_FALL_OFF_SHEET_NOT_SAME_READ = (
     "\u26a0 The photo of the white sheet {file} was not read the same way as "
     "the chart photo: one is a raw photo ChromIQ read itself and the other is "
@@ -11510,8 +11522,21 @@ M_SCAN_FALL_OFF_PARTS = _m(
                _SCAN_FALL_OFF_SHEET_MISSING, _SCAN_FALL_OFF_SHEET_SIZE,
                _SCAN_FALL_OFF_SHEET_TURNED, _SCAN_FALL_OFF_SHEET_CLIPPED,
                _SCAN_FALL_OFF_SHEET_DARK, _SCAN_FALL_OFF_SHEET_NOT_PLAIN,
+               _SCAN_FALL_OFF_SHEET_NOT_EVEN,
                _SCAN_FALL_OFF_SHEET_NOT_SAME_READ,
                _SCAN_FALL_OFF_SHEET_UNREADABLE, _SCAN_FALL_OFF_HINT)),
+    approved=False)
+#: CHECK ALIGNMENT'S CORNER ADVICE (4.3.105 walkthrough): the patch fit
+#: says the grid is too far off the patches to tell which corner to move,
+#: so no corner is named (the flagged boxes named the opposite one).
+_SCAN_CHECK_CORNERS_FAR = (
+    "The grid is too far off the patches to tell which corner to move. "
+    "Press \u201cAuto align\u201d, or drag the corners until every box sits "
+    "inside its patch, then press \u201cCheck alignment\u201d again.")
+M_SCAN_CHECK_CORNERS_PARTS = _m(
+    "M-SCAN-CHECK-CORNERS-PARTS",
+    "Check alignment's corner advice: the parts of the result",
+    _SCAN_CHECK_CORNERS_FAR,
     approved=False)
 #: LENS DISTORTION AND THE LENS DATABASE (4.3.105, the frame for camera
 #: photos beta, `workflow/lens_window.py`): what the scanner and camera tool
@@ -18328,7 +18353,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_SHEET_CHECK_PARTS,
     M_PAGE_OUTPUT_PARTS,
     M_EDGE_FRAME_PARTS, M_SCAN_LIGHT_PARTS, M_SCAN_FALL_OFF_PARTS,
-    M_SCAN_LENS_PARTS,
+    M_SCAN_LENS_PARTS, M_SCAN_CHECK_CORNERS_PARTS,
     M_FD9_SUPPORT_OFF, M_FD9_NO_ADDRESS, M_FD9_INSERT_SHEET, M_FD9_NEXT_PAGE,
     M_FD9_NO_CONNECTION, M_FD9_WRONG_FIRMWARE, M_FD9_MARKS_NOT_FOUND,
     M_FD9_SHEET_STILL_INSIDE, M_FD9_RESUME_REFUSED, M_FD9_FAILED,

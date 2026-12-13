@@ -59,13 +59,24 @@ SHEET_MAX_CLIPPED = 0.02
 SHEET_MIN_LEVEL = 0.03
 SHEET_MAX_ROUGH_PCT = 8.0
 CLIP_AT = 99.5
+#: After a white-sheet correction, the chart's own white frame and centre
+#: cross patches must say the light is even: a smooth surface through them,
+#: corrected, may differ by at most this much (percent of its middle) at the
+#: patch area's corners. Measured on the 4.3.105 walkthrough's photos: a
+#: sheet taken under the chart's own light leaves 0.0 to 1.0 % (an
+#: off-centre hot spot no smooth surface follows: 4.5 %); a sheet with a
+#: shadow on it 15 %, a sheet taken under other light 13 to 30 %.
+SHEET_MAX_LEFT_PCT = 8.0
+# fewest chart whites the sheet check fits its surface through (4 x the six
+# terms of a quadratic): below it the check is skipped, never guessed
+SHEET_CHECK_MIN_WHITES = 24
 
 
 class FallOffError(ValueError):
     """The correction was not made. ``code``: ``too-few-whites``,
     ``too-much``, ``sheet-clipped``, ``sheet-dark``, ``sheet-not-plain``,
     ``sheet-size``, ``sheet-turned``, ``sheet-not-same-read``,
-    ``sheet-unreadable``, ``sheet-missing``. ``values`` holds the numbers
+    ``sheet-unreadable``, ``sheet-missing``, ``sheet-not-even``. ``values`` holds the numbers
     the message names."""
 
     def __init__(self, code: str, **values):
@@ -293,7 +304,8 @@ class Surface:
 
 
 def fit_surface(points: "Sequence[tuple[float, float, Sequence[float]]]",
-                area: "tuple[float, float, float, float]") -> Surface:
+                area: "tuple[float, float, float, float]",
+                nterms: "int | None" = None) -> Surface:
     """Least-squares surface through ``(x, y, (r, g, b))`` points in LINEAR
     light. *area*: ``(x0, y0, x1, y1)`` of the page's patches, whose middle
     is the reference. Quadratic for a frame and cross (few points);
@@ -302,7 +314,7 @@ def fit_surface(points: "Sequence[tuple[float, float, Sequence[float]]]",
     x0, y0, x1, y1 = area
     cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
     hw, hh = max((x1 - x0) / 2.0, 1e-9), max((y1 - y0) / 2.0, 1e-9)
-    n = 13 if len(points) >= 40 else 6
+    n = nterms or (13 if len(points) >= 40 else 6)
     a = np.array([_terms((x - cx) / hw, (y - cy) / hh, n)
                   for x, y, _c in points], float)
     coef = []
@@ -504,6 +516,59 @@ def from_sheet(sheet_values: "Mapping[str, Sequence[float]]", positions,
     if rough > SHEET_MAX_ROUGH_PCT:
         raise FallOffError("sheet-not-plain", pct=round(rough))
     return _correction(surface, positions, pts)
+
+
+def light_left_pct(corr: Correction, white_ids: Iterable[str], positions,
+                   device, linear) -> "float | None":
+    """How uneven the chart's own white frame and centre cross patches still
+    are once *corr* is applied: a smooth surface through them, its largest
+    difference at the patch area's four corners from its middle, in percent
+    (either way: too dark or too bright). None when nothing can be told:
+    fewer than :data:`SHEET_CHECK_MIN_WHITES` of them were read, they do not
+    reach all four quarters of the patch area, or most of them are clipped
+    (a clipped white reads flat whatever the light, so it would make a good
+    correction look like one that left the fall-off in). Fewer points let
+    the fitted surface follow their noise out to the corners: a good sheet
+    with 1.5 % noise on 6 to 12 whites read 24 to 1000 % (review, 4.4.05)."""
+    pts = []
+    clipped = 0
+    for sid in white_ids:
+        sid = plain_id(sid)
+        if sid in positions and sid in device and sid in corr.gains:
+            x, y = positions[sid]
+            g = corr.gains[sid]
+            if max(device[sid][:3]) >= CLIP_AT:
+                clipped += 1
+            pts.append((x, y, tuple(to_linear(v, linear, ch) * g[ch]
+                                    for ch, v in enumerate(device[sid][:3]))))
+    if len(pts) < SHEET_CHECK_MIN_WHITES or 2 * clipped > len(pts):
+        return None
+    x0, y0, x1, y1 = area_of(positions)
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    quarters = {(x < cx, y < cy) for x, y, _ in pts}
+    if len(quarters) < 4:
+        return None
+    # quadratic, whatever the count: a frame alone does not pin a quartic
+    # down (on a frame at the patch area's edge, (1 - u^2)(1 - v^2) is zero
+    # everywhere, so the middle could be anything)
+    surface = fit_surface(pts, area_of(positions), nterms=6)
+    mid = sum(surface.middle()) / 3.0
+    if mid <= 0:
+        return None
+    return 100.0 * max(abs(1.0 - (sum(surface.at(x, y)) / 3.0) / mid)
+                       for x, y in surface.corners())
+
+
+def check_sheet_evens_whites(corr: Correction, white_ids: Iterable[str],
+                             positions, device, linear) -> None:
+    """Refuse a white-sheet correction the chart's own white patches do not
+    confirm (the 4.3.105 walkthrough: a sheet with a shadow on it, or one
+    taken under other light, passed every check of the sheet alone and made
+    the colours worse, or left most of the fall-off in). Nothing to check
+    on a chart without a frame and centre cross."""
+    left = light_left_pct(corr, white_ids, positions, device, linear)
+    if left is not None and left > SHEET_MAX_LEFT_PCT:
+        raise FallOffError("sheet-not-even", pct=round(left))
 
 
 def image_size(path: Path) -> "tuple[int, int] | None":
