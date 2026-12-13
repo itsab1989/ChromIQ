@@ -22,9 +22,8 @@ a Capture One style and export recipe
 **About the pictures.** We have no printer, camera or scanner where the
 pictures are made, so the chart photos, raw files, scans and measurements in
 them are simulated, worked out from the chart file. The windows, buttons and
-log lines are exactly what the app shows. The Capture One and Camera Raw
-pictures show their German interface; the guides give the English names next
-to the German ones.
+log lines are exactly what the app shows. The Capture One pictures show its
+English interface; the Camera Raw picture shows its German interface.
 
 **A Beta option in a guide.** Some steps switch on an option in
 Preferences > Beta. Such a step always says what the option does, so you can
