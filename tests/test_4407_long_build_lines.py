@@ -166,6 +166,33 @@ def test_no_b2a_line_for_a_short_build_or_after_the_end(qapp, tmp_path):
         d.deleteLater()
 
 
+def test_a_second_long_build_says_it_again(qapp, tmp_path):
+    d = _dialog(tmp_path)
+    try:
+        for _ in range(2):
+            _arm(d, ago=600)
+            _feed(d, "Creating B to A tables")
+            d._say_b2a_running()
+            d._say_b2a_running()
+            assert _log(d).count(M.M_SCAN_LONG_BUILD_B2A.title) == 1
+    finally:
+        d.deleteLater()
+
+
+def test_no_b2a_line_during_the_cam_clip_retry(qapp, tmp_path):
+    """The retry with -bn builds no reverse table (4.3.105)."""
+    d = _dialog(tmp_path)
+    try:
+        _arm(d, ago=600)
+        _feed(d, "Creating B to A tables")
+        d._profiler.no_b2a_retry = "retried"
+        d._say_b2a_running()
+        assert M.M_SCAN_LONG_BUILD_B2A.title not in _log(d)
+    finally:
+        d._profiler.no_b2a_retry = ""
+        d.deleteLater()
+
+
 def test_the_busy_tick_asks_for_the_b2a_line():
     import inspect
     from ui.dialogs import scanin_dialog as sd
@@ -180,6 +207,9 @@ def test_the_texts_promise_nothing_unmeasured_and_have_no_em_dash():
     for m in M.SCAN_LONG_BUILD_MESSAGES:
         assert "—" not in m.title + m.body
         assert not m.approved
-    assert "25 minutes" in M.M_SCAN_LONG_BUILD_RAW.body
+    # measured: the raw builds at High were stopped at 18 and 25 min, still
+    # in the reverse table, so the text gives no upper limit
+    assert "still running after 25 minutes" in M.M_SCAN_LONG_BUILD_RAW.body
+    assert "or more" in M.M_SCAN_LONG_BUILD_RAW.body
     assert "“Medium”" in M.M_SCAN_LONG_BUILD.body
     assert M.LONG_BUILD_B2A_AFTER_S == 120

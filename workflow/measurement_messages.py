@@ -8418,7 +8418,8 @@ M_SCAN_COLPROF_NO_B2A_RETRY = _m(
 #: machine (load 15-21): a cLUT XYZ profile at Quality High took 130 s from a
 #: TIFF with its own profile, and more than 25 minutes from a raw photo
 #: ChromIQ read itself (linear, not white balanced); nearly all of it in the
-#: reverse (B2A) table. Medium took 18 s and 5 min. The camera study
+#: reverse (B2A) table (the raw builds were stopped at 18 and 25 min, still
+#: in it). Medium took 18 s and about 5 min. The camera study
 #: (2026-12-13) measured Medium 0.2 dE2000 less exact in the mean.
 #: ~/Desktop/ChromIQ-work/speed_notes/2026-12-13_camera_profile_build_time.md
 #: Said in the scanner window's log when such a build starts (a cLUT type,
@@ -8443,11 +8444,11 @@ M_SCAN_LONG_BUILD_RAW = _m(
     "This is a raw photo that ChromIQ read itself, and from such a photo a "
     "cLUT profile at quality “{quality}” takes longest to build. Most of the "
     "time goes into its reverse table: in our tests on a busy computer it "
-    "took more than 25 minutes, so allow up to about half an hour. The window "
-    "keeps working all the while, and the counter above the coloured bar "
-    "shows how long the build has been running, so nothing has frozen. If "
-    "you need it sooner, quality “Medium” builds much faster; its profile is "
-    "a little less exact.",
+    "was still running after 25 minutes, so it can take half an hour or "
+    "more. The window keeps working all the while, and the counter above "
+    "the coloured bar shows how long the build has been running, so nothing "
+    "has frozen. If you need it sooner, quality “Medium” took about five "
+    "minutes in the same tests; its profile is a little less exact.",
     approved=False)
 
 #: Once per build, when colprof has started its reverse table ("Creating B
@@ -8459,8 +8460,9 @@ M_SCAN_LONG_BUILD_B2A = _m(
     "colprof has finished the main table of the profile and is now making "
     "its reverse table (called B2A, from colours back to the camera's or "
     "scanner's own values). This is the slowest step, and colprof reports "
-    "no progress while it works, so the log stays quiet for a while. The "
-    "counter above the coloured bar shows that the build is still going.",
+    "little or no progress while it works, so the log can stay quiet for a "
+    "long while. The counter above the coloured bar shows that the build is "
+    "still going.",
     approved=False)
 
 #: seconds into a long build before M-SCAN-LONG-BUILD-B2A may be said

@@ -10883,7 +10883,7 @@ alone.
 
 ### M-SCAN-LONG-BUILD · PROPOSED · a scanner or camera cLUT profile at Quality High or Ultra starts building, the scanner window's log
 
-*New 2026-12-13 for 4.3.107. Basti, 13 Dec: "yes do it for 4.3.107". Measured on the 4.3.106 walkthrough's 525-patch camera charts with colprof 3.5.0 on a busy machine (load 15 to 21): a cLUT XYZ profile at Quality High took 130 s from a TIFF with its own profile and more than 25 minutes from a raw photo ChromIQ read itself, nearly all of it in the reverse (B2A) table; Quality Medium took 18 s and 5 minutes, and the camera study measured it 0.2 dE2000 less exact in the mean. Said once in the scanner window's log when a scanner or camera profile build starts with a cLUT profile type at Quality High or Ultra (never the printer path, never a matrix or a lower quality). {quality} is the quality as the window names it.*
+*New 2026-12-13 for 4.3.107. Basti, 13 Dec: "yes do it for 4.3.107". Measured on the 4.3.106 walkthrough's 525-patch camera charts with colprof 3.5.0 on a busy machine (load 15 to 21): a cLUT XYZ profile at Quality High took 130 s from a TIFF with its own profile and was still in the reverse (B2A) table after 18 and 25 minutes (both stopped) from a raw photo ChromIQ read itself; Quality Medium took 18 s and about 5 minutes, and the camera study measured it 0.2 dE2000 less exact in the mean. Said once in the scanner window's log when a scanner or camera profile build starts with a cLUT profile type at Quality High or Ultra (never the printer path, never a matrix or a lower quality). {quality} is the quality as the window names it.*
 
 > **This profile can take several minutes to build**
 >
@@ -10891,11 +10891,11 @@ alone.
 
 ### M-SCAN-LONG-BUILD-RAW · PROPOSED · the same, when a photo of the build is a raw photo ChromIQ read itself
 
-*New 2026-12-13 for 4.3.107. Basti, 13 Dec: "yes do it for 4.3.107". Measured on the 4.3.106 walkthrough's 525-patch camera charts with colprof 3.5.0 on a busy machine (load 15 to 21): a cLUT XYZ profile at Quality High took 130 s from a TIFF with its own profile and more than 25 minutes from a raw photo ChromIQ read itself, nearly all of it in the reverse (B2A) table; Quality Medium took 18 s and 5 minutes, and the camera study measured it 0.2 dE2000 less exact in the mean. Said once in the scanner window's log when a scanner or camera profile build starts with a cLUT profile type at Quality High or Ultra (never the printer path, never a matrix or a lower quality). {quality} is the quality as the window names it.*
+*New 2026-12-13 for 4.3.107. Basti, 13 Dec: "yes do it for 4.3.107". Measured on the 4.3.106 walkthrough's 525-patch camera charts with colprof 3.5.0 on a busy machine (load 15 to 21): a cLUT XYZ profile at Quality High took 130 s from a TIFF with its own profile and was still in the reverse (B2A) table after 18 and 25 minutes (both stopped) from a raw photo ChromIQ read itself; Quality Medium took 18 s and about 5 minutes, and the camera study measured it 0.2 dE2000 less exact in the mean. Said once in the scanner window's log when a scanner or camera profile build starts with a cLUT profile type at Quality High or Ultra (never the printer path, never a matrix or a lower quality). {quality} is the quality as the window names it.*
 
 > **This profile can take a long time to build**
 >
-> This is a raw photo that ChromIQ read itself, and from such a photo a cLUT profile at quality “{quality}” takes longest to build. Most of the time goes into its reverse table: in our tests on a busy computer it took more than 25 minutes, so allow up to about half an hour. The window keeps working all the while, and the counter above the coloured bar shows how long the build has been running, so nothing has frozen. If you need it sooner, quality “Medium” builds much faster; its profile is a little less exact.
+> This is a raw photo that ChromIQ read itself, and from such a photo a cLUT profile at quality “{quality}” takes longest to build. Most of the time goes into its reverse table: in our tests on a busy computer it was still running after 25 minutes, so it can take half an hour or more. The window keeps working all the while, and the counter above the coloured bar shows how long the build has been running, so nothing has frozen. If you need it sooner, quality “Medium” took about five minutes in the same tests; its profile is a little less exact.
 
 ### M-SCAN-LONG-BUILD-B2A · PROPOSED · the same build is still running its reverse (B2A) table, the scanner window's log, once
 
@@ -10903,7 +10903,7 @@ alone.
 
 > **Still building: the slowest step is running**
 >
-> colprof has finished the main table of the profile and is now making its reverse table (called B2A, from colours back to the camera's or scanner's own values). This is the slowest step, and colprof reports no progress while it works, so the log stays quiet for a while. The counter above the coloured bar shows that the build is still going.
+> colprof has finished the main table of the profile and is now making its reverse table (called B2A, from colours back to the camera's or scanner's own values). This is the slowest step, and colprof reports little or no progress while it works, so the log can stay quiet for a long while. The counter above the coloured bar shows that the build is still going.
 
 ### M-I1IO-SHEET-CHECK-PARTS · PROPOSED · an i1iO sheet's own check and its options' warnings, the build's log and Create Chart's "Measured from Preview"
 

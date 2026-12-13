@@ -10894,6 +10894,9 @@ class ScannerProfileDialog(_ToolDialogBase):
                 or getattr(self, "_b2a_said", True) \
                 or not getattr(self, "_b2a_seen", False):
             return
+        if getattr(self._profiler, "no_b2a_retry", ""):
+            # the "CAM clip" retry builds no reverse table at all
+            return
         import time
         from workflow import measurement_messages as M
         if time.monotonic() - self._colprof_started \
