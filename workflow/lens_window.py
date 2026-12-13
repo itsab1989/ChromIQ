@@ -296,13 +296,73 @@ def _corners_ok(corners) -> bool:
         math.isfinite(float(v)) for c in corners for v in c)
 
 
+@dataclass
+class Refit:
+    """What :func:`refit_corners` did with the carried corners."""
+
+    corners: "list | None" = None    # the corners to show (fitted or kept)
+    fitted: bool = False             # True: the patch fit moved them
+    #: "" (fitted, or already where the patches are), else why the fit
+    #: could not be used: a ``RefineResult.reason``, "not-seated" or "failed"
+    reason: str = ""
+    moved: float = 0.0               # worst corner move, in patch pitches
+
+
+def refit_corners(picture: Path, boxes: Sequence, corners: Sequence, *,
+                  hexagonal: bool = False) -> Refit:
+    """THE GRID ON THE STRAIGHTENED PICTURE, FITTED TO ITS PATCHES (the
+    4.3.105 walkthrough, FINDING3). The corners carried over by the lens
+    model are the corners of the grid placed on the BENT photo: a straight
+    grid placed there is a compromise that sits on no row exactly, and
+    carried onto the straightened picture it was about half a patch off
+    (Check alignment: 7.6 % agreement and patches flagged in the middle of
+    the chart; 98.85 % after the patch fit). So the patch fit Auto align
+    uses (:func:`workflow.photo_fit.refine_corners`, then the same
+    :func:`workflow.scan_placement.seated_verdict` gate) runs on the
+    straightened picture from the carried corners. A fit that cannot be made
+    or does not sit on the patches leaves the carried corners as they are,
+    with the reason. Never raises."""
+    import math
+    out = Refit(corners=[tuple(map(float, c)) for c in corners])
+    try:
+        from workflow.photo_fit import refine_corners
+        from workflow.scan_placement import FIT_SAMPLE_AREA, seated_verdict
+        fit = refine_corners(picture, boxes, out.corners,
+                             sample_frac=FIT_SAMPLE_AREA,
+                             polish=not hexagonal)
+        out.moved = float(fit.moved_pitch or 0.0)
+        if not fit.ok:
+            if fit.reason != "already-the-best-fit":
+                out.reason = fit.reason or "failed"
+            return out
+        got = [(float(x), float(y)) for x, y in fit.corners]
+        if not all(math.isfinite(v) for c in got for v in c):
+            out.reason = "failed"
+            return out
+        if not seated_verdict(picture, boxes, got,
+                              image_size=_image_size(picture))[0]:
+            out.reason = "not-seated"
+            return out
+        out.corners = got
+        out.fitted = True
+        return out
+    except Exception:  # noqa: BLE001 - the carried corners stay
+        log.warning("the patch fit on the straightened picture failed",
+                    exc_info=True)
+        out.reason = "failed"
+        return out
+
+
 def straighten(mode: str, tif: Path, dest: Path, boxes: Sequence,
                corners: "Sequence | None", lens: "PhotoLens | None" = None,
-               *, check: bool = True) -> Straightened:
+               *, check: bool = True, refit: bool = True,
+               hexagonal: bool = False) -> Straightened:
     """Measure the lens (*mode* ``"chart"``) or take it from the database
     (``"lens"``, *lens* from :func:`photo_lens`), write the straightened
     picture of *tif* to *dest* and carry *corners* (TL, TR, BR, BL of the
-    patch area on the photo) onto it. Never raises: a refusal is a result."""
+    patch area on the photo) onto it. With *refit* the carried corners are
+    then fitted to the patches of the straightened picture
+    (:func:`refit_corners`). Never raises: a refusal is a result."""
     from workflow import lens_distortion as LD
     t0 = time.monotonic()
     out = Straightened()
@@ -365,6 +425,27 @@ def straighten(mode: str, tif: Path, dest: Path, boxes: Sequence,
         out.straight = Path(dest)
         out.ok = True
         out.say = say
+        if refit and out.corners and len(boxes) >= 4:
+            t2 = time.monotonic()
+            fit = refit_corners(dest, boxes, out.corners, hexagonal=hexagonal)
+            took = time.monotonic() - t2
+            if fit.fitted:
+                out.corners = fit.corners
+                out.log_lines.append(
+                    "lens distortion: grid fitted to the patches of the "
+                    f"straightened picture (moved {fit.moved:.2f} of a patch, "
+                    f"{took:.1f} s)")
+            elif not fit.reason:
+                out.log_lines.append(
+                    "lens distortion: the carried grid already sits on the "
+                    f"patches of the straightened picture ({took:.1f} s)")
+            else:
+                out.log_lines.append(
+                    "lens distortion: the grid could not be fitted to the "
+                    f"patches of the straightened picture ({fit.reason}); "
+                    f"it stays where the straightening carried it "
+                    f"({took:.1f} s)")
+                out.say += "\n\u26a0 " + message("REFIT_FAILED")
         if mode == LENS and check and out.corners and len(boxes) >= 4:
             # THE CHECK OF THE DATABASE: the chart fit on the straightened
             # picture should find nothing left to correct

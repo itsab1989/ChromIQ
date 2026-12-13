@@ -11599,6 +11599,13 @@ _SCAN_LENS_CHECK_BAD = (
     "On the straightened photo the rows of patches are still bent by {bend} "
     "of a patch, so the lens database may not fit this photo (another lens, "
     "or a photo cropped in the camera). Try \u201cFrom the chart\u201d.")
+#: the grid carried onto the straightened photo could not be fitted to
+#: its patches (FINDING3 of the 4.3.105 walkthrough): it stays as carried
+_SCAN_LENS_REFIT_FAILED = (
+    "The grid could not be fitted to the patches of the straightened photo, "
+    "so it stays where the straightening put it, and it may be a little off "
+    "the patches. Press \u201cAuto align\u201d, or check that every box "
+    "sits inside its patch before you build.")
 _SCAN_LENS_SET_OFF = (
     "\u26a0 Lens distortion: \u201cFrom the lens database\u201d cannot be used "
     "for this photo, so the correction is Off for it. {why}")
@@ -11659,7 +11666,8 @@ M_SCAN_LENS_PARTS = _m(
                _SCAN_LENS_NO_LENS_NAME, _SCAN_LENS_AMBIGUOUS,
                _SCAN_LENS_NO_DISTORTION_DATA, _SCAN_LENS_NO_FOCAL_LENGTH,
                _SCAN_LENS_NO_VIGNETTING_DATA, _SCAN_LENS_NO_APERTURE,
-               _SCAN_LENS_FAILED, _SCAN_LENS_CHECK_BAD, _SCAN_LENS_SET_OFF,
+               _SCAN_LENS_FAILED, _SCAN_LENS_CHECK_BAD,
+               _SCAN_LENS_REFIT_FAILED, _SCAN_LENS_SET_OFF,
                _SCAN_LENS_SET_OFF_CHART,
                _SCAN_LENS_FALL_OFF_DONE_LENS,
                _SCAN_LENS_FALL_OFF_DONE_LENS_FRAME,
