@@ -1169,7 +1169,11 @@ def test_saved_settings_the_rule_disagrees_with_are_shown_as_a_warning(_app):
             sc.SETUP_LARGE["ptype"], sc.SETUP_LARGE["quality"])
         assert str(dlg._adv_vals.get("wp_mode")) == sc.SETUP_LARGE["wp_mode"]
         assert note.objectName() != "warning"
-        assert not note.isHidden()
+        # the link is a choice, so the scenario's settings are in force and
+        # no note says the saved ones are being left alone (walkthrough of
+        # 2026-12-13, finding 1)
+        assert note.isHidden()
+        assert "leaving them alone" not in note.text()
         # the same saved settings, now matching what the rule would set
         dlg._ptype.setCurrentIndex(dlg._ptype.findData(sc.SETUP_LARGE["ptype"]))
         dlg._pq.setCurrentIndex(dlg._pq.findData(sc.SETUP_LARGE["quality"]))

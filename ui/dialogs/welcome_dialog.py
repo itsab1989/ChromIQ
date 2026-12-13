@@ -1532,13 +1532,14 @@ WORKFLOWS: list[dict] = [
                   "locked: a scenario fills the settings in once, at the "
                   "moment you pick it, and every control stays yours to "
                   "change.")),
-              (tr("It will not touch settings you saved yourself"),
+              (tr("It does not change settings you saved on its own"),
                tr("If you have pressed “Save as Defaults” for this kind of "
-                  "profile, ChromIQ shows what you saved and sets nothing, "
-                  "because the profile you build next has to be the profile "
-                  "you built last unless you say otherwise. A line under the "
-                  "scenario list tells you when that is what is "
-                  "happening.")))),
+                  "profile, the window opens with what you saved and a new "
+                  "target changes nothing, because the profile you build "
+                  "next has to be the profile you built last unless you say "
+                  "otherwise. A line under the scenario list tells you when "
+                  "that is what is happening. Choosing a scenario in the "
+                  "list yourself still fills in its settings.")))),
             (3, tr("Under “Create profile using:”, say where the target came "
                 "from, pick the files, drag the four corners over the patch "
                 "area until the green grid lines up with the real patches, and "

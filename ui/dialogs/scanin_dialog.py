@@ -1924,11 +1924,13 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         "more the XYZ look-up table at High with “Scale white to a "
         "perfect white surface (-u -R)”. Both are measured, on real "
         "scans, scored only on patches the fit never saw.\n\n"
-        "One thing it will not do: touch settings you have already "
-        "saved. If you have pressed “Save as Defaults” for this kind "
-        "of profile, ChromIQ shows what you saved and sets nothing, "
-        "because the profile you build next has to be the profile you "
-        "built last unless you say otherwise.")
+        "One thing it will not do on its own: change settings you have "
+        "already saved. If you have pressed “Save as Defaults” for this "
+        "kind of profile, the window opens with what you saved and a new "
+        "target changes nothing, because the profile you build next has "
+        "to be the profile you built last unless you say otherwise. "
+        "Choosing a scenario in the list is saying otherwise: it fills in "
+        "that scenario's settings.")
 
     # -- the three gates that decide whether anything may be set for you ----
     #
@@ -2159,6 +2161,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         ctx = self._active_ctx
         self._scenario_ctx[ctx] = key
         self._touched_ctx.discard(ctx)                # the user asked, again
+        self._picked_over_saved.add(ctx)
         self._setup_count[ctx] = None
         setup = scanner_colprof.scenario_setup(key, self._known_patch_count())
         if setup is None and key == scanner_colprof.SCENARIO_EVERYDAY:
@@ -2215,8 +2218,13 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # scenario says what is actually true instead: the settings are being
         # left alone because they were saved, and here is what the rule would
         # have chosen.
+        # …until the user CHOOSES a scenario there: the choice loaded its
+        # settings, so the saved ones are no longer what is in force, and
+        # the usual changed-settings line takes over (walkthrough of
+        # 2026-12-13, finding 1).
         saved = (want == scanner_colprof.SCENARIO_EVERYDAY
-                 and ctx in self._ctx_stored)
+                 and ctx in self._ctx_stored
+                 and ctx not in getattr(self, "_picked_over_saved", ()))
         diffs = [] if saved else self._scenario_divergence(want)
         # THE SAVED-SETTINGS NOTE IS A WARNING WHEN THE RULE DISAGREES
         # (4.3.105, a forum user): saved settings from a small chart kept
@@ -2313,9 +2321,15 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
     def _on_scenario_activated(self, _index: int = -1) -> None:
         """The user picked an entry in the list, possibly the one already
         chosen: when the settings differ from it, it is applied again."""
-        if 'href="scenario-again"' in self._scenario_note.text() \
-                and self._scenario_note.isVisibleTo(self):
-            self._on_scenario_note_link("scenario-again")
+        # A note under the list (the changed-settings line, or the saved-
+        # settings note) means the settings on screen are not the
+        # scenario's: the pick loads them, as every choice does. With no
+        # note they already are, and a pick of another entry has been
+        # applied by `currentIndexChanged` just before this.
+        if self._scenario_note.isVisibleTo(self) \
+                and self._lit_scenario() is not None \
+                and not self._printer_mode():
+            self._on_scenario_toggled()
 
     def _on_scenario_note_link(self, href: str) -> None:
         """"Use the scenario's settings again": the scenario on screen is
@@ -6035,6 +6049,11 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         #: had. It cannot be read off `_ctx_cfg` instead, because that gains an
         #: entry for every bucket the window merely VISITS.
         self._ctx_stored: set[str] = set()
+        #: Saved buckets in which the user has since CHOSEN a scenario: the
+        #: choice loaded its settings (4.3.107, one rule), so "ChromIQ is
+        #: leaving your saved settings alone" is no longer true there until
+        #: Save as Defaults is pressed again.
+        self._picked_over_saved: set[str] = set()
         #: …and which scenario each saved bucket was on. A configuration saved
         #: before this feature has no such key, so it comes back None: the
         #: Custom state, no radio lit, and nothing applied. That absence IS the
@@ -6293,6 +6312,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # then stopped for ever. Saving has to mean the same thing on both
         # sides of a restart, and this is the side that was missing.
         self._ctx_stored.add(self._active_ctx)
+        self._picked_over_saved.discard(self._active_ctx)
         self._sync_scenario_ui()
         # …AND THE READ OPTIONS, WHICH SURVIVED NOTHING (beta 8, B8-31).
         # Sample area, "Use fiducial marks" and "Save a diagnostic image" were
