@@ -2518,6 +2518,30 @@ class TabPrint(QWidget):
                         exc_info=True)
             return False
 
+    def open_on_saved_defaults(self) -> None:
+        """A NEW project started while another was open opens on the saved
+        defaults, else factory (§4 NP-1, Basti 2026-12-13): the saved
+        printer and its options (PS-4), and the colour choices' defaults.
+        Nothing is written: the new project has no folder yet."""
+        from workflow import verification_print as vp
+        self._target_printer = None
+        self._target_printer_opts = {}
+        self._printer_seeded = False
+        self._print_loaded_for = None
+        self._printer_dirty = False
+        self._loading_print_settings = True
+        self._updating_cm = True
+        try:
+            self._apply_target_printer()
+            self._cm_user_colour = None
+            idx = self._cm_intent_combo.findData(vp.DEFAULT_INTENT)
+            self._cm_intent_combo.setCurrentIndex(idx if idx >= 0 else 0)
+            self._cm_route_here_rb.setChecked(True)
+        finally:
+            self._updating_cm = False
+            self._loading_print_settings = False
+        self._update_colour_row_visible()
+
     def load_target_settings(self) -> bool:
         """Put the selected target's Print choices on screen (§2 L1), falling
         back to the defaults — and to the Q3 history-aware Colour default —

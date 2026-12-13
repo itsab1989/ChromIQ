@@ -875,6 +875,18 @@ class MeasurementTargetController(QObject):
         self._last_restore = None
         self.changed.emit()
 
+    def start_new_project(self, name: str) -> None:
+        """A NEW project (no folder yet) was started while another was open
+        (per_target_settings.md §4e NP-1): Profiling and New run, as a
+        project's first Generate makes run 1, and *name* for the location
+        line, which then names the folder that Generate will create. The
+        selection of the project left (its run, its run type) is forgotten,
+        as `reset_to_empty` forgets it on Close Project."""
+        self._target = MeasurementTarget()
+        self._pending_name = (name or "").strip()
+        self._last_restore = None
+        self.changed.emit()
+
     def notify_changed(self) -> None:
         """Force a ``changed`` emission even when no field value differs — used
         after the working PROJECT is switched out from under the bar (e.g. a

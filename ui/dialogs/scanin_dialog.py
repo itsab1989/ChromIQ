@@ -194,36 +194,81 @@ CAMERA_HELP = tr(
     "colorimeter, so treat it as a very good approximation: great for consistent "
     "studio or repro work, less so across mixed lighting.")
 
-# the white balance from a card (the camera-frame Beta, #223): its own key, so
-# CAMERA_HELP keeps its translations, and shown only while the Beta is on
-# (`_camera_help`), so that with it off this window says what it said before.
+# THE CAMERA HELP WITH THE FRAME FOR CAMERA PHOTOS BETA ON (4.3.106). Two
+# changes against CAMERA_HELP, which is what the window shows with the Beta
+# off and stays byte for byte as it was, in every language:
+# * that Beta adds this window's lens distortion and light fall-off
+#   corrections (workflow/lens_window.py, workflow/fall_off.py, 4.3.105), so
+#   "ChromIQ corrects neither" is wrong there (the same split as
+#   workflow/dcp_texts.py::format_help, 4.3.105 review A2);
+# * SHORT (Basti, 2026-12-13): the details live in
+#   docs/guides/camera-profiles.md, linked once at the end
+#   (dcp_texts.GUIDES_URL). What must stay here: convert linear, and the
+#   white balance rule (a TIFF takes its white balance into the profile; a
+#   raw file picked here is read without one).
+CAMERA_HELP_FRAME_BETA = tr(
+    "Profiling a camera\n\n"
+    "A photo works just like a scan here, of a chart made in ChromIQ or, in "
+    "the “standard target” mode, of a camera target such as an X-Rite "
+    "ColorChecker.\n\n"
+    "• Light it evenly, without glare, with the light you will use: the "
+    "profile holds only for that camera under that light.\n"
+    "• Shoot raw and convert neutrally, best linear (no tone curve), with "
+    "no picture style, contrast or sharpening, to a plain TIFF.\n"
+    "• Put the chart square-on in the middle, filling half the picture or "
+    "less. “Lens distortion” and “Light fall-off correction” under the "
+    "photo can straighten the photo and even out the light toward the "
+    "corners, but a well-centred chart is still best.\n"
+    "• For a small target such as a 24-patch ColorChecker, keep the profile "
+    "type on “Shaper + matrix”.")
+
+# the white balance rule, shown only while the camera-frame Beta is on
+# (`_camera_help`). Short since 4.3.106 (docs/guides/camera-profiles.md,
+# part C step 4, has the long version).
 WHITE_BALANCE_TIP = tr(
-    "One more tip for the photograph: before you take it, set a custom white "
-    "balance on the camera from a neutral grey or white card, held where the "
-    "chart will be and under the same light (most cameras can do this). If "
-    "you photograph raw, take the white balance from the card in the raw "
-    "converter instead.")
+    "White balance: a TIFF you make yourself takes its white balance into "
+    "the profile. Set it from a neutral grey or white card in the same "
+    "light, on the camera or in the raw program before you export.")
 
-# a small standard target without a frame (the same Beta, #223, the
-# requester's comment 7627240734): two photos turned by half a turn
+# a raw file picked in this window (the DCP camera profiles Beta reads it,
+# `workflow.raw_photo`, `workflow.libraw_capi`: every channel multiplier 1,
+# only the preview is balanced): shown after WHITE_BALANCE_TIP while both
+# Betas are on.
+RAW_WHITE_BALANCE_TIP = tr(
+    "A raw file picked here is read without white balance, linear and in "
+    "the camera's own colours; only the preview is balanced. Keep a photo of "
+    "the card: you set the white balance later, in your raw program.")
+
+# how even the light was (the same Beta, #223), and for a small standard
+# target without a frame (the requester's comment 7627240734) two photos
+# turned by half a turn
 SMALL_TARGET_TIP = tr(
-    "A small standard target without a frame, such as a 24-patch "
-    "ColorChecker Classic, cannot show how even the light was. Photograph it "
-    "twice, the second time turned round by half a turn (180°), and compare "
-    "its white patch in the two photos: they should be within 3 of each "
-    "other (on the 0 to 255 scale). Or photograph two targets side by side. "
-    "A chart from Create Chart with a frame of measured edge patches does "
-    "this check for you: this tool's log then says how even the light was, "
-    "whether the whites are neutral, and how well the photo was exposed.")
+    "On a chart with a frame for camera photos or a centre cross, the log "
+    "says how even the light was. A small target without one, such as a "
+    "ColorChecker Classic, cannot show it: photograph it twice, turned by "
+    "half a turn (180°), and compare its white patch: the two photos should "
+    "differ by no more than 3 (of 255).")
 
 
-def _camera_help() -> str:
-    """CAMERA_HELP, with the white-balance tip while the camera-frame Beta
-    is on."""
+def _guides_line() -> str:
+    """The one link to the guides at the end of the Beta-on camera help."""
+    return tr("Step-by-step guides with pictures: {url}").format(
+        url=f"<{dcp_texts.GUIDES_URL}>")
+
+
+def _camera_help(settings=None) -> str:
+    """CAMERA_HELP; while the camera-frame Beta is on, its short Beta-on
+    version (the window can correct lens distortion and light fall-off) with
+    the white-balance tip, the raw file's own tip while the DCP camera
+    profiles Beta, which reads raw files, is on as well (*settings*), the
+    light check and small-target tip, and the guides link."""
     from workflow.camera_frame.support import camera_frame_enabled
     if camera_frame_enabled():
-        return (CAMERA_HELP + "\n\n" + WHITE_BALANCE_TIP + "\n\n"
-                + SMALL_TARGET_TIP)
+        raw = ""
+        if settings is not None and dcp_profile.dcp_beta_on(settings):
+            raw = " " + RAW_WHITE_BALANCE_TIP
+        return (CAMERA_HELP_FRAME_BETA + "\n\n" + WHITE_BALANCE_TIP + raw
+                + "\n\n" + SMALL_TARGET_TIP + "\n\n" + _guides_line())
     return CAMERA_HELP
 
 
@@ -1097,10 +1142,11 @@ class ScannerProfileDialog(_ToolDialogBase):
         "printer (using the scanner as the measuring instrument).")
 
     def __init__(self, runner, settings, parent: QWidget | None = None) -> None:
-        if _camera_help() != CAMERA_HELP:
+        if _camera_help(settings) != CAMERA_HELP:
             # the camera-frame Beta's white-balance tip, after the camera
             # section (the class's own text is the Beta-off one)
-            self.HELP = type(self).HELP.replace(CAMERA_HELP, _camera_help(), 1)
+            self.HELP = type(self).HELP.replace(
+                CAMERA_HELP, _camera_help(settings), 1)
         super().__init__(settings, parent)
         self._runner = runner
         self._scanin = ScaninRunner(runner)
@@ -1254,6 +1300,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         if dest is None:
             return
         try:
+            # A driven app never writes into the real profile folder.
+            from core.platform_paths import refuse_real_install
+            refuse_real_install(dest)
             dest_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(self._last_profile, dest)
             # One profile of a name: an .icm of this name goes when the .icc
@@ -1323,6 +1372,9 @@ class ScannerProfileDialog(_ToolDialogBase):
         if dest is None:
             return
         try:
+            # A driven app never writes into the real Adobe folder.
+            from core.platform_paths import refuse_real_install
+            refuse_real_install(dest)
             dest_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(dcp, dest)
         except OSError as exc:
@@ -2711,7 +2763,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             "another scan to average” below.")
             + "\n\n───────────────\n" + SCAN_SETUP_HELP
             + "\n\n───────────────\n" + SCANNING_TIPS_HELP
-            + "\n\n───────────────\n" + _camera_help()))
+            + "\n\n───────────────\n" + _camera_help(self._settings)))
         row2 = QHBoxLayout()
         self._scan_field = QLineEdit(self)
         self._scan_field.setReadOnly(True)
@@ -5925,9 +5977,26 @@ class ScannerProfileDialog(_ToolDialogBase):
                 (self._ptype, scanner_colprof.ptype_choices(printer), ptype_default),
                 (self._pq, scanner_colprof.QUALITY_CHOICES, "m")):
             for i, (data, label) in enumerate(choices):
-                if data == default:
+                if combo is self._ptype and not printer and data in (
+                        scanner_colprof.SETUP_SMALL["ptype"],
+                        scanner_colprof.SETUP_LARGE["ptype"]):
+                    # SCANNER / CAMERA: THE MARKERS ARE THE PATCH-COUNT RULE
+                    # (4.3.105, a forum user's 200+ patch chart). "(default)"
+                    # on Shaper + matrix stood there even when the rule had
+                    # set cLUT XYZ for a big chart, and read as "matrix is
+                    # recommended for yours". `setup_for_patch_count` is the
+                    # one table; these two labels say it out loud, the way
+                    # the white point entries say theirs.
+                    label = (tr("{option} (recommended under 100 patches)")
+                             if data == scanner_colprof.SETUP_SMALL["ptype"]
+                             else tr("{option} (recommended from 100 "
+                                     "patches)")).format(option=label)
+                elif data == default:
                     label = tr("{option} (default)").format(option=label)
                 elif combo is self._ptype and data == recommended_clut:
+                    # (in scanner mode the XYZ table already carries the
+                    # patch-count marker above, and printer mode has no
+                    # recommended cLUT: kept for a future table that differs)
                     label = tr("{option} (recommended cLUT)").format(option=label)
                 combo.setItemText(i, label)
 
@@ -6172,10 +6241,12 @@ class ScannerProfileDialog(_ToolDialogBase):
         # sit above the last lines of a build, out of sight).
         if success:
             self._say_light_again()
+            self._say_tca_hints_again()
             self._say_archived_again()
         else:
             self._archived_note = None
         self._light_verdicts = []
+        self._tca_hints = []
         self._fall_off_done_pages = set()
         self._light_uneven = {}
 
@@ -8303,6 +8374,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._log.clear()
         self._archived_note = None
         self._light_verdicts = []
+        self._tca_hints = []
         self._fall_off_done_pages = set()
         self._light_uneven = {}
         # `_dcp_written` stays, like the profile Install offers: a later
@@ -8439,6 +8511,9 @@ class ScannerProfileDialog(_ToolDialogBase):
                                        "lens_model": s.get("lens_model"),
                                        "photo_lens": s.get("photo_lens")},
                                    "nshots": len(shots),
+                                   # the sample area this read is made with
+                                   # (the colour fringes hint, 4.3.106)
+                                   "sample_frac": frac,
                                    "label": (tr("Reading scan {k} of page {n}…")
                                              if len(shots) > 1 else
                                              tr("Reading page {n} from the scan…"))
@@ -8560,6 +8635,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                 self._check_page_alignment(job)
                 if not job["params"].is_printer:
                     self._correct_fall_off(job)
+                    self._report_tca_hint(job)
                 self._run_job(i + 1)
 
             self._scanin.run(job["params"], on_line=_watch, on_finish=_done)
@@ -8714,6 +8790,68 @@ class ScannerProfileDialog(_ToolDialogBase):
             log.warning("misalignment check failed", exc_info=True)
         self._check_read_is_this_chart(job)
 
+    def _report_tca_hint(self, job: dict) -> None:
+        """PATCHES TOO SMALL FOR THE LENS'S COLOUR FRINGES (4.3.106, a hint
+        only; `workflow/tca_hint.py`). Only with the frame for camera photos
+        Beta on, for a raw photo whose lens the lens database knows without
+        doubt and has TCA data for, and only when a patch's red or blue shift
+        is more than the room between its read area and its edge. Otherwise
+        nothing runs and nothing is said. Never changes the read, never stops
+        a build."""
+        try:
+            from workflow.camera_frame.support import camera_frame_enabled
+            if getattr(self, "_lens_box", None) is None \
+                    or not camera_frame_enabled():
+                return
+            shot = job.get("shot_ref") or {}
+            pl = shot.get("photo_lens")
+            tca = getattr(pl, "tca", None)
+            # set only for a lens the database matched without doubt, at a
+            # known focal length (`lens_window.photo_lens`)
+            if tca is None or not getattr(pl, "lens_name", ""):
+                return
+            frac = job.get("sample_frac")
+            if frac is None:
+                return
+            from workflow import tca_hint
+            p = job["params"]
+            verdict = tca_hint.check_read(p.cht, float(frac), p.corners, tca,
+                                          shot.get("lens_model"))
+            if not verdict.any:
+                return
+            try:
+                page = int(job.get("page", 1) or 1)
+            except (AttributeError, TypeError, ValueError):
+                page = 1
+            title, body = tca_hint.hint_text(verdict, page=page,
+                                             lens=pl.lens_name,
+                                             focal=float(pl.focal or 0))
+            text = "\u26a0 " + title + "\n" + body
+            log.info("%s", tca_hint.log_line(verdict, page=page,
+                                             note=tca.note))
+            # ONE HINT PER PAGE (review): several shots of a page averaged
+            # are each checked, but the window says it once, with the shot
+            # that flags the most patches (after [DONE] that one is said)
+            hints = self.__dict__.setdefault("_tca_hints", [])
+            for k, (pg, n, _t) in enumerate(hints):
+                if pg == page:
+                    if len(verdict.flagged) > n:
+                        hints[k] = (page, len(verdict.flagged), text)
+                    return
+            hints.append((page, len(verdict.flagged), text))
+            self._log.appendPlainText(text)
+            self._log.ensureCursorVisible()
+        except Exception:  # noqa: BLE001 - a hint never blocks a read
+            log.debug("colour fringes hint failed", exc_info=True)
+
+    def _say_tca_hints_again(self) -> None:
+        """The colour fringes hints again after [DONE], as the light check's
+        verdicts: said with the read, hundreds of colprof lines further up."""
+        for _page, _n, text in getattr(self, "_tca_hints", None) or []:
+            self._log.appendPlainText(text)
+        if getattr(self, "_tca_hints", None):
+            self._log.ensureCursorVisible()
+
     def _report_light_evenness(self, job: dict, ti3, scan) -> None:
         """THE LIGHT ACROSS THE SHEET (the camera-frame Beta, #223).
 
@@ -8759,8 +8897,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             from workflow.scan_read_check import (frame_evenness,
                                                   frame_evenness_lines,
                                                   uneven_light_lines)
+            # a TIFF whose own profile encodes light otherwise than sRGB
+            # is judged on the sRGB scale (4.3.106, a Capture One export)
+            linear = self._job_is_linear(job)
             got = frame_evenness(on_page, positions, device, cross_on_page,
-                                 linear=self._job_is_linear(job))
+                                 linear=linear,
+                                 curve=None if linear else self._job_curve(job))
             if got is None:
                 return
             lines = frame_evenness_lines(got, page)
@@ -8779,7 +8921,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             # the verdicts (not the numbers) are said again at the end of the
             # build, where the user is looking (4.4.04 picture review B3)
             skip = 1 + (1 if got.blacks >= 2 and got.black_low is not None
-                        else 0)
+                        else 0) + (1 if got.profile and not got.linear
+                                   else 0)
             if job.get("kind") == "scanin":
                 self._light_verdicts.append((page, lines[skip:]))
             self._log.ensureCursorVisible()

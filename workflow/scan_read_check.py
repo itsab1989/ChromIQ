@@ -658,10 +658,18 @@ class FrameEvenness:
     #: in percent of the whites' average, and exposure, white balance and
     #: middle grey were not judged at all
     linear: bool = False
+    #: the photo carries a colour profile whose tone curve is clearly not
+    #: sRGB's (4.3.106, a Capture One "No color correction" export): its
+    #: name, and every value above was first turned into light through that
+    #: curve and then into what an sRGB photo of that light reads, the scale
+    #: the limits are meant for. "" when the values are the photo's own
+    profile: str = ""
+    #: with *profile*: the whites' average in the photo's own values
+    photo_white_mean: "float | None" = None
 
 
 def frame_evenness(frame_patches, positions, device,
-                   cross_patches=(), linear: bool = False
+                   cross_patches=(), linear: bool = False, curve=None
                    ) -> "FrameEvenness | None":
     """How even the light was, and how the whites were exposed, from the
     measured edge patches of one page, and with a centre cross how the
@@ -678,7 +686,14 @@ def frame_evenness(frame_patches, positions, device,
     *linear*: the photo is a raw photo read linear and not white balanced
     (see :data:`LINEAR_EVEN_WITHIN_PCT`): the spread and the sides are
     judged in percent of the whites' average, and ``exposure`` is
-    ``"linear"`` (not judged)."""
+    ``"linear"`` (not judged).
+
+    *curve*: the photo's tone curve (`workflow.fall_off.ToneCurve`, from
+    its embedded colour profile), or None. When it encodes light clearly
+    otherwise than sRGB (`fall_off.differs_from_srgb`), every value is
+    judged as an sRGB photo of the same light reads it (4.3.106): the limits
+    are for sRGB-encoded photos. An untagged or sRGB photo, and a linear raw
+    read, are judged exactly as before."""
     # EVERY ID ON THE PLAIN FORM (4.3.104). scanin zero-pads the SAMPLE_LOC
     # it writes ("A01") and the chart's frame record does not ("A1"): on the
     # scanner and camera path, which reads the .ti3, only the locations with
@@ -690,6 +705,16 @@ def frame_evenness(frame_patches, positions, device,
                      for p in (cross_patches or ()) if p.get("loc") is not None]
     positions = {_plain_id(str(k)): v for k, v in (positions or {}).items()}
     device = {_plain_id(str(k)): v for k, v in (device or {}).items()}
+    profile, own = "", None
+    if not linear and curve is not None:
+        from workflow import fall_off as _fo
+        if _fo.differs_from_srgb(curve):
+            profile = curve.name or "?"
+            own = device
+            device = {k: tuple(_fo.to_srgb_scale(
+                          max(0.0, min(100.0, float(x))), curve, i)
+                          for i, x in enumerate(v[:3])) + tuple(v[3:])
+                      for k, v in device.items()}
 
     def level(rgb) -> float:
         r, g, b = (max(0.0, min(100.0, float(v))) * 2.55 for v in rgb)
@@ -734,6 +759,13 @@ def frame_evenness(frame_patches, positions, device,
     grey_mean = sum(_greys) / len(_greys) if _greys else None
     vals = [v for _xy, v in whites]
     mean = sum(vals) / len(vals)
+    own_mean = None
+    if own is not None:
+        # the same white patches, in the photo's own values
+        _own = [level(own[p["loc"]]) for p in white_patches
+                if p.get("colour") == "white" and p.get("loc") in positions
+                and p.get("loc") in own]
+        own_mean = sum(_own) / len(_own) if _own else None
     # what is judged: the 8-bit values, or for a linear photo the same
     # values in percent of their average (a relative spread)
     judged = whites
@@ -775,7 +807,8 @@ def frame_evenness(frame_patches, positions, device,
         len(whites), min(vals), max(vals), mean, worst, best, len(blacks),
         min(blacks) if blacks else None, max(blacks) if blacks else None,
         worst <= limit, exposure, source, centre_mean, edge_mean,
-        white_rgb, len(_greys), grey_mean, linear)
+        white_rgb, len(_greys), grey_mean, linear, profile,
+        own_mean)
 
 
 def white_cast(rgb) -> str:
@@ -852,6 +885,14 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
         out.append(tr(_mm._SCAN_LIGHT_BLACKS).format(
             n=result.blacks, low=r(result.black_low),
             high=r(result.black_high)))
+    if result.profile and not result.linear:
+        # A PHOTO WITH ITS OWN, NON-sRGB TONE CURVE (4.3.106): judged on the
+        # sRGB scale, and said so with the photo's own white
+        out.append(tr(_mm._SCAN_LIGHT_CONVERTED).format(
+            profile=result.profile,
+            photo=r(result.photo_white_mean
+                    if result.photo_white_mean is not None
+                    else result.white_mean)))
     if result.linear:
         # A RAW PHOTO READ LINEAR: evenness only, in percent (4.3.102)
         out.append(tr(_mm._SCAN_LIGHT_LINEAR))
@@ -865,6 +906,10 @@ def frame_evenness_lines(result: FrameEvenness, page: int) -> "list[str]":
     elif result.exposure == "bright":
         out.append(tr(_mm._SCAN_LIGHT_BRIGHT).format(
             high=r(result.white_high)))
+        if result.profile:
+            # such a TIFF comes from a raw program or another colour-managed
+            # one: its exposure can be lowered there (4.3.106)
+            out.append(tr(_mm._SCAN_LIGHT_BRIGHT_RAW_PROGRAM))
     elif result.exposure == "dark":
         out.append(tr(_mm._SCAN_LIGHT_DARK).format(mean=r(result.white_mean)))
     else:

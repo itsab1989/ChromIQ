@@ -2221,6 +2221,9 @@ def pytest_configure(config):
     # the suite, never into the real Adobe folder (4.3.105).
     from core.platform_paths import DCP_INSTALL_ENV
     os.environ[DCP_INSTALL_ENV] = tempfile.mkdtemp(prefix="chromiq-dcp-install-")
+    # …and every ICC "Install Profile" too (2026-12-13).
+    from core.platform_paths import ICC_INSTALL_ENV
+    os.environ[ICC_INSTALL_ENV] = tempfile.mkdtemp(prefix="chromiq-icc-install-")
 
     from PyQt6.QtCore import QSettings
 

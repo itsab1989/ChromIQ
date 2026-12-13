@@ -3594,14 +3594,28 @@ class TabProfile(QWidget):
                         exc_info=True)
             return False
 
+    def open_on_saved_defaults(self) -> None:
+        """§4 NP-1 (Basti, 2026-12-13): a NEW project started while another
+        was open opens on the saved defaults, else factory, through the very
+        branch a target with nothing stored takes."""
+        self._opening_new_project = True
+        try:
+            self.load_target_settings()
+        finally:
+            self._opening_new_project = False
+
     def load_target_settings(self) -> bool:
         """Put the selected target's Build Profile settings on screen (§2 L1)."""
         from workflow.per_target_settings import store_for_target
         store = store_for_target(getattr(self, "_target_ctl", None))
-        if store is None:
+        # §4 NP-1: a NEW project (no folder yet) opens on the defaults, the
+        # same branch as a target with nothing stored (`open_on_saved_defaults`)
+        new_project = getattr(self, "_opening_new_project", False)
+        if store is None and not new_project:
             return False
         try:
-            stored = getattr(store.load_meta(), "profile_settings", None)
+            stored = (None if store is None else
+                      getattr(store.load_meta(), "profile_settings", None))
         except Exception:      # noqa: BLE001
             log.warning("Could not read the target's Build Profile settings",
                         exc_info=True)
@@ -3614,7 +3628,8 @@ class TabProfile(QWidget):
             # Issue 217: every colour setting this changes is logged with
             # the target as its source (`ui.setting_change_log`).
             from ui.setting_change_log import setting_source
-            _where = Path(str(getattr(store, "dir", "") or "?")).name
+            _where = (Path(str(getattr(store, "dir", "") or "?")).name
+                      if store is not None else "a new project")
             if not stored:
                 # §4 S4–S7 — and the fault the Measure tab had: returning here
                 # leaves the PREVIOUS target's values on screen, which is how a
@@ -8662,6 +8677,18 @@ class TabProfile(QWidget):
         # saved only while the Beta is on (Basti, 2026-11-15).
         if self._conditions_on():
             s.set(BUILD_FROM_DEFAULT_KEY, getattr(self, "_build_from", ""))
+        # ONE VALUE SHOWN TWICE IS ONE SAVED DEFAULT (`_LINKED_HEADER_FIELDS`):
+        # each module saved only its own key, and a restore that found the
+        # two different let the older one win in both (2026-12-13).
+        guided = self._current_mode() == "guided"
+        for tag in ("mfr", "model", "copy"):
+            for suffix in ("_enabled", ""):
+                g_key = f"colprof_{tag}{suffix}"
+                m_key = f"manual2_colprof_{tag}{suffix}"
+                src, dst = (g_key, m_key) if guided else (m_key, g_key)
+                v = s.get(src)
+                if v is not None:
+                    s.set(dst, v)
         self._log.appendPlainText("Profile settings saved as defaults.")
         self._log.ensureCursorVisible()
 

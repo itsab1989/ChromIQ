@@ -128,8 +128,10 @@ def test_a_converted_photo_is_judged_as_before():
 
 def test_the_window_tells_the_check_which_photos_are_linear():
     from ui.dialogs.scanin_dialog import ScannerProfileDialog as D
-    assert "linear=self._job_is_linear(job)" in inspect.getsource(
-        D._report_light_evenness)
+    src = inspect.getsource(D._report_light_evenness)
+    # 4.3.106: through a local, which also decides the photo's tone curve
+    assert "linear = self._job_is_linear(job)" in src
+    assert "linear=linear," in src
     assert 'self._cur_shot()["linear"] = raw_read is not None' in \
         inspect.getsource(D._load_scan)
 

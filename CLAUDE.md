@@ -650,6 +650,11 @@ it again. It applies to this file's reader and to every agent briefed from it.
     in the log, in `onscreen_capture.EXTERNAL_OPENS` and in the drive's
     `opened-elsewhere.txt`. `CHROMIQ_DRIVER_ALLOW_EXTERNAL_APPS=1` only when
     a scenario truly needs Preview or the browser;
+  * `build_app` points every Install button at a sandbox folder
+    (`CHROMIQ_ICC_INSTALL_DIR`, `CHROMIQ_DCP_INSTALL_DIR`) and a driven app
+    refuses any write into the real ColorSync / Camera Raw folders
+    (`core/platform_paths.refuse_real_install`; opt-out
+    `CHROMIQ_DRIVER_ALLOW_REAL_INSTALL=1`);
   * buttons are named in ENGLISH in every language: `d.answer("Cancel")`,
     `d.click(w, "Save")`, `onscreen_capture.find_button` match `tr()` of the
     label and Qt's own translation of a standard button.

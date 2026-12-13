@@ -71,7 +71,8 @@ def test_the_drive_writes_the_appearance_it_paints(userdrive, qapp, tmp_path,
     import types
     from PyQt6.QtWidgets import QApplication
     monkeypatch.setitem(sys.modules, "scripts.capture_screens",
-                        types.SimpleNamespace(build_app=QApplication.instance))
+                        types.SimpleNamespace(build_app=QApplication.instance,
+                                              sandbox_installs=lambda: None))
     from core.settings import AppSettings
     store = AppSettings()
     held = {k: store.get(k, "") for k in ("appearance", "custom_output_path",

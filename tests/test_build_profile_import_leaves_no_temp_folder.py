@@ -23,6 +23,10 @@ from tests.test_i1profiler_turned_import import _mxf_from_txf
 
 
 def _temp_folders() -> set:
+    """The import's temp folders now. Compared as "nothing NEW", never as
+    equal: the run's temp folder is shared by the worker, and a folder some
+    other code removes while this test runs (4.3.106 tier: 'tmpfselimpr'
+    vanished) is not a folder this import left behind."""
     return {p.name for p in Path(tempfile.gettempdir()).iterdir()
             if p.is_dir() and (p.name.startswith("chromiq-import-")
                                or p.name.startswith("tmp"))}
@@ -75,7 +79,7 @@ def test_the_folder_goes_whatever_the_door_answers(tab, monkeypatch, answer):
     tab._on_load_ti3()
     assert seen["existed"]
     assert not seen["path"].parent.exists()
-    assert _temp_folders() == before
+    assert not (_temp_folders() - before)
 
 
 def test_the_folder_goes_when_the_door_raises(tab, monkeypatch):
@@ -84,7 +88,7 @@ def test_the_folder_goes_when_the_door_raises(tab, monkeypatch):
                         lambda m: (_ for _ in ()).throw(RuntimeError("boom")))
     with pytest.raises(RuntimeError):
         tab._on_load_ti3()
-    assert _temp_folders() == before
+    assert not (_temp_folders() - before)
 
 
 def test_the_folder_goes_when_the_conversion_fails(tab, monkeypatch):
@@ -95,7 +99,7 @@ def test_the_folder_goes_when_the_conversion_fails(tab, monkeypatch):
                         lambda m: called.append(m))
     tab._on_load_ti3()
     assert called == [] and tab._shown
-    assert _temp_folders() == before
+    assert not (_temp_folders() - before)
 
 
 @pytest.mark.parametrize("pick", ["cancel", "new"])
@@ -122,7 +126,7 @@ def test_the_real_door_files_its_own_copy_and_leaves_no_folder(
     filed = []
     monkeypatch.setattr(tab, "_adopt_filed_ti3", filed.append)
     tab._on_load_ti3()
-    assert _temp_folders() == before
+    assert not (_temp_folders() - before)
     if pick == "new":
         assert filed, "nothing was filed"
         f = Path(filed[0])

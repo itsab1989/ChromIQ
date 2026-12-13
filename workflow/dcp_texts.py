@@ -96,42 +96,11 @@ def lens_tip() -> str:
 
 
 def _photo_bullets() -> str:
-    """How to photograph and read the chart, as one block of bullets. With
-    the frame for camera photos beta off it says, as before, that ChromIQ
-    corrects neither lens distortion nor light fall-off; with it on, that
-    this window can (4.3.105 review A2: the help said both at once)."""
-    from workflow.camera_frame.support import camera_frame_enabled
-    if not camera_frame_enabled():
-        return (
-            tr("• Photograph the chart in raw, evenly lit and without glare. Put "
-               "it in the middle of the picture, square-on, and let it fill about "
-               "half of the picture's width or less: a lens darkens the picture and "
-               "bends straight lines most toward the corners. A normal or slightly "
-               "long lens (about 50 to 100 mm on a full-frame camera) at about f/8 "
-               "works well. Expose it so that the white patch is bright but not "
-               "clipped.\n"
-               "• ChromIQ does not correct lens distortion or light that falls off "
-               "toward the corners. On a chart with a frame for camera photos or a "
-               "centre cross, the log says how even the light was after the chart "
-               "has been read.\n"
-               "• A custom white balance set in the camera on a grey card is good "
-               "practice, but it does not change the raw numbers the profile is made "
-               "from.\n"
-               "• Pick the raw file itself as the scan in this window. ChromIQ reads "
-               "it the way a DCP needs: linear, in the camera's own colours and with "
-               "no white balance. It keeps what it read as a TIFF in a working folder "
-               "of its own while this window is open, never in your photo's folder, "
-               "and shows that in the preview. "
-               "In the preview it is white balanced and brightened, so that "
-               "you can see the patches and the grid; that is only for the "
-               "screen, and the profile is made from the unchanged values.\n"
-               "• If your camera is newer than ChromIQ's raw reader, install "
-               "Adobe's free DNG Converter: ChromIQ then uses it by itself for the "
-               "photos it cannot read, in the background. Or choose a newer LibRaw. "
-               "Both are explained in Preferences > Paths, under “Raw photos”.\n"
-               "• A 16-bit TIFF from another raw program also works, as long as it "
-               "is linear (no tone curve), in the camera's own colours and not white "
-               "balanced."))
+    """How to photograph and read the chart, as one block of bullets, with
+    the frame for camera photos Beta off: it says, as before, that ChromIQ
+    corrects neither lens distortion nor light fall-off. With the Beta on,
+    :func:`format_help` shows its own short text (4.3.105 review A2; short
+    since 4.3.106)."""
     return (
         tr("• Photograph the chart in raw, evenly lit and without glare. Put "
            "it in the middle of the picture, square-on, and let it fill about "
@@ -140,13 +109,10 @@ def _photo_bullets() -> str:
            "long lens (about 50 to 100 mm on a full-frame camera) at about f/8 "
            "works well. Expose it so that the white patch is bright but not "
            "clipped.\n"
-           "• This window can correct both lens distortion and light that "
-           "falls off toward the corners, under the photo: “Lens distortion” "
-           "straightens the photo before you place the grid on it, and “Light "
-           "fall-off correction” evens out the light before the profile is "
-           "built. Each has its own ⓘ. On a chart with a frame for camera "
-           "photos or a centre cross, the log says how even the light was "
-           "after the chart has been read.\n"
+           "• ChromIQ does not correct lens distortion or light that falls off "
+           "toward the corners. On a chart with a frame for camera photos or a "
+           "centre cross, the log says how even the light was after the chart "
+           "has been read.\n"
            "• A custom white balance set in the camera on a grey card is good "
            "practice, but it does not change the raw numbers the profile is made "
            "from.\n"
@@ -168,6 +134,12 @@ def _photo_bullets() -> str:
 
 
 def format_help() -> "tuple[str, str]":
+    """The ⓘ of Profile format. With the frame for camera photos Beta off,
+    the text of 4.3.105, byte for byte; with it on, the short text of
+    :func:`_format_help_short`."""
+    from workflow.camera_frame.support import camera_frame_enabled
+    if camera_frame_enabled():
+        return tr("Profile format"), _format_help_short()
     return tr("Profile format"), "\n\n".join((
         tr("Which profile files ChromIQ writes when you press the build button."),
         tr("ICC profile: the profile this window has always built. It fits "
@@ -192,6 +164,47 @@ def format_help() -> "tuple[str, str]":
         programs_help(),
         tr("The DCP carries the Profile description above as its name, or the "
            "file name when the description is empty."),
+    ))
+
+
+def _format_help_short() -> str:
+    """The ⓘ of Profile format with the frame for camera photos Beta on.
+
+    SHORT SINCE 4.3.106 (Basti, 2026-12-13): about a third of the text it
+    replaces; every sentence left out is in docs/guides/camera-profiles.md,
+    linked once at the end (:func:`programs_help`). Kept, because without
+    them a profile can come out wrong with nothing to say so: the raw file
+    is read linear, in the camera's own colours and without white balance;
+    a TIFF must be linear (no tone curve), in the camera's own colours and
+    not white balanced; a photo that is not linear gets no DCP."""
+    return "\n\n".join((
+        tr("Which profile files ChromIQ writes when you press the build button."),
+        tr("ICC profile: the profile this window has always built, for "
+           "colour-managed programs. One built from a raw file that ChromIQ "
+           "reads itself does not fit Capture One, RawTherapee or darktable: "
+           "see below."),
+        tr("ICC profile and DCP camera profile: also a DCP of the same name, "
+           "for Lightroom, Camera Raw and RawTherapee, named after the Profile "
+           "description (or the file name when that is empty)."),
+        tr("For a DCP:\n"
+           "• Photograph the chart in raw, evenly lit and well centred, the "
+           "white patch bright but not clipped.\n"
+           "• Pick the raw file itself as the scan, and under “Light on the "
+           "target” the light it was taken in. ChromIQ reads the raw file "
+           "linear, "
+           "in the camera's own colours and without white balance (only the "
+           "preview is balanced). A TIFF from another raw program works only "
+           "if it is 16-bit, linear (no tone curve), in the camera's own "
+           "colours and not white balanced.\n"
+           "• When the chart has grey patches from dark to light, ChromIQ "
+           "checks that the photo "
+           "is linear. If it is not, it writes no DCP and says why in the "
+           "log; the ICC profile is built as always.\n"
+           "• “Lens distortion” and “Light fall-off correction” under the "
+           "photo can straighten the photo and even out the light toward the "
+           "corners. A raw file ChromIQ cannot read: "
+           "see Preferences > Paths, “Raw photos”."),
+        programs_help(),
     ))
 
 
@@ -224,44 +237,59 @@ def programs_help() -> str:
       white balance set to neutral, coefficients 1, the ICC would fit; that
       is not how darktable is normally used, so the text says "usual".)
     """
-    return tr(
-        "Using the profiles in your raw program:\n"
-        "• Lightroom Classic, Lightroom and Camera Raw (in Photoshop and "
-        "Bridge) use the DCP. After the build, press “Install DCP (Lightroom "
-        "/ Camera Raw)”, or copy the .dcp file yourself into the "
-        "CameraProfiles folder (on a Mac: "
-        "~/Library/Application Support/Adobe/CameraRaw/CameraProfiles, on "
-        "Windows: C:\\Users\\<you>\\AppData\\Roaming\\Adobe\\CameraRaw\\CameraProfiles). "
-        "Then restart them: the profile appears in the Profile browser, for "
-        "raw photos from that camera, under its name. These programs do not "
-        "run on Linux, so there is no button there.\n"
-        "• RawTherapee: on the Color tab, under Input Profile, choose Custom "
-        "and pick the .dcp file. Use the DCP there, not the ICC profile: "
-        "RawTherapee's own manual asks for an ICC input profile made from its "
-        "“Save Reference Image” with white balance applied, and the ICC "
-        "profile built here from the raw file has none.\n"
-        "• Capture One uses ICC profiles, but it applies them after its own "
-        "white balance and part of its own tone curve, so an ICC profile "
-        "built here from the raw file does not fit it. Make the profile from "
-        "Capture One's own picture of the chart instead: open the chart "
-        "photo in Capture One, set Base Characteristics > ICC Profile to “No "
-        "Color Correction” (under Effects; choose “Show all” if it is not "
-        "listed) and Curve to “Linear Response”, and export it as an "
-        "uncompressed 16-bit TIFF with “Embed camera profile”. Pick that TIFF "
-        "here as the scan, choose “ICC profile” as the Profile format (this "
-        "TIFF is white balanced, and a DCP needs a picture that is not) and "
-        "build. Then press “Install ICC profile”, restart Capture One and "
-        "choose the profile under Base Characteristics > ICC Profile. Keep "
-        "the Curve at “Linear Response” while you use it: Capture One applies "
-        "its curve before the profile, so another curve gives the profile "
-        "other values than the ones it was measured on. This profile fits "
-        "Capture One only.\n"
-        "• darktable white balances a photo before its input color profile, "
-        "so an ICC profile built here from the raw file does not fit it "
-        "either with its usual white balance, and darktable's manual describes no way to make one. "
-        "darktable's own color calibration module can be matched to a "
-        "colour chart instead: see “extracting settings using a color "
-        "checker” in darktable's manual.")
+    return "\n".join((
+        tr("Using the profiles in your raw program:"),
+        tr("• Lightroom Classic, Lightroom and Camera Raw (in Photoshop and "
+           "Bridge) use the DCP. After the build, press “Install DCP (Lightroom "
+           "/ Camera Raw)”, which copies it into their CameraProfiles folder, "
+           "and restart them: the profile is then in the Profile browser for "
+           "raw photos from that camera. These programs do not run on Linux, "
+           "so there is no button there."),
+        tr("• RawTherapee: use the DCP (Color tab, Input Profile, Custom). The "
+           "ICC profile built here from the raw file does not fit RawTherapee: "
+           "its manual asks for an ICC profile made with white balance "
+           "applied."),
+        *capture_one_help(),
+        tr("• darktable white balances a photo before its input color profile, "
+           "so an ICC profile built here from the raw file does not fit it "
+           "either with its usual white balance. Match darktable's own color "
+           "calibration module to a colour chart instead, as its manual "
+           "describes under “extracting settings using a color checker”."),
+        tr("Step-by-step guides with pictures, and a ready-made Capture One "
+           "style and export recipe: {url}").format(url=f"<{GUIDES_URL}>"),
+    ))
+
+
+#: ChromIQ's guides page: the step-by-step guides with pictures, and the
+#: Capture One style and export recipe (docs/guides, from 4.3.106).
+GUIDES_URL = "https://github.com/itsab1989/ChromIQ/tree/master/docs/guides"
+
+
+def capture_one_help() -> "list[str]":
+    """The Capture One part of :func:`programs_help`.
+
+    SHORT SINCE 4.3.106 (Basti, 2026-12-13): the click-by-click steps, the
+    restart, Show All > Other and the style and recipe live in
+    docs/guides/capture-one.md, checked in Capture One Pro 16.9.2 on screen
+    (~/Desktop/ChromIQ-work/2026-12-13_c1_test/RESULTS.md). What stays here
+    is what matters most: the profile is built from a TIFF Capture One
+    exported with "No color correction" (Capture One's own spelling, not
+    translated by it) and "Linear Response" (the name Capture One shows in
+    each language), as an ICC profile, and the curve stays at Linear
+    Response while it is used. The button is "Install profile" here
+    (`ScannerProfileDialog._offer_install`): it reads "Install ICC profile"
+    only when a DCP was built too, and this path builds the ICC only."""
+    return [
+        tr("• Capture One uses ICC profiles, but it applies them after its own "
+           "white balance and part of its tone curve, so an ICC profile built "
+           "here from the raw file does not fit it. Build the profile from a "
+           "TIFF exported by Capture One with ICC Profile “No color "
+           "correction” and Curve “Linear Response”, not from the raw file, "
+           "and choose “ICC profile” as the Profile format. After “Install "
+           "profile”, restart Capture One, and keep the Curve at “Linear "
+           "Response” while you use the profile. This profile fits Capture One "
+           "only."),
+    ]
 
 
 def install_dcp_button() -> str:

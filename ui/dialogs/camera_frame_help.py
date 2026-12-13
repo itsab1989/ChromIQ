@@ -91,12 +91,12 @@ def edge_frame_help() -> str:
            "The frame is part of the chart's layout, so it is kept by Save as "
            "Defaults, in presets and with each target."),
         tr("This is a beta option (Preferences > Beta > Frame for camera "
-           "photos). The ChromIQ layout engine lays it out, so when “Use the "
-           "ChromIQ layout engine instead of printtarg” is off, choosing a "
-           "frame ticks it for you and carries your printtarg settings over. "
-           "While a frame is chosen, that box stays ticked and greyed; set "
-           "the frame (and the cross) to Off and it goes back to what you had "
-           "before."),
+           "photos). Only the ChromIQ layout engine can lay a frame out, so "
+           "the frame is offered while “Use the ChromIQ layout engine instead "
+           "of printtarg” is ticked, and always for an instrument that only "
+           "the engine lays out, such as the CR30. With printtarg laying out "
+           "the chart, this row is not shown. If you untick that box while a "
+           "frame is chosen, the frame is set to Off, and the log says so."),
         tr("**Default:** off"),
     ))
 
@@ -154,12 +154,12 @@ def centre_cross_help() -> str:
            "the chart's layout, so it is kept by Save as Defaults, in presets "
            "and with each target."),
         tr("This is a beta option (Preferences > Beta > Frame for camera "
-           "photos). The ChromIQ layout engine lays it out, so when “Use the "
-           "ChromIQ layout engine instead of printtarg” is off, ticking the "
-           "cross ticks it for you and carries your printtarg settings over. "
-           "While the cross is ticked, that box stays ticked and greyed; "
-           "untick the cross (and set the frame to Off) and it goes back to "
-           "what you had before."),
+           "photos). Only the ChromIQ layout engine can lay a centre cross "
+           "out, so the cross is offered while “Use the ChromIQ layout engine "
+           "instead of printtarg” is ticked, and always for an instrument that "
+           "only the engine lays out, such as the CR30. With printtarg laying "
+           "out the chart, this row is not shown. If you untick that box while "
+           "the cross is ticked, the cross is unticked, and the log says so."),
         tr("**Default:** off"),
     ))
 
@@ -174,8 +174,10 @@ def camera_frame_beta_help() -> str:
            "black patches round the chart, as commercial camera targets have "
            "them, to check that the light was even."),
         tr("What turning this on adds, after a restart of ChromIQ, in Create "
-           "Chart, Manual: a group “Camera and scanner targets” with two "
-           "choices, laid out by the ChromIQ layout engine. “Frame for camera "
+           "Chart, Manual, while “Use the ChromIQ layout engine instead of "
+           "printtarg” is ticked (and always for an instrument that only the "
+           "engine lays out, such as the CR30): a group “Camera and scanner targets” with "
+           "two choices, laid out by the ChromIQ layout engine. “Frame for camera "
            "photos”: Off, or a frame of measured edge patches, white and "
            "black in turn, or white, black and a middle grey in turn. And “Centre cross of white and black patches”, a cross of "
            "measured patches through the middle of every page, with or "

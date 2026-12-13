@@ -82,7 +82,8 @@ def test_the_format_help_says_does_not_correct_only_with_the_beta_off(
     cf.set_enabled_for_this_process(True)
     on = dcp_texts.format_help()[1]
     assert "ChromIQ does not correct" not in on
-    assert "This window can correct both lens distortion" in on
+    # short since 4.3.106
+    assert "even out the light toward the corners" in on
     assert "“Lens distortion”" in on and "“Light fall-off correction”" in on
 
 
@@ -105,11 +106,14 @@ def test_no_raw_program_is_sent_to_the_raw_read_icc():
     rt, c1, dt = (text.split("• RawTherapee")[1].split("•")[0],
                   text.split("• Capture One")[1].split("•")[0],
                   text.split("• darktable")[1])
-    assert "pick the .dcp file" in rt and "not the ICC profile" in rt
+    assert "use the DCP" in rt and "does not fit RawTherapee" in rt
     assert "white balance" in rt
-    # Capture One: its own exported TIFF, as its profiling guides say
-    for word in ("No Color Correction", "Linear Response",
-                 "Embed camera profile", "16-bit TIFF", "does not fit"):
+    # Capture One: its own exported TIFF, as its profiling guides say (4.3.106:
+    # the in-app text is short; the export settings are in the guide, pinned
+    # in test_4406_capture_one_light_check_and_help.py)
+    for word in ("No color correction", "Linear Response",
+                 "TIFF exported by Capture One", "not from the raw file",
+                 "does not fit"):
         assert word in c1, word
     # darktable: no ICC advice it cannot back up; its own chart tool instead
     assert "~/.config/darktable/color/in" not in dt
@@ -431,7 +435,7 @@ def test_capture_one_keeps_linear_response_and_builds_an_icc_only():
     from workflow import dcp_texts
     text = dcp_texts.programs_help()
     assert "set the Curve back to Auto" not in text
-    assert "Keep the Curve at “Linear Response”" in text
+    assert "keep the Curve at “Linear Response”" in text
     assert "choose “ICC profile” as the Profile format" in text
     assert "with its usual white balance" in text
 

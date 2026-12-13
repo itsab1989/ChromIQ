@@ -293,7 +293,16 @@ def _all_texts():
            dcp_texts.camera_label(), dcp_texts.light_label()]
     for t, b in (dcp_texts.beta_switch_help(), dcp_texts.format_help(),
                  dcp_texts.camera_help(), dcp_texts.light_help()):
-        out += [t] + b.split("\n\n")
+        out += [t] + [part for part in b.split("\n\n")
+                      if part != dcp_texts.programs_help()]
+    # 4.3.106: the raw programs paragraph is several strings, one per
+    # Capture One step, each translated on its own
+    import ast
+    import inspect
+    for fn in (dcp_texts.programs_help, dcp_texts.capture_one_help):
+        tree = ast.parse(inspect.getsource(fn).strip())
+        out += [ast.literal_eval(c.args[0]) for c in ast.walk(tree)
+                if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "tr"]
     out += [lab for _d, lab in dcp_texts.format_choices()]
     out += [lab for _d, lab in dcp_texts.light_choices()]
     return out

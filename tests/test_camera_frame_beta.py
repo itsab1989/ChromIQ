@@ -877,93 +877,12 @@ def test_a_measured_frame_has_no_label_inside_it(tmp_path, beta_on, case,
     assert pages and all(stray == 0 for stray in pages), pages
 
 
-# ---- the engine box: ticked by a frame, a frame off with it unticked -----------
-
-def test_a_frame_holds_the_engine_box_until_both_are_off(
-        qapp, tmp_path, beta_on):
-    from scripts import instrument_parity as ip
-    from workflow.layout_engine import edge_frame as _ef
-    with ip.no_waiting_windows():
-        bench = ip.Bench(tmp_path)
-        tab = bench.tab(bench.settings(engine=False))
-        try:
-            tab._switch_mode("manual")
-            lines = []
-            tab._on_log_line = lines.append
-            panel = tab._manual_layout_panel
-            assert panel.camera_group is not None
-            # the group is outside the layout box, so it is there with the
-            # engine box unticked
-            assert not tab._manual_engine_check.isChecked()
-            assert not panel.isAncestorOf(panel.camera_group)
-            panel.edge_frame_combo.setCurrentIndex(
-                panel.edge_frame_combo.findData(_ef.GREYS))
-            tab._on_camera_choice()
-            assert tab._manual_engine_check.isChecked()
-            assert panel.edge_frame_combo.currentData() == _ef.GREYS
-            assert any("was switched on for this chart" in ln for ln in lines)
-            # HELD while chosen (Basti, 2026-12-11: "the frame should work
-            # with only our layout engine anyway"): ticked, greyed, and why
-            chk = tab._manual_engine_check
-            assert not chk.isEnabled()
-            assert "laid out by the ChromIQ layout engine only" in chk.toolTip()
-            # the cross too, then both Off: back to what the person had
-            panel.centre_cross_cb.setChecked(True)
-            tab._on_camera_choice()
-            assert chk.isChecked() and not chk.isEnabled()
-            panel.edge_frame_combo.setCurrentIndex(
-                panel.edge_frame_combo.findData(_ef.OFF))
-            tab._on_camera_choice()
-            assert chk.isChecked() and not chk.isEnabled()
-            panel.centre_cross_cb.setChecked(False)
-            tab._on_camera_choice()
-            assert chk.isEnabled() and not chk.isChecked()
-            assert chk.toolTip() == ""
-            # an app path that unticks the box with a frame chosen never
-            # builds it by printtarg: the box stays held, and goes back to
-            # what the app asked once the frame is Off
-            chk.setChecked(True)
-            panel.edge_frame_combo.setCurrentIndex(
-                panel.edge_frame_combo.findData(_ef.MEASURED))
-            tab._on_camera_choice()
-            assert chk.isChecked() and not chk.isEnabled()
-            tab._set_engine_checked(False)
-            assert chk.isChecked()
-            assert panel.edge_frame_combo.currentData() == _ef.MEASURED
-            panel.edge_frame_combo.setCurrentIndex(
-                panel.edge_frame_combo.findData(_ef.OFF))
-            tab._on_camera_choice()
-            assert chk.isEnabled() and not chk.isChecked()
-        finally:
-            bench.drop(tab)
-
-
-def test_an_app_move_of_the_engine_box_keeps_a_chosen_frame(
-        qapp, tmp_path, beta_on):
-    """Review 2: another instrument after the CR30 leaves the engine box
-    unticked without a person's untick; a frame chosen then still gets the
-    engine (the box is ticked, the log says so), never printtarg without it."""
-    from scripts import instrument_parity as ip
-    from workflow.layout_engine import edge_frame as _ef
-    with ip.no_waiting_windows():
-        bench = ip.Bench(tmp_path)
-        tab = bench.tab(bench.settings(engine=False))
-        try:
-            tab._switch_mode("manual")
-            lines = []
-            tab._on_log_line = lines.append
-            panel = tab._manual_layout_panel
-            panel.edge_frame_combo.blockSignals(True)
-            panel.edge_frame_combo.setCurrentIndex(
-                panel.edge_frame_combo.findData(_ef.MEASURED))
-            panel.edge_frame_combo.blockSignals(False)
-            assert not tab._manual_engine_check.isChecked()
-            tab._sync_camera_group("i1")
-            assert tab._manual_engine_check.isChecked()
-            assert panel.edge_frame_combo.currentData() == _ef.MEASURED
-            assert any("was switched on for this chart" in ln for ln in lines)
-        finally:
-            bench.drop(tab)
+# ---- the engine box and the frame ------------------------------------------
+# Since 4.3.106 (Basti, 2026-12-13: "i would rather not have it offered in
+# printtarg at all") the frame and the cross are offered only with the engine
+# box ticked, and choosing one never ticks it: tests/test_4406_frame_only_
+# with_the_engine.py. The 2026-12-11 tests of the box held by a frame are gone
+# with that rule.
 
 
 def test_beta_off_the_scanner_help_has_no_white_balance_tip(beta_off):
@@ -976,8 +895,12 @@ def test_beta_on_the_scanner_help_has_the_white_balance_tip(beta_on):
     from ui.dialogs import scanin_dialog as sd
     assert sd.WHITE_BALANCE_TIP in sd._camera_help()
     # a small standard target without a frame: two photos, turned 180°
-    assert sd._camera_help().endswith(sd.SMALL_TARGET_TIP)
-    assert "180°" in sd.SMALL_TARGET_TIP and "within 3" in sd.SMALL_TARGET_TIP
+    # then the guides link, once, last (4.3.106)
+    assert sd.SMALL_TARGET_TIP in sd._camera_help()
+    assert sd._camera_help().endswith(sd.SMALL_TARGET_TIP + "\n\n"
+                                      + sd._guides_line())
+    assert "180°" in sd.SMALL_TARGET_TIP \
+        and "differ by no more than 3" in sd.SMALL_TARGET_TIP
 
 
 def test_beta_off_the_scanner_help_has_no_small_target_tip(beta_off):

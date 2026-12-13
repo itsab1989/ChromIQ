@@ -8348,6 +8348,50 @@ SCAN_DCP_MESSAGES = (
 )
 
 
+# --- PROPOSED: patches too small for the lens's colour fringes (TCA) ----------
+#: 2026-12-13, for 4.3.106 (Basti: "yes" to a hint, no correction; the study
+#: ~/Desktop/ChromIQ-work/2026-12-12_tca_study/RESULTS.md). The frame for
+#: camera photos Beta, a raw photo whose lens the lens database knows with
+#: TCA data: said in the scanner window's log under a page's read when the
+#: lens's red/blue shift at a patch is more than the room between the read
+#: area and the patch edge (`workflow/tca_hint.py`), and again after [DONE].
+#: {where} is one of the tca_hint.where_text phrases. A hint: the build goes on.
+M_SCAN_TCA_HINT = _m(
+    "M-SCAN-TCA-HINT",
+    "Some patches may be too small for this lens's colour fringes",
+    "On page {page}, {n} of the {total} patches are so small in the photo "
+    "that the colour fringes of your lens ({lens} at {focal} mm) can reach "
+    "into the part of each patch that ChromIQ reads. Towards the edges of the "
+    "picture, every lens shifts red and blue a little against green (this is "
+    "called lateral chromatic aberration). Here the shift is up to {shift} px, "
+    "while those patches are about {width} px wide and the part that is read "
+    "stays only {margin} px away from their edge. They are {where}. Their "
+    "colours may be read a little wrong, and the profile can be a little off "
+    "because of them. ChromIQ does not correct the fringes.\n\n"
+    "For a better profile, take the photo again: photograph the chart larger "
+    "in the frame, keep it away from the corners of the photo, or use a chart "
+    "with fewer, bigger patches. A smaller “Patch sample area” also helps: at "
+    "40 % the part that is read stays about 1.6 times as far from the edge as "
+    "at 60 %. This is only a hint: the profile is built as usual.",
+    body_one=(
+        "On page {page}, one of the {total} patches is so small in the photo "
+        "that the colour fringes of your lens ({lens} at {focal} mm) can reach "
+        "into the part of it that ChromIQ reads. Towards the edges of the "
+        "picture, every lens shifts red and blue a little against green (this "
+        "is called lateral chromatic aberration). Here the shift is up to "
+        "{shift} px, while that patch is about {width} px wide and the part "
+        "that is read stays only {margin} px away from its edge. It is "
+        "{where}. Its colour may be read a little wrong, and the profile can "
+        "be a little off because of it. ChromIQ does not correct the "
+        "fringes.\n\n"
+        "For a better profile, take the photo again: photograph the chart "
+        "larger in the frame, keep it away from the corners of the photo, or "
+        "use a chart with fewer, bigger patches. A smaller “Patch sample "
+        "area” also helps: at 40 % the part that is read stays about 1.6 "
+        "times as far from the edge as at 60 %. This is only a hint: the "
+        "profile is built as usual."),
+    count_key="n", approved=False)
+
 # --- PROPOSED: colprof's rare "CAM clip" stop, built again without B2A -------
 #: 2026-12-12, for 4.3.105 (~/Desktop/ChromIQ-work/2026-12-12_colprof_camclip):
 #: on Apple Silicon colprof 3.5.0 sometimes stops with "Unexpected failure to
@@ -11150,15 +11194,17 @@ _EDGE_FRAME_BETA_OFF = (
     "on in Preferences, on the Beta tab, and restart ChromIQ. If you want "
     "the chart without a frame, choose Off as its frame after that and "
     "generate it again.")
-_EDGE_FRAME_ENGINE_ON = (
-    "The frame for camera photos and the centre cross are laid out by the "
-    "ChromIQ layout engine, so \u201cUse the ChromIQ layout engine instead "
-    "of printtarg\u201d was switched on for this chart. Your printtarg "
-    "settings were carried over, as when you tick it yourself.")
 _EDGE_FRAME_ENGINE_OFF = (
     "\u201cUse the ChromIQ layout engine instead of printtarg\u201d was "
     "switched off. printtarg cannot lay out a frame for camera photos or a "
     "centre cross, so both were set to Off.")
+#: 4.3.106: a frame or cross that came with settings laid out by printtarg
+#: (a target, a preset, saved defaults), or kept when another instrument
+#: was chosen, is set to Off (Basti, 2026-12-13).
+_EDGE_FRAME_NOT_OFFERED = (
+    "The frame for camera photos and the centre cross are offered only "
+    "while the ChromIQ layout engine lays out the chart, and printtarg lays "
+    "it out now, so the frame was set to Off and the cross was unticked.")
 _EDGE_FRAME_PRINTTARG_ONLY = (
     "Charts for this instrument are laid out by printtarg only. The frame "
     "for camera photos and the centre cross are drawn by the ChromIQ layout "
@@ -11208,16 +11254,45 @@ _CENTRE_CROSS_PAGE_WITHOUT = (
     "The patches on page {page} lie in {strips} by {steps} places (strips by "
     "patches in a strip), too few for a centre cross with patches of your "
     "own beside it, so that page has no cross.")
+#: 4.3.106: the patch set editor (Basti, 2026-12-13, option 1: "they
+#: should survive even if one is choosing to make a new patchset there"):
+#: the frame and the cross are not listed among the patches, and one line
+#: under them says what the layout adds by itself (only what is there; a
+#: frame has at least 8 patches and a cross at least 5, so neither count is
+#: ever 1).
+_EDITOR_FIXED_FRAME_AND_CROSS = (
+    "Plus {frame} frame patches and {cross} centre cross patches, which the"
+    " layout places by itself. They are not listed here, so nothing you do "
+    "in the patch set can move, change or remove them. If the number of "
+    "patches changes, the layout places them again to fit.")
+_EDITOR_FIXED_FRAME = (
+    "Plus {frame} frame patches, which the layout places by itself. They "
+    "are not listed here, so nothing you do in the patch set can move, "
+    "change or remove them. If the number of patches changes, the layout "
+    "places them again to fit.")
+_EDITOR_FIXED_CROSS = (
+    "Plus {cross} centre cross patches, which the layout places by itself. "
+    "They are not listed here, so nothing you do in the patch set can move,"
+    " change or remove them. If the number of patches changes, the layout "
+    "places them again to fit.")
+_EDITOR_FIXED_FILL_ONE = (
+    "One paper white patch is added so that the last strip is complete.")
+_EDITOR_FIXED_FILL = (
+    "{fill} paper white patches are added so that the last strip is "
+    "complete.")
 M_EDGE_FRAME_PARTS = _m(
     "M-EDGE-FRAME-PARTS",
     "Frame for camera photos (beta): the parts of the notes",
-    "\n".join((_EDGE_FRAME_BETA_OFF, _EDGE_FRAME_ENGINE_ON,
-               _EDGE_FRAME_ENGINE_OFF, _EDGE_FRAME_PRINTTARG_ONLY,
+    "\n".join((_EDGE_FRAME_BETA_OFF,
+               _EDGE_FRAME_ENGINE_OFF, _EDGE_FRAME_NOT_OFFERED,
+               _EDGE_FRAME_PRINTTARG_ONLY,
                _EDGE_FRAME_SHARE, _EDGE_FRAME_LOG_MEASURED,
                _EDGE_FRAME_LOG_GREYS, _EDGE_FRAME_TOO_SMALL,
                _EDGE_FRAME_PAGE_WITHOUT, _CENTRE_CROSS_BETA_OFF,
                _CENTRE_CROSS_LOG, _CENTRE_CROSS_TOO_SMALL,
-               _CENTRE_CROSS_PAGE_WITHOUT)),
+               _CENTRE_CROSS_PAGE_WITHOUT,
+               _EDITOR_FIXED_FRAME_AND_CROSS, _EDITOR_FIXED_FRAME,
+               _EDITOR_FIXED_CROSS, _EDITOR_FIXED_FILL_ONE, _EDITOR_FIXED_FILL)),
     approved=False)
 
 # --- PROPOSED: the light across the chart, from the frame (a Beta, #223) ----
@@ -11288,6 +11363,27 @@ _SCAN_LIGHT_BRIGHT = (
     "The photo may be too bright: white patches read up to {high}, above "
     "242, where the lightest colours begin to lose their detail. Expose a "
     "little less and photograph the chart again.")
+#: A TIFF that carries a colour profile whose tone curve is clearly not
+#: sRGB's (4.3.106, from a real Capture One export with ICC Profile "No
+#: color correction", whose profile encodes about gamma 1.8): the limits are
+#: for sRGB-encoded photos, so its values are judged as an sRGB photo of the
+#: same light reads them, and the log says so once, after the whites (and
+#: blacks). {profile} is the profile's own name, {photo} the whites' average
+#: in the photo's own values.
+_SCAN_LIGHT_CONVERTED = (
+    "This photo carries its own colour profile, \u201c{profile}\u201d, "
+    "whose tone curve differs from the sRGB curve that the limits of this "
+    "check are made for. So its values were first turned into light through "
+    "that curve, and then into the values a photo in sRGB would have for the "
+    "same light; this check shows and judges those values. In the photo "
+    "itself the white patches average {photo}.")
+#: After "may be too bright", for such a photo only: lowering the exposure
+#: in the raw program is enough when the raw photo itself is not clipped.
+_SCAN_LIGHT_BRIGHT_RAW_PROGRAM = (
+    "If you photographed raw and made this TIFF in a raw program, you can "
+    "instead lower the exposure there a little, for example by a third of a "
+    "stop, and export the TIFF again. That is enough as long as the raw "
+    "photo itself is not clipped.")
 _SCAN_LIGHT_DARK = (
     "The photo is too dark: the white patches average {mean}, below 180. "
     "Expose a little more and photograph the chart again.")
@@ -11323,48 +11419,60 @@ _SCAN_LIGHT_CAST_BY_COLOUR = {
         "The white patches lean towards red: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the chart again (from a raw "
-        "file, take the white balance from the card in the raw converter). For "
+        "card in the same light, and photograph the chart again (if you "
+        "photographed raw and made this TIFF in a raw program, you can instead "
+        "set the white balance there from a photo of the card and export the "
+        "TIFF again). For "
         "a scan: switch off the colour correction of the scanner software and "
         "scan the chart again."),
     "green": (
         "The white patches lean towards green: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the chart again (from a raw "
-        "file, take the white balance from the card in the raw converter). For "
+        "card in the same light, and photograph the chart again (if you "
+        "photographed raw and made this TIFF in a raw program, you can instead "
+        "set the white balance there from a photo of the card and export the "
+        "TIFF again). For "
         "a scan: switch off the colour correction of the scanner software and "
         "scan the chart again."),
     "blue": (
         "The white patches lean towards blue: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the chart again (from a raw "
-        "file, take the white balance from the card in the raw converter). For "
+        "card in the same light, and photograph the chart again (if you "
+        "photographed raw and made this TIFF in a raw program, you can instead "
+        "set the white balance there from a photo of the card and export the "
+        "TIFF again). For "
         "a scan: switch off the colour correction of the scanner software and "
         "scan the chart again."),
     "cyan": (
         "The white patches lean towards cyan: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the chart again (from a raw "
-        "file, take the white balance from the card in the raw converter). For "
+        "card in the same light, and photograph the chart again (if you "
+        "photographed raw and made this TIFF in a raw program, you can instead "
+        "set the white balance there from a photo of the card and export the "
+        "TIFF again). For "
         "a scan: switch off the colour correction of the scanner software and "
         "scan the chart again."),
     "magenta": (
         "The white patches lean towards magenta: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the chart again (from a raw "
-        "file, take the white balance from the card in the raw converter). For "
+        "card in the same light, and photograph the chart again (if you "
+        "photographed raw and made this TIFF in a raw program, you can instead "
+        "set the white balance there from a photo of the card and export the "
+        "TIFF again). For "
         "a scan: switch off the colour correction of the scanner software and "
         "scan the chart again."),
     "yellow": (
         "The white patches lean towards yellow: their red, green and blue "
         "average {red}, {green} and {blue}, more than 3 apart. For a photo: "
         "set a custom white balance on the camera, from a neutral grey or white "
-        "card in the same light, and photograph the chart again (from a raw "
-        "file, take the white balance from the card in the raw converter). For "
+        "card in the same light, and photograph the chart again (if you "
+        "photographed raw and made this TIFF in a raw program, you can instead "
+        "set the white balance there from a photo of the card and export the "
+        "TIFF again). For "
         "a scan: switch off the colour correction of the scanner software and "
         "scan the chart again."),
 }
@@ -11447,7 +11555,7 @@ M_SCAN_LIGHT_PARTS = _m(
                _SCAN_LIGHT_BLACKS, _SCAN_LIGHT_EVEN,
                *_SCAN_LIGHT_UNEVEN_BY_SIDE.values(), _SCAN_LIGHT_UNEVEN_SPOTS,
                _SCAN_LIGHT_EXPOSED, _SCAN_LIGHT_WHITES_IN_RANGE,
-               _SCAN_LIGHT_BRIGHT,
+               _SCAN_LIGHT_BRIGHT, _SCAN_LIGHT_BRIGHT_RAW_PROGRAM,
                _SCAN_LIGHT_DARK, _SCAN_LIGHT_GLARE, _SCAN_LIGHT_CENTRE_SAME,
                _SCAN_LIGHT_CENTRE_BRIGHTER, _SCAN_LIGHT_CENTRE_DARKER,
                _SCAN_LIGHT_NEUTRAL, *_SCAN_LIGHT_CAST_BY_COLOUR.values(),
@@ -11456,7 +11564,7 @@ M_SCAN_LIGHT_PARTS = _m(
                _SCAN_LIGHT_LINEAR, _SCAN_LIGHT_EVEN_LINEAR,
                *_SCAN_LIGHT_UNEVEN_LINEAR_BY_SIDE.values(),
                _SCAN_LIGHT_UNEVEN_SPOTS_LINEAR,
-               _SCAN_LIGHT_CENTRE_SAME_LINEAR)),
+               _SCAN_LIGHT_CENTRE_SAME_LINEAR, _SCAN_LIGHT_CONVERTED)),
     approved=False)
 #: LIGHT FALL-OFF CORRECTION (4.3.105, the frame for camera photos beta,
 #: `workflow/fall_off.py`): what the scanner and camera tool's log says when
@@ -18190,6 +18298,7 @@ PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
 
 CATALOGUE = {m.id: m for m in (
     *VERIFY_MODE_MESSAGES,
+    M_SCAN_TCA_HINT,
     *PIECE_MESSAGES.values(),
     *ONLY_STRIPS_MESSAGES,
     *AIM_AT_MESSAGES,

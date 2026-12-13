@@ -2674,6 +2674,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         exc_info=True)
             return False
 
+    def open_on_saved_defaults(self) -> None:
+        """§4 NP-1 (Basti, 2026-12-13): a NEW project started while another
+        was open opens on the saved defaults, else factory, through the very
+        branch a target with nothing stored takes."""
+        self._opening_new_project = True
+        try:
+            self.load_target_settings()
+        finally:
+            self._opening_new_project = False
+
     def load_target_settings(self) -> bool:
         """Put the selected target's Measure settings on screen (§2 L1).
 
@@ -2685,10 +2695,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # the saved defaults before any other target is put on screen (ui/verify_mode_ui.py)
         _verify_mode(self, "before_load")
         store = store_for_target(getattr(self, "_target_ctl", None))
-        if store is None:
+        # §4 NP-1: a NEW project (no folder yet) opens on the defaults, the
+        # same branch as a target with nothing stored (`open_on_saved_defaults`)
+        new_project = getattr(self, "_opening_new_project", False)
+        if store is None and not new_project:
             return False
         try:
-            stored = getattr(store.load_meta(), "measure_settings", None)
+            stored = (None if store is None else
+                      getattr(store.load_meta(), "measure_settings", None))
         except Exception:      # noqa: BLE001
             log.warning("Could not read the target's Measure settings",
                         exc_info=True)
@@ -28578,8 +28592,50 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                         s.set(f"manual2_chartread_{opt.key}_value", opt.widget.value())
                     elif isinstance(opt.widget, QComboBox):
                         s.set(f"manual2_chartread_{opt.key}_value", opt.widget.currentData())
+        self._save_the_twin_defaults()
         self._log.appendPlainText("Measurement settings saved as defaults.")
         self._log.ensureCursorVisible()
+
+    #: The saved-default keys of `_LINKED_PAIRS`, (Guided key, Manual key).
+    #: One value shown twice must be ONE saved default as well.
+    _LINKED_DEFAULT_KEYS: tuple = (
+        ("measure_bidir_mode", "manual2_chartread_bidir_mode"),
+        ("measure_bidir_auto", "manual2_chartread_bidir_auto"),
+        ("measure_suppress_warnings", "manual2_chartread_suppress"),
+        ("measure_patch_by_patch", "manual2_chartread_pbp"),
+        ("measure_overlay_mode", "manual2_overlay_mode"),
+        ("measure_only_measured", "manual2_only_measured"),
+        ("measure_aim_help", "manual2_aim_help"),
+        ("measure_patch_tile", "manual2_patch_tile"),
+    )
+
+    def _save_the_twin_defaults(self) -> None:
+        """Save as Defaults writes BOTH keys of every linked pair.
+
+        A pair is one value shown in Guided and in Manual (`_LINKED_PAIRS`
+        and the chartread rows linked by key), but each module saved only its
+        own key. `_restore_defaults` restores Guided, then Manual, and the
+        link copies the last into the first: a default saved in Guided came
+        back as Manual's older (or factory) value in both. Found 2026-12-13
+        (aiming help, warnings).
+        """
+        s = self._settings
+        guided = self._current_mode() == "guided"
+        pairs = list(self._LINKED_DEFAULT_KEYS)
+        g_keys = {o.key for o in getattr(self, "_chartread_opts", [])}
+        # F1a, D-3: the -F row a verification's mode set is no answer
+        _vm_app = _verify_mode(self, "app_value_on_manual_row")
+        for o in getattr(self, "_m_chartread_opts", []):
+            if o.key not in g_keys or (_vm_app and o.key == "filter"):
+                continue
+            for part in ("enabled", "value"):
+                pairs.append((f"measure_{o.key}_{part}",
+                              f"manual2_chartread_{o.key}_{part}"))
+        for g_key, m_key in pairs:
+            src, dst = (g_key, m_key) if guided else (m_key, g_key)
+            v = s.get(src)
+            if v is not None:
+                s.set(dst, v)
 
     def _restore_defaults(self) -> None:
         if hasattr(self, '_fd9_condition'):

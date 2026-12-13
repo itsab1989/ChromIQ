@@ -5141,6 +5141,22 @@ def _engine_instrument(code) -> str:
     return eng if eng in ("i1", "p3", "CM", "SS", "CR30") else "i1"
 
 
+def _camera_frame_engine_note() -> str:
+    """The engine box's (i), with the frame for camera photos Beta on: where
+    the frame and the centre cross are (Basti, 2026-12-13, they are offered
+    only with the engine). Empty with the Beta off, so that text is as before."""
+    from workflow.camera_frame.support import camera_frame_enabled
+    if not camera_frame_enabled():
+        return ""
+    return "\n\n" + tr(
+        "The frame for camera photos and the centre cross (both beta "
+        "options) are offered only while this box is ticked: their group, "
+        "“Camera and scanner targets”, appears below the layout when you "
+        "tick it. If you untick it while one of them is chosen, the frame is "
+        "set to Off and the cross is unticked, because printtarg cannot lay "
+        "them out.")
+
+
 def _layout_panel_lays_out(instr, engine_setting) -> bool:
     """THE ONE QUESTION: is Manual's chart laid out by the layout panel, which
     is when the panel is what Manual shows? (B8-1295)
@@ -6784,6 +6800,10 @@ class TabChart(QWidget):
     # uses it to skip routing TIFFs/TI2 to the Print and Measure tabs.
     chart_finished  = pyqtSignal(object, object, bool)
     target_started  = pyqtSignal()
+    # A NEW project was started while another one was open (the project name
+    # typed anew, "Keep" or "Delete" in the chooser). The host puts the other
+    # tabs on the saved defaults too (per_target_settings.md §4, NP-1).
+    new_project_started = pyqtSignal()
     # Asks the host to open the Edit / Create Chart Patch Set editor on the
     # current chart (from the "last page not full" hint, #93, Knut).
     edit_patch_set_requested = pyqtSignal()
@@ -6798,6 +6818,10 @@ class TabChart(QWidget):
         super().__init__(parent)
         self._runner  = runner
         self._file_mgr = file_mgr
+        # §2.1 / NP-2: a store is never held across a change of project
+        _add = getattr(file_mgr, "add_named_state_listener", None)
+        if callable(_add):
+            _add(self._on_open_project_changed)
         self._settings = settings
         # THE SAVED DEFAULT, BEFORE ANY RUN CAN HAVE WRITTEN OVER IT.
         # `use_chromiq_layout_engine` is a preference AND the running
@@ -8975,7 +8999,8 @@ class TabChart(QWidget):
                "  • every ArgyllCMS tool accepts it unchanged\n\n"
                "Both produce a chart ArgyllCMS reads and profiles in exactly "
                "the same way — the difference is what the sheet looks like and "
-               "how much you can decide about it."), inner))
+               "how much you can decide about it.")
+            + _camera_frame_engine_note(), inner))
         _eng_w = QWidget(inner)
         _eng_w.setLayout(_eng_row)
         # Added to the layout inside the loop, just above the printtarg group (the
@@ -9484,18 +9509,26 @@ class TabChart(QWidget):
             _pbar.addWidget(_b)
         inner_layout.addWidget(self._manual_preset_bar)
         self._manual_preset_bar.setVisible(False)
-        # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta, #223) ARE
-        # FOR EVERY CHART, so their group stands on its own below the layout
-        # box, and is there with "Use the ChromIQ layout engine" unticked as
-        # well: choosing a frame or the cross then ticks it (only the engine
-        # lays them out), and unticking it sets them to Off.
+        # THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS (a Beta, #223)
+        # stand in their own group below the layout box, and are offered only
+        # while the ChromIQ layout engine lays the chart out (the box ticked,
+        # or an instrument only the engine lays out, such as the CR30): Basti,
+        # 2026-12-13, "i would rather not have it offered in printtarg at all".
+        # Unticking the engine sets both to Off (`_sync_camera_group`).
         _cam = getattr(self._manual_layout_panel, "camera_group", None)
         if _cam is not None:
             inner_layout.addWidget(_cam)
-            self._manual_layout_panel.edge_frame_combo.activated.connect(
-                self._on_camera_choice)
-            self._manual_layout_panel.centre_cross_cb.clicked.connect(
-                self._on_camera_choice)
+            # hidden from the start when printtarg lays the chart out (the
+            # tab's first visibility pass ran before the group existed)
+            try:
+                _cam.setVisible(self._camera_choice_offered())
+            except Exception:      # noqa: BLE001 — a half-built tab
+                pass
+            # a frame loaded into the panel while printtarg lays the chart
+            # out (a stored target, a preset, the saved defaults) is set to
+            # Off once the load is over
+            self._manual_layout_panel.changed.connect(
+                self._schedule_camera_check)
 
         # Live command preview — mirrors the guided info box but reflects the
         # actual targen / printtarg args the workflow will build from the
@@ -9565,21 +9598,6 @@ class TabChart(QWidget):
             return False
         return str(instr or "") in ENGINE_ONLY_INSTRUMENTS
 
-    def _engine_box_held_by_camera(self) -> bool:
-        """True while a frame for camera photos or the centre cross is chosen
-        (a Beta, #223) and the engine lays the chart out: only the engine
-        draws them, so the box shows ticked and cannot be changed (Basti,
-        2026-12-11: *"the frame should work with only our layout engine
-        anyway"*). The box is ticked for real (the setting is on), so no
-        build path can take printtarg; it goes back to the person's own
-        choice when both are Off again (`_on_camera_choice`)."""
-        try:
-            return (self._camera_choice_is_on()
-                    and bool(self._settings.get("use_chromiq_layout_engine",
-                                                False)))
-        except Exception:      # noqa: BLE001 — a half-built tab
-            return False
-
     def _sync_engine_box(self) -> None:
         """The engine box as it must stand now, without firing `toggled`.
 
@@ -9596,9 +9614,7 @@ class TabChart(QWidget):
         chk = getattr(self, "_manual_engine_check", None)
         if chk is None:
             return
-        cr30_locked = self._engine_box_locked()
-        camera = (not cr30_locked) and self._engine_box_held_by_camera()
-        locked = cr30_locked or camera
+        locked = self._engine_box_locked()
         want = locked or bool(
             self._settings.get("use_chromiq_layout_engine", False))
         if chk.isChecked() != want:
@@ -9607,12 +9623,7 @@ class TabChart(QWidget):
             chk.blockSignals(False)
         _tip = (tr("A CR30 chart is always laid out by the ChromIQ layout "
                    "engine, so this stays on while the CR30 is the instrument.")
-                if cr30_locked else
-                tr("The frame for camera photos and the centre cross are laid "
-                   "out by the ChromIQ layout engine only, so this stays on "
-                   "while one of them is chosen. Set both to Off to choose "
-                   "printtarg again.")
-                if camera else "")
+                if locked else "")
         if chk.isEnabled() == locked or (locked and chk.toolTip() != _tip):
             chk.setEnabled(not locked)
             # A DISABLED TICKED BOX IS DRAWN EMPTY in both themes (measured on
@@ -9646,14 +9657,6 @@ class TabChart(QWidget):
                     self._on_manual_engine_toggled(bool(on))
                 finally:
                     self._engine_moved_by_app -= 1
-            return
-        if (chk is not None and not on
-                and self._engine_box_held_by_camera()):
-            # HELD BY THE FRAME OR THE CROSS (a Beta, #223): only the engine
-            # draws them, so an app path never unticks the box under them;
-            # what it asked for is what the box goes back to once both are
-            # Off (`_on_camera_choice`)
-            self._engine_before_camera = False
             return
         if chk is None or chk.isChecked() == bool(on):
             return
@@ -10390,6 +10393,12 @@ class TabChart(QWidget):
                 _npat = self._calibration_ramp_total(int(_npat), _kw)
                 _kw["area_target_count"] = int(_npat)
             geom = instruments.geom_from_build_kwargs(_kw)
+
+            def _geom_for(n: int, _kw=_kw):
+                # the build's geometry for a chart of *n* patches (its
+                # `_geom_for`): area-first sizes the patch from the count
+                return instruments.geom_from_build_kwargs(
+                    {**_kw, "area_target_count": int(n)})
             self._estimated_layout = self._predict_layout_info(
                 geom, r.paper, pages_req, npat=_npat,
                 dpi=getattr(r, "dpi", None),
@@ -10399,6 +10408,13 @@ class TabChart(QWidget):
                    else {}),
                 **({"centre_cross": True}
                    if getattr(r, "centre_cross", False) is True else {}),
+                # the build's patch size per count, only on the frame path
+                # (`_geom_for`), so a chart without a frame is asked as before
+                **({"geom_for": _geom_for}
+                   if _npat and (getattr(r, "edge_frame", "off")
+                                 in ("measured", "greys")
+                                 or getattr(r, "centre_cross", False) is True)
+                   else {}),
                 # (how an i1iO or i1iSis sheet is cut into pieces stands in
                 # its recipe)
                 **({"source": r} if getattr(r, "instrument", "") in (
@@ -11600,6 +11616,12 @@ class TabChart(QWidget):
         from core.file_manager import same_entry as _same_entry
         if new_root.exists() and not _same_entry(old_root, new_root):
             return                                   # a different project owns the new name
+        # §2.1: THE OUTGOING PROJECT IS WRITTEN FIRST, while it is still the
+        # selected target, whatever the chooser below is then answered.
+        try:
+            self.save_target_settings()
+        except Exception:      # noqa: BLE001 — never block the rename
+            log.warning("Could not write the project being left", exc_info=True)
         if not self._handle_target_rename(new_name):
             edit.setText(old_name)                   # cancelled → keep the old name shown
             return
@@ -11608,6 +11630,10 @@ class TabChart(QWidget):
         # doesn't prompt a second time.
         self._file_mgr.set_target_name(new_name)
         self._last_target_name = new_name
+        # "Keep" and "Delete" start a NEW project (no folder yet); "Rename"
+        # moved the open one, which keeps its settings.
+        if self._file_mgr.is_named() and not self._file_mgr.has_project():
+            self._open_new_project_on_saved_defaults()
 
     def _offer_rename_for_a_renamed_folder(self, root) -> bool:
         """Offer to rename a project whose folder is not called what its
@@ -13903,43 +13929,14 @@ class TabChart(QWidget):
         return (panel.edge_frame_combo.currentData() not in (None, "off")
                 or panel.centre_cross_cb.isChecked())
 
-    def _on_camera_choice(self, *_args) -> None:
-        """A person chose a frame for camera photos or the centre cross (a
-        Beta, #223). Only the ChromIQ layout engine lays them out, so with
-        its box unticked the box is ticked, as the person would, and the log
-        says so (Basti: they work for every chart, never greyed for this)."""
-        chk = getattr(self, "_manual_engine_check", None)
-        if not self._camera_choice_is_on():
-            # BOTH OFF AGAIN: the box goes back to what the person had
-            # before a frame ticked it, and can be changed again
-            before = getattr(self, "_engine_before_camera", None)
-            self._engine_before_camera = None
-            if before is False and chk is not None:
-                self._sync_engine_box()          # unlock first
-                chk.setChecked(False)
-            self._sync_engine_box()
-            return
-        instr = self._manual_get("printtarg", "-i", "i1")
-        if _layout_panel_lays_out(
-                instr, self._settings.get("use_chromiq_layout_engine", False)):
-            self._sync_engine_box()
-            return
-        if chk is None or not chk.isEnabled():
-            return
-        self._engine_before_camera = False
+    def _set_camera_choice_off(self) -> None:
+        """Frame Off and the cross unticked, in the panel."""
         panel = self._manual_layout_panel
-        frame = panel.edge_frame_combo.currentIndex()
-        cross = panel.centre_cross_cb.isChecked()
-        chk.setChecked(True)
-        # the printtarg rows carried over keep the panel's own options; the
-        # two choices are put back in case a conversion moved them
-        if panel.edge_frame_combo.currentIndex() != frame:
-            panel.edge_frame_combo.setCurrentIndex(frame)
-        if panel.centre_cross_cb.isChecked() != cross:
-            panel.centre_cross_cb.setChecked(cross)
-        from workflow import measurement_messages as _mm
-        self._on_log_line("[INFO] " + tr(_mm._EDGE_FRAME_ENGINE_ON))
-        self._sync_engine_box()
+        i = panel.edge_frame_combo.findData("off")
+        if i >= 0 and panel.edge_frame_combo.currentIndex() != i:
+            panel.edge_frame_combo.setCurrentIndex(i)
+        if panel.centre_cross_cb.isChecked():
+            panel.centre_cross_cb.setChecked(False)
 
     def _camera_choice_off_with_the_engine(self) -> None:
         """The engine box was unticked by a person while a frame for camera
@@ -13947,40 +13944,77 @@ class TabChart(QWidget):
         out, so both go to Off, and the log says so."""
         if not self._camera_choice_is_on():
             return
-        panel = self._manual_layout_panel
-        i = panel.edge_frame_combo.findData("off")
-        if i >= 0:
-            panel.edge_frame_combo.setCurrentIndex(i)
-        panel.centre_cross_cb.setChecked(False)
+        self._set_camera_choice_off()
         from workflow import measurement_messages as _mm
         self._on_log_line("[INFO] " + tr(_mm._EDGE_FRAME_ENGINE_OFF))
 
+    def _camera_choice_offered(self, instr=None) -> bool:
+        """The frame for camera photos and the centre cross are offered only
+        while the ChromIQ layout engine lays Manual's chart out: its box
+        ticked, or an instrument only the engine lays out (the CR30). Basti,
+        2026-12-13: *"i would rather not have it offered in printtarg at
+        all"* (it replaces the 2026-12-11 rule that choosing one ticked the
+        engine box)."""
+        if instr is None:
+            try:
+                instr = self._manual_get("printtarg", "-i", "i1")
+            except Exception:      # noqa: BLE001 — a half-built tab
+                return False
+        from workflow.chart_creator import ENGINE_INSTRUMENTS
+        return (str(instr or "") in ENGINE_INSTRUMENTS
+                and _layout_panel_lays_out(
+                    instr, self._settings.get("use_chromiq_layout_engine",
+                                              False)))
+
+    def _schedule_camera_check(self, *_args, delay_ms: int = 0) -> None:
+        """Run `_camera_choice_follows_the_engine` once the event that is
+        loading or changing Manual is over: a load moves the engine box and
+        the layout panel in either order, and only the state it leaves
+        behind is judged."""
+        if getattr(self, "_camera_check_pending", False):
+            return
+        self._camera_check_pending = True
+        QTimer.singleShot(delay_ms, self._camera_choice_follows_the_engine)
+
+    def _camera_choice_follows_the_engine(self) -> None:
+        """A frame or a cross in the panel while printtarg lays the chart out
+        (a target, a preset or saved defaults stored that way, or another
+        instrument chosen) is set to Off, and the log says so; it is never
+        built by printtarg without it and never a reason to tick the engine
+        box (Basti, 2026-12-13). Not while a target is being loaded:
+        the check comes again when the load is over."""
+        self._camera_check_pending = False
+        if getattr(self, "_loading_target_settings", False):
+            self._schedule_camera_check(delay_ms=50)
+            return
+        try:
+            if self._camera_choice_is_on() and not self._camera_choice_offered():
+                self._set_camera_choice_off()
+                from workflow import measurement_messages as _mm
+                self._on_log_line("[INFO] " + tr(_mm._EDGE_FRAME_NOT_OFFERED))
+        except RuntimeError:       # the tab is gone
+            pass
+
     def _sync_camera_group(self, instr: str) -> None:
-        """The camera group is greyed only for an instrument whose charts
-        printtarg alone lays out (the DTP strip readers): the layout engine,
-        which draws the frame and the cross, cannot lay their charts out."""
+        """The camera group is SHOWN only while the ChromIQ layout engine
+        lays the chart out (`_camera_choice_offered`), and greyed for an
+        instrument whose charts printtarg alone lays out (the DTP strip
+        readers): the engine, which draws the frame and the cross, cannot
+        lay their charts out."""
         cam = getattr(getattr(self, "_manual_layout_panel", None),
                       "camera_group", None)
         if cam is None:
             return
+        offered = self._camera_choice_offered(instr)
+        if cam.isVisibleTo(cam.parentWidget()) != offered:
+            cam.setVisible(offered)
         from workflow.chart_creator import ENGINE_INSTRUMENTS
         ok = str(instr or "") in ENGINE_INSTRUMENTS
         cam.setEnabled(ok)
         from workflow import measurement_messages as _mm
         cam.setToolTip("" if ok else tr(_mm._EDGE_FRAME_PRINTTARG_ONLY))
-        # A FRAME STAYS LAID OUT BY THE ENGINE. An app move of the engine box
-        # (another instrument after the CR30, whose box only shows ticked)
-        # never runs a person's untick, so a frame or a cross chosen then
-        # would be built by printtarg without it: tick the box, as choosing
-        # it does (review 2, item 4). Not while a target is being loaded.
-        if (ok and not getattr(self, "_loading_target_settings", False)
-                and self._camera_choice_is_on()
-                and not _layout_panel_lays_out(
-                    instr, self._settings.get("use_chromiq_layout_engine",
-                                              False))):
-            self._on_camera_choice()
-        # the engine box held (or let go) by the frame and the cross
-        self._sync_engine_box()
+        if not offered and self._camera_choice_is_on():
+            self._schedule_camera_check()
 
     def _update_manual_lb_visibility(self) -> None:
         if self._manual_instr_pw is None:
@@ -23981,7 +24015,8 @@ class TabChart(QWidget):
             if en is not None:
                 pw.set_user_enabled(en)
 
-    def _open_this_target_on_its_defaults(self) -> None:
+    def _open_this_target_on_its_defaults(self, every_row: bool = False
+                                          ) -> None:
         """§4 S4-S7: a target with nothing stored opens on its OWN defaults.
 
         It used to be done in one of the two "nothing stored" branches and not
@@ -23995,9 +24030,13 @@ class TabChart(QWidget):
         on_calibration = bool(
             ctl is not None
             and getattr(ctl.target, "is_calibration", bool)())
+        # `every_row`: a new project (NP-1) resets the calibration's six
+        # rows too; its caller puts the calibration's values back after.
         owned_by_calibration = (
             {(tool, flag) for tool, flag, _v in self._CAL_VALUES}
             if on_calibration else set())
+        if every_row:
+            owned_by_calibration = set()
         self._loading_target_settings = True
         try:
             from workflow.per_target_settings import params_for
@@ -24101,6 +24140,134 @@ class TabChart(QWidget):
                                 "defaults", exc_info=True)
         finally:
             self._loading_target_settings = False
+
+    def _open_new_project_on_saved_defaults(self) -> None:
+        """A NEW project started while another was open opens on the saved
+        defaults, else factory, like a run with nothing stored (§4 NP-1).
+
+        Basti, 2026-12-13: *"saved defaults, go ahead"*. Until 4.3.105 the
+        new project took the open project's values off the screen: its
+        paper, instrument, patch count and mistakes were carried over in
+        silence and filed into the new project at its first Generate. Save as
+        Defaults and the presets are the ways to carry settings over.
+
+        The caller has already written the outgoing project (§2.1). Here the
+        tab lets go of that project's store, so no later write can reach it,
+        and then takes the same path as a target with nothing stored: the
+        rows, the layout panel and the ui-state on their saved defaults, the
+        run's two texts empty, no patch set bound. The other tabs follow
+        through `new_project_started`.
+        """
+        if self._layout_owned_by_build or self._chart_build_in_flight():
+            # a build names its own project; what it builds with is what the
+            # person pressed Generate on, and stays (§4 S10)
+            log.info("new project %s started by a build: it keeps what the "
+                     "build was started with (§4 S10)",
+                     self._file_mgr.get_target_name())
+            return
+        name = self._file_mgr.get_target_name()
+        self._open_on_saved_defaults_as_a_fresh_start()
+        # THE BAR FOLLOWS (§2.1): Profiling, New run of the NEW project, its
+        # location line naming the folder Generate will make. Through
+        # 4.3.105 it went on showing the project left ("Run 1 (overwrite)",
+        # projects/Alpha/runs/run1/).
+        ctl = getattr(self, "_target_ctl", None)
+        if ctl is not None and hasattr(ctl, "start_new_project"):
+            ctl.start_new_project(name)
+        # the bar's `changed` reloads the tab; a new project has no store,
+        # so the defaults go on screen again, last
+        self._open_on_saved_defaults_as_a_fresh_start()
+        log.info("new project %s opened on the saved defaults (else factory), "
+                 "not on the values of the project left", name)
+        self.new_project_started.emit()
+
+    def _open_on_saved_defaults_as_a_fresh_start(self) -> None:
+        """The screen of a NEW start (§4e NP-1, NP-4, NP-6): every row, the layout
+        panel and the ui-state on the saved defaults, else factory; the
+        run's two texts empty; no patch set bound; no store held, so nothing
+        shown afterwards can be written into the project left. Run type =
+        Calibration is stepped out of first, so the project left's
+        pre-calibration values (`_pre_cal_snapshot`) can never come back."""
+        self.forget_target_store()
+        self._store_put_aside = None
+        if self._pre_cal_snapshot is not None:
+            self._apply_calibration_knobs(False)
+        self._pending_editor_recipe = None
+        self._new_run_text = None
+        self._set_target_text_fields("", "")
+        try:
+            self._scope_bindings_to_target()
+        except Exception:      # noqa: BLE001 — never block a fresh start
+            log.debug("bindings not rescoped", exc_info=True)
+        self._open_this_target_on_its_defaults(every_row=True)
+
+    def _on_open_project_changed(self) -> None:
+        """The FileManager names another project (or none): a store, or a
+        New-run seed folder, outside the project now open is let go of AT
+        ONCE (§2.1, §4e NP-5).
+
+        A route that changes the project without a `changed` of the bar
+        (Generate with a newly typed name, a preset or patch set building a
+        new project, a session restore, an import opening its project) left
+        `_settings_store` (or the New-run seed folder) on the project left,
+        and the next target change wrote the screen, by then the new
+        project's, into it.
+
+        Outside a build the screen still shows the project left, so it is
+        written there first, the §2.1 write (an Open has made it already and
+        `_the_open_ends_on` refuses a second). Inside a build the screen is
+        what the NEW project is built with, so nothing is written to the
+        project left. A build that names a project and then puts the old one
+        back (`restore_target` on a "No") gets its store back, as long as no
+        target change came in between.
+        """
+        root = None
+        try:
+            if self._file_mgr.is_named():
+                root = Path(self._file_mgr.working_dir()).resolve()
+        except Exception:      # noqa: BLE001 — a question must not raise
+            root = None
+
+        def _inside(folder) -> bool:
+            if folder is None or root is None:
+                return False
+            try:
+                Path(folder).resolve().relative_to(root)
+                return True
+            except (ValueError, OSError):
+                return False
+
+        st = getattr(self, "_settings_store", None)
+        d = getattr(st, "dir", None)
+        seed = getattr(self, "_new_run_seed_dir", None)
+        if d is None and seed is None:
+            held = getattr(self, "_store_put_aside", None)
+            if (held is not None and _inside(getattr(held[0], "dir", None)
+                                              or held[1])
+                    and not getattr(self, "_opening_project", False)):
+                # the project put back: its store comes back with it
+                self._settings_store, self._new_run_seed_dir, \
+                    self._settings_key = held
+                log.info("the project left is open again: Create Chart "
+                         "takes its store back")
+            self._store_put_aside = None
+            return
+        if (d is None or _inside(d)) and (seed is None or _inside(seed)):
+            return                          # still inside the open project
+        building = bool(getattr(self, "_layout_owned_by_build", False)
+                        or self._chart_build_in_flight())
+        if not building and st is not None:
+            try:
+                self.save_target_settings(st, getattr(self, "_settings_key",
+                                                      None))
+            except Exception:      # noqa: BLE001 — never block the switch
+                log.warning("Could not write the project left",
+                            exc_info=True)
+        held = (st, seed, getattr(self, "_settings_key", None))
+        log.info("the open project changed: Create Chart lets go of the "
+                 "store of the project left (%s)", d or seed)
+        self.forget_target_store()
+        self._store_put_aside = held
 
     def load_target_settings(self) -> bool:
         """Put the selected target's stored settings on screen (§2 L1).
@@ -27675,6 +27842,9 @@ class TabChart(QWidget):
         if getattr(self, "_inside_target_change", False):
             return
         self._inside_target_change = True
+        # a store put aside by a change of project (§4e NP-5) is not taken
+        # back after a target change
+        self._store_put_aside = None
         # The Pages value Guided remembered when the FD-9 was picked belongs
         # to the OUTGOING target; it must never reach this one (review r3
         # R3-3: an i1Pro project's 5 pages turned up in an FD-9 project).
@@ -28671,7 +28841,8 @@ class TabChart(QWidget):
                              npat: "int | None" = None,
                              dpi: "int | None" = None, source=None,
                              edge_frame: str = "off",
-                             centre_cross: bool = False):
+                             centre_cross: bool = False,
+                             geom_for=None):
         """Fill the Chart-layout-information panel with the engine's predicted
         grid (#93). With *npat* (the on-screen chart's patch count) the SAME
         patches are laid out under the current settings; otherwise a capacity-
@@ -28714,10 +28885,18 @@ class TabChart(QWidget):
                 # …and the centre cross (the same Beta), the same way
                 from workflow.layout_engine import edge_frame as _ef
                 if npat:
+                    # AREA-FIRST SIZES THE PATCH FROM THE COUNT, AND THE
+                    # FRAME GROWS THE COUNT (4.3.106, the audit of
+                    # 2026-12-13, row 6): the build works the patch size out
+                    # again for every count it tries (`build_chart._geom_for`),
+                    # so the estimate does too (*geom_for*), or it promised
+                    # 170 patches on 2 pages for a chart built as 154 on 1
+                    _gf = geom_for if geom_for is not None else (lambda n: geom)
                     lay, _fixed_n, _frame_fill = _ef.fit(
                         int(npat),
-                        lambda n: geometry.compute(geom, w_mm, h_mm, n),
+                        lambda n: geometry.compute(_gf(n), w_mm, h_mm, n),
                         _ring, centre_cross)
+                    geom = _gf(int(lay.total_patches))
                 _rc, _cc = _ef.split_cells(
                     _ef.frame_cells(lay, _ring, centre_cross))
                 _frame_n, _cross_n = len(_rc), len(_cc)
@@ -28839,6 +29018,15 @@ class TabChart(QWidget):
             # …and so are the patches of a centre cross (the same Beta)
             _cm = re.search(r'CHROMIQ_CENTRE_CROSS\s+"?(\d+)"?', txt)
             cross = int(_cm.group(1)) if _cm else 0
+            # ONLY WHERE THE CHART RECORDS THEIR PLACES (4.3.106, the audit
+            # of 2026-12-13, row 25): a .ti2 that names a frame but came
+            # without the record of where it is (a bare import, its pages
+            # drawn again by printtarg) has none in fixed places
+            if frame or cross:
+                from workflow.layout_engine.edge_frame import chart_record
+                _rf, _rc = chart_record(ti2)
+                frame = frame if _rf.get("patches") else 0
+                cross = cross if _rc.get("patches") else 0
             fillup = (total - designed - frame - cross
                       if designed is not None
                       and 0 <= total - designed - frame - cross else None)

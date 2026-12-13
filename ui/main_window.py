@@ -394,6 +394,10 @@ class MainWindow(QMainWindow):
         # "Last page not full" hint → open the patch-set editor on the current chart.
         self._tab_chart.edit_patch_set_requested.connect(
             lambda: self._launch_tool("ti2_relayout"))
+        # A new project started while another was open: every tab opens on
+        # the saved defaults, else factory (per_target_settings.md §4 NP-1).
+        self._tab_chart.new_project_started.connect(
+            self._open_other_tabs_on_saved_defaults)
         self._tab_chart.target_started.connect(self._tab_profile.clear_files)
         self._tab_chart.target_started.connect(self._tab_check.clear_files)
         self._tab_measure.measure_finished.connect(self._on_measure_done)
@@ -1640,6 +1644,16 @@ class MainWindow(QMainWindow):
         guidance = self._no_chart_guidance_text()
         self._tab_print.set_chart_notice(guidance)
         self._tab_measure.set_chart_notice(guidance)
+        # 3b. …and on the saved defaults, else factory, so the next project
+        #     started does not take the closed one's values (§4e NP-6). The
+        #     close has written them first (its settings flush); nothing of
+        #     the closed project is held any more (`forget_target_store`).
+        try:
+            self._tab_chart._open_on_saved_defaults_as_a_fresh_start()
+        except Exception:      # noqa: BLE001 — a close must never end in a crash
+            log.warning("Could not put Create Chart on its defaults",
+                        exc_info=True)
+        self._open_other_tabs_on_saved_defaults()
         # 4. The bar redraws itself against an empty disk.
         try:
             self._target_bar.refresh()
@@ -1878,6 +1892,27 @@ class MainWindow(QMainWindow):
         except Exception:      # noqa: BLE001 — never break a pulldown
             log.warning("Could not flush the tab before a target change",
                         exc_info=True)
+
+    def _open_other_tabs_on_saved_defaults(self) -> None:
+        """Measure, Print and Build Profile on the saved defaults, else
+        factory, for a NEW project started while another was open (§4 NP-1,
+        Basti 2026-12-13). Create Chart has already done its own. Each tab
+        wrote the project left when it was left (§3 W6); nothing is written
+        here, the new project has no folder yet."""
+        try:
+            self._target_bar.refresh()
+        except Exception:      # noqa: BLE001
+            log.warning("Could not refresh the bar for a new start",
+                        exc_info=True)
+        for tab in (self._tab_measure, self._tab_print, self._tab_profile):
+            fn = getattr(tab, "open_on_saved_defaults", None)
+            if not callable(fn):
+                continue
+            try:
+                fn()
+            except Exception:      # noqa: BLE001 — never block a new project
+                log.warning("Could not open %s on the saved defaults",
+                            type(tab).__name__, exc_info=True)
 
     def _load_settings_of_visible_tab(self) -> None:
         """§2 L3/L4 — the visible tab loads the target just selected.

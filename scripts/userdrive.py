@@ -150,8 +150,11 @@ class Drive:
         self._log = _log_path()
         self._log_offset = self._log.stat().st_size if self._log.exists() else 0
 
-        from scripts.capture_screens import build_app
+        from scripts.capture_screens import build_app, sandbox_installs
         from PyQt6.QtWidgets import QApplication
+        # Before the instance check: a driver that built its own
+        # QApplication still installs into a sandbox, never the real folders.
+        sandbox_installs()
         self.app = QApplication.instance() or build_app()
         import onscreen_capture
         # Recorded in THIS drive's folder too (build_app blocked the openers).
@@ -788,6 +791,12 @@ class Drive:
         self.record["opened_elsewhere"] = elsewhere
         for what in elsewhere:
             self.note(f"   NOT OPENED in another app: {what}")
+        # An Install the real-folder guard refused (the warning is in the
+        # log lines below too): named here so nobody misses it.
+        from core.platform_paths import REFUSED_INSTALLS
+        self.record["refused_installs"] = list(REFUSED_INSTALLS)
+        for what in REFUSED_INSTALLS:
+            self.note(f"   REFUSED install into the real folder: {what}")
         uncaught = self._uncaught()[self._uncaught_at_start:]
         self.record["app_exceptions"] = uncaught
         if uncaught:
