@@ -221,11 +221,12 @@ def sandbox_installs() -> None:
     import shutil
     import tempfile
     from core.platform_paths import DCP_INSTALL_ENV, DRIVEN_ENV, ICC_INSTALL_ENV
-    for env, prefix in ((DCP_INSTALL_ENV, "chromiq-driver-dcp-install-"),
-                        (ICC_INSTALL_ENV, "chromiq-driver-icc-install-")):
+    for env, kind in ((DCP_INSTALL_ENV, "dcp"), (ICC_INSTALL_ENV, "icc")):
         if env in os.environ:
             continue
-        sandbox = tempfile.mkdtemp(prefix=prefix)
+        # A literal "chromiq-" head, so the temp sweep (and the guard in
+        # tests/test_no_test_leaves_an_unsweepable_temp_folder.py) sees it.
+        sandbox = tempfile.mkdtemp(prefix=f"chromiq-driver-{kind}-install-")
         os.environ[env] = sandbox
         # Gone with the driver (CLAUDE.md, disk hygiene). A drive that wants
         # to keep what it installed sets the variable to its own folder.
