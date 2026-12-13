@@ -35,8 +35,8 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl  # noqa: E402
-from PyQt6.QtGui import (QDragEnterEvent, QDragMoveEvent,  # noqa: E402
-                         QDropEvent)
+from PyQt6.QtGui import (QDragEnterEvent, QDragLeaveEvent,  # noqa: E402
+                         QDragMoveEvent, QDropEvent)
 from PyQt6.QtWidgets import (QAbstractScrollArea, QApplication,  # noqa: E402
                              QLineEdit, QScrollArea, QWidget)
 
@@ -125,7 +125,18 @@ def drag_to(qapp, w: QWidget, mime: QMimeData, *, drop: bool = True) -> bool:
         d = QDropEvent(QPointF(pos), act, mime, btn, mod)
         QApplication.sendEvent(handle, d)
         ok = ok and d.isAccepted()
-        _pump(qapp)
+    else:
+        # A REAL DRAG ALWAYS ENDS IN A DROP OR A LEAVE, AND SO DOES THIS ONE
+        # (4.3.107). An accepted DragEnter makes its widget Qt's global
+        # QDragManager current target (a raw pointer); only a Drop or a
+        # DragLeave clears it. A drag left hanging here kept pointing at a
+        # widget that was deleted with its window, and the next DragMove
+        # anywhere in the worker (QApplication::notify reads that target)
+        # segfaulted: reproduced 1 of 1 with -k "test_the_highlight or
+        # test_a_skipped_row" once the usage-scenario dropdown moved the
+        # byo field into view.
+        QApplication.sendEvent(handle, QDragLeaveEvent())
+    _pump(qapp)
     return ok
 
 

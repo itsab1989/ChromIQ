@@ -17,6 +17,10 @@ camera (from a scan or photo)**. It has three **usage scenarios**:
    profile from a scan of a printed chart, with the scenario 2 profile as the
    instrument.
 
+You choose one from the **Usage scenario** list at the top of the window:
+
+![The Usage scenario list](../issue221_howto/s221-02b-usage-scenario-list-4407.png)
+
 The (i) of "Usage scenario" explains all three and the order to do them in:
 
 ![The (i) of Usage scenario](../issue221_howto/s221-03-usage-scenario-info-4404.png)
