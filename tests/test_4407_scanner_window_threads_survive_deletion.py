@@ -148,4 +148,4 @@ def test_no_worker_thread_of_the_window_has_the_window_as_parent():
     assert "QThread(self)" not in src
     assert src.count("_keep_thread(thread, worker)") == 2
     # every release lets go of its thread in the module list first
-    assert src.count("_forget_thread(thread)") == 3
+    assert src.count("            _forget_thread(thread)\n") == 3
