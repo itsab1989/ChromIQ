@@ -147,7 +147,7 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (576 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (577 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
 ### Driven instruments and recordings (16)
 
@@ -535,7 +535,7 @@ Every file in `scripts/` (576 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/probe_182_which_column_is_the_patch_edge.py` | example | Which column _detect_writable_band believes the patch area ends at. | - |
 | `scripts/render_50_layout_reference.py` | example | Build one FIXED engine chart and hash the result, so the same build can be run from two commits and compared byte for byte. | - |
 
-### Profiles and colour (18)
+### Profiles and colour (19)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
@@ -546,6 +546,7 @@ Every file in `scripts/` (576 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/drive_adversary_stale_cie_scale.py` | example | Does a measurement ALREADY ON DISK on the 0..1 CIE scale reach a profile? | display, settings sandbox |
 | `scripts/drive_bz_cmyk_preview_profile.py` | example | Drive the REAL ChromIQ window and show what the bundled CMYK profile does. | settings sandbox |
 | `scripts/drive_colprof_algorithm_lists.py` | example | AGENT CQ: drive the REAL windows, and build a REAL profile from every entry. | settings sandbox, ArgyllCMS, maintainer's paths: adapt first |
+| `scripts/drive_colprof_camclip_retry.py` | example | On screen: colprof's rare "CAM clip" stop, built once more without B2A. | display, settings sandbox, ArgyllCMS |
 | `scripts/drive_neutral_appearance.py` | example | Drive the REAL ChromIQ window in Light, Dark and Neutral, and record it. | settings sandbox, maintainer's paths: adapt first |
 | `scripts/drive_neutral_chrome.py` | example | Measure the chrome's non-neutral pixels, screen by screen, before and after. | settings sandbox |
 | `scripts/drive_neutral_controls.py` | example | Open every CONTROL surface in Neutral and count the pixels that still carry a hue. | settings sandbox, ArgyllCMS, maintainer's paths: adapt first |
