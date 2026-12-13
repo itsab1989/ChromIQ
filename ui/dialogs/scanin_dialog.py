@@ -194,6 +194,50 @@ CAMERA_HELP = tr(
     "colorimeter, so treat it as a very good approximation: great for consistent "
     "studio or repro work, less so across mixed lighting.")
 
+# CAMERA_HELP with the frame for camera photos Beta on (4.3.106): that Beta
+# adds this window's lens distortion and light fall-off corrections
+# (workflow/lens_window.py, workflow/fall_off.py, 4.3.105), so "ChromIQ
+# corrects neither" is wrong there. A key of its own, so that with the Beta
+# off CAMERA_HELP and its 13 translations stay exactly as they were (the same
+# split as workflow/dcp_texts.py::_photo_bullets, 4.3.105 review A2).
+CAMERA_HELP_FRAME_BETA = tr(
+    "Profiling a camera\n\n"
+    "This tool works for a digital camera too, not just a scanner: ArgyllCMS "
+    "reads camera and scanner targets the same way. Use a chart you made in "
+    "ChromIQ, or the “standard target” mode with a camera target (an X-Rite "
+    "ColorChecker, IT8, and so on). Wherever ChromIQ says “scan”, a photo of "
+    "the target works just the same.\n\n"
+    "For a camera the capture matters more than the software:\n\n"
+    "• Even light. A camera profile is only valid for the light you shot under, "
+    "so light the target flatly and evenly, with no glare or hot-spots, under the "
+    "lighting you'll actually use (daylight, studio strobe, and so on).\n"
+    "• Shoot flat. Photograph raw and convert with a neutral setting, best "
+    "linear (no tone curve), or else with the converter's standard tone "
+    "curve; no creative white balance, picture style, extra contrast or "
+    "sharpening. Then export a plain TIFF. That's the camera version of "
+    "turning a scanner's correction off.\n"
+    "• Put the target in the middle of the picture, square-on, filling about "
+    "half of it or less, and use a normal or slightly long lens at about f/8. "
+    "With a good macro or normal lens at f/5.6 to f/8 the chart may fill more "
+    "of the picture, up to about 80 %. With a zoom, a wide-angle lens or a "
+    "recent lens that relies on correction in the camera or in software, keep "
+    "it smaller. A lens darkens the picture and bends straight lines most "
+    "toward the corners. This window can correct both, in the rows under the "
+    "photo, and each row has its own ⓘ: “Lens distortion” straightens the "
+    "photo, measured from the chart's own rows of patches or, for a raw "
+    "photo, taken from the lens database; “Light fall-off correction” evens "
+    "out the light, from a photo of a plain white sheet, from the white "
+    "patches of a ChromIQ chart's frame for camera photos and centre cross, "
+    "or, for a raw photo, from the lens database. A correction is never as "
+    "good as a photo that needs none, so a chart well in the middle of the "
+    "picture is still best. On a ChromIQ chart with a frame for camera "
+    "photos or a centre cross, the log says how even the light was.\n"
+    "• Keep the profile type on “Shaper + matrix” for a small target like a 24-patch "
+    "ColorChecker; a LUT needs a many-patch target.\n\n"
+    "The profile applies to that camera under that light. A camera isn't a "
+    "colorimeter, so treat it as a very good approximation: great for consistent "
+    "studio or repro work, less so across mixed lighting.")
+
 # the white balance from a card (the camera-frame Beta, #223): its own key, so
 # CAMERA_HELP keeps its translations, and shown only while the Beta is on
 # (`_camera_help`), so that with it off this window says what it said before.
@@ -237,15 +281,17 @@ SMALL_TARGET_TIP = tr(
 
 
 def _camera_help(settings=None) -> str:
-    """CAMERA_HELP, with the white-balance tip while the camera-frame Beta
-    is on, and the raw file's own tip while the DCP camera profiles Beta,
-    which reads raw files, is on as well (*settings*)."""
+    """CAMERA_HELP; while the camera-frame Beta is on, its Beta-on version
+    (the window can correct lens distortion and light fall-off) with the
+    white-balance tip, and the raw file's own tip while the DCP camera
+    profiles Beta, which reads raw files, is on as well (*settings*)."""
     from workflow.camera_frame.support import camera_frame_enabled
     if camera_frame_enabled():
         raw = ""
         if settings is not None and dcp_profile.dcp_beta_on(settings):
             raw = "\n\n" + RAW_WHITE_BALANCE_TIP
-        return (CAMERA_HELP + "\n\n" + WHITE_BALANCE_TIP + raw + "\n\n"
+        return (CAMERA_HELP_FRAME_BETA + "\n\n" + WHITE_BALANCE_TIP + raw
+                + "\n\n"
                 + SMALL_TARGET_TIP)
     return CAMERA_HELP
 
