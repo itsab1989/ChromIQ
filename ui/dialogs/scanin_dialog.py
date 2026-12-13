@@ -11039,8 +11039,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # reference hands it the reading as the camera gave it
             raw = self._unbalanced_reference_ti3(combined)
             try:
-                self._write_dcp(raw or combined, icc, custom or "", second,
-                                third)
+                self._write_dcp(raw or combined, icc, custom or "",
+                                second, third)
             finally:
                 if raw is not None:
                     import shutil
