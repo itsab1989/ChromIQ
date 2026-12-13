@@ -10,10 +10,10 @@ file itself does **not** fit Capture One. A profile for Capture One is built
 from a TIFF that **Capture One exported**, with its colour correction switched
 off. This guide shows how.
 
-**About the pictures.** The Capture One pictures show its **German**
-interface; each step gives the English name first and the German one in
-brackets. The photos are simulated photos of a ChromIQ chart, and the test
-profile and test recipe in them are called "ChromIQ C1 test DELETE".
+**About the pictures.** The pictures show Capture One's English
+interface, and the names in the steps are written exactly as it shows them.
+The photos are simulated photos of a ChromIQ chart, and the test profile and
+test recipe in them are called "ChromIQ C1 test DELETE".
 
 What you need:
 
@@ -33,26 +33,22 @@ style and export recipe (part D).
 ### Step 1: switch off Capture One's colour correction
 
 Open the photo of the chart in Capture One (a new session is a good place
-for it). In the **Color** tool tab, find **Base Characteristics**
-(Basismerkmale).
+for it). In the **Color** tool tab, find **Base Characteristics**.
 
-Open the **ICC Profile** list (ICC-Profil). It first shows only the profiles
-for your camera, so choose **Show All** (Alle anzeigen) at the bottom:
+Open the **ICC Profile** list. It first shows only the profiles for your
+camera, so choose **Show All** near the bottom:
 
 ![The ICC Profile list, with Show All at the bottom](images/capture-one/c1-03a-icc-profile-list-show-all.png)
 
-(This picture was taken after Show All, so the last entry reads "Show
-recommended" (Empfohlene anzeigen); before it, the same place reads Show All.)
-
-Then open **Effects** (Effekte) and choose **No color correction**. Capture
-One writes it like this, in lower case, in every language:
+Open the list again: it now lists every profile, and Show All has become
+**Show Recommended**. Open **Effects** and choose **No color correction**.
+Capture One writes it like this, in lower case, in every language:
 
 ![Effects > No color correction](images/capture-one/c1-03b-effects-no-color-correction.png)
 
 ### Step 2: set the curve to Linear Response
 
-Open the **Curve** list (Kurve) just below and choose **Linear Response**
-(Lineare Wiedergabe):
+Open the **Curve** list just below and choose **Linear Response**:
 
 ![Curve > Linear Response](images/capture-one/c1-04-curve-linear-response.png)
 
@@ -78,10 +74,9 @@ change the white balance: every photo keeps its own.
 If your chart has several pages, you have one photo per page. Set steps 1
 and 2 on the photo of one page, then:
 
-1. choose **Adjustments > Copy Adjustments** (Anpassungen > Anpassungen
-   kopieren, ⇧⌘C);
+1. choose **Adjustments > Copy Adjustments** (⇧⌘C);
 2. select the photos of the other pages;
-3. choose **Adjustments > Apply Adjustments** (Anpassungen zuweisen, ⇧⌘V).
+3. choose **Adjustments > Apply Adjustments** (⇧⌘V).
 
 ![The Adjustments menu](images/capture-one/c1-09-copy-apply-adjustments.png)
 
@@ -89,14 +84,12 @@ Each photo keeps its own white balance as shot.
 
 ### Step 4: export a 16-bit TIFF
 
-In the **Export Recipes** tool (Verarbeitungsvorgaben), make a recipe (or
-change one) with these settings under **Export Format & Size** (Export Format
-& Größe):
+In the **Export Recipes** tool, make a recipe (or change one) with these
+settings under **Export Format & Size**:
 
 - **Format**: TIFF, **16 bit**;
-- **Options** (Optionen): **Uncompressed** (Unkomprimiert);
-- **ICC Profile** (ICC-Profil): **Embed camera profile** (Kameraprofil
-  einbetten).
+- **Options**: **Uncompressed**;
+- **ICC Profile**: **Embed camera profile**.
 
 ![The export format: TIFF, 16 bit, uncompressed, Embed camera profile](images/capture-one/c1-05-export-format-tiff-16bit.png)
 
@@ -166,9 +159,9 @@ simulated exports so far.
 
 2. **Quit Capture One and start it again.** Capture One lists a newly
    installed profile only after a restart.
-3. In **Base Characteristics > ICC Profile > Show All > Other** (Alle
-   anzeigen > Sonstige), choose your profile. It is listed under its
-   **file name** (the name of the .icc file), not under your camera:
+3. In **Base Characteristics > ICC Profile > Show All > Other**, choose
+   your profile. It is listed under its **file name** (the name of the .icc
+   file), not under your camera:
 
    ![The ChromIQ profile under Other](images/capture-one/c1-07-other-chromiq-profile.png)
 
@@ -197,21 +190,18 @@ computer it was made on.
 
 ### Install the style
 
-1. In the **Styles and Presets** tool (Stile und Voreinstellungen), click its
-   **…** button and choose **Import Styles and Style Brushes…** (Stile und
-   Stil-Pinsel importieren…).
+1. In the **Styles and Presets** tool (in the **Style** tool tab), click
+   its **…** button and choose **Import Styles and Style Brushes…**.
 
    ![The … menu of Styles and Presets](images/capture-one/c1-11-import-styles-menu.png)
 
 2. Pick `ChromIQ profiling.costyle`. Capture One says "Your files have been
-   imported" (Deine Dateien wurden importiert):
+   imported":
 
    ![Your files have been imported](images/capture-one/c1-12-style-imported.png)
 
-3. The style is now listed under **Custom Styles** (Benutzerdefinierte Stile)
-   as **ChromIQ profiling**:
-
-   ![ChromIQ profiling in the Styles and Presets tool](images/capture-one/c1-13-style-in-custom-styles.png)
+3. The style is now listed under **Custom Styles** as **ChromIQ
+   profiling** (also in the menu **Adjustments > Styles > Custom Styles**).
 
 ### Install the export recipe
 
@@ -234,6 +224,10 @@ recipe folder there was not checked.
 1. Select the photo of the chart (for several pages: the photos of all pages)
    and choose the style **ChromIQ profiling** under Custom Styles. Choose it
    **once**: choosing a style that is already applied takes it off again.
+   An applied style is listed at the top of the Styles and Presets tool:
+
+   ![ChromIQ profiling applied, at the top of Styles and Presets](images/capture-one/c1-13-style-in-custom-styles.png)
+
 2. Check Base Characteristics: ICC Profile reads "No color correction" and
    Curve reads "Linear Response" (as in the picture of step 2).
 3. Tick the recipe **ChromIQ profiling TIFF** (only that one) and press
@@ -255,8 +249,9 @@ Good to know:
 
 - **The style:** quit Capture One and delete `ChromIQ profiling.costyle` from
   Capture One's Styles folder, on a Mac
-  `~/Library/Application Support/Capture One/Styles` (we have not checked
-  this step on screen yet).
+  `~/Library/Application Support/Capture One/Styles`. Start Capture One
+  again: ChromIQ profiling is no longer listed under Custom Styles (checked
+  on a Mac with Capture One 16.9.2).
 - **The recipe:** quit Capture One and delete `ChromIQ profiling TIFF.xml`
   from the Recipes folder above.
 - **The profile:** quit Capture One and delete the .icc file from
