@@ -30,7 +30,18 @@ QT_QPA_PLATFORM=offscreen pytest -n auto                        # everyday tier,
 QT_QPA_PLATFORM=offscreen pytest --runslow -n auto              # THE RELEASE GATE (normal), 31,659 passed, 10:31
 QT_QPA_PLATFORM=offscreen pytest --runslow --runengine -n auto  # THE FULL GATE, 31,803 passed, 27:49
 python scripts/gate_tier.py                                     # which of the two this change needs
+QT_QPA_PLATFORM=offscreen pytest --runcamera-accuracy -m camera_accuracy -n 4  # camera accuracy check, in NO gate
 ```
+
+**THE CAMERA ACCURACY CHECK (2026-12-13) is in no gate.** The camera printer
+Beta's full-accuracy builds (a camera cLUT at -qh per case, the DESIGN §4c
+thresholds, `tests/test_camera_printer_sim_*.py`) carry the `camera_accuracy`
+marker and run only with `--runcamera-accuracy`. Every tier keeps ONE fast
+end-to-end camera accuracy test (`tests/test_camera_printer_fast_accuracy.py`).
+`python scripts/gate_tier.py` prints "Also run the camera accuracy check" with
+the files that decided it when `workflow/camera_printer/`,
+`ui/dialogs/scanin_camera_printer.py` or those tests changed since the last
+release tag.
 
 **THE HEAVY ENGINE TIER (2026-11-11).** Basti: *"the engine is beta and off by
 default so i dont want it to put on 25minutes on each gate from now on"*. When

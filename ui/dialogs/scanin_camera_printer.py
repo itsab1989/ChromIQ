@@ -248,6 +248,8 @@ class CameraPrinterMixin:
         self._sync_lens_rows()
         if getattr(self, "_light_box", None) is not None:
             self._light_box.setVisible(scen is not None)
+        if self._camera_printer_mode():
+            self._camera_fill_from_bar_run()
         note = self._camera_note
         if note is not None:
             from workflow import measurement_messages as M
@@ -278,6 +280,25 @@ class CameraPrinterMixin:
             self._autofill_camera_reference()
         if getattr(self, "_run_btn", None) is not None:
             self._apply_mode_title()
+
+    def _camera_fill_from_bar_run(self) -> None:
+        """Step 2 with an empty chart field: the chart of the run on the
+        target bar, as the scanner's printer scenario fills it when the
+        window opens (``use_bar_run``). That run usually has no measurement
+        yet, so the scanner scenario the window opened in had nothing to
+        show. Never replaces a chart already chosen."""
+        if getattr(self, "_ti3", None) or self._ti3_field.text().strip():
+            return
+        bar = getattr(self, "_bar_run_dir", None)
+        if bar is None:
+            return
+        try:
+            from core.file_manager import Run
+            chart = Path(Run.for_dir(Path(bar)).chart_ti2)
+        except Exception:  # noqa: BLE001 - never block the window
+            return
+        if chart.is_file():
+            self._set_chart(chart)
 
     def _reference_run_of_chart(self, base: "Path | None") -> "str | None":
         """The run label ("1") when *base*'s chart is the chart of a run a
@@ -995,7 +1016,11 @@ class CameraPrinterMixin:
         self._go_build_btn.clicked.connect(self._go_to_build_profile)
 
     def _go_to_build_profile(self) -> None:
+        """Show the Build Profile tab, and close this window, which would
+        otherwise stay in front of it (the on-screen drive, 2026-12-13)."""
         self.go_to_build_profile.emit()
+        if not getattr(self, "_busy", False):
+            self.close()
 
     # ----------------------------------------------------------- helpers
     def _say_finding(self, f) -> None:

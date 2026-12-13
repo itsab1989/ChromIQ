@@ -91,6 +91,7 @@ class Case:
     light: str = "D50"
     light_choice: str = "daylight"
     ref_patches: int = 200
+    tgt_patches: int = 400
     fall_off: float = 0.0
     sheet: bool = False
     verification: bool = False
@@ -98,15 +99,23 @@ class Case:
     dlg: object = None
     runner: object = None
     logs: dict = field(default_factory=dict)
+    asked: list = field(default_factory=list)
     #: what every photo of this case shares (a Shot field: value)
     shot_defaults: dict = field(default_factory=dict)
+    #: None: the window's own quality (High for the camera reference);
+    #: "l" for the fast tests (a user's choice in the Quality row)
+    quality: "str | None" = None
+    #: step 2 starts from the run on the target bar (use_bar_run), as a
+    #: user does, instead of browsing the chart
+    via_bar: bool = False
 
     # ------------------------------------------------------------ set-up
     def open(self, settings) -> "Case":
         from core.argyll_runner import ArgyllRunner
         from ui.dialogs.scanin_dialog import ScannerProfileDialog
         self.sim = P.make_project(self.root, self.printer,
-                                  ref_patches=self.ref_patches)
+                                  ref_patches=self.ref_patches,
+                                  tgt_patches=self.tgt_patches)
         if self.verification:
             C.write_measurement(self.sim.ref, self.printer, verification=True)
         self.runner = ArgyllRunner(settings)
@@ -114,10 +123,23 @@ class Case:
         # a run that already holds a measurement is asked first: these
         # cases take the camera's (the question itself is tested apart)
         self.dlg._ask_replace_run_measurement = lambda *a, **k: True
+        # a read finding is asked before the build (a modal box): these
+        # cases build anyway, and keep what was asked
+        self.asked = []
+        dlg = self.dlg
+        self.dlg._confirm_despite_read_findings = lambda: (
+            self.asked.append(list(dlg._read_findings)) or True)
         return self
 
     def close(self) -> None:
         if self.dlg is not None:
+            # No lens job may be running when the window is deleted: a
+            # QThread destroyed while the lens worker loads Lensfun aborts
+            # the process (a 4.3.105 bug, fixed on its own branch). Wait
+            # for it rather than hide it.
+            busy = getattr(self.dlg, "_lens_busy", None)
+            if busy is not None:
+                W.pump(lambda: not busy(), 120)
             self.dlg.close()
             self.dlg.deleteLater()
             self.dlg = None
@@ -145,6 +167,7 @@ class Case:
         d = self.dlg
         W.choose(d, self.sim.ref.ti3, sc.SCENARIO_CAMERA_INSTRUMENT,
                  self.light_choice)
+        self._quality()
         ph, corners, sheet = self.photos(self.sim.ref, "ref", self.shot())
         W.load_photo(d, ph, corners)
         if self.sheet:
@@ -162,8 +185,13 @@ class Case:
         from ui.dialogs import scanner_colprof as sc
         d = self.dlg
         chart = chart or self.sim.tgt
-        W.choose(d, chart.ti2, sc.SCENARIO_CAMERA_PRINTER,
-                 light_choice or self.light_choice)
+        if self.via_bar:
+            W.from_bar(d, chart.folder, sc.SCENARIO_CAMERA_PRINTER,
+                       light_choice or self.light_choice)
+        else:
+            W.choose(d, chart.ti2, sc.SCENARIO_CAMERA_PRINTER,
+                     light_choice or self.light_choice)
+        self._quality()
         keep, self.printer = self.printer, printer or self.printer
         try:
             ph, corners, sh = self.photos(chart, name,
@@ -179,6 +207,11 @@ class Case:
         log = W.press(d, self.runner)
         self.logs[name] = log
         return log
+
+    def _quality(self) -> None:
+        if self.quality is not None:
+            pq = self.dlg._pq
+            pq.setCurrentIndex(pq.findData(self.quality))
 
     def ti3_of(self, n: int) -> Path:
         return self.sim.run(n) / f"{self.sim.name}.ti3"

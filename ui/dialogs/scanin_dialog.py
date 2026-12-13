@@ -3683,6 +3683,16 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             b.setSizePolicy(QSizePolicy.Policy.Expanding,
                             b.sizePolicy().verticalPolicy())
             self._btn_grid.addWidget(b, 3, 0, 1, 2)
+        if getattr(self, "_go_build_btn", None) is not None:
+            # the camera printer Beta's "Go to Build Profile": the button box
+            # is hidden below, so it gets its own row too (hidden until a
+            # step 2 measurement ends)
+            b = self._go_build_btn
+            self._button_box.removeButton(b)
+            b.setSizePolicy(QSizePolicy.Policy.Expanding,
+                            b.sizePolicy().verticalPolicy())
+            self._btn_grid.addWidget(b, 4, 0, 1, 2)
+            b.setVisible(False)
         self._button_box.setVisible(False)
 
         lay = self.layout()
@@ -4820,10 +4830,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                         self._runner.resolve_tool("scanin"), sheet, p.cht,
                         Path(td), corners=p.corners,
                         perspective=p.perspective)
-                if vals is None:
+                read = (dict(zip(vals.ids, vals.scan_rgb)) if vals is not None
+                        # a plain sheet has no lines for scanin to find
+                        else fall_off.sample_sheet(sheet, p.cht, p.corners))
+                if read is None:
                     raise fall_off.FallOffError("sheet-unreadable")
-                corr = fall_off.from_sheet(dict(zip(vals.ids, vals.scan_rgb)),
-                                           positions, sheet_curve)
+                corr = fall_off.from_sheet(read, positions, sheet_curve)
                 # the chart's own white frame and centre cross must agree
                 # (4.3.105 walkthrough: a sheet with a shadow made the
                 # colours worse, one taken under other light left 11 %)

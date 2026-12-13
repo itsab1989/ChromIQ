@@ -65,10 +65,32 @@ def no_fall_off(d) -> None:
 
 
 def choose(d, chart: Path, scenario: str, light: "str | None" = None) -> None:
+    """The scenario first, then the chart, as a user browses it: a CMYK
+    chart's .ti2 cannot be read in the scanner scenario the window opens in."""
     app = QApplication.instance()
+    d._select_scenario(scenario)
+    app.processEvents()
     d._set_chart(Path(chart))
     app.processEvents()
+    d._sync_camera_ui()
+    app.processEvents()
+    if light is not None:
+        d._light.setCurrentIndex(d._light.findData(light))
+
+
+def from_bar(d, run_dir: Path, scenario: str,
+             light: "str | None" = None) -> None:
+    """The run on the target bar, then the scenario: the window fills the
+    chart field itself (a fresh window, as Tools opens it)."""
+    from core.file_manager import Run
+    app = QApplication.instance()
+    d._ti3_field.clear()
+    d._ti3 = None
+    d.use_bar_run(Run.for_dir(Path(run_dir)))
+    app.processEvents()
     d._select_scenario(scenario)
+    app.processEvents()
+    d._sync_camera_ui()
     app.processEvents()
     if light is not None:
         d._light.setCurrentIndex(d._light.findData(light))

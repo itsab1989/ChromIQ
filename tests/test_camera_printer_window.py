@@ -228,3 +228,16 @@ def test_the_runs_question_speaks_of_the_camera(dlg, monkeypatch):
     assert "this scan" not in seen["text"]
     assert "Use the camera's measurement" in seen["buttons"]
     assert seen["default"] == "Keep the one in the run"
+
+
+def test_go_to_build_profile_shows_on_the_open_window(dlg, qapp, tmp_path):
+    """The button box is hidden once the window is shown (its buttons move
+    into the bottom grid), so a button left on it can never appear: the
+    on-screen drive of 2026-12-13 found it hidden after a step 2."""
+    dlg.show()
+    qapp.processEvents()
+    btn = dlg._go_build_btn
+    assert btn is not None and not btn.isVisible()
+    dlg._show_go_to_build(tmp_path / "x.ti3")
+    qapp.processEvents()
+    assert btn.isVisible()

@@ -19,7 +19,7 @@ from workflow import libraw_capi as lc                    # noqa: E402
 from workflow import measurement_messages as M            # noqa: E402
 
 pytestmark = [
-    pytest.mark.slow,
+    pytest.mark.camera_accuracy,
     pytest.mark.timeout(1500),
     pytest.mark.skipif(lc.builtin_library() is None,
                        reason="rawpy's LibRaw is not installed"),

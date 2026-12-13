@@ -8727,8 +8727,8 @@ M_CAMPRINT_RUN_BUSY = _m(
     "Run {run} is in use right now, so this measurement was not added to it",
     "A measurement or a profile build is going on in Run {run}, and ChromIQ "
     "does not change a run's measurement while that happens. The camera's "
-    "measurement is saved as {path}. When the run is free, press “Measure "
-    "with the camera” once more, and the measurement goes to the run then.",
+    "measurement is saved as {path}. When the run is free, press “Build "
+    "printer profile” once more, and the measurement goes to the run then.",
     approved=False)
 
 #: The chart picked is not a run's own chart, so there is no run to hand to.

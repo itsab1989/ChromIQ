@@ -61,7 +61,7 @@ lines are exactly what the app shows.
    ![Preferences, Beta: Printer profile measured with a camera](images/camera-printer/en-01-prefs-beta.png)
 
 3. A window explains what the option means, with the limits above. Read it,
-   and click **Yes** to switch it on.
+   and click **Turn it on**.
 
    ![The window that asks before the option is switched on](images/camera-printer/en-02-consent.png)
 
@@ -112,8 +112,9 @@ in this guide. Write them down.
    Build profile with scanner or camera**. The **Measured chart (.ti3)**
    field is filled in from the run.
 2. Under **Usage scenario**, choose **"A profile for my camera, so it can
-   stand in for a measuring instrument"**. One line under the list says what
-   to expect; the (i) beside the list says more.
+   stand in for a measuring instrument"**. A short note below the
+   **"Create profile using"** choices says what to expect; the (i) beside the
+   list says more.
 
    ![Usage scenario: the camera reference entry](images/camera-printer/en-03-scenario-reference.png)
 
@@ -164,17 +165,18 @@ You do not measure this chart with the spectrophotometer.
 
 ## F. Step 2: measure it with the camera
 
-1. In the same window, under **Usage scenario**, choose **"A profile for my
-   printer, measured with this camera"**.
-2. In the **Measured chart** field, pick **Run 2's chart** with the folder
-   button: its `.ti2` file in the run's folder (there is no measurement
-   yet).
+1. Close the window, choose **Run 2** on the bar at the top, and open
+   **Tools ▸ Build profile with scanner or camera** again.
+2. Under **Usage scenario**, choose **"A profile for my printer, measured
+   with this camera"**. The **"Chart you printed (.ti2)"** field fills itself
+   with Run 2's chart. (You can also pick a chart's `.ti2` with the folder
+   button of that row.)
 3. **"Camera profile (.icc)"** is filled in by itself with the newest camera
    reference of the project. You can pick another one by hand.
 
    ![Step 2: the camera reference filled in](images/camera-printer/en-06-step2-reference-filled.png)
 
-   If there is no camera reference yet, the line under the list says
+   If there is no camera reference yet, the note below the choices says
    **"First, teach ChromIQ your camera"** and the button stays grey: do part D
    first.
 
@@ -193,7 +195,7 @@ take the camera's, the earlier measurement moves to the run's "old" folder;
 if you keep the run's, the camera's stays next to your photo.
 
 Step 2 never measures into the run you made the camera reference from: if the
-bar at the top is on that run, the line under the list says **"This is the
+bar at the top is on that run, the note below the choices says **"This is the
 chart your camera reference was made from"** and the button stays grey.
 Choose the run of the chart you photographed.
 
@@ -202,8 +204,9 @@ Choose the run of the chart you photographed.
 ## G. Build it again in Build Profile, and check it
 
 1. If you want other settings than the window's (intents, quality, and so
-   on), press **GO TO BUILD PROFILE** under the log. ChromIQ shows the
-   **4. Build Profile** tab.
+   on), press **GO TO BUILD PROFILE** below **REVEAL PROFILE** and **INSTALL
+   PROFILE**. The window closes and ChromIQ shows the **4. Build Profile**
+   tab.
 
    ![The Go to Build Profile button](images/camera-printer/en-08-go-to-build.png)
 

@@ -33,7 +33,7 @@ from workflow import libraw_capi as lc                    # noqa: E402
 from workflow import measurement_messages as M            # noqa: E402
 
 pytestmark = [
-    pytest.mark.slow,
+    pytest.mark.camera_accuracy,
     pytest.mark.timeout(1500),
     pytest.mark.skipif(lc.builtin_library() is None,
                        reason="rawpy's LibRaw is not installed"),
@@ -147,24 +147,3 @@ def _id_to_loc(ti2):
         out[t[i_id].strip('"')] = (t[i_loc].strip('"'),)
     return out
 
-
-def test_step2_never_writes_into_the_reference_run(case):
-    """Basti, 2026-12-13: the bar on the reference run in step 2 must not
-    measure into it. The button stays grey, the line under the list says
-    why, and even a forced start refuses; run 1's .ti3 stays byte-identical."""
-    from ui.dialogs import scanner_colprof as sc
-    from tests.camera_printer.sim import window as W
-    d = case.dlg
-    ti3 = case.sim.run(1) / f"{case.sim.name}.ti3"
-    before = ti3.read_bytes()
-    W.choose(d, case.sim.ref.ti2, sc.SCENARIO_CAMERA_PRINTER, "daylight")
-    title = M.M_CAMPRINT_REFERENCE_RUN.title
-    assert d._camera_note.text().startswith("⚠ " + title)
-    assert not d._can_run()
-    d._log.clear()
-    from ui.dialogs.scanin_dialog import _chart_base
-    d._set_busy(True)
-    d._execute_camera_printer(_chart_base(case.sim.ref.ti2), 0.5)
-    assert title in d._log.toPlainText()
-    assert ti3.read_bytes() == before
-    assert not (case.sim.run(1) / "old").exists()

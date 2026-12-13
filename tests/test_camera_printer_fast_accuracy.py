@@ -1,0 +1,132 @@
+"""Camera printer Beta: THE fast end-to-end accuracy test, in every tier.
+
+The full-accuracy builds (a camera cLUT at -qh, the DESIGN §4c thresholds)
+are the camera accuracy check, in no gate (``--runcamera-accuracy``,
+``tests/test_camera_printer_sim_*.py``). This file keeps one quick case in
+every run: the real window, a 150-patch camera reference at Quality Low,
+15 % light fall-off evened out by a white sheet, step 2 started from the run
+on the target bar, the printer profile built in the window. Its limits are
+loose, so they hold on a loaded machine, and still far from what a real
+mistake gives.
+
+Measured 2026-12-13 (this Mac, under load, a sandbox script driving the
+same Case), a 200-patch chart to measure, ΔE2000 of the measured patches
+against the simulated truth:
+
+=====================================  ======  ======  ========
+case                                   mean    p95     mean ΔL*
+=====================================  ======  ======  ========
+as here (sheet-corrected fall-off)     0.802   2.82    +0.37
+the same chart in even light           0.855   2.83    +0.51
+MUTATION: no fall-off correction       0.990   2.92    -0.07
+MUTATION: patch values shifted by one  41.7    68.5    +23.1
+MUTATION: another run's .ti2 picked    24.1    30.1    +29.5
+=====================================  ======  ======  ========
+
+(The +0.5 ΔL* is the Low-quality camera profile's own; the full check at
+High has it near 0.) Each mutation turns this file red: the shifted values
+and the wrong chart fail the mean limit (and "The photo does not look like
+this chart" is asked), and a skipped correction moves ΔL* 0.58 away from
+the even-light read where the limit is 0.3 (the corrected read: 0.14).
+Step 1 takes about 13 s and each step 2 about 20 s, one test each.
+"""
+from __future__ import annotations
+
+import os
+
+import numpy as np
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from tests.camera_printer.sim import case as K            # noqa: E402
+from workflow import libraw_capi as lc                    # noqa: E402
+from workflow import measurement_messages as M            # noqa: E402
+
+pytestmark = [
+    pytest.mark.timeout(600),
+    pytest.mark.skipif(lc.builtin_library() is None,
+                       reason="rawpy's LibRaw is not installed"),
+]
+
+MEAN_MAX = 1.1      # measured 0.80
+P95_MAX = 4.0       # measured 2.82
+DL_EVEN_MAX = 0.3   # measured 0.14; no correction: 0.58
+
+
+def _dl(measured, truth) -> float:
+    from workflow.camera_printer import accuracy as A
+    from workflow.camera_printer import values as V
+    cols = ("XYZ_X", "XYZ_Y", "XYZ_Z")
+    a = V.read_ti3_columns(measured, cols)
+    b = V.read_ti3_columns(truth, cols)
+    ids = [i for i in a if i in b]
+    la = A.xyz_to_lab(np.array([a[i] for i in ids]))
+    lb = A.xyz_to_lab(np.array([b[i] for i in ids]))
+    return float((la[:, 0] - lb[:, 0]).mean())
+
+
+@pytest.fixture(scope="module")
+def case(qapp, tmp_path_factory):
+    yield from K.open_case(tmp_path_factory.mktemp("camprint-fast"),
+                           ref_patches=150, quality="l", fall_off=0.15,
+                           sheet=True, via_bar=True, tgt_patches=200)
+
+
+@pytest.fixture(scope="module")
+def corrected(case):
+    log = case.step2(name="tgt", shot=case.shot(seed=5))
+    return log, K.score(case.ti3_of(2), case.truth()), \
+        _dl(case.ti3_of(2), case.truth())
+
+
+def test_step1_builds_the_camera_reference(case):
+    from workflow.camera_printer import reference as R
+    assert "[OK]" in case.logs["step1"]
+    assert R.find_references(case.sim.root)
+
+
+def test_step2_from_the_bar_measures_and_builds(case, corrected):
+    log, (mean, p95, n), _ = corrected
+    assert n >= 200
+    assert mean <= MEAN_MAX and p95 <= P95_MAX, (mean, p95)
+    assert "[OK] Printer profile saved" in log
+    assert list((case.root / "photos").glob(f"{case.sim.name}-printer*.icc"))
+    assert not K.fired(log, M.M_CAMPRINT_NOT_THIS_CHART)
+    assert "could not be read at the chart's grid" not in log
+    assert case.asked == []
+
+
+def test_the_white_sheet_evens_the_light_out(case, corrected):
+    _, _, dl_corrected = corrected
+    case.step2(name="even", shot=case.shot(seed=5, falloff=0.0))
+    dl_even = _dl(case.ti3_of(2), case.truth())
+    assert abs(dl_corrected - dl_even) <= DL_EVEN_MAX, (dl_corrected, dl_even)
+
+
+def test_step2_never_writes_into_the_reference_run(case):
+    """Basti, 2026-12-13: the bar on the reference run in step 2 must not
+    measure into it. The window fills Run 1's chart from the bar, the button
+    stays grey, the note says why, and even a forced start refuses; run 1's
+    .ti3 stays byte-identical."""
+    from tests.camera_printer.sim import window as W
+    from ui.dialogs import scanner_colprof as sc
+    from ui.dialogs.scanin_dialog import _chart_base
+    d = case.dlg
+    ti3 = case.sim.run(1) / f"{case.sim.name}.ti3"
+    before = ti3.read_bytes()
+    W.from_bar(d, case.sim.ref.folder, sc.SCENARIO_CAMERA_PRINTER, "daylight")
+    assert d._ti3_field.text().endswith(".ti2")
+    assert "run1" in d._ti3_field.text()
+    title = M.M_CAMPRINT_REFERENCE_RUN.title
+    assert d._camera_note.text().startswith("⚠ " + title)
+    assert not d._can_run()
+    d._log.clear()
+    d._set_busy(True)
+    try:
+        d._execute_camera_printer(_chart_base(case.sim.ref.ti2), 0.5)
+    finally:
+        d._set_busy(False)
+    assert title in d._log.toPlainText()
+    assert ti3.read_bytes() == before
+    assert not (case.sim.run(1) / "old").exists()

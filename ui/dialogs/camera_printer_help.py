@@ -85,7 +85,7 @@ def scenario_detail() -> "list[tuple[str, str]]":
             "way as for the reference, and builds the printer profile, as for "
             "a scanner. The measurement also goes to the run, so you can build "
             "the profile again in the Build Profile tab. The run the camera "
-            "reference was made from is never measured into.")),
+            "reference was made from never receives a camera measurement.")),
     ]
 
 
