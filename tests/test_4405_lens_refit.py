@@ -155,16 +155,51 @@ def test_a_fit_that_fails_keeps_the_carried_grid_and_says_so(
         def boom(*a, **k):
             raise RuntimeError("no fit")
         monkeypatch.setattr(pf, "refine_corners", boom)
+    # check=False: the database check's border grid would otherwise place
+    # the grid after all (pinned in the next test)
     plain = LW.straighten(LW.LENS, tmp_path / "photo.tif",
                           tmp_path / "s0.tif", ph.boxes, ph.corners_photo,
-                          _lens(ph), refit=False)
+                          _lens(ph), refit=False, check=False)
     got = LW.straighten(LW.LENS, tmp_path / "photo.tif", tmp_path / "s1.tif",
-                        ph.boxes, ph.corners_photo, _lens(ph))
+                        ph.boxes, ph.corners_photo, _lens(ph), check=False)
     assert got.ok
     assert got.corners == plain.corners          # carried, untouched
     assert LW.message("REFIT_FAILED") in got.say
     want = {"raises": "failed"}.get(how, how)
     assert any("could not be fitted" in ln and want in ln
+               for ln in got.log_lines), got.log_lines
+
+
+def test_a_failed_fit_rescued_by_the_patch_borders_says_nothing(
+        tmp_path, monkeypatch):
+    """The database check measures every patch border of the straightened
+    picture; when it finds nothing left to straighten, the grid through
+    those borders is used, and a refused patch fit is then no warning."""
+    import workflow.photo_fit as pf
+    ph, truth, comp = _case(tmp_path, raw=False)
+    monkeypatch.setattr(pf, "refine_corners", lambda *a, **k:
+                        pf.RefineResult(reason="too-far-to-fit"))
+    got = LW.straighten(LW.LENS, tmp_path / "photo.tif", tmp_path / "s.tif",
+                        ph.boxes, comp, _lens(ph))
+    assert got.ok and "\u26a0" not in got.say, got.say
+    assert any("could not be fitted" in ln for ln in got.log_lines)
+    assert any("grid set on the patch borders" in ln for ln in got.log_lines)
+    pitch = np.hypot(*(truth[1] - truth[0])) / 20
+    assert np.hypot(*(np.array(got.corners) - truth).T).max() < 0.10 * pitch
+
+
+def test_from_the_chart_only_logs_a_refused_fit(tmp_path, monkeypatch):
+    """"From the chart" measured its corners on the patch borders: a
+    refused fit there is no sign the grid is off (review)."""
+    import workflow.scan_placement as sp
+    ph = SIM.make(1200, 800, pct_at_chart=-0.06, fill=0.85)
+    _write(tmp_path / "photo.tif", ph.image)
+    monkeypatch.setattr(sp, "seated_verdict", lambda *a, **k: (False, None))
+    got = LW.straighten(LW.CHART, tmp_path / "photo.tif", tmp_path / "s.tif",
+                        ph.boxes, ph.corners_photo)
+    assert got.ok, got.reason
+    assert LW.message("REFIT_FAILED") not in got.say
+    assert any("could not be fitted" in ln and "not-seated" in ln
                for ln in got.log_lines), got.log_lines
 
 
@@ -180,8 +215,10 @@ def test_a_grid_already_on_the_patches_is_left_alone(tmp_path, monkeypatch):
     assert any("already sits on the patches" in ln for ln in got.log_lines)
 
 
-def test_off_and_no_grid_run_no_fit(tmp_path, monkeypatch):
-    """Nothing to fit without a grid; Off never reaches `straighten`."""
+def test_no_grid_runs_no_fit(tmp_path, monkeypatch):
+    """Nothing to fit without a grid (Off never reaches `straighten`:
+    `test_lens_window.py::test_off_writes_nothing_and_reads_the_photo_
+    itself`)."""
     import workflow.photo_fit as pf
     ph = SIM.make(900, 600, pct_at_chart=-0.06, fill=0.85)
     _write(tmp_path / "photo.tif", ph.image)
@@ -308,3 +345,55 @@ def test_a_window_closed_during_the_advice_applies_nothing(
     assert not shown
     assert not tmp.exists()
     d.deleteLater()
+
+
+def test_the_advice_off_the_gui_thread_words_what_the_gui_thread_did(
+        qapp, tmp_path, monkeypatch):
+    """Check alignment's end to end (`_on_check_alignment`'s `_done`, with
+    the read stubbed): the lines the window shows are the ones the
+    synchronous `_alignment_verdicts` gives (review: speedups prove they
+    change nothing)."""
+    import ui.dialogs.scanin_dialog as sd
+    d = _dialog(tmp_path)
+    try:
+        ti3 = tmp_path / "a.ti3"
+        ti3.write_text("x", encoding="utf-8")
+        sq = [(0.0, 0.0), (1000.0, 0.0), (1000.0, 800.0), (0.0, 800.0)]
+        params = SimpleNamespace(out_ti3=ti3, corners=sq,
+                                 cht=tmp_path / "c.cht", pbase=tmp_path / "c",
+                                 scan_tif=tmp_path / "x.tif")
+        monkeypatch.setattr(d, "_read_expected_dicts",
+                            lambda *a, **k: ({}, {"A1": 1.0}))
+        monkeypatch.setattr(sd, "scan_reference_correlation", lambda _t: None)
+        monkeypatch.setattr(sd, "locally_misaligned_groups",
+                            lambda *a, **k: [])
+        monkeypatch.setattr(d, "_read_verdicts", lambda *a: [])
+        report = SimpleNamespace(agreement_pct=100.0, offenders=[])
+        monkeypatch.setattr(d, "_dense_report", lambda *a: report)
+        monkeypatch.setattr(d, "_flank_offenders", lambda _r: ["A1", "B2"])
+        answer = (["top-left"], "up")
+        monkeypatch.setattr(sd.ScannerProfileDialog, "_corner_hint_work",
+                            staticmethod(lambda *a: answer))
+        sync = d._alignment_verdicts(params, False, 0, 0)
+        # the asynchronous way, as `_done` takes it
+        asked = []
+
+        def later(_p, rep, on_edge, exp):
+            asked.append((rep, on_edge, exp))
+            return sd._HINT_PENDING
+        pending = d._alignment_verdicts(params, False, 0, 0, hint_for=later)
+        assert asked and any(isinstance(v, sd._PendingFlank) for v in pending)
+        shown = []
+        monkeypatch.setattr(d, "_show_alignment_result",
+                            lambda pg, v, diag, tmp: shown.append(list(v)))
+        tmp = tmp_path / "chk"
+        tmp.mkdir()
+        d._set_busy(True)
+        d._start_hint_job(params, asked[0], 0, pending, tmp / "d.tif", tmp)
+        _spin(qapp, lambda: bool(shown))
+        assert shown[0] == sync
+        assert any("top-left" in v for v in sync), sync
+        _spin(qapp, lambda: getattr(d, "_hint_thread", None) is None)
+    finally:
+        d.done(0)
+        d.deleteLater()

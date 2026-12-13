@@ -317,8 +317,9 @@ def refit_corners(picture: Path, boxes: Sequence, corners: Sequence, *,
     carried onto the straightened picture it was about half a patch off
     (Check alignment: 7.6 % agreement and patches flagged in the middle of
     the chart; 98.85 % after the patch fit). So the patch fit Auto align
-    uses (:func:`workflow.photo_fit.refine_corners`, then the same
-    :func:`workflow.scan_placement.seated_verdict` gate) runs on the
+    uses (:func:`workflow.photo_fit.refine_corners`, then
+    :func:`workflow.scan_placement.seated_verdict`, without the chart's
+    colours: so stricter than Auto align's, never looser) runs on the
     straightened picture from the carried corners. A fit that cannot be made
     or does not sit on the patches leaves the carried corners as they are,
     with the reason. Never raises."""
@@ -425,6 +426,7 @@ def straighten(mode: str, tif: Path, dest: Path, boxes: Sequence,
         out.straight = Path(dest)
         out.ok = True
         out.say = say
+        refit_failed = False
         if refit and out.corners and len(boxes) >= 4:
             t2 = time.monotonic()
             fit = refit_corners(dest, boxes, out.corners, hexagonal=hexagonal)
@@ -445,7 +447,11 @@ def straighten(mode: str, tif: Path, dest: Path, boxes: Sequence,
                     f"patches of the straightened picture ({fit.reason}); "
                     f"it stays where the straightening carried it "
                     f"({took:.1f} s)")
-                out.say += "\n\u26a0 " + message("REFIT_FAILED")
+                # said below, unless the borders place the grid after all;
+                # "From the chart" measured its corners on the patch
+                # borders themselves: a refused refit there is no sign the
+                # grid is off (review), so only the log says it
+                refit_failed = mode == LENS
         if mode == LENS and check and out.corners and len(boxes) >= 4:
             # THE CHECK OF THE DATABASE: the chart fit on the straightened
             # picture should find nothing left to correct
@@ -458,10 +464,27 @@ def straighten(mode: str, tif: Path, dest: Path, boxes: Sequence,
                 if chk.needed:
                     out.say += "\n⚠ " + message(
                         "CHECK_BAD", bend=f"{chk.bend_pitch:.2f}")
+                elif refit and _corners_ok(chk.corners_photo):
+                    # nothing left to straighten: the grid through every
+                    # patch border it measured is the finer placement (the
+                    # patch fit judges boxes; on the walkthrough's dark raw
+                    # it stopped 0.09 of a patch short at one corner, and
+                    # Check alignment flagged the frame and cross there)
+                    import numpy as np
+                    step = float(np.abs(np.asarray(chk.corners_photo)
+                                        - np.asarray(out.corners)).max())
+                    out.corners = [tuple(map(float, c))
+                                   for c in chk.corners_photo]
+                    out.log_lines.append(
+                        "lens distortion: grid set on the patch borders of "
+                        f"the straightened picture (moved {step:.1f} px)")
+                    refit_failed = False
             else:
                 out.log_lines.append(
                     "lens distortion: check on the straightened picture: "
                     f"not measured ({chk.reason})")
+        if refit_failed:
+            out.say += "\n\u26a0 " + message("REFIT_FAILED")
         out.log_lines.append(
             f"lens distortion: {mode} done in {time.monotonic() - t0:.1f} s")
         return out

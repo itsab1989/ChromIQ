@@ -5170,7 +5170,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             abs(a - b) for c, d in zip(now, then) for a, b in zip(c, d)) > 0.5
         if moved and res.model is not None:
             # the grid was moved while the photo was straightened: the
-            # user's grid wins, carried onto the straightened picture
+            # user's grid wins, carried onto the straightened picture (not
+            # fitted to its patches: Auto align or Check alignment can)
             xs, ys = res.model.inverse([c[0] for c in now],
                                        [c[1] for c in now])
             shot["corners"] = [(float(x), float(y)) for x, y in zip(xs, ys)]
@@ -9513,6 +9514,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         def work():
             return (work_fn(params, report, on_edge, exp, frac),)
 
+        self._hint_closing = False
         self._hint_ctx = (pg, verdicts, diag, tmp)
         thread, worker = self._worker_thread(work, self._hint_job_done)
         self._hint_thread = (thread, worker)
