@@ -140,14 +140,17 @@ The light check in the log knows Capture One's export: the TIFF carries
 Capture One's own profile, whose tone curve is not the sRGB curve, so ChromIQ
 first turns its values into the values an sRGB photo would have for the same
 light, and judges those. The log says so in a line that starts "This photo
-carries its own colour profile":
+carries its own colour profile". (The picture is of a simulated Capture One
+TIFF; a real export names Capture One's profile in that line.)
 
-![The light check of a Capture One TIFF](images/capture-one/en-light-check-c1-tiff.png)
+![The light check of a simulated Capture One TIFF](images/capture-one/en-light-check-c1-tiff.png)
 
-If it says the photo may be too bright, believe it: Capture One may have
-brightened the picture a little. Lower the exposure in Capture One a little
-(for example by a third of a stop), export again and build again. That is
-enough as long as the raw photo itself is not clipped.
+If it says the photo may be too bright, look at the numbers it gives before
+you change anything. If the brightest white patches are close to 255, lower
+the exposure in Capture One a little (for example by a third of a stop),
+export again and build again. If they are clearly below 255, the profile is
+not harmed: the warning is a cautious one, and we have checked it only with
+simulated exports so far.
 
 ---
 
@@ -164,8 +167,8 @@ enough as long as the raw photo itself is not clipped.
 2. **Quit Capture One and start it again.** Capture One lists a newly
    installed profile only after a restart.
 3. In **Base Characteristics > ICC Profile > Show All > Other** (Alle
-   anzeigen > Sonstige), choose your profile. It is listed under its **file
-   name** (the name of the .icc file), not under your camera:
+   anzeigen > Sonstige), choose your profile. It is listed under its
+   **file name** (the name of the .icc file), not under your camera:
 
    ![The ChromIQ profile under Other](images/capture-one/c1-07-other-chromiq-profile.png)
 
@@ -251,7 +254,9 @@ Good to know:
 ### Uninstall them
 
 - **The style:** quit Capture One and delete `ChromIQ profiling.costyle` from
-  `~/Library/Application Support/Capture One/Styles`.
+  Capture One's Styles folder, on a Mac
+  `~/Library/Application Support/Capture One/Styles` (we have not checked
+  this step on screen yet).
 - **The recipe:** quit Capture One and delete `ChromIQ profiling TIFF.xml`
   from the Recipes folder above.
 - **The profile:** quit Capture One and delete the .icc file from

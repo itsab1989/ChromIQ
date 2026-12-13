@@ -48,8 +48,10 @@ The (i) of "Usage scenario" explains all three and the order to do them in:
    ![The scan with the grid placed](../issue221_howto/s221-05-scan-aligned-4404.png)
 
 4. Press **BUILD PROFILE WITH SCANNER OR CAMERA**. The profile is saved next to
-   your scan as "*project* scanner.icc". A profile of the same name that was
-   already there moves to an `old/` folder beside it, and the log says so.
+   your scan as "*project* scanner.icc" (for a chart with several pages, or
+   several scans averaged, in the run folder next to the chart; the log names
+   the place). A profile of the same name that was already there moves to an
+   `old/` folder beside it, into a folder with the date, and the log says so.
 
    ![Scenario 1 built](../issue221_howto/s221-06-scenario1-built-4404.png)
 
@@ -95,7 +97,7 @@ name, "*project* scanner measuring.icc", so the scenario 1 profile stays.
 A scanner is not a spectrophotometer: a printer profile measured with it is a
 good approximation for the paper and inks the scanner profile was made with.
 To see how close it is, compare it with a measurement of your instrument
-(Tools ▸ Verify a profile).
+(Tools ▸ Verify a profile (independent check)).
 
 ---
 

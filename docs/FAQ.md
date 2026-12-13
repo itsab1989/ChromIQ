@@ -45,8 +45,8 @@ ICC profile can be made from a raw file or a TIFF. See
 
 ### Do I need a grey card, and does the white balance matter?
 
-If you pick the raw file itself in ChromIQ, the white balance does not matter
-for the profile: ChromIQ reads raw files without white balance. If you give
+If you pick the raw file itself in ChromIQ (this needs the DCP option, see
+the camera guide, part A), the white balance does not matter for the profile: ChromIQ reads raw files without white balance. If you give
 ChromIQ a TIFF, its white balance goes into the profile, so set a custom white
 balance from a grey or white card first. Either way, a photo of the card in the
 same light is useful later. See
@@ -56,16 +56,17 @@ same light is useful later. See
 
 They are on a scale of 0 to 255: the white patches should average 180 to 242
 (ideally about 235), lie within 3 of their average (even light), and have red,
-green and blue within 3 of each other (neutral). A middle grey should read
+green and blue within 3 of each other (neutral). For a raw file read by
+ChromIQ, only the evenness is judged, within 3 % of the average. A middle grey should read
 about 128, or about a fifth of the whites in a photo converted linear. See
 [Camera profiles, part D](guides/camera-profiles.md#d-build-the-icc-profile-and-read-the-light-check).
 
 ### The light check says my Capture One TIFF is too bright. Is that right?
 
 Since 4.3.106 ChromIQ judges a TIFF with its own colour profile on the sRGB
-scale, so the warning is meant: Capture One may have brightened the picture a
-little. Lower the exposure there by about a third of a stop and export again;
-that is enough as long as the raw photo is not clipped. See
+scale, and says so in the log. If the brightest whites are close to 255, lower
+the exposure in Capture One by about a third of a stop and export again; if
+they are clearly below, the warning is a cautious one and the profile is fine. See
 [Capture One, part B](guides/capture-one.md#b-in-chromiq-build-the-profile-from-the-tiff).
 
 ### Can I use a chart with several pages?
@@ -80,7 +81,9 @@ In Capture One, copy the settings from one page to the others with Adjustments
 
 The frame and the centre cross need the ChromIQ layout engine: tick "Use the
 ChromIQ layout engine instead of printtarg" in Create Chart > MANUAL, and the
-group "Camera and scanner targets" appears. In a ChromIQ where the frame is
+group "Camera and scanner targets" appears (for the i1iO 2, i1iSis, FD-9, CR30
+and Barbieri charts ChromIQ always uses its layout engine; for strip readers
+of the DTP family the group is not offered). In a ChromIQ where the frame is
 still a Beta, also switch it on in Preferences > Beta and restart. See
 [Camera profiles, part B](guides/camera-profiles.md#b-make-the-chart-with-the-frame-and-the-centre-cross).
 
@@ -89,7 +92,7 @@ still a Beta, also switch it on in Preferences > Beta and restart. See
 For a chart you make in ChromIQ, yes: the profile compares the photo or scan
 with your instrument's measurement of the printed chart. Without an
 instrument, use a bought target with its reference file ("A standard target I
-own (IT8, ColorChecker...)" in the same window).
+own (IT8, ColorChecker…)" in the same window).
 
 ### My camera is too new: ChromIQ cannot read its raw files.
 
@@ -99,7 +102,8 @@ photos it cannot read. Or choose a newer LibRaw in Preferences > Paths, under
 
 ### What is the colour fringes (TCA) hint?
 
-For a raw photo whose lens the lens database knows, ChromIQ checks whether the
+For a raw photo whose lens the lens database knows with colour fringe (TCA)
+data, ChromIQ checks whether the
 lens's red and blue fringes can reach into the part of a patch it reads. It is
 only a hint: the profile is built as usual. Photograph the chart larger, away
 from the corners, or use fewer, bigger patches. See

@@ -25,8 +25,9 @@ The log says "[OK] DCP camera profile installed: …" with the name the profile
 will have. If a file of that name is already there, ChromIQ asks before it
 replaces it. These programs do not run on Linux, so there is no button there.
 
-You can also copy the `.dcp` file (it is next to your raw photo) into that
-folder yourself.
+You can also copy the `.dcp` file into that folder yourself. It is next to
+your raw photo (for a chart with several pages, in the run folder next to the
+chart; the log names the place).
 
 ## Step 2: restart
 

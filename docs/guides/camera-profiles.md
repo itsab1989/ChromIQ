@@ -34,9 +34,12 @@ lines are exactly what the app shows.
 
    ![Preferences, Beta: Frame for camera photos](images/camera/en-01-prefs-beta-camera-frame.png)
 
-3. If you want a DCP for Lightroom, Camera Raw or RawTherapee, also tick
+3. If you want ChromIQ to **read raw files** (CR2, NEF, ARW, DNG…), also tick
    **"DCP camera profiles in the scanner and camera tool (beta)"**, higher up
-   on the same page.
+   on the same page. It is needed for a DCP for Lightroom, Camera Raw or
+   RawTherapee, and for everything in this guide that starts from the raw
+   file: the "camera" ICC profile, the lens database choices (part E) and
+   the colour fringes hint (part F). Without it, give ChromIQ a TIFF.
 
    ![Preferences, Beta: DCP camera profiles](images/camera/en-02-prefs-beta-dcp.png)
 
@@ -54,7 +57,9 @@ ChromIQ: skip this part.
 2. **The frame and the cross need the ChromIQ layout engine.** Scroll down to
    **"Use the ChromIQ layout engine instead of printtarg"** and make sure it is
    **ticked** (it is, on a new installation). While it is unticked, the frame
-   and the cross are not offered:
+   and the cross are not offered. (For the i1iO 2, i1iSis, FD-9, CR30 and
+   Barbieri charts ChromIQ always uses its layout engine, so they are always
+   offered there; for strip readers of the DTP family they are not offered.)
 
    ![The engine box unticked: no camera group](images/camera/en-03-engine-box-unticked.png)
 
@@ -124,17 +129,16 @@ ChromIQ: skip this part.
      before you export the TIFF. Convert neutrally: best linear (no tone
      curve), else with the converter's standard tone curve, no picture style,
      no extra contrast or sharpening.
-   * **The raw file itself, picked in ChromIQ** (part G): the white balance
+   * **The raw file itself, picked in ChromIQ** (part G, with the DCP option
+     of part A on): the white balance
      does **not** matter for the profile. ChromIQ reads a raw file without any
      white balance, linear and in the camera's own colours, which is what a DCP
      needs. Keep a photo of the grey or white card in the same light anyway:
      you set the white balance later, in your raw program, for the photos you
      use the profile with.
 
-   These tips are also in the app, in the **(i)** of "Scan or photo of the
-   target" in the window of part D:
-
-   ![The photo advice and the white balance tip](images/camera/en-10-photo-advice-white-balance.png)
+   The white balance tip is also in the app, in the **(i)** of "Scan or photo
+   of the target" in the window of part D.
 
 ---
 
@@ -149,7 +153,8 @@ ChromIQ: skip this part.
    ![The window: the two choices](../issue223_howto/en-12-scanner-camera-window-choices-4404.png)
 
 3. With the folder button of **"Scan or photo of the target"**, pick your photo
-   (a TIFF, or the raw file itself: see part G). For a chart with several pages,
+   (a TIFF, or, with the DCP option on, the raw file itself: see part G). For a
+   chart with several pages,
    a Page list appears: pick the photo of each page for its page.
 4. Click **AUTO ALIGN**. ChromIQ finds the chart in the picture and puts the
    green grid on the patches, also when the photo was taken at a slight angle.
@@ -164,8 +169,10 @@ ChromIQ: skip this part.
 
 6. Click **BUILD PROFILE WITH SCANNER OR CAMERA**. The ICC profile is saved
    **next to your photo**, named "*project* scanner.icc" for a TIFF and
-   "*project* camera.icc" for a raw file. A profile of that name that was
-   already there is moved into an `old/` folder beside it.
+   "*project* camera.icc" for a raw file. For a chart with several pages, or
+   several photos averaged, it goes into the run folder next to the chart; the
+   log names the place. A profile of that name that was already there is
+   moved into an `old/` folder beside it, into a folder with the date.
 7. **The light check.** While reading, the log writes a few lines about the
    photo, and says them again at the end. On this simulated photo, made too
    dark on the left and with a blue cast on purpose, it says:
@@ -183,9 +190,11 @@ ChromIQ: skip this part.
      balance.
    * **The middle grey** (with the greys frame): about **128**, give or take
      20, or about a fifth of the whites in a photo converted linear.
-   * **With the centre cross**: whether the middle and the edge of the sheet got
-     the same light.
-   * For a **raw file** read by ChromIQ, only the evenness is judged: exposure,
+   * **With the centre cross and the frame**: whether the middle and the edge
+     of the sheet got the same light. (With the cross alone, its white patches
+     are judged like the frame's.)
+   * For a **raw file** read by ChromIQ, only the evenness is judged (within
+     3 % of the average, as raw values are not on the 0 to 255 scale): exposure,
      white balance and middle grey limits are meant for a converted photo.
    * A TIFF that carries **its own colour profile** (a Capture One export, for
      example) is judged on the sRGB scale: ChromIQ first turns its values into
