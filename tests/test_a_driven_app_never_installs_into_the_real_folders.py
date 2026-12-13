@@ -174,6 +174,20 @@ def test_which_folders_are_real(path, real):
     assert pp.is_real_install_target(Path(path).expanduser()) is real
 
 
+def test_a_drive_sandboxes_installs_even_when_the_driver_built_its_own_app():
+    """MUTATION: call sandbox_installs only inside build_app: a Drive in a
+    process whose QApplication already exists skips build_app, and its
+    installs then aim at the real folders."""
+    src = (ROOT / "scripts" / "userdrive.py").read_text(encoding="utf-8")
+    body = src[src.index("    def __init__(self, out"):]
+    assert body.index("sandbox_installs()") < body.index(
+        "QApplication.instance() or build_app()")
+    cs = (ROOT / "scripts" / "capture_screens.py").read_text(encoding="utf-8")
+    body = cs[cs.index("def build_app"):]
+    body = body[:body.index("\ndef ", 10)]
+    assert "sandbox_installs()" in body
+
+
 def test_every_install_button_passes_the_guard_before_it_copies():
     """The three writers: the one ICC door, and the scanner window's ICC and
     DCP buttons (which copy themselves)."""

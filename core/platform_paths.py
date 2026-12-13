@@ -420,7 +420,9 @@ def refuse_real_install(path: "Path | str") -> None:
         "(set %s or %s to a sandbox folder; %s=1 opts out)",
         path, ICC_INSTALL_ENV, DCP_INSTALL_ENV, ALLOW_REAL_INSTALL_ENV)
     raise PermissionError(
-        f"A driven ChromIQ does not install into the real profile folder: {path}")
+        f"A driven ChromIQ does not install into the real profile folder: "
+        f"{path} (set {ICC_INSTALL_ENV} / {DCP_INSTALL_ENV} to a sandbox "
+        f"folder, or {ALLOW_REAL_INSTALL_ENV}=1)")
 
 
 def icc_system_dirs() -> list[Path]:
