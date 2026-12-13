@@ -138,6 +138,27 @@ def test_the_scanner_markers_are_the_patch_count_rule(_app, tmp_path):
         dlg.deleteLater()
 
 
+def test_a_recommendation_is_never_the_default_and_is_never_swallowed(_app, tmp_path):
+    """No item may say "(default)" and recommend something at once, and each
+    marker a mode has is on screen exactly once (B8-56; since 4.3.105 the
+    scanner side's markers are the patch-count rule's two)."""
+    dlg = _dialog(_app, tmp_path)
+    try:
+        for printer in (False, True):
+            dlg._printer_cb.setChecked(printer)
+            labels = _labels(dlg._ptype)
+            assert not [l for l in labels
+                        if "(default)" in l and "recommended" in l], labels
+            if printer:
+                assert sum("(default)" in l for l in labels) == 1, labels
+                assert not any("recommended" in l for l in labels), labels
+            else:
+                assert sum(SMALL in l for l in labels) == 1, labels
+                assert sum(LARGE in l for l in labels) == 1, labels
+    finally:
+        dlg.deleteLater()
+
+
 def test_printer_mode_recommends_nothing_and_keeps_the_lab_default(_app, tmp_path):
     """Argyll's own default for an output profile is -al, and the scanner
     measurement is about capturing above a chart's white — which a printer never
