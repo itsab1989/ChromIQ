@@ -189,16 +189,20 @@ def _format_help_short() -> str:
         tr("For a DCP:\n"
            "• Photograph the chart in raw, evenly lit and well centred, the "
            "white patch bright but not clipped.\n"
-           "• Pick the raw file itself as the scan: ChromIQ reads it linear, "
+           "• Pick the raw file itself as the scan, and under “Light on the "
+           "target” the light it was taken in. ChromIQ reads the raw file "
+           "linear, "
            "in the camera's own colours and without white balance (only the "
            "preview is balanced). A TIFF from another raw program works only "
            "if it is 16-bit, linear (no tone curve), in the camera's own "
            "colours and not white balanced.\n"
-           "• When the chart has grey patches, ChromIQ checks that the photo "
+           "• When the chart has grey patches from dark to light, ChromIQ "
+           "checks that the photo "
            "is linear. If it is not, it writes no DCP and says why in the "
            "log; the ICC profile is built as always.\n"
            "• “Lens distortion” and “Light fall-off correction” under the "
-           "photo can correct the corners. A raw file ChromIQ cannot read: "
+           "photo can straighten the photo and even out the light toward the "
+           "corners. A raw file ChromIQ cannot read: "
            "see Preferences > Paths, “Raw photos”."),
         programs_help(),
     ))

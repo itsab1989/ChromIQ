@@ -9,7 +9,7 @@ its 13 translations are byte for byte what 4.3.105 shipped.
 And SHORT (Basti, 2026-12-13): with the frame Beta on, the camera section of
 the window's ⓘ and the ⓘ of Profile format (workflow/dcp_texts.py) are about
 a third of what they were, the rest is in docs/guides/camera-profiles.md, and
-each ends with the guides link once. What must stay in the app: a linear
+each carries the guides link once. What must stay in the app: a linear
 photo or TIFF in the camera's own colours, and the white balance rule.
 With the Beta off, the Profile format ⓘ and the window's ⓘ are byte for byte
 what release/4406 had before this change (3e219fca2), in every language.
@@ -163,7 +163,7 @@ def test_beta_on_the_camera_help_is_short_and_true(beta_on):
     # the two rows by the names they carry in the window, and "still best"
     assert "“" + lens_window.help_text()[0] + "”" in on
     assert "“" + fall_off.help_text()[0] + "”" in on
-    assert "can correct the corners" in on
+    assert "even out the light toward the corners" in on
     assert "well-centred chart is still best" in on
     # what must stay (Basti, 2026-12-13): convert linear, and the white
     # balance rule for a TIFF and for a raw file
@@ -175,7 +175,9 @@ def test_beta_on_the_camera_help_is_short_and_true(beta_on):
             ) in on
     # the light check and the small target
     assert "the log says how even the light was" in on
-    assert "180°" in on and "within 3" in on
+    # the two photos compared with each other, not the white with 255
+    assert "180°" in on
+    assert "the two photos should differ by no more than 3 (of 255)" in on
     # the guides link, once, at the end
     assert _links(on) == [dcp_texts.GUIDES_URL]
     assert on.rstrip().endswith(f"<{dcp_texts.GUIDES_URL}>")
@@ -194,11 +196,13 @@ def test_beta_on_the_format_help_is_short_and_true(beta_on):
     from workflow import dcp_texts
     title, body = dcp_texts.format_help()
     assert "corrects neither" not in body and "does not correct" not in body
-    assert "can correct the corners" in body
+    assert "even out the light toward the corners" in body
     # rule 2: linear, in the camera's own colours; the raw file without white
     # balance, only the preview balanced; a TIFF that is not white balanced
-    assert ("ChromIQ reads it linear, in the camera's own colours and "
-            "without white balance (only the preview is balanced)") in body
+    assert ("ChromIQ reads the raw file linear, in the camera's own colours "
+            "and without white balance (only the preview is balanced)") in body
+    assert "“Light on the target”" in body
+    assert "grey patches from dark to light" in body
     assert ("16-bit, linear (no tone curve), in the camera's own colours and "
             "not white balanced") in body
     # a photo that is not linear gets no DCP: said, as the warning it is

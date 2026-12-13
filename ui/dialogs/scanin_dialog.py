@@ -217,8 +217,8 @@ CAMERA_HELP_FRAME_BETA = tr(
     "no picture style, contrast or sharpening, to a plain TIFF.\n"
     "• Put the chart square-on in the middle, filling half the picture or "
     "less. “Lens distortion” and “Light fall-off correction” under the "
-    "photo can correct the corners, but a well-centred chart is still "
-    "best.\n"
+    "photo can straighten the photo and even out the light toward the "
+    "corners, but a well-centred chart is still best.\n"
     "• For a small target such as a 24-patch ColorChecker, keep the profile "
     "type on “Shaper + matrix”.")
 
@@ -246,8 +246,8 @@ SMALL_TARGET_TIP = tr(
     "On a chart with a frame for camera photos or a centre cross, the log "
     "says how even the light was. A small target without one, such as a "
     "ColorChecker Classic, cannot show it: photograph it twice, turned by "
-    "half a turn (180°), and its white patch should be within 3 (of 255) "
-    "in both photos.")
+    "half a turn (180°), and compare its white patch: the two photos should "
+    "differ by no more than 3 (of 255).")
 
 
 def _guides_line() -> str:
