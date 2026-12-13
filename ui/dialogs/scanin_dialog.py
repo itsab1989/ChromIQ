@@ -6172,10 +6172,12 @@ class ScannerProfileDialog(_ToolDialogBase):
         # sit above the last lines of a build, out of sight).
         if success:
             self._say_light_again()
+            self._say_tca_hints_again()
             self._say_archived_again()
         else:
             self._archived_note = None
         self._light_verdicts = []
+        self._tca_hints = []
         self._fall_off_done_pages = set()
         self._light_uneven = {}
 
@@ -8303,6 +8305,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._log.clear()
         self._archived_note = None
         self._light_verdicts = []
+        self._tca_hints = []
         self._fall_off_done_pages = set()
         self._light_uneven = {}
         # `_dcp_written` stays, like the profile Install offers: a later
@@ -8439,6 +8442,9 @@ class ScannerProfileDialog(_ToolDialogBase):
                                        "lens_model": s.get("lens_model"),
                                        "photo_lens": s.get("photo_lens")},
                                    "nshots": len(shots),
+                                   # the sample area this read is made with
+                                   # (the colour fringes hint, 4.3.106)
+                                   "sample_frac": frac,
                                    "label": (tr("Reading scan {k} of page {n}…")
                                              if len(shots) > 1 else
                                              tr("Reading page {n} from the scan…"))
@@ -8560,6 +8566,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                 self._check_page_alignment(job)
                 if not job["params"].is_printer:
                     self._correct_fall_off(job)
+                    self._report_tca_hint(job)
                 self._run_job(i + 1)
 
             self._scanin.run(job["params"], on_line=_watch, on_finish=_done)
@@ -8713,6 +8720,61 @@ class ScannerProfileDialog(_ToolDialogBase):
         except Exception:  # noqa: BLE001 — a sanity check must never block
             log.warning("misalignment check failed", exc_info=True)
         self._check_read_is_this_chart(job)
+
+    def _report_tca_hint(self, job: dict) -> None:
+        """PATCHES TOO SMALL FOR THE LENS'S COLOUR FRINGES (4.3.106, a hint
+        only; `workflow/tca_hint.py`). Only with the frame for camera photos
+        Beta on, for a raw photo whose lens the lens database knows without
+        doubt and has TCA data for, and only when a patch's red or blue shift
+        is more than the room between its read area and its edge. Otherwise
+        nothing runs and nothing is said. Never changes the read, never stops
+        a build."""
+        try:
+            from workflow.camera_frame.support import camera_frame_enabled
+            if getattr(self, "_lens_box", None) is None \
+                    or not camera_frame_enabled():
+                return
+            shot = job.get("shot_ref") or {}
+            pl = shot.get("photo_lens")
+            tca = getattr(pl, "tca", None)
+            # set only for a lens the database matched without doubt, at a
+            # known focal length (`lens_window.photo_lens`)
+            if tca is None or not getattr(pl, "lens_name", ""):
+                return
+            frac = job.get("sample_frac")
+            if frac is None:
+                return
+            from workflow import tca_hint
+            p = job["params"]
+            verdict = tca_hint.check_read(p.cht, float(frac), p.corners, tca,
+                                          shot.get("lens_model"))
+            if not verdict.any:
+                return
+            try:
+                page = int(job.get("page", 1) or 1)
+            except (AttributeError, TypeError, ValueError):
+                page = 1
+            title, body = tca_hint.hint_text(verdict, page=page,
+                                             lens=pl.lens_name,
+                                             focal=float(pl.focal or 0))
+            text = "\u26a0 " + title + "\n" + body
+            self._log.appendPlainText(text)
+            log.info("%s", tca_hint.log_line(verdict, page=page,
+                                             note=tca.note))
+            hints = self.__dict__.setdefault("_tca_hints", [])
+            if text not in hints:
+                hints.append(text)
+            self._log.ensureCursorVisible()
+        except Exception:  # noqa: BLE001 - a hint never blocks a read
+            log.debug("colour fringes hint failed", exc_info=True)
+
+    def _say_tca_hints_again(self) -> None:
+        """The colour fringes hints again after [DONE], as the light check's
+        verdicts: said with the read, hundreds of colprof lines further up."""
+        for text in getattr(self, "_tca_hints", None) or []:
+            self._log.appendPlainText(text)
+        if getattr(self, "_tca_hints", None):
+            self._log.ensureCursorVisible()
 
     def _report_light_evenness(self, job: dict, ti3, scan) -> None:
         """THE LIGHT ACROSS THE SHEET (the camera-frame Beta, #223).

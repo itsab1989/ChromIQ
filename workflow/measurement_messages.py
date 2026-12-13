@@ -8348,6 +8348,50 @@ SCAN_DCP_MESSAGES = (
 )
 
 
+# --- PROPOSED: patches too small for the lens's colour fringes (TCA) ----------
+#: 2026-12-13, for 4.3.106 (Basti: "yes" to a hint, no correction; the study
+#: ~/Desktop/ChromIQ-work/2026-12-12_tca_study/RESULTS.md). The frame for
+#: camera photos Beta, a raw photo whose lens the lens database knows with
+#: TCA data: said in the scanner window's log under a page's read when the
+#: lens's red/blue shift at a patch is more than the room between the read
+#: area and the patch edge (`workflow/tca_hint.py`), and again after [DONE].
+#: {where} is one of the tca_hint.where_text phrases. A hint: the build goes on.
+M_SCAN_TCA_HINT = _m(
+    "M-SCAN-TCA-HINT",
+    "Some patches may be too small for this lens's colour fringes",
+    "On page {page}, {n} of the {total} patches are so small in the photo "
+    "that the colour fringes of your lens ({lens} at {focal} mm) can reach "
+    "into the part of each patch that ChromIQ reads. Towards the edges of the "
+    "picture, every lens shifts red and blue a little against green (this is "
+    "called lateral chromatic aberration). Here the shift is up to {shift} px, "
+    "while those patches are about {width} px wide and the part that is read "
+    "stays only {margin} px away from their edge. They are {where}. Their "
+    "colours may be read a little wrong, and the profile can be a little off "
+    "because of them. ChromIQ does not correct the fringes.\n\n"
+    "For a better profile, take the photo again: photograph the chart larger "
+    "in the frame, keep it away from the corners of the photo, or use a chart "
+    "with fewer, bigger patches. A smaller “Patch sample area” also helps: at "
+    "40 % the part that is read stays about 1.6 times as far from the edge as "
+    "at 60 %. This is only a hint: the profile is built as usual.",
+    body_one=(
+        "On page {page}, one of the {total} patches is so small in the photo "
+        "that the colour fringes of your lens ({lens} at {focal} mm) can reach "
+        "into the part of it that ChromIQ reads. Towards the edges of the "
+        "picture, every lens shifts red and blue a little against green (this "
+        "is called lateral chromatic aberration). Here the shift is up to "
+        "{shift} px, while that patch is about {width} px wide and the part "
+        "that is read stays only {margin} px away from its edge. It is "
+        "{where}. Its colour may be read a little wrong, and the profile can "
+        "be a little off because of it. ChromIQ does not correct the "
+        "fringes.\n\n"
+        "For a better profile, take the photo again: photograph the chart "
+        "larger in the frame, keep it away from the corners of the photo, or "
+        "use a chart with fewer, bigger patches. A smaller “Patch sample "
+        "area” also helps: at 40 % the part that is read stays about 1.6 "
+        "times as far from the edge as at 60 %. This is only a hint: the "
+        "profile is built as usual."),
+    count_key="n", approved=False)
+
 # --- PROPOSED: colprof's rare "CAM clip" stop, built again without B2A -------
 #: 2026-12-12, for 4.3.105 (~/Desktop/ChromIQ-work/2026-12-12_colprof_camclip):
 #: on Apple Silicon colprof 3.5.0 sometimes stops with "Unexpected failure to
@@ -18190,6 +18234,7 @@ PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
 
 CATALOGUE = {m.id: m for m in (
     *VERIFY_MODE_MESSAGES,
+    M_SCAN_TCA_HINT,
     *PIECE_MESSAGES.values(),
     *ONLY_STRIPS_MESSAGES,
     *AIM_AT_MESSAGES,
