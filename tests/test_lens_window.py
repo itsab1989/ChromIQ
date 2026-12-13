@@ -251,8 +251,105 @@ def test_a_refusal_is_said_and_the_photo_stays(qapp, tmp_path, frame_beta,
         assert any(LW.message(k) in text for k in (
             "GRID_MOVED", "TOO_FEW_BORDERS", "BORDERS_IN_PART",
             "NOT_ONE_LENS")) or LW.message("UNCERTAIN") in text
+        # nothing was straightened, so the row does not go on saying
+        # "From the chart" (4.3.105 walkthrough)
+        assert d._lens.currentData() == LW.OFF
+        assert LW.message("SET_OFF_CHART", why="").strip() in text
     finally:
         d.deleteLater()
+
+
+def _chart_refusal(d, tmp_path, reason):
+    shot = d._cur_shot()
+    res = LW.Straightened(ok=False, reason=reason, say=LW.reason_text(reason))
+    job = {"shot": shot, "mode": LW.CHART, "tif": shot["path"],
+           "corners": None, "dest": tmp_path / "x.tif"}
+    d._lens_job_done((job, None, LW.PhotoLens(), res))
+    return shot
+
+
+@pytest.mark.parametrize("reason", ["borders-not-on-one-lens", "too-few-borders",
+                                    "uncertain", "grid-moved",
+                                    "borders-in-part-of-the-chart"])
+def test_a_chart_refusal_sets_the_choice_off_and_says_so(
+        qapp, tmp_path, frame_beta, photo, reason):
+    d = _loaded(tmp_path, photo)
+    try:
+        d._apply_lens_val(LW.CHART)
+        shot = _chart_refusal(d, tmp_path, reason)
+        assert d._lens.currentData() == LW.OFF
+        assert "unstraight" not in shot
+        assert LW.message("SET_OFF_CHART", why=LW.reason_text(reason)) \
+            in d._log.toPlainText()
+    finally:
+        d.deleteLater()
+
+
+@pytest.mark.parametrize("reason", ["no-grid", "failed"])
+def test_no_grid_yet_keeps_from_the_chart_for_auto_align(
+        qapp, tmp_path, frame_beta, photo, reason):
+    """Chosen before the grid was placed: the choice stays (with the line
+    saying to place the grid), so Auto align then measures the lens."""
+    d = _loaded(tmp_path, photo)
+    try:
+        d._apply_lens_val(LW.CHART)
+        shot = _chart_refusal(d, tmp_path, reason)
+        assert d._lens.currentData() == LW.CHART
+        assert "⚠ " + LW.reason_text(reason) in d._log.toPlainText()
+        d._lens_after_auto_align()
+        _wait(qapp, d)
+        assert shot.get("unstraight") == photo.tif
+    finally:
+        d.deleteLater()
+
+
+def test_no_correction_needed_keeps_from_the_chart(
+        qapp, tmp_path, frame_beta, photo):
+    """A straight photo is no refusal: the choice stays, the line says that
+    nothing needed correcting, without a warning sign."""
+    d = _loaded(tmp_path, photo)
+    try:
+        d._apply_lens_val(LW.CHART)
+        _chart_refusal(d, tmp_path, "not-needed")
+        assert d._lens.currentData() == LW.CHART
+        text = d._log.toPlainText()
+        assert LW.message("NOT_NEEDED") in text
+        assert "⚠ " + LW.message("NOT_NEEDED") not in text
+    finally:
+        d.deleteLater()
+
+
+def test_a_chart_refusal_keeps_the_choice_while_another_photo_uses_it(
+        qapp, tmp_path, frame_beta, photo):
+    d = _loaded(tmp_path, photo)
+    try:
+        d._apply_lens_val(LW.CHART)
+        other = {"path": tmp_path / "o-straight.tif", "lens_mode": LW.CHART,
+                 "unstraight": tmp_path / "o.tif", "corners": []}
+        d._shots.setdefault(d._page, []).append(other)
+        _chart_refusal(d, tmp_path, "borders-not-on-one-lens")
+        assert d._lens.currentData() == LW.CHART
+        d._shots[d._page].remove(other)
+    finally:
+        d.deleteLater()
+
+
+def test_lens_numbers_are_written_as_the_language_writes_them():
+    """French (and every decimal-comma language) "0,15" and "2,2 %"; a lens
+    name keeps its point (4.3.105 walkthrough: "0.15" in French)."""
+    from core import i18n
+    try:
+        i18n.set_language("fr")
+        t = LW.message("DONE_CHART", bend="0.15", pct="2.2")
+        assert "0,15" in t and "2,2" in t and "0.15" not in t
+        t = LW.message("DONE_LENS", lens="RF35mm F1.4 L VCM", focal="35",
+                       px="27", pct="5.7")
+        assert "RF35mm F1.4 L VCM" in t and "5,7" in t
+        assert "0,1" in LW.message("CHECK_BAD", bend=0.1)
+        i18n.set_language("en")
+        assert "0.15" in LW.message("DONE_CHART", bend="0.15", pct="2.2")
+    finally:
+        i18n.set_language("en")
 
 
 def test_from_the_chart_after_auto_align_when_chosen_before(

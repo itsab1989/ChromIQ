@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -149,11 +150,27 @@ _REASON_KEYS = {
 }
 
 
+def _shown(value):
+    """*value* as the reader's language writes it, when it is a number: a
+    float, or text that is a plain number ("0.15", "-2.2", "35"). A lens
+    name ("RF35mm F1.4") or a date is not one and stays as it is."""
+    from core.i18n import decimal_text
+    if isinstance(value, float):
+        return decimal_text(value)
+    if isinstance(value, str) and re.fullmatch(r"-?\d+(\.\d+)?", value):
+        return decimal_text(value)
+    return value
+
+
 def message(key: str, **values) -> str:
-    """The translated §M line ``_SCAN_LENS_<key>``."""
+    """The translated §M line ``_SCAN_LENS_<key>``. Numbers (given as
+    numbers or as already formatted text) are shown with the language's
+    decimal mark: "0,15" and "2,2 %" in French, as the rest of the window
+    writes them (the 4.3.105 walkthrough saw "0.15" in French)."""
     from core.i18n import tr
     from workflow import measurement_messages as M
-    return tr(getattr(M, "_SCAN_LENS_" + key)).format(**values)
+    return tr(getattr(M, "_SCAN_LENS_" + key)).format(
+        **{k: _shown(v) for k, v in values.items()})
 
 
 def reason_text(reason: str, **values) -> str:

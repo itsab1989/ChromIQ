@@ -113,10 +113,25 @@ MAX_CORNER_MOVE_PITCH = 0.6
 
 #: A gap between two patches wider than this share of a patch is a spacer:
 #: each patch's edge is then measured on its own (see :func:`_pair`); a
-#: narrower one is measured as one border. Simulated (900 px wide, 16 x 11
-#: patches): gaps of 5 % and of 17 % or more fit within 4 % of the true k1;
-#: about 12 % (two edges 5 px apart) is refused, never accepted wrongly.
+#: narrower one is measured as one border, half-way between its two steps
+#: (:data:`SPACER_TWO_STEPS_PX`). Simulated (900 px wide, 16 x 11 patches):
+#: gaps of 5 % to 30 % fit within 3 % of the true k1. Before the two steps
+#: (4.3.105) a gap of 12 to 15 % was refused here, and so was every photo of
+#: ChromIQ's own camera chart.
 SPACER_MIN_SHARE = 0.15
+
+#: A narrow gap (up to :data:`SPACER_MIN_SHARE` of a patch) that is at least
+#: this wide in the photo is measured as the two steps it is (patch to gap,
+#: gap to patch) and the border put half-way between them. Without it the
+#: half-way crossing between the two patches' levels lands on whichever of
+#: the two edges has the bigger step, so each border was half a gap off, one
+#: way or the other by its colours: on ChromIQ's own camera chart (rows 1 mm
+#: apart, 12 % of a patch, about 12 px in a photo) that put 40 % of the row
+#: borders 0.06 of a patch off and every photo, a straight one included, was
+#: refused as "not one lens" (the 4.3.105 walkthrough). Below this width the
+#: two steps are one blur and the crossing is used as before, so a photo that
+#: small (the camera chart under about 550 px across) can still be refused.
+SPACER_TWO_STEPS_PX = 3.0
 
 #: The search windows (fractions of a patch, either side of the predicted
 #: border) of the successive measuring rounds. The first is wide because the
@@ -452,6 +467,7 @@ class EdgeSample:
     found: "np.ndarray | None" = None   # measured point (photo px)
     normal: "np.ndarray | None" = None  # photo-space unit normal
     pitch_px: float = 0.0               # the patch size across it, photo px
+    gap: float = 0.0                    # a narrow spacer inside it (.cht units)
 
 
 def _pair(end_a, start_b, along, half, depth, vertical) -> "list[EdgeSample]":
@@ -468,8 +484,12 @@ def _pair(end_a, start_b, along, half, depth, vertical) -> "list[EdgeSample]":
         m = np.array([c, along]) if vertical else np.array([along, c])
         return EdgeSample(m, t, n, half, d)
     gap = start_b - end_a
-    if gap <= SPACER_MIN_SHARE * depth:
-        return [at((end_a + start_b) / 2.0, depth)]
+    # (a hair of tolerance: a chart drawn with spacers of exactly that share
+    # must not be split for some borders and not for others by rounding)
+    if gap <= SPACER_MIN_SHARE * depth * (1 + 1e-6):
+        e = at((end_a + start_b) / 2.0, depth)
+        e.gap = max(0.0, float(gap))
+        return [e]
     # the plateaus are read 0.12 to 0.38 of "depth" either side: keep the
     # spacer side inside the spacer
     d = min(depth, 2.0 * gap)
@@ -550,6 +570,16 @@ def _measure(img, edges, mapping, window: float, *, n_lines: int = 7,
         ker = np.array([1, 2, 3, 2, 1], float); ker /= ker.sum()
         g = np.convolve(g, ker, mode="same")
         win = np.abs(s[k]) <= window * dpx[k]
+        gpx = e.gap * scale[k]
+        if gpx >= SPACER_TWO_STEPS_PX:
+            sp = _two_steps(pr, g, s[k], dpx[k], gpx, window, min_contrast)
+            if sp is None:
+                continue
+            e.found = np.array([px[k] + sp * nv[k, 0], py[k] + sp * nv[k, 1]])
+            e.normal = nv[k]
+            e.pitch_px = float(dpx[k])
+            found += 1
+            continue
         idx = np.where(win[1:-1] & (g[1:-1] >= g[:-2]) & (g[1:-1] > g[2:]))[0] + 1
         if not len(idx):
             continue
@@ -583,6 +613,55 @@ def _measure(img, edges, mapping, window: float, *, n_lines: int = 7,
         e.pitch_px = float(dpx[k])
         found += 1
     return found
+
+
+def _two_steps(pr, g, s, dpx, gpx, window, min_contrast):
+    """Where a border with a narrow spacer in it is: half-way between its two
+    steps (patch to spacer, spacer to patch), *gpx* apart. *pr* is the
+    profile across it, *g* its smoothed gradient, *s* the positions (px from
+    the predicted border). ``None`` when the two steps are not both there
+    with contrast and little noise (a patch the colour of the spacer shows
+    one step only, and one step cannot say which side of the gap it is)."""
+    ns = len(s)
+    reach = window * dpx + gpx / 2.0
+    pk = np.where((np.abs(s[1:-1]) <= reach) & (g[1:-1] >= g[:-2])
+                  & (g[1:-1] > g[2:]))[0] + 1
+    if len(pk) < 2:
+        return None
+    pk = pk[g[pk] >= 0.3 * g[pk].max()]
+    best = None
+    for i in range(len(pk)):
+        for j in range(i + 1, len(pk)):
+            sep = s[pk[j]] - s[pk[i]]
+            if not (0.6 * gpx <= sep <= 1.4 * gpx):
+                continue
+            mid = (s[pk[i]] + s[pk[j]]) / 2.0
+            if abs(mid) <= window * dpx and (best is None or abs(mid) < abs(best[0])):
+                best = (mid, pk[i], pk[j])
+    if best is None:
+        return None
+    _, a, b = best
+
+    def sub(q):
+        # the peak to a fraction of a sample (a parabola through three)
+        if q <= 0 or q >= ns - 1:
+            return s[q]
+        y0, y1, y2 = g[q - 1], g[q], g[q + 1]
+        den = y0 - 2 * y1 + y2
+        f = 0.5 * (y0 - y2) / den if den < 0 else 0.0
+        return s[q] + max(-0.5, min(0.5, f)) * (s[1] - s[0])
+    sa, sb = sub(a), sub(b)
+    lo = (s >= sa - 0.38 * dpx) & (s <= sa - 0.12 * dpx)
+    hi = (s >= sb + 0.12 * dpx) & (s <= sb + 0.38 * dpx)
+    inner = (s >= sa + 0.25 * (sb - sa)) & (s <= sb - 0.25 * (sb - sa))
+    if lo.sum() < 3 or hi.sum() < 3 or inner.sum() < 1:
+        return None
+    A = np.median(pr[lo], 0); B = np.median(pr[hi], 0); M = np.median(pr[inner], 0)
+    contrast = float(min(np.abs(M - A).max(), np.abs(B - M).max()))
+    noise = float(max(pr[lo].std(0).max(), pr[hi].std(0).max()))
+    if contrast < min_contrast or noise > 0.25 * contrast:
+        return None
+    return float((sa + sb) / 2.0)
 
 
 # ---------------------------------------------------------------------------
