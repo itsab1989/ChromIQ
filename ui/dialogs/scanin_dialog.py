@@ -1709,6 +1709,11 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # re-lighting from being taken for a pick.
         self._scenario_combo.currentIndexChanged.connect(
             self._on_scenario_toggled)
+        # Picking the entry that is already chosen sends no index change, but
+        # it is a choice too: it loads the scenario's settings (4.3.107, one
+        # rule). `activated` comes after `currentIndexChanged`, so a pick of
+        # another entry has already been applied and nothing differs.
+        self._scenario_combo.activated.connect(self._on_scenario_activated)
         form.addLayout(col)
 
     def _add_scenario_entry(self, key: str, label: str) -> None:
@@ -1849,6 +1854,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # "Use the scenario's settings again" (4.3.107): a link in the line,
         # not a button, so the line adds no row of its own.
         self._scenario_note.setOpenExternalLinks(False)
+        self._scenario_note.setTextInteractionFlags(
+            Qt.TextInteractionFlag.LinksAccessibleByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
         self._scenario_note.linkActivated.connect(self._on_scenario_note_link)
         srow = QHBoxLayout()
         srow.setContentsMargins(0, 0, 0, 0)
@@ -2118,9 +2126,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             self._set_printer_on(False)
             # ONE RULE, NO EXCEPTION (Basti, 2026-12-13): choosing an entry
             # always loads that scenario's settings, coming back from the
-            # printer scenario too. Settings changed by hand are not lost
-            # silently: the line under the list says so and offers them back
-            # ("Use the scenario's settings again").
+            # printer scenario too, and settings changed by hand in that
+            # bucket are replaced by the scenario's, as with any choice.
         ctx = self._active_ctx
         self._scenario_ctx[ctx] = key
         self._touched_ctx.discard(ctx)                # the user asked, again
@@ -2219,7 +2226,11 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 "Your own settings are in force, so no scenario is selected. "
                 "Pick one to have ChromIQ fill the settings in, or leave it "
                 "as it is."))
-        self._scenario_note.setVisible(saved or bool(diffs) or want is None)
+        shown = saved or bool(diffs) or want is None
+        if not shown:
+            note_lbl.setText("")         # no hidden markup left behind
+        self._scenario_note.setVisible(shown)
+        note_lbl.updateGeometry()
         self._sync_camera_ui()
 
     def _saved_bucket_disagrees(self) -> bool:
@@ -2263,6 +2274,13 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 '<a href="scenario-again" style="font-weight: normal;">{}</a>'
                 '</span>').format(_html.escape(text, quote=False),
                                   _html.escape(link, quote=False))
+
+    def _on_scenario_activated(self, _index: int = -1) -> None:
+        """The user picked an entry in the list, possibly the one already
+        chosen: when the settings differ from it, it is applied again."""
+        if 'href="scenario-again"' in self._scenario_note.text() \
+                and self._scenario_note.isVisibleTo(self):
+            self._on_scenario_note_link("scenario-again")
 
     def _on_scenario_note_link(self, href: str) -> None:
         """"Use the scenario's settings again": the scenario on screen is

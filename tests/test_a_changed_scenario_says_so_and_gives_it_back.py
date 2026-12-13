@@ -217,3 +217,96 @@ def test_the_line_is_at_most_two_lines_and_overlaps_nothing(tmp_path, lang):
     assert res["overlaps"] == [], res
     assert not res["shown_after_link"], res
     assert res["overlaps_after_link"] == [], res
+
+
+# ------------------------------------------------ review of 2026-12-13
+def test_picking_the_entry_already_chosen_loads_it_again(dlg):
+    """Qt sends no index change for it; the list's `activated` does."""
+    dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
+    _change_quality(dlg, "m")
+    assert _line_shown(dlg)
+    i = dlg._scenario_combo.currentIndex()
+    dlg._scenario_combo.activated.emit(i)          # what a pick sends
+    assert _three(dlg) == _own(sc.SCENARIO_INSTRUMENT)
+    assert not dlg._scenario_note.isVisibleTo(dlg)
+    # and with nothing changed it changes nothing
+    dlg._scenario_combo.activated.emit(i)
+    assert _three(dlg) == _own(sc.SCENARIO_INSTRUMENT)
+
+
+def test_everyday_with_a_chart_loaded_compares_against_its_patch_count(dlg):
+    from tests.test_the_window_says_what_the_profile_is_for import _load_chart
+    _load_chart(dlg, 300)
+    dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
+    dlg._select_scenario(sc.SCENARIO_EVERYDAY)
+    assert _three(dlg) == sc.setup_for_patch_count(300)
+    assert not dlg._scenario_note.isVisibleTo(dlg)
+    _change_quality(dlg, "l")
+    assert _line_shown(dlg)
+    dlg._on_scenario_note_link("scenario-again")
+    assert _three(dlg) == sc.setup_for_patch_count(300)
+    assert not dlg._scenario_note.isVisibleTo(dlg)
+
+
+def test_the_note_kinds_leave_nothing_behind(dlg):
+    """Changed line, then matching (hidden), then changed again: no stale
+    markup, tooltip or format survives a switch."""
+    from PyQt6.QtCore import Qt
+    dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
+    _change_quality(dlg, "m")
+    note = dlg._scenario_note
+    assert note.textFormat() == Qt.TextFormat.RichText and note.toolTip()
+    _change_quality(dlg, "h")
+    assert note.text() == "" and note.toolTip() == ""
+    assert note.textFormat() == Qt.TextFormat.PlainText
+
+
+def test_the_link_is_reachable_by_keyboard(dlg):
+    from PyQt6.QtCore import Qt
+    flags = dlg._scenario_note.textInteractionFlags()
+    assert flags & Qt.TextInteractionFlag.LinksAccessibleByKeyboard
+
+
+@pytest.fixture
+def camera_beta():
+    from workflow.camera_printer import support
+    support.set_enabled_for_this_process(True)
+    yield
+    support.set_enabled_for_this_process(None)
+
+
+def test_the_camera_measuring_entry_follows_the_same_rule(_app, camera_beta):
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    d = ScannerProfileDialog(object(), _FakeSettings())
+    try:
+        keys = d._scenario_keys()
+        assert sc.SCENARIO_CAMERA_INSTRUMENT in keys
+        d._select_scenario(sc.SCENARIO_CAMERA_INSTRUMENT)
+        assert _three(d) == _own(sc.SCENARIO_CAMERA_INSTRUMENT)
+        _change_quality(d, "m")
+        assert _line_shown(d)
+        assert d._lit_scenario() == sc.SCENARIO_CAMERA_INSTRUMENT
+        d._on_scenario_note_link("scenario-again")
+        assert _three(d) == _own(sc.SCENARIO_CAMERA_INSTRUMENT)
+        assert d._lit_scenario() == sc.SCENARIO_CAMERA_INSTRUMENT
+        assert not d._printer_mode()
+        # the camera printer entry sets nothing, so it never shows the line
+        d._select_scenario(sc.SCENARIO_CAMERA_PRINTER)
+        _change_quality(d, "l")
+        assert not _line_shown(d) and d._printer_mode()
+        d._select_scenario(sc.SCENARIO_CAMERA_INSTRUMENT)
+        assert _three(d) == _own(sc.SCENARIO_CAMERA_INSTRUMENT)
+        assert not d._printer_mode()
+    finally:
+        d.deleteLater()
+
+
+def test_the_standard_target_side_follows_the_same_rule(dlg):
+    dlg._mode_standard.setChecked(True)
+    dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
+    assert _three(dlg) == _own(sc.SCENARIO_INSTRUMENT)
+    _change_quality(dlg, "m")
+    assert _line_shown(dlg)
+    dlg._on_scenario_note_link("scenario-again")
+    assert _three(dlg) == _own(sc.SCENARIO_INSTRUMENT)
+    assert not dlg._scenario_note.isVisibleTo(dlg)
