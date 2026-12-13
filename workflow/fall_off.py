@@ -491,9 +491,9 @@ def cht_positions(cht: Path) -> "dict[str, tuple[float, float]]":
 def sample_sheet(sheet_tif: Path, cht: Path, corners
                  ) -> "dict[str, tuple[float, float, float]] | None":
     """The white sheet read at the chart's grid, ``{plain id: (R, G, B)}``
-    on 0-100 like a ``scanin -o`` ``.val``: the mean of the middle half of
-    every patch box, carried into the photo through the window's four
-    corners. None when it cannot be done.
+    on 0-100 like a ``scanin -o`` ``.val``: the mean of every patch box of
+    *cht* (the window's sample-area copy), carried into the photo through
+    the window's four corners. None when it cannot be done.
 
     Why not scanin: ``scanin -o -F`` still searches the picture for lines
     to work out its rotation, and a plain white sheet has none, so it ends
@@ -523,6 +523,9 @@ def sample_sheet(sheet_tif: Path, cht: Path, corners
             fid = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         hm = homography(np.asarray(fid, float), np.asarray(corners, float))
         img = tifffile.imread(str(sheet_tif))
+        if img.ndim == 3 and img.shape[0] in (3, 4) \
+                and img.shape[2] not in (3, 4):
+            img = np.moveaxis(img, 0, -1)       # a planar TIFF
         if img.ndim != 3 or img.shape[2] < 3:
             return None
         full = float(np.iinfo(img.dtype).max) \
@@ -530,10 +533,9 @@ def sample_sheet(sheet_tif: Path, cht: Path, corners
         h, w = img.shape[:2]
         out: "dict[str, tuple[float, float, float]]" = {}
         for b in boxes:
-            cx, cy = (b.x1 + b.x2) / 2.0, (b.y1 + b.y2) / 2.0
-            qx, qy = (b.x2 - b.x1) / 4.0, (b.y2 - b.y1) / 4.0
+            # the whole box, as scanin reads the window's sample-area .cht
             px, py = apply_homography(
-                hm, np.array([cx - qx, cx + qx]), np.array([cy - qy, cy + qy]))
+                hm, np.array([b.x1, b.x2]), np.array([b.y1, b.y2]))
             xa, xb = sorted(int(round(v)) for v in px)
             ya, yb = sorted(int(round(v)) for v in py)
             xa, ya = max(xa, 0), max(ya, 0)

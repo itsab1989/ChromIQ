@@ -111,6 +111,37 @@ class CameraPrinterMixin:
         from workflow.camera_frame.support import camera_frame_enabled
         return camera_frame_enabled() or _on()
 
+    _camera_label_widths = None
+
+    def _camera_label_column(self, labels, width: int) -> int:
+        """The shared label column's width for the scenario on screen. With
+        only this Beta on, the light, fall-off and lens rows exist but are
+        hidden in the three old scenarios; their labels must not widen the
+        column there (the on-screen comparison of 2026-12-13 found it 2 px
+        wider). Returns *width* unchanged when nothing is this Beta's."""
+        if not _on():
+            return width
+        from workflow.camera_frame.support import camera_frame_enabled
+        mine = list(getattr(self, "_light_labels", ()) or ())
+        if not camera_frame_enabled():
+            mine += list(getattr(self, "_fall_off_labels", ()) or ())
+            mine += list(getattr(self, "_lens_labels", ()) or ())
+        old = [lab for lab in labels if lab not in mine]
+        w_old = max(lab.sizeHint().width() for lab in old) + 8 if old \
+            else width
+        self._camera_label_widths = (tuple(labels), w_old, width)
+        return width if self._camera_scenario() is not None else w_old
+
+    def _fit_camera_label_column(self) -> None:
+        widths = self._camera_label_widths
+        if not widths:
+            return
+        labels, w_old, w_cam = widths
+        w = w_cam if self._camera_scenario() is not None else w_old
+        for lab in labels:
+            if lab.width() != w or lab.minimumWidth() != w:
+                lab.setFixedWidth(w)
+
     def _camera_rows_shown(self) -> bool:
         """The light fall-off and lens rows: as before under the frame Beta,
         and in the two camera scenarios with only this Beta on."""
@@ -248,6 +279,7 @@ class CameraPrinterMixin:
         self._sync_lens_rows()
         if getattr(self, "_light_box", None) is not None:
             self._light_box.setVisible(scen is not None)
+        self._fit_camera_label_column()
         if self._camera_printer_mode():
             self._camera_fill_from_bar_run()
         note = self._camera_note
@@ -302,28 +334,39 @@ class CameraPrinterMixin:
 
     def _reference_run_of_chart(self, base: "Path | None") -> "str | None":
         """The run label ("1") when *base*'s chart is the chart of a run a
-        camera reference was made from (its ``camera/`` folder holds one, or
-        it is the run of the camera profile picked), else None. Step 2 never
-        measures into such a run: its ``.ti3`` is the reference's
-        spectrophotometer measurement."""
+        camera reference was made from, else None. Step 2 never measures
+        into such a run: its ``.ti3`` is the reference's spectrophotometer
+        measurement. A run counts when its ``camera/`` folder holds any
+        camera record or profile (whatever it was named), when its ``old/``
+        archive holds a camera record (a reference moved away by a build
+        that did not finish), or when it is the run of the camera profile
+        picked. When the folder cannot be read, it counts too: refusing is
+        safe, measuring into it is not."""
         if base is None:
             return None
         run = self._run_of_chart(Path(base))
         if run is None:
             return None
         from workflow.camera_printer import reference as R
+        label = self._run_label(run)
         try:
-            mine = Path(run.dir).resolve()
-            if R.reference_record(Path(run.dir), Path(base).name).is_file() \
-                    or R.reference_icc(Path(run.dir), Path(base).name).is_file():
-                return self._run_label(run)
+            run_dir = Path(run.dir)
+            folder = R.camera_dir(run_dir)
+            if folder.is_dir() and (any(folder.glob("*.camera.json"))
+                                    or any(folder.glob("*.ic[cm]"))):
+                return label
+            old = run_dir / "old"
+            if old.is_dir() and any(
+                    (R.read_record(p) or {}).get("kind") == "camera reference"
+                    for p in old.rglob("*.camera.json")):
+                return label
             icc = getattr(self, "_printer_scan_profile", None)
             ref = R.reference_from_icc(icc) if icc is not None else None
             if ref is not None and not ref.generic \
-                    and Path(ref.run_dir).resolve() == mine:
-                return self._run_label(run)
+                    and Path(ref.run_dir).resolve() == run_dir.resolve():
+                return label
         except (OSError, ValueError, AttributeError):
-            return None
+            return label
         return None
 
     def _camera_chart_base(self) -> "Path | None":
@@ -463,6 +506,27 @@ class CameraPrinterMixin:
                  "fall_off": self._fall_off_mode(),
                  "lens": self._lens_mode()}
         if run is not None:
+            # the run's own camera/ folder is written: never while a
+            # measurement or a build is going on in it
+            from workflow import measurement_messages as M
+            from workflow.camera_printer import values as V
+            meas = Path(run.measurement_ti3)
+            if meas.is_file() and V.measured_with_camera(meas):
+                title, body = M.M_CAMPRINT_REF_FROM_CAMERA.render(
+                    run=self._run_label(run))
+                self._log.appendPlainText("⚠ " + title)
+                self._log.appendPlainText(body)
+                self._finish(False)
+                return False
+            in_use = getattr(self, "run_in_use", None)
+            if self._shared_runner_busy() or (
+                    in_use is not None and in_use(run.dir)):
+                title, body = M.M_CAMPRINT_REF_RUN_BUSY.render(
+                    run=self._run_label(run))
+                self._log.appendPlainText("⚠ " + title)
+                self._log.appendPlainText(body)
+                self._finish(False)
+                return False
             folder = R.camera_dir(Path(run.dir))
             try:
                 folder.mkdir(parents=True, exist_ok=True)
@@ -717,11 +781,15 @@ class CameraPrinterMixin:
         if not self._jobs:
             self._finish(False)
             return
-        source = self._first_source()
-        if source is None:
+        shot = next((s for pg in self._pages for s in self._page_shots(pg)
+                     if s["path"]), None)
+        if shot is None:
             self._finish(False)
             return
-        pbase = Path(source).parent / f"{base.name}-printer"
+        # beside the photo; a folder that cannot be written to (a camera
+        # card) keeps it beside the photo's TIFF, as for a scanner
+        pbase = self._result_dir(shot, Path(shot["path"])) \
+            / f"{base.name}-printer"
         self._camera_build["pbase"] = pbase
         self._jobs.append({"kind": "camera_measure", "base": base})
         self._jobs.append({"kind": "colprof_printer", "pbase": pbase,
@@ -967,7 +1035,10 @@ class CameraPrinterMixin:
                     b.get("n") or 0)
         except OSError:
             log.debug("measurement record not written", exc_info=True)
-        self._show_go_to_build(target)
+        if run is not None and target == Path(run.measurement_ti3):
+            # only when the run has it now: kept, busy or not a run's
+            # chart leaves the Build Profile tab without it
+            self._show_go_to_build(target)
 
     def _write_measurement_record(self, run, base, b, ref, setup, findings,
                                   factor, how, n) -> None:

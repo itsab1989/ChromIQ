@@ -11142,5 +11142,10 @@
  "{n} of this chart's patches are more saturated or darker than anything on your reference, so ChromIQ had to estimate them. A reference with more patches near the edges of your printer's colours helps.": "{n} amostras desta carta são mais saturadas ou mais escuras do que tudo o que existe na sua referência, por isso o ChromIQ teve de as estimar. Ajuda uma referência com mais amostras perto dos limites das cores da sua impressora.",
  "{n} patches is a small reference": "Uma referência de {n} amostras é pequena",
  "{n} patches were measured through the camera reference {reference}.": "Foram medidas {n} amostras através da referência da câmara {reference}.",
- "“Light on the chart” is not chosen": "«Luz sobre a carta» não foi escolhida"
+ "“Light on the chart” is not chosen": "«Luz sobre a carta» não foi escolhida",
+ "A measurement or a profile build is going on in Run {run}, and the camera reference is saved in that run's folder. When it has finished, press the build button once more.": "Está a decorrer uma medição ou a criação de um perfil na execução {run}, e a referência da câmara é guardada na pasta dessa execução. Quando terminar, prima mais uma vez o botão de criar.",
+ "Run {run} holds a measurement made through a camera reference, not with a spectrophotometer, so a camera reference made from it would only repeat the camera's own mistakes. Choose the run you measured with your spectrophotometer.": "A execução {run} contém uma medição feita através de uma referência da câmara, não com um espectrofotómetro, por isso uma referência da câmara criada a partir dela só repetiria os próprios erros da câmara. Escolha a execução que mediu com o seu espectrofotómetro.",
+ "Run {run} is in use right now, so the camera reference was not built": "A execução {run} está em uso neste momento, por isso a referência da câmara não foi criada",
+ "This run was measured with the camera": "Esta execução foi medida com a câmara",
+ "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠ «{name}» não é uma carta RGB. Esta janela só cria perfis a partir de cartas RGB."
 }

@@ -11142,5 +11142,10 @@
  "{n} of this chart's patches are more saturated or darker than anything on your reference, so ChromIQ had to estimate them. A reference with more patches near the edges of your printer's colours helps.": "{n} av fälten i det här diagrammet är mer mättade eller mörkare än något på din referens, så ChromIQ fick uppskatta dem. En referens med fler fält nära kanterna av skrivarens färger hjälper.",
  "{n} patches is a small reference": "En referens med {n} fält är liten",
  "{n} patches were measured through the camera reference {reference}.": "{n} fält mättes genom kamerareferensen {reference}.",
- "“Light on the chart” is not chosen": "”Ljus på diagrammet” är inte valt"
+ "“Light on the chart” is not chosen": "”Ljus på diagrammet” är inte valt",
+ "A measurement or a profile build is going on in Run {run}, and the camera reference is saved in that run's folder. When it has finished, press the build button once more.": "En mätning eller en profilbyggning pågår i körning {run}, och kamerareferensen sparas i den körningens mapp. När det är klart trycker du på knappen för att skapa en gång till.",
+ "Run {run} holds a measurement made through a camera reference, not with a spectrophotometer, so a camera reference made from it would only repeat the camera's own mistakes. Choose the run you measured with your spectrophotometer.": "Körning {run} innehåller en mätning gjord genom en kamerareferens, inte med en spektrofotometer, så en kamerareferens gjord av den skulle bara upprepa kamerans egna fel. Välj körningen som du mätte med din spektrofotometer.",
+ "Run {run} is in use right now, so the camera reference was not built": "Körning {run} används just nu, så kamerareferensen byggdes inte",
+ "This run was measured with the camera": "Den här körningen mättes med kameran",
+ "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠ ”{name}” är inte ett RGB-diagram. Det här fönstret bygger profiler bara från RGB-diagram."
 }

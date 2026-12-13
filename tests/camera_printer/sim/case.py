@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from PyQt6.QtWidgets import QApplication
 
 from . import chart as C
 from . import project as P
@@ -100,6 +101,7 @@ class Case:
     runner: object = None
     logs: dict = field(default_factory=dict)
     asked: list = field(default_factory=list)
+    more_pages: list = field(default_factory=list)
     #: what every photo of this case shares (a Shot field: value)
     shot_defaults: dict = field(default_factory=dict)
     #: None: the window's own quality (High for the camera reference);
@@ -153,9 +155,16 @@ class Case:
 
     def photos(self, chart: C.Chart, name: str, shot: R.Shot, *,
                exif=None, model="Camera A"):
+        """Page 1's photo, its corners and the white sheet; the photos of
+        any further page are in ``self.more_pages`` [(photo, corners)]."""
         out = self.root / "photos" / f"{name}.dng"
         ph, corners = P.photo(chart, self.printer, shot, out,
                               exif=exif or EXIF, model=model)
+        self.more_pages = [
+            P.photo(chart, self.printer, shot,
+                    out.with_name(f"{name}-p{i + 1}.dng"),
+                    exif=exif or EXIF, model=model, page=i)
+            for i in range(1, len(chart.tifs()))]
         sheet = P.white_sheet(chart, self.printer, shot,
                               out.with_name(f"{name}-sheet.dng"),
                               exif=exif or EXIF, model=model)
@@ -170,6 +179,7 @@ class Case:
         self._quality()
         ph, corners, sheet = self.photos(self.sim.ref, "ref", self.shot())
         W.load_photo(d, ph, corners)
+        self._load_more_pages()
         if self.sheet:
             W.white_sheet(d, sheet)
         else:
@@ -200,6 +210,7 @@ class Case:
         finally:
             self.printer = keep
         W.load_photo(d, ph, corners)
+        self._load_more_pages()
         if self.sheet if sheet is None else sheet:
             W.white_sheet(d, sh)
         else:
@@ -207,6 +218,19 @@ class Case:
         log = W.press(d, self.runner)
         self.logs[name] = log
         return log
+
+    def _load_more_pages(self) -> None:
+        """Each further page's photo on its own page of the window, then
+        back to page 1 (the white sheet row is the window's, not a page's)."""
+        if not self.more_pages:
+            return
+        d = self.dlg
+        for i, (ph, corners) in enumerate(self.more_pages, start=1):
+            d._page_combo.setCurrentIndex(i)
+            QApplication.instance().processEvents()
+            W.load_photo(d, ph, corners)
+        d._page_combo.setCurrentIndex(0)
+        QApplication.instance().processEvents()
 
     def _quality(self) -> None:
         if self.quality is not None:

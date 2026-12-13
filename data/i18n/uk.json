@@ -12206,5 +12206,10 @@
  "{n} of this chart's patches are more saturated or darker than anything on your reference, so ChromIQ had to estimate them. A reference with more patches near the edges of your printer's colours helps.": "Патчів цієї діаграми, насиченіших або темніших за все, що є на вашому еталоні: {n}. ChromIQ довелося їх оцінити. Допоможе еталон з більшою кількістю патчів біля меж кольорів вашого принтера.",
  "{n} patches is a small reference": "Малий еталон: патчів {n}",
  "{n} patches were measured through the camera reference {reference}.": "Виміряно патчів через еталон камери {reference}: {n}.",
- "“Light on the chart” is not chosen": "«Світло на діаграмі» не вибрано"
+ "“Light on the chart” is not chosen": "«Світло на діаграмі» не вибрано",
+ "A measurement or a profile build is going on in Run {run}, and the camera reference is saved in that run's folder. When it has finished, press the build button once more.": "У запуску {run} триває вимірювання або створення профілю, а еталон камери зберігається в папці цього запуску. Коли це завершиться, натисніть кнопку створення ще раз.",
+ "Run {run} holds a measurement made through a camera reference, not with a spectrophotometer, so a camera reference made from it would only repeat the camera's own mistakes. Choose the run you measured with your spectrophotometer.": "Запуск {run} містить вимірювання, зроблене через еталон камери, а не спектрофотометром, тому еталон камери, створений із нього, лише повторив би власні похибки камери. Виберіть запуск, який ви виміряли спектрофотометром.",
+ "Run {run} is in use right now, so the camera reference was not built": "Запуск {run} зараз зайнятий, тому еталон камери не створено",
+ "This run was measured with the camera": "Цей запуск виміряно камерою",
+ "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠ «{name}» не є RGB-діаграмою. Це вікно створює профілі лише з RGB-діаграм."
 }

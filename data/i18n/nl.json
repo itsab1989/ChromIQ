@@ -11142,5 +11142,10 @@
  "{n} of this chart's patches are more saturated or darker than anything on your reference, so ChromIQ had to estimate them. A reference with more patches near the edges of your printer's colours helps.": "{n} velden van deze kaart zijn verzadigder of donkerder dan alles op je referentie, dus ChromIQ moest ze schatten. Een referentie met meer velden dicht bij de randen van de kleuren van je printer helpt.",
  "{n} patches is a small reference": "Een referentie van {n} velden is klein",
  "{n} patches were measured through the camera reference {reference}.": "{n} velden zijn gemeten via de camerareferentie {reference}.",
- "“Light on the chart” is not chosen": "“Licht op de kaart” is niet gekozen"
+ "“Light on the chart” is not chosen": "“Licht op de kaart” is niet gekozen",
+ "A measurement or a profile build is going on in Run {run}, and the camera reference is saved in that run's folder. When it has finished, press the build button once more.": "In run {run} loopt een meting of het maken van een profiel, en de camerareferentie wordt opgeslagen in de map van die run. Als dat klaar is, druk je nog een keer op de knop om te maken.",
+ "Run {run} holds a measurement made through a camera reference, not with a spectrophotometer, so a camera reference made from it would only repeat the camera's own mistakes. Choose the run you measured with your spectrophotometer.": "Run {run} bevat een meting die via een camerareferentie is gedaan, niet met een spectrofotometer, dus een camerareferentie die daaruit wordt gemaakt, zou alleen de eigen fouten van de camera herhalen. Kies de run die je met je spectrofotometer hebt gemeten.",
+ "Run {run} is in use right now, so the camera reference was not built": "Run {run} is nu in gebruik, dus de camerareferentie is niet gemaakt",
+ "This run was measured with the camera": "Deze run is met de camera gemeten",
+ "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠ “{name}” is geen RGB-kaart. Dit venster maakt alleen profielen van RGB-kaarten."
 }

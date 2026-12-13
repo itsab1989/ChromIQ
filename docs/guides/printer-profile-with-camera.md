@@ -33,6 +33,8 @@ lines are exactly what the app shows.
   without care. **It is not meant for proofing or contract work.** A bought
   chart (ColorChecker, IT8) as the reference is about three times less
   accurate (part I).
+- **RGB charts only**, as for a printer profile measured with a scanner. A
+  CMYK chart is refused with a message.
 - **You need a spectrophotometer once**, for the reference chart (part B).
   After that, the camera can measure further charts with the same inks.
 - **Your camera reference is valid for one camera, lens and light**, and for

@@ -12176,5 +12176,10 @@
  "{n} of this chart's patches are more saturated or darker than anything on your reference, so ChromIQ had to estimate them. A reference with more patches near the edges of your printer's colours helps.": "Liczba pól tego wzorca, które są bardziej nasycone lub ciemniejsze niż cokolwiek na twojej referencji: {n}. ChromIQ musiał je oszacować. Pomaga referencja z większą liczbą pól blisko krawędzi kolorów twojej drukarki.",
  "{n} patches is a small reference": "Mała referencja (liczba pól: {n})",
  "{n} patches were measured through the camera reference {reference}.": "Liczba pól zmierzonych przez referencję aparatu {reference}: {n}.",
- "“Light on the chart” is not chosen": "Nie wybrano „Światło na wzorcu”"
+ "“Light on the chart” is not chosen": "Nie wybrano „Światło na wzorcu”",
+ "A measurement or a profile build is going on in Run {run}, and the camera reference is saved in that run's folder. When it has finished, press the build button once more.": "W przebiegu {run} trwa pomiar albo budowanie profilu, a referencja aparatu jest zapisywana w folderze tego przebiegu. Gdy to się skończy, naciśnij przycisk tworzenia jeszcze raz.",
+ "Run {run} holds a measurement made through a camera reference, not with a spectrophotometer, so a camera reference made from it would only repeat the camera's own mistakes. Choose the run you measured with your spectrophotometer.": "Przebieg {run} zawiera pomiar wykonany przez referencję aparatu, a nie spektrofotometrem, więc referencja aparatu zbudowana z niego powtarzałaby tylko własne błędy aparatu. Wybierz przebieg, który zmierzyłeś spektrofotometrem.",
+ "Run {run} is in use right now, so the camera reference was not built": "Przebieg {run} jest teraz w użyciu, więc referencja aparatu nie została zbudowana",
+ "This run was measured with the camera": "Ten przebieg zmierzono aparatem",
+ "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠ „{name}” nie jest wzorcem RGB. To okno buduje profile tylko z wzorców RGB."
 }

@@ -11142,5 +11142,10 @@
  "{n} of this chart's patches are more saturated or darker than anything on your reference, so ChromIQ had to estimate them. A reference with more patches near the edges of your printer's colours helps.": "{n} plages de cette mire sont plus saturées ou plus sombres que tout ce qui figure sur ta référence, donc ChromIQ a dû les estimer. Une référence avec plus de plages près des limites des couleurs de ton imprimante aide.",
  "{n} patches is a small reference": "{n} plages, c'est une petite référence",
  "{n} patches were measured through the camera reference {reference}.": "{n} plages ont été mesurées à travers la référence d'appareil photo {reference}.",
- "“Light on the chart” is not chosen": "« Lumière sur la mire » n'est pas choisie"
+ "“Light on the chart” is not chosen": "« Lumière sur la mire » n'est pas choisie",
+ "A measurement or a profile build is going on in Run {run}, and the camera reference is saved in that run's folder. When it has finished, press the build button once more.": "Une mesure ou une création de profil est en cours dans l'exécution {run}, et la référence d'appareil photo est enregistrée dans le dossier de cette exécution. Quand c'est terminé, appuie encore une fois sur le bouton de création.",
+ "Run {run} holds a measurement made through a camera reference, not with a spectrophotometer, so a camera reference made from it would only repeat the camera's own mistakes. Choose the run you measured with your spectrophotometer.": "L'exécution {run} contient une mesure faite à travers une référence d'appareil photo, pas avec un spectrophotomètre, donc une référence d'appareil photo créée à partir d'elle ne ferait que répéter les propres erreurs de l'appareil photo. Choisis l'exécution que tu as mesurée avec ton spectrophotomètre.",
+ "Run {run} is in use right now, so the camera reference was not built": "L'exécution {run} est utilisée en ce moment, donc la référence d'appareil photo n'a pas été créée",
+ "This run was measured with the camera": "Cette exécution a été mesurée avec l'appareil photo",
+ "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠ « {name} » n'est pas une mire RGB. Cette fenêtre ne crée des profils qu'à partir de mires RGB."
 }

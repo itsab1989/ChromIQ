@@ -53,6 +53,7 @@ from ui.widgets import (CollapsibleGroupBox, ElidingComboBox, NoScrollSpinBox,
 from workflow.profile_builder import ProfileBuilder, ProfileParams
 from workflow.scanin_runner import ScaninParams, ScaninRunner
 from workflow.ti3_average import Ti3AverageError, average_scanner_ti3
+from workflow.ti3_analysis import Ti3ParseError
 from workflow.scanin_target import (
     ScaninTargetError, build_scanin_target_from_paths, has_scanner_geometry)
 from workflow.standard_targets import (StandardTarget, ensure_user_targets_dir,
@@ -3415,6 +3416,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         if getattr(self, "_light_box", None) is not None:
             _labels += self._light_labels
         _w = max(l.sizeHint().width() for l in _labels) + 8
+        # The camera printer Beta's rows join the column only in its own two
+        # scenarios: the three old ones keep the width they had without it
+        # (`_fit_camera_label_column`).
+        _w = self._camera_label_column(_labels, _w)
         for _l in _labels:
             _l.setFixedWidth(_w)
 
@@ -6742,6 +6747,15 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         except ScaninTargetError as exc:
             self._layout = None
             self._reject_chart(f"⚠ {exc}")
+            return
+        except Ti3ParseError:
+            # a CMYK chart (or one without device RGB): this window reads
+            # RGB charts only. Said, not raised (it reached the slot as an
+            # exception before 4.3.107).
+            self._layout = None
+            self._reject_chart(tr(
+                "⚠ “{name}” is not an RGB chart. This window builds profiles "
+                "from RGB charts only.").format(name=base.name))
             return
         self._work_base = work
         self._work_source = ("channels", channels, ref)

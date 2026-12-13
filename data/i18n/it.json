@@ -11142,5 +11142,10 @@
  "{n} of this chart's patches are more saturated or darker than anything on your reference, so ChromIQ had to estimate them. A reference with more patches near the edges of your printer's colours helps.": "{n} tasselli di questo grafico sono più saturi o più scuri di qualsiasi cosa nel tuo riferimento, quindi ChromIQ ha dovuto stimarli. Aiuta un riferimento con più tasselli vicino ai limiti dei colori della tua stampante.",
  "{n} patches is a small reference": "Un riferimento di {n} tasselli è piccolo",
  "{n} patches were measured through the camera reference {reference}.": "{n} tasselli sono stati misurati tramite il riferimento fotocamera {reference}.",
- "“Light on the chart” is not chosen": "Non hai scelto «Luce sul grafico»"
+ "“Light on the chart” is not chosen": "Non hai scelto «Luce sul grafico»",
+ "A measurement or a profile build is going on in Run {run}, and the camera reference is saved in that run's folder. When it has finished, press the build button once more.": "Nell'esecuzione {run} è in corso una misurazione o la creazione di un profilo, e il riferimento fotocamera viene salvato nella cartella di quell'esecuzione. Quando ha finito, premi ancora una volta il pulsante di creazione.",
+ "Run {run} holds a measurement made through a camera reference, not with a spectrophotometer, so a camera reference made from it would only repeat the camera's own mistakes. Choose the run you measured with your spectrophotometer.": "L'esecuzione {run} contiene una misurazione fatta tramite un riferimento fotocamera, non con uno spettrofotometro, quindi un riferimento fotocamera creato da essa ripeterebbe soltanto gli errori della fotocamera stessa. Scegli l'esecuzione che hai misurato con il tuo spettrofotometro.",
+ "Run {run} is in use right now, so the camera reference was not built": "L'esecuzione {run} è in uso in questo momento, quindi il riferimento fotocamera non è stato creato",
+ "This run was measured with the camera": "Questa esecuzione è stata misurata con la fotocamera",
+ "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠ «{name}» non è un grafico RGB. Questa finestra crea profili solo da grafici RGB."
 }

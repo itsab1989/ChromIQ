@@ -11142,5 +11142,10 @@
  "{n} of this chart's patches are more saturated or darker than anything on your reference, so ChromIQ had to estimate them. A reference with more patches near the edges of your printer's colours helps.": "このチャートのパッチのうち {n} 個が、リファレンス上のどの色よりも彩度が高いか暗いため、ChromIQ はそれらを推定しなければなりませんでした。プリンターの色域の端に近いパッチが多いリファレンスが役立ちます。",
  "{n} patches is a small reference": "{n} パッチではリファレンスとして少なめです",
  "{n} patches were measured through the camera reference {reference}.": "{n} 個のパッチを、カメラリファレンス {reference} を通して測定しました。",
- "“Light on the chart” is not chosen": "「チャートへの照明」が選ばれていません"
+ "“Light on the chart” is not chosen": "「チャートへの照明」が選ばれていません",
+ "A measurement or a profile build is going on in Run {run}, and the camera reference is saved in that run's folder. When it has finished, press the build button once more.": "実行 {run} では測定またはプロファイル作成が進行中で、カメラリファレンスはその実行のフォルダーに保存されます。それが終わったら、もう一度作成ボタンを押してください。",
+ "Run {run} holds a measurement made through a camera reference, not with a spectrophotometer, so a camera reference made from it would only repeat the camera's own mistakes. Choose the run you measured with your spectrophotometer.": "実行 {run} には、分光測色計ではなくカメラリファレンスを通して行った測定が入っています。そこからカメラリファレンスを作っても、カメラ自身の誤差を繰り返すだけです。分光測色計で測定した実行を選んでください。",
+ "Run {run} is in use right now, so the camera reference was not built": "実行 {run} は使用中のため、カメラリファレンスは作成されませんでした",
+ "This run was measured with the camera": "この実行はカメラで測定されています",
+ "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠「{name}」は RGB チャートではありません。このウィンドウは RGB チャートからのみプロファイルを作成します。"
 }

@@ -130,3 +130,59 @@ def test_step2_never_writes_into_the_reference_run(case):
     assert title in d._log.toPlainText()
     assert ti3.read_bytes() == before
     assert not (case.sim.run(1) / "old").exists()
+
+
+def test_any_camera_reference_in_a_run_keeps_step2_out(case):
+    """Code review, 2026-12-13: a reference saved under a name of the
+    user's own, or one moved to old/ by a build that did not finish, still
+    marks its run; a camera measurement's own record in old/ does not."""
+    import json
+
+    from tests.camera_printer.sim import project as P
+    from tests.camera_printer.sim import window as W
+    from ui.dialogs import scanner_colprof as sc
+    from workflow.camera_printer import reference as R
+    chart = P.add_run(case.sim, 4, case.printer, patches=60, seed=41)
+    run = chart.folder
+    d = case.dlg
+    title = M.M_CAMPRINT_REFERENCE_RUN.title
+
+    def refused() -> bool:
+        W.from_bar(d, run, sc.SCENARIO_CAMERA_PRINTER, "daylight")
+        return d._camera_note.text().startswith("⚠ " + title)
+
+    assert not refused()
+    cam = R.camera_dir(run)
+    cam.mkdir()
+    (cam / "My own name.camera.json").write_text(
+        json.dumps({"kind": "camera reference"}), encoding="utf-8")
+    assert refused()
+    (cam / "My own name.camera.json").unlink()
+    old = run / "old" / "2026-12-13_120000"
+    old.mkdir(parents=True)
+    rec = old / f"{case.sim.name}.camera.json"
+    rec.write_text(json.dumps({"kind": "camera measurement"}),
+                   encoding="utf-8")
+    assert not refused()
+    rec.write_text(json.dumps({"kind": "camera reference"}), encoding="utf-8")
+    assert refused()
+
+
+def test_a_camera_measured_run_is_never_made_a_reference(case, corrected):
+    """Code review, 2026-12-13: run 2 now holds the camera's own
+    measurement; step 1 on it refuses, and nothing is written into it."""
+    from tests.camera_printer.sim import window as W
+    from ui.dialogs import scanner_colprof as sc
+    from ui.dialogs.scanin_dialog import _chart_base
+    from workflow.camera_printer import reference as R
+    d = case.dlg
+    W.choose(d, case.ti3_of(2), sc.SCENARIO_CAMERA_INSTRUMENT, "daylight")
+    d._log.clear()
+    d._set_busy(True)
+    try:
+        assert d._camera_prepare(_chart_base(case.ti3_of(2))) is False
+    finally:
+        d._set_busy(False)
+    assert M.M_CAMPRINT_REF_FROM_CAMERA.render(run="2")[0] \
+        in d._log.toPlainText()
+    assert not R.camera_dir(case.sim.run(2)).exists()

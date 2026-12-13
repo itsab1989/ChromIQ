@@ -53,14 +53,14 @@ def make_project(root: Path, printer: Printer, *, name: str = "CamProj",
 
 def photo(chart: C.Chart, printer: Printer, shot: R.Shot, out: Path, *,
           dng: bool = True, exif: "dict | None" = None,
-          model: str = "Camera A") -> "tuple[Path, list]":
-    """The chart photographed: a Bayer DNG (or a linear TIFF) and the F
-    box's corners in the decoded photo's pixels."""
-    tif = chart.tifs()[0]
+          model: str = "Camera A", page: int = 0) -> "tuple[Path, list]":
+    """The chart photographed (its page *page*, from 0): a Bayer DNG (or a
+    linear TIFF) and the F box's corners in the decoded photo's pixels."""
+    tif = chart.tifs()[page]
     img = (R.render(tif, printer, shot) if printer.kind == "RGB"
            else R.render_cmyk(tif, printer, shot))
     cht = C.cht_and_cie(chart, work=out.parent / "sim-cht" / chart.stem)
-    corners = R.corners_px(C.f_box_mm(cht.cht_paths[0]), shot, C.DPI)
+    corners = R.corners_px(C.f_box_mm(cht.cht_paths[page]), shot, C.DPI)
     out.parent.mkdir(parents=True, exist_ok=True)
     if dng:
         R.write_dng(out, img, model=model, exif=exif or {

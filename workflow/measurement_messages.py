@@ -8758,6 +8758,29 @@ M_CAMPRINT_NOT_THIS_CHART = _m(
     "on its patches.",
     approved=False)
 
+#: Step 1 on a run that is in use: the camera reference goes into the run's
+#: camera/ folder, which is not written while a measurement or a build is
+#: going on in that run. Nothing is built.
+M_CAMPRINT_REF_RUN_BUSY = _m(
+    "M-CAMPRINT-REF-RUN-BUSY",
+    "Run {run} is in use right now, so the camera reference was not built",
+    "A measurement or a profile build is going on in Run {run}, and the "
+    "camera reference is saved in that run's folder. When it has finished, "
+    "press the build button once more.",
+    approved=False)
+
+#: Step 1 on a run whose measurement came from the camera itself (step 2):
+#: refused. A camera reference must come from a spectrophotometer; one made
+#: from a camera's own reading would only learn the camera's mistakes.
+M_CAMPRINT_REF_FROM_CAMERA = _m(
+    "M-CAMPRINT-REF-FROM-CAMERA",
+    "This run was measured with the camera",
+    "Run {run} holds a measurement made through a camera reference, not "
+    "with a spectrophotometer, so a camera reference made from it would "
+    "only repeat the camera's own mistakes. Choose the run you measured with "
+    "your spectrophotometer.",
+    approved=False)
+
 CAMPRINT_MESSAGES = (
     M_CAMPRINT_NEED_REFERENCE, M_CAMPRINT_REF_NOT_DEVICE,
     M_CAMPRINT_REF_NOT_DEVICE_PARTS, M_CAMPRINT_FEW_PATCHES,
@@ -8772,6 +8795,7 @@ CAMPRINT_MESSAGES = (
     M_CAMPRINT_OUTSIDE, M_CAMPRINT_LIMITS_SHORT,
     M_CAMPRINT_RUN_HAS_MEASUREMENT, M_CAMPRINT_RUN_KEPT, M_CAMPRINT_RUN_BUSY,
     M_CAMPRINT_REFERENCE_RUN, M_CAMPRINT_NOT_THIS_CHART,
+    M_CAMPRINT_REF_RUN_BUSY, M_CAMPRINT_REF_FROM_CAMERA,
 )
 
 # --- PROPOSED: colprof's rare "CAM clip" stop, built again without B2A -------

@@ -11142,5 +11142,10 @@
  "{n} of this chart's patches are more saturated or darker than anything on your reference, so ChromIQ had to estimate them. A reference with more patches near the edges of your printer's colours helps.": "{n} parches de esta carta son más saturados o más oscuros que todo lo que hay en tu referencia, así que ChromIQ tuvo que estimarlos. Ayuda una referencia con más parches cerca de los límites de los colores de tu impresora.",
  "{n} patches is a small reference": "Una referencia de {n} parches es pequeña",
  "{n} patches were measured through the camera reference {reference}.": "Se midieron {n} parches a través de la referencia de cámara {reference}.",
- "“Light on the chart” is not chosen": "No se ha elegido «Luz sobre la carta»"
+ "“Light on the chart” is not chosen": "No se ha elegido «Luz sobre la carta»",
+ "A measurement or a profile build is going on in Run {run}, and the camera reference is saved in that run's folder. When it has finished, press the build button once more.": "En la ejecución {run} hay una medición o una creación de perfil en curso, y la referencia de cámara se guarda en la carpeta de esa ejecución. Cuando termine, pulsa otra vez el botón de crear.",
+ "Run {run} holds a measurement made through a camera reference, not with a spectrophotometer, so a camera reference made from it would only repeat the camera's own mistakes. Choose the run you measured with your spectrophotometer.": "La ejecución {run} contiene una medición hecha a través de una referencia de cámara, no con un espectrofotómetro, así que una referencia de cámara creada a partir de ella solo repetiría los propios errores de la cámara. Elige la ejecución que mediste con tu espectrofotómetro.",
+ "Run {run} is in use right now, so the camera reference was not built": "La ejecución {run} está en uso ahora mismo, así que no se creó la referencia de cámara",
+ "This run was measured with the camera": "Esta ejecución se midió con la cámara",
+ "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠ «{name}» no es una carta RGB. Esta ventana solo crea perfiles a partir de cartas RGB."
 }

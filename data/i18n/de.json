@@ -11142,5 +11142,10 @@
  "{n} of this chart's patches are more saturated or darker than anything on your reference, so ChromIQ had to estimate them. A reference with more patches near the edges of your printer's colours helps.": "{n} Messfelder dieses Charts sind gesättigter oder dunkler als alles auf deiner Referenz, daher musste ChromIQ sie schätzen. Eine Referenz mit mehr Messfeldern nahe den Rändern der Farben deines Druckers hilft.",
  "{n} patches is a small reference": "{n} Messfelder sind eine kleine Referenz",
  "{n} patches were measured through the camera reference {reference}.": "{n} Messfelder wurden über die Kamerareferenz {reference} gemessen.",
- "“Light on the chart” is not chosen": "„Licht auf dem Chart“ ist nicht gewählt"
+ "“Light on the chart” is not chosen": "„Licht auf dem Chart“ ist nicht gewählt",
+ "A measurement or a profile build is going on in Run {run}, and the camera reference is saved in that run's folder. When it has finished, press the build button once more.": "In Lauf {run} läuft gerade eine Messung oder eine Profilerstellung, und die Kamerareferenz wird im Ordner dieses Laufs gespeichert. Wenn das fertig ist, drücke noch einmal auf die Schaltfläche zum Erstellen.",
+ "Run {run} holds a measurement made through a camera reference, not with a spectrophotometer, so a camera reference made from it would only repeat the camera's own mistakes. Choose the run you measured with your spectrophotometer.": "Lauf {run} enthält eine Messung, die über eine Kamerareferenz gemacht wurde, nicht mit einem Spektralfotometer. Eine daraus erstellte Kamerareferenz würde also nur die eigenen Fehler der Kamera wiederholen. Wähle den Lauf, den du mit deinem Spektralfotometer gemessen hast.",
+ "Run {run} is in use right now, so the camera reference was not built": "Lauf {run} wird gerade verwendet, daher wurde die Kamerareferenz nicht erstellt",
+ "This run was measured with the camera": "Dieser Lauf wurde mit der Kamera gemessen",
+ "⚠ “{name}” is not an RGB chart. This window builds profiles from RGB charts only.": "⚠ „{name}“ ist kein RGB-Chart. Dieses Fenster erstellt Profile nur aus RGB-Charts."
 }

@@ -6,7 +6,6 @@ See test_camera_printer_sim_e2e.py for the thresholds' source.
 from __future__ import annotations
 
 import os
-import subprocess
 
 import pytest
 
@@ -41,20 +40,22 @@ def test_another_paper_is_measured_and_said(case):
     assert case.ti3_of(2).is_file()
 
 
-def test_a_cmyk_chart_is_measured_with_its_device_values(case):
+def test_a_cmyk_chart_is_refused_with_a_message(case):
+    """The scanner's printer scenario builds from RGB charts only, and the
+    camera entry is the scanner path (Basti's ruling of 2026-12-13): a CMYK
+    chart is said and refused, never measured. (DESIGN §4c listed CMYK; it
+    would need the scanner target builder to read CMYK first.) Before
+    4.3.107 the scanner window raised here."""
+    from tests.camera_printer.sim import window as W
+    from ui.dialogs import scanner_colprof as sc
     cmyk = Printer("CMYK")
     chart = P.add_run(case.sim, 3, cmyk, kind="CMYK", patches=300)
-    case.step2(chart=chart, name="cmyk", printer=cmyk)
-    ti3 = case.ti3_of(3)
-    text = ti3.read_text(encoding="utf-8")
-    assert "CMYK_C CMYK_M CMYK_Y CMYK_K XYZ_X" in text
-    assert 'COLOR_REP "CMYK_XYZ"' in text
-    work = ti3.parent / "pp"
-    work.mkdir()
-    (work / "m.ti3").write_bytes(ti3.read_bytes())
-    subprocess.run([K._tool("colprof"), "-v0", "-qm", "m"], cwd=work,
-                   check=True, timeout=600, capture_output=True)
-    assert (work / "m.icc").stat().st_size > 10_000
+    d = case.dlg
+    W.choose(d, chart.ti2, sc.SCENARIO_CAMERA_PRINTER, "daylight")
+    assert d._layout is None
+    assert not d._can_run()
+    assert "is not an RGB chart" in (d._chart_reject_reason or "")
+    assert not case.ti3_of(3).exists()
 
 
 def test_a_reference_run_measured_again_is_said(case):
