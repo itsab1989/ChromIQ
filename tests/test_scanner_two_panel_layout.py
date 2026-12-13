@@ -920,7 +920,7 @@ def test_no_note_can_push_a_radio_because_none_is_above_one(_app, _out_dir):
             return w.mapTo(content, w.rect().topLeft()).y()
 
         lowest_radio = max(
-            top(w) for w in list(dlg._scenario_radios.values())
+            top(w) for w in [dlg._scenario_combo]
             + [dlg._mode_chromiq, dlg._mode_standard])
         for name in ("_mode_note", "_scenario_note"):
             note = getattr(dlg, name)

@@ -16,7 +16,7 @@ since 2026-07-13. So on the day the feature shipped:
 
 That last line is the fault this file exists for. A card can only go stale
 silently if nothing reads it, so every check here is anchored on something the
-WINDOW says — the scenario labels come off the live radio buttons, the
+WINDOW says — the scenario labels come off the live dropdown entries, the
 settings off ``scanner_colprof`` — and never on a sentence copied into a test.
 
 **Knut, 2026-09-06**, who set the shape as well as the subject:
@@ -38,7 +38,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6.QtWidgets import QApplication, QPushButton, QRadioButton  # noqa: E402
+from PyQt6.QtWidgets import QApplication, QPushButton  # noqa: E402
 
 from core.settings import DEFAULTS                                   # noqa: E402
 
@@ -102,11 +102,12 @@ def _card_text(key) -> str:
 
 
 def _scenario_labels(d) -> "dict[str, str]":
-    """{scenario key: the label on its radio button}, READ OFF THE WINDOW.
+    """{scenario key: the label of its dropdown entry}, READ OFF THE WINDOW.
 
     Not copied here. A label reworded in the window has to reach the help, and
     the only way a test can insist on that is to ask the window."""
-    return {key: rb.text() for key, rb in d._scenario_radios.items()}
+    c = d._scenario_combo
+    return {c.itemData(i): c.itemText(i) for i in range(c.count())}
 
 
 # --------------------------------------------------- the window still has them
@@ -117,10 +118,10 @@ def test_the_window_really_offers_three_usage_scenarios(dlg):
 
     labels = _scenario_labels(dlg)
     assert set(labels) == set(sc.SCENARIOS), sorted(labels)
-    assert all(labels.values()), "a scenario radio has no label"
-    radios = [rb for rb in dlg.findChildren(QRadioButton)
-              if rb in dlg._scenario_radios.values()]
-    assert len(radios) == 3
+    assert all(labels.values()), "a scenario entry has no label"
+    from PyQt6.QtWidgets import QComboBox
+    assert isinstance(dlg._scenario_combo, QComboBox)
+    assert dlg._scenario_combo.count() == 3
 
 
 # ------------------------------------------------------------ the help cards
