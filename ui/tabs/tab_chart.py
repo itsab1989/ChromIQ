@@ -10385,8 +10385,15 @@ class TabChart(QWidget):
                 _npat = self._calibration_ramp_total(int(_npat), _kw)
                 _kw["area_target_count"] = int(_npat)
             geom = instruments.geom_from_build_kwargs(_kw)
+
+            def _geom_for(n: int, _kw=_kw):
+                # the build's geometry for a chart of *n* patches (its
+                # `_geom_for`): area-first sizes the patch from the count
+                return instruments.geom_from_build_kwargs(
+                    {**_kw, "area_target_count": int(n)})
             self._estimated_layout = self._predict_layout_info(
                 geom, r.paper, pages_req, npat=_npat,
+                geom_for=(_geom_for if _npat else None),
                 dpi=getattr(r, "dpi", None),
                 # the frame for camera photos (a Beta), only when chosen
                 **({"edge_frame": r.edge_frame}
@@ -28674,7 +28681,8 @@ class TabChart(QWidget):
                              npat: "int | None" = None,
                              dpi: "int | None" = None, source=None,
                              edge_frame: str = "off",
-                             centre_cross: bool = False):
+                             centre_cross: bool = False,
+                             geom_for=None):
         """Fill the Chart-layout-information panel with the engine's predicted
         grid (#93). With *npat* (the on-screen chart's patch count) the SAME
         patches are laid out under the current settings; otherwise a capacity-
@@ -28717,10 +28725,18 @@ class TabChart(QWidget):
                 # …and the centre cross (the same Beta), the same way
                 from workflow.layout_engine import edge_frame as _ef
                 if npat:
+                    # AREA-FIRST SIZES THE PATCH FROM THE COUNT, AND THE
+                    # FRAME GROWS THE COUNT (4.3.106, the audit of
+                    # 2026-12-13, row 6): the build works the patch size out
+                    # again for every count it tries (`build_chart._geom_for`),
+                    # so the estimate does too (*geom_for*), or it promised
+                    # 170 patches on 2 pages for a chart built as 154 on 1
+                    _gf = geom_for if geom_for is not None else (lambda n: geom)
                     lay, _fixed_n, _frame_fill = _ef.fit(
                         int(npat),
-                        lambda n: geometry.compute(geom, w_mm, h_mm, n),
+                        lambda n: geometry.compute(_gf(n), w_mm, h_mm, n),
                         _ring, centre_cross)
+                    geom = _gf(int(lay.total_patches))
                 _rc, _cc = _ef.split_cells(
                     _ef.frame_cells(lay, _ring, centre_cross))
                 _frame_n, _cross_n = len(_rc), len(_cc)
@@ -28842,6 +28858,15 @@ class TabChart(QWidget):
             # …and so are the patches of a centre cross (the same Beta)
             _cm = re.search(r'CHROMIQ_CENTRE_CROSS\s+"?(\d+)"?', txt)
             cross = int(_cm.group(1)) if _cm else 0
+            # ONLY WHERE THE CHART RECORDS THEIR PLACES (4.3.106, the audit
+            # of 2026-12-13, row 25): a .ti2 that names a frame but came
+            # without the record of where it is (a bare import, its pages
+            # drawn again by printtarg) has none in fixed places
+            if frame or cross:
+                from workflow.layout_engine.edge_frame import chart_record
+                _rf, _rc = chart_record(ti2)
+                frame = frame if _rf.get("patches") else 0
+                cross = cross if _rc.get("patches") else 0
             fillup = (total - designed - frame - cross
                       if designed is not None
                       and 0 <= total - designed - frame - cross else None)

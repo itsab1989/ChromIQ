@@ -411,4 +411,58 @@ def rebuild_missing_pages(ti2_path: "Path | str",
     finally:
         shutil.rmtree(work, ignore_errors=True)
     log.info("drew %d pages for the imported chart %s", len(out), ti2.name)
+    if out:
+        drop_frame_claim(ti2)
     return out
+
+
+def drop_frame_claim(ti2_path: "Path | str") -> "str | None":
+    """THE FRAME FOR CAMERA PHOTOS AND THE CENTRE CROSS ARE CLAIMED ONLY
+    WHERE THEY ARE (4.3.106, the audit of 2026-12-13, row 25). Pages drawn
+    again by printtarg put every patch in printtarg's own order, so a frame
+    or cross the chart names (its ``.ti2`` keywords, its record in
+    ``channels.json`` / ``strips.json``) is no longer in its fixed places.
+    Both are removed (the patches themselves stay, as ordinary patches) and
+    one log line says so. Returns that line, or None when the chart claimed
+    neither. Nothing else in the files changes."""
+    import json
+    import re
+    from workflow.layout_engine import edge_frame as _ef
+    ti2 = Path(ti2_path)
+    dropped = False
+    try:
+        text = ti2.read_text(encoding="utf-8", errors="surrogateescape")
+    except OSError:
+        return None
+    kws = (_ef.KEYWORD, _ef.CROSS_KEYWORD)
+    pat = re.compile(r'^(?:KEYWORD\s+"(?:%s)"|(?:%s)\s+.*)\r?\n'
+                     % ("|".join(kws), "|".join(kws)), re.MULTILINE)
+    new = pat.sub("", text)
+    if new != text:
+        ti2.write_text(new, encoding="utf-8", errors="surrogateescape")
+        dropped = True
+    for side in (ti2.with_suffix(".channels.json"),
+                 ti2.with_suffix(".strips.json")):
+        try:
+            doc = json.loads(side.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        lay = doc.get("layout") if isinstance(doc, dict) else None
+        holder = lay if isinstance(lay, dict) else doc
+        if not isinstance(holder, dict):
+            continue
+        hit = False
+        for key in (_ef.RECORD_KEY, _ef.CROSS_RECORD_KEY):
+            if key in holder:
+                holder.pop(key)
+                hit = True
+        if hit:
+            side.write_text(json.dumps(doc), encoding="utf-8")
+            dropped = True
+    if not dropped:
+        return None
+    from core.i18n import tr
+    from workflow import measurement_messages as _mm
+    line = tr(_mm._EDGE_FRAME_IMPORT_DROPPED).format(name=ti2.name)
+    log.info("%s", line)
+    return line

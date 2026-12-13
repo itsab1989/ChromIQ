@@ -11210,6 +11210,40 @@ _CENTRE_CROSS_PAGE_WITHOUT = (
     "The patches on page {page} lie in {strips} by {steps} places (strips by "
     "patches in a strip), too few for a centre cross with patches of your "
     "own beside it, so that page has no cross.")
+#: 4.3.106: the patch set editor (Basti, 2026-12-13, option 1: "they
+#: should survive even if one is choosing to make a new patchset there"):
+#: the frame and the cross are not listed among the patches, and one line
+#: under them says what the layout adds by itself (only what is there; a
+#: frame has at least 8 patches and a cross at least 5, so neither count is
+#: ever 1).
+_EDITOR_FIXED_FRAME_AND_CROSS = (
+    "Plus {frame} frame patches and {cross} centre cross patches, placed "
+    "automatically by the layout. They are not listed here and stay in "
+    "their places, whatever you change in the patch set.")
+_EDITOR_FIXED_FRAME = (
+    "Plus {frame} frame patches, placed automatically by the layout. They "
+    "are not listed here and stay in their places, whatever you change in "
+    "the patch set.")
+_EDITOR_FIXED_CROSS = (
+    "Plus {cross} centre cross patches, placed automatically by the layout. "
+    "They are not listed here and stay in their places, whatever you change "
+    "in the patch set.")
+_EDITOR_FIXED_FILL_ONE = (
+    "One paper white patch completes the last strip.")
+_EDITOR_FIXED_FILL = (
+    "{fill} paper white patches complete the last strip.")
+#: 4.3.106: an imported chart that came without its pages had them drawn by
+#: printtarg, which puts the patches in its own order; a frame or cross it
+#: claimed is no longer in its places, so the claim is dropped (the audit
+#: of 2026-12-13, row 25).
+_EDGE_FRAME_IMPORT_DROPPED = (
+    "The pages of {name} were drawn again with printtarg, because none came "
+    "with the chart. printtarg puts the patches in its own order, so the "
+    "frame for camera photos and the centre cross of this chart are no "
+    "longer in their fixed places. ChromIQ no longer counts them as a frame "
+    "or a cross: their patches are measured like any others, and the light "
+    "check is not offered for this chart. To have a frame, generate the "
+    "chart again in Create Chart with the frame chosen.")
 M_EDGE_FRAME_PARTS = _m(
     "M-EDGE-FRAME-PARTS",
     "Frame for camera photos (beta): the parts of the notes",
@@ -11220,7 +11254,10 @@ M_EDGE_FRAME_PARTS = _m(
                _EDGE_FRAME_LOG_GREYS, _EDGE_FRAME_TOO_SMALL,
                _EDGE_FRAME_PAGE_WITHOUT, _CENTRE_CROSS_BETA_OFF,
                _CENTRE_CROSS_LOG, _CENTRE_CROSS_TOO_SMALL,
-               _CENTRE_CROSS_PAGE_WITHOUT)),
+               _CENTRE_CROSS_PAGE_WITHOUT,
+               _EDITOR_FIXED_FRAME_AND_CROSS, _EDITOR_FIXED_FRAME,
+               _EDITOR_FIXED_CROSS, _EDITOR_FIXED_FILL_ONE, _EDITOR_FIXED_FILL,
+               _EDGE_FRAME_IMPORT_DROPPED)),
     approved=False)
 
 # --- PROPOSED: the light across the chart, from the frame (a Beta, #223) ----
