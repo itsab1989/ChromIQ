@@ -8490,7 +8490,8 @@ M_SCAN_B2A_OPTION = _m(
     "program we tested: Capture One, RawTherapee, Photoshop and macOS Preview. "
     "What it cannot be is the destination of a conversion, for example "
     "“Convert to Profile” into the camera profile in Photoshop, which then "
-    "refuses it. Tick this if you need that.",
+    "refuses it; Capture One, with it chosen as the output profile, leaves "
+    "the colours unconverted instead. Tick this if you need that.",
     approved=False)
 
 SCAN_LONG_BUILD_MESSAGES = (

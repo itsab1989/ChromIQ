@@ -2,7 +2,8 @@
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """4.3.107 (Basti, 2026-12-13): scanner and camera profiles are built
 without the reverse (B2A) table, colprof -bn, unless the Expert Options
-switch "Also build the reverse table (B2A)" is ticked. Printer profiles,
+switch "Also build the reverse table (B2A)" is ticked (kept by Save as
+Defaults with the other Expert Options). Printer profiles,
 the scanner window's printer path included, are unchanged.
 
 Evidence: ~/Desktop/ChromIQ-work/2026-12-13_b2a_check/RESULTS.md (A2B
@@ -112,21 +113,43 @@ def test_the_switch_is_saved_and_restored(_app):
         ds.deleteLater()
 
 
-def test_the_window_keeps_it_with_its_other_expert_options(_app, tmp_path):
-    """Defaults, presets and per-target settings store `_adv_vals` whole;
-    the switch is one more key in it."""
+def test_the_window_ticks_saves_and_reopens_it(_app, tmp_path):
+    """The real checkbox in the window's Advanced section: it reaches the
+    live values and the command preview, Save as Defaults stores it in the
+    scanner bucket (`scanner_colprof_configs`, like every Expert Option),
+    and a new window opens with it ticked."""
+    from PyQt6.QtWidgets import QCheckBox
     from tests.test_4405_review_fixes import _dialog
     d = _dialog(tmp_path)
     try:
-        d._adv_vals[KEY] = True
-        ctx = next(iter(d._ctx_cfg))
-        d._snapshot_context(ctx)
-        assert d._ctx_cfg[ctx]["adv"][KEY] is True
+        assert d._active_ctx == "chart" and not d._printer_mode()
+        assert "-bn" in d._cmd_preview.text()
+        label = M.M_SCAN_B2A_OPTION.title
+        box = next(c for c in d._adv_inline_body.findChildren(QCheckBox)
+                   if c.text() == label)
+        assert not box.isChecked()
+        box.click()
+        assert d._adv_vals[KEY] is True
         assert d._effective_adv()["-b"] == ""
-        d._adv_vals[KEY] = False
-        assert d._effective_adv()["-b"] == "n"
+        assert "-bn" not in d._cmd_preview.text()
+        d._save_defaults_clicked()
+        stored = d._settings.get("scanner_colprof_configs")
+        assert stored["chart"]["adv"][KEY] is True
+        assert KEY not in (stored.get("printer") or {}).get("adv", {})
+        settings = d._settings
     finally:
         d.deleteLater()
+    from ui.dialogs.scanin_dialog import ScannerProfileDialog
+    from tests.test_4405_review_fixes import _Runner
+    again = ScannerProfileDialog(_Runner(), settings)
+    try:
+        assert again._adv_vals.get(KEY) is True
+        box = next(c for c in again._adv_inline_body.findChildren(QCheckBox)
+                   if c.text() == M.M_SCAN_B2A_OPTION.title)
+        assert box.isChecked()
+        assert again._effective_adv()["-b"] == ""
+    finally:
+        again.deleteLater()
 
 
 # ------------------------------------------------- the real profile, tags

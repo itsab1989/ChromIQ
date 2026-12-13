@@ -192,9 +192,9 @@ ChromIQ: skip this part.
    moved into an `old/` folder beside it, into a folder with the date.
 
    Since 4.3.107 the profile is built without its reverse table (B2A), which
-   took nearly all of the build time. It works as an input profile in every
-   raw program and in Photoshop; only converting a picture INTO the camera
-   profile needs the reverse table. If you need that, tick **"Also build the
+   took nearly all of the build time. It works as an input profile in
+   Capture One, RawTherapee, Photoshop and macOS Preview; only converting a
+   picture INTO the camera profile needs the reverse table. If you need that, tick **"Also build the
    reverse table (B2A)"** under Advanced > Expert Options before you build;
    the build then takes minutes (from a raw file, half an hour or more), and
    the log says so.

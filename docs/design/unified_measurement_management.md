@@ -10883,13 +10883,13 @@ alone.
 
 ### M-SCAN-B2A-OPTION · PROPOSED · the scanner window's Expert Options switch for a scanner or camera profile's reverse table, its label and ⓘ
 
-*New 2026-12-13 for 4.3.107, approved as a change by Basti (13 Dec): scanner and camera input profiles are built with colprof -bn unless this switch is ticked (off by default; saved as defaults, in presets and per target with the other Expert Options). Printer profiles, the scanner window's printer path included, are unchanged. Evidence: the A2B is byte-identical; without B2A the profile worked as an input profile in Capture One 16.9.2, RawTherapee 5.13, Photoshop 28.2 and ColorSync, and only a conversion INTO the camera profile fails (ICC.1:2022 §8.3.2: BToA0 is optional in an input profile). The title is the switch's label, the body its ⓘ.*
+*New 2026-12-13 for 4.3.107, approved as a change by Basti (13 Dec): scanner and camera input profiles are built with colprof -bn unless this switch is ticked (off by default; kept by Save as Defaults with the other Expert Options, per kind of profile). Printer profiles, the scanner window's printer path included, are unchanged. Evidence: the A2B is byte-identical; without B2A the profile worked as an input profile in Capture One 16.9.2, RawTherapee 5.13, Photoshop 28.2 and ColorSync, and only a conversion INTO the camera profile fails (ICC.1:2022 §8.3.2: BToA0 is optional in an input profile). The title is the switch's label, the body its ⓘ.*
 
 > **Also build the reverse table (B2A)**
 >
 > A scanner or camera profile does its job with its forward table (A2B): it turns the colours of your scans and photos into real colours. ChromIQ builds it without the reverse table (B2A), which goes the other way and takes most of the build time: in our tests about 2 minutes instead of 10 seconds from a TIFF, and more than 25 minutes from a raw photo ChromIQ read. The forward table is exactly the same either way.
 >
-> Without the reverse table the profile works as an input profile in every program we tested: Capture One, RawTherapee, Photoshop and macOS Preview. What it cannot be is the destination of a conversion, for example “Convert to Profile” into the camera profile in Photoshop, which then refuses it. Tick this if you need that.
+> Without the reverse table the profile works as an input profile in every program we tested: Capture One, RawTherapee, Photoshop and macOS Preview. What it cannot be is the destination of a conversion, for example “Convert to Profile” into the camera profile in Photoshop, which then refuses it; Capture One, with it chosen as the output profile, leaves the colours unconverted instead. Tick this if you need that.
 
 ### M-SCAN-LONG-BUILD · PROPOSED · a scanner or camera cLUT profile at Quality High or Ultra starts building, the scanner window's log
 
