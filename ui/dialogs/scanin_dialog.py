@@ -11398,7 +11398,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # a camera reference (the camera printer Beta): each channel evened
         # out on the paper white before the fit; step 2 applies the same
         # gains (`values.BALANCE_WHITE`, the 4.3.107 accuracy gap)
-        self._balance_camera_reference(combined)
+        self._balance_camera_reference(combined, base)
         self._log.appendPlainText(self._camera_building_note()
                                   or tr("Building the scanner profile…"))
         default_name = self._default_profile_name(base)

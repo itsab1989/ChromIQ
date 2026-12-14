@@ -207,6 +207,109 @@ def balance_reference_ti3(ti3: Path) -> "tuple[float, float, float] | None":
     return gain
 
 
+def average_repeated_patches(ti3: Path, ti2: "Path | None") -> int:
+    """Step 1, before colprof: the rows of patches printed with the SAME
+    device values become one row, every number in it the mean of theirs
+    (the first row's id is kept). Returns how many rows were taken away;
+    0 leaves the file untouched, byte for byte.
+
+    Why (4.3.108, measured): the frame for camera photos and the centre cross
+    put 61 black and about 40 white patches on a chart. colprof fits each
+    row as one point, so 64 copies of black pulled the camera reference's
+    black about 2 ΔE2000 too light (Y 1.57 for 1.46), and step 2 measured
+    every black of the printer's chart that way. One averaged row is what
+    the patches say, with the noise of one. (The STDEV_* columns are
+    averaged too, which is not the deviation of the mean; colprof does not
+    use them.)
+
+    Left untouched (0) when a row cannot be read, a row is not on the chart,
+    or a sample id comes twice (two pages of a chart whose ids start again on
+    each page: their patches are not the same patch). The new file is
+    written beside the old one and moved over it, so a failed write never
+    leaves half a file for colprof."""
+    if ti2 is None or not Path(ti2).is_file():
+        return 0
+    from core.text_io import read_text
+    from workflow.camera_printer.checks import read_device_values
+    from workflow.fall_off import plain_id
+    try:
+        _kind, dev_ids, dev_rows = read_device_values(Path(ti2))
+    except Exception:  # noqa: BLE001 - no device values: nothing to merge
+        return 0
+    dev = {plain_id(i): tuple(r) for i, r in zip(dev_ids, dev_rows)}
+    path = Path(ti3)
+    lines = read_text(path, lenient=True).splitlines()
+    try:
+        fs = next(i for i, l in enumerate(lines)
+                  if l.strip().upper() == "BEGIN_DATA_FORMAT")
+        fields = lines[fs + 1].split()
+        ds = next(i for i, l in enumerate(lines)
+                  if l.strip().upper() == "BEGIN_DATA")
+        de = next(i for i, l in enumerate(lines[ds:], ds)
+                  if l.strip().upper() == "END_DATA")
+    except (StopIteration, IndexError):
+        return 0
+    text_cols = {i for i, f in enumerate(fields)
+                 if f.upper() in ("SAMPLE_ID", "SAMPLE_LOC", "SAMPLE_NAME")}
+    sid = fields.index("SAMPLE_ID") if "SAMPLE_ID" in fields else 0
+    groups: "dict[tuple, list[int]]" = {}
+    order: "list[tuple]" = []
+    parsed: "dict[int, list[str]]" = {}
+    seen: "set[str]" = set()
+    for k in range(ds + 1, de):
+        if not lines[k].strip():
+            continue
+        t = re.findall(r'"[^"]*"|\S+', lines[k])
+        if len(t) != len(fields):
+            return 0                   # never a half-merged file
+        pid = plain_id(t[sid].strip('"'))
+        key = dev.get(pid)
+        if key is None or pid in seen:
+            return 0                   # a row the chart does not name, or twice
+        seen.add(pid)
+        parsed[k] = t
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(k)
+    gone = sum(len(g) - 1 for g in groups.values())
+    if gone == 0:
+        return 0
+    rows = []
+    try:
+        for key in order:
+            ks = groups[key]
+            first = list(parsed[ks[0]])
+            if len(ks) > 1:
+                for c in range(len(fields)):
+                    if c in text_cols:
+                        continue
+                    first[c] = f"{sum(float(parsed[k][c]) for k in ks) / len(ks):.6f}"
+            rows.append(" ".join(first))
+    except ValueError:
+        return 0
+    head = [f"NUMBER_OF_SETS {len(rows)}"
+            if l.strip().upper().startswith("NUMBER_OF_SETS") else l
+            for l in lines[:ds + 1]]
+    out = head + rows + lines[de:]
+    import os
+    tmp = path.with_name(path.name + ".averaging")
+    try:
+        tmp.write_text("\n".join(out) + "\n", encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        log.warning("camera reference %s: repeated patches not averaged "
+                    "(could not write)", path.name, exc_info=True)
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        return 0
+    log.info("camera reference %s: %d rows of repeated patches averaged into "
+             "their first (%d rows left)", path.name, gone, len(rows))
+    return gone
+
+
 def reference_gain(record: "Mapping | None", ref_ti3: "Path | None"
                    ) -> "tuple[float, float, float]":
     """The gains step 2 multiplies its camera RGB by: the reference record's

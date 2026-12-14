@@ -112,6 +112,9 @@ already part of ChromIQ: skip this part.
 
    ![The generated chart](images/camera/en-08-chart-generated.png)
 
+The same frame and cross also serve a printer profile measured with a
+camera: see [its guide](printer-profile-with-camera.md), part B.
+
 ---
 
 ## C. Print, measure, photograph

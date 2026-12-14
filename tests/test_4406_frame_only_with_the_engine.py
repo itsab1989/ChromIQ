@@ -25,7 +25,7 @@ from workflow.layout_engine import edge_frame as ef           # noqa: E402
 
 @pytest.fixture
 def beta_on():
-    before = cf.latched_value()
+    before = cf.fixed_value()
     cf.set_enabled_for_this_process(True)
     try:
         yield
@@ -35,7 +35,7 @@ def beta_on():
 
 @pytest.fixture
 def beta_off():
-    before = cf.latched_value()
+    before = cf.fixed_value()
     cf.set_enabled_for_this_process(False)
     try:
         yield

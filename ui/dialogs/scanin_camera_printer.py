@@ -620,7 +620,8 @@ class CameraPrinterMixin:
         except Exception:  # noqa: BLE001
             return False
 
-    def _balance_camera_reference(self, combined: Path) -> None:
+    def _balance_camera_reference(self, combined: Path,
+                                  base: "Path | None" = None) -> None:
         """Step 1, before colprof: the reading's channels evened out on the
         paper white (`values.balance_reference_ti3`); the gains go into the
         record. Never fails a build: unbalanced, the reference is built as
@@ -639,6 +640,18 @@ class CameraPrinterMixin:
             log.warning("camera reference not balanced", exc_info=True)
             gain = None
         b["rgb_gain"] = list(gain) if gain is not None else None
+        # repeated patches (the frame's and the cross's blacks and whites)
+        # one row each, so they cannot pull the fit (4.3.108); the DCP still
+        # gets every row as the camera read it (``unbalanced_text``)
+        if base is None:
+            return
+        try:
+            from core.stem_paths import artefact
+            gone = V.average_repeated_patches(combined, artefact(base, ".ti2"))
+        except Exception:  # noqa: BLE001
+            log.warning("repeated patches not averaged", exc_info=True)
+            gone = 0
+        b["averaged_rows"] = int(gone)
 
     def _mark_camera_reference(self, params) -> None:
         """Step 1: a reference built on scaled RGB gets
@@ -741,7 +754,11 @@ class CameraPrinterMixin:
             "colprof": dict(self._current_main_vals(),
                             wp_mode=str(self._effective_adv().get(
                                 "wp_mode", ""))),
-            "patches": len(ids),
+            # the patches on the chart (repeated ones count each, as
+            # printed), and how many rows of them were averaged into one
+            "patches": len(ids) + int(b.get("averaged_rows") or 0),
+            **({"averaged_rows": int(b["averaged_rows"])}
+               if b.get("averaged_rows") else {}),
             # each channel's gain before the fit (values.BALANCE_WHITE);
             # step 2 multiplies its camera RGB by the same
             "rgb_gain": [round(float(g), 6) for g in raw_gain],
@@ -772,6 +789,7 @@ class CameraPrinterMixin:
         record["device_values"] = "no" if any(
             f.id == "M-CAMPRINT-REF-NOT-DEVICE" for f in findings) else (
             "generic" if b.get("generic") else "yes")
+        # what the fit sees: repeated patches count once (4.3.108)
         f = K.few_patches(len(ids))
         if f is not None:
             findings.append(f)

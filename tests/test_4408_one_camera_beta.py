@@ -43,7 +43,7 @@ def _store(tmp_path, text: "str | None" = None, **values) -> AppSettings:
 
 @pytest.fixture
 def latched():
-    before = camera_beta.latched_value()
+    before = camera_beta.fixed_value()
     yield camera_beta.set_enabled_for_this_process
     camera_beta.set_enabled_for_this_process(before)
 

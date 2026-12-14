@@ -34,5 +34,5 @@ from __future__ import annotations
 # asking the same question; they all answer from that one switch.
 from workflow.camera_beta import (  # noqa: E402,F401
     SETTING, stored_value, latch_from, set_enabled_for_this_process,
-    latched_value)
+    latched_value, fixed_value)
 from workflow.camera_beta import enabled as camera_printer_enabled  # noqa: E402,F401
