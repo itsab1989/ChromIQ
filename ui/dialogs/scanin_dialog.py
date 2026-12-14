@@ -6644,8 +6644,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # so a stale one never sits beside the new ICC (review finding 1).
             doomed.append(folder / (stem + ".dcp"))
         named_ti3 = folder / (stem + ".ti3")
+        self._restore_over = set()
         if named_ti3.resolve() != ti3.resolve():
             doomed.append(named_ti3)
+            # put back over the copy `_apply_profile_name` writes, so a
+            # build that fails or is closed leaves the pair as it was
+            self._restore_over = {named_ti3.name}
         else:
             # THE PREVIOUS MEASUREMENT UNDER THIS NAME (#221, PROPOSAL 4.4).
             # When the profile's .ti3 IS this build's input, the read or the
@@ -6823,9 +6827,17 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
     def _colprof_starts(self, params, stash: "Path | None") -> None:
         """colprof is about to write this build's profile: what a window
         closed before it ends must undo (`_abandon_unfinished_build`)."""
-        self._own_run = True
-        self._build_unfinished = {"icc": self._profiler.expected_icc_path(
-            params), "stash": stash}
+        self._own_run = not getattr(self._runner, "is_running", False)
+        icc = Path(self._profiler.expected_icc_path(params))
+        before = {}
+        for f in (icc, icc.with_suffix(".icm")):
+            try:
+                st = f.stat()
+                before[str(f)] = (st.st_size, st.st_mtime_ns)
+            except OSError:
+                pass
+        self._build_unfinished = {"icc": icc, "stash": stash,
+                                  "before": before}
 
     def _colprof_ended(self) -> None:
         """colprof has answered: its run is no longer this window's to end,
@@ -6856,9 +6868,16 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             icc = Path(half["icc"])
             for f in (icc, icc.with_suffix(".icm")):
                 try:
-                    if f.is_file():
-                        f.unlink()
-                        log.info("closed mid-build: unfinished %s removed", f)
+                    if not f.is_file():
+                        continue
+                    st = f.stat()
+                    # a profile that was there before and is unchanged was
+                    # not this build's (an archive that failed left it)
+                    if half["before"].get(str(f)) == (st.st_size,
+                                                      st.st_mtime_ns):
+                        continue
+                    f.unlink()
+                    log.info("closed mid-build: unfinished %s removed", f)
                 except OSError:
                     log.warning("could not remove %s", f, exc_info=True)
             self._restore_archived_profile(half["stash"])
@@ -8661,7 +8680,11 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 getattr(self, "_own_run", False)
                 or getattr(self, "_build_unfinished", None) is not None
                 or getattr(self, "_new_build_ti3", None) is not None):
-            self._abandon_unfinished_build()
+            try:
+                self._abandon_unfinished_build()
+            except Exception:  # noqa: BLE001 - the window still closes
+                log.warning("an unfinished build could not be undone",
+                            exc_info=True)
         self._end_worker_threads()
         self._drop_raw_tiffs()
         self._close_alignment_result()
@@ -9273,7 +9296,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                     return
                 self._run_job(i + 1)
 
-            self._own_run = True           # ended by a closing window
+            # ended by a closing window; a run the shared runner refuses
+            # (another tab's job is running) is never this window's
+            self._own_run = not getattr(self._runner, "is_running", False)
             self._scanin.run(job["params"], on_line=_watch, on_finish=_done)
         elif job["kind"] == "average":
             _avg = tr("Averaging {n} scans of this page…").format(n=len(job["ti3s"]))

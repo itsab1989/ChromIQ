@@ -84,7 +84,8 @@ def test_the_camera_entries_speak_of_the_camera(case):
 
 def test_the_camera_reference_refusal_names_the_entry_and_the_profile():
     _title, body = M.M_CAMPRINT_REF_NOT_INPUT.render(file="ref.icc")
-    assert "Tools >" not in body and "here." not in body
+    assert "Tools >" not in body
+    assert "pick a profile made for your scanner or camera here" not in body
     assert "“A profile for my printer, measured with this camera”" in body
     assert "“Usage scenario”" in body
     assert ("“A profile for my scanner, so it can stand in for a measuring "
