@@ -41,7 +41,7 @@ from core.updater import UpdateChecker, WEBSITE_URL, _RELEASES_PAGE
 from core.version import APP_VERSION
 from ui import neutral_styles
 from ui.styles import SPEC_MAGENTA
-from ui.theme import APPEARANCE_NEUTRAL, accent_for, ink_for
+from ui.theme import APPEARANCE_NEUTRAL, accent_for, colour_links, ink_for
 from ui.tooltip_button import TooltipButton
 from ui.widgets import (
     NoScrollComboBox,
@@ -5335,11 +5335,15 @@ class SettingsDialog(QDialog):
         # SPEC_MAGENTA reads in both COLOURED appearances. In Neutral it is the
         # only hue left in this window, so it becomes dark ink; the underline
         # and the pointer already say it is a link.
-        credit1 = QLabel(tr(
+        # The tag names its colour itself (ink_for(SPEC_MAGENTA), which is
+        # what `link_colour` gives for magenta), so `colour_links` leaves it
+        # exactly as it is; it is called so the source check sees every link
+        # go through one place. Qt underlines a link by default.
+        credit1 = QLabel(colour_links(tr(
             "ChromIQ v{APP_VERSION} · Created by Sebastian Reiprich · "
             "<a href=\"{url}\" style=\"color:{accent}\">Website</a>").format(
                 APP_VERSION=APP_VERSION, url=WEBSITE_URL,
-                accent=ink_for(SPEC_MAGENTA)), self)
+                accent=ink_for(SPEC_MAGENTA)), SPEC_MAGENTA), self)
         credit1.setTextFormat(Qt.TextFormat.RichText)
         credit1.setOpenExternalLinks(True)
         credit1.setToolTip(tr("Open the ChromIQ website in your browser."))
@@ -9176,6 +9180,11 @@ class SettingsDialog(QDialog):
         notices = licences.notices_markdown()
         if notices:
             body.setMarkdown(notices)
+            # Qt's markdown import paints links in the palette's link blue;
+            # they take this window's magenta, as every link does (Neutral:
+            # ink, underlined).
+            from ui.theme import colour_document_links
+            colour_document_links(body.document(), SPEC_MAGENTA)
         else:
             # A page that cannot find the file says so rather than showing an
             # empty box: an empty licence page reads as "nothing to declare".
@@ -11088,7 +11097,8 @@ class SettingsDialog(QDialog):
         self._update_btn.setText(tr("Check for Updates"))
         _ink(self._update_status, "#e67e00", " font-size: 11px;")
         self._update_status.setText(
-            tr("{latest} available — <a href=\"{_RELEASES_PAGE}\">open GitHub Releases</a>").format(latest=latest, _RELEASES_PAGE=_RELEASES_PAGE)
+            colour_links(tr("{latest} available — <a href=\"{_RELEASES_PAGE}\">open GitHub Releases</a>").format(latest=latest, _RELEASES_PAGE=_RELEASES_PAGE),
+                         SPEC_MAGENTA)
         )
         self._update_status.setOpenExternalLinks(True)
 
@@ -11129,7 +11139,7 @@ class SettingsDialog(QDialog):
                 "Please try again later, or "
                 "<a href=\"{url}\">open GitHub Releases</a> to see what is there."
             ).format(url=_RELEASES_PAGE)
-        self._update_status.setText(text)
+        self._update_status.setText(colour_links(text, SPEC_MAGENTA))
         self._update_status.setOpenExternalLinks(True)
 
     def _on_update_failed(self, reason: str) -> None:

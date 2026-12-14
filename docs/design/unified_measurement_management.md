@@ -8996,6 +8996,17 @@ result has not been reviewed on screen by him.)
   That is allowed and nothing has been changed back."
 * The printer scenario sets nothing, so it never shows the line, and the link
   never changes the printer or measuring mode.
+* Saved defaults (walkthrough of 2026-12-13, finding 1): the window still
+  opens with the saved values, and a new target still changes nothing, with
+  the note "You saved settings for this kind of profile, so ChromIQ is
+  leaving them alone". Once the user CHOOSES a scenario there, its settings
+  are loaded and that note no longer shows (the changed-settings line takes
+  over) until Save as Defaults is pressed again. The usage-scenario help and
+  the Welcome window's scanner chapter say so: ChromIQ does not change saved
+  settings on its own, and choosing a scenario fills in its settings.
+* Links: every link in the app takes its window's accent (main ink in
+  Neutral), underlined; a link inside a warning box takes the box's own
+  title colour.
 
 #### 3 · The dropdown's second marker
 

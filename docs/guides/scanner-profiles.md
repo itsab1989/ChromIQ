@@ -23,7 +23,7 @@ You choose one from the **Usage scenario** list at the top of the window:
 
 The (i) of "Usage scenario" explains all three and the order to do them in:
 
-![The (i) of Usage scenario](../issue221_howto/s221-03-usage-scenario-info-4407c.png)
+![The (i) of Usage scenario](../issue221_howto/s221-03-usage-scenario-info-4407d.png)
 
 ## Before you start
 

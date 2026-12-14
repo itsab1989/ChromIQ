@@ -14030,10 +14030,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         link = tr("Don't show this again")
         # the link never breaks in two: where the line is too long it goes whole to a
         # second line (photographed 2026-11-20: "Don't show this / again")
-        return ('<span>{}</span>&nbsp;&nbsp;&nbsp;<span style="white-space: nowrap;">'
-                '<a href="dual-hide:{}" style="font-weight: normal;">{}</a></span>').format(
-                    html.escape(text, quote=False), html.escape(kind, quote=True),
-                    html.escape(link, quote=False))
+        from ui.theme import colour_links
+        # the Measure accent, not Qt's default link blue (Basti, 2026-12-13)
+        return colour_links(
+            ('<span>{}</span>&nbsp;&nbsp;&nbsp;<span style="white-space: nowrap;">'
+             '<a href="dual-hide:{}" style="font-weight: normal;">{}</a></span>').format(
+                html.escape(text, quote=False), html.escape(kind, quote=True),
+                html.escape(link, quote=False)), SPEC_GREEN)
 
     def _dual_status_style(self, on: bool) -> None:
         """The pass line is the instruction of the moment: as readable as

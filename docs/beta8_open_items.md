@@ -3401,7 +3401,7 @@ under it, and the gate itself is unchanged.
   test_a_saved_bucket_is_never_told_its_settings_are_a_divergence,
   test_a_saved_bucket_with_no_chart_yet_still_says_why_nothing_happens,
   test_a_hand_edit_is_still_named_as_a_divergence,
-  test_the_divergence_line_carries_a_warning_mark,
+  test_the_changed_line_is_a_plain_hint_and_the_saved_line_warns,
   test_the_unknown_count_answer_is_the_rules_own_small_row,
   test_the_shipped_default_white_point_did_not_move_with_it,
   test_the_lab_note_does_not_contradict_the_profile_type_help.
