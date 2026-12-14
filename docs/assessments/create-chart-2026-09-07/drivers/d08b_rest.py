@@ -80,7 +80,7 @@ def main() -> int:
     # ---------------- B5 header Load patch set (five-way box armed)
     ext_ti1 = L.ASSESS / "Evidence" / "external_patchset.ti1"
     if not ext_ti1.exists():
-        shutil.copy(next(Path("/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1").glob("*.ti1")), ext_ti1)
+        shutil.copy(next(Path("~/ChromIQ-assessment/A5-Furniture/runs/run1").glob("*.ti1")), ext_ti1)
     import ui.tabs.tab_chart as TC
     orig = TC.open_file_dialog
     TC.open_file_dialog = lambda *a, **k: str(ext_ti1)

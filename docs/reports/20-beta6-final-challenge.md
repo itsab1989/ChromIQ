@@ -798,8 +798,8 @@ Measured (`11-settings-sandbox-hole.txt`), with the sandbox set and
 ```
 AppSettings store     : /tmp/beta6-sandbox-proof.ini
 AppSettings value     : '/tmp/some-temp-folder'
-raw QSettings store   : /Users/Basti/Library/Preferences/com.chromiq.ChromIQ.plist
-i18n.user_i18n_dir()  : /Users/Basti/ChromIQ/i18n        <- the REAL folder
+raw QSettings store   : ~/Library/Preferences/com.chromiq.ChromIQ.plist
+i18n.user_i18n_dir()  : ~/ChromIQ/i18n        <- the REAL folder
 ```
 
 It is a **read**, so nothing of the owner's can be corrupted through it, and I

@@ -709,7 +709,7 @@ either commit it or move it out before the tag.
 
 * **⚠ Somebody else is driving the real app in parallel.** The log records an
   **unsandboxed** session at `01:41:56` reading
-  `/Users/Basti/Library/Preferences/com.chromiq.ChromIQ.plist`, and
+  `~/Library/Preferences/com.chromiq.ChromIQ.plist`, and
   `docs/design/row_label_geometry.md` appeared in the working tree at `01:47`.
   Neither is mine. Do not read `~/ChromIQ` or the working tree as evidence of
   anything I did.

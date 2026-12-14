@@ -87,7 +87,7 @@ from two independent sources:**
    `Measure Aperture: 4mm`, `Size: Diameter 33mm, Height 84mm`, weight ~75 g,
    45/0 geometry, 400–700 nm at 10 nm. **PROVEN** (I ran the extraction).
 2. **An operator measurement on the real unit.** The research repo,
-   `/Users/Basti/develop/chromiq-cr30-research/EXPERIMENTS.md:618` (EXP-018):
+   `~/develop/chromiq-cr30-research/EXPERIMENTS.md:618` (EXP-018):
    *"Aperture 4 mm (operator, measured)."* **PROVEN** (read the file).
 
 The code already carries the same figure: `workflow/layout_engine/instruments.py`

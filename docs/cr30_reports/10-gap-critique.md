@@ -412,7 +412,7 @@ sentence a tester will trust is the one that is false.
 
 #### The `EXP-MEAS-004` fork, and what the flow should be in each outcome
 
-`/Users/Basti/develop/chromiq-cr30-research/tools/probe_host_calibration.py`
+`~/develop/chromiq-cr30-research/tools/probe_host_calibration.py`
 exists and is unrun. Its discriminator: present the cap's **green** face, send
 **only** a host trigger, then measure paper — a reading far above 100 %R means
 the host trigger performed the calibration write.
@@ -821,7 +821,7 @@ measure anything until G1 and G2 are fixed** — as it stands he gets one wrong
 patch and a stuck window, and the sheet is not the thing at risk, his time is.
 
 1. **Run `EXP-MEAS-004` — 5 minutes, no chart, no measuring.**
-   `/Users/Basti/develop/chromiq-cr30-research/tools/probe_host_calibration.py`
+   `~/develop/chromiq-cr30-research/tools/probe_host_calibration.py`
    with the CR30 on USB. It needs the cap's green face and *deliberately*
    mis-calibrates, then verifies the restore. It is the **only** thing that
    cannot be settled without him, it blocks the whole calibration design

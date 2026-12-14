@@ -146,8 +146,8 @@
     },
     "preview": "Manual mode \u2014 your current configuration (1 page \u00b7 Auto patch count \u00b7 Auto grey/white/black):\ntargen -d2 -f0 -e4 -B4 -G -g28 -N 0.90 chart\nprinttarg -ii1 -pA4 -t300 -a0.95 -M6 -R 4242 -n chart",
     "executed": [
-      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f550 -e4 -B4 -G -g31 -N 0.90 R2-Guided  [cwd=/Users/Basti/ChromIQ-assessment/R2-Guided/runs/run1]",
-      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -a0.95 -M6 -R 4242 -n R2-Guided  [cwd=/Users/Basti/ChromIQ-assessment/R2-Guided/runs/run1]"
+      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f550 -e4 -B4 -G -g31 -N 0.90 R2-Guided  [cwd=~/ChromIQ-assessment/R2-Guided/runs/run1]",
+      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -a0.95 -M6 -R 4242 -n R2-Guided  [cwd=~/ChromIQ-assessment/R2-Guided/runs/run1]"
     ],
     "actual": {
       "total": 550,
@@ -172,7 +172,7 @@
     "gen_enabled": true,
     "dialogs": [],
     "targen": [
-      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f484 -e4 -B4 -G -g28 R2-Guided  [cwd=/Users/Basti/ChromIQ-assessment/R2-Guided/runs/run1]"
+      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f484 -e4 -B4 -G -g28 R2-Guided  [cwd=~/ChromIQ-assessment/R2-Guided/runs/run1]"
     ],
     "errors": [],
     "loc": "Location being edited: ChromIQ-assessment/R2-Guided/runs/run1/"
@@ -208,7 +208,7 @@
       ]
     ],
     "targen": [
-      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f484 -e4 -B4 -G -n28 -c /Users/Basti/ChromIQ-assessment/R2-Guided/runs/run1/preconditioning.icc R2-Guided  [cwd=/Users/Basti/ChromIQ-assessment/R2-Guided/runs/run1]"
+      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f484 -e4 -B4 -G -n28 -c ~/ChromIQ-assessment/R2-Guided/runs/run1/preconditioning.icc R2-Guided  [cwd=~/ChromIQ-assessment/R2-Guided/runs/run1]"
     ],
     "errors": [],
     "loc": "Location being edited: ChromIQ-assessment/R2-Guided/runs/run1/",

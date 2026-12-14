@@ -145,7 +145,7 @@
       "pitch": null
     },
     "info": "de \u2014 your current configuration (4 pages \u00b7 Auto grey/white/black):\ntargen -d2 -f400 -e3 -B3 -G -g23 chart\nChromIQ layout engine \u00b7 i1 \u00b7 A4 portrait \u00b7 300 dpi \u00b7 margins 38/9/19/26 mm \u00b7 area-fit \u00b7 clip border on\nLayout preset: i1 \u00b7 A4 portrait \u00b7 clip   \u25cf modified",
-    "preset_ti1": "/Users/Basti/Desktop/Create Chart Assessment/Evidence/external_patchset.ti1",
+    "preset_ti1": "~/Desktop/Create Chart Assessment/Evidence/external_patchset.ti1",
     "override_targen": [
       false,
       false

@@ -311,7 +311,7 @@ fallback for a helper that dies before emitting any event at all.
 ## F7 — the `-x` path's only guard ran on one laptop
 
 `tests/test_cr30_external_values.py` pinned its chart to
-`/Users/Basti/ChromIQ/ttestitest/ttestitest.ti2` with a `skipif` on it, so
+`~/ChromIQ/ttestitest/ttestitest.ti2` with a `skipif` on it, so
 everywhere else the file **skipped in silence**. `make_ti2()` now generates a
 printtarg-shaped 90-patch chart in `tmp_path`; the only skip condition left is
 the built helper, and a test asserts that.

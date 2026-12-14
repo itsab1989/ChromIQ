@@ -70,7 +70,7 @@ if (itype == instUnknown
 Basti's own chart, byte-for-byte the command from line 8567:
 
 ```
-$ cd /Users/Basti/ChromIQ/CR30-Test/runs/run1
+$ cd ~/ChromIQ/CR30-Test/runs/run1
 $ …/build/chromiq-chartread --json -v -c 1 -S -T 0.7 ./CR30-Test
 chromiq-chartread: Error - The chart was made for 'CR30', which ChromIQ reads itself. …
 EXIT=1
@@ -135,9 +135,9 @@ But `TARGET_INSTRUMENT` is written by the layout stage into the **`.ti2`**,
 and it is **not in the `.ti1` at all**. Measured on Basti's own chart:
 
 ```
-$ grep -c TARGET_INSTRUMENT /Users/Basti/ChromIQ/CR30-Test/runs/run1/CR30-Test.ti1
+$ grep -c TARGET_INSTRUMENT ~/ChromIQ/CR30-Test/runs/run1/CR30-Test.ti1
 0
-$ grep TARGET_INSTRUMENT      /Users/Basti/ChromIQ/CR30-Test/runs/run1/CR30-Test.ti2
+$ grep TARGET_INSTRUMENT      ~/ChromIQ/CR30-Test/runs/run1/CR30-Test.ti2
 TARGET_INSTRUMENT "CR30"
 ```
 
@@ -656,7 +656,7 @@ not observed is not a fix.) **MINOR, CR30-specific.**
 `tests/test_cr30_external_values.py:34`:
 
 ```python
-SRC_TI2 = pathlib.Path("/Users/Basti/ChromIQ/ttestitest/ttestitest.ti2")
+SRC_TI2 = pathlib.Path("~/ChromIQ/ttestitest/ttestitest.ti2")
 ```
 
 with `pytestmark = pytest.mark.skipif(not BIN.is_file() or not SRC_TI2.is_file())`.
@@ -699,7 +699,7 @@ because it means **the guard is not what protected Basti, and nothing did.**
 | F4 | Three sites relaunch stock chartread, not one; `_engine_should_resume_fallback` is the dangerous one — it promises the user their strips are safe, then fails (§4.1) | **SERIOUS** | CR30-specific |
 | F5 | The same un-resolved read costs an **i1Pro** chart its auto `-b`, and makes `randomised` and the pace key wrong after any reopen (§6.1, measured) | **SERIOUS** | **pre-existing, all instruments** |
 | F6 | "Save as Defaults" and the Manual preset would write a **forced** patch-by-patch into the *global* store, seeding every future non-CR30 run (§3.4) | **SERIOUS** | CR30-specific (introduced by C) |
-| F7 | `test_cr30_external_values.py` is pinned to `/Users/Basti/ChromIQ/ttestitest/…` and skips silently everywhere else — the `-x` path's only guard (§6.4) | **SERIOUS** | CR30-specific |
+| F7 | `test_cr30_external_values.py` is pinned to `~/ChromIQ/ttestitest/…` and skips silently everywhere else — the `-x` path's only guard (§6.4) | **SERIOUS** | CR30-specific |
 | F8 | Under `-x`, `{"cmd":"ok"}` / `{"cmd":"retry"}` re-emit `spot_ready` for the **same** patch (§5.4, measured) | **SERIOUS** | CR30-specific |
 | F9 | The "how to measure" window is reachable only via `calibration_done`, which cannot fire under `-x` — a CR30 user gets **no instruction at all** (§5.5) | **SERIOUS** | CR30-specific |
 | F10 | `patch_measurement_instructions_html` has no `cr30` branch while `instrument_family`, `calibration_instructions_html` and `measure_pace` all do (§5.5) | MINOR | CR30-specific |

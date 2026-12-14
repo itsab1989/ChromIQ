@@ -3,7 +3,7 @@
 Time: 2026-09-07 07:46 to 07:55. Drivers: d00_launch_inventory.py, d01_engine_vs_printtarg.py (Test Runs/drivers). Logs: Test Runs/logs/d00_*.json, d01_*.json, *.log. Everything unattended; one unexpected dialog (the "last page not full" hint) was closed with OK by the watcher and logged.
 
 ## Environment proof
-- App built the way main() does (fonts, WinButtonLayoutStyle("Fusion"), CompositeAppFilter, apply_appearance), on screen, 1700x1050 window, appearance neutral, English, log hidden. Settings file = sandbox ini; presets dir = sandbox copy; projects root = /Users/Basti/ChromIQ-assessment.
+- App built the way main() does (fonts, WinButtonLayoutStyle("Fusion"), CompositeAppFilter, apply_appearance), on screen, 1700x1050 window, appearance neutral, English, log hidden. Settings file = sandbox ini; presets dir = sandbox copy; projects root = ~/ChromIQ-assessment.
 - Serious log records (ERROR/CRITICAL) during both drivers: none.
 
 ## Inventory facts (OBSERVED)

@@ -7,12 +7,12 @@ wrong, to CONFIRM it where it is right by seeing it yourself, and to find what
 it MISSED. Do not accept a single conclusion because it is written down.
 
 You do not fix anything. You do not change any file under
-`/Users/Basti/develop/ChromIQ` (read-only; no edits, no new files, no
+`~/develop/ChromIQ` (read-only; no edits, no new files, no
 state-changing git). Everything you write goes into
-`/Users/Basti/Desktop/Create Chart Assessment/` under `Review/`.
+`~/Desktop/Create Chart Assessment/` under `Review/`.
 
 Read first, in this order:
-1. `/Users/Basti/develop/ChromIQ/CLAUDE.md`
+1. `~/develop/ChromIQ/CLAUDE.md`
 2. `Reports/00-BRIEF-agent-1-assessment.md` (the rules Agent 1 was given; the
    same rules 1 to 11 bind you, with the same sandbox, the same evidence
    grades, the same modal handling, the same no-em-dash rule, the same
@@ -86,8 +86,8 @@ E. **Design-spec check.** For every finding that touches per-target settings,
   path of the report.
 
 Rules repeated because they matter: real app, on screen, visible window,
-sandboxed via `source "/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/env.sh"`,
-`/Users/Basti/develop/ChromIQ/.venv/bin/python`, never `~/ChromIQ`, never the
+sandboxed via `source "~/Desktop/Create Chart Assessment/Test Runs/sandbox/env.sh"`,
+`~/develop/ChromIQ/.venv/bin/python`, never `~/ChromIQ`, never the
 real preferences, named auto-answers for every modal, no subagents, no full
 test suite while the app is on screen, no em dash. Optimise for correctness,
 not speed. Assume the first report is wrong until you have seen otherwise.

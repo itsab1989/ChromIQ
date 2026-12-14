@@ -105,7 +105,7 @@ def main() -> int:
                              "status": s["margin_status"], "layout_info_text": s["layout_info_text"][:200]}
         L.log(f"[{run_id}] engine={tab._manual_engine_check.isChecked()} actual={s['layout_info_actual']} est={s['layout_info_estimate']} status={s['margin_status']!r}")
     # reflected external chart (what Load .ti2 in Print/Measure emits)
-    ext = Path("/Users/Basti/ChromIQ-assessment/A2-Instruments/runs/run1")
+    ext = Path("~/ChromIQ-assessment/A2-Instruments/runs/run1")
     ti2 = next(ext.glob("*.ti2")); tiffs = sorted(ext.glob("*.tif"))
     L.log(f"reflecting external chart {ti2.name} ({len(tiffs)} tiff) via reflect_loaded_chart (the Measure tab's Load .ti2 signal)")
     tab.reflect_loaded_chart(ti2, tiffs); L.pump(1500)

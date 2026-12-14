@@ -38,7 +38,7 @@ def main() -> int:
     tab = L.goto_chart_tab(win)
     bar = win._target_bar
     L.log(f"runs={L.combo_items(bar._run_combo)} types={L.combo_items(bar._type_combo)}")
-    icc = {r: sorted(p.name for p in (Path('/Users/Basti/ChromIQ-assessment/Demo-Full-RGB/runs') / r).glob('*.icc')) for r in ("run1", "run2", "run3", "run4") if (Path('/Users/Basti/ChromIQ-assessment/Demo-Full-RGB/runs') / r).is_dir()}
+    icc = {r: sorted(p.name for p in (Path('~/ChromIQ-assessment/Demo-Full-RGB/runs') / r).glob('*.icc')) for r in ("run1", "run2", "run3", "run4") if (Path('~/ChromIQ-assessment/Demo-Full-RGB/runs') / r).is_dir()}
     L.log(f"icc per run: {icc}")
     L.set_combo_data(bar._run_combo, "run3"); L.pump(1200)
     L.click(tab._guided_btn); L.pump(300)

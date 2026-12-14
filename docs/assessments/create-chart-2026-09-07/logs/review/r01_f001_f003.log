@@ -1,7 +1,7 @@
-2026-09-07 10:01:28,558 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 10:01:28,558 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 10:01:28,558 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 10:01:28,558 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 10:01:28,558 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 10:01:28,558 [INFO] review: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini presets=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/presets projects=/Users/Basti/ChromIQ-assessment
+2026-09-07 10:01:28,558 [INFO] review: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini presets=~/Desktop/Create Chart Assessment/Test Runs/sandbox/presets projects=~/ChromIQ-assessment
 2026-09-07 10:01:28,998 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5630  ←  _set_engine_recipe:17986]
 2026-09-07 10:01:29,019 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 10:01:29,019 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -26,14 +26,14 @@
 2026-09-07 10:01:36,919 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:01:36,919 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:01:36,919 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:01:36,921 [DEBUG] core.file_manager: Target name set to: R2-High (root /Users/Basti/ChromIQ-assessment/R2-High)
-2026-09-07 10:01:36,923 [INFO] core.file_manager: created a NEW project 'R2-High' at /Users/Basti/ChromIQ-assessment/R2-High
-2026-09-07 10:01:36,933 [INFO] core.file_manager: Created project at /Users/Basti/ChromIQ-assessment/R2-High
+2026-09-07 10:01:36,921 [DEBUG] core.file_manager: Target name set to: R2-High (root ~/ChromIQ-assessment/R2-High)
+2026-09-07 10:01:36,923 [INFO] core.file_manager: created a NEW project 'R2-High' at ~/ChromIQ-assessment/R2-High
+2026-09-07 10:01:36,933 [INFO] core.file_manager: Created project at ~/ChromIQ-assessment/R2-High
 2026-09-07 10:01:36,933 [INFO] ui.tabs.tab_chart: run description + chart notes written to run1
 2026-09-07 10:01:36,934 [INFO] ui.tabs.tab_chart: create-chart settings seeded into the new project's run1
 2026-09-07 10:01:36,936 [INFO] workflow.chart_creator: Chart generation: 400 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:01:36,936 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f400', '-e3', '-B3', '-G', '-g23', 'R2-High']
-2026-09-07 10:01:36,936 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run1]
+2026-09-07 10:01:36,936 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run1]
 2026-09-07 10:01:37,008 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:01:37,009 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 10:01:37,009 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -158,11 +158,11 @@
 2026-09-07 10:01:40,653 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:01:40,654 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:01:40,654 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:01:40,654 [DEBUG] core.file_manager: Target name set to: R2-High (root /Users/Basti/ChromIQ-assessment/R2-High)
-2026-09-07 10:01:40,655 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-High (1 run(s) on disk)
+2026-09-07 10:01:40,654 [DEBUG] core.file_manager: Target name set to: R2-High (root ~/ChromIQ-assessment/R2-High)
+2026-09-07 10:01:40,655 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-High (1 run(s) on disk)
 2026-09-07 10:01:40,660 [INFO] workflow.chart_creator: Chart generation: 300 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:01:40,660 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f300', '-e3', '-B3', '-G', '-g17', 'R2-High']
-2026-09-07 10:01:40,660 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run1]
+2026-09-07 10:01:40,660 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run1]
 2026-09-07 10:01:40,742 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:01:40,743 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 10:01:40,743 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -277,9 +277,9 @@
 2026-09-07 10:01:46,313 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:01:46,313 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:01:46,313 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:01:46,313 [DEBUG] core.file_manager: Target name set to: R2-High (root /Users/Basti/ChromIQ-assessment/R2-High)
+2026-09-07 10:01:46,313 [DEBUG] core.file_manager: Target name set to: R2-High (root ~/ChromIQ-assessment/R2-High)
 2026-09-07 10:01:46,313 [INFO] review:   TRACE tab._align_current_run_to_target() <- tab_chart.py:13250 _on_generate < r_lib.py:318 click < r01_f001_f003.py:122 main < r01_f001_f003.py:157 <module>
-2026-09-07 10:01:46,313 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-High (1 run(s) on disk)
+2026-09-07 10:01:46,313 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-High (1 run(s) on disk)
 2026-09-07 10:01:46,314 [INFO] ui.tabs.tab_chart: Create Chart: build target run → run2 (new run)
 2026-09-07 10:01:46,314 [INFO] ui.tabs.tab_chart: run description + chart notes written to run2
 2026-09-07 10:01:46,314 [INFO] ui.tabs.tab_chart: New run run2 adopted 40 stored setting(s)
@@ -305,7 +305,7 @@
 2026-09-07 10:01:46,320 [INFO] review:   TRACE creator.generate(disable_left_border=False patch_scale=1.0 margin_mm=10 no_randomise=False chromiq_clip_style=False instr=i1 paper=A4) <- tab_chart.py:13362 _on_generate < r_lib.py:318 click < r01_f001_f003.py:122 main < r01_f001_f003.py:157 <module>
 2026-09-07 10:01:46,321 [INFO] workflow.chart_creator: Chart generation: 300 patches, instrument=i1 paper=A4 disable_lb=False
 2026-09-07 10:01:46,321 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f300', '-e3', '-B3', '-G', '-g17', 'R2-High']
-2026-09-07 10:01:46,321 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run2]
+2026-09-07 10:01:46,321 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run2]
 2026-09-07 10:01:46,387 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:01:46,387 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 10:01:46,387 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -396,9 +396,9 @@
 2026-09-07 10:01:46,882 [DEBUG] core.argyll_runner: [argyll] Execution time = 0.491059 seconds
 2026-09-07 10:01:46,883 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 10:01:46,883 [INFO] workflow.chart_creator: printtarg args: ['-ii1', '-pA4', '-t300', '-m10', '-M10', '-c', 'R2-High']
-2026-09-07 10:01:46,883 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -m10 -M10 -c R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run2]
+2026-09-07 10:01:46,883 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -m10 -M10 -c R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run2]
 2026-09-07 10:01:47,203 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
-2026-09-07 10:01:47,204 [INFO] workflow.chart_creator: printtarg produced 1 TIFF(s) in /Users/Basti/ChromIQ-assessment/R2-High/runs/run2
+2026-09-07 10:01:47,204 [INFO] workflow.chart_creator: printtarg produced 1 TIFF(s) in ~/ChromIQ-assessment/R2-High/runs/run2
 2026-09-07 10:01:47,204 [DEBUG] workflow.chart_creator: Wrote channel sidecar R2-High.channels.json: ['r', 'g', 'b']
 2026-09-07 10:01:47,310 [INFO] workflow.chart_creator: Captured scanner .cht geometry for R2-High: 1 page(s), 315 patches
 2026-09-07 10:01:47,398 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
@@ -409,7 +409,7 @@
 2026-09-07 10:01:47,709 [INFO] review:   TRACE tab.save_target_settings() <- tab_chart.py:17302 _on_generate_finished < chart_creator.py:818 _finish < chart_creator.py:1621 _printtarg_done < chart_creator.py:1188 <lambda> < argyll_runner.py:986 _on_finished < r_lib.py:110 pump < r_lib.py:356 wait_build < r01_f001_f003.py:126 main
 2026-09-07 10:01:50,823 [INFO] review:   shot Review/Screenshots/R01-f001-f003/04-f003-after-generate.png  (3400x2100)
 2026-09-07 10:01:50,823 [INFO] review: F-003 after: widgets={'-i': ('i1', True), '-p': ('A4', True), '-L': (True, True), '-a': (0.95, True), '-m': (10, False), '-r': (False, False), '-t': (300, True), '-P': (False, False), 'engine': False, 'stamp': True}
-   executed=['[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -m10 -M10 -c R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run2]']
+   executed=['[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -m10 -M10 -c R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run2]']
    files={'sidecar_ccs': {'printtarg-L': {'enabled': True, 'value': False}, 'printtarg-a': {'enabled': True, 'value': 1.0}, 'printtarg-m': {'enabled': False, 'value': 10}, 'printtarg-r': {'enabled': False, 'value': False}, 'targen-m': {'enabled': False, 'value': 0}}, 'meta_ccs': {'printtarg-L': {'enabled': True, 'value': True}, 'printtarg-a': {'enabled': True, 'value': 0.95}, 'printtarg-m': {'enabled': False, 'value': 10}, 'printtarg-r': {'enabled': False, 'value': False}, 'targen-m': {'enabled': False, 'value': 0}}, 'printtarg_fields': {'-L': True, '-a': 0.95, '-m': 10, '-r': False}, 'ccs_keys_sample': ['printtarg-A', 'printtarg-C', 'printtarg-D', 'printtarg-I', 'printtarg-K', 'printtarg-L'], 'keys_L': ['printtarg-L'], 'ti2': {'sets': '315', 'steps': '21', 'passes': '15', 'patch_len': None, 'patch_w': None, 'instr': 'GretagMacbeth i1 Pro', 'paper': '210.0x297.0', 'created': 'Mon Sep  7 10:01:46 2026'}, 'ti1_sets': 300}
 2026-09-07 10:01:50,823 [INFO] review:   TRACE pw[-L].set_value(False) <- r01_f001_f003.py:138 main < r01_f001_f003.py:157 <module>
 2026-09-07 10:01:50,823 [INFO] review:   TRACE pw[-L].control.setChecked(False) <- parameter_widget.py:151 set_value < r_lib.py:493 set_value < r01_f001_f003.py:138 main < r01_f001_f003.py:157 <module>
@@ -419,13 +419,13 @@
 2026-09-07 10:01:51,134 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:01:51,134 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:01:51,134 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:01:51,135 [DEBUG] core.file_manager: Target name set to: R2-High (root /Users/Basti/ChromIQ-assessment/R2-High)
+2026-09-07 10:01:51,135 [DEBUG] core.file_manager: Target name set to: R2-High (root ~/ChromIQ-assessment/R2-High)
 2026-09-07 10:01:51,135 [INFO] review:   TRACE tab._align_current_run_to_target() <- tab_chart.py:13250 _on_generate < r_lib.py:318 click < r_lib.py:369 gen < r01_f001_f003.py:141 main < r01_f001_f003.py:157 <module>
-2026-09-07 10:01:51,136 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-High (2 run(s) on disk)
+2026-09-07 10:01:51,136 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-High (2 run(s) on disk)
 2026-09-07 10:01:51,138 [INFO] review:   TRACE creator.generate(disable_left_border=False patch_scale=0.95 margin_mm=10 no_randomise=False chromiq_clip_style=False instr=i1 paper=A4) <- tab_chart.py:13362 _on_generate < r_lib.py:318 click < r_lib.py:369 gen < r01_f001_f003.py:141 main < r01_f001_f003.py:157 <module>
 2026-09-07 10:01:51,139 [INFO] workflow.chart_creator: Chart generation: 300 patches, instrument=i1 paper=A4 disable_lb=False
 2026-09-07 10:01:51,139 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f300', '-e3', '-B3', '-G', '-g17', 'R2-High']
-2026-09-07 10:01:51,140 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run2]
+2026-09-07 10:01:51,140 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run2]
 2026-09-07 10:01:51,218 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:01:51,219 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 10:01:51,219 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -515,9 +515,9 @@
 2026-09-07 10:01:51,705 [DEBUG] core.argyll_runner: [argyll] Execution time = 0.494330 seconds
 2026-09-07 10:01:51,718 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 10:01:51,719 [INFO] workflow.chart_creator: printtarg args: ['-ii1', '-pA4', '-t300', '-a0.95', '-m10', '-M10', 'R2-High']
-2026-09-07 10:01:51,719 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -a0.95 -m10 -M10 R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run2]
+2026-09-07 10:01:51,719 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -a0.95 -m10 -M10 R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run2]
 2026-09-07 10:01:52,035 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
-2026-09-07 10:01:52,035 [INFO] workflow.chart_creator: printtarg produced 1 TIFF(s) in /Users/Basti/ChromIQ-assessment/R2-High/runs/run2
+2026-09-07 10:01:52,035 [INFO] workflow.chart_creator: printtarg produced 1 TIFF(s) in ~/ChromIQ-assessment/R2-High/runs/run2
 2026-09-07 10:01:52,036 [DEBUG] workflow.chart_creator: Wrote channel sidecar R2-High.channels.json: ['r', 'g', 'b']
 2026-09-07 10:01:52,145 [INFO] workflow.chart_creator: Captured scanner .cht geometry for R2-High: 1 page(s), 308 patches
 2026-09-07 10:01:52,230 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
@@ -530,7 +530,7 @@
 2026-09-07 10:01:53,979 [INFO] review:   [F-003 variant B overwrite same run] built ok=True actual={'total': 308, 'fillup': 8, 'page_patches': 308, 'rows': 22, 'cols': 14, 'pages': 1, 'patch': None, 'pitch': None} est=None
       margins=mm | inch | min | Left (to first patch) | 26.0 | 1.023 | 26.0 | Right (to first patch) | 77.5 | 3.050 | 9.0 | Top (to first patch) | 41.5 | 1.633 | 38.0 | Bottom (to first patch) | 24.6 | 0.967 | 19.0 | Patch width (in strip reading direction) | 7.6 | 0.300 | 
       status='Margins: OK' notes=''
-2026-09-07 10:01:53,982 [INFO] review: F-003 B after: widgets={'-i': ('i1', True), '-p': ('A4', True), '-L': (False, True), '-a': (0.95, True), '-m': (10, False), '-r': (False, False), '-t': (300, True), '-P': (False, False), 'engine': False, 'stamp': True} executed=['[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -a0.95 -m10 -M10 R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run2]']
+2026-09-07 10:01:53,982 [INFO] review: F-003 B after: widgets={'-i': ('i1', True), '-p': ('A4', True), '-L': (False, True), '-a': (0.95, True), '-m': (10, False), '-r': (False, False), '-t': (300, True), '-P': (False, False), 'engine': False, 'stamp': True} executed=['[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -a0.95 -m10 -M10 R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run2]']
 2026-09-07 10:01:54,140 [INFO] review:   shot Review/Screenshots/R01-f001-f003/05-f003b-after-overwrite.png  (3400x2100)
 2026-09-07 10:01:54,141 [INFO] review:   json Review/Test Runs/logs/r01_results.json
 2026-09-07 10:01:54,141 [INFO] review: unexpected=[] serious=[]

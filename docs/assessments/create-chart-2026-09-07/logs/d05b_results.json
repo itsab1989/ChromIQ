@@ -192,7 +192,7 @@
     "margin_status": "\u26a0 Top margin 36.3 mm is below the 38 mm instrument minimum\n\u26a0 Bottom margin 11.7 mm is below the 19 mm instrument minimum",
     "margin_notes": "",
     "log_tail": [
-      "Copied prebuilt patch set into /Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1 (2 pages). targen and printtarg skipped."
+      "Copied prebuilt patch set into ~/ChromIQ-assessment/A5-Furniture/runs/run1 (2 pages). targen and printtarg skipped."
     ],
     "dialogs": [],
     "files": [
@@ -658,7 +658,7 @@
         "enabled": true
       }
     ],
-    "run": "/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run2",
+    "run": "~/ChromIQ-assessment/A5-Furniture/runs/run2",
     "log_cmd": []
   },
   "a7-debounce": {

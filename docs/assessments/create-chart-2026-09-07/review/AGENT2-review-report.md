@@ -1,6 +1,6 @@
 # AGENT2 review report: independent verification of Agent 1's Create Chart assessment (ChromIQ 4.2.0, master 80975e65)
 
-Reviewer: Agent 2, sceptical second opinion. Repo read-only throughout. Everything below was done in the real app on the real screen, built the way main() builds it, with the owner's look (neutral, English, log hidden) from the sandbox settings file, the sandbox presets copy and the projects folder /Users/Basti/ChromIQ-assessment. Every modal was answered by a watcher that matched the dialog's text first and clicked a named button; every run was unattended (two of my own drivers blocked and were killed by me or by a shell watchdog; no human clicked anything in the app). Grades: OBSERVED / PARTIAL / INFERRED / UNKNOWN. Verdicts: CONFIRMED / NOT REPRODUCED / WRONG / PARTLY RIGHT. No em dash in anything I wrote. Paths are relative to /Users/Basti/Desktop/Create Chart Assessment/.
+Reviewer: Agent 2, sceptical second opinion. Repo read-only throughout. Everything below was done in the real app on the real screen, built the way main() builds it, with the owner's look (neutral, English, log hidden) from the sandbox settings file, the sandbox presets copy and the projects folder ~/ChromIQ-assessment. Every modal was answered by a watcher that matched the dialog's text first and clicked a named button; every run was unattended (two of my own drivers blocked and were killed by me or by a shell watchdog; no human clicked anything in the app). Grades: OBSERVED / PARTIAL / INFERRED / UNKNOWN. Verdicts: CONFIRMED / NOT REPRODUCED / WRONG / PARTLY RIGHT. No em dash in anything I wrote. Paths are relative to ~/Desktop/Create Chart Assessment/.
 
 Deliverables: Review/checkpoint-01..03, Review/R-*.md (one per reviewed finding or new item, 25 files), Review/Test Runs/drivers (r_lib.py plus r01..r08), Review/Test Runs/logs (every app log record of every run plus *_results.json), Review/Screenshots (eight folders, about 60 shots), this report.
 
@@ -183,7 +183,7 @@ Review/Screenshots/R07-gaps (7): expert rows, refinement empty and with .icc, fo
 Review/Screenshots/R08-lows (2): SS margins group, 1280 x 800.
 Logs: Review/Test Runs/logs/r01..r08*.log (every app record plus my lines), r01..r05, r07, r08 _results.json (r06 partial in its log, r06b partial in its log).
 Drivers: Review/Test Runs/drivers/r_lib.py, r01_f001_f003.py, r02_f007_f018.py, r02b_guided_p3.py, r03_f024_gamut.py, r04_engine.py, r05_files_presets_cal.py, r06_crossproject_probes.py, r06b_probes.py, r07_gaps.py, r08_lows.py.
-Projects written: /Users/Basti/ChromIQ-assessment/R2-High, R2-Guided, R2-Engine (new); Demo-Full-RGB (run3/run4 rebuilt, calibration question cancelled), A1-EngineVsPrinttarg (opened only), R2-High run2 overwritten by the typed-name probe.
+Projects written: ~/ChromIQ-assessment/R2-High, R2-Guided, R2-Engine (new); Demo-Full-RGB (run3/run4 rebuilt, calibration question cancelled), A1-EngineVsPrinttarg (opened only), R2-High run2 overwritten by the typed-name probe.
 
 ## 11. Sandbox proof (11:00, no driver running; rule 2 of Agent 1's brief)
 
@@ -202,7 +202,7 @@ $ find ~/ChromIQ -newermt "2026-09-07 09:50" -type f | wc -l
 $ find ~/Library/Preferences/ChromIQ -newermt "2026-09-07 09:50" -type f | wc -l
 0
 ```
-Every run logged its stores at start: settings = Test Runs/sandbox/chromiq-assessment.ini, presets = Test Runs/sandbox/presets, projects = /Users/Basti/ChromIQ-assessment. Calibration mode was switched on in the sandbox ini for one session (R05 E) and off again in the same run.
+Every run logged its stores at start: settings = Test Runs/sandbox/chromiq-assessment.ini, presets = Test Runs/sandbox/presets, projects = ~/ChromIQ-assessment. Calibration mode was switched on in the sandbox ini for one session (R05 E) and off again in the same run.
 
 ## 12. Three corrections that matter most, and the one thing I would fix first
 

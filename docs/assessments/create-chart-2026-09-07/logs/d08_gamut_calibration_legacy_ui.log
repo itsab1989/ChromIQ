@@ -1,7 +1,7 @@
-2026-09-07 09:27:10,461 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 09:27:10,461 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 09:27:10,461 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 09:27:10,461 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 09:27:10,461 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 09:27:10,461 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 09:27:10,461 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 09:27:10,900 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5630  ←  _set_engine_recipe:17986]
 2026-09-07 09:27:10,902 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 09:27:10,902 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -27,8 +27,8 @@
 2026-09-07 09:27:12,981 [INFO] ui.main_window: ---- Tab → 1. Create Chart ----
 2026-09-07 09:27:15,990 [DEBUG] core.settings: settings.set session_target_name = 'Demo-Full-RGB'
 2026-09-07 09:27:15,990 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 09:27:15,991 [DEBUG] core.file_manager: Target name set to: Demo-Full-RGB (root /Users/Basti/ChromIQ-assessment/Demo-Full-RGB)
-2026-09-07 09:27:15,996 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/Demo-Full-RGB (3 run(s) on disk)
+2026-09-07 09:27:15,991 [DEBUG] core.file_manager: Target name set to: Demo-Full-RGB (root ~/ChromIQ-assessment/Demo-Full-RGB)
+2026-09-07 09:27:15,996 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/Demo-Full-RGB (3 run(s) on disk)
 2026-09-07 09:27:16,009 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 09:27:16,010 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
 2026-09-07 09:27:16,041 [DEBUG] core.settings: settings.set helper_markers_show = False
@@ -185,7 +185,7 @@
 2026-09-07 09:27:17,916 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
 2026-09-07 09:27:17,918 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
 2026-09-07 09:27:17,921 [DEBUG] ui.tabs.tab_chart: the chart sidecar moved 2 parameters and 2 ui values away from the target's own
-2026-09-07 09:27:17,922 [INFO] ui.tabs.tab_profile: Build Profile: measurement follows the bar → /Users/Basti/ChromIQ-assessment/Demo-Full-RGB/runs/run2/Demo-Full-RGB.ti3
+2026-09-07 09:27:17,922 [INFO] ui.tabs.tab_profile: Build Profile: measurement follows the bar → ~/ChromIQ-assessment/Demo-Full-RGB/runs/run2/Demo-Full-RGB.ti3
 2026-09-07 09:27:19,446 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 09:27:19,446 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
 2026-09-07 09:27:19,446 [DEBUG] core.settings: settings.set helper_marker_len_mm = 2.0
@@ -277,8 +277,8 @@
 2026-09-07 09:27:23,325 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:27:23,325 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:27:23,325 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:27:23,325 [DEBUG] core.file_manager: Target name set to: Demo-Full-RGB (root /Users/Basti/ChromIQ-assessment/Demo-Full-RGB)
-2026-09-07 09:27:23,325 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/Demo-Full-RGB (3 run(s) on disk)
+2026-09-07 09:27:23,325 [DEBUG] core.file_manager: Target name set to: Demo-Full-RGB (root ~/ChromIQ-assessment/Demo-Full-RGB)
+2026-09-07 09:27:23,325 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/Demo-Full-RGB (3 run(s) on disk)
 2026-09-07 09:27:23,325 [INFO] ui.tabs.tab_chart: Create Chart: build target run → run2 (overwrite)
 2026-09-07 09:27:23,330 [INFO] core.file_manager: archived Demo-Full-RGB.ti3 -> old/2026-09-07_092723/
 2026-09-07 09:27:23,330 [INFO] core.file_manager: archived Demo-Full-RGB.icc -> old/2026-09-07_092723/
@@ -602,8 +602,8 @@
 2026-09-07 09:31:40,376 [INFO] assess:   armed: dialog ~'newer' -> click 'OK' 
 2026-09-07 09:31:40,376 [DEBUG] core.settings: settings.set session_target_name = 'Demo-Legacy-v1'
 2026-09-07 09:31:40,376 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 09:31:40,376 [DEBUG] core.file_manager: Target name set to: Demo-Legacy-v1 (root /Users/Basti/ChromIQ-assessment/Demo-Legacy-v1)
-2026-09-07 09:31:40,380 [INFO] core.file_manager: Migrating project /Users/Basti/ChromIQ-assessment/Demo-Legacy-v1 to folder-layout v2
+2026-09-07 09:31:40,376 [DEBUG] core.file_manager: Target name set to: Demo-Legacy-v1 (root ~/ChromIQ-assessment/Demo-Legacy-v1)
+2026-09-07 09:31:40,380 [INFO] core.file_manager: Migrating project ~/ChromIQ-assessment/Demo-Legacy-v1 to folder-layout v2
 2026-09-07 09:31:40,382 [INFO] core.file_manager: migration: Demo-Legacy-v1-aligned.cht -> cache/
 2026-09-07 09:31:40,382 [INFO] core.file_manager: migration: Demo-Legacy-v1-diag.tif -> cache/
 2026-09-07 09:31:40,382 [INFO] core.file_manager: migration: Demo-Legacy-v1-patchbox.cht -> cache/
@@ -617,9 +617,9 @@
 2026-09-07 09:31:40,383 [INFO] core.file_manager: migration: Quality_Check_2_Demo-Legacy-v1.txt -> reports/
 2026-09-07 09:31:40,383 [INFO] core.file_manager: migration: Refine_Strips_Demo-Legacy-v1.txt -> reports/
 2026-09-07 09:31:40,384 [INFO] core.file_manager: migration: Demo-Legacy-v1-cal-patchbox.cht -> cache/
-2026-09-07 09:31:40,388 [INFO] core.file_manager: Migration to v2 complete: /Users/Basti/ChromIQ-assessment/Demo-Legacy-v1
-2026-09-07 09:31:40,388 [INFO] core.file_manager: Migrating project /Users/Basti/ChromIQ-assessment/Demo-Legacy-v1 verification files to layout v3
-2026-09-07 09:31:40,389 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/Demo-Legacy-v1 (2 run(s) on disk)
+2026-09-07 09:31:40,388 [INFO] core.file_manager: Migration to v2 complete: ~/ChromIQ-assessment/Demo-Legacy-v1
+2026-09-07 09:31:40,388 [INFO] core.file_manager: Migrating project ~/ChromIQ-assessment/Demo-Legacy-v1 verification files to layout v3
+2026-09-07 09:31:40,389 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/Demo-Legacy-v1 (2 run(s) on disk)
 2026-09-07 09:31:40,391 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run2 (40 parameters + ui state)
 2026-09-07 09:31:40,394 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 09:31:40,394 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
@@ -701,7 +701,7 @@
 2026-09-07 09:31:40,956 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
 2026-09-07 09:31:40,958 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
 2026-09-07 09:31:40,961 [DEBUG] ui.tabs.tab_chart: the chart sidecar moved 2 parameters and 2 ui values away from the target's own
-2026-09-07 09:31:40,962 [INFO] ui.tabs.tab_profile: Build Profile: measurement follows the bar → /Users/Basti/ChromIQ-assessment/Demo-Legacy-v1/runs/run2/Demo-Legacy-v1.ti3
+2026-09-07 09:31:40,962 [INFO] ui.tabs.tab_profile: Build Profile: measurement follows the bar → ~/ChromIQ-assessment/Demo-Legacy-v1/runs/run2/Demo-Legacy-v1.ti3
 2026-09-07 09:31:40,964 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
 2026-09-07 09:31:40,967 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
 2026-09-07 09:31:40,968 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
@@ -712,8 +712,8 @@
 2026-09-07 09:31:43,840 [INFO] assess:   json Test Runs/logs/d08_results.json
 2026-09-07 09:31:43,840 [DEBUG] core.settings: settings.set session_target_name = 'A1-EngineVsPrinttarg'
 2026-09-07 09:31:43,840 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 09:31:43,841 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg)
-2026-09-07 09:31:43,842 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg (2 run(s) on disk)
+2026-09-07 09:31:43,841 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root ~/ChromIQ-assessment/A1-EngineVsPrinttarg)
+2026-09-07 09:31:43,842 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A1-EngineVsPrinttarg (2 run(s) on disk)
 2026-09-07 09:31:43,843 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 09:31:43,949 [INFO] ui.tabs.tab_measure: Uniform strip detection: 20 strips, block x=123–885 (scaled)
 2026-09-07 09:31:43,950 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
@@ -822,8 +822,8 @@
 2026-09-07 09:31:50,886 [DEBUG] core.settings: settings.set margin_coords_show = False
 2026-09-07 09:31:50,887 [DEBUG] core.settings: settings.set session_target_name = 'Demo-Full-RGB'
 2026-09-07 09:31:50,887 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 09:31:50,887 [DEBUG] core.file_manager: Target name set to: Demo-Full-RGB (root /Users/Basti/ChromIQ-assessment/Demo-Full-RGB)
-2026-09-07 09:31:50,889 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/Demo-Full-RGB (3 run(s) on disk)
+2026-09-07 09:31:50,887 [DEBUG] core.file_manager: Target name set to: Demo-Full-RGB (root ~/ChromIQ-assessment/Demo-Full-RGB)
+2026-09-07 09:31:50,889 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/Demo-Full-RGB (3 run(s) on disk)
 2026-09-07 09:31:50,891 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run1 (40 parameters + ui state)
 2026-09-07 09:31:50,893 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 09:31:50,893 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
@@ -905,7 +905,7 @@
 2026-09-07 09:31:51,443 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
 2026-09-07 09:31:51,444 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
 2026-09-07 09:31:51,447 [DEBUG] ui.tabs.tab_chart: the chart sidecar moved 2 parameters and 2 ui values away from the target's own
-2026-09-07 09:31:51,448 [INFO] ui.tabs.tab_profile: Build Profile: measurement follows the bar → /Users/Basti/ChromIQ-assessment/Demo-Full-RGB/runs/run2/Demo-Full-RGB.ti3
+2026-09-07 09:31:51,448 [INFO] ui.tabs.tab_profile: Build Profile: measurement follows the bar → ~/ChromIQ-assessment/Demo-Full-RGB/runs/run2/Demo-Full-RGB.ti3
 2026-09-07 09:31:51,450 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
 2026-09-07 09:31:51,452 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
 2026-09-07 09:31:51,454 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
