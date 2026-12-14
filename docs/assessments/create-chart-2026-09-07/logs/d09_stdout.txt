@@ -1,4 +1,4 @@
-09:39:27 app built: v4.2.0 appearance=neutral lang=de settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+09:39:27 app built: v4.2.0 appearance=neutral lang=de settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 09:39:33 open_project('A1-EngineVsPrinttarg') -> run bar reads 'Lauf 2 (überschreiben)' ok=True
 09:39:36   shot Screenshots/B10-lang-de/de-1280-guided.png  (2560x1600)
 09:39:37   shot Screenshots/B10-lang-de/de-1280-manual-top.png  (2560x1600)

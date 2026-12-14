@@ -1,7 +1,7 @@
-2026-09-07 08:21:29,998 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 08:21:29,998 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:21:29,998 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 08:21:29,998 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:21:29,998 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 08:21:29,998 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:21:29,998 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:21:30,437 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5630  ←  _set_engine_recipe:17986]
 2026-09-07 08:21:30,458 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 08:21:30,459 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -28,14 +28,14 @@
 2026-09-07 08:21:39,740 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:21:39,740 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:21:39,740 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:21:39,742 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:21:39,745 [INFO] core.file_manager: created a NEW project 'A5-Furniture' at /Users/Basti/ChromIQ-assessment/A5-Furniture
-2026-09-07 08:21:39,753 [INFO] core.file_manager: Created project at /Users/Basti/ChromIQ-assessment/A5-Furniture
+2026-09-07 08:21:39,742 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:21:39,745 [INFO] core.file_manager: created a NEW project 'A5-Furniture' at ~/ChromIQ-assessment/A5-Furniture
+2026-09-07 08:21:39,753 [INFO] core.file_manager: Created project at ~/ChromIQ-assessment/A5-Furniture
 2026-09-07 08:21:39,754 [INFO] ui.tabs.tab_chart: run description + chart notes written to run1
 2026-09-07 08:21:39,756 [INFO] ui.tabs.tab_chart: create-chart settings seeded into the new project's run1
 2026-09-07 08:21:39,793 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:21:39,793 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:21:39,793 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:21:39,793 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:21:39,856 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:21:39,857 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:21:39,857 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -177,11 +177,11 @@
 2026-09-07 08:21:46,597 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:21:46,597 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:21:46,598 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:21:46,599 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:21:46,601 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:21:46,599 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:21:46,601 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:21:46,650 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:21:46,650 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:21:46,650 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:21:46,650 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:21:46,713 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:21:46,713 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:21:46,713 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -321,11 +321,11 @@
 2026-09-07 08:21:53,475 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:21:53,475 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:21:53,475 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:21:53,477 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:21:53,478 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:21:53,477 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:21:53,478 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:21:53,527 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:21:53,528 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:21:53,528 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:21:53,528 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:21:53,589 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:21:53,589 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:21:53,589 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -463,11 +463,11 @@
 2026-09-07 08:22:00,281 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:22:00,281 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:22:00,281 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:22:00,283 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:22:00,283 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:22:00,283 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:22:00,283 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:22:00,329 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:22:00,329 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:22:00,329 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:22:00,329 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:22:00,393 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:22:00,393 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:22:00,394 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -606,11 +606,11 @@
 2026-09-07 08:22:07,031 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:22:07,031 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:22:07,032 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:22:07,033 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:22:07,034 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:22:07,033 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:22:07,034 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:22:07,085 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:22:07,085 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:22:07,085 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:22:07,085 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:22:07,151 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:22:07,152 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:22:07,152 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -755,11 +755,11 @@
 2026-09-07 08:22:13,745 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:22:13,745 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:22:13,745 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:22:13,747 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:22:13,748 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:22:13,747 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:22:13,748 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:22:13,800 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:22:13,800 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:22:13,800 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:22:13,800 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:22:13,870 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:22:13,870 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:22:13,870 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -910,11 +910,11 @@
 2026-09-07 08:22:21,021 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:22:21,021 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:22:21,021 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:22:21,022 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:22:21,023 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:22:21,022 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:22:21,023 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:22:21,068 [INFO] workflow.chart_creator: Chart generation: 468 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:22:21,068 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f468', '-e4', '-B4', '-G', '-g27', 'A5-Furniture']
-2026-09-07 08:22:21,068 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f468 -e4 -B4 -G -g27 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:22:21,068 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f468 -e4 -B4 -G -g27 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:22:21,130 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:22:21,131 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:22:21,131 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1064,11 +1064,11 @@
 2026-09-07 08:22:27,936 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:22:27,936 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:22:27,936 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:22:27,938 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:22:27,939 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:22:27,938 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:22:27,939 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:22:27,968 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:22:27,968 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:22:27,968 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:22:27,968 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:22:28,034 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:22:28,034 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:22:28,034 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1219,11 +1219,11 @@
 2026-09-07 08:22:34,699 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:22:34,699 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:22:34,699 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:22:34,701 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:22:34,701 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:22:34,701 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:22:34,701 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:22:34,760 [INFO] workflow.chart_creator: Chart generation: 500 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:22:34,760 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f500', '-e4', '-B4', '-G', '-g29', 'A5-Furniture']
-2026-09-07 08:22:34,760 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f500 -e4 -B4 -G -g29 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:22:34,760 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f500 -e4 -B4 -G -g29 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:22:34,825 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:22:34,826 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:22:34,826 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1377,11 +1377,11 @@
 2026-09-07 08:22:42,314 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:22:42,314 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:22:42,314 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:22:42,316 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:22:42,317 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:22:42,316 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:22:42,317 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:22:42,376 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:22:42,376 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:22:42,376 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:22:42,376 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:22:42,442 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:22:42,443 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:22:42,443 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1532,11 +1532,11 @@
 2026-09-07 08:22:49,611 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:22:49,611 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:22:49,611 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:22:49,612 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:22:49,613 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:22:49,612 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:22:49,613 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:22:49,656 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:22:49,656 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:22:49,656 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:22:49,656 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:22:49,723 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:22:49,724 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:22:49,724 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1681,11 +1681,11 @@
 2026-09-07 08:22:56,443 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:22:56,443 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:22:56,443 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:22:56,444 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:22:56,445 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:22:56,444 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:22:56,445 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:22:56,494 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:22:56,494 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:22:56,494 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:22:56,494 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:22:56,561 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:22:56,561 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:22:56,561 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1829,11 +1829,11 @@
 2026-09-07 08:23:03,287 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:23:03,287 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:23:03,287 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:23:03,289 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:23:03,290 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:23:03,289 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:23:03,290 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:23:03,341 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:23:03,341 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:23:03,341 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:23:03,341 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:23:03,411 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:23:03,411 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:23:03,411 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1972,11 +1972,11 @@
 2026-09-07 08:23:10,237 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:23:10,237 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:23:10,237 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:23:10,239 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:23:10,240 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:23:10,239 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:23:10,240 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:23:10,290 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:23:10,290 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:23:10,290 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:23:10,290 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:23:10,363 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:23:10,363 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:23:10,363 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -2116,11 +2116,11 @@
 2026-09-07 08:23:20,506 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:23:20,506 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:23:20,506 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:23:20,507 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:23:20,508 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:23:20,507 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:23:20,508 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:23:20,553 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:23:20,553 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:23:20,553 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:23:20,553 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:23:20,621 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:23:20,621 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:23:20,621 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -2265,11 +2265,11 @@
 2026-09-07 08:23:27,945 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:23:27,945 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:23:27,945 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:23:27,946 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:23:27,948 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:23:27,946 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:23:27,948 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:23:27,988 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:23:27,988 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:23:27,988 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:23:27,988 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:23:28,055 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:23:28,055 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:23:28,055 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -2381,7 +2381,7 @@
 2026-09-07 08:23:29,034 [DEBUG] core.argyll_runner: [argyll] Execution time = 0.971352 seconds
 2026-09-07 08:23:29,035 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 08:23:29,429 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
-2026-09-07 08:23:29,480 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1/A5-Furniture.tif
+2026-09-07 08:23:29,480 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A5-Furniture/runs/run1/A5-Furniture.tif
 2026-09-07 08:23:29,482 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 08:23:29,482 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
 2026-09-07 08:23:29,526 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
@@ -2415,11 +2415,11 @@
 2026-09-07 08:23:34,680 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:23:34,681 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:23:34,681 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:23:34,683 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:23:34,683 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:23:34,683 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:23:34,683 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:23:34,735 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:23:34,735 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:23:34,735 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:23:34,735 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:23:34,804 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:23:34,805 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:23:34,805 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -2557,11 +2557,11 @@
 2026-09-07 08:23:41,442 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:23:41,443 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:23:41,443 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:23:41,444 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:23:41,445 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:23:41,444 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:23:41,445 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:23:41,494 [INFO] workflow.chart_creator: Chart generation: 588 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:23:41,494 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f588', '-e4', '-B4', '-G', '-g34', 'A5-Furniture']
-2026-09-07 08:23:41,494 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f588 -e4 -B4 -G -g34 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:23:41,494 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f588 -e4 -B4 -G -g34 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:23:41,564 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:23:41,564 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:23:41,564 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -2705,11 +2705,11 @@
 2026-09-07 08:23:48,348 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:23:48,348 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:23:48,348 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:23:48,350 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:23:48,351 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:23:48,350 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:23:48,351 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:23:48,397 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:23:48,397 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:23:48,397 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:23:48,397 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:23:48,462 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:23:48,463 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:23:48,463 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -2854,11 +2854,11 @@
 2026-09-07 08:23:55,586 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:23:55,586 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:23:55,586 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:23:55,587 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:23:55,588 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:23:55,587 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:23:55,588 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:23:55,631 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:23:55,631 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:23:55,631 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:23:55,631 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:23:55,698 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:23:55,698 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:23:55,698 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -3009,11 +3009,11 @@
 2026-09-07 08:24:02,524 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:24:02,524 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:24:02,524 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:24:02,525 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:24:02,526 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:24:02,525 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:24:02,526 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:24:02,574 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:24:02,575 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:24:02,575 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:24:02,575 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:24:02,647 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:24:02,647 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:24:02,647 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -3140,11 +3140,11 @@
 2026-09-07 08:24:09,118 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:24:09,118 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:24:09,118 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:24:09,120 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:24:09,121 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:24:09,120 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:24:09,121 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:24:09,173 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:24:09,174 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:24:09,174 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:24:09,174 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:24:09,244 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:24:09,245 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:24:09,245 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -3276,11 +3276,11 @@
 2026-09-07 08:24:18,612 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:24:18,612 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:24:18,612 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:24:18,614 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:24:18,614 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:24:18,614 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:24:18,614 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:24:18,664 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:24:18,664 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A5-Furniture']
-2026-09-07 08:24:18,664 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:24:18,664 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:24:18,732 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:24:18,732 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:24:18,732 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -3421,8 +3421,8 @@
 2026-09-07 08:24:22,909 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:24:22,909 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:24:22,909 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:24:22,910 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:24:22,910 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:24:22,910 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:24:22,910 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:24:23,316 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:24:23,470 [DEBUG] ui.tiff_preview: TiffPreview: loaded 2 page(s)
 2026-09-07 08:24:23,470 [INFO] ui.tabs.tab_chart: Preview loaded: 2 TIFF(s)
@@ -3448,8 +3448,8 @@
 2026-09-07 08:24:26,202 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:24:26,202 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:24:26,202 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:24:26,203 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:24:26,203 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:24:26,203 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:24:26,203 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:24:26,607 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:24:26,845 [DEBUG] ui.tiff_preview: TiffPreview: loaded 3 page(s)
 2026-09-07 08:24:26,845 [INFO] ui.tabs.tab_chart: Preview loaded: 3 TIFF(s)

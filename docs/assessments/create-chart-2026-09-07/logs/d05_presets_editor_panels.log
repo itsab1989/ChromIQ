@@ -1,7 +1,7 @@
-2026-09-07 08:37:58,219 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 08:37:58,219 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:37:58,219 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 08:37:58,219 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:37:58,219 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 08:37:58,219 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:37:58,219 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:37:58,660 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5630  ←  _set_engine_recipe:17986]
 2026-09-07 08:37:58,681 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 08:37:58,681 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -21,8 +21,8 @@
 2026-09-07 08:38:00,705 [INFO] ui.main_window: ---- Tab → 1. Create Chart ----
 2026-09-07 08:38:03,731 [DEBUG] core.settings: settings.set session_target_name = 'A1-EngineVsPrinttarg'
 2026-09-07 08:38:03,731 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 08:38:03,732 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg)
-2026-09-07 08:38:03,736 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg (2 run(s) on disk)
+2026-09-07 08:38:03,732 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root ~/ChromIQ-assessment/A1-EngineVsPrinttarg)
+2026-09-07 08:38:03,736 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A1-EngineVsPrinttarg (2 run(s) on disk)
 2026-09-07 08:38:03,745 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = False
 2026-09-07 08:38:03,745 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = False
 2026-09-07 08:38:03,747 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
@@ -181,7 +181,7 @@
 2026-09-07 08:38:12,833 [INFO] assess:   shot Screenshots/A6-info-panels/p01-run3.png  (3400x2100)
 2026-09-07 08:38:12,833 [INFO] assess: [run3] engine=False actual={'total': 420, 'fillup': 20, 'page_patches': 420, 'rows': 21, 'cols': 20, 'pages': 1, 'patch': None, 'pitch': None} est=None status='Margins: OK'
 2026-09-07 08:38:12,833 [INFO] assess: reflecting external chart A2-Instruments.ti2 (1 tiff) via reflect_loaded_chart (the Measure tab's Load .ti2 signal)
-2026-09-07 08:38:12,834 [INFO] ui.tabs.tab_chart: Create Chart: showing a chart loaded from elsewhere: /Users/Basti/ChromIQ-assessment/A2-Instruments/runs/run1/A2-Instruments.ti2
+2026-09-07 08:38:12,834 [INFO] ui.tabs.tab_chart: Create Chart: showing a chart loaded from elsewhere: ~/ChromIQ-assessment/A2-Instruments/runs/run1/A2-Instruments.ti2
 2026-09-07 08:38:12,837 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 08:38:12,838 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_on_manual_engine_toggled:5062  ←  _convert_printtarg_to_engine:5156  ←  _set_engine_recipe:17986]
 2026-09-07 08:38:12,896 [DEBUG] core.settings: settings.set helper_markers_show = False
@@ -226,8 +226,8 @@
 2026-09-07 08:38:16,494 [DEBUG] core.settings: settings.set session_target_name = ''
 2026-09-07 08:38:16,495 [DEBUG] core.settings: settings.set session_target_name = 'A5-Furniture'
 2026-09-07 08:38:16,495 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 08:38:16,495 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:38:16,500 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:38:16,495 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:38:16,500 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:38:16,504 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run1 (40 parameters + ui state)
 2026-09-07 08:38:16,508 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 08:38:16,509 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=none/False gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
@@ -675,11 +675,11 @@
 2026-09-07 08:38:52,631 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:38:52,631 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:38:52,631 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:38:52,632 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:38:52,633 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:38:52,632 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:38:52,633 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:38:52,636 [INFO] workflow.chart_creator: Chart generation: 300 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:38:52,636 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f300', '-e3', '-B3', '-G', '-g17', 'A5-Furniture']
-2026-09-07 08:38:52,636 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:38:52,636 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:38:52,723 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:38:52,724 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 08:38:52,724 [DEBUG] core.argyll_runner: [argyll] Black patches = 3

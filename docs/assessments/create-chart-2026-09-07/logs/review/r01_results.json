@@ -159,7 +159,7 @@
       "answer": "clicked 'OK'",
       "expected": "quite fill"
     },
-    "run_dir": "/Users/Basti/ChromIQ-assessment/R2-High/runs/run1",
+    "run_dir": "~/ChromIQ-assessment/R2-High/runs/run1",
     "files": {
       "sidecar_ccs": {
         "printtarg-L": {
@@ -483,7 +483,7 @@
       "engine": false,
       "stamp": true
     },
-    "run_dir": "/Users/Basti/ChromIQ-assessment/R2-High/runs/run2",
+    "run_dir": "~/ChromIQ-assessment/R2-High/runs/run2",
     "files": {
       "sidecar_ccs": {
         "printtarg-L": {
@@ -559,7 +559,7 @@
       "ti1_sets": 300
     },
     "executed": [
-      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -m10 -M10 -c R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run2]"
+      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -m10 -M10 -c R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run2]"
     ],
     "snap": {
       "layout_info_visible": true,
@@ -1088,7 +1088,7 @@
       "ti1_sets": 300
     },
     "executed": [
-      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -a0.95 -m10 -M10 R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run2]"
+      "[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -a0.95 -m10 -M10 R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run2]"
     ],
     "traces": [
       {

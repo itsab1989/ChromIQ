@@ -1,7 +1,7 @@
-2026-09-07 08:10:12,422 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 08:10:12,422 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:10:12,422 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 08:10:12,422 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:10:12,422 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 08:10:12,422 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:10:12,422 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:10:12,875 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5630  ←  _set_engine_recipe:17986]
 2026-09-07 08:10:12,895 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 08:10:12,896 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -28,14 +28,14 @@
 2026-09-07 08:10:21,927 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:10:21,927 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:10:21,927 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:10:21,928 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:10:21,928 [INFO] core.file_manager: created a NEW project 'A3-LayoutModes' at /Users/Basti/ChromIQ-assessment/A3-LayoutModes
-2026-09-07 08:10:21,932 [INFO] core.file_manager: Created project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes
+2026-09-07 08:10:21,928 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:10:21,928 [INFO] core.file_manager: created a NEW project 'A3-LayoutModes' at ~/ChromIQ-assessment/A3-LayoutModes
+2026-09-07 08:10:21,932 [INFO] core.file_manager: Created project at ~/ChromIQ-assessment/A3-LayoutModes
 2026-09-07 08:10:21,932 [INFO] ui.tabs.tab_chart: run description + chart notes written to run1
 2026-09-07 08:10:21,932 [INFO] ui.tabs.tab_chart: create-chart settings seeded into the new project's run1
 2026-09-07 08:10:21,956 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:10:21,956 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A3-LayoutModes']
-2026-09-07 08:10:21,956 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:10:21,956 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:10:22,020 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:10:22,021 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:10:22,021 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -174,11 +174,11 @@
 2026-09-07 08:10:27,924 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:10:27,924 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:10:27,924 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:10:27,925 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:10:27,925 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:10:27,925 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:10:27,925 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:10:27,953 [INFO] workflow.chart_creator: Chart generation: 238 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:10:27,953 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f238', '-e2', '-B2', '-G', '-g14', 'A3-LayoutModes']
-2026-09-07 08:10:27,954 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f238 -e2 -B2 -G -g14 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:10:27,954 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f238 -e2 -B2 -G -g14 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:10:28,013 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:10:28,013 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 08:10:28,013 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -300,11 +300,11 @@
 2026-09-07 08:10:33,629 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:10:33,629 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:10:33,629 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:10:33,630 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:10:33,630 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:10:33,630 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:10:33,630 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:10:33,657 [INFO] workflow.chart_creator: Chart generation: 120 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:10:33,657 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f120', '-e2', '-B2', '-G', '-g8', 'A3-LayoutModes']
-2026-09-07 08:10:33,657 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f120 -e2 -B2 -G -g8 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:10:33,657 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f120 -e2 -B2 -G -g8 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:10:33,717 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:10:33,717 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 08:10:33,717 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -420,11 +420,11 @@
 2026-09-07 08:10:38,992 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:10:38,992 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:10:38,992 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:10:38,993 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:10:38,993 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:10:38,993 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:10:38,993 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:10:39,019 [INFO] workflow.chart_creator: Chart generation: 300 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:10:39,020 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f300', '-e3', '-B3', '-G', '-g17', 'A3-LayoutModes']
-2026-09-07 08:10:39,020 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:10:39,020 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:10:39,079 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:10:39,079 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 08:10:39,079 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -563,11 +563,11 @@
 2026-09-07 08:10:44,733 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:10:44,733 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:10:44,733 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:10:44,733 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:10:44,733 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:10:44,733 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:10:44,733 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:10:44,760 [INFO] workflow.chart_creator: Chart generation: 216 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:10:44,760 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f216', '-e2', '-B2', '-G', '-g12', 'A3-LayoutModes']
-2026-09-07 08:10:44,760 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f216 -e2 -B2 -G -g12 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:10:44,760 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f216 -e2 -B2 -G -g12 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:10:44,821 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:10:44,821 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 08:10:44,821 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -693,11 +693,11 @@
 2026-09-07 08:10:49,954 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:10:49,954 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:10:49,954 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:10:49,954 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:10:49,955 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:10:49,954 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:10:49,955 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:10:49,979 [INFO] workflow.chart_creator: Chart generation: 357 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:10:49,979 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f357', '-e3', '-B3', '-G', '-g20', 'A3-LayoutModes']
-2026-09-07 08:10:49,979 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f357 -e3 -B3 -G -g20 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:10:49,979 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f357 -e3 -B3 -G -g20 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:10:50,040 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:10:50,040 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 08:10:50,040 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -824,11 +824,11 @@
 2026-09-07 08:10:55,648 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:10:55,648 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:10:55,648 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:10:55,649 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:10:55,649 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:10:55,649 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:10:55,649 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:10:55,660 [INFO] workflow.chart_creator: Chart generation: 441 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:10:55,660 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f441', '-e3', '-B3', '-G', '-g25', 'A3-LayoutModes']
-2026-09-07 08:10:55,660 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f441 -e3 -B3 -G -g25 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:10:55,660 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f441 -e3 -B3 -G -g25 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:10:55,721 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:10:55,721 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 08:10:55,722 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -975,11 +975,11 @@
 2026-09-07 08:11:01,384 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:11:01,384 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:11:01,384 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:11:01,385 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:11:01,385 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:11:01,385 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:11:01,385 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:11:01,395 [INFO] workflow.chart_creator: Chart generation: 154 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:11:01,395 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f154', '-e2', '-B2', '-G', '-g9', 'A3-LayoutModes']
-2026-09-07 08:11:01,395 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f154 -e2 -B2 -G -g9 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:11:01,395 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f154 -e2 -B2 -G -g9 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:11:01,456 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:11:01,457 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 08:11:01,457 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -1105,11 +1105,11 @@
 2026-09-07 08:11:06,471 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:11:06,471 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:11:06,471 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:11:06,471 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:11:06,472 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:11:06,471 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:11:06,472 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:11:06,481 [INFO] workflow.chart_creator: Chart generation: 100 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:11:06,481 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f100', '-e2', '-B2', '-G', '-g8', 'A3-LayoutModes']
-2026-09-07 08:11:06,482 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f100 -e2 -B2 -G -g8 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:11:06,482 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f100 -e2 -B2 -G -g8 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:11:06,543 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:11:06,543 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 08:11:06,544 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -1223,11 +1223,11 @@
 2026-09-07 08:11:11,921 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:11:11,921 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:11:11,921 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:11:11,921 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:11:11,921 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:11:11,921 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:11:11,921 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:11:11,931 [INFO] workflow.chart_creator: Chart generation: 441 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:11:11,931 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f441', '-e3', '-B3', '-G', '-g25', 'A3-LayoutModes']
-2026-09-07 08:11:11,931 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f441 -e3 -B3 -G -g25 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:11:11,931 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f441 -e3 -B3 -G -g25 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:11:11,991 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:11:11,991 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 08:11:11,991 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -1374,11 +1374,11 @@
 2026-09-07 08:11:17,596 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:11:17,596 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:11:17,596 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:11:17,597 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:11:17,597 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:11:17,597 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:11:17,597 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:11:17,606 [INFO] workflow.chart_creator: Chart generation: 441 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:11:17,606 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f441', '-e3', '-B3', '-G', '-g25', 'A3-LayoutModes']
-2026-09-07 08:11:17,606 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f441 -e3 -B3 -G -g25 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:11:17,606 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f441 -e3 -B3 -G -g25 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:11:17,668 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:11:17,669 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 08:11:17,669 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -1513,11 +1513,11 @@
 2026-09-07 08:11:23,356 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:11:23,356 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:11:23,356 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:11:23,357 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:11:23,357 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:11:23,357 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:11:23,357 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:11:23,359 [INFO] workflow.chart_creator: Chart generation: 300 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:11:23,359 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f300', '-e3', '-B3', '-G', '-g17', 'A3-LayoutModes']
-2026-09-07 08:11:23,359 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:11:23,359 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:11:23,427 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:11:23,427 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 08:11:23,427 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -1632,11 +1632,11 @@
 2026-09-07 08:11:28,358 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:11:28,358 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:11:28,358 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:11:28,359 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:11:28,359 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:11:28,359 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:11:28,359 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:11:28,361 [INFO] workflow.chart_creator: Chart generation: 300 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:11:28,361 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f300', '-e3', '-B3', '-G', '-g17', 'A3-LayoutModes']
-2026-09-07 08:11:28,361 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:11:28,361 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:11:28,428 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:11:28,429 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 08:11:28,429 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -1770,11 +1770,11 @@
 2026-09-07 08:11:33,459 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:11:33,459 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:11:33,459 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:11:33,460 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:11:33,460 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:11:33,460 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:11:33,460 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:11:33,461 [INFO] workflow.chart_creator: Chart generation: 300 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:11:33,461 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f300', '-e3', '-B3', '-G', '-g17', 'A3-LayoutModes']
-2026-09-07 08:11:33,461 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:11:33,461 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:11:33,528 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:11:33,528 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 08:11:33,528 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -1931,11 +1931,11 @@
 2026-09-07 08:11:40,080 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:11:40,080 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:11:40,080 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:11:40,080 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:11:40,080 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:11:40,080 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:11:40,080 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:11:40,106 [INFO] workflow.chart_creator: Chart generation: 682 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:11:40,106 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f682', '-e4', '-B4', '-G', '-g39', 'A3-LayoutModes']
-2026-09-07 08:11:40,106 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f682 -e4 -B4 -G -g39 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:11:40,106 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f682 -e4 -B4 -G -g39 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:11:40,169 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:11:40,170 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:11:40,170 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -2116,11 +2116,11 @@
 2026-09-07 08:11:47,565 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:11:47,565 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:11:47,565 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:11:47,565 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:11:47,566 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:11:47,565 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:11:47,566 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:11:47,592 [INFO] workflow.chart_creator: Chart generation: 736 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:11:47,592 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f736', '-e5', '-B5', '-G', '-g42', 'A3-LayoutModes']
-2026-09-07 08:11:47,592 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f736 -e5 -B5 -G -g42 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:11:47,592 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f736 -e5 -B5 -G -g42 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:11:47,657 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:11:47,657 [DEBUG] core.argyll_runner: [argyll] White patches = 5
 2026-09-07 08:11:47,657 [DEBUG] core.argyll_runner: [argyll] Black patches = 5
@@ -2251,7 +2251,7 @@
 2026-09-07 08:11:49,095 [DEBUG] core.argyll_runner: [argyll] Execution time = 1.428980 seconds
 2026-09-07 08:11:49,095 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 08:11:49,524 [DEBUG] workflow.chart_creator: Wrote channel sidecar A3-LayoutModes.channels.json: ['r', 'g', 'b']
-2026-09-07 08:11:49,576 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1/A3-LayoutModes.tif
+2026-09-07 08:11:49,576 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A3-LayoutModes/runs/run1/A3-LayoutModes.tif
 2026-09-07 08:11:49,578 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 08:11:49,578 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
 2026-09-07 08:11:49,625 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
@@ -2307,11 +2307,11 @@
 2026-09-07 08:11:55,070 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:11:55,070 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:11:55,070 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:11:55,071 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:11:55,071 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:11:55,071 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:11:55,071 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:11:55,098 [INFO] workflow.chart_creator: Chart generation: 209 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:11:55,098 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f209', '-e2', '-B2', '-G', '-g12', 'A3-LayoutModes']
-2026-09-07 08:11:55,098 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f209 -e2 -B2 -G -g12 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:11:55,098 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f209 -e2 -B2 -G -g12 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:11:55,183 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:11:55,183 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 08:11:55,184 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -2447,11 +2447,11 @@
 2026-09-07 08:12:01,235 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:12:01,235 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:12:01,235 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:12:01,236 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:12:01,236 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:12:01,236 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:12:01,236 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:12:01,261 [INFO] workflow.chart_creator: Chart generation: 540 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:12:01,261 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f540', '-e4', '-B4', '-G', '-g31', 'A3-LayoutModes']
-2026-09-07 08:12:01,261 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f540 -e4 -B4 -G -g31 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:12:01,261 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f540 -e4 -B4 -G -g31 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:12:01,324 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:12:01,324 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:12:01,325 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -2589,11 +2589,11 @@
 2026-09-07 08:12:07,233 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:12:07,233 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:12:07,233 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:12:07,233 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:12:07,233 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:12:07,233 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:12:07,233 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:12:07,259 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:12:07,259 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A3-LayoutModes']
-2026-09-07 08:12:07,259 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:12:07,259 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:12:07,323 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:12:07,323 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:12:07,324 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -2730,11 +2730,11 @@
 2026-09-07 08:12:13,254 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:12:13,254 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:12:13,254 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:12:13,254 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:12:13,254 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:12:13,254 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:12:13,254 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:12:13,281 [INFO] workflow.chart_creator: Chart generation: 1376 patches, instrument=i1 paper=A3 disable_lb=True
 2026-09-07 08:12:13,281 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f1376', '-e8', '-B8', '-G', '-g79', 'A3-LayoutModes']
-2026-09-07 08:12:13,281 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1376 -e8 -B8 -G -g79 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:12:13,281 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1376 -e8 -B8 -G -g79 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:12:13,348 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:12:13,348 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 08:12:13,348 [DEBUG] core.argyll_runner: [argyll] Black patches = 8
@@ -2949,11 +2949,11 @@
 2026-09-07 08:12:22,443 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:12:22,443 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:12:22,443 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:12:22,443 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:12:22,444 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:12:22,443 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:12:22,444 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:12:22,469 [INFO] workflow.chart_creator: Chart generation: 1376 patches, instrument=i1 paper=A3 disable_lb=True
 2026-09-07 08:12:22,469 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f1376', '-e8', '-B8', '-G', '-g79', 'A3-LayoutModes']
-2026-09-07 08:12:22,469 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1376 -e8 -B8 -G -g79 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:12:22,469 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1376 -e8 -B8 -G -g79 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:12:22,534 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:12:22,534 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 08:12:22,534 [DEBUG] core.argyll_runner: [argyll] Black patches = 8
@@ -3174,11 +3174,11 @@
 2026-09-07 08:12:31,920 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:12:31,920 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:12:31,920 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:12:31,920 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:12:31,920 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:12:31,920 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:12:31,920 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:12:31,948 [INFO] workflow.chart_creator: Chart generation: 1376 patches, instrument=i1 paper=A3 disable_lb=True
 2026-09-07 08:12:31,948 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f1376', '-e8', '-B8', '-G', '-g79', 'A3-LayoutModes']
-2026-09-07 08:12:31,948 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1376 -e8 -B8 -G -g79 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:12:31,948 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1376 -e8 -B8 -G -g79 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:12:32,016 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:12:32,016 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 08:12:32,016 [DEBUG] core.argyll_runner: [argyll] Black patches = 8
@@ -3392,11 +3392,11 @@
 2026-09-07 08:12:38,712 [DEBUG] core.settings: settings.set helper_markers_top_bottom = True
 2026-09-07 08:12:38,712 [DEBUG] core.settings: settings.set helper_markers_sides = True
 2026-09-07 08:12:38,867 [INFO] assess: thresholds i1Pro|A4 Portrait before: {'L': 26, 'R': 9, 'T': 38, 'B': 19, 'desc': 'i1Pro ruler / jig'}
-2026-09-07 08:12:38,889 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 08:12:38,889 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:12:38,889 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 08:12:38,889 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:12:39,152 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_build_ui:3247  ←  _build_chart_layout_tab:5207  ←  _load_layout_combo:5553]
-2026-09-07 08:12:39,320 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 08:12:39,320 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:12:39,320 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 08:12:39,320 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:12:39,588 [INFO] assess:   DIALOG UNEXPECTED [SettingsDialog] title='ChromIQ Preferences' buttons=['Play', 'Play', 'Play', 'Play', 'Play', 'Play', 'Play', 'Play', 'Reveal', 'Reveal', 'Reveal', 'Reveal', 'Reveal', 'New seed', 'Export template (PNG + PDF)…', 'Restore factory defaults', 'Open presets folder', 'Export…', 'Import…', 'Restore default thresholds', 'Test binaries', 'Auto-detect', 'Download latest ArgyllCMS…', 'Restore Factory Defaults', 'Report a Bug…', 'Request a Feature…', 'Check for Updates', 'OK', 'Cancel'] text="Experimental features — enabled at your own risk. Verify every result before you rely on it. | Accuracy | ChromIQ can play a short sound as you measure — a tick as each patch is read, a bell when a strip is done, a warning if a reading looks off, and a little fanfare when everything's finished. It's"
 2026-09-07 08:12:39,605 [INFO] assess:     closed via clicked 'Cancel'
 2026-09-07 08:12:41,476 [INFO] assess: thresholds after: {'L': 26, 'R': 9, 'T': 38, 'B': 19, 'desc': 'i1Pro ruler / jig'}  drive={'done': False, 'err': None}
@@ -3411,11 +3411,11 @@
 2026-09-07 08:12:42,536 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:12:42,536 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:12:42,536 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:12:42,536 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root /Users/Basti/ChromIQ-assessment/A3-LayoutModes)
-2026-09-07 08:12:42,537 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
+2026-09-07 08:12:42,536 [DEBUG] core.file_manager: Target name set to: A3-LayoutModes (root ~/ChromIQ-assessment/A3-LayoutModes)
+2026-09-07 08:12:42,537 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A3-LayoutModes (1 run(s) on disk)
 2026-09-07 08:12:42,564 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:12:42,564 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'A3-LayoutModes']
-2026-09-07 08:12:42,564 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A3-LayoutModes  [cwd=/Users/Basti/ChromIQ-assessment/A3-LayoutModes/runs/run1]
+2026-09-07 08:12:42,564 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 A3-LayoutModes  [cwd=~/ChromIQ-assessment/A3-LayoutModes/runs/run1]
 2026-09-07 08:12:42,632 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:12:42,632 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 08:12:42,632 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -3537,11 +3537,11 @@
     actual={'total': 525, 'fillup': 0, 'page_patches': 525, 'rows': 25, 'cols': 21, 'pages': 1, 'patch': (8.3, 8.55), 'pitch': None}
     est_after={'total': 525, 'fillup': 0, 'page_patches': 525, 'rows': 25, 'cols': 21, 'pages': 1, 'patch': (8.33, 8.56), 'pitch': None}
     margin_after='Margins: OK' notes=''
-2026-09-07 08:12:45,995 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 08:12:45,995 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:12:45,995 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 08:12:45,995 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:12:46,232 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_build_ui:3247  ←  _build_chart_layout_tab:5207  ←  _load_layout_combo:5553]
-2026-09-07 08:12:46,400 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 08:12:46,400 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:12:46,400 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 08:12:46,400 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:12:46,644 [INFO] assess:   DIALOG UNEXPECTED [SettingsDialog] title='ChromIQ Preferences' buttons=['Play', 'Play', 'Play', 'Play', 'Play', 'Play', 'Play', 'Play', 'Reveal', 'Reveal', 'Reveal', 'Reveal', 'Reveal', 'New seed', 'Export template (PNG + PDF)…', 'Restore factory defaults', 'Open presets folder', 'Export…', 'Import…', 'Restore default thresholds', 'Test binaries', 'Auto-detect', 'Download latest ArgyllCMS…', 'Restore Factory Defaults', 'Report a Bug…', 'Request a Feature…', 'Check for Updates', 'OK', 'Cancel'] text="Experimental features — enabled at your own risk. Verify every result before you rely on it. | Accuracy | ChromIQ can play a short sound as you measure — a tick as each patch is read, a bell when a strip is done, a warning if a reading looks off, and a little fanfare when everything's finished. It's"
 2026-09-07 08:12:46,665 [INFO] assess:     closed via clicked 'Cancel'
 2026-09-07 08:12:47,526 [INFO] assess: thresholds restored: {'L': 26, 'R': 9, 'T': 38, 'B': 19, 'desc': 'i1Pro ruler / jig'}

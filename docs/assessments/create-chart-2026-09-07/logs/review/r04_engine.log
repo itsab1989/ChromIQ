@@ -1,7 +1,7 @@
-2026-09-07 10:12:11,850 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 10:12:11,850 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 10:12:11,850 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 10:12:11,850 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 10:12:11,851 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 10:12:11,851 [INFO] review: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini presets=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/presets projects=/Users/Basti/ChromIQ-assessment
+2026-09-07 10:12:11,851 [INFO] review: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini presets=~/Desktop/Create Chart Assessment/Test Runs/sandbox/presets projects=~/ChromIQ-assessment
 2026-09-07 10:12:12,294 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5630  ←  _set_engine_recipe:17986]
 2026-09-07 10:12:12,315 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 10:12:12,315 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -26,14 +26,14 @@
 2026-09-07 10:12:20,061 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:12:20,061 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:12:20,061 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:12:20,062 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:12:20,063 [INFO] core.file_manager: created a NEW project 'R2-Engine' at /Users/Basti/ChromIQ-assessment/R2-Engine
-2026-09-07 10:12:20,072 [INFO] core.file_manager: Created project at /Users/Basti/ChromIQ-assessment/R2-Engine
+2026-09-07 10:12:20,062 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:12:20,063 [INFO] core.file_manager: created a NEW project 'R2-Engine' at ~/ChromIQ-assessment/R2-Engine
+2026-09-07 10:12:20,072 [INFO] core.file_manager: Created project at ~/ChromIQ-assessment/R2-Engine
 2026-09-07 10:12:20,073 [INFO] ui.tabs.tab_chart: run description + chart notes written to run1
 2026-09-07 10:12:20,074 [INFO] ui.tabs.tab_chart: create-chart settings seeded into the new project's run1
 2026-09-07 10:12:20,107 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:12:20,107 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'R2-Engine']
-2026-09-07 10:12:20,107 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:12:20,107 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:12:20,160 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:12:20,160 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 10:12:20,160 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -175,11 +175,11 @@
 2026-09-07 10:12:24,974 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:12:24,974 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:12:24,974 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:12:24,976 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:12:24,977 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:12:24,976 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:12:24,977 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:12:25,025 [INFO] workflow.chart_creator: Chart generation: 299 patches, instrument=p3 paper=420x297 disable_lb=True
 2026-09-07 10:12:25,025 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f299', '-e2', '-B2', '-G', '-g17', 'R2-Engine']
-2026-09-07 10:12:25,025 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f299 -e2 -B2 -G -g17 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:12:25,025 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f299 -e2 -B2 -G -g17 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:12:25,090 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:12:25,091 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 10:12:25,091 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -303,11 +303,11 @@
 2026-09-07 10:12:30,367 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:12:30,367 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:12:30,367 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:12:30,368 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:12:30,369 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:12:30,368 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:12:30,369 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:12:30,416 [INFO] workflow.chart_creator: Chart generation: 209 patches, instrument=CM paper=A4R disable_lb=True
 2026-09-07 10:12:30,416 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f209', '-e2', '-B2', '-G', '-g12', 'R2-Engine']
-2026-09-07 10:12:30,416 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f209 -e2 -B2 -G -g12 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:12:30,416 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f209 -e2 -B2 -G -g12 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:12:30,480 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:12:30,480 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 10:12:30,480 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -424,11 +424,11 @@
 2026-09-07 10:12:34,675 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:12:34,675 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:12:34,675 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:12:34,677 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:12:34,678 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:12:34,677 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:12:34,678 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:12:34,708 [INFO] workflow.chart_creator: Chart generation: 1058 patches, instrument=SS paper=A4 disable_lb=True
 2026-09-07 10:12:34,708 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f1058', '-e8', '-B8', '-G', '-g60', 'R2-Engine']
-2026-09-07 10:12:34,708 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1058 -e8 -B8 -G -g60 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:12:34,708 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1058 -e8 -B8 -G -g60 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:12:34,782 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:12:34,782 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 10:12:34,782 [DEBUG] core.argyll_runner: [argyll] Black patches = 8
@@ -633,11 +633,11 @@
 2026-09-07 10:12:40,878 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:12:40,879 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:12:40,879 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:12:40,881 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:12:40,882 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:12:40,881 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:12:40,882 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:12:40,908 [INFO] workflow.chart_creator: Chart generation: 195 patches, instrument=CR30 paper=200x200 disable_lb=True
 2026-09-07 10:12:40,908 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f195', '-e2', '-B2', '-G', '-g11', 'R2-Engine']
-2026-09-07 10:12:40,908 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f195 -e2 -B2 -G -g11 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:12:40,908 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f195 -e2 -B2 -G -g11 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:12:40,979 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:12:40,979 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 10:12:40,979 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -746,11 +746,11 @@
 2026-09-07 10:12:44,331 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:12:44,331 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:12:44,331 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:12:44,333 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:12:44,334 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:12:44,333 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:12:44,334 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:12:44,358 [INFO] workflow.chart_creator: Chart generation: 462 patches, instrument=i1 paper=Letter disable_lb=True
 2026-09-07 10:12:44,359 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f462', '-e4', '-B4', '-G', '-g26', 'R2-Engine']
-2026-09-07 10:12:44,359 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f462 -e4 -B4 -G -g26 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:12:44,359 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f462 -e4 -B4 -G -g26 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:12:44,431 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:12:44,431 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 10:12:44,431 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -890,11 +890,11 @@
 2026-09-07 10:12:49,426 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:12:49,426 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:12:49,426 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:12:49,428 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:12:49,428 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:12:49,428 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:12:49,428 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:12:49,478 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:12:49,478 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'R2-Engine']
-2026-09-07 10:12:49,478 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:12:49,478 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:12:49,547 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:12:49,547 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 10:12:49,547 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1032,11 +1032,11 @@
 2026-09-07 10:12:53,317 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:12:53,317 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:12:53,318 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:12:53,319 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:12:53,320 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:12:53,319 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:12:53,320 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:12:53,346 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:12:53,347 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'R2-Engine']
-2026-09-07 10:12:53,347 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:12:53,347 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:12:53,417 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:12:53,417 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 10:12:53,417 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1186,11 +1186,11 @@
 2026-09-07 10:12:57,593 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:12:57,593 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:12:57,593 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:12:57,595 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:12:57,596 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:12:57,595 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:12:57,596 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:12:57,649 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:12:57,649 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'R2-Engine']
-2026-09-07 10:12:57,649 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:12:57,649 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:12:57,721 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:12:57,721 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 10:12:57,721 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1346,11 +1346,11 @@
 2026-09-07 10:13:02,225 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:13:02,225 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:13:02,225 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:13:02,227 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:13:02,228 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:13:02,227 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:13:02,228 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:13:02,281 [INFO] workflow.chart_creator: Chart generation: 667 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:13:02,281 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f667', '-e4', '-B4', '-G', '-g38', 'R2-Engine']
-2026-09-07 10:13:02,281 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f667 -e4 -B4 -G -g38 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:13:02,281 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f667 -e4 -B4 -G -g38 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:13:02,355 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:13:02,355 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 10:13:02,356 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1500,11 +1500,11 @@
 2026-09-07 10:13:06,438 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:13:06,438 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:13:06,438 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:13:06,440 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:13:06,441 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:13:06,440 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:13:06,441 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:13:06,486 [INFO] workflow.chart_creator: Chart generation: 609 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:13:06,486 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f609', '-e4', '-B4', '-G', '-g35', 'R2-Engine']
-2026-09-07 10:13:06,486 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f609 -e4 -B4 -G -g35 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:13:06,486 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f609 -e4 -B4 -G -g35 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:13:06,556 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:13:06,556 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 10:13:06,556 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -1650,11 +1650,11 @@
 2026-09-07 10:13:11,249 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:13:11,250 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:13:11,250 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:13:11,252 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:13:11,253 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:13:11,252 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:13:11,253 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:13:11,299 [INFO] workflow.chart_creator: Chart generation: 1376 patches, instrument=i1 paper=A3 disable_lb=True
 2026-09-07 10:13:11,300 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f1376', '-e8', '-B8', '-G', '-g79', 'R2-Engine']
-2026-09-07 10:13:11,300 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1376 -e8 -B8 -G -g79 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:13:11,300 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1376 -e8 -B8 -G -g79 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:13:11,370 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:13:11,370 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 10:13:11,370 [DEBUG] core.argyll_runner: [argyll] Black patches = 8
@@ -1866,11 +1866,11 @@
 2026-09-07 10:13:18,331 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:13:18,332 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:13:18,332 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:13:18,334 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:13:18,335 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:13:18,334 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:13:18,335 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:13:18,386 [INFO] workflow.chart_creator: Chart generation: 1376 patches, instrument=i1 paper=A3 disable_lb=True
 2026-09-07 10:13:18,387 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f1376', '-e8', '-B8', '-G', '-g79', 'R2-Engine']
-2026-09-07 10:13:18,387 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1376 -e8 -B8 -G -g79 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:13:18,387 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1376 -e8 -B8 -G -g79 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:13:18,460 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:13:18,460 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 10:13:18,461 [DEBUG] core.argyll_runner: [argyll] Black patches = 8
@@ -2086,11 +2086,11 @@
 2026-09-07 10:13:25,815 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:13:25,815 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:13:25,815 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:13:25,817 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:13:25,818 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:13:25,817 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:13:25,818 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:13:25,846 [INFO] workflow.chart_creator: Chart generation: 576 patches, instrument=i1 paper=A3 disable_lb=True
 2026-09-07 10:13:25,846 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f576', '-e5', '-B5', '-G', '-g33', 'R2-Engine']
-2026-09-07 10:13:25,846 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f576 -e5 -B5 -G -g33 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:13:25,846 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f576 -e5 -B5 -G -g33 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:13:25,935 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:13:25,936 [DEBUG] core.argyll_runner: [argyll] White patches = 5
 2026-09-07 10:13:25,936 [DEBUG] core.argyll_runner: [argyll] Black patches = 5
@@ -2251,11 +2251,11 @@
 2026-09-07 10:13:31,263 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:13:31,264 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:13:31,264 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:13:31,265 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:13:31,266 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:13:31,265 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:13:31,266 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:13:31,318 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:13:31,318 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'R2-Engine']
-2026-09-07 10:13:31,318 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:13:31,318 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:13:31,395 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:13:31,395 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 10:13:31,396 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -2387,11 +2387,11 @@
 2026-09-07 10:13:35,007 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:13:35,007 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:13:35,008 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:13:35,010 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:13:35,011 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:13:35,010 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:13:35,011 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:13:35,061 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:13:35,061 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'R2-Engine']
-2026-09-07 10:13:35,061 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:13:35,061 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:13:35,135 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:13:35,135 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 10:13:35,136 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -2530,11 +2530,11 @@
 2026-09-07 10:13:39,783 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:13:39,783 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:13:39,783 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:13:39,785 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:13:39,785 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:13:39,785 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:13:39,785 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:13:39,791 [INFO] workflow.chart_creator: Chart generation: 9500 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:13:39,791 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f9500', '-e8', '-B8', '-G', '-g128', 'R2-Engine']
-2026-09-07 10:13:39,791 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f9500 -e8 -B8 -G -g128 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:13:39,791 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f9500 -e8 -B8 -G -g128 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:13:39,887 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:13:39,887 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 10:13:39,887 [DEBUG] core.argyll_runner: [argyll] Black patches = 8
@@ -3488,11 +3488,11 @@
 2026-09-07 10:14:11,860 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:14:11,860 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:14:11,860 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:14:11,860 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:14:11,861 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:14:11,860 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:14:11,861 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:14:11,873 [INFO] workflow.chart_creator: Chart generation: 441 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:14:11,873 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f441', '-e3', '-B3', '-G', '-g25', 'R2-Engine']
-2026-09-07 10:14:11,873 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f441 -e3 -B3 -G -g25 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:14:11,873 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f441 -e3 -B3 -G -g25 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:14:11,944 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:14:11,944 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 10:14:11,944 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -3639,13 +3639,13 @@
 2026-09-07 10:14:17,234 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:14:17,234 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:14:17,234 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:14:17,236 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:14:17,237 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:14:17,236 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:14:17,237 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:14:17,262 [WARNING] workflow.chart_creator: engine patch estimate failed: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 10:14:19,638 [WARNING] workflow.chart_creator: _binary_search found no valid capacity in [221, 1107]; falling back to scaled estimate 443
 2026-09-07 10:14:19,639 [INFO] workflow.chart_creator: Chart generation: 443 patches, instrument=i1 paper=20x20 disable_lb=True
 2026-09-07 10:14:19,639 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f443', '-e3', '-B3', '-G', '-g25', 'R2-Engine']
-2026-09-07 10:14:19,639 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:14:19,639 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:14:19,723 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:14:19,723 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 10:14:19,723 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -3749,18 +3749,18 @@
 2026-09-07 10:14:20,539 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 10:14:20,542 [ERROR] workflow.chart_creator: ChromIQ layout engine failed
 Traceback (most recent call last):
-  File "/Users/Basti/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
+  File "~/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
     result = le_chart.build_chart(
         ti1, work_dir / stem, **engine_kwargs)
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
+  File "~/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
     layout = geometry.compute(geom, w_mm, h_mm, len(target.patches))
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
+  File "~/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
     raise LayoutError(
     ...<2 lines>...
     )
 workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 10:14:20,543 [DEBUG] core.file_manager: preset undo: discarding R2-Engine.ti1 left by the unfinished build
-2026-09-07 10:14:20,544 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in /Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1
+2026-09-07 10:14:20,544 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in ~/ChromIQ-assessment/R2-Engine/runs/run1
 2026-09-07 10:14:20,547 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run1 (40 parameters + ui state)
 2026-09-07 10:14:21,983 [INFO] ui.main_window: Chart-build lock released by watchdog — no chart_finished arrived after the last tool ended
 2026-09-07 10:14:22,599 [INFO] review:   F-019/025: {'est_before': None, 'generate_enabled': True, 'dialogs': [{'class': 'QMessageBox', 'title': '', 'text': 'This chart uses hexagonal patches, and the scanner and camera tools are set to turn those away.\n\nNot because they cannot work — they can. A hexagonal chart has been read and profiled successfully, and the two things that used to go wrong have both been dealt with: ScanIn, the Argyll program that finds the chart in your scan, is no longer asked to work out the perspective for itself once you have placed the four corners, which is what used to make it give up on a honeycomb; and the area read inside each patch is now limited automatically to what fits within the hexagon, so it cannot reach into the patches next door.\n\nWhat has not been proven is finding a honeycomb chart in a scan without your help — so the tools ask for the four corners, and the whole thing is still switched off until you say otherwise.\n\nTo try it, turn on “Allow hexagonal charts in the scanner and camera tools” in Preferences → Beta, place the four corners yourself, and check the result before you trust the profile.\n\nOtherwise, make the chart with square patches: in Create Chart, with the SpectroScan selected, set the layout to “Rectangular”. | ', 'buttons': ['OK'], 'answer': "clicked 'OK'", 'expected': 'hexagon'}, {'class': 'QMessageBox', 'title': '', 'text': "Your patch set doesn't quite fill the last page — there's space for about 189 more patches on it (the page holds about 441 in total).\n\nThat's perfectly fine to print as it is; the empty area is just blank paper. If you'd rather have a tidy, completely full page, you have two easy options in the patch-set editor:\n\n• Add a few more patches to fill the gap, or\n• Remove a few so the set ends neatly on the previous page.\n\nThe page layout itself — instrument, paper, margins and patch size — stays exactly as you've set it here in Create Chart; only the colours in the set change. Click “Edit patch set…” to open the editor now, or “OK” to keep the chart as it is. | ", 'buttons': ['OK', 'Edit patch set…'], 'answer': "clicked 'OK'", 'expected': 'quite fill'}], 'errors': ['[WARNING] workflow.chart_creator: engine patch estimate failed: paper too short: a single pass of patches does not fit (8.0 mm available)', '[ERROR] workflow.chart_creator: ChromIQ layout engine failed'], 'files_same': False, 'files_before': 9, 'files_after': 6, 'preview_pages': 0, 'status': 'Margins: OK', 'status_visible': False, 'info_actual': None, 'tab_log_tail': '725, 0.0 secs.\nAfter optimization: MinPoint = 6.939, Min = 6.380, Avg. = 10.991, Max = 13.725\nTotal number of patches = 443\nExecution time = 0.826674 seconds\n[ChromIQ layout engine] building chart from the targen .ti1…\n[ChromIQ layout engine] Drawing the pages. This part runs in one go and cannot be stopped, so the window will not respond until it is finished.\n[ERROR] ChromIQ layout engine: paper too short: a single pass of patches does not fit (8.0 mm available)\n[ERROR] Chart generation failed.'}

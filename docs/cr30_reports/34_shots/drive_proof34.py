@@ -23,7 +23,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path("/Users/Basti/develop/ChromIQ")
+ROOT = Path("~/develop/ChromIQ")
 sys.path.insert(0, str(ROOT))
 SHOTS = Path(__file__).parent / "shots"
 SHOTS.mkdir(exist_ok=True)

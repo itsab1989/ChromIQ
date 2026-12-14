@@ -201,7 +201,7 @@ def main() -> int:
         L.grab(win, OUT12 / f"n-{tag}.png")
         save()
     # projects created by the names test?
-    R["projects-on-disk"] = sorted(d.name for d in Path("/Users/Basti/ChromIQ-assessment").iterdir() if d.is_dir())
+    R["projects-on-disk"] = sorted(d.name for d in Path("~/ChromIQ-assessment").iterdir() if d.is_dir())
     L.log(f"projects on disk now: {R['projects-on-disk']}")
 
     # ---------------- B7 run bar: switch mid-edit, deleted folder
@@ -215,14 +215,14 @@ def main() -> int:
     on_run2 = {"margin_t": p.margins["t"].value(), "text": p.chart_text.text(), "engine": tab._manual_engine_check.isChecked()}
     L.set_combo_data(win._target_bar._run_combo, "run1"); L.pump(1200)
     back = {"margin_t": p.margins["t"].value(), "use_instr": p.use_instr_margins.isChecked(), "text": p.chart_text.text(), "engine": tab._manual_engine_check.isChecked()}
-    meta = json.loads((Path("/Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run1/meta.json")).read_text())
+    meta = json.loads((Path("~/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run1/meta.json")).read_text())
     rec = ((meta.get("create_chart_ui") or {}).get("engine_recipe") or {})
     R["runbar-mid-edit"] = {"before": before, "on_run2": on_run2, "back_on_run1": back, "stored_run1": {"margin_top": rec.get("margin_top"), "chart_text": rec.get("chart_text"), "use_instr": rec.get("use_instrument_margins")}}
     L.log(f"run bar mid-edit: {R['runbar-mid-edit']}"); L.grab(win, OUT7b / "r01-back-on-run1.png"); save()
     # deleted project folder while open
     tab._manual_target_name_edit.setText("B7-Delete"); L.pump(200)
     r = build(tab, watcher, extra_expect=(("Rename Printer Profile", "Create \"B7-Delete\" and keep"),))
-    proj = Path("/Users/Basti/ChromIQ-assessment/B7-Delete")
+    proj = Path("~/ChromIQ-assessment/B7-Delete")
     R["deleted-folder"] = {"built": r["actual"], "existed": proj.exists()}
     if proj.exists():
         shutil.rmtree(proj)

@@ -272,7 +272,7 @@ is specified, and is shipping.**
 
 ### 4.5 What a live CR30 backend must additionally provide
 Beyond the JSON vocabulary in §4.2: the reference implementation already in
-`/Users/Basti/develop/chromiq-cr30-research/src/cr30/device.py`
+`~/develop/chromiq-cr30-research/src/cr30/device.py`
 (`CR30.open_usb()`, `open_ble()`, `identify()`, `read_measurement()`),
 plus — from that repo's own STATUS.md — **the magnet-near-the-aperture hazard**:
 a measurement silently becomes a white calibration returning a stored constant.
@@ -578,7 +578,7 @@ work; the rest are table rows and branch arms.
     warning, needs only two table rows.
 13. **`workflow/margin_inspector`** — degrades safely for an unknown instrument.
 14. **The reverse-engineered driver** in
-    `/Users/Basti/develop/chromiq-cr30-research/src/cr30/device.py`.
+    `~/develop/chromiq-cr30-research/src/cr30/device.py`.
 
 ---
 

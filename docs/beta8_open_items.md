@@ -1043,7 +1043,7 @@ came back to it.
 - status: FIXED
 - found by: Agent N, by being honest about what it had not verified
 - detail: `scripts/scanner_sweep/run-sweep.sh` read
-  `REPO=${CHROMIQ_TREE:-/Users/Basti/develop/ChromIQ}`. Copy the repo to test a
+  `REPO=${CHROMIQ_TREE:-~/develop/ChromIQ}`. Copy the repo to test a
   patch, run the sweep from the copy, and it drove the ORIGINAL: 34 checks pass,
   the patch is never loaded, and the run reports a clean bill of health for code
   it never saw. In the one tool whose entire job is to prove no regressions.

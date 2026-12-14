@@ -242,7 +242,7 @@ fixing on its own: the user must never lose the overlay with zero explanation.
 # PART 3 — F1 / CLAIM C, the calibration-first flow
 
 Research facts below are cited from the separate repo
-`/Users/Basti/develop/chromiq-cr30-research`.
+`~/develop/chromiq-cr30-research`.
 
 ## S8 [BLOCKER for the design] 11_EVIDENCE.md's calibration premise is FACTUALLY WRONG
 
@@ -1113,7 +1113,7 @@ user taking their time, which is precisely why nothing warned him.
 
 Basti: *"the device did not show the bluetooth indicator (the B) on its screen.
 after pressing the button once the B appeared."* I checked
-`/Users/Basti/develop/chromiq-cr30-research/TRANSPORT_BLE.md` — it documents the
+`~/develop/chromiq-cr30-research/TRANSPORT_BLE.md` — it documents the
 advertised name (`:6-14`), single-connection behaviour and the stop-advertising
 rule (`:27-36`, `:158`), but **says nothing about the device's own on-screen
 indicator**. So this is **new** and does not contradict anything written.

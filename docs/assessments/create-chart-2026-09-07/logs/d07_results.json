@@ -23,7 +23,7 @@
     "flags": {
       "in_flight": false,
       "owned": false,
-      "preset_ti1": "/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/presets/Create Chart/AssessPresetB.ti1",
+      "preset_ti1": "~/Desktop/Create Chart Assessment/Test Runs/sandbox/presets/Create Chart/AssessPresetB.ti1",
       "pending_editor": "None"
     },
     "info": "Auto patch count \u00b7 Auto grey/white/black):\nLays out the existing patch set (targen skipped).\nprinttarg -ii1 -pA4R -t300 -L -a0.95 -m10 -M10 chart\nLayout preset: i1 \u00b7 A4 landscape \u00b7 noclip   \u25cf modified"

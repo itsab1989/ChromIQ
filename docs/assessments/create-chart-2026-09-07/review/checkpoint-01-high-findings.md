@@ -1,8 +1,8 @@
 # Checkpoint 01 (Agent 2): the five high findings re-tested, mechanisms named
 
-Time: 09:50 to 10:10. Drivers: Review/Test Runs/drivers/r_lib.py (own library), r01_f001_f003.py, r02_f007_f018.py, r02b_guided_p3.py, r03_f024_gamut.py. Logs and JSON: Review/Test Runs/logs/r01_results.json, r02_results.json, r02b_results.json, r03_results.json, *.log. Shots: Review/Screenshots/R01-f001-f003, R02-f007-f018, R03-f024-gamut. All unattended; every dialog was answered by the armed watcher after matching its text ("quite fill" -> OK, "already" -> Continue this project); no unexpected dialog, no ERROR or CRITICAL log record in any run. Projects created: R2-High, R2-Guided (in /Users/Basti/ChromIQ-assessment).
+Time: 09:50 to 10:10. Drivers: Review/Test Runs/drivers/r_lib.py (own library), r01_f001_f003.py, r02_f007_f018.py, r02b_guided_p3.py, r03_f024_gamut.py. Logs and JSON: Review/Test Runs/logs/r01_results.json, r02_results.json, r02b_results.json, r03_results.json, *.log. Shots: Review/Screenshots/R01-f001-f003, R02-f007-f018, R03-f024-gamut. All unattended; every dialog was answered by the armed watcher after matching its text ("quite fill" -> OK, "already" -> Continue this project); no unexpected dialog, no ERROR or CRITICAL log record in any run. Projects created: R2-High, R2-Guided (in ~/ChromIQ-assessment).
 
-Sandbox: app built as main() does, settings = the sandbox ini, presets = the sandbox copy, projects = /Users/Basti/ChromIQ-assessment (logged at the top of every run).
+Sandbox: app built as main() does, settings = the sandbox ini, presets = the sandbox copy, projects = ~/ChromIQ-assessment (logged at the top of every run).
 
 ## Verdicts so far
 | F | verdict | one line |

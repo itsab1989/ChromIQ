@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import QApplication  # noqa: E402
 
 OUT = L.SHOTS / "R07-gaps"
 R: dict = {}
-PROJ = Path("/Users/Basti/ChromIQ-assessment")
+PROJ = Path("~/ChromIQ-assessment")
 RUN1 = PROJ / "R2-Guided" / "runs" / "run1"
 BACKUP = Path("/private/tmp/claude-502/-Users-Basti-develop-ChromIQ/43fe026d-47c0-4e05-aad3-52c64d8d9eca/scratchpad/r2guided_run1_backup")
 
