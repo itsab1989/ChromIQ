@@ -1697,7 +1697,18 @@ def pytest_runtest_teardown(item, nextitem):
 # then hangs the gate silently: the two stalls of 2026-11-22. These re-arm one
 # that dumps and ends the worker, which the banner below then names.
 from tests.failed_test_watchdog import (      # noqa: E402,F401
-    pytest_exception_interact, pytest_runtest_logfinish)
+    pytest_exception_interact, pytest_runtest_logfinish, pytest_runtest_protocol)
+
+
+def _stall_evidence_dir() -> pathlib.Path:
+    """Where a stalled worker's native stack goes (tests/stall_watcher.py)."""
+    env = os.environ.get("CHROMIQ_STALL_EVIDENCE_DIR")
+    if env:
+        return pathlib.Path(env)
+    work = pathlib.Path.home() / "Desktop" / "ChromIQ-work"
+    if work.is_dir():
+        return work / "gate_stalls"
+    return pathlib.Path.home() / "Library" / "Logs" / "ChromIQ-dev" / "gate_stalls"
 
 
 @pytest.hookimpl(optionalhook=True)
@@ -2212,6 +2223,9 @@ def pytest_configure(config):
     # its own explicit counts, which win over this default).
     os.environ.setdefault("CHROMIQ_ENGINE_THREADS", "1")
     _enter_the_run_temp(config)
+    # a stalled worker leaves its native stack (tests/failed_test_watchdog.py)
+    from tests.failed_test_watchdog import enable_stall_capture
+    enable_stall_capture(config, _stall_evidence_dir())
     _enforce_the_helper(config)
     # as main() does: every Argyll tool and helper a test starts skips the
     # serial port whose open can hang for ever (core/argyll_env.py)
