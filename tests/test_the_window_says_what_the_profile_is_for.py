@@ -931,6 +931,51 @@ def test_the_standard_target_explanation_sits_against_the_rows_around_it(_app):
         dlg.deleteLater()
 
 
+def test_a_shorter_note_gives_its_height_back(_app):
+    """Knut's report, verified on screen 2026-12-14: printer scenario, then the
+    standard target (the note gets a second paragraph saying the scenario was
+    changed), then a ChromIQ chart, then the standard target again (one
+    paragraph). `_WrapHint` reclaimed its height only in `resizeEvent`, and a
+    text change at the same width resizes nothing, so the two-paragraph height
+    stayed and the one paragraph floated in a blank band of 188 px. The same
+    fault the other way round clips the two paragraphs to the one's height
+    (what this test sees offscreen at the first switch)."""
+    dlg = _dialog()
+
+    def settle():
+        for _ in range(12):
+            _app.processEvents()
+        dlg.layout().activate()
+        for _ in range(12):
+            _app.processEvents()
+    try:
+        dlg.show()
+        settle()
+        dlg._select_scenario(sc.SCENARIO_PRINTER)
+        settle()
+        dlg._mode_standard.click()
+        settle()
+        note = dlg._mode_note
+        assert "\n\n" in note.text(), "the switch sentence was not shown"
+        need = note.heightForWidth(note.width())
+        assert need - 8 <= note.height() <= need + 8, (
+            f"the two-paragraph note is {note.height()} px tall where its "
+            f"text needs {need}: the height of the text before it was kept")
+        dlg._mode_chromiq.click()
+        settle()
+        dlg._mode_standard.click()
+        settle()
+        assert "\n\n" not in note.text()
+        want = note.heightForWidth(note.width())
+        assert want < need
+        assert 0 < note.height() <= want + 8, (
+            f"the one-paragraph note is {note.height()} px tall where its "
+            f"text needs {want}; the rest is the blank band")
+    finally:
+        dlg.close()
+        dlg.deleteLater()
+
+
 # ==========================================================================
 # 11. The review's findings (AGENT CL, 2026-09-06)
 # ==========================================================================

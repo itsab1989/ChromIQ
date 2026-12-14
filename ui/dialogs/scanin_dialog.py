@@ -994,6 +994,20 @@ class _WrapHint(QLabel):
     #: time its width means anything.
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self._reclaim()
+
+    #: AND WHEN THE TEXT CHANGES, BECAUSE THAT RESIZES NOTHING. Knut's report,
+    #: verified on screen 2026-12-14: the bought-target note went from two
+    #: paragraphs to one (printer scenario, standard target, ChromIQ chart,
+    #: standard target again) and kept the two paragraphs' height, a blank
+    #: band of 188 px around one paragraph. The claimed minimum holds the
+    #: label at its old height, so the layout never resizes it and
+    #: `resizeEvent` never runs.
+    def setText(self, text: str) -> None:
+        super().setText(text)
+        self._reclaim()
+
+    def _reclaim(self) -> None:
         if not self.isVisible():
             return
         want = self._wanted_height()
@@ -1003,7 +1017,24 @@ class _WrapHint(QLabel):
     def _wanted_height(self) -> int:
         """The height this hint claims. Overridden by `_LevelHint`, which
         claims the same height as the hints beside it."""
-        return self.heightForWidth(self.width())
+        return _text_height(self, self.width())
+
+
+def _text_height(lbl: QLabel, width: int) -> int:
+    """`lbl.heightForWidth(width)` without the label's own minimum height.
+
+    QLabel's ``heightForWidth`` never answers less than ``minimumHeight()``,
+    so asking it with the claimed minimum in place returns the OLD claim for
+    a shorter text, and the claim can only ever grow. Measured: a one-line
+    label answers 15 px, and 200 px once its minimum is 200."""
+    floor = lbl.minimumHeight()
+    if floor == 0:
+        return lbl.heightForWidth(width)
+    lbl.setMinimumHeight(0)
+    try:
+        return lbl.heightForWidth(width)
+    finally:
+        lbl.setMinimumHeight(floor)
 
 
 class _LevelHint(_WrapHint):
@@ -1036,7 +1067,7 @@ class _LevelHint(_WrapHint):
 
     def _wanted_height(self) -> int:
         w = self.width()
-        return max((h.heightForWidth(w) for h in self._group), default=0)
+        return max((_text_height(h, w) for h in self._group), default=0)
 
 
 class _LensWorker(QObject):
