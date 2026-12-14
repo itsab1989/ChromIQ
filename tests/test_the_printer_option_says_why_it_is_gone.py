@@ -95,17 +95,16 @@ def test_the_gate_itself_is_unchanged(dlg):
         "_printer_mode() must be gated on the mode, not only on its state")
 
 
+# 4.3.109 (Knut's forum feedback, approved by Basti on 2026-12-14): the reason
+# is the TOOLTIP OF THE GREYED ENTRY itself, where the user looking for the
+# option is pointing, and the long paragraph under the radios is gone.
 def test_standard_mode_now_says_why_the_printer_option_is_not_there(dlg):
     """The whole of Knut's report, in one assertion: a user who looks for the
     option must find a sentence instead of nothing."""
     dlg._mode_standard.setChecked(True)
-    note = dlg._mode_note
-    assert note.isVisibleTo(dlg), "the explanation is not shown in standard mode"
-    txt = note.text()
-    # It has to name the entry that is greyed, or the reader cannot connect
-    # the explanation to the thing they were looking for (since 4.3.107 the
-    # printer scenario is the only control for it).
-    assert "A profile for my printer, measured with this scanner" in txt
+    assert not dlg._scenario_enabled("printer")
+    txt = dlg._scenario_tip("printer")
+    assert txt, "the greyed entry does not say why"
     # It has to give the REASON, not just the fact.
     assert "printed" in txt.lower()
     # It has to say where to go instead, by the name on screen…
@@ -122,9 +121,9 @@ def test_standard_mode_now_says_why_the_printer_option_is_not_there(dlg):
 def test_the_explanation_is_hidden_when_the_option_is_present(dlg):
     """A standing warning about a control that IS there is noise."""
     dlg._mode_standard.setChecked(True)
-    assert dlg._mode_note.isVisibleTo(dlg)
+    assert dlg._scenario_tip("printer")
     dlg._mode_chromiq.setChecked(True)
-    assert not dlg._mode_note.isVisibleTo(dlg)
+    assert dlg._scenario_tip("printer") == ""
     assert dlg._scenario_enabled("printer")
 
 
@@ -133,7 +132,8 @@ def test_the_explanation_and_the_tick_are_never_both_shown_or_both_hidden(dlg):
     this file exists for, and a state with both contradicts itself."""
     for standard in (False, True, False, True):
         dlg._mode_standard.setChecked(standard)
-        assert dlg._scenario_enabled("printer") != dlg._mode_note.isVisibleTo(dlg)
+        assert dlg._scenario_enabled("printer") != bool(
+            dlg._scenario_tip("printer"))
 
 
 # ------------------------------------------------- the undiscoverable route
@@ -193,36 +193,37 @@ def test_the_note_says_the_scenario_was_switched_and_to_which(dlg):
     txt = dlg._mode_note.text()
     labels = _labels(dlg)
     assert txt.startswith(_CHANGED), txt
-    head = txt.split("\n\n")[0]
     now = dlg._scenario_for(dlg._active_ctx)
     assert now != sc.SCENARIO_PRINTER
     # from which, to which, and the way back, all by the names on screen
-    assert f"from “{labels[sc.SCENARIO_PRINTER]}” to “{labels[now]}”" in head
+    assert f"from “{labels[sc.SCENARIO_PRINTER]}” to “{labels[now]}”" in txt
     assert dlg._lit_scenario() == now
-    assert "“A chart I made in ChromIQ”" in head
-    assert head.count(labels[sc.SCENARIO_PRINTER]) == 2
-    # …and the reason it always gave is still there, word for word.
-    assert txt.endswith(dlg._mode_note_reason)
+    assert "“A chart I made in ChromIQ”" in txt
+    assert txt.count(labels[sc.SCENARIO_PRINTER]) == 2
+    # one paragraph: the reason is the greyed entry's tooltip (4.3.109)
+    assert "\n\n" not in txt
 
 
-def test_without_a_switch_the_note_is_the_reason_alone(dlg):
+def test_without_a_switch_there_is_no_note(dlg):
     dlg._mode_chromiq.setChecked(True)
     dlg._select_scenario("everyday")
     dlg._mode_standard.setChecked(True)
-    assert dlg._mode_note.text() == dlg._mode_note_reason
-    assert _CHANGED not in dlg._mode_note.text()
+    assert dlg._mode_note.text() == ""
+    assert not dlg._mode_note.isVisibleTo(dlg)
 
 
 def test_the_switch_sentence_does_not_outlive_the_switch(dlg):
-    """Back to a chart and to a bought target again, with the printer
-    scenario no longer lit: nothing was switched this time."""
+    """Back to a chart (the scenario is put back, 4.3.109), another scenario
+    chosen, and a bought target again: nothing was switched this time."""
     dlg._mode_chromiq.setChecked(True)
     dlg._select_scenario("printer")
     dlg._mode_standard.setChecked(True)
     assert dlg._mode_note.text().startswith(_CHANGED)
     dlg._mode_chromiq.setChecked(True)
+    assert not dlg._mode_note.text().startswith(_CHANGED)
+    dlg._select_scenario("everyday")
     dlg._mode_standard.setChecked(True)
-    assert dlg._mode_note.text() == dlg._mode_note_reason
+    assert dlg._mode_note.text() == ""
 
 
 def test_choosing_a_scenario_yourself_ends_the_switch_sentence(dlg):
@@ -234,7 +235,8 @@ def test_choosing_a_scenario_yourself_ends_the_switch_sentence(dlg):
     dlg._mode_standard.setChecked(True)
     assert dlg._mode_note.text().startswith(_CHANGED)
     dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
-    assert dlg._mode_note.text() == dlg._mode_note_reason
+    assert dlg._mode_note.text() == ""
+    assert not dlg._mode_note.isVisibleTo(dlg)
 
 
 def test_with_own_saved_settings_the_note_says_no_scenario_is_selected(_app, _out_dir):

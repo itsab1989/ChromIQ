@@ -87,9 +87,12 @@ FORMAT_HELP_OFF = {
 }
 
 #: sha256 of ScannerProfileDialog.HELP (the class's text, the one shown with
-#: the frame Beta off), English, on 3e219fca2.
+#: the frame Beta off), English, on 3e219fca2. Re-pinned for 4.3.109: its
+#: "Three steps" now name "Create profile using:" first and the usage
+#: scenario second, as the window does (Knut's forum feedback, approved by
+#: Basti on 2026-12-14); `test_4409_scanin_source_first.py` pins the order.
 WINDOW_HELP_OFF_EN = (
-    "219e360ca2fb907762ce2e237b91a371ae9f09469e6cd5d6880d6679e0f89ed4")
+    "836c74d0bf6208729c76db96667d6e0f3739477d87fa1d49807c6795325697ae")
 
 #: The English characters of the shortened Beta-on texts before this change
 #: (camera section with both Betas on, and the Profile format ⓘ without its
