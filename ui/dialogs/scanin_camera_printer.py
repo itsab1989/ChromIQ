@@ -280,6 +280,7 @@ class CameraPrinterMixin:
         self._sync_lens_rows()
         if getattr(self, "_light_box", None) is not None:
             self._light_box.setVisible(scen is not None)
+            self._sync_camera_group()
         self._fit_camera_label_column()
         self._sync_scan_placeholder()
         if self._camera_printer_mode():

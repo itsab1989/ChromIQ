@@ -411,7 +411,10 @@ def test_lens_and_fall_off_sit_right_under_the_photo(qapp, tmp_path,
             return w.mapTo(d, w.rect().topLeft()).y()
 
         scan, lens, fall = y(d._scan_field), y(d._lens), y(d._fall_off)
-        assert scan < lens < fall < y(d._ptype) < y(d._dcp_format)
+        # 4.3.109: the DCP rows joined the lens and fall-off rows in the
+        # "For camera photos" group under the photo, so they come before the
+        # profile type now
+        assert scan < lens < fall < y(d._dcp_format) < y(d._ptype)
         # and on the left, beside the settings, not in the preview pane
         x = d._lens.mapTo(d, d._lens.rect().topLeft()).x()
         assert x < d._marquee.mapTo(d, d._marquee.rect().topLeft()).x()

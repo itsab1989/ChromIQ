@@ -215,6 +215,9 @@ SCENARIOS = (SCENARIO_EVERYDAY, SCENARIO_INSTRUMENT, SCENARIO_PRINTER)
 SCENARIO_CAMERA_INSTRUMENT = "camera_instrument"
 SCENARIO_CAMERA_PRINTER = "camera_printer"
 CAMERA_SCENARIOS = (SCENARIO_CAMERA_INSTRUMENT, SCENARIO_CAMERA_PRINTER)
+#: The entries that build a profile for the user's PRINTER: never for a
+#: bought target, and only ever the printer bucket's scenario (4.3.109).
+PRINTER_SCENARIOS = (SCENARIO_PRINTER, SCENARIO_CAMERA_PRINTER)
 
 #: What scenario 2 sets, and every one of the three is a measurement rather
 #: than colour-management lore (B8-69, on two real scans, every figure scored

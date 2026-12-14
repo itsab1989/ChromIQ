@@ -9008,6 +9008,62 @@ result has not been reviewed on screen by him.)
   Neutral), underlined; a link inside a warning box takes the box's own
   title colour.
 
+##### ⏳ Awaiting confirmation: the source first, the greyed printer entry explains itself, the scenario put back, the For camera photos group (4.3.109)
+
+**Confirmed by:** *nobody yet.* (Basti approved the four changes on
+2026-12-14 after Knut's forum feedback; the result has not been reviewed on
+screen by him.)
+
+* "Create profile using:" (a chart I made in ChromIQ / a standard target I
+  own) is the FIRST question of Tools > Build profile with scanner or camera,
+  and "Usage scenario: what is this profile for?" the second: the source
+  decides which scenarios are possible. The notes stay below both questions.
+  The window's (i), the "Which source?" (i) and the Welcome window's scanner
+  chapter name them in that order.
+* With "A standard target I own" chosen, "A profile for my printer, measured
+  with this scanner" stays greyed in the list, and the entry's own tooltip
+  says why: "Not available for a bought target: it was printed and measured
+  by its maker, so there is nothing of your printer to compare the scan
+  against. Choose “A chart I made in ChromIQ”, which also accepts a chart
+  from another program with its .ti2 and .cht files." The paragraph that said
+  the same under the radios is gone; the "Which source?" (i) still explains
+  it. "A profile for my printer, measured with this camera" (camera Beta)
+  follows the same rule: greyed for a bought target, with the tooltip "Not
+  available for a bought target: it was printed and measured by its maker,
+  so there is nothing of your printer to compare the photo against. Choose
+  “A chart I made in ChromIQ” and photograph a chart you printed yourself."
+  (Before 4.3.109 it stayed selectable and, picked, left printer mode on
+  behind the bought target.) A printer entry that is selected by code while
+  a bought target is chosen changes nothing, and a saved bucket other than
+  the printer one that names a printer scenario (the window never writes
+  one) opens with no scenario chosen and its settings as saved.
+* When choosing a bought target took the user off a printer scenario (the
+  scanner's, or the camera printer entry of the camera Beta), the note under
+  the questions says so in one paragraph ("ChromIQ has changed the usage
+  scenario for you, from ... to ..., because a profile for your printer
+  cannot be made from a bought target. To make a printer profile, choose “A
+  chart I made in ChromIQ” again, and ChromIQ puts ... back."). Choosing "A
+  chart I made in ChromIQ" again puts that scenario back, exactly as a pick
+  in the list would, and the note reads "ChromIQ has put the usage scenario
+  back to “...”." until the user's next choice. If the user chose a scenario
+  in between, nothing is put back. With no switch there is no note.
+* With Preferences > Beta > "Camera profiles (beta)" on, the rows meant for
+  camera photos are one group under the photo, titled "For camera photos",
+  with the line "Meant for photos taken with a camera. What you set here is
+  used for scans too, so for a scanner, set them to Off and ICC profile.",
+  because a row set outside printer mode is applied to a scanner TIFF too
+  and the values are kept for the whole window:
+  Light on
+  the chart, Lens distortion, Light fall-off correction, Profile format,
+  Camera model name, Light on the target, Second light from, Third light
+  from, DCP colour table. Each row keeps its own rule for when it shows, and
+  the group shows while any of its rows does (so it also shows in "A profile
+  for my scanner or camera, for everyday scanning" and in the scanner's
+  measuring-instrument scenario, where these rows already showed and act,
+  and is hidden in "A profile for my printer, measured with this scanner").
+  With the Beta off there is no group and no new row. Layout only: no option
+  does anything different.
+
 #### 3 · The dropdown's second marker
 
 The factory default already carries "(default)", and that is unchanged. A
