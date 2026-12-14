@@ -626,10 +626,14 @@ def test_the_printer_scenario_is_greyed_for_a_bought_target_with_its_reason(_app
         assert dlg._scenario_enabled(sc.SCENARIO_PRINTER)
         dlg._mode_standard.setChecked(True)
         assert not dlg._scenario_enabled(sc.SCENARIO_PRINTER)
-        assert dlg._mode_note.isVisibleTo(dlg)
+        # 4.3.109: the reason is the greyed entry's own tooltip, and the note
+        # below the questions only speaks when ChromIQ changed something.
+        assert "bought target" in dlg._scenario_tip(sc.SCENARIO_PRINTER)
+        assert not dlg._mode_note.isVisibleTo(dlg)
         assert dlg._printer_mode() is False
         dlg._mode_chromiq.setChecked(True)
         assert dlg._scenario_enabled(sc.SCENARIO_PRINTER)
+        assert dlg._scenario_tip(sc.SCENARIO_PRINTER) == ""
         assert not dlg._mode_note.isVisibleTo(dlg)
     finally:
         dlg.deleteLater()
@@ -914,6 +918,9 @@ def test_the_standard_target_explanation_sits_against_the_rows_around_it(_app):
     dlg = _dialog()
     try:
         dlg.show()
+        # 4.3.109: the note shows when the bought target moved the user off
+        # the printer scenario, so start there.
+        dlg._select_scenario(sc.SCENARIO_PRINTER)
         dlg._mode_standard.setChecked(True)
         for _ in range(12):
             _app.processEvents()
@@ -932,14 +939,14 @@ def test_the_standard_target_explanation_sits_against_the_rows_around_it(_app):
 
 
 def test_a_shorter_note_gives_its_height_back(_app):
-    """Knut's report, verified on screen 2026-12-14: printer scenario, then the
-    standard target (the note gets a second paragraph saying the scenario was
-    changed), then a ChromIQ chart, then the standard target again (one
-    paragraph). `_WrapHint` reclaimed its height only in `resizeEvent`, and a
-    text change at the same width resizes nothing, so the two-paragraph height
-    stayed and the one paragraph floated in a blank band of 188 px. The same
-    fault the other way round clips the two paragraphs to the one's height
-    (what this test sees offscreen at the first switch)."""
+    """Knut's report, verified on screen 2026-12-14: a note whose text got
+    shorter kept the taller text's height. `_WrapHint` reclaimed its height
+    only in `resizeEvent`, and a text change at the same width resizes
+    nothing, so the short text floated in a blank band of 188 px. The same
+    fault the other way round clips a longer text to the shorter one's height.
+    Since 4.3.109 the two texts are the switch note (the bought target moved
+    the user off the printer scenario, two sentences) and the one-line "put
+    back" note after "A chart I made in ChromIQ" is chosen again."""
     dlg = _dialog()
 
     def settle():
@@ -956,21 +963,26 @@ def test_a_shorter_note_gives_its_height_back(_app):
         dlg._mode_standard.click()
         settle()
         note = dlg._mode_note
-        assert "\n\n" in note.text(), "the switch sentence was not shown"
+        assert "has changed the usage scenario" in note.text(), (
+            "the switch sentence was not shown")
         need = note.heightForWidth(note.width())
         assert need - 8 <= note.height() <= need + 8, (
-            f"the two-paragraph note is {note.height()} px tall where its "
-            f"text needs {need}: the height of the text before it was kept")
+            f"the switch note is {note.height()} px tall where its text "
+            f"needs {need}: the height of the text before it was kept")
         dlg._mode_chromiq.click()
         settle()
-        dlg._mode_standard.click()
-        settle()
-        assert "\n\n" not in note.text()
+        assert "put the usage scenario back" in note.text()
         want = note.heightForWidth(note.width())
         assert want < need
         assert 0 < note.height() <= want + 8, (
-            f"the one-paragraph note is {note.height()} px tall where its "
+            f"the one-line note is {note.height()} px tall where its "
             f"text needs {want}; the rest is the blank band")
+        dlg._mode_standard.click()
+        settle()
+        again = note.heightForWidth(note.width())
+        assert again - 8 <= note.height() <= again + 8, (
+            f"the switch note came back {note.height()} px tall where its "
+            f"text needs {again}: it was clipped to the short note")
     finally:
         dlg.close()
         dlg.deleteLater()

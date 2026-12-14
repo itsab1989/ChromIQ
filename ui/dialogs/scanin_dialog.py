@@ -1874,15 +1874,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
     # the content the click is about. A note that pushes the answer it is
     # explaining is not a jump.
     #
-    # It also reads better where it now is. `_mode_note`'s last sentence is
-    # *"Choose “A chart I made in ChromIQ” instead"*, and that radio is now the
-    # line directly above it rather than three rows below.
-    #
-    # THE TEXT OF NEITHER NOTE CHANGED, so all twelve translations came across.
-    # (4.3.109: "Create profile using:" is now ABOVE the scenario list, and
-    # the strip still sits below both questions, so the same holds. The
+    # Since 4.3.109 "Create profile using:" comes FIRST and the scenario
+    # list second, and the strip sits below both questions, so the reasoning
+    # above still holds: nothing above either question changes. The
     # bought-target paragraph left `_mode_note` for the greyed entry's
-    # tooltip; the note only says what ChromIQ changed.)
+    # tooltip; the note now only says what ChromIQ changed (moved off the
+    # printer scenario, or put it back).
     def _build_note_strip(self, form) -> None:
         col = QVBoxLayout()
         col.setContentsMargins(0, 0, 0, 0)

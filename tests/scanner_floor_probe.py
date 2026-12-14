@@ -297,9 +297,11 @@ def require_language(lang):
 #:    which ends in `_refit_height()`. Measured: a window at 700 px jumped to
 #:    796, one at its 640 px floor jumped 156 px;
 #:  * `_mode_note`, the five-line "why the printer option is not offered for a
-#:    bought target" paragraph, sat ABOVE "Create profile using:" and appears
-#:    exactly when that question is answered "a standard target", so both
-#:    source radios slid 79 px down in English and 94 in Russian.
+#:    bought target" paragraph, sat ABOVE "Create profile using:" and appeared
+#:    exactly when that question was answered "a standard target", so both
+#:    source radios slid 79 px down in English and 94 in Russian. (Since
+#:    4.3.109 the radios come first, that paragraph is the greyed printer
+#:    entry's tooltip, and the note only says what ChromIQ changed.)
 #:
 #: Measured here in every language, because the size of the fault is the size
 #: of a translated paragraph.
