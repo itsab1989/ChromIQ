@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.108-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.109-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -782,6 +782,7 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.109: Tools > Build profile with scanner or camera asks where the target comes from first, explains its greyed entries in their tooltips, and puts the camera rows into one group, "For camera photos".
 > - New in 4.3.108: the three camera Betas are one switch, "Camera profiles (beta)", and charts with the frame for camera photos measure their blacks correctly in a printer profile measured with a camera and in cLUT scanner and camera profiles.
 > - New in 4.3.107: a printer profile measured with a camera (Beta, see docs/guides/printer-profile-with-camera.md), the Usage scenario of the scanner and camera window as one dropdown, scanner and camera profiles that build in seconds (the optional reverse table is now an Expert Option), a busy counter in minutes, and a fix for a crash when that window closed.
 > - New in 4.3.106: step-by-step guides with pictures and an FAQ (docs/guides, docs/FAQ.md), a new project starts on your saved defaults, Capture One help checked in Capture One itself with a ready-made style and export recipe, in the "Frame for camera photos" Beta the frame and centre cross only with the layout engine and kept by the patch set editor, a colour fringe hint, and shorter camera help.

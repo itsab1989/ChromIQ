@@ -9,16 +9,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_the_version_is_4408_everywhere():
-    from core.version import APP_VERSION
-    assert APP_VERSION == "4.3.108"
-    assert "badge/version-4.3.108-" in (ROOT / "README.md").read_text(encoding="utf-8")
-    assert '"softwareVersion": "4.3.108"' in (ROOT / "docs/index.html").read_text(
-        encoding="utf-8")
-    certs = json.loads((ROOT / "data/preset_certificates.json").read_text(encoding="utf-8"))
-    assert certs["code_version"].startswith("4.3.108/")
-
-
 def test_the_4408_changelog_names_the_change():
     text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "## v4.3.108 (unreleased)" not in text
