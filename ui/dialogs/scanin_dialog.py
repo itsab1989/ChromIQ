@@ -2099,7 +2099,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         """
         if getattr(self, "_log", None) is None:
             return
-        self._log.appendPlainText(tr(
+        text = tr(
             "Nothing is loaded yet, so ChromIQ starts from Profile type "
             "“{ptype}”, Quality “{quality}” and Advanced… ▸ White point "
             "handling “{wp}”, the everyday settings for a small target. It "
@@ -2112,7 +2112,26 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 scanner_colprof.QUALITY_CHOICES, self._pq.currentData() or ""),
             wp=scanner_colprof.label_for(
                 scanner_colprof.WP_MODE_CHOICES,
-                str(self._adv_vals.get("wp_mode", "")))))
+                str(self._adv_vals.get("wp_mode", ""))))
+        self._log.appendPlainText(text)
+        #: kept, so a camera scenario picked next can take it back while it
+        #: is all the log says (4.3.108 walkthrough, finding 4)
+        self._nothing_loaded_text = text
+
+    _nothing_loaded_text: "str | None" = None
+
+    def _take_back_nothing_loaded_line(self) -> None:
+        """The opening "Nothing is loaded yet ... everyday settings" line no
+        longer holds once a camera scenario is picked: that scenario sets
+        its own profile type, and its chart may be filled in at once. Taken
+        out of the log while it is still the only thing in it."""
+        text = self._nothing_loaded_text
+        log_w = getattr(self, "_log", None)
+        if not text or log_w is None:
+            return
+        if log_w.toPlainText().strip() == text.strip():
+            log_w.clear()
+        self._nothing_loaded_text = None
 
     def _say_what_was_set_up(self, n: int) -> None:
         """Announce it. A setting that changes what the next profile looks
@@ -5275,6 +5294,19 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         gain = 100.0 * (largest - 1.0)
         return {"gain": round(gain), **self._fall_off_stops(loss_pct, gain)}
 
+    def _light_verdict_first(self, page: int, lines: "list[str]") -> None:
+        """The light check's verdicts for *page*, in front of what was said
+        about the page already (its fall-off line); once per page."""
+        verdicts = getattr(self, "_light_verdicts", None)
+        if verdicts is None:
+            return
+        for pg, have in verdicts:
+            if pg == page:
+                if not any(ln in have for ln in lines):
+                    have[:0] = list(lines)
+                return
+        verdicts.append((page, list(lines)))
+
     def _light_verdict_add(self, page: int, line: str) -> None:
         """Say *line* again after [DONE] with the page's light check."""
         verdicts = getattr(self, "_light_verdicts", None)
@@ -6521,7 +6553,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         try:
             desc = self._prof_name.text().strip() or tr("<chart name> scanner")
             params = scanner_colprof.make_profile_params(
-                Path("<measurements>.ti3"), desc,
+                Path(tr("<measurements>") + ".ti3"), desc,
                 self._current_main_vals(), self._effective_adv())
             args = self._profiler._build_args(params)
             self._cmd_preview.setText("colprof " + " ".join(args))
@@ -6790,13 +6822,17 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 # light, photograph the chart again" no longer stands, the
                 # correction's own line says what was evened out and what is
                 # left (4.3.105 review B1)
+                lines = [ln for ln in lines
+                         if ln not in uneven.get(page, set())]
+                if not lines:
+                    # everything it said was about the uneven light: no
+                    # heading over nothing (4.3.108 walkthrough, finding 3)
+                    continue
                 self._log.appendPlainText(tr(
                     "Light check, page {page} (said again from further up). "
                     "It was measured before the light fall-off correction "
                     "below, so what it said about uneven light is left out "
                     "here:").format(page=page))
-                lines = [ln for ln in lines
-                         if ln not in uneven.get(page, set())]
             else:
                 self._log.appendPlainText(tr(
                     "Light check, page {page} (said again from further up):")
@@ -9597,6 +9633,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                         else 0)
             if job.get("kind") == "scanin":
                 self._light_verdicts.append((page, lines[skip:]))
+            elif job.get("kind") == "camera_values":
+                # step 2 of a printer profile measured with a camera: its
+                # light fall-off line is said before the check, so the
+                # check's verdicts go in front of it (4.3.108 walkthrough,
+                # finding 3: the repeat had a heading and only that line)
+                self._light_verdict_first(page, lines[skip:])
             self._log.ensureCursorVisible()
         except Exception:  # noqa: BLE001 - a light check never blocks a read
             log.debug("light check from the frame failed", exc_info=True)

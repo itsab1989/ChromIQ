@@ -52,7 +52,7 @@ def test_an_ordinary_build_averages_and_the_dcp_gets_every_row(tmp_path):
     before = ti3.read_bytes()
     w = _window()
     w.avg(ti3, tmp_path / "c")
-    assert "NUMBER_OF_SETS 3" in ti3.read_text()
+    assert "NUMBER_OF_SETS 3" in ti3.read_text(encoding="utf-8")
     assert w._as_read_ti3 == before
     raw = w._unbalanced_reference_ti3(ti3)
     try:
@@ -172,7 +172,7 @@ def test_a_camera_reference_gets_its_balanced_rows_back(tmp_path):
     assert w._camera_build["averaged_rows"] == 1
     data, paths = w._restore_ti3
     assert paths == [ti3]
-    assert data.decode().count("\n") > ti3.read_text().count("\n")
+    assert data.decode().count("\n") > ti3.read_text(encoding="utf-8").count("\n")
     assert "NUMBER_OF_SETS 4" in data.decode()
     assert V.read_ti3_columns  # the record reads the averaged file first
 

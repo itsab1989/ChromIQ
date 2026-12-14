@@ -203,6 +203,10 @@ class CameraPrinterMixin:
         the bucket back to the scanner."""
         if not _on():
             return False
+        if key in (CAMERA_PRINTER, CAMERA_INSTRUMENT):
+            # the opening everyday line does not describe a camera
+            # scenario (4.3.108 walkthrough, finding 4)
+            self._take_back_nothing_loaded_line()
         if key == CAMERA_PRINTER:
             was = self._camera_printer_lit
             self._camera_printer_lit = True

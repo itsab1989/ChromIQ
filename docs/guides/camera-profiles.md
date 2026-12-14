@@ -1,6 +1,6 @@
 # A camera profile from a chart you make yourself
 
-**Valid from ChromIQ 4.3.107.** Pictures of ChromIQ 4.3.104 to 4.3.107 on a Mac,
+**Valid from ChromIQ 4.3.108.** Pictures of ChromIQ 4.3.104 to 4.3.108 on a Mac,
 English interface. Since 4.3.107 the usage scenario is a dropdown list. (The version shown in a picture's corner may be older; where
 4.3.106 behaves differently, the picture was taken again.)
 

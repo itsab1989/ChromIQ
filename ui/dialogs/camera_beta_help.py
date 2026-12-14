@@ -71,7 +71,7 @@ def beta_help() -> str:
             "with scanner or camera and the charts you make for it. It has "
             "three parts, explained one after the other below, and you can "
             "use each part on its own: you do not have to use the others."),
-         tr("Until ChromIQ 4.3.108 these were three switches: “Frame for "
+         tr("Until ChromIQ 4.3.107 these were three switches: “Frame for "
             "camera photos”, “DCP camera profiles in the scanner and camera "
             "tool” and “Printer profile measured with a camera”. If any of "
             "them was on, this switch is on.")]

@@ -3837,10 +3837,12 @@ class SettingsDialog(QDialog):
         _beta.addWidget(self._camera_beta_restart_hint)
         # The lens database (4.3.105), under the switch, shown while it is
         # ticked: which copy is used, Update lens database, Open lens folder.
+        # Unticked, it stays until the restart, as the scanner window's
+        # camera rows do (4.3.108 walkthrough, finding 6).
         from ui.lens_database_box import LensDatabaseBox
         self._lens_db_box = LensDatabaseBox(self)
         self._lens_db_box.setVisible(False)
-        self._camera_beta_check.toggled.connect(self._lens_db_box.setVisible)
+        self._camera_beta_check.toggled.connect(self._show_camera_beta_parts)
         _beta.addWidget(self._lens_db_box)
 
         # The "turned" i1Profiler export (workflow.i1profiler_turned): one
@@ -7827,10 +7829,7 @@ class SettingsDialog(QDialog):
         _i = self._raw_route_combo.findData(
             str(s.get("raw_reader_route", "builtin")))
         self._raw_route_combo.setCurrentIndex(max(_i, 0))
-        self._show_raw_paths(self._camera_beta_check.isChecked())
-        if not getattr(self, "_raw_paths_follow", False):
-            self._camera_beta_check.toggled.connect(self._show_raw_paths)
-            self._raw_paths_follow = True
+        self._show_camera_beta_parts()
         self._i1pro2_lights_check.setChecked(
             bool(s.get("i1pro2_lights_beta", False)))
         self._ruler_check_check.setChecked(
@@ -8394,6 +8393,20 @@ class SettingsDialog(QDialog):
         keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
         if box.exec() != QMessageBox.StandardButton.Ok:
             self._barbieri_charts_check.setChecked(False)
+
+    def _camera_beta_parts_shown(self) -> bool:
+        """The lens database and the Raw photos group show while the camera
+        profiles Beta is ticked, and also while this session still runs with
+        it on: unticked, they go with the restart, as every other part of the
+        Beta does (4.3.108 walkthrough, finding 6)."""
+        from workflow.camera_beta import enabled
+        return self._camera_beta_check.isChecked() or enabled()
+
+    def _show_camera_beta_parts(self, *_a) -> None:
+        on = self._camera_beta_parts_shown()
+        self._lens_db_box.setVisible(on)
+        if getattr(self, "_raw_paths_group", None) is not None:
+            self._show_raw_paths(on)
 
     def _camera_beta_toggled(self, *_a) -> None:
         """Restart to apply (`workflow.camera_beta`): say so while the box
@@ -9792,8 +9805,9 @@ class SettingsDialog(QDialog):
         from workflow.camera_beta import stored_value as _camera_beta_stored
         if self._camera_beta_check.isChecked() != _camera_beta_stored(s):
             s.set("camera_profiles_beta", self._camera_beta_check.isChecked())
-        # Its Raw photos paths (Preferences > Paths): only while it is on.
-        if self._camera_beta_check.isChecked():
+        # Its Raw photos paths (Preferences > Paths): while they are shown,
+        # which after unticking is until the restart (4.3.108 review)
+        if self._camera_beta_parts_shown():
             s.set("raw_libraw_path", self._raw_libraw_edit.text().strip())
             s.set("dng_converter_path", self._dng_converter_edit.text().strip())
             s.set("raw_reader_route", self._raw_route_combo.currentData())
