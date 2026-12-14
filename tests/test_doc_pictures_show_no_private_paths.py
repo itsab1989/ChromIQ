@@ -32,7 +32,8 @@ needs_tesseract = pytest.mark.skipif(
 
 def _has_release_tag() -> bool:
     r = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match",
-                        "v[0-9]*"], cwd=ROOT, capture_output=True, text=True)
+                        "v[0-9]*"], cwd=ROOT, capture_output=True, text=True,
+                       encoding="utf-8")
     return r.returncode == 0
 
 

@@ -148,8 +148,8 @@ def ocr(tesseract: str, path: Path) -> str:
     are). A format tesseract refuses is converted to PNG with Pillow first."""
     env = dict(os.environ, OMP_THREAD_LIMIT="1")
     r = subprocess.run([tesseract, str(path), "-", "--psm", "11"],
-                       capture_output=True, text=True, timeout=OCR_TIMEOUT_S,
-                       env=env)
+                       capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", timeout=OCR_TIMEOUT_S, env=env)
     if r.returncode == 0:
         return r.stdout
     from PIL import Image
@@ -157,8 +157,9 @@ def ocr(tesseract: str, path: Path) -> str:
         png = Path(tmp) / "picture.png"
         Image.open(path).convert("RGB").save(png)
         r = subprocess.run([tesseract, str(png), "-", "--psm", "11"],
-                           capture_output=True, text=True,
-                           timeout=OCR_TIMEOUT_S, env=env, check=True)
+                           capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=OCR_TIMEOUT_S, env=env,
+                           check=True)
         return r.stdout
 
 
