@@ -50,10 +50,12 @@ BEGIN_DATA
 def _files(tmp: Path, dev: "list[tuple]", meas: "list[tuple]"):
     ti2 = tmp / "c.ti2"
     rows = [f'{k + 1} "{loc}" {r} {g} {b}' for k, (loc, r, g, b) in enumerate(dev)]
-    ti2.write_text(TI2_HEAD.format(n=len(rows)) + "\n".join(rows) + "\nEND_DATA\n")
+    ti2.write_text(TI2_HEAD.format(n=len(rows)) + "\n".join(rows) + "\nEND_DATA\n",
+                   encoding="utf-8")
     ti3 = tmp / "c.ti3"
     rows = [" ".join([loc] + [f"{v:.6f}" for v in vals]) for loc, *vals in meas]
-    ti3.write_text(TI3_HEAD.format(n=len(rows)) + "\n".join(rows) + "\nEND_DATA\n")
+    ti3.write_text(TI3_HEAD.format(n=len(rows)) + "\n".join(rows) + "\nEND_DATA\n",
+                   encoding="utf-8")
     return ti2, ti3
 
 
@@ -78,7 +80,7 @@ def test_repeats_become_one_averaged_row(tmp_path):
                        ("A04", 20, 15, 10, 30, 18, 12),
                        ("A05", 3.0, 3.0, 3.0, 6.0, 6.0, 6.0)])
     assert V.average_repeated_patches(ti3, ti2, EVERY) == 2
-    text = ti3.read_text()
+    text = ti3.read_text(encoding="utf-8")
     assert "NUMBER_OF_SETS 3" in text
     assert 'CHROMIQ_RGB_GAIN "1.000000 1.000000 1.000000"' in text
     rows = text.split("BEGIN_DATA\n")[1].split("END_DATA")[0].split("\n")
@@ -156,9 +158,9 @@ def test_only_the_frame_and_cross_rows_merge(tmp_path):
                        ("A03", 3.0, 3.0, 3.0, 4.0, 4.0, 4.0),
                        ("A04", 85, 88, 72, 86, 86, 86),
                        ("A05", 9.0, 9.0, 9.0, 9.0, 9.0, 9.0)])
-    lines = ti3.read_text().splitlines()
+    lines = ti3.read_text(encoding="utf-8").splitlines()
     assert V.average_repeated_patches(ti3, ti2, {"A1", "A3"}) == 1
-    rows = ti3.read_text().split("BEGIN_DATA\n")[1].split("END_DATA")[0]
+    rows = ti3.read_text(encoding="utf-8").split("BEGIN_DATA\n")[1].split("END_DATA")[0]
     rows = [r for r in rows.split("\n") if r.strip()]
     assert [r.split()[0] for r in rows] == ["A01", "A02", "A04", "A05"]
     assert rows[0].split()[1:4] == ["2.000000"] * 3

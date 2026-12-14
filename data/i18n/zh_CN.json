@@ -245,7 +245,8 @@
  "<br><br><b>If you own a CR30:</b> do not pick the USB-serial device (CH340) in Zadig. That instrument is reached through its COM port, and replacing its driver (with any of the drivers Zadig offers) would stop ChromIQ finding it at all.": "<br><br><b>如果您有 CR30：</b>请不要在 Zadig 里选择 USB 转串口设备（CH340）。那台仪器是通过它的 COM 端口使用的，把它的驱动换掉——不管换成 Zadig 提供的哪一个——都会让 ChromIQ 完全找不到它。",
  "<br><br>Put the instrument in position, then click <b>Try again</b>.": "<br><br>把仪器放到位，然后点击<b>重试</b>。",
  "<br><br>Use <b>Take reading</b> for each measurement, or press and hold the side button on the instrument, then hold still until the reading is taken.<br><br>The instrument stays calibrated for the whole session, so you will not be asked again unless it needs it.": "<br><br>每次测量都可以用<b>测量</b>按钮，或者按住仪器侧面的按钮，然后保持不动，直到读数完成。<br><br>仪器在整个会话期间都保持已校准状态，除非它确实需要，否则不会再要求你校准。",
- "<chart name> scanner": "<色卡名称> 扫描仪",
+ "<chart name> scanner": "<色卡名称> scanner",
+ "<measurements>": "<测量数据>",
  "<i>Continue</i>: convert and use the measurement in this folder as it is. Nothing will be copied or moved.": "<i>继续</i>：按原样转换并使用此文件夹中的测量。不会复制或移动任何东西。",
  "<i>Continue</i>: use the files in this folder as they are. Nothing will be copied or moved.": "<i>继续</i>：按原样使用此文件夹中的文件。不会复制或移动任何东西。",
  "<i>Use as base for a new profile</i>: copy the files to a new subfolder so you can build a separate ICC profile without overwriting the original.": "<i>用作新配置文件的基础</i> — 把文件复制到新的子文件夹，这样你可以生成一个独立的ICC配置文件而不覆盖原文件。",
@@ -11159,7 +11160,7 @@
  "In the scanner and camera tool it also adds the rows “Light fall-off correction” and “Lens distortion”, which make up for a lens's darker corners and bent lines, and under this switch a lens database (Lensfun) that those rows can use for many cameras and lenses. Their (i) buttons explain each one.": "在扫描仪和相机工具中，它还会加入「光照衰减校正」和「镜头畸变」两行，用来补偿镜头造成的四角偏暗和线条弯曲；在这个开关下方还有一个镜头数据库（Lensfun），这两行可以用它来支持许多相机和镜头。每一行的 (i) 按钮都有详细说明。",
  "Raw photos (camera profiles beta)": "Raw 照片（相机配置文件测试版）",
  "This one switch turns on everything ChromIQ has in beta for camera and scanner profiles, that is for Tools > Build profile with scanner or camera and the charts you make for it. It has three parts, explained one after the other below, and you can use each part on its own: you do not have to use the others.": "这一个开关会开启 ChromIQ 在相机和扫描仪配置文件方面的所有测试版功能，也就是「工具 > 使用扫描仪或相机创建配置文件」以及你为此制作的色卡。它分为三个部分，下面依次说明；每个部分都可以单独使用，不必使用其他部分。",
- "Until ChromIQ 4.3.108 these were three switches: “Frame for camera photos”, “DCP camera profiles in the scanner and camera tool” and “Printer profile measured with a camera”. If any of them was on, this switch is on.": "在 ChromIQ 4.3.108 之前，这是三个开关：「相机拍照边框」、「扫描仪和相机工具中的 DCP 相机配置文件」和「用相机测量的打印机配置文件」。如果其中任何一个是开启的，这个开关就是开启的。",
+ "Until ChromIQ 4.3.107 these were three switches: “Frame for camera photos”, “DCP camera profiles in the scanner and camera tool” and “Printer profile measured with a camera”. If any of them was on, this switch is on.": "在 ChromIQ 4.3.107 之前，这是三个开关：「相机拍照边框」、「扫描仪和相机工具中的 DCP 相机配置文件」和「用相机测量的打印机配置文件」。如果其中任何一个是开启的，这个开关就是开启的。",
  "With this off (the default), none of the three parts is shown: Create Chart, the scanner and camera tool and every chart are exactly as before, and no DCP file is written.": "关闭时（默认），三个部分都不会显示：「创建色卡」、扫描仪和相机工具以及所有色卡都与之前完全一样，也不会写入 DCP 文件。",
  "You are switching on the camera profiles beta: the frame for camera photos with its lens corrections, DCP camera profiles, and printer profiles measured with a camera. The last of these needs a few plain words first.": "你正在开启相机配置文件测试版：带镜头校正的相机拍照边框、DCP 相机配置文件，以及用相机测量的打印机配置文件。关于最后这一部分，先用简单的话说明几点。"
 }
