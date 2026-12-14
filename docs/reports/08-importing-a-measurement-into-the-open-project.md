@@ -279,7 +279,7 @@ of silently making a new project.
 
 > The following files from **Desktop/** will be copied into your working folder
 > as a new profile set:  •  ZZ-import-external.ti3
-> They will be placed in: `/Users/Basti/ChromIQ/<name>/`
+> They will be placed in: `~/ChromIQ/<name>/`
 > Enter a name for the new profile:
 
 The open project is not named, not offered, not mentioned. A new project
@@ -339,7 +339,7 @@ verbatim from the running app (`proof/drive/D2-log.txt`):
 > that does not match is refused, and nothing changes.
 >
 > A new dated folder is created for it (named after today's date and time),
-> under: `/Users/Basti/ChromIQ/ZZ-import-1/runs/run1/verifications`
+> under: `~/ChromIQ/ZZ-import-1/runs/run1/verifications`
 >
 > Your original file is not moved or changed — ChromIQ files a copy.
 
@@ -1448,7 +1448,7 @@ a `timeout=`. Raw output: `proof/colprof/A-prefix.txt`,
 
 ### (a) The source says there is no "too few patches" guard
 
-`profile/profout.c` in `/Users/Basti/Downloads/Argyll_V3.5.0_orig` carries
+`profile/profout.c` in `~/Downloads/Argyll_V3.5.0_orig` carries
 exactly one count guard — `error("No sets of data")` at **:1596**, which fires
 only at zero. `grep -n "npat" profile/colprof.c` returns nothing. There is no
 minimum, no advisory, no warning tied to patch count anywhere in the profile

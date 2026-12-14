@@ -182,7 +182,7 @@ def main() -> int:
     ok = L.set_combo_data(win._target_bar._type_combo, "calibration"); L.pump(1500)
     R["E"] = {"type_set": ok, "type": win._target_bar._type_combo.currentText(), "run": win._target_bar._run_combo.currentText(),
               "loc": win._target_bar._location.text(), "generate_enabled": tab._generate_btn.isEnabled(), "stop_visible": tab._stop_btn.isVisible(),
-              "cal_meta_calibration_used": [ (r, L.read_json(Path('/Users/Basti/ChromIQ-assessment/Demo-Full-RGB/runs')/r/'meta.json').get('calibration_used')) for r in ("run1","run2","run3","run4")]}
+              "cal_meta_calibration_used": [ (r, L.read_json(Path('~/ChromIQ-assessment/Demo-Full-RGB/runs')/r/'meta.json').get('calibration_used')) for r in ("run1","run2","run3","run4")]}
     L.grab(win, OUT / "e01-calibration-selected.png")
     n0 = len(L.APP_LINES); ns = len(watcher.seen)
     watcher.expect("already has a finished calibration", "Cancel")

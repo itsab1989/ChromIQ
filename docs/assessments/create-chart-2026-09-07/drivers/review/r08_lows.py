@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import QLabel  # noqa: E402
 
 OUT = L.SHOTS / "R08-lows"
 R: dict = {}
-PROJ = Path("/Users/Basti/ChromIQ-assessment")
+PROJ = Path("~/ChromIQ-assessment")
 
 
 def clipped_labels(w):

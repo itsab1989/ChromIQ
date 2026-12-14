@@ -991,9 +991,9 @@ in the import path itself (`ui/ti2_loader.py` 16, `ui/txt_loader.py` 3,
   claim it is.** It went from **1 061 files at 23:50 to 941 at 00:33**. The
   cause is not mine and I can show that: the log records a **separate, real
   ChromIQ session started at 23:51:08** — `argv=['main.py']`, reading
-  `/Users/Basti/Library/Preferences/com.chromiq.ChromIQ.plist`, i.e. the real
+  `~/Library/Preferences/com.chromiq.ChromIQ.plist`, i.e. the real
   preferences, with **no sandbox warning** — which opened
-  `/Users/Basti/ChromIQ/test` and wrote `session_project_root` at 23:53:07.
+  `~/ChromIQ/test` and wrote `session_project_root` at 23:53:07.
   `~/ChromIQ/test/runs/run1/meta.json` and `~/ChromIQ/test/old/` carry that
   timestamp, and they are the **only** paths under `~/ChromIQ` newer than my
   session start. Eleven further un-sandboxed sessions follow between 00:24 and

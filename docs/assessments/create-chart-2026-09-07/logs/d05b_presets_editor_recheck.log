@@ -1,7 +1,7 @@
-2026-09-07 08:51:34,401 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 08:51:34,402 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:51:34,401 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 08:51:34,402 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:51:34,402 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 08:51:34,402 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 08:51:34,402 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 08:51:34,841 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5630  ←  _set_engine_recipe:17986]
 2026-09-07 08:51:34,862 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 08:51:34,862 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -21,8 +21,8 @@
 2026-09-07 08:51:36,896 [INFO] ui.main_window: ---- Tab → 1. Create Chart ----
 2026-09-07 08:51:39,008 [DEBUG] core.settings: settings.set session_target_name = 'A5-Furniture'
 2026-09-07 08:51:39,008 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 08:51:39,009 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:51:39,012 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:51:39,009 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:51:39,012 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:51:39,020 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 08:51:39,021 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=none/False gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
 2026-09-07 08:51:39,054 [DEBUG] core.settings: settings.set helper_markers_show = False
@@ -247,8 +247,8 @@
 2026-09-07 08:51:48,512 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:51:48,512 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:51:48,512 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:51:48,512 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:51:48,512 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:51:48,512 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:51:48,512 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:51:48,607 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:51:48,757 [DEBUG] ui.tiff_preview: TiffPreview: loaded 2 page(s)
 2026-09-07 08:51:48,757 [INFO] ui.tabs.tab_chart: Preview loaded: 2 TIFF(s)
@@ -293,8 +293,8 @@
 2026-09-07 08:52:00,691 [INFO] assess:   armed: dialog ~'scanner' -> click 'OK' 
 2026-09-07 08:52:00,691 [INFO] assess:   armed: dialog ~'already' -> click 'Continue this project' 
 2026-09-07 08:52:00,797 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = False
-2026-09-07 08:52:00,806 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:52:00,806 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:52:00,806 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:52:00,806 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:52:00,806 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:52:00,806 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:52:00,807 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
@@ -365,8 +365,8 @@
 2026-09-07 08:52:05,855 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:52:05,855 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:52:05,855 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:52:05,856 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:52:05,856 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:52:05,856 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:52:05,856 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:52:05,899 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:52:05,940 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 08:52:05,940 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
@@ -409,8 +409,8 @@
 2026-09-07 08:52:10,235 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:52:10,235 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:52:10,235 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:52:10,235 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:52:10,236 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:52:10,235 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:52:10,236 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:52:10,289 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:52:10,328 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 08:52:10,328 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
@@ -465,8 +465,8 @@
 2026-09-07 08:52:14,667 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:52:14,667 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:52:14,667 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:52:14,667 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:52:14,667 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:52:14,667 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:52:14,667 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:52:16,260 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:52:16,347 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 08:52:16,347 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
@@ -504,11 +504,11 @@
 2026-09-07 08:52:24,102 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:52:24,102 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:52:24,102 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:52:24,103 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:52:24,103 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:52:24,103 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:52:24,103 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:52:24,107 [INFO] workflow.chart_creator: Chart generation: 300 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 08:52:24,107 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f300', '-e3', '-B3', '-G', '-g17', 'A5-Furniture']
-2026-09-07 08:52:24,107 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1]
+2026-09-07 08:52:24,107 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f300 -e3 -B3 -G -g17 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run1]
 2026-09-07 08:52:24,197 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 08:52:24,197 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 08:52:24,198 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -616,8 +616,8 @@
 2026-09-07 08:52:32,270 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:52:32,270 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:52:32,270 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:52:32,270 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:52:32,270 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:52:32,270 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:52:32,270 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:52:32,942 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:52:33,019 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 08:52:33,019 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
@@ -634,8 +634,8 @@
 2026-09-07 08:52:38,466 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:52:38,466 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:52:38,466 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:52:38,466 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:52:38,466 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:52:38,466 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:52:38,466 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:52:39,134 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:52:39,213 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 08:52:39,213 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
@@ -654,8 +654,8 @@
 2026-09-07 08:52:44,238 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:52:44,239 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:52:44,239 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:52:44,239 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:52:44,240 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
+2026-09-07 08:52:44,239 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:52:44,240 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (1 run(s) on disk)
 2026-09-07 08:52:44,241 [INFO] ui.tabs.tab_chart: Create Chart: build target run → run2 (new run)
 2026-09-07 08:52:44,242 [INFO] ui.tabs.tab_chart: run description + chart notes written to run2
 2026-09-07 08:52:44,243 [INFO] ui.tabs.tab_chart: New run run2 adopted 40 stored setting(s)
@@ -663,9 +663,9 @@
 2026-09-07 08:52:44,249 [DEBUG] ui.tabs.tab_chart: ui-state: kept the Guided row this build used (the run's stored copy is the older one)
 2026-09-07 08:52:44,249 [DEBUG] ui.tabs.tab_chart: ui-state: kept the layout this build used (the run's stored copy is the older one)
 2026-09-07 08:52:44,252 [DEBUG] workflow.chart_creator: printtarg args (from ti1): ['-ii1', '-pA4', '-t300', '-L', '-M6', 'A5-Furniture']
-2026-09-07 08:52:44,252 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -L -M6 A5-Furniture  [cwd=/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run2]
+2026-09-07 08:52:44,252 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -L -M6 A5-Furniture  [cwd=~/ChromIQ-assessment/A5-Furniture/runs/run2]
 2026-09-07 08:52:44,598 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
-2026-09-07 08:52:44,599 [INFO] workflow.chart_creator: printtarg produced 1 TIFF(s) in /Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run2
+2026-09-07 08:52:44,599 [INFO] workflow.chart_creator: printtarg produced 1 TIFF(s) in ~/ChromIQ-assessment/A5-Furniture/runs/run2
 2026-09-07 08:52:44,599 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:52:44,711 [INFO] workflow.chart_creator: Captured scanner .cht geometry for A5-Furniture: 1 page(s), 315 patches
 2026-09-07 08:52:44,798 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
@@ -673,7 +673,7 @@
 2026-09-07 08:52:45,018 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 08:52:45,019 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 08:52:45,118 [INFO] ui.tabs.tab_measure: Uniform strip detection: 15 strips, block x=28–599 (scaled)
-2026-09-07 08:52:49,616 [INFO] assess: F-003 re-check: {'before': {'-i': 'i1', '-p': 'A4', '-L': False, '-a': 1.0, '-m': 6}, 'cmd_before': 'printtarg -ii1 -pA4 -t300 -M6 -r -c chart', 'during': {'-i': 'i1', '-p': 'A4', '-L': True, '-a': 1.0, '-m': 6}, 'right_after': {'-i': 'i1', '-p': 'A4', '-L': True, '-a': 1.0, '-m': 6}, 'after_3s': {'-i': 'i1', '-p': 'A4', '-L': True, '-a': 1.0, '-m': 6}, 'meta': {'printtarg-L': {'enabled': True, 'value': True}, 'printtarg-a': {'enabled': True, 'value': 1.0}, 'printtarg-m': {'enabled': False, 'value': 6}}, 'sidecar_create_chart_settings': {'printtarg-L': {'enabled': True, 'value': True}, 'printtarg-a': {'enabled': True, 'value': 1.0}}, 'sidecar_printtarg_fields': [{'flag': '-L', 'value': True, 'enabled': True}, {'flag': '-a', 'value': 1.0, 'enabled': True}], 'run': '/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run2', 'log_cmd': []}
+2026-09-07 08:52:49,616 [INFO] assess: F-003 re-check: {'before': {'-i': 'i1', '-p': 'A4', '-L': False, '-a': 1.0, '-m': 6}, 'cmd_before': 'printtarg -ii1 -pA4 -t300 -M6 -r -c chart', 'during': {'-i': 'i1', '-p': 'A4', '-L': True, '-a': 1.0, '-m': 6}, 'right_after': {'-i': 'i1', '-p': 'A4', '-L': True, '-a': 1.0, '-m': 6}, 'after_3s': {'-i': 'i1', '-p': 'A4', '-L': True, '-a': 1.0, '-m': 6}, 'meta': {'printtarg-L': {'enabled': True, 'value': True}, 'printtarg-a': {'enabled': True, 'value': 1.0}, 'printtarg-m': {'enabled': False, 'value': 6}}, 'sidecar_create_chart_settings': {'printtarg-L': {'enabled': True, 'value': True}, 'printtarg-a': {'enabled': True, 'value': 1.0}}, 'sidecar_printtarg_fields': [{'flag': '-L', 'value': True, 'enabled': True}, {'flag': '-a', 'value': 1.0, 'enabled': True}], 'run': '~/ChromIQ-assessment/A5-Furniture/runs/run2', 'log_cmd': []}
 2026-09-07 08:52:49,776 [INFO] assess:   shot Screenshots/A6-info-panels/f003-after-printtarg-build.png  (3400x2100)
 2026-09-07 08:52:49,776 [INFO] assess:   json Test Runs/logs/d05b_results.json
 2026-09-07 08:52:49,776 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
@@ -703,8 +703,8 @@
 2026-09-07 08:52:51,152 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:52:51,153 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:52:51,153 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:52:51,153 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:52:51,153 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (2 run(s) on disk)
+2026-09-07 08:52:51,153 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:52:51,153 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (2 run(s) on disk)
 2026-09-07 08:52:51,549 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:52:51,625 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 08:52:51,625 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
@@ -728,8 +728,8 @@
 2026-09-07 08:52:54,658 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:52:54,658 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:52:54,658 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:52:54,659 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:52:54,660 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (2 run(s) on disk)
+2026-09-07 08:52:54,659 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:52:54,660 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (2 run(s) on disk)
 2026-09-07 08:52:55,013 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:52:55,166 [DEBUG] ui.tiff_preview: TiffPreview: loaded 2 page(s)
 2026-09-07 08:52:55,166 [INFO] ui.tabs.tab_chart: Preview loaded: 2 TIFF(s)
@@ -747,8 +747,8 @@
 2026-09-07 08:53:09,913 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:53:09,913 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:53:09,913 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:53:09,914 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:53:09,914 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (2 run(s) on disk)
+2026-09-07 08:53:09,914 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:53:09,914 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (2 run(s) on disk)
 2026-09-07 08:53:10,254 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:53:10,406 [DEBUG] ui.tiff_preview: TiffPreview: loaded 2 page(s)
 2026-09-07 08:53:10,406 [INFO] ui.tabs.tab_chart: Preview loaded: 2 TIFF(s)
@@ -765,8 +765,8 @@
 2026-09-07 08:53:15,168 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 08:53:15,168 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 08:53:15,168 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 08:53:15,168 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root /Users/Basti/ChromIQ-assessment/A5-Furniture)
-2026-09-07 08:53:15,169 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A5-Furniture (2 run(s) on disk)
+2026-09-07 08:53:15,168 [DEBUG] core.file_manager: Target name set to: A5-Furniture (root ~/ChromIQ-assessment/A5-Furniture)
+2026-09-07 08:53:15,169 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A5-Furniture (2 run(s) on disk)
 2026-09-07 08:53:15,511 [DEBUG] workflow.chart_creator: Wrote channel sidecar A5-Furniture.channels.json: ['r', 'g', 'b']
 2026-09-07 08:53:15,666 [DEBUG] ui.tiff_preview: TiffPreview: loaded 2 page(s)
 2026-09-07 08:53:15,666 [INFO] ui.tabs.tab_chart: Preview loaded: 2 TIFF(s)

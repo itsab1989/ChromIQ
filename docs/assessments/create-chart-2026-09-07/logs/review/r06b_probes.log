@@ -1,7 +1,7 @@
-2026-09-07 10:42:53,292 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 10:42:53,292 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 10:42:53,292 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 10:42:53,292 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 10:42:53,293 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 10:42:53,293 [INFO] review: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini presets=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/presets projects=/Users/Basti/ChromIQ-assessment
+2026-09-07 10:42:53,293 [INFO] review: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini presets=~/Desktop/Create Chart Assessment/Test Runs/sandbox/presets projects=~/ChromIQ-assessment
 2026-09-07 10:42:53,735 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5622  ←  _set_engine_recipe:17986]
 2026-09-07 10:42:53,756 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 10:42:53,756 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -19,8 +19,8 @@
 2026-09-07 10:42:55,601 [INFO] ui.main_window: ---- Tab → 1. Create Chart ----
 2026-09-07 10:42:55,615 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
 2026-09-07 10:42:55,760 [INFO] ui.main_window: ---- Tab → 1. Create Chart ----
-2026-09-07 10:42:58,771 [DEBUG] core.file_manager: Opened nested project at: /Users/Basti/ChromIQ-assessment/R2-Guided
-2026-09-07 10:42:58,781 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
+2026-09-07 10:42:58,771 [DEBUG] core.file_manager: Opened nested project at: ~/ChromIQ-assessment/R2-Guided
+2026-09-07 10:42:58,781 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
 2026-09-07 10:42:58,805 [DEBUG] ui.tiff_preview: TiffPreview: loaded 2 page(s)
 2026-09-07 10:42:58,818 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_display_run_chart:6588  ←  _restore_chart_settings:11047  ←  _set_engine_recipe:17986]
 2026-09-07 10:42:58,842 [DEBUG] core.settings: settings.set helper_markers_show = False
@@ -106,13 +106,13 @@
 2026-09-07 10:43:02,108 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:43:02,109 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:43:02,109 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:43:02,110 [DEBUG] core.file_manager: Target name set to: R2-High (root /Users/Basti/ChromIQ-assessment/R2-High)
-2026-09-07 10:43:02,111 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-High (2 run(s) on disk)
+2026-09-07 10:43:02,110 [DEBUG] core.file_manager: Target name set to: R2-High (root ~/ChromIQ-assessment/R2-High)
+2026-09-07 10:43:02,111 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-High (2 run(s) on disk)
 2026-09-07 10:43:02,117 [INFO] ui.tabs.tab_chart: run description + chart notes written to run2
 2026-09-07 10:43:02,120 [INFO] ui.tabs.tab_chart: create-chart settings seeded into the new project's run2
 2026-09-07 10:43:02,123 [INFO] workflow.chart_creator: Chart generation: 968 patches, instrument=i1 paper=A4 disable_lb=False
 2026-09-07 10:43:02,124 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f968', '-e6', '-B6', '-G', '-g55', 'R2-High']
-2026-09-07 10:43:02,124 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f968 -e6 -B6 -G -g55 R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run2]
+2026-09-07 10:43:02,124 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f968 -e6 -B6 -G -g55 R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run2]
 2026-09-07 10:43:02,211 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:43:02,211 [DEBUG] core.argyll_runner: [argyll] White patches = 6
 2026-09-07 10:43:02,211 [DEBUG] core.argyll_runner: [argyll] Black patches = 6
@@ -277,12 +277,12 @@
 2026-09-07 10:43:04,762 [DEBUG] ui.tabs.tab_chart: ui-state: kept the layout this build used (the run's stored copy is the older one)
 2026-09-07 10:43:04,764 [DEBUG] ui.tiff_preview: TiffPreview: loaded 2 page(s)
 2026-09-07 10:43:04,766 [DEBUG] ui.tiff_preview: TiffPreview: loaded 2 page(s)
-2026-09-07 10:43:08,101 [INFO] review:   T typed-name: {'hint': '', 'loc': 'Location being edited: ChromIQ-assessment/R2-Guided/runs/run1/', 'built_ok': True, 'loc_after': 'Location being edited: ChromIQ-assessment/R2-High/runs/run2/', 'run_after': 'Run 2 (overwrite)', 'dialogs': [('QMessageBox', '', "Your patch set doesn't quite fill the last page — there's space for about 44 more patches on it (the page holds about 506 in total).\n\nThat's perfectly fine to print as it is; the empty area is just blank paper. If you'd rather have a tidy, completely full page, you have two easy options in the patch", ['OK', 'Edit patch set…'], "clicked 'OK'")], 'actual': {'total': 968, 'fillup': 0, 'page_patches': 506, 'rows': 22, 'cols': 23, 'pages': 2, 'patch': (7.62, 9.48), 'pitch': None}, 'watchdog': [], 'targen': ['[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f968 -e6 -B6 -G -g55 R2-High  [cwd=/Users/Basti/ChromIQ-assessment/R2-High/runs/run2]']}
+2026-09-07 10:43:08,101 [INFO] review:   T typed-name: {'hint': '', 'loc': 'Location being edited: ChromIQ-assessment/R2-Guided/runs/run1/', 'built_ok': True, 'loc_after': 'Location being edited: ChromIQ-assessment/R2-High/runs/run2/', 'run_after': 'Run 2 (overwrite)', 'dialogs': [('QMessageBox', '', "Your patch set doesn't quite fill the last page — there's space for about 44 more patches on it (the page holds about 506 in total).\n\nThat's perfectly fine to print as it is; the empty area is just blank paper. If you'd rather have a tidy, completely full page, you have two easy options in the patch", ['OK', 'Edit patch set…'], "clicked 'OK'")], 'actual': {'total': 968, 'fillup': 0, 'page_patches': 506, 'rows': 22, 'cols': 23, 'pages': 2, 'patch': (7.62, 9.48), 'pitch': None}, 'watchdog': [], 'targen': ['[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f968 -e6 -B6 -G -g55 R2-High  [cwd=~/ChromIQ-assessment/R2-High/runs/run2]']}
 2026-09-07 10:43:08,306 [INFO] review:   shot Review/Screenshots/R06-crossproject-probes/t01-typed-other-name-generate.png  (3400x2100)
 2026-09-07 10:43:13,735 [INFO] review:   FOCUS manual: None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None
 2026-09-07 10:43:13,735 [INFO] review:   FOCUS guided: None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None > None
-2026-09-07 10:43:13,737 [DEBUG] core.file_manager: Opened nested project at: /Users/Basti/ChromIQ-assessment/R2-Guided
-2026-09-07 10:43:13,748 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
+2026-09-07 10:43:13,737 [DEBUG] core.file_manager: Opened nested project at: ~/ChromIQ-assessment/R2-Guided
+2026-09-07 10:43:13,748 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
 2026-09-07 10:43:13,752 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 10:43:13,753 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
 2026-09-07 10:43:13,783 [DEBUG] core.settings: settings.set helper_markers_show = False
@@ -365,11 +365,11 @@
 2026-09-07 10:43:16,516 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:43:16,516 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:43:16,516 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:43:16,518 [DEBUG] core.file_manager: Target name set to: R2-Guided (root /Users/Basti/ChromIQ-assessment/R2-Guided)
-2026-09-07 10:43:16,518 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
+2026-09-07 10:43:16,518 [DEBUG] core.file_manager: Target name set to: R2-Guided (root ~/ChromIQ-assessment/R2-Guided)
+2026-09-07 10:43:16,518 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
 2026-09-07 10:43:16,524 [INFO] workflow.chart_creator: Chart generation: 0 patches, instrument=i1 paper=A4 disable_lb=False
 2026-09-07 10:43:16,524 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f0', '-e4', '-B4', '-G', '-g8', 'R2-Guided']
-2026-09-07 10:43:16,524 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f0 -e4 -B4 -G -g8 R2-Guided  [cwd=/Users/Basti/ChromIQ-assessment/R2-Guided/runs/run1]
+2026-09-07 10:43:16,524 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f0 -e4 -B4 -G -g8 R2-Guided  [cwd=~/ChromIQ-assessment/R2-Guided/runs/run1]
 2026-09-07 10:43:16,631 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:43:16,631 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 10:43:16,632 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -386,18 +386,18 @@
 2026-09-07 10:43:18,585 [INFO] review:   [-f 0, Auto off] built ok=True actual={'total': 22, 'fillup': 8, 'page_patches': 22, 'rows': 22, 'cols': 1, 'pages': 1, 'patch': (7.62, 9.48), 'pitch': None} est={'total': 22, 'fillup': 0, 'page_patches': 22, 'rows': 22, 'cols': 1, 'pages': 1, 'patch': (7.6, 9.5), 'pitch': None}
       margins=mm | inch | min | Left (to first patch) | 26.0 | 1.023 | 6.0 | Right (to first patch) | 176.4 | 6.944 | 6.0 | Top (to first patch) | 41.6 | 1.637 | 6.0 | Bottom (to first patch) | 24.6 | 0.970 | 6.0 | Patch width (in strip reading direction) | 7.6 | 0.300 | St
       status='Margins: OK' notes=''
-2026-09-07 10:43:18,586 [INFO] review:   P -f0: {'raw': 0, 'info': 'Manual mode — your current configuration (2 pages · Auto grey/white/black):\ntargen -d2 -f0 -e4 -B4 -G -g8 chart\nChromIQ layout engine · i1 · A4 portrait · 300 dpi · margin 6 mm · patch ×0.95 · clip bo', 'est': {'total': 968, 'fillup': 0, 'page_patches': 506, 'rows': 22, 'cols': 23, 'pages': 2, 'patch': (7.6, 9.5), 'pitch': None}, 'gen_enabled': True, 'auto_now': False, 'dialogs': [], 'actual': {'total': 22, 'fillup': 8, 'page_patches': 22, 'rows': 22, 'cols': 1, 'pages': 1, 'patch': (7.62, 9.48), 'pitch': None}, 'errors': [], 'targen': ['[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f0 -e4 -B4 -G -g8 R2-Guided  [cwd=/Users/Basti/ChromIQ-assessment/R2-Guided/runs/run1]']}
+2026-09-07 10:43:18,586 [INFO] review:   P -f0: {'raw': 0, 'info': 'Manual mode — your current configuration (2 pages · Auto grey/white/black):\ntargen -d2 -f0 -e4 -B4 -G -g8 chart\nChromIQ layout engine · i1 · A4 portrait · 300 dpi · margin 6 mm · patch ×0.95 · clip bo', 'est': {'total': 968, 'fillup': 0, 'page_patches': 506, 'rows': 22, 'cols': 23, 'pages': 2, 'patch': (7.6, 9.5), 'pitch': None}, 'gen_enabled': True, 'auto_now': False, 'dialogs': [], 'actual': {'total': 22, 'fillup': 8, 'page_patches': 22, 'rows': 22, 'cols': 1, 'pages': 1, 'patch': (7.62, 9.48), 'pitch': None}, 'errors': [], 'targen': ['[INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f0 -e4 -B4 -G -g8 R2-Guided  [cwd=~/ChromIQ-assessment/R2-Guided/runs/run1]']}
 2026-09-07 10:43:18,891 [INFO] review:   armed: dialog ~'quite fill' -> click 'OK' (last page hint)
 2026-09-07 10:43:18,891 [INFO] review:   armed: dialog ~'already' -> click 'Continue' 
 2026-09-07 10:43:18,891 [INFO] ui.tabs.tab_chart: chart build (Generate Chart) in manual: patch set targen | manual panel: A4, 0x0 grid, margins T6.0 R6.0 B6.0 L6.0
 2026-09-07 10:43:18,892 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:43:18,892 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:43:18,892 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:43:18,893 [DEBUG] core.file_manager: Target name set to: R2-Guided (root /Users/Basti/ChromIQ-assessment/R2-Guided)
-2026-09-07 10:43:18,894 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
+2026-09-07 10:43:18,893 [DEBUG] core.file_manager: Target name set to: R2-Guided (root ~/ChromIQ-assessment/R2-Guided)
+2026-09-07 10:43:18,894 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
 2026-09-07 10:43:18,897 [INFO] workflow.chart_creator: Chart generation: 50 patches, instrument=i1 paper=A4 disable_lb=False
 2026-09-07 10:43:18,897 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f50', '-e2', '-B2', '-G', '-g8', 'R2-Guided']
-2026-09-07 10:43:18,897 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f50 -e2 -B2 -G -g8 R2-Guided  [cwd=/Users/Basti/ChromIQ-assessment/R2-Guided/runs/run1]
+2026-09-07 10:43:18,897 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f50 -e2 -B2 -G -g8 R2-Guided  [cwd=~/ChromIQ-assessment/R2-Guided/runs/run1]
 2026-09-07 10:43:18,974 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:43:18,975 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 10:43:18,975 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -479,11 +479,11 @@
 2026-09-07 10:43:21,272 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:43:21,272 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:43:21,272 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:43:21,273 [DEBUG] core.file_manager: Target name set to: R2-Guided (root /Users/Basti/ChromIQ-assessment/R2-Guided)
-2026-09-07 10:43:21,274 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
+2026-09-07 10:43:21,273 [DEBUG] core.file_manager: Target name set to: R2-Guided (root ~/ChromIQ-assessment/R2-Guided)
+2026-09-07 10:43:21,274 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
 2026-09-07 10:43:21,296 [INFO] workflow.chart_creator: Chart generation: 1012 patches, instrument=i1 paper=A4 disable_lb=False
 2026-09-07 10:43:21,296 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f1012', '-e8', '-B8', '-G', '-g58', 'R2-Guided']
-2026-09-07 10:43:21,296 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1012 -e8 -B8 -G -g58 R2-Guided  [cwd=/Users/Basti/ChromIQ-assessment/R2-Guided/runs/run1]
+2026-09-07 10:43:21,296 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1012 -e8 -B8 -G -g58 R2-Guided  [cwd=~/ChromIQ-assessment/R2-Guided/runs/run1]
 2026-09-07 10:43:21,366 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:43:21,367 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 10:43:21,367 [DEBUG] core.argyll_runner: [argyll] Black patches = 8
@@ -658,11 +658,11 @@
 2026-09-07 10:43:28,722 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:43:28,723 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:43:28,723 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:43:28,725 [DEBUG] core.file_manager: Target name set to: R2-Guided (root /Users/Basti/ChromIQ-assessment/R2-Guided)
-2026-09-07 10:43:28,726 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
+2026-09-07 10:43:28,725 [DEBUG] core.file_manager: Target name set to: R2-Guided (root ~/ChromIQ-assessment/R2-Guided)
+2026-09-07 10:43:28,726 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Guided (1 run(s) on disk)
 2026-09-07 10:43:28,733 [INFO] workflow.chart_creator: Chart generation: 400 patches, instrument=i1 paper=A4 disable_lb=False
 2026-09-07 10:43:28,733 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f400', '-e3', '-B3', '-G', '-g23', 'R2-Guided']
-2026-09-07 10:43:28,733 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 R2-Guided  [cwd=/Users/Basti/ChromIQ-assessment/R2-Guided/runs/run1]
+2026-09-07 10:43:28,733 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 R2-Guided  [cwd=~/ChromIQ-assessment/R2-Guided/runs/run1]
 2026-09-07 10:43:28,823 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:43:28,824 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 10:43:28,824 [DEBUG] core.argyll_runner: [argyll] Black patches = 3

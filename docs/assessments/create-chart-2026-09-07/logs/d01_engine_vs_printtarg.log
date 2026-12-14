@@ -1,7 +1,7 @@
-2026-09-07 07:50:22,790 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 07:50:22,791 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 07:50:22,790 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 07:50:22,791 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 07:50:22,791 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 07:50:22,791 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 07:50:22,791 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 07:50:23,227 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5630  ←  _set_engine_recipe:17986]
 2026-09-07 07:50:23,248 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 07:50:23,248 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -29,14 +29,14 @@
 2026-09-07 07:50:30,911 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 07:50:30,911 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 07:50:30,911 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 07:50:30,912 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg)
-2026-09-07 07:50:30,913 [INFO] core.file_manager: created a NEW project 'A1-EngineVsPrinttarg' at /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg
-2026-09-07 07:50:30,914 [INFO] core.file_manager: Created project at /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg
+2026-09-07 07:50:30,912 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root ~/ChromIQ-assessment/A1-EngineVsPrinttarg)
+2026-09-07 07:50:30,913 [INFO] core.file_manager: created a NEW project 'A1-EngineVsPrinttarg' at ~/ChromIQ-assessment/A1-EngineVsPrinttarg
+2026-09-07 07:50:30,914 [INFO] core.file_manager: Created project at ~/ChromIQ-assessment/A1-EngineVsPrinttarg
 2026-09-07 07:50:30,914 [INFO] ui.tabs.tab_chart: run description + chart notes written to run1
 2026-09-07 07:50:30,915 [INFO] ui.tabs.tab_chart: create-chart settings seeded into the new project's run1
 2026-09-07 07:50:30,915 [INFO] workflow.chart_creator: Chart generation: 400 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 07:50:30,915 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f400', '-e3', '-B3', '-G', '-g23', 'A1-EngineVsPrinttarg']
-2026-09-07 07:50:30,915 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 A1-EngineVsPrinttarg  [cwd=/Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run1]
+2026-09-07 07:50:30,915 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 A1-EngineVsPrinttarg  [cwd=~/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run1]
 2026-09-07 07:50:30,977 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 07:50:30,977 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 07:50:30,978 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -170,8 +170,8 @@
 2026-09-07 07:50:36,151 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 07:50:36,151 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 07:50:36,151 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 07:50:36,153 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg)
-2026-09-07 07:50:36,155 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg (1 run(s) on disk)
+2026-09-07 07:50:36,153 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root ~/ChromIQ-assessment/A1-EngineVsPrinttarg)
+2026-09-07 07:50:36,155 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A1-EngineVsPrinttarg (1 run(s) on disk)
 2026-09-07 07:50:36,156 [INFO] ui.tabs.tab_chart: Create Chart: build target run → run2 (new run)
 2026-09-07 07:50:36,157 [INFO] ui.tabs.tab_chart: run description + chart notes written to run2
 2026-09-07 07:50:36,159 [INFO] ui.tabs.tab_chart: New run run2 adopted 40 stored setting(s)
@@ -180,7 +180,7 @@
 2026-09-07 07:50:36,167 [DEBUG] ui.tabs.tab_chart: ui-state: kept the layout this build used (the run's stored copy is the older one)
 2026-09-07 07:50:36,169 [INFO] workflow.chart_creator: Chart generation: 400 patches, instrument=i1 paper=A4 disable_lb=False
 2026-09-07 07:50:36,169 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f400', '-e3', '-B3', '-G', '-g23', 'A1-EngineVsPrinttarg']
-2026-09-07 07:50:36,170 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 A1-EngineVsPrinttarg  [cwd=/Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run2]
+2026-09-07 07:50:36,170 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 A1-EngineVsPrinttarg  [cwd=~/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run2]
 2026-09-07 07:50:36,252 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 07:50:36,252 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 07:50:36,253 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -279,9 +279,9 @@
 2026-09-07 07:50:36,959 [DEBUG] core.argyll_runner: [argyll] Execution time = 0.707327 seconds
 2026-09-07 07:50:36,960 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 07:50:36,960 [INFO] workflow.chart_creator: printtarg args: ['-ii1', '-pA4', '-t300', '-m10', '-M10', '-c', 'A1-EngineVsPrinttarg']
-2026-09-07 07:50:36,960 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -m10 -M10 -c A1-EngineVsPrinttarg  [cwd=/Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run2]
+2026-09-07 07:50:36,960 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/printtarg -ii1 -pA4 -t300 -m10 -M10 -c A1-EngineVsPrinttarg  [cwd=~/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run2]
 2026-09-07 07:50:37,324 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
-2026-09-07 07:50:37,324 [INFO] workflow.chart_creator: printtarg produced 1 TIFF(s) in /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run2
+2026-09-07 07:50:37,324 [INFO] workflow.chart_creator: printtarg produced 1 TIFF(s) in ~/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run2
 2026-09-07 07:50:37,324 [DEBUG] workflow.chart_creator: Wrote channel sidecar A1-EngineVsPrinttarg.channels.json: ['r', 'g', 'b']
 2026-09-07 07:50:37,451 [INFO] workflow.chart_creator: Captured scanner .cht geometry for A1-EngineVsPrinttarg: 1 page(s), 420 patches
 2026-09-07 07:50:37,543 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)

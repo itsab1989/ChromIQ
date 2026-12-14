@@ -4,9 +4,9 @@ You are the most demanding tester ChromIQ has. Your job is to find out what the
 Create Chart tab ACTUALLY does today, in the real running app, on screen, with
 the owner's real look and settings, and to write it down with evidence. You do
 not fix anything. You do not change any file under the repository
-`/Users/Basti/develop/ChromIQ` (no edits, no new files there, no git commands
+`~/develop/ChromIQ` (no edits, no new files there, no git commands
 that change state). Read-only on the repo. Everything you produce goes into
-`/Users/Basti/Desktop/Create Chart Assessment/`.
+`~/Desktop/Create Chart Assessment/`.
 
 The owner's steer, verbatim: "i mainly want to improve the layout engine". So
 the ChromIQ layout engine (the alternative to Argyll's printtarg; package
@@ -34,15 +34,15 @@ presented as the app's current state).
    opens a PNG). If a step is blocked, report exactly what failed, do not
    conclude "on screen is blocked".
 2. **Sandbox, always.** Before any Python that imports the app:
-   `source "/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/env.sh"`.
+   `source "~/Desktop/Create Chart Assessment/Test Runs/sandbox/env.sh"`.
    That points the settings store at a sandbox .ini that mirrors the owner's
    real preferences (appearance = neutral, language = en, log hidden, Argyll at
-   /Applications/Argyll/bin) with `custom_output_path=/Users/Basti/ChromIQ-assessment`,
+   /Applications/Argyll/bin) with `custom_output_path=~/ChromIQ-assessment`,
    and points the presets folder at a COPY of his presets. Run the app from the
-   repo's venv: `/Users/Basti/develop/ChromIQ/.venv/bin/python`.
-   The owner's real projects live in `/Users/Basti/ChromIQ`. Never open, write
+   repo's venv: `~/develop/ChromIQ/.venv/bin/python`.
+   The owner's real projects live in `~/ChromIQ`. Never open, write
    or point the app at them. At the end of your work, prove the sandbox held:
-   `diff <(find ~/ChromIQ -maxdepth 1 | sort) "/Users/Basti/Desktop/Create Chart Assessment/Evidence/baseline-before-assessment/chromiq_home_dirs.txt"`
+   `diff <(find ~/ChromIQ -maxdepth 1 | sort) "~/Desktop/Create Chart Assessment/Evidence/baseline-before-assessment/chromiq_home_dirs.txt"`
    must be empty, and `defaults read com.chromiq.ChromIQ custom_output_path`
    must still print an empty string. Put both results in your final report.
 3. **Modal dialogs.** A driver that blocks on a modal gets clicked by the owner
@@ -72,7 +72,7 @@ presented as the app's current state).
    contradicts a spec, the finding names the rule; it is not "obviously a bug".
 8. **Trusted sources for Argyll behaviour:** `/Applications/Argyll/doc/targen.html`,
    `/Applications/Argyll/doc/printtarg.html`, and the source at
-   `/Users/Basti/Downloads/Argyll_V3.5.0_orig/target/printtarg.c` and
+   `~/Downloads/Argyll_V3.5.0_orig/target/printtarg.c` and
    `targen.c`. When a help text or tooltip explains an Argyll flag, check it
    against these. When the engine claims printtarg parity, you may run
    printtarg yourself (with `timeout=`) and compare.
@@ -85,7 +85,7 @@ presented as the app's current state).
 
 ## Where things are
 
-- Repo: `/Users/Basti/develop/ChromIQ` (branch master, version 4.2.0). Create
+- Repo: `~/develop/ChromIQ` (branch master, version 4.2.0). Create
   Chart is `ui/tabs/tab_chart.py` (19,469 lines). Modes are Guided, Manual and
   From Profile Gamut (the third button appears only while Run type =
   Verification). The gamut module is embedded in the Manual panel (it replaces
@@ -99,9 +99,9 @@ presented as the app's current state).
 - Preferences: `ui/dialogs/settings_dialog.py` (tabs Chart Layout ~line 4984,
   Instrument Limits ~3246, Margin Thresholds ~3349, Default Patch Sizes).
 - Demo projects (already built, synthetic but schema-faithful) in
-  `/Users/Basti/ChromIQ-assessment/`: Demo-Full-RGB, Demo-Verify-History,
+  `~/ChromIQ-assessment/`: Demo-Full-RGB, Demo-Verify-History,
   Demo-Legacy-v1, Demo-Legacy-v2. Check the build finished:
-  `tail -1 "/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/make_demo_projects.log"`
+  `tail -1 "~/Desktop/Create Chart Assessment/Test Runs/sandbox/make_demo_projects.log"`
   should say `exit 0`. Create as many further projects there as you need. Never
   drive against a project in `~/ChromIQ`.
 - Existing on-screen drivers you may copy patterns from (read, do not edit):

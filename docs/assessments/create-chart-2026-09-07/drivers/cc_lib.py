@@ -21,10 +21,10 @@ import sys
 import time
 from pathlib import Path
 
-ASSESS = Path("/Users/Basti/Desktop/Create Chart Assessment")
-REPO = Path("/Users/Basti/develop/ChromIQ")
+ASSESS = Path("~/Desktop/Create Chart Assessment")
+REPO = Path("~/develop/ChromIQ")
 SANDBOX_INI = ASSESS / "Test Runs" / "sandbox" / "chromiq-assessment.ini"
-PROJECTS = Path("/Users/Basti/ChromIQ-assessment")
+PROJECTS = Path("~/ChromIQ-assessment")
 SHOTS = ASSESS / "Screenshots"
 LOGS = ASSESS / "Test Runs" / "logs"
 

@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QAbstractSpinBox
 
 OUT = L.SHOTS / "R06-crossproject-probes"
 R: dict = {}
-PROJ = Path("/Users/Basti/ChromIQ-assessment")
+PROJ = Path("~/ChromIQ-assessment")
 
 
 def desc(w) -> str:

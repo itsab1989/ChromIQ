@@ -1,7 +1,7 @@
-2026-09-07 10:18:13,261 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 10:18:13,261 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 10:18:13,261 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 10:18:13,261 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 10:18:13,261 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 10:18:13,261 [INFO] review: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini presets=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/presets projects=/Users/Basti/ChromIQ-assessment
+2026-09-07 10:18:13,261 [INFO] review: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini presets=~/Desktop/Create Chart Assessment/Test Runs/sandbox/presets projects=~/ChromIQ-assessment
 2026-09-07 10:18:13,697 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5622  ←  _set_engine_recipe:17986]
 2026-09-07 10:18:13,718 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 10:18:13,718 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -21,8 +21,8 @@
 2026-09-07 10:18:15,717 [INFO] ui.main_window: ---- Tab → 1. Create Chart ----
 2026-09-07 10:18:17,825 [DEBUG] core.settings: settings.set session_target_name = 'R2-Engine'
 2026-09-07 10:18:17,825 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 10:18:17,826 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:18:17,827 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:18:17,826 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:18:17,827 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:18:17,840 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 10:18:17,841 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
 2026-09-07 10:18:17,872 [DEBUG] core.settings: settings.set helper_markers_show = False
@@ -113,11 +113,11 @@
 2026-09-07 10:18:22,578 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:18:22,578 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:18:22,578 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:18:22,580 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:18:22,581 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:18:22,580 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:18:22,581 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:18:22,629 [INFO] workflow.chart_creator: Chart generation: 525 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:18:22,629 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f525', '-e4', '-B4', '-G', '-g30', 'R2-Engine']
-2026-09-07 10:18:22,629 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:18:22,629 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f525 -e4 -B4 -G -g30 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:18:22,694 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:18:22,695 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 10:18:22,695 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -278,13 +278,13 @@
 2026-09-07 10:18:27,430 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:18:27,430 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:18:27,430 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:18:27,432 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:18:27,433 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:18:27,432 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:18:27,433 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:18:27,459 [WARNING] workflow.chart_creator: engine patch estimate failed: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 10:18:29,631 [WARNING] workflow.chart_creator: _binary_search found no valid capacity in [221, 1107]; falling back to scaled estimate 443
 2026-09-07 10:18:29,632 [INFO] workflow.chart_creator: Chart generation: 443 patches, instrument=i1 paper=20x20 disable_lb=True
 2026-09-07 10:18:29,632 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f443', '-e3', '-B3', '-G', '-g25', 'R2-Engine']
-2026-09-07 10:18:29,632 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:18:29,632 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:18:29,695 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:18:29,695 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 10:18:29,696 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -388,18 +388,18 @@
 2026-09-07 10:18:30,487 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 10:18:30,489 [ERROR] workflow.chart_creator: ChromIQ layout engine failed
 Traceback (most recent call last):
-  File "/Users/Basti/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
+  File "~/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
     result = le_chart.build_chart(
         ti1, work_dir / stem, **engine_kwargs)
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
+  File "~/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
     layout = geometry.compute(geom, w_mm, h_mm, len(target.patches))
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
+  File "~/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
     raise LayoutError(
     ...<2 lines>...
     )
 workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 10:18:30,491 [DEBUG] core.file_manager: preset undo: discarding R2-Engine.ti1 left by the unfinished build
-2026-09-07 10:18:30,491 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in /Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1
+2026-09-07 10:18:30,491 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in ~/ChromIQ-assessment/R2-Engine/runs/run1
 2026-09-07 10:18:30,494 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run1 (40 parameters + ui state)
 2026-09-07 10:18:31,982 [INFO] ui.main_window: Chart-build lock released by watchdog — no chart_finished arrived after the last tool ended
 2026-09-07 10:18:32,895 [INFO] review:   A: missing after failure=['exports/R2-Engine-colours.txt', 'exports/R2-Engine-i1profiler.pxf', 'exports/R2-Engine-i1profiler.txt'] new=[] preview_pages=0
@@ -466,11 +466,11 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 10:18:38,191 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:18:38,191 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:18:38,191 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:18:38,192 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:18:38,193 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:18:38,192 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:18:38,193 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:18:38,196 [INFO] workflow.chart_creator: Chart generation: 9500 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 10:18:38,196 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f9500', '-e8', '-B8', '-G', '-g128', 'R2-Engine']
-2026-09-07 10:18:38,196 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f9500 -e8 -B8 -G -g128 R2-Engine  [cwd=/Users/Basti/ChromIQ-assessment/R2-Engine/runs/run1]
+2026-09-07 10:18:38,196 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f9500 -e8 -B8 -G -g128 R2-Engine  [cwd=~/ChromIQ-assessment/R2-Engine/runs/run1]
 2026-09-07 10:18:38,275 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 10:18:38,275 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 10:18:38,275 [DEBUG] core.argyll_runner: [argyll] Black patches = 8
@@ -1418,8 +1418,8 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
       status='Margins: OK' notes=''
 2026-09-07 10:19:08,518 [DEBUG] core.settings: settings.set session_target_name = 'Demo-Full-RGB'
 2026-09-07 10:19:08,518 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 10:19:08,519 [DEBUG] core.file_manager: Target name set to: Demo-Full-RGB (root /Users/Basti/ChromIQ-assessment/Demo-Full-RGB)
-2026-09-07 10:19:08,524 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/Demo-Full-RGB (4 run(s) on disk)
+2026-09-07 10:19:08,519 [DEBUG] core.file_manager: Target name set to: Demo-Full-RGB (root ~/ChromIQ-assessment/Demo-Full-RGB)
+2026-09-07 10:19:08,524 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/Demo-Full-RGB (4 run(s) on disk)
 2026-09-07 10:19:08,528 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run1 (40 parameters + ui state)
 2026-09-07 10:19:08,533 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 10:19:08,534 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
@@ -1503,8 +1503,8 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 10:19:10,318 [INFO] review: open_project('Demo-Full-RGB') -> run bar reads 'Run 4 (overwrite)' ok=True
 2026-09-07 10:19:10,828 [DEBUG] core.settings: settings.set session_target_name = 'R2-Engine'
 2026-09-07 10:19:10,828 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 10:19:10,829 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:19:10,834 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:19:10,829 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:19:10,834 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:19:10,838 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run1 (40 parameters + ui state)
 2026-09-07 10:19:10,842 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 10:19:10,842 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
@@ -1605,8 +1605,8 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 10:19:16,482 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:19:16,482 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:19:16,482 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:19:16,482 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:19:16,483 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:19:16,482 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:19:16,483 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:19:16,536 [DEBUG] workflow.chart_creator: Wrote channel sidecar R2-Engine.channels.json: ['r', 'g', 'b']
 2026-09-07 10:19:16,618 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 10:19:16,618 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
@@ -1621,8 +1621,8 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 10:19:18,570 [INFO] review:   armed: dialog ~'quite fill' -> click 'OK' 
 2026-09-07 10:19:18,570 [INFO] review:   armed: dialog ~'already' -> click 'Continue' 
 2026-09-07 10:19:18,680 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = False
-2026-09-07 10:19:18,699 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:19:18,700 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:19:18,699 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:19:18,700 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:19:18,700 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:19:18,700 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:19:18,700 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
@@ -1710,8 +1710,8 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 10:19:24,612 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:19:24,612 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:19:24,612 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:19:24,612 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:19:24,612 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
+2026-09-07 10:19:24,612 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:19:24,612 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (1 run(s) on disk)
 2026-09-07 10:19:24,657 [DEBUG] workflow.chart_creator: Wrote channel sidecar R2-Engine.channels.json: ['r', 'g', 'b']
 2026-09-07 10:19:24,698 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 10:19:24,698 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
@@ -1809,17 +1809,17 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 10:19:41,113 [INFO] ui.tabs.tab_chart: Preview loaded: 51 TIFF(s)
 2026-09-07 10:19:41,128 [DEBUG] ui.tiff_preview: TiffPreview: loaded 51 page(s)
 2026-09-07 10:19:41,134 [DEBUG] ui.tiff_preview: TiffPreview: loaded 51 page(s)
-2026-09-07 10:19:44,654 [INFO] review:   D loaded into R2-Engine: run=Run 2 (overwrite) actual={'total': 306, 'fillup': 2, 'page_patches': 6, 'rows': 3, 'cols': 2, 'pages': 51, 'patch': (60.03, 59.94), 'pitch': None} armed=/Users/Basti/Desktop/Create Chart Assessment/Evidence/external_patchset.ti1
+2026-09-07 10:19:44,654 [INFO] review:   D loaded into R2-Engine: run=Run 2 (overwrite) actual={'total': 306, 'fillup': 2, 'page_patches': 6, 'rows': 3, 'cols': 2, 'pages': 51, 'patch': (60.03, 59.94), 'pitch': None} armed=~/Desktop/Create Chart Assessment/Evidence/external_patchset.ti1
 2026-09-07 10:19:44,654 [DEBUG] core.settings: settings.set session_target_name = 'R2-High'
 2026-09-07 10:19:44,655 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 10:19:44,655 [DEBUG] core.file_manager: Target name set to: R2-High (root /Users/Basti/ChromIQ-assessment/R2-High)
-2026-09-07 10:19:44,661 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-High (2 run(s) on disk)
+2026-09-07 10:19:44,655 [DEBUG] core.file_manager: Target name set to: R2-High (root ~/ChromIQ-assessment/R2-High)
+2026-09-07 10:19:44,661 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-High (2 run(s) on disk)
 2026-09-07 10:19:44,666 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 10:19:44,790 [INFO] ui.tabs.tab_measure: Uniform strip detection: 14 strips, block x=123–630 (scaled)
 2026-09-07 10:19:44,792 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 10:19:44,792 [INFO] ui.main_window: Session restored: target=R2-High run=run2
 2026-09-07 10:19:46,299 [INFO] review: open_project('R2-High') -> run bar reads 'Run 2 (overwrite)' ok=True
-2026-09-07 10:19:48,830 [INFO] review:   D on R2-High: {'run': 'Run 2 (overwrite)', 'preset_ti1': '/Users/Basti/Desktop/Create Chart Assessment/Evidence/external_patchset.ti1', 'override_row': (True, False), 'engine_enabled': True, 'engine_on': True, 'info': 'Manual mode — your current configuration (1 page · Auto patch count · Auto grey/white/black):\ntargen -d2 -f0 -e4 -B4 -G -g28 chart\nChromIQ layout engine · i1 · A4 portrait · 300 dpi · margins 38/9/19/26 mm · patch 60×60 mm · clip border on\nLayout preset: i1 · A4 portrait · clip   ● modified', 'targen_grp_visible': True, 'f_value': 0, 'ti1_sets_before': 300, 'est': {'total': 6, 'fillup': 0, 'page_patches': 6, 'rows': 3, 'cols': 2, 'pages': 1, 'patch': (60.0, 60.0), 'pitch': None}}
+2026-09-07 10:19:48,830 [INFO] review:   D on R2-High: {'run': 'Run 2 (overwrite)', 'preset_ti1': '~/Desktop/Create Chart Assessment/Evidence/external_patchset.ti1', 'override_row': (True, False), 'engine_enabled': True, 'engine_on': True, 'info': 'Manual mode — your current configuration (1 page · Auto patch count · Auto grey/white/black):\ntargen -d2 -f0 -e4 -B4 -G -g28 chart\nChromIQ layout engine · i1 · A4 portrait · 300 dpi · margins 38/9/19/26 mm · patch 60×60 mm · clip border on\nLayout preset: i1 · A4 portrait · clip   ● modified', 'targen_grp_visible': True, 'f_value': 0, 'ti1_sets_before': 300, 'est': {'total': 6, 'fillup': 0, 'page_patches': 6, 'rows': 3, 'cols': 2, 'pages': 1, 'patch': (60.0, 60.0), 'pitch': None}}
 2026-09-07 10:19:48,990 [INFO] review:   shot Review/Screenshots/R05-files-presets-cal/d01-other-project-armed.png  (3400x2100)
 2026-09-07 10:19:48,991 [INFO] review:   armed: dialog ~'quite fill' -> click 'OK' (last page hint)
 2026-09-07 10:19:48,991 [INFO] review:   armed: dialog ~'already' -> click 'Continue' 
@@ -1828,8 +1828,8 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 10:19:48,992 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 10:19:48,992 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 10:19:48,992 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 10:19:48,992 [DEBUG] core.file_manager: Target name set to: R2-Engine (root /Users/Basti/ChromIQ-assessment/R2-Engine)
-2026-09-07 10:19:48,992 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/R2-Engine (2 run(s) on disk)
+2026-09-07 10:19:48,992 [DEBUG] core.file_manager: Target name set to: R2-Engine (root ~/ChromIQ-assessment/R2-Engine)
+2026-09-07 10:19:48,992 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/R2-Engine (2 run(s) on disk)
 2026-09-07 10:19:50,997 [DEBUG] workflow.chart_creator: Wrote channel sidecar R2-Engine.channels.json: ['r', 'g', 'b']
 2026-09-07 10:19:55,118 [DEBUG] ui.tiff_preview: TiffPreview: loaded 51 page(s)
 2026-09-07 10:19:55,118 [INFO] ui.tabs.tab_chart: Preview loaded: 51 TIFF(s)
@@ -1871,8 +1871,8 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 10:19:57,309 [DEBUG] core.settings: settings.set helper_markers_sides = True
 2026-09-07 10:19:57,829 [DEBUG] core.settings: settings.set session_target_name = 'Demo-Full-RGB'
 2026-09-07 10:19:57,830 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 10:19:57,831 [DEBUG] core.file_manager: Target name set to: Demo-Full-RGB (root /Users/Basti/ChromIQ-assessment/Demo-Full-RGB)
-2026-09-07 10:19:57,840 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/Demo-Full-RGB (4 run(s) on disk)
+2026-09-07 10:19:57,831 [DEBUG] core.file_manager: Target name set to: Demo-Full-RGB (root ~/ChromIQ-assessment/Demo-Full-RGB)
+2026-09-07 10:19:57,840 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/Demo-Full-RGB (4 run(s) on disk)
 2026-09-07 10:19:57,843 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run2 (40 parameters + ui state)
 2026-09-07 10:19:57,847 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 10:19:57,847 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
@@ -1957,7 +1957,7 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 10:19:58,119 [DEBUG] ui.tabs.tab_chart: the chart sidecar moved 0 parameters and 1 ui values away from the target's own
 2026-09-07 10:19:58,122 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 10:19:58,126 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
-2026-09-07 10:19:58,126 [INFO] ui.tabs.tab_profile: Printcal input set to /Users/Basti/ChromIQ-assessment/Demo-Full-RGB/cal/Demo-Full-RGB-cal.ti3
+2026-09-07 10:19:58,126 [INFO] ui.tabs.tab_profile: Printcal input set to ~/ChromIQ-assessment/Demo-Full-RGB/cal/Demo-Full-RGB-cal.ti3
 2026-09-07 10:19:58,126 [INFO] ui.main_window: Session restored: target=Demo-Full-RGB run=run4
 2026-09-07 10:19:59,637 [INFO] review: open_project('Demo-Full-RGB') -> run bar reads 'Run 4 (overwrite)' ok=True
 2026-09-07 10:20:01,352 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run4 (40 parameters + ui state)
@@ -2018,7 +2018,7 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 10:20:03,872 [INFO] ui.tabs.tab_chart: chart build (Generate Chart) in manual: patch set targen | manual panel: A4, 0x0 grid, margins T6.0 R6.0 B6.0 L6.0
 2026-09-07 10:20:03,873 [DEBUG] ui.tabs.tab_chart: could not list runs built on the calibration
 Traceback (most recent call last):
-  File "/Users/Basti/develop/ChromIQ/ui/tabs/tab_chart.py", line 16446, in _runs_built_on_calibration
+  File "~/develop/ChromIQ/ui/tabs/tab_chart.py", line 16446, in _runs_built_on_calibration
     if getattr(run.meta, "calibration_used", "") == stem:
                ^^^^^^^^
 AttributeError: 'Run' object has no attribute 'meta'

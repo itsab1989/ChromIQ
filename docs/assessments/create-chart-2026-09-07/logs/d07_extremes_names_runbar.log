@@ -1,7 +1,7 @@
-2026-09-07 09:06:13,049 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 09:06:13,049 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 09:06:13,049 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 09:06:13,049 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 09:06:13,049 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 09:06:13,049 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 09:06:13,049 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 09:06:13,487 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5630  ←  _set_engine_recipe:17986]
 2026-09-07 09:06:13,509 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 09:06:13,509 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -25,8 +25,8 @@
 2026-09-07 09:06:20,444 [INFO] assess:   removed sandbox Chart Layout/i1_A4_clip.json (created by D06)
 2026-09-07 09:06:20,444 [DEBUG] core.settings: settings.set session_target_name = 'B1-Guided'
 2026-09-07 09:06:20,444 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 09:06:20,444 [DEBUG] core.file_manager: Target name set to: B1-Guided (root /Users/Basti/ChromIQ-assessment/B1-Guided)
-2026-09-07 09:06:20,445 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/B1-Guided (1 run(s) on disk)
+2026-09-07 09:06:20,444 [DEBUG] core.file_manager: Target name set to: B1-Guided (root ~/ChromIQ-assessment/B1-Guided)
+2026-09-07 09:06:20,445 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/B1-Guided (1 run(s) on disk)
 2026-09-07 09:06:20,447 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 09:06:20,447 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
 2026-09-07 09:06:20,467 [DEBUG] core.settings: settings.set helper_markers_show = False
@@ -129,11 +129,11 @@
 2026-09-07 09:06:23,681 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:06:23,681 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:06:23,681 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:06:23,681 [DEBUG] core.file_manager: Target name set to: B1-Guided (root /Users/Basti/ChromIQ-assessment/B1-Guided)
-2026-09-07 09:06:23,682 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/B1-Guided (1 run(s) on disk)
+2026-09-07 09:06:23,681 [DEBUG] core.file_manager: Target name set to: B1-Guided (root ~/ChromIQ-assessment/B1-Guided)
+2026-09-07 09:06:23,682 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/B1-Guided (1 run(s) on disk)
 2026-09-07 09:06:23,703 [INFO] workflow.chart_creator: Chart generation: 252 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 09:06:23,703 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f252', '-e3', '-B3', '-G', '-g14', 'B1-Guided']
-2026-09-07 09:06:23,703 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f252 -e3 -B3 -G -g14 B1-Guided  [cwd=/Users/Basti/ChromIQ-assessment/B1-Guided/runs/run1]
+2026-09-07 09:06:23,703 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f252 -e3 -B3 -G -g14 B1-Guided  [cwd=~/ChromIQ-assessment/B1-Guided/runs/run1]
 2026-09-07 09:06:23,769 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:06:23,769 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 09:06:23,769 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -237,8 +237,8 @@
 2026-09-07 09:06:28,112 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:06:28,112 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:06:28,112 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:06:28,113 [DEBUG] core.file_manager: Target name set to: B1-Guided (root /Users/Basti/ChromIQ-assessment/B1-Guided)
-2026-09-07 09:06:28,114 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/B1-Guided (1 run(s) on disk)
+2026-09-07 09:06:28,113 [DEBUG] core.file_manager: Target name set to: B1-Guided (root ~/ChromIQ-assessment/B1-Guided)
+2026-09-07 09:06:28,114 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/B1-Guided (1 run(s) on disk)
 2026-09-07 09:06:28,191 [DEBUG] workflow.chart_creator: Wrote channel sidecar B1-Guided.channels.json: ['r', 'g', 'b']
 2026-09-07 09:06:28,267 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 09:06:28,267 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
@@ -272,8 +272,8 @@
 2026-09-07 09:06:39,173 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:06:39,173 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:06:39,173 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:06:39,174 [DEBUG] core.file_manager: Target name set to: B1-Guided (root /Users/Basti/ChromIQ-assessment/B1-Guided)
-2026-09-07 09:06:39,175 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/B1-Guided (1 run(s) on disk)
+2026-09-07 09:06:39,174 [DEBUG] core.file_manager: Target name set to: B1-Guided (root ~/ChromIQ-assessment/B1-Guided)
+2026-09-07 09:06:39,175 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/B1-Guided (1 run(s) on disk)
 2026-09-07 09:06:39,243 [DEBUG] workflow.chart_creator: Wrote channel sidecar B1-Guided.channels.json: ['r', 'g', 'b']
 2026-09-07 09:06:39,319 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 09:06:39,319 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
@@ -281,7 +281,7 @@
 2026-09-07 09:06:39,329 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 09:06:39,333 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run1 (40 parameters + ui state)
 2026-09-07 09:06:44,921 [INFO] assess:   TIMEOUT waiting 6000 ms for auto build after preset load
-2026-09-07 09:06:46,937 [INFO] assess: A7 after preset: {'fired': False, 'after_s': 6.21, 'flags': {'in_flight': False, 'owned': False, 'preset_ti1': '/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/presets/Create Chart/AssessPresetB.ti1', 'pending_editor': 'None'}, 'info': 'Auto patch count · Auto grey/white/black):\nLays out the existing patch set (targen skipped).\nprinttarg -ii1 -pA4R -t300 -L -a0.95 -m10 -M10 chart\nLayout preset: i1 · A4 landscape · noclip   ● modified'}
+2026-09-07 09:06:46,937 [INFO] assess: A7 after preset: {'fired': False, 'after_s': 6.21, 'flags': {'in_flight': False, 'owned': False, 'preset_ti1': '~/Desktop/Create Chart Assessment/Test Runs/sandbox/presets/Create Chart/AssessPresetB.ti1', 'pending_editor': 'None'}, 'info': 'Auto patch count · Auto grey/white/black):\nLays out the existing patch set (targen skipped).\nprinttarg -ii1 -pA4R -t300 -L -a0.95 -m10 -M10 chart\nLayout preset: i1 · A4 landscape · noclip   ● modified'}
 2026-09-07 09:06:47,576 [DEBUG] core.settings: settings.set helper_markers_show = True
 2026-09-07 09:06:47,576 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
 2026-09-07 09:06:47,577 [DEBUG] core.settings: settings.set helper_marker_len_mm = 2.0
@@ -292,8 +292,8 @@
 2026-09-07 09:06:48,014 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:06:48,015 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:06:48,015 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:06:48,016 [DEBUG] core.file_manager: Target name set to: B1-Guided (root /Users/Basti/ChromIQ-assessment/B1-Guided)
-2026-09-07 09:06:48,017 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/B1-Guided (1 run(s) on disk)
+2026-09-07 09:06:48,016 [DEBUG] core.file_manager: Target name set to: B1-Guided (root ~/ChromIQ-assessment/B1-Guided)
+2026-09-07 09:06:48,017 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/B1-Guided (1 run(s) on disk)
 2026-09-07 09:06:48,084 [DEBUG] workflow.chart_creator: Wrote channel sidecar B1-Guided.channels.json: ['r', 'g', 'b']
 2026-09-07 09:06:48,159 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 09:06:48,159 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
@@ -371,14 +371,14 @@
 2026-09-07 09:06:58,013 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:06:58,013 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:06:58,013 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:06:58,013 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root /Users/Basti/ChromIQ-assessment/A10-Extremes)
-2026-09-07 09:06:58,015 [INFO] core.file_manager: created a NEW project 'A10-Extremes' at /Users/Basti/ChromIQ-assessment/A10-Extremes
-2026-09-07 09:06:58,018 [INFO] core.file_manager: Created project at /Users/Basti/ChromIQ-assessment/A10-Extremes
+2026-09-07 09:06:58,013 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root ~/ChromIQ-assessment/A10-Extremes)
+2026-09-07 09:06:58,015 [INFO] core.file_manager: created a NEW project 'A10-Extremes' at ~/ChromIQ-assessment/A10-Extremes
+2026-09-07 09:06:58,018 [INFO] core.file_manager: Created project at ~/ChromIQ-assessment/A10-Extremes
 2026-09-07 09:06:58,018 [INFO] ui.tabs.tab_chart: run description + chart notes written to run1
 2026-09-07 09:06:58,019 [INFO] ui.tabs.tab_chart: create-chart settings seeded into the new project's run1
 2026-09-07 09:06:58,020 [INFO] workflow.chart_creator: Chart generation: 1 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 09:06:58,020 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f1', '-e2', '-B2', '-G', '-g8', 'A10-Extremes']
-2026-09-07 09:06:58,021 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1 -e2 -B2 -G -g8 A10-Extremes  [cwd=/Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1]
+2026-09-07 09:06:58,021 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f1 -e2 -B2 -G -g8 A10-Extremes  [cwd=~/ChromIQ-assessment/A10-Extremes/runs/run1]
 2026-09-07 09:06:58,120 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:06:58,120 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 09:06:58,120 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -402,11 +402,11 @@
 2026-09-07 09:07:01,271 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:07:01,271 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:07:01,271 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:07:01,272 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root /Users/Basti/ChromIQ-assessment/A10-Extremes)
-2026-09-07 09:07:01,274 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
+2026-09-07 09:07:01,272 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root ~/ChromIQ-assessment/A10-Extremes)
+2026-09-07 09:07:01,274 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
 2026-09-07 09:07:01,278 [INFO] workflow.chart_creator: Chart generation: 10000 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 09:07:01,278 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f10000', '-e8', '-B8', '-G', '-g128', 'A10-Extremes']
-2026-09-07 09:07:01,278 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f10000 -e8 -B8 -G -g128 A10-Extremes  [cwd=/Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1]
+2026-09-07 09:07:01,278 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f10000 -e8 -B8 -G -g128 A10-Extremes  [cwd=~/ChromIQ-assessment/A10-Extremes/runs/run1]
 2026-09-07 09:07:01,369 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:07:01,369 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 09:07:01,370 [DEBUG] core.argyll_runner: [argyll] Black patches = 8

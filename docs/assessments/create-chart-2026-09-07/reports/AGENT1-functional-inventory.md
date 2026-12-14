@@ -1,6 +1,6 @@
 # AGENT1 functional inventory: Create Chart tab, ChromIQ 4.2.0 (master 80975e65)
 
-Grades: OBSERVED = seen in the running app on screen (real window, owner's neutral look, sandboxed settings); PARTIAL = some aspects seen, some not; INFERRED = from code or files only; UNKNOWN = not reached. Status: pass = behaves as its label, help, spec or convention says; fail = does not; partial = mixed; n/a = not exercised. Evidence paths are relative to /Users/Basti/Desktop/Create Chart Assessment/. Finding ids refer to Findings/F-NNN-*.md. Final revision 09:45.
+Grades: OBSERVED = seen in the running app on screen (real window, owner's neutral look, sandboxed settings); PARTIAL = some aspects seen, some not; INFERRED = from code or files only; UNKNOWN = not reached. Status: pass = behaves as its label, help, spec or convention says; fail = does not; partial = mixed; n/a = not exercised. Evidence paths are relative to ~/Desktop/Create Chart Assessment/. Finding ids refer to Findings/F-NNN-*.md. Final revision 09:45.
 
 ## A. Layout engine (60 % of the effort)
 

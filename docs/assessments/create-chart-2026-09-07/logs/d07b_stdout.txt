@@ -1,4 +1,4 @@
-09:16:14 app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+09:16:14 app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 09:16:20 open_project('A10-Extremes') -> run bar reads 'Run 1 (overwrite)' ok=True
 09:16:25   armed: dialog ~'quite fill' -> click 'OK' 
 09:16:25   armed: dialog ~'already' -> click 'Continue this project' 

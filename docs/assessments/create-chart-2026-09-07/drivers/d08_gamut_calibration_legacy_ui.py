@@ -66,7 +66,7 @@ def main() -> int:
     L.log(f"gamut with profile: {R['b3-with-profile']}")
     L.grab(win, OUT3 / "g01-gamut-with-profile.png"); save()
     r = gen(tab, watcher, extra=(("verification", "Generate the new chart"), ("measured", "Generate the new chart")))
-    vdir = Path("/Users/Basti/ChromIQ-assessment/Demo-Full-RGB/runs/run2/verifications")
+    vdir = Path("~/ChromIQ-assessment/Demo-Full-RGB/runs/run2/verifications")
     R["b3-generate"] = {**r, "verifications_files": sorted(str(p.relative_to(vdir)) for p in vdir.rglob("*") if p.is_file())[:40],
                         "run_bar": win._target_bar._run_combo.currentText(), "verify": win._target_bar._verify_combo.currentText(), "location": win._target_bar._location.text()}
     L.log(f"gamut generate: {R['b3-generate']}")
@@ -116,7 +116,7 @@ def main() -> int:
     L.log(f"calibration selected: {R['b4-selected']}")
     L.grab(win, OUT4 / "c01-calibration-selected.png"); save()
     r = gen(tab, watcher, extra=(("calibration", "Generate"),))
-    cdir = Path("/Users/Basti/ChromIQ-assessment/Demo-Full-RGB/cal")
+    cdir = Path("~/ChromIQ-assessment/Demo-Full-RGB/cal")
     R["b4-generate"] = {**r, "cal_files": sorted(p.name for p in cdir.glob("*")) if cdir.exists() else None, "location": win._target_bar._location.text()}
     L.log(f"calibration generate: {R['b4-generate']}")
     L.grab(win, OUT4 / "c02-calibration-generated.png"); save()
@@ -124,7 +124,7 @@ def main() -> int:
     settings.set("calibration_mode", False); win._apply_calibration_mode(); L.pump(500)
 
     # ---------------- legacy project migration (Demo-Legacy-v1)
-    src = Path("/Users/Basti/ChromIQ-assessment/Demo-Legacy-v1")
+    src = Path("~/ChromIQ-assessment/Demo-Legacy-v1")
     before = sorted(str(p.relative_to(src)) for p in src.rglob("*") if p.is_file())
     schema_before = json.loads((src / "project.json").read_text()).get("schema_version")
     ns = len(watcher.seen); n0 = len(L.SERIOUS)
@@ -173,7 +173,7 @@ def main() -> int:
     R["b5-header"] = hdr
     # load an external .ti1 through the header icon (file dialog replaced by a path, logged)
     ext_ti1 = L.ASSESS / "Evidence" / "external_patchset.ti1"
-    shutil.copy(next(Path("/Users/Basti/ChromIQ-assessment/A5-Furniture/runs/run1").glob("*.ti1")), ext_ti1)
+    shutil.copy(next(Path("~/ChromIQ-assessment/A5-Furniture/runs/run1").glob("*.ti1")), ext_ti1)
     import ui.tabs.tab_chart as TC
     orig = TC.open_file_dialog
     TC.open_file_dialog = lambda *a, **k: str(ext_ti1)

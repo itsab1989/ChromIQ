@@ -355,14 +355,14 @@
         "expected": "Where should this patch set"
       }
     ],
-    "preset_ti1": "/Users/Basti/Desktop/Create Chart Assessment/Evidence/external_patchset.ti1",
+    "preset_ti1": "~/Desktop/Create Chart Assessment/Evidence/external_patchset.ti1",
     "override_row": [
       true,
       false
     ],
     "high_state": {
       "run": "Run 2 (overwrite)",
-      "preset_ti1": "/Users/Basti/Desktop/Create Chart Assessment/Evidence/external_patchset.ti1",
+      "preset_ti1": "~/Desktop/Create Chart Assessment/Evidence/external_patchset.ti1",
       "override_row": [
         true,
         false

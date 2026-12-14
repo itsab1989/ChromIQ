@@ -1,7 +1,7 @@
-2026-09-07 09:16:14,218 [WARNING] core.settings: Settings SANDBOXED to /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
-2026-09-07 09:16:14,218 [DEBUG] core.settings: Settings loaded from /Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 09:16:14,218 [WARNING] core.settings: Settings SANDBOXED to ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini (CHROMIQ_SETTINGS_FILE is set) — the real preferences are untouched
+2026-09-07 09:16:14,218 [DEBUG] core.settings: Settings loaded from ~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 09:16:14,218 [DEBUG] ui.theme: Appearance applied: setting=neutral mode=neutral
-2026-09-07 09:16:14,218 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=/Users/Basti/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
+2026-09-07 09:16:14,218 [INFO] assess: app built: v4.2.0 appearance=neutral lang=en settings=~/Desktop/Create Chart Assessment/Test Runs/sandbox/chromiq-assessment.ini
 2026-09-07 09:16:14,655 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [_refresh_manual_command_preview:5501  ←  _init_manual_layout_panel:5630  ←  _set_engine_recipe:17986]
 2026-09-07 09:16:14,657 [DEBUG] core.settings: settings.set helper_markers_show = False
 2026-09-07 09:16:14,657 [DEBUG] core.settings: settings.set helper_marker_edge_mm = 2.0
@@ -27,8 +27,8 @@
 2026-09-07 09:16:16,702 [INFO] ui.main_window: ---- Tab → 1. Create Chart ----
 2026-09-07 09:16:18,814 [DEBUG] core.settings: settings.set session_target_name = 'A10-Extremes'
 2026-09-07 09:16:18,814 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 09:16:18,815 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root /Users/Basti/ChromIQ-assessment/A10-Extremes)
-2026-09-07 09:16:18,819 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
+2026-09-07 09:16:18,815 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root ~/ChromIQ-assessment/A10-Extremes)
+2026-09-07 09:16:18,819 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
 2026-09-07 09:16:18,831 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = True
 2026-09-07 09:16:18,832 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=none/False gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
 2026-09-07 09:16:18,833 [DEBUG] core.settings: settings.set helper_markers_show = True
@@ -167,13 +167,13 @@
 2026-09-07 09:16:25,240 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:16:25,240 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:16:25,240 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:16:25,241 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root /Users/Basti/ChromIQ-assessment/A10-Extremes)
-2026-09-07 09:16:25,242 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
+2026-09-07 09:16:25,241 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root ~/ChromIQ-assessment/A10-Extremes)
+2026-09-07 09:16:25,242 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
 2026-09-07 09:16:25,262 [WARNING] workflow.chart_creator: engine patch estimate failed: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 09:16:27,231 [WARNING] workflow.chart_creator: _binary_search found no valid capacity in [200, 1000]; falling back to scaled estimate 400
 2026-09-07 09:16:27,234 [INFO] workflow.chart_creator: Chart generation: 400 patches, instrument=i1 paper=20x20 disable_lb=True
 2026-09-07 09:16:27,234 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f400', '-e3', '-B3', '-G', '-g23', 'A10-Extremes']
-2026-09-07 09:16:27,235 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 A10-Extremes  [cwd=/Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1]
+2026-09-07 09:16:27,235 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 A10-Extremes  [cwd=~/ChromIQ-assessment/A10-Extremes/runs/run1]
 2026-09-07 09:16:27,297 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:16:27,297 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 09:16:27,297 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -273,18 +273,18 @@
 2026-09-07 09:16:27,997 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 09:16:28,001 [ERROR] workflow.chart_creator: ChromIQ layout engine failed
 Traceback (most recent call last):
-  File "/Users/Basti/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
+  File "~/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
     result = le_chart.build_chart(
         ti1, work_dir / stem, **engine_kwargs)
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
+  File "~/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
     layout = geometry.compute(geom, w_mm, h_mm, len(target.patches))
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
+  File "~/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
     raise LayoutError(
     ...<2 lines>...
     )
 workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 09:16:28,003 [DEBUG] core.file_manager: preset undo: discarding A10-Extremes.ti1 left by the unfinished build
-2026-09-07 09:16:28,004 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1
+2026-09-07 09:16:28,004 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in ~/ChromIQ-assessment/A10-Extremes/runs/run1
 2026-09-07 09:16:28,007 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run1 (40 parameters + ui state)
 2026-09-07 09:16:29,492 [INFO] assess: 60 mm patch on 20x20: {'estimate': None, 'info': 'rgen -d2 -f0 -e4 -B4 -G -g8 chart\nChromIQ layout engine · i1 · 20x20 · 300 dpi · margins 6/6/6/26 mm · patch 60×60 mm · clip border on · align center-left\nLayout preset: i1 · 20x20 · clip   ● modified', 'generate_enabled': True, 'ok': True, 'stopped': False, 'secs': 4.3, 'actual': None, 'status': '', 'notes': '', 'margin_text': 'Generate a preview to measure its margins.', 'dialogs': [], 'serious': ['[ERROR] workflow.chart_creator: ChromIQ layout engine failed'], 'errors': ['[ERROR] ChromIQ layout engine: paper too short: a single pass of patches does not fit (8.0 mm available)', '[ERROR] Chart generation failed.'], 'engine': ['[ChromIQ layout engine] building chart from the targen .ti1…', '[ChromIQ layout engine] Drawing the pages. This part runs in one go and cannot be stopped, so the window will not respond until it is finished.']}
 2026-09-07 09:16:29,680 [INFO] assess:   shot Screenshots/A10-extremes/x03-patch-bigger-than-page.png  (3400x2100)
@@ -350,13 +350,13 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:16:31,635 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:16:31,635 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:16:31,635 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:16:31,637 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root /Users/Basti/ChromIQ-assessment/A10-Extremes)
-2026-09-07 09:16:31,638 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
+2026-09-07 09:16:31,637 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root ~/ChromIQ-assessment/A10-Extremes)
+2026-09-07 09:16:31,638 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
 2026-09-07 09:16:31,652 [WARNING] workflow.chart_creator: engine patch estimate failed: paper too short: a single pass of patches does not fit (-11.1 mm available)
 2026-09-07 09:16:36,030 [WARNING] workflow.chart_creator: _binary_search found no valid capacity in [200, 1000]; falling back to scaled estimate 400
 2026-09-07 09:16:36,033 [INFO] workflow.chart_creator: Chart generation: 400 patches, instrument=i1 paper=100x100 disable_lb=True
 2026-09-07 09:16:36,033 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f400', '-e3', '-B3', '-G', '-g23', 'A10-Extremes']
-2026-09-07 09:16:36,033 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 A10-Extremes  [cwd=/Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1]
+2026-09-07 09:16:36,033 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f400 -e3 -B3 -G -g23 A10-Extremes  [cwd=~/ChromIQ-assessment/A10-Extremes/runs/run1]
 2026-09-07 09:16:36,095 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:16:36,096 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 09:16:36,096 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -456,18 +456,18 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:16:36,793 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 09:16:36,796 [ERROR] workflow.chart_creator: ChromIQ layout engine failed
 Traceback (most recent call last):
-  File "/Users/Basti/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
+  File "~/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
     result = le_chart.build_chart(
         ti1, work_dir / stem, **engine_kwargs)
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
+  File "~/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
     layout = geometry.compute(geom, w_mm, h_mm, len(target.patches))
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
+  File "~/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
     raise LayoutError(
     ...<2 lines>...
     )
 workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of patches does not fit (-11.1 mm available)
 2026-09-07 09:16:36,797 [DEBUG] core.file_manager: preset undo: discarding A10-Extremes.ti1 left by the unfinished build
-2026-09-07 09:16:36,799 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1
+2026-09-07 09:16:36,799 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in ~/ChromIQ-assessment/A10-Extremes/runs/run1
 2026-09-07 09:16:36,801 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run1 (40 parameters + ui state)
 2026-09-07 09:16:38,273 [INFO] assess: margins 50 on 100x100: {'estimate': None, 'info': 'rey/white/black):\ntargen -d2 -f0 -e4 -B4 -G -g8 chart\nChromIQ layout engine · i1 · 100x100 · 300 dpi · margin 50 mm · clip border on · align center-left\nLayout preset: i1 · 100x100 · clip   ● modified', 'ok': True, 'stopped': False, 'secs': 6.6, 'actual': None, 'status': '', 'notes': '', 'margin_text': 'Generate a preview to measure its margins.', 'dialogs': [], 'serious': ['[ERROR] workflow.chart_creator: ChromIQ layout engine failed'], 'errors': ['[ERROR] ChromIQ layout engine: paper too short: a single pass of patches does not fit (-11.1 mm available)', '[ERROR] Chart generation failed.'], 'engine': ['[ChromIQ layout engine] building chart from the targen .ti1…', '[ChromIQ layout engine] Drawing the pages. This part runs in one go and cannot be stopped, so the window will not respond until it is finished.']}
 2026-09-07 09:16:38,422 [INFO] assess:   shot Screenshots/A10-extremes/x04-margins-no-room.png  (3400x2100)
@@ -527,11 +527,11 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:16:40,515 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:16:40,515 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:16:40,515 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:16:40,517 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root /Users/Basti/ChromIQ-assessment/A10-Extremes)
-2026-09-07 09:16:40,518 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
+2026-09-07 09:16:40,517 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root ~/ChromIQ-assessment/A10-Extremes)
+2026-09-07 09:16:40,518 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
 2026-09-07 09:16:40,534 [INFO] workflow.chart_creator: Chart generation: 49590 patches, instrument=i1 paper=A4 disable_lb=True
 2026-09-07 09:16:40,534 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f49590', '-e8', '-B8', '-G', '-g128', 'A10-Extremes']
-2026-09-07 09:16:40,534 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f49590 -e8 -B8 -G -g128 A10-Extremes  [cwd=/Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1]
+2026-09-07 09:16:40,534 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f49590 -e8 -B8 -G -g128 A10-Extremes  [cwd=~/ChromIQ-assessment/A10-Extremes/runs/run1]
 2026-09-07 09:16:40,606 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:16:40,607 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 09:16:40,607 [DEBUG] core.argyll_runner: [argyll] Black patches = 8
@@ -5110,7 +5110,7 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:23:27,151 [DEBUG] core.argyll_runner: [argyll] Execution time = 269.614692 seconds
 2026-09-07 09:23:27,151 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 09:23:27,729 [DEBUG] workflow.chart_creator: Wrote channel sidecar A10-Extremes.channels.json: ['r', 'g', 'b']
-2026-09-07 09:23:27,838 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes.tif
+2026-09-07 09:23:27,838 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes.tif
 2026-09-07 09:23:27,885 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 09:23:27,886 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
 2026-09-07 09:23:28,628 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
@@ -5156,11 +5156,11 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:23:33,178 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:23:33,179 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:23:33,179 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:23:33,180 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root /Users/Basti/ChromIQ-assessment/A10-Extremes)
-2026-09-07 09:23:33,181 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
+2026-09-07 09:23:33,180 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root ~/ChromIQ-assessment/A10-Extremes)
+2026-09-07 09:23:33,181 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
 2026-09-07 09:23:33,240 [INFO] workflow.chart_creator: Chart generation: 63 patches, instrument=i1 paper=100x100 disable_lb=True
 2026-09-07 09:23:33,240 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f63', '-e2', '-B2', '-G', '-g8', 'A10-Extremes']
-2026-09-07 09:23:33,240 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f63 -e2 -B2 -G -g8 A10-Extremes  [cwd=/Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1]
+2026-09-07 09:23:33,240 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f63 -e2 -B2 -G -g8 A10-Extremes  [cwd=~/ChromIQ-assessment/A10-Extremes/runs/run1]
 2026-09-07 09:23:33,310 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:23:33,311 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 09:23:33,311 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -5228,7 +5228,7 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:23:33,415 [DEBUG] core.argyll_runner: [argyll] Execution time = 0.092065 seconds
 2026-09-07 09:23:33,415 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 09:23:33,592 [DEBUG] workflow.chart_creator: Wrote channel sidecar A10-Extremes.channels.json: ['r', 'g', 'b']
-2026-09-07 09:23:33,594 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes.tif
+2026-09-07 09:23:33,594 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes.tif
 2026-09-07 09:23:33,595 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
 2026-09-07 09:23:33,595 [INFO] ui.tabs.tab_chart: Preview loaded: 1 TIFF(s)
 2026-09-07 09:23:33,811 [DEBUG] ui.tiff_preview: TiffPreview: loaded 1 page(s)
@@ -5248,11 +5248,11 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:23:36,520 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:23:36,520 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:23:36,520 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:23:36,522 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root /Users/Basti/ChromIQ-assessment/A10-Extremes)
-2026-09-07 09:23:36,522 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
+2026-09-07 09:23:36,522 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root ~/ChromIQ-assessment/A10-Extremes)
+2026-09-07 09:23:36,522 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
 2026-09-07 09:23:36,584 [INFO] workflow.chart_creator: Chart generation: 80 patches, instrument=i1 paper=100x100 disable_lb=True
 2026-09-07 09:23:36,584 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f80', '-e2', '-B2', '-G', '-g8', 'A10-Extremes']
-2026-09-07 09:23:36,584 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f80 -e2 -B2 -G -g8 A10-Extremes  [cwd=/Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1]
+2026-09-07 09:23:36,584 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f80 -e2 -B2 -G -g8 A10-Extremes  [cwd=~/ChromIQ-assessment/A10-Extremes/runs/run1]
 2026-09-07 09:23:36,653 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:23:36,653 [DEBUG] core.argyll_runner: [argyll] White patches = 2
 2026-09-07 09:23:36,653 [DEBUG] core.argyll_runner: [argyll] Black patches = 2
@@ -5364,11 +5364,11 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:23:44,430 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:23:44,431 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:23:44,431 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:23:44,432 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root /Users/Basti/ChromIQ-assessment/A10-Extremes)
-2026-09-07 09:23:44,433 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
+2026-09-07 09:23:44,432 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root ~/ChromIQ-assessment/A10-Extremes)
+2026-09-07 09:23:44,433 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
 2026-09-07 09:23:44,487 [INFO] workflow.chart_creator: Chart generation: 960 patches, instrument=CM paper=A4 disable_lb=True
 2026-09-07 09:23:44,487 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f960', '-e8', '-B8', '-G', '-g55', 'A10-Extremes']
-2026-09-07 09:23:44,487 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f960 -e8 -B8 -G -g55 A10-Extremes  [cwd=/Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1]
+2026-09-07 09:23:44,487 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f960 -e8 -B8 -G -g55 A10-Extremes  [cwd=~/ChromIQ-assessment/A10-Extremes/runs/run1]
 2026-09-07 09:23:44,554 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:23:44,555 [DEBUG] core.argyll_runner: [argyll] White patches = 8
 2026-09-07 09:23:44,555 [DEBUG] core.argyll_runner: [argyll] Black patches = 8
@@ -5519,26 +5519,26 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:23:46,634 [DEBUG] core.argyll_runner: [argyll] Execution time = 2.061871 seconds
 2026-09-07 09:23:46,635 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 09:23:47,697 [DEBUG] workflow.chart_creator: Wrote channel sidecar A10-Extremes.channels.json: ['r', 'g', 'b']
-2026-09-07 09:23:47,748 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_01.tif
-2026-09-07 09:23:47,801 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_02.tif
-2026-09-07 09:23:47,853 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_03.tif
-2026-09-07 09:23:47,906 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_04.tif
-2026-09-07 09:23:47,957 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_05.tif
-2026-09-07 09:23:48,005 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_06.tif
-2026-09-07 09:23:48,056 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_07.tif
-2026-09-07 09:23:48,109 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_08.tif
-2026-09-07 09:23:48,160 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_09.tif
-2026-09-07 09:23:48,208 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_10.tif
-2026-09-07 09:23:48,262 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_11.tif
-2026-09-07 09:23:48,312 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_12.tif
-2026-09-07 09:23:48,366 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_13.tif
-2026-09-07 09:23:48,417 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_14.tif
-2026-09-07 09:23:48,468 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_15.tif
-2026-09-07 09:23:48,520 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_16.tif
-2026-09-07 09:23:48,571 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_17.tif
-2026-09-07 09:23:48,621 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_18.tif
-2026-09-07 09:23:48,671 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_19.tif
-2026-09-07 09:23:48,722 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_20.tif
+2026-09-07 09:23:47,748 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_01.tif
+2026-09-07 09:23:47,801 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_02.tif
+2026-09-07 09:23:47,853 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_03.tif
+2026-09-07 09:23:47,906 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_04.tif
+2026-09-07 09:23:47,957 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_05.tif
+2026-09-07 09:23:48,005 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_06.tif
+2026-09-07 09:23:48,056 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_07.tif
+2026-09-07 09:23:48,109 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_08.tif
+2026-09-07 09:23:48,160 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_09.tif
+2026-09-07 09:23:48,208 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_10.tif
+2026-09-07 09:23:48,262 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_11.tif
+2026-09-07 09:23:48,312 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_12.tif
+2026-09-07 09:23:48,366 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_13.tif
+2026-09-07 09:23:48,417 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_14.tif
+2026-09-07 09:23:48,468 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_15.tif
+2026-09-07 09:23:48,520 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_16.tif
+2026-09-07 09:23:48,571 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_17.tif
+2026-09-07 09:23:48,621 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_18.tif
+2026-09-07 09:23:48,671 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_19.tif
+2026-09-07 09:23:48,722 [INFO] workflow.tiff_metadata: Right-edge stamp skipped (no usable right margin) for ~/ChromIQ-assessment/A10-Extremes/runs/run1/A10-Extremes_20.tif
 2026-09-07 09:23:48,726 [DEBUG] ui.tiff_preview: TiffPreview: loaded 20 page(s)
 2026-09-07 09:23:48,727 [INFO] ui.tabs.tab_chart: Preview loaded: 20 TIFF(s)
 2026-09-07 09:23:48,945 [DEBUG] ui.tiff_preview: TiffPreview: loaded 20 page(s)
@@ -5583,13 +5583,13 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:23:53,863 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:23:53,863 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:23:53,863 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:23:53,864 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root /Users/Basti/ChromIQ-assessment/A10-Extremes)
-2026-09-07 09:23:53,865 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
+2026-09-07 09:23:53,864 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root ~/ChromIQ-assessment/A10-Extremes)
+2026-09-07 09:23:53,865 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
 2026-09-07 09:23:53,889 [WARNING] workflow.chart_creator: engine patch estimate failed: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 09:23:56,227 [WARNING] workflow.chart_creator: _binary_search found no valid capacity in [221, 1107]; falling back to scaled estimate 443
 2026-09-07 09:23:56,229 [INFO] workflow.chart_creator: Chart generation: 443 patches, instrument=i1 paper=20x20 disable_lb=True
 2026-09-07 09:23:56,229 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f443', '-e3', '-B3', '-G', '-g25', 'A10-Extremes']
-2026-09-07 09:23:56,229 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 A10-Extremes  [cwd=/Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1]
+2026-09-07 09:23:56,229 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 A10-Extremes  [cwd=~/ChromIQ-assessment/A10-Extremes/runs/run1]
 2026-09-07 09:23:56,299 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:23:56,300 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 09:23:56,300 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -5693,18 +5693,18 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:23:57,153 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 09:23:57,156 [ERROR] workflow.chart_creator: ChromIQ layout engine failed
 Traceback (most recent call last):
-  File "/Users/Basti/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
+  File "~/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
     result = le_chart.build_chart(
         ti1, work_dir / stem, **engine_kwargs)
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
+  File "~/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
     layout = geometry.compute(geom, w_mm, h_mm, len(target.patches))
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
+  File "~/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
     raise LayoutError(
     ...<2 lines>...
     )
 workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 09:23:57,158 [DEBUG] core.file_manager: preset undo: discarding A10-Extremes.ti1 left by the unfinished build
-2026-09-07 09:23:57,159 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1
+2026-09-07 09:23:57,159 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in ~/ChromIQ-assessment/A10-Extremes/runs/run1
 2026-09-07 09:23:57,162 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run1 (40 parameters + ui state)
 2026-09-07 09:23:58,583 [INFO] ui.main_window: Chart-build lock released by watchdog — no chart_finished arrived after the last tool ended
 2026-09-07 09:23:58,602 [INFO] assess: custom 20.0x20.0: {'estimate': None, 'info': 'ChromIQ layout engine · i1 · 20x20 · 300 dpi · margins 6/6/6/26 mm · area-fit · clip border on · align center-left\nLayout preset: i1 · 20x20 · clip   ● modified', 'ok': True, 'stopped': False, 'secs': 4.7, 'actual': None, 'status': '', 'notes': '', 'margin_text': 'Generate a preview to measure its margins.', 'dialogs': [], 'serious': ['[ERROR] workflow.chart_creator: ChromIQ layout engine failed'], 'errors': ['[ERROR] ChromIQ layout engine: paper too short: a single pass of patches does not fit (8.0 mm available)', '[ERROR] Chart generation failed.'], 'engine': ['[ChromIQ layout engine] building chart from the targen .ti1…', '[ChromIQ layout engine] Drawing the pages. This part runs in one go and cannot be stopped, so the window will not respond until it is finished.']}
@@ -5767,7 +5767,7 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:24:02,804 [WARNING] workflow.chart_creator: _binary_search found no valid capacity in [221, 1107]; falling back to scaled estimate 443
 2026-09-07 09:24:02,806 [INFO] workflow.chart_creator: Chart generation: 443 patches, instrument=i1 paper=20x20 disable_lb=True
 2026-09-07 09:24:02,806 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f443', '-e3', '-B3', '-G', '-g25', 'A10-Extremes']
-2026-09-07 09:24:02,806 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 A10-Extremes  [cwd=/Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1]
+2026-09-07 09:24:02,806 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 A10-Extremes  [cwd=~/ChromIQ-assessment/A10-Extremes/runs/run1]
 2026-09-07 09:24:02,873 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:24:02,874 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 09:24:02,874 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -5871,18 +5871,18 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:24:03,736 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 09:24:03,740 [ERROR] workflow.chart_creator: ChromIQ layout engine failed
 Traceback (most recent call last):
-  File "/Users/Basti/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
+  File "~/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
     result = le_chart.build_chart(
         ti1, work_dir / stem, **engine_kwargs)
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
+  File "~/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
     layout = geometry.compute(geom, w_mm, h_mm, len(target.patches))
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
+  File "~/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
     raise LayoutError(
     ...<2 lines>...
     )
 workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 09:24:03,741 [DEBUG] core.file_manager: preset undo: discarding A10-Extremes.ti1 left by the unfinished build
-2026-09-07 09:24:03,742 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1
+2026-09-07 09:24:03,742 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in ~/ChromIQ-assessment/A10-Extremes/runs/run1
 2026-09-07 09:24:04,538 [INFO] assess: name empty: dialogs=[] field_after='' loc='ion being edited: ChromIQ-assessment/A10-Extremes/runs/run1/'
 2026-09-07 09:24:04,693 [INFO] assess:   shot Screenshots/B12-names-files/n-empty.png  (3400x2100)
 2026-09-07 09:24:04,694 [INFO] assess:   json Test Runs/logs/d07b_results.json
@@ -5921,14 +5921,14 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:24:05,057 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:24:05,057 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:24:05,057 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:24:05,059 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root /Users/Basti/ChromIQ-assessment/A10-Extremes)
-2026-09-07 09:24:05,059 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
+2026-09-07 09:24:05,059 [DEBUG] core.file_manager: Target name set to: A10-Extremes (root ~/ChromIQ-assessment/A10-Extremes)
+2026-09-07 09:24:05,059 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A10-Extremes (1 run(s) on disk)
 2026-09-07 09:24:05,072 [WARNING] workflow.chart_creator: engine patch estimate failed: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 09:24:05,566 [INFO] ui.main_window: Chart-build lock released by watchdog — no chart_finished arrived after the last tool ended
 2026-09-07 09:24:07,470 [WARNING] workflow.chart_creator: _binary_search found no valid capacity in [221, 1107]; falling back to scaled estimate 443
 2026-09-07 09:24:07,472 [INFO] workflow.chart_creator: Chart generation: 443 patches, instrument=i1 paper=20x20 disable_lb=True
 2026-09-07 09:24:07,472 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f443', '-e3', '-B3', '-G', '-g25', 'A10-Extremes']
-2026-09-07 09:24:07,472 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 A10-Extremes  [cwd=/Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1]
+2026-09-07 09:24:07,472 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 A10-Extremes  [cwd=~/ChromIQ-assessment/A10-Extremes/runs/run1]
 2026-09-07 09:24:07,533 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:24:07,533 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 09:24:07,533 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -6033,18 +6033,18 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:24:08,389 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 09:24:08,393 [ERROR] workflow.chart_creator: ChromIQ layout engine failed
 Traceback (most recent call last):
-  File "/Users/Basti/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
+  File "~/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
     result = le_chart.build_chart(
         ti1, work_dir / stem, **engine_kwargs)
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
+  File "~/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
     layout = geometry.compute(geom, w_mm, h_mm, len(target.patches))
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
+  File "~/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
     raise LayoutError(
     ...<2 lines>...
     )
 workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 09:24:08,394 [DEBUG] core.file_manager: preset undo: discarding A10-Extremes.ti1 left by the unfinished build
-2026-09-07 09:24:08,395 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in /Users/Basti/ChromIQ-assessment/A10-Extremes/runs/run1
+2026-09-07 09:24:08,395 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in ~/ChromIQ-assessment/A10-Extremes/runs/run1
 2026-09-07 09:24:09,189 [INFO] assess: name duplicate-open: dialogs=[] field_after='A10-Extremes' loc='ion being edited: ChromIQ-assessment/A10-Extremes/runs/run1/'
 2026-09-07 09:24:09,342 [INFO] assess:   shot Screenshots/B12-names-files/n-duplicate-open.png  (3400x2100)
 2026-09-07 09:24:09,343 [INFO] assess:   json Test Runs/logs/d07b_results.json
@@ -6083,15 +6083,15 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:24:09,706 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:24:09,706 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:24:09,706 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:24:09,707 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg)
-2026-09-07 09:24:09,709 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg (2 run(s) on disk)
+2026-09-07 09:24:09,707 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root ~/ChromIQ-assessment/A1-EngineVsPrinttarg)
+2026-09-07 09:24:09,709 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A1-EngineVsPrinttarg (2 run(s) on disk)
 2026-09-07 09:24:09,714 [INFO] ui.tabs.tab_chart: run description + chart notes written to run2
 2026-09-07 09:24:09,715 [INFO] ui.tabs.tab_chart: create-chart settings seeded into the new project's run2
 2026-09-07 09:24:09,733 [WARNING] workflow.chart_creator: engine patch estimate failed: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 09:24:12,130 [WARNING] workflow.chart_creator: _binary_search found no valid capacity in [221, 1107]; falling back to scaled estimate 443
 2026-09-07 09:24:12,135 [INFO] workflow.chart_creator: Chart generation: 443 patches, instrument=i1 paper=20x20 disable_lb=True
 2026-09-07 09:24:12,135 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f443', '-e3', '-B3', '-G', '-g25', 'A1-EngineVsPrinttarg']
-2026-09-07 09:24:12,135 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 A1-EngineVsPrinttarg  [cwd=/Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run2]
+2026-09-07 09:24:12,135 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f443 -e3 -B3 -G -g25 A1-EngineVsPrinttarg  [cwd=~/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run2]
 2026-09-07 09:24:12,199 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:24:12,199 [DEBUG] core.argyll_runner: [argyll] White patches = 3
 2026-09-07 09:24:12,199 [DEBUG] core.argyll_runner: [argyll] Black patches = 3
@@ -6195,18 +6195,18 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:24:13,061 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 09:24:13,065 [ERROR] workflow.chart_creator: ChromIQ layout engine failed
 Traceback (most recent call last):
-  File "/Users/Basti/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
+  File "~/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
     result = le_chart.build_chart(
         ti1, work_dir / stem, **engine_kwargs)
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
+  File "~/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
     layout = geometry.compute(geom, w_mm, h_mm, len(target.patches))
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
+  File "~/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
     raise LayoutError(
     ...<2 lines>...
     )
 workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of patches does not fit (8.0 mm available)
 2026-09-07 09:24:13,066 [DEBUG] core.file_manager: preset undo: discarding A1-EngineVsPrinttarg.ti1 left by the unfinished build
-2026-09-07 09:24:13,066 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run2
+2026-09-07 09:24:13,066 [INFO] core.file_manager: Chart build did not finish — the previous chart was put back in ~/ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run2
 2026-09-07 09:24:13,069 [DEBUG] ui.tabs.tab_chart: create-chart settings written for run1 (40 parameters + ui state)
 2026-09-07 09:24:13,865 [INFO] assess: name duplicate-other: dialogs=[] field_after='A1-EngineVsPrinttarg' loc='g edited: ChromIQ-assessment/A1-EngineVsPrinttarg/runs/run1/'
 2026-09-07 09:24:14,020 [INFO] assess:   shot Screenshots/B12-names-files/n-duplicate-other.png  (3400x2100)
@@ -6460,8 +6460,8 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:24:36,773 [INFO] assess: projects on disk now: ['A1-EngineVsPrinttarg', 'A10-Extremes', 'A2-Instruments', 'A3-LayoutModes', 'A5-Furniture', 'B1-Guided', 'Demo-Full-RGB', 'Demo-Legacy-v1', 'Demo-Legacy-v2', 'Demo-Verify-History']
 2026-09-07 09:24:36,773 [DEBUG] core.settings: settings.set session_target_name = 'A1-EngineVsPrinttarg'
 2026-09-07 09:24:36,773 [DEBUG] core.settings: settings.set session_project_root = ''
-2026-09-07 09:24:36,773 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg)
-2026-09-07 09:24:36,773 [INFO] core.file_manager: opened the EXISTING project at /Users/Basti/ChromIQ-assessment/A1-EngineVsPrinttarg (2 run(s) on disk)
+2026-09-07 09:24:36,773 [DEBUG] core.file_manager: Target name set to: A1-EngineVsPrinttarg (root ~/ChromIQ-assessment/A1-EngineVsPrinttarg)
+2026-09-07 09:24:36,773 [INFO] core.file_manager: opened the EXISTING project at ~/ChromIQ-assessment/A1-EngineVsPrinttarg (2 run(s) on disk)
 2026-09-07 09:24:36,776 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = False
 2026-09-07 09:24:36,776 [DEBUG] core.settings: settings.set use_chromiq_layout_engine = False
 2026-09-07 09:24:36,777 [DEBUG] ui.dialogs.layout_options_panel: layout panel set_recipe: spacer=colored/True gaps=0.0/0.0  [load_target_settings:14638  ←  _apply_ui_state:14991  ←  _set_engine_recipe:17986]
@@ -6762,14 +6762,14 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:24:51,504 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:24:51,504 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:24:51,504 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:24:51,505 [DEBUG] core.file_manager: Target name set to: B7-Delete (root /Users/Basti/ChromIQ-assessment/B7-Delete)
-2026-09-07 09:24:51,506 [INFO] core.file_manager: created a NEW project 'B7-Delete' at /Users/Basti/ChromIQ-assessment/B7-Delete
-2026-09-07 09:24:51,509 [INFO] core.file_manager: Created project at /Users/Basti/ChromIQ-assessment/B7-Delete
+2026-09-07 09:24:51,505 [DEBUG] core.file_manager: Target name set to: B7-Delete (root ~/ChromIQ-assessment/B7-Delete)
+2026-09-07 09:24:51,506 [INFO] core.file_manager: created a NEW project 'B7-Delete' at ~/ChromIQ-assessment/B7-Delete
+2026-09-07 09:24:51,509 [INFO] core.file_manager: Created project at ~/ChromIQ-assessment/B7-Delete
 2026-09-07 09:24:51,509 [INFO] ui.tabs.tab_chart: run description + chart notes written to run1
 2026-09-07 09:24:51,510 [INFO] ui.tabs.tab_chart: create-chart settings seeded into the new project's run1
 2026-09-07 09:24:51,511 [INFO] workflow.chart_creator: Chart generation: 0 patches, instrument=i1 paper=20x20 disable_lb=True
 2026-09-07 09:24:51,511 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f0', '-e4', '-B4', '-G', '-g8', 'B7-Delete']
-2026-09-07 09:24:51,511 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f0 -e4 -B4 -G -g8 B7-Delete  [cwd=/Users/Basti/ChromIQ-assessment/B7-Delete/runs/run1]
+2026-09-07 09:24:51,511 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f0 -e4 -B4 -G -g8 B7-Delete  [cwd=~/ChromIQ-assessment/B7-Delete/runs/run1]
 2026-09-07 09:24:51,616 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:24:51,617 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 09:24:51,617 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -6779,12 +6779,12 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:24:51,618 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 09:24:51,621 [ERROR] workflow.chart_creator: ChromIQ layout engine failed
 Traceback (most recent call last):
-  File "/Users/Basti/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
+  File "~/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
     result = le_chart.build_chart(
         ti1, work_dir / stem, **engine_kwargs)
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
+  File "~/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
     layout = geometry.compute(geom, w_mm, h_mm, len(target.patches))
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
+  File "~/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
     raise LayoutError(
     ...<2 lines>...
     )
@@ -6799,14 +6799,14 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:24:55,082 [DEBUG] core.settings: settings.set session_ti3_path = ''
 2026-09-07 09:24:55,082 [DEBUG] core.settings: settings.set session_icc_path = ''
 2026-09-07 09:24:55,082 [DEBUG] core.settings: settings.set session_cal_ti3_path = ''
-2026-09-07 09:24:55,084 [DEBUG] core.file_manager: Target name set to: B7-Delete (root /Users/Basti/ChromIQ-assessment/B7-Delete)
-2026-09-07 09:24:55,084 [INFO] core.file_manager: created a NEW project 'B7-Delete' at /Users/Basti/ChromIQ-assessment/B7-Delete
-2026-09-07 09:24:55,088 [INFO] core.file_manager: Created project at /Users/Basti/ChromIQ-assessment/B7-Delete
+2026-09-07 09:24:55,084 [DEBUG] core.file_manager: Target name set to: B7-Delete (root ~/ChromIQ-assessment/B7-Delete)
+2026-09-07 09:24:55,084 [INFO] core.file_manager: created a NEW project 'B7-Delete' at ~/ChromIQ-assessment/B7-Delete
+2026-09-07 09:24:55,088 [INFO] core.file_manager: Created project at ~/ChromIQ-assessment/B7-Delete
 2026-09-07 09:24:55,088 [INFO] ui.tabs.tab_chart: run description + chart notes written to run1
 2026-09-07 09:24:55,090 [INFO] ui.tabs.tab_chart: create-chart settings seeded into the new project's run1
 2026-09-07 09:24:55,091 [INFO] workflow.chart_creator: Chart generation: 0 patches, instrument=i1 paper=20x20 disable_lb=True
 2026-09-07 09:24:55,092 [INFO] workflow.chart_creator: targen args: ['-v', '-d2', '-f0', '-e4', '-B4', '-G', '-g8', 'B7-Delete']
-2026-09-07 09:24:55,092 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f0 -e4 -B4 -G -g8 B7-Delete  [cwd=/Users/Basti/ChromIQ-assessment/B7-Delete/runs/run1]
+2026-09-07 09:24:55,092 [INFO] core.argyll_runner: Run: /Applications/Argyll/bin/targen -v -d2 -f0 -e4 -B4 -G -g8 B7-Delete  [cwd=~/ChromIQ-assessment/B7-Delete/runs/run1]
 2026-09-07 09:24:55,191 [DEBUG] core.argyll_runner: [argyll] iRGB test chart
 2026-09-07 09:24:55,192 [DEBUG] core.argyll_runner: [argyll] White patches = 4
 2026-09-07 09:24:55,192 [DEBUG] core.argyll_runner: [argyll] Black patches = 4
@@ -6816,12 +6816,12 @@ workflow.layout_engine.geometry.LayoutError: paper too short: a single pass of p
 2026-09-07 09:24:55,193 [INFO] core.argyll_runner: ArgyllRunner: finished with code 0
 2026-09-07 09:24:55,196 [ERROR] workflow.chart_creator: ChromIQ layout engine failed
 Traceback (most recent call last):
-  File "/Users/Basti/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
+  File "~/develop/ChromIQ/workflow/chart_creator.py", line 1446, in _run_engine
     result = le_chart.build_chart(
         ti1, work_dir / stem, **engine_kwargs)
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
+  File "~/develop/ChromIQ/workflow/layout_engine/chart.py", line 246, in build_chart
     layout = geometry.compute(geom, w_mm, h_mm, len(target.patches))
-  File "/Users/Basti/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
+  File "~/develop/ChromIQ/workflow/layout_engine/geometry.py", line 111, in compute
     raise LayoutError(
     ...<2 lines>...
     )
