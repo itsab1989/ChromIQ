@@ -9008,7 +9008,7 @@ result has not been reviewed on screen by him.)
   Neutral), underlined; a link inside a warning box takes the box's own
   title colour.
 
-##### ⏳ Awaiting confirmation: the source first, the greyed printer entry explains itself, the scenario put back, the Camera only group (4.3.109)
+##### ⏳ Awaiting confirmation: the source first, the greyed printer entry explains itself, the scenario put back, the For camera photos group (4.3.109)
 
 **Confirmed by:** *nobody yet.* (Basti approved the four changes on
 2026-12-14 after Knut's forum feedback; the result has not been reviewed on
@@ -9047,8 +9047,8 @@ screen by him.)
   in the list would, and the note reads "ChromIQ has put the usage scenario
   back to “...”." until the user's next choice. If the user chose a scenario
   in between, nothing is put back. With no switch there is no note.
-* With Preferences > Beta > "Camera profiles (beta)" on, the rows used only
-  for camera profiles are one group under the photo, titled "Camera only",
+* With Preferences > Beta > "Camera profiles (beta)" on, the rows meant for
+  camera photos are one group under the photo, titled "For camera photos",
   with the line "Meant for photos taken with a camera. What you set here is
   used for scans too, so for a scanner, set them to Off and ICC profile.",
   because a row set outside printer mode is applied to a scanner TIFF too

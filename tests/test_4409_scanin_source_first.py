@@ -11,7 +11,7 @@ feedback, approved by Basti on 2026-12-14.
    scenario back and one short line says so; a scenario the user chose in
    between is left alone.
 4. With the camera Beta on, the camera-only rows are one titled group,
-   "Camera only", shown exactly while one of its rows is; with it off there
+   "For camera photos", shown exactly while one of its rows is; with it off there
    is no group and no new row.
 """
 from __future__ import annotations
@@ -271,7 +271,7 @@ def test_beta_off_has_no_camera_group_and_no_new_row(beta_off):
     dlg = beta_off
     assert getattr(dlg, "_camera_group", None) is None
     texts = {lab.text() for lab in dlg.findChildren(QLabel)}
-    assert "Camera only" not in texts
+    assert "For camera photos" not in texts
     assert _GROUP_LINE not in texts
     for name in ("_dcp_box", "_fall_off_box", "_lens_box", "_light_box"):
         assert getattr(dlg, name, None) is None, name
@@ -281,7 +281,7 @@ def test_beta_on_the_camera_rows_are_one_titled_group(beta_on):
     dlg = beta_on
     grp = dlg._camera_group
     assert grp is not None
-    assert dlg._camera_group_title.text() == "Camera only"
+    assert dlg._camera_group_title.text() == "For camera photos"
     assert dlg._camera_group_line.text() == _GROUP_LINE
     boxes = dlg._camera_group_boxes
     for name in ("_light_box", "_lens_box", "_fall_off_box", "_dcp_box"):

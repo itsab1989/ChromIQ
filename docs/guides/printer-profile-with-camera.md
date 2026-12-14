@@ -141,7 +141,7 @@ anything else.
    seconds.
 4. Press **AUTO ALIGN**, then **CHECK ALIGNMENT**, and drag any corner that
    is off, as in the scanner guide.
-5. Scroll down the left column a little, to the group **"Camera only"**
+5. Scroll down the left column a little, to the group **"For camera photos"**
    below the photo. Under **"Light on the chart"**,
    choose the light you used. ChromIQ keeps it
    with the camera reference and warns you if a later photo looks as if it
@@ -156,7 +156,7 @@ anything else.
    pick it instead. The camera profiles guide, part E, says more about both
    rows.)
 
-   ![Step 1: the Camera only group with the light, lens and light fall-off rows](images/camera-printer/en-04-step1-camera-only-group-4409.png)
+   ![Step 1: the group “For camera photos” with the light, lens and light fall-off rows](images/camera-printer/en-04-step1-camera-only-group-4409.png)
 
 8. Press **BUILD PROFILE WITH SCANNER OR CAMERA**. It usually takes a few
    seconds (longer from a large raw photo, or with the light fall-off and

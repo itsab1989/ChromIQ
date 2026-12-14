@@ -241,14 +241,14 @@ camera: see [its guide](printer-profile-with-camera.md), part B.
 
 ## E. Light fall-off and lens distortion corrections
 
-With the camera profiles option on, a group titled **"Camera only"** appears
+With the camera profiles option on, a group titled **"For camera photos"** appears
 right below "Scan or photo of the target". It holds the rows meant for photos
 taken with a camera. What you set there is used for scans too, so for a
 scanner, set them to Off and ICC profile. The first two are **"Lens distortion"** and **"Light
 fall-off correction"**. Both start at **Off**: then the profile is built exactly
 as without them.
 
-![The Camera only group](../issue223_howto/en-h01-camera-only-group-4409.png)
+![The group “For camera photos”](../issue223_howto/en-h01-camera-only-group-4409.png)
 
 **Lens distortion.** A lens bends straight lines a little, most towards the
 edges of the picture.
@@ -326,7 +326,7 @@ still has the camera's own colours: the raw file itself, or a 16-bit TIFF from
 another raw program that is linear (no tone curve), in the camera's own colours
 and not white balanced.
 
-1. In the **Camera only** group, set **Profile format** to **"ICC profile and
+1. In the **For camera photos** group, set **Profile format** to **"ICC profile and
    DCP camera profile"**. **Camera model name** is filled in from the raw file;
    **Light on the target** is the light the chart was photographed in. Leave
    "Second light from" and "Third light from" empty for a one-light DCP (their

@@ -3635,7 +3635,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             if self._camera_printer_on():
                 boxes.insert(0, self._build_light_row())
         # THE CAMERA-ONLY ROWS ARE ONE TITLED GROUP (4.3.109, Knut's forum
-        # feedback, approved by Basti on 2026-12-14): "Camera only" and one
+        # feedback, approved by Basti on 2026-12-14): "For camera photos" and one
         # line, then the light, lens and fall-off rows and the DCP rows
         # (which sat under the profile description until 4.3.108), under the
         # photo. Built only while the camera Beta is on, so with it off the
@@ -4676,7 +4676,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
     # DCP camera profiles (Beta, #223) — workflow/dcp_profile.py
     # ------------------------------------------------------------------
     def _build_camera_group(self, boxes) -> QWidget:
-        """The "Camera only" group: a title, one line, then *boxes* in order.
+        """The "For camera photos" group: a title, one line, then *boxes* in order.
         No margins of its own, so its rows' labels stay in the window's one
         label column."""
         group = QWidget(self)
@@ -4687,7 +4687,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         head = QVBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
         head.setSpacing(2)
-        title = QLabel(tr("Camera only"), group)
+        title = QLabel(tr("For camera photos"), group)
         title.setObjectName("camera_only_title")
         f = title.font()
         f.setBold(True)
