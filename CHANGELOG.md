@@ -1,6 +1,8 @@
 # Changelog
 
-## v4.3.108 (unreleased)
+## v4.3.108
+
+**The three camera Betas are one switch, and charts with the frame for camera photos measure their blacks correctly.**
 
 ### Changed
 
