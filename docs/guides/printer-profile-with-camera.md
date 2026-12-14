@@ -131,17 +131,18 @@ anything else.
    pick Run 1's `.ti3` with the folder button of that row.
 2. Under **Usage scenario**, choose **"A profile for my camera, so it can
    stand in for a measuring instrument"**. A short note below the
-   **"Create profile using"** choices says what to expect; the (i) beside the
+   list says what to expect; the (i) beside the
    list says more.
 
-   ![Usage scenario: the camera reference entry](images/camera-printer/en-03-scenario-reference.png)
+   ![Usage scenario: the camera reference entry](images/camera-printer/en-03-scenario-reference-4409.png)
 
 3. Under **"Scan or photo of the target"**, pick the **raw photo** of the
    chart. ChromIQ reads the raw file in a small window, which takes a few
    seconds.
 4. Press **AUTO ALIGN**, then **CHECK ALIGNMENT**, and drag any corner that
    is off, as in the scanner guide.
-5. Scroll down the left column a little. Under **"Light on the chart"**,
+5. Scroll down the left column a little, to the group **"Camera only"**
+   below the photo. Under **"Light on the chart"**,
    choose the light you used. ChromIQ keeps it
    with the camera reference and warns you if a later photo looks as if it
    was taken under another light.
@@ -155,7 +156,7 @@ anything else.
    pick it instead. The camera profiles guide, part E, says more about both
    rows.)
 
-   ![Step 1: photo, light, lens and light fall-off chosen](images/camera-printer/en-04-step1-ready.png)
+   ![Step 1: the Camera only group with the light, lens and light fall-off rows](images/camera-printer/en-04-step1-camera-only-group-4409.png)
 
 8. Press **BUILD PROFILE WITH SCANNER OR CAMERA**. It usually takes a few
    seconds (longer from a large raw photo, or with the light fall-off and

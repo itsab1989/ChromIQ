@@ -17,7 +17,9 @@ camera (from a scan or photo)**. It has three **usage scenarios**:
    profile from a scan of a printed chart, with the scenario 2 profile as the
    instrument.
 
-You choose one from the **Usage scenario** list at the top of the window:
+You choose one from the **Usage scenario** list near the top of the window,
+right below **Create profile using** (which comes first, because where the
+target comes from decides which scenarios are possible):
 
 ![The Usage scenario list](../issue221_howto/s221-02b-usage-scenario-list-4407.png)
 
@@ -43,7 +45,7 @@ The (i) of "Usage scenario" explains all three and the order to do them in:
 1. Open your project on the run you measured, then the tool. The **Measured
    chart (.ti3)** field is filled in from the run.
 
-   ![The chart filled in from the run](../issue221_howto/s221-02-window-chart-filled-4407b.png)
+   ![The chart filled in from the run](../issue221_howto/s221-02-window-chart-filled-4409.png)
 
 2. Pick your scan with the folder button of **"Scan or photo of the target"**.
    For a chart with several pages, a Page list appears: pick the scan of each
@@ -89,7 +91,7 @@ name, "*project* scanner measuring.icc", so the scenario 1 profile stays.
    (Until 4.3.106 a separate tick, "Profile my printer from this scan", did
    the same; it is gone, and this list is the only switch.)
 
-   ![Scenario 3 chosen](../issue221_howto/s221-09a-scenario3-chosen-4407b.png)
+   ![Scenario 3 chosen](../issue221_howto/s221-09a-scenario3-chosen-4409.png)
 
 2. In **"Scanner profile (.icc)"**, pick the **measuring** profile from
    scenario 2.
