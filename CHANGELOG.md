@@ -1,5 +1,26 @@
 # Changelog
 
+## v4.3.109
+
+**The scanner and camera window asks where the target comes from first, and explains what it greys out.**
+
+### Changed
+
+- **Tools > Build profile with scanner or camera asks "Create profile using:" first and the usage scenario second** (Knut's forum feedback). Where the target comes from decides which usage scenarios are possible: a bought target cannot make a profile for your printer. So that question now comes first, and the list it narrows comes after it.
+- **The greyed printer entry of the Usage scenario list says why it is greyed.** With "A standard target I own" chosen, "A profile for my printer, measured with this scanner" stays greyed and its tooltip explains it: a bought target was printed and measured by its maker, so there is nothing of your printer to compare the scan against, and "A chart I made in ChromIQ" also takes a chart from another program with its .ti2 and .cht files. "A profile for my printer, measured with this camera" (Beta) now follows the same rule, with its own tooltip: before, it could be picked with a bought target and left the window in printer mode behind it. The long paragraph that said the same under the two choices is gone; the (i) of "Create profile using:" still explains it.
+- **Going back to "A chart I made in ChromIQ" puts the usage scenario back.** When ChromIQ moved you off a printer scenario (the scanner's or the camera's) because you chose a bought target, choosing "A chart I made in ChromIQ" again puts back the scenario you had chosen, and one short line says so. If you chose another scenario yourself in between, ChromIQ leaves it alone.
+- **With Preferences > Beta > "Camera profiles (beta)" on, the rows meant for camera photos are one group, "For camera photos"**, under the photo, with one line saying they are meant for camera photos and that, for a scanner, they should be set to Off and ICC profile (what is set there is used for scans too): Light on the chart, Lens distortion, Light fall-off correction, Profile format, Camera model name, Light on the target, Second and Third light from, and DCP colour table. The rows show and hide exactly as before, and the group with them. With the Beta off the window has no new row. Saved settings, defaults and presets build exactly the same profiles as before: only where the rows are drawn has changed.
+
+### Fixed
+
+- **The note under "Create profile using:" kept the height of a longer text it had shown before**, which left a blank band above it (going printer scenario, standard target, ChromIQ chart, standard target again). It now takes the height of the text it shows.
+- **"A profile for my printer, measured with this camera" could be chosen with "A standard target I own"**, although a bought target holds nothing of your printer to compare against. It is now greyed there with a tooltip that says why, like the scanner's printer entry.
+
+### For contributors
+
+- **A test that stalls leaves its native stack.** On macOS, when a test hangs or a failed test's teardown sticks, the suite records the worker's native call stack (`sample`), its child processes and open files, and keeps its newest temp folders in `~/Desktop/ChromIQ-work/gate_stalls/`, before the watchdog ends the worker (`tests/stall_watcher.py`).
+- **Docs pictures are checked for private paths.** `scripts/check_doc_pictures.py` reads every picture changed since the last release (or `--all`) with tesseract and fails on a user folder path, the login name in a path, or a work folder name; the everyday tier runs it, and `scripts/gate_tier.py` reminds you when pictures changed.
+
 ## v4.3.108
 
 **The three camera Betas are one switch, and charts with the frame for camera photos measure their blacks correctly.**

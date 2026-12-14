@@ -129,12 +129,21 @@ def test_nothing_is_written_under_the_control(dlg):
     def top(w):
         return w.mapTo(content, w.rect().topLeft()).y()
 
-    below, above = top(dlg._scenario_combo) + dlg._scenario_combo.height(), \
-        top(dlg._mode_chromiq)
+    # 4.3.109: "Create profile using:" is ABOVE the scenario list now, so
+    # the space under the list runs down to the next input field. In it may
+    # stand only that field's own row label (ending in ":"); the notes that
+    # say what ChromIQ changed are hidden on a fresh window.
+    from PyQt6.QtWidgets import QLineEdit
+    below = top(dlg._scenario_combo) + dlg._scenario_combo.height()
+    assert top(dlg._mode_chromiq) < top(dlg._scenario_combo)
+    fields = [top(e) for e in content.findChildren(QLineEdit)
+              if e.isVisible() and top(e) > below]
+    assert fields, "no input field below the scenario list"
+    above = min(fields)
     between = [lab.text() for lab in content.findChildren(QLabel)
                if lab.isVisible() and below <= top(lab) < above
                and lab.text().strip()
-               and lab.text() != tr("Create profile using:")]
+               and not lab.text().strip().endswith(":")]
     assert between == [], between
     assert dlg._scenario_glosses == []
     body = dlg._scenario_help()

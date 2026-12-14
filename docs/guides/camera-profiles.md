@@ -169,12 +169,12 @@ camera: see [its guide](printer-profile-with-camera.md), part B.
 
 1. Open the project on the measured run, then **Tools ▸ Build profile with
    scanner or camera (from a scan or photo)**.
-2. Under **Usage scenario**, choose **"A profile for my scanner or camera, for
-   everyday scanning"** from the list, and under **Create profile using**,
-   **"A chart I made in ChromIQ"**. The **Measured chart (.ti3)** field is
+2. Under **Create profile using**, choose **"A chart I made in ChromIQ"**,
+   and under **Usage scenario**, **"A profile for my scanner or camera, for
+   everyday scanning"** from the list. The **Measured chart (.ti3)** field is
    filled in from the run, and the line below it says how many patches the chart has.
 
-   ![The window: the two choices](../issue223_howto/en-12-scanner-camera-window-choices-4407b.png)
+   ![The window: the two choices](../issue223_howto/en-12-scanner-camera-window-choices-4409.png)
 
 3. With the folder button of **"Scan or photo of the target"**, pick your photo
    (a TIFF, or, with the DCP option on, the raw file itself: see part G). For a
@@ -241,11 +241,14 @@ camera: see [its guide](printer-profile-with-camera.md), part B.
 
 ## E. Light fall-off and lens distortion corrections
 
-With the camera profiles option on, two rows appear right below "Scan or photo of the
-target": **"Lens distortion"** and **"Light fall-off correction"**. Both start
-at **Off**: then the profile is built exactly as without them.
+With the camera profiles option on, a group titled **"For camera photos"** appears
+right below "Scan or photo of the target". It holds the rows meant for photos
+taken with a camera. What you set there is used for scans too, so for a
+scanner, set them to Off and ICC profile. The first two are **"Lens distortion"** and **"Light
+fall-off correction"**. Both start at **Off**: then the profile is built exactly
+as without them.
 
-![The two rows](../issue223_howto/en-h01-beta-rows-4407b.png)
+![The group “For camera photos”](../issue223_howto/en-h01-camera-only-group-4409.png)
 
 **Lens distortion.** A lens bends straight lines a little, most towards the
 edges of the picture.
@@ -323,14 +326,14 @@ still has the camera's own colours: the raw file itself, or a 16-bit TIFF from
 another raw program that is linear (no tone curve), in the camera's own colours
 and not white balanced.
 
-1. Scroll down to the DCP rows and set **Profile format** to **"ICC profile and
+1. In the **For camera photos** group, set **Profile format** to **"ICC profile and
    DCP camera profile"**. **Camera model name** is filled in from the raw file;
    **Light on the target** is the light the chart was photographed in. Leave
    "Second light from" and "Third light from" empty for a one-light DCP (their
    (i) explain two and three lights). The DCP carries the **Profile
    description** as its name, or the file name when the description is empty.
 
-   ![The DCP rows](../issue223_howto/en-17-dcp-rows-4404.png)
+   ![The DCP rows](../issue223_howto/en-17-dcp-rows-4409.png)
 
 2. **Pick the raw file itself** (CR2, CR3, NEF, ARW, DNG…) in "Scan or photo of
    the target".

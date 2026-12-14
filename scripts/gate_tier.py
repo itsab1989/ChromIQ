@@ -24,6 +24,9 @@ changed (``CAMERA_ACCURACY_PATHS``), it also asks for the camera accuracy
 check, which is in NO gate (2026-12-13): ``pytest --runcamera-accuracy -m
 camera_accuracy``. Every gate keeps one fast camera accuracy test.
 
+And when pictures under docs/ changed, it reminds you to read them for
+private paths: ``python scripts/check_doc_pictures.py`` (2026-12-14).
+
 Exit status 0 either way; it is advice for the person or agent about to run
 the gate, printed with the files that decided it. A release of the engine (the
 switch turned on by default, or engine work in the change) needs the FULL gate.
@@ -63,6 +66,16 @@ def reasons_for_camera_accuracy(files: list[str]) -> list[str]:
     return [f for f in files
             if any(f.startswith(p) if p.endswith(("/", "_")) else f == p
                    for p in CAMERA_ACCURACY_PATHS)]
+
+
+PICTURE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+
+
+def docs_pictures_changed(files: list[str]) -> list[str]:
+    """The changed pictures under docs/, which scripts/check_doc_pictures.py
+    reads for private paths (2026-12-14)."""
+    return [f for f in files
+            if f.startswith("docs/") and f.lower().endswith(PICTURE_SUFFIXES)]
 
 
 def _git(*args: str) -> str:
@@ -199,6 +212,11 @@ def main(argv: list[str] | None = None) -> int:
         if len(cam) > 40:
             print(f"    ... and {len(cam) - 40} more")
         print(f"\n    {CAMERA_ACCURACY}")
+    pics = docs_pictures_changed(files)
+    if pics:
+        print(f"\n{len(pics)} docs picture(s) changed: run "
+              "`python scripts/check_doc_pictures.py` (no private paths in "
+              "public pictures).")
     return 0
 
 

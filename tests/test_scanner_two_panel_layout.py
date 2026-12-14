@@ -910,7 +910,10 @@ def test_no_note_can_push_a_radio_because_none_is_above_one(_app, _out_dir):
     """
     dlg = _make(_app, _out_dir)
     try:
-        dlg._mode_standard.setChecked(True)   # both notes can be shown here
+        # both notes can be shown here; since 4.3.109 `_mode_note` shows only
+        # when ChromIQ moved the user off the printer scenario
+        dlg._select_scenario("printer")
+        dlg._mode_standard.setChecked(True)
         dlg._scenario_note.setText("a divergence line, for the measurement")
         dlg._scenario_note.setVisible(True)
         _settle(_app, dlg, 10)

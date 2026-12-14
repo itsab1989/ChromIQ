@@ -1511,13 +1511,16 @@ WORKFLOWS: list[dict] = [
                   "More pixels per patch is simply a quieter measurement, and "
                   "it costs nothing but scan time.")),
               _photographing_note)),
-            (3, tr("Open Tools ▸ Build profile with scanner or camera and "
-                "answer the first question in the window, “Usage scenario: "
-                "what is this profile for?”. For scans and photographs that "
-                "should simply open looking right, pick “A profile for my "
-                "scanner or camera, for everyday scanning”. ChromIQ fills in "
-                "the profile type, the quality and the white point handling "
-                "for you."),
+            # 4.3.109: the window asks "Create profile using:" first and the
+            # usage scenario second (the source decides which scenarios are
+            # possible), so this step names them in that order.
+            (3, tr("Open Tools ▸ Build profile with scanner or camera. Under "
+                "“Create profile using:”, say where the target came from, "
+                "then answer “Usage scenario: what is this profile for?”. For "
+                "scans and photographs that should simply open looking right, "
+                "pick “A profile for my scanner or camera, for everyday "
+                "scanning”. ChromIQ fills in the profile type, the quality "
+                "and the white point handling for you."),
              False,
              ((tr("What that scenario sets, and why it waits for your files"),
                tr("There is no one right answer for everyday scanning, because "
@@ -1540,8 +1543,7 @@ WORKFLOWS: list[dict] = [
                   "otherwise. A line under the scenario list tells you when "
                   "that is what is happening. Choosing a scenario in the "
                   "list yourself still fills in its settings.")))),
-            (3, tr("Under “Create profile using:”, say where the target came "
-                "from, pick the files, drag the four corners over the patch "
+            (3, tr("Pick the files, drag the four corners over the patch "
                 "area until the green grid lines up with the real patches, and "
                 "press “Build profile with scanner or camera”. ChromIQ runs "
                 "scanin and colprof and writes the ICC profile next to your "
