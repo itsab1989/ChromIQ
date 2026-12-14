@@ -208,7 +208,8 @@ def balance_reference_ti3(ti3: Path) -> "tuple[float, float, float] | None":
 
 
 def average_repeated_patches(ti3: Path, ti2: "Path | None") -> int:
-    """Step 1, before colprof: the rows of patches printed with the SAME
+    """Before colprof (step 1 of the camera printer entry, and every other
+    scanner or camera build, 4.3.108): the rows of patches printed with the SAME
     device values become one row, every number in it the mean of theirs
     (the first row's id is kept). Returns how many rows were taken away;
     0 leaves the file untouched, byte for byte.

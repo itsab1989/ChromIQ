@@ -647,11 +647,16 @@ class CameraPrinterMixin:
             return
         try:
             from core.stem_paths import artefact
+            balanced = Path(combined).read_bytes()
             gone = V.average_repeated_patches(combined, artefact(base, ".ti2"))
         except Exception:  # noqa: BLE001
             log.warning("repeated patches not averaged", exc_info=True)
             gone = 0
         b["averaged_rows"] = int(gone)
+        if gone:
+            # the record is worked out from colprof's rows; then the file
+            # gets every row back (`_put_reading_back`, the review)
+            self._restore_ti3 = (balanced, [Path(combined)])
 
     def _mark_camera_reference(self, params) -> None:
         """Step 1: a reference built on scaled RGB gets
@@ -686,18 +691,27 @@ class CameraPrinterMixin:
         return True
 
     def _unbalanced_reference_ti3(self, combined: Path) -> "Path | None":
-        """A temporary copy of a balanced camera reference's reading as the
-        camera gave it (for the DCP, which fits the camera's own RGB); None
-        when the reading was not balanced. The caller removes its folder."""
+        """A temporary copy of the reading as the camera gave it, for the DCP
+        (which fits the camera's own RGB, every row), when colprof's copy was
+        changed before the fit: a camera reference's balanced and averaged
+        reading, or any other reading whose repeated patches were averaged
+        (`_average_repeats_for_colprof`, 4.3.108). None when nothing was
+        changed. The caller removes its folder."""
         b = self._camera_build
-        if not b or b.get("mode") != "reference" or not b.get("rgb_gain") \
-                or not b.get("unbalanced_text"):
+        data = None
+        if b and b.get("mode") == "reference":
+            if b.get("unbalanced_text") and (b.get("rgb_gain")
+                                             or b.get("averaged_rows")):
+                data = b["unbalanced_text"]
+        else:
+            data = getattr(self, "_as_read_ti3", None)
+        if not data:
             return None
         import tempfile
         try:
             d = Path(tempfile.mkdtemp(prefix="chromiq-dcp-"))
             out = d / Path(combined).name
-            out.write_bytes(b["unbalanced_text"])
+            out.write_bytes(data)
             return out
         except OSError:
             log.warning("unbalanced reading not written", exc_info=True)
