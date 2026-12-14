@@ -9049,9 +9049,10 @@ screen by him.)
   in between, nothing is put back. With no switch there is no note.
 * With Preferences > Beta > "Camera profiles (beta)" on, the rows used only
   for camera profiles are one group under the photo, titled "Camera only",
-  with the line "Meant for photos taken with a camera. A scan from a scanner
-  does not need them, so leave them as they start (Off, and ICC profile).",
-  because a row set in a scanner scenario is applied to a scanner TIFF too:
+  with the line "Meant for photos taken with a camera. What you set here is
+  used for scans too, so for a scanner, set them to Off and ICC profile.",
+  because a row set outside printer mode is applied to a scanner TIFF too
+  and the values are kept for the whole window:
   Light on
   the chart, Lens distortion, Light fall-off correction, Profile format,
   Camera model name, Light on the target, Second light from, Third light

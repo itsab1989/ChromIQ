@@ -4693,14 +4693,16 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         f.setBold(True)
         title.setFont(f)
         head.addWidget(title)
-        # Honest about what the code does (4.3.109 follow-up): the group also
-        # shows in the two scanner scenarios that accept a camera photo, and
-        # a row set there IS applied to a scanner TIFF too (fall-off, lens,
-        # DCP). They start at Off / ICC profile, which changes nothing.
+        # Honest about what the code does (4.3.109 follow-up): the group
+        # shows in every state outside printer mode (the scanner scenarios
+        # and the Custom state too), and a row set there IS applied to a
+        # scanner TIFF (fall-off, lens, DCP). Their values are window-wide and
+        # saved, so they need not be Off when a scanner scenario is chosen:
+        # the line says what to set for a scan, not where they start.
         line = self._tall_hint_label(tr(
-            "Meant for photos taken with a camera. A scan from a scanner "
-            "does not need them, so leave them as they start (Off, and ICC "
-            "profile)."))
+            "Meant for photos taken with a camera. What you set here is used "
+            "for scans too, so for a scanner, set them to Off and ICC "
+            "profile."))
         line.setObjectName("camera_only_line")
         head.addWidget(line)
         v.addLayout(head)

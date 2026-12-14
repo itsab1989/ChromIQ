@@ -78,9 +78,9 @@ def beta_on(_app, tmp_path):
 
 #: The group's line, honest about the code: the rows are applied to a
 #: scanner TIFF too if set, and start at values that change nothing.
-_GROUP_LINE = ("Meant for photos taken with a camera. A scan from a scanner "
-               "does not need them, so leave them as they start (Off, and "
-               "ICC profile).")
+_GROUP_LINE = ("Meant for photos taken with a camera. What you set here is "
+               "used for scans too, so for a scanner, set them to Off and "
+               "ICC profile.")
 
 
 def _y(dlg, w):
@@ -417,3 +417,19 @@ def test_the_printer_bucket_still_reopens_on_the_camera_printer(
     finally:
         dlg.deleteLater()
         camera_beta.set_enabled_for_this_process(was)
+
+
+def test_a_printer_pick_by_code_keeps_the_scenario_to_put_back(beta_on):
+    """Review finding: the guard returns before the restore flags are reset,
+    so a stray pick behind the bought target must not lose the scenario the
+    user is owed."""
+    dlg = beta_on
+    dlg._select_scenario(sc.SCENARIO_CAMERA_PRINTER)
+    dlg._mode_standard.setChecked(True)
+    for key in sc.PRINTER_SCENARIOS:
+        dlg._select_scenario(key)
+    assert not dlg._printer_on
+    dlg._mode_chromiq.setChecked(True)
+    assert dlg._lit_scenario() == sc.SCENARIO_CAMERA_PRINTER
+    assert dlg._camera_printer_mode()
+    assert "put the usage scenario back" in dlg._mode_note.text()

@@ -243,8 +243,8 @@ camera: see [its guide](printer-profile-with-camera.md), part B.
 
 With the camera profiles option on, a group titled **"Camera only"** appears
 right below "Scan or photo of the target". It holds the rows meant for photos
-taken with a camera (a scan from a scanner does not need them, so leave them as
-they start there), and the first two are **"Lens distortion"** and **"Light
+taken with a camera. What you set there is used for scans too, so for a
+scanner, set them to Off and ICC profile. The first two are **"Lens distortion"** and **"Light
 fall-off correction"**. Both start at **Off**: then the profile is built exactly
 as without them.
 
