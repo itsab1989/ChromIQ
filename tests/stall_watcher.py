@@ -39,7 +39,7 @@ MAX_COPY_BYTES = 300_000_000
 
 def _run(cmd, timeout):
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace",
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=timeout)
         return r.stdout + r.stderr
     except Exception as e:                                  # noqa: BLE001
