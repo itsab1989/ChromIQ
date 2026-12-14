@@ -347,7 +347,7 @@ def _built(tmp_path):
 
 def test_the_dcp_button_appears_after_a_build_that_wrote_one(
         qapp, tmp_path, monkeypatch):
-    d = _dialog(tmp_path, dcp_profiles_beta=True)
+    d = _dialog(tmp_path, camera_profiles_beta=True)
     try:
         b = d._install_dcp_btn
         assert b is not None and b.isHidden()
@@ -371,7 +371,7 @@ def test_install_dcp_copies_into_the_sandbox_and_asks_before_replacing(
     from core.platform_paths import dcp_install_dir
     folder = dcp_install_dir()
     assert "Adobe" not in folder.parts           # the suite's sandbox
-    d = _dialog(tmp_path, dcp_profiles_beta=True)
+    d = _dialog(tmp_path, camera_profiles_beta=True)
     try:
         icc, dcp = _built(tmp_path)
         d._last_profile, d._dcp_written = icc, dcp
@@ -537,7 +537,7 @@ def test_the_fall_off_field_lines_up_with_the_dcp_fields(qapp, tmp_path,
     """Seen on screen in French: the row's field stood 7 px left of the DCP
     rows above it (its own widget took the style's spacing, not the
     column's)."""
-    d = _dialog(tmp_path, dcp_profiles_beta=True)
+    d = _dialog(tmp_path, camera_profiles_beta=True)
     try:
         d.resize(1240, 936)
         d.show()
@@ -562,7 +562,7 @@ def test_a_ti3_with_windows_line_endings_keeps_them(tmp_path):
 
 
 def test_install_dcp_hides_itself_when_the_dcp_is_gone(qapp, tmp_path):
-    d = _dialog(tmp_path, dcp_profiles_beta=True)
+    d = _dialog(tmp_path, camera_profiles_beta=True)
     try:
         icc, dcp = _built(tmp_path)
         d._last_profile, d._dcp_written = icc, dcp

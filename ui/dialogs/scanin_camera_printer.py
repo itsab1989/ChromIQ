@@ -620,7 +620,8 @@ class CameraPrinterMixin:
         except Exception:  # noqa: BLE001
             return False
 
-    def _balance_camera_reference(self, combined: Path) -> None:
+    def _balance_camera_reference(self, combined: Path,
+                                  base: "Path | None" = None) -> None:
         """Step 1, before colprof: the reading's channels evened out on the
         paper white (`values.balance_reference_ti3`); the gains go into the
         record. Never fails a build: unbalanced, the reference is built as
@@ -639,6 +640,39 @@ class CameraPrinterMixin:
             log.warning("camera reference not balanced", exc_info=True)
             gain = None
         b["rgb_gain"] = list(gain) if gain is not None else None
+        # the frame's and the cross's repeated patches (its blacks and
+        # whites) one row each, so they cannot pull the fit (4.3.108); every
+        # other row as it is; the DCP still
+        # gets every row as the camera read it (``unbalanced_text``)
+        if base is None:
+            return
+        try:
+            from core.stem_paths import artefact
+            balanced = Path(combined).read_bytes()
+            gone = V.average_repeated_patches(combined, artefact(base, ".ti2"),
+                                              self._frame_cross_ids())
+        except Exception:  # noqa: BLE001
+            log.warning("frame and cross patches not averaged", exc_info=True)
+            gone = 0
+        b["averaged_rows"] = int(gone)
+        if gone:
+            # the record is worked out from colprof's rows; then the file
+            # gets every row back (`_put_reading_back`, the review)
+            self._restore_ti3 = (balanced, [Path(combined)])
+
+    def _frame_cross_ids(self) -> "set[str]":
+        """The frame's and the centre cross's patches of the chart on screen,
+        as its own layout marks them (never found by colour): the only rows
+        averaged before colprof (4.3.108). Empty for a standard target."""
+        std = getattr(self, "_standard_mode", None)
+        if std is not None and std():
+            return set()
+        from workflow.camera_printer import values as V
+        try:
+            return V.frame_and_cross_ids(getattr(self, "_layout", None))
+        except Exception:  # noqa: BLE001 - nothing marked: nothing averaged
+            log.warning("frame and cross patches not read", exc_info=True)
+            return set()
 
     def _mark_camera_reference(self, params) -> None:
         """Step 1: a reference built on scaled RGB gets
@@ -673,18 +707,27 @@ class CameraPrinterMixin:
         return True
 
     def _unbalanced_reference_ti3(self, combined: Path) -> "Path | None":
-        """A temporary copy of a balanced camera reference's reading as the
-        camera gave it (for the DCP, which fits the camera's own RGB); None
-        when the reading was not balanced. The caller removes its folder."""
+        """A temporary copy of the reading as the camera gave it, for the DCP
+        (which fits the camera's own RGB, every row), when colprof's copy was
+        changed before the fit: a camera reference's balanced and averaged
+        reading, or any other reading whose repeated patches were averaged
+        (`_average_repeats_for_colprof`, 4.3.108). None when nothing was
+        changed. The caller removes its folder."""
         b = self._camera_build
-        if not b or b.get("mode") != "reference" or not b.get("rgb_gain") \
-                or not b.get("unbalanced_text"):
+        data = None
+        if b and b.get("mode") == "reference":
+            if b.get("unbalanced_text") and (b.get("rgb_gain")
+                                             or b.get("averaged_rows")):
+                data = b["unbalanced_text"]
+        else:
+            data = getattr(self, "_as_read_ti3", None)
+        if not data:
             return None
         import tempfile
         try:
             d = Path(tempfile.mkdtemp(prefix="chromiq-dcp-"))
             out = d / Path(combined).name
-            out.write_bytes(b["unbalanced_text"])
+            out.write_bytes(data)
             return out
         except OSError:
             log.warning("unbalanced reading not written", exc_info=True)
@@ -741,7 +784,11 @@ class CameraPrinterMixin:
             "colprof": dict(self._current_main_vals(),
                             wp_mode=str(self._effective_adv().get(
                                 "wp_mode", ""))),
-            "patches": len(ids),
+            # the patches on the chart (repeated ones count each, as
+            # printed), and how many rows of them were averaged into one
+            "patches": len(ids) + int(b.get("averaged_rows") or 0),
+            **({"averaged_rows": int(b["averaged_rows"])}
+               if b.get("averaged_rows") else {}),
             # each channel's gain before the fit (values.BALANCE_WHITE);
             # step 2 multiplies its camera RGB by the same
             "rgb_gain": [round(float(g), 6) for g in raw_gain],
@@ -772,6 +819,7 @@ class CameraPrinterMixin:
         record["device_values"] = "no" if any(
             f.id == "M-CAMPRINT-REF-NOT-DEVICE" for f in findings) else (
             "generic" if b.get("generic") else "yes")
+        # what the fit sees: frame and cross patches count once (4.3.108)
         f = K.few_patches(len(ids))
         if f is not None:
             findings.append(f)

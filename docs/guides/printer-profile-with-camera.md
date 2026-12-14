@@ -1,6 +1,6 @@
 # A printer profile measured with a camera
 
-**Valid from ChromIQ 4.3.107.** Pictures of ChromIQ 4.3.107 on a Mac, English
+**Valid from ChromIQ 4.3.107.** Pictures of ChromIQ 4.3.108 on a Mac, English
 interface.
 
 Your camera can measure a printed chart instead of a spectrophotometer. It
@@ -60,10 +60,11 @@ skip this step.
 
 1. Open **Preferences** (the sliders icon at the top right) and its **Beta**
    tab.
-2. Tick **"Printer profile measured with a camera (beta)"**. Its (i) says
-   what it does and what to expect.
+2. Tick **"Camera profiles (beta)"** (until ChromIQ 4.3.107: "Printer profile
+   measured with a camera (beta)"). Its (i) says what it does and what to
+   expect; its part 3 is this feature.
 
-   ![Preferences, Beta: Printer profile measured with a camera](images/camera-printer/en-01-prefs-beta.png)
+   ![Preferences, Beta: Camera profiles](images/camera-printer/en-01-prefs-beta.png)
 
 3. A window explains what the option means, with the limits above. Read it,
    and click **Turn it on**.
@@ -72,9 +73,11 @@ skip this step.
 
 4. Click **OK**, then **quit ChromIQ and start it again**.
 
-You do **not** need the other camera options ("Frame for camera photos",
-"DCP camera profiles") for this: inside the two camera entries the window
-reads raw photos and offers the light fall-off and lens rows by itself.
+The same switch also turns on the frame for camera photos and the centre
+cross, the lens corrections and DCP camera profiles
+([camera guide](camera-profiles.md)). This guide uses the frame and the
+cross: with them ChromIQ straightens the lens and evens out the light from
+the photo itself.
 
 ---
 
@@ -82,7 +85,14 @@ reads raw photos and offers the light fall-off and lens rows by itself.
 
 1. Tab **1. Create Chart**: make a chart for this printer with **200 to 500
    patches** (fewer than 100 makes the camera reference about twice as far
-   off; more than 500 adds little).
+   off; more than 500 adds little). In **MANUAL**, under **"Camera and
+   scanner targets"**, set **"Frame for camera photos"** to **"Measured edge
+   patches with greys"** and tick **"Centre cross of white and black
+   patches"** (they need **"Use the ChromIQ layout engine instead of
+   printtarg"**, ticked on a new installation). The frame and the cross are
+   real patches, measured with the rest; the
+   [camera guide, part B](camera-profiles.md#b-make-the-chart-with-the-frame-and-the-centre-cross)
+   says more about them.
 2. Tab **2. Print Chart**: print it with **colour management off**, on the
    paper and with the inks you want to profile, as for any profiling chart.
 3. Tab **3. Measure**: **measure it with your spectrophotometer.** This run
@@ -99,9 +109,10 @@ Photograph the printed and measured chart:
 - two lamps at about 45°, no glare on the chart (look at the dark patches
   from the camera's position);
 - **raw**, at a fixed exposure: the paper white bright, but not clipped;
-- right after it, without moving anything, a photo of a **plain white
-  sheet** of the same paper in the same place. ChromIQ evens out uneven light
-  with it.
+- if you like, right after it and without moving anything, a photo of a
+  **plain white sheet** of the same paper in the same place. ChromIQ can even
+  out uneven light with it a little more exactly than from the frame and the
+  cross, which it uses otherwise.
 
 Use **one fixed setup** for the reference and for every later chart: the
 same camera, lens, zoom, f-number, exposure, lamps, distance and angle.
@@ -128,20 +139,25 @@ anything else.
 3. Under **"Scan or photo of the target"**, pick the **raw photo** of the
    chart. ChromIQ reads the raw file in a small window, which takes a few
    seconds.
-4. Scroll down the left column a little. Under **"Light on the chart"**,
+4. Press **AUTO ALIGN**, then **CHECK ALIGNMENT**, and drag any corner that
+   is off, as in the scanner guide.
+5. Scroll down the left column a little. Under **"Light on the chart"**,
    choose the light you used. ChromIQ keeps it
    with the camera reference and warns you if a later photo looks as if it
    was taken under another light.
-5. Under **"Light fall-off correction"**, choose **"From a photo of a plain
-   white sheet"** and pick the white sheet's raw photo. Leave **"Lens
-   distortion"** on **Off** unless your lens bends straight lines visibly
-   (the camera profiles guide, part E, says more).
+6. Under **"Lens distortion"**, choose **"From the chart"**. ChromIQ
+   measures the lens from the rows of patches, straightens the photo (a few
+   seconds) and says in the log how much it found. Press **AUTO ALIGN**
+   again on the straightened photo.
+7. Under **"Light fall-off correction"**, choose **"From the frame and centre
+   cross"**: ChromIQ evens out the light from their white patches. (With a
+   white sheet photo, choose **"From a photo of a plain white sheet"** and
+   pick it instead. The camera profiles guide, part E, says more about both
+   rows.)
 
-   ![Step 1: photo, light and white sheet chosen](images/camera-printer/en-04-step1-ready.png)
+   ![Step 1: photo, light, lens and light fall-off chosen](images/camera-printer/en-04-step1-ready.png)
 
-6. Press **AUTO ALIGN**, then **CHECK ALIGNMENT**, and drag any corner that
-   is off, as in the scanner guide.
-7. Press **BUILD PROFILE WITH SCANNER OR CAMERA**. It usually takes a few
+8. Press **BUILD PROFILE WITH SCANNER OR CAMERA**. It usually takes a few
    seconds (longer from a large raw photo, or with the light fall-off and
    lens corrections); the line above the button says what it is doing.
 
@@ -149,9 +165,6 @@ When it is done, the log says how well the camera reference reads the
 patches it was **not** made from, against your spectrophotometer:
 
 ![Step 1 done: the result line and where the camera reference is saved](images/camera-printer/en-05-step1-done.png)
-
-(The picture's reference chart has only 126 patches, so the log adds that
-200 or more would be better.)
 
 - **"That is a good setup."**: go on.
 - **"That is usable for everyday prints."**: it works; better light or a
@@ -170,12 +183,12 @@ install, so there is no Install button here.
 
 1. On the bar at the top, open the run list and choose **New run** (here
    **Run 2**). Then, in **1. Create Chart**, make the chart you want to
-   measure with the camera, for example one with more patches for the final
-   profile.
+   measure with the camera, with the same frame and centre cross, for
+   example one with more patches for the final profile.
 2. Print it **on the same printer, paper and inks**, with colour management
    off.
-3. Photograph it exactly as in part C, with your written-down setup, and a
-   white sheet photo after it.
+3. Photograph it exactly as in part C, with your written-down setup (and a
+   white sheet photo after it, if you use one).
 
 You do not measure this chart with the spectrophotometer.
 
@@ -199,8 +212,10 @@ You do not measure this chart with the spectrophotometer.
    **"First, teach ChromIQ your camera"** and the button stays grey: do part D
    first.
 
-4. Pick the chart's raw photo, the same **"Light on the chart"** and the white
-   sheet photo, as in part D, and align the grid.
+4. Pick the chart's raw photo and align the grid, then choose the same
+   **"Light on the chart"**, **"Lens distortion"** and **"Light fall-off
+   correction"** as in part D (and press **AUTO ALIGN** again after the photo
+   is straightened).
 5. Press **BUILD PRINTER PROFILE**. ChromIQ measures the chart through the
    camera reference and builds the printer profile, which takes a minute or
    so. The profile is saved next to your photo as "*project*-printer.icc";

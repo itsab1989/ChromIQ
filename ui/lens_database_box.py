@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
-"""Preferences > Beta, under "Frame for camera photos (beta)": the lens
+"""Preferences > Beta, under "Camera profiles (beta)" (until 4.3.107 under
+"Frame for camera photos (beta)"): the lens
 database (4.3.105, workflow/lens_window.py).
 
 Basti, 2026-12-11: the lens database is user-updatable without a ChromIQ

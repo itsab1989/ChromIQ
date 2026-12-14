@@ -141,7 +141,7 @@ def test_the_window_tells_the_check_which_photos_are_linear():
 @pytest.fixture
 def dlg(tmp_path):
     from tests.test_dcp_raw_routes import _FakeSettings, _scanner
-    d = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    d = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True))
     yield d
     d.deleteLater()
 

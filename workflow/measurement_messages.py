@@ -11693,7 +11693,7 @@ M_PAGE_OUTPUT_PARTS = _m(
 #: small for a frame (`layout_options_panel`).
 _EDGE_FRAME_BETA_OFF = (
     "This chart has a frame for camera photos, made with the beta option "
-    "\u201cFrame for camera photos\u201d, which is switched off now. Nothing "
+    "\u201cCamera profiles\u201d, which is switched off now. Nothing "
     "was drawn: without the option the chart would come out without its "
     "frame, and so different from the chart you printed. Switch the option "
     "on in Preferences, on the Beta tab, and restart ChromIQ. If you want "
@@ -11739,7 +11739,7 @@ _EDGE_FRAME_PAGE_WITHOUT = (
 #: cross as additional option in the beta independent of the other").
 _CENTRE_CROSS_BETA_OFF = (
     "This chart has a centre cross of white and black patches, made with "
-    "the beta option \u201cFrame for camera photos\u201d, which is switched "
+    "the beta option \u201cCamera profiles\u201d, which is switched "
     "off now. Nothing was drawn: without the option the chart would come "
     "out without its cross, and so different from the chart you printed. "
     "Switch the option on in Preferences, on the Beta tab, and restart "

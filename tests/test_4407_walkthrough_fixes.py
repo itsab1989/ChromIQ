@@ -75,10 +75,10 @@ def test_the_camera_entries_speak_of_the_camera(case):
         app.processEvents()
         assert d._body.text() == (CAMERA_LINE if camera
                                   else type(d).DESCRIPTION), scen
-        # a camera entry reads raw photos itself (the DCP Beta is off here)
-        assert d._scan_field.placeholderText() == (
-            "Pick the scan or photo (TIFF or raw)…" if camera
-            else "Pick the scan or photo (TIFF)…"), scen
+        # 4.3.108: one camera switch, so raw photos are read in every entry
+        # while it is on (the DCP part is on with the printer part)
+        assert d._scan_field.placeholderText() == \
+            "Pick the scan or photo (TIFF or raw)…", scen
     assert "scanner as the measuring instrument" not in CAMERA_LINE
 
 

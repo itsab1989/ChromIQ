@@ -604,7 +604,7 @@ with pictures, for 35 mm and 9.25 x 7.75 inch film recorder frames:
 [Charts for a film recorder](docs/film_recorder_pages.md).
 
 ### Frames for camera photos (beta)
-With **Preferences → Beta → Frame for camera photos (beta)** switched on
+With **Preferences → Beta → Camera profiles (beta)** switched on
 (restart ChromIQ after), Create Chart (Manual, with the ChromIQ layout engine)
 has a group **Camera and scanner targets** with two choices. **Frame for
 camera photos**: Off, or a frame of measured edge patches in fixed

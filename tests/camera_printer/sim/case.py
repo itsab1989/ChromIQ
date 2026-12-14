@@ -259,7 +259,6 @@ def open_case(root: Path, *, step1: bool = True, **kw):
     from workflow.camera_frame import support as frame
     from workflow.camera_printer import support
     support.set_enabled_for_this_process(True)
-    frame.set_enabled_for_this_process(False)
     st = AppSettings()
     st.set("argyll_bin_path", str(suite_bin()))
     kw.setdefault("printer", Printer("RGB"))
@@ -272,4 +271,3 @@ def open_case(root: Path, *, step1: bool = True, **kw):
     finally:
         c.close()
         support.set_enabled_for_this_process(None)
-        frame.set_enabled_for_this_process(None)

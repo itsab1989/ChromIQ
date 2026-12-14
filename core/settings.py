@@ -322,10 +322,17 @@ DEFAULTS: dict[str, Any] = {
     #: above a Sample area of ~64 % the sampling box escapes the hexagon and
     #: reads its neighbours. Until both are solved this stays opt-in.
     "scanner_hex_charts":        False,
-    #: Beta (Settings -> Beta, 2026-12-11, #223): the scanner / camera window
-    #: can also write a DCP camera profile (workflow/dcp_profile.py). Off = the
-    #: window offers no DCP rows and writes no .dcp, exactly as before.
-    "dcp_profiles_beta":         False,
+    #: The scanner / camera window can also write a DCP camera profile
+    #: (workflow/dcp_profile.py, #223), with the camera profiles Beta below.
+    #: 4.3.108 (Basti, 2026-12-14): THE ONE CAMERA BETA, "Camera profiles"
+    #: (Preferences > Beta, `workflow.camera_beta`). It replaces the three
+    #: switches "dcp_profiles_beta" (DCP camera profiles, 2026-12-11),
+    #: "camera_frame_beta" (the frame for camera photos, #223) and
+    #: "camera_printer_beta" (a printer profile measured with a camera,
+    #: 4.3.107), which are no defaults any more: the schema 38 migration
+    #: reads them once from the store (on when any of them was on) and
+    #: leaves them there; nothing else reads them. Restart to apply.
+    "camera_profiles_beta":      False,
     #: Same Beta (Preferences > Paths > "Raw photos", shown only while it is
     #: on): a LibRaw the user chose instead of the one that comes with ChromIQ
     #: ("" = that one), where Adobe DNG Converter is ("" = found by itself),
@@ -533,17 +540,6 @@ DEFAULTS: dict[str, Any] = {
     #: by a memory budget, and the TIFF's resolution in pixels per inch. Off =
     #: exactly 4.3.42. Restart to apply (`workflow.page_output.support`).
     "page_output_beta":          False,
-    #: Beta (Settings -> Beta, #223): the frame for camera photos in Create
-    #: Chart > Manual (measured edge patches, and a centre cross) and the
-    #: light check of the scanner and camera tool. Off = exactly the previous
-    #: release. Restart to apply (`workflow.camera_frame.support`).
-    "camera_frame_beta":         False,
-    #: Beta (Settings -> Beta, 4.3.107): a printer profile measured with a
-    #: camera. Two more usage scenarios in the scanner and camera tool (a
-    #: camera reference from a run measured with a spectrophotometer, then
-    #: later charts measured with the camera). Off = exactly the previous
-    #: release. Restart to apply (`workflow.camera_printer.support`).
-    "camera_printer_beta":       False,
     #: The page-output Beta's "Units" in Create Chart > Manual: "mm", "in" or
     #: "px" (pixels: the custom page size only). A personal preference, not
     #: part of a target, a preset or a chart; lengths are stored in mm
@@ -1515,7 +1511,7 @@ def thresholds_for_combo(
 # Bump when a shipped default changes in a way that must reach users who have
 # the OLD default persisted. Settings → Save writes every key, so a stored
 # value otherwise pins a user to the old behaviour for good.
-SETTINGS_SCHEMA = 37
+SETTINGS_SCHEMA = 38
 
 # key → the old default(s) it must no longer be stuck on. Only a stored value
 # EQUAL to one of the old defaults is dropped (so it falls through to the new
@@ -1787,6 +1783,10 @@ class AppSettings:
             written.append("margin_thresholds: CR30 (top 13, left 33.5 mm) and "
                            "SpectroScan (top 10, left 30.2 mm) rows added where "
                            "none was stored")
+        if stored_schema < 38 and self._migrate_one_camera_beta():
+            written.append("camera_profiles_beta = true (one of the three "
+                           "camera Betas it replaces was on; they are one "
+                           "switch since 4.3.108)")
         self._qs.setValue("settings_schema", SETTINGS_SCHEMA)
         if dropped:
             log.info("Settings migrated to schema %d; dropped stale defaults: %s",
@@ -1795,6 +1795,23 @@ class AppSettings:
             log.info("Settings migrated to schema %d; written: %s",
                      SETTINGS_SCHEMA, ", ".join(written))
         return dropped
+
+    def _migrate_one_camera_beta(self) -> bool:
+        """schema 38 (4.3.108, Basti 2026-12-14): the three camera Betas
+        ("Frame for camera photos", "DCP camera profiles", "Printer profile
+        measured with a camera") are ONE switch, "Camera profiles"
+        (`workflow.camera_beta`). It starts ON where any of the three was on;
+        otherwise nothing is written (off is its default). The three old keys
+        are read here, once, and left where they are. A store that already
+        holds the new key keeps it. True when it wrote."""
+        from workflow.camera_beta import OLD_SETTINGS, SETTING, was_on_before
+        if self._qs.value(SETTING, None) is not None:
+            return False
+        raw = {k: self._qs.value(k, None) for k in OLD_SETTINGS}
+        if not was_on_before(raw):
+            return False
+        self._qs.setValue(SETTING, True)
+        return True
 
     def _migrate_i1pro2_lamp_wait(self) -> bool:
         """schema 36 (after 4.3.54, the owner's decision of 2026-11-21): the

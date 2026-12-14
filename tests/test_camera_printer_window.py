@@ -45,10 +45,8 @@ def _settings(tmp_path, **values) -> AppSettings:
 def beta(request):
     on = getattr(request, "param", True)
     support.set_enabled_for_this_process(on)
-    frame.set_enabled_for_this_process(False)
     yield on
     support.set_enabled_for_this_process(None)
-    frame.set_enabled_for_this_process(None)
 
 
 @pytest.fixture
@@ -105,7 +103,6 @@ def test_on_the_two_camera_entries_follow_the_three(dlg):
 def _states(qapp, tmp_path, on: bool) -> dict:
     from ui.dialogs.scanin_dialog import ScannerProfileDialog
     support.set_enabled_for_this_process(on)
-    frame.set_enabled_for_this_process(False)
     try:
         d = ScannerProfileDialog(_Runner(), _settings(tmp_path / str(on)))
         try:
@@ -124,13 +121,25 @@ def _states(qapp, tmp_path, on: bool) -> dict:
             d.deleteLater()
     finally:
         support.set_enabled_for_this_process(None)
-        frame.set_enabled_for_this_process(None)
 
 
-def test_on_the_old_scenarios_are_what_they_are_with_it_off(qapp, tmp_path):
+def test_on_the_old_scenarios_get_nothing_of_the_camera_entries(
+        qapp, tmp_path):
+    """4.3.108: the camera Betas are ONE switch, so "only this Beta on" no
+    longer exists, and with the switch on the three old entries show the
+    frame part's rows (fall-off, lens), as with the frame Beta in 4.3.107.
+    What the two camera entries add (the light row, the camera note) stays
+    inside them; the words and settings of the old entries are the same as
+    with the switch off."""
     (tmp_path / "True").mkdir()
     (tmp_path / "False").mkdir()
-    assert _states(qapp, tmp_path, True) == _states(qapp, tmp_path, False)
+    on, off = _states(qapp, tmp_path, True), _states(qapp, tmp_path, False)
+    camera_rows = ("_fall_off_box", "_lens_box", "_light_box", "_camera_note")
+    for i, (key, st) in on.items():
+        assert not st["_light_box"] and not st["_camera_note"], key
+        assert off[i][0] == key
+        assert {k: v for k, v in st.items() if k not in camera_rows} == \
+            {k: v for k, v in off[i][1].items() if k not in camera_rows}, key
 
 
 def test_camera_reference_entry_sets_the_measuring_settings(dlg, qapp):

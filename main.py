@@ -342,12 +342,11 @@ def main() -> int:
     # …and custom page sizes in inches or pixels (Preferences > Beta).
     from workflow.page_output.support import latch_from as _latch_page
     _latch_page(settings)
-    # …and the frame for camera photos (Preferences > Beta, #223).
-    from workflow.camera_frame.support import latch_from as _latch_frame
-    _latch_frame(settings)
-    # …and a printer profile measured with a camera (Preferences > Beta).
-    from workflow.camera_printer.support import latch_from as _latch_camprint
-    _latch_camprint(settings)
+    # …and the camera profiles (Preferences > Beta, one switch since 4.3.108
+    # for the frame for camera photos, DCP camera profiles and a printer
+    # profile measured with a camera; `workflow.camera_beta`).
+    from workflow.camera_beta import latch_from as _latch_camera
+    _latch_camera(settings)
 
     # A1 (4.3.50): the session header, after the latches so it says what this
     # session runs. ArgyllCMS's version and the helper's build follow from a

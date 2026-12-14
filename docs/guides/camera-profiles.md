@@ -37,26 +37,29 @@ lines are exactly what the app shows.
 
 1. Open **Preferences** (the sliders icon at the top right) and its **Beta**
    tab.
-2. Tick **"Frame for camera photos (beta)"**: the measured frame and the centre
-   cross for camera charts, the light check, and the light fall-off and lens
-   corrections. The orange line "Takes effect after you restart ChromIQ."
-   appears.
+2. Tick **"Camera profiles (beta)"**. This one switch turns on everything in
+   this guide: the measured frame and the centre cross for camera charts, the
+   light check, the light fall-off and lens corrections with the lens
+   database, ChromIQ **reading raw files** (CR2, NEF, ARW, DNG…) for DCP
+   profiles for Lightroom, Camera Raw or RawTherapee, and the printer profile
+   measured with a camera ([its own guide](printer-profile-with-camera.md)).
+   Its (i) explains each part.
 
-   ![Preferences, Beta: Frame for camera photos](images/camera/en-01-prefs-beta-camera-frame.png)
+   ![Preferences, Beta: Camera profiles](images/camera/en-01-prefs-beta-camera-profiles.png)
 
-3. If you want ChromIQ to **read raw files** (CR2, NEF, ARW, DNG…), also tick
-   **"DCP camera profiles in the scanner and camera tool (beta)"**, higher up
-   on the same page. It is needed for a DCP for Lightroom, Camera Raw or
-   RawTherapee, and for everything in this guide that starts from the raw
-   file: the "camera" ICC profile, the lens database choices (part E) and
-   the colour fringes hint (part F). Without it, give ChromIQ a TIFF.
+3. A window explains what the option means. Read it, and click
+   **Turn it on**. The orange line "Takes effect after you restart ChromIQ."
+   appears, and the lens database under the switch.
 
-   ![Preferences, Beta: DCP camera profiles](images/camera/en-02-prefs-beta-dcp.png)
+   ![Preferences, Beta: Camera profiles ticked](images/camera/en-02-prefs-beta-camera-profiles-ticked.png)
 
 4. Click **OK**, then **quit ChromIQ and start it again**.
 
-If your ChromIQ has no such switches, these features are already part of
-ChromIQ: skip this part.
+Until ChromIQ 4.3.107 these were three switches ("Frame for camera photos",
+"DCP camera profiles in the scanner and camera tool" and "Printer profile
+measured with a camera"). If any of them was on, "Camera profiles" is on
+after the update. If your ChromIQ has no such switch, these features are
+already part of ChromIQ: skip this part.
 
 ---
 
@@ -108,6 +111,9 @@ ChromIQ: skip this part.
 6. Click **GENERATE CHART**:
 
    ![The generated chart](images/camera/en-08-chart-generated.png)
+
+The same frame and cross also serve a printer profile measured with a
+camera: see [its guide](printer-profile-with-camera.md), part B.
 
 ---
 
@@ -235,7 +241,7 @@ ChromIQ: skip this part.
 
 ## E. Light fall-off and lens distortion corrections
 
-With the frame option on, two rows appear right below "Scan or photo of the
+With the camera profiles option on, two rows appear right below "Scan or photo of the
 target": **"Lens distortion"** and **"Light fall-off correction"**. Both start
 at **Off**: then the profile is built exactly as without them.
 
@@ -281,7 +287,7 @@ Better light and a lens closed to about f/8 are still the best cure: no
 correction brings back detail that was too dark or clipped.
 
 The **lens database** is the Lensfun project's (<https://lensfun.github.io>,
-CC BY-SA 3.0). In **Preferences > Beta**, below "Frame for camera photos",
+CC BY-SA 3.0). In **Preferences > Beta**, below "Camera profiles (beta)",
 **UPDATE LENS DATABASE** downloads the newest copy and **OPEN LENS FOLDER** is
 for your own Lensfun lens files.
 
