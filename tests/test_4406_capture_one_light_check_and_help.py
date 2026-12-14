@@ -236,12 +236,13 @@ def test_srgb_untagged_and_raw_reads_say_exactly_what_they_said(tmp_path,
             s.frame_evenness_lines(before, 2)
 
 
-def test_the_window_passes_the_photo_curve_and_skips_the_new_line():
+def test_the_window_passes_the_photo_curve():
+    # 4.3.107: the repeat after [DONE] keeps the new line (it no longer
+    # skips it); test_4407_light_check_repeat.py pins that
     import inspect
     from ui.dialogs import scanin_dialog as sd
     src = inspect.getsource(sd.ScannerProfileDialog._report_light_evenness)
     assert "curve=None if linear else self._job_curve(job)" in src
-    assert "got.profile and not got.linear" in src
 
 
 def test_the_new_lines_are_in_the_catalogue_and_in_section_m():

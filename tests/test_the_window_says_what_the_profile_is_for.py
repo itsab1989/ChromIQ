@@ -171,8 +171,9 @@ def test_the_three_are_listed_in_the_order_you_would_do_them(_app):
     and is stuck: today's dead end with a nicer label."""
     dlg = _dialog()
     try:
-        order = [b.text() for b in dlg._scenario_group.buttons()]
-        keys = list(dlg._scenario_radios)
+        combo = dlg._scenario_combo
+        order = [combo.itemText(i) for i in range(combo.count())]
+        keys = dlg._scenario_keys()
         assert keys == [sc.SCENARIO_EVERYDAY, sc.SCENARIO_INSTRUMENT,
                         sc.SCENARIO_PRINTER], keys
         assert "everyday scanning" in order[0]
@@ -203,7 +204,7 @@ def test_the_second_and_third_say_they_are_two_steps_of_one_job(_app):
 def test_choosing_a_scenario_sets_the_three_controls(_app):
     dlg = _dialog()
     try:
-        dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+        dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
         assert _three(dlg) == {"ptype": "x", "quality": "h", "wp_mode": "ua"}
     finally:
         dlg.deleteLater()
@@ -213,7 +214,7 @@ def test_a_scenario_locks_nothing(_app):
     """Knut said "pre-selects". Every control it touched stays the user's."""
     dlg = _dialog()
     try:
-        dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+        dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
         assert dlg._ptype.isEnabled() and dlg._pq.isEnabled()
         assert dlg._adv_editor._wp_mode.isEnabled()
         dlg._ptype.setCurrentIndex(dlg._ptype.findData("s"))
@@ -225,13 +226,14 @@ def test_a_scenario_locks_nothing(_app):
 def test_the_window_names_the_divergence_when_the_user_overrides(_app):
     """*"…and name the divergence when the user overrides."* It names the
     SETTING and both values, because "your settings do not match" is not
-    something anybody can act on."""
+    something anybody can act on. Since 4.3.107 the line itself is short
+    (Basti, 2026-12-13) and the setting and both values are on hover."""
     dlg = _dialog()
     try:
-        dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+        dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
         assert not dlg._scenario_note.isVisibleTo(dlg)
         dlg._ptype.setCurrentIndex(dlg._ptype.findData("s"))
-        said = dlg._scenario_note.text()
+        said = dlg._scenario_note.toolTip()
         assert dlg._scenario_note.isVisibleTo(dlg), "the override is not named"
         assert "Profile type" in said
         assert "Shaper + matrix" in said and "XYZ table" in said
@@ -261,10 +263,10 @@ def test_a_setting_the_user_changed_is_never_chosen_for_them_again(_app):
 def test_the_custom_state_is_a_state_and_not_a_fourth_option(_app):
     dlg = _dialog()
     try:
-        dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+        dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
         dlg._scenario_ctx[dlg._active_ctx] = None
         dlg._sync_scenario_ui()
-        assert not any(rb.isChecked() for rb in dlg._scenario_radios.values())
+        assert dlg._lit_scenario() is None
         assert dlg._scenario_note.isVisibleTo(dlg)
         assert "no scenario is selected" in dlg._scenario_note.text()
     finally:
@@ -326,7 +328,7 @@ def test_a_stored_bucket_from_before_this_feature_shows_no_scenario(_app):
     dlg = _dialog(_saved())
     try:
         assert dlg._scenario_for("chart") is None
-        assert not any(rb.isChecked() for rb in dlg._scenario_radios.values())
+        assert dlg._lit_scenario() is None
     finally:
         dlg.deleteLater()
 
@@ -339,8 +341,8 @@ def test_the_stored_set_is_read_from_the_store_and_not_from_the_visits(_app):
     dlg = _dialog()
     try:
         assert dlg._ctx_stored == set()
-        dlg._printer_cb.setChecked(True)
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("printer")
+        dlg._select_scenario("everyday")
         dlg._mode_standard.setChecked(True)
         dlg._mode_chromiq.setChecked(True)
         assert set(dlg._ctx_cfg) >= {"chart", "printer"}    # visited
@@ -372,7 +374,7 @@ def test_the_patch_count_rule_is_off_in_printer_mode(_app):
     white-point handling does not apply to it at all."""
     dlg = _dialog()
     try:
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert dlg._active_ctx == "printer"
         _load_chart(dlg, 864)
         assert dlg._ptype.currentData() == "l", \
@@ -403,9 +405,7 @@ def test_the_printer_guard_holds_in_the_window_where_it_is_reachable(_app):
         _load_chart(dlg, 24)                       # chart bucket: s / m / ""
         before = _three(dlg)
         assert before["ptype"] == "s"
-        dlg._printer_cb.blockSignals(True)
-        dlg._printer_cb.setChecked(True)           # the tick is on…
-        dlg._printer_cb.blockSignals(False)
+        dlg._printer_on = True                     # printer mode is on…
         assert dlg._active_ctx == "chart"          # …and the bucket has not moved
         dlg._layout = {"patches": [{"page": 0, "x": 1, "y": 1, "w": 1, "h": 1,
                                     "id": f"A{i}"} for i in range(864)]}
@@ -436,7 +436,7 @@ def test_the_scenario_is_stored_with_the_bucket(_app):
     settings = _FakeSettings()
     dlg = _dialog(settings)
     try:
-        dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+        dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
         dlg._save_defaults_clicked()
     finally:
         dlg.deleteLater()
@@ -445,7 +445,7 @@ def test_the_scenario_is_stored_with_the_bucket(_app):
     dlg = _dialog(settings)
     try:
         assert dlg._scenario_for("chart") == sc.SCENARIO_INSTRUMENT
-        assert dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].isChecked()
+        assert dlg._lit_scenario() == sc.SCENARIO_INSTRUMENT
         # …and it did NOT re-apply: a stored bucket is off limits, so a big
         # chart does not move a thing.
         before = _three(dlg)
@@ -549,9 +549,12 @@ def test_a_printer_build_has_no_such_switch_to_lock(_app):
 # ==========================================================================
 def _printer_help(dlg) -> str:
     from ui.tooltip_button import TooltipButton
+    # Since 4.3.107 (the printer tick removed) it is the second half of the
+    # scanner profile row's ⓘ, under its own heading.
+    head = "**Printer profile from a scan**\n\n"
     for b in dlg.findChildren(TooltipButton):
-        if b._title == "Printer profile from a scan":
-            return b._body
+        if b._title == "Scanner profile" and head in b._body:
+            return b._body.split(head, 1)[1]
     raise AssertionError("the printer-mode help has gone")
 
 
@@ -620,13 +623,13 @@ def test_the_printer_scenario_is_greyed_for_a_bought_target_with_its_reason(_app
     than a control that vanishes."* The gate itself is unchanged."""
     dlg = _dialog()
     try:
-        assert dlg._scenario_radios[sc.SCENARIO_PRINTER].isEnabled()
+        assert dlg._scenario_enabled(sc.SCENARIO_PRINTER)
         dlg._mode_standard.setChecked(True)
-        assert not dlg._scenario_radios[sc.SCENARIO_PRINTER].isEnabled()
+        assert not dlg._scenario_enabled(sc.SCENARIO_PRINTER)
         assert dlg._mode_note.isVisibleTo(dlg)
         assert dlg._printer_mode() is False
         dlg._mode_chromiq.setChecked(True)
-        assert dlg._scenario_radios[sc.SCENARIO_PRINTER].isEnabled()
+        assert dlg._scenario_enabled(sc.SCENARIO_PRINTER)
         assert not dlg._mode_note.isVisibleTo(dlg)
     finally:
         dlg.deleteLater()
@@ -636,12 +639,12 @@ def test_the_printer_scenario_and_the_tick_are_one_control(_app):
     """Two controls that mean the same thing must never disagree."""
     dlg = _dialog()
     try:
-        dlg._scenario_radios[sc.SCENARIO_PRINTER].setChecked(True)
-        assert dlg._printer_cb.isChecked() and dlg._printer_mode()
-        dlg._printer_cb.setChecked(False)
-        assert not dlg._scenario_radios[sc.SCENARIO_PRINTER].isChecked()
-        dlg._printer_cb.setChecked(True)
-        assert dlg._scenario_radios[sc.SCENARIO_PRINTER].isChecked()
+        dlg._select_scenario(sc.SCENARIO_PRINTER)
+        assert dlg._printer_on and dlg._printer_mode()
+        dlg._select_scenario("everyday")
+        assert dlg._lit_scenario() != sc.SCENARIO_PRINTER
+        dlg._select_scenario("printer")
+        assert dlg._lit_scenario() == sc.SCENARIO_PRINTER
     finally:
         dlg.deleteLater()
 
@@ -700,8 +703,8 @@ def test_switching_source_never_writes_the_new_modes_count_into_the_old_bucket(
         # detour this test asserted the FACTORY settings and passed only
         # because they happened to equal the everyday answer (CL-2 separated
         # the two).
-        dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
-        dlg._scenario_radios[sc.SCENARIO_EVERYDAY].setChecked(True)
+        dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
+        dlg._select_scenario(sc.SCENARIO_EVERYDAY)
         chart_had = _three(dlg)
         assert chart_had == sc.SETUP_EVERYDAY_UNKNOWN
         dlg._mode_standard.setChecked(True)         # a 288-patch bought target
@@ -726,9 +729,9 @@ def test_choosing_everyday_with_nothing_loaded_still_means_everyday(_app):
     """
     dlg = _dialog()
     try:
-        dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+        dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
         assert _three(dlg)["wp_mode"] == "ua"
-        dlg._scenario_radios[sc.SCENARIO_EVERYDAY].setChecked(True)
+        dlg._select_scenario(sc.SCENARIO_EVERYDAY)
         assert _three(dlg) == sc.SETUP_EVERYDAY_UNKNOWN, (
             "the everyday radio is lit over another scenario's settings")
         # …and it is still only a starting point: a chart refines all three.
@@ -757,7 +760,7 @@ def test_a_fresh_window_opens_on_the_everyday_row_and_says_so_once(_app):
         assert _three(dlg) == sc.SETUP_EVERYDAY_UNKNOWN
         assert dlg._adv_editor._wp_mode.currentData() == \
             sc.SETUP_EVERYDAY_UNKNOWN["wp_mode"]
-        assert dlg._scenario_radios[sc.SCENARIO_EVERYDAY].isChecked()
+        assert dlg._lit_scenario() == sc.SCENARIO_EVERYDAY
         assert not dlg._scenario_note.isVisibleTo(dlg)
         assert "chart" not in dlg._touched_ctx, "ChromIQ's own choice is not a hand edit"
         log = dlg._log.toPlainText()
@@ -779,8 +782,8 @@ def test_the_explicit_everyday_click_with_nothing_loaded_never_says_0_patches(_a
     set…" when the everyday radio was clicked with nothing loaded."""
     dlg = _dialog()
     try:
-        dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
-        dlg._scenario_radios[sc.SCENARIO_EVERYDAY].setChecked(True)
+        dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
+        dlg._select_scenario(sc.SCENARIO_EVERYDAY)
         assert _three(dlg) == sc.SETUP_EVERYDAY_UNKNOWN
         log = dlg._log.toPlainText()
         assert "0 patches" not in log
@@ -830,7 +833,7 @@ def test_a_hand_edit_under_an_unknown_count_is_named_in_the_note(_app):
         dlg._on_advanced_changed()
         assert "chart" in dlg._touched_ctx
         assert dlg._scenario_note.isVisibleTo(dlg)
-        assert "White point handling" in dlg._scenario_note.text()
+        assert "White point handling" in dlg._scenario_note.toolTip()
     finally:
         dlg.deleteLater()
 
@@ -851,7 +854,7 @@ def test_choosing_other_before_browsing_warns_about_nothing(_app):
         assert dlg._known_patch_count() is None
         assert _three(dlg) == sc.SETUP_LARGE, "settings moved with no new count"
         assert not dlg._scenario_note.isVisibleTo(dlg), dlg._scenario_note.text()
-        assert dlg._scenario_radios[sc.SCENARIO_EVERYDAY].isChecked()
+        assert dlg._lit_scenario() == sc.SCENARIO_EVERYDAY
     finally:
         dlg.deleteLater()
 
@@ -863,10 +866,10 @@ def test_the_printer_tick_round_trip_keeps_the_fresh_chart_row(_app):
     dlg = _dialog()
     try:
         assert _three(dlg) == sc.SETUP_EVERYDAY_UNKNOWN
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         assert dlg._active_ctx == "printer"
         assert dlg._adv_editor._wp_mode is None
-        dlg._printer_cb.setChecked(False)
+        dlg._select_scenario("everyday")
         assert dlg._active_ctx == "chart"
         assert _three(dlg) == sc.SETUP_EVERYDAY_UNKNOWN
         assert dlg._adv_editor._wp_mode.currentData() == \
@@ -999,25 +1002,27 @@ def test_a_hand_edit_is_still_named_as_a_divergence(_app):
     who changed one of the three deliberately is told which one."""
     dlg = _dialog()
     try:
-        dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+        dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
         dlg._ptype.setCurrentIndex(dlg._ptype.findData("s"))
-        said = dlg._scenario_note.text()
-        assert "no longer match" in said
-        assert "Profile type" in said
+        assert "You have changed settings" in dlg._scenario_note.text()
+        assert "Profile type" in dlg._scenario_note.toolTip()
     finally:
         dlg.deleteLater()
 
 
-def test_the_divergence_line_carries_a_warning_mark(_app):
-    """CL-4. It is the one line in this group whose whole job is to be
-    noticed, and without a mark it read as a fourth gloss of the scenario
-    above it. The mark is added outside the translated string, so no catalogue
-    can lose it, and the informational lines do NOT carry one."""
+def test_the_changed_line_is_a_plain_hint_and_the_saved_line_warns(_app):
+    """Until 4.3.106 the divergence line carried a warning mark (CL-4). Since
+    4.3.107 it is one short, plain line in the window's hint style with a link
+    back (Basti, 2026-12-13: "looks good and clear without taking up too much
+    space"): it no longer reads as a gloss because the link says what it is
+    for. It is still set off from the rows above it."""
     dlg = _dialog()
     try:
-        dlg._scenario_radios[sc.SCENARIO_INSTRUMENT].setChecked(True)
+        dlg._select_scenario(sc.SCENARIO_INSTRUMENT)
         dlg._ptype.setCurrentIndex(dlg._ptype.findData("s"))
-        assert dlg._scenario_note.text().startswith("⚠ ")
+        assert not dlg._scenario_note.text().startswith("⚠")
+        assert "Use the scenario's settings again" in dlg._scenario_note.text()
+        assert dlg._scenario_note.objectName() != "warning"
         assert dlg._scenario_note.contentsMargins().top() > 0, (
             "the warning is hard against the gloss above it")
         # the saved-bucket line is information while the rule agrees with
@@ -1031,7 +1036,7 @@ def test_the_divergence_line_carries_a_warning_mark(_app):
             assert "leaving them alone" in dlg2._scenario_note.text()
             assert not dlg2._scenario_note.text().startswith("⚠")
             _load_chart(dlg2, 24)
-            assert dlg2._scenario_note.text().startswith("⚠ You saved")
+            assert "⚠ You saved" in dlg2._scenario_note.text()
             assert dlg2._scenario_note.objectName() == "warning"
         finally:
             dlg2.deleteLater()
@@ -1097,7 +1102,7 @@ def test_a_saved_bucket_with_no_white_point_entry_pairs_with_its_saved_type(_app
             assert dlg._adv_editor._wp_mode.currentData() == want, ptype
             assert dlg._adv_vals.get("wp_mode") == want
             assert dlg._log.toPlainText().count("carry no white point handling") == 1
-            assert dlg._scenario_radios[sc.SCENARIO_EVERYDAY].isChecked()
+            assert dlg._lit_scenario() == sc.SCENARIO_EVERYDAY
             assert "You saved settings" in dlg._scenario_note.text()
             # nothing stored was rewritten
             assert json.dumps(settings.get("scanner_colprof_configs"),
@@ -1155,9 +1160,20 @@ def test_saved_settings_the_rule_disagrees_with_are_shown_as_a_warning(_app):
         note = dlg._scenario_note
         assert dlg._saved_bucket_disagrees()
         assert note.objectName() == "warning"
-        assert note.text().startswith("⚠ You saved settings")
+        assert "⚠ You saved settings" in note.text()
         assert "864" in note.text()
-        assert not note.isHidden()
+        # 4.3.107: the same way back as a hand change
+        assert 'href="scenario-again"' in note.text()
+        note.linkActivated.emit("scenario-again")
+        assert (dlg._ptype.currentData(), dlg._pq.currentData()) == (
+            sc.SETUP_LARGE["ptype"], sc.SETUP_LARGE["quality"])
+        assert str(dlg._adv_vals.get("wp_mode")) == sc.SETUP_LARGE["wp_mode"]
+        assert note.objectName() != "warning"
+        # the link is a choice, so the scenario's settings are in force and
+        # no note says the saved ones are being left alone (walkthrough of
+        # 2026-12-13, finding 1)
+        assert note.isHidden()
+        assert "leaving them alone" not in note.text()
         # the same saved settings, now matching what the rule would set
         dlg._ptype.setCurrentIndex(dlg._ptype.findData(sc.SETUP_LARGE["ptype"]))
         dlg._pq.setCurrentIndex(dlg._pq.findData(sc.SETUP_LARGE["quality"]))

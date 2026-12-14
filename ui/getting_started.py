@@ -329,9 +329,12 @@ def getting_started_sections() -> "list[tuple[str | None, str]]":
 
     sections: "list[tuple[str | None, str]]" = []
 
-    index_lines = "".join(
+    from ui.styles import SPEC_MAGENTA
+    from ui.theme import colour_links
+    # the Welcome window's magenta, not Qt's default link blue (2026-12-13)
+    index_lines = colour_links("".join(
         f"<a href=\"gs:{key}\">{i}. {esc(title)}</a><br>"
-        for i, (key, title) in enumerate(_chapters(), start=1))
+        for i, (key, title) in enumerate(_chapters(), start=1)), SPEC_MAGENTA)
     sections.append((None, "\n".join([
         f"<p>{esc(tr('ChromIQ turns a printed sheet of colour patches into '
                      'an ICC profile for your printer. The whole job is '

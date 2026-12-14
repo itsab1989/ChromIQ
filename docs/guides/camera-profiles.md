@@ -1,7 +1,7 @@
 # A camera profile from a chart you make yourself
 
-**Valid from ChromIQ 4.3.106.** Pictures of ChromIQ 4.3.104 to 4.3.106 on a Mac,
-English interface. (The version shown in a picture's corner may be older; where
+**Valid from ChromIQ 4.3.107.** Pictures of ChromIQ 4.3.104 to 4.3.107 on a Mac,
+English interface. Since 4.3.107 the usage scenario is a dropdown list. (The version shown in a picture's corner may be older; where
 4.3.106 behaves differently, the picture was taken again.)
 
 ChromIQ can make a profile for your camera from a chart you print on your own
@@ -163,11 +163,12 @@ ChromIQ: skip this part.
 
 1. Open the project on the measured run, then **Tools ▸ Build profile with
    scanner or camera (from a scan or photo)**.
-2. Choose **"A profile for my scanner or camera, for everyday scanning"** and
+2. Under **Usage scenario**, choose **"A profile for my scanner or camera, for
+   everyday scanning"** from the list, and under **Create profile using**,
    **"A chart I made in ChromIQ"**. The **Measured chart (.ti3)** field is
    filled in from the run, and the line below it says how many patches the chart has.
 
-   ![The window: the two choices](../issue223_howto/en-12-scanner-camera-window-choices-4404.png)
+   ![The window: the two choices](../issue223_howto/en-12-scanner-camera-window-choices-4407b.png)
 
 3. With the folder button of **"Scan or photo of the target"**, pick your photo
    (a TIFF, or, with the DCP option on, the raw file itself: see part G). For a
@@ -190,6 +191,14 @@ ChromIQ: skip this part.
    several photos averaged, it goes into the run folder next to the chart; the
    log names the place. A profile of that name that was already there is
    moved into an `old/` folder beside it, into a folder with the date.
+
+   Since 4.3.107 the profile is built without its reverse table (B2A), which
+   took nearly all of the build time. It works as an input profile in
+   Capture One, RawTherapee, Photoshop and macOS Preview; only converting a
+   picture INTO the camera profile needs the reverse table. If you need that, tick **"Also build the
+   reverse table (B2A)"** under Advanced > Expert Options before you build;
+   the build then takes minutes (from a raw file, half an hour or more), and
+   the log says so.
 7. **The light check.** While reading, the log writes a few lines about the
    photo, and says them again at the end. On this simulated photo, made too
    dark on the left and with a blue cast on purpose, it says:
@@ -230,7 +239,7 @@ With the frame option on, two rows appear right below "Scan or photo of the
 target": **"Lens distortion"** and **"Light fall-off correction"**. Both start
 at **Off**: then the profile is built exactly as without them.
 
-![The two rows](../issue223_howto/en-h01-beta-rows-4405.png)
+![The two rows](../issue223_howto/en-h01-beta-rows-4407b.png)
 
 **Lens distortion.** A lens bends straight lines a little, most towards the
 edges of the picture.
@@ -246,7 +255,7 @@ With "From the chart", the preview shows **the straightened photo** and the
 grid is fitted to it again; the colours are read from the straightened photo.
 Your photo file is never changed. Click CHECK ALIGNMENT again afterwards.
 
-![The straightened photo](../issue223_howto/en-h05-straightened-4405.png)
+![The straightened photo](../issue223_howto/en-h05-straightened-4407b.png)
 
 **Light fall-off.** Most lenses, and many lights, give the corners less light
 than the middle; a patch in a darker corner then reads darker than it is. This
@@ -266,7 +275,7 @@ correction evens the light out **before** the profile is built.
 The log says how much the light fell off towards the corners, in % and in EV
 (1 EV less is half the light):
 
-![The fall-off line in the log](../issue223_howto/en-h07-fall-off-log-4405.png)
+![The fall-off line in the log](../issue223_howto/en-h07-fall-off-log-4407b.png)
 
 Better light and a lens closed to about f/8 are still the best cure: no
 correction brings back detail that was too dark or clipped.

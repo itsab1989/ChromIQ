@@ -2465,6 +2465,17 @@ class MainWindow(QMainWindow):
             log.warning("could not give the scanner measurement to Build "
                         "Profile", exc_info=True)
 
+    def show_build_profile(self) -> None:
+        """The scanner and camera window's "Go to Build Profile" (the camera
+        printer Beta): the Build Profile tab, in front, where the measurement
+        the window handed to the run waits."""
+        try:
+            self._tabs.setCurrentWidget(self._tab_profile)
+            self.raise_()
+            self.activateWindow()
+        except Exception:      # noqa: BLE001 - a shortcut never breaks
+            log.warning("could not show Build Profile", exc_info=True)
+
     def _launch_tool(self, key: str) -> None:
         if key == "patch_cube":
             self._show_patch_cube()
@@ -3152,9 +3163,11 @@ class MainWindow(QMainWindow):
         else:
             where = tr(_ARGYLL_WHERE_LINUX)
 
+        from ui.styles import SPEC_MAGENTA
+        from ui.theme import colour_links
         msg = QLabel(
-            tr(_ARGYLL_NOT_FOUND_MSG).format(
-                url=argyll_download_page(), where=where),
+            colour_links(tr(_ARGYLL_NOT_FOUND_MSG).format(
+                url=argyll_download_page(), where=where), SPEC_MAGENTA),
             dlg,
         )
         msg.setOpenExternalLinks(True)

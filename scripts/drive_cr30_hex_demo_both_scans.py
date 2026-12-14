@@ -179,7 +179,7 @@ def one_scan(app, main, settings, chart, scan, out, shots, tag):
     # how much of the scan ran out of scale, one of them is not looking at the
     # scan.
     for label, printer in (("scanner", False), ("printer", True)):
-        dlg._printer_cb.setChecked(printer)
+        dlg._select_scenario("printer" if printer else "everyday")
         if printer:
             # The scanner ICC that path needs. Any input profile lets it run,
             # and this one ships with ArgyllCMS.
@@ -193,7 +193,7 @@ def one_scan(app, main, settings, chart, scan, out, shots, tag):
         print(f"    check ({label}): "
               + " | ".join(l.strip() for l in said.splitlines()
                            if l.strip().startswith(("⚠", "✓")))[:300])
-    dlg._printer_cb.setChecked(True)
+    dlg._select_scenario("printer")
     pump(app, 500)
 
     res["can_run"] = dlg._can_run()

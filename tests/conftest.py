@@ -2368,6 +2368,12 @@ def pytest_addoption(parser):
                      help="also run the heavy engine build tier "
                           "(tests/_engine_tier.py); the FULL gate is "
                           "--runslow --runengine")
+    parser.addoption("--runcamera-accuracy", action="store_true",
+                     default=False,
+                     help="also run the camera printer Beta's full-accuracy "
+                          "builds (marker camera_accuracy). In NO gate: "
+                          "scripts/gate_tier.py says when a change needs "
+                          "them")
     parser.addoption("--allow-missing-helper", action="store_true",
                      default=False,
                      help="let a --runslow run continue without the "
@@ -2472,6 +2478,8 @@ _SKIP_BUCKETS: tuple = (
     )),
     ("the slow tier was not asked for", ("use --runslow",)),
     ("the heavy engine tier was not asked for", ("use --runengine",)),
+    ("the camera accuracy check was not asked for",
+     ("use --runcamera-accuracy",)),
 )
 
 
@@ -2641,11 +2649,26 @@ def _enforce_the_helper(config):
 
 def pytest_collection_modifyitems(config, items):
     _mark_the_engine_tier(config, items)
+    _mark_the_camera_accuracy_check(config, items)
     if config.getoption("--runslow"):
         return
     skip = pytest.mark.skip(reason="slow end-to-end build — use --runslow")
     for item in items:
         if "slow" in item.keywords:
+            item.add_marker(skip)
+
+
+def _mark_the_camera_accuracy_check(config, items):
+    """The camera printer Beta's full-accuracy builds (camera cLUT at -qh,
+    the DESIGN §4c thresholds) run in no gate, only with
+    --runcamera-accuracy (2026-12-13). Every tier keeps one fast camera
+    accuracy test (tests/test_camera_printer_fast_accuracy.py)."""
+    if config.getoption("--runcamera-accuracy"):
+        return
+    skip = pytest.mark.skip(reason="camera accuracy check, a full-accuracy "
+                                   "build: use --runcamera-accuracy")
+    for item in items:
+        if "camera_accuracy" in item.keywords:
             item.add_marker(skip)
 
 

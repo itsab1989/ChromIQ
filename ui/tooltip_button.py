@@ -296,7 +296,9 @@ class TooltipButton(QToolButton):
     def _show_dialog(self) -> None:
         log.debug("Tooltip dialog opened: %s", self._title)
         win = self.window()
-        dlg = _InfoDialog(self._title, self.dialog_body(), win, self._min_width)
+        dlg = _InfoDialog(self._title, self.dialog_body(), win, self._min_width,
+                          accent=(getattr(self, "_color_override", None)
+                                  or self.__class__.ACCENT))
         dlg.exec()
         # macOS: when the ⓘ button lives in a dialog that is itself a child of
         # another dialog (e.g. the editor's "3D distribution…" cube, or the New
@@ -342,6 +344,7 @@ class _InfoDialog(QDialog):
         body:  str,
         parent: QWidget | None,
         min_width: int = 420,
+        accent: "str | None" = None,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(title)
@@ -393,6 +396,10 @@ class _InfoDialog(QDialog):
         elif _marked:
             body = to_html(body)
             _rich = True
+        if _rich:
+            # a web link in the ⓘ's own accent, not Qt's default link blue
+            from ui.theme import colour_links
+            body = colour_links(body, accent or TooltipButton.ACCENT)
         text = QLabel(body, self)
         text.setWordWrap(True)
         text.setStyleSheet(f"color: {text_color};")

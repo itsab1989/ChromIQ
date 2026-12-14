@@ -206,6 +206,15 @@ SCENARIO_EVERYDAY = "everyday"
 SCENARIO_INSTRUMENT = "instrument"
 SCENARIO_PRINTER = "printer"
 SCENARIOS = (SCENARIO_EVERYDAY, SCENARIO_INSTRUMENT, SCENARIO_PRINTER)
+#: The two camera entries of the "Printer profile measured with a camera"
+#: Beta (4.3.107, `workflow/camera_printer`), listed after the three only
+#: while the Beta is on. The camera form of scenarios 2 and 3: the first
+#: builds a camera reference with scenario 2's settings, the second measures
+#: a printer chart through it. A saved camera choice read with the Beta off
+#: is the Custom state (nothing chosen), as an unknown key always was.
+SCENARIO_CAMERA_INSTRUMENT = "camera_instrument"
+SCENARIO_CAMERA_PRINTER = "camera_printer"
+CAMERA_SCENARIOS = (SCENARIO_CAMERA_INSTRUMENT, SCENARIO_CAMERA_PRINTER)
 
 #: What scenario 2 sets, and every one of the three is a measurement rather
 #: than colour-management lore (B8-69, on two real scans, every figure scored
@@ -243,7 +252,7 @@ def scenario_setup(scenario: str,
     """
     if scenario == SCENARIO_EVERYDAY:
         return setup_for_patch_count(n_patches)
-    if scenario == SCENARIO_INSTRUMENT:
+    if scenario in (SCENARIO_INSTRUMENT, SCENARIO_CAMERA_INSTRUMENT):
         return dict(SETUP_INSTRUMENT)
     return None
 
@@ -445,7 +454,8 @@ ADV_SCHEMA_VERSION = 2
 def ptype_help(printer: bool) -> "tuple[str, str]":
     """The ⓘ title and body for the Profile type / Quality row.
 
-    *printer* is the state of "Profile my printer from this scan", i.e. the same
+    *printer* is the window's printer mode (the printer usage scenario; until
+    4.3.107 the tick "Profile my printer from this scan"), i.e. the same
     key `PTYPE_DEFAULT` and `PTYPE_RECOMMENDED_CLUT` are keyed by, so the three
     can never drift apart.
     """
@@ -467,15 +477,15 @@ def ptype_help(printer: bool) -> "tuple[str, str]":
     if printer:
         return title, "\n\n".join((
             tr("How the printer profile models colour."),
-            tr("“Profile my printer from this scan” is ticked, so this window "
-               "is building a PRINTER profile: your scanner is the measuring "
-               "instrument, and the chart it reads is the one you printed. "
-               "That changes what to choose here, so this is not the same "
-               "advice you get for a scanner or camera profile."),
-            tr("Profile type (-a): the shape of the maths inside the "
-               "profile, and how it describes what your printer does with "
-               "colour. There are two here, not the four you get with the "
-               "tick off, and both build a working profile."),
+            tr("The usage scenario above is a profile for your printer, so "
+               "this window is building a PRINTER profile: your scanner is "
+               "the measuring instrument, and the chart it reads is the one "
+               "you printed. That changes what to choose here, so this is not "
+               "the same advice you get for a scanner or camera profile."),
+            tr("Profile type (-a): the shape of the maths inside the profile, "
+               "and how it describes what your printer does with colour. "
+               "There are two here, not the four you get for a scanner or "
+               "camera profile, and both build a working profile."),
             tr("• cLUT — Lab table — the default here, and what a printer "
                "profile should normally be. “cLUT” means a look-up table: "
                "instead of reducing your printer to a formula, the profile "
@@ -499,18 +509,18 @@ def ptype_help(printer: bool) -> "tuple[str, str]":
                "the paper it prints on — so that reason does not apply here, "
                "and the Lab default stands."),
             tr("“Shaper + matrix” and “Matrix only”, which this list offers "
-               "with the tick off, are not here. That is ArgyllCMS's rule and "
-               "not a ChromIQ choice: colprof refuses to build a printer "
-               "profile from a formula, and refuses it before it has read a "
-               "single patch. The rule is not arbitrary either. By the way "
-               "the ICC format works, a matrix-based profile cannot carry a "
-               "perceptual or a saturation intent at all, so it would have "
-               "nothing to fall back on when a colour is out of the "
-               "printer's reach."),
+               "for a scanner or camera profile, are not here. That is "
+               "ArgyllCMS's rule and not a ChromIQ choice: colprof refuses to "
+               "build a printer profile from a formula, and refuses it before "
+               "it has read a single patch. The rule is not arbitrary either. "
+               "By the way the ICC format works, a matrix-based profile "
+               "cannot carry a perceptual or a saturation intent at all, so "
+               "it would have nothing to fall back on when a colour is out of "
+               "the printer's reach."),
             quality,
-            tr("Untick “Profile my printer from this scan” and this control "
+            tr("Choose a scanner or camera usage scenario and this control "
                "goes back to building a scanner or camera profile, where the "
-               "default is “Shaper + matrix” and the advice is different — "
+               "default is “Shaper + matrix” and the advice is different: "
                "open this ⓘ again and it will tell you that story instead. "
                "Either way you won't find a working space (like sRGB) or a "
                "rendering intent in this row: the working space the gamut "
@@ -609,13 +619,15 @@ def ptype_help(printer: bool) -> "tuple[str, str]":
            "window built, that is the first thing to mention when you report "
            "it."),
         quality,
-        tr("If you tick “Profile my printer from this scan”, this same control "
-           "builds the printer profile instead — a different kind of device, "
-           "with different advice. The type then defaults to “cLUT — Lab "
-           "table”; open this ⓘ again with the box ticked and it will explain "
-           "why. Either way you won't find a working space (like sRGB) or a "
-           "rendering intent here; a rendering intent is something you choose "
-           "when you print, not when you build a profile from measurements."),
+        tr("If you choose a profile for your printer as the usage "
+           "scenario, this same control builds the printer profile "
+           "instead: a different kind of device, with different advice. "
+           "The type then defaults to “cLUT — Lab table”; open this ⓘ "
+           "again with that scenario chosen and it will explain why. "
+           "Either way you won't find a working space (like sRGB) or a "
+           "rendering intent here; a rendering intent is something you "
+           "choose when you print, not when you build a profile from "
+           "measurements."),
         tr("None of the recommendations above is received wisdom. Profiles "
            "were built from part of two real scanned targets and then scored "
            "only on the patches the fit had never seen, which is the only way "
@@ -963,7 +975,17 @@ DEFAULT_GAMUT_MODE = "S"
 OUTPUT_ONLY_KEYS = ("-s", "-S", "-t", "-T", "-b", "gamut_mode", "gamut_path",
                     "perc_on", "perc_val", "sat_on", "sat_val", "b2a_on", "b2a_q")
 # …and the reverse: white-point handling only applies to a scanner INPUT profile.
-INPUT_ONLY_KEYS = ("wp_mode", "wp_scale")
+INPUT_ONLY_KEYS = ("wp_mode", "wp_scale", "b2a_input")
+
+#: Expert Options switch of a scanner / camera INPUT profile: also build the
+#: reverse (B2A) table. Off by default since 4.3.107 (Basti, 2026-12-13): the
+#: profile is then built with ``-bn``. Its A2B is byte-identical either way;
+#: without B2A it works as an input profile everywhere tested (Capture One,
+#: RawTherapee, Photoshop, Preview) and only cannot be a conversion
+#: DESTINATION (~/Desktop/ChromIQ-work/2026-12-13_b2a_check/RESULTS.md). The
+#: B2A took nearly all of a camera build's time: 120 of 130 s from a TIFF,
+#: more than 25 minutes from a raw photo ChromIQ read.
+B2A_INPUT_KEY = "b2a_input"
 
 
 def default_gamut_path(ref_dir) -> str:
@@ -996,6 +1018,9 @@ def effective_adv_vals(adv_vals: dict[str, Any], printer: bool, ref_dir) -> dict
     else:
         for k in OUTPUT_ONLY_KEYS:
             v.pop(k, None)
+        # no reverse table unless the Expert Options switch asks for it
+        # (4.3.107); -b is an OUTPUT_ONLY key, so nothing else sets it here
+        v["-b"] = "" if v.get(B2A_INPUT_KEY) else "n"
         # A bucket nobody has saved has no wp_mode at all, and an ABSENT key is
         # not the same thing as a stored "". `setdefault`, so a user who has
         # deliberately chosen "Map chart white to white" keeps it.
@@ -1520,6 +1545,14 @@ class ScannerAdvancedDialog(QDialog):
         # opened. Stacked it is the width of one switch: 360 px at its worst.
         # Five related switches as a list also read better than a 2 + 2 + 1
         # block whose second column starts at a different place on every row.
+        if not printer:
+            # 4.3.107: an input profile is built without its reverse table
+            # unless this is ticked (§M M-SCAN-B2A-OPTION)
+            from workflow import measurement_messages as M
+            # before "-R", so the note on the "-R" lock stays right under it
+            specs.insert(len(specs) - 1,
+                         (B2A_INPUT_KEY, tr(M.M_SCAN_B2A_OPTION.title),
+                          M.M_SCAN_B2A_OPTION.title, M.M_SCAN_B2A_OPTION.body))
         for i, (flag, label, tip_title, tip_body) in enumerate(specs):
             cb = QCheckBox(label, grp)
             g.addWidget(cb, i, 0)

@@ -1532,13 +1532,14 @@ WORKFLOWS: list[dict] = [
                   "locked: a scenario fills the settings in once, at the "
                   "moment you pick it, and every control stays yours to "
                   "change.")),
-              (tr("It will not touch settings you saved yourself"),
+              (tr("It does not change settings you saved on its own"),
                tr("If you have pressed “Save as Defaults” for this kind of "
-                  "profile, ChromIQ shows what you saved and sets nothing, "
-                  "because the profile you build next has to be the profile "
-                  "you built last unless you say otherwise. A line under the "
-                  "scenario list tells you when that is what is "
-                  "happening.")))),
+                  "profile, the window opens with what you saved and a new "
+                  "target changes nothing, because the profile you build "
+                  "next has to be the profile you built last unless you say "
+                  "otherwise. A line under the scenario list tells you when "
+                  "that is what is happening. Choosing a scenario in the "
+                  "list yourself still fills in its settings.")))),
             (3, tr("Under “Create profile using:”, say where the target came "
                 "from, pick the files, drag the four corners over the patch "
                 "area until the green grid lines up with the real patches, and "
@@ -1675,14 +1676,13 @@ WORKFLOWS: list[dict] = [
                 "profile."),
              False,
              ((tr("What that scenario changes in the window"),
-               tr("It ticks “Profile my printer from this scan” for you and "
-                  "opens the rows that go with it: the scanner profile to "
-                  "measure through, and, for a chart made outside ChromIQ, its "
-                  ".cht page files. The chart row asks for the chart you "
-                  "PRINTED rather than one you measured, and the build button "
-                  "and the window's own title both change to “Build printer "
-                  "profile”, so it is always visible which of the two things "
-                  "you are about to make.")),
+               tr("It opens the rows a printer profile needs: the scanner "
+                  "profile to measure through, and, for a chart made outside "
+                  "ChromIQ, its .cht page files. The chart row asks for the "
+                  "chart you PRINTED rather than one you measured, and the build "
+                  "button and the window's own title both change to “Build "
+                  "printer profile”, so it is always visible which of the two "
+                  "things you are about to make.")),
               (tr("Why a bought target cannot do this job"),
                tr("An IT8 or a ColorChecker was printed and measured by its "
                   "manufacturer, not by your printer, so there is no record of "
@@ -4350,7 +4350,10 @@ class WelcomeDialog(QDialog):
                     if has_markup(str(wf["body"])):
                         # Bold lead-ins, as in every help window (Knut,
                         # #182 5856723428); plain otherwise, as always.
-                        body = QLabel(to_html(str(wf["body"])),
+                        from ui.styles import SPEC_MAGENTA
+                        from ui.theme import colour_links
+                        body = QLabel(colour_links(to_html(str(wf["body"])),
+                                                   SPEC_MAGENTA),
                                       self._steps_host)
                         body.setTextFormat(Qt.TextFormat.RichText)
                     else:

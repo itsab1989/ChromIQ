@@ -30,6 +30,7 @@ BETA_SWITCHES: "tuple[str, ...]" = (
     "barbieri_chart_beta",
     "page_output_beta",
     "camera_frame_beta",
+    "camera_printer_beta",
     "splash_classic",
 )
 

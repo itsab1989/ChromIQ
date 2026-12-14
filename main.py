@@ -345,6 +345,9 @@ def main() -> int:
     # …and the frame for camera photos (Preferences > Beta, #223).
     from workflow.camera_frame.support import latch_from as _latch_frame
     _latch_frame(settings)
+    # …and a printer profile measured with a camera (Preferences > Beta).
+    from workflow.camera_printer.support import latch_from as _latch_camprint
+    _latch_camprint(settings)
 
     # A1 (4.3.50): the session header, after the latches so it says what this
     # session runs. ArgyllCMS's version and the helper's build follow from a

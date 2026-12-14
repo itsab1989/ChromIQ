@@ -149,7 +149,8 @@ def measure_scan_device_values(
         scanin: Path, scan_tif: Path, cht: Path, into: Path,
         corners: "list[tuple[float, float]] | None" = None,
         perspective: bool = True, ti2: "Path | None" = None,
-        timeout: int = VALUES_TIMEOUT) -> "ScanDeviceValues | None":
+        timeout: int = VALUES_TIMEOUT, diag: "Path | None" = None,
+        expect_failure: bool = False) -> "ScanDeviceValues | None":
     """Run the values pass over *scan_tif* and pair it with the chart.
 
     *into* is where the ``.val`` is written and the pass is run; give it a
@@ -160,12 +161,19 @@ def measure_scan_device_values(
     ``None`` on any failure at all: a missing binary, a non-zero exit, a timeout,
     an unparseable ``.val``, an OS error. Every one of them means the same thing
     to the caller, which is *this was not measured*.
+
+    *diag* also writes scanin's diagnostic image there (``-dipon``).
+    *expect_failure*: the caller has its own way when scanin cannot read the
+    picture (a plain white sheet has no lines to find, 4.3.107), so a failed
+    pass is logged as information, not as a warning.
     """
+    import logging
+    level = logging.INFO if expect_failure else logging.WARNING
     try:
         into.mkdir(parents=True, exist_ok=True)
         out_name = "read-values.val"
         args = scanin_values_args(scan_tif, cht, out_name, corners=corners,
-                                  perspective=perspective)
+                                  perspective=perspective, diag=diag)
         log.info("scanin values pass: %s %s  [cwd=%s]", scanin, " ".join(args), into)
         # `run_text` and not `subprocess.run(text=True)`: issue #178. The
         # latter decodes with `locale.getpreferredencoding(False)`, which is
@@ -176,15 +184,15 @@ def measure_scan_device_values(
         proc = run_text([str(scanin), *args], cwd=str(into),
                         capture_output=True, timeout=timeout)
         if proc.returncode != 0:
-            log.warning("scanin values pass exited %s: %s", proc.returncode,
-                        (proc.stdout + proc.stderr).strip()[-400:])
+            log.log(level, "scanin values pass exited %s: %s", proc.returncode,
+                    (proc.stdout + proc.stderr).strip()[-400:])
             return None
         scan = parse_val(into / out_name)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         # subprocess.TimeoutExpired is a SubprocessError. It is logged as
         # "not measured", never re-raised: a sanity check that can stop a build
         # is worse than no sanity check.
-        log.warning("scanin values pass did not produce values: %s", exc)
+        log.log(level, "scanin values pass did not produce values: %s", exc)
         return None
     if not scan:
         return None

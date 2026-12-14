@@ -122,10 +122,7 @@ def anchors() -> dict:
     out = {}
     for label, w in (("source radio 1", dlg._mode_chromiq),
                      ("source radio 2", dlg._mode_standard),
-                     ("scenario radio 1",
-                      list(dlg._scenario_radios.values())[0]),
-                     ("scenario radio 3",
-                      list(dlg._scenario_radios.values())[2])):
+                     ("scenario dropdown", dlg._scenario_combo)):
         out[label] = w.mapTo(content, w.rect().topLeft()).y()
     return out
 
@@ -142,7 +139,7 @@ say(f"left pane width  : {dlg._left_pane_w.width()}")
 # settings area is in frame and a reader can see what moves.
 # ---------------------------------------------------------------------------
 dlg._mode_chromiq.setChecked(True)
-dlg._printer_cb.setChecked(False)
+dlg._select_scenario("everyday")
 settle(1.0)
 open_h = dlg.height()
 say("")
@@ -197,13 +194,13 @@ say(f"   window height {back_h}   ({back_h - was_h:+d} px against A)")
 for k, v in back.items():
     say(f"   {k:<18} y={v}   ({v - was[k]:+d} px against A)")
 
-# The usage-scenario radios, the other group.
-keys = list(dlg._scenario_radios)
-dlg._scenario_radios[keys[0]].setChecked(True)
+# The usage-scenario dropdown.
+keys = dlg._scenario_keys()
+dlg._select_scenario(keys[0])
 settle(1.0)
 s_was_h, s_was = dlg.height(), anchors()
 pane_shot("03-scenario-everyday")
-dlg._scenario_radios[keys[2]].setChecked(True)
+dlg._select_scenario(keys[2])
 settle(1.2)
 s_now_h, s_now = dlg.height(), anchors()
 say("")
@@ -213,7 +210,7 @@ for k, v in s_now.items():
     say(f"   {k:<18} y={v}   ({v - s_was[k]:+d} px)")
 pane_shot("04-scenario-printer")
 
-dlg._scenario_radios[keys[0]].setChecked(True)
+dlg._select_scenario(keys[0])
 settle(0.8)
 
 say("")

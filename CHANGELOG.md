@@ -1,5 +1,36 @@
 # Changelog
 
+## v4.3.107
+
+**A printer profile measured with a camera (Beta), a Usage scenario dropdown, scanner and camera profiles that build in seconds, and a fix for a crash when the scanner and camera window closed.**
+
+### Changed
+
+- **Usage scenario is one dropdown** in Tools > Build profile with scanner or camera, for everyone, with the same three choices as before. The window gains a row of space, and the mouse wheel no longer changes the choice by accident while you scroll.
+- **Scanner and camera profiles are built without the reverse table (B2A)** in Tools > Build profile with scanner or camera, which makes a camera profile at Quality High build in under a minute (11 to 36 s for a 525-patch chart in our tests) instead of minutes, or of half an hour and more from a raw photo read by ChromIQ. The forward table, the part that turns your photos' colours into real colours, is exactly the same. Such a profile works as an input profile in Capture One, RawTherapee, Photoshop and macOS Preview; only converting INTO it is not possible. Tick the new Expert Option "Also build the reverse table (B2A)" if you need that. Printer profiles are not changed.
+- **The busy counter of the tool windows counts in minutes** from one minute on ("2 min 5 s – still working").
+- **Choosing a usage scenario always fills in its settings**, also over settings you saved as defaults. When you then change one of them, a short line says so, with the link "Use the scenario's settings again"; the changed settings are named in its tooltip. Opening the window still shows your saved settings, as before.
+- **The "Profile my printer from this scan/photo" tick is gone**: the printer profile is one of the Usage scenario choices, as it already was in the dropdown.
+- **Links in ChromIQ's windows take the window's colour** instead of the default blue, and a link inside a warning box takes the box's own colour. They are always underlined.
+
+### New
+
+- **Printer profile measured with a camera** (Preferences > Beta, "Printer profile measured with a camera", off by default). Two new entries in the Usage scenario of Tools > Build profile with scanner or camera, built like the scanner path: first teach ChromIQ your camera with a photo of a chart printed on your own printer and measured once with your spectrophotometer ("A profile for my camera, so it can stand in for a measuring instrument"), then photograph further charts and build their printer profile ("A profile for my printer, measured with this camera"). The measurement also goes to the chart's run, so you can build the profile again in Build Profile. The window says how well the camera did on patches it was not taught on, warns about halogen light and about a reference on another paper, never writes into the run the camera was taught on, and refuses CMYK charts for now. Guide: docs/guides/printer-profile-with-camera.md.
+
+- **A long scanner or camera build says so in the log**: when the reverse table is built at Quality High or Ultra, one line as it starts and one when its slow part is running, so a quiet log does not look frozen.
+
+### Fixed
+
+- **A crash when the scanner and camera window closed** while it was still loading the lens database or aligning a photo in the background (macOS reported "Python quit unexpectedly"). The window now waits for its background work, however it is closed.
+- **Three folder buttons in the scanner and camera window had the wrong colour** (White sheet photo, and the second and third light of the DCP Beta); they now match the others.
+- **The light check repeated after [DONE]** keeps its "judged on the sRGB scale" line for a photo with its own colour profile.
+- **A camera reference cannot be picked as a scanner profile** in "A profile for my printer, measured with this scanner"; the window explains where it belongs.
+- **Closing the scanner and camera window in the middle of a build** ends the build it started and leaves the profile, the measurement and the old/ folder as they were.
+- **The photo field says "TIFF or raw"** wherever it takes a raw photo.
+- **The scanner and camera window no longer stops responding while it prepares the white sheet** for the light fall-off correction. Straightening the sheet photo for the lens correction of the "Frame for camera photos" Beta, and reading it, now run in the background, and the steps shown in the window keep moving.
+- **The scanner and camera window no longer stops responding while it builds the DCP** (the DCP camera profiles Beta). The DCP is now fitted in the background with "Building the DCP…" in the window, and the DCP's lines, the Install DCP button and [DONE] follow as before.
+- **The white sheet fall-off correction now also works on a plain sheet without lines** (Tools > Build profile with scanner or camera, "Light fall-off" from a photo of a white sheet). ChromIQ reads the sheet itself where scanin finds no lines to align on, and the log no longer shows scanin's failure as a warning.
+
 ## v4.3.106
 
 **Step-by-step guides and an FAQ, a new project that starts on your saved defaults, Capture One help checked in Capture One itself, and fixes for the frame for camera photos.**

@@ -272,7 +272,9 @@ def test_the_tip_and_the_new_texts_are_translated():
 def test_the_old_load_it_yourself_line_is_kept_only_for_other_charts():
     src = (ROOT / "ui/dialogs/scanin_dialog.py").read_text(encoding="utf-8")
     i = src.index("load that in the Build Profile tab")
-    assert re.search(r"if not self\._hand_measurement_to_run\(measured, base\):"
+    # (the camera printer Beta, 4.3.107, hands its own words over too)
+    assert re.search(r"if not self\._hand_measurement_to_run\(\s*measured, "
+                     r"base(, self\._camera_handover_words\(\))?\):"
                      r"\s*\n\s*self\._log\.appendPlainText\(tr\(\s*\n\s*"
                      r"\"Install it as your printer's profile",
                      src[i - 600:i]), "the line must sit behind the hand-over"

@@ -538,6 +538,12 @@ DEFAULTS: dict[str, Any] = {
     #: light check of the scanner and camera tool. Off = exactly the previous
     #: release. Restart to apply (`workflow.camera_frame.support`).
     "camera_frame_beta":         False,
+    #: Beta (Settings -> Beta, 4.3.107): a printer profile measured with a
+    #: camera. Two more usage scenarios in the scanner and camera tool (a
+    #: camera reference from a run measured with a spectrophotometer, then
+    #: later charts measured with the camera). Off = exactly the previous
+    #: release. Restart to apply (`workflow.camera_printer.support`).
+    "camera_printer_beta":       False,
     #: The page-output Beta's "Units" in Create Chart > Manual: "mm", "in" or
     #: "px" (pixels: the custom page size only). A personal preference, not
     #: part of a target, a preset or a chart; lengths are stored in mm

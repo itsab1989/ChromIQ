@@ -19,6 +19,11 @@ committed or not, and says:
   benchmarks, the tier list itself) or any file of the heavy tier did;
 * NORMAL gate ``pytest --runslow -n auto`` otherwise.
 
+Either way, when the camera printer Beta's code or its simulated tests
+changed (``CAMERA_ACCURACY_PATHS``), it also asks for the camera accuracy
+check, which is in NO gate (2026-12-13): ``pytest --runcamera-accuracy -m
+camera_accuracy``. Every gate keeps one fast camera accuracy test.
+
 Exit status 0 either way; it is advice for the person or agent about to run
 the gate, printed with the files that decided it. A release of the engine (the
 switch turned on by default, or engine work in the change) needs the FULL gate.
@@ -40,6 +45,24 @@ NORMAL = ("QT_QPA_PLATFORM=offscreen pytest --runslow -n auto -q "
           "> gate.txt 2>&1")
 FULL = ("QT_QPA_PLATFORM=offscreen pytest --runslow --runengine -n auto -q "
         "> gate.txt 2>&1")
+
+CAMERA_ACCURACY = ("QT_QPA_PLATFORM=offscreen pytest --runcamera-accuracy "
+                   "-m camera_accuracy -n 4 -q > camera-accuracy.txt 2>&1")
+#: Paths whose change asks for the camera accuracy check (a folder ends in /).
+CAMERA_ACCURACY_PATHS: tuple[str, ...] = (
+    "workflow/camera_printer/",
+    "ui/dialogs/scanin_camera_printer.py",
+    "tests/camera_printer/",
+    "tests/test_camera_printer_sim_",
+    "tests/test_camera_printer_fast_accuracy.py",
+)
+
+
+def reasons_for_camera_accuracy(files: list[str]) -> list[str]:
+    """The changed files that ask for the camera accuracy check."""
+    return [f for f in files
+            if any(f.startswith(p) if p.endswith(("/", "_")) else f == p
+                   for p in CAMERA_ACCURACY_PATHS)]
 
 
 def _git(*args: str) -> str:
@@ -166,6 +189,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n    {NORMAL}")
         print("\n(The FULL gate adds --runengine. Run it anyway before a "
               "release that changes what the engine does.)")
+    cam = reasons_for_camera_accuracy(files)
+    if cam:
+        print("\nAlso run the camera accuracy check: pytest "
+              "--runcamera-accuracy -m camera_accuracy (in no gate), "
+              "because these changed:")
+        for f in cam[:40]:
+            print(f"    {f}")
+        if len(cam) > 40:
+            print(f"    ... and {len(cam) - 40} more")
+        print(f"\n    {CAMERA_ACCURACY}")
     return 0
 
 

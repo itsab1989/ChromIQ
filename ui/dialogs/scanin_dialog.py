@@ -25,6 +25,7 @@ import os
 import re
 from pathlib import Path
 
+from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QObject, Qt, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import (
@@ -53,12 +54,14 @@ from ui.widgets import (CollapsibleGroupBox, ElidingComboBox, NoScrollSpinBox,
 from workflow.profile_builder import ProfileBuilder, ProfileParams
 from workflow.scanin_runner import ScaninParams, ScaninRunner
 from workflow.ti3_average import Ti3AverageError, average_scanner_ti3
+from workflow.ti3_analysis import Ti3ParseError
 from workflow.scanin_target import (
     ScaninTargetError, build_scanin_target_from_paths, has_scanner_geometry)
 from workflow.standard_targets import (StandardTarget, ensure_user_targets_dir,
                                        grouped_standard_targets,
                                        user_targets_dir)
 from ui.warning_sign import set_warning_icon, warn
+from ui.dialogs.scanin_camera_printer import CameraPrinterMixin
 
 log = get_logger(__name__)
 
@@ -341,6 +344,103 @@ def _remove_aligncheck_tmps_at_exit() -> None:
     app = QApplication.instance()
     if app is not None:
         app.aboutToQuit.connect(_drop_all_aligncheck_tmps)
+
+
+#: THE WINDOW'S WORKER THREADS LIVE HERE, NOT IN THE WINDOW (4.3.107). A
+#: QThread destroyed while it still runs ends the process ("QThread:
+#: Destroyed while thread is still running", qFatal, SIGABRT: "Python quit
+#: unexpectedly"). Parented to the window, a lens look-up (the Lensfun
+#: database, seconds of bz2) or Auto align died with any destruction path
+#: that skipped `done()`: a deleteLater, the main window deleting its
+#: children. So each thread is a QThread without a parent, kept here
+#: until it has finished, and the window waits for its own on every way
+#: out (`_end_worker_threads`); the app's quit waits for all of them.
+_LIVE_THREADS: "list[tuple]" = []
+_THREADS_QUIT_HOOKED = False
+
+
+def read_white_sheet(scanin, sheet, cht, corners, perspective):
+    """The white sheet's camera RGB at the chart's boxes, ``{id: (R, G, B)}``
+    or None: scanin's values pass, and where scanin finds no lines to align
+    on (a plain sheet), ChromIQ's own read of the boxes (4.3.107). No widget
+    is touched, so a worker thread may call it."""
+    import tempfile
+
+    from workflow import fall_off
+    from workflow.scan_device_values import measure_scan_device_values
+    with tempfile.TemporaryDirectory(prefix="chromiq-falloff-") as td:
+        vals = measure_scan_device_values(
+            scanin, sheet, cht, Path(td), corners=corners,
+            perspective=perspective, expect_failure=True)
+    if vals is not None:
+        return dict(zip(vals.ids, vals.scan_rgb))
+    # a plain sheet has no lines for scanin to find: ChromIQ reads the boxes
+    # itself, and that is no fault
+    log.info("white sheet %s read by ChromIQ itself (a plain sheet has no "
+             "lines for scanin to find)", Path(sheet).name)
+    return fall_off.sample_sheet(sheet, cht, corners)
+
+
+def _drop_folder_of(path: "Path | None") -> None:
+    """Remove the temporary folder holding *path* (None: nothing)."""
+    if path is not None:
+        import shutil
+        shutil.rmtree(Path(path).parent, ignore_errors=True)
+
+
+def straighten_sheet(sheet: Path, dest: Path, model) -> Path:
+    """Write the white sheet's photo straightened with *model* to *dest*,
+    whole or not at all: a half-written file left by a failure is never
+    taken for the straightened sheet. No widget is touched, so a worker
+    thread may call it."""
+    from workflow import lens_distortion
+    dest = Path(dest)
+    part = dest.with_name(dest.stem + ".part" + dest.suffix)
+    try:
+        lens_distortion.undistort_file(sheet, part, model)
+        os.replace(part, dest)
+    finally:
+        try:
+            part.unlink(missing_ok=True)
+        except OSError:
+            log.debug("could not remove %s", part, exc_info=True)
+    log.info("lens distortion: the white sheet photo straightened with the "
+             "chart photo's lens: %s", dest)
+    return dest
+
+
+def _keep_thread(thread, worker) -> None:
+    """Hold *thread* and its *worker* until the thread has finished. Pairs
+    that have finished are let go here, on the GUI thread (their workers
+    moved home at the end of their run)."""
+    global _THREADS_QUIT_HOOKED
+    # wait(0) is True only once the thread has really ended (isFinished is
+    # already True inside QThread's own finish)
+    _LIVE_THREADS[:] = [pair for pair in _LIVE_THREADS
+                        if not sip.isdeleted(pair[0])
+                        and not pair[0].wait(0)]
+    _LIVE_THREADS.append((thread, worker))
+    if not _THREADS_QUIT_HOOKED:
+        app = QApplication.instance()
+        if app is not None:
+            _THREADS_QUIT_HOOKED = True
+            app.aboutToQuit.connect(_wait_for_live_threads)
+
+
+def _forget_thread(thread) -> None:
+    """The window released *thread* itself (it waited for it): let go."""
+    _LIVE_THREADS[:] = [pair for pair in _LIVE_THREADS
+                        if pair[0] is not thread]
+
+
+def _wait_for_live_threads() -> None:
+    """The app quits: every worker thread ends before anything is torn
+    down (`wait` releases the GIL, so a worker still in Python finishes)."""
+    for thread, _worker in list(_LIVE_THREADS):
+        if not sip.isdeleted(thread):
+            thread.quit()
+            thread.wait()
+    _LIVE_THREADS.clear()
 
 
 class _NoHeightForWidthBox(QWidget):
@@ -952,22 +1052,39 @@ class _LensWorker(QObject):
 
     @pyqtSlot()
     def run(self) -> None:
+        from core.worker_home import go_home
+        r = None
         try:
             r = self._work()
         except Exception:  # noqa: BLE001 - never kills the window
             log.warning("lens distortion worker failed", exc_info=True)
             r = None
-        self._work = None
-        from core.worker_home import go_home
-        go_home(self)
+        finally:
+            self._work = None
+            go_home(self)
         self.done.emit(r)
 
 
-class ScannerProfileDialog(_ToolDialogBase):
+class _ScenarioComboBox(ElidingComboBox):
+    """The usage-scenario dropdown: THE WHEEL NEVER CHANGES IT, focused or
+    not (independent review of 4.3.107). A pick applies settings (profile
+    type, quality, white point, the printer tick and its settings bucket), and
+    a focused box under the pointer while the column is scrolled would apply
+    one scenario after another. A wheel over the radios did nothing; the
+    event goes on to the scrolling column instead."""
+
+    def wheelEvent(self, event) -> None:  # noqa: N802 (Qt override)
+        event.ignore()
+
+
+class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
     TOOL_KEY    = "scanner_profile"
     #: #221: the run's own ``<name>.ti3`` once a printer measurement of a
     #: run's chart was handed to that run (`_hand_measurement_to_run`).
     measurement_in_run = pyqtSignal(object)
+    #: "Go to Build Profile" after a camera measurement was handed to its
+    #: run (the camera printer Beta, `scanin_camera_printer`)
+    go_to_build_profile = pyqtSignal()
     #: Asked before the hand-over: True when a measurement, an averaging set
     #: or a build is going on in that run folder (the main window answers).
     run_in_use = None
@@ -1264,6 +1381,9 @@ class ScannerProfileDialog(_ToolDialogBase):
                 str(dcp_install_dir())))
             self._install_dcp_btn.clicked.connect(self._install_dcp)
             self._install_dcp_btn.setVisible(False)
+        # "Go to Build Profile" (the camera printer Beta): only with it on,
+        # shown only after a camera measurement
+        self._build_go_to_build_button()
         # Both buttons change their words at runtime (`_apply_mode_title`,
         # `_offer_install`): the build button between the printer and the
         # scanner title (cut in eight languages when the window opened in one
@@ -1548,15 +1668,41 @@ class ScannerProfileDialog(_ToolDialogBase):
         detail = "\n\n".join(
             f"{label}\n{full}" for _k, label, _short, full in self._scenarios())
         return (self._SCENARIO_HELP_HEAD + "\n\n"
-                + tr("What each one is for, in full:") + "\n\n" + detail)
+                + tr("What each one is for, in full:") + "\n\n" + detail
+                + self._camera_scenario_help())
 
     def _build_scenario_selector(self, form) -> None:
+        """The usage scenario as ONE DROPDOWN (Basti, 2026-12-13, 4.3.107).
+
+        *"actually i want the combobox even without the beta active"*: the
+        three radios became one combobox for everyone. The entries are the
+        same `tr()` labels in the same order (`_scenarios()`), each carrying
+        its scenario key as item data, so the per-scenario settings stores and
+        a saved choice ("everyday", "instrument", "printer") are untouched by
+        the change: a stored key simply selects the entry that carries it.
+        Later entries (the camera scenarios behind a Beta) are appended with
+        `_add_scenario_entry`, after the three, and nothing here assumes three.
+
+        NO STATE IS LOST. "No radio lit" (the Custom state of a bucket saved
+        before scenarios existed) is index -1: the box shows nothing chosen,
+        exactly as no radio was lit. A scenario that does not apply (the
+        printer one for a bought target) is a disabled entry, greyed in the
+        list, as the radio was greyed.
+
+        Measured on screen at the 1079-px cap (window 934 px tall), 4.3.107:
+        from the top of the question to the next question the block is 118 px
+        with the radios and 98 px with the box, in English, German and
+        Italian (the longest labels), so the left column gains 20 px; no
+        control overlaps in any scenario in any of the three
+        (~/Desktop/ChromIQ-work/2026-12-13_scenario_combo/).
+        """
         col = QVBoxLayout()
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(4)
         head = QHBoxLayout()
-        head.addWidget(QLabel(tr("Usage scenario: what is this profile for?"),
-                              self))
+        self._scenario_label = QLabel(
+            tr("Usage scenario: what is this profile for?"), self)
+        head.addWidget(self._scenario_label)
         head.addStretch(1)
         head.addWidget(self._tip(
             tr("Usage scenario"),
@@ -1564,30 +1710,86 @@ class ScannerProfileDialog(_ToolDialogBase):
             0, Qt.AlignmentFlag.AlignVCenter)
         col.addLayout(head)
 
-        #: The three glosses are levelled against one another, so a language in
-        #: which one wraps and the others do not still has one block height.
+        #: Kept, empty, for the layout probes: there is no gloss under the
+        #: control (Basti, 2026-11-25 and 2026-12-11: no explanatory text in
+        #: panels or under controls; the full text is behind the ⓘ above).
         self._scenario_glosses: list = []
-        self._scenario_group = QButtonGroup(self)
-        self._scenario_group.setExclusive(True)
-        self._scenario_radios: dict = {}
-        for key, label, gloss, _full in self._scenarios():
-            rb = QRadioButton(label, self)
-            self._scenario_group.addButton(rb)
-            self._scenario_radios[key] = rb
-            line = QHBoxLayout()
-            line.setContentsMargins(0, 0, 0, 0)
-            line.addSpacing(14)
-            line.addWidget(rb)
-            line.addStretch(1)
-            col.addLayout(line)
-            # NO GLOSS UNDER THE RADIO ANY MORE (Basti, 2026-11-25 and
-            # 2026-12-11: no explanatory text in panels or under controls,
-            # explanations only in the window the ⓘ opens). The full text of
-            # every scenario was already behind the ⓘ above (`_scenario_help`);
-            # `_scenario_glosses` stays, empty, for the layout probes.
-            # A BOUND METHOD, never a lambda holding `self` on a child's signal.
-            rb.toggled.connect(self._on_scenario_toggled)
+        #: An ElidingComboBox like the profile type below it (a long label is
+        #: elided in the box with the full text in its tooltip and in the open
+        #: list, a disabled entry is drawn grey), except that the wheel never
+        #: changes it: `_ScenarioComboBox`.
+        self._scenario_combo = _ScenarioComboBox(self)
+        for key, label, _gloss, _full in self._scenarios():
+            self._scenario_combo.addItem(label, key)
+        # the two camera entries of the camera printer Beta, after the three
+        # and only while it is on
+        self._add_camera_scenarios()
+        self._scenario_combo.setCurrentIndex(-1)
+        self._scenario_label.setBuddy(self._scenario_combo)
+        self._scenario_combo.setAccessibleName(self._scenario_label.text())
+        line = QHBoxLayout()
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(self._scenario_combo, 1)
+        col.addLayout(line)
+        # A BOUND METHOD, never a lambda holding `self` on a child's signal.
+        # currentIndexChanged, like the radios' `toggled`, also fires for a
+        # change made in code; `_syncing_scenario` keeps the window's own
+        # re-lighting from being taken for a pick.
+        self._scenario_combo.currentIndexChanged.connect(
+            self._on_scenario_toggled)
+        # Picking the entry that is already chosen sends no index change, but
+        # it is a choice too: it loads the scenario's settings (4.3.107, one
+        # rule). `activated` comes after `currentIndexChanged`, so a pick of
+        # another entry has already been applied and nothing differs.
+        self._scenario_combo.activated.connect(self._on_scenario_activated)
         form.addLayout(col)
+
+    def _add_scenario_entry(self, key: str, label: str) -> None:
+        """Append an entry after the existing ones (for the later Beta
+        entries). Its key goes into the item data, like the first three."""
+        self._scenario_combo.addItem(label, key)
+
+    def _scenario_keys(self) -> list:
+        """The keys of the entries, in the order the list shows them."""
+        c = self._scenario_combo
+        return [c.itemData(i) for i in range(c.count())]
+
+    def _lit_scenario(self) -> "str | None":
+        """The scenario the dropdown shows, or None (nothing chosen)."""
+        c = getattr(self, "_scenario_combo", None)
+        if c is None or c.currentIndex() < 0:
+            return None
+        return c.currentData()
+
+    def _select_scenario(self, key: "str | None") -> None:
+        """Choose *key* in the dropdown (None: nothing chosen), as a pick in
+        the open list does: the handler runs unless the window is re-lighting
+        it itself. What a click on a radio used to be in drivers and tests."""
+        c = self._scenario_combo
+        i = -1 if key is None else c.findData(key)
+        if key is not None and i < 0:
+            # The radio dict raised KeyError here; a typo or a key whose entry
+            # is not in the list must not quietly mean "nothing chosen".
+            raise KeyError(key)
+        c.setCurrentIndex(i)
+
+    def _scenario_enabled(self, key: str) -> bool:
+        c = self._scenario_combo
+        i = c.findData(key)
+        if i < 0:
+            return False
+        idx = c.model().index(i, c.modelColumn())
+        return bool(c.model().flags(idx) & Qt.ItemFlag.ItemIsEnabled)
+
+    def _set_scenario_enabled(self, key: str, enabled: bool) -> None:
+        """Grey one entry of the list (the radio's setEnabled)."""
+        c = self._scenario_combo
+        i = c.findData(key)
+        if i < 0:
+            return
+        item = c.model().item(i)
+        if item is not None and item.isEnabled() != enabled:
+            item.setEnabled(enabled)
 
     # ------------------------------------------------------------------
     # The notes, and WHY THEY ARE BELOW BOTH RADIO GROUPS (Basti, beta 9)
@@ -1645,14 +1847,15 @@ class ScannerProfileDialog(_ToolDialogBase):
         #: printer scenario, `_refresh_mode_note` puts a sentence saying so in
         #: front of it (Knut, 4.3.25: he never noticed the scenario had moved).
         self._mode_note_reason = tr(
-            "Not available for a bought target: an IT8 or a ColorChecker was "
-            "printed and measured by its manufacturer, not by your printer, "
-            "so there is no record of the colour values that went in and "
-            "nothing to compare a scan against. “Profile my printer from this "
-            "scan” is not offered below for the same reason. Choose “A chart "
-            "I made in ChromIQ” instead, which also accepts a chart made in "
-            "another program, as long as you have its .ti2 and its .cht page "
-            "files.")
+            "A profile for your printer is not available for a bought "
+            "target: an IT8 or a ColorChecker was printed and measured by its "
+            "manufacturer, not by your printer, so there is no record of the "
+            "colour values that went in and nothing to compare a scan "
+            "against, which is why “A profile for my printer, measured with "
+            "this scanner” is greyed out in the usage scenario list. Choose "
+            "“A chart I made in ChromIQ” instead, which also accepts a chart "
+            "made in another program, as long as you have its .ti2 and its "
+            ".cht page files.")
         #: True only between a switch that really moved the user off the
         #: printer scenario and their next own choice of scenario.
         self._switched_off_printer = False
@@ -1676,17 +1879,25 @@ class ScannerProfileDialog(_ToolDialogBase):
         # left and hard against the last gloss, it read as a fourth gloss
         # belonging to the printer scenario.
         self._scenario_note.setContentsMargins(0, 8, 0, 0)
+        # "Use the scenario's settings again" (4.3.107): a link in the line,
+        # not a button, so the line adds no row of its own.
+        self._scenario_note.setOpenExternalLinks(False)
+        self._scenario_note.setTextInteractionFlags(
+            Qt.TextInteractionFlag.LinksAccessibleByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
+        self._scenario_note.linkActivated.connect(self._on_scenario_note_link)
         srow = QHBoxLayout()
         srow.setContentsMargins(0, 0, 0, 0)
         srow.addSpacing(14)
         srow.addWidget(self._scenario_note, 1)
         col.addLayout(srow)
+        self._build_camera_note(col)
         form.addLayout(col)
 
-    #: The general half of the usage-scenario ⓘ, unchanged and therefore
-    #: still carrying its twelve translations. `_scenario_help` appends the
+    #: The general half of the usage-scenario ⓘ. `_scenario_help` appends the
     #: per-scenario detail to it rather than editing it, because `tr()` is
-    #: keyed on the exact English source.
+    #: keyed on the exact English source. (4.3.107: one sentence now names the
+    #: "changed settings" line and its link.)
     _SCENARIO_HELP_HEAD = tr(
         "What you are going to do with the profile, which is the one "
         "question that decides how it should be built.\n\n"
@@ -1695,8 +1906,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         "Advanced…. It fills them in ONCE, at the moment you pick it. "
         "Nothing is locked, every control stays yours to change, and "
         "ChromIQ never quietly puts a setting back. If you do change "
-        "one, a line under the list says which setting no longer "
-        "matches the scenario and leaves it exactly as you set it.\n\n"
+        "one, a short line under the list says so and leaves it exactly "
+        "as you set it; its link, “Use the scenario's settings again”, "
+        "puts the scenario's own settings back, and so does choosing the "
+        "scenario in the list again.\n\n"
         "The three are listed in the order you would do them, and the "
         "middle one is worth reading even if you think you want the "
         "last one: a profile for your printer is built from a scan, "
@@ -1711,11 +1924,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         "more the XYZ look-up table at High with “Scale white to a "
         "perfect white surface (-u -R)”. Both are measured, on real "
         "scans, scored only on patches the fit never saw.\n\n"
-        "One thing it will not do: touch settings you have already "
-        "saved. If you have pressed “Save as Defaults” for this kind "
-        "of profile, ChromIQ shows what you saved and sets nothing, "
-        "because the profile you build next has to be the profile you "
-        "built last unless you say otherwise.")
+        "One thing it will not do on its own: change settings you have "
+        "already saved. If you have pressed “Save as Defaults” for this "
+        "kind of profile, the window opens with what you saved and a new "
+        "target changes nothing, because the profile you build next has "
+        "to be the profile you built last unless you say otherwise. "
+        "Choosing a scenario in the list is saying otherwise: it fills in "
+        "that scenario's settings.")
 
     # -- the three gates that decide whether anything may be set for you ----
     #
@@ -1743,7 +1958,15 @@ class ScannerProfileDialog(_ToolDialogBase):
     # bucket, and it clears the "touched" mark because the question has been
     # answered again.
     def _may_auto_setup(self, ctx: str) -> bool:
-        return ctx not in self._ctx_stored and ctx not in self._touched_ctx
+        # A CHOICE OVER SAVED SETTINGS HANDS THE BUCKET BACK TO THE SCENARIO
+        # (4.3.107, review of the walkthrough fix): once the user has chosen
+        # a scenario there, the patch-count rule follows later targets again,
+        # until Save as Defaults is pressed again. Without this, a pick
+        # loaded the rule once and the next target of another size changed
+        # nothing and was then reported as the user's own change (CL-1).
+        saved = (ctx in self._ctx_stored
+                 and ctx not in getattr(self, "_picked_over_saved", ()))
+        return not saved and ctx not in self._touched_ctx
 
     def _scenario_for(self, ctx: str) -> "str | None":
         """The scenario a bucket is on, or None for the Custom state.
@@ -1760,7 +1983,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         goes red the moment this line stops answering.
         """
         if ctx == "printer":
-            return scanner_colprof.SCENARIO_PRINTER
+            return self._printer_bucket_scenario()
         return self._scenario_ctx.get(ctx)
 
     def _apply_setup(self, setup: dict, ctx: str) -> list[str]:
@@ -1911,15 +2134,14 @@ class ScannerProfileDialog(_ToolDialogBase):
                 scanner_colprof.WP_MODE_CHOICES,
                 str(self._adv_vals.get("wp_mode", "")))))
 
-    def _on_scenario_toggled(self, checked: bool) -> None:
-        """A scenario radio was clicked: apply it once, now."""
-        if not checked or self._applying_setup or self._syncing_scenario:
+    def _on_scenario_toggled(self, _index: int = -1) -> None:
+        """A usage scenario was chosen in the dropdown: apply it once, now.
+
+        (The name is kept from the radios it replaced: what it does did not
+        change.)"""
+        if self._applying_setup or self._syncing_scenario:
             return
-        key = None
-        for k, rb in self._scenario_radios.items():
-            if rb.isChecked():
-                key = k
-                break
+        key = self._lit_scenario()
         if key is None:
             return
         if self._switched_off_printer:
@@ -1928,18 +2150,26 @@ class ScannerProfileDialog(_ToolDialogBase):
             # name the scenario that is lit.
             self._switched_off_printer = False
             self._refresh_mode_note()
+        if self._camera_scenario_picked(key):
+            return
         if key == scanner_colprof.SCENARIO_PRINTER:
             if not self._printer_mode():
-                self._printer_cb.setChecked(True)     # switches the context too
+                self._set_printer_on(True)            # switches the context too
             self._sync_scenario_ui()
             return
         if self._printer_mode():
-            # Leaving the printer scenario: untick first, so the settings the
-            # scenario is about to apply land in the scanner bucket.
-            self._printer_cb.setChecked(False)
+            # Leaving the printer scenario: printer mode off first, so the
+            # settings the scenario is about to apply land in the scanner
+            # bucket.
+            self._set_printer_on(False)
+            # ONE RULE, NO EXCEPTION (Basti, 2026-12-13): choosing an entry
+            # always loads that scenario's settings, coming back from the
+            # printer scenario too, and settings changed by hand in that
+            # bucket are replaced by the scenario's, as with any choice.
         ctx = self._active_ctx
         self._scenario_ctx[ctx] = key
         self._touched_ctx.discard(ctx)                # the user asked, again
+        self._picked_over_saved.add(ctx)
         self._setup_count[ctx] = None
         setup = scanner_colprof.scenario_setup(key, self._known_patch_count())
         if setup is None and key == scanner_colprof.SCENARIO_EVERYDAY:
@@ -1970,7 +2200,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._sync_scenario_ui()
 
     def _sync_scenario_ui(self) -> None:
-        """Light the right radio, grey the one that does not apply here, and
+        """Show the right scenario, grey the one that does not apply here, and
         say what no longer matches. Changes NO setting."""
         if getattr(self, "_scenario_note", None) is None:
             return
@@ -1978,12 +2208,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         want = self._scenario_for(self._active_ctx)
         self._syncing_scenario = True
         try:
-            self._scenario_radios[
-                scanner_colprof.SCENARIO_PRINTER].setEnabled(not std)
-            self._scenario_group.setExclusive(False)
-            for k, rb in self._scenario_radios.items():
-                rb.setChecked(k == want)
-            self._scenario_group.setExclusive(True)
+            self._set_scenario_enabled(scanner_colprof.SCENARIO_PRINTER,
+                                       not std)
+            self._select_scenario(
+                want if want in self._scenario_keys() else None)
         finally:
             self._syncing_scenario = False
         ctx = self._active_ctx
@@ -1998,8 +2226,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         # scenario says what is actually true instead: the settings are being
         # left alone because they were saved, and here is what the rule would
         # have chosen.
+        # …until the user CHOOSES a scenario there: the choice loaded its
+        # settings, so the saved ones are no longer what is in force, and
+        # the usual changed-settings line takes over (walkthrough of
+        # 2026-12-13, finding 1).
         saved = (want == scanner_colprof.SCENARIO_EVERYDAY
-                 and ctx in self._ctx_stored)
+                 and ctx in self._ctx_stored
+                 and ctx not in getattr(self, "_picked_over_saved", ()))
         diffs = [] if saved else self._scenario_divergence(want)
         # THE SAVED-SETTINGS NOTE IS A WARNING WHEN THE RULE DISAGREES
         # (4.3.105, a forum user): saved settings from a small chart kept
@@ -2008,25 +2241,41 @@ class ScannerProfileDialog(_ToolDialogBase):
         # something else, it is shown in the window's warning box.
         warn = saved and self._saved_bucket_disagrees()
         self._style_scenario_note(warn)
+        note_lbl = self._scenario_note
+        note_lbl.setTextFormat(Qt.TextFormat.PlainText)
+        note_lbl.setToolTip("")
         if saved:
             note = self._saved_bucket_note()
-            self._scenario_note.setText(("⚠ " + note) if warn else note)
+            if warn:
+                # Saved settings that differ from what the scenario sets get
+                # the same way back as a hand change (4.3.107).
+                note_lbl.setTextFormat(Qt.TextFormat.RichText)
+                note_lbl.setText(self._scenario_changed_markup("⚠ " + note))
+            else:
+                note_lbl.setText(note)
         elif diffs:
-            # …and THIS one is a warning, so it carries a warning's mark. It
-            # is the one line in this group whose whole job is to be noticed,
-            # and without a mark it read as a fourth gloss of the scenario
-            # above it (CL-4). The mark is added HERE and not inside the
-            # translated string, so no catalogue can lose it.
-            self._scenario_note.setText("⚠ " + tr(
-                "Your settings no longer match this scenario: {differences}. "
-                "That is allowed and nothing has been changed back."
-            ).format(differences="; ".join(diffs)))
+            # ONE SHORT LINE AND A WAY BACK (Basti, 2026-12-13, 4.3.107). The
+            # entry stays chosen, so the window keeps its mode (title, rows,
+            # -ua, the printer path); the line only says that settings this
+            # scenario sets were changed, and the link puts the scenario's
+            # own settings back. It is DERIVED from the values on screen
+            # (`_scenario_divergence`, exactly the values `scenario_setup`
+            # applies), so it goes when they match again, however that
+            # happened. Which settings differ is in the tooltip.
+            note_lbl.setTextFormat(Qt.TextFormat.RichText)
+            note_lbl.setText(self._scenario_changed_markup())
+            note_lbl.setToolTip("\n".join(diffs))
         elif want is None:
             self._scenario_note.setText(tr(
                 "Your own settings are in force, so no scenario is selected. "
                 "Pick one to have ChromIQ fill the settings in, or leave it "
                 "as it is."))
-        self._scenario_note.setVisible(saved or bool(diffs) or want is None)
+        shown = saved or bool(diffs) or want is None
+        if not shown:
+            note_lbl.setText("")         # no hidden markup left behind
+        self._scenario_note.setVisible(shown)
+        note_lbl.updateGeometry()
+        self._sync_camera_ui()
 
     def _saved_bucket_disagrees(self) -> bool:
         """Whether the patch-count rule, for the target now loaded, would set
@@ -2056,6 +2305,50 @@ class ScannerProfileDialog(_ToolDialogBase):
             lbl.setContentsMargins(0, 8, 0, 0)
         lbl.style().unpolish(lbl)
         lbl.style().polish(lbl)
+
+    def _scenario_changed_markup(self, text: "str | None" = None) -> str:
+        """The line (or *text*) and its link, as one paragraph; the link
+        never breaks."""
+        import html as _html
+        if text is None:
+            text = tr("You have changed settings from this scenario's "
+                      "defaults.")
+        link = tr("Use the scenario's settings again")
+        from ui.theme import colour_links
+        # In the window's Measure accent, not Qt's default link blue (Basti,
+        # 2026-12-13); main ink and underlined in Neutral.
+        return colour_links(
+            ('<span>{}</span>&nbsp; <span style="white-space: nowrap;">'
+             '<a href="scenario-again" style="font-weight: normal;">{}</a>'
+             '</span>').format(_html.escape(text, quote=False),
+                               _html.escape(link, quote=False)),
+            SPEC_GREEN, resolve_mode(self._settings.get("appearance", "auto")),
+            # in the ⚠ saved-settings box, the box's own colour
+            widget=self._scenario_note)
+
+    def _on_scenario_activated(self, _index: int = -1) -> None:
+        """The user picked an entry in the list, possibly the one already
+        chosen: when the settings differ from it, it is applied again."""
+        # A note under the list (the changed-settings line, or the saved-
+        # settings note) means the settings on screen are not the
+        # scenario's: the pick loads them, as every choice does. With no
+        # note they already are, and a pick of another entry has been
+        # applied by `currentIndexChanged` just before this.
+        if self._scenario_note.isVisibleTo(self) \
+                and self._lit_scenario() is not None \
+                and not self._printer_mode():
+            self._on_scenario_toggled()
+
+    def _on_scenario_note_link(self, href: str) -> None:
+        """"Use the scenario's settings again": the scenario on screen is
+        applied as if it had just been chosen. Printer mode, the source and
+        the chosen entry do not change."""
+        if str(href) != "scenario-again":
+            return
+        key = self._lit_scenario()
+        if key is None or self._printer_mode():
+            return
+        self._on_scenario_toggled()
 
     def _saved_bucket_note(self) -> str:
         """Why the everyday scenario is setting nothing for a saved bucket.
@@ -2135,33 +2428,34 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._mode_group.addButton(self._mode_standard)
         tip = self._tip(
             tr("Which source?"),
-            tr("The second question, after the usage scenario above: where the "
-            "target's true colours are going to come from. Two ways to profile "
-            "a scanner or camera, and only one of them can also profile your "
-            "printer.\n\n"
-            "• A chart you printed yourself, the option labelled “A chart I "
-            "made in ChromIQ”. Print and measure a chart, then scan the print; "
-            "ChromIQ already knows its exact patch colours.\n"
-            "Despite that label, this option is not limited to ChromIQ's own "
-            "charts. ANY chart you printed yourself belongs here, including one "
-            "made in another program: i1Profiler, ProfileMaker, or ArgyllCMS's "
-            "printtarg on the command line. Pick its .ti2 and, if there is no "
-            "ChromIQ layout file beside it, ChromIQ asks you for the .cht page "
-            "files that came with it instead.\n"
-            "This is also the only option that can build a profile for your "
-            "PRINTER, and the reason is the .ti2: that file lists the exact "
-            "colour values that were sent to the printer, and a printer profile "
-            "is built by comparing those values with what actually came out on "
-            "paper. Without it there is nothing to compare the scan against.\n\n"
-            "• A target you bought, the option labelled “A standard target I "
-            "own”. A reflective target such as a Wolf Faust IT8, a LaserSoft "
-            "target or an X-Rite ColorChecker. Pick its type and the reference "
-            "data file that came with it (.cie / .txt), then scan it. No "
-            "printing or measuring needed.\n"
-            "This profiles your SCANNER or CAMERA only. The target was printed "
-            "and measured by its manufacturer, not by your printer, so nothing "
-            "about it can describe how your printer behaves, which is why "
-            "“Profile my printer from this scan” is not offered on this side."))
+            tr("The second question, after the usage scenario above: where "
+               "the target's true colours are going to come from. Two ways to "
+               "profile a scanner or camera, and only one of them can also "
+               "profile your printer.\n\n• A chart you printed yourself, the "
+               "option labelled “A chart I made in ChromIQ”. Print and "
+               "measure a chart, then scan the print; ChromIQ already knows "
+               "its exact patch colours.\nDespite that label, this option is "
+               "not limited to ChromIQ's own charts. ANY chart you printed "
+               "yourself belongs here, including one made in another program: "
+               "i1Profiler, ProfileMaker, or ArgyllCMS's printtarg on the "
+               "command line. Pick its .ti2 and, if there is no ChromIQ "
+               "layout file beside it, ChromIQ asks you for the .cht page "
+               "files that came with it instead.\nThis is also the only option "
+               "that can build a profile for your PRINTER, and the reason is "
+               "the .ti2: that file lists the exact colour values that were "
+               "sent to the printer, and a printer profile is built by "
+               "comparing those values with what actually came out on paper. "
+               "Without it there is nothing to compare the scan against.\n\n• A "
+               "target you bought, the option labelled “A standard target I "
+               "own”. A reflective target such as a Wolf Faust IT8, a "
+               "LaserSoft target or an X-Rite ColorChecker. Pick its type and "
+               "the reference data file that came with it (.cie / .txt), then "
+               "scan it. No printing or measuring needed.\nThis profiles your "
+               "SCANNER or CAMERA only. The target was printed and measured "
+               "by its manufacturer, not by your printer, so nothing about it "
+               "can describe how your printer behaves, which is why a profile "
+               "for your printer cannot be chosen as the usage scenario on "
+               "this side."))
         # The two options go on their own lines UNDER the question rather than
         # trailing after it. On one line the row has to be as wide as the label
         # plus BOTH options — 717 px in German — and it sits in the fixed-width
@@ -2195,105 +2489,108 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._chromiq_box = _NoHeightForWidthBox(self)
         v = QVBoxLayout(self._chromiq_box)
         v.setContentsMargins(0, 0, 0, 0)
-        # The printer-mode switch sits FIRST: it changes the labels and fields
-        # below it (".ti3" vs ".ti2", the .cht row, the scanner profile), so it
-        # must be seen before them (Knut, #108).
-        # --- Printer-profile mode: use the scanner as the measuring instrument ---
-        self._printer_cb = QCheckBox(
-            tr("Profile my printer from this scan (scanner as the instrument)"), self)
-        # Help lives only behind the ⓘ (click to open) — no hover tooltip on the
-        # checkbox itself.
+        # PRINTER MODE HAS NO TICK OF ITS OWN (Basti, 2026-12-13, 4.3.107).
+        # "Profile my printer from this scan" duplicated the printer entry of
+        # the usage scenario list, so it was removed: printer mode is now
+        # `_printer_on`, set only by `_set_printer_on` from the scenario list
+        # (and cleared by the switch to a bought target). Its help, which is
+        # still the long answer to "what does a scanner have to be to measure
+        # a print", moved under the ⓘ of the scanner profile row below, the
+        # first row the printer scenario opens.
+        self._printer_on = False
         _pr_help = tr(
-            "Turn this on to build a profile for your PRINTER from this scan, using "
-            "your flat-bed scanner in place of a spectrophotometer, instead of a "
-            "profile for the scanner itself.\n\n"
-            "**How it works:** you print one of your own ChromIQ charts, scan the print, "
-            "and ChromIQ reads the patches and measures their colour through a "
-            "scanner profile you made earlier. That gives colprof what it needs to "
-            "build a printer profile, with no spectrophotometer required.\n\n"
-            "**What you need first:** a profile for THIS scanner, and it has to have "
-            "been built FOR THIS JOB, which is not the same as one built to make "
-            "scans look right. The short way to get one is the usage scenario at "
-            "the top of this window: choose “A profile for my scanner, so it can "
-            "stand in for a measuring instrument”, and ChromIQ sets all three of "
-            "the settings below for you before you press Build.\n\n"
-            "Build it in this window's ordinary scanner mode, from EITHER source. "
-            "A target you bought (an IT8 or LaserSoft sheet) is the usual one, "
-            "because it arrives already measured. A chart you made in ChromIQ does "
-            "the job just as well, as long as somebody has measured it with a real "
-            "spectrophotometer: your own earlier measurement of it, or one made for "
-            "you by somebody who has the instrument. What matters is that the "
-            "reference colours are real measurements, not where the sheet came "
-            "from. Whichever you use, these are the three settings:\n\n"
-            "• Profile type: “cLUT — XYZ table”. A cLUT (colour look-up table) "
-            "is "
-            "the detailed kind of profile: instead of one curve and a 3×3 matrix "
-            "it stores a whole grid of measured colours. Measured on a real IT8 "
-            "scan it is about twice as accurate as the “Shaper + matrix” type this "
-            "window offers for a small target: 0.48 against 0.91 average ΔE00. Do "
-            "NOT pick “cLUT — Lab table” for this: a Lab table cannot record "
-            "anything "
-            "lighter than your target's own white patch, so every patch on your "
-            "print brighter than that is measured as the same colour.\n\n"
-            "• Quality: “High”. This is the single biggest improvement available. "
-            "On that same scan it cut the average error by about 30 % (0.48 to "
-            "0.34 ΔE00), more than any white-point setting. It costs a few extra "
-            "minutes of build time and nothing else.\n\n"
-            "• Advanced… ▸ White Point Handling: “Force Absolute Colorimetric "
-            "(-ua)”. Absolute colorimetric means the profile reports the colour "
-            "that is really there, measured against a perfect white surface, "
-            "instead of reporting it relative to your target's own white patch. "
-            "That is what you want from an instrument. Left on any other setting, "
-            "the profile calls your target's white “white”, and a photographic "
-            "IT8's board measures only about 84 % reflectance, so most inkjet and "
-            "office paper is brighter than it. ArgyllCMS says the same in its own "
-            "documentation: “If the purpose of the input profile is to use it as a "
-            "substitute for a colorimeter, then the -ua flag should be used to "
-            "force Absolute Colorimetric intent, and avoid clipping colors above "
-            "the test chart white point.”\n\n"
-            "Two things that are easy to get wrong about that flag. First, "
-            "choosing “cLUT — XYZ table” does not set it: the profile type and "
-            "the white point handling are separate settings and you have to set "
-            "both, or let the usage scenario above set them together. Second, the "
-            "reason it looks like a small change inside ChromIQ is neither of "
-            "them: when ChromIQ reads your scan it asks the scanner profile for "
-            "absolute colour itself, whatever that profile was built with, so with "
-            "an XYZ table the flag moves what ChromIQ measures by only about "
-            "0.5 ΔE00 over a test grid (measured here).\n\n"
-            "**It matters much more outside ChromIQ.** Any other program that measures "
-            "through this profile reads it relative to your target's white unless "
-            "the flag is there, so the flag is the difference between a profile "
-            "that reports colour and one that reports colour relative to a chart. "
-            "It is also what would rescue a Lab-table profile from being unusable "
-            "for measuring, although the right answer there is to take the XYZ "
-            "table in the first place. Setting it costs nothing, so set White "
-            "Point Handling to “Force Absolute Colorimetric (-ua)”.\n\n"
-            "A scanner profile built this way is a different thing from one built "
-            "to open scans that already look finished: it makes ordinary scans "
-            "arrive darker and keeps the slight tint of your target's paper. That "
-            "is correct for measuring and wrong for looking at, so keep it as a "
-            "separate file with a name that says what it is for.\n\n"
-            "The printer profile is only as good as that scanner profile, and note "
-            "the order the two go in: profile the scanner first, then use it to "
-            "profile the printer. The usage scenarios at the top of this window "
-            "are listed in that order for exactly this reason.\n\n"
-            "**Honest expectations:** a scanner-based printer profile is great for "
-            "clearing colour casts and making everyday prints look better, but it "
-            "won't match a profile made with a real spectrophotometer. For critical "
-            "or proofing work, a spectro is still the way.\n\n"
-            "**Good to know:** a printer profile and a scanner profile are different "
-            "things, so this window keeps their settings apart. Turning this on or "
-            "off switches the profile type, quality, description and Advanced "
-            "options to the ones you last used for that kind of profile, and your "
-            "printer choices and your scanner choices never overwrite each other.")
-        self._printer_cb.toggled.connect(self._on_printer_toggled)
-        # An always-visible ⓘ next to the checkbox opens the help on click.
-        _pr_row = QHBoxLayout()
-        _pr_row.addWidget(self._printer_cb)
-        _pr_row.addStretch(1)
-        _pr_row.addWidget(self._tip(tr("Printer profile from a scan"), _pr_help),
-                          0, Qt.AlignmentFlag.AlignVCenter)
-        v.addLayout(_pr_row)
+            "The usage scenario “A profile for my printer, measured with "
+            "this scanner” builds a profile for your PRINTER from this "
+            "scan, using your flat-bed scanner in place of a "
+            "spectrophotometer, instead of a profile for the scanner "
+            "itself.\n\n**How it works:** you print one of your own ChromIQ "
+            "charts, scan the print, and ChromIQ reads the patches and "
+            "measures their colour through a scanner profile you made "
+            "earlier. That gives colprof what it needs to build a printer "
+            "profile, with no spectrophotometer required.\n\n**What you need "
+            "first:** a profile for THIS scanner, and it has to have been "
+            "built FOR THIS JOB, which is not the same as one built to "
+            "make scans look right. The short way to get one is the usage "
+            "scenario at the top of this window: choose “A profile for my "
+            "scanner, so it can stand in for a measuring instrument”, and "
+            "ChromIQ sets all three of the settings below for you before "
+            "you press Build.\n\nBuild it in this window's ordinary scanner "
+            "mode, from EITHER source. A target you bought (an IT8 or "
+            "LaserSoft sheet) is the usual one, because it arrives already "
+            "measured. A chart you made in ChromIQ does the job just as "
+            "well, as long as somebody has measured it with a real "
+            "spectrophotometer: your own earlier measurement of it, or one "
+            "made for you by somebody who has the instrument. What matters "
+            "is that the reference colours are real measurements, not "
+            "where the sheet came from. Whichever you use, these are the "
+            "three settings:\n\n• Profile type: “cLUT — XYZ table”. A cLUT "
+            "(colour look-up table) is the detailed kind of profile: "
+            "instead of one curve and a 3×3 matrix it stores a whole grid "
+            "of measured colours. Measured on a real IT8 scan it is about "
+            "twice as accurate as the “Shaper + matrix” type this window "
+            "offers for a small target: 0.48 against 0.91 average ΔE00. Do "
+            "NOT pick “cLUT — Lab table” for this: a Lab table cannot "
+            "record anything lighter than your target's own white patch, "
+            "so every patch on your print brighter than that is measured "
+            "as the same colour.\n\n• Quality: “High”. This is the single "
+            "biggest improvement available. On that same scan it cut the "
+            "average error by about 30 % (0.48 to 0.34 ΔE00), more than "
+            "any white-point setting. It costs only a few seconds of build "
+            "time, because the profile is built without its reverse table "
+            "(B2A). Only if you tick “Also build the reverse table (B2A)” "
+            "under Expert Options does the build take minutes.\n\n• "
+            "Advanced… ▸ White Point Handling: “Force Absolute "
+            "Colorimetric (-ua)”. Absolute colorimetric means the profile "
+            "reports the colour that is really there, measured against a "
+            "perfect white surface, instead of reporting it relative to "
+            "your target's own white patch. That is what you want from an "
+            "instrument. Left on any other setting, the profile calls your "
+            "target's white “white”, and a photographic IT8's board "
+            "measures only about 84 % reflectance, so most inkjet and "
+            "office paper is brighter than it. ArgyllCMS says the same in "
+            "its own documentation: “If the purpose of the input profile "
+            "is to use it as a substitute for a colorimeter, then the -ua "
+            "flag should be used to force Absolute Colorimetric intent, "
+            "and avoid clipping colors above the test chart white "
+            "point.”\n\nTwo things that are easy to get wrong about that "
+            "flag. First, choosing “cLUT — XYZ table” does not set it: the "
+            "profile type and the white point handling are separate "
+            "settings and you have to set both, or let the usage scenario "
+            "above set them together. Second, the reason it looks like a "
+            "small change inside ChromIQ is neither of them: when ChromIQ "
+            "reads your scan it asks the scanner profile for absolute "
+            "colour itself, whatever that profile was built with, so with "
+            "an XYZ table the flag moves what ChromIQ measures by only "
+            "about 0.5 ΔE00 over a test grid (measured here).\n\n**It "
+            "matters much more outside ChromIQ.** Any other program that "
+            "measures through this profile reads it relative to your "
+            "target's white unless the flag is there, so the flag is the "
+            "difference between a profile that reports colour and one that "
+            "reports colour relative to a chart. It is also what would "
+            "rescue a Lab-table profile from being unusable for measuring, "
+            "although the right answer there is to take the XYZ table in "
+            "the first place. Setting it costs nothing, so set White Point "
+            "Handling to “Force Absolute Colorimetric (-ua)”.\n\nA scanner "
+            "profile built this way is a different thing from one built to "
+            "open scans that already look finished: it makes ordinary "
+            "scans arrive darker and keeps the slight tint of your "
+            "target's paper. That is correct for measuring and wrong for "
+            "looking at, so keep it as a separate file with a name that "
+            "says what it is for.\n\nThe printer profile is only as good as "
+            "that scanner profile, and note the order the two go in: "
+            "profile the scanner first, then use it to profile the "
+            "printer. The usage scenarios at the top of this window are "
+            "listed in that order for exactly this reason.\n\n**Honest "
+            "expectations:** a scanner-based printer profile is great for "
+            "clearing colour casts and making everyday prints look better, "
+            "but it won't match a profile made with a real "
+            "spectrophotometer. For critical or proofing work, a spectro "
+            "is still the way.\n\n**Good to know:** a printer profile and a "
+            "scanner profile are different things, so this window keeps "
+            "their settings apart. Choosing that scenario switches the "
+            "profile type, quality, description and Advanced options to the "
+            "ones you last used for a printer profile, and your printer "
+            "choices and your scanner choices never overwrite each other.")
 
         self._printer_box = _NoHeightForWidthBox(self)
         pv = QVBoxLayout(self._printer_box)
@@ -2302,44 +2599,51 @@ class ScannerProfileDialog(_ToolDialogBase):
         pv.setContentsMargins(0, 0, 0, 2)
         # Same labelled-field pattern as the other rows: an always-visible ⓘ that
         # carries the extensive help (a plain hover tooltip left no visible cue).
-        pv.addLayout(self._labelled(
+        pv.addLayout(_prow_lab := self._labelled(
             tr("Scanner profile (.icc):"), tr("Scanner profile"),
             tr("The profile for THIS scanner that ChromIQ uses to turn the "
-            "scanned colours into real, measured colour: the step that makes the "
-            "printer profile trustworthy.\n\n"
-            "You built this earlier in the normal scanner mode. It can come from a "
-            "target you bought (an IT8 or LaserSoft sheet) or from a chart you made "
-            "in ChromIQ, as long as that chart has been measured with a real "
-            "spectrophotometer, by you or by somebody who has one. Press Build "
-            "there and you get a scanner .icc; pick that file here.\n\n"
-            "Not every scanner profile is a good instrument, though, and a profile "
-            "set up for making scans look right is not set up for measuring. A "
-            "profile meant for this job should have been built with Profile type "
-            "“cLUT — XYZ table”, Quality “High”, and Advanced… ▸ White Point "
-            "Handling set to “Force Absolute Colorimetric (-ua)”, which is the "
-            "setting that makes the profile report the colour that is really "
-            "there, against a perfect white surface, instead of reporting it "
-            "relative to the white patch of the target you scanned. ArgyllCMS asks "
-            "for that flag whenever an input profile is used “as a substitute for "
-            "a colorimeter”. The usage scenario “A profile for my scanner, so it "
-            "can stand in for a measuring instrument” sets all three for you, and "
-            "the ⓘ beside “Profile my printer from this scan” explains what each "
-            "one is worth.\n\n"
-            "If the profile you pick here was built the ordinary way it will still "
-            "work. It is not rejected, and with an XYZ table profile the difference "
-            "is small. It is a “cLUT — Lab table” profile built the ordinary way "
-            "that does real damage: it cannot record anything lighter than the "
-            "target's own "
-            "white patch, so your paper white and the lightest tints all read as "
-            "one colour.\n\n"
-            "Without any profile at all, the scan would be raw scanner colour, "
-            "carrying the scanner's own cast, and the printer profile would come "
-            "out wrong. That is why it is required for this mode.")))
+               "scanned colours into real, measured colour: the step that "
+               "makes the printer profile trustworthy.\n\nYou built this "
+               "earlier in the normal scanner mode. It can come from a target "
+               "you bought (an IT8 or LaserSoft sheet) or from a chart you "
+               "made in ChromIQ, as long as that chart has been measured with "
+               "a real spectrophotometer, by you or by somebody who has one. "
+               "Press Build there and you get a scanner .icc; pick that file "
+               "here.\n\nNot every scanner profile is a good instrument, "
+               "though, and a profile set up for making scans look right is "
+               "not set up for measuring. A profile meant for this job should "
+               "have been built with Profile type “cLUT — XYZ table”, Quality "
+               "“High”, and Advanced… ▸ White Point Handling set to “Force "
+               "Absolute Colorimetric (-ua)”, which is the setting that makes "
+               "the profile report the colour that is really there, against a "
+               "perfect white surface, instead of reporting it relative to "
+               "the white patch of the target you scanned. ArgyllCMS asks for "
+               "that flag whenever an input profile is used “as a substitute "
+               "for a colorimeter”. The usage scenario “A profile for my "
+               "scanner, so it can stand in for a measuring instrument” sets "
+               "all three for you, and what each one is worth is explained "
+               "further down in this help.\n\nIf the profile you pick here was "
+               "built the ordinary way it will still work. It is not "
+               "rejected, and with an XYZ table profile the difference is "
+               "small. It is a “cLUT — Lab table” profile built the ordinary "
+               "way that does real damage: it cannot record anything lighter "
+               "than the target's own white patch, so your paper white and "
+               "the lightest tints all read as one colour.\n\nWithout any "
+               "profile at all, the scan would be raw scanner colour, "
+               "carrying the scanner's own cast, and the printer profile "
+               "would come out wrong. That is why it is required for this "
+               "mode.")
+            + "\n\n**" + tr("Printer profile from a scan") + "**\n\n"
+            + _pr_help))
         prow = QHBoxLayout()
         self._printer_prof_field = QLineEdit(self)
         self._printer_prof_field.setReadOnly(True)
         self._printer_prof_field.setPlaceholderText(
             tr("Pick the scanner profile you built earlier…"))
+        # its words, for the camera printer Beta to change and put back
+        self._keep_printer_prof_words(
+            _prow_lab.itemAt(0).widget(), _prow_lab.itemAt(2).widget(),
+            self._printer_prof_field.placeholderText())
         prow.addWidget(self._printer_prof_field, 1)
         pb = make_browse_button(self, tr("Browse…"), icon="folder_measure")
         pb.clicked.connect(self._pick_scanner_profile)
@@ -2356,18 +2660,18 @@ class ScannerProfileDialog(_ToolDialogBase):
         _chart_row.addStretch(1)
         _chart_row.addWidget(self._tip(
             tr("Which chart to read"),
-            tr("Which chart your scan is of.\n\n"
-            "• For a scanner or camera profile — pick a chart you have already "
-            "MEASURED (its .ti3). ChromIQ compares the chart's known, measured "
-            "colours with how your device saw them, and builds the profile from the "
-            "difference.\n\n"
-            "• For a printer profile (the “Profile my printer from this scan” tick "
-            "below) — you can pick a chart you simply PRINTED, even if you never "
-            "measured it. Pick its .ti2 — the file ChromIQ wrote when it created the "
-            "chart, holding the exact colour values it sent to the printer. This time "
-            "the scanner does the measuring, so no spectrophotometer reading is "
-            "needed.\n\n"
-            "Both files live in the chart's own folder, next to the chart image."),
+            tr("Which chart your scan is of.\n\n• For a scanner or camera "
+               "profile, pick a chart you have already MEASURED (its .ti3). "
+               "ChromIQ compares the chart's known, measured colours with how "
+               "your device saw them, and builds the profile from the "
+               "difference.\n\n• For a printer profile (when the usage scenario "
+               "is a profile for your printer), you can pick a chart you "
+               "simply PRINTED, even if you never measured it. Pick its .ti2: "
+               "the file ChromIQ wrote when it created the chart, holding the "
+               "exact colour values it sent to the printer. This time the "
+               "scanner does the measuring, so no spectrophotometer reading "
+               "is needed.\n\nBoth files live in the chart's own folder, next "
+               "to the chart image."),
             ), 0, Qt.AlignmentFlag.AlignVCenter)
         v.addLayout(_chart_row)
         row = QHBoxLayout()
@@ -3203,22 +3507,21 @@ class ScannerProfileDialog(_ToolDialogBase):
         row4.addWidget(self._prof_name, 1)
         row4.addWidget(self._tip(
             tr("Profile description (-D)"),
-            tr("The name embedded in the finished profile (colprof's -D). It's "
-               "used for the .icc file itself and is the name colour-managed "
-               "programs — Photoshop, your scanning software, Preview — show in "
-               "their profile lists.\n\n"
-               "Use a consistent format that says what the profile is, so the "
-               "right one is easy to find later. For a scanner or camera, a good "
-               "recipe is device, media, film/print type, and date:\n\n"
-               "  Device · Media · Type · Date\n"
-               "  e.g. “Epson V850 · Photo paper · Positive · 2026-07”\n"
-               "  e.g. “Canon R5 · IT8 target · 2026-07”\n\n"
-               "A name like “Moab_Satin_240gsm” is easy to mistake for a paper "
-               "or printer profile later, so name it for the scanner/camera it "
-               "actually is.\n\n"
-               "Leave it blank and the profile is named after the chart or target "
-               "scan it was built from. When “Profile my printer from this scan” "
-               "is ticked, this name applies to the printer profile instead.")))
+            tr("The name embedded in the finished profile (colprof's -D). "
+               "It's used for the .icc file itself and is the name "
+               "colour-managed programs (Photoshop, your scanning software, "
+               "Preview) show in their profile lists.\n\nUse a consistent "
+               "format that says what the profile is, so the right one is "
+               "easy to find later. For a scanner or camera, a good recipe is "
+               "device, media, film/print type, and date:\n\n  Device · Media · "
+               "Type · Date\n  e.g. “Epson V850 · Photo paper · Positive · "
+               "2026-07”\n  e.g. “Canon R5 · IT8 target · 2026-07”\n\nA name "
+               "like “Moab_Satin_240gsm” is easy to mistake for a paper or "
+               "printer profile later, so name it for the scanner/camera it "
+               "actually is.\n\nLeave it blank and the profile is named after "
+               "the chart or target scan it was built from. When the usage "
+               "scenario is a profile for your printer, this name applies to "
+               "the printer profile instead.")))
         form.addLayout(row4)
 
         # DCP camera profiles (Beta, #223, 2026-12-11): three rows, built only
@@ -3233,11 +3536,15 @@ class ScannerProfileDialog(_ToolDialogBase):
         # boundary moves down by the rows put above it.
         self._fall_off_box = None
         self._lens_box = None
-        from workflow.camera_frame.support import camera_frame_enabled
-        if camera_frame_enabled():
+        # …and inside the two camera scenarios of the camera printer Beta,
+        # with "Light on the chart" above them (shown only there)
+        if self._camera_rows_built():
             fall_off_rows = self._build_fall_off_rows()   # built first, as
             lens_rows = self._build_lens_rows()           # before the move
-            for at, box in enumerate((lens_rows, fall_off_rows)):
+            boxes = [lens_rows, fall_off_rows]
+            if self._camera_printer_on():
+                boxes.insert(0, self._build_light_row())
+            for at, box in enumerate(boxes):
                 form.insertWidget(self._photo_rows_at + at, box)
                 self._right_first += 1
                 self._right_last += 1
@@ -3307,7 +3614,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         if self._lens_box is not None:
             _labels += self._lens_labels
             self._sync_lens_rows()
+        if getattr(self, "_light_box", None) is not None:
+            _labels += self._light_labels
         _w = max(l.sizeHint().width() for l in _labels) + 8
+        # The camera printer Beta's rows join the column only in its own two
+        # scenarios: the three old ones keep the width they had without it
+        # (`_fit_camera_label_column`).
+        _w = self._camera_label_column(_labels, _w)
         for _l in _labels:
             _l.setFixedWidth(_w)
 
@@ -3576,6 +3889,16 @@ class ScannerProfileDialog(_ToolDialogBase):
             b.setSizePolicy(QSizePolicy.Policy.Expanding,
                             b.sizePolicy().verticalPolicy())
             self._btn_grid.addWidget(b, 3, 0, 1, 2)
+        if getattr(self, "_go_build_btn", None) is not None:
+            # the camera printer Beta's "Go to Build Profile": the button box
+            # is hidden below, so it gets its own row too (hidden until a
+            # step 2 measurement ends)
+            b = self._go_build_btn
+            self._button_box.removeButton(b)
+            b.setSizePolicy(QSizePolicy.Policy.Expanding,
+                            b.sizePolicy().verticalPolicy())
+            self._btn_grid.addWidget(b, 4, 0, 1, 2)
+            b.setVisible(False)
         self._button_box.setVisible(False)
 
         lay = self.layout()
@@ -3932,6 +4255,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         The guard is against the invalidation above posting the event that runs
         it again; the pass that changes nothing is what stops it recurring.
         """
+        if e.type() == QEvent.Type.DeferredDelete:
+            # deleted without being closed (4.3.107): no thread may still
+            # be running for it, nor deliver to it afterwards
+            self._end_worker_threads()
         handled = super().event(e)
         if (e.type() == QEvent.Type.LayoutRequest
                 and self._sized_once
@@ -4287,7 +4614,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         sh.setContentsMargins(0, 0, 0, 0)
         sh.addWidget(self._dcp_second, 1)
         self._dcp_second_btn = make_browse_button(
-            self, dcp_texts.second_label().rstrip(":"), icon="folder")
+            self, dcp_texts.second_label().rstrip(":"), icon="folder_measure")
         self._dcp_second_btn.clicked.connect(self._pick_dcp_second)
         sh.addWidget(self._dcp_second_btn)
         row(dcp_texts.second_label(), second, dcp_texts.second_help())
@@ -4299,7 +4626,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         th.setContentsMargins(0, 0, 0, 0)
         th.addWidget(self._dcp_third, 1)
         self._dcp_third_btn = make_browse_button(
-            self, dcp_texts.third_label().rstrip(":"), icon="folder")
+            self, dcp_texts.third_label().rstrip(":"), icon="folder_measure")
         self._dcp_third_btn.clicked.connect(self._pick_dcp_third)
         th.addWidget(self._dcp_third_btn)
         row(dcp_texts.third_label(), third, dcp_texts.third_help())
@@ -4358,15 +4685,25 @@ class ScannerProfileDialog(_ToolDialogBase):
                 and not self._printer_mode()
                 and self._dcp_format.currentData() == dcp_profile.FORMAT_ICC_DCP)
 
+    def _sync_scan_placeholder(self) -> None:
+        """The photo field says "TIFF or raw" whenever it takes a raw photo
+        (the DCP Beta, or a camera entry: 4.3.107 walkthrough), else
+        "TIFF"."""
+        field = getattr(self, "_scan_field", None)
+        if field is None:
+            return
+        text = (tr("Pick the scan or photo (TIFF or raw)…")
+                if self._raw_reading_on()
+                else tr("Pick the scan or photo (TIFF)…"))
+        if field.placeholderText() != text:
+            field.setPlaceholderText(text)
+
     def _sync_dcp_rows(self, *_args) -> None:
         if getattr(self, "_dcp_box", None) is None:
             return
         # with the Beta on, a raw photo is accepted too (4.4.04 picture
         # review B5: the field still said "(TIFF)")
-        if getattr(self, "_scan_field", None) is not None:
-            self._scan_field.setPlaceholderText(
-                tr("Pick the scan or photo (TIFF)…") if self._printer_mode()
-                else tr("Pick the scan or photo (TIFF or raw)…"))
+        self._sync_scan_placeholder()
         self._dcp_box.setVisible(not self._printer_mode())
         on = self._dcp_format.currentData() == dcp_profile.FORMAT_ICC_DCP
         for w in (self._dcp_camera, self._dcp_light, self._dcp_second,
@@ -4426,7 +4763,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         sh.setContentsMargins(0, 0, 0, 0)
         sh.addWidget(self._fall_off_sheet, 1)
         self._fall_off_sheet_btn = make_browse_button(
-            self, fall_off.sheet_label().rstrip(":"), icon="folder")
+            self, fall_off.sheet_label().rstrip(":"), icon="folder_measure")
         self._fall_off_sheet_btn.clicked.connect(self._pick_fall_off_sheet)
         sh.addWidget(self._fall_off_sheet_btn)
         self._fall_off_sheet_row = row(fall_off.sheet_label(), sheet,
@@ -4456,7 +4793,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         printer mode, and for "from the frame" on a chart without one."""
         from workflow import fall_off
         if getattr(self, "_fall_off_box", None) is None \
-                or self._printer_mode():
+                or not self._reads_like_scanner() \
+                or not self._camera_rows_shown():
             return fall_off.OFF
         return self._fall_off.currentData() or fall_off.OFF
 
@@ -4476,7 +4814,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         if getattr(self, "_fall_off_box", None) is None:
             return
         from workflow import fall_off
-        self._fall_off_box.setVisible(not self._printer_mode())
+        self._fall_off_box.setVisible(self._camera_rows_shown())
         # "From the frame" only for a chart that has one
         item = self._fall_off.model().item(self._fall_off.findData(
             fall_off.FRAME))
@@ -4538,7 +4876,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         from workflow import raw_photo
         start = self._fall_off_sheet.text().strip()
         filt = (tr(_SCAN_FILTER_RAW)
-                if dcp_profile.dcp_beta_on(self._settings) else tr(_SCAN_FILTER))
+                if self._raw_reading_on() else tr(_SCAN_FILTER))
         path = open_file_dialog(
             self, tr("White sheet photo"), filt,
             start_dir=str(Path(start).parent) if start else str(
@@ -4548,7 +4886,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         picked = Path(path)
         self._fall_off_sheet_tif = None
         self._fall_off_sheet.setText(str(picked))
-        if dcp_profile.dcp_beta_on(self._settings) and raw_photo.is_raw(picked):
+        if self._raw_reading_on() and raw_photo.is_raw(picked):
             self._start_sheet_raw_read(picked)
             return
         from workflow.photo_fit import as_tiff
@@ -4702,20 +5040,18 @@ class ScannerProfileDialog(_ToolDialogBase):
                 sheet_curve = (True if self._fall_off_sheet_linear else
                                self._curve_of(self._fall_off_sheet.text()))
                 fall_off.check_sheet_matches(sheet, p.scan_tif)
-                import tempfile
-
-                from workflow.scan_device_values import \
-                    measure_scan_device_values
-                with tempfile.TemporaryDirectory(
-                        prefix="chromiq-falloff-") as td:
-                    vals = measure_scan_device_values(
+                # read already, off the GUI thread (step 2 of the camera
+                # printer Beta), when it is this very sheet
+                pre = job.get("sheet_read")
+                if pre is not None and pre[0] == str(sheet):
+                    read = pre[1]
+                else:
+                    read = read_white_sheet(
                         self._runner.resolve_tool("scanin"), sheet, p.cht,
-                        Path(td), corners=p.corners,
-                        perspective=p.perspective)
-                if vals is None:
+                        p.corners, p.perspective)
+                if read is None:
                     raise fall_off.FallOffError("sheet-unreadable")
-                corr = fall_off.from_sheet(dict(zip(vals.ids, vals.scan_rgb)),
-                                           positions, sheet_curve)
+                corr = fall_off.from_sheet(read, positions, sheet_curve)
                 # the chart's own white frame and centre cross must agree
                 # (4.3.105 walkthrough: a sheet with a shadow made the
                 # colours worse, one taken under other light left 11 %)
@@ -4769,23 +5105,62 @@ class ScannerProfileDialog(_ToolDialogBase):
                 "NOT_LINEAR", curve=curve))
         self._light_verdict_add(page, line)
 
-    def _straight_sheet(self, sheet: Path, model) -> Path:
-        """The white sheet's photo straightened with the chart photo's lens
-        (in the window's cache, gone with the window)."""
-        from workflow import lens_distortion, lens_window
+    def _straight_sheet_dest(self, sheet: Path, model) -> Path:
+        """Where the white sheet's photo straightened with *model* goes (the
+        window's cache), held for removal when the window closes: from here
+        on, whether or not it is ever written."""
+        from workflow import lens_window
         dest = lens_window.straight_path(self._raw_tiff_dir(), sheet)
         import hashlib
         key = hashlib.sha1(repr((tuple(model.coeffs), tuple(model.centre),
                                  float(model.unit))).encode()).hexdigest()[:8]
         dest = dest.with_name(dest.stem + f"-{key}" + dest.suffix)
-        if not dest.is_file():
-            lens_distortion.undistort_file(sheet, dest, model)
-            if not hasattr(self, "_raw_tiffs"):
-                self._raw_tiffs = []
+        if not hasattr(self, "_raw_tiffs"):
+            self._raw_tiffs = []
+        if dest not in self._raw_tiffs:
             self._raw_tiffs.append(dest)
-            log.info("lens distortion: the white sheet photo straightened "
-                     "with the chart photo's lens: %s", dest)
         return dest
+
+    def _straight_sheet(self, sheet: Path, model) -> Path:
+        """The white sheet's photo straightened with the chart photo's lens
+        (in the window's cache, gone with the window). A build has done it
+        already on its worker (`_sheet_ahead_work`); this is the fallback."""
+        dest = self._straight_sheet_dest(sheet, model)
+        if not dest.is_file():
+            straighten_sheet(sheet, dest, model)
+        return dest
+
+    def _sheet_ahead_work(self, job: dict):
+        """The white sheet's part of the light correction that is slow (its
+        straightening with the chart photo's lens, and its read), as work
+        for a worker thread, or None when this read will not want the sheet.
+        Built here, on the GUI thread; the work touches files and Argyll
+        only. Its answer, ``(str(sheet), read)``, goes to
+        ``job["sheet_read"]``, where `_correct_fall_off` takes it (4.3.107:
+        the window stays live while a large photo is straightened)."""
+        from workflow import fall_off
+        p = job["params"]
+        if p.is_printer or self._fall_off_mode() != fall_off.SHEET:
+            return None
+        sheet = getattr(self, "_fall_off_sheet_tif", None)
+        if sheet is None:
+            return None
+        sheet = Path(sheet)
+        model = (job.get("shot_ref") or {}).get("lens_model")
+        dest = (self._straight_sheet_dest(sheet, model)
+                if model is not None else None)
+        scanin = self._runner.resolve_tool("scanin")
+        cht, corners, perspective = p.cht, p.corners, p.perspective
+
+        def work():
+            use = sheet
+            if dest is not None:
+                if not dest.is_file():
+                    straighten_sheet(sheet, dest, model)
+                use = dest
+            return (str(use), read_white_sheet(scanin, use, cht, corners,
+                                               perspective))
+        return work
 
     def _correct_fall_off_lens(self, job: dict, mode: str) -> bool:
         """The lens database's light fall-off for this read. True when it was
@@ -4983,7 +5358,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         """The distortion correction this window makes: "off" while the Beta
         is off and in printer mode."""
         from workflow import lens_window
-        if getattr(self, "_lens_box", None) is None or self._printer_mode():
+        if getattr(self, "_lens_box", None) is None \
+                or not self._camera_rows_shown():
             return lens_window.OFF
         return self._lens.currentData() or lens_window.OFF
 
@@ -4994,7 +5370,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         if getattr(self, "_lens_box", None) is None:
             return
         from workflow import lens_window
-        printer = self._printer_mode()
+        printer = not self._camera_rows_shown()
         self._lens_box.setVisible(not printer)
         was = getattr(self, "_lens_was_printer", False)
         self._lens_was_printer = printer
@@ -5216,7 +5592,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         """A QThread and a `_LensWorker` running *work* on it, its answer
         to the bound method *on_done* on the GUI thread; not started."""
         from PyQt6.QtCore import QThread
-        thread, worker = QThread(self), _LensWorker(work)
+        # no parent: see `_LIVE_THREADS`
+        from core.thread_stack import roomy
+        thread, worker = roomy(QThread()), _LensWorker(work)
+        _keep_thread(thread, worker)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         worker.done.connect(on_done)
@@ -5231,6 +5610,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         if pair is not None:
             thread, _worker, busy = pair
             thread.wait()
+            _forget_thread(thread)
             del _worker
             if busy:
                 self._set_busy(False)
@@ -5355,6 +5735,90 @@ class ScannerProfileDialog(_ToolDialogBase):
         for job in getattr(self, "_lens_dests", ()):
             self._drop_straight(job)
 
+    def _sheet_ahead_then(self, i: int, job: dict) -> None:
+        """A scanner or camera read (step 1 of the camera printer Beta
+        included) is in: straighten and read the white sheet on a worker
+        when the light correction wants it, then `_after_page_read`."""
+        try:
+            work = self._sheet_ahead_work(job)
+        except Exception:  # noqa: BLE001 - done on the GUI as before
+            log.debug("white sheet not prepared ahead", exc_info=True)
+            work = None
+        if work is None:
+            self._after_page_read(i, job)
+            return
+
+        def run():
+            # on the worker thread: files and Argyll only, no widget
+            try:
+                return work()
+            except Exception:  # noqa: BLE001 - done again on the GUI
+                log.debug("white sheet not read ahead", exc_info=True)
+                return None
+
+        self._sheet_ctx = (i, job)
+        self._sheet_answer = None
+        thread, worker = self._worker_thread(run, self._sheet_work_done)
+        self._sheet_thread = (thread, worker)
+        thread.finished.connect(self._release_sheet_thread)
+        thread.start()
+
+    def _sheet_work_done(self, payload) -> None:
+        """The sheet worker's answer, kept for `_release_sheet_thread`."""
+        self._sheet_answer = payload
+
+    def _release_sheet_thread(self) -> None:
+        """As `_release_camera_thread`: wait for the thread, let it go on the
+        GUI thread, then the page's light correction and the next job. A
+        window that is closing goes no further (the straightened sheet is
+        held in `_raw_tiffs` from the start, so it goes with the window)."""
+        pair, self._sheet_thread = getattr(self, "_sheet_thread", None), None
+        if pair is not None:
+            thread, _worker = pair
+            thread.wait()
+            _forget_thread(thread)
+            del _worker
+        ctx, self._sheet_ctx = getattr(self, "_sheet_ctx", None), None
+        answer, self._sheet_answer = getattr(self, "_sheet_answer",
+                                             None), None
+        if ctx is None or getattr(self, "_camera_closing", False):
+            return
+        i, job = ctx
+        if answer is not None and answer[1] is not None:
+            job["sheet_read"] = answer
+        self._after_page_read(i, job)
+
+    def _sheet_busy(self) -> bool:
+        """True while the white sheet's worker runs (tests wait on this)."""
+        return getattr(self, "_sheet_thread", None) is not None
+
+    def _after_page_read(self, i: int, job: dict) -> None:
+        """A scanner or camera page read: its light correction, the colour
+        fringes hint, then the next job."""
+        self._correct_fall_off(job)
+        self._report_tca_hint(job)
+        self._run_job(i + 1)
+
+    def _end_worker_threads(self) -> None:
+        """Every way out of the window (4.3.107): the lens look-up or
+        straightening, the corner hint and Auto align end before the window
+        goes. What they answer is handled as before (`_lens_closing`,
+        `_hint_closing` are set by `done`); after a deferred delete it is
+        never delivered."""
+        # step 2 of the camera printer Beta and the white sheet's worker:
+        # their answers are dropped
+        self._camera_closing = True
+        for name in ("_lens_thread", "_hint_thread", "_align_thread",
+                     "_camera_thread", "_sheet_thread", "_dcp_thread"):
+            pair = getattr(self, name, None)
+            if pair is not None:
+                pair[0].quit()
+                pair[0].wait()
+        # the DCP fit's end now, while the window is still whole (its
+        # temporary reading goes, a camera reference keeps its record)
+        if getattr(self, "_dcp_job", None) is not None:
+            self._release_dcp_thread()
+
     def _snapshot_dcp_second(self) -> "Path | None":
         """A copy of the "Second light from" DCP and its reading, taken when the
         build starts: the build may archive exactly that DCP (same name, same
@@ -5389,17 +5853,56 @@ class ScannerProfileDialog(_ToolDialogBase):
     def _write_dcp(self, ti3: Path, icc: Path, desc: str,
                    second: "Path | None" = None,
                    third: "Path | None" = None) -> None:
-        """After a good ICC build: the DCP beside it, and two log lines."""
-        if not self._dcp_wanted():
+        """After a good ICC build: the DCP beside it, and two log lines (all
+        here, on the calling thread; a build fits it on a worker instead,
+        `_start_dcp_fit`)."""
+        job = self._dcp_fit_job(ti3, icc, desc, second, third)
+        if job is None:
             return
-        from workflow import measurement_messages as M
+        self._say_dcp(job, job["work"]())
+
+    def _dcp_fit_job(self, ti3: Path, icc: Path, desc: str,
+                     second: "Path | None" = None,
+                     third: "Path | None" = None) -> "dict | None":
+        """The DCP fit for this build, None while no DCP is wanted. Its
+        ``work`` touches files only (a worker thread may run it) and answers
+        ``("ok", fits)`` or ``("error", exc)``; the DCP is written whole or
+        not at all (``.part``, then renamed), so a window closed during the
+        fit never leaves half a DCP."""
+        if not self._dcp_wanted():
+            return None
         vals = self._dcp_vals()
         dcp = icc.with_suffix(".dcp")
+        name = desc or icc.stem
+
+        def work():
+            part = dcp.with_name(dcp.name + ".part")
+            try:
+                fits = dcp_profile.build(
+                    ti3, part, vals["camera"], name, vals["light"],
+                    table=vals["table"], second=second, third=third)
+                os.replace(part, dcp)
+                return ("ok", fits)
+            except Exception as exc:  # noqa: BLE001 - said by `_say_dcp`
+                return ("error", exc)
+            finally:
+                try:
+                    part.unlink(missing_ok=True)
+                except OSError:
+                    log.debug("could not remove %s", part, exc_info=True)
+        return {"vals": vals, "dcp": dcp, "icc": icc, "work": work}
+
+    def _say_dcp(self, job: dict, outcome) -> None:
+        """The fit's answer, on the GUI thread: the log lines it always
+        had, in the same order."""
+        from workflow import measurement_messages as M
+        vals, dcp, icc = job["vals"], job["dcp"], job["icc"]
         ok, close = False, []
         try:
-            fits = dcp_profile.build(
-                ti3, dcp, vals["camera"], desc or icc.stem, vals["light"],
-                table=vals["table"], second=second, third=third)
+            status, value = outcome
+            if status != "ok":
+                raise value
+            fits = value
             fit = fits[0]
         except dcp_profile.DcpError as exc:
             msg = {"no-camera": M.M_SCAN_DCP_NO_CAMERA,
@@ -5564,6 +6067,11 @@ class ScannerProfileDialog(_ToolDialogBase):
         #: had. It cannot be read off `_ctx_cfg` instead, because that gains an
         #: entry for every bucket the window merely VISITS.
         self._ctx_stored: set[str] = set()
+        #: Saved buckets in which the user has since CHOSEN a scenario: the
+        #: choice loaded its settings (4.3.107, one rule), so "ChromIQ is
+        #: leaving your saved settings alone" is no longer true there until
+        #: Save as Defaults is pressed again.
+        self._picked_over_saved: set[str] = set()
         #: …and which scenario each saved bucket was on. A configuration saved
         #: before this feature has no such key, so it comes back None: the
         #: Custom state, no radio lit, and nothing applied. That absence IS the
@@ -5576,13 +6084,14 @@ class ScannerProfileDialog(_ToolDialogBase):
             if c:
                 self._ctx_stored.add(ctx)
                 sc_key = c.get("scenario")
-                self._scenario_ctx[ctx] = (
-                    sc_key if sc_key in scanner_colprof.SCENARIOS else None)
+                self._scenario_ctx[ctx] = self._known_scenario(sc_key)
             else:
                 # A bucket nobody has ever saved is a fresh start, and the
                 # honest description of a fresh start is everyday scanning.
                 # Applying that scenario's recipe to it overwrites nothing.
                 self._scenario_ctx[ctx] = scanner_colprof.SCENARIO_EVERYDAY
+        self._camera_printer_lit = (self._scenario_ctx.get("printer")
+                                    == scanner_colprof.SCENARIO_CAMERA_PRINTER)
         return out
 
     def _announce_wp_default_migration(self) -> None:
@@ -5821,6 +6330,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         # then stopped for ever. Saving has to mean the same thing on both
         # sides of a restart, and this is the side that was missing.
         self._ctx_stored.add(self._active_ctx)
+        self._picked_over_saved.discard(self._active_ctx)
         self._sync_scenario_ui()
         # …AND THE READ OPTIONS, WHICH SURVIVED NOTHING (beta 8, B8-31).
         # Sample area, "Use fiducial marks" and "Save a diagnostic image" were
@@ -5935,7 +6445,7 @@ class ScannerProfileDialog(_ToolDialogBase):
     def _raw_photo_loaded(self) -> bool:
         """A shot of this window came from a raw photo ChromIQ read itself
         (only possible with the DCP Beta on)."""
-        if not dcp_profile.dcp_beta_on(self._settings):
+        if not self._raw_reading_on():
             return False
         from workflow import raw_photo
         return any(sh.get("source") is not None and raw_photo.is_raw(Path(sh["source"]))
@@ -6061,6 +6571,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             # A build in progress keeps the name it started with, whatever
             # scenario is clicked while it runs (review of #221).
             return fixed[1]
+        cam = self._camera_reference_name(base)
+        if cam:
+            return cam
         import re as _re
         # A CAMERA BUILD IS CALLED A CAMERA PROFILE (4.4.04 picture review
         # B2): "<target> scanner.dcp" is what Lightroom then listed. A build
@@ -6094,11 +6607,11 @@ class ScannerProfileDialog(_ToolDialogBase):
 
     def _is_measuring_scenario(self) -> bool:
         """True when the lit usage scenario is "stand in for a measuring
-        instrument" (scenario 2). A Custom state (no radio lit) is not it."""
-        rb = getattr(self, "_scenario_radios", {}).get(
-            scanner_colprof.SCENARIO_INSTRUMENT)
-        return bool(rb is not None and rb.isChecked()
-                    and not self._printer_mode())
+        instrument" (scenario 2). A Custom state (nothing chosen) is not it."""
+        return (self._lit_scenario() in (
+                    scanner_colprof.SCENARIO_INSTRUMENT,
+                    scanner_colprof.SCENARIO_CAMERA_INSTRUMENT)
+                and not self._printer_mode())
 
     def _archive_previous_profile(self, ti3: Path,
                                   default_stem: "str | None" = None) -> "Path | None":
@@ -6131,8 +6644,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             # so a stale one never sits beside the new ICC (review finding 1).
             doomed.append(folder / (stem + ".dcp"))
         named_ti3 = folder / (stem + ".ti3")
+        self._restore_over = set()
         if named_ti3.resolve() != ti3.resolve():
             doomed.append(named_ti3)
+            # put back over the copy `_apply_profile_name` writes, so a
+            # build that fails or is closed leaves the pair as it was
+            self._restore_over = {named_ti3.name}
         else:
             # THE PREVIOUS MEASUREMENT UNDER THIS NAME (#221, PROPOSAL 4.4).
             # When the profile's .ti3 IS this build's input, the read or the
@@ -6235,6 +6752,10 @@ class ScannerProfileDialog(_ToolDialogBase):
                             "back", exc_info=True)
         self._drop_previous_ti3_folder()
         self._build_name = None
+        self._long_build = False        # no B2A line after the build
+        self._own_run = False
+        self._build_unfinished = None
+        self._new_build_ti3 = None
         super()._finish(success)
         # The moved-profile lines come LAST, after "[DONE]" (4.4.04 recheck:
         # repeated before the self-check and the end lines, they could still
@@ -6302,6 +6823,76 @@ class ScannerProfileDialog(_ToolDialogBase):
                     cache.rmdir()
         except OSError:
             pass
+
+    def _colprof_starts(self, params, stash: "Path | None") -> None:
+        """colprof is about to write this build's profile: what a window
+        closed before it ends must undo (`_abandon_unfinished_build`)."""
+        self._own_run = not getattr(self._runner, "is_running", False)
+        icc = Path(self._profiler.expected_icc_path(params))
+        before = {}
+        for f in (icc, icc.with_suffix(".icm")):
+            try:
+                st = f.stat()
+                before[str(f)] = (st.st_size, st.st_mtime_ns)
+            except OSError:
+                pass
+        self._build_unfinished = {"icc": icc, "stash": stash,
+                                  "before": before}
+
+    def _colprof_ended(self) -> None:
+        """colprof has answered: its run is no longer this window's to end,
+        and the build is no longer half done on disk."""
+        self._own_run = False
+        self._build_unfinished = None
+        # the measurement now belongs to what colprof made of it
+        self._new_build_ti3 = None
+
+    def _abandon_unfinished_build(self) -> None:
+        """The window closes in the middle of a build (4.3.107 walkthrough:
+        a step 2 build closed while colprof ran left its new measurement
+        beside another run's older profile). The tool this window started is
+        ended, the profile colprof was writing removed, the profile and
+        measurement the build had moved to ``old/`` put back, and a
+        measurement this build wrote where there was none is removed: the
+        folder is left as the build found it."""
+        if getattr(self, "_own_run", False):
+            self._own_run = False
+            try:
+                self._runner.end_run_of_closing_window()
+            except Exception:  # noqa: BLE001 - closing goes on
+                log.warning("the build's tool could not be ended",
+                            exc_info=True)
+        half = getattr(self, "_build_unfinished", None)
+        self._build_unfinished = None
+        if half is not None:
+            icc = Path(half["icc"])
+            for f in (icc, icc.with_suffix(".icm")):
+                try:
+                    if not f.is_file():
+                        continue
+                    st = f.stat()
+                    # a profile that was there before and is unchanged was
+                    # not this build's (an archive that failed left it)
+                    if half["before"].get(str(f)) == (st.st_size,
+                                                      st.st_mtime_ns):
+                        continue
+                    f.unlink()
+                    log.info("closed mid-build: unfinished %s removed", f)
+                except OSError:
+                    log.warning("could not remove %s", f, exc_info=True)
+            self._restore_archived_profile(half["stash"])
+        new = getattr(self, "_new_build_ti3", None)
+        self._new_build_ti3 = None
+        if new is not None:
+            try:
+                if Path(new).is_file():
+                    Path(new).unlink()
+                    log.info("closed mid-build: its measurement %s removed",
+                             new)
+            except OSError:
+                log.warning("could not remove %s", new, exc_info=True)
+        # the previous measurement under the profile's name goes back
+        self._finish(False)
 
     def _restore_archived_profile(self, dest: "Path | None") -> None:
         """Put an archived profile back when the build that displaced it
@@ -6618,6 +7209,15 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._layout = None
             self._reject_chart(f"⚠ {exc}")
             return
+        except Ti3ParseError:
+            # a CMYK chart (or one without device RGB): this window reads
+            # RGB charts only. Said, not raised (it reached the slot as an
+            # exception before 4.3.107).
+            self._layout = None
+            self._reject_chart(tr(
+                "⚠ “{name}” is not an RGB chart. This window builds profiles "
+                "from RGB charts only.").format(name=base.name))
+            return
         self._work_base = work
         self._work_source = ("channels", channels, ref)
         self._work_stamp = self._source_stamp(self._work_source)
@@ -6707,9 +7307,10 @@ class ScannerProfileDialog(_ToolDialogBase):
                        "below.")).format(n=n_patches, p=len(chart_pages)))
             else:
                 self._chart_note.setText(tr(
-                    "✓ {n} patches. This chart hasn't been measured — tick “Profile my "
-                    "printer from this scan” below to build a printer profile from it "
-                    "(no spectrophotometer needed).").format(n=n_patches))
+                    "✓ {n} patches. This chart hasn't been measured. To build a "
+                    "printer profile from it (no spectrophotometer needed), choose "
+                    "“A profile for my printer, measured with this scanner” under "
+                    "Usage scenario above.").format(n=n_patches))
         else:
             self._chart_note.setText((
                 tr("✓ Ready — {n} patches on one page.")
@@ -7073,12 +7674,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         # off below: that is the one case in which this click changes the
         # usage scenario behind the user's back, and Knut (4.3.25) did not
         # notice it had. Any other switch keeps the note as it always was.
-        self._switched_off_printer = bool(
-            std and self._printer_cb.isChecked())
-        self._printer_cb.setVisible(not std)
+        self._switched_off_printer = bool(std and self._printer_on)
         self._mode_note.setVisible(std)
         if std:
-            self._printer_cb.setChecked(False)
+            self._set_printer_on(False)
         # A standard-target scanner profile and a ChromIQ-chart scanner profile
         # keep separate settings, so switching target kind loads the right bucket
         # (Knut, #121).
@@ -7127,7 +7726,19 @@ class ScannerProfileDialog(_ToolDialogBase):
     def _printer_mode(self) -> bool:
         """True when building a PRINTER profile from this scan (scanner as the
         instrument) — only offered for a ChromIQ chart, which carries the .ti2."""
-        return not self._standard_mode() and self._printer_cb.isChecked()
+        return not self._standard_mode() and self._printer_on
+
+    #: Printer mode's state (it had a tick of its own until 4.3.107).
+    _printer_on = False
+
+    def _set_printer_on(self, on: bool) -> None:
+        """Printer mode on or off, with everything the old tick's `toggled`
+        did, and only on a change (as `toggled` fired only on a change)."""
+        on = bool(on)
+        if on == self._printer_on:
+            return
+        self._printer_on = on
+        self._on_printer_toggled(on)
 
     #: Said in the LOG the moment printer mode is switched on — Knut, beta 9:
     #: *"the workflow steps in help cards and help descriptions must be clear
@@ -7147,7 +7758,7 @@ class ScannerProfileDialog(_ToolDialogBase):
     #: pre-existing and is reported separately; nothing here should wait on it.
     def _on_printer_toggled(self, checked: bool) -> None:
         self._printer_box.setVisible(checked)
-        if checked:
+        if checked and not self._camera_printer_mode():
             # KNUT, beta 9: *"the workflow steps in help cards and help
             # descriptions must be clear about"* the -ua requirement. He wrote
             # his own reference colprof command with `-ua` in it, annotated
@@ -7176,8 +7787,8 @@ class ScannerProfileDialog(_ToolDialogBase):
                 "pick the second usage scenario at the top of this window, “A "
                 "profile for my scanner, so it can stand in for a measuring "
                 "instrument”, and ChromIQ sets all three for you. The ⓘ beside "
-                "the tick explains what each is worth, and what happens "
-                "without them."))
+                "“Scanner profile (.icc):” explains what each is worth, and "
+                "what happens without them."))
         # The Chart-geometry (.cht) row only matters in printer mode (#105).
         self._byo_row_w.setVisible(checked)
         self._refresh_shot_bar()   # averaging affordances hide in printer mode
@@ -7206,6 +7817,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         # remembered settings — a printer profile and a scanner profile are
         # different things (Knut, #121).
         self._sync_colprof_context()
+        # the camera printer Beta's words for the profile row
+        self._camera_mode_changed()
         self._update_command_preview()
         self._apply_mode_title()
         self._refresh()
@@ -7217,15 +7830,32 @@ class ScannerProfileDialog(_ToolDialogBase):
                  else tr("Build profile with scanner or camera"))
         # The label as `_fit_the_build_button` laid it out for this language
         # (on two lines where one does not fit the grid's column).
-        self._run_btn.setText(getattr(self, "_run_labels", {}).get(title, title))
+        label = title
+        self._run_btn.setText(getattr(self, "_run_labels", {}).get(label, label))
         self.setWindowTitle(title)
+        # the line under the masthead: the camera's words in the two camera
+        # entries (4.3.107 walkthrough: "using the scanner as the measuring
+        # instrument" stood above a camera's step 1 and step 2)
+        body = getattr(self, "_body", None)
+        try:
+            camera = self._camera_scenario() is not None
+        except AttributeError:          # the window is still being built
+            camera = False
+        if body is not None:
+            text = (tr("Turn photos of charts you printed into a profile for "
+                       "your printer, using your camera as the measuring "
+                       "instrument.")
+                    if camera else self.DESCRIPTION)
+            if body.text() != text:
+                body.setText(text)
         if getattr(self, "_header", None) is not None:
             # the breadcrumb follows the title (4.4.04, the walkthrough's
             # finding 11: "SCANNER / CAMERA PROFILE" over "Build printer
             # profile")
             self._header.set_texts(
-                tr("MEASURE · PRINTER PROFILE FROM A SCAN")
-                if self._printer_mode() else self.EYEBROW, title)
+                self._camera_eyebrow()
+                or (tr("MEASURE · PRINTER PROFILE FROM A SCAN")
+                    if self._printer_mode() else self.EYEBROW), title)
 
     def _pick_scanner_profile(self) -> None:
         start = str(self._printer_scan_profile.parent) if self._printer_scan_profile \
@@ -7241,6 +7871,8 @@ class ScannerProfileDialog(_ToolDialogBase):
 
     def _use_scanner_profile(self, p) -> None:
         """The scanner profile chosen with Browse, or dropped on its row."""
+        if self._refuse_camera_reference(Path(p)):
+            return
         self._printer_scan_profile = Path(p)
         self._printer_prof_field.setText(str(p))
         self._refresh()
@@ -7757,7 +8389,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         start = (_initial_dir(self._settings, self.TOOL_KEY)
                  if self._standard_mode() else self._scan_start_dir())
         flt = (_both_letter_cases(tr(_SCAN_FILTER_RAW))
-               if dcp_profile.dcp_beta_on(self._settings) else tr(_SCAN_FILTER))
+               if self._raw_reading_on() else tr(_SCAN_FILTER))
         path = open_file_dialog(self, tr("Choose the scan or photo"), flt,
                                 start_dir=str(start),
                                 declutter_settings=self._settings)
@@ -7825,7 +8457,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         picked = Path(path)
         use, converted = picked, False
         from workflow import raw_photo
-        if dcp_profile.dcp_beta_on(self._settings) and raw_photo.is_raw(picked):
+        if self._raw_reading_on() and raw_photo.is_raw(picked):
             # DCP Beta (#223): a raw photo is read by ChromIQ itself, linear and
             # in the camera's own colours, in a separate process while the
             # window waits with a Stop (round 3); `_raw_read_done` loads it,
@@ -8044,6 +8676,16 @@ class ScannerProfileDialog(_ToolDialogBase):
         if getattr(self, "_lens_box", None) is not None:
             self._wait_for_lens_job()
         self._wait_for_hint_job()
+        if getattr(self, "_busy", False) and (
+                getattr(self, "_own_run", False)
+                or getattr(self, "_build_unfinished", None) is not None
+                or getattr(self, "_new_build_ti3", None) is not None):
+            try:
+                self._abandon_unfinished_build()
+            except Exception:  # noqa: BLE001 - the window still closes
+                log.warning("an unfinished build could not be undone",
+                            exc_info=True)
+        self._end_worker_threads()
         self._drop_raw_tiffs()
         self._close_alignment_result()
         super().done(result)
@@ -8115,7 +8757,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         box.setWindowTitle(title)
         box.setTextFormat(Qt.TextFormat.RichText)
         box.setText(f"<b>{_html_escape(title)}</b>")
-        box.setInformativeText(to_html(body))
+        from ui.theme import colour_links
+        box.setInformativeText(colour_links(
+            to_html(body), SPEC_GREEN,
+            resolve_mode(self._settings.get("appearance", "auto"))))
         box.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         for lab in box.findChildren(QLabel):
             lab.setOpenExternalLinks(True)
@@ -8212,6 +8857,8 @@ class ScannerProfileDialog(_ToolDialogBase):
                 else self._target_combo.currentText().split("  ·  ")[0])
     # ------------------------------------------------------------------ run
     def _can_run(self) -> bool:
+        if self._camera_refuses_run():
+            return False
         if self._standard_mode():
             return (bool(self._std_chts) and self._std_ref is not None
                     and self._std_grid is not None and bool(self._std_grid.rects)
@@ -8449,8 +9096,16 @@ class ScannerProfileDialog(_ToolDialogBase):
 
         frac = self._sample_area.value() / 100.0
         self._say_about_empty_shot_slots(pages)
+        self._camera_build_starts()
         if self._printer_mode():
+            if self._camera_printer_mode():
+                # the camera printer Beta: measured through the camera
+                # reference, handed to the run (`scanin_camera_printer`)
+                self._execute_camera_printer(base, frac)
+                return
             self._execute_printer(base, frac)
+            return
+        if not self._camera_prepare(base):
             return
         self._jobs = []
         page_ti3s: list[Path] = []
@@ -8496,8 +9151,8 @@ class ScannerProfileDialog(_ToolDialogBase):
                 # raw now does the same, and only the big TIFF stays in cache.
                 # (a straightened photo lives in the cache: its results go
                 # where the photo's own would, 4.3.105)
-                out_name = str(self._result_dir(
-                    s, s.get("unstraight") or scan) / out_name)
+                out_name = str((self._camera_result_dir() or self._result_dir(
+                    s, s.get("unstraight") or scan)) / out_name)
                 params = ScaninParams(
                     scan, cht, cie,
                     corners=self._scanin_corners(s["corners"], orig_cht),
@@ -8612,6 +9267,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                 self._log_line(line)
 
             def _done(code: int, i=i, job=job) -> None:
+                self._own_run = False
                 fail = self._scanin.primary_failure()
                 if code != 0 or fail is not None or not job["params"].out_ti3.exists():
                     msg = fail[1] if fail else tr("ScanIn couldn't read this page.")
@@ -8634,10 +9290,15 @@ class ScannerProfileDialog(_ToolDialogBase):
                     self._sanitize_scanner_ti3(job["params"].out_ti3)  # sanitize at end
                 self._check_page_alignment(job)
                 if not job["params"].is_printer:
-                    self._correct_fall_off(job)
-                    self._report_tca_hint(job)
+                    # the white sheet's slow part on a worker first
+                    # (4.3.107), then the light correction here
+                    self._sheet_ahead_then(i, job)
+                    return
                 self._run_job(i + 1)
 
+            # ended by a closing window; a run the shared runner refuses
+            # (another tab's job is running) is never this window's
+            self._own_run = not getattr(self._runner, "is_running", False)
             self._scanin.run(job["params"], on_line=_watch, on_finish=_done)
         elif job["kind"] == "average":
             _avg = tr("Averaging {n} scans of this page…").format(n=len(job["ti3s"]))
@@ -8650,13 +9311,17 @@ class ScannerProfileDialog(_ToolDialogBase):
                 self._finish(False)
                 return
             self._run_job(i + 1)
+        elif job["kind"] in ("camera_values", "camera_measure"):
+            self._run_camera_job(i, job)
         elif job["kind"] == "colprof_printer":
             self._set_busy_note(
                 f"{step} — " + tr("Building the printer profile…"),
                 fraction=i / total)
             self._build_printer_profile(job["pbase"], job["base"])
         else:
+            building = self._camera_building_note()
             self._set_busy_note(
+                f"{step}: {building}" if building else
                 f"{step} — " + tr("Building the scanner profile…"),
                 fraction=i / total)
             self._build_profile(job["ti3s"], job["base"])
@@ -8668,6 +9333,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         ``<pbase>.ti3``; then colprof builds a printer profile from it. The flat-bed
         scanner is the measuring instrument."""
         import shutil
+        # a camera reference reads only step 2's scaled RGB: never here
+        if self._refuse_camera_reference(self._printer_scan_profile):
+            self._finish(False)
+            return
         chart_ti2 = artefact(base, ".ti2")
         if not chart_ti2.is_file():
             self._log.appendPlainText(tr(
@@ -8799,9 +9468,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         nothing runs and nothing is said. Never changes the read, never stops
         a build."""
         try:
-            from workflow.camera_frame.support import camera_frame_enabled
             if getattr(self, "_lens_box", None) is None \
-                    or not camera_frame_enabled():
+                    or not self._camera_tools_on():
                 return
             shot = job.get("shot_ref") or {}
             pl = shot.get("photo_lens")
@@ -8864,8 +9532,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         own is judged as the frame is. Nothing for a chart without either,
         nor while the Beta is off; never a failure."""
         try:
-            from workflow.camera_frame.support import camera_frame_enabled
-            if not camera_frame_enabled():
+            if not self._camera_tools_on():
                 return
             frame = (self._layout or {}).get("edge_frame") or {}
             cross = (self._layout or {}).get("centre_cross") or {}
@@ -8918,11 +9585,14 @@ class ScannerProfileDialog(_ToolDialogBase):
             for line in lines:
                 self._log.appendPlainText(line)
                 log.info("light check: %s", line)
-            # the verdicts (not the numbers) are said again at the end of the
-            # build, where the user is looking (4.4.04 picture review B3)
+            # the verdicts are said again at the end of the build, where the
+            # user is looking (4.4.04 picture review B3), without the whites
+            # and blacks number lines. The line that a
+            # photo with its own profile is judged on the sRGB scale stays,
+            # as the raw photo's line does, or a repeated "247" would not
+            # say which scale it is on (4.3.107, the 4.3.106 walkthrough)
             skip = 1 + (1 if got.blacks >= 2 and got.black_low is not None
-                        else 0) + (1 if got.profile and not got.linear
-                                   else 0)
+                        else 0)
             if job.get("kind") == "scanin":
                 self._light_verdicts.append((page, lines[skip:]))
             self._log.ensureCursorVisible()
@@ -8935,7 +9605,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         `fall_off.HINT_FROM_PCT` less light than the middle."""
         from workflow import fall_off
         if getattr(self, "_fall_off_box", None) is None \
-                or self._printer_mode() \
+                or not self._camera_rows_shown() \
                 or self._fall_off.currentData() != fall_off.OFF:
             return ""
         whites = [str(r["loc"]) for r in records
@@ -9472,7 +10142,10 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._set_busy_note(note)
         self._auto_align_btn.setEnabled(False)
         gui_thread = QThread.currentThread()      # read in `_Worker.run`
-        thread, worker = QThread(self), _Worker()
+        from core.thread_stack import roomy
+        # no parent: `_LIVE_THREADS`
+        thread, worker = roomy(QThread()), _Worker()
+        _keep_thread(thread, worker)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
         # A bound method, never a self-capturing lambda: PyQt6 6.11 faults
@@ -9511,6 +10184,7 @@ class ScannerProfileDialog(_ToolDialogBase):
             thread, worker = pair
             pair = None
             thread.wait()
+            _forget_thread(thread)
             del worker          # the last reference: destroyed right here
             thread.deleteLater()
 
@@ -9797,6 +10471,7 @@ class ScannerProfileDialog(_ToolDialogBase):
         if pair is not None:
             thread, _worker = pair
             thread.wait()
+            _forget_thread(thread)
             del _worker
 
     def _hint_job_done(self, payload) -> None:
@@ -10446,6 +11121,9 @@ class ScannerProfileDialog(_ToolDialogBase):
             m = _PROFCHECK_RE.search(line)
             if m:
                 found.append((float(m.group(1)), float(m.group(2))))
+            if "Creating B to A tables" in line:
+                # colprof's reverse table, the slow step (4.3.107)
+                self._b2a_seen = True
             self._log_line(line)
 
         return _on_line, found
@@ -10533,11 +11211,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         self._log.appendPlainText(tr("Building the printer profile…"))
         stash = self._archive_previous_profile(ti3)
         ti3, custom = self._apply_profile_name(ti3)
-        desc = custom or f"{base.name} (scanner-measured)"
+        desc = (custom or self._camera_profile_desc(base)
+                or f"{base.name} (scanner-measured)")
         params = scanner_colprof.make_profile_params(       # #121: same settings
             ti3, desc, self._current_main_vals(), self._effective_adv())
 
         def _done(code: int) -> None:
+            self._colprof_ended()
             icc = self._profiler.expected_icc_path(params)
             if not (icc.exists() and icc.stat().st_size > 1000):
                 _remove_empty_icc(icc)
@@ -10556,7 +11236,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             # #221 (Basti, 2026-12-10): a run's own chart gets its measurement
             # handed to the run, and the log says so instead of sending the
             # user to load a file the Build Profile tab could not take.
-            if not self._hand_measurement_to_run(measured, base):
+            if not self._hand_measurement_to_run(
+                    measured, base, self._camera_handover_words()):
                 self._log.appendPlainText(tr(
                     "Install it as your printer's profile. The measurement (.ti3) sits "
                     "next to it — load that in the Build Profile tab if you want to "
@@ -10569,27 +11250,36 @@ class ScannerProfileDialog(_ToolDialogBase):
             failed = self._selfcheck_verdict(_check)
             self._last_profile = icc
             self._offer_install(failed)
+            self._after_camera_measurement(measured)
             self._finish(True)
 
         on_line, _check = self._watch_profile_check()
+        self._colprof_starts(params, stash)
         self._profiler.build(params, on_line=on_line, on_finish=_done)
 
-    def _hand_measurement_to_run(self, measured: Path, base: Path) -> bool:
+    def _hand_measurement_to_run(self, measured: Path, base: Path,
+                                 words: "dict | None" = None) -> bool:
         """#221, Basti 2026-12-10 (option a): when the chart this printer
         measurement read is a project run's own chart, the measurement becomes
         that run's ``<name>.ti3``, so Build Profile can build from it. A run
         that already holds another measurement is asked first, and nothing is
         replaced without a yes. Returns False when the chart is not a run's
-        own chart (nothing is done, as before 4.3.101)."""
+        own chart (nothing is done, as before 4.3.101). *words* replaces
+        the scanner's texts (the camera printer Beta: its own four messages
+        and the window's button), key by key."""
         from workflow import scanner_run_handover as H
         from workflow import measurement_messages as M
+        w = {"to_run": M.M_SCAN_PRINTER_TO_RUN,
+             "busy": M.M_SCAN_PRINTER_RUN_BUSY,
+             "kept": M.M_SCAN_PRINTER_RUN_KEPT, "ask": {}}
+        w.update(words or {})
         run = H.project_run_of_chart(artefact(base, ".ti2"))
         if run is None or not measured.is_file():
             return False
         names = dict(run=H.run_label(run), project=H.project_name(run))
         in_use = getattr(self, "run_in_use", None)
         if self._shared_runner_busy() or (in_use is not None and in_use(run.dir)):
-            title, body = M.M_SCAN_PRINTER_RUN_BUSY.render(
+            title, body = w["busy"].render(
                 path=str(measured), **names)
             self._log.appendPlainText(title)
             self._log.appendPlainText(body)
@@ -10599,8 +11289,8 @@ class ScannerProfileDialog(_ToolDialogBase):
         if H.holds_other_measurement(run, measured) \
                 and not self._ask_replace_run_measurement(
                     have=H.patches_in(run.measurement_ti3),
-                    new=H.patches_in(measured), **names):
-            title, body = M.M_SCAN_PRINTER_RUN_KEPT.render(
+                    new=H.patches_in(measured), **names, **w["ask"]):
+            title, body = w["kept"].render(
                 path=str(measured), **names)
             self._log.appendPlainText(title)
             self._log.appendPlainText(body)
@@ -10617,7 +11307,7 @@ class ScannerProfileDialog(_ToolDialogBase):
                 folder=str(archived))
             self._log.appendPlainText(title)
             self._log.appendPlainText(body)
-        title, body = M.M_SCAN_PRINTER_TO_RUN.render(path=str(target), **names)
+        title, body = w["to_run"].render(path=str(target), **names)
         self._log.appendPlainText(title)
         self._log.appendPlainText(body)
         log.info("scanner printer measurement handed to run %s: %s -> %s",
@@ -10635,7 +11325,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             return False
 
     def _ask_replace_run_measurement(self, run: str, project: str,
-                                     have: int = 0, new: int = 0) -> bool:
+                                     have: int = 0, new: int = 0,
+                                     message=None, use_label=None) -> bool:
         """M-SCAN-PRINTER-RUN-HAS-MEASUREMENT. True only for an explicit
         "Use this scan"; Escape, closing the window and "Keep the one in the
         run" all keep the run as it is."""
@@ -10644,14 +11335,14 @@ class ScannerProfileDialog(_ToolDialogBase):
         from ui.widgets import (fit_message_box_buttons,
                                 keep_message_box_inside_the_work_area,
                                 spread_message_box_buttons)
-        title, body = M.M_SCAN_PRINTER_RUN_HAS_MEASUREMENT.render(
+        title, body = (message or M.M_SCAN_PRINTER_RUN_HAS_MEASUREMENT).render(
             run=run, project=project, have=have, new=new)
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.NoIcon)
         box.setWindowTitle(title)
         box.setText(title)
         box.setInformativeText(body)
-        use = box.addButton(tr("Use this scan"),
+        use = box.addButton(use_label or tr("Use this scan"),
                             QMessageBox.ButtonRole.AcceptRole)
         keep = box.addButton(tr("Keep the one in the run"),
                              QMessageBox.ButtonRole.RejectRole)
@@ -10704,7 +11395,12 @@ class ScannerProfileDialog(_ToolDialogBase):
             self._finish(False)
             return
         self._remember_accepted_placement()
-        self._log.appendPlainText(tr("Building the scanner profile…"))
+        # a camera reference (the camera printer Beta): each channel evened
+        # out on the paper white before the fit; step 2 applies the same
+        # gains (`values.BALANCE_WHITE`, the 4.3.107 accuracy gap)
+        self._balance_camera_reference(combined)
+        self._log.appendPlainText(self._camera_building_note()
+                                  or tr("Building the scanner profile…"))
         default_name = self._default_profile_name(base)
         # Before the archive below, which may move this very DCP away.
         second = self._snapshot_dcp_second()
@@ -10714,8 +11410,13 @@ class ScannerProfileDialog(_ToolDialogBase):
         desc = custom or default_name
         params = scanner_colprof.make_profile_params(       # #121: main + advanced
             combined, desc, self._current_main_vals(), self._effective_adv())
+        # a camera reference built on scaled RGB carries its sign inside the
+        # profile, so no other path takes it for an input profile
+        self._mark_camera_reference(params)
+        self._say_long_build(params)
 
         def _done(code: int) -> None:
+            self._colprof_ended()
             # Resolve the profile the same robust way the printer builder does:
             # colprof writes .icc OR .icm (Windows) and may append rather than
             # replace the extension. Trust a valid profile on disk over colprof's
@@ -10750,23 +11451,164 @@ class ScannerProfileDialog(_ToolDialogBase):
             # walkthrough's finding 14)
             self._log.appendPlainText(tr(
                 "[OK] Scanner or camera profile saved: {p}").format(p=icc))
-            self._log.appendPlainText(tr(
-                "Install it as the input profile of the scanner or camera it "
-                "was made for. Use the diagnostic image (if you saved one) to "
-                "check the patches were read correctly."))
-            self._write_dcp(combined, icc, custom or "", second, third)
-            # LAST, not sandwiched — see `_build_printer_profile._done`.
-            failed = self._selfcheck_verdict(_check)
-            self._last_profile = icc
-            self._offer_install(failed)
-            self._finish(True)
+            if not self._camera_reference_mode():
+                # a camera reference is a measuring profile for step 2, not
+                # an input profile to install (the beginner test, 13 Dec)
+                self._log.appendPlainText(tr(
+                    "Install it as the input profile of the scanner or camera it "
+                    "was made for. Use the diagnostic image (if you saved one) to "
+                    "check the patches were read correctly."))
+            # a DCP is fitted on the camera's own RGB: a balanced camera
+            # reference hands it the reading as the camera gave it
+            raw = self._unbalanced_reference_ti3(combined)
+            try:
+                job = self._dcp_fit_job(raw or combined, icc, custom or "",
+                                        second, third)
+            except Exception:
+                _drop_folder_of(raw)
+                raise
+            if job is not None:
+                # the fit takes seconds: on a worker, the window live; the
+                # rest of the build's end follows when it has answered
+                job["raw"] = raw
+                job["end"] = (combined, icc, base, _check)
+                self._start_dcp_fit(job)
+                return
+            _drop_folder_of(raw)
+            self._end_scanner_build(combined, icc, base, _check)
 
         on_line, _check = self._watch_profile_check()
         # Only this scanner / camera build: colprof's rare "CAM clip" stop in
         # the optional B2A table is built once more with -bn (4.3.105). The
         # printer build above is left as it is.
+        self._colprof_starts(params, stash)
         self._profiler.build(params, on_line=on_line, on_finish=_done,
                              retry_camclip_without_b2a=True)
+
+    def _end_scanner_build(self, combined: Path, icc: Path, base: Path,
+                           check) -> None:
+        """A scanner or camera build's end after its DCP (or without one):
+        the camera reference's record, the self-check, the Install buttons,
+        [DONE]."""
+        # a camera reference (the camera printer Beta): its record and
+        # the log's result lines
+        self._after_camera_reference(combined, icc, base)
+        # LAST, not sandwiched — see `_build_printer_profile._done`.
+        failed = self._selfcheck_verdict(check)
+        self._last_profile = icc
+        self._offer_install(failed)
+        if self._camera_reference_mode():
+            self._install_btn.setVisible(False)
+        self._finish(True)
+
+    def _start_dcp_fit(self, job: dict) -> None:
+        """The DCP fit on a worker thread (4.3.107), the step strip naming
+        it; `_release_dcp_thread` goes on."""
+        self._set_busy_note(tr("Building the DCP…"))
+        self._dcp_job = job
+        self._dcp_answer = None
+        thread, worker = self._worker_thread(job["work"], self._dcp_fit_done)
+        self._dcp_thread = (thread, worker)
+        thread.finished.connect(self._release_dcp_thread)
+        thread.start()
+
+    def _dcp_fit_done(self, payload) -> None:
+        """The fit's answer, kept for `_release_dcp_thread`."""
+        self._dcp_answer = payload
+
+    def _dcp_busy(self) -> bool:
+        """True while the DCP is fitted (tests wait on this)."""
+        return getattr(self, "_dcp_thread", None) is not None
+
+    def _release_dcp_thread(self) -> None:
+        """As `_release_camera_thread`: wait for the thread, let it go on the
+        GUI thread, then the DCP's log lines and the build's end, in the
+        order they always came. A window that is closing says nothing more;
+        the camera reference still gets its record beside its profile."""
+        pair, self._dcp_thread = getattr(self, "_dcp_thread", None), None
+        if pair is not None:
+            thread, _worker = pair
+            thread.wait()
+            _forget_thread(thread)
+            del _worker
+        job, self._dcp_job = getattr(self, "_dcp_job", None), None
+        answer, self._dcp_answer = getattr(self, "_dcp_answer", None), None
+        if job is None:
+            return
+        _drop_folder_of(job.get("raw"))
+        combined, icc, base, check = job["end"]
+        if getattr(self, "_camera_closing", False):
+            try:
+                self._after_camera_reference(combined, icc, base)
+            except Exception:  # noqa: BLE001
+                log.debug("camera reference record not written",
+                          exc_info=True)
+            return
+        try:
+            self._say_dcp(job, answer if answer is not None else (
+                "error", RuntimeError("the DCP fit gave no answer")))
+        finally:
+            self._end_scanner_build(combined, icc, base, check)
+
+    def _is_long_build(self, params) -> bool:
+        """A scanner or camera cLUT profile at Quality High or Ultra: the
+        builds that take minutes, nearly all in the reverse (B2A) table
+        (4.3.107, measured: 130 s from a TIFF, over 25 min from a raw photo
+        ChromIQ read, on a busy machine). Never the printer path."""
+        return (not self._printer_mode()
+                and params.algorithm in scanner_colprof.CLUT_ALGOS
+                and params.quality in ("h", "u")
+                # with no reverse table (-bn, the default since 4.3.107) the
+                # build takes seconds from a TIFF
+                and params.b2a_quality != "n")
+
+    def _say_long_build(self, params) -> None:
+        """M-SCAN-LONG-BUILD(-RAW) as the build starts, and arm the one
+        M-SCAN-LONG-BUILD-B2A line (`_update_busy_label`)."""
+        import time
+        self._long_build = self._is_long_build(params)
+        self._b2a_seen = False
+        self._b2a_said = False
+        self._colprof_started = time.monotonic()
+        if not self._long_build:
+            return
+        from workflow import measurement_messages as M
+        raw = any(s.get("linear") for s in self._all_shots())
+        label = scanner_colprof.label_for(scanner_colprof.QUALITY_CHOICES,
+                                          params.quality)
+        msg = M.M_SCAN_LONG_BUILD_RAW if raw else M.M_SCAN_LONG_BUILD
+        title, body = msg.render(quality=label)
+        self._log.appendPlainText(title)
+        self._log.appendPlainText(body)
+        log.info("long build: %s (%s, -a%s -q%s)", msg.id,
+                 "raw photo" if raw else "photo or scan", params.algorithm,
+                 params.quality)
+
+    def _update_busy_label(self) -> None:
+        super()._update_busy_label()
+        self._say_b2a_running()
+
+    def _say_b2a_running(self) -> None:
+        """Once per long build, when colprof is in its reverse table and the
+        build has run for `LONG_BUILD_B2A_AFTER_S` (4.3.107)."""
+        if not getattr(self, "_long_build", False) \
+                or getattr(self, "_b2a_said", True) \
+                or not getattr(self, "_b2a_seen", False):
+            return
+        if getattr(self._profiler, "no_b2a_retry", ""):
+            # the "CAM clip" retry builds no reverse table at all
+            return
+        import time
+        from workflow import measurement_messages as M
+        if time.monotonic() - self._colprof_started \
+                < M.LONG_BUILD_B2A_AFTER_S:
+            return
+        self._b2a_said = True
+        title, body = M.M_SCAN_LONG_BUILD_B2A.render()
+        self._log.appendPlainText(title)
+        self._log.appendPlainText(body)
+        self._log.ensureCursorVisible()
+        log.info("long build: %s", M.M_SCAN_LONG_BUILD_B2A.id)
 
     def _combine_ti3(self, page_ti3s: list[Path], base: Path) -> Path:
         """Single page → use it directly; multi-page → concatenate the data rows
@@ -10781,7 +11623,8 @@ class ScannerProfileDialog(_ToolDialogBase):
             return page_ti3s[0]
         # "-scanner" so the combined read / built profile can never collide with
         # the chart's own <stem>.ti3 / <stem>.icc (the printer profile).
-        merged = base.with_name(self._default_profile_name(base) + ".ti3")
+        merged = (self._camera_result_dir() or base.parent) / (
+            self._default_profile_name(base) + ".ti3")
         header, rows = None, []
         for tp in page_ti3s:
             text = read_text(tp)

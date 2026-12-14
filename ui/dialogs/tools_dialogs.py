@@ -321,6 +321,20 @@ def _last_dir_key(tool_key: str) -> str:
     return f"tools_last_dir_{tool_key}"
 
 
+def busy_elapsed_text(secs: int) -> str:
+    """The busy bar's running time: nothing for the first 3 s, seconds
+    under a minute, then minutes and seconds (4.3.107: a camera profile can
+    build for half an hour, and "1869 s" is hard to read)."""
+    if secs < 3:
+        return ""
+    if secs < 60:
+        return tr("{n} s – still working").format(n=secs)
+    minutes, rest = divmod(secs, 60)
+    if minutes == 1:
+        return tr("1 min {s} s – still working").format(s=rest)
+    return tr("{m} min {s} s – still working").format(m=minutes, s=rest)
+
+
 def _initial_dir(settings: "AppSettings", tool_key: str) -> Path:
     stored = str(settings.get(_last_dir_key(tool_key), ""))
     if stored:
@@ -748,7 +762,11 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
 
     def _set_busy_note(self, note: str, fraction: float | None = None) -> None:
         """Name the running step (and optionally its 0..1 position in the whole
-        run) on the busy bar — e.g. "Step 2 of 6 — Reading page 2…"."""
+        run) on the busy bar — e.g. "Step 2 of 6 — Reading page 2…".
+        Nothing once the run has ended: a step named after the end would
+        stand on an idle bar with a stale clock."""
+        if not self._busy:
+            return
         self._busy_note = note
         if self._busy_bar is None:
             return
@@ -760,8 +778,7 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
         import time
         secs = int(time.monotonic() - self._busy_started)
         self._busy_bar.set_label(
-            self._busy_note or tr("Working…"),
-            tr("{n} s — still working").format(n=secs) if secs >= 3 else "")
+            self._busy_note or tr("Working…"), busy_elapsed_text(secs))
 
     def _finish(self, success: bool) -> None:
         self._set_busy(False)
@@ -3236,6 +3253,10 @@ def build_tool_dialog(
         take = getattr(parent, "take_scanner_measurement", None)
         if take is not None:
             dlg.measurement_in_run.connect(take)
+        # the camera printer Beta's "Go to Build Profile"
+        show = getattr(parent, "show_build_profile", None)
+        if show is not None:
+            dlg.go_to_build_profile.connect(show)
         dlg.run_in_use = getattr(parent, "scanner_run_in_use", None)
         # #221: the chart field starts from the run on the target bar.
         bar_run = getattr(parent, "scanner_bar_run", None)

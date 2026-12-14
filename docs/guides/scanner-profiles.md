@@ -1,8 +1,10 @@
 # Scanner profiles, and a printer profile measured with the scanner
 
-**Valid from ChromIQ 4.3.106.** Pictures of ChromIQ 4.3.104 on a Mac, English
-interface; the window works the same in 4.3.106. The scans and measurements in
-them are **simulated**, worked out from the chart file.
+**Valid from ChromIQ 4.3.107.** Pictures of ChromIQ 4.3.104 and 4.3.107 on a
+Mac, English interface; the window works the same in 4.3.107. Since 4.3.107
+the usage scenario is chosen from a dropdown list (before: three round
+buttons); the pictures of the window's top show the list. The scans and
+measurements in them are **simulated**, worked out from the chart file.
 
 Everything happens in one window: **Tools ▸ Build profile with scanner or
 camera (from a scan or photo)**. It has three **usage scenarios**:
@@ -15,9 +17,13 @@ camera (from a scan or photo)**. It has three **usage scenarios**:
    profile from a scan of a printed chart, with the scenario 2 profile as the
    instrument.
 
+You choose one from the **Usage scenario** list at the top of the window:
+
+![The Usage scenario list](../issue221_howto/s221-02b-usage-scenario-list-4407.png)
+
 The (i) of "Usage scenario" explains all three and the order to do them in:
 
-![The (i) of Usage scenario](../issue221_howto/s221-03-usage-scenario-info-4404.png)
+![The (i) of Usage scenario](../issue221_howto/s221-03-usage-scenario-info-4407d.png)
 
 ## Before you start
 
@@ -37,7 +43,7 @@ The (i) of "Usage scenario" explains all three and the order to do them in:
 1. Open your project on the run you measured, then the tool. The **Measured
    chart (.ti3)** field is filled in from the run.
 
-   ![The chart filled in from the run](../issue221_howto/s221-02-window-chart-filled-4404.png)
+   ![The chart filled in from the run](../issue221_howto/s221-02-window-chart-filled-4407b.png)
 
 2. Pick your scan with the folder button of **"Scan or photo of the target"**.
    For a chart with several pages, a Page list appears: pick the scan of each
@@ -45,7 +51,7 @@ The (i) of "Usage scenario" explains all three and the order to do them in:
 3. Press **AUTO ALIGN**, then **CHECK ALIGNMENT**, and drag any corner that is
    off.
 
-   ![The scan with the grid placed](../issue221_howto/s221-05-scan-aligned-4404.png)
+   ![The scan with the grid placed](../issue221_howto/s221-05-scan-aligned-4407b.png)
 
 4. Press **BUILD PROFILE WITH SCANNER OR CAMERA**. The profile is saved next to
    your scan as "*project* scanner.icc" (for a chart with several pages, or
@@ -53,7 +59,13 @@ The (i) of "Usage scenario" explains all three and the order to do them in:
    the place). A profile of the same name that was already there moves to an
    `old/` folder beside it, into a folder with the date, and the log says so.
 
-   ![Scenario 1 built](../issue221_howto/s221-06-scenario1-built-4404.png)
+   ![Scenario 1 built](../issue221_howto/s221-06-scenario1-built-4407b.png)
+
+   Since 4.3.107 a scanner profile is built without its reverse table (B2A),
+   which makes the build much faster. Your scanning software uses only the
+   forward table; tick **"Also build the reverse table (B2A)"** under
+   Advanced > Expert Options only if you want to convert pictures INTO the
+   scanner profile.
 
 5. **INSTALL PROFILE** copies it into your system's profile folder, for your
    scanning software.
@@ -63,19 +75,21 @@ settings.
 
 ## Scenario 2: the scanner as a measuring instrument
 
-Choose the second scenario and build again from the same scan. It gets its own
+Choose the second scenario under **Usage scenario** and build again from the same scan. It gets its own
 name, "*project* scanner measuring.icc", so the scenario 1 profile stays.
 
-![Scenario 2 built](../issue221_howto/s221-07-scenario2-built-4404.png)
+![Scenario 2 built](../issue221_howto/s221-07-scenario2-built-4407b.png)
 
 ## Scenario 3: a printer profile measured with the scanner
 
-1. Choose **"A profile for my printer, measured with this scanner"**. The
+1. Under **Usage scenario**, choose **"A profile for my printer, measured with
+   this scanner"**. The
    window becomes **Build printer profile**, **Chart you printed (.ti2)** is
-   filled in from the run, and "Profile my printer from this scan (scanner as
-   the instrument)" is ticked.
+   filled in from the run, and the **Scanner profile (.icc)** row appears.
+   (Until 4.3.106 a separate tick, "Profile my printer from this scan", did
+   the same; it is gone, and this list is the only switch.)
 
-   ![Scenario 3 chosen](../issue221_howto/s221-09a-scenario3-chosen-4404.png)
+   ![Scenario 3 chosen](../issue221_howto/s221-09a-scenario3-chosen-4407b.png)
 
 2. In **"Scanner profile (.icc)"**, pick the **measuring** profile from
    scenario 2.

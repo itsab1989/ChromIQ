@@ -564,7 +564,7 @@ def test_a_raw_photo_feeds_the_plain_icc_profile_and_the_type_info_says_matrix_o
         assert "self._load_scan(picked, rr.tiff, False, rr)" in __import__(
             "inspect").getsource(type(dlg)._raw_read_done)
         # printer mode: the note is not for an output profile
-        dlg._printer_cb.setChecked(True)
+        dlg._select_scenario("printer")
         dlg._refresh()
         assert T.raw_ptype_note() not in dlg._ptype_tip.live_note()
     finally:
@@ -603,8 +603,13 @@ def test_beta_off_a_raw_photo_is_not_read_and_the_picker_is_as_before(tmp_path):
         assert "Raw photo read" not in dlg._log.toPlainText()
     finally:
         dlg.deleteLater()
-    src = __import__("inspect").getsource(sd.ScannerProfileDialog._pick_scan)
-    assert "dcp_beta_on" in src and "_SCAN_FILTER)" in src
+    inspect = __import__("inspect")
+    src = inspect.getsource(sd.ScannerProfileDialog._pick_scan)
+    # the raw filter only while raw photos are read (the DCP Beta, or since
+    # 4.3.107 the two camera printer scenarios, `_raw_reading_on`)
+    assert "_raw_reading_on()" in src and "_SCAN_FILTER)" in src
+    assert "dcp_beta_on" in inspect.getsource(
+        sd.ScannerProfileDialog._raw_reading_on)
 
 
 def test_an_unreadable_raw_photo_loads_nothing_and_shows_the_links(tmp_path, monkeypatch):

@@ -327,7 +327,7 @@ show_ptype_row("CQ-B1b-matrix-only-quality-is-live.png")
 dlg._ptype.setCurrentIndex(dlg._ptype.findData("s"))
 settle(0.4)
 
-dlg._printer_cb.setChecked(True)
+dlg._select_scenario("printer")
 settle(1.0)
 say("")
 say(f"B2. PRINTER mode  (_printer_mode()={dlg._printer_mode()})")
@@ -347,7 +347,7 @@ for mode, on, cls in (("SCANNER / CAMERA", False, "INPUT"),
     if cls not in TI3:
         say(f"  !! no {cls} measurement available, nothing built")
         continue
-    dlg._printer_cb.setChecked(on)
+    dlg._select_scenario("printer" if on else "everyday")
     settle(0.8)
     i = dlg._pq.findData("l")
     if i >= 0:
@@ -381,7 +381,7 @@ settings.set("scanner_colprof_configs", cfg)
 dlg2 = ScannerProfileDialog(runner, settings, mw)
 dlg2.show()
 settle(1.0)
-dlg2._printer_cb.setChecked(True)
+dlg2._select_scenario("printer")
 settle(1.0)
 say(f"  stored printer bucket ptype was 'm'; combo now "
     f"{dlg2._ptype.currentData()!r} ({dlg2._ptype.currentText()!r})")
