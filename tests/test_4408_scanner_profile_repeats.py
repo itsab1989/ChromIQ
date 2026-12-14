@@ -5,8 +5,8 @@ Measured on screen (simulated framed chart, Usage scenario "A profile for my
 scanner or camera, for everyday scanning", cLUT): colprof fitted the frame's
 and the cross's 64 identical blacks as 64 points and the profile's black came
 out too light. Every scanner or camera build with a table (cLUT) profile type
-now averages the rows of patches printed with the same device values before
-colprof, as step 1 of the camera printer entry does
+now averages the frame's and the cross's rows printed with the same device
+values before colprof (every other row as it is), as step 1 of the camera printer entry does
 (`_average_repeats_for_colprof`); the DCP still fits every row as the camera
 read it. A shaper + matrix profile is built as before: its black got worse
 with the repeats averaged. The printer path (Build Profile tab, and the
@@ -27,6 +27,9 @@ def _window():
         _camera_build = None
         _as_read_ti3 = None
         ptype = "x"
+        # A1 to A4 marked as the frame's by the chart's layout
+        _layout = {"edge_frame": {"mode": "greys", "patches": [
+            {"loc": f"A{i}"} for i in range(1, 5)]}}
         avg = ScannerProfileDialog._average_repeats_for_colprof
 
         def _current_main_vals(self):

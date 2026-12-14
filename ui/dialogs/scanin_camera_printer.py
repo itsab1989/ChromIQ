@@ -640,23 +640,39 @@ class CameraPrinterMixin:
             log.warning("camera reference not balanced", exc_info=True)
             gain = None
         b["rgb_gain"] = list(gain) if gain is not None else None
-        # repeated patches (the frame's and the cross's blacks and whites)
-        # one row each, so they cannot pull the fit (4.3.108); the DCP still
+        # the frame's and the cross's repeated patches (its blacks and
+        # whites) one row each, so they cannot pull the fit (4.3.108); every
+        # other row as it is; the DCP still
         # gets every row as the camera read it (``unbalanced_text``)
         if base is None:
             return
         try:
             from core.stem_paths import artefact
             balanced = Path(combined).read_bytes()
-            gone = V.average_repeated_patches(combined, artefact(base, ".ti2"))
+            gone = V.average_repeated_patches(combined, artefact(base, ".ti2"),
+                                              self._frame_cross_ids())
         except Exception:  # noqa: BLE001
-            log.warning("repeated patches not averaged", exc_info=True)
+            log.warning("frame and cross patches not averaged", exc_info=True)
             gone = 0
         b["averaged_rows"] = int(gone)
         if gone:
             # the record is worked out from colprof's rows; then the file
             # gets every row back (`_put_reading_back`, the review)
             self._restore_ti3 = (balanced, [Path(combined)])
+
+    def _frame_cross_ids(self) -> "set[str]":
+        """The frame's and the centre cross's patches of the chart on screen,
+        as its own layout marks them (never found by colour): the only rows
+        averaged before colprof (4.3.108). Empty for a standard target."""
+        std = getattr(self, "_standard_mode", None)
+        if std is not None and std():
+            return set()
+        from workflow.camera_printer import values as V
+        try:
+            return V.frame_and_cross_ids(getattr(self, "_layout", None))
+        except Exception:  # noqa: BLE001 - nothing marked: nothing averaged
+            log.warning("frame and cross patches not read", exc_info=True)
+            return set()
 
     def _mark_camera_reference(self, params) -> None:
         """Step 1: a reference built on scaled RGB gets
@@ -803,7 +819,7 @@ class CameraPrinterMixin:
         record["device_values"] = "no" if any(
             f.id == "M-CAMPRINT-REF-NOT-DEVICE" for f in findings) else (
             "generic" if b.get("generic") else "yes")
-        # what the fit sees: repeated patches count once (4.3.108)
+        # what the fit sees: frame and cross patches count once (4.3.108)
         f = K.few_patches(len(ids))
         if f is not None:
             findings.append(f)

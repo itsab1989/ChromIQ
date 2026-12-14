@@ -207,12 +207,32 @@ def balance_reference_ti3(ti3: Path) -> "tuple[float, float, float] | None":
     return gain
 
 
-def average_repeated_patches(ti3: Path, ti2: "Path | None") -> int:
-    """Before colprof (step 1 of the camera printer entry, and every other
-    scanner or camera build, 4.3.108): the rows of patches printed with the SAME
-    device values become one row, every number in it the mean of theirs
-    (the first row's id is kept). Returns how many rows were taken away;
-    0 leaves the file untouched, byte for byte.
+def frame_and_cross_ids(layout: "Mapping | None") -> "set[str]":
+    """The patches of the frame for camera photos and of the centre cross,
+    as the layout engine marks them in the chart's own layout
+    (``.channels.json``): their ids (`fall_off.plain_id`), whatever their
+    colour. Empty for a chart without them, or a frame of marks only."""
+    from workflow.fall_off import plain_id
+    lay = layout or {}
+    frame = lay.get("edge_frame") or {}
+    recs = list((frame.get("patches") or [])
+                if frame.get("mode") in ("measured", "greys") else [])
+    recs += list((lay.get("centre_cross") or {}).get("patches") or [])
+    return {plain_id(str(r["loc"])) for r in recs
+            if isinstance(r, Mapping) and r.get("loc") is not None}
+
+
+def average_repeated_patches(ti3: Path, ti2: "Path | None",
+                             only: "Iterable[str]") -> int:
+    """Before colprof (step 1 of the camera printer entry, and a cLUT
+    scanner or camera profile, 4.3.108): the rows of the frame's and the
+    centre cross's patches (*only*, `frame_and_cross_ids`) printed with the
+    SAME device values become one row, every number in it the mean of
+    theirs (the first row's id is kept). Every other row stays exactly as it
+    is, repeated or not (targen's usual whites and blacks included: averaged,
+    they changed a profile in no direction one could call better). Returns
+    how many rows were taken away; 0 leaves the file untouched, byte for
+    byte (always for a chart without a frame or a cross).
 
     Why (4.3.108, measured): the frame for camera photos and the centre cross
     put 61 black and about 40 white patches on a chart. colprof fits each
@@ -228,7 +248,9 @@ def average_repeated_patches(ti3: Path, ti2: "Path | None") -> int:
     each page: their patches are not the same patch). The new file is
     written beside the old one and moved over it, so a failed write never
     leaves half a file for colprof."""
-    if ti2 is None or not Path(ti2).is_file():
+    from workflow.fall_off import plain_id
+    only = {plain_id(str(i)) for i in (only or ())}
+    if not only or ti2 is None or not Path(ti2).is_file():
         return 0
     from core.text_io import read_text
     from workflow.camera_printer.checks import read_device_values
@@ -269,6 +291,8 @@ def average_repeated_patches(ti3: Path, ti2: "Path | None") -> int:
             return 0                   # a row the chart does not name, or twice
         seen.add(pid)
         parsed[k] = t
+        if pid not in only:
+            key = ("row", pid)         # not the frame's or the cross's: alone
         if key not in groups:
             groups[key] = []
             order.append(key)
@@ -299,14 +323,14 @@ def average_repeated_patches(ti3: Path, ti2: "Path | None") -> int:
         tmp.write_text("\n".join(out) + "\n", encoding="utf-8")
         os.replace(tmp, path)
     except OSError:
-        log.warning("camera reference %s: repeated patches not averaged "
+        log.warning("%s: frame and cross patches not averaged "
                     "(could not write)", path.name, exc_info=True)
         try:
             tmp.unlink()
         except OSError:
             pass
         return 0
-    log.info("camera reference %s: %d rows of repeated patches averaged into "
+    log.info("%s: %d rows of frame and cross patches averaged into "
              "their first (%d rows left)", path.name, gone, len(rows))
     return gone
 

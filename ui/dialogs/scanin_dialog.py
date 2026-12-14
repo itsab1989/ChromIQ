@@ -11404,7 +11404,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # out on the paper white before the fit; step 2 applies the same
         # gains (`values.BALANCE_WHITE`, the 4.3.107 accuracy gap)
         self._balance_camera_reference(combined, base)
-        # every other scanner or camera build: repeated patches one row each
+        # every other scanner or camera build: the frame and cross patches one row each
         # before colprof (4.3.108)
         self._average_repeats_for_colprof(combined, base)
         self._log.appendPlainText(self._camera_building_note()
@@ -11630,17 +11630,18 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
     _as_read_ti3: "bytes | None" = None
 
     def _average_repeats_for_colprof(self, combined: Path, base: Path) -> None:
-        """A scanner or camera build, before colprof: the rows of patches
-        printed with the same device values become one averaged row
-        (`values.average_repeated_patches`, 4.3.108).
+        """A scanner or camera build, before colprof: the frame's and the
+        centre cross's patches printed with the same device values become one
+        averaged row (`values.average_repeated_patches`, 4.3.108).
 
         Why, measured: the frame for camera photos and the centre cross put
         about 60 identical blacks on a chart, and colprof fits every row as
         its own point, so a cLUT camera profile of a framed chart read black
-        about 2 ΔE2000 off. The usual whites and blacks targen adds, and the
-        white patches that fill a page, are repeats too. A chart without a
-        repeated device value, a standard target (no .ti2) and a reading
-        whose ids cannot be matched are left byte for byte as they were.
+        about 2 ΔE2000 off. Every other row stays as it is: targen's usual
+        repeated whites and blacks, averaged, changed profiles in no
+        direction one could call better. A chart without a frame or a cross,
+        a standard target (no .ti2) and a reading whose ids cannot be
+        matched are left byte for byte as they were.
         A camera reference does this in `_balance_camera_reference`, after
         its gains. Never fails a build.
 
@@ -11662,14 +11663,15 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         from workflow.camera_printer import values as V
         try:
             before = Path(combined).read_bytes()
-            gone = V.average_repeated_patches(combined, artefact(base, ".ti2"))
+            gone = V.average_repeated_patches(combined, artefact(base, ".ti2"),
+                                              self._frame_cross_ids())
         except Exception:  # noqa: BLE001
-            log.warning("repeated patches not averaged", exc_info=True)
+            log.warning("frame and cross patches not averaged", exc_info=True)
             return
         if gone:
             self._as_read_ti3 = before
             self._restore_ti3 = (before, [Path(combined)])
-            log.info("%s: %d rows of repeated patches averaged before colprof",
+            log.info("%s: %d rows of frame and cross patches averaged before colprof",
                      Path(combined).name, gone)
 
     #: (the reading before the averaging, the files to put it back into):
