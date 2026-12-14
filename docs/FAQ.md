@@ -84,7 +84,8 @@ ChromIQ layout engine instead of printtarg" in Create Chart > MANUAL, and the
 group "Camera and scanner targets" appears (for the i1iO 2, i1iSis, FD-9, CR30
 and Barbieri charts ChromIQ always uses its layout engine; for strip readers
 of the DTP family the group is not offered). In a ChromIQ where the frame is
-still a Beta, also switch it on in Preferences > Beta and restart. See
+still a Beta, also switch on "Camera profiles (beta)" in Preferences > Beta
+and restart. See
 [Camera profiles, part B](guides/camera-profiles.md#b-make-the-chart-with-the-frame-and-the-centre-cross).
 
 ### Do I need a measuring instrument for a camera or scanner profile?

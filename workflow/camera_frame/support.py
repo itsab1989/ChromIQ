@@ -2,6 +2,10 @@
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """THE ONE SWITCH FOR THE FRAME FOR CAMERA PHOTOS (Preferences > Beta, #223).
 
+Since 4.3.108 this is a part of the one camera switch, Preferences >
+Beta > "Camera profiles" (`workflow.camera_beta`); the functions below are
+that switch's.
+
 Asked for by a person who photographs printed charts to make camera profiles
 (issue #223): white and black patches round the patch area, as a
 ColorChecker SG has, so that the light can be checked across the sheet.
@@ -38,45 +42,13 @@ one.
 
 from __future__ import annotations
 
-from typing import Any
-
-#: The AppSettings key (``core.settings.DEFAULTS``: False).
-SETTING = "camera_frame_beta"
-
-_latched: "bool | None" = None
-
-
-def stored_value(settings: Any) -> bool:
-    """What Preferences holds now (it may differ from the running value)."""
-    try:
-        return bool(settings.get(SETTING, False))
-    except Exception:  # noqa: BLE001 - a broken store means "off"
-        return False
-
-
-def latch_from(settings: Any) -> bool:
-    """Fix the running value from *settings*. Called once by ``main()``."""
-    global _latched
-    _latched = stored_value(settings)
-    return _latched
-
-
-def camera_frame_enabled() -> bool:
-    """True when the Beta is on for THIS run of ChromIQ (read once)."""
-    global _latched
-    if _latched is None:
-        try:
-            from core.settings import AppSettings
-            _latched = stored_value(AppSettings())
-        except Exception:  # noqa: BLE001
-            _latched = False
-    return _latched
-
-
-def set_enabled_for_this_process(value: "bool | None") -> None:
-    """Tests and drivers only: set the running value (None = read again)."""
-    global _latched
-    _latched = None if value is None else bool(value)
+# 4.3.108: ONE switch for every camera Beta (`workflow.camera_beta`,
+# Basti 2026-12-14). These names stay so that every caller keeps
+# asking the same question; they all answer from that one switch.
+from workflow.camera_beta import (  # noqa: E402,F401
+    SETTING, stored_value, latch_from, set_enabled_for_this_process,
+    latched_value, fixed_value)
+from workflow.camera_beta import enabled as camera_frame_enabled  # noqa: E402,F401
 
 
 class EdgeFrameBetaOff(ValueError):

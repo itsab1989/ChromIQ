@@ -817,9 +817,9 @@ def test_the_box_is_shown_only_while_the_beta_is_ticked(qapp, tmp_path):
     try:
         dlg.show()
         qapp.processEvents()
-        dlg._camera_frame_check.setChecked(False)
+        dlg._camera_beta_check.setChecked(False)
         assert dlg._lens_db_box.isHidden()
-        dlg._camera_frame_check.setChecked(True)
+        dlg._camera_beta_check.setChecked(True)
         assert not dlg._lens_db_box.isHidden()
     finally:
         dlg.hide()

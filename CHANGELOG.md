@@ -1,5 +1,22 @@
 # Changelog
 
+## v4.3.108
+
+**The three camera Betas are one switch, and charts with the frame for camera photos measure their blacks correctly.**
+
+### Changed
+
+- **The three camera Betas are one switch: "Camera profiles (beta)"** in Preferences > Beta, because all three work on the same tool, Tools > Build profile with scanner or camera. It turns on the frame for camera photos with its light check, light fall-off and lens corrections and the lens database (until now "Frame for camera photos"), DCP camera profiles and raw photos read by ChromIQ (until now "DCP camera profiles in the scanner and camera tool"), and a printer profile measured with a camera (until now "Printer profile measured with a camera"). Its (i) explains the three parts one after the other; ticking it asks first, as the printer part did. If any of the three old switches was on, the new one is on after the update, so nothing you used goes away (this also brings the two camera entries of the Usage scenario to anyone who had only the frame or the DCP switch on); with it off, ChromIQ is exactly as with all three off. Restart ChromIQ after changing it.
+
+### Fixed
+
+- **A printer profile measured with a camera read blacks too light on a chart with the frame for camera photos.** The frame and the centre cross put about 60 identical black and 40 identical white patches on the chart, and the camera reference was fitted to each of them as its own point, which pulled its black about 2 ΔE2000 too light; step 2 then measured every black of the printer's chart that way. Step 1 now averages the frame's and the cross's patches printed with the same values into one before the fit; which patches belong to the frame and the cross comes from the chart's own layout. Every other patch is fitted as before, the whites and blacks that targen repeats on every chart included. In a simulation with lens distortion and uneven light, step 2 came out at 0.24 ΔE2000 on average (worst one in twenty 1.45) instead of 0.34 (2.07); a chart without the frame and the cross gives exactly the same camera reference and printer profile as before. The printer profile guide now makes its charts with the frame and the centre cross, and corrects the lens and the light from them.
+- **A cLUT scanner or camera profile of a chart with the frame for camera photos read too light in the blacks.** The same cause in the ordinary scanner and camera profile: colprof fitted the frame's and the cross's identical blacks one by one. A scanner or camera profile of the cLUT types now averages the frame's and the cross's patches printed with the same values into one before the fit, as the camera reference does; every other patch is fitted as before. In a simulation of a framed chart the cLUT profile came out at 0.15 ΔE2000 on average instead of 0.85 (worst one in twenty 0.42 instead of 2.69), its black at 0.4 instead of 2.0. A shaper + matrix profile is built exactly as before (its black got worse with the patches averaged), and so is any profile from a chart without the frame and the cross (with or without targen's repeated patches) or from a standard target.
+- **Step 2 of a printer profile measured with a camera repeated "Light check (said again from further up)" at the end of its log with only the fall-off line under it.** The light check's own verdicts are now said again there, as in step 1, and a heading with nothing under it is no longer printed.
+- **Choosing a camera entry of the Usage scenario left "Nothing is loaded yet, so ChromIQ starts from Profile type “Shaper + matrix”…" in the log**, which was said for the everyday entry when the window opened and does not hold for the camera entries (they set their own profile type, and step 2 fills in its chart at once). The line is taken back while it is all the log says.
+- **Unticking "Camera profiles (beta)" hid the lens database buttons and the raw photo paths at once**, although the Beta stays on until ChromIQ is restarted. They now stay until the restart, as every other part of the Beta does.
+- **The colprof command line in the scanner and camera window** shows the measurement file as a translated placeholder, and the word "scanner" of the profile's default name, which is part of its file name, untranslated in every language.
+
 ## v4.3.107
 
 **A printer profile measured with a camera (Beta), a Usage scenario dropdown, scanner and camera profiles that build in seconds, and a fix for a crash when the scanner and camera window closed.**

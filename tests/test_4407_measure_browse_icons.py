@@ -49,7 +49,7 @@ def test_the_three_buttons_show_the_measure_folder(qapp, tmp_path):
     from workflow.camera_frame import support as cf
     cf.set_enabled_for_this_process(True)
     try:
-        d = _dialog(tmp_path, dcp_profiles_beta=True)
+        d = _dialog(tmp_path, camera_profiles_beta=True)
         try:
             for name in ("_dcp_second_btn", "_dcp_third_btn",
                          "_fall_off_sheet_btn", "_scan_browse"):

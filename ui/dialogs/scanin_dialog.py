@@ -2099,7 +2099,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         """
         if getattr(self, "_log", None) is None:
             return
-        self._log.appendPlainText(tr(
+        text = tr(
             "Nothing is loaded yet, so ChromIQ starts from Profile type "
             "“{ptype}”, Quality “{quality}” and Advanced… ▸ White point "
             "handling “{wp}”, the everyday settings for a small target. It "
@@ -2112,7 +2112,26 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 scanner_colprof.QUALITY_CHOICES, self._pq.currentData() or ""),
             wp=scanner_colprof.label_for(
                 scanner_colprof.WP_MODE_CHOICES,
-                str(self._adv_vals.get("wp_mode", "")))))
+                str(self._adv_vals.get("wp_mode", ""))))
+        self._log.appendPlainText(text)
+        #: kept, so a camera scenario picked next can take it back while it
+        #: is all the log says (4.3.108 walkthrough, finding 4)
+        self._nothing_loaded_text = text
+
+    _nothing_loaded_text: "str | None" = None
+
+    def _take_back_nothing_loaded_line(self) -> None:
+        """The opening "Nothing is loaded yet ... everyday settings" line no
+        longer holds once a camera scenario is picked: that scenario sets
+        its own profile type, and its chart may be filled in at once. Taken
+        out of the log while it is still the only thing in it."""
+        text = self._nothing_loaded_text
+        log_w = getattr(self, "_log", None)
+        if not text or log_w is None:
+            return
+        if log_w.toPlainText().strip() == text.strip():
+            log_w.clear()
+        self._nothing_loaded_text = None
 
     def _say_what_was_set_up(self, n: int) -> None:
         """Announce it. A setting that changes what the next profile looks
@@ -5275,6 +5294,19 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         gain = 100.0 * (largest - 1.0)
         return {"gain": round(gain), **self._fall_off_stops(loss_pct, gain)}
 
+    def _light_verdict_first(self, page: int, lines: "list[str]") -> None:
+        """The light check's verdicts for *page*, in front of what was said
+        about the page already (its fall-off line); once per page."""
+        verdicts = getattr(self, "_light_verdicts", None)
+        if verdicts is None:
+            return
+        for pg, have in verdicts:
+            if pg == page:
+                if not any(ln in have for ln in lines):
+                    have[:0] = list(lines)
+                return
+        verdicts.append((page, list(lines)))
+
     def _light_verdict_add(self, page: int, line: str) -> None:
         """Say *line* again after [DONE] with the page's light check."""
         verdicts = getattr(self, "_light_verdicts", None)
@@ -6521,7 +6553,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         try:
             desc = self._prof_name.text().strip() or tr("<chart name> scanner")
             params = scanner_colprof.make_profile_params(
-                Path("<measurements>.ti3"), desc,
+                Path(tr("<measurements>") + ".ti3"), desc,
                 self._current_main_vals(), self._effective_adv())
             args = self._profiler._build_args(params)
             self._cmd_preview.setText("colprof " + " ".join(args))
@@ -6739,6 +6771,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         parked copy (review of #221): the read or the page combination had
         already replaced it, and the archive that would have kept it never
         ran. The name fixed for the build is released either way."""
+        # first: a failed build's previous measurement below goes over it
+        self._put_reading_back()
         prev = getattr(self, "_previous_ti3", None)
         if prev and not success:
             target, copy = prev
@@ -6788,13 +6822,17 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 # light, photograph the chart again" no longer stands, the
                 # correction's own line says what was evened out and what is
                 # left (4.3.105 review B1)
+                lines = [ln for ln in lines
+                         if ln not in uneven.get(page, set())]
+                if not lines:
+                    # everything it said was about the uneven light: no
+                    # heading over nothing (4.3.108 walkthrough, finding 3)
+                    continue
                 self._log.appendPlainText(tr(
                     "Light check, page {page} (said again from further up). "
                     "It was measured before the light fall-off correction "
                     "below, so what it said about uneven light is left out "
                     "here:").format(page=page))
-                lines = [ln for ln in lines
-                         if ln not in uneven.get(page, set())]
             else:
                 self._log.appendPlainText(tr(
                     "Light check, page {page} (said again from further up):")
@@ -9595,6 +9633,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                         else 0)
             if job.get("kind") == "scanin":
                 self._light_verdicts.append((page, lines[skip:]))
+            elif job.get("kind") == "camera_values":
+                # step 2 of a printer profile measured with a camera: its
+                # light fall-off line is said before the check, so the
+                # check's verdicts go in front of it (4.3.108 walkthrough,
+                # finding 3: the repeat had a heading and only that line)
+                self._light_verdict_first(page, lines[skip:])
             self._log.ensureCursorVisible()
         except Exception:  # noqa: BLE001 - a light check never blocks a read
             log.debug("light check from the frame failed", exc_info=True)
@@ -11395,10 +11439,16 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             self._finish(False)
             return
         self._remember_accepted_placement()
+        # colprof's copy may be averaged below; the reading goes back into
+        # the file when the build ends (`_put_reading_back`)
+        self._restore_ti3 = None
         # a camera reference (the camera printer Beta): each channel evened
         # out on the paper white before the fit; step 2 applies the same
         # gains (`values.BALANCE_WHITE`, the 4.3.107 accuracy gap)
-        self._balance_camera_reference(combined)
+        self._balance_camera_reference(combined, base)
+        # every other scanner or camera build: the frame and cross patches one row each
+        # before colprof (4.3.108)
+        self._average_repeats_for_colprof(combined, base)
         self._log.appendPlainText(self._camera_building_note()
                                   or tr("Building the scanner profile…"))
         default_name = self._default_profile_name(base)
@@ -11407,6 +11457,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         third = self._snapshot_dcp_third()
         stash = self._archive_previous_profile(combined, default_name)
         combined, custom = self._apply_profile_name(combined, default_name)
+        held = self._restore_ti3
+        if held is not None and Path(combined) not in held[1]:
+            held[1].append(Path(combined))      # the profile's named copy too
         desc = custom or default_name
         params = scanner_colprof.make_profile_params(       # #121: main + advanced
             combined, desc, self._current_main_vals(), self._effective_adv())
@@ -11425,6 +11478,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             icc = self._profiler.expected_icc_path(params)
             if not (icc.exists() and icc.stat().st_size > 1000):
                 _remove_empty_icc(icc)
+                # the reading back first: the archive put back below (the
+                # previous profile's own .ti3) must win (the review)
+                self._put_reading_back()
                 self._restore_archived_profile(stash)
                 fail = self._profiler.primary_failure()
                 if self._profiler.no_b2a_retry == "failed":
@@ -11543,6 +11599,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             except Exception:  # noqa: BLE001
                 log.debug("camera reference record not written",
                           exc_info=True)
+            self._put_reading_back()
             return
         try:
             self._say_dcp(job, answer if answer is not None else (
@@ -11609,6 +11666,77 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._log.appendPlainText(body)
         self._log.ensureCursorVisible()
         log.info("long build: %s", M.M_SCAN_LONG_BUILD_B2A.id)
+
+    #: the reading as scanin wrote it, when `_average_repeats_for_colprof`
+    #: changed colprof's copy (the DCP still fits every row, 4.3.108)
+    _as_read_ti3: "bytes | None" = None
+
+    def _average_repeats_for_colprof(self, combined: Path, base: Path) -> None:
+        """A scanner or camera build, before colprof: the frame's and the
+        centre cross's patches printed with the same device values become one
+        averaged row (`values.average_repeated_patches`, 4.3.108).
+
+        Why, measured: the frame for camera photos and the centre cross put
+        about 60 identical blacks on a chart, and colprof fits every row as
+        its own point, so a cLUT camera profile of a framed chart read black
+        about 2 ΔE2000 off. Every other row stays as it is: targen's usual
+        repeated whites and blacks, averaged, changed profiles in no
+        direction one could call better. A chart without a frame or a cross,
+        a standard target (no .ti2) and a reading whose ids cannot be
+        matched are left byte for byte as they were.
+        A camera reference does this in `_balance_camera_reference`, after
+        its gains. Never fails a build.
+
+        Only for the table types (cLUT): measured on the same photos, a
+        shaper + matrix profile's black got WORSE with the repeats averaged
+        (framed chart 2.6 -> 5.2 ΔE2000, unframed 4.6 -> 5.5), so a matrix
+        profile is built exactly as before."""
+        self._as_read_ti3 = None
+        b = self._camera_build
+        if b and b.get("mode") == "reference":
+            return
+        try:
+            ptype = self._current_main_vals().get("ptype")
+        except Exception:  # noqa: BLE001
+            ptype = None
+        if ptype not in scanner_colprof.CLUT_ALGOS:
+            return
+        from core.stem_paths import artefact
+        from workflow.camera_printer import values as V
+        try:
+            before = Path(combined).read_bytes()
+            gone = V.average_repeated_patches(combined, artefact(base, ".ti2"),
+                                              self._frame_cross_ids())
+        except Exception:  # noqa: BLE001
+            log.warning("frame and cross patches not averaged", exc_info=True)
+            return
+        if gone:
+            self._as_read_ti3 = before
+            self._restore_ti3 = (before, [Path(combined)])
+            log.info("%s: %d rows of frame and cross patches averaged before colprof",
+                     Path(combined).name, gone)
+
+    #: (the reading before the averaging, the files to put it back into):
+    #: the averaged rows are for colprof only (4.3.108, the review)
+    _restore_ti3: "tuple[bytes, list[Path]] | None" = None
+
+    def _put_reading_back(self) -> None:
+        """Every ending of a build: a reading whose repeated patches were
+        averaged for colprof gets all of its rows back. The .ti3 beside the
+        profile is the measurement: another light's DCP is compared with it
+        row by row (`dcp_profile.build`), and it is what the user keeps. A
+        file the ending removed (closed mid-build) is not written again."""
+        held, self._restore_ti3 = self._restore_ti3, None
+        if not held:
+            return
+        data, paths = held
+        for p in paths:
+            try:
+                if p.is_file():
+                    p.write_bytes(data)
+            except OSError:
+                log.warning("could not put the reading back into %s", p,
+                            exc_info=True)
 
     def _combine_ti3(self, page_ti3s: list[Path], base: Path) -> Path:
         """Single page → use it directly; multi-page → concatenate the data rows

@@ -216,7 +216,7 @@ def _app():
 
 def _window(tmp, **extra):
     from ui.dialogs.scanin_dialog import ScannerProfileDialog
-    s = _FakeSettings(tmp, dcp_profiles_beta=True, scanner_dcp={
+    s = _FakeSettings(tmp, camera_profiles_beta=True, scanner_dcp={
         "format": dp.FORMAT_ICC_DCP, "camera": "Canon EOS 5D", **extra})
     return ScannerProfileDialog(object(), s), s
 

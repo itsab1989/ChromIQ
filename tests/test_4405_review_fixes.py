@@ -401,7 +401,7 @@ def test_the_dcp_saved_line_points_to_the_button():
 # ------------------------------------------------------ C1, the row order
 def test_lens_and_fall_off_sit_right_under_the_photo(qapp, tmp_path,
                                                       frame_beta):
-    d = _dialog(tmp_path, dcp_profiles_beta=True)
+    d = _dialog(tmp_path, camera_profiles_beta=True)
     try:
         d.resize(1240, 936)
         d.show()

@@ -25,22 +25,22 @@ from workflow.layout_engine import edge_frame as ef           # noqa: E402
 
 @pytest.fixture
 def beta_on():
-    before = cf._latched
+    before = cf.fixed_value()
     cf.set_enabled_for_this_process(True)
     try:
         yield
     finally:
-        cf._latched = before
+        cf.set_enabled_for_this_process(before)
 
 
 @pytest.fixture
 def beta_off():
-    before = cf._latched
+    before = cf.fixed_value()
     cf.set_enabled_for_this_process(False)
     try:
         yield
     finally:
-        cf._latched = before
+        cf.set_enabled_for_this_process(before)
 
 
 @pytest.fixture
@@ -250,7 +250,7 @@ def test_the_engine_box_help_names_the_frame_only_with_the_beta_on(
 
 
 def test_the_frame_and_cross_help_no_longer_say_the_box_is_ticked_for_you():
-    from ui.dialogs.camera_frame_help import (camera_frame_beta_help,
+    from ui.dialogs.camera_frame_help import (camera_frame_beta_paragraphs,
                                               centre_cross_help,
                                               edge_frame_help)
     for text in (edge_frame_help(), centre_cross_help()):
@@ -259,7 +259,7 @@ def test_the_frame_and_cross_help_no_longer_say_the_box_is_ticked_for_you():
         assert "is offered while “Use the ChromIQ layout engine" in text
         assert "this row is not shown" in text
     assert ("while “Use the ChromIQ layout engine instead of printtarg” is "
-            "ticked" in camera_frame_beta_help())
+            "ticked" in "\n\n".join(camera_frame_beta_paragraphs()))
 
 
 def test_the_engine_on_line_is_gone_from_the_catalogue():
@@ -287,10 +287,11 @@ def test_the_white_balance_tip_is_for_a_tiff_you_make(beta_on):
 
 
 def test_the_raw_tip_comes_only_with_the_dcp_beta(beta_on):
+    # 4.3.108: one switch, so the frame part and the DCP part (which reads
+    # raw files) are on together; with it off see
+    # test_beta_off_the_scanner_help_is_unchanged
     from ui.dialogs import scanin_dialog as sd
-    off = sd._camera_help(_S(dcp_profiles_beta=False))
-    on = sd._camera_help(_S(dcp_profiles_beta=True))
-    assert sd.RAW_WHITE_BALANCE_TIP not in off
+    on = sd._camera_help(_S(camera_profiles_beta=True))
     assert sd.RAW_WHITE_BALANCE_TIP in on
     # after the TIFF tip, before the small target tip
     assert on.index(sd.WHITE_BALANCE_TIP) < on.index(sd.RAW_WHITE_BALANCE_TIP) \
@@ -315,7 +316,7 @@ def test_the_raw_tip_says_what_the_reader_does():
 
 def test_beta_off_the_scanner_help_is_unchanged(beta_off):
     from ui.dialogs import scanin_dialog as sd
-    assert sd._camera_help(_S(dcp_profiles_beta=True)) == sd.CAMERA_HELP
+    assert sd._camera_help(_S(camera_profiles_beta=True)) == sd.CAMERA_HELP
 
 
 def test_the_light_check_cast_lines_name_a_tiff():

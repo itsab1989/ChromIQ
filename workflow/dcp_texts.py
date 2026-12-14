@@ -27,12 +27,13 @@ HOMEBREW_URL = "https://brew.sh"
 DNG_CONVERTER_URL = "https://helpx.adobe.com/camera-raw/using/adobe-dng-converter.html"
 
 
-def beta_switch_label() -> str:
-    return tr("DCP camera profiles in the scanner and camera tool (beta)")
-
-
-def beta_switch_help() -> "tuple[str, str]":
-    return tr("DCP camera profiles (beta)"), "\n\n".join((
+def beta_switch_paragraphs() -> "list[str]":
+    """The DCP part of the (i) of Preferences > Beta > "Camera profiles
+    (beta)" (`ui.dialogs.camera_beta_help`). Until 4.3.107 the (i) of its own
+    switch, "DCP camera profiles in the scanner and camera tool (beta)"; the
+    closing lines (with it off, default) are said once for the whole
+    switch."""
+    return [
         tr("With this on, Tools > Build profile with scanner or camera can also "
            "write a DCP camera profile next to the ICC profile it builds. DCP "
            "(DNG Camera Profile) is the profile format of Adobe Lightroom, Adobe "
@@ -68,11 +69,7 @@ def beta_switch_help() -> "tuple[str, str]":
            "camera it names. It has not yet been tried on a chart photographed "
            "by a user, so check your first profile on a photo you know before "
            "you rely on it, and tell us on GitHub how it went."),
-        tr("With this off (the default) the window looks and works exactly as "
-           "before and no DCP file is written. The change takes effect the next "
-           "time the scanner and camera window is opened."),
-        tr("**Default:** off"),
-    ))
+    ]
 
 
 def format_label() -> str:
@@ -572,7 +569,7 @@ def failure_reason(code: str) -> str:
 # ---------------------------------------------------------------- Preferences > Paths
 
 def raw_group_title() -> str:
-    return tr("Raw photos (DCP camera profiles beta)")
+    return tr("Raw photos (camera profiles beta)")
 
 
 def libraw_label() -> str:

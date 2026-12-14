@@ -551,7 +551,7 @@ beneficial"*. `ui/file_drop.py`, `tests/test_4333_drop_files_everywhere.py`
 **Confirmed by:** *nobody yet.*
 
 Preferences > Beta > "Printer profile measured with a camera (beta)", off by
-default. Off: the scanner and camera window is the one 4.3.106 had (with the
+default (since 4.3.108 part of the one switch Preferences ▸ Beta ▸ "Camera profiles (beta)", `camera_profiles_beta`, `workflow.camera_beta`; Basti, 2026-12-14). Off: the scanner and camera window is the one 4.3.106 had (with the
 Usage scenario list) and nothing below exists. Design:
 `~/Desktop/ChromIQ-work/2026-12-13_camera_printer_design/DESIGN.md`, Basti
 approved it on 2026-12-13.

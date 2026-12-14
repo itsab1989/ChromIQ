@@ -3812,15 +3812,38 @@ class SettingsDialog(QDialog):
         _hexrow.addWidget(scanner_hex_tip)
         _beta.addLayout(_hexrow)
 
-        # DCP camera profiles from the scanner / camera window (#223, 2026-12-11).
-        from workflow.dcp_texts import beta_switch_label, beta_switch_help
-        self._dcp_beta_check = QCheckBox(beta_switch_label(), self)
-        dcp_tip = TooltipButton(*beta_switch_help(), self, min_width=680)
-        _dcprow = QHBoxLayout()
-        _dcprow.addWidget(self._dcp_beta_check)
-        _dcprow.addStretch()
-        _dcprow.addWidget(dcp_tip)
-        _beta.addLayout(_dcprow)
+        # CAMERA PROFILES (4.3.108, Basti 2026-12-14): ONE switch for the
+        # frame for camera photos (#223), DCP camera profiles (#223) and a
+        # printer profile measured with a camera (4.3.107), which were three
+        # until 4.3.107 (`workflow.camera_beta`). Restart to apply, like the
+        # page-output Beta: the Manual panel's group and the scanner window's
+        # scenario list are built once. Asks first, as the printer part did.
+        from ui.dialogs import camera_beta_help as _cbh
+        self._camera_beta_check = QCheckBox(_cbh.switch_label(), self)
+        self._camera_beta_check.setObjectName("camera_beta_check")
+        camera_beta_tip = TooltipButton(
+            _cbh.switch_label(), _cbh.beta_help(), self, min_width=680)
+        self._camera_beta_restart_hint = QLabel(
+            tr("Takes effect after you restart ChromIQ."), self)
+        _ink(self._camera_beta_restart_hint, "#e6a23c", " font-size: 11px;")
+        self._camera_beta_restart_hint.setVisible(False)
+        self._camera_beta_check.toggled.connect(self._camera_beta_toggled)
+        self._camera_beta_check.clicked.connect(self._on_camera_beta_clicked)
+        _cbrow = QHBoxLayout()
+        _cbrow.addWidget(self._camera_beta_check)
+        _cbrow.addStretch()
+        _cbrow.addWidget(camera_beta_tip)
+        _beta.addLayout(_cbrow)
+        _beta.addWidget(self._camera_beta_restart_hint)
+        # The lens database (4.3.105), under the switch, shown while it is
+        # ticked: which copy is used, Update lens database, Open lens folder.
+        # Unticked, it stays until the restart, as the scanner window's
+        # camera rows do (4.3.108 walkthrough, finding 6).
+        from ui.lens_database_box import LensDatabaseBox
+        self._lens_db_box = LensDatabaseBox(self)
+        self._lens_db_box.setVisible(False)
+        self._camera_beta_check.toggled.connect(self._show_camera_beta_parts)
+        _beta.addWidget(self._lens_db_box)
 
         # The "turned" i1Profiler export (workflow.i1profiler_turned): one
         # ChromIQ print that i1Profiler can read too, after a quarter turn.
@@ -4571,60 +4594,6 @@ class SettingsDialog(QDialog):
         _porow.addWidget(page_output_tip)
         _beta.addLayout(_porow)
         _beta.addWidget(self._page_output_restart_hint)
-
-        # The frame for camera photos (#223). Restart to apply, like the
-        # page-output Beta (`workflow.camera_frame.support`): the Manual
-        # panel's group is built once.
-        self._camera_frame_check = QCheckBox(
-            tr("Frame for camera photos (beta)"), self)
-        self._camera_frame_check.setObjectName("camera_frame_check")
-        from ui.dialogs.camera_frame_help import camera_frame_beta_help
-        camera_frame_tip = TooltipButton(
-            tr("Frame for camera photos (beta)"), camera_frame_beta_help(),
-            self, min_width=680)
-        self._camera_frame_restart_hint = QLabel(
-            tr("Takes effect after you restart ChromIQ."), self)
-        _ink(self._camera_frame_restart_hint, "#e6a23c", " font-size: 11px;")
-        self._camera_frame_restart_hint.setVisible(False)
-        self._camera_frame_check.toggled.connect(self._camera_frame_toggled)
-        _cfrow = QHBoxLayout()
-        _cfrow.addWidget(self._camera_frame_check)
-        _cfrow.addStretch()
-        _cfrow.addWidget(camera_frame_tip)
-        _beta.addLayout(_cfrow)
-        _beta.addWidget(self._camera_frame_restart_hint)
-        # The lens database (4.3.105), under its switch, shown while it is
-        # ticked: which copy is used, Update lens database, Open lens folder.
-        from ui.lens_database_box import LensDatabaseBox
-        self._lens_db_box = LensDatabaseBox(self)
-        self._lens_db_box.setVisible(False)
-        self._camera_frame_check.toggled.connect(self._lens_db_box.setVisible)
-        _beta.addWidget(self._lens_db_box)
-
-        # A printer profile measured with a camera (4.3.107). Restart to
-        # apply (`workflow.camera_printer.support`): the scanner window's
-        # scenario list is built once. Asks first, like the instrument Betas.
-        from ui.dialogs import camera_printer_help as _cph
-        self._camera_printer_check = QCheckBox(_cph.switch_label(), self)
-        self._camera_printer_check.setObjectName("camera_printer_check")
-        camera_printer_tip = TooltipButton(
-            _cph.switch_label(), _cph.camera_printer_beta_help(), self,
-            min_width=680)
-        self._camera_printer_restart_hint = QLabel(
-            tr("Takes effect after you restart ChromIQ."), self)
-        _ink(self._camera_printer_restart_hint, "#e6a23c",
-             " font-size: 11px;")
-        self._camera_printer_restart_hint.setVisible(False)
-        self._camera_printer_check.toggled.connect(
-            self._camera_printer_toggled)
-        self._camera_printer_check.clicked.connect(
-            self._on_camera_printer_clicked)
-        _cprow = QHBoxLayout()
-        _cprow.addWidget(self._camera_printer_check)
-        _cprow.addStretch()
-        _cprow.addWidget(camera_printer_tip)
-        _beta.addLayout(_cprow)
-        _beta.addWidget(self._camera_printer_restart_hint)
 
         # THE SPLASH ESCAPE HATCH, WITH A ROW OF ITS OWN.
         #
@@ -6727,7 +6696,8 @@ class SettingsDialog(QDialog):
         return page
 
     def _show_raw_paths(self, on: bool) -> None:
-        """The Raw photos group follows the DCP Beta's tick. Its placeholders
+        """The Raw photos group follows the camera profiles Beta's tick (the
+        DCP part; one switch since 4.3.108). Its placeholders
         are filled the first time it is shown, never with the Beta off."""
         self._raw_paths_group.setVisible(bool(on))
         if not on or getattr(self, "_raw_placeholders_filled", False):
@@ -7850,18 +7820,16 @@ class SettingsDialog(QDialog):
             str(s.get("chartread_engine", "argyll")) == "chromiq")
         self._scanner_hex_check.setChecked(
             bool(s.get("scanner_hex_charts", False)))
-        self._dcp_beta_check.setChecked(
-            bool(s.get("dcp_profiles_beta", False)))
+        from workflow.camera_beta import stored_value as _camera_beta_stored
+        self._camera_beta_check.setChecked(_camera_beta_stored(s))
+        self._camera_beta_toggled()
         self._raw_libraw_edit.setText(str(s.get("raw_libraw_path", "") or ""))
         self._dng_converter_edit.setText(
             str(s.get("dng_converter_path", "") or ""))
         _i = self._raw_route_combo.findData(
             str(s.get("raw_reader_route", "builtin")))
         self._raw_route_combo.setCurrentIndex(max(_i, 0))
-        self._show_raw_paths(self._dcp_beta_check.isChecked())
-        if not getattr(self, "_raw_paths_follow", False):
-            self._dcp_beta_check.toggled.connect(self._show_raw_paths)
-            self._raw_paths_follow = True
+        self._show_camera_beta_parts()
         self._i1pro2_lights_check.setChecked(
             bool(s.get("i1pro2_lights_beta", False)))
         self._ruler_check_check.setChecked(
@@ -7929,12 +7897,6 @@ class SettingsDialog(QDialog):
         self._page_output_check.setChecked(
             bool(s.get("page_output_beta", False)))
         self._page_output_toggled()
-        self._camera_frame_check.setChecked(
-            bool(s.get("camera_frame_beta", False)))
-        self._camera_frame_toggled()
-        self._camera_printer_check.setChecked(
-            bool(s.get("camera_printer_beta", False)))
-        self._camera_printer_toggled()
         from workflow.fd9.support import stored_rotation as _fd9_rot
         _i = self._fd9_rotation_combo.findData(_fd9_rot(s))
         self._fd9_rotation_combo.setCurrentIndex(max(0, _i))
@@ -8432,37 +8394,44 @@ class SettingsDialog(QDialog):
         if box.exec() != QMessageBox.StandardButton.Ok:
             self._barbieri_charts_check.setChecked(False)
 
-    def _camera_frame_toggled(self, *_a) -> None:
-        """Restart to apply (`workflow.camera_frame.support`): say so while
-        the box differs from what this session runs."""
-        from workflow.camera_frame.support import camera_frame_enabled
-        self._camera_frame_restart_hint.setVisible(
-            self._camera_frame_check.isChecked() != camera_frame_enabled())
+    def _camera_beta_parts_shown(self) -> bool:
+        """The lens database and the Raw photos group show while the camera
+        profiles Beta is ticked, and also while this session still runs with
+        it on: unticked, they go with the restart, as every other part of the
+        Beta does (4.3.108 walkthrough, finding 6)."""
+        from workflow.camera_beta import enabled
+        return self._camera_beta_check.isChecked() or enabled()
 
-    def _camera_printer_toggled(self, *_a) -> None:
-        """Restart to apply (`workflow.camera_printer.support`): say so while
-        the box differs from what this session runs."""
-        from workflow.camera_printer.support import camera_printer_enabled
-        self._camera_printer_restart_hint.setVisible(
-            self._camera_printer_check.isChecked()
-            != camera_printer_enabled())
+    def _show_camera_beta_parts(self, *_a) -> None:
+        on = self._camera_beta_parts_shown()
+        self._lens_db_box.setVisible(on)
+        if getattr(self, "_raw_paths_group", None) is not None:
+            self._show_raw_paths(on)
 
-    def _on_camera_printer_clicked(self, checked: bool) -> None:
-        """A printer profile measured with a camera is switched on at the
-        user's own risk, and the window says so first, as for the Barbieri
-        charts (`_on_barbieri_charts_clicked`): no icon, "Keep it off" the
-        default, the confirm marked as the risky choice. Nothing is asked on
-        switching off; switching on again asks again."""
+    def _camera_beta_toggled(self, *_a) -> None:
+        """Restart to apply (`workflow.camera_beta`): say so while the box
+        differs from what this session runs."""
+        from workflow.camera_beta import enabled
+        self._camera_beta_restart_hint.setVisible(
+            self._camera_beta_check.isChecked() != enabled())
+
+    def _on_camera_beta_clicked(self, checked: bool) -> None:
+        """The camera profiles Beta is switched on at the user's own risk,
+        and the window says so first, as the printer part's own switch did
+        in 4.3.107 and as for the Barbieri charts
+        (`_on_barbieri_charts_clicked`): no icon, "Keep it off" the default,
+        the confirm marked as the risky choice. Nothing is asked on switching
+        off; switching on again asks again."""
         if not checked:
             return
         from PyQt6.QtWidgets import (QDialogButtonBox, QMessageBox,
                                      QSizePolicy, QSpacerItem)
         from PyQt6.QtGui import QFontMetrics
-        from ui.dialogs import camera_printer_help as _cph
+        from ui.dialogs import camera_beta_help as _cbh
         box = QMessageBox(self)
-        box.setWindowTitle(_cph.switch_label())
+        box.setWindowTitle(_cbh.switch_label())
         box.setIcon(QMessageBox.Icon.NoIcon)
-        box.setText(_cph.camera_printer_consent_text())
+        box.setText(_cbh.consent_text())
         box.setStandardButtons(QMessageBox.StandardButton.Ok
                                | QMessageBox.StandardButton.Cancel)
         ok_btn = box.button(QMessageBox.StandardButton.Ok)
@@ -8486,7 +8455,7 @@ class SettingsDialog(QDialog):
         from ui.widgets import keep_message_box_inside_the_work_area
         keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
         if box.exec() != QMessageBox.StandardButton.Ok:
-            self._camera_printer_check.setChecked(False)
+            self._camera_beta_check.setChecked(False)
 
     def _page_output_toggled(self, *_a) -> None:
         """Restart to apply (`workflow.page_output.support`): say so while
@@ -9830,13 +9799,15 @@ class SettingsDialog(QDialog):
         s.set("measure_calibrate_button",
               self._calibrate_button_check.isChecked())
         s.set("scanner_hex_charts", self._scanner_hex_check.isChecked())
-        # Written only once it has been switched on, so a store that never
-        # had it on stays byte for byte as it was.
-        if self._dcp_beta_check.isChecked() or getattr(
-                s, "is_stored", lambda _k: True)("dcp_profiles_beta"):
-            s.set("dcp_profiles_beta", self._dcp_beta_check.isChecked())
-        # Its Raw photos paths (Preferences > Paths): only while it is on.
-        if self._dcp_beta_check.isChecked():
+        # The camera profiles Beta (one switch since 4.3.108): written only
+        # when it differs from the store, so Preferences closed with OK
+        # leaves no new key behind for anyone who never ticks it.
+        from workflow.camera_beta import stored_value as _camera_beta_stored
+        if self._camera_beta_check.isChecked() != _camera_beta_stored(s):
+            s.set("camera_profiles_beta", self._camera_beta_check.isChecked())
+        # Its Raw photos paths (Preferences > Paths): while they are shown,
+        # which after unticking is until the restart (4.3.108 review)
+        if self._camera_beta_parts_shown():
             s.set("raw_libraw_path", self._raw_libraw_edit.text().strip())
             s.set("dng_converter_path", self._dng_converter_edit.text().strip())
             s.set("raw_reader_route", self._raw_route_combo.currentData())
@@ -9915,13 +9886,6 @@ class SettingsDialog(QDialog):
         if self._page_output_check.isChecked() != bool(
                 s.get("page_output_beta", False)):
             s.set("page_output_beta", self._page_output_check.isChecked())
-        if self._camera_frame_check.isChecked() != bool(
-                s.get("camera_frame_beta", False)):
-            s.set("camera_frame_beta", self._camera_frame_check.isChecked())
-        if self._camera_printer_check.isChecked() != bool(
-                s.get("camera_printer_beta", False)):
-            s.set("camera_printer_beta",
-                  self._camera_printer_check.isChecked())
         s.set("fd9_display_rotation",
               int(self._fd9_rotation_combo.currentData() or 0))
         s.set("splash_classic", self._splash_classic_check.isChecked())

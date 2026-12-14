@@ -40,22 +40,22 @@ TI1 = Path(__file__).parent / "data" / "targen350_rgb.ti1"
 
 @pytest.fixture
 def beta_on():
-    before = cf._latched
+    before = cf.fixed_value()
     cf.set_enabled_for_this_process(True)
     try:
         yield
     finally:
-        cf._latched = before
+        cf.set_enabled_for_this_process(before)
 
 
 @pytest.fixture
 def beta_off():
-    before = cf._latched
+    before = cf.fixed_value()
     cf.set_enabled_for_this_process(False)
     try:
         yield
     finally:
-        cf._latched = before
+        cf.set_enabled_for_this_process(before)
 
 
 def _recipe(inst="i1", paper="A4", frame="off", **kw) -> LayoutRecipe:
@@ -78,8 +78,10 @@ def _build(tmp_path: Path, recipe: LayoutRecipe, name="c", ti1=TI1):
 def test_the_switch_is_off_by_default_and_listed():
     from core.beta_registry import BETA_SWITCHES
     from core.settings import DEFAULTS
-    assert DEFAULTS["camera_frame_beta"] is False
-    assert "camera_frame_beta" in BETA_SWITCHES
+    # 4.3.108: the frame is a part of the one camera switch
+    assert DEFAULTS["camera_profiles_beta"] is False
+    assert "camera_profiles_beta" in BETA_SWITCHES
+    assert cf.SETTING == "camera_profiles_beta"
 
 
 def test_off_writes_nothing_and_a_frame_round_trips():
@@ -117,7 +119,8 @@ def test_beta_off_refuses_a_frame_in_words(tmp_path, beta_off):
     from workflow.camera_frame.support import EdgeFrameBetaOff
     with pytest.raises(EdgeFrameBetaOff) as got:
         _build(tmp_path, _recipe(frame="measured"))
-    assert "Frame for camera photos" in str(got.value)
+    # the option's name since 4.3.108, the one camera switch
+    assert "\u201cCamera profiles\u201d" in str(got.value)
     assert not list((tmp_path / "c").glob("*.tif"))
 
 

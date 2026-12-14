@@ -72,10 +72,8 @@ def _latched() -> str:
                            "barbieri_enabled"),
                           ("page_output", "workflow.page_output.support",
                            "page_output_enabled"),
-                          ("camera_frame", "workflow.camera_frame.support",
-                           "camera_frame_enabled"),
-                          ("camera_printer", "workflow.camera_printer.support",
-                           "camera_printer_enabled")):
+                          ("camera_profiles", "workflow.camera_beta",
+                           "enabled")):
         try:
             import importlib
             out.append(f"{name}={show(bool(getattr(importlib.import_module(mod), fn)()))}")
