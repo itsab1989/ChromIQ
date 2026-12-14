@@ -154,7 +154,7 @@ def _worker_init(sandbox_root: str) -> None:
     """A worker process: its own sandboxed settings and presets folder (the
     parent's would be inherited through the environment), Qt offscreen, and
     the same one-question-one-answer memo as the parent."""
-    d = Path(tempfile.mkdtemp(prefix="worker-", dir=sandbox_root))
+    d = Path(tempfile.mkdtemp(prefix="chromiq-cert-worker-", dir=sandbox_root))
     os.environ["CHROMIQ_SETTINGS_FILE"] = str(d / "settings.ini")
     os.environ["CHROMIQ_PRESETS_DIR"] = str(d / "presets")
     os.environ["QT_QPA_PLATFORM"] = "offscreen"

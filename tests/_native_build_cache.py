@@ -234,7 +234,7 @@ def build_targets(src: Path, targets: Iterable[str], *,
             locks.enter_context(_locked(home / (entries[t].name + ".lock")))
         missing = [t for t in targets if not ready(t)]   # another worker's
         if missing:
-            staging = Path(tempfile.mkdtemp(prefix="build-", dir=str(home)))
+            staging = Path(tempfile.mkdtemp(prefix="chromiq-build-", dir=str(home)))
             try:
                 _configure_and_build(cmake, src, staging / "build", missing,
                                      defines, timeout, env)
