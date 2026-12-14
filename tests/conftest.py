@@ -1312,7 +1312,10 @@ _KEEP_FOREVER = ("chromiq-demo-projects-cache",
                  # the release demo package (#182 K29), about four minutes to
                  # build; `test_the_release_demo_package` prunes its own keys
                  # (old AND unheld only, so concurrent runs are safe)
-                 "chromiq-release-demo-cache")
+                 "chromiq-release-demo-cache",
+                 # the fake-USB harness executables (tests/_native_build_cache.py),
+                 # keyed by their sources' content; prunes entries unused for 7 days
+                 "chromiq-native-build-cache")
 
 
 def _folder_size(folder: pathlib.Path) -> int:

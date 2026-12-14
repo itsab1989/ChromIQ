@@ -335,24 +335,15 @@ def build_and_run(tmp_path_factory, stem: str) -> "dict[str, str]":
         data = _upstream_text(dest).encode("utf-8", "surrogateescape")
         assert hashlib.sha256(data).hexdigest()[:16] == sha[dest]
         (updir / dest).write_bytes(data)
-    build = work / "build"
-    env = dict(os.environ)
-    subprocess.run([cmake, "-S", str(HELPER_SRC), "-B", str(build),
-                    "-DCMAKE_BUILD_TYPE=Release",
-                    f"-DCQ_UPSTREAM_I1PRO_DIR={updir}"],
-                   check=True, capture_output=True, timeout=600, env=env)
-    jobs = str(max(2, (os.cpu_count() or 4) // 2))
-    for target in (stem, stem + "_upstream"):
-        r = subprocess.run([cmake, "--build", str(build), "--target", target,
-                            "-j", jobs], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=900,
-                           env=env)
-        assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
+    # built once per source content (Argyll's upstream files' too) and
+    # toolchain, then cached on disk (tests/_native_build_cache.py); both
+    # harnesses are still run here
+    from tests._native_build_cache import build_targets
+    exes = build_targets(HELPER_SRC, (stem, stem + "_upstream"), scratch=work,
+                         defines={"CQ_UPSTREAM_I1PRO_DIR": str(updir)})
     out = {}
     for name, target in (("patched", stem), ("upstream", stem + "_upstream")):
-        exe = next(p for p in build.rglob(target + "*")
-                   if p.is_file() and os.access(p, os.X_OK)
-                   and p.name in (target, target + ".exe"))
+        exe = exes[target]
         r = subprocess.run([str(exe)], capture_output=True, text=True,
                            encoding="utf-8", timeout=120)
         assert r.returncode == 0 and r.stdout.rstrip().endswith("ALL DONE"), \

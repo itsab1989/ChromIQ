@@ -54,21 +54,15 @@ def runs(tmp_path_factory) -> "dict[str, str]":
         if r.returncode != 0:
             pytest.skip("the v4.3.36 tag is not in this checkout")
         (old / f).write_bytes(r.stdout)
-    build = tmp / "build"
-    subprocess.run([cmake, "-S", str(HELPER_SRC), "-B", str(build),
-                    "-DCMAKE_BUILD_TYPE=Release", f"-DCQ_V4336_I1PRO_DIR={old}"],
-                   check=True, capture_output=True, timeout=600)
-    jobs = str(max(2, (os.cpu_count() or 4) // 2))
     targets = ("i1pro2_lights_modes_test", "i1pro2_lights_modes_test_v4336")
-    r = subprocess.run([cmake, "--build", str(build), "--target", *targets,
-                        "-j", jobs], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=1500)
-    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
+    # built once per source content (the old files' too) and toolchain, then
+    # cached on disk (tests/_native_build_cache.py); each life is still run here
+    from tests._native_build_cache import build_targets
+    exes = build_targets(HELPER_SRC, targets, timeout=1500, scratch=tmp,
+                         defines={"CQ_V4336_I1PRO_DIR": str(old)})
     out = {}
     for t in targets:
-        exe = next(p for p in build.rglob(t + "*")
-                   if p.is_file() and os.access(p, os.X_OK)
-                   and p.name in (t, t + ".exe"))
+        exe = exes[t]
         rr = subprocess.run([str(exe)], capture_output=True, text=True,
                             encoding="utf-8", timeout=600)
         assert rr.returncode == 0 and rr.stdout.rstrip().endswith("ALL DONE"), \

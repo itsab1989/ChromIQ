@@ -53,22 +53,14 @@ def runs(tmp_path_factory) -> "dict[str, str]":
     """Every target above, built once in one folder and run once."""
     if sys.platform == "win32":
         pytest.skip("the fake-USB driver tests are built on macOS and Linux only")
-    cmake = shutil.which("cmake")
-    if cmake is None:
-        pytest.skip("cmake not available: the helper is not built here")
-    build = tmp_path_factory.mktemp("usbwatch") / "build"
-    subprocess.run([cmake, "-S", str(HELPER_SRC), "-B", str(build),
-                    "-DCMAKE_BUILD_TYPE=Release"],
-                   check=True, capture_output=True, timeout=600)
-    jobs = str(max(2, (os.cpu_count() or 4) // 2))
-    r = subprocess.run([cmake, "--build", str(build), "--target", *TARGETS,
-                        "-j", jobs], capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=1200)
-    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
+    # built once per source content and toolchain, then cached on disk
+    # (tests/_native_build_cache.py); every life is still run here
+    from tests._native_build_cache import build_targets
+    exes = build_targets(HELPER_SRC, TARGETS, timeout=1200,
+                         scratch=tmp_path_factory.mktemp("usbwatch"))
+
     def run(t):
-        exe = next(p for p in build.rglob(t + "*")
-                   if p.is_file() and os.access(p, os.X_OK)
-                   and p.name in (t, t + ".exe"))
+        exe = exes[t]
         return subprocess.run([str(exe)], capture_output=True, text=True,
                               encoding="utf-8", timeout=300)
 
