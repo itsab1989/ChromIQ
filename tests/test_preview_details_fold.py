@@ -54,9 +54,16 @@ def settings(tmp_path):
     return s
 
 
+#: Every main window this file builds. Its tests close them but do not delete
+#: them, so ~20 of them (~33,000 widgets) are still alive when the appearance
+#: test runs; see `_drop_this_files_closed_windows`.
+_MADE: list = []
+
+
 def _window(qapp, settings, size=(1500, 1000)):
     from ui.main_window import MainWindow
     w = MainWindow(settings)
+    _MADE.append(w)
     w.show()
     w.resize(*size)
     for _ in range(30):
@@ -459,11 +466,31 @@ def test_the_fold_button_says_what_it_does(qapp, settings):
         w.close()
 
 
+def _drop_this_files_closed_windows() -> None:
+    """Delete the main windows THIS file's earlier tests built and closed.
+
+    An appearance switch re-polishes every live widget of the worker (the
+    same cost as `qapp.setStyleSheet`, CLAUDE.md): with this file's ~20
+    closed windows (~33,000 widgets) still alive the test below took 22 s
+    alone and 74 s (+20 s teardown) in a gate. They are not part of what the
+    test guards (its own window's page buttons); only windows this file made
+    and closed are dropped, never another file's or a fixture's.
+    """
+    from PyQt6 import sip
+    from PyQt6.QtCore import QCoreApplication, QEvent
+    while _MADE:
+        old = _MADE.pop()
+        if not sip.isdeleted(old) and not old.isVisible():
+            old.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+
+
 def test_switching_appearance_while_compact_brings_back_a_fresh_style(
         qapp, settings, one_page_tif):
     """The worded buttons' own sheet is put back when the row widens; an
     appearance switch meanwhile must not leave a stale sheet on them."""
     from ui.theme import apply_appearance
+    _drop_this_files_closed_windows()
     w = _window(qapp, settings, (900, 951))
     try:
         _show_chart(qapp, w, one_page_tif, pages=3)

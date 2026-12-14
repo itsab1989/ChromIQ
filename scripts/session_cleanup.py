@@ -344,8 +344,9 @@ def is_ours(path: Path, why: str = "") -> bool:
         p = path.resolve()
     except OSError:
         return False
-    if p.name == "chromiq-demo-projects-cache":
-        return False                     # kept on purpose, rebuilt costs minutes
+    if p.name in ("chromiq-demo-projects-cache",     # kept on purpose, rebuilt
+                  "chromiq-native-build-cache"):     # costs minutes; keyed by
+        return False                     # content, the native one prunes itself
     if why == "this session's scratch":
         parts = p.parts                  # /private/tmp/claude-*/<project>/<session>
         return (len(parts) == 6 and parts[1:3] == ("private", "tmp")

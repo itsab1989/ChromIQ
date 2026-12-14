@@ -66,19 +66,11 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32",
 
 
 def build(tmp_path_factory, src: Path = HELPER_SRC) -> Path:
-    cmake = shutil.which("cmake")
-    if cmake is None:
-        pytest.skip("cmake not available: the helper is not built here")
-    out = tmp_path_factory.mktemp("dual_strip_wire") / "build"
-    subprocess.run([cmake, "-S", str(src), "-B", str(out), "-DCMAKE_BUILD_TYPE=Release"],
-                   check=True, capture_output=True, timeout=600)
-    jobs = str(max(2, (os.cpu_count() or 4) // 2))
-    r = subprocess.run([cmake, "--build", str(out), "--target", "dual_strip_wire_test",
-                        "-j", jobs], capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", timeout=900)
-    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
-    return next(p for p in out.rglob("dual_strip_wire_test")
-                if p.is_file() and os.access(p, os.X_OK))
+    # built once per source content and toolchain, then cached on disk
+    # (tests/_native_build_cache.py); the harness itself is run every time
+    from tests._native_build_cache import build_target
+    return build_target(src, "dual_strip_wire_test",
+                        scratch=tmp_path_factory.mktemp("dual_strip_wire"))
 
 
 def make_chart(d: Path) -> Path:

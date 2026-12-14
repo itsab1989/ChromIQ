@@ -60,23 +60,11 @@ def _programs() -> "dict[str, str]":
 def trace(tmp_path_factory) -> str:
     if sys.platform == "win32":
         pytest.skip("the fake-USB driver test is built on macOS and Linux only")
-    cmake = shutil.which("cmake")
-    if cmake is None:
-        pytest.skip("cmake not available: the helper is not built here")
-    build = tmp_path_factory.mktemp("lights_modes") / "build"
-    subprocess.run([cmake, "-S", str(HELPER_SRC), "-B", str(build),
-                    "-DCMAKE_BUILD_TYPE=Release"],
-                   check=True, capture_output=True, timeout=600)
-    jobs = str(max(2, (os.cpu_count() or 4) // 2))
-    r = subprocess.run([cmake, "--build", str(build), "--target",
-                        "i1pro2_lights_modes_test", "-j", jobs],
-                       capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", timeout=900)
-    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
-    exe = next(p for p in build.rglob("i1pro2_lights_modes_test*")
-               if p.is_file() and os.access(p, os.X_OK)
-               and p.name in ("i1pro2_lights_modes_test",
-                              "i1pro2_lights_modes_test.exe"))
+    # built once per source content and toolchain, then cached on disk
+    # (tests/_native_build_cache.py); the harness itself is run every time
+    from tests._native_build_cache import build_target
+    exe = build_target(HELPER_SRC, "i1pro2_lights_modes_test",
+                       scratch=tmp_path_factory.mktemp("lights_modes"))
     r = subprocess.run([str(exe)], capture_output=True, text=True,
                        encoding="utf-8", timeout=120)
     assert r.returncode == 0 and r.stdout.rstrip().endswith("ALL DONE"), \

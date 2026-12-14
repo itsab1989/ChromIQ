@@ -334,14 +334,11 @@ def _base_tree(tmp: Path) -> Path:
 
 
 def _build_target(src: Path, build: Path, target: str) -> Path:
-    cmake = shutil.which("cmake")
-    subprocess.run([cmake, "-S", str(src), "-B", str(build), "-DCMAKE_BUILD_TYPE=Release"],
-                   check=True, capture_output=True, timeout=600)
-    r = subprocess.run([cmake, "--build", str(build), "--target", target, "-j",
-                        str(max(2, (os.cpu_count() or 4) // 2))],
-                       capture_output=True, text=True, encoding="utf-8", timeout=900)
-    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
-    return build / target
+    # built once per source content (4.3.44's archived tree is keyed by its
+    # files like today's) and toolchain, then cached on disk
+    # (tests/_native_build_cache.py); every harness is still run by _trees
+    from tests._native_build_cache import build_target
+    return build_target(src, target, scratch=build)
 
 
 def _run_exe(exe: Path) -> str:
@@ -386,10 +383,18 @@ def _trees(tmp_path_factory):
     trees = {"base": (_base_tree(tmp / "base"), tmp / "b_base"),
              "now": (HELPER, tmp / "b_now")}
     exes, got = {}, {}
+    from tests._native_build_cache import build_targets
     for side, (src, build) in trees.items():
+        try:                               # every harness of a tree in one build
+            for target, exe in build_targets(src, EXISTING_HARNESSES,
+                                             scratch=build).items():
+                exes[side, target] = exe
+            continue
+        except Exception:                  # noqa: BLE001 - then one by one, so
+            pass                           # each case gets its own error
         for target in EXISTING_HARNESSES:
             try:
-                exes[side, target] = _build_target(src, build, target)
+                exes[side, target] = _build_target(src, build / target, target)
             except Exception as exc:       # noqa: BLE001 - re-raised by its case
                 got[side, target] = exc
 
