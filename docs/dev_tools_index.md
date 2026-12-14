@@ -108,6 +108,7 @@ How these fit together: [`docs/adding_an_instrument.md`](adding_an_instrument.md
 | tool | what it does | run |
 |---|---|---|
 | `scripts/gate_tier.py` | which gate a change needs (normal or full) | `python scripts/gate_tier.py` |
+| `scripts/check_doc_pictures.py` | reads the docs pictures changed since the last release with OCR and fails on a private path (a user folder, the login name, `claude`, `ChromIQ-work`); needs tesseract | `python scripts/check_doc_pictures.py` (`--all` for every picture) |
 | `scripts/run_release_gates.sh` | N consecutive `--runslow` gates on this checkout, each with its commit, clean status, pytest's own exit code and count line; stops at the first red | `scripts/run_release_gates.sh NEW_FOLDER 3` |
 | `scripts/run_tests.sh` | the suite, hardened against a wedged helper process | `scripts/run_tests.sh` |
 | `scripts/release_notes.py` | a release note people can scan, from `CHANGELOG.md` | read its docstring |
@@ -147,7 +148,7 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (578 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (579 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
 ### Driven instruments and recordings (16)
 
@@ -703,7 +704,7 @@ Every file in `scripts/` (578 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/splice_landing_shots.py` | example | Put freshly captured screenshots into the landing page (docs/index.html). | - |
 | `scripts/userdrive.py` | TOOL | Drive ChromIQ ON SCREEN the way a user does, and read the log afterwards. | display, settings sandbox |
 
-### Other one-off checks (89)
+### Other one-off checks (90)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
@@ -763,6 +764,7 @@ Every file in `scripts/` (578 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/audit_tool_file_placement.py` | TOOL | Where does every Tool put the files it saves: and does it ask the run type? | - |
 | `scripts/b8_matrix_verdicts.py` | example | VERDICTS.md from the on-screen run of scripts/drive_b8_matrix.py. | - |
 | `scripts/chal31_the_reference_values_window.py` | example | Challenge round 31: the Reference values window, driven in a REAL window. | display, settings sandbox |
+| `scripts/check_doc_pictures.py` | TOOL | Read every public docs picture with OCR and fail on a private path in it. | maintainer's paths: adapt first |
 | `scripts/check_issue_133_numbers.py` | example | Re-derive every checkable claim in issue #133 from the code. | ArgyllCMS |
 | `scripts/derive_prebuilt_geometry.py` | example | Generate scan-recognition geometry for the prebuilt chart bundles. | ArgyllCMS |
 | `scripts/diag_native_cm.py` | example | No-ink diagnostic for the macOS native-print colour-management-off path. | - |
