@@ -559,6 +559,26 @@ class ArgyllRunner(QObject):
         self._run_on_finish = None
         self._run_on_line = None
 
+    def end_run_of_closing_window(self, wait_ms: int = 5000) -> None:
+        """The window that started the running tool is closing in the middle
+        of its build (4.3.107, the scanner and camera window): its callbacks
+        are dropped first (they capture the window), then the tool is ended
+        and waited for, so it writes nothing after the window has tidied up.
+        Only for a run the caller itself started."""
+        self.forget_run_callbacks()
+        if not self.is_running:
+            return
+        self.abort()
+        proc = self._process
+        if proc is not None:
+            proc.waitForFinished(wait_ms)
+        pty = self._pty_proc
+        if pty is not None:
+            try:
+                pty.wait(timeout=wait_ms / 1000.0)
+            except Exception:  # noqa: BLE001 - it was killed
+                log.debug("PTY process did not end in time", exc_info=True)
+
     def cleanup(self) -> None:
         """Kill any running process and join the PTY thread before app shutdown.
 

@@ -11233,11 +11233,11 @@ alone.
 
 ### M-CAMPRINT-REF-NOT-INPUT · PROPOSED · a camera reference picked where an ordinary scanner or camera profile is expected: refused
 
-*New 2026-12-13 for 4.3.107, the Beta “Printer profile measured with a camera” (coordinator, before the merge). A camera reference is fitted on camera RGB scaled per channel on the paper white, so it reads only step 2's scaled values. It carries a mark in its copyright tag, and its .camera.json record beside it is a second sign (never the file name). Picked in the “Scanner profile (.icc)” row anywhere but step 2 of “A profile for my printer, measured with this camera”, or still in that row when a scanner printer build starts, it is not used: log lines, and the build stops before anything is written. Shown from the beta that proposes it.*
+*New 2026-12-13 for 4.3.107, the Beta “Printer profile measured with a camera” (coordinator, before the merge). A camera reference is fitted on camera RGB scaled per channel on the paper white, so it reads only step 2's scaled values. It carries a mark in its copyright tag, and its .camera.json record beside it is a second sign (never the file name). Picked in the “Scanner profile (.icc)” row anywhere but step 2 of “A profile for my printer, measured with this camera”, or still in that row when a scanner printer build starts, it is not used: log lines, and the build stops before anything is written. Shown from the beta that proposes it. Revised the same day after the 4.3.107 walkthrough: the user is already in that window, so the text names the Usage scenario entry to switch to, and says this row needs a scanner profile from “A profile for my scanner, so it can stand in for a measuring instrument”.*
 
 > **This is a camera reference, not a scanner or camera profile**
 >
-> “{file}” was built by ChromIQ to measure printed charts with your camera. It reads the camera's colours only in “A profile for my printer, measured with this camera”, so it was not used here. Pick it there (Tools > Build profile with scanner or camera, Usage scenario), or pick a profile made for your scanner or camera here.
+> “{file}” was built by ChromIQ to measure printed charts with your camera, so it was not used here. To measure a printed chart with your camera, choose “A profile for my printer, measured with this camera” under “Usage scenario” at the top of this window. This row needs a scanner profile made with “A profile for my scanner, so it can stand in for a measuring instrument”.
 
 ### M-SCAN-TCA-HINT · PROPOSED · a camera chart's patches are too small for the lens's colour fringes (lateral chromatic aberration), the scanner window's log under a page's read and again after [DONE]
 

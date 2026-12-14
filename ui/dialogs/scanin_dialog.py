@@ -4685,15 +4685,25 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 and not self._printer_mode()
                 and self._dcp_format.currentData() == dcp_profile.FORMAT_ICC_DCP)
 
+    def _sync_scan_placeholder(self) -> None:
+        """The photo field says "TIFF or raw" whenever it takes a raw photo
+        (the DCP Beta, or a camera entry: 4.3.107 walkthrough), else
+        "TIFF"."""
+        field = getattr(self, "_scan_field", None)
+        if field is None:
+            return
+        text = (tr("Pick the scan or photo (TIFF or raw)…")
+                if self._raw_reading_on()
+                else tr("Pick the scan or photo (TIFF)…"))
+        if field.placeholderText() != text:
+            field.setPlaceholderText(text)
+
     def _sync_dcp_rows(self, *_args) -> None:
         if getattr(self, "_dcp_box", None) is None:
             return
         # with the Beta on, a raw photo is accepted too (4.4.04 picture
         # review B5: the field still said "(TIFF)")
-        if getattr(self, "_scan_field", None) is not None:
-            self._scan_field.setPlaceholderText(
-                tr("Pick the scan or photo (TIFF)…") if self._printer_mode()
-                else tr("Pick the scan or photo (TIFF or raw)…"))
+        self._sync_scan_placeholder()
         self._dcp_box.setVisible(not self._printer_mode())
         on = self._dcp_format.currentData() == dcp_profile.FORMAT_ICC_DCP
         for w in (self._dcp_camera, self._dcp_light, self._dcp_second,
@@ -6634,8 +6644,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # so a stale one never sits beside the new ICC (review finding 1).
             doomed.append(folder / (stem + ".dcp"))
         named_ti3 = folder / (stem + ".ti3")
+        self._restore_over = set()
         if named_ti3.resolve() != ti3.resolve():
             doomed.append(named_ti3)
+            # put back over the copy `_apply_profile_name` writes, so a
+            # build that fails or is closed leaves the pair as it was
+            self._restore_over = {named_ti3.name}
         else:
             # THE PREVIOUS MEASUREMENT UNDER THIS NAME (#221, PROPOSAL 4.4).
             # When the profile's .ti3 IS this build's input, the read or the
@@ -6739,6 +6753,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._drop_previous_ti3_folder()
         self._build_name = None
         self._long_build = False        # no B2A line after the build
+        self._own_run = False
+        self._build_unfinished = None
+        self._new_build_ti3 = None
         super()._finish(success)
         # The moved-profile lines come LAST, after "[DONE]" (4.4.04 recheck:
         # repeated before the self-check and the end lines, they could still
@@ -6806,6 +6823,76 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                     cache.rmdir()
         except OSError:
             pass
+
+    def _colprof_starts(self, params, stash: "Path | None") -> None:
+        """colprof is about to write this build's profile: what a window
+        closed before it ends must undo (`_abandon_unfinished_build`)."""
+        self._own_run = not getattr(self._runner, "is_running", False)
+        icc = Path(self._profiler.expected_icc_path(params))
+        before = {}
+        for f in (icc, icc.with_suffix(".icm")):
+            try:
+                st = f.stat()
+                before[str(f)] = (st.st_size, st.st_mtime_ns)
+            except OSError:
+                pass
+        self._build_unfinished = {"icc": icc, "stash": stash,
+                                  "before": before}
+
+    def _colprof_ended(self) -> None:
+        """colprof has answered: its run is no longer this window's to end,
+        and the build is no longer half done on disk."""
+        self._own_run = False
+        self._build_unfinished = None
+        # the measurement now belongs to what colprof made of it
+        self._new_build_ti3 = None
+
+    def _abandon_unfinished_build(self) -> None:
+        """The window closes in the middle of a build (4.3.107 walkthrough:
+        a step 2 build closed while colprof ran left its new measurement
+        beside another run's older profile). The tool this window started is
+        ended, the profile colprof was writing removed, the profile and
+        measurement the build had moved to ``old/`` put back, and a
+        measurement this build wrote where there was none is removed: the
+        folder is left as the build found it."""
+        if getattr(self, "_own_run", False):
+            self._own_run = False
+            try:
+                self._runner.end_run_of_closing_window()
+            except Exception:  # noqa: BLE001 - closing goes on
+                log.warning("the build's tool could not be ended",
+                            exc_info=True)
+        half = getattr(self, "_build_unfinished", None)
+        self._build_unfinished = None
+        if half is not None:
+            icc = Path(half["icc"])
+            for f in (icc, icc.with_suffix(".icm")):
+                try:
+                    if not f.is_file():
+                        continue
+                    st = f.stat()
+                    # a profile that was there before and is unchanged was
+                    # not this build's (an archive that failed left it)
+                    if half["before"].get(str(f)) == (st.st_size,
+                                                      st.st_mtime_ns):
+                        continue
+                    f.unlink()
+                    log.info("closed mid-build: unfinished %s removed", f)
+                except OSError:
+                    log.warning("could not remove %s", f, exc_info=True)
+            self._restore_archived_profile(half["stash"])
+        new = getattr(self, "_new_build_ti3", None)
+        self._new_build_ti3 = None
+        if new is not None:
+            try:
+                if Path(new).is_file():
+                    Path(new).unlink()
+                    log.info("closed mid-build: its measurement %s removed",
+                             new)
+            except OSError:
+                log.warning("could not remove %s", new, exc_info=True)
+        # the previous measurement under the profile's name goes back
+        self._finish(False)
 
     def _restore_archived_profile(self, dest: "Path | None") -> None:
         """Put an archived profile back when the build that displaced it
@@ -7746,6 +7833,21 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         label = title
         self._run_btn.setText(getattr(self, "_run_labels", {}).get(label, label))
         self.setWindowTitle(title)
+        # the line under the masthead: the camera's words in the two camera
+        # entries (4.3.107 walkthrough: "using the scanner as the measuring
+        # instrument" stood above a camera's step 1 and step 2)
+        body = getattr(self, "_body", None)
+        try:
+            camera = self._camera_scenario() is not None
+        except AttributeError:          # the window is still being built
+            camera = False
+        if body is not None:
+            text = (tr("Turn photos of charts you printed into a profile for "
+                       "your printer, using your camera as the measuring "
+                       "instrument.")
+                    if camera else self.DESCRIPTION)
+            if body.text() != text:
+                body.setText(text)
         if getattr(self, "_header", None) is not None:
             # the breadcrumb follows the title (4.4.04, the walkthrough's
             # finding 11: "SCANNER / CAMERA PROFILE" over "Build printer
@@ -8574,6 +8676,15 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         if getattr(self, "_lens_box", None) is not None:
             self._wait_for_lens_job()
         self._wait_for_hint_job()
+        if getattr(self, "_busy", False) and (
+                getattr(self, "_own_run", False)
+                or getattr(self, "_build_unfinished", None) is not None
+                or getattr(self, "_new_build_ti3", None) is not None):
+            try:
+                self._abandon_unfinished_build()
+            except Exception:  # noqa: BLE001 - the window still closes
+                log.warning("an unfinished build could not be undone",
+                            exc_info=True)
         self._end_worker_threads()
         self._drop_raw_tiffs()
         self._close_alignment_result()
@@ -9156,6 +9267,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 self._log_line(line)
 
             def _done(code: int, i=i, job=job) -> None:
+                self._own_run = False
                 fail = self._scanin.primary_failure()
                 if code != 0 or fail is not None or not job["params"].out_ti3.exists():
                     msg = fail[1] if fail else tr("ScanIn couldn't read this page.")
@@ -9184,6 +9296,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                     return
                 self._run_job(i + 1)
 
+            # ended by a closing window; a run the shared runner refuses
+            # (another tab's job is running) is never this window's
+            self._own_run = not getattr(self._runner, "is_running", False)
             self._scanin.run(job["params"], on_line=_watch, on_finish=_done)
         elif job["kind"] == "average":
             _avg = tr("Averaging {n} scans of this page…").format(n=len(job["ti3s"]))
@@ -11102,6 +11217,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             ti3, desc, self._current_main_vals(), self._effective_adv())
 
         def _done(code: int) -> None:
+            self._colprof_ended()
             icc = self._profiler.expected_icc_path(params)
             if not (icc.exists() and icc.stat().st_size > 1000):
                 _remove_empty_icc(icc)
@@ -11138,6 +11254,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             self._finish(True)
 
         on_line, _check = self._watch_profile_check()
+        self._colprof_starts(params, stash)
         self._profiler.build(params, on_line=on_line, on_finish=_done)
 
     def _hand_measurement_to_run(self, measured: Path, base: Path,
@@ -11299,6 +11416,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._say_long_build(params)
 
         def _done(code: int) -> None:
+            self._colprof_ended()
             # Resolve the profile the same robust way the printer builder does:
             # colprof writes .icc OR .icm (Windows) and may append rather than
             # replace the extension. Trust a valid profile on disk over colprof's
@@ -11363,6 +11481,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # Only this scanner / camera build: colprof's rare "CAM clip" stop in
         # the optional B2A table is built once more with -bn (4.3.105). The
         # printer build above is left as it is.
+        self._colprof_starts(params, stash)
         self._profiler.build(params, on_line=on_line, on_finish=_done,
                              retry_camclip_without_b2a=True)
 

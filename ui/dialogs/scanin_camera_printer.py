@@ -277,6 +277,7 @@ class CameraPrinterMixin:
         if getattr(self, "_light_box", None) is not None:
             self._light_box.setVisible(scen is not None)
         self._fit_camera_label_column()
+        self._sync_scan_placeholder()
         if self._camera_printer_mode():
             self._camera_fill_from_bar_run()
         note = self._camera_note
@@ -288,6 +289,14 @@ class CameraPrinterMixin:
             elif self._camera_printer_mode() and (blocked := (
                     self._reference_run_of_chart(self._camera_chart_base()))):
                 title, body = M.M_CAMPRINT_REFERENCE_RUN.render(run=blocked)
+                text, warn = "⚠ " + title + "\n" + body, True
+            elif self._camera_reference_mode() and (measured := (
+                    self._camera_measured_run_of_chart())):
+                # step 1 on a run measured with the camera: said at once and
+                # the button grey, as step 2 on the reference run (4.3.107
+                # walkthrough; it was refused only after BUILD)
+                title, body = M.M_CAMPRINT_REF_FROM_CAMERA.render(
+                    run=measured)
                 text, warn = "⚠ " + title + "\n" + body, True
             elif self._camera_printer_mode() \
                     and self._printer_scan_profile is None:
@@ -377,11 +386,43 @@ class CameraPrinterMixin:
             return None
 
     def _camera_refuses_run(self) -> bool:
-        """The build button stays grey in step 2 on a reference run's chart."""
+        """The build button stays grey in step 2 on a reference run's chart,
+        and in step 1 on a run measured with the camera."""
+        if self._camera_reference_mode():
+            return self._camera_measured_run_of_chart() is not None
         if not self._camera_printer_mode():
             return False
         return self._reference_run_of_chart(self._camera_chart_base()) \
             is not None
+
+    def _camera_measured_run_of_chart(self) -> "str | None":
+        """Step 1: the run label when the chart on screen is a run's chart
+        whose measurement came from the camera (step 2), else None. A
+        camera reference must come from a spectrophotometer's measurement.
+        The measurement's verdict is kept until the file changes (the
+        button asks often)."""
+        if self._standard_mode():
+            return None
+        base = self._camera_chart_base()
+        run = self._run_of_chart(Path(base)) if base is not None else None
+        if run is None:
+            return None
+        meas = Path(run.measurement_ti3)
+        try:
+            st = meas.stat()
+        except OSError:
+            return None
+        key = (str(meas), st.st_mtime_ns, st.st_size)
+        cache = getattr(self, "_camera_measured_seen", None)
+        if cache is None or cache[0] != key:
+            from workflow.camera_printer import values as V
+            try:
+                hit = bool(V.measured_with_camera(meas))
+            except Exception:  # noqa: BLE001 - the build still refuses
+                log.debug("camera measurement check failed", exc_info=True)
+                hit = False
+            cache = self._camera_measured_seen = (key, hit)
+        return self._run_label(run) if cache[1] else None
 
     def _camera_building_note(self) -> "str | None":
         """The progress line's words while step 1 builds, else None (the
@@ -1186,9 +1227,19 @@ class CameraPrinterMixin:
         # printer profile is built from it in this window (the next job,
         # colprof_printer), and then handed to the chart's run.
         pbase = b["pbase"]
+        target = artefact(pbase, ".ti3")
+        # the measurement it replaces is kept, to go to old/ with the
+        # profile it belongs to, as the scanner's build does; one this
+        # build writes where there was none goes again if the window is
+        # closed before the profile is built (4.3.107 walkthrough)
+        if self._custom_profile_stem() in (None, pbase.name):
+            self._keep_previous_ti3(target)
+        else:
+            self._previous_ti3 = None
+        self._new_build_ti3 = None if target.is_file() else target
         try:
             import shutil
-            shutil.copy2(measured, artefact(pbase, ".ti3"))
+            shutil.copy2(measured, target)
         except OSError as exc:
             say(f"[ERROR] {exc}")
             return False

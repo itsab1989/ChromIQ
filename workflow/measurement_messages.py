@@ -8785,10 +8785,11 @@ M_CAMPRINT_REF_NOT_INPUT = _m(
     "M-CAMPRINT-REF-NOT-INPUT",
     "This is a camera reference, not a scanner or camera profile",
     "“{file}” was built by ChromIQ to measure printed charts with your "
-    "camera. It reads the camera's colours only in “A profile for my "
-    "printer, measured with this camera”, so it was not used here. Pick it "
-    "there (Tools > Build profile with scanner or camera, Usage scenario), "
-    "or pick a profile made for your scanner or camera here.",
+    "camera, so it was not used here. To measure a printed chart with your "
+    "camera, choose “A profile for my printer, measured with this camera” "
+    "under “Usage scenario” at the top of this window. This row needs a "
+    "scanner profile made with “A profile for my scanner, so it can stand "
+    "in for a measuring instrument”.",
     approved=False)
 
 CAMPRINT_MESSAGES = (

@@ -762,7 +762,11 @@ class _ToolDialogBase(WorkAreaClamped, QDialog):
 
     def _set_busy_note(self, note: str, fraction: float | None = None) -> None:
         """Name the running step (and optionally its 0..1 position in the whole
-        run) on the busy bar — e.g. "Step 2 of 6 — Reading page 2…"."""
+        run) on the busy bar — e.g. "Step 2 of 6 — Reading page 2…".
+        Nothing once the run has ended: a step named after the end would
+        stand on an idle bar with a stale clock."""
+        if not self._busy:
+            return
         self._busy_note = note
         if self._busy_bar is None:
             return
