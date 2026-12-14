@@ -13,7 +13,6 @@ Two levels: the plan (every item's box, in mm) over 3000 random option sets,
 and the pixels of real rendered pages for a handful."""
 from __future__ import annotations
 
-import os
 import random
 
 import pytest
@@ -72,86 +71,31 @@ def _random_options(rng):
     }
 
 
-def _fuzz_cases(n: int = 3000) -> list:
-    """The fuzz's option sets, drawn from ONE generator in one order: the
-    same 3000 cases whichever process checks them."""
+def test_no_option_combination_enters_a_keep_out_zone():
     rng = random.Random(1405)
-    cases = []
-    for _ in range(n):
+    checked = 0
+    for _ in range(3000):
         kw = _random_options(rng)
         w, h = rng.choice(PAPERS)
         N = rng.choice([1, 4, 24, 100, 957, 1617, 2900])
         kw["paper"] = f"{w}x{h}"
-        cases.append((kw, w, h, N))
-    return cases
-
-
-def _check_case(kw, w, h, N) -> bool:
-    """One option set, with the fuzz's own assertions. False when the sheet
-    is refused (not counted), True when it was checked."""
-    try:
-        _o, g, s = C.layout_for(N, w, h, {**kw, C.COUNT_KEY: N})
-    except C.IsisSheetRefused:
-        return False
-    for page in range(min(g.P, 3)):
-        items, _off = C.plan_page(s, page, name="Keep_Out_Fuzz",
-                                  sheet_text="some sheet text",
-                                  title="Keep_Out_Fuzz",
-                                  stamp_text="ChromIQ engine · i1iSis")
-        bad = C.keep_out_violations(s, items)
-        assert not bad, (kw, (w, h), N, page, bad)
-        # and everything lies on the paper
-        for it in items:
-            x, y, bw, bh = it.box
-            assert x >= -1e-6 and y >= -1e-6, (it, kw)
-            assert x + bw <= w + 1e-6 and y + bh <= h + 1e-6, (it, kw)
-    return True
-
-
-def _check_slice(first: int, step: int) -> "tuple[int, int | None]":
-    """``(checked, index of the first failing case or None)`` for every
-    *step*-th case from *first* (a worker process of the fuzz below)."""
-    checked = 0
-    for i, case in enumerate(_fuzz_cases()):
-        if i % step != first:
-            continue
         try:
-            checked += _check_case(*case)
-        except AssertionError:
-            return checked, i
-    return checked, None
-
-
-def _fuzz_workers() -> int:
-    env = os.environ.get("CHROMIQ_ISIS_FUZZ_WORKERS", "").strip()
-    if env:
-        return max(1, int(env))
-    return max(1, min(4, (os.cpu_count() or 2) // 2))
-
-
-def test_no_option_combination_enters_a_keep_out_zone():
-    """3000 option sets. Checked side by side in a few processes (speed round
-    2026-12-14: 166 s in one): the same cases from the same generator, every
-    case checked by the same code; a case that fails in a worker is checked
-    again HERE, so the failure and its message are the test's own.
-    ``CHROMIQ_ISIS_FUZZ_WORKERS=1`` checks them in this process, in order."""
-    cases = _fuzz_cases()
-    workers = _fuzz_workers()
-    checked = 0
-    if workers <= 1:
-        for case in cases:
-            checked += _check_case(*case)
-    else:
-        import multiprocessing as mp
-        with mp.get_context("spawn").Pool(workers) as pool:
-            parts = pool.starmap(_check_slice,
-                                 [(k, workers) for k in range(workers)])
-        failed = sorted(i for _n, i in parts if i is not None)
-        if failed:
-            _check_case(*cases[failed[0]])     # raises the case's own assertion
-            pytest.fail(f"case {failed[0]} failed in a worker process and "
-                        "passed here")
-        checked = sum(n for n, _i in parts)
+            _o, g, s = C.layout_for(N, w, h, {**kw, C.COUNT_KEY: N})
+        except C.IsisSheetRefused:
+            continue
+        for page in range(min(g.P, 3)):
+            items, _off = C.plan_page(s, page, name="Keep_Out_Fuzz",
+                                      sheet_text="some sheet text",
+                                      title="Keep_Out_Fuzz",
+                                      stamp_text="ChromIQ engine · i1iSis")
+            bad = C.keep_out_violations(s, items)
+            assert not bad, (kw, (w, h), N, page, bad)
+            # and everything lies on the paper
+            for it in items:
+                x, y, bw, bh = it.box
+                assert x >= -1e-6 and y >= -1e-6, (it, kw)
+                assert x + bw <= w + 1e-6 and y + bh <= h + 1e-6, (it, kw)
+        checked += 1
     assert checked > 1500
 
 

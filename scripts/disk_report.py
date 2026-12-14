@@ -76,7 +76,8 @@ def _rows(deletable_only: bool = False) -> list[tuple]:
         rows.append((label, n, b, hint, deletable, paths))
 
     add("$TMPDIR chromiq-* folders",
-        [p for p in tmp.glob("chromiq[-_]*") if p.name != "chromiq-demo-projects-cache"],
+        [p for p in tmp.glob("chromiq[-_]*")
+         if p.name not in ("chromiq-demo-projects-cache", "chromiq-native-build-cache")],
         "the next pytest run sweeps those older than an hour", True)
     add("$TMPDIR pytest trees", list(tmp.glob("pytest-of-*")),
         "a failed run keeps its tree as evidence; safe to delete once read", True)
@@ -102,6 +103,9 @@ def _rows(deletable_only: bool = False) -> list[tuple]:
         "git worktree remove <path>, only once its branch is merged", False)
     add("demo-project cache", [tmp / "chromiq-demo-projects-cache"],
         "kept on purpose: rebuilding it costs about two minutes per gate", False)
+    add("fake-USB harness build cache", [tmp / "chromiq-native-build-cache"],
+        "kept on purpose (tests/_native_build_cache.py): keyed by the sources, "
+        "entries unused for 7 days are pruned by the suite", False)
     add("Claude scratch (/private/tmp/claude-*)",
         list(Path("/private/tmp").glob("claude-*")),
         "includes the RUNNING session's scratch; only finished sessions' "
