@@ -9027,7 +9027,16 @@ screen by him.)
   against. Choose “A chart I made in ChromIQ”, which also accepts a chart
   from another program with its .ti2 and .cht files." The paragraph that said
   the same under the radios is gone; the "Which source?" (i) still explains
-  it.
+  it. "A profile for my printer, measured with this camera" (camera Beta)
+  follows the same rule: greyed for a bought target, with the tooltip "Not
+  available for a bought target: it was printed and measured by its maker,
+  so there is nothing of your printer to compare the photo against. Choose
+  “A chart I made in ChromIQ” and photograph a chart you printed yourself."
+  (Before 4.3.109 it stayed selectable and, picked, left printer mode on
+  behind the bought target.) A printer entry that is selected by code while
+  a bought target is chosen changes nothing, and a saved bucket other than
+  the printer one that names a printer scenario (the window never writes
+  one) opens with no scenario chosen and its settings as saved.
 * When choosing a bought target took the user off a printer scenario (the
   scanner's, or the camera printer entry of the camera Beta), the note under
   the questions says so in one paragraph ("ChromIQ has changed the usage
@@ -9040,7 +9049,10 @@ screen by him.)
   in between, nothing is put back. With no switch there is no note.
 * With Preferences > Beta > "Camera profiles (beta)" on, the rows used only
   for camera profiles are one group under the photo, titled "Camera only",
-  with the line "These settings are used only for camera profiles.": Light on
+  with the line "Meant for photos taken with a camera. A scan from a scanner
+  does not need them, so leave them as they start (Off, and ICC profile).",
+  because a row set in a scanner scenario is applied to a scanner TIFF too:
+  Light on
   the chart, Lens distortion, Light fall-off correction, Profile format,
   Camera model name, Light on the target, Second light from, Third light
   from, DCP colour table. Each row keeps its own rule for when it shows, and

@@ -2209,6 +2209,14 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         key = self._lit_scenario()
         if key is None:
             return
+        if key in scanner_colprof.PRINTER_SCENARIOS and self._standard_mode():
+            # A printer entry is greyed for a bought target, so this is no
+            # user's pick (code, or a stale index): applying it switched
+            # printer mode on behind the bought target, and going back to a
+            # chart then landed in a printer scenario nobody chose (4.3.109).
+            # The list goes back to what the bucket is on; nothing changes.
+            self._sync_scenario_ui()
+            return
         if self._switched_off_printer or self._scenario_restored \
                 or self._left_scenario is not None:
             # The user has chosen a scenario themselves, so "ChromIQ has
@@ -2278,11 +2286,14 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         want = self._scenario_for(self._active_ctx)
         self._syncing_scenario = True
         try:
-            self._set_scenario_enabled(scanner_colprof.SCENARIO_PRINTER,
-                                       not std)
-            # …and the greyed entry says why, as its own tooltip (4.3.109)
-            self._set_scenario_tip(scanner_colprof.SCENARIO_PRINTER,
-                                   self._printer_entry_tip() if std else "")
+            # Both printer entries, the scanner's and the camera Beta's: a
+            # bought target has nothing of the user's printer in it (4.3.109;
+            # the camera one was left selectable before, a reported bug).
+            # The greyed entry says why, as its own tooltip.
+            for key in scanner_colprof.PRINTER_SCENARIOS:
+                self._set_scenario_enabled(key, not std)
+                self._set_scenario_tip(
+                    key, self._printer_entry_tip(key) if std else "")
             self._select_scenario(
                 want if want in self._scenario_keys() else None)
         finally:
@@ -4682,8 +4693,14 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         f.setBold(True)
         title.setFont(f)
         head.addWidget(title)
+        # Honest about what the code does (4.3.109 follow-up): the group also
+        # shows in the two scanner scenarios that accept a camera photo, and
+        # a row set there IS applied to a scanner TIFF too (fall-off, lens,
+        # DCP). They start at Off / ICC profile, which changes nothing.
         line = self._tall_hint_label(tr(
-            "These settings are used only for camera profiles."))
+            "Meant for photos taken with a camera. A scan from a scanner "
+            "does not need them, so leave them as they start (Off, and ICC "
+            "profile)."))
         line.setObjectName("camera_only_line")
         head.addWidget(line)
         v.addLayout(head)
@@ -6233,6 +6250,17 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             if c:
                 self._ctx_stored.add(ctx)
                 sc_key = c.get("scenario")
+                if ctx != "printer" \
+                        and sc_key in scanner_colprof.PRINTER_SCENARIOS:
+                    # A printer scenario belongs to the printer bucket only;
+                    # the window never writes one anywhere else, so this is a
+                    # hand-edited or foreign file. Read it as the Custom
+                    # state: nothing lit, the saved settings kept as they are,
+                    # and no printer or camera behaviour behind a bought
+                    # target or a scanner profile (4.3.109). Before, the
+                    # greyed entry showed as chosen, and the camera printer
+                    # one switched the camera tools on.
+                    sc_key = None
                 self._scenario_ctx[ctx] = self._known_scenario(sc_key)
             else:
                 # A bucket nobody has ever saved is a fresh start, and the
@@ -7880,9 +7908,18 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         i = -1 if key is None else c.findData(key)
         return c.itemText(i) if i >= 0 else None
 
-    def _printer_entry_tip(self) -> str:
-        """The greyed printer entry's tooltip while a bought target is
-        chosen: why it is greyed, and where to go instead."""
+    def _printer_entry_tip(self, key: str = "printer") -> str:
+        """A greyed printer entry's tooltip while a bought target is chosen:
+        why it is greyed, and where to go instead. The camera printer entry
+        (Beta) photographs a chart printed from ChromIQ, so its tip says
+        "photo" and points at printing a chart."""
+        if key == scanner_colprof.SCENARIO_CAMERA_PRINTER:
+            return tr(
+                "Not available for a bought target: it was printed and "
+                "measured by its maker, so there is nothing of your printer "
+                "to compare the photo against. Choose “{source}” and "
+                "photograph a chart you printed yourself."
+            ).format(source=tr("A chart I made in ChromIQ"))
         return tr(
             "Not available for a bought target: it was printed and measured "
             "by its maker, so there is nothing of your printer to compare the "

@@ -242,8 +242,9 @@ camera: see [its guide](printer-profile-with-camera.md), part B.
 ## E. Light fall-off and lens distortion corrections
 
 With the camera profiles option on, a group titled **"Camera only"** appears
-right below "Scan or photo of the target". It holds the rows that are used only
-for camera profiles, and the first two are **"Lens distortion"** and **"Light
+right below "Scan or photo of the target". It holds the rows meant for photos
+taken with a camera (a scan from a scanner does not need them, so leave them as
+they start there), and the first two are **"Lens distortion"** and **"Light
 fall-off correction"**. Both start at **Off**: then the profile is built exactly
 as without them.
 
