@@ -1214,9 +1214,22 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         "program how your device really sees colour, so scans and photos come "
         "out accurate instead of dull or colour-cast.\n\n"
         "Three steps, in this order:\n\n"
-        "1. Say what the profile is for. That is the first row of the window, "
-        "“Usage scenario: what is this profile for?”, and it comes first "
-        "because it decides how the profile has to be built. Picking one fills "
+        "1. Say where the target comes from, under “Create profile using:”. "
+        "It comes first because it decides which usage scenarios are "
+        "possible: only a chart you printed yourself can make a profile for "
+        "your printer.\n"
+        "• A chart you made in ChromIQ. Print and measure a chart as usual and "
+        "keep its scanner files (.cht + .cie): tick “Also save "
+        "scanner-profiling files for this chart” after measuring, or use Tools ▸ "
+        "Create scanner or camera target. Nothing extra to buy, because ChromIQ "
+        "already knows every patch's real colour. This is also the only side that "
+        "can profile a printer.\n"
+        "• A standard target you own. A bought reflective target such as an IT8 "
+        "(for example Wolf Faust), an X-Rite ColorChecker or a LaserSoft target. "
+        "Pick its type from the list and load the reference data file that came "
+        "with it (.cie / .txt, or a .ti3 you measured from it yourself).\n\n"
+        "2. Say what the profile is for, under “Usage scenario: what is this "
+        "profile for?”. It decides how the profile has to be built. Picking one fills "
         "in the profile type, the quality and the white point handling for "
         "you, once, at the moment you pick it. Nothing is locked afterwards.\n"
         "• “A profile for my scanner or camera, for everyday scanning” is the "
@@ -1229,17 +1242,6 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         "printer's profile from a scan of one of your own charts, with no "
         "spectrophotometer. Pick the measuring profile from the scenario above "
         "in the “Scanner profile” row that appears.\n\n"
-        "2. Say where the target comes from, under “Create profile using:”.\n"
-        "• A chart you made in ChromIQ. Print and measure a chart as usual and "
-        "keep its scanner files (.cht + .cie): tick “Also save "
-        "scanner-profiling files for this chart” after measuring, or use Tools ▸ "
-        "Create scanner or camera target. Nothing extra to buy, because ChromIQ "
-        "already knows every patch's real colour. This is also the only side that "
-        "can profile a printer.\n"
-        "• A standard target you own. A bought reflective target such as an IT8 "
-        "(for example Wolf Faust), an X-Rite ColorChecker or a LaserSoft target. "
-        "Pick its type from the list and load the reference data file that came "
-        "with it (.cie / .txt, or a .ti3 you measured from it yourself).\n\n"
         "3. Capture the target on the device you want to profile. Scan it, or "
         "for a camera photograph it, as a plain RGB TIFF, with the device's own "
         "colour correction turned OFF. When scanning, use 600 dpi or more. "
@@ -1822,6 +1824,20 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         if item is not None and item.isEnabled() != enabled:
             item.setEnabled(enabled)
 
+    def _set_scenario_tip(self, key: str, text: str) -> None:
+        """One entry's tooltip in the open list ("" takes it away)."""
+        c = self._scenario_combo
+        i = c.findData(key)
+        item = c.model().item(i) if i >= 0 else None
+        if item is not None and item.toolTip() != text:
+            item.setToolTip(text)
+
+    def _scenario_tip(self, key: str) -> str:
+        c = self._scenario_combo
+        i = c.findData(key)
+        item = c.model().item(i) if i >= 0 else None
+        return item.toolTip() if item is not None else ""
+
     # ------------------------------------------------------------------
     # The notes, and WHY THEY ARE BELOW BOTH RADIO GROUPS (Basti, beta 9)
     # ------------------------------------------------------------------
@@ -1863,6 +1879,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
     # line directly above it rather than three rows below.
     #
     # THE TEXT OF NEITHER NOTE CHANGED, so all twelve translations came across.
+    # (4.3.109: "Create profile using:" is now ABOVE the scenario list, and
+    # the strip still sits below both questions, so the same holds. The
+    # bought-target paragraph left `_mode_note` for the greyed entry's
+    # tooltip; the note only says what ChromIQ changed.)
     def _build_note_strip(self, form) -> None:
         col = QVBoxLayout()
         col.setContentsMargins(0, 0, 0, 0)
@@ -1871,26 +1891,24 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # WHY THE THIRD SCENARIO IS GREYED (B8-70). The gate is technically
         # justified and stays: printer mode reads the chart's .ti2, the list of
         # device values that were sent to the printer, and a bought target has
-        # none. What was wrong was that the control vanished in silence. This
-        # is the same widget that fix created, with the same words.
-        #: The reason, unchanged and still carrying its translations. When
-        #: the switch to a bought target has just taken the user OFF the
-        #: printer scenario, `_refresh_mode_note` puts a sentence saying so in
-        #: front of it (Knut, 4.3.25: he never noticed the scenario had moved).
-        self._mode_note_reason = tr(
-            "A profile for your printer is not available for a bought "
-            "target: an IT8 or a ColorChecker was printed and measured by its "
-            "manufacturer, not by your printer, so there is no record of the "
-            "colour values that went in and nothing to compare a scan "
-            "against, which is why “A profile for my printer, measured with "
-            "this scanner” is greyed out in the usage scenario list. Choose "
-            "“A chart I made in ChromIQ” instead, which also accepts a chart "
-            "made in another program, as long as you have its .ti2 and its "
-            ".cht page files.")
+        # none. Since 4.3.109 (Knut's forum feedback, approved by Basti on
+        # 2026-12-14) the reason is the TOOLTIP of the greyed entry itself
+        # (`_printer_entry_tip`, set in `_sync_scenario_ui`), where the user
+        # looking for it is pointing, and the long paragraph that said the same
+        # under the radios is gone; the "Which source?" ⓘ still explains it.
+        # This note now only says what ChromIQ changed: the scenario it moved
+        # off the printer one (`_refresh_mode_note`), or put back
+        # (`_restore_left_scenario`).
         #: True only between a switch that really moved the user off the
         #: printer scenario and their next own choice of scenario.
         self._switched_off_printer = False
-        self._mode_note = self._tall_hint_label(self._mode_note_reason)
+        #: The printer scenario that switch left ("printer", or the camera
+        #: printer entry of the Beta), to put back when the user goes back to
+        #: "A chart I made in ChromIQ" without choosing a scenario in between.
+        self._left_scenario: "str | None" = None
+        #: True right after that was put back, until the user's next choice.
+        self._scenario_restored = False
+        self._mode_note = self._tall_hint_label("")
         self._mode_note.setVisible(False)
         # Air above it, and aligned with the options it is about rather than
         # flush left. The margin costs nothing while the note is hidden,
@@ -2194,11 +2212,16 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         key = self._lit_scenario()
         if key is None:
             return
-        if self._switched_off_printer:
+        if self._switched_off_printer or self._scenario_restored \
+                or self._left_scenario is not None:
             # The user has chosen a scenario themselves, so "ChromIQ has
-            # changed it for you" is no longer the news, and it might no longer
-            # name the scenario that is lit.
+            # changed it for you" (or "put it back") is no longer the news,
+            # it might no longer name the scenario that is lit, and the
+            # scenario ChromIQ moved them off is no longer theirs to get back
+            # (4.3.109: a choice in between leaves the scenario alone).
             self._switched_off_printer = False
+            self._scenario_restored = False
+            self._left_scenario = None
             self._refresh_mode_note()
         if self._camera_scenario_picked(key):
             return
@@ -2260,6 +2283,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         try:
             self._set_scenario_enabled(scanner_colprof.SCENARIO_PRINTER,
                                        not std)
+            # …and the greyed entry says why, as its own tooltip (4.3.109)
+            self._set_scenario_tip(scanner_colprof.SCENARIO_PRINTER,
+                                   self._printer_entry_tip() if std else "")
             self._select_scenario(
                 want if want in self._scenario_keys() else None)
         finally:
@@ -2478,8 +2504,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._mode_group.addButton(self._mode_standard)
         tip = self._tip(
             tr("Which source?"),
-            tr("The second question, after the usage scenario above: where "
-               "the target's true colours are going to come from. Two ways to "
+            tr("The first question: where the target's true colours are "
+               "going to come from. It comes first because it decides which "
+               "usage scenarios below are possible. Two ways to "
                "profile a scanner or camera, and only one of them can also "
                "profile your printer.\n\n• A chart you printed yourself, the "
                "option labelled “A chart I made in ChromIQ”. Print and "
@@ -2528,10 +2555,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             line.addWidget(_r)
             line.addStretch(1)
             col.addLayout(line)
-        # WHY THE PRINTER OPTION VANISHES is said under the greyed third
-        # usage scenario now (`_build_scenario_selector`), which is where the
-        # control the user was looking for actually is. `_mode_note` is the
-        # same widget, moved; its visibility rule is unchanged.
+        # WHY THE PRINTER OPTION VANISHES is the tooltip of the greyed
+        # printer entry in the usage scenario list since 4.3.109, which is
+        # where the control the user was looking for actually is.
         form.addLayout(col)
         self._mode_chromiq.toggled.connect(self._on_mode_changed)
 
@@ -3091,11 +3117,15 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
 
     def _build_inputs(self) -> None:
         form = self._content
-        # ABOVE "Create profile using:", not below it: the scenario is the
-        # question that frames the other one, and in the printer scenario the
-        # source question has only one valid answer.
-        self._build_scenario_selector(form)
+        # "Create profile using:" FIRST, the usage scenario second (Knut's
+        # forum feedback, approved by Basti on 2026-12-14 for 4.3.109). The
+        # order follows the dependency: the source decides which scenarios
+        # are possible (a bought target cannot make a printer profile, so
+        # that entry is greyed), so it is asked before the list it narrows.
+        # Until 4.3.108 the scenario came first and a source click could
+        # silently move the scenario the user had just chosen.
         self._build_mode_selector(form)
+        self._build_scenario_selector(form)
         # BELOW BOTH RADIO GROUPS, so nothing that appears can move a control
         # the user is aiming at. See `_build_note_strip` for the measurement.
         self._build_note_strip(form)
@@ -3577,8 +3607,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # DCP camera profiles (Beta, #223, 2026-12-11): three rows, built only
         # while the Beta is on, so with it off this window is the one it was.
         self._dcp_box = None
+        dcp_rows = None
         if dcp_profile.dcp_beta_on(self._settings):
-            form.addWidget(self._build_dcp_rows())
+            dcp_rows = self._build_dcp_rows()
         # Lens distortion, then light fall-off correction (4.3.105), inside
         # the frame for camera photos Beta and built only while it is on
         # (workflow/lens_window.py, workflow/fall_off.py): right under the
@@ -3588,16 +3619,28 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._lens_box = None
         # …and inside the two camera scenarios of the camera printer Beta,
         # with "Light on the chart" above them (shown only there)
+        boxes = []
         if self._camera_rows_built():
             fall_off_rows = self._build_fall_off_rows()   # built first, as
             lens_rows = self._build_lens_rows()           # before the move
             boxes = [lens_rows, fall_off_rows]
             if self._camera_printer_on():
                 boxes.insert(0, self._build_light_row())
-            for at, box in enumerate(boxes):
-                form.insertWidget(self._photo_rows_at + at, box)
-                self._right_first += 1
-                self._right_last += 1
+        # THE CAMERA-ONLY ROWS ARE ONE TITLED GROUP (4.3.109, Knut's forum
+        # feedback, approved by Basti on 2026-12-14): "Camera only" and one
+        # line, then the light, lens and fall-off rows and the DCP rows
+        # (which sat under the profile description until 4.3.108), under the
+        # photo. Built only while the camera Beta is on, so with it off the
+        # window has no new row. Each row keeps its own visibility rule; the
+        # group is shown while any of its rows is (`_sync_camera_group`).
+        if dcp_rows is not None:
+            boxes.append(dcp_rows)
+        self._camera_group = None
+        if boxes:
+            group = self._build_camera_group(boxes)
+            form.insertWidget(self._photo_rows_at, group)
+            self._right_first += 1
+            self._right_last += 1
 
         # Command preview: the exact colprof command the current settings run,
         # in a green-accented info box (like the Create Chart info box, #121 Knut).
@@ -3673,6 +3716,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         _w = self._camera_label_column(_labels, _w)
         for _l in _labels:
             _l.setFixedWidth(_w)
+        self._sync_camera_group()
 
     # ------------------------------------------------------------------
     # The window's two panes
@@ -4623,6 +4667,48 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
     # ------------------------------------------------------------------
     # DCP camera profiles (Beta, #223) — workflow/dcp_profile.py
     # ------------------------------------------------------------------
+    def _build_camera_group(self, boxes) -> QWidget:
+        """The "Camera only" group: a title, one line, then *boxes* in order.
+        No margins of its own, so its rows' labels stay in the window's one
+        label column."""
+        group = QWidget(self)
+        group.setObjectName("camera_only_group")
+        v = QVBoxLayout(group)
+        v.setContentsMargins(0, 6, 0, 0)
+        v.setSpacing(10)
+        head = QVBoxLayout()
+        head.setContentsMargins(0, 0, 0, 0)
+        head.setSpacing(2)
+        title = QLabel(tr("Camera only"), group)
+        title.setObjectName("camera_only_title")
+        f = title.font()
+        f.setBold(True)
+        title.setFont(f)
+        head.addWidget(title)
+        line = self._tall_hint_label(tr(
+            "These settings are used only for camera profiles."))
+        line.setObjectName("camera_only_line")
+        head.addWidget(line)
+        v.addLayout(head)
+        for box in boxes:
+            v.addWidget(box)
+        self._camera_group_title = title
+        self._camera_group_line = line
+        self._camera_group_boxes = tuple(boxes)
+        self._camera_group = group
+        return group
+
+    def _sync_camera_group(self) -> None:
+        """The group is shown while any of its rows is: each row keeps the
+        rule it had before the group existed, so nothing is shown or hidden
+        that was not, and no setting changes what it does."""
+        group = getattr(self, "_camera_group", None)
+        if group is None:
+            return
+        shown = any(not b.isHidden() for b in self._camera_group_boxes)
+        if group.isHidden() == shown:
+            group.setVisible(shown)
+
     #: Saved with "Save as Defaults", one key for the window (a DCP is only
     #: offered for a scanner / camera profile, never in printer mode). Written
     #: only while the Beta is on.
@@ -4762,6 +4848,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         has_second = on and bool(self._dcp_second.text().strip())
         for w in (self._dcp_third, self._dcp_third_btn):
             w.setEnabled(has_second)
+        self._sync_camera_group()
 
     # ------------------------------------------------------------------
     # Light fall-off correction (4.3.105), inside the frame for camera
@@ -4865,6 +4952,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             return
         from workflow import fall_off
         self._fall_off_box.setVisible(self._camera_rows_shown())
+        self._sync_camera_group()
         # "From the frame" only for a chart that has one
         item = self._fall_off.model().item(self._fall_off.findData(
             fall_off.FRAME))
@@ -5435,6 +5523,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         from workflow import lens_window
         printer = not self._camera_rows_shown()
         self._lens_box.setVisible(not printer)
+        self._sync_camera_group()
         was = getattr(self, "_lens_was_printer", False)
         self._lens_was_printer = printer
         if printer and any(sh.get("unstraight") for sh in self._all_shots()):
@@ -7743,14 +7832,26 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # off below: that is the one case in which this click changes the
         # usage scenario behind the user's back, and Knut (4.3.25) did not
         # notice it had. Any other switch keeps the note as it always was.
+        # Back on a chart after ChromIQ moved the user off a printer scenario,
+        # with no scenario chosen by the user in between: that scenario is
+        # put back (4.3.109, `_restore_left_scenario`).
+        restore = (not std and self._switched_off_printer
+                   and self._left_scenario is not None)
+        left = self._left_scenario
         self._switched_off_printer = bool(std and self._printer_on)
-        self._mode_note.setVisible(std)
+        self._scenario_restored = False
+        if self._switched_off_printer:
+            self._left_scenario = self._printer_bucket_scenario()
+        elif not restore:
+            self._left_scenario = None
         if std:
             self._set_printer_on(False)
         # A standard-target scanner profile and a ChromIQ-chart scanner profile
         # keep separate settings, so switching target kind loads the right bucket
         # (Knut, #121).
         self._sync_colprof_context()
+        if restore:
+            self._restore_left_scenario(left)
         # After the bucket has loaded, because the sentence names the scenario
         # the standard-target bucket is now on.
         self._refresh_mode_note()
@@ -7758,39 +7859,81 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._refresh_shot_bar()
         self._refresh()
 
+    def _restore_left_scenario(self, key: str) -> None:
+        """Put back the printer scenario ChromIQ moved the user off when they
+        picked a bought target (4.3.109, approved by Basti on 2026-12-14).
+
+        Only called when the user goes back to "A chart I made in ChromIQ"
+        and has chosen no scenario in between (`_on_scenario_toggled` ends the
+        switch). It is the very pick the user made before, so it runs the same
+        path a pick in the list runs (`_select_scenario`), and the printer
+        bucket's settings are the ones they were: nothing is applied that the
+        user's own pick would not apply."""
+        self._left_scenario = None
+        if key not in self._scenario_keys() or not self._scenario_enabled(key):
+            return
+        if self._lit_scenario() != key:
+            self._select_scenario(key)
+        self._scenario_restored = self._lit_scenario() == key
+        self._switched_off_printer = False
+
+    def _scenario_label_for(self, key: "str | None") -> "str | None":
+        """The label the list shows for *key* (the camera entries too)."""
+        c = self._scenario_combo
+        i = -1 if key is None else c.findData(key)
+        return c.itemText(i) if i >= 0 else None
+
+    def _printer_entry_tip(self) -> str:
+        """The greyed printer entry's tooltip while a bought target is
+        chosen: why it is greyed, and where to go instead."""
+        return tr(
+            "Not available for a bought target: it was printed and measured "
+            "by its maker, so there is nothing of your printer to compare the "
+            "scan against. Choose “{source}”, which also accepts a chart "
+            "from another program with its .ti2 and .cht files."
+        ).format(source=tr("A chart I made in ChromIQ"))
+
     def _refresh_mode_note(self) -> None:
-        """The bought-target note: its reason, and in front of it, only right
-        after a switch that took the user off the printer scenario, what
-        ChromIQ changed, to what, and how to get a printer profile instead."""
-        text = self._mode_note_reason
+        """The note under the two questions, only when ChromIQ itself has
+        just changed the usage scenario: right after a switch to a bought
+        target took the user off a printer scenario (what changed, to what,
+        and how to get it back), or right after going back to a chart put
+        that scenario back (one short line). Hidden otherwise: why the
+        printer entry is greyed is that entry's tooltip (4.3.109)."""
+        text = ""
         if self._switched_off_printer and self._standard_mode():
-            labels = {k: label for k, label, _g, _f in self._scenarios()}
-            printer = labels[scanner_colprof.SCENARIO_PRINTER]
+            left = self._left_scenario or scanner_colprof.SCENARIO_PRINTER
+            printer = (self._scenario_label_for(left)
+                       or self._scenario_label_for(
+                           scanner_colprof.SCENARIO_PRINTER))
             source = tr("A chart I made in ChromIQ")
             now = self._scenario_for(self._active_ctx)
-            if now in labels:
-                head = tr(
+            label_now = self._scenario_label_for(now)
+            if label_now is not None:
+                text = tr(
                     "ChromIQ has changed the usage scenario for you, from "
-                    "“{printer}” to “{scenario}”. A profile for your printer "
-                    "cannot be made from a bought target (the reason is just "
-                    "below), so what you build here now is a profile for your "
-                    "scanner or camera. To make a printer profile instead, "
-                    "choose “{source}” just above, then pick “{printer}” "
-                    "again.").format(printer=printer, scenario=labels[now],
-                                     source=source)
+                    "“{printer}” to “{scenario}”, because a profile for your "
+                    "printer cannot be made from a bought target. To make a "
+                    "printer profile, choose “{source}” again, and ChromIQ "
+                    "puts “{printer}” back.").format(
+                        printer=printer, scenario=label_now, source=source)
             else:
-                head = tr(
+                text = tr(
                     "ChromIQ has changed the usage scenario for you: "
-                    "“{printer}” is no longer selected. A profile for your "
-                    "printer cannot be made from a bought target (the reason "
-                    "is just below), so what you build here now is a profile "
-                    "for your scanner or camera. No other scenario is selected "
-                    "because your own settings for bought targets are in "
-                    "force. To make a printer profile instead, choose "
-                    "“{source}” just above, then pick “{printer}” again."
-                ).format(printer=printer, source=source)
-            text = head + "\n\n" + text
+                    "“{printer}” is no longer selected, because a profile for "
+                    "your printer cannot be made from a bought target. No "
+                    "other scenario is selected because your own settings for "
+                    "bought targets are in force. To make a printer profile, "
+                    "choose “{source}” again, and ChromIQ puts “{printer}” "
+                    "back.").format(printer=printer, source=source)
+        elif self._scenario_restored and not self._standard_mode():
+            label = self._scenario_label_for(self._lit_scenario())
+            if label is not None:
+                text = tr("ChromIQ has put the usage scenario back to "
+                          "“{scenario}”.").format(scenario=label)
         self._mode_note.setText(text)
+        self._mode_note.setVisible(bool(text))
+        self._mode_note.updateGeometry()
 
     def _printer_mode(self) -> bool:
         """True when building a PRINTER profile from this scan (scanner as the
