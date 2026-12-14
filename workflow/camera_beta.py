@@ -28,9 +28,9 @@ is not written at all otherwise (off = the default). The old keys are read
 for that once and then left where they are; nothing reads them afterwards.
 
 **Restart to apply**, like the other Betas: :func:`enabled` is read ONCE per
-process (``main()`` latches it before the window is built). The scanner
-window's DCP part has always looked at the store each time the window is
-opened (:func:`stored_value`), and still does.
+process (``main()`` latches it before the window is built). The DCP part
+(`workflow.dcp_profile.dcp_beta_on`) answers from that same running value
+once it is fixed, and from the settings it is given only before that.
 """
 
 from __future__ import annotations
@@ -46,6 +46,9 @@ OLD_SETTINGS: "tuple[str, ...]" = (
     "camera_frame_beta", "dcp_profiles_beta", "camera_printer_beta")
 
 _latched: "bool | None" = None
+#: True once the running value was FIXED (``main()``'s latch, or a test or
+#: driver setting it), not merely read lazily by :func:`enabled`.
+_fixed = False
 
 
 def stored_value(settings: Any) -> bool:
@@ -58,8 +61,9 @@ def stored_value(settings: Any) -> bool:
 
 def latch_from(settings: Any) -> bool:
     """Fix the running value from *settings*. Called once by ``main()``."""
-    global _latched
+    global _latched, _fixed
     _latched = stored_value(settings)
+    _fixed = True
     return _latched
 
 
@@ -77,14 +81,22 @@ def enabled() -> bool:
 
 def set_enabled_for_this_process(value: "bool | None") -> None:
     """Tests and drivers only: set the running value (None = read again)."""
-    global _latched
+    global _latched, _fixed
     _latched = None if value is None else bool(value)
+    _fixed = value is not None
 
 
 def latched_value() -> "bool | None":
     """The running value as it is, without reading the store (tests use it
     to put things back as they found them)."""
     return _latched
+
+
+def fixed_value() -> "bool | None":
+    """The running value when it was fixed (by ``main()``, a test or a
+    driver), else None. `workflow.dcp_profile.dcp_beta_on` answers from it,
+    so that in the app the DCP part follows the restart like the rest."""
+    return _latched if _fixed else None
 
 
 def was_on_before(raw_values: "dict[str, Any]") -> bool:

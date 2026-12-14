@@ -705,9 +705,15 @@ def build_from_ti3(ti3: Path, dcp: Path, camera_model: str, profile_name: str,
 def dcp_beta_on(settings) -> bool:
     """True when the user has opted in (Preferences > Beta > "Camera
     profiles", the one camera switch since 4.3.108, `workflow.camera_beta`).
-    A store that cannot be read gives the proven behaviour."""
-    from workflow.camera_beta import stored_value
-    return stored_value(settings)
+    A store that cannot be read gives the proven behaviour.
+
+    Restart to apply, like the rest of the switch: once ``main()`` has fixed
+    this session's value, that value answers, so the DCP part can never be
+    on while the frame and printer parts are off (review of 4.3.108). Only
+    before that (tests, a bare driver) does *settings* answer."""
+    from workflow.camera_beta import fixed_value, stored_value
+    running = fixed_value()
+    return running if running is not None else stored_value(settings)
 
 
 def profile_name_of(path: Path) -> str:

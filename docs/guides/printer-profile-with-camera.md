@@ -64,7 +64,7 @@ skip this step.
    measured with a camera (beta)"). Its (i) says what it does and what to
    expect; its part 3 is this feature.
 
-   ![Preferences, Beta: Printer profile measured with a camera](images/camera-printer/en-01-prefs-beta.png)
+   ![Preferences, Beta: Camera profiles](images/camera-printer/en-01-prefs-beta.png)
 
 3. A window explains what the option means, with the limits above. Read it,
    and click **Turn it on**.

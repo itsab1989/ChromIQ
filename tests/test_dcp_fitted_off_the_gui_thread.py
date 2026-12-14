@@ -45,7 +45,8 @@ def _open(root: Path, dcp: bool):
     from tests.argyll_env import suite_bin
     from workflow import dcp_profile as dp
     from workflow.camera_frame import support as frame
-    frame.set_enabled_for_this_process(False)
+    # 4.3.108: one camera switch, so the session's value is the DCP one
+    frame.set_enabled_for_this_process(dcp)
     st = AppSettings()
     st.set("argyll_bin_path", str(suite_bin()))
     st.set("camera_profiles_beta", dcp)

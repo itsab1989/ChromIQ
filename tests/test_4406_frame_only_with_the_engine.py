@@ -287,10 +287,11 @@ def test_the_white_balance_tip_is_for_a_tiff_you_make(beta_on):
 
 
 def test_the_raw_tip_comes_only_with_the_dcp_beta(beta_on):
+    # 4.3.108: one switch, so the frame part and the DCP part (which reads
+    # raw files) are on together; with it off see
+    # test_beta_off_the_scanner_help_is_unchanged
     from ui.dialogs import scanin_dialog as sd
-    off = sd._camera_help(_S(camera_profiles_beta=False))
     on = sd._camera_help(_S(camera_profiles_beta=True))
-    assert sd.RAW_WHITE_BALANCE_TIP not in off
     assert sd.RAW_WHITE_BALANCE_TIP in on
     # after the TIFF tip, before the small target tip
     assert on.index(sd.WHITE_BALANCE_TIP) < on.index(sd.RAW_WHITE_BALANCE_TIP) \

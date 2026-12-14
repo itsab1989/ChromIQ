@@ -110,12 +110,33 @@ def test_every_reader_asks_the_one_switch(tmp_path, latched):
     latched(False)
     assert not (frame.camera_frame_enabled()
                 or printer.camera_printer_enabled())
-    # the DCP part looks at the store, and only at the one key
+    # before a value is fixed (no main(): tests, bare drivers) the DCP part
+    # looks at the store it is given, and only at the one key
+    latched(None)
     assert dcp_profile.dcp_beta_on(_store(tmp_path, camera_profiles_beta=True))
     for old in OLD:
         d = tmp_path / old
         d.mkdir()
         assert not dcp_profile.dcp_beta_on(_store(d, **{old: True}))
+
+
+def test_the_dcp_part_follows_the_restart_like_the_rest(tmp_path, latched):
+    """Review of 4.3.108: ticked or unticked without a restart, the DCP part
+    must not change while the frame and printer parts wait for the restart.
+    Once main() has fixed the session's value, that value answers."""
+    from workflow import dcp_profile
+    on_store = _store(tmp_path, camera_profiles_beta=True)
+    (tmp_path / "off").mkdir()
+    off_store = _store(tmp_path / "off")
+    camera_beta.latch_from(off_store)          # the session started off
+    assert not dcp_profile.dcp_beta_on(on_store)   # ticked, not restarted
+    camera_beta.latch_from(on_store)           # the session started on
+    assert dcp_profile.dcp_beta_on(off_store)      # unticked, not restarted
+    # a value only read lazily (no latch) does not count as fixed
+    latched(None)
+    camera_beta.enabled()                       # reads the (sandboxed) store
+    assert camera_beta.fixed_value() is None
+    assert dcp_profile.dcp_beta_on(on_store)
 
 
 def test_no_code_reads_an_old_key():
