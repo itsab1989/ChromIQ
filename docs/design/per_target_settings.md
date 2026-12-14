@@ -319,7 +319,7 @@ gets a saved default of its OWN, beside the hand instruments' (`measure_patch_by
 **Confirmed by:** *nobody yet.*
 
 Preferences ▸ Beta ▸ "Frame for camera photos (beta)" (`camera_frame_beta`,
-off by default, restart to apply) is global: it says whether Create Chart ▸
+off by default, restart to apply) (since 4.3.108 part of the one switch Preferences ▸ Beta ▸ "Camera profiles (beta)", `camera_profiles_beta`, `workflow.camera_beta`; Basti, 2026-12-14) is global: it says whether Create Chart ▸
 Manual offers the choice. The choice itself, "Frame for camera photos" (Off,
 Measured edge patches, white and black, Measured edge patches with greys), is
 part of the target's layout recipe like every layout option: `edge_frame`
@@ -354,7 +354,7 @@ with the box ticked loads as before (`tests/test_4406_frame_only_with_the_engine
 **Confirmed by:** *nobody yet.*
 
 * **Global**, like every scanner window setting: the switch
-  `camera_printer_beta` (Preferences > Beta, latched at start-up) and
+  `camera_printer_beta` (Preferences > Beta, latched at start-up) (since 4.3.108 part of the one switch Preferences ▸ Beta ▸ "Camera profiles (beta)", `camera_profiles_beta`, `workflow.camera_beta`; Basti, 2026-12-14) and
   "Light on the chart" (`camera_printer_light`, saved when it is chosen).
 * **The two camera entries use the window's two existing buckets**: step 1
   the scanner bucket that entries 1 and 2 share (set up with entry 2's

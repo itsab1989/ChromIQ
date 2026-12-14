@@ -50,10 +50,10 @@ def test_the_switch_is_off_by_default_and_listed():
 def test_the_switch_is_latched_once_per_run(tmp_path):
     try:
         support.set_enabled_for_this_process(None)
-        s = _settings(tmp_path, camera_printer_beta=True)
+        s = _settings(tmp_path, camera_profiles_beta=True)
         assert support.latch_from(s) is True
         assert support.camera_printer_enabled() is True
-        s.set("camera_printer_beta", False)       # changed during the run
+        s.set("camera_profiles_beta", False)      # changed during the run
         assert support.camera_printer_enabled() is True
     finally:
         support.set_enabled_for_this_process(None)
@@ -64,10 +64,10 @@ def test_main_latches_it_and_the_session_header_names_it():
     import main
     from core import session_header
     src = inspect.getsource(main)
-    assert "workflow.camera_printer.support import latch_from" in src
-    assert src.index("_latch_camprint(settings)") > src.index(
-        "_latch_frame(settings)")
-    assert '"workflow.camera_printer.support"' in inspect.getsource(
+    # 4.3.108: one latch for the one camera switch
+    assert "workflow.camera_beta import latch_from" in src
+    assert "_latch_camera(settings)" in src
+    assert '"workflow.camera_beta"' in inspect.getsource(
         session_header._latched)
 
 
@@ -84,8 +84,8 @@ def test_preferences_row_saves_and_asks_first(qapp, tmp_path, monkeypatch,
     s = _settings(tmp_path)
     dlg = sd.SettingsDialog(s, None)
     try:
-        box = dlg._camera_printer_check
-        assert box.objectName() == "camera_printer_check"
+        box = dlg._camera_beta_check                 # one switch, 4.3.108
+        assert box.objectName() == "camera_beta_check"
         assert not box.isChecked()
         box.click()                                  # "Keep it off"
         assert len(asked) == 1 and not box.isChecked()
@@ -94,16 +94,16 @@ def test_preferences_row_saves_and_asks_first(qapp, tmp_path, monkeypatch,
                             lambda b: QMessageBox.StandardButton.Ok)
         box.click()                                  # "Turn it on"
         assert box.isChecked()
-        assert not dlg._camera_printer_restart_hint.isHidden()
+        assert not dlg._camera_beta_restart_hint.isHidden()
         dlg._save_and_close()
-        assert s.get("camera_printer_beta") is True
+        assert s.get("camera_profiles_beta") is True
     finally:
         dlg.deleteLater()
 
 
 def test_the_help_states_the_limits():
-    from ui.dialogs import camera_printer_help as H
-    text = H.camera_printer_beta_help() + H.what_to_expect()
+    from ui.dialogs import camera_beta_help as H
+    text = H.beta_help() + H.consent_text()
     for word in ("spectrophotometer", "0.5", "proof"):
         assert word in text, word
     assert "—" not in text

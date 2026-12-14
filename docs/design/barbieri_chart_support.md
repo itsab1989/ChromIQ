@@ -114,7 +114,7 @@ project owns a Spectro 100xy; no ChromIQ chart has been read by one.*
 
 *Written from Basti's ruling of 2026-12-11 (#223): "the frame should work for
 all instruments and chart types even the ones currently in beta as well".
-Only with Preferences ▸ Beta ▸ "Frame for camera photos (beta)" on as well,
+Only with Preferences ▸ Beta ▸ "Frame for camera photos (beta)" (since 4.3.108 part of the one switch Preferences ▸ Beta ▸ "Camera profiles (beta)", `camera_profiles_beta`, `workflow.camera_beta`; Basti, 2026-12-14) on as well,
 and only for a chart whose "Frame for camera photos" is "Measured edge
 patches". Every other Barbieri chart is built exactly as before. Verified by
 tests, without an instrument.*

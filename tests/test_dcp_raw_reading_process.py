@@ -115,7 +115,7 @@ def test_chromiq_itself_never_loads_libraw_while_reading(tmp_path, monkeypatch):
     monkeypatch.setattr(lc.LibRaw, "load", classmethod(refuse))
     monkeypatch.setattr(lc, "check_library", refuse)
     dng = _dng(tmp_path, "IMG_1.dng", camera="Canon EOS 5D", patch=30)
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True))
     try:
         dlg._use_scan(str(dng))
         assert dlg._raw_reading(), "the window goes on while the photo is read"
@@ -130,7 +130,7 @@ def test_chromiq_itself_never_loads_libraw_while_reading(tmp_path, monkeypatch):
 def test_a_user_libraw_that_crashes_on_a_real_photo_leaves_chromiq_alive(tmp_path):
     lib = _crashing_libraw(tmp_path)
     dng = _dng(tmp_path, "IMG_7.dng", camera="Canon EOS 5D", patch=30)
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True,
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True,
                                  raw_libraw_path=str(lib)))
     try:
         _read(dlg, dng)
@@ -149,7 +149,7 @@ def test_a_hanging_converter_is_ended_said_and_the_next_route_reads(tmp_path, mo
     monkeypatch.setitem(rrp.STAGE_LIMIT_S, "dng-converter", 2)
     exe, pid = _hanging_converter(tmp_path)
     dng = _dng(tmp_path, "IMG_8.dng", camera="Canon EOS 5D", patch=30)
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True,
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True,
                                  dng_converter_path=str(exe),
                                  raw_reader_route="dng-first"))
     try:
@@ -170,7 +170,7 @@ def test_a_hanging_converter_is_ended_said_and_the_next_route_reads(tmp_path, mo
 def test_stop_ends_the_reading_and_the_converter_and_loads_nothing(tmp_path):
     exe, pid = _hanging_converter(tmp_path)
     dng = _dng(tmp_path, "IMG_9.dng", camera="Canon EOS 5D", patch=30)
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True,
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True,
                                  dng_converter_path=str(exe),
                                  raw_reader_route="dng-first"))
     try:
@@ -196,7 +196,7 @@ def test_stop_ends_the_reading_and_the_converter_and_loads_nothing(tmp_path):
 def test_closing_the_window_while_reading_leaves_no_process(tmp_path):
     exe, pid = _hanging_converter(tmp_path)
     dng = _dng(tmp_path, "IMG_10.dng")
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True,
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True,
                                  dng_converter_path=str(exe),
                                  raw_reader_route="dng-first"))
     dlg._use_scan(str(dng))
@@ -303,7 +303,7 @@ def test_a_crash_of_the_built_in_libraw_is_said_and_chromiq_stays(tmp_path, monk
               "    os.kill(os.getpid(), signal.SIGKILL)\n"
               "sys.exit(run_real())\n")
     dng = _dng(tmp_path, "IMG_12.dng")
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True))
     try:
         _read(dlg, dng)
         log = dlg._log.toPlainText()
@@ -322,7 +322,7 @@ def test_a_process_that_ends_before_any_route_names_no_reader(tmp_path, monkeypa
     monkeypatch.setattr(QMessageBox, "exec", lambda box: 0)
     _stand_in(tmp_path, monkeypatch, "sys.exit(3)\n")
     dng = _dng(tmp_path, "IMG_13.dng")
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True))
     try:
         _read(dlg, dng)
         log = dlg._log.toPlainText()
@@ -337,7 +337,7 @@ def test_a_process_that_ends_before_any_route_names_no_reader(tmp_path, monkeypa
 def test_a_stop_after_the_tiff_was_written_leaves_no_tiff(tmp_path, monkeypatch):
     _stand_in(tmp_path, monkeypatch, "run_real()\ntime.sleep(30)\n")
     dng = _dng(tmp_path, "IMG_14.dng")
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True))
     out = dlg._convert_dir()          # the TIFF is never written beside the photo
     (out / "IMG_14-linear.part.tif").write_bytes(b"half")   # an earlier kill
     try:

@@ -6,8 +6,10 @@
 
 Asked for by Rouli16 on #223; built as its own Beta on Basti's word ("do the dcp
 thing as a seperate beta"). Preferences > Beta > "DCP camera profiles" (key
-``dcp_profiles_beta``, off by default). With it off the scanner window builds
-none of its rows and nothing here is called.
+``dcp_profiles_beta``, off by default); since 4.3.108 part of the one camera
+switch, Preferences > Beta > "Camera profiles" (``camera_profiles_beta``,
+`workflow.camera_beta`). With it off the scanner window builds none of its
+rows and nothing here is called.
 
 WHAT THIS MAKES. A *matrix* DCP with one calibration illuminant, from the same
 ``.ti3`` the scanner / camera window hands to colprof:
@@ -701,12 +703,11 @@ def build_from_ti3(ti3: Path, dcp: Path, camera_model: str, profile_name: str,
 
 
 def dcp_beta_on(settings) -> bool:
-    """True when the user has opted in (Preferences > Beta). A store that
-    cannot be read gives the proven behaviour."""
-    try:
-        return bool(settings.get("dcp_profiles_beta", False))
-    except Exception:      # noqa: BLE001
-        return False
+    """True when the user has opted in (Preferences > Beta > "Camera
+    profiles", the one camera switch since 4.3.108, `workflow.camera_beta`).
+    A store that cannot be read gives the proven behaviour."""
+    from workflow.camera_beta import stored_value
+    return stored_value(settings)
 
 
 def profile_name_of(path: Path) -> str:

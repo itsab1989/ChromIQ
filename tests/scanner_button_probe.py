@@ -166,7 +166,7 @@ def measure(app, lang, out_dir, betas=False):
         from workflow.camera_frame.support import set_enabled_for_this_process
         set_enabled_for_this_process(True)
         dlg = ScannerProfileDialog(object(), FakeSettings(
-            out_dir, dcp_profiles_beta=True))
+            out_dir, camera_profiles_beta=True))
         names = BUTTONS + ("_install_dcp_btn",)
     else:
         from workflow.camera_frame.support import set_enabled_for_this_process

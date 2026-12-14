@@ -90,8 +90,8 @@ def edge_frame_help() -> str:
            "chart the check patches move one place inward, off the frame. "
            "The frame is part of the chart's layout, so it is kept by Save as "
            "Defaults, in presets and with each target."),
-        tr("This is a beta option (Preferences > Beta > Frame for camera "
-           "photos). Only the ChromIQ layout engine can lay a frame out, so "
+        tr("This is a beta option (Preferences > Beta > Camera profiles). "
+           "Only the ChromIQ layout engine can lay a frame out, so "
            "the frame is offered while “Use the ChromIQ layout engine instead "
            "of printtarg” is ticked, and always for an instrument that only "
            "the engine lays out, such as the CR30. With printtarg laying out "
@@ -153,8 +153,8 @@ def centre_cross_help() -> str:
            "left out, and the cross keeps its places. The choice is part of "
            "the chart's layout, so it is kept by Save as Defaults, in presets "
            "and with each target."),
-        tr("This is a beta option (Preferences > Beta > Frame for camera "
-           "photos). Only the ChromIQ layout engine can lay a centre cross "
+        tr("This is a beta option (Preferences > Beta > Camera profiles). "
+           "Only the ChromIQ layout engine can lay a centre cross "
            "out, so the cross is offered while “Use the ChromIQ layout engine "
            "instead of printtarg” is ticked, and always for an instrument that "
            "only the engine lays out, such as the CR30. With printtarg laying "
@@ -164,9 +164,12 @@ def centre_cross_help() -> str:
     ))
 
 
-def camera_frame_beta_help() -> str:
-    """The (i) of Preferences > Beta > "Frame for camera photos (beta)"."""
-    return "\n\n".join((
+def camera_frame_beta_paragraphs() -> "list[str]":
+    """The frame part of the (i) of Preferences > Beta > "Camera profiles
+    (beta)" (`ui.dialogs.camera_beta_help`). Until 4.3.107 the (i) of its own
+    switch, "Frame for camera photos (beta)"; the closing lines (with it off,
+    restart, default) are said once for the whole switch."""
+    return [
         tr("This option is for charts you want to photograph or scan later, "
            "to make a profile for a camera or a scanner in Tools > Build "
            "profile with scanner or camera. It was asked for by a person who "
@@ -198,8 +201,4 @@ def camera_frame_beta_help() -> str:
            "draw such a chart again while the option is off, so that it is "
            "never made without its frame by mistake. Your saved choice is "
            "kept for the day you turn the option on again."),
-        tr("With this off (the default), nothing changes: Create Chart and "
-           "every chart are exactly as before."),
-        tr("The change takes effect the next time you start ChromIQ."),
-        tr("**Default:** off"),
-    ))
+    ]

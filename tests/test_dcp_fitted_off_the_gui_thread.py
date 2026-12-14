@@ -48,7 +48,7 @@ def _open(root: Path, dcp: bool):
     frame.set_enabled_for_this_process(False)
     st = AppSettings()
     st.set("argyll_bin_path", str(suite_bin()))
-    st.set("dcp_profiles_beta", dcp)
+    st.set("camera_profiles_beta", dcp)
     st.set("scanner_dcp", {"format": dp.FORMAT_ICC_DCP if dcp
                            else dp.FORMAT_ICC, "camera": "Canon EOS 5D",
                            "light": "D50"})

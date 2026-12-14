@@ -144,7 +144,7 @@ class _DcpOn:
     """Settings with the DCP camera profiles Beta on."""
 
     def get(self, key, default=None):
-        return True if key == "dcp_profiles_beta" else default
+        return True if key == "camera_profiles_beta" else default
 
 
 def _links(text: str) -> list:

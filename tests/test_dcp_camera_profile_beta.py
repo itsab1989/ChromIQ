@@ -215,7 +215,7 @@ def test_beta_off_no_dcp_is_written_after_a_build(_app, tmp_path):
 
 
 def test_beta_on_rows_save_restore_and_printer_mode(_app, tmp_path):
-    s = _FakeSettings(tmp_path, dcp_profiles_beta=True)
+    s = _FakeSettings(tmp_path, camera_profiles_beta=True)
     dlg = _dialog(s)
     try:
         assert dlg._dcp_box is not None
@@ -246,7 +246,7 @@ def test_beta_on_rows_save_restore_and_printer_mode(_app, tmp_path):
 
 
 def test_beta_on_a_saved_choice_is_loaded_and_a_dcp_written(_app, tmp_path):
-    s = _FakeSettings(tmp_path, dcp_profiles_beta=True, scanner_dcp={
+    s = _FakeSettings(tmp_path, camera_profiles_beta=True, scanner_dcp={
         "format": dp.FORMAT_ICC_DCP, "camera": "Canon EOS 5D", "light": "D65"})
     dlg = _dialog(s)
     try:
@@ -284,16 +284,19 @@ def test_the_build_writes_the_dcp_only_after_a_good_icc():
 def test_preferences_writes_the_switch_only_once_it_was_on(_app, tmp_path):
     from ui.dialogs import settings_dialog as sd
     src = __import__("inspect").getsource(sd.SettingsDialog._save_and_close)
-    i = src.index('"dcp_profiles_beta"')
-    assert "is_stored" in src[i - 200:i]
+    # 4.3.108: the one camera switch, written only when it differs from the
+    # store (so never for anyone who never ticks it)
+    i = src.index('s.set("camera_profiles_beta",')
+    assert "!= _camera_beta_stored(s)" in src[i - 200:i]
 
 
 # ------------------------------------------------------------------ the words
 
 def _all_texts():
-    out = [dcp_texts.beta_switch_label(), dcp_texts.format_label(),
+    out = [dcp_texts.format_label(),
            dcp_texts.camera_label(), dcp_texts.light_label()]
-    for t, b in (dcp_texts.beta_switch_help(), dcp_texts.format_help(),
+    out += dcp_texts.beta_switch_paragraphs()
+    for t, b in (dcp_texts.format_help(),
                  dcp_texts.camera_help(), dcp_texts.light_help()):
         out += [t] + [part for part in b.split("\n\n")
                       if part != dcp_texts.programs_help()]
@@ -411,7 +414,7 @@ def test_a_failed_write_leaves_no_part_file(tmp_path):
 def test_the_window_reports_every_failure_and_still_finishes(_app, tmp_path, case):
     from workflow import measurement_messages as M
     camera = {"not-ascii": "Kämera", "no-camera": ""}.get(case, "Canon EOS 5D")
-    s = _FakeSettings(tmp_path, dcp_profiles_beta=True, scanner_dcp={
+    s = _FakeSettings(tmp_path, camera_profiles_beta=True, scanner_dcp={
         "format": dp.FORMAT_ICC_DCP, "camera": camera, "light": "D65"})
     dlg = _dialog(s)
     try:
@@ -437,7 +440,7 @@ def test_a_replaced_dcp_is_archived_only_with_the_beta_on(_app, tmp_path):
         folder.mkdir()
         (folder / "scan.icc").write_bytes(b"x" * 2000)
         (folder / "scan.dcp").write_bytes(b"old dcp")
-        s = _FakeSettings(folder, dcp_profiles_beta=on)
+        s = _FakeSettings(folder, camera_profiles_beta=on)
         dlg = _dialog(s)
         try:
             dest = dlg._archive_previous_profile(folder / "scan.ti3", "scan")

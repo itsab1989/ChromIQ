@@ -127,8 +127,8 @@ recipe and press **Export**:
 4. Press **AUTO ALIGN**, then **CHECK ALIGNMENT** (see the
    [camera guide](camera-profiles.md#d-build-the-icc-profile-and-read-the-light-check)).
 5. If your ChromIQ shows the **Profile format** row, choose **"ICC profile"**.
-   (The row is there while "DCP camera profiles in the scanner and camera
-   tool" is switched on in Preferences > Beta. If your ChromIQ has no such
+   (The row is there while "Camera profiles (beta)" is switched on in
+   Preferences > Beta. If your ChromIQ has no such
    switch, DCP profiles are already part of it and the row is always there.
    Without the row, ChromIQ builds an ICC profile anyway.) A DCP cannot be
    made from this TIFF: it is white balanced, and a DCP needs a picture that

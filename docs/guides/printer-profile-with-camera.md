@@ -60,8 +60,9 @@ skip this step.
 
 1. Open **Preferences** (the sliders icon at the top right) and its **Beta**
    tab.
-2. Tick **"Printer profile measured with a camera (beta)"**. Its (i) says
-   what it does and what to expect.
+2. Tick **"Camera profiles (beta)"** (until ChromIQ 4.3.107: "Printer profile
+   measured with a camera (beta)"). Its (i) says what it does and what to
+   expect; its part 3 is this feature.
 
    ![Preferences, Beta: Printer profile measured with a camera](images/camera-printer/en-01-prefs-beta.png)
 
@@ -72,9 +73,10 @@ skip this step.
 
 4. Click **OK**, then **quit ChromIQ and start it again**.
 
-You do **not** need the other camera options ("Frame for camera photos",
-"DCP camera profiles") for this: inside the two camera entries the window
-reads raw photos and offers the light fall-off and lens rows by itself.
+The same switch also turns on the frame for camera photos, the lens
+corrections and DCP camera profiles ([camera guide](camera-profiles.md)). You
+do not need them for this, and the window reads raw photos and offers the
+light fall-off and lens rows inside the two camera entries.
 
 ---
 

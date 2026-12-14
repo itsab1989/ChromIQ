@@ -145,7 +145,8 @@ def test_the_help_sends_nobody_to_a_terminal():
     line." No dcraw, no exiftool, no shell command in the scanner window's ⓘ."""
     allowed = "No other program and no command line is needed."
     for _t, body in (dcp_texts.format_help(), dcp_texts.camera_help(),
-                     dcp_texts.beta_switch_help(), dcp_texts.light_help(),
+                     ("", "\n\n".join(dcp_texts.beta_switch_paragraphs())),
+                     dcp_texts.light_help(),
                      dcp_texts.second_help(), dcp_texts.third_help(),
                      dcp_texts.table_help(), dcp_texts.converter_help(),
                      dcp_texts.route_help(), dcp_texts.libraw_help()):
@@ -527,7 +528,7 @@ def _no_converter_in_the_process(monkeypatch):
 
 def test_beta_on_a_picked_raw_photo_is_read_and_names_the_camera(tmp_path):
     dng = _dng(tmp_path, "IMG_1.dng", camera="Canon EOS 5D", patch=30)
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True))
     try:
         _read(dlg, dng)
         assert dlg._cur_shot()["path"] == dlg._convert_dir() / "IMG_1-linear.tif"  # never beside the photo (4.3.102)
@@ -548,7 +549,7 @@ def test_a_raw_photo_feeds_the_plain_icc_profile_and_the_type_info_says_matrix_o
     from workflow import dcp_profile as dp
     from workflow import dcp_texts as T
     dng = _dng(tmp_path, "IMG_1.dng", camera="Canon EOS 5D", patch=30)
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True))
     try:
         assert dlg._dcp_format.currentData() == dp.FORMAT_ICC and not dlg._dcp_wanted()
         assert T.raw_ptype_note() not in dlg._ptype_tip.live_note()
@@ -619,7 +620,7 @@ def test_an_unreadable_raw_photo_loads_nothing_and_shows_the_links(tmp_path, mon
     monkeypatch.setattr(QMessageBox, "exec", lambda box: shown.append(box) or 0)
     bad = tmp_path / "IMG_2.CR3"
     bad.write_bytes(b"not a raw photo" * 100)
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True))
     try:
         before = dict(dlg._cur_shot())
         _read(dlg, bad)
@@ -641,7 +642,7 @@ def test_a_skipped_user_libraw_is_said_in_the_log(tmp_path):
     dng = _dng(tmp_path, "IMG_3.dng")
     broken = tmp_path / "libraw_r.dylib"
     broken.write_bytes(b"nope" * 64)
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True,
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True,
                                  raw_libraw_path=str(broken)))
     try:
         _read(dlg, dng)
@@ -707,7 +708,7 @@ def test_no_folder_can_be_written_is_said_as_such_not_as_a_damaged_photo(tmp_pat
     scratch.mkdir()
     photo = card / dng.name
     photo.write_bytes(dng.read_bytes())
-    dlg = _scanner(_FakeSettings(tmp_path, dcp_profiles_beta=True))
+    dlg = _scanner(_FakeSettings(tmp_path, camera_profiles_beta=True))
     monkeypatch.setattr(dlg, "_convert_dir", lambda: scratch)
     card.chmod(0o555)
     scratch.chmod(0o555)
@@ -733,7 +734,7 @@ def test_preferences_with_the_beta_off_loads_no_library(tmp_path, monkeypatch):
     s, dlg = _settings_dialog(tmp_path)
     try:
         assert calls == []
-        dlg._dcp_beta_check.setChecked(True)       # ticking it fills them in
+        dlg._camera_beta_check.setChecked(True)       # ticking it fills them in
         assert {c[0] for c in calls} == {"load", "find"}
     finally:
         dlg.deleteLater()
@@ -763,12 +764,12 @@ def test_preferences_paths_rows_follow_the_beta_and_are_saved_only_with_it(tmp_p
             assert not s._qs.contains(key), key
     finally:
         dlg.deleteLater()
-    s, dlg = _settings_dialog(tmp_path / "b", dcp_profiles_beta=True)
+    s, dlg = _settings_dialog(tmp_path / "b", camera_profiles_beta=True)
     try:
         assert not dlg._raw_paths_group.isHidden()
-        dlg._dcp_beta_check.setChecked(False)
+        dlg._camera_beta_check.setChecked(False)
         assert dlg._raw_paths_group.isHidden()
-        dlg._dcp_beta_check.setChecked(True)
+        dlg._camera_beta_check.setChecked(True)
         dlg._raw_libraw_edit.setText("/opt/x/libraw_r.dylib")
         dlg._raw_route_combo.setCurrentIndex(
             dlg._raw_route_combo.findData(rp.ROUTE_CONVERTER_FIRST))

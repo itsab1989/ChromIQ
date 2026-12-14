@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.3.108 (unreleased)
+
+### Changed
+
+- **The three camera Betas are one switch: "Camera profiles (beta)"** in Preferences > Beta, because all three work on the same tool, Tools > Build profile with scanner or camera. It turns on the frame for camera photos with its light check, light fall-off and lens corrections and the lens database (until now "Frame for camera photos"), DCP camera profiles and raw photos read by ChromIQ (until now "DCP camera profiles in the scanner and camera tool"), and a printer profile measured with a camera (until now "Printer profile measured with a camera"). Its (i) explains the three parts one after the other; ticking it asks first, as the printer part did. If any of the three old switches was on, the new one is on after the update, so nothing you used goes away; with it off, ChromIQ is exactly as with all three off. Restart ChromIQ after changing it.
+
 ## v4.3.107
 
 **A printer profile measured with a camera (Beta), a Usage scenario dropdown, scanner and camera profiles that build in seconds, and a fix for a crash when the scanner and camera window closed.**

@@ -98,7 +98,6 @@ class _Runner:
 def dlg(request, qapp, tmp_path):
     from ui.dialogs.scanin_dialog import ScannerProfileDialog
     support.set_enabled_for_this_process(request.param)
-    frame.set_enabled_for_this_process(False)
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "t.ini"), QSettings.Format.IniFormat)
     d = ScannerProfileDialog(_Runner(), s)
@@ -108,7 +107,6 @@ def dlg(request, qapp, tmp_path):
     d.close()
     d.deleteLater()
     support.set_enabled_for_this_process(None)
-    frame.set_enabled_for_this_process(None)
 
 
 def test_the_scanner_printer_path_refuses_a_camera_reference(dlg, profiles):
@@ -150,7 +148,6 @@ def test_step2_of_the_camera_printer_entry_takes_the_reference(
         qapp, tmp_path, profiles):
     from ui.dialogs.scanin_dialog import ScannerProfileDialog
     support.set_enabled_for_this_process(True)
-    frame.set_enabled_for_this_process(False)
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "t.ini"), QSettings.Format.IniFormat)
     d = ScannerProfileDialog(_Runner(), s)
@@ -166,7 +163,6 @@ def test_step2_of_the_camera_printer_entry_takes_the_reference(
         d.close()
         d.deleteLater()
         support.set_enabled_for_this_process(None)
-        frame.set_enabled_for_this_process(None)
 
 
 def test_step1_marks_only_a_balanced_reference():

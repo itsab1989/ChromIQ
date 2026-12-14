@@ -48,22 +48,22 @@ OLD = DATA / "frame_4405" / "FrameAudit.ti2"
 
 @pytest.fixture
 def beta_on():
-    before = cf._latched
+    before = cf.latched_value()
     cf.set_enabled_for_this_process(True)
     try:
         yield
     finally:
-        cf._latched = before
+        cf.set_enabled_for_this_process(before)
 
 
 @pytest.fixture
 def beta_off():
-    before = cf._latched
+    before = cf.latched_value()
     cf.set_enabled_for_this_process(False)
     try:
         yield
     finally:
-        cf._latched = before
+        cf.set_enabled_for_this_process(before)
 
 
 def _copy_old(tmp_path: Path, sub: str = "old") -> Path:

@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the ChromIQ authors. Part of ChromIQ (https://github.com/itsab1989/ChromIQ).
 """The texts of "Printer profile measured with a camera" (a Beta, 4.3.107,
-`workflow.camera_printer.support`): the switch's (i) in Preferences > Beta,
-the window that asks before it is switched on, and the two usage scenarios'
-part of the "Usage scenario" (i) in the scanner and camera window.
+`workflow.camera_printer.support`): the two usage scenarios' part of the
+"Usage scenario" (i) in the scanner and camera window, and the paragraphs the
+one camera switch's (i) and its question window use (since 4.3.108 in
+`ui.dialogs.camera_beta_help`).
 
 Basti's rule: a control row is a label, the control and an (i); everything it
 means is said here, never under the control. The limits are stated as
@@ -12,11 +13,6 @@ DESIGN §3c states them, and nothing here sends anybody towards the feature.
 from __future__ import annotations
 
 from core.i18n import tr
-
-
-def switch_label() -> str:
-    """The row's text in Preferences > Beta."""
-    return tr("Printer profile measured with a camera (beta)")
 
 
 def camera_reference_label() -> str:
@@ -87,47 +83,6 @@ def scenario_detail() -> "list[tuple[str, str]]":
             "the profile again in the Build Profile tab. The run the camera "
             "reference was made from never receives a camera measurement.")),
     ]
-
-
-def camera_printer_beta_help() -> str:
-    """The (i) of the switch in Preferences > Beta."""
-    return "\n\n".join((
-        tr("With this on, the Usage scenario list in Tools > Build profile "
-           "with scanner or camera gets two more entries, below the three it "
-           "always has: “A profile for my camera, so it can stand in for a "
-           "measuring instrument” and “A profile for my printer, measured "
-           "with this camera”. Nothing else changes, and the three entries "
-           "above them work exactly as before."),
-        how_it_works(),
-        tr("Inside these two entries the window reads raw photos and offers "
-           "the light fall-off and lens rows, even while the “DCP camera "
-           "profiles” and “Frame for camera photos” Betas are off. Everywhere "
-           "else those stay under their own switches."),
-        what_to_expect(),
-        what_you_need(),
-        tr("The guide “A printer profile measured with a camera” in ChromIQ's "
-           "documentation walks through every step with pictures."),
-        tr("Takes effect after you restart ChromIQ."),
-    ))
-
-
-def camera_printer_consent_text() -> str:
-    """What the window asks when the switch is ticked."""
-    return "\n\n".join((
-        tr("You are switching on printer profiles measured with a camera. "
-           "Here is what that means, in plain words."),
-        how_it_works(),
-        "•  " + what_to_expect() + "\n\n•  " + what_you_need() + "\n\n•  "
-        + tr("You can switch this off again at any time, and ChromIQ then "
-             "works as before. Measurements made with it stay in their runs "
-             "and still build."),
-        tr("Please read this part carefully: this is a beta, and using it is "
-           "at your own risk. The accuracy figures come from simulations, not "
-           "yet from real photos. If anything behaves in a way you do not "
-           "expect, please tell us what you saw in the project's GitHub "
-           "issues. Every report helps."),
-        tr("Would you like to switch it on?"),
-    ))
 
 
 # ------------------------------------------------------------ the window
