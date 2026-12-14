@@ -141,8 +141,9 @@ anything else.
 
 6. Press **AUTO ALIGN**, then **CHECK ALIGNMENT**, and drag any corner that
    is off, as in the scanner guide.
-7. Press **BUILD PROFILE WITH SCANNER OR CAMERA**. It takes a minute or
-   more; the line above the button says what it is doing.
+7. Press **BUILD PROFILE WITH SCANNER OR CAMERA**. It usually takes a few
+   seconds (longer from a large raw photo, or with the light fall-off and
+   lens corrections); the line above the button says what it is doing.
 
 When it is done, the log says how well the camera reference reads the
 patches it was **not** made from, against your spectrophotometer:
