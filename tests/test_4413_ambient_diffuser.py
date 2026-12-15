@@ -399,3 +399,23 @@ def test_the_answer_is_app_wide_not_per_target_or_preset():
         p = root / rel
         if p.exists():
             assert "spot_ambient_diffuser" not in p.read_text(encoding="utf-8")
+
+
+def test_the_line_under_the_title_promises_no_brightness_through_a_diffuser(dialog):
+    from ui.dialogs.spot_read_dialog import _subtitle_light
+    assert dialog._subtitle.text() == _subtitle_light()
+    assert "brightness" in _subtitle_light()
+    _diffuser_session(dialog)
+    line = dialog._subtitle.text()
+    assert line == _subtitle_light(True)
+    assert "brightness" not in line and "lux" not in line
+    assert "approximate" in line and "diffuser" in line
+    # a plain ambient session afterwards gets the plain line back
+    dialog._on_session_ended(0)
+    dialog._on_start_stop()
+    assert dialog._subtitle.text() == _subtitle_light()
+
+
+def test_the_forgotten_note_reads_right_with_or_without_a_session():
+    body = M.M_SPOT_DIFFUSER_FORGOTTEN.render()[1]
+    assert "session" not in body.lower()

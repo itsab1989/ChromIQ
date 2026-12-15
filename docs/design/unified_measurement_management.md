@@ -7785,7 +7785,9 @@ instrument in ambient mode.
   adds a last column `measured_with` ("diffuser" / "ambient") only to a
   file that holds a diffuser reading. A note above the light list says the
   mode (M-SPOT-DIFFUSER-MODE) and carries "Stop using the homemade
-  diffuser", which takes the remembered answer back.
+  diffuser", which takes the remembered answer back. The line under the
+  title promises no brightness in a diffuser session (the colour of the
+  light, an approximate colour temperature and Ra).
 * No sound is played (as for every spotread reading of this window).
 
 ### M-SPOT-AMBIENT-READY · PROPOSED · the Ready line in Ambient mode · Tools ▸ Read single patches
@@ -8034,7 +8036,7 @@ instrument in ambient mode.
 
 > **ChromIQ will ask again**
 >
-> Your answer is forgotten. The next time this instrument refuses the ambient light mode, ChromIQ asks again whether to measure with a homemade diffuser. This session goes on as it is.
+> Your answer is forgotten. The next time this instrument refuses the ambient light mode, ChromIQ asks again whether to measure with a homemade diffuser.
 
 ### M-SPOT-DIFFUSER-READY · PROPOSED · the Ready line while a session reads through a homemade diffuser · Tools ▸ Read single patches
 

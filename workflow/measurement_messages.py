@@ -8175,7 +8175,7 @@ M_SPOT_DIFFUSER_FORGOTTEN = _m(
     'ChromIQ will ask again',
     'Your answer is forgotten. The next time this instrument refuses '
     'the ambient light mode, ChromIQ asks again whether to measure '
-    'with a homemade diffuser. This session goes on as it is.',
+    'with a homemade diffuser.',
     approved=False)
 
 M_SPOT_DIFFUSER_READY = _m(

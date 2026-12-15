@@ -78,7 +78,13 @@ def _subtitle_colour() -> str:
     return tr("Measure single colours off any material and save their L*a*b* values.")
 
 
-def _subtitle_light() -> str:
+def _subtitle_light(diffuser: bool = False) -> str:
+    if diffuser:
+        # 4.3.113: through a homemade diffuser there is no brightness
+        return tr(
+            "Measure the colour of the light you look at prints in, "
+            "through your homemade diffuser, and save its approximate "
+            "colour temperature and Ra.")
     return tr(
         "Measure the light you look at prints in, and save its brightness and colour temperature.")
 
@@ -2573,7 +2579,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         those paths (review of 4.4.11, finding 1). `_show_list` calls this."""
         label = self.__dict__.get("_subtitle")
         if label is not None:
-            label.setText(_subtitle_light() if self._light_list()
+            label.setText(_subtitle_light(bool(self.__dict__.get(
+                "_diffuser_session"))) if self._light_list()
                           else _subtitle_colour())
 
     def _light_list(self) -> bool:
@@ -2871,6 +2878,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         label = self.__dict__.get("_diffuser_banner")
         if label is None:
             return
+        self._sync_subtitle()
         import html as _html
         from workflow import measurement_messages as M
         if self.__dict__.get("_diffuser_session"):

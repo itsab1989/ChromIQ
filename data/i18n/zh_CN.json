@@ -11263,8 +11263,9 @@
  "Take the instrument off its white tile and lay the piece of white PTFE flat over the measuring opening, so that it covers the opening completely.\n\nHold the instrument with the diffuser facing the light you want to measure, then click Take reading or press the button on the instrument.": "把仪器从它的白板上拿下来，将那块白色 PTFE 平放在测量口上，使其完全盖住测量口。\n\n让扩散片朝向要测量的光线握住仪器，然后点击“测量”或按仪器上的按钮。",
  "This instrument has no ambient light head, so ChromIQ reads the light in Emissive mode through your homemade diffuser. The list shows the colour temperature and Ra as approximate values (≈); the brightness in lux is not known.": "这台仪器没有环境光测量头，因此 ChromIQ 通过你的自制扩散片以“自发光”模式读取光线。列表中的色温和 Ra 显示为近似值（≈）；以勒克斯表示的亮度未知。",
  "This reading was taken through a homemade diffuser. How much light the diffuser lets through is not known, so the brightness cannot be given in lux.": "此读数是通过自制扩散片测得的。不知道扩散片透过多少光，因此无法以勒克斯给出亮度。",
- "Your answer is forgotten. The next time this instrument refuses the ambient light mode, ChromIQ asks again whether to measure with a homemade diffuser. This session goes on as it is.": "你的回答已被清除。下次这台仪器拒绝环境光模式时，ChromIQ 会再次询问是否用自制扩散片测量。本次会话照常继续。",
  "no lux (diffuser)": "无勒克斯（扩散片）",
  "Colour temperature, approximate": "色温（近似值）",
- "Its colour temperature is about {cct} K. For judging prints, the standard asks for light like daylight at about 5000 K (D50). A lower number looks warmer (more yellow), a higher number cooler (more blue).": "它的色温约为 {cct} K。用于评判打印件时，标准要求接近日光的光线，约 5000 K（D50）。数值越低看起来越暖（偏黄），越高越冷（偏蓝）。"
+ "Its colour temperature is about {cct} K. For judging prints, the standard asks for light like daylight at about 5000 K (D50). A lower number looks warmer (more yellow), a higher number cooler (more blue).": "它的色温约为 {cct} K。用于评判打印件时，标准要求接近日光的光线，约 5000 K（D50）。数值越低看起来越暖（偏黄），越高越冷（偏蓝）。",
+ "Your answer is forgotten. The next time this instrument refuses the ambient light mode, ChromIQ asks again whether to measure with a homemade diffuser.": "你的回答已被清除。下次这台仪器拒绝环境光模式时，ChromIQ 会再次询问是否用自制扩散片测量。",
+ "Measure the colour of the light you look at prints in, through your homemade diffuser, and save its approximate colour temperature and Ra.": "透过你的自制扩散片测量你查看打印件时所处光线的颜色，并保存其大致色温和 Ra。"
 }
