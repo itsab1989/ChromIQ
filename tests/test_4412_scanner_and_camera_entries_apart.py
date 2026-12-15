@@ -494,3 +494,185 @@ def test_every_translation_has_the_paragraph_and_the_line_that_are_replaced(
     assert help_on != cat[first] and cat[OLD_LABELS[0]] not in help_on
     for label in (H.scanner_everyday_label(), H.camera_everyday_label()):
         assert cat[label] in bullet, (lang, label)
+
+
+# ------------------------------------------- review: a camera entry carried
+def _to_standard(qapp, d):
+    d._mode_standard.setChecked(True)
+    _settle(qapp)
+
+
+def _to_chart(qapp, d):
+    d._mode_chromiq.setChecked(True)
+    _settle(qapp)
+
+
+@pytest.mark.parametrize("camera", [sc.SCENARIO_CAMERA_EVERYDAY,
+                                    sc.SCENARIO_CAMERA_INSTRUMENT])
+def test_a_bought_target_chosen_under_a_camera_entry_stays_a_camera_profile(
+        qapp, tmp_path, camera):
+    """Found in review: "A profile for my camera, for everyday photos", then
+    "A standard target I own" (a ColorChecker, the common camera case) left
+    the fresh standard bucket on the scanner's everyday entry, and the
+    camera rows were silently no longer built."""
+    d = _open(qapp, tmp_path, True)
+    try:
+        _pick(qapp, d, camera)
+        _to_standard(qapp, d)
+        assert d._lit_scenario() == camera
+        assert d._camera_rows_shown()
+        assert d._camera_group.isVisibleTo(d)
+        if camera == sc.SCENARIO_CAMERA_INSTRUMENT:
+            assert d._ptype.currentData() == \
+                sc.SETUP_INSTRUMENT["ptype"]
+        _to_chart(qapp, d)                        # the chart bucket is its own
+        assert d._lit_scenario() == camera
+    finally:
+        _close(d)
+
+
+def test_the_reverse_a_camera_entry_in_the_standard_bucket_carries_back(
+        qapp, tmp_path):
+    d = _open(qapp, tmp_path, True)
+    try:
+        _to_standard(qapp, d)
+        _pick(qapp, d, sc.SCENARIO_CAMERA_EVERYDAY)
+        _to_chart(qapp, d)
+        assert d._lit_scenario() == sc.SCENARIO_CAMERA_EVERYDAY
+    finally:
+        _close(d)
+
+
+def test_the_camera_printer_entry_becomes_the_camera_everyday_one(
+        qapp, tmp_path):
+    d = _open(qapp, tmp_path, True)
+    try:
+        _pick(qapp, d, sc.SCENARIO_CAMERA_PRINTER)
+        _to_standard(qapp, d)
+        assert d._lit_scenario() == sc.SCENARIO_CAMERA_EVERYDAY
+        assert not d._printer_mode()
+    finally:
+        _close(d)
+
+
+def test_a_bucket_with_its_own_choice_keeps_it(qapp, tmp_path):
+    d = _open(qapp, tmp_path, True)
+    try:
+        _to_standard(qapp, d)
+        _pick(qapp, d, sc.SCENARIO_EVERYDAY)          # chosen there
+        _to_chart(qapp, d)
+        _pick(qapp, d, sc.SCENARIO_CAMERA_EVERYDAY)
+        _to_standard(qapp, d)
+        assert d._lit_scenario() == sc.SCENARIO_EVERYDAY
+    finally:
+        _close(d)
+
+
+def test_a_saved_bucket_keeps_its_scenario(qapp, tmp_path):
+    d = _open(qapp, tmp_path, True, scanner_colprof_configs={
+        "standard": {"main": {"ptype": "s", "quality": "m"}, "adv": {},
+                     "scenario": sc.SCENARIO_EVERYDAY}})
+    try:
+        _pick(qapp, d, sc.SCENARIO_CAMERA_EVERYDAY)
+        _to_standard(qapp, d)
+        assert d._lit_scenario() == sc.SCENARIO_EVERYDAY
+    finally:
+        _close(d)
+
+
+def test_off_nothing_is_carried(qapp, tmp_path):
+    d = _open(qapp, tmp_path, False)
+    try:
+        _pick(qapp, d, sc.SCENARIO_INSTRUMENT)
+        _to_standard(qapp, d)
+        assert d._lit_scenario() == sc.SCENARIO_EVERYDAY
+    finally:
+        _close(d)
+
+
+# --------------------------- review: a camera key saved again with Beta off
+@pytest.mark.parametrize("ctx,key", [
+    ("chart", sc.SCENARIO_CAMERA_EVERYDAY),
+    ("chart", sc.SCENARIO_CAMERA_INSTRUMENT),
+    ("printer", sc.SCENARIO_CAMERA_PRINTER)])
+def test_off_save_as_defaults_keeps_a_saved_camera_entry(
+        qapp, tmp_path, ctx, key):
+    cfg = {"main": {"ptype": "x" if ctx == "printer" else "s",
+                    "quality": "m"}, "adv": {}, "scenario": key}
+    d = _open(qapp, tmp_path, False, scanner_colprof_configs={ctx: cfg})
+    try:
+        if ctx == "printer":
+            _pick(qapp, d, sc.SCENARIO_PRINTER)
+            # choosing the scanner printer entry is a choice: then it is
+            # the one saved
+            d._save_defaults_clicked()
+            saved = d._settings.get("scanner_colprof_configs")[ctx]
+            assert saved["scenario"] == sc.SCENARIO_PRINTER
+            return
+        assert d._lit_scenario() is None            # Custom, as before
+        d._save_defaults_clicked()
+        _settle(qapp)
+        assert d._lit_scenario() is None
+        saved = d._settings.get("scanner_colprof_configs")[ctx]
+        assert saved["scenario"] == key
+    finally:
+        _close(d)
+
+
+def test_off_a_choice_replaces_the_saved_camera_entry(qapp, tmp_path):
+    cfg = {"main": {"ptype": "s", "quality": "m"}, "adv": {},
+           "scenario": sc.SCENARIO_CAMERA_EVERYDAY}
+    d = _open(qapp, tmp_path, False, scanner_colprof_configs={"chart": cfg})
+    try:
+        _pick(qapp, d, sc.SCENARIO_INSTRUMENT)
+        d._save_defaults_clicked()
+        saved = d._settings.get("scanner_colprof_configs")["chart"]
+        assert saved["scenario"] == sc.SCENARIO_INSTRUMENT
+    finally:
+        _close(d)
+
+
+# --------------------------- review: the patch-count lines taken back
+HAS_SET = "Your target has 288 patches, so ChromIQ has set"
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_an_entry_with_its_own_settings_takes_the_patch_count_lines_back(
+        qapp, tmp_path, monkeypatch, on):
+    d = _open(qapp, tmp_path, on)
+    try:
+        monkeypatch.setattr(d, "_known_patch_count", lambda: 288)
+        _pick(qapp, d, sc.SCENARIO_INSTRUMENT)
+        _pick(qapp, d, sc.SCENARIO_EVERYDAY)
+        log = d._log.toPlainText()
+        assert HAS_SET in log and "(-u -R)" in log
+        _pick(qapp, d, sc.SCENARIO_INSTRUMENT)
+        log = d._log.toPlainText()
+        assert HAS_SET not in log
+        assert NOTHING_LOADED not in log
+        label = d._scenario_combo.itemText(
+            d._scenario_combo.findData(sc.SCENARIO_INSTRUMENT))
+        assert log.rstrip().splitlines()[-1].startswith(
+            f"For “{label}”, ChromIQ has set Profile type")
+        # the everyday entry says its own lines again, and the entry's line
+        # goes (it no longer describes the settings in force)
+        _pick(qapp, d, sc.SCENARIO_EVERYDAY)
+        assert HAS_SET in d._log.toPlainText()
+        assert "For “" not in d._log.toPlainText()
+        # the printer entry: the lines are taken back, nothing is set
+        _pick(qapp, d, sc.SCENARIO_PRINTER)
+        assert HAS_SET not in d._log.toPlainText()
+    finally:
+        _close(d)
+
+
+def test_the_everyday_entries_log_as_before(qapp, tmp_path, monkeypatch):
+    d = _open(qapp, tmp_path, True)
+    try:
+        monkeypatch.setattr(d, "_known_patch_count", lambda: 288)
+        _pick(qapp, d, sc.SCENARIO_CAMERA_EVERYDAY)
+        assert HAS_SET in d._log.toPlainText()
+        assert "ChromIQ has set Profile type" in d._log.toPlainText()
+        assert "For “" not in d._log.toPlainText()
+    finally:
+        _close(d)

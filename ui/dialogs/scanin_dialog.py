@@ -2283,7 +2283,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # the log is left exactly as it was)
         if not (self._camera_printer_on() and self._log.toPlainText()
                 .rstrip().endswith(text.strip())):
-            self._log.appendPlainText(text)
+            self._say_setup_line(text)
         #: kept, so a camera scenario picked next can take it back while it
         #: is all the log says (4.3.108 walkthrough, finding 4)
         self._nothing_loaded_text = text
@@ -2303,12 +2303,117 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             log_w.clear()
         self._nothing_loaded_text = None
 
+    #: the patch-count lines this window said (the two methods above and
+    #: below), so an entry with fixed settings can take them back
+    _setup_lines: "tuple[str, ...]" = ()
+
+    def _say_setup_line(self, text: str) -> None:
+        self._log.appendPlainText(text)
+        self._setup_lines = self._setup_lines + (text,)
+
+    def _take_back_setup_lines(self) -> None:
+        """Take the patch-count lines ("Nothing is loaded yet, so ChromIQ
+        starts from ..." and "Your target has N patches, so ChromIQ has set
+        ...") out of the log: an entry that sets its own settings, or the
+        printer entries, make them untrue (4.3.112, review). The newest
+        copy of each, wherever it stands; anything else stays."""
+        lines = list(self._setup_lines)
+        self._setup_lines = ()
+        self._take_lines_out(lines)
+
+    #: the line an entry with fixed settings said, taken back by the next
+    #: choice (it would no longer describe the settings in force)
+    _entry_lines: "tuple[str, ...]" = ()
+
+    def _take_back_entry_lines(self) -> None:
+        lines = list(self._entry_lines)
+        self._entry_lines = ()
+        self._take_lines_out(lines)
+
+    def _take_lines_out(self, lines: "list[str]") -> None:
+        log_w = getattr(self, "_log", None)
+        if not lines or log_w is None:
+            return
+        text = log_w.toPlainText()
+        kept = text
+        for line in reversed(lines):
+            at = kept.rfind(line)
+            if at < 0:
+                continue
+            end = at + len(line)
+            if end < len(kept) and kept[end] == "\n":
+                end += 1
+            elif at > 0 and kept[at - 1] == "\n":
+                at -= 1
+            kept = kept[:at] + kept[end:]
+        if kept != text:
+            log_w.setPlainText(kept)
+
+    def _say_what_the_entry_set(self, key: str) -> None:
+        """One line for an entry with fixed settings (the measuring-instrument
+        entries), so the log says what is in force (4.3.112, review)."""
+        if getattr(self, "_log", None) is None:
+            return
+        c = self._scenario_combo
+        i = c.findData(key)
+        name = c.itemText(i) if i >= 0 else key
+        self._say_entry_line(tr(
+            "For “{scenario}”, ChromIQ has set Profile type “{ptype}”, "
+            "Quality “{quality}” and Advanced… ▸ White point handling "
+            "“{wp}”."
+        ).format(
+            scenario=name,
+            ptype=scanner_colprof.label_for(
+                scanner_colprof.PTYPE_CHOICES, self._ptype.currentData() or ""),
+            quality=scanner_colprof.label_for(
+                scanner_colprof.QUALITY_CHOICES, self._pq.currentData() or ""),
+            wp=scanner_colprof.label_for(
+                scanner_colprof.WP_MODE_CHOICES,
+                str(self._adv_vals.get("wp_mode", "")))))
+
+    def _say_entry_line(self, text: str) -> None:
+        self._log.appendPlainText(text)
+        self._entry_lines = self._entry_lines + (text,)
+
+    def _scenario_chosen_in(self, ctx: str, key: str) -> None:
+        """A scenario chosen in *ctx* (and, for a printer entry, in the
+        printer bucket it switches to): that bucket is no longer fresh, and a
+        camera entry kept from the store while the Beta is off is replaced
+        by the choice."""
+        picked = getattr(self, "_scenario_picked_ctx", None)
+        kept = getattr(self, "_stored_camera_key", None)
+        for c in {ctx} | ({"printer"} if key in
+                          scanner_colprof.PRINTER_SCENARIOS else set()):
+            if picked is not None:
+                picked.add(c)
+            if kept is not None:
+                kept.pop(c, None)
+
+    def _camera_entry_to_carry(self, old: str, new: str) -> "str | None":
+        """The camera entry a FRESH bucket starts on when the window moves
+        into it from a camera entry (4.3.112, review): a bought target
+        chosen under "A profile for my camera, for everyday photos" stays a
+        camera profile. The same entry when it applies to the new source,
+        else the camera's everyday entry. None with the Beta off, into the
+        printer bucket, and for a bucket that was saved or chosen in."""
+        if not self._camera_printer_on() or new == "printer":
+            return None
+        if new in self._ctx_stored or \
+                new in getattr(self, "_scenario_picked_ctx", ()):
+            return None
+        lit = self._scenario_for(old)
+        if lit not in scanner_colprof.CAMERA_ENTRIES:
+            return None
+        if lit in scanner_colprof.PRINTER_SCENARIOS:
+            return scanner_colprof.SCENARIO_CAMERA_EVERYDAY
+        return lit
+
     def _say_what_was_set_up(self, n: int) -> None:
         """Announce it. A setting that changes what the next profile looks
         like is never changed in silence."""
         if getattr(self, "_log", None) is None:
             return
-        self._log.appendPlainText(tr(
+        self._say_setup_line(tr(
             "Your target has {n} patches, so ChromIQ has set Profile type "
             "“{ptype}”, Quality “{quality}” and Advanced… ▸ White point "
             "handling “{wp}” to suit it. Change any of them and ChromIQ will "
@@ -2352,6 +2457,13 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             self._scenario_restored = False
             self._left_scenario = None
             self._refresh_mode_note()
+        # chosen: this bucket's own choice from now on (4.3.112)
+        self._scenario_chosen_in(self._active_ctx, key)
+        self._take_back_entry_lines()
+        if key not in scanner_colprof.EVERYDAY_SCENARIOS:
+            # the patch-count lines describe the everyday settings, which
+            # this entry replaces (4.3.112, review)
+            self._take_back_setup_lines()
         if self._camera_scenario_picked(key):
             return
         if key == scanner_colprof.SCENARIO_PRINTER:
@@ -2384,8 +2496,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         if setup is not None:
             n = self._known_patch_count()
             self._setup_count[ctx] = n
-            if self._apply_setup(setup, ctx) and \
-                    key in scanner_colprof.EVERYDAY_SCENARIOS:
+            applied = self._apply_setup(setup, ctx)
+            if key not in scanner_colprof.EVERYDAY_SCENARIOS:
+                self._say_what_the_entry_set(key)
+            elif applied:
                 # The count-based line used to be printed here with n = 0
                 # ("Your target has 0 patches, so…") when nothing was loaded.
                 if scanner_colprof.setup_for_patch_count(n) is None:
@@ -2542,6 +2656,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # scenario's: the pick loads them, as every choice does. With no
         # note they already are, and a pick of another entry has been
         # applied by `currentIndexChanged` just before this.
+        # Chosen, even when it was already the one shown: the bucket's own
+        # choice from now on (4.3.112).
+        if self._lit_scenario() is not None:
+            self._scenario_chosen_in(self._active_ctx, self._lit_scenario())
         if self._scenario_note.isVisibleTo(self) \
                 and self._lit_scenario() is not None \
                 and not self._printer_mode():
@@ -6397,6 +6515,14 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         #: Custom state, no radio lit, and nothing applied. That absence IS the
         #: migration, and it is why no schema bump is needed.
         self._scenario_ctx: dict[str, "str | None"] = {}
+        #: A camera entry saved in a bucket and read with the camera Beta off
+        #: (shown as the Custom state): kept, so Save as Defaults does not
+        #: write it away before the Beta is on again, until the user chooses
+        #: a scenario there (4.3.112, review).
+        self._stored_camera_key: dict[str, str] = {}
+        #: Buckets in which a scenario was chosen in this window: not fresh
+        #: any more, so a camera entry is not carried into them (4.3.112).
+        self._scenario_picked_ctx: set[str] = set()
         for ctx in self._CONTEXTS:
             c = raw.get(ctx) if isinstance(raw, dict) else None
             c = dict(c) if isinstance(c, dict) else {}
@@ -6416,6 +6542,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                     # one switched the camera tools on.
                     sc_key = None
                 self._scenario_ctx[ctx] = self._known_scenario(sc_key)
+                if self._scenario_ctx[ctx] is None \
+                        and sc_key in scanner_colprof.CAMERA_ENTRIES:
+                    self._stored_camera_key[ctx] = sc_key
             else:
                 # A bucket nobody has ever saved is a fresh start, and the
                 # honest description of a fresh start is everyday scanning.
@@ -6457,8 +6586,18 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # …and which usage scenario it is on, so reopening the window
             # SHOWS the scenario without RE-APPLYING it. A stored scenario is
             # a label on settings that are already there.
-            "scenario": self._scenario_for(ctx),
+            "scenario": self._scenario_to_store(ctx),
         }
+
+    def _scenario_to_store(self, ctx: str) -> "str | None":
+        """What Save as Defaults writes as *ctx*'s scenario: the one it is
+        on, or, while the camera Beta is off, the camera entry it was saved
+        with (the window shows that as the Custom state and the scenario was
+        not chosen again since)."""
+        kept = getattr(self, "_stored_camera_key", {}).get(ctx)
+        if kept is not None and not self._camera_printer_on():
+            return kept
+        return self._scenario_for(ctx)
 
     def _rebuild_ptype_choices(self) -> None:
         """Fill the Profile type combo with the types THIS MODE can build.
@@ -6571,7 +6710,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         """On a mode change, save the settings of the context we're leaving and
         load the settings of the one we're entering (Knut, #121)."""
         new = self._colprof_context()
+        carry = None
         if new != self._active_ctx:
+            carry = self._camera_entry_to_carry(self._active_ctx, new)
             self._snapshot_context(self._active_ctx)
             self._active_ctx = new
             # THE ORDER OF THESE THREE MATTERS. `_snapshot_context` reads the
@@ -6583,6 +6724,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # context change are the same event.
             self._rebuild_ptype_choices()
             self._load_context(new)
+            if carry is not None:
+                self._scenario_ctx[new] = carry
         # …and the Advanced section shows the options of the profile now being
         # built, filled in from the settings just loaded.
         self._sync_inline_advanced()
@@ -6592,6 +6735,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # refuses on its own for a stored or hand-edited one.
         self._sync_scenario_ui()
         self._maybe_auto_setup()
+        if carry is not None and \
+                carry not in scanner_colprof.EVERYDAY_SCENARIOS:
+            # an entry with fixed settings: applied as a choice would be
+            self._on_scenario_toggled()
+        if carry is not None and hasattr(self, "_sync_camera_ui"):
+            self._sync_camera_ui()
         self._sync_dcp_rows()
         self._sync_fall_off_rows()
 
