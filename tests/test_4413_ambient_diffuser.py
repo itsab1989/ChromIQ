@@ -266,7 +266,9 @@ def dialog(tmp_path, monkeypatch):
     dlg.starts = starts
     monkeypatch.setattr("PyQt6.QtWidgets.QDialog.exec", lambda self: 0)
     dlg._mode.setCurrentIndex(2)                       # Ambient (light)
+    dlg.show()            # the offer needs an open window (review, finding 1)
     yield dlg
+    dlg.hide()
     dlg._unsaved = False
     dlg._other_list["_unsaved"] = False
     dlg.deleteLater()
@@ -310,7 +312,8 @@ def test_cancel_ends_as_before_and_is_not_remembered(dialog):
     dialog.answer = "Cancel"
     _refused_by(dialog, "i1Pro2")
     dialog._offer_diffuser()
-    assert dialog.asked == [ASK, UNSUPPORTED]
+    # the question already said why: no second window after Cancel (review)
+    assert dialog.asked == [ASK]
     assert dialog._settings.get("spot_ambient_diffuser", False) is False
     assert [p.diffuser for p in dialog.starts] == [False]
     assert dialog._status.text().startswith(UNSUPPORTED)
@@ -419,3 +422,106 @@ def test_the_line_under_the_title_promises_no_brightness_through_a_diffuser(dial
 def test_the_forgotten_note_reads_right_with_or_without_a_session():
     body = M.M_SPOT_DIFFUSER_FORGOTTEN.render()[1]
     assert "session" not in body.lower()
+
+
+# ---------------------------------------------------------------------------
+# 5. the independent review of 4.3.113
+# ---------------------------------------------------------------------------
+def test_a_closed_window_never_starts_a_hidden_session(dialog):
+    """Finding 1: the refusal's session ended, the 0 ms offer is queued, and
+    the window is closed (nothing unsaved) before it fires."""
+    dialog._settings.set("spot_ambient_diffuser", True)
+    _refused_by(dialog, "i1Pro2")
+    assert dialog._diffuser_timer.isActive()
+    dialog.reject()
+    assert not dialog._diffuser_timer.isActive()
+    dialog._offer_diffuser()              # even if it fired anyway
+    assert [p.diffuser for p in dialog.starts] == [False]
+
+
+def test_a_hidden_window_is_not_offered_the_diffuser(dialog):
+    dialog.answer = "Measure with a homemade diffuser"
+    _refused_by(dialog, "i1Pro2")
+    dialog.hide()
+    dialog._offer_diffuser()
+    assert dialog.asked == [] and [p.diffuser for p in dialog.starts] == [False]
+
+
+def test_the_diffuser_choice_never_leaks_into_the_next_start(dialog, monkeypatch):
+    """Finding 2: a Start that returns early (a restart still pending) must
+    not hand the diffuser to the user's next plain Start, which tries -a."""
+    monkeypatch.setattr(dialog._spotread, "restart_pending", lambda: True)
+    monkeypatch.setattr(dialog._spotread, "cancel_restart", lambda: None)
+    dialog._start_diffuser_session()
+    assert "_diffuser_next" not in dialog.__dict__
+    monkeypatch.setattr(dialog._spotread, "restart_pending", lambda: False)
+    dialog._on_start_stop()
+    assert [p.diffuser for p in dialog.starts] == [False]
+    assert not dialog._diffuser_session
+
+
+def test_an_unrelated_remainder_after_a_bad_line_is_not_swallowed():
+    """Finding 3."""
+    b = AL.AmbientBlock()
+    b.diffuser = True
+    assert b.start(" Result is XYZ: 1 2 3, D50 Lab: 1 2 3")
+    assert b.feed("     (Bad Daylight temperature)Place instrument on spot") \
+        is False
+    assert b.feed("     (Bad Daylight temperature)") is True
+
+
+def test_the_question_says_only_the_diffuser_is_remembered():
+    body = M.M_SPOT_DIFFUSER_ASK.render()[1]
+    last = body.split("\n\n")[-1]
+    assert "If you choose the homemade diffuser, ChromIQ remembers it" in last
+    assert "If you cancel, nothing is remembered" in last
+    assert "ChromIQ remembers your answer" not in body
+
+
+def test_the_diffuser_note_stays_after_stop_and_ends_with_the_choice(dialog):
+    """Finding 5: the note and the title line stay while Instrument and Mode
+    stay (so the take-back link is reachable with no session running), and
+    go when either changes."""
+    from ui.dialogs.spot_read_dialog import _subtitle_light
+    _diffuser_session(dialog)
+    dialog._on_session_ended(0)
+    assert not dialog._diffuser_banner.isHidden()
+    assert "forget" in dialog._diffuser_banner.text()
+    assert dialog._subtitle.text() == _subtitle_light(True)
+    dialog._mode.setCurrentIndex(0)
+    dialog._mode.setCurrentIndex(2)
+    assert dialog._diffuser_banner.isHidden()
+    assert dialog._subtitle.text() == _subtitle_light()
+    _diffuser_session(dialog)
+    dialog._on_session_ended(0)
+    other = (dialog._instrument.currentIndex() + 1) % dialog._instrument.count()
+    dialog._instrument.setCurrentIndex(other)
+    assert dialog._diffuser_banner.isHidden()
+
+
+def test_spotreads_own_lines_lead_to_the_diffuser(dialog, monkeypatch):
+    """Integration: the real line sequence of an i1Pro 2 without the head
+    (spotread.c 1231 init with -v, 1427-1431 the refusal, then the process
+    ends) goes through SpotReadManager into the window, and the remembered
+    yes starts spotread again with -e -T."""
+    import core.instrument_port as IP
+    monkeypatch.setattr(IP, "refused_port", lambda *a, **k: None)
+    monkeypatch.delattr(dialog._spotread, "start")      # the real start
+    runs: list = []
+    monkeypatch.setattr(dialog._spotread._runner, "run",
+                        lambda tool, args, cwd, **kw: runs.append(list(args)))
+    dialog.answer = "Measure with a homemade diffuser"
+    mgr = dialog._spotread
+    dialog._on_start_stop()
+    assert runs == [["-v", "-c", "1", "-a"]]
+    for line in ["Instrument Type:   i1Pro2", "Serial Number:     1234567",
+                 "Requested ambient light capability,",
+                 "and instrument doesn't support it."]:
+        mgr._handle_line(line, lambda _l: None)
+    mgr._on_finish(255)
+    assert dialog.asked == []                 # not from inside the ending
+    assert dialog._diffuser_timer.isActive()
+    dialog._offer_diffuser()
+    assert dialog.asked == [ASK]
+    assert runs[-1] == ["-v", "-c", "1", "-e", "-T"]
+    assert dialog._diffuser_session

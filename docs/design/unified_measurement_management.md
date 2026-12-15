@@ -8020,7 +8020,7 @@ instrument in ambient mode.
 >
 > What a homemade diffuser cannot give is the brightness in lux, because how much light it lets through is not known. So these readings have no lux value, and the note about the light for judging prints speaks about the colour temperature only.
 >
-> ChromIQ remembers your answer: the next time this instrument refuses the ambient light mode, it goes straight to the diffuser, and the window says so. You can take the answer back there at any time.
+> If you choose the homemade diffuser, ChromIQ remembers it: the next time this instrument refuses the ambient light mode, it goes straight to the diffuser, and the window says so. You can take that back there at any time. If you cancel, nothing is remembered and ChromIQ asks again next time.
 
 ### M-SPOT-DIFFUSER-MODE · PROPOSED · the note above the light list while a session reads through a homemade diffuser · Tools ▸ Read single patches
 

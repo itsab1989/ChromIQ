@@ -528,6 +528,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._instrument.setToolTip(tr(
             "Leave this on automatic unless you want to insist on one reader."))
         self._instrument.currentIndexChanged.connect(self._on_instrument_changed)
+        self._instrument.currentIndexChanged.connect(self._end_diffuser_view)
         controls.addWidget(self._instrument)
 
         # WHAT AUTOMATIC SETTLED ON, SAID OUT LOUD. Half of the owner's report
@@ -650,6 +651,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         #: The USB list the row was last decided against (_on_auto_tick).
         self._cond_fingerprint: "tuple | None" = None
         self._mode.currentIndexChanged.connect(self._on_mode_changed)
+        self._mode.currentIndexChanged.connect(self._end_diffuser_view)
 
         self._status = QLabel(tr("Idle — click Start session to begin."), self)
         self._status.setWordWrap(True)
@@ -2778,11 +2780,13 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         before = self._mode.currentIndex()
         target = (self.__dict__.get("_colour_mode_index", 0)
                   if self._light_list() else 2)      # its colour Mode / Ambient
+        self._switching_lists = True
         self._mode.setCurrentIndex(target)
         try:
             return bool(self._on_save())
         finally:
             self._mode.setCurrentIndex(before)
+            self._switching_lists = False
 
     def _diffuser_may_help(self) -> bool:
         """4.3.113: the refusal of -a came from an i1Pro or i1Pro 2 (as
@@ -2832,7 +2836,10 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
     def _offer_diffuser(self) -> None:
         """M-SPOT-DIFFUSER-ASK, or the remembered answer: start the session
         again through the homemade diffuser, or end as before (Cancel)."""
-        if self.__dict__.get("_closing") or self._manager.is_running:
+        if (self.__dict__.get("_closing") or self.__dict__.get("_released")
+                or not self.isVisible() or self._manager.is_running):
+            log.info("spot read: the homemade diffuser is not offered: "
+                     "the window is closed or busy")
             return
         if self._diffuser_remembered():
             log.info("spot read: starting again through the homemade "
@@ -2860,17 +2867,21 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             self._settings.set(_DIFFUSER_SETTING, True)
             self._start_diffuser_session()
             return
-        log.info("spot read: answered: Cancel (not remembered); the session "
-                 "has ended as before")
-        self._show_ambient_unsupported()
-        from workflow import measurement_messages as M2
-        self._set_status(M2.M_SPOT_AMBIENT_UNSUPPORTED.render()[0] + "\n"
+        # the question already said why; no second window (review)
+        log.info("spot read: answered: Cancel (not remembered; asked again "
+                 "next time); the session has ended as before")
+        self._set_status(M.M_SPOT_AMBIENT_UNSUPPORTED.render()[0] + "\n"
                          + tr("Session ended."))
 
     def _start_diffuser_session(self) -> None:
         """A new spotread session in Emissive with -T, read as light."""
         self._diffuser_next = True
-        self._on_start_stop()
+        try:
+            self._on_start_stop()
+        finally:
+            # a Start that returned early (a session or a restart still
+            # running) must not hand the choice to the next plain Start
+            self.__dict__.pop("_diffuser_next", None)
 
     def _sync_diffuser_banner(self) -> None:
         """M-SPOT-DIFFUSER-MODE above the light list while the session (or
@@ -2895,6 +2906,18 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             label.setVisible(True)
         else:
             label.setVisible(False)
+
+    def _end_diffuser_view(self, _index: int = 0) -> None:
+        """Instrument or Mode changed: the diffuser note and title line
+        belonged to the session read with the old choice. While the
+        choice stays they stay too (after Stop as well), so the link that
+        takes the remembered answer back can be reached without a session
+        running."""
+        if (not self.__dict__.get("_diffuser_session")
+                or self.__dict__.get("_switching_lists")):
+            return
+        self._diffuser_session = False
+        self._sync_diffuser_banner()
 
     def _on_diffuser_link(self, _href: str = "") -> None:
         """Take the remembered answer back: the next refusal asks again."""
@@ -3706,6 +3729,11 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         manager may be gone. Knut's app died exactly there after his
         ColorMunki dropped off the USB bus over and over.
         """
+        # 4.3.113: a queued diffuser offer dies with the window
+        self._released = True
+        timer = self.__dict__.get("_diffuser_timer")
+        if timer is not None:
+            timer.stop()
         if self._manager.is_running:
             self._manager.quit()
             self._manager.abort()

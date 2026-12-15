@@ -212,9 +212,7 @@ class AmbientBlock:
             # Emissive -T prints "(Bad Daylight temperature)" without a
             # newline, so the Ra line may follow on the same line
             rest = s[m.end():].strip()
-            if rest:
-                self.feed(rest)
-            return True
+            return self.feed(rest) if rest else True
         if _R_VALUES_RE.match(s) or _OTHER_BLOCK_RE.match(s):
             return True
         return False

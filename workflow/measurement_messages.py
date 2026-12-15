@@ -8155,10 +8155,11 @@ M_SPOT_DIFFUSER_ASK = _m(
     'because how much light it lets through is not known. So these '
     'readings have no lux value, and the note about the light for '
     'judging prints speaks about the colour temperature only.\n\n'
-    'ChromIQ remembers your answer: the next time this instrument '
-    'refuses the ambient light mode, it goes straight to the '
-    'diffuser, and the window says so. You can take the answer back '
-    'there at any time.',
+    'If you choose the homemade diffuser, ChromIQ remembers it: the '
+    'next time this instrument refuses the ambient light mode, it '
+    'goes straight to the diffuser, and the window says so. You can '
+    'take that back there at any time. If you cancel, nothing is '
+    'remembered and ChromIQ asks again next time.',
     approved=False)
 
 M_SPOT_DIFFUSER_MODE = _m(
