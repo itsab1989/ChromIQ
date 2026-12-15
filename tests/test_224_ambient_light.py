@@ -635,3 +635,33 @@ def test_a_colour_reading_never_lands_in_the_light_list(dialog, tmp_path,
                         lambda *a, **k: None)
     assert dialog._on_save()
     assert (tmp_path / "l.csv").exists()
+
+
+def test_clear_takes_the_note_away_and_undo_brings_it_back(dialog,
+                                                           monkeypatch):
+    """Finding 3: no note about a reading that is no longer listed."""
+    dialog._mode.setCurrentIndex(2)
+    dialog._on_ambient_reading(_ambient_reading())
+    assert dialog._amb_note.isVisibleTo(dialog)
+    monkeypatch.setattr(type(dialog), "_confirm_clear", lambda self: True)
+    dialog._on_clear()
+    assert not dialog._amb_note.isVisibleTo(dialog)
+    dialog._on_clear()                                   # undo
+    assert dialog._amb_note.isVisibleTo(dialog)
+    assert dialog._amb_note.text().startswith(dialog._readings[0].name)
+
+
+def test_saving_both_lists_on_close_keeps_an_emissive_colour_list(
+        dialog, monkeypatch):
+    """Finding 4: the colour list was read as Emissive; it is saved with
+    Mode at Emissive, and Mode is put back afterwards."""
+    dialog._mode.setCurrentIndex(1)                      # Emissive
+    dialog._on_reading((41.0, 42.5, 35.1), (71.2, 1.1, 2.2))
+    dialog._mode.setCurrentIndex(2)
+    dialog._on_ambient_reading(_ambient_reading())
+    saved = []
+    monkeypatch.setattr(type(dialog), "_on_save", lambda self: saved.append(
+        (self._list_kind, self._mode.currentIndex())) or True)
+    assert dialog._save_both_lists()
+    assert saved == [("light", 2), ("colour", 1)]
+    assert dialog._mode.currentIndex() == 2 and dialog._light_list()

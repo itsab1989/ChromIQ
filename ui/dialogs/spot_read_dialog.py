@@ -2307,6 +2307,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             self._save_btn.setEnabled(True)
             self._sync_clear_btn()
             self._update_average_btn()
+            self._show_selected_note()        # #224: the light list's note
             self._set_status(tr("Readings restored."))
             return
         if not self._readings:
@@ -2325,6 +2326,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._avg_btn.setEnabled(False)
         self._sync_clear_btn()
         self._sync_delete_btn()
+        # #224 review: no note about a reading that is no longer listed
+        self._show_selected_note()
 
     def _ask(self, box: QMessageBox):
         """Show a question window and return the button that was pressed.
@@ -2481,6 +2484,10 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._amb_view, self._amb_table, self._amb_note = view, t, note
         #: "colour" (the patch table) or "light" (this view)
         self._list_kind = "colour"
+        #: the colour Mode (Reflective / Emissive) last chosen
+        idx = self._mode.currentIndex()
+        self._colour_mode_index = (
+            idx if self._MODE_KEYS[idx] != "ambient" else 0)
         #: the readings, undo and unsaved state of the list NOT shown
         self._other_list = {"_readings": [], "_cleared": [],
                             "_cleared_counter": 0, "_patch_counter": 0,
@@ -2653,9 +2660,16 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         shown list first, then the other one, each in its own file."""
         if self._readings and self._unsaved and not self._on_save():
             return False
-        target = 0 if self._light_list() else 2      # Reflective / Ambient
+        # Show the other list by its Mode, and put Mode back afterwards: the
+        # colour list may have been read as Emissive (#224 review, finding 4)
+        before = self._mode.currentIndex()
+        target = (self.__dict__.get("_colour_mode_index", 0)
+                  if self._light_list() else 2)      # its colour Mode / Ambient
         self._mode.setCurrentIndex(target)
-        return bool(self._on_save())
+        try:
+            return bool(self._on_save())
+        finally:
+            self._mode.setCurrentIndex(before)
 
     def _on_ambient_refused(self) -> None:
         """M-SPOT-AMBIENT-UNSUPPORTED: spotread refused -a and is ending."""
@@ -2967,6 +2981,9 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             log.debug("could not store the spot-read condition", exc_info=True)
 
     def _on_mode_changed(self, _index: int) -> None:
+        if self._MODE_KEYS[self._mode.currentIndex()] != "ambient":
+            #: the colour Mode last chosen, for _save_both_lists
+            self._colour_mode_index = self._mode.currentIndex()
         self._sync_condition_row()
         self._sync_list()
 
