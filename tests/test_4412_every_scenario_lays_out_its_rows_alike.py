@@ -39,7 +39,12 @@ from ui.dialogs import scanner_colprof as sc             # noqa: E402
 from workflow.camera_printer import support              # noqa: E402
 
 OLD = [sc.SCENARIO_EVERYDAY, sc.SCENARIO_INSTRUMENT, sc.SCENARIO_PRINTER]
-CAMERA = [sc.SCENARIO_CAMERA_INSTRUMENT, sc.SCENARIO_CAMERA_PRINTER]
+# 4.3.112: the camera's everyday entry ("A profile for my camera, for
+# everyday photos") is laid out like every other entry
+CAMERA = [sc.SCENARIO_CAMERA_EVERYDAY, sc.SCENARIO_CAMERA_INSTRUMENT,
+          sc.SCENARIO_CAMERA_PRINTER]
+#: the entries with the one line under the list that carries an inline (i)
+CAMERA_NOTE = [sc.SCENARIO_CAMERA_INSTRUMENT, sc.SCENARIO_CAMERA_PRINTER]
 ROW_GAP = 10
 
 
@@ -207,7 +212,7 @@ def _lines(text: str, font, width: int) -> list:
     return out
 
 
-@pytest.mark.parametrize("key", CAMERA)
+@pytest.mark.parametrize("key", CAMERA_NOTE)
 def test_the_camera_line_never_breaks_next_to_its_info_glyph(
         qapp, tmp_path, key):
     d = _open(qapp, tmp_path, True)

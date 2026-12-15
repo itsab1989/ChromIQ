@@ -275,7 +275,7 @@ def test_on_shows_all_three_parts(qapp, tmp_path, latched):
         assert dlg._dcp_box is not None                        # DCP part
         assert dlg._fall_off_box is not None                   # frame part
         assert dlg._lens_box is not None
-        assert _scenarios(dlg) == 5                            # printer part
+        assert _scenarios(dlg) == 6     # printer part (+ camera everyday, 4.3.112)
     finally:
         dlg.deleteLater()
 

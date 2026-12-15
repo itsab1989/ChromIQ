@@ -71,7 +71,10 @@ def _ready(c, name: str, dcp: bool):
     from ui.dialogs import scanner_colprof as sc
     from workflow import dcp_profile as dp
     d = c.dlg
-    W.choose(d, c.sim.ref.ti3, sc.SCENARIO_INSTRUMENT)
+    # 4.3.112: with the camera Beta on, a DCP is built in the camera
+    # entries only (the scanner entries show none of its rows)
+    W.choose(d, c.sim.ref.ti3, sc.SCENARIO_CAMERA_EVERYDAY if dcp
+             else sc.SCENARIO_INSTRUMENT)
     if getattr(d, "_dcp_box", None) is not None:
         d._apply_dcp_vals({"format": dp.FORMAT_ICC_DCP if dcp
                            else dp.FORMAT_ICC, "camera": "Canon EOS 5D",

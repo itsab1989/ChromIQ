@@ -193,7 +193,10 @@ def measure(app, lang, out_dir, betas=False):
     labels = {}
     for mode, printer in (("scanner", False), ("printer", True)):
         dlg._mode_chromiq.setChecked(True)
-        dlg._select_scenario("printer" if printer else "everyday")
+        # with the camera Beta on, the camera rows are in the camera's
+        # everyday entry only (4.3.112); the scanner's shows none of them
+        dlg._select_scenario("printer" if printer else (
+            "camera_everyday" if betas else "everyday"))
         dlg._apply_mode_title()
         for size_name, size in (("as it opens", opened),
                                 ("at its minimum size",

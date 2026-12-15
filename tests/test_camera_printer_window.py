@@ -91,11 +91,14 @@ def test_off_the_window_has_three_scenarios_and_nothing_new(dlg):
 
 
 def test_on_the_two_camera_entries_follow_the_three(dlg):
-    assert dlg._scenario_keys() == OLD + CAMERA
+    # 4.3.112: the camera's everyday entry opens the camera block
+    # (tests/test_4412_scanner_and_camera_entries_apart.py)
+    assert dlg._scenario_keys() == OLD + [sc.SCENARIO_CAMERA_EVERYDAY] + CAMERA
     from ui.dialogs import camera_printer_help as H
     c = dlg._scenario_combo
-    assert c.itemText(3) == H.camera_reference_label()
-    assert c.itemText(4) == H.camera_printer_label()
+    assert c.itemText(3) == H.camera_everyday_label()
+    assert c.itemText(4) == H.camera_reference_label()
+    assert c.itemText(5) == H.camera_printer_label()
     assert dlg._lit_scenario() != sc.SCENARIO_CAMERA_PRINTER
     assert H.camera_printer_label() in dlg._scenario_help()
 
@@ -128,7 +131,8 @@ def test_on_the_old_scenarios_get_nothing_of_the_camera_entries(
     """4.3.108: the camera Betas are ONE switch, so "only this Beta on" no
     longer exists, and with the switch on the three old entries show the
     frame part's rows (fall-off, lens), as with the frame Beta in 4.3.107.
-    What the two camera entries add (the light row, the camera note) stays
+    Since 4.3.112 they show no camera row at all (the camera entries have
+    them). What the two camera entries add (the light row, the camera note) stays
     inside them; the words and settings of the old entries are the same as
     with the switch off."""
     (tmp_path / "True").mkdir()
@@ -137,6 +141,7 @@ def test_on_the_old_scenarios_get_nothing_of_the_camera_entries(
     camera_rows = ("_fall_off_box", "_lens_box", "_light_box", "_camera_note")
     for i, (key, st) in on.items():
         assert not st["_light_box"] and not st["_camera_note"], key
+        assert not st["_fall_off_box"] and not st["_lens_box"], key
         assert off[i][0] == key
         assert {k: v for k, v in st.items() if k not in camera_rows} == \
             {k: v for k, v in off[i][1].items() if k not in camera_rows}, key

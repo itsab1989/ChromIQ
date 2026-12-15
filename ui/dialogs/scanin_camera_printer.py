@@ -39,6 +39,7 @@ log = get_logger(__name__)
 
 CAMERA_INSTRUMENT = scanner_colprof.SCENARIO_CAMERA_INSTRUMENT
 CAMERA_PRINTER = scanner_colprof.SCENARIO_CAMERA_PRINTER
+CAMERA_EVERYDAY = scanner_colprof.SCENARIO_CAMERA_EVERYDAY
 
 #: Where the light choice is kept (a window-wide choice, as the light
 #: fall-off correction is).
@@ -118,35 +119,59 @@ class CameraPrinterMixin:
         only this Beta on, the light, fall-off and lens rows exist but are
         hidden in the three old scenarios; their labels must not widen the
         column there (the on-screen comparison of 2026-12-13 found it 2 px
-        wider). Returns *width* unchanged when nothing is this Beta's."""
+        wider). Returns *width* unchanged when nothing is this Beta's.
+
+        Three widths since 4.3.112: the scanner entries show none of the
+        camera rows (the column they have with the Beta off), the camera's
+        everyday entry and the Custom state show the group without "Light on
+        the chart", and the two camera printer entries show all of it."""
         if not _on():
             return width
-        from workflow.camera_frame.support import camera_frame_enabled
-        mine = list(getattr(self, "_light_labels", ()) or ())
-        if not camera_frame_enabled():
-            mine += list(getattr(self, "_fall_off_labels", ()) or ())
-            mine += list(getattr(self, "_lens_labels", ()) or ())
-        old = [lab for lab in labels if lab not in mine]
-        w_old = max(lab.sizeHint().width() for lab in old) + 8 if old \
-            else width
-        self._camera_label_widths = (tuple(labels), w_old, width)
-        return width if self._camera_scenario() is not None else w_old
+        light = list(getattr(self, "_light_labels", ()) or ())
+        rows = (list(getattr(self, "_fall_off_labels", ()) or ())
+                + list(getattr(self, "_lens_labels", ()) or ())
+                + list(getattr(self, "_dcp_labels", ()) or ()))
+
+        def w_of(skip):
+            kept = [lab for lab in labels if lab not in skip]
+            return max(lab.sizeHint().width() for lab in kept) + 8 if kept \
+                else width
+        self._camera_label_widths = (tuple(labels), w_of(light + rows),
+                                     w_of(light), width)
+        return self._camera_label_width_now()
+
+    def _camera_label_width_now(self) -> int:
+        labels, w_scanner, w_rows, w_cam = self._camera_label_widths
+        if self._camera_scenario() is not None:
+            return w_cam
+        if self._scanner_entry_lit():
+            return w_scanner
+        return w_rows
 
     def _fit_camera_label_column(self) -> None:
         widths = self._camera_label_widths
         if not widths:
             return
-        labels, w_old, w_cam = widths
-        w = w_cam if self._camera_scenario() is not None else w_old
-        for lab in labels:
+        w = self._camera_label_width_now()
+        for lab in widths[0]:
             if lab.width() != w or lab.minimumWidth() != w:
                 lab.setFixedWidth(w)
+
+    def _scanner_entry_lit(self) -> bool:
+        """One of the three scanner entries is chosen while the camera Beta
+        is on: then no row of the "For camera photos" group is shown, and
+        none of them changes what is built (4.3.112, approved by Basti: the
+        group belongs to the three camera entries). The Custom state
+        (nothing chosen) keeps the group, as before."""
+        return _on() and self._lit_scenario() in scanner_colprof.SCENARIOS
 
     def _camera_rows_shown(self) -> bool:
         """The light fall-off and lens rows: as before under the frame Beta,
         and in the two camera scenarios with only this Beta on."""
         from workflow.camera_frame.support import camera_frame_enabled
         if not camera_frame_enabled() and self._camera_scenario() is None:
+            return False
+        if self._scanner_entry_lit():
             return False
         return self._reads_like_scanner()
 
@@ -155,6 +180,7 @@ class CameraPrinterMixin:
         if not _on():
             return
         from ui.dialogs import camera_printer_help as H
+        self._add_scenario_entry(CAMERA_EVERYDAY, H.camera_everyday_label())
         self._add_scenario_entry(CAMERA_INSTRUMENT, H.camera_reference_label())
         self._add_scenario_entry(CAMERA_PRINTER, H.camera_printer_label())
 
@@ -170,7 +196,7 @@ class CameraPrinterMixin:
         (a camera entry read with the Beta off is the Custom state)."""
         if key in scanner_colprof.SCENARIOS:
             return key
-        if key in scanner_colprof.CAMERA_SCENARIOS and _on():
+        if key in scanner_colprof.CAMERA_ENTRIES and _on():
             return key
         return None
 
@@ -203,6 +229,10 @@ class CameraPrinterMixin:
         the bucket back to the scanner."""
         if not _on():
             return False
+        if key in scanner_colprof.CAMERA_ENTRIES:
+            # the scanner printer scenario's note on the scanner profile
+            # does not belong to a camera entry (4.3.112)
+            self._take_back_scanner_printer_note()
         if key in (CAMERA_PRINTER, CAMERA_INSTRUMENT):
             # the opening everyday line does not describe a camera
             # scenario (4.3.108 walkthrough, finding 4)
@@ -220,7 +250,37 @@ class CameraPrinterMixin:
             self._camera_printer_lit = False
             if self._printer_mode():
                 self._camera_mode_changed()
+                # back on the scanner printer scenario: its note again, if a
+                # camera entry took it out of the log
+                self._say_scanner_printer_note_again()
         return False
+
+    #: the scanner printer scenario's note as the log last showed it, and
+    #: whether a camera entry took it out again
+    _scanner_note_text: "str | None" = None
+    _scanner_note_taken_back = False
+
+    def _take_back_scanner_printer_note(self) -> None:
+        """The scanner printer scenario's log note ("Note: the scanner
+        profile you pick has to have been built as a measuring instrument
+        ...") is about the Scanner profile row, which no camera entry has.
+        Taken out of the log while it is still the last thing there
+        (4.3.112: it stood under every camera entry chosen after the scanner
+        printer scenario)."""
+        text = self._scanner_note_text
+        log_w = getattr(self, "_log", None)
+        if not text or log_w is None:
+            return
+        now = log_w.toPlainText()
+        if now.rstrip().endswith(text.strip()):
+            log_w.setPlainText(now.rstrip()[:-len(text.strip())].rstrip())
+            self._scanner_note_taken_back = True
+
+    def _say_scanner_printer_note_again(self) -> None:
+        if not self._scanner_note_taken_back or not self._scanner_note_text:
+            return
+        self._scanner_note_taken_back = False
+        self._log.appendPlainText(self._scanner_note_text)
 
     def _camera_mode_changed(self) -> None:
         """Printer mode or the camera printer scenario changed: the
@@ -275,9 +335,12 @@ class CameraPrinterMixin:
 
     def _sync_camera_ui_now(self) -> None:
         scen = self._camera_scenario()
+        self._sync_camera_group_line()
         # the light fall-off and lens rows follow the scenario on screen
         self._sync_fall_off_rows()
         self._sync_lens_rows()
+        # the DCP rows too: the scanner entries show no camera row (4.3.112)
+        self._sync_dcp_rows()
         if getattr(self, "_light_box", None) is not None:
             self._light_box.setVisible(scen is not None)
             self._sync_camera_group()
@@ -324,6 +387,27 @@ class CameraPrinterMixin:
             self._autofill_camera_reference()
         if getattr(self, "_run_btn", None) is not None:
             self._apply_mode_title()
+
+    def _sync_camera_group_line(self) -> None:
+        """The "For camera photos" group's line: in the camera entries it no
+        longer tells a scanner user what to set, because the scanner entries
+        do not show the group at all (4.3.112). Set BEFORE the rows are shown
+        or hidden, and the group asked for its size again: the column keeps
+        the group's height from the line it had (measured, one line of 15 px
+        too many, spread over the lens and fall-off rows)."""
+        line = getattr(self, "_camera_group_line", None)
+        if line is None:
+            return
+        from ui.dialogs import camera_printer_help as H
+        text = (H.camera_group_line()
+                if self._lit_scenario() in scanner_colprof.CAMERA_ENTRIES
+                else self._camera_group_line_text)
+        if line.text() != text:
+            # its claimed height goes with the old words: a hidden line does
+            # not claim again until it is laid out (`_WrapHint`)
+            line.setMinimumHeight(0)
+            line.setText(text)
+            self._camera_group.updateGeometry()
 
     def _camera_fill_from_bar_run(self) -> None:
         """Step 2 with an empty chart field: the chart of the run on the

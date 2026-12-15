@@ -450,6 +450,22 @@ def _photographing_note() -> "tuple[str, str]":
         + " " + _lens_tip())
 
 
+def _camera_scenarios_note() -> "tuple[str, str] | None":
+    """A live note (`ui.help_beta_notes`): only while the camera Beta is on,
+    which entries the Usage scenario list then has (4.3.112, approved by
+    Basti). With the Beta off there is no note, and the step names the one
+    everyday entry the list has."""
+    from workflow.camera_printer.support import camera_printer_enabled
+    if not camera_printer_enabled():
+        return None
+    return (tr("With “Camera profiles (beta)” on"),
+            tr("The list then tells scanners and cameras apart. For scans, "
+               "pick “A profile for my scanner, for everyday scanning”. For "
+               "photos, pick “A profile for my camera, for everyday photos”, "
+               "the first of the camera entries; only the camera entries "
+               "show the rows under “For camera photos”."))
+
+
 WORKFLOWS: list[dict] = [
     {
         "key": "first_profile",
@@ -1542,7 +1558,8 @@ WORKFLOWS: list[dict] = [
                   "next has to be the profile you built last unless you say "
                   "otherwise. A line under the scenario list tells you when "
                   "that is what is happening. Choosing a scenario in the "
-                  "list yourself still fills in its settings.")))),
+                  "list yourself still fills in its settings.")),
+              _camera_scenarios_note)),
             (3, tr("Pick the files, drag the four corners over the patch "
                 "area until the green grid lines up with the real patches, and "
                 "press “Build profile with scanner or camera”. ChromIQ runs "
