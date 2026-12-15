@@ -711,3 +711,16 @@ def test_after_an_ambient_cap_calibration_the_head_is_kept_on(dialog,
     assert other.asked_for_ambient_cap
     other.start(SpotReadParams(mode="ambient"), lambda _l: None)
     assert not other.asked_for_ambient_cap       # per session
+
+
+def test_no_stale_kept_note_after_the_cr30_takes_the_colour_list(dialog):
+    """Seen on screen: Ambient with one colour reading says the colour
+    reading is kept; choosing a CR30 then shows that list, and the note must
+    not stay on the status line."""
+    from ui.dialogs.spot_read_dialog import _INSTRUMENT_KEYS
+    dialog._on_reading((41.0, 42.5, 35.1), (71.2, 1.1, 2.2))
+    dialog._mode.setCurrentIndex(2)
+    assert "colour reading" in dialog._status.text()
+    dialog._instrument.setCurrentIndex(_INSTRUMENT_KEYS.index("cr30"))
+    assert "colour reading" not in dialog._status.text()
+    assert "Start session" in dialog._status.text()

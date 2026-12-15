@@ -2556,6 +2556,12 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             msg = (M.M_SPOT_AMBIENT_COLOUR_KEPT if kind == "light"
                    else M.M_SPOT_AMBIENT_LIGHT_KEPT)
             self._set_status(msg.render(n=left)[1])
+            self._kept_note_shown = True
+        elif self.__dict__.get("_kept_note_shown"):
+            # the "kept" note of the last switch no longer describes what
+            # is shown (#224 review: CR30 chosen after Ambient)
+            self._kept_note_shown = False
+            self._set_status(tr("Idle — click Start session to begin."))
 
     def _on_ambient_reading(self, reading: AmbientReading) -> None:
         """One reading of the light, its whole block read (#224)."""
