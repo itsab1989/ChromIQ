@@ -330,14 +330,18 @@ _CONDITION_HELP = tr(
 
 _HELP = tr(
     "Read individual colour patches with your measuring instrument, off any "
-    "material — printed sheets, fabric, paint chips, or even a display.\n\n"
+    "material: printed sheets, fabric, paint chips, or even a display.\n\n"
     "Click Start session, calibrate the instrument if prompted, then place it "
-    "on a colour and click Take reading — or press the button on the instrument "
+    "on a colour and click Take reading, or press the button on the instrument "
     "itself, which does the same thing. Each reading is added to the table with "
     "its L*a*b* value and an approximate on-screen colour. Save writes a CSV (for "
     "a spreadsheet) and an Argyll .ti3 (for other tools).\n\n"
-    "If a reading comes out inconsistent — usually because the instrument moved "
-    "while it was measuring — it is discarded and the status line says so. Click "
+    "With Mode set to Ambient (light), the window measures the light instead: "
+    "each light reading shows its brightness in lux and, where the instrument "
+    "can tell, its colour temperature, in a list of its own. Save writes light "
+    "readings as a CSV file of their own only, never as a .ti3.\n\n"
+    "If a reading comes out inconsistent (usually because the instrument moved "
+    "while it was measuring), it is discarded and the status line says so. Click "
     "Take reading to clear that and measure again; the instrument's own button "
     "cannot clear it."
 )
