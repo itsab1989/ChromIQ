@@ -7894,6 +7894,217 @@ M_SPOT_CAL_FAILED = _m(
     "are kept.\n\nWhat the instrument reported: {reason}",
     approved=False)
 
+# --- PROPOSED: ambient light in Read single patches (#224, 2026-12-15) ---
+#: spotread -a: the light falling on the instrument, read as light (lux,
+#: colour temperature, Ra), never as a colour. See workflow/ambient_light.py.
+M_SPOT_AMBIENT_READY = _m(
+    'M-SPOT-AMBIENT-READY',
+    'Ready to measure the light',
+    'Ready. Hold the instrument where you want to know the light, with '
+    'its light sensor (the white diffuser) facing the light: for the '
+    'light you judge prints in, lay it on the table or the viewing '
+    'booth where the print would lie, facing up. Then click Take '
+    'reading or press the button on the instrument.',
+    approved=False)
+
+M_SPOT_AMBIENT_UNSUPPORTED = _m(
+    'M-SPOT-AMBIENT-UNSUPPORTED',
+    'This instrument cannot measure light',
+    'ArgyllCMS reports that this instrument has no ambient light mode, '
+    'so the session has ended. The readings in the list are '
+    'kept.\n\nThese instruments can measure the light: the ColorMunki '
+    'Design and ColorMunki Photo, the i1Studio and the ColorChecker '
+    'Studio; the i1Pro and i1Pro 2, if they were bought with the '
+    'ambient light measuring head; the i1Pro 3 and i1Pro 3 Plus; the '
+    'i1Display Pro, ColorMunki Display and i1Display 2, with their '
+    'diffuser. The Spyder 3, 4 and 5 (Elite and Pro models), SpyderX, '
+    'SpyderX2 and Huey measure the brightness only, not the colour '
+    'temperature.\n\nTo measure colours instead, choose Reflective or '
+    'Emissive under Mode.',
+    approved=False)
+
+M_SPOT_AMBIENT_DIAL = _m(
+    'M-SPOT-AMBIENT-DIAL',
+    'Turn the dial to the ambient position',
+    'That reading could not be taken: to measure light, the dial must '
+    'be at the ambient position, at the top (see the picture). There '
+    'the sensor looks through the white diffuser on top of the '
+    'instrument.\n\nTurn the dial to the top, hold the instrument with '
+    'the diffuser facing the light you want to measure, and click Try '
+    'again.',
+    approved=False)
+
+M_SPOT_AMBIENT_ADAPTER = _m(
+    'M-SPOT-AMBIENT-ADAPTER',
+    'Fit the ambient light head',
+    'That reading could not be taken: the i1Pro 3 reports that its '
+    'ambient light measuring head is not fitted. Light is measured '
+    'through that head, the white cap that fits over the measuring '
+    'opening.\n\nFit the head and turn it until it locks, hold the '
+    'instrument with the head facing the light you want to measure, and '
+    'click Try again.',
+    approved=False)
+
+M_SPOT_AMBIENT_FILTER = _m(
+    'M-SPOT-AMBIENT-FILTER',
+    'Swing the diffuser over the lens',
+    'That reading could not be taken: the instrument reports that its '
+    'diffuser is not over the lens.\n\nTurn the arm with the white '
+    'diffuser until it sits over the lens and clicks into place, hold '
+    'the instrument with the diffuser facing the light you want to '
+    'measure, and click Try again.',
+    approved=False)
+
+M_SPOT_AMBIENT_SETUP = _m(
+    'M-SPOT-AMBIENT-SETUP',
+    'The instrument is not set up for measuring light',
+    'That reading could not be taken. The instrument reported: '
+    '{reason}\n\nSet it up for measuring light as its manual describes, '
+    'usually with a diffuser over the sensor, then click Try again.',
+    approved=False)
+
+M_SPOT_AMBIENT_HEAD = _m(
+    'M-SPOT-AMBIENT-HEAD',
+    'Fit the ambient light head first',
+    'To measure light, the i1Pro needs its ambient light measuring '
+    'head: the white cap that clips over the measuring opening. It '
+    'comes with the instrument if it was bought for measuring '
+    'light.\n\nThe instrument cannot tell whether the head is fitted. A '
+    'reading without it looks normal, but it is wrong.\n\nFit the head '
+    'now, then hold the instrument with the head facing the light you '
+    'want to measure.',
+    approved=False)
+
+M_SPOT_AMBIENT_CAL_DONE_DIAL = _m(
+    'M-SPOT-AMBIENT-CAL-DONE-DIAL',
+    'Now turn the dial to the ambient position',
+    'Now turn the dial to the ambient position, at the top (see the '
+    'picture). There the sensor looks through the white diffuser on top '
+    'of the instrument.\n\nHold the instrument with the diffuser facing '
+    'the light you want to measure, then click Take reading or press '
+    'the button on the instrument.',
+    approved=False)
+
+M_SPOT_AMBIENT_CAL_DONE_HEAD = _m(
+    'M-SPOT-AMBIENT-CAL-DONE-HEAD',
+    'Now fit the ambient light head',
+    'Now take the instrument off its base and fit the ambient light '
+    'measuring head: the white cap that fits over the measuring '
+    'opening. The instrument cannot always tell whether it is fitted, '
+    'and a reading without it is wrong.\n\nHold the instrument with the '
+    'head facing the light you want to measure, then click Take reading '
+    'or press the button on the instrument.',
+    approved=False)
+
+M_SPOT_AMBIENT_CAL_DONE_OTHER = _m(
+    'M-SPOT-AMBIENT-CAL-DONE-OTHER',
+    'Now set the instrument up for measuring light',
+    'Now set the instrument up for measuring light as its manual '
+    'describes, usually with a diffuser over the sensor.\n\nHold the '
+    'instrument with the diffuser facing the light you want to measure, '
+    'then click Take reading.',
+    approved=False)
+
+M_SPOT_AMBIENT_LUX_DARK = _m(
+    'M-SPOT-AMBIENT-LUX-DARK',
+    'Darker than the light for judging prints',
+    'That is darker than the light usually used for judging prints. The '
+    'ISO 3664 standard asks for about 500 lux (375 to 625) for looking '
+    'at prints, and about 2000 lux (1500 to 2500) for comparing a print '
+    'closely with an original or a proof.',
+    approved=False)
+
+M_SPOT_AMBIENT_LUX_P2 = _m(
+    'M-SPOT-AMBIENT-LUX-P2',
+    'Right for looking at prints',
+    'That is within the light the ISO 3664 standard asks for when '
+    'looking at prints: about 500 lux (375 to 625).',
+    approved=False)
+
+M_SPOT_AMBIENT_LUX_BETWEEN = _m(
+    'M-SPOT-AMBIENT-LUX-BETWEEN',
+    'Between the two levels for judging prints',
+    'That is brighter than the light the ISO 3664 standard asks for '
+    'when looking at prints (about 500 lux, 375 to 625), and darker '
+    'than the light for comparing a print closely with an original or a '
+    'proof (about 2000 lux, 1500 to 2500).',
+    approved=False)
+
+M_SPOT_AMBIENT_LUX_P1 = _m(
+    'M-SPOT-AMBIENT-LUX-P1',
+    'Right for comparing a print closely',
+    'That is within the light the ISO 3664 standard asks for when '
+    'comparing a print closely with an original or a proof: about 2000 '
+    'lux (1500 to 2500). For simply looking at prints it asks for about '
+    '500 lux.',
+    approved=False)
+
+M_SPOT_AMBIENT_LUX_BRIGHT = _m(
+    'M-SPOT-AMBIENT-LUX-BRIGHT',
+    'Brighter than the light for judging prints',
+    'That is brighter than the ISO 3664 standard asks for: about 500 '
+    'lux (375 to 625) for looking at prints, and about 2000 lux (1500 '
+    'to 2500) for comparing a print closely with an original or a '
+    'proof.',
+    approved=False)
+
+M_SPOT_AMBIENT_CCT = _m(
+    'M-SPOT-AMBIENT-CCT',
+    'Colour temperature',
+    'Its colour temperature is {cct} K. For both, the standard asks for '
+    'light like daylight at about 5000 K (D50). A lower number looks '
+    'warmer (more yellow), a higher number cooler (more blue).',
+    approved=False)
+
+M_SPOT_AMBIENT_MONO = _m(
+    'M-SPOT-AMBIENT-MONO',
+    'Brightness only',
+    'This instrument measures the brightness only, so there is no '
+    'colour temperature.',
+    approved=False)
+
+M_SPOT_AMBIENT_BAD_CCT = _m(
+    'M-SPOT-AMBIENT-BAD-CCT',
+    'No colour temperature',
+    'ArgyllCMS could not work out a colour temperature for this light: '
+    'its colour is too far from the colours of daylight and lamp light '
+    'for the number to mean anything.',
+    approved=False)
+
+M_SPOT_AMBIENT_NO_AVERAGE = _m(
+    'M-SPOT-AMBIENT-NO-AVERAGE',
+    'Light readings are not averaged',
+    'Light readings are not averaged here. The colour temperature of a '
+    'mix of readings is not the average of their colour temperatures, '
+    'and ChromIQ would have to work it out in its own way, which '
+    'ArgyllCMS does not. Save writes every reading to a spreadsheet '
+    'file, where you can average the lux values.',
+    approved=False)
+
+M_SPOT_AMBIENT_COLOUR_KEPT = _m(
+    'M-SPOT-AMBIENT-COLOUR-KEPT',
+    'Your colour readings are kept',
+    'Light readings and colour readings are kept in two separate lists, '
+    'because they hold different values. Your {n} colour readings are '
+    'kept: choose Reflective or Emissive under Mode to see them again.',
+    count_key='n',
+    body_one='Light readings and colour readings are kept in two separate lists, '
+    'because they hold different values. Your colour reading is kept: '
+    'choose Reflective or Emissive under Mode to see it again.',
+    approved=False)
+
+M_SPOT_AMBIENT_LIGHT_KEPT = _m(
+    'M-SPOT-AMBIENT-LIGHT-KEPT',
+    'Your light readings are kept',
+    'Light readings and colour readings are kept in two separate lists, '
+    'because they hold different values. Your {n} light readings are '
+    'kept: choose Ambient under Mode to see them again.',
+    count_key='n',
+    body_one='Light readings and colour readings are kept in two separate lists, '
+    'because they hold different values. Your light reading is kept: '
+    'choose Ambient under Mode to see it again.',
+    approved=False)
+
 # --- PROPOSED: the reference file covers only part of the target -----------
 #: Review 5, 2026-09-03, finding D. A reference file holding the first 48 rows
 #: of the target's own correct 288-row reference builds a profile from a sixth
@@ -19071,6 +19282,15 @@ CATALOGUE = {m.id: m for m in (
     M_SPOT_ALL_CONDITIONS, M_SPOT_DUAL_CALIBRATE, M_SPOT_CONDITIONS_ENDED,
     M_SPOT_DUAL_SKIP_CAL, M_SPOT_DUAL_CAL_TILE, M_SPOT_CONDITION_FALLBACK,
     M_SPOT_CAL_FAILED, M_SPOT_DUAL_HINT,
+    M_SPOT_AMBIENT_READY, M_SPOT_AMBIENT_UNSUPPORTED, M_SPOT_AMBIENT_DIAL,
+    M_SPOT_AMBIENT_ADAPTER, M_SPOT_AMBIENT_FILTER, M_SPOT_AMBIENT_SETUP,
+    M_SPOT_AMBIENT_HEAD, M_SPOT_AMBIENT_CAL_DONE_DIAL,
+    M_SPOT_AMBIENT_CAL_DONE_HEAD, M_SPOT_AMBIENT_CAL_DONE_OTHER,
+    M_SPOT_AMBIENT_LUX_DARK, M_SPOT_AMBIENT_LUX_P2,
+    M_SPOT_AMBIENT_LUX_BETWEEN, M_SPOT_AMBIENT_LUX_P1,
+    M_SPOT_AMBIENT_LUX_BRIGHT, M_SPOT_AMBIENT_CCT, M_SPOT_AMBIENT_MONO,
+    M_SPOT_AMBIENT_BAD_CCT, M_SPOT_AMBIENT_NO_AVERAGE,
+    M_SPOT_AMBIENT_COLOUR_KEPT, M_SPOT_AMBIENT_LIGHT_KEPT,
     M_SCAN_REF_SHORT, M_SCAN_REF_DISAGREES, M_SCAN_CLIPPED,
     M_SCAN_LOADED, M_SCAN_DIAGNOSTIC,
     M_SCAN_SHOT_EMPTY, M_SCAN_TARGET_CHANGED,

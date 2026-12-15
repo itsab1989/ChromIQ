@@ -1214,6 +1214,28 @@ AWAITING_APPROVAL: "set[str]" = {
                                  "M-SPOT-CONDITION-FALLBACK",
                                  "M-SPOT-CAL-FAILED",
                                  "M-SPOT-DUAL-HINT",
+                                 # #224: ambient light readings
+                                 "M-SPOT-AMBIENT-READY",
+                                 "M-SPOT-AMBIENT-UNSUPPORTED",
+                                 "M-SPOT-AMBIENT-DIAL",
+                                 "M-SPOT-AMBIENT-ADAPTER",
+                                 "M-SPOT-AMBIENT-FILTER",
+                                 "M-SPOT-AMBIENT-SETUP",
+                                 "M-SPOT-AMBIENT-HEAD",
+                                 "M-SPOT-AMBIENT-CAL-DONE-DIAL",
+                                 "M-SPOT-AMBIENT-CAL-DONE-HEAD",
+                                 "M-SPOT-AMBIENT-CAL-DONE-OTHER",
+                                 "M-SPOT-AMBIENT-LUX-DARK",
+                                 "M-SPOT-AMBIENT-LUX-P2",
+                                 "M-SPOT-AMBIENT-LUX-BETWEEN",
+                                 "M-SPOT-AMBIENT-LUX-P1",
+                                 "M-SPOT-AMBIENT-LUX-BRIGHT",
+                                 "M-SPOT-AMBIENT-CCT",
+                                 "M-SPOT-AMBIENT-MONO",
+                                 "M-SPOT-AMBIENT-BAD-CCT",
+                                 "M-SPOT-AMBIENT-NO-AVERAGE",
+                                 "M-SPOT-AMBIENT-COLOUR-KEPT",
+                                 "M-SPOT-AMBIENT-LIGHT-KEPT",
                                  # (beta 17: M-SPOT-CR30-GONE, the CR30
                                  # stopped answering in a spot session, was
                                  # APPROVED by Basti, 2026-10-10, and left

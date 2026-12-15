@@ -138,6 +138,20 @@ class SpotReadManager(QObject):
     # without it before anything was read; the argument is the reported
     # model ("" when only the refusal was seen).
     condition_dropped       = pyqtSignal(str)
+    # Ambient mode only (#224): one reading of the light, an
+    # ambient_light.AmbientReading, once spotread's whole block for it has
+    # been printed. Never emitted in Reflective or Emissive mode, and in
+    # Ambient mode reading_ready is never emitted (the Lab of a light is not
+    # a colour).
+    ambient_ready           = pyqtSignal(object)
+    # Ambient mode only: spotread refused -a ("Requested ambient light
+    # capability, and instrument doesn't support it.") and is ending.
+    ambient_refused         = pyqtSignal()
+    # Ambient mode only: the reading was refused because the instrument is
+    # not set up for light; the argument is the reason spotread printed in
+    # brackets ("Sensor should be in ambient position", "" when none came).
+    # In Ambient mode this replaces sensor_wrong_position.
+    ambient_position_wrong  = pyqtSignal(str)
 
     def __init__(self, runner: "ArgyllRunner", parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -173,6 +187,11 @@ class SpotReadManager(QObject):
         self._asked_filter = False
         #: True once the wrong start was asked to quit at a prompt
         self._quit_sent = False
+        from workflow.ambient_light import AmbientBlock
+        #: #224: the ambient reading whose lines are still arriving
+        self._ambient = AmbientBlock()
+        #: #224: True between the wrong-position line and its reason line
+        self._position_pending = False
 
     # ------------------------------------------------------------------
     def start(self, params: SpotReadParams, on_line: Callable[[str], None]) -> None:
@@ -190,6 +209,10 @@ class SpotReadManager(QObject):
         self._filter_wrong = None
         self._quit_sent = False
         self._asked_filter = "-F" in args
+        amb = self.__dict__.get("_ambient")
+        if amb is not None:
+            amb.drop()
+        self._position_pending = False
         if self._asked_filter:
             log.info("spot read: measurement condition %s asked for (spotread"
                      " -F %s)", params.condition,
@@ -217,6 +240,10 @@ class SpotReadManager(QObject):
         )
 
     def _on_finish(self, code: int) -> None:
+        if self._is_ambient():
+            # a reading whose block was complete when spotread ended
+            self._finish_ambient()
+            self._finish_position()
         if (self._filter_wrong is not None and self._params is not None
                 and not self._detached):
             # Item 43: -F reached an instrument that is not an i1Pro 3. Start
@@ -344,6 +371,55 @@ class SpotReadManager(QObject):
     def _reflective(self) -> bool:
         return self._params is None or self._params.mode == "reflective"
 
+    def _is_ambient(self) -> bool:
+        params = self.__dict__.get("_params")
+        return params is not None and params.mode == "ambient"
+
+    def _finish_ambient(self) -> None:
+        amb = self.__dict__.get("_ambient")
+        if amb is None or not amb.open:
+            return
+        reading = amb.finish()
+        log.info("spot read: ambient reading %.1f lux%s", reading.lux,
+                 "" if reading.cct is None else f", CCT {reading.cct:.0f} K")
+        self.ambient_ready.emit(reading)
+
+    def _finish_position(self, reason: str = "") -> None:
+        if not self._position_pending:
+            return
+        self._position_pending = False
+        log.info("spot read: ambient reading refused, wrong position (%s)",
+                 reason or "no reason given")
+        self.ambient_position_wrong.emit(reason)
+
+    def _handle_ambient_line(self, line: str) -> bool:
+        """#224, Ambient mode: the lines that are about the light. True when
+        *line* was one of them (it is then not looked at again)."""
+        from workflow import ambient_light as AL
+        if self._position_pending:
+            m = AL.REASON_LINE_RE.match(line)
+            if m:
+                self._finish_position(m.group(1).strip())
+                return True
+            if line.strip():
+                self._finish_position()
+        if self._ambient.open:
+            if self._ambient.feed(line):
+                return True
+            # the first line that is not about this reading ends it
+            self._finish_ambient()
+        if self._ambient.start(line):
+            return True
+        if AL.AMBIENT_REFUSED_RE.search(line):
+            log.info("spot read: spotread says this instrument has no "
+                     "ambient light mode")
+            self.ambient_refused.emit()
+            return True
+        if _SENSOR_POS_RE.search(line):
+            self._position_pending = True
+            return True
+        return False
+
     def _handle_line(self, line: str, on_line: Callable[[str], None]) -> None:
         on_line(line)
         if self._filter_wrong is not None:
@@ -356,6 +432,9 @@ class SpotReadManager(QObject):
                                          or _READY_RE.search(line))):
                 self._quit_sent = True
                 self._runner.write_stdin("q")
+            return
+
+        if self._is_ambient() and self._handle_ambient_line(line):
             return
 
         from workflow import spot_calibration_check as SCC

@@ -55,6 +55,9 @@ from ui.widgets import (NoScrollComboBox, TailFollowLog, reserve_button_labels,
 from workflow.spot_read_io import (MixedConditions, SpotReading, average_readings,
                                    write_csv, write_ti3_files)
 from workflow.spot_read_manager import SpotReadManager, SpotReadParams, is_i1pro3
+from workflow.ambient_light import (AmbientReading, ambient_kind,
+                                    position_reason_kind, viewing_note,
+                                    write_ambient_csv)
 from workflow.helper_spot_manager import HelperSpotManager, HelperSpotParams
 
 import logging
@@ -698,6 +701,11 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         #: the divide is the user's.
         self._log_sized = False
         outer.addWidget(self._split, 1)
+        # #224: Ambient mode has a list of its own, shown in the patch
+        # table's place (see _build_ambient_view); the patch table itself is
+        # built and used exactly as before.
+        self._patch_table = self._table
+        self._build_ambient_view()
 
         # --- Session notes -------------------------------------------------
         # The same status pane every other tool window carries
@@ -842,6 +850,11 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             m.inst_init_failed.connect(self._on_init_failed)
             m.session_ended.connect(self._on_session_ended)
             m.condition_dropped.connect(self._on_condition_dropped)
+        # #224: Ambient mode is stock spotread only
+        sp = self._spotread
+        sp.ambient_ready.connect(self._on_ambient_reading)
+        sp.ambient_refused.connect(self._on_ambient_refused)
+        sp.ambient_position_wrong.connect(self._on_ambient_position_wrong)
         h = self._helper_mgr
         h.reading_conditions.connect(self._on_reading_conditions)
         h.conditions_ended.connect(self._on_conditions_ended)
@@ -1073,6 +1086,9 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._session_note = ""
         self._pending_conds = None
         self._helper_start_failed = ""
+        #: #224: per session, the head reminder and the refusal's words
+        self._head_told = False
+        self._ambient_refused_text = ""
         if self._chosen_reader() == "cr30":
             self._start_cr30_session()
             return
@@ -1857,6 +1873,11 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             # ChromIQ's own spot session ends right after saying why it could
             # not start; the reason stays (safety review S1)
             ended = why + "\n" + ended
+        refused = self.__dict__.get("_ambient_refused_text")
+        if refused:
+            # #224: spotread refused Ambient mode; say why, not only that
+            # the session ended
+            ended = refused + "\n" + ended
         self._set_status(ended)
 
     def _on_ready(self) -> None:
@@ -1887,9 +1908,18 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             # above the Ready line for the whole session; a status line that
             # said it once was replaced within a second by the restarted
             # session's own lines (seen on screen).
-            self._set_status(note + "\n" + self._ready_text())
+            self._set_status(note + "\n" + self._ready_line())
             return
-        self._set_status(self._ready_text())
+        self._set_status(self._ready_line())
+        if self._ambient_mode():
+            self._tell_about_the_head()
+
+    def _ready_line(self) -> str:
+        """The Ready line: the light's own words in Ambient mode (#224)."""
+        if self._ambient_mode():
+            from workflow import measurement_messages as M
+            return M.M_SPOT_AMBIENT_READY.render()[1]
+        return self._ready_text()
 
     @staticmethod
     def _ready_text() -> str:
@@ -2020,6 +2050,9 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         )
 
     def _append_row(self, r: SpotReading, row: "int | None" = None) -> None:
+        if isinstance(r, AmbientReading):
+            self._append_ambient_row(r, row)
+            return
         # Follow the newest reading only while the reader is already looking at
         # it — the same rule as the log panes (`ui.widgets.TailFollowLog`), and
         # asked BEFORE the row exists, because a row added first makes the
@@ -2076,6 +2109,12 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         return sorted({idx.row() for idx in self._table.selectionModel().selectedRows()})
 
     def _update_average_btn(self) -> None:
+        if self._light_list():
+            # #224: light readings are not averaged (M-SPOT-AMBIENT-NO-AVERAGE)
+            self._avg_btn.setEnabled(False)
+            self._show_selected_note()
+            self._sync_delete_btn()
+            return
         self._avg_btn.setEnabled(len(self._selected_rows()) >= 2)
         self._sync_delete_btn()
 
@@ -2186,7 +2225,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
 
     def _on_average_selected(self) -> None:
         rows = self._selected_rows()
-        if len(rows) < 2:
+        if len(rows) < 2 or self._light_list():
             return
         try:
             averaged = average_readings([self._readings[r] for r in rows],
@@ -2330,6 +2369,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         """
         if not self._readings:
             return False
+        if self._light_list():
+            return self._save_light()
         from ui.widgets import save_file_dialog
         # SAVE IT BESIDE THE THING IT DESCRIBES. This pointed at
         # `~/spot-readings/`, a folder nothing in ChromIQ ever creates — the
@@ -2367,6 +2408,358 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
                 ti3="\n".join(p.name for p in ti3_paths)),
         )
         return True
+
+    # ------------------------------------------------------------------
+    # Ambient light (#224): a list of its own, in the patch table's place
+    # ------------------------------------------------------------------
+    #: what each list keeps of its own while the other one is shown
+    _LIST_STATE = ("_readings", "_cleared", "_cleared_counter",
+                   "_patch_counter", "_deleted", "_unsaved")
+
+    def _build_ambient_view(self) -> None:
+        """The light readings' own view: a small table (Name, Time, Lux,
+        Colour temperature, Ra) and, under it, the plain-words line that
+        compares the reading with the light for judging prints.
+
+        WHY A VIEW OF ITS OWN (owner's guidance, 2026-12-15): the patch table
+        is built for colours, and lux or a colour temperature in L*a*b*
+        columns, or a light row with an empty swatch, is a half-empty table
+        that reads as a fault. So while Mode is Ambient this view takes the
+        patch table's place in the splitter (`QSplitter.replaceWidget`, same
+        slot, same divide against the notes), and the patch table comes back
+        exactly as it was, with its own readings, when Mode goes back. The
+        two lists never mix; each keeps its readings, undo and "unsaved"
+        state while the other is shown (`_show_list`)."""
+        view = QWidget(self)
+        view.setObjectName("spotAmbientView")
+        lay = QVBoxLayout(view)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(8)
+        t = QTableWidget(0, 5, view)
+        t.setObjectName("spotAmbientTable")
+        t.setHorizontalHeaderLabels([
+            tr("Name"), tr("Time"), tr("Lux"), tr("Colour temperature"),
+            tr("Ra")])
+        t.horizontalHeaderItem(4).setToolTip(tr(
+            "Colour rendering index: how naturally the light shows colours, "
+            "100 at best. Only an instrument that measures the spectrum "
+            "gives it."))
+        t.verticalHeader().setVisible(False)
+        t.verticalHeader().setDefaultSectionSize(34)
+        t.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        hdr = t.horizontalHeader()
+        hdr.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for c in range(1, 5):
+            hdr.setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
+        t.itemChanged.connect(self._on_item_changed)
+        t.itemSelectionChanged.connect(self._update_average_btn)
+        t.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        t.customContextMenuRequested.connect(self._on_table_menu)
+        lay.addWidget(t, 1)
+        note = QLabel("", view)
+        note.setObjectName("spotAmbientNote")
+        note.setWordWrap(True)
+        note.setVisible(False)
+        lay.addWidget(note)
+        view.setVisible(False)
+        self._amb_view, self._amb_table, self._amb_note = view, t, note
+        #: "colour" (the patch table) or "light" (this view)
+        self._list_kind = "colour"
+        #: the readings, undo and unsaved state of the list NOT shown
+        self._other_list = {"_readings": [], "_cleared": [],
+                            "_cleared_counter": 0, "_patch_counter": 0,
+                            "_deleted": [], "_unsaved": False}
+
+    def _light_list(self) -> bool:
+        return self.__dict__.get("_list_kind") == "light"
+
+    def _ambient_mode(self) -> bool:
+        """This session (or the next one) reads light: Mode is Ambient and
+        stock spotread is the reader."""
+        mode = self.__dict__.get("_mode")
+        if mode is None or self.__dict__.get("_cr30") is not None:
+            return False
+        if self.__dict__.get("_manager") is not self.__dict__.get("_spotread"):
+            return False
+        return self._MODE_KEYS[mode.currentIndex()] == "ambient"
+
+    def _show_list(self, kind: str) -> None:
+        """Show the colour list or the light list, keeping the other one."""
+        if kind == self.__dict__.get("_list_kind"):
+            return
+        left = len(self._readings)
+        mine = {k: getattr(self, k) for k in self._LIST_STATE}
+        for k, v in self._other_list.items():
+            setattr(self, k, v)
+        self._other_list = mine
+        self._list_kind = kind
+        new = self._amb_view if kind == "light" else self._patch_table
+        old = self._patch_table if kind == "light" else self._amb_view
+        old.clearFocus()
+        self._split.replaceWidget(0, new)
+        old.setParent(self)
+        old.setVisible(False)
+        new.setVisible(True)
+        self._table = self._amb_table if kind == "light" else self._patch_table
+        from workflow import measurement_messages as M
+        if kind == "light":
+            self._avg_btn.setToolTip(M.M_SPOT_AMBIENT_NO_AVERAGE.render()[1])
+        else:
+            self._avg_btn.setToolTip(tr(
+                "Select two or more readings, then average them into a new "
+                "entry."))
+        self._save_btn.setEnabled(bool(self._readings))
+        self._sync_clear_btn()
+        self._update_average_btn()
+        self._show_selected_note()
+        log.info("spot read: the window now shows the %s list (%d readings;"
+                 " %d kept in the other)", kind, len(self._readings), left)
+        if left:
+            msg = (M.M_SPOT_AMBIENT_COLOUR_KEPT if kind == "light"
+                   else M.M_SPOT_AMBIENT_LIGHT_KEPT)
+            self._set_status(msg.render(n=left)[1])
+
+    def _on_ambient_reading(self, reading: AmbientReading) -> None:
+        """One reading of the light, its whole block read (#224)."""
+        from datetime import datetime
+        self._show_list("light")
+        reading.name = tr("Light {n}").format(n=self._next_patch_number())
+        reading.taken = datetime.now().replace(microsecond=0)
+        self._readings.append(reading)
+        self._append_row(reading)
+        self._unsaved = True
+        self._save_btn.setEnabled(True)
+        self._forget_undo()
+        lux = decimal_text(round(reading.lux, 1), 1)
+        if reading.cct is not None:
+            head = tr("Read {name}: {lux} lux, {cct} K").format(
+                name=reading.name, lux=lux, cct=f"{reading.cct:.0f}")
+        else:
+            head = tr("Read {name}: {lux} lux").format(
+                name=reading.name, lux=lux)
+        self._set_status(head)
+        self._amb_table.clearSelection()
+        self._show_note_for(reading)
+
+    def _show_selected_note(self) -> None:
+        """The note under the light list follows the selected reading, or
+        the newest one when nothing is selected."""
+        note = self.__dict__.get("_amb_note")
+        if note is None:
+            return
+        if not self._light_list() or not self._readings:
+            note.setVisible(False)
+            return
+        rows = self._selected_rows()
+        r = self._readings[rows[-1]] if rows and rows[-1] < len(
+            self._readings) else self._readings[-1]
+        self._show_note_for(r)
+
+    def _show_note_for(self, r: AmbientReading) -> None:
+        note = self._amb_note
+        note.setText(f"{r.name}: {viewing_note(r)}")
+        note.setVisible(True)
+
+    def _append_ambient_row(self, r: AmbientReading,
+                            row: "int | None" = None) -> None:
+        t = self._amb_table
+        sb = t.verticalScrollBar()
+        at_bottom = sb.value() >= sb.maximum()
+        t.blockSignals(True)
+        if row is None or not 0 <= row <= t.rowCount():
+            row = t.rowCount()
+        t.insertRow(row)
+        name = QTableWidgetItem(r.name)
+        name.setFlags(name.flags() | Qt.ItemFlag.ItemIsEditable)
+        t.setItem(row, 0, name)
+        taken = getattr(r, "taken", None)
+        cells = (
+            taken.strftime("%H:%M:%S") if taken is not None else "",
+            decimal_text(round(r.lux, 1), 1),
+            f"{r.cct:.0f} K" if r.cct is not None else "",
+            decimal_text(round(r.ra, 1), 1) if r.ra is not None else "",
+        )
+        for col, text in enumerate(cells, start=1):
+            item = QTableWidgetItem(text)
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            item.setTextAlignment(Qt.AlignmentFlag.AlignRight
+                                  | Qt.AlignmentFlag.AlignVCenter)
+            t.setItem(row, col, item)
+        if r.cct is None:
+            from workflow import measurement_messages as M
+            t.item(row, 3).setToolTip(
+                (M.M_SPOT_AMBIENT_MONO if r.mono
+                 else M.M_SPOT_AMBIENT_BAD_CCT).render()[1])
+        t.blockSignals(False)
+        if at_bottom:
+            t.scrollToBottom()
+
+    def _save_light(self) -> bool:
+        """Save the light readings: a CSV of their own, never a .ti3."""
+        from ui.widgets import save_file_dialog
+        start = self._suggested_save_path().with_name("light-readings.csv")
+        chosen = save_file_dialog(
+            self, tr("Save light readings"), tr("Light readings (*.csv)"),
+            start_path=str(start))
+        if not chosen:
+            return False
+        base = without_ext(chosen, ".csv")
+        try:
+            csv_path = write_ambient_csv(artefact(base, ".csv"),
+                                         self._readings)
+        except OSError as exc:
+            warn(self, tr("Save failed"), str(exc))
+            return False
+        self._unsaved = False
+        log.info("spot read: %d light readings saved to %s",
+                 len(self._readings), csv_path)
+        inform(self, tr("Saved"),
+               tr("Light readings saved to:\n{csv}").format(csv=csv_path.name))
+        return True
+
+    def _save_both_lists(self) -> bool:
+        """The close guard's Save with readings in both lists (#224): the
+        shown list first, then the other one, each in its own file."""
+        if self._readings and self._unsaved and not self._on_save():
+            return False
+        target = 0 if self._light_list() else 2      # Reflective / Ambient
+        self._mode.setCurrentIndex(target)
+        return bool(self._on_save())
+
+    def _on_ambient_refused(self) -> None:
+        """M-SPOT-AMBIENT-UNSUPPORTED: spotread refused -a and is ending."""
+        from workflow import measurement_messages as M
+        title, body = M.M_SPOT_AMBIENT_UNSUPPORTED.render()
+        self._ambient_refused_text = title
+        self._set_status(title)
+        box = QMessageBox(self)
+        set_warning_icon(box)
+        box.setWindowTitle(title)
+        box.setText(title)
+        box.setInformativeText(body)
+        box.addButton(tr("OK"), QMessageBox.ButtonRole.AcceptRole)
+        from ui.widgets import keep_message_box_inside_the_work_area
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        self._ask(box)
+
+    def _ambient_message(self, reason: str):
+        """Which window a refused light reading gets: the reason spotread
+        printed names the instrument (ArgyllCMS 3.5.0), and the reported
+        model is the fallback."""
+        from workflow import measurement_messages as M
+        kind = position_reason_kind(reason) or ambient_kind(
+            self.__dict__.get("_detected_instrument", ""))
+        if kind == "dial":
+            return "dial", M.M_SPOT_AMBIENT_DIAL.render()
+        if kind == "i1pro3":
+            return kind, M.M_SPOT_AMBIENT_ADAPTER.render()
+        if kind == "filter":
+            return kind, M.M_SPOT_AMBIENT_FILTER.render()
+        return None, M.M_SPOT_AMBIENT_SETUP.render(
+            reason=reason or tr("no reason given"))
+
+    def _on_ambient_position_wrong(self, reason: str = "") -> None:
+        """A light reading refused: the instrument is not set up for light
+        (M-SPOT-AMBIENT-DIAL / -ADAPTER / -FILTER / -SETUP). spotread goes
+        back to its prompt by itself; Try again only closes this window."""
+        import html as _html
+        kind, (title, body) = self._ambient_message(reason)
+        self._set_status(title)
+        if self.__dict__.get("_sensor_pos_open"):
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle(title)
+        dlg.setMinimumWidth(500)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(16)
+        lay.setContentsMargins(24, 20, 24, 20)
+        outer = lay
+        if kind == "dial":
+            lay = self._dial_column(dlg, lay, "ambient", dial_known=True)
+        msg = QLabel(f"<b>{_html.escape(title)}</b><br><br>"
+                     + _html.escape(body).replace("\n", "<br>"), dlg)
+        msg.setWordWrap(True)
+        msg.setTextFormat(Qt.TextFormat.RichText)
+        lay.addWidget(msg)
+        box = QDialogButtonBox(dlg)
+        again = box.addButton(tr("Try again"),
+                              QDialogButtonBox.ButtonRole.AcceptRole)
+        again.setObjectName("primary")
+        box.accepted.connect(dlg.accept)
+        outer.addWidget(box)
+        tint_dialog_primary(dlg, _ACCENT)
+        self._sensor_pos_open = True
+        try:
+            dlg.exec()
+        finally:
+            self._sensor_pos_open = False
+
+    def _ambient_calibration_finished(self) -> None:
+        """Calibration Complete in Ambient mode: the calibration was a dark
+        one, at the calibration position; NOW the instrument goes to light
+        (the dial to the top, the head on, or the diffuser over the lens)."""
+        import html as _html
+        from workflow import measurement_messages as M
+        self._set_read_enabled(True)
+        kind = ambient_kind(self.__dict__.get("_detected_instrument", ""))
+        if kind == "dial":
+            title, body = M.M_SPOT_AMBIENT_CAL_DONE_DIAL.render()
+        elif kind in ("i1pro", "i1pro3"):
+            title, body = M.M_SPOT_AMBIENT_CAL_DONE_HEAD.render()
+            self._head_told = True
+        else:
+            title, body = M.M_SPOT_AMBIENT_CAL_DONE_OTHER.render()
+        dlg = QDialog(self)
+        dlg.setWindowTitle(tr("Calibration Complete"))
+        dlg.setMinimumWidth(500)
+        lay = QVBoxLayout(dlg)
+        lay.setSpacing(16)
+        lay.setContentsMargins(24, 20, 24, 20)
+        outer = lay
+        if kind == "dial":
+            lay = self._dial_column(dlg, lay, "ambient", dial_known=True)
+        msg = QLabel(
+            tr("<b>Your instrument is calibrated and ready.</b><br><br>")
+            + f"<b>{_html.escape(title)}</b><br><br>"
+            + _html.escape(body).replace("\n", "<br>"), dlg)
+        msg.setWordWrap(True)
+        msg.setTextFormat(Qt.TextFormat.RichText)
+        lay.addWidget(msg)
+        box = QDialogButtonBox(dlg)
+        ok = box.addButton(tr("Start Reading"),
+                           QDialogButtonBox.ButtonRole.AcceptRole)
+        ok.setObjectName("primary")
+        box.accepted.connect(dlg.accept)
+        outer.addWidget(box)
+        tint_dialog_primary(dlg, _ACCENT)
+        self._cal_done_open = True
+        try:
+            dlg.exec()
+        finally:
+            self._cal_done_open = False
+
+    def _tell_about_the_head(self) -> None:
+        """M-SPOT-AMBIENT-HEAD, once a session, before the first light
+        reading on an i1Pro or i1Pro 2: ArgyllCMS cannot see their ambient
+        head, and a reading without it is wrong without any error. (An
+        i1Pro 3 sees its head and refuses; Calibration Complete has said it
+        already when a calibration ran.)"""
+        if self.__dict__.get("_head_told"):
+            return
+        if ambient_kind(self.__dict__.get("_detected_instrument", "")) \
+                != "i1pro":
+            return
+        self._head_told = True
+        from workflow import measurement_messages as M
+        title, body = M.M_SPOT_AMBIENT_HEAD.render()
+        box = QMessageBox(self)
+        box.setWindowTitle(title)
+        box.setText(title)
+        box.setInformativeText(body)
+        box.addButton(tr("OK"), QMessageBox.ButtonRole.AcceptRole)
+        from ui.widgets import keep_message_box_inside_the_work_area
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        self._ask(box)
 
     def _may_write_condition_files(self, base) -> bool:
         """M-SPOT-SAVE-CONDITION-FILES (item 43): the folder already holds
@@ -2544,6 +2937,9 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
 
     def _on_mode_changed(self, _index: int) -> None:
         self._sync_condition_row()
+        if "_amb_view" in self.__dict__:
+            self._show_list("light" if self._MODE_KEYS[
+                self._mode.currentIndex()] == "ambient" else "colour")
 
     def _on_condition_dropped(self, model: str) -> None:
         """M-SPOT-CONDITION-NOT-I1PRO3: -F reached an instrument that is not
@@ -2588,7 +2984,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
     # The drawn instrument, in the windows that ask for a physical move
     # ------------------------------------------------------------------
     def _dial_column(self, dlg: QDialog, lay: QVBoxLayout,
-                     position: str) -> QVBoxLayout:
+                     position: str, dial_known: bool = False) -> QVBoxLayout:
         """Put the ColorMunki dial beside this window's text, and return the
         layout the text belongs in.
 
@@ -2616,7 +3012,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         Nothing is redrawn here. `dial()` is the drawing he approved over a
         dozen rounds at the instrument; this only places it.
         """
-        if self._instrument_family() != "colormunki":
+        if not dial_known and self._instrument_family() != "colormunki":
+            # (dial_known, #224: the instrument's own refusal named its dial)
             return lay
         try:
             from ui.dial_pictogram import dial
@@ -2763,6 +3160,9 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         # previous, every time I click the button."* Each press makes spotread
         # print its ready prompt again, and each one opened another window.
         if getattr(self, "_cal_done_open", False):
+            return
+        if self._ambient_mode():
+            self._ambient_calibration_finished()
             return
         self._set_read_enabled(True)
         dlg = QDialog(self)
@@ -3058,10 +3458,17 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         # only reaches this once.
         if self._closing:
             return True
-        if not self._readings or not self._unsaved:
+        # #224: the list that is not shown (light or colour readings) counts
+        # too; Save then writes both, one after the other
+        other = self.__dict__.get("_other_list") or {}
+        other_n = (len(other.get("_readings") or [])
+                   if other.get("_unsaved") else 0)
+        if (not self._readings or not self._unsaved) and not other_n:
             return True
+        n = (len(self._readings) if self._readings and self._unsaved else 0)
+        n += other_n
         from workflow import measurement_messages as M
-        title, body = M.M_SPOT_UNSAVED.render(n=len(self._readings))
+        title, body = M.M_SPOT_UNSAVED.render(n=n)
         box = QMessageBox(self)
         set_warning_icon(box)
         box.setWindowTitle(title)
@@ -3078,6 +3485,9 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             self._closing = True
             return True
         if clicked is save:
+            if other_n:
+                self._closing = self._save_both_lists()
+                return self._closing
             self._closing = bool(self._on_save())
             return self._closing
         # Cancel, or the window dismissed some other way. NOT an assert: this
