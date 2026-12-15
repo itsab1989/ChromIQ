@@ -26,8 +26,8 @@ approved:
 The drawing is an i1Studio's, which has small symbols at the dial positions (a
 ColorMunki Design or Photo has dots there). The AMBIENT position (#224, 4.3.110)
 is the top one, twelve o'clock, marked on an i1Studio with a LITTLE SUN, drawn
-in the style of the gear and the target, smaller, inside the body between the
-ring and the top edge, touching neither (no outline is interrupted). The sun is drawn only in
+in the style and size of the gear, just above the body's top edge with a clear
+gap (no outline is interrupted). The sun is drawn only in
 the ambient picture: the calibrate and measure pictures were approved as they
 are and stay pixel-identical (`tests/test_colormunki_dial_pictogram.py`).
 
@@ -215,18 +215,16 @@ def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
     _target_mark(p, _at(c, mark_r, 6.0), w * 0.043,
                 acc if position == "measure" else ink)
     if position == "ambient":
-        # INSIDE the body, in the band between the ring and the top edge, at
-        # twelve o'clock, touching neither line: nothing interrupts an
-        # outline (coordinator, 2026-12-15; a first version sat on the top
-        # edge with a knocked-out halo). The band is worked out from the two
-        # lines; the sun (rays included, 1.1 x its radius) keeps a gap of
-        # its own from both, so it is smaller than the gear and the target.
-        top_in = body.top() + lw * 0.5
-        # the lower line is the pointer bar's round end, which stands a
-        # little past the ring's outer edge (cap = half of lw * 2.3)
-        ring_top = c.y() - (r_out - lw * 0.5) - lw * 1.15
-        sun_c = QPointF(c.x(), (top_in + ring_top) / 2.0)
-        sun_r = (ring_top - top_in) / 2.0 * 0.70 / 1.1
+        # OUTSIDE the body, just above its top edge at twelve o'clock, as
+        # big as the gear mark (rays included), with a clear gap to the
+        # outline and room to the picture's edge. Nothing interrupts an
+        # outline (coordinator, 2026-12-15: a sun ON the edge cut a gap into
+        # it; one inside, between the ring and the edge, was too small to
+        # read).
+        reach = w * 0.048                       # the gear mark's radius
+        outline_top = body.top() - lw * 0.5     # outer side of the top line
+        sun_c = QPointF(c.x(), outline_top - w * 0.022 - reach)
+        sun_r = reach / 1.1                     # _sun's rays reach 1.1 x r
         _sun(p, sun_c, sun_r, acc)
     p.end()
     return px

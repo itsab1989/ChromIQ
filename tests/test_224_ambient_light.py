@@ -356,12 +356,13 @@ def test_the_ambient_picture_points_at_twelve_and_wears_the_accent_there():
         "the accent (bar and sun) must all sit in the top part of the face")
 
 
-@pytest.mark.parametrize("size", [260, 520])
-def test_the_sun_sits_inside_the_body_and_touches_no_line(size):
-    """Nothing interrupts an outline: the sun stands free between the top
-    edge of the body and the pointer bar, with background on both sides, and
-    the top edge runs unbroken above it (a first version sat ON the edge with
-    a knocked-out halo)."""
+@pytest.mark.parametrize("size", [150, 260, 520])
+def test_the_sun_stands_above_the_body_and_touches_no_line(size):
+    """Nothing interrupts an outline: the sun stands above the body's top
+    edge at twelve o'clock, as big as the gear, with background between it
+    and the edge and above it to the picture's edge (not clipped). The top
+    edge runs unbroken below it. Earlier versions sat ON the edge with a
+    knocked-out halo, then inside the body, too small to read."""
     from ui.dial_pictogram import dial
     img = dial("ambient", None, size).toImage()
     w = img.width()
@@ -372,13 +373,16 @@ def test_the_sun_sits_inside_the_body_and_touches_no_line(size):
         if c.alpha() < 40:
             return "."
         return "a" if c.saturation() > 120 else "i"
-    column = "".join(kind(y) for y in range(round(w * 0.12), round(w * 0.30)))
-    # the outline (ink), background, the sun (accent, rays and disc),
-    # background, then the pointer bar (accent) running on down
-    assert re.fullmatch(r"\.*i+\.+a[a.]*\.a+", column), column
+    column = "".join(kind(y) for y in range(0, round(w * 0.20)))
+    # background, the sun (accent), background, the top outline (ink)
+    m = re.fullmatch(r"(\.+)(a[a.]*a)(\.+)(i+)\.*", column)
+    assert m, column
+    assert len(m.group(1)) >= 2, "the sun is clipped by the picture's edge"
+    assert len(m.group(3)) >= 2, "the sun touches the top outline"
+    assert len(m.group(2)) >= w * 0.08, "the sun is too small to read"
     top = round(w * 0.163)
     edge = [img.pixelColor(xx, top).alpha() for xx in range(round(w * 0.22), x + 1)]
-    assert min(edge) > 200, "the top edge of the body is broken above the sun"
+    assert min(edge) > 200, "the top edge of the body is broken below the sun"
 
 
 # ---------------------------------------------------------------------------
