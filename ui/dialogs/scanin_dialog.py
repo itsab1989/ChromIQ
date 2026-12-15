@@ -482,6 +482,21 @@ class _NoHeightForWidthBox(QWidget):
             self.updateGeometry()
 
 
+class _NoteHiddenWhileEmpty(QLabel):
+    """A note line that takes no room while it says nothing.
+
+    4.3.112, Knut on 4.3.111 ("some options have big gaps between fields"):
+    the chart row's note under "Measured chart (.ti3)" / "Chart you printed
+    (.ti2)" is empty almost always, and an empty word-wrapped QLabel still
+    takes a line of height plus the column's spacing. Measured: 31 px from
+    the chart field to the next row's label where every other row has 10,
+    in every scenario, with the camera Beta on or off."""
+
+    def setText(self, text: str) -> None:  # noqa: N802 - Qt naming
+        super().setText(text)
+        self.setVisible(bool(text))
+
+
 def _load_scan_qimage(path) -> "QImage":
     """Load a scan for the marquee, robust to real scanner output (#108).
 
@@ -2573,6 +2588,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._chromiq_box = _NoHeightForWidthBox(self)
         v = QVBoxLayout(self._chromiq_box)
         v.setContentsMargins(0, 0, 0, 0)
+        # THE COLUMN'S OWN SPACING, 10 px (4.3.112, Knut on 4.3.111: "all
+        # scenarios should show their fields the same way"). Left at the
+        # style's default these rows stood 6 px under their labels and 8 px
+        # above the next one, while the scan row and every row below it,
+        # which sit in the column itself, have 10 and 10.
+        v.setSpacing(10)
         # PRINTER MODE HAS NO TICK OF ITS OWN (Basti, 2026-12-13, 4.3.107).
         # "Profile my printer from this scan" duplicated the printer entry of
         # the usage scenario list, so it was removed: printer mode is now
@@ -2680,7 +2701,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         pv = QVBoxLayout(self._printer_box)
         # Flush with the other rows — the old 22px indent left the label and
         # a shorter field floating right of everything else (Basti, #108).
-        pv.setContentsMargins(0, 0, 0, 2)
+        pv.setContentsMargins(0, 0, 0, 0)
+        pv.setSpacing(10)                # the column's own spacing (above)
         # Same labelled-field pattern as the other rows: an always-visible ⓘ that
         # carries the extensive help (a plain hover tooltip left no visible cue).
         pv.addLayout(_prow_lab := self._labelled(
@@ -2771,7 +2793,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._chart_zone = self._drop_row(row, v, self._chart_suffixes,
                                           self._set_chart, remember=False,
                                           declutter=self._settings)
-        self._chart_note = self._hint_label("")
+        self._chart_note = _NoteHiddenWhileEmpty("", self)
+        self._chart_note.setWordWrap(True)
+        self._chart_note.setStyleSheet(f"color:{self._hint}; font-size:12px;")
+        self._chart_note.setVisible(False)
         v.addWidget(self._chart_note)
 
         # Chart geometry (.cht) — printer mode only (#105). ChromIQ charts carry
@@ -2781,6 +2806,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._byo_row_w = QWidget(self)
         _byo_v = QVBoxLayout(self._byo_row_w)
         _byo_v.setContentsMargins(0, 0, 0, 0)
+        _byo_v.setSpacing(10)            # the column's own spacing (above)
         _byo_head = QHBoxLayout()
         _byo_head.addWidget(QLabel(tr("Chart geometry (.cht):"), self))
         _byo_head.addStretch(1)
@@ -4679,7 +4705,17 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         """The "For camera photos" group: a title, one line, then *boxes* in order.
         No margins of its own, so its rows' labels stay in the window's one
         label column."""
-        group = QWidget(self)
+        # LAID OUT BY ITS MINIMUM, NOT BY A CACHED HEIGHT-FOR-WIDTH (4.3.112,
+        # Knut on 4.3.111). Its line wraps, so as a plain QWidget the column
+        # kept the height-for-width answer of the state it was first laid out
+        # in, and every scenario that shows a different set of its rows got
+        # that old height: measured, "A profile for my camera" (one row more)
+        # squeezed the DCP rows to 1-3 px apart and cut the browse buttons of
+        # "Second / Third light from" to 29 of their 38 px, and "A profile for
+        # my printer, measured with this camera" (seven rows fewer) stretched
+        # its three rows to 97 px each. Same fault, same cure as the chart box
+        # (`_NoHeightForWidthBox`).
+        group = _NoHeightForWidthBox(self)
         group.setObjectName("camera_only_group")
         v = QVBoxLayout(group)
         v.setContentsMargins(0, 6, 0, 0)

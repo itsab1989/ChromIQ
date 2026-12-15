@@ -309,6 +309,7 @@ class CameraPrinterMixin:
                 text, warn = "⚠ " + title + "\n" + body, True
             else:
                 text = M.M_CAMPRINT_LIMITS_SHORT.render()[1]
+            text = glue_info_glyph(text)
             if note.text() != text:
                 note.setText(text)
             name = "warning" if warn else "camera_printer_note"
@@ -1548,6 +1549,17 @@ class CameraPrinterMixin:
         if ref is not None and ref.record.get("ti3"):
             cand = Path(icc).parent / str(ref.record["ti3"])
         return cand if cand.is_file() else None
+
+
+def glue_info_glyph(text: str) -> str:
+    """*text* with the inline ⓘ joined to the words on both sides by
+    no-break spaces, so a wrapped line never ends on "The ⓘ" with "above
+    says more." on the next (4.3.112, Knut on 4.3.111: the ⓘ of the camera
+    scenarios' line "wraps onto the next line"; measured in German at the
+    window's opening width, line 1 ended "… Das ⓘ" and line 2 began "oben
+    sagt mehr."). The words are the catalogue's own; only the spaces change,
+    and only on screen."""
+    return text.replace(" \u24d8 ", "\u00a0\u24d8\u00a0")
 
 
 def _base(chart) -> Path:
