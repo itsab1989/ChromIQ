@@ -18,6 +18,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import os
+import re
 import sys
 
 import pytest
@@ -353,6 +354,31 @@ def test_the_ambient_picture_points_at_twelve_and_wears_the_accent_there():
                 break
     assert rows and max(rows) < amb.height() * 0.40, (
         "the accent (bar and sun) must all sit in the top part of the face")
+
+
+@pytest.mark.parametrize("size", [260, 520])
+def test_the_sun_sits_inside_the_body_and_touches_no_line(size):
+    """Nothing interrupts an outline: the sun stands free between the top
+    edge of the body and the pointer bar, with background on both sides, and
+    the top edge runs unbroken above it (a first version sat ON the edge with
+    a knocked-out halo)."""
+    from ui.dial_pictogram import dial
+    img = dial("ambient", None, size).toImage()
+    w = img.width()
+    x = round(w * 0.48)                                  # the dial's centre line
+
+    def kind(y):
+        c = img.pixelColor(x, y)
+        if c.alpha() < 40:
+            return "."
+        return "a" if c.saturation() > 120 else "i"
+    column = "".join(kind(y) for y in range(round(w * 0.12), round(w * 0.30)))
+    # the outline (ink), background, the sun (accent, rays and disc),
+    # background, then the pointer bar (accent) running on down
+    assert re.fullmatch(r"\.*i+\.+a[a.]*\.a+", column), column
+    top = round(w * 0.163)
+    edge = [img.pixelColor(xx, top).alpha() for xx in range(round(w * 0.22), x + 1)]
+    assert min(edge) > 200, "the top edge of the body is broken above the sun"
 
 
 # ---------------------------------------------------------------------------

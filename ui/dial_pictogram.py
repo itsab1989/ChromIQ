@@ -26,7 +26,8 @@ approved:
 The drawing is an i1Studio's, which has small symbols at the dial positions (a
 ColorMunki Design or Photo has dots there). The AMBIENT position (#224, 4.3.110)
 is the top one, twelve o'clock, marked on an i1Studio with a LITTLE SUN, drawn
-in the same scale and style as the gear and the target. The sun is drawn only in
+in the style of the gear and the target, smaller, inside the body between the
+ring and the top edge, touching neither (no outline is interrupted). The sun is drawn only in
 the ambient picture: the calibrate and measure pictures were approved as they
 are and stay pixel-identical (`tests/test_colormunki_dial_pictogram.py`).
 
@@ -214,16 +215,18 @@ def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
     _target_mark(p, _at(c, mark_r, 6.0), w * 0.043,
                 acc if position == "measure" else ink)
     if position == "ambient":
-        # At the same distance as the gear and the target, which puts it on
-        # the top edge of the body: a clear halo is punched through the
-        # outline first, so the sun reads as a symbol of its own rather than
-        # a blot on the line (the gear's hole is punched the same way).
-        sun_c, sun_r = _at(c, mark_r, 12.0), w * 0.044
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(ink)
-        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
-        p.drawEllipse(sun_c, sun_r * 1.35, sun_r * 1.35)
-        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+        # INSIDE the body, in the band between the ring and the top edge, at
+        # twelve o'clock, touching neither line: nothing interrupts an
+        # outline (coordinator, 2026-12-15; a first version sat on the top
+        # edge with a knocked-out halo). The band is worked out from the two
+        # lines; the sun (rays included, 1.1 x its radius) keeps a gap of
+        # its own from both, so it is smaller than the gear and the target.
+        top_in = body.top() + lw * 0.5
+        # the lower line is the pointer bar's round end, which stands a
+        # little past the ring's outer edge (cap = half of lw * 2.3)
+        ring_top = c.y() - (r_out - lw * 0.5) - lw * 1.15
+        sun_c = QPointF(c.x(), (top_in + ring_top) / 2.0)
+        sun_r = (ring_top - top_in) / 2.0 * 0.70 / 1.1
         _sun(p, sun_c, sun_r, acc)
     p.end()
     return px
