@@ -427,6 +427,19 @@ def _ambient_reading(lines=SPECTRAL):
     return [a[0] for n, a in got if n == "ambient_ready"][0]
 
 
+def test_the_line_under_the_title_follows_the_mode(dialog):
+    """In Ambient (light) the line under the title speaks of the light, not of
+    L*a*b* values, and it comes back when Mode goes back to a colour mode."""
+    colour = dialog._subtitle.text()
+    assert "L*a*b*" in colour
+    dialog._mode.setCurrentIndex(2)                      # Ambient
+    light = dialog._subtitle.text()
+    assert "light" in light and "colour temperature" in light
+    assert "L*a*b*" not in light
+    dialog._mode.setCurrentIndex(0)                      # back to Reflective
+    assert dialog._subtitle.text() == colour
+
+
 def test_ambient_has_its_own_view_and_the_patch_table_comes_back(dialog):
     patch = dialog._table
     split = dialog._split

@@ -73,6 +73,15 @@ if TYPE_CHECKING:
 
 _ACCENT = "#56d6a5"   # share the Measure tab's accent — this is measurement work
 
+
+def _subtitle_colour() -> str:
+    return tr("Measure single colours off any material and save their L*a*b* values.")
+
+
+def _subtitle_light() -> str:
+    return tr(
+        "Measure the light you look at prints in, and save its brightness and colour temperature.")
+
 #: The list and the notes under it share a splitter. Neither may be dragged
 #: smaller than these: the list keeps its heading and two readings, the notes
 #: two lines (the app's own floor for a log, `ui.widgets.LOG_MIN_LINES`).
@@ -468,12 +477,11 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         root.addLayout(outer)
         self._outer = outer
 
-        body = QLabel(
-            tr("Measure single colours off any material and save their L*a*b* values."),
-            self,
-        )
+        body = QLabel(_subtitle_colour(), self)
         body.setWordWrap(True)
         outer.addWidget(body)
+        #: the line under the title; it follows Mode (_sync_subtitle)
+        self._subtitle = body
 
         sep = QFrame(self)
         sep.setFrameShape(QFrame.Shape.HLine)
@@ -2507,6 +2515,16 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
     def _sync_list(self) -> None:
         if "_amb_view" in self.__dict__:
             self._show_list(self._wanted_list())
+        self._sync_subtitle()
+
+    def _sync_subtitle(self) -> None:
+        """The line under the title says what this window does in the Mode
+        chosen: colours off a material, or the light (#224 follow-up: in
+        Ambient it still spoke of L*a*b* values)."""
+        label = self.__dict__.get("_subtitle")
+        if label is not None:
+            label.setText(_subtitle_light() if self._ambient_mode()
+                          else _subtitle_colour())
 
     def _light_list(self) -> bool:
         return self.__dict__.get("_list_kind") == "light"
