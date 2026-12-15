@@ -118,8 +118,9 @@ recipe and press **Export**:
 
 1. Open your project on the run you measured, and open **Tools ▸ Build
    profile with scanner or camera (from a scan or photo)**.
-2. Choose **"A profile for my scanner or camera, for everyday scanning"** and
-   **"A chart I made in ChromIQ"**. The **Measured chart (.ti3)** field is
+2. Choose **"A profile for my scanner or camera, for everyday scanning"** (with
+   the camera profiles option on, from 4.3.112: **"A profile for my camera, for
+   everyday photos"**) and **"A chart I made in ChromIQ"**. The **Measured chart (.ti3)** field is
    filled in from the run.
 3. With the folder button of **"Scan or photo of the target"**, pick the TIFF
    that Capture One exported, **not the raw file**. For a chart with several
