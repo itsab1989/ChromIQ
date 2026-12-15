@@ -317,13 +317,16 @@ def test_which_instrument_gets_which_words(model, kind):
 #: taller body and drawn in every picture). The 4.3.109 calibrate/measure
 #: pixels and the 4.3.110 sun above the body are gone on purpose; a change to
 #: these hashes needs the owner's eye on the new picture first.
+#: RE-PINNED AGAIN the same day, deliberately: the review's clearance fix
+#: (marks a little smaller and further out, the bar's round end inside the
+#: ring) so that at 150 px on a 100 % screen nothing runs into anything.
 APPROVED = {
-    ("ambient", 150): "4683d549aa44452d5a4a88cf60dd69a39d16cb273e9b0c00143543b89bcb3baa",
-    ("ambient", 260): "51f7f730bdc7496496817916936f5d7f4630404a122c55b60162fb266689f496",
-    ("calibrate", 150): "354003dcefe4d787aec850487a1111eeaaf65232ced538ee8d230d9f77193bc5",
-    ("calibrate", 260): "524ec8d5d7cc0a6e7185286e7f95d2a8a8c43480b771387406258f45146152b6",
-    ("measure", 150): "44e4ef7c418e699462d1264608e992569443c6d2d13f4c1067b12781ca8b6777",
-    ("measure", 260): "f180417a7a074ef95bc0156f06d9c92de59e009493cd396dac296279b4ede37d",
+    ("ambient", 150): "3b840b4f0b0c2891356eb9055dca21637cf4647a0ead04c3a53d636171be6e59",
+    ("ambient", 260): "bee574dbec8d7ecf385c5e2eb9fb4c4c1f1465a541edea9af15fdae078803c5c",
+    ("calibrate", 150): "8a63c27dd031782660803ae3c77d1e5f8c387ace47d14c2f4a0a871561cb501b",
+    ("calibrate", 260): "9d0cb485d3b2ef7106947e891dabae1d42030943aed2848bca1b4a48b5d38730",
+    ("measure", 150): "447893af7cf2f1463f2287d794284959e769f794efe37c448114f339fd62b434",
+    ("measure", 260): "25cfb12c2b4dae3fd5ae5b327cc810a44d3b3dd125d66228544852f6c6a9d839",
 }
 
 
@@ -363,7 +366,7 @@ def test_the_ambient_picture_points_at_twelve_and_wears_the_accent_there():
         "the accent (bar and sun) must all sit in the top part of the face")
 
 
-@pytest.mark.parametrize("size", [260, 300, 520])
+@pytest.mark.parametrize("size", [520, 1040])
 def test_the_sun_sits_inside_the_body_between_edge_and_ring(size):
     """The owner's choice of 2026-12-15: the sun is printed on the face, as on
     his i1Studio, between the body's top edge and the ring, touching neither.
@@ -371,9 +374,10 @@ def test_the_sun_sits_inside_the_body_between_edge_and_ring(size):
     and the bar is elsewhere), from the top: background, the top outline, a
     gap, the sun (ray, gap, disc, gap, ray), a gap, the ring.
 
-    300 is the windows' 150 px on a Retina screen. At 150 device pixels the
-    gaps are about one pixel and antialiasing closes them; that is not a size
-    any window draws on this Mac."""
+    Measured where every gap is several pixels wide (520 and 1040), so the
+    answer does not hang on how one rasterizer shades a one-pixel gap; the
+    smallest size is held by the 150 px, 100 % clearance test in
+    tests/test_colormunki_dial_pictogram.py."""
     from ui.dial_pictogram import dial
     img = dial("calibrate", None, size).toImage()
     w = img.width()

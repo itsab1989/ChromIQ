@@ -257,3 +257,48 @@ def test_every_mark_has_one_size(qapp):
         x0, y0, x1, y1 = _accent_box_outside_ring(dial(position, None, 260).toImage())
         sizes.append(max(x1 - x0, y1 - y0) + 1)
     assert max(sizes) - min(sizes) <= 0.15 * max(sizes), sizes
+
+
+class _OneX(QWidget):
+    """A widget on a screen at 100 % (Windows and Linux at their default)."""
+    def devicePixelRatioF(self) -> float:
+        return 1.0
+
+
+def _radial_min_alpha(img, clock, r0, r1):
+    """The faintest pixel on the line from r0 to r1 (fractions of the width)
+    out from the dial's centre towards `clock`."""
+    w = img.width()
+    cx, cy = _centre(w)
+    a = math.radians(clock * 30.0 - 90.0)
+    lowest = 255
+    steps = max(2, round((r1 - r0) * w * 4))
+    for i in range(steps + 1):
+        r = (r0 + (r1 - r0) * i / steps) * w
+        c = img.pixelColor(round(cx + r * math.cos(a)), round(cy + r * math.sin(a)))
+        lowest = min(lowest, c.alpha())
+    return lowest
+
+
+@pytest.mark.parametrize("position", ["calibrate", "measure", "ambient"])
+@pytest.mark.parametrize("mark,clock", [("sun", 12.0), ("gear", 4.5),
+                                        ("target", 6.0), ("projector", 3.0)])
+def test_every_mark_stands_clear_at_150_px_on_a_100_percent_screen(
+        qapp, position, mark, clock):
+    """Review of 2026-12-15: at 150 px and 1x the sun's rays ran into the
+    pointer bar and the top edge. Between the ring's outer edge and each mark
+    there is now a (nearly) clear pixel, and between the sun and the body's
+    top edge too. "Clear" allows a little antialiasing (alpha below 90), so
+    the test does not depend on one rasterizer's shading."""
+    img = dial(position, _OneX(), 150).toImage()
+    assert img.width() == 150
+    ring_edge = 0.231 + 0.015
+    centre = ring_edge + DP.MARK_GAP + DP.MARK_REACH
+    assert _radial_min_alpha(img, clock, ring_edge + 0.004,
+                             centre - DP.MARK_REACH * 0.6) < 90, \
+        f"the {mark} touches the ring or the bar"
+    if mark == "sun":
+        top = DP.MARK_REACH + DP.TOP_GAP
+        assert _radial_min_alpha(img, clock, centre + DP.MARK_REACH * 0.6,
+                                 centre + top - 0.004) < 90, \
+            "the sun touches the top edge"

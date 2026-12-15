@@ -41,20 +41,34 @@ just outside the black ring and all at the same distance from it: the sun at
 twelve, a projector at three, the gear at about half past four, the target at
 six. The drawing now does the same:
 
-* every mark (sun, projector, gear, target) has ONE size, 80 % of the old gear
-  (a reach of 0.036 of the picture's width), and sits ONE gap (0.008 w) out
-  from the ring's outer edge. This DEPARTS from the earlier gear and target,
-  which were drawn larger (reach about 0.045 w) for legibility; at 150 px the
-  marks are still about 11 px across;
+* every mark (sun, projector, gear, target) has ONE size, about three
+  quarters of the old gear (a reach of 0.034 of the picture's width), and
+  sits ONE gap (0.012 w) out from the ring's outer edge. This DEPARTS from
+  the earlier gear and target, which were drawn larger (reach about 0.045 w)
+  for legibility; at 150 px the marks are still about 10 px across;
 * the projector mark at three o'clock is NEW. ChromIQ never uses that
   position, so it is always ink and never wears the accent;
 * the sun is INSIDE the body, at twelve o'clock, and drawn in EVERY picture,
   as the instrument has it; it wears the accent only in the ambient picture;
-* to make room for it the body's top edge is RAISED by 0.030 w (the body is a
-  little taller; the dial, its centre and every other line stay where they
-  were), and the whole drawing moves down by half that so it stays centred.
+* to make room for it the body's top edge is RAISED by 0.033 w, which leaves
+  the same 0.012 w between the sun and the top edge as between the sun and
+  the ring (the body is a little taller; the dial, its centre and every other
+  line stay where they were), and the whole drawing moves down by half that
+  so it stays centred.
   This DEPARTS from the approved body height; its shape (one large corner,
   straight runs either side of the arc) is unchanged.
+
+THE CLEARANCES, FROM THE REVIEW OF THE SAME DAY. As first built (reach 0.036,
+gap 0.008, the top raised by 0.030) the picture was right on this Mac's Retina
+screen, where 150 px are drawn with 300 pixels, but at 150 px on a screen at
+100 % (Windows and Linux at their default scale) the sun's bottom ray ran into
+the pointer bar and its top ray into the top edge. So the marks are a little
+smaller and a little further out, and the bar's round end now stops inside
+the ring's outer stroke, as its inner end always stopped inside the inner
+stroke, instead of poking 0.65 of a line width past the ring. Every mark now
+has at least one clear pixel between it and the ring (and the sun between it
+and the top edge) at 150 px on a 100 % screen
+(`tests/test_colormunki_dial_pictogram.py`). The look is variant D's.
 
 The gear is still a gear, the target still a cross in brackets, the ring still
 closed and the bar still on it. `tests/test_224_ambient_light.py` pins the new
@@ -74,10 +88,15 @@ from ui.cr30_pictograms import _accent, _ink
 _GEAR_REACH, _TARGET_REACH, _SUN_REACH = 0.93, 1.05, 1.10
 #: The marks' reach and their gap to the ring, fractions of the picture width
 #: (the owner's variant D, 2026-12-15).
-MARK_REACH = 0.036
-MARK_GAP = 0.008
-#: How much higher the body's top edge sits than the 4.3.110 drawing.
-TOP_RAISE = 0.030
+MARK_REACH = 0.034
+MARK_GAP = 0.012
+#: The gap between the sun and the body's top edge.
+TOP_GAP = 0.012
+#: How much higher the body's top edge sits than the 4.3.110 drawing: just
+#: enough for ring edge + MARK_GAP + the sun + TOP_GAP below the outline's
+#: inner side (ring edge 0.246 w from the centre, centre at 0.480 w, the
+#: outline's inner side at 0.175 w before the raise). 0.033 w.
+TOP_RAISE = 0.175 - (0.480 - (0.246 + MARK_GAP + 2 * MARK_REACH + TOP_GAP))
 
 
 def _at(c: QPointF, r: float, clock: float) -> QPointF:
@@ -264,9 +283,11 @@ def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
     p.drawEllipse(QPointF(c.x(), c.y()), r_out, r_out)
     p.drawEllipse(QPointF(c.x(), c.y()), r_in, r_in)
 
-    # --- the pointer bar, in the gap, pointing outward
+    # --- the pointer bar, in the gap, pointing outward. Both round ends stop
+    # inside the ring's strokes (0.9 lw in, the cap is 1.15 lw), so the bar
+    # never reaches past the ring towards the mark it points at.
     p.setPen(QPen(acc, lw * 2.3, cap=Qt.PenCapStyle.RoundCap))
-    p.drawLine(_at(c, r_in + lw * 0.9, clock), _at(c, r_out - lw * 0.5, clock))
+    p.drawLine(_at(c, r_in + lw * 0.9, clock), _at(c, r_out - lw * 0.9, clock))
 
     # --- the marks the dial points at, as the instrument prints them
     # (2026-12-15): one size for all, one gap out from the ring's outer edge.
