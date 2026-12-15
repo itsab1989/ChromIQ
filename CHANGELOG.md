@@ -1,5 +1,22 @@
 # Changelog
 
+## v4.3.110
+
+**Read single patches measures the light you look at prints in (issue #224).**
+
+### Changed
+
+- **Mode "Ambient (light)" in Read single patches now shows what it measures.** It always ran ArgyllCMS `spotread -a`, but threw away the brightness and colour temperature and put the reading into the patch table as if it were a paper patch. Light readings now go into a list of their own in the same place (Name, Time, Lux, Colour temperature, Ra), and a note under it compares the selected reading with the light ISO 3664 asks for when judging prints: about 500 lux (375 to 625), or 2000 lux for critical comparison, at about 5000 K (D50). The patch table comes back unchanged when you choose Reflective or Emissive, and each list keeps its own readings.
+- **Light readings are saved as a CSV file of their own** (lux, colour temperature, Duv, the closest daylight and Planckian temperatures, Ra and XYZ), never as a .ti3. Average is off for light readings, with a tooltip saying why.
+- **ColorMunki, i1Studio and ColorChecker Studio: the dial picture shows the ambient position** (the little sun at the top) when ChromIQ asks you to turn the dial for a light reading. The calibration step still points at calibration, as ArgyllCMS needs a dark calibration first. The calibrate and measure pictures are unchanged.
+
+### Fixed
+
+- **Brightness-only sensors (Spyder, Huey) lost their ambient readings without a word.** They now show the lux, and the colour temperature cell says why it is empty.
+- **An instrument that cannot measure light ended with only "Session ended."** It now says so in plain words and names the kinds of instrument that can.
+- **In Ambient mode the ColorMunki windows pointed at the measuring position.** They now point at the ambient position.
+- **The i1Pro and i1Pro 2 cannot tell whether their ambient diffuser head is fitted**, and a reading without it is wrong without any error. ChromIQ now reminds you to fit it; the i1Pro 3's and the colorimeters' own refusals are put into plain words.
+
 ## v4.3.109
 
 **The scanner and camera window asks where the target comes from first, and explains what it greys out.**
