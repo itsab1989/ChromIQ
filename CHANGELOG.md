@@ -1,5 +1,18 @@
 # Changelog
 
+## v4.3.111
+
+**The ColorMunki / i1Studio dial picture is redrawn closer to the instrument.**
+
+### Changed
+
+- **The dial picture in the calibration and measuring windows now shows all four positions the way the i1Studio prints them**: the ambient sun at twelve o'clock inside the body, the projector mark at three, the calibration gear and the measuring target, all the same size and the same distance from the ring. The position you need is green. In 4.3.110 the sun sat above the body. The picture is used in every window that shows the dial (Measure tab and Read single patches).
+- **Read single patches says what it measures in Mode "Ambient (light)"**: the line under the title reads "Measure the light you look at prints in, and save its brightness and colour temperature." and goes back to the patch line in the other modes.
+
+### Fixed
+
+- **The marks of the dial picture no longer touch the pointer or the outline at 100 % screen scaling** (Windows and Linux without scaling).
+
 ## v4.3.110
 
 **Read single patches measures the light you look at prints in (issue #224).**
