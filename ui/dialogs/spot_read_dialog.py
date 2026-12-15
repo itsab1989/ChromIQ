@@ -2615,7 +2615,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             taken.strftime("%H:%M:%S") if taken is not None else "",
             decimal_text(round(r.lux, 1), 1),
             f"{r.cct:.0f} K" if r.cct is not None else "",
-            decimal_text(round(r.ra, 1), 1) if r.ra is not None else "",
+            ("" if r.ra is None else
+             ("⚠ " if r.ra_caution else "") + decimal_text(round(r.ra, 1), 1)),
         )
         for col, text in enumerate(cells, start=1):
             item = QTableWidgetItem(text)
@@ -2623,6 +2624,9 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             item.setTextAlignment(Qt.AlignmentFlag.AlignRight
                                   | Qt.AlignmentFlag.AlignVCenter)
             t.setItem(row, col, item)
+        if r.ra is not None and r.ra_caution:
+            from workflow import measurement_messages as M
+            t.item(row, 4).setToolTip(M.M_SPOT_AMBIENT_RA_CAUTION.render()[1])
         if r.cct is None:
             from workflow import measurement_messages as M
             t.item(row, 3).setToolTip(
@@ -2750,7 +2754,12 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         if kind == "dial":
             title, body = M.M_SPOT_AMBIENT_CAL_DONE_DIAL.render()
         elif kind in ("i1pro", "i1pro3"):
-            title, body = M.M_SPOT_AMBIENT_CAL_DONE_HEAD.render()
+            # spotread asked for the ambient adapter and cap (or the tile):
+            # the head may be on already (#224 review, finding 5)
+            msg = (M.M_SPOT_AMBIENT_CAL_DONE_HEAD_ON
+                   if getattr(self._spotread, "asked_for_ambient_cap", False)
+                   else M.M_SPOT_AMBIENT_CAL_DONE_HEAD)
+            title, body = msg.render()
             self._head_told = True
         else:
             title, body = M.M_SPOT_AMBIENT_CAL_DONE_OTHER.render()

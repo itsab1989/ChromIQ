@@ -8105,6 +8105,28 @@ M_SPOT_AMBIENT_LIGHT_KEPT = _m(
     'choose Ambient under Mode to see it again.',
     approved=False)
 
+M_SPOT_AMBIENT_RA_CAUTION = _m(
+    'M-SPOT-AMBIENT-RA-CAUTION',
+    'Colour rendering index: only a rough guide',
+    'ArgyllCMS marks this colour rendering index (Ra) with a caution: '
+    'the light is too far from white light for the index to mean much. '
+    'Read it as a rough guide only.',
+    approved=False)
+
+M_SPOT_AMBIENT_CAL_DONE_HEAD_ON = _m(
+    'M-SPOT-AMBIENT-CAL-DONE-HEAD-ON',
+    'Now take the cap off and keep the ambient head on',
+    'This calibration asked for the ambient light measuring head with '
+    'its cap on the instrument, or for the calibration tile. If the '
+    'head is on, keep it on and take only the cap off. If you used the '
+    'tile, take the instrument off it and fit the ambient light '
+    'measuring head now: the white cap that fits over the measuring '
+    'opening. The instrument cannot always tell whether the head is '
+    'fitted, and a reading without it is wrong.\n\nHold the instrument '
+    'with the head facing the light you want to measure, then click '
+    'Take reading or press the button on the instrument.',
+    approved=False)
+
 # --- PROPOSED: the reference file covers only part of the target -----------
 #: Review 5, 2026-09-03, finding D. A reference file holding the first 48 rows
 #: of the target's own correct 288-row reference builds a profile from a sixth
@@ -19291,6 +19313,7 @@ CATALOGUE = {m.id: m for m in (
     M_SPOT_AMBIENT_LUX_BRIGHT, M_SPOT_AMBIENT_CCT, M_SPOT_AMBIENT_MONO,
     M_SPOT_AMBIENT_BAD_CCT, M_SPOT_AMBIENT_NO_AVERAGE,
     M_SPOT_AMBIENT_COLOUR_KEPT, M_SPOT_AMBIENT_LIGHT_KEPT,
+    M_SPOT_AMBIENT_RA_CAUTION, M_SPOT_AMBIENT_CAL_DONE_HEAD_ON,
     M_SCAN_REF_SHORT, M_SCAN_REF_DISAGREES, M_SCAN_CLIPPED,
     M_SCAN_LOADED, M_SCAN_DIAGNOSTIC,
     M_SCAN_SHOT_EMPTY, M_SCAN_TARGET_CHANGED,

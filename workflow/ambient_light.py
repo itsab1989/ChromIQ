@@ -208,6 +208,8 @@ def viewing_note(r: AmbientReading) -> str:
         parts.append(M.M_SPOT_AMBIENT_CCT.render(cct=f"{r.cct:.0f}")[1])
     elif r.mono:
         parts.append(M.M_SPOT_AMBIENT_MONO.render()[1])
+    if r.ra is not None and r.ra_caution:
+        parts.append(M.M_SPOT_AMBIENT_RA_CAUTION.render()[1])
     return " ".join(parts)
 
 
@@ -215,7 +217,7 @@ def viewing_note(r: AmbientReading) -> str:
 # Saving: a CSV of its own, never a .ti3
 # ---------------------------------------------------------------------------
 CSV_HEAD = ["name", "time", "lux", "CCT_K", "Duv", "planckian_K", "planckian_DE2K",
-            "daylight_K", "daylight_DE2K", "Ra", "R9", "EV_ISO100",
+            "daylight_K", "daylight_DE2K", "Ra", "Ra_caution", "R9", "EV_ISO100",
             "X", "Y", "Z"]
 
 
@@ -239,6 +241,9 @@ def write_ambient_csv(path: Path, readings: "list[AmbientReading]") -> Path:
                 _cell(r.duv, ".4f"), _cell(r.planckian, ".0f"),
                 _cell(r.planckian_de, ".1f"), _cell(r.daylight, ".0f"),
                 _cell(r.daylight_de, ".1f"), _cell(r.ra, ".1f"),
+                # ArgyllCMS's "(Caution)" after the Ra: "yes" / "no", empty
+                # when there is no Ra (#224 review, finding 2)
+                "" if r.ra is None else ("yes" if r.ra_caution else "no"),
                 _cell(r.r9, ".1f"), _cell(r.ev, ".1f"),
                 _cell(x, ".4f"), _cell(y, ".4f"), _cell(z, ".4f"),
             ])

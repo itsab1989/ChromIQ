@@ -665,3 +665,49 @@ def test_saving_both_lists_on_close_keeps_an_emissive_colour_list(
     assert dialog._save_both_lists()
     assert saved == [("light", 2), ("colour", 1)]
     assert dialog._mode.currentIndex() == 2 and dialog._light_list()
+
+
+def test_a_cautioned_ra_is_shown_and_saved(dialog, tmp_path):
+    """Finding 2: ArgyllCMS's "(Caution)" after the Ra is not dropped: the
+    Ra cell carries a mark and a tooltip, the note says it, the CSV has a
+    Ra_caution column."""
+    from workflow import measurement_messages as M
+    caution = M.M_SPOT_AMBIENT_RA_CAUTION.render()[1]
+    dialog._mode.setCurrentIndex(2)
+    dialog._on_ambient_reading(_ambient_reading(BAD))
+    cell = dialog._amb_table.item(0, 4)
+    assert cell.text().startswith("⚠") and "12.0" in cell.text()
+    assert cell.toolTip() == caution
+    assert caution in dialog._amb_note.text()
+    dialog._on_ambient_reading(_ambient_reading())
+    assert dialog._amb_table.item(1, 4).text() == "95.1"
+    assert caution not in dialog._amb_note.text()
+    p = AL.write_ambient_csv(tmp_path / "c.csv", dialog._readings)
+    rows = [dict(zip(AL.CSV_HEAD, r))
+            for r in list(csv.reader(p.open(encoding="utf-8")))[1:]]
+    assert [r["Ra_caution"] for r in rows] == ["yes", "no"]
+    mono = AL.write_ambient_csv(tmp_path / "m.csv", _readings()[1:])
+    assert dict(zip(AL.CSV_HEAD, list(csv.reader(
+        mono.open(encoding="utf-8")))[1]))["Ra_caution"] == ""
+
+
+def test_after_an_ambient_cap_calibration_the_head_is_kept_on(dialog,
+                                                              monkeypatch):
+    """Finding 5: spotread asked "Place ambient adapter and cap on the
+    instrument," (inst_calc_man_am_dark), so the head may be on already."""
+    from workflow import measurement_messages as M
+    mgr = dialog._spotread
+    mgr._handle_line("Place ambient adapter and cap on the instrument,",
+                     lambda _l: None)
+    assert mgr.asked_for_ambient_cap
+    dialog._mode.setCurrentIndex(2)
+    dialog._detected_instrument = "i1Pro2"
+    text = _window_text(monkeypatch, dialog, dialog._on_calibration_finished)
+    title = M.M_SPOT_AMBIENT_CAL_DONE_HEAD_ON.render()[0]
+    assert title in text and "keep it on" in text
+    assert M.M_SPOT_AMBIENT_CAL_DONE_HEAD.render()[0] not in text
+    other, _got = _manager("ambient")              # a stub runner
+    _feed(other, ["Place ambient adapter and cap on the instrument,"])
+    assert other.asked_for_ambient_cap
+    other.start(SpotReadParams(mode="ambient"), lambda _l: None)
+    assert not other.asked_for_ambient_cap       # per session

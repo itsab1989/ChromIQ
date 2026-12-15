@@ -1236,6 +1236,8 @@ AWAITING_APPROVAL: "set[str]" = {
                                  "M-SPOT-AMBIENT-NO-AVERAGE",
                                  "M-SPOT-AMBIENT-COLOUR-KEPT",
                                  "M-SPOT-AMBIENT-LIGHT-KEPT",
+                                 "M-SPOT-AMBIENT-RA-CAUTION",
+                                 "M-SPOT-AMBIENT-CAL-DONE-HEAD-ON",
                                  # (beta 17: M-SPOT-CR30-GONE, the CR30
                                  # stopped answering in a spot session, was
                                  # APPROVED by Basti, 2026-10-10, and left

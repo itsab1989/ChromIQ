@@ -42,6 +42,9 @@ _READY_RE = re.compile(r"to take a reading", re.IGNORECASE)
 # (the per-reading menu says "any other key to take a reading" instead), so it's
 # a reliable trigger for the calibration pop-up.
 _CALIB_CONTINUE_RE = re.compile(r"hit any key to continue", re.IGNORECASE)
+# inst_calc_man_am_dark (instappsup.c): "Place ambient adapter and cap on the
+# instrument," -- an i1Pro family dark calibration in ambient mode (#224)
+_AMBIENT_CAP_RE = re.compile(r"Place ambient adapter and cap", re.IGNORECASE)
 
 _MISREAD_RE        = re.compile(r"Spot read failed due to misread",               re.IGNORECASE)
 _COMS_FAIL_RE      = re.compile(r"Spot read failed due to communication problem", re.IGNORECASE)
@@ -190,6 +193,7 @@ class SpotReadManager(QObject):
         from workflow.ambient_light import AmbientBlock
         #: #224: the ambient reading whose lines are still arriving
         self._ambient = AmbientBlock()
+        self.asked_for_ambient_cap = False
         #: #224: True between the wrong-position line and its reason line
         self._position_pending = False
 
@@ -213,6 +217,7 @@ class SpotReadManager(QObject):
         if amb is not None:
             amb.drop()
         self._position_pending = False
+        self.asked_for_ambient_cap = False
         if self._asked_filter:
             log.info("spot read: measurement condition %s asked for (spotread"
                      " -F %s)", params.condition,
@@ -506,6 +511,9 @@ class SpotReadManager(QObject):
         # Calibration: fire the pop-up when spotread asks the user to position
         # the instrument and hit a key. (Reset on every ready prompt above so a
         # later calibration in the same session prompts again.)
+        if _AMBIENT_CAP_RE.search(line):
+            #: this session's calibration asked for the ambient head and cap
+            self.asked_for_ambient_cap = True
         if _CALIB_CONTINUE_RE.search(line):
             if not self._calib_announced:
                 self._calib_announced = True
