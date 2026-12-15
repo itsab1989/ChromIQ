@@ -2518,12 +2518,16 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._sync_subtitle()
 
     def _sync_subtitle(self) -> None:
-        """The line under the title says what this window does in the Mode
-        chosen: colours off a material, or the light (#224 follow-up: in
-        Ambient it still spoke of L*a*b* values)."""
+        """The line under the title says what this window does: colours off a
+        material, or the light (#224 follow-up: in Ambient it still spoke of
+        L*a*b* values). It follows the LIST ACTUALLY SHOWN, not Mode alone:
+        a CR30 chosen by hand or found at Start fills the colour list with
+        Mode at Ambient, and a helper session leaves the manager on the
+        helper, so asking Mode (or the manager) gave the opposite line on
+        those paths (review of 4.4.11, finding 1). `_show_list` calls this."""
         label = self.__dict__.get("_subtitle")
         if label is not None:
-            label.setText(_subtitle_light() if self._ambient_mode()
+            label.setText(_subtitle_light() if self._light_list()
                           else _subtitle_colour())
 
     def _light_list(self) -> bool:
@@ -2540,8 +2544,10 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         return self._MODE_KEYS[mode.currentIndex()] == "ambient"
 
     def _show_list(self, kind: str) -> None:
-        """Show the colour list or the light list, keeping the other one."""
+        """Show the colour list or the light list, keeping the other one.
+        The line under the title follows (`_sync_subtitle`)."""
         if kind == self.__dict__.get("_list_kind"):
+            self._sync_subtitle()
             return
         left = len(self._readings)
         mine = {k: getattr(self, k) for k in self._LIST_STATE}
@@ -2568,6 +2574,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._sync_clear_btn()
         self._update_average_btn()
         self._show_selected_note()
+        self._sync_subtitle()
         log.info("spot read: the window now shows the %s list (%d readings;"
                  " %d kept in the other)", kind, len(self._readings), left)
         if left:

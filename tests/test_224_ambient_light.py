@@ -440,6 +440,45 @@ def test_the_line_under_the_title_follows_the_mode(dialog):
     assert dialog._subtitle.text() == colour
 
 
+def _says_light(dlg) -> bool:
+    return "light you look at" in dlg._subtitle.text()
+
+
+def test_the_line_under_the_title_follows_the_list_with_a_cr30_by_hand(dialog):
+    """Ambient, then the CR30 chosen by hand: the colour list is shown, so
+    the line speaks of colours (review of the 4.4.11 branch, path 1)."""
+    from ui.dialogs.spot_read_dialog import _INSTRUMENT_KEYS
+    dialog._mode.setCurrentIndex(2)
+    assert dialog._list_kind == "light" and _says_light(dialog)
+    dialog._instrument.setCurrentIndex(_INSTRUMENT_KEYS.index("cr30"))
+    assert dialog._list_kind == "colour" and not _says_light(dialog)
+    dialog._instrument.setCurrentIndex(0)
+    assert dialog._list_kind == "light" and _says_light(dialog)
+
+
+def test_the_line_under_the_title_follows_the_list_after_a_helper_session(dialog):
+    """A helper session (i1Pro 3 conditions, i1Pro 2 dual scan) leaves the
+    manager on the helper; Ambient chosen then shows the light list, and the
+    line must say so, before Start and after it (paths 2 and 3)."""
+    dialog._manager = dialog._helper_mgr
+    dialog._mode.setCurrentIndex(2)
+    assert dialog._list_kind == "light" and _says_light(dialog)
+    dialog._manager = dialog._spotread          # what Start does
+    dialog._sync_list()
+    assert dialog._list_kind == "light" and _says_light(dialog)
+
+
+def test_the_line_under_the_title_follows_a_cr30_found_at_start(dialog, monkeypatch):
+    """Detect automatically settles on a CR30 at Start with Mode at Ambient:
+    Start shows the colour list, and the line follows it (path 4)."""
+    dialog._mode.setCurrentIndex(2)
+    assert _says_light(dialog)
+    monkeypatch.setattr(dialog, "_chosen_reader", lambda: "cr30")
+    monkeypatch.setattr(dialog, "_start_cr30_session", lambda: None)
+    dialog._on_start_stop()
+    assert dialog._list_kind == "colour" and not _says_light(dialog)
+
+
 def test_ambient_has_its_own_view_and_the_patch_table_comes_back(dialog):
     patch = dialog._table
     split = dialog._split
