@@ -3091,12 +3091,13 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
           own and every line of text takes the column beside it, so the text
           starts on one left edge instead of stepping back under the wheel
           (Basti, 2026-09-01).
-        * `position` is "calibrate" (the gear) or "measure" (the target mark) —
-          the same wheel turned two ways, so the windows read as one movement
-          of one physical thing.
+        * `position` is "calibrate" (the gear), "measure" (the target mark)
+          or "ambient" (the sun at the top, #224): the same wheel turned three
+          ways, so the windows read as one movement of one physical thing.
+          Any other value is a ValueError from `dial()`.
 
-        Nothing is redrawn here. `dial()` is the drawing he approved over a
-        dozen rounds at the instrument; this only places it.
+        Nothing is redrawn here. `dial()` is the drawing the owner approved
+        (variant D, 2026-12-15); this only places it.
         """
         if not dial_known and self._instrument_family() != "colormunki":
             # (dial_known, #224: the instrument's own refusal named its dial)
