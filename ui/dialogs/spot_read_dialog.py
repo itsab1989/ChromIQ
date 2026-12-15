@@ -992,6 +992,10 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         cr30 = _INSTRUMENT_KEYS[self._instrument.currentIndex()] == "cr30"
         self._mode.setEnabled(not cr30)
         self._skip_cal.setEnabled(not cr30)
+        # #224 review: a CR30 reads colours whatever Mode says (Mode is
+        # greyed for it and may still say Ambient), so the list follows the
+        # reader, not only the combo
+        self._sync_list()
 
     # ------------------------------------------------------------------
     # Saying which reader automatic settled on
@@ -1094,6 +1098,9 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._head_told = False
         self._ambient_refused_text = ""
         if self._chosen_reader() == "cr30":
+            # Detect automatically may settle on a CR30 with Mode at
+            # Ambient: its colour readings go to the colour list (#224)
+            self._show_list("colour")
             self._start_cr30_session()
             return
         plan = self._helper_plan()
@@ -2016,6 +2023,11 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         return self._patch_counter
 
     def _on_reading(self, xyz: tuple, lab: tuple) -> None:
+        # A colour reading always lands in the colour list, as a light
+        # reading always lands in the light list (#224 review, finding 1:
+        # whatever reader or mode delivered it)
+        if "_amb_view" in self.__dict__:
+            self._show_list("colour")
         name = tr("Patch {n}").format(n=self._next_patch_number())
         cond = self.__dict__.get("_session_condition")
         if (cond is None and self.__dict__.get("_start_condition")
@@ -2473,6 +2485,21 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._other_list = {"_readings": [], "_cleared": [],
                             "_cleared_counter": 0, "_patch_counter": 0,
                             "_deleted": [], "_unsaved": False}
+
+    def _wanted_list(self) -> str:
+        """Which list the next session fills: "light" only when Mode is
+        Ambient AND the chosen reader is ArgyllCMS's spotread. A CR30 reads
+        colours whatever Mode says (#224 review, finding 1)."""
+        if self._MODE_KEYS[self._mode.currentIndex()] != "ambient":
+            return "colour"
+        inst = self.__dict__.get("_instrument")
+        if inst is not None and _INSTRUMENT_KEYS[inst.currentIndex()] == "cr30":
+            return "colour"
+        return "light"
+
+    def _sync_list(self) -> None:
+        if "_amb_view" in self.__dict__:
+            self._show_list(self._wanted_list())
 
     def _light_list(self) -> bool:
         return self.__dict__.get("_list_kind") == "light"
@@ -2941,9 +2968,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
 
     def _on_mode_changed(self, _index: int) -> None:
         self._sync_condition_row()
-        if "_amb_view" in self.__dict__:
-            self._show_list("light" if self._MODE_KEYS[
-                self._mode.currentIndex()] == "ambient" else "colour")
+        self._sync_list()
 
     def _on_condition_dropped(self, model: str) -> None:
         """M-SPOT-CONDITION-NOT-I1PRO3: -F reached an instrument that is not

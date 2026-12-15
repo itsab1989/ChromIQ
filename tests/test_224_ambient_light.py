@@ -578,3 +578,60 @@ def test_closing_counts_and_saves_both_lists(dialog, tmp_path, monkeypatch):
     assert rendered == [M.M_SPOT_UNSAVED.render(n=2)[1]]
     assert saved == ["light", "colour"]
     _ = QMessageBox
+
+
+# ---------------------------------------------------------------------------
+# 6. the independent review (2026-12-15)
+# ---------------------------------------------------------------------------
+def test_a_cr30_chosen_after_ambient_shows_and_fills_the_colour_list(dialog):
+    """Finding 1, route 1: Instrument = CR30 after Mode = Ambient. Mode is
+    greyed and still says Ambient, but a CR30 reads colours: the patch table
+    is shown, its readings land there, and the light list is kept."""
+    from ui.dialogs.spot_read_dialog import _INSTRUMENT_KEYS
+    dialog._mode.setCurrentIndex(2)
+    dialog._on_ambient_reading(_ambient_reading())
+    assert dialog._light_list()
+    dialog._instrument.setCurrentIndex(_INSTRUMENT_KEYS.index("cr30"))
+    assert dialog._mode.currentIndex() == 2 and not dialog._mode.isEnabled()
+    assert not dialog._light_list() and dialog._table is dialog._patch_table
+    dialog._on_reading((41.0, 42.5, 35.1), (71.2, 1.1, 2.2))
+    assert [type(r).__name__ for r in dialog._readings] == ["SpotReading"]
+    assert [type(r).__name__ for r in dialog._other_list["_readings"]] == [
+        "AmbientReading"]
+    dialog._instrument.setCurrentIndex(_INSTRUMENT_KEYS.index("argyll"))
+    assert dialog._light_list()
+    assert [type(r).__name__ for r in dialog._readings] == ["AmbientReading"]
+
+
+def test_detect_automatically_settling_on_a_cr30_uses_the_colour_list(
+        dialog, monkeypatch):
+    """Finding 1, route 2: Detect automatically with a CR30 attached and
+    Mode at Ambient."""
+    started = []
+    monkeypatch.setattr(type(dialog), "_chosen_reader", lambda self: "cr30")
+    monkeypatch.setattr(type(dialog), "_start_cr30_session",
+                        lambda self: started.append(self._list_kind))
+    dialog._mode.setCurrentIndex(2)
+    assert dialog._light_list()
+    dialog._on_start_stop()
+    assert started == ["colour"] and dialog._table is dialog._patch_table
+
+
+def test_a_colour_reading_never_lands_in_the_light_list(dialog, tmp_path,
+                                                         monkeypatch):
+    """Whatever delivered it: the light list is kept and Save works."""
+    dialog._mode.setCurrentIndex(2)
+    dialog._on_ambient_reading(_ambient_reading())
+    dialog._on_reading((41.0, 42.5, 35.1), (71.2, 1.1, 2.2))
+    assert not dialog._light_list()
+    assert all(type(r).__name__ == "SpotReading" for r in dialog._readings)
+    dialog._show_selected_note()                 # must not raise
+    dialog._mode.setCurrentIndex(0)
+    dialog._mode.setCurrentIndex(2)
+    assert dialog._light_list() and len(dialog._readings) == 1
+    monkeypatch.setattr("ui.widgets.save_file_dialog",
+                        lambda *a, **k: str(tmp_path / "l.csv"))
+    monkeypatch.setattr("ui.dialogs.spot_read_dialog.inform",
+                        lambda *a, **k: None)
+    assert dialog._on_save()
+    assert (tmp_path / "l.csv").exists()
