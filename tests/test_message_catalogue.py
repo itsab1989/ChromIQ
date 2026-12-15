@@ -1238,6 +1238,15 @@ AWAITING_APPROVAL: "set[str]" = {
                                  "M-SPOT-AMBIENT-LIGHT-KEPT",
                                  "M-SPOT-AMBIENT-RA-CAUTION",
                                  "M-SPOT-AMBIENT-CAL-DONE-HEAD-ON",
+                                 # 4.3.113: the homemade diffuser
+                                 "M-SPOT-DIFFUSER-ASK",
+                                 "M-SPOT-DIFFUSER-MODE",
+                                 "M-SPOT-DIFFUSER-FORGOTTEN",
+                                 "M-SPOT-DIFFUSER-READY",
+                                 "M-SPOT-DIFFUSER-CAL-DONE",
+                                 "M-SPOT-DIFFUSER-NOTE",
+                                 "M-SPOT-DIFFUSER-NO-LUX",
+                                 "M-SPOT-DIFFUSER-CCT",
                                  # (beta 17: M-SPOT-CR30-GONE, the CR30
                                  # stopped answering in a spot session, was
                                  # APPROVED by Basti, 2026-10-10, and left

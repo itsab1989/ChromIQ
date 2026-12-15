@@ -103,6 +103,11 @@ class SpotReadParams:
     #: Item 43: "M1" or "M2" asks an i1Pro 3 for that measurement condition
     #: (spotread -F 5 / -F u), reflective only. None or "M0" adds nothing.
     condition: "str | None" = None
+    #: Ambient mode only (4.3.113): read the light through a homemade
+    #: diffuser, an i1Pro without its ambient head. spotread gets -e -T in
+    #: place of -a (emissive, with the colour temperature lines); the
+    #: readings still go to the light list, without lux.
+    diffuser: bool = False
 
 
 class SpotReadManager(QObject):
@@ -216,6 +221,11 @@ class SpotReadManager(QObject):
         amb = self.__dict__.get("_ambient")
         if amb is not None:
             amb.drop()
+            amb.diffuser = bool(params.diffuser and params.mode == "ambient")
+            if amb.diffuser:
+                log.info("spot read: homemade diffuser mode started (Emissive"
+                         " with -T in place of -a; colour temperature and Ra"
+                         " only, no lux)")
         self._position_pending = False
         self.asked_for_ambient_cap = False
         if self._asked_filter:
@@ -351,6 +361,11 @@ class SpotReadManager(QObject):
         args: list[str] = ["-v", "-c", p.instrument]
         if p.mode == "emissive":
             args.append("-e")
+        elif p.mode == "ambient" and p.diffuser:
+            # the homemade diffuser: emissive, and -T for the colour
+            # temperature and colour rendering lines (spotread.c 1007-1009;
+            # with -a they are shown without it, 1170-1176)
+            args += ["-e", "-T"]
         elif p.mode == "ambient":
             args.append("-a")
         # reflective is spotread's default — no flag.
@@ -385,8 +400,16 @@ class SpotReadManager(QObject):
         if amb is None or not amb.open:
             return
         reading = amb.finish()
-        log.info("spot read: ambient reading %.1f lux%s", reading.lux,
-                 "" if reading.cct is None else f", CCT {reading.cct:.0f} K")
+        if reading.diffuser:
+            log.info("spot read: diffuser reading (homemade diffuser, no "
+                     "lux): CCT %s, Ra %s",
+                     "none" if reading.cct is None
+                     else f"{reading.cct:.0f} K",
+                     "none" if reading.ra is None else f"{reading.ra:.1f}")
+        else:
+            log.info("spot read: ambient reading %.1f lux%s", reading.lux,
+                     "" if reading.cct is None
+                     else f", CCT {reading.cct:.0f} K")
         self.ambient_ready.emit(reading)
 
     def _finish_position(self, reason: str = "") -> None:

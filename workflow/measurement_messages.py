@@ -8127,6 +8127,105 @@ M_SPOT_AMBIENT_CAL_DONE_HEAD_ON = _m(
     'Take reading or press the button on the instrument.',
     approved=False)
 
+# --- PROPOSED: the homemade diffuser for an i1Pro without its ambient head
+# (4.3.113, forum 150705; owner's go 2026-12-15). Emissive -T in place of
+# -a: colour temperature and Ra only, approximate, never lux.
+
+M_SPOT_DIFFUSER_ASK = _m(
+    'M-SPOT-DIFFUSER-ASK',
+    'Measure the colour of the light with a homemade diffuser?',
+    'ArgyllCMS reports that this i1Pro was sold without the ambient '
+    'light measuring head. ArgyllCMS reads this from the instrument '
+    'itself and cannot be told otherwise, so the ambient light mode '
+    'is not available on this instrument.\n\n'
+    'ChromIQ can still measure the colour of the light with a '
+    'homemade diffuser: a piece of plain white PTFE laid flat over '
+    'the measuring opening, facing the light. The instrument then '
+    'reads in Emissive mode, and ChromIQ shows the colour temperature'
+    ' and the colour rendering index (Ra) of the light. These do not '
+    'depend on how much light the diffuser lets through, so they come'
+    ' close to what the ambient head would show, but they are not '
+    'exact.\n\n'
+    'They do depend on the colour of the diffuser. Use plain, '
+    'untinted white PTFE that has not turned yellow. Other white '
+    'materials, such as white plastic or paper, can let some colours '
+    'through more than others and make the light look warmer or '
+    'cooler than it is.\n\n'
+    'What a homemade diffuser cannot give is the brightness in lux, '
+    'because how much light it lets through is not known. So these '
+    'readings have no lux value, and the note about the light for '
+    'judging prints speaks about the colour temperature only.\n\n'
+    'If you choose the homemade diffuser, ChromIQ remembers it: the '
+    'next time this instrument refuses the ambient light mode, it '
+    'goes straight to the diffuser, and the window says so. You can '
+    'take that back there at any time. If you cancel, nothing is '
+    'remembered and ChromIQ asks again next time.',
+    approved=False)
+
+M_SPOT_DIFFUSER_MODE = _m(
+    'M-SPOT-DIFFUSER-MODE',
+    'Measuring the light through a homemade diffuser',
+    'This instrument has no ambient light head, so ChromIQ reads the '
+    'light in Emissive mode through your homemade diffuser. The list '
+    'shows the colour temperature and Ra as approximate values (≈); '
+    'the brightness in lux is not known.',
+    approved=False)
+
+M_SPOT_DIFFUSER_FORGOTTEN = _m(
+    'M-SPOT-DIFFUSER-FORGOTTEN',
+    'ChromIQ will ask again',
+    'Your answer is forgotten. The next time this instrument refuses '
+    'the ambient light mode, ChromIQ asks again whether to measure '
+    'with a homemade diffuser.',
+    approved=False)
+
+M_SPOT_DIFFUSER_READY = _m(
+    'M-SPOT-DIFFUSER-READY',
+    'Ready to measure the light through the diffuser',
+    'Ready to measure the colour of the light through your homemade '
+    'diffuser. Lay the diffuser flat over the measuring opening and '
+    'hold the instrument with the diffuser facing the light: for the '
+    'light you judge prints in, lay it where the print would lie, '
+    'facing up. Then click Take reading or press the button on the '
+    'instrument.',
+    approved=False)
+
+M_SPOT_DIFFUSER_CAL_DONE = _m(
+    'M-SPOT-DIFFUSER-CAL-DONE',
+    'Now lay your homemade diffuser over the measuring opening',
+    'Take the instrument off its white tile and lay the piece of '
+    'white PTFE flat over the measuring opening, so that it covers '
+    'the opening completely.\n\n'
+    'Hold the instrument with the diffuser facing the light you want '
+    'to measure, then click Take reading or press the button on the '
+    'instrument.',
+    approved=False)
+
+M_SPOT_DIFFUSER_NOTE = _m(
+    'M-SPOT-DIFFUSER-NOTE',
+    'Read through a homemade diffuser',
+    'Read through a homemade diffuser: the colour temperature and Ra '
+    'are approximate, and there is no lux value, so nothing is said '
+    'about the brightness.',
+    approved=False)
+
+M_SPOT_DIFFUSER_CCT = _m(
+    'M-SPOT-DIFFUSER-CCT',
+    'Colour temperature, approximate',
+    'Its colour temperature is about {cct} K. For judging prints, the '
+    'standard asks for light like daylight at about 5000 K (D50). A '
+    'lower number looks warmer (more yellow), a higher number cooler '
+    '(more blue).',
+    approved=False)
+
+M_SPOT_DIFFUSER_NO_LUX = _m(
+    'M-SPOT-DIFFUSER-NO-LUX',
+    'No lux value',
+    'This reading was taken through a homemade diffuser. How much '
+    'light the diffuser lets through is not known, so the brightness '
+    'cannot be given in lux.',
+    approved=False)
+
 # --- PROPOSED: the reference file covers only part of the target -----------
 #: Review 5, 2026-09-03, finding D. A reference file holding the first 48 rows
 #: of the target's own correct 288-row reference builds a profile from a sixth
@@ -19314,6 +19413,8 @@ CATALOGUE = {m.id: m for m in (
     M_SPOT_AMBIENT_BAD_CCT, M_SPOT_AMBIENT_NO_AVERAGE,
     M_SPOT_AMBIENT_COLOUR_KEPT, M_SPOT_AMBIENT_LIGHT_KEPT,
     M_SPOT_AMBIENT_RA_CAUTION, M_SPOT_AMBIENT_CAL_DONE_HEAD_ON,
+    M_SPOT_DIFFUSER_ASK, M_SPOT_DIFFUSER_MODE, M_SPOT_DIFFUSER_FORGOTTEN, M_SPOT_DIFFUSER_READY,
+    M_SPOT_DIFFUSER_CAL_DONE, M_SPOT_DIFFUSER_NOTE, M_SPOT_DIFFUSER_NO_LUX, M_SPOT_DIFFUSER_CCT,
     M_SCAN_REF_SHORT, M_SCAN_REF_DISAGREES, M_SCAN_CLIPPED,
     M_SCAN_LOADED, M_SCAN_DIAGNOSTIC,
     M_SCAN_SHOT_EMPTY, M_SCAN_TARGET_CHANGED,

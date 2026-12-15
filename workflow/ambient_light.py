@@ -27,6 +27,31 @@ each line starts with, never by its position.
 
 The D50 L*a*b* in the Result line is meaningless for light (absolute lux
 against a white of 100), so it is not kept.
+
+THE HOMEMADE DIFFUSER (4.3.113). An i1Pro or i1Pro 2 sold without the
+ambient head has no ambient capability in its EEPROM, and ``spotread -a``
+refuses it (i1pro_imp.c 1487-1501: no runtime override). It can still read
+the COLOUR of the light through a piece of white PTFE over its measuring
+opening, in Emissive mode with ``-T`` (spotread.c 1007-1009). Then spotread
+prints, after the same Result line (spotread.c 3061-3075, 3077-3101)::
+
+     Result is XYZ: 120.000000 124.000000 98.000000, D50 Lab: ...
+                               CCT = 4890K (Duv 0.0021)
+     Closest Planckian temperature = 4885K (DE2K 1.2)
+     Closest Daylight temperature  = 4930K (DE2K 0.8)
+     Color Rendering Index (Ra) = 95.1 [ R9 = 80.2 ]
+      R1  = ...
+     Television Lighting Consistency Index 2012 (Qa) = 90.0
+     IES TM-30-15 Rf = 93.00 Rg = 101.00 CCT = 4890 Duv = 0.002100
+
+There is no "Ambient = ... Lux" line and no EV line, a bad CCT is
+``(Bad CCT)`` alone on its line, and ``(Bad Daylight temperature)`` is
+printed WITHOUT a newline (spotread.c 3071), so the Ra line can follow it on
+the same line. The colour rendering lines come from the spectrum, which
+spotread asks a spectral instrument for by itself (spotread.c 1586-1589).
+The Y of such a reading is the diffuser's radiance, not the illuminance:
+how much light a homemade diffuser passes is not known, so a diffuser
+reading has NO lux (``lux`` is None) and its XYZ is not saved.
 """
 from __future__ import annotations
 
@@ -54,6 +79,10 @@ _DAYLIGHT_RE = re.compile(r"^Closest Daylight temperature\s*=\s*" + _NUM
                           + r"\s*K\s*\(DE2K\s*" + _NUM + r"\)", re.IGNORECASE)
 _BAD_RE = re.compile(r"^\(Bad (?:Planckian|Daylight) temperature\)",
                      re.IGNORECASE)
+#: Emissive with -T (the homemade diffuser): the CCT on a line of its own
+_CCT_ONLY_RE = re.compile(r"^CCT\s*=\s*" + _NUM + r"\s*K\s*\(Duv\s*" + _NUM
+                          + r"\)", re.IGNORECASE)
+_BAD_CCT_ONLY_RE = re.compile(r"^\(Bad CCT\)\s*$", re.IGNORECASE)
 _CRI_RE = re.compile(r"^Color Rendering Index \(Ra\)\s*=\s*" + _NUM
                      + r"\s*\[\s*R9\s*=\s*" + _NUM + r"\s*\](.*)$",
                      re.IGNORECASE)
@@ -76,9 +105,11 @@ class AmbientReading:
     """One reading of the light: what spotread said about it, nothing more.
 
     *xyz* is None for a sensor that measures brightness only; the colour
-    temperature fields are None wherever spotread printed none."""
+    temperature fields are None wherever spotread printed none. *lux* is
+    None for a reading through a homemade diffuser (*diffuser*), whose
+    brightness is not lux."""
     name: str
-    lux: float
+    lux: "float | None"
     xyz: "tuple[float, float, float] | None" = None
     cct: "float | None" = None
     duv: "float | None" = None
@@ -99,6 +130,9 @@ class AmbientReading:
     condition: "str | None" = None
     conditions: "dict | None" = None
     keeps_several: bool = False
+    #: read in Emissive mode through a homemade diffuser (an i1Pro without
+    #: its ambient head): colour temperature and Ra only, approximate, no lux
+    diffuser: bool = False
 
 
 class AmbientBlock:
@@ -110,6 +144,8 @@ class AmbientBlock:
 
     def __init__(self) -> None:
         self._r: "AmbientReading | None" = None
+        #: the session reads through a homemade diffuser (emissive, -T)
+        self.diffuser = False
 
     @property
     def open(self) -> bool:
@@ -120,7 +156,12 @@ class AmbientBlock:
         m = RESULT_XYZ_RE.search(line)
         if m:
             xyz = (float(m.group(1)), float(m.group(2)), float(m.group(3)))
-            self._r = AmbientReading(name="", lux=xyz[1], xyz=xyz)
+            if self.diffuser:
+                # the Y is the diffuser's radiance, never lux
+                self._r = AmbientReading(name="", lux=None, xyz=xyz,
+                                         diffuser=True)
+            else:
+                self._r = AmbientReading(name="", lux=xyz[1], xyz=xyz)
             return True
         m = RESULT_Y_RE.search(line)
         if m:
@@ -160,7 +201,19 @@ class AmbientBlock:
             r.ra, r.r9 = float(m.group(1)), float(m.group(2))
             r.ra_caution = "caution" in m.group(3).lower()
             return True
-        if _BAD_RE.match(s) or _R_VALUES_RE.match(s) or _OTHER_BLOCK_RE.match(s):
+        m = _CCT_ONLY_RE.match(s)
+        if m:
+            r.cct, r.duv = float(m.group(1)), float(m.group(2))
+            return True
+        if _BAD_CCT_ONLY_RE.match(s):
+            return True
+        m = _BAD_RE.match(s)
+        if m:
+            # Emissive -T prints "(Bad Daylight temperature)" without a
+            # newline, so the Ra line may follow on the same line
+            rest = s[m.end():].strip()
+            return self.feed(rest) if rest else True
+        if _R_VALUES_RE.match(s) or _OTHER_BLOCK_RE.match(s):
             return True
         return False
 
@@ -199,6 +252,17 @@ def viewing_note(r: AmbientReading) -> str:
     """The plain-words line under a reading: its brightness against the
     light for judging prints, and its colour temperature against D50."""
     from workflow import measurement_messages as M
+    if r.diffuser or r.lux is None:
+        # through a homemade diffuser: no lux, so no verdict on the
+        # brightness; the colour temperature part only
+        parts = [M.M_SPOT_DIFFUSER_NOTE.render()[1]]
+        if r.cct is not None:
+            parts.append(M.M_SPOT_DIFFUSER_CCT.render(cct=f"{r.cct:.0f}")[1])
+        else:
+            parts.append(M.M_SPOT_AMBIENT_BAD_CCT.render()[1])
+        if r.ra is not None and r.ra_caution:
+            parts.append(M.M_SPOT_AMBIENT_RA_CAUTION.render()[1])
+        return " ".join(parts)
     msg = {"dark": M.M_SPOT_AMBIENT_LUX_DARK, "p2": M.M_SPOT_AMBIENT_LUX_P2,
            "between": M.M_SPOT_AMBIENT_LUX_BETWEEN,
            "p1": M.M_SPOT_AMBIENT_LUX_P1,
@@ -219,6 +283,10 @@ def viewing_note(r: AmbientReading) -> str:
 CSV_HEAD = ["name", "time", "lux", "CCT_K", "Duv", "planckian_K", "planckian_DE2K",
             "daylight_K", "daylight_DE2K", "Ra", "Ra_caution", "R9", "EV_ISO100",
             "X", "Y", "Z"]
+#: added as the LAST column only when the list holds a reading through a
+#: homemade diffuser, so a file of ambient readings alone stays exactly as
+#: it was: "diffuser" or "ambient" in each row
+CSV_MEASURED_WITH = "measured_with"
 
 
 def _cell(v: "float | None", fmt: str) -> str:
@@ -230,14 +298,19 @@ def write_ambient_csv(path: Path, readings: "list[AmbientReading]") -> Path:
     wherever spotread gave no value. Light is never written as a ``.ti3``:
     every ArgyllCMS tool would read that as the colours of a surface."""
     path = Path(path)
+    with_diffuser = any(getattr(r, "diffuser", False) for r in readings)
     with path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(CSV_HEAD)
+        w.writerow(CSV_HEAD + ([CSV_MEASURED_WITH] if with_diffuser else []))
         for r in readings:
-            x, y, z = r.xyz if r.xyz is not None else (None, None, None)
+            diffuser = bool(getattr(r, "diffuser", False))
+            # a diffuser reading's XYZ is the diffuser's radiance: not saved,
+            # so nobody reads its Y as lux
+            x, y, z = (r.xyz if r.xyz is not None and not diffuser
+                       else (None, None, None))
             taken = r.taken.isoformat() if r.taken is not None else ""
-            w.writerow([
-                r.name, taken, f"{r.lux:.1f}", _cell(r.cct, ".0f"),
+            row = [
+                r.name, taken, _cell(r.lux, ".1f"), _cell(r.cct, ".0f"),
                 _cell(r.duv, ".4f"), _cell(r.planckian, ".0f"),
                 _cell(r.planckian_de, ".1f"), _cell(r.daylight, ".0f"),
                 _cell(r.daylight_de, ".1f"), _cell(r.ra, ".1f"),
@@ -246,7 +319,10 @@ def write_ambient_csv(path: Path, readings: "list[AmbientReading]") -> Path:
                 "" if r.ra is None else ("yes" if r.ra_caution else "no"),
                 _cell(r.r9, ".1f"), _cell(r.ev, ".1f"),
                 _cell(x, ".4f"), _cell(y, ".4f"), _cell(z, ".4f"),
-            ])
+            ]
+            if with_diffuser:
+                row.append("diffuser" if diffuser else "ambient")
+            w.writerow(row)
     return path
 
 

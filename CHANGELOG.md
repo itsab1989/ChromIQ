@@ -1,5 +1,13 @@
 # Changelog
 
+## v4.3.113
+
+**Read single patches: the colour of the light without the ambient head.**
+
+### New
+
+- **An i1Pro or i1Pro 2 sold without the ambient light head (for example the EFI ES-2000) can measure the colour of the light through a homemade diffuser.** ArgyllCMS reads from the instrument that it has no ambient mode and refuses it. ChromIQ then asks once whether you want to lay a piece of plain white PTFE over the measuring opening instead; if you do, it remembers that and reads the light in Emissive mode. The light list shows the colour temperature and Ra as approximate values (≈) and no lux, because how much light a homemade diffuser lets through is not known; the note about the light for judging prints speaks about the colour temperature only. The CSV leaves lux empty for these readings and says how they were measured. "Stop using the homemade diffuser" in the window takes the answer back. Every other instrument and mode works exactly as before.
+
 ## v4.3.112
 
 **The scanner / camera window: every usage scenario laid out the same way, and a separate everyday entry for the camera.**
