@@ -144,3 +144,116 @@ def test_no_text_sits_under_the_picture(qapp):
     assert any("calibrated before measuring" in t for t in texts)
     assert any("What your instrument asked for" in t for t in texts), \
         "the instrument's own words fell out of the text column"
+
+
+# ---------------------------------------------------------------------------
+# The structure of the owner's choice of 2026-12-15 (variant D): the pixels are
+# pinned in tests/test_224_ambient_light.py; these say what must stay true of
+# ANY later redrawing.
+# ---------------------------------------------------------------------------
+import math
+
+from ui import dial_pictogram as DP
+
+
+class _Retina(QWidget):
+    """A widget on a Retina screen, whatever the test platform says."""
+    def devicePixelRatioF(self) -> float:
+        return 2.0
+
+
+def _centre(w):
+    """The dial's centre in the picture: (0.48, 0.48) of the drawing, moved
+    down by half the raised top edge."""
+    return w * 0.48, w * (0.48 + DP.TOP_RAISE / 2)
+
+
+def _is_accent(c):
+    return c.alpha() > 200 and c.saturation() > 120 and c.value() > 90
+
+
+def _accent_box_outside_ring(img):
+    """Bounding box of accent pixels outside the ring (the mark pointed at,
+    not the bar on the ring)."""
+    w = img.width()
+    cx, cy = _centre(w)
+    ring_edge = w * (0.231 + 0.015) + 1
+    xs, ys = [], []
+    for y in range(img.height()):
+        for x in range(w):
+            if math.hypot(x - cx, y - cy) > ring_edge and _is_accent(img.pixelColor(x, y)):
+                xs.append(x)
+                ys.append(y)
+    assert xs, "no accented mark outside the ring"
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+@pytest.mark.parametrize("position", ["calibrate", "measure", "ambient"])
+def test_the_ring_is_closed_in_every_position(qapp, position):
+    img = dial(position, None, 260).toImage()
+    w = img.width()
+    cx, cy = _centre(w)
+    for r in (w * 0.231, w * 0.133):
+        for deg in range(0, 360, 3):
+            a = math.radians(deg)
+            c = img.pixelColor(round(cx + r * math.cos(a)), round(cy + r * math.sin(a)))
+            assert c.alpha() > 200, f"a gap in the ring at {deg} degrees"
+
+
+@pytest.mark.parametrize("position", ["calibrate", "measure", "ambient"])
+def test_the_body_outline_is_unbroken(qapp, position):
+    """The left side, the base and the top run as whole lines."""
+    img = dial(position, None, 260).toImage()
+    w = img.width()
+    dy = w * DP.TOP_RAISE / 2
+    left, base, top = w * 0.14, w * 0.86 + dy, w * (0.16 - DP.TOP_RAISE) + dy
+    for y in range(round(top + w * 0.07), round(base - w * 0.07)):
+        assert img.pixelColor(round(left), y).alpha() > 200, f"left side broken at {y}"
+    for x in range(round(left + w * 0.07), round(w * 0.86 - w * 0.07)):
+        assert img.pixelColor(x, round(base)).alpha() > 200, f"base broken at {x}"
+    for x in range(round(left + w * 0.07), round(w * 0.48)):
+        assert img.pixelColor(x, round(top)).alpha() > 200, f"top broken at {x}"
+
+
+@pytest.mark.parametrize("position,clock", [
+    ("calibrate", 4.5), ("measure", 6.0), ("ambient", 12.0)])
+def test_the_mark_pointed_at_is_legible_at_the_window_size(qapp, position, clock):
+    """At the 150 px the windows use, on this Mac's Retina screen (300 device
+    pixels), the accented mark is at least 9 points (18 device pixels) across,
+    and it sits where the bar points."""
+    img = dial(position, _Retina(), 150).toImage()
+    assert img.width() == 300
+    x0, y0, x1, y1 = _accent_box_outside_ring(img)
+    assert x1 - x0 + 1 >= 18 and y1 - y0 + 1 >= 18, (x0, y0, x1, y1)
+    w = img.width()
+    cx, cy = _centre(w)
+    ang = math.atan2((y0 + y1) / 2 - cy, (x0 + x1) / 2 - cx)
+    want = math.radians(clock * 30.0 - 90.0)
+    assert abs(math.remainder(ang - want, 2 * math.pi)) < math.radians(12)
+
+
+@pytest.mark.parametrize("position", ["calibrate", "measure", "ambient"])
+def test_the_projector_mark_is_drawn_and_never_accented(qapp, position):
+    """Three o'clock is the projector position, which ChromIQ never uses."""
+    img = dial(position, None, 260).toImage()
+    w = img.width()
+    cx, cy = _centre(w)
+    px = cx + w * (0.231 + 0.015 + DP.MARK_GAP + DP.MARK_REACH)
+    r = w * DP.MARK_REACH
+    ink = accent = 0
+    for y in range(round(cy - r), round(cy + r) + 1):
+        for x in range(round(px - r), round(px + r) + 1):
+            c = img.pixelColor(x, y)
+            ink += c.alpha() > 200
+            accent += _is_accent(c)
+    assert ink > 20, "no projector mark at three o'clock"
+    assert accent == 0, "the projector mark wears the accent"
+
+
+def test_every_mark_has_one_size(qapp):
+    """Gear, target and sun, each measured when it is the accented one."""
+    sizes = []
+    for position in ("calibrate", "measure", "ambient"):
+        x0, y0, x1, y1 = _accent_box_outside_ring(dial(position, None, 260).toImage())
+        sizes.append(max(x1 - x0, y1 - y0) + 1)
+    assert max(sizes) - min(sizes) <= 0.15 * max(sizes), sizes

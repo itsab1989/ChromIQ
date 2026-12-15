@@ -25,14 +25,40 @@ approved:
 
 The drawing is an i1Studio's, which has small symbols at the dial positions (a
 ColorMunki Design or Photo has dots there). The AMBIENT position (#224, 4.3.110)
-is the top one, twelve o'clock, marked on an i1Studio with a LITTLE SUN, drawn
-in the style and size of the gear, just above the body's top edge with a clear
-gap (no outline is interrupted). The sun is drawn only in
-the ambient picture: the calibrate and measure pictures were approved as they
-are and stay pixel-identical (`tests/test_colormunki_dial_pictogram.py`).
+is the top one, twelve o'clock, marked on an i1Studio with a LITTLE SUN. In
+4.3.110 it stood OUTSIDE the body, just above the top edge, drawn only in the
+ambient picture; the owner found that "a little weird", because on his
+i1Studio the sun is printed on the silver face, inside the body.
 
 The pointer bar rides ON the ring, it does not interrupt it: the ring is drawn
 first and whole, the bar over it. Nothing here is a gap in the ring.
+
+THE OWNER'S CHOICE OF 2026-12-15 (variant D of four shown to him on screen,
+`~/Desktop/ChromIQ-work/2026-12-15_dial_variants/`). Checked against a front
+photograph of an i1Studio (Northlight Images' i1Studio review, front view):
+the instrument prints FOUR small symbols of one size on the silver face, each
+just outside the black ring and all at the same distance from it: the sun at
+twelve, a projector at three, the gear at about half past four, the target at
+six. The drawing now does the same:
+
+* every mark (sun, projector, gear, target) has ONE size, 80 % of the old gear
+  (a reach of 0.036 of the picture's width), and sits ONE gap (0.008 w) out
+  from the ring's outer edge. This DEPARTS from the earlier gear and target,
+  which were drawn larger (reach about 0.045 w) for legibility; at 150 px the
+  marks are still about 11 px across;
+* the projector mark at three o'clock is NEW. ChromIQ never uses that
+  position, so it is always ink and never wears the accent;
+* the sun is INSIDE the body, at twelve o'clock, and drawn in EVERY picture,
+  as the instrument has it; it wears the accent only in the ambient picture;
+* to make room for it the body's top edge is RAISED by 0.030 w (the body is a
+  little taller; the dial, its centre and every other line stay where they
+  were), and the whole drawing moves down by half that so it stays centred.
+  This DEPARTS from the approved body height; its shape (one large corner,
+  straight runs either side of the arc) is unchanged.
+
+The gear is still a gear, the target still a cross in brackets, the ring still
+closed and the bar still on it. `tests/test_224_ambient_light.py` pins the new
+pixels and `tests/test_colormunki_dial_pictogram.py` the structure.
 """
 import math
 from PyQt6.QtCore import QPointF, QRectF, Qt
@@ -40,6 +66,19 @@ from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import QApplication
 
 from ui.cr30_pictograms import _accent, _ink
+
+#: How far each mark's ink reaches from its centre, in units of its r: the
+#: gear's teeth reach 0.93 r, the target's brackets 1.05 r (box plus half the
+#: stroke), the sun's rays 1.10 r (1.0 r plus the round cap). "One size" means
+#: one reach, so the three look alike on the face.
+_GEAR_REACH, _TARGET_REACH, _SUN_REACH = 0.93, 1.05, 1.10
+#: The marks' reach and their gap to the ring, fractions of the picture width
+#: (the owner's variant D, 2026-12-15).
+MARK_REACH = 0.036
+MARK_GAP = 0.008
+#: How much higher the body's top edge sits than the 4.3.110 drawing.
+TOP_RAISE = 0.030
+
 
 def _at(c: QPointF, r: float, clock: float) -> QPointF:
     ang = math.radians(clock * 30.0 - 90.0)
@@ -128,12 +167,28 @@ def _sun(p, c, r, ink):
                            c.y() + math.sin(a) * r * 1.0))
 
 
+def _projector(p, c, reach, ink):
+    """The i1Studio's projector mark at three o'clock: a small box with its
+    lens at the front (right). Always ink: ChromIQ never uses that position,
+    so the accent is never on it."""
+    bw, bh = reach * 2.0, reach * 1.25
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(ink)
+    box = QRectF(c.x() - bw / 2, c.y() - bh / 2, bw, bh)
+    p.drawRoundedRect(box, bh * 0.18, bh * 0.18)
+    p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
+    p.drawEllipse(QPointF(box.right() - bh * 0.48, c.y()), bh * 0.27, bh * 0.27)
+    p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+
+
 def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
     """`position` is "calibrate" (the white bar at half past four, pointing at
     the gear mark), "measure" (the bar at six o'clock, pointing at the target
     mark) or "ambient" (the bar at twelve o'clock, pointing at the little sun,
-    which only this picture draws). The mark being pointed at wears the
-    accent; the others stay ink."""
+    which every picture draws, in ink unless the bar points at it). The mark
+    being pointed at wears the accent; the others, and the projector mark at
+    three o'clock which ChromIQ never uses, stay ink."""
     dpr = (widget.devicePixelRatioF() if widget is not None
            else (QApplication.instance().devicePixelRatio()
                  if QApplication.instance() else 1.0))
@@ -146,6 +201,9 @@ def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
     p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     w = size
     lw = w * 0.030
+    # The body's top edge is raised (2026-12-15): move the whole drawing down
+    # by half of it, so it stays centred in its square.
+    p.translate(0, w * TOP_RAISE / 2)
     p.setPen(QPen(ink, lw, cap=Qt.PenCapStyle.RoundCap,
                   join=Qt.PenJoinStyle.RoundJoin))
     p.setBrush(Qt.BrushStyle.NoBrush)
@@ -162,14 +220,18 @@ def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
     # rise on the right, one big sweeping arc, and a short straight run back
     # along the top. A square with a single very large corner, not a rounded
     # square and not a quarter disc, both of which were drawn and rejected.
-    body = QRectF(w * 0.14, w * 0.16, w * 0.72, w * 0.70)
+    approved = QRectF(w * 0.14, w * 0.16, w * 0.72, w * 0.70)
     small = w * 0.055            # the three ordinary corners
 
     # CONCENTRIC WITH THE DIAL WAS TRIED AND REJECTED (Basti, 2026-09-01):
     # sharing the dial's centre put the join low on the right-hand side and
     # dented the body. A quarter circle of its own is the shape he approved.
-    c = QPointF(body.center().x() - w * 0.020,
-                body.center().y() - w * 0.030)
+    # The dial keeps the place it had in the approved body; only the body's
+    # top edge goes up, to make room for the sun inside it (2026-12-15).
+    c = QPointF(approved.center().x() - w * 0.020,
+                approved.center().y() - w * 0.030)
+    body = QRectF(approved)
+    body.setTop(approved.top() - w * TOP_RAISE)
     path = QPainterPath()
     path.moveTo(body.left(), body.top() + small)
     path.quadTo(body.left(), body.top(), body.left() + small, body.top())
@@ -206,25 +268,16 @@ def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
     p.setPen(QPen(acc, lw * 2.3, cap=Qt.PenCapStyle.RoundCap))
     p.drawLine(_at(c, r_in + lw * 0.9, clock), _at(c, r_out - lw * 0.5, clock))
 
-    # --- the marks the dial points at
-    # A little further out than the ring, so the marks read as sitting ON
-    # the silver rather than crowding the dial (Basti, 2026-09-01).
-    mark_r = w * 0.300
-    _gear(p, _at(c, mark_r, 4.5), w * 0.048,
-         acc if position == "calibrate" else ink)
-    _target_mark(p, _at(c, mark_r, 6.0), w * 0.043,
-                acc if position == "measure" else ink)
-    if position == "ambient":
-        # OUTSIDE the body, just above its top edge at twelve o'clock, as
-        # big as the gear mark (rays included), with a clear gap to the
-        # outline and room to the picture's edge. Nothing interrupts an
-        # outline (coordinator, 2026-12-15: a sun ON the edge cut a gap into
-        # it; one inside, between the ring and the edge, was too small to
-        # read).
-        reach = w * 0.048                       # the gear mark's radius
-        outline_top = body.top() - lw * 0.5     # outer side of the top line
-        sun_c = QPointF(c.x(), outline_top - w * 0.022 - reach)
-        sun_r = reach / 1.1                     # _sun's rays reach 1.1 x r
-        _sun(p, sun_c, sun_r, acc)
+    # --- the marks the dial points at, as the instrument prints them
+    # (2026-12-15): one size for all, one gap out from the ring's outer edge.
+    reach = w * MARK_REACH
+    mark_r = r_out + lw * 0.5 + w * MARK_GAP + reach
+    _gear(p, _at(c, mark_r, 4.5), reach / _GEAR_REACH,
+          acc if position == "calibrate" else ink)
+    _target_mark(p, _at(c, mark_r, 6.0), reach / _TARGET_REACH,
+                 acc if position == "measure" else ink)
+    _projector(p, _at(c, mark_r, 3.0), reach, ink)
+    _sun(p, _at(c, mark_r, 12.0), reach / _SUN_REACH,
+         acc if position == "ambient" else ink)
     p.end()
     return px

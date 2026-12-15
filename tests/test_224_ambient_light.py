@@ -310,13 +310,20 @@ def test_which_instrument_gets_which_words(model, kind):
 # ---------------------------------------------------------------------------
 # 4. the dial
 # ---------------------------------------------------------------------------
-#: sha256 of the raw ARGB pixels of dial() as approved (4.3.109, HEAD
-#: c3acd1e52), ink #202020, accent #0f7a5a, device pixel ratio 1.
+#: sha256 of the raw ARGB pixels of dial(), ink #202020, accent #0f7a5a,
+#: device pixel ratio 1. RE-PINNED DELIBERATELY on 2026-12-15: the owner chose
+#: variant D of four shown to him on screen (one size for every mark, one gap
+#: to the ring, the projector mark at three o'clock, the sun inside a slightly
+#: taller body and drawn in every picture). The 4.3.109 calibrate/measure
+#: pixels and the 4.3.110 sun above the body are gone on purpose; a change to
+#: these hashes needs the owner's eye on the new picture first.
 APPROVED = {
-    ("calibrate", 150): "03110acdfed01e7e914c6ba7b46eb0812b3df0829a60114b1e7218f09f272b38",
-    ("calibrate", 260): "30ac8829c5edf4ac65231d38688faa39fc7e0230cc84d309534d1b3de6e17f3d",
-    ("measure", 150): "0198ea74dde2d39b782a799c854802614c41c26e41d59df89633526fea9a3004",
-    ("measure", 260): "00dd62135a4829feeb25fdba6ebf2a3bdae2b2da53e035eb84997c02f10b2bde",
+    ("ambient", 150): "4683d549aa44452d5a4a88cf60dd69a39d16cb273e9b0c00143543b89bcb3baa",
+    ("ambient", 260): "51f7f730bdc7496496817916936f5d7f4630404a122c55b60162fb266689f496",
+    ("calibrate", 150): "354003dcefe4d787aec850487a1111eeaaf65232ced538ee8d230d9f77193bc5",
+    ("calibrate", 260): "524ec8d5d7cc0a6e7185286e7f95d2a8a8c43480b771387406258f45146152b6",
+    ("measure", 150): "44e4ef7c418e699462d1264608e992569443c6d2d13f4c1067b12781ca8b6777",
+    ("measure", 260): "f180417a7a074ef95bc0156f06d9c92de59e009493cd396dac296279b4ede37d",
 }
 
 
@@ -356,33 +363,36 @@ def test_the_ambient_picture_points_at_twelve_and_wears_the_accent_there():
         "the accent (bar and sun) must all sit in the top part of the face")
 
 
-@pytest.mark.parametrize("size", [150, 260, 520])
-def test_the_sun_stands_above_the_body_and_touches_no_line(size):
-    """Nothing interrupts an outline: the sun stands above the body's top
-    edge at twelve o'clock, as big as the gear, with background between it
-    and the edge and above it to the picture's edge (not clipped). The top
-    edge runs unbroken below it. Earlier versions sat ON the edge with a
-    knocked-out halo, then inside the body, too small to read."""
+@pytest.mark.parametrize("size", [260, 300, 520])
+def test_the_sun_sits_inside_the_body_between_edge_and_ring(size):
+    """The owner's choice of 2026-12-15: the sun is printed on the face, as on
+    his i1Studio, between the body's top edge and the ring, touching neither.
+    Down the dial's centre line of the CALIBRATE picture (where the sun is ink
+    and the bar is elsewhere), from the top: background, the top outline, a
+    gap, the sun (ray, gap, disc, gap, ray), a gap, the ring.
+
+    300 is the windows' 150 px on a Retina screen. At 150 device pixels the
+    gaps are about one pixel and antialiasing closes them; that is not a size
+    any window draws on this Mac."""
     from ui.dial_pictogram import dial
-    img = dial("ambient", None, size).toImage()
+    img = dial("calibrate", None, size).toImage()
     w = img.width()
     x = round(w * 0.48)                                  # the dial's centre line
 
     def kind(y):
         c = img.pixelColor(x, y)
-        if c.alpha() < 40:
-            return "."
-        return "a" if c.saturation() > 120 else "i"
-    column = "".join(kind(y) for y in range(0, round(w * 0.20)))
-    # background, the sun (accent), background, the top outline (ink)
-    m = re.fullmatch(r"(\.+)(a[a.]*a)(\.+)(i+)\.*", column)
+        return "." if c.alpha() < 40 else "i"
+    column = "".join(kind(y) for y in range(0, round(w * 0.35)))
+    m = re.match(r"(\.+)(i+)(\.+)(i+\.+i+\.+i+)(\.+)(i+)", column)
     assert m, column
-    assert len(m.group(1)) >= 2, "the sun is clipped by the picture's edge"
-    assert len(m.group(3)) >= 2, "the sun touches the top outline"
-    assert len(m.group(2)) >= w * 0.08, "the sun is too small to read"
-    top = round(w * 0.163)
+    assert len(m.group(4)) >= w * 0.06, "the sun is too small to read"
+    top = len(m.group(1)) + len(m.group(2)) // 2
     edge = [img.pixelColor(xx, top).alpha() for xx in range(round(w * 0.22), x + 1)]
-    assert min(edge) > 200, "the top edge of the body is broken below the sun"
+    assert min(edge) > 200, "the top edge of the body is broken above the sun"
+    # and in the ambient picture that same sun wears the accent
+    amb = dial("ambient", None, size).toImage()
+    mid = len(m.group(1)) + len(m.group(2)) + len(m.group(3)) + len(m.group(4)) // 2
+    assert amb.pixelColor(x, mid).saturation() > 120, "the sun is not accented"
 
 
 # ---------------------------------------------------------------------------
