@@ -75,11 +75,13 @@ def test_the_camera_entries_speak_of_the_camera(case):
         app.processEvents()
         # 4.3.112: the reference entry has its own line (it showed the
         # camera printer one)
+        # and the scanner entries a scanner-only line beside them
         from ui.dialogs import camera_printer_help as H
-        want = (H.camera_reference_subtitle()
+        from ui.dialogs import scanin_dialog as SD
+        want =(H.camera_reference_subtitle()
                 if scen == sc.SCENARIO_CAMERA_INSTRUMENT else CAMERA_LINE)
         assert d._body.text() == (want if camera
-                                  else type(d).DESCRIPTION), scen
+                                  else SD.SCANNER_DESCRIPTION), scen
         # 4.3.108: one camera switch, so raw photos are read in every entry
         # while it is on (the DCP part is on with the printer part)
         assert d._scan_field.placeholderText() == \

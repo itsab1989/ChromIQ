@@ -263,6 +263,49 @@ CAMERA_SCENARIO_TIP = tr(
     "For a camera, choose “A profile for my camera, for everyday photos” "
     "under Usage scenario.")
 
+# With the camera Beta on the list has six entries and its first is the
+# scanner's (4.3.112). The Beta-off texts are whole `tr()` keys and stay as
+# they are: these replace ONE paragraph or ONE line of them, found by its
+# place (every translation keeps the English paragraphs and lines), and
+# nothing is replaced when a translation is shaped differently.
+SCENARIO_ORDER_SIX = tr(
+    "The scanner entries come first, in the order you would do them, and "
+    "the middle one is worth reading even if you think you want the third: "
+    "a profile for your printer is built from a scan, and a scan is only a "
+    "measurement if the scanner profile it is read through was built to "
+    "measure. That is the second entry, and it is the step almost everybody "
+    "misses. The three camera entries follow in the same order, for the same "
+    "reason: a printer profile measured with your camera needs the camera's "
+    "own measuring profile first.")
+EVERYDAY_BULLET_SPLIT = tr(
+    "• “A profile for my scanner, for everyday scanning” is the usual choice "
+    "for a scanner: scans open looking right. For a camera, the usual choice "
+    "is “A profile for my camera, for everyday photos”: photos open looking "
+    "right.")
+SCANNER_DESCRIPTION = tr(
+    "Turn a scan of a target into a colour profile for your scanner, or, "
+    "from a scan of a chart you printed, a profile for your printer, using "
+    "the scanner as the measuring instrument.")
+#: where the order paragraph sits in `_SCENARIO_HELP_HEAD` (of five)
+_ORDER_PARAGRAPH = 2
+
+
+def _replace_paragraph(text: str, index: int, count: int, new: str) -> str:
+    parts = text.split("\n\n")
+    if len(parts) != count:
+        return text
+    parts[index] = new
+    return "\n\n".join(parts)
+
+
+def _replace_line_holding(text: str, needle: str, new: str) -> str:
+    lines = text.split("\n")
+    hits = [i for i, ln in enumerate(lines) if needle in ln]
+    if len(hits) != 1:
+        return text
+    lines[hits[0]] = new
+    return "\n".join(lines)
+
 
 def _guides_line() -> str:
     """The one link to the guides at the end of the Beta-on camera help."""
@@ -1343,6 +1386,14 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # section (the class's own text is the Beta-off one)
             self.HELP = type(self).HELP.replace(
                 CAMERA_HELP, _camera_help(settings), 1)
+        if self._camera_printer_on():
+            # the everyday bullet names the two entries the list has
+            # (4.3.112; with the Beta off the old label is the list's)
+            self.HELP = _replace_line_holding(
+                self.HELP,
+                tr("A profile for my scanner or camera, for everyday "
+                   "scanning"),
+                EVERYDAY_BULLET_SPLIT)
         super().__init__(settings, parent)
         self._runner = runner
         self._scanin = ScaninRunner(runner)
@@ -1762,7 +1813,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         """
         detail = "\n\n".join(
             f"{label}\n{full}" for _k, label, _short, full in self._scenarios())
-        return (self._SCENARIO_HELP_HEAD + "\n\n"
+        head = self._SCENARIO_HELP_HEAD
+        if self._camera_printer_on():
+            # six entries, not three (4.3.112)
+            head = _replace_paragraph(
+                head, _ORDER_PARAGRAPH, 5, SCENARIO_ORDER_SIX)
+        return (head + "\n\n"
                 + tr("What each one is for, in full:") + "\n\n" + detail
                 + self._camera_scenario_help())
 
@@ -8201,6 +8257,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 text = H.camera_reference_subtitle()
             elif lit == scanner_colprof.SCENARIO_CAMERA_EVERYDAY:
                 text = H.camera_everyday_subtitle()
+            elif lit in scanner_colprof.SCENARIOS:
+                # a scanner entry, with the camera ones beside it (4.3.112)
+                text = SCANNER_DESCRIPTION
             else:
                 text = self.DESCRIPTION
             if body.text() != text:

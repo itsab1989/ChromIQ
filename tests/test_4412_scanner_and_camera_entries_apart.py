@@ -52,6 +52,12 @@ NEW_STRINGS = [H.scanner_everyday_label(), H.camera_everyday_label(),
                H.camera_group_line()]
 
 
+def _round_two():
+    from ui.dialogs import scanin_dialog as S
+    return [S.SCENARIO_ORDER_SIX, S.EVERYDAY_BULLET_SPLIT,
+            S.SCANNER_DESCRIPTION]
+
+
 class _Runner:
     is_running = False
 
@@ -117,9 +123,11 @@ def test_off_the_list_the_rows_and_the_words_are_the_old_ones(qapp, tmp_path):
         assert getattr(d, "_camera_group", None) is None
         assert d._known_scenario(sc.SCENARIO_CAMERA_EVERYDAY) is None
         helptext = d._scenario_help()
-        for text in NEW_STRINGS:
+        for text in NEW_STRINGS + _round_two():
             assert text not in helptext
             assert text not in d.HELP
+        assert "The three are listed in the order" in helptext
+        assert d.HELP == type(d).HELP
         for key in SCANNER + [SCANNER[0]]:
             _pick(qapp, d, key)
             assert d._body.text() == d.DESCRIPTION
@@ -311,12 +319,15 @@ def test_a_stored_everyday_stays_the_scanner_entry(qapp, tmp_path):
 
 # ------------------------------------------------- the two bugs (4a, 4b)
 def test_every_entry_has_its_own_line_under_the_title(qapp, tmp_path):
+    from ui.dialogs import scanin_dialog as S
     d = _open(qapp, tmp_path, True)
     try:
         want = {
-            sc.SCENARIO_EVERYDAY: d.DESCRIPTION,
-            sc.SCENARIO_INSTRUMENT: d.DESCRIPTION,
-            sc.SCENARIO_PRINTER: d.DESCRIPTION,
+            # 4.3.112: the scanner entries' own line, with the camera ones
+            # beside them (the general line names the camera too)
+            sc.SCENARIO_EVERYDAY: S.SCANNER_DESCRIPTION,
+            sc.SCENARIO_INSTRUMENT: S.SCANNER_DESCRIPTION,
+            sc.SCENARIO_PRINTER: S.SCANNER_DESCRIPTION,
             sc.SCENARIO_CAMERA_EVERYDAY: H.camera_everyday_subtitle(),
             sc.SCENARIO_CAMERA_INSTRUMENT: H.camera_reference_subtitle(),
             sc.SCENARIO_CAMERA_PRINTER: tr(
@@ -402,3 +413,84 @@ def test_on_the_help_names_the_entries_the_list_has():
         assert H.scanner_everyday_label() in note[1]
     finally:
         support.set_enabled_for_this_process(None)
+
+
+def test_nothing_chosen_keeps_the_general_line(qapp, tmp_path):
+    d = _open(qapp, tmp_path, True)
+    try:
+        d._select_scenario(None)
+        _settle(qapp)
+        d._apply_mode_title()
+        assert d._body.text() == d.DESCRIPTION
+    finally:
+        _close(d)
+
+
+def test_on_the_window_help_speaks_of_six_entries_and_both_everyday_ones(
+        qapp, tmp_path):
+    from ui.dialogs import scanin_dialog as S
+    d = _open(qapp, tmp_path, True)
+    try:
+        helptext = d._scenario_help()
+        assert S.SCENARIO_ORDER_SIX in helptext
+        assert "The three are listed in the order" not in helptext
+        assert S.EVERYDAY_BULLET_SPLIT in d.HELP
+        assert tr(OLD_LABELS[0]) not in d.HELP
+        assert d.HELP.count(S.EVERYDAY_BULLET_SPLIT) == 1
+        for label in (H.scanner_everyday_label(), H.camera_everyday_label()):
+            assert label in S.EVERYDAY_BULLET_SPLIT
+    finally:
+        _close(d)
+
+
+def _catalogues():
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "data" / "i18n"
+    return {p.stem: json.loads(p.read_text(encoding="utf-8"))
+            for p in sorted(root.glob("*.json"))}
+
+
+def _english_sources():
+    """The English keys of the two Beta-off texts the Beta-on help edits."""
+    import ast
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "ui" / "dialogs"
+           / "scanin_dialog.py").read_text(encoding="utf-8")
+    head = first = None
+    for n in ast.walk(ast.parse(src)):
+        if isinstance(n, ast.Call) and n.args and \
+                isinstance(n.args[0], ast.Constant) and \
+                isinstance(n.args[0].value, str):
+            v = n.args[0].value
+            if v.startswith("What you are going to do with the profile"):
+                head = v
+            if "Three steps, in this order" in v:
+                first = v
+    assert head and first
+    return head, first
+
+
+@pytest.mark.parametrize("lang", sorted(_catalogues()))
+def test_every_translation_has_the_paragraph_and_the_line_that_are_replaced(
+        lang):
+    """The Beta-on help replaces ONE paragraph of the scenario help and ONE
+    line of the window help by their place; a translation shaped otherwise
+    would keep the old words, so every one is checked."""
+    from ui.dialogs import scanin_dialog as S
+    cat = _catalogues()[lang]
+    head, first = _english_sources()
+    new_order = next(v for k, v in cat.items() if k.startswith(
+        "The scanner entries come first, in the order you would do them"))
+    replaced = S._replace_paragraph(cat[head], S._ORDER_PARAGRAPH, 5,
+                                    new_order)
+    assert replaced != cat[head] and new_order in replaced
+    old_par = cat[head].split("\n\n")[S._ORDER_PARAGRAPH]
+    assert old_par not in replaced
+    bullet = next(v for k, v in cat.items()
+                  if k.startswith("• “A profile for my scanner, for everyday "
+                                  "scanning” is the usual choice for a "))
+    help_on = S._replace_line_holding(cat[first], cat[OLD_LABELS[0]], bullet)
+    assert help_on != cat[first] and cat[OLD_LABELS[0]] not in help_on
+    for label in (H.scanner_everyday_label(), H.camera_everyday_label()):
+        assert cat[label] in bullet, (lang, label)
