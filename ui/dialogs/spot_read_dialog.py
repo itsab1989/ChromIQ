@@ -178,6 +178,10 @@ _CONDITION_KEYS = ("M0", "M1", "M2")
 _CONDITION_FILTER_CODES = {"M0": "n", "M1": "5", "M2": "u"}
 #: where the chosen condition is remembered (across sessions and app runs)
 _CONDITION_SETTING = "spot_read_condition"
+#: 4.3.113: the answer to M-SPOT-DIFFUSER-ASK, app-wide (not per target, not
+#: in presets): True = an i1Pro that refuses the ambient mode reads through
+#: a homemade diffuser without asking again
+_DIFFUSER_SETTING = "spot_ambient_diffuser"
 
 
 def _instrument_labels() -> "list[str]":
@@ -353,7 +357,14 @@ _HELP = tr(
     "while it was measuring), it is discarded and the status line says so. Click "
     "Take reading to clear that and measure again; the instrument's own button "
     "cannot clear it."
-)
+) + "\n\n" + tr(
+    # 4.3.113: the homemade diffuser, its own paragraph (so the text above
+    # keeps its translations)
+    "An i1Pro or i1Pro 2 bought without the ambient light head cannot use "
+    "Ambient (light). ChromIQ then offers to measure the colour of the light "
+    "through a homemade diffuser, a piece of plain white PTFE over the "
+    "measuring opening: you get an approximate colour temperature and Ra, "
+    "but no lux.")
 
 
 def _calibration_tip_html() -> str:
@@ -1105,6 +1116,12 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         #: #224: per session, the head reminder and the refusal's words
         self._head_told = False
         self._ambient_refused_text = ""
+        #: 4.3.113: this session reads the light through a homemade
+        #: diffuser (set only by _start_diffuser_session)
+        self._diffuser_session = bool(self.__dict__.pop("_diffuser_next",
+                                                        False))
+        self._diffuser_pending = False
+        self._sync_diffuser_banner()
         if self._chosen_reader() == "cr30":
             # Detect automatically may settle on a CR30 with Mode at
             # Ambient: its colour readings go to the colour list (#224)
@@ -1120,6 +1137,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             mode=self._MODE_KEYS[self._mode.currentIndex()],
             disable_initial_cal=self._skip_cal.isChecked(),
             condition=self._condition_for_start(),
+            diffuser=self._diffuser_session,
         )
         #: what this start asked for (None: no -F)
         self._start_condition = params.condition
@@ -1898,6 +1916,19 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             # the session ended
             ended = refused + "\n" + ended
         self._set_status(ended)
+        if self.__dict__.get("_diffuser_pending"):
+            # 4.3.113: an i1Pro without its ambient head refused -a. The
+            # question (or the remembered answer) comes once this session
+            # is over, from the event loop, never from inside its ending.
+            self._diffuser_pending = False
+            t = self.__dict__.get("_diffuser_timer")
+            if t is None:
+                t = QTimer(self)
+                t.setSingleShot(True)
+                t.setInterval(0)
+                t.timeout.connect(self._offer_diffuser)
+                self._diffuser_timer = t
+            t.start()
 
     def _on_ready(self) -> None:
         # spotread's menu prompt is the only proof the error mode is over, so
@@ -1937,6 +1968,8 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         """The Ready line: the light's own words in Ambient mode (#224)."""
         if self._ambient_mode():
             from workflow import measurement_messages as M
+            if self.__dict__.get("_diffuser_session"):
+                return M.M_SPOT_DIFFUSER_READY.render()[1]
             return M.M_SPOT_AMBIENT_READY.render()[1]
         return self._ready_text()
 
@@ -2462,6 +2495,19 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         lay = QVBoxLayout(view)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
+        #: 4.3.113: M-SPOT-DIFFUSER-MODE while reading through a homemade
+        #: diffuser, with the way to take the remembered answer back
+        banner = QLabel("", view)
+        banner.setObjectName("spotDiffuserBanner")
+        banner.setWordWrap(True)
+        banner.setTextFormat(Qt.TextFormat.RichText)
+        banner.setTextInteractionFlags(
+            Qt.TextInteractionFlag.LinksAccessibleByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
+        banner.linkActivated.connect(self._on_diffuser_link)
+        banner.setVisible(False)
+        lay.addWidget(banner)
+        self._diffuser_banner = banner
         t = QTableWidget(0, 5, view)
         t.setObjectName("spotAmbientTable")
         t.setHorizontalHeaderLabels([
@@ -2599,6 +2645,19 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._unsaved = True
         self._save_btn.setEnabled(True)
         self._forget_undo()
+        if reading.lux is None:
+            # 4.3.113: through a homemade diffuser, no lux
+            if reading.cct is not None:
+                head = tr("Read {name}: about {cct} K, through the homemade "
+                          "diffuser").format(name=reading.name,
+                                             cct=f"{reading.cct:.0f}")
+            else:
+                head = tr("Read {name}: no colour temperature, through the "
+                          "homemade diffuser").format(name=reading.name)
+            self._set_status(head)
+            self._amb_table.clearSelection()
+            self._show_note_for(reading)
+            return
         lux = decimal_text(round(reading.lux, 1), 1)
         if reading.cct is not None:
             head = tr("Read {name}: {lux} lux, {cct} K").format(
@@ -2642,12 +2701,17 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         name.setFlags(name.flags() | Qt.ItemFlag.ItemIsEditable)
         t.setItem(row, 0, name)
         taken = getattr(r, "taken", None)
+        diffuser = bool(getattr(r, "diffuser", False)) or r.lux is None
+        #: 4.3.113: a reading through a homemade diffuser is approximate
+        about = "≈ " if diffuser else ""
         cells = (
             taken.strftime("%H:%M:%S") if taken is not None else "",
-            decimal_text(round(r.lux, 1), 1),
-            f"{r.cct:.0f} K" if r.cct is not None else "",
+            (tr("no lux (diffuser)") if r.lux is None
+             else decimal_text(round(r.lux, 1), 1)),
+            f"{about}{r.cct:.0f} K" if r.cct is not None else "",
             ("" if r.ra is None else
-             ("⚠ " if r.ra_caution else "") + decimal_text(round(r.ra, 1), 1)),
+             ("⚠ " if r.ra_caution else "") + about
+             + decimal_text(round(r.ra, 1), 1)),
         )
         for col, text in enumerate(cells, start=1):
             item = QTableWidgetItem(text)
@@ -2658,6 +2722,13 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         if r.ra is not None and r.ra_caution:
             from workflow import measurement_messages as M
             t.item(row, 4).setToolTip(M.M_SPOT_AMBIENT_RA_CAUTION.render()[1])
+        if diffuser:
+            from workflow import measurement_messages as M
+            lux_item = t.item(row, 2)
+            lux_item.setToolTip(M.M_SPOT_DIFFUSER_NO_LUX.render()[1])
+            f = lux_item.font()
+            f.setItalic(True)
+            lux_item.setFont(f)
         if r.cct is None:
             from workflow import measurement_messages as M
             t.item(row, 3).setToolTip(
@@ -2706,8 +2777,37 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         finally:
             self._mode.setCurrentIndex(before)
 
+    def _diffuser_may_help(self) -> bool:
+        """4.3.113: the refusal of -a came from an i1Pro or i1Pro 2 (as
+        spotread named it in THIS session), in Ambient mode with stock
+        spotread: the homemade diffuser can be offered. Every other
+        instrument keeps the refusal exactly as before."""
+        return bool(
+            self._ambient_mode()
+            and self.__dict__.get("_detected_this_session")
+            and ambient_kind(self.__dict__.get("_detected_instrument", ""))
+            == "i1pro"
+            and not self.__dict__.get("_diffuser_session"))
+
+    def _diffuser_remembered(self) -> bool:
+        return bool(self._settings.get(_DIFFUSER_SETTING, False))
+
     def _on_ambient_refused(self) -> None:
-        """M-SPOT-AMBIENT-UNSUPPORTED: spotread refused -a and is ending."""
+        """M-SPOT-AMBIENT-UNSUPPORTED: spotread refused -a and is ending.
+        An i1Pro without its ambient head gets the homemade diffuser
+        instead (4.3.113), once the session has ended."""
+        if self._diffuser_may_help():
+            remembered = self._diffuser_remembered()
+            log.info("spot read: the %s refused the ambient light mode (no "
+                     "ambient head); %s", self._detected_instrument,
+                     "the remembered answer is the homemade diffuser"
+                     if remembered else
+                     "the homemade diffuser will be offered")
+            self._diffuser_pending = True
+            return
+        self._show_ambient_unsupported()
+
+    def _show_ambient_unsupported(self) -> None:
         from workflow import measurement_messages as M
         title, body = M.M_SPOT_AMBIENT_UNSUPPORTED.render()
         self._ambient_refused_text = title
@@ -2721,6 +2821,81 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         from ui.widgets import keep_message_box_inside_the_work_area
         keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
         self._ask(box)
+
+    def _offer_diffuser(self) -> None:
+        """M-SPOT-DIFFUSER-ASK, or the remembered answer: start the session
+        again through the homemade diffuser, or end as before (Cancel)."""
+        if self.__dict__.get("_closing") or self._manager.is_running:
+            return
+        if self._diffuser_remembered():
+            log.info("spot read: starting again through the homemade "
+                     "diffuser (remembered answer, not asked)")
+            self._start_diffuser_session()
+            return
+        from workflow import measurement_messages as M
+        title, body = M.M_SPOT_DIFFUSER_ASK.render()
+        log.info("spot read: asking whether to measure the light with a "
+                 "homemade diffuser (M-SPOT-DIFFUSER-ASK)")
+        box = QMessageBox(self)
+        box.setObjectName("spotDiffuserAsk")
+        box.setWindowTitle(title)
+        box.setText(title)
+        box.setInformativeText(body)
+        yes = box.addButton(tr("Measure with a homemade diffuser"),
+                            QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(yes)
+        from ui.widgets import keep_message_box_inside_the_work_area
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        if self._ask(box) is yes:
+            log.info("spot read: answered: measure with a homemade diffuser"
+                     " (remembered)")
+            self._settings.set(_DIFFUSER_SETTING, True)
+            self._start_diffuser_session()
+            return
+        log.info("spot read: answered: Cancel (not remembered); the session "
+                 "has ended as before")
+        self._show_ambient_unsupported()
+        from workflow import measurement_messages as M2
+        self._set_status(M2.M_SPOT_AMBIENT_UNSUPPORTED.render()[0] + "\n"
+                         + tr("Session ended."))
+
+    def _start_diffuser_session(self) -> None:
+        """A new spotread session in Emissive with -T, read as light."""
+        self._diffuser_next = True
+        self._on_start_stop()
+
+    def _sync_diffuser_banner(self) -> None:
+        """M-SPOT-DIFFUSER-MODE above the light list while the session (or
+        the last one) reads through a homemade diffuser."""
+        label = self.__dict__.get("_diffuser_banner")
+        if label is None:
+            return
+        import html as _html
+        from workflow import measurement_messages as M
+        if self.__dict__.get("_diffuser_session"):
+            title, body = M.M_SPOT_DIFFUSER_MODE.render()
+            link = ""
+            if self._diffuser_remembered():
+                link = ('<br><a href="forget">'
+                        + _html.escape(tr("Stop using the homemade diffuser"))
+                        + "</a>")
+            label.setText(f"<b>{_html.escape(title)}</b><br>"
+                          + _html.escape(body) + link)
+            label.setVisible(True)
+        else:
+            label.setVisible(False)
+
+    def _on_diffuser_link(self, _href: str = "") -> None:
+        """Take the remembered answer back: the next refusal asks again."""
+        import html as _html
+        from workflow import measurement_messages as M
+        self._settings.set(_DIFFUSER_SETTING, False)
+        log.info("spot read: the remembered homemade diffuser answer was "
+                 "taken back; the next refusal asks again")
+        title, body = M.M_SPOT_DIFFUSER_FORGOTTEN.render()
+        self._diffuser_banner.setText(f"<b>{_html.escape(title)}</b><br>"
+                                      + _html.escape(body))
 
     def _ambient_message(self, reason: str):
         """Which window a refused light reading gets: the reason spotread
@@ -2782,7 +2957,13 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         from workflow import measurement_messages as M
         self._set_read_enabled(True)
         kind = ambient_kind(self.__dict__.get("_detected_instrument", ""))
-        if kind == "dial":
+        if self.__dict__.get("_diffuser_session"):
+            # the usual emissive calibration on the white tile; now the
+            # diffuser, never "the ambient head"
+            kind = "diffuser"
+            title, body = M.M_SPOT_DIFFUSER_CAL_DONE.render()
+            self._head_told = True
+        elif kind == "dial":
             title, body = M.M_SPOT_AMBIENT_CAL_DONE_DIAL.render()
         elif kind in ("i1pro", "i1pro3"):
             # spotread asked for the ambient adapter and cap (or the tile):
@@ -2830,6 +3011,9 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         i1Pro 3 sees its head and refuses; Calibration Complete has said it
         already when a calibration ran.)"""
         if self.__dict__.get("_head_told"):
+            return
+        if self.__dict__.get("_diffuser_session"):
+            # read through the homemade diffuser: there is no head to fit
             return
         if ambient_kind(self.__dict__.get("_detected_instrument", "")) \
                 != "i1pro":
