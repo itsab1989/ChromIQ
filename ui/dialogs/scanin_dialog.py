@@ -253,6 +253,60 @@ SMALL_TARGET_TIP = tr(
     "differ by no more than 3 (of 255).")
 
 
+# which entry of the Usage scenario list a camera takes (4.3.112): with the
+# camera Beta on the list tells scanners and cameras apart, and the window's
+# own help names the scanner's old everyday entry. Shown only with the Beta
+# on (`_camera_help`).
+# One clause: this help is kept short on purpose (Basti, 2026-12-13; the
+# guides carry the rest, tests/test_4406_camera_help_corrects_with_the_beta).
+CAMERA_SCENARIO_TIP = tr(
+    "For a camera, choose “A profile for my camera, for everyday photos” "
+    "under Usage scenario.")
+
+# With the camera Beta on the list has six entries and its first is the
+# scanner's (4.3.112). The Beta-off texts are whole `tr()` keys and stay as
+# they are: these replace ONE paragraph or ONE line of them, found by its
+# place (every translation keeps the English paragraphs and lines), and
+# nothing is replaced when a translation is shaped differently.
+SCENARIO_ORDER_SIX = tr(
+    "The scanner entries come first, in the order you would do them, and "
+    "the middle one is worth reading even if you think you want the third: "
+    "a profile for your printer is built from a scan, and a scan is only a "
+    "measurement if the scanner profile it is read through was built to "
+    "measure. That is the second entry, and it is the step almost everybody "
+    "misses. The three camera entries follow in the same order, for the same "
+    "reason: a printer profile measured with your camera needs the camera's "
+    "own measuring profile first.")
+EVERYDAY_BULLET_SPLIT = tr(
+    "• “A profile for my scanner, for everyday scanning” is the usual choice "
+    "for a scanner: scans open looking right. For a camera, the usual choice "
+    "is “A profile for my camera, for everyday photos”: photos open looking "
+    "right.")
+SCANNER_DESCRIPTION = tr(
+    "Turn a scan of a target into a colour profile for your scanner, or, "
+    "from a scan of a chart you printed, a profile for your printer, using "
+    "the scanner as the measuring instrument.")
+#: where the order paragraph sits in `_SCENARIO_HELP_HEAD` (of five)
+_ORDER_PARAGRAPH = 2
+
+
+def _replace_paragraph(text: str, index: int, count: int, new: str) -> str:
+    parts = text.split("\n\n")
+    if len(parts) != count:
+        return text
+    parts[index] = new
+    return "\n\n".join(parts)
+
+
+def _replace_line_holding(text: str, needle: str, new: str) -> str:
+    lines = text.split("\n")
+    hits = [i for i, ln in enumerate(lines) if needle in ln]
+    if len(hits) != 1:
+        return text
+    lines[hits[0]] = new
+    return "\n".join(lines)
+
+
 def _guides_line() -> str:
     """The one link to the guides at the end of the Beta-on camera help."""
     return tr("Step-by-step guides with pictures: {url}").format(
@@ -270,7 +324,8 @@ def _camera_help(settings=None) -> str:
         raw = ""
         if settings is not None and dcp_profile.dcp_beta_on(settings):
             raw = " " + RAW_WHITE_BALANCE_TIP
-        return (CAMERA_HELP_FRAME_BETA + "\n\n" + WHITE_BALANCE_TIP + raw
+        return (CAMERA_HELP_FRAME_BETA + "\n\n" + CAMERA_SCENARIO_TIP
+                + "\n\n" + WHITE_BALANCE_TIP + raw
                 + "\n\n" + SMALL_TARGET_TIP + "\n\n" + _guides_line())
     return CAMERA_HELP
 
@@ -480,6 +535,40 @@ class _NoHeightForWidthBox(QWidget):
         super().resizeEvent(event)
         if event.oldSize().width() != event.size().width():
             self.updateGeometry()
+
+
+class _CameraGroupBox(_NoHeightForWidthBox):
+    """The "For camera photos" group (built only with the camera Beta on):
+    as tall as its rows need, never taller.
+
+    4.3.112: its line is shorter in the camera entries ("Meant for photos
+    taken with a camera. The scanner scenarios do not use these settings.",
+    one line at the column's width). A word-wrapped QLabel's size hint is
+    Qt's guess at two lines whatever the width, and the left column, taller
+    than its pane, hands every row its size hint: measured, "A profile for my
+    camera, for everyday photos" got 327 px for 312 px of rows, and the lens
+    and fall-off rows stood 31 and 30 px tall where they need 23. The size
+    hint is the minimum, which already follows the width."""
+
+    def sizeHint(self):  # noqa: N802 - Qt naming
+        hint = super().sizeHint()
+        hint.setHeight(self.minimumSizeHint().height())
+        return hint
+
+
+class _NoteHiddenWhileEmpty(QLabel):
+    """A note line that takes no room while it says nothing.
+
+    4.3.112, Knut on 4.3.111 ("some options have big gaps between fields"):
+    the chart row's note under "Measured chart (.ti3)" / "Chart you printed
+    (.ti2)" is empty almost always, and an empty word-wrapped QLabel still
+    takes a line of height plus the column's spacing. Measured: 31 px from
+    the chart field to the next row's label where every other row has 10,
+    in every scenario, with the camera Beta on or off."""
+
+    def setText(self, text: str) -> None:  # noqa: N802 - Qt naming
+        super().setText(text)
+        self.setVisible(bool(text))
 
 
 def _load_scan_qimage(path) -> "QImage":
@@ -1297,6 +1386,14 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # section (the class's own text is the Beta-off one)
             self.HELP = type(self).HELP.replace(
                 CAMERA_HELP, _camera_help(settings), 1)
+        if self._camera_printer_on():
+            # the everyday bullet names the two entries the list has
+            # (4.3.112; with the Beta off the old label is the list's)
+            self.HELP = _replace_line_holding(
+                self.HELP,
+                tr("A profile for my scanner or camera, for everyday "
+                   "scanning"),
+                EVERYDAY_BULLET_SPLIT)
         super().__init__(settings, parent)
         self._runner = runner
         self._scanin = ScaninRunner(runner)
@@ -1659,7 +1756,23 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
 
         Built once, used twice: the radios take the label and the one-liner,
         the ⓘ takes the label and the full text.
+
+        With the camera Beta on, the first entry is the scanner's own
+        (4.3.112, approved by Basti): its key stays "everyday", and the
+        camera's everyday entry is the first of the camera entries
+        (`_add_camera_scenarios`). With the Beta off these are the words
+        they always were.
         """
+        if self._camera_printer_on():
+            from ui.dialogs import camera_printer_help as H
+            first = (scanner_colprof.SCENARIO_EVERYDAY,
+                     H.scanner_everyday_label(), H.scanner_everyday_gloss(),
+                     H.scanner_everyday_detail())
+            return (first,) + self._scanner_scenarios()[1:]
+        return self._scanner_scenarios()
+
+    def _scanner_scenarios(self) -> tuple:
+        """The three entries as the window has always listed them."""
         return (
             (scanner_colprof.SCENARIO_EVERYDAY,
              tr("A profile for my scanner or camera, for everyday scanning"),
@@ -1700,7 +1813,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         """
         detail = "\n\n".join(
             f"{label}\n{full}" for _k, label, _short, full in self._scenarios())
-        return (self._SCENARIO_HELP_HEAD + "\n\n"
+        head = self._SCENARIO_HELP_HEAD
+        if self._camera_printer_on():
+            # six entries, not three (4.3.112)
+            head = _replace_paragraph(
+                head, _ORDER_PARAGRAPH, 5, SCENARIO_ORDER_SIX)
+        return (head + "\n\n"
                 + tr("What each one is for, in full:") + "\n\n" + detail
                 + self._camera_scenario_help())
 
@@ -2094,7 +2212,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # `_sync_colprof_context` calls this again the moment the two agree.
         if ctx != self._colprof_context():
             return
-        if self._scenario_for(ctx) != scanner_colprof.SCENARIO_EVERYDAY:
+        if self._scenario_for(ctx) not in scanner_colprof.EVERYDAY_SCENARIOS:
             return
         if not self._may_auto_setup(ctx):
             return
@@ -2159,7 +2277,13 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             wp=scanner_colprof.label_for(
                 scanner_colprof.WP_MODE_CHOICES,
                 str(self._adv_vals.get("wp_mode", ""))))
-        self._log.appendPlainText(text)
+        # the same line twice in a row says nothing new: choosing the
+        # camera's everyday entry after the scanner's (or the other way
+        # round) sets the same settings (4.3.112; with the camera Beta off
+        # the log is left exactly as it was)
+        if not (self._camera_printer_on() and self._log.toPlainText()
+                .rstrip().endswith(text.strip())):
+            self._say_setup_line(text)
         #: kept, so a camera scenario picked next can take it back while it
         #: is all the log says (4.3.108 walkthrough, finding 4)
         self._nothing_loaded_text = text
@@ -2179,12 +2303,117 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             log_w.clear()
         self._nothing_loaded_text = None
 
+    #: the patch-count lines this window said (the two methods above and
+    #: below), so an entry with fixed settings can take them back
+    _setup_lines: "tuple[str, ...]" = ()
+
+    def _say_setup_line(self, text: str) -> None:
+        self._log.appendPlainText(text)
+        self._setup_lines = self._setup_lines + (text,)
+
+    def _take_back_setup_lines(self) -> None:
+        """Take the patch-count lines ("Nothing is loaded yet, so ChromIQ
+        starts from ..." and "Your target has N patches, so ChromIQ has set
+        ...") out of the log: an entry that sets its own settings, or the
+        printer entries, make them untrue (4.3.112, review). The newest
+        copy of each, wherever it stands; anything else stays."""
+        lines = list(self._setup_lines)
+        self._setup_lines = ()
+        self._take_lines_out(lines)
+
+    #: the line an entry with fixed settings said, taken back by the next
+    #: choice (it would no longer describe the settings in force)
+    _entry_lines: "tuple[str, ...]" = ()
+
+    def _take_back_entry_lines(self) -> None:
+        lines = list(self._entry_lines)
+        self._entry_lines = ()
+        self._take_lines_out(lines)
+
+    def _take_lines_out(self, lines: "list[str]") -> None:
+        log_w = getattr(self, "_log", None)
+        if not lines or log_w is None:
+            return
+        text = log_w.toPlainText()
+        kept = text
+        for line in reversed(lines):
+            at = kept.rfind(line)
+            if at < 0:
+                continue
+            end = at + len(line)
+            if end < len(kept) and kept[end] == "\n":
+                end += 1
+            elif at > 0 and kept[at - 1] == "\n":
+                at -= 1
+            kept = kept[:at] + kept[end:]
+        if kept != text:
+            log_w.setPlainText(kept)
+
+    def _say_what_the_entry_set(self, key: str) -> None:
+        """One line for an entry with fixed settings (the measuring-instrument
+        entries), so the log says what is in force (4.3.112, review)."""
+        if getattr(self, "_log", None) is None:
+            return
+        c = self._scenario_combo
+        i = c.findData(key)
+        name = c.itemText(i) if i >= 0 else key
+        self._say_entry_line(tr(
+            "For “{scenario}”, ChromIQ has set Profile type “{ptype}”, "
+            "Quality “{quality}” and Advanced… ▸ White point handling "
+            "“{wp}”."
+        ).format(
+            scenario=name,
+            ptype=scanner_colprof.label_for(
+                scanner_colprof.PTYPE_CHOICES, self._ptype.currentData() or ""),
+            quality=scanner_colprof.label_for(
+                scanner_colprof.QUALITY_CHOICES, self._pq.currentData() or ""),
+            wp=scanner_colprof.label_for(
+                scanner_colprof.WP_MODE_CHOICES,
+                str(self._adv_vals.get("wp_mode", "")))))
+
+    def _say_entry_line(self, text: str) -> None:
+        self._log.appendPlainText(text)
+        self._entry_lines = self._entry_lines + (text,)
+
+    def _scenario_chosen_in(self, ctx: str, key: str) -> None:
+        """A scenario chosen in *ctx* (and, for a printer entry, in the
+        printer bucket it switches to): that bucket is no longer fresh, and a
+        camera entry kept from the store while the Beta is off is replaced
+        by the choice."""
+        picked = getattr(self, "_scenario_picked_ctx", None)
+        kept = getattr(self, "_stored_camera_key", None)
+        for c in {ctx} | ({"printer"} if key in
+                          scanner_colprof.PRINTER_SCENARIOS else set()):
+            if picked is not None:
+                picked.add(c)
+            if kept is not None:
+                kept.pop(c, None)
+
+    def _camera_entry_to_carry(self, old: str, new: str) -> "str | None":
+        """The camera entry a FRESH bucket starts on when the window moves
+        into it from a camera entry (4.3.112, review): a bought target
+        chosen under "A profile for my camera, for everyday photos" stays a
+        camera profile. The same entry when it applies to the new source,
+        else the camera's everyday entry. None with the Beta off, into the
+        printer bucket, and for a bucket that was saved or chosen in."""
+        if not self._camera_printer_on() or new == "printer":
+            return None
+        if new in self._ctx_stored or \
+                new in getattr(self, "_scenario_picked_ctx", ()):
+            return None
+        lit = self._scenario_for(old)
+        if lit not in scanner_colprof.CAMERA_ENTRIES:
+            return None
+        if lit in scanner_colprof.PRINTER_SCENARIOS:
+            return scanner_colprof.SCENARIO_CAMERA_EVERYDAY
+        return lit
+
     def _say_what_was_set_up(self, n: int) -> None:
         """Announce it. A setting that changes what the next profile looks
         like is never changed in silence."""
         if getattr(self, "_log", None) is None:
             return
-        self._log.appendPlainText(tr(
+        self._say_setup_line(tr(
             "Your target has {n} patches, so ChromIQ has set Profile type "
             "“{ptype}”, Quality “{quality}” and Advanced… ▸ White point "
             "handling “{wp}” to suit it. Change any of them and ChromIQ will "
@@ -2228,6 +2457,13 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             self._scenario_restored = False
             self._left_scenario = None
             self._refresh_mode_note()
+        # chosen: this bucket's own choice from now on (4.3.112)
+        self._scenario_chosen_in(self._active_ctx, key)
+        self._take_back_entry_lines()
+        if key not in scanner_colprof.EVERYDAY_SCENARIOS:
+            # the patch-count lines describe the everyday settings, which
+            # this entry replaces (4.3.112, review)
+            self._take_back_setup_lines()
         if self._camera_scenario_picked(key):
             return
         if key == scanner_colprof.SCENARIO_PRINTER:
@@ -2250,7 +2486,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._picked_over_saved.add(ctx)
         self._setup_count[ctx] = None
         setup = scanner_colprof.scenario_setup(key, self._known_patch_count())
-        if setup is None and key == scanner_colprof.SCENARIO_EVERYDAY:
+        if setup is None and key in scanner_colprof.EVERYDAY_SCENARIOS:
             # Nothing is loaded, so the patch-count rule has nothing to say —
             # but the user has just asked for everyday scanning out loud, and
             # leaving another scenario's settings sitting under that radio is
@@ -2260,8 +2496,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         if setup is not None:
             n = self._known_patch_count()
             self._setup_count[ctx] = n
-            if self._apply_setup(setup, ctx) and \
-                    key == scanner_colprof.SCENARIO_EVERYDAY:
+            applied = self._apply_setup(setup, ctx)
+            if key not in scanner_colprof.EVERYDAY_SCENARIOS:
+                self._say_what_the_entry_set(key)
+            elif applied:
                 # The count-based line used to be printed here with n = 0
                 # ("Your target has 0 patches, so…") when nothing was loaded.
                 if scanner_colprof.setup_for_patch_count(n) is None:
@@ -2314,7 +2552,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # settings, so the saved ones are no longer what is in force, and
         # the usual changed-settings line takes over (walkthrough of
         # 2026-12-13, finding 1).
-        saved = (want == scanner_colprof.SCENARIO_EVERYDAY
+        saved = (want in scanner_colprof.EVERYDAY_SCENARIOS
                  and ctx in self._ctx_stored
                  and ctx not in getattr(self, "_picked_over_saved", ()))
         diffs = [] if saved else self._scenario_divergence(want)
@@ -2418,6 +2656,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # scenario's: the pick loads them, as every choice does. With no
         # note they already are, and a pick of another entry has been
         # applied by `currentIndexChanged` just before this.
+        # Chosen, even when it was already the one shown: the bucket's own
+        # choice from now on (4.3.112).
+        if self._lit_scenario() is not None:
+            self._scenario_chosen_in(self._active_ctx, self._lit_scenario())
         if self._scenario_note.isVisibleTo(self) \
                 and self._lit_scenario() is not None \
                 and not self._printer_mode():
@@ -2466,7 +2708,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         setup = scanner_colprof.scenario_setup(
             scenario, self._known_patch_count())
         ctx = self._active_ctx
-        if (not setup and scenario == scanner_colprof.SCENARIO_EVERYDAY
+        if (not setup and scenario in scanner_colprof.EVERYDAY_SCENARIOS
                 and ctx in self._touched_ctx
                 and self._setup_count.get(ctx, 0) is None):
             # No count, but this bucket was set up for "no count" (the
@@ -2573,6 +2815,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._chromiq_box = _NoHeightForWidthBox(self)
         v = QVBoxLayout(self._chromiq_box)
         v.setContentsMargins(0, 0, 0, 0)
+        # THE COLUMN'S OWN SPACING, 10 px (4.3.112, Knut on 4.3.111: "all
+        # scenarios should show their fields the same way"). Left at the
+        # style's default these rows stood 6 px under their labels and 8 px
+        # above the next one, while the scan row and every row below it,
+        # which sit in the column itself, have 10 and 10.
+        v.setSpacing(10)
         # PRINTER MODE HAS NO TICK OF ITS OWN (Basti, 2026-12-13, 4.3.107).
         # "Profile my printer from this scan" duplicated the printer entry of
         # the usage scenario list, so it was removed: printer mode is now
@@ -2680,7 +2928,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         pv = QVBoxLayout(self._printer_box)
         # Flush with the other rows — the old 22px indent left the label and
         # a shorter field floating right of everything else (Basti, #108).
-        pv.setContentsMargins(0, 0, 0, 2)
+        pv.setContentsMargins(0, 0, 0, 0)
+        pv.setSpacing(10)                # the column's own spacing (above)
         # Same labelled-field pattern as the other rows: an always-visible ⓘ that
         # carries the extensive help (a plain hover tooltip left no visible cue).
         pv.addLayout(_prow_lab := self._labelled(
@@ -2771,7 +3020,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._chart_zone = self._drop_row(row, v, self._chart_suffixes,
                                           self._set_chart, remember=False,
                                           declutter=self._settings)
-        self._chart_note = self._hint_label("")
+        self._chart_note = _NoteHiddenWhileEmpty("", self)
+        self._chart_note.setWordWrap(True)
+        self._chart_note.setStyleSheet(f"color:{self._hint}; font-size:12px;")
+        self._chart_note.setVisible(False)
         v.addWidget(self._chart_note)
 
         # Chart geometry (.cht) — printer mode only (#105). ChromIQ charts carry
@@ -2781,6 +3033,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         self._byo_row_w = QWidget(self)
         _byo_v = QVBoxLayout(self._byo_row_w)
         _byo_v.setContentsMargins(0, 0, 0, 0)
+        _byo_v.setSpacing(10)            # the column's own spacing (above)
         _byo_head = QHBoxLayout()
         _byo_head.addWidget(QLabel(tr("Chart geometry (.cht):"), self))
         _byo_head.addStretch(1)
@@ -4679,7 +4932,17 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         """The "For camera photos" group: a title, one line, then *boxes* in order.
         No margins of its own, so its rows' labels stay in the window's one
         label column."""
-        group = QWidget(self)
+        # LAID OUT BY ITS MINIMUM, NOT BY A CACHED HEIGHT-FOR-WIDTH (4.3.112,
+        # Knut on 4.3.111). Its line wraps, so as a plain QWidget the column
+        # kept the height-for-width answer of the state it was first laid out
+        # in, and every scenario that shows a different set of its rows got
+        # that old height: measured, "A profile for my camera" (one row more)
+        # squeezed the DCP rows to 1-3 px apart and cut the browse buttons of
+        # "Second / Third light from" to 29 of their 38 px, and "A profile for
+        # my printer, measured with this camera" (seven rows fewer) stretched
+        # its three rows to 97 px each. Same fault, same cure as the chart box
+        # (`_NoHeightForWidthBox`).
+        group = _CameraGroupBox(self)
         group.setObjectName("camera_only_group")
         v = QVBoxLayout(group)
         v.setContentsMargins(0, 6, 0, 0)
@@ -4704,6 +4967,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             "for scans too, so for a scanner, set them to Off and ICC "
             "profile."))
         line.setObjectName("camera_only_line")
+        #: the line as built; the camera entries show their own line
+        #: (`_sync_camera_ui_now`, 4.3.112), every other state this one
+        self._camera_group_line_text = line.text()
         head.addWidget(line)
         v.addLayout(head)
         for box in boxes:
@@ -4835,6 +5101,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         and the window builds a scanner / camera profile."""
         return (getattr(self, "_dcp_box", None) is not None
                 and not self._printer_mode()
+                and not self._scanner_entry_lit()
                 and self._dcp_format.currentData() == dcp_profile.FORMAT_ICC_DCP)
 
     def _sync_scan_placeholder(self) -> None:
@@ -4856,7 +5123,10 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # with the Beta on, a raw photo is accepted too (4.4.04 picture
         # review B5: the field still said "(TIFF)")
         self._sync_scan_placeholder()
-        self._dcp_box.setVisible(not self._printer_mode())
+        # …and never in a scanner entry while the camera Beta is on
+        # (4.3.112: the group belongs to the camera entries)
+        self._dcp_box.setVisible(not self._printer_mode()
+                                 and not self._scanner_entry_lit())
         on = self._dcp_format.currentData() == dcp_profile.FORMAT_ICC_DCP
         for w in (self._dcp_camera, self._dcp_light, self._dcp_second,
                   self._dcp_second_btn, self._dcp_table):
@@ -6245,6 +6515,14 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         #: Custom state, no radio lit, and nothing applied. That absence IS the
         #: migration, and it is why no schema bump is needed.
         self._scenario_ctx: dict[str, "str | None"] = {}
+        #: A camera entry saved in a bucket and read with the camera Beta off
+        #: (shown as the Custom state): kept, so Save as Defaults does not
+        #: write it away before the Beta is on again, until the user chooses
+        #: a scenario there (4.3.112, review).
+        self._stored_camera_key: dict[str, str] = {}
+        #: Buckets in which a scenario was chosen in this window: not fresh
+        #: any more, so a camera entry is not carried into them (4.3.112).
+        self._scenario_picked_ctx: set[str] = set()
         for ctx in self._CONTEXTS:
             c = raw.get(ctx) if isinstance(raw, dict) else None
             c = dict(c) if isinstance(c, dict) else {}
@@ -6264,6 +6542,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                     # one switched the camera tools on.
                     sc_key = None
                 self._scenario_ctx[ctx] = self._known_scenario(sc_key)
+                if self._scenario_ctx[ctx] is None \
+                        and sc_key in scanner_colprof.CAMERA_ENTRIES:
+                    self._stored_camera_key[ctx] = sc_key
             else:
                 # A bucket nobody has ever saved is a fresh start, and the
                 # honest description of a fresh start is everyday scanning.
@@ -6305,8 +6586,18 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # …and which usage scenario it is on, so reopening the window
             # SHOWS the scenario without RE-APPLYING it. A stored scenario is
             # a label on settings that are already there.
-            "scenario": self._scenario_for(ctx),
+            "scenario": self._scenario_to_store(ctx),
         }
+
+    def _scenario_to_store(self, ctx: str) -> "str | None":
+        """What Save as Defaults writes as *ctx*'s scenario: the one it is
+        on, or, while the camera Beta is off, the camera entry it was saved
+        with (the window shows that as the Custom state and the scenario was
+        not chosen again since)."""
+        kept = getattr(self, "_stored_camera_key", {}).get(ctx)
+        if kept is not None and not self._camera_printer_on():
+            return kept
+        return self._scenario_for(ctx)
 
     def _rebuild_ptype_choices(self) -> None:
         """Fill the Profile type combo with the types THIS MODE can build.
@@ -6419,7 +6710,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         """On a mode change, save the settings of the context we're leaving and
         load the settings of the one we're entering (Knut, #121)."""
         new = self._colprof_context()
+        carry = None
         if new != self._active_ctx:
+            carry = self._camera_entry_to_carry(self._active_ctx, new)
             self._snapshot_context(self._active_ctx)
             self._active_ctx = new
             # THE ORDER OF THESE THREE MATTERS. `_snapshot_context` reads the
@@ -6431,6 +6724,8 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             # context change are the same event.
             self._rebuild_ptype_choices()
             self._load_context(new)
+            if carry is not None:
+                self._scenario_ctx[new] = carry
         # …and the Advanced section shows the options of the profile now being
         # built, filled in from the settings just loaded.
         self._sync_inline_advanced()
@@ -6440,6 +6735,12 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # refuses on its own for a stored or hand-edited one.
         self._sync_scenario_ui()
         self._maybe_auto_setup()
+        if carry is not None and \
+                carry not in scanner_colprof.EVERYDAY_SCENARIOS:
+            # an entry with fixed settings: applied as a choice would be
+            self._on_scenario_toggled()
+        if carry is not None and hasattr(self, "_sync_camera_ui"):
+            self._sync_camera_ui()
         self._sync_dcp_rows()
         self._sync_fall_off_rows()
 
@@ -8026,7 +8327,7 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
             #
             # `tr()` goes around the LITERAL: the extractor only sees literals,
             # and a body it cannot see would ship untranslated.
-            self._log.appendPlainText(tr(
+            self._scanner_note_text = tr(
                 "Note: the scanner profile you pick has to have been built as "
                 "a measuring instrument, which is not ChromIQ's default: "
                 "Profile type “cLUT — XYZ table”, Quality “High”, and "
@@ -8036,7 +8337,9 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
                 "profile for my scanner, so it can stand in for a measuring "
                 "instrument”, and ChromIQ sets all three for you. The ⓘ beside "
                 "“Scanner profile (.icc):” explains what each is worth, and "
-                "what happens without them."))
+                "what happens without them.")
+            self._scanner_note_taken_back = False
+            self._log.appendPlainText(self._scanner_note_text)
         # The Chart-geometry (.cht) row only matters in printer mode (#105).
         self._byo_row_w.setVisible(checked)
         self._refresh_shot_bar()   # averaging affordances hide in printer mode
@@ -8086,14 +8389,28 @@ class ScannerProfileDialog(CameraPrinterMixin, _ToolDialogBase):
         # instrument" stood above a camera's step 1 and step 2)
         body = getattr(self, "_body", None)
         try:
-            camera = self._camera_scenario() is not None
+            camera = self._camera_scenario()
+            lit = self._lit_scenario() if self._camera_printer_on() else None
         except AttributeError:          # the window is still being built
-            camera = False
+            camera = lit = None
         if body is not None:
-            text = (tr("Turn photos of charts you printed into a profile for "
-                       "your printer, using your camera as the measuring "
-                       "instrument.")
-                    if camera else self.DESCRIPTION)
+            # each camera entry says what it builds (4.3.112: "A profile for
+            # my camera, so it can stand in for a measuring instrument" read
+            # the camera printer line)
+            from ui.dialogs import camera_printer_help as H
+            if camera == scanner_colprof.SCENARIO_CAMERA_PRINTER:
+                text = tr("Turn photos of charts you printed into a profile "
+                          "for your printer, using your camera as the "
+                          "measuring instrument.")
+            elif camera == scanner_colprof.SCENARIO_CAMERA_INSTRUMENT:
+                text = H.camera_reference_subtitle()
+            elif lit == scanner_colprof.SCENARIO_CAMERA_EVERYDAY:
+                text = H.camera_everyday_subtitle()
+            elif lit in scanner_colprof.SCENARIOS:
+                # a scanner entry, with the camera ones beside it (4.3.112)
+                text = SCANNER_DESCRIPTION
+            else:
+                text = self.DESCRIPTION
             if body.text() != text:
                 body.setText(text)
         if getattr(self, "_header", None) is not None:

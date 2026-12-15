@@ -1,5 +1,22 @@
 # Changelog
 
+## v4.3.112
+
+**The scanner / camera window: every usage scenario laid out the same way, and a separate everyday entry for the camera.**
+
+### Changed
+
+- **With Preferences > Beta "Camera profiles (beta)" on, the scanner and the camera each have their own everyday entry**: "A profile for my scanner, for everyday scanning" and the new "A profile for my camera, for everyday photos", first of the camera entries. The "For camera photos" group (light on the chart, lens distortion, light fall-off correction, DCP) now shows only in the three camera entries, and only they build with it. Raw files and the light check stay available in the scanner entries. With the Beta off the list is unchanged. The (i) text of the Beta switch in Preferences describes the new entry.
+- **Each camera entry has its own line under the title**, and with the Beta on the scanner entries have a scanner-only line.
+- **A camera entry stays chosen when you switch to "A standard target I own"** (for example a ColorChecker) and back.
+
+### Fixed
+
+- **Every usage scenario lays its rows out 10 px apart**: no more large gaps under the chart field, no squeezed or stretched rows in the camera entries, no cut-off browse buttons, and the (i) in "The (i) above says more" no longer ends a line.
+- **The camera measuring-instrument entry no longer shows the camera printer's line under the title**, and the scanner printer's note no longer appears in the camera entries.
+- **Picking a measuring-instrument or printer entry takes back the patch-count lines in the log** that no longer apply, and the measuring-instrument entries say what they set.
+- **A camera entry saved as default is kept when Save as Defaults is pressed with the camera Beta off.**
+
 ## v4.3.111
 
 **The ColorMunki / i1Studio dial picture is redrawn closer to the instrument.**

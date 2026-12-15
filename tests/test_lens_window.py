@@ -90,7 +90,17 @@ def _settings(tmp_path, **values) -> AppSettings:
 
 def _dialog(tmp_path, **values):
     from ui.dialogs.scanin_dialog import ScannerProfileDialog
-    return ScannerProfileDialog(_Runner(), _settings(tmp_path, **values))
+    return _camera_entry(
+        ScannerProfileDialog(_Runner(), _settings(tmp_path, **values)))
+
+
+def _camera_entry(d):
+    """4.3.112: with the camera Beta on, the camera rows belong to the camera
+    entries; the window opens on the scanner's everyday entry, so these
+    tests choose the camera's (same everyday setup)."""
+    if d._scenario_combo.findData("camera_everyday") >= 0:
+        d._select_scenario("camera_everyday")
+    return d
 
 
 def _wait(app, d, limit=60.0):
@@ -123,6 +133,7 @@ def photo(tmp_path_factory):
 def _loaded(tmp_path, photo, **values):
     d = _dialog(tmp_path, **values)
     d._mode_standard.setChecked(True)
+    _camera_entry(d)              # the standard target's bucket has its own
     d._set_std_targets([photo.cht])
     d._use_scan(str(photo.tif))
     d._marquee.set_corners([tuple(c) for c in photo.ph.corners_photo])

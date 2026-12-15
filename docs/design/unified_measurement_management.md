@@ -9329,6 +9329,32 @@ screen by him.)
   With the Beta off there is no group and no new row. Layout only: no option
   does anything different.
 
+
+##### ⏳ Awaiting confirmation: the scanner and the camera get their own entries (4.3.112)
+
+**Confirmed by:** *nobody yet.* (Basti approved the change on 2026-12-15
+after Knut's notes on 4.3.111; it replaces the group's 4.3.109 rule above
+where they differ.)
+
+* With "Camera profiles (beta)" on, the Usage scenario list has six entries:
+  "A profile for my scanner, for everyday scanning" (key `everyday`, the
+  old entry renamed), the scanner's measuring-instrument and printer
+  entries, then "A profile for my camera, for everyday photos" (key
+  `camera_everyday`, the same everyday settings as the scanner's) and the
+  two camera entries.
+* The group "For camera photos" shows only in the three camera entries (and
+  while no scenario is chosen), with the line "Meant for photos taken with a
+  camera. The scanner scenarios do not use these settings."; the scanner
+  entries show none of its rows and build without them.
+* A saved `everyday` stays the scanner entry; a saved `camera_everyday` read
+  with the Beta off is "no scenario chosen".
+* Each entry has its own line under the title; the three scanner entries
+  read "Turn a scan of a target into a colour profile for your scanner, or,
+  from a scan of a chart you printed, a profile for your printer, using the
+  scanner as the measuring instrument."
+* With the Beta off nothing of this applies: three entries, the old labels,
+  lines and help.
+
 #### 3 · The dropdown's second marker
 
 The factory default already carries "(default)", and that is unchanged. A

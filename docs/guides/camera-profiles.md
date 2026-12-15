@@ -171,7 +171,11 @@ camera: see [its guide](printer-profile-with-camera.md), part B.
    scanner or camera (from a scan or photo)**.
 2. Under **Create profile using**, choose **"A chart I made in ChromIQ"**,
    and under **Usage scenario**, **"A profile for my scanner or camera, for
-   everyday scanning"** from the list. The **Measured chart (.ti3)** field is
+   everyday scanning"** from the list. With the camera profiles option on
+   (from 4.3.112) that entry is **"A profile for my camera, for everyday
+   photos"**, the first of the camera entries; the scanner's entry, "A profile
+   for my scanner, for everyday scanning", shows no camera rows. The
+   **Measured chart (.ti3)** field is
    filled in from the run, and the line below it says how many patches the chart has.
 
    ![The window: the two choices](../issue223_howto/en-12-scanner-camera-window-choices-4409.png)
@@ -243,9 +247,10 @@ camera: see [its guide](printer-profile-with-camera.md), part B.
 
 With the camera profiles option on, a group titled **"For camera photos"** appears
 right below "Scan or photo of the target". It holds the rows meant for photos
-taken with a camera. What you set there is used for scans too, so for a
-scanner, set them to Off and ICC profile. The first two are **"Lens distortion"** and **"Light
-fall-off correction"**. Both start at **Off**: then the profile is built exactly
+taken with a camera. Since 4.3.112 it is shown only with the three camera
+entries of **Usage scenario** (and while no scenario is chosen); the scanner
+entries do not show it and do not use its settings. The first two are
+**"Lens distortion"** and **"Light fall-off correction"**. Both start at **Off**: then the profile is built exactly
 as without them.
 
 ![The group “For camera photos”](../issue223_howto/en-h01-camera-only-group-4409.png)

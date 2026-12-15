@@ -241,7 +241,16 @@ def _dialog(tmp_path):
     from ui.dialogs.scanin_dialog import ScannerProfileDialog
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "t.ini"), QSettings.Format.IniFormat)
-    return ScannerProfileDialog(_Runner(), s)
+    return _camera_entry(ScannerProfileDialog(_Runner(), s))
+
+
+def _camera_entry(d):
+    """4.3.112: with the camera Beta on, the camera rows belong to the camera
+    entries; the window opens on the scanner's everyday entry, so these
+    tests choose the camera's (same everyday setup)."""
+    if d._scenario_combo.findData("camera_everyday") >= 0:
+        d._select_scenario("camera_everyday")
+    return d
 
 
 def _spin(app, until, limit=60.0):
@@ -262,6 +271,7 @@ def test_the_window_shows_the_fitted_grid(qapp, tmp_path, frame_beta):
     d = _dialog(tmp_path)
     try:
         d._mode_standard.setChecked(True)
+        _camera_entry(d)          # the standard target's bucket has its own
         d._set_std_targets([cht])
         d._use_scan(str(tmp_path / "photo.tif"))
         d._marquee.set_corners(comp)

@@ -215,6 +215,16 @@ SCENARIOS = (SCENARIO_EVERYDAY, SCENARIO_INSTRUMENT, SCENARIO_PRINTER)
 SCENARIO_CAMERA_INSTRUMENT = "camera_instrument"
 SCENARIO_CAMERA_PRINTER = "camera_printer"
 CAMERA_SCENARIOS = (SCENARIO_CAMERA_INSTRUMENT, SCENARIO_CAMERA_PRINTER)
+#: "A profile for my camera, for everyday photos" (4.3.112, approved by
+#: Basti): the everyday scenario for a camera, the first of the camera
+#: entries while the camera Beta is on. It sets what the everyday scenario
+#: sets; with the Beta off a stored one is the Custom state, as the two
+#: above are.
+SCENARIO_CAMERA_EVERYDAY = "camera_everyday"
+#: Every entry the camera Beta adds, in the order the list shows them.
+CAMERA_ENTRIES = (SCENARIO_CAMERA_EVERYDAY,) + CAMERA_SCENARIOS
+#: The entries whose settings are Knut's patch-count rule.
+EVERYDAY_SCENARIOS = (SCENARIO_EVERYDAY, SCENARIO_CAMERA_EVERYDAY)
 #: The entries that build a profile for the user's PRINTER: never for a
 #: bought target, and only ever the printer bucket's scenario (4.3.109).
 PRINTER_SCENARIOS = (SCENARIO_PRINTER, SCENARIO_CAMERA_PRINTER)
@@ -241,8 +251,9 @@ def scenario_setup(scenario: str,
                    n_patches: "int | None") -> "dict[str, str] | None":
     """The settings a scenario pre-selects, or None when it sets none.
 
-    * everyday — Knut's patch-count rule, so the two mechanisms are one thing
-      and cannot disagree about the same three controls.
+    * everyday (and the camera Beta's everyday entry) — Knut's patch-count
+      rule, so the two mechanisms are one thing and cannot disagree about
+      the same three controls.
     * instrument — the three measured settings above, whatever the patch count.
       A profile that stands in for a colorimeter needs `-ua` at 24 patches
       exactly as much as at 864, and the cLUT/quality pair is what that job
@@ -253,7 +264,7 @@ def scenario_setup(scenario: str,
       whole value is that it appears in the list, in the right order, after
       the scenario that builds the profile it needs.
     """
-    if scenario == SCENARIO_EVERYDAY:
+    if scenario in EVERYDAY_SCENARIOS:
         return setup_for_patch_count(n_patches)
     if scenario in (SCENARIO_INSTRUMENT, SCENARIO_CAMERA_INSTRUMENT):
         return dict(SETUP_INSTRUMENT)

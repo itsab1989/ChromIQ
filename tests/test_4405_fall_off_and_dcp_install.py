@@ -177,7 +177,17 @@ def frame_beta_off():
 
 def _dialog(tmp_path, **values):
     from ui.dialogs.scanin_dialog import ScannerProfileDialog
-    return ScannerProfileDialog(_Runner(), _settings(tmp_path, **values))
+    return _camera_entry(
+        ScannerProfileDialog(_Runner(), _settings(tmp_path, **values)))
+
+
+def _camera_entry(d):
+    """4.3.112: with the camera Beta on, the camera rows belong to the camera
+    entries; the window opens on the scanner's everyday entry, so these
+    tests choose the camera's (same everyday setup)."""
+    if d._scenario_combo.findData("camera_everyday") >= 0:
+        d._select_scenario("camera_everyday")
+    return d
 
 
 def _job(tmp_path):

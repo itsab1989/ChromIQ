@@ -49,18 +49,33 @@ def _printer_part() -> "list[str]":
     from ui.dialogs import camera_printer_help as P
     return [
         tr("**Part 3: a printer profile measured with a camera**"),
-        tr("With this on, the Usage scenario list in Tools > Build profile "
-           "with scanner or camera gets two more entries, below the three it "
-           "always has: “A profile for my camera, so it can stand in for a "
+        # 4.3.112: the list has three camera entries now, and the old
+        # paragraph's "nothing else changes" no longer held
+        tr("This part is the last two camera entries of the Usage scenario "
+           "list: “A profile for my camera, so it can stand in for a "
            "measuring instrument” and “A profile for my printer, measured "
-           "with this camera”. Nothing else changes, and the three entries "
-           "above them work exactly as before."),
+           "with this camera”."),
         P.how_it_works(),
         P.what_to_expect(),
         P.what_you_need(),
         tr("The guide “A printer profile measured with a camera” in ChromIQ's "
            "documentation walks through every step with pictures."),
     ]
+
+
+def scenario_list_paragraph() -> str:
+    """What the switch does to the Usage scenario list (4.3.112, approved by
+    Basti on 2026-12-15)."""
+    return tr(
+        "In Tools > Build profile with scanner or camera, the Usage scenario "
+        "list then tells scanners and cameras apart. Its first entry is "
+        "called “A profile for my scanner, for everyday scanning”, and three "
+        "camera entries follow the three scanner ones: “A profile for my "
+        "camera, for everyday photos”, “A profile for my camera, so it can "
+        "stand in for a measuring instrument” and “A profile for my printer, "
+        "measured with this camera”. The rows for camera photos are in the "
+        "group “For camera photos”, which only the camera entries show; the "
+        "scanner entries show none of them.")
 
 
 def beta_help() -> str:
@@ -74,7 +89,8 @@ def beta_help() -> str:
          tr("Until ChromIQ 4.3.107 these were three switches: “Frame for "
             "camera photos”, “DCP camera profiles in the scanner and camera "
             "tool” and “Printer profile measured with a camera”. If any of "
-            "them was on, this switch is on.")]
+            "them was on, this switch is on."),
+         scenario_list_paragraph()]
         + _frame_part() + _dcp_part() + _printer_part()
         + [tr("With this off (the default), none of the three parts is "
               "shown: Create Chart, the scanner and camera tool and every "

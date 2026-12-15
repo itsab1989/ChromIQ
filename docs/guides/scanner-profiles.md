@@ -17,6 +17,13 @@ camera (from a scan or photo)**. It has three **usage scenarios**:
    profile from a scan of a printed chart, with the scenario 2 profile as the
    instrument.
 
+With **Preferences ▸ Beta ▸ Camera profiles (beta)** on (from 4.3.112), the
+list tells scanners and cameras apart: the first entry reads **"A profile for
+my scanner, for everyday scanning"** (it works as before), and three camera
+entries follow the three above, starting with **"A profile for my camera, for
+everyday photos"**. The scanner entries then show none of the rows of the
+group **"For camera photos"**.
+
 You choose one from the **Usage scenario** list near the top of the window,
 right below **Create profile using** (which comes first, because where the
 target comes from decides which scenarios are possible):

@@ -15,6 +15,68 @@ from __future__ import annotations
 from core.i18n import tr
 
 
+# ------------------------------------------- the everyday entries (4.3.112)
+# With the camera Beta on, the list tells the scanner and the camera apart
+# (approved by Basti on 2026-12-15): the first entry is the scanner's, and
+# the camera's everyday entry opens the camera block. With the Beta off the
+# first entry keeps its old words, byte for byte.
+def scanner_everyday_label() -> str:
+    """The first entry's name while the camera Beta is on."""
+    return tr("A profile for my scanner, for everyday scanning")
+
+
+def scanner_everyday_gloss() -> str:
+    return tr("The usual choice for a scanner. Scans open looking right.")
+
+
+def scanner_everyday_detail() -> str:
+    return tr("Scans open looking right, with your target's white as white. "
+              "This is the usual choice for a scanner, and ChromIQ sets the "
+              "profile type, the quality and the white point from the size "
+              "of your target.")
+
+
+def camera_everyday_label() -> str:
+    """The camera's everyday entry, the first of the camera entries."""
+    return tr("A profile for my camera, for everyday photos")
+
+
+def camera_everyday_gloss() -> str:
+    return tr("The usual choice for a camera. Photos open looking right.")
+
+
+def camera_everyday_detail() -> str:
+    return tr("Photos open looking right, with your target's white as white. "
+              "This is the usual choice for a camera, and ChromIQ sets the "
+              "profile type, the quality and the white point from the size "
+              "of your target, just as for a scanner. The rows under “For "
+              "camera photos”, such as lens distortion, light fall-off "
+              "correction and a DCP profile for raw photos, are shown with "
+              "this entry.")
+
+
+def camera_everyday_subtitle() -> str:
+    """The line under the window's title in the camera's everyday entry."""
+    return tr("Turn a photo of a target into a colour profile for your "
+              "camera, so your photos open looking right.")
+
+
+def camera_reference_subtitle() -> str:
+    """The line under the window's title in "A profile for my camera, so it
+    can stand in for a measuring instrument" (it read the camera printer
+    line until 4.3.112)."""
+    return tr("Turn a photo of a chart you printed and measured once with "
+              "your spectrophotometer into a profile of your camera that "
+              "can stand in for a measuring instrument.")
+
+
+def camera_group_line() -> str:
+    """The "For camera photos" group's line in the camera entries, where
+    the scanner entries do not show the group at all."""
+    return tr("Meant for photos taken with a camera. The scanner scenarios "
+              "do not use these settings.")
+
+
 def camera_reference_label() -> str:
     """The first camera scenario's name in the Usage scenario list."""
     return tr("A profile for my camera, so it can stand in for a measuring "
@@ -57,10 +119,11 @@ def how_it_works() -> str:
 
 
 def scenario_detail() -> "list[tuple[str, str]]":
-    """(label, full text) of the two camera scenarios, for the Usage scenario
-    (i). Appended to its existing text as new keys, never edited into it (the
-    WHICH_CHART_HELP rule)."""
+    """(label, full text) of the three camera entries, for the Usage
+    scenario (i). Appended to its existing text as new keys, never edited
+    into it (the WHICH_CHART_HELP rule)."""
     return [
+        (camera_everyday_label(), camera_everyday_detail()),
         (camera_reference_label(),
          tr("Step 1 of a printer profile measured with a camera. Pick a run "
             "whose chart you printed and measured once with your "
