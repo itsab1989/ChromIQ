@@ -73,6 +73,15 @@ if TYPE_CHECKING:
 
 _ACCENT = "#56d6a5"   # share the Measure tab's accent — this is measurement work
 
+
+def _subtitle_colour() -> str:
+    return tr("Measure single colours off any material and save their L*a*b* values.")
+
+
+def _subtitle_light() -> str:
+    return tr(
+        "Measure the light you look at prints in, and save its brightness and colour temperature.")
+
 #: The list and the notes under it share a splitter. Neither may be dragged
 #: smaller than these: the list keeps its heading and two readings, the notes
 #: two lines (the app's own floor for a log, `ui.widgets.LOG_MIN_LINES`).
@@ -468,12 +477,11 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         root.addLayout(outer)
         self._outer = outer
 
-        body = QLabel(
-            tr("Measure single colours off any material and save their L*a*b* values."),
-            self,
-        )
+        body = QLabel(_subtitle_colour(), self)
         body.setWordWrap(True)
         outer.addWidget(body)
+        #: the line under the title; it follows Mode (_sync_subtitle)
+        self._subtitle = body
 
         sep = QFrame(self)
         sep.setFrameShape(QFrame.Shape.HLine)
@@ -2507,6 +2515,20 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
     def _sync_list(self) -> None:
         if "_amb_view" in self.__dict__:
             self._show_list(self._wanted_list())
+        self._sync_subtitle()
+
+    def _sync_subtitle(self) -> None:
+        """The line under the title says what this window does: colours off a
+        material, or the light (#224 follow-up: in Ambient it still spoke of
+        L*a*b* values). It follows the LIST ACTUALLY SHOWN, not Mode alone:
+        a CR30 chosen by hand or found at Start fills the colour list with
+        Mode at Ambient, and a helper session leaves the manager on the
+        helper, so asking Mode (or the manager) gave the opposite line on
+        those paths (review of 4.4.11, finding 1). `_show_list` calls this."""
+        label = self.__dict__.get("_subtitle")
+        if label is not None:
+            label.setText(_subtitle_light() if self._light_list()
+                          else _subtitle_colour())
 
     def _light_list(self) -> bool:
         return self.__dict__.get("_list_kind") == "light"
@@ -2522,8 +2544,10 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         return self._MODE_KEYS[mode.currentIndex()] == "ambient"
 
     def _show_list(self, kind: str) -> None:
-        """Show the colour list or the light list, keeping the other one."""
+        """Show the colour list or the light list, keeping the other one.
+        The line under the title follows (`_sync_subtitle`)."""
         if kind == self.__dict__.get("_list_kind"):
+            self._sync_subtitle()
             return
         left = len(self._readings)
         mine = {k: getattr(self, k) for k in self._LIST_STATE}
@@ -2550,6 +2574,7 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         self._sync_clear_btn()
         self._update_average_btn()
         self._show_selected_note()
+        self._sync_subtitle()
         log.info("spot read: the window now shows the %s list (%d readings;"
                  " %d kept in the other)", kind, len(self._readings), left)
         if left:
@@ -3066,12 +3091,13 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
           own and every line of text takes the column beside it, so the text
           starts on one left edge instead of stepping back under the wheel
           (Basti, 2026-09-01).
-        * `position` is "calibrate" (the gear) or "measure" (the target mark) —
-          the same wheel turned two ways, so the windows read as one movement
-          of one physical thing.
+        * `position` is "calibrate" (the gear), "measure" (the target mark)
+          or "ambient" (the sun at the top, #224): the same wheel turned three
+          ways, so the windows read as one movement of one physical thing.
+          Any other value is a ValueError from `dial()`.
 
-        Nothing is redrawn here. `dial()` is the drawing he approved over a
-        dozen rounds at the instrument; this only places it.
+        Nothing is redrawn here. `dial()` is the drawing the owner approved
+        (variant D, 2026-12-15); this only places it.
         """
         if not dial_known and self._instrument_family() != "colormunki":
             # (dial_known, #224: the instrument's own refusal named its dial)
