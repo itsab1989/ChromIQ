@@ -221,7 +221,8 @@ def test_a_diffuser_reading_has_no_lux_and_no_xyz_and_says_so(tmp_path):
 def test_the_note_of_a_diffuser_reading_has_no_lux_verdict():
     note = AL.viewing_note(_ambient(lux=None, diffuser=True))
     assert note.startswith(M.M_SPOT_DIFFUSER_NOTE.render()[1])
-    assert M.M_SPOT_AMBIENT_CCT.render(cct="4890")[1] in note
+    assert M.M_SPOT_DIFFUSER_CCT.render(cct="4890")[1] in note
+    assert M.M_SPOT_AMBIENT_CCT.render(cct="4890")[1] not in note
     for lux in (M.M_SPOT_AMBIENT_LUX_DARK, M.M_SPOT_AMBIENT_LUX_P2,
                 M.M_SPOT_AMBIENT_LUX_BETWEEN, M.M_SPOT_AMBIENT_LUX_P1,
                 M.M_SPOT_AMBIENT_LUX_BRIGHT):

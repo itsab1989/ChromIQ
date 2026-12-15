@@ -8208,6 +8208,15 @@ M_SPOT_DIFFUSER_NOTE = _m(
     'about the brightness.',
     approved=False)
 
+M_SPOT_DIFFUSER_CCT = _m(
+    'M-SPOT-DIFFUSER-CCT',
+    'Colour temperature, approximate',
+    'Its colour temperature is about {cct} K. For judging prints, the '
+    'standard asks for light like daylight at about 5000 K (D50). A '
+    'lower number looks warmer (more yellow), a higher number cooler '
+    '(more blue).',
+    approved=False)
+
 M_SPOT_DIFFUSER_NO_LUX = _m(
     'M-SPOT-DIFFUSER-NO-LUX',
     'No lux value',
@@ -19404,7 +19413,7 @@ CATALOGUE = {m.id: m for m in (
     M_SPOT_AMBIENT_COLOUR_KEPT, M_SPOT_AMBIENT_LIGHT_KEPT,
     M_SPOT_AMBIENT_RA_CAUTION, M_SPOT_AMBIENT_CAL_DONE_HEAD_ON,
     M_SPOT_DIFFUSER_ASK, M_SPOT_DIFFUSER_MODE, M_SPOT_DIFFUSER_FORGOTTEN, M_SPOT_DIFFUSER_READY,
-    M_SPOT_DIFFUSER_CAL_DONE, M_SPOT_DIFFUSER_NOTE, M_SPOT_DIFFUSER_NO_LUX,
+    M_SPOT_DIFFUSER_CAL_DONE, M_SPOT_DIFFUSER_NOTE, M_SPOT_DIFFUSER_NO_LUX, M_SPOT_DIFFUSER_CCT,
     M_SCAN_REF_SHORT, M_SCAN_REF_DISAGREES, M_SCAN_CLIPPED,
     M_SCAN_LOADED, M_SCAN_DIAGNOSTIC,
     M_SCAN_SHOT_EMPTY, M_SCAN_TARGET_CHANGED,

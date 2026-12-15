@@ -259,7 +259,7 @@ def viewing_note(r: AmbientReading) -> str:
         # brightness; the colour temperature part only
         parts = [M.M_SPOT_DIFFUSER_NOTE.render()[1]]
         if r.cct is not None:
-            parts.append(M.M_SPOT_AMBIENT_CCT.render(cct=f"{r.cct:.0f}")[1])
+            parts.append(M.M_SPOT_DIFFUSER_CCT.render(cct=f"{r.cct:.0f}")[1])
         else:
             parts.append(M.M_SPOT_AMBIENT_BAD_CCT.render()[1])
         if r.ra is not None and r.ra_caution:
