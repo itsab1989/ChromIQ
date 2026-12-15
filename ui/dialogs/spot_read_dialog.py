@@ -2877,9 +2877,11 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
             title, body = M.M_SPOT_DIFFUSER_MODE.render()
             link = ""
             if self._diffuser_remembered():
-                link = ('<br><a href="forget">'
-                        + _html.escape(tr("Stop using the homemade diffuser"))
-                        + "</a>")
+                from ui.theme import colour_links
+                link = colour_links(
+                    '<br><a href="forget">'
+                    + _html.escape(tr("Stop using the homemade diffuser"))
+                    + "</a>", _ACCENT, widget=label)
             label.setText(f"<b>{_html.escape(title)}</b><br>"
                           + _html.escape(body) + link)
             label.setVisible(True)
