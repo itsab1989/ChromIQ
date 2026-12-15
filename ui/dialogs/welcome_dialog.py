@@ -2767,7 +2767,19 @@ SPOT_READ_CARD: dict = {
               "monitor. “Ambient (light)” is the light falling on a scene, "
               "measured with the instrument's diffuser in place. The mode has "
               "to be right before you start, because it decides how the "
-              "instrument calibrates.")),)),
+              "instrument calibrates.")),
+          (tr("Measuring the light with “Ambient (light)”"),
+           tr("Ambient measures the light where you look at your prints: how "
+              "bright it is, in lux, and its colour temperature, in kelvin. "
+              "Hold the instrument with its diffuser facing the light. On a "
+              "ColorMunki or i1Studio that means the dial turned to the top, "
+              "on an i1Pro the ambient light head fitted, and on an "
+              "i1Display the diffuser swung over the lens. Under the list "
+              "the window says in plain words how the light compares with "
+              "the light the ISO 3664 standard asks for when judging prints: "
+              "about 500 lux, or about 2000 lux for close comparison, both "
+              "at about 5000 K. Light readings have a list of their own and "
+              "are saved as a spreadsheet file (CSV), never as a .ti3.")),)),
         (3, tr("Click “Start session” and calibrate the instrument when it "
             "asks."),
          False,
