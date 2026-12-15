@@ -7716,6 +7716,48 @@ line; the body is its tooltip.*
 >
 > An i1Pro 2 measures M1 and M2 only with the dual scan, a Beta option: Preferences > Beta, “X-Rite i1Pro 2: also M1 and M2, by a dual scan”. Without it this window reads with the instrument's own lamp (M0).
 
+#### ⏳ Awaiting confirmation: ambient light readings in Read single patches (issue #224, 2026-12-15)
+
+**Confirmed by:** *nobody yet.*
+
+What the window does in Mode "Ambient (light)" (`spotread -a`), for everyone
+and without a Beta switch, because the mode already shipped and read light as
+a colour. Verified on screen with a simulated spotread
+(`~/Desktop/ChromIQ-work/2026-12-15_ambient_224/onscreen/`), not yet on a real
+instrument in ambient mode.
+
+* **A light reading is light, not a colour.** The lines spotread prints after
+  its Result line (lux, CCT and Duv, the closest Planckian and Daylight
+  temperatures, Ra, the EV line) are read line by line; the row is added when
+  the block is complete. A brightness-only sensor ("Result is Y:", Huey, the
+  Spyders) gives lux alone. "(Bad CCT)" and "(Caution)" are tolerated.
+  Reflective and Emissive are untouched: same command line, rows, CSV, .ti3.
+* **Its own list, in the patch table's place.** While Mode is Ambient the
+  window shows a small table (Name, Time, Lux, Colour temperature, Ra) with
+  one line under it comparing the selected (or newest) reading with ISO
+  3664:2009 (P2 500 lux ± 125, P1 2000 lux ± 500, D50). The patch table, its
+  readings and their undo are kept while the light list is shown and come
+  back unchanged; changing Mode with readings in the list says so on the
+  status line (M-SPOT-AMBIENT-COLOUR-KEPT, -LIGHT-KEPT).
+* **Saved as its own CSV, never as a .ti3** (name, time, lux, CCT, Duv,
+  Planckian and Daylight temperatures with their ΔE2000, Ra, R9, EV, XYZ).
+  Closing with unsaved readings in both lists counts both, and Save writes
+  both, one file each.
+* **Average selected is off for light readings** (M-SPOT-AMBIENT-NO-AVERAGE).
+* **An instrument without ambient**: spotread's refusal is shown with the
+  instruments that can (M-SPOT-AMBIENT-UNSUPPORTED) and stays above
+  "Session ended."
+* **The set-up for light.** Calibration in Ambient mode is the dark
+  calibration at the calibration position, so Calibration Required still
+  shows the dial at the gear; Calibration Complete then sends the person to
+  light: the dial at the top with the little sun (ColorMunki / i1Studio,
+  picture `dial("ambient")`), the ambient head (i1Pro family), or the
+  instrument's manual. A refused light reading names what spotread reported
+  (dial, i1Pro 3 head, colorimeter diffuser). An i1Pro or i1Pro 2, which
+  cannot see its head, is told once per session before the first light
+  reading (M-SPOT-AMBIENT-HEAD).
+* No sound is played (as for every spotread reading of this window).
+
 ### M-SPOT-AMBIENT-READY · PROPOSED · the Ready line in Ambient mode · Tools ▸ Read single patches
 
 *New 2026-12-15, issue #224 (ambient light readings, `spotread -a`, shown for everyone in Ambient mode; `workflow/ambient_light.py`, `ui/dialogs/spot_read_dialog.py`).*
@@ -7794,7 +7836,7 @@ line; the body is its tooltip.*
 
 > **Now turn the dial to the ambient position**
 >
-> Now turn the dial to the ambient position, at the top (see the picture). There the sensor looks through the white diffuser on top of the instrument.
+> The ambient position is at the top of the dial (see the picture). There the sensor looks through the white diffuser on top of the instrument.
 >
 > Hold the instrument with the diffuser facing the light you want to measure, then click Take reading or press the button on the instrument.
 
@@ -7814,7 +7856,7 @@ line; the body is its tooltip.*
 
 > **Now set the instrument up for measuring light**
 >
-> Now set the instrument up for measuring light as its manual describes, usually with a diffuser over the sensor.
+> Follow its manual: usually a diffuser goes over the sensor.
 >
 > Hold the instrument with the diffuser facing the light you want to measure, then click Take reading.
 
@@ -7864,7 +7906,7 @@ line; the body is its tooltip.*
 
 > **Colour temperature**
 >
-> Its colour temperature is {cct} K. For both, the standard asks for light like daylight at about 5000 K (D50). A lower number looks warmer (more yellow), a higher number cooler (more blue).
+> Its colour temperature is {cct} K. For judging prints, the standard asks for light like daylight at about 5000 K (D50). A lower number looks warmer (more yellow), a higher number cooler (more blue).
 
 ### M-SPOT-AMBIENT-MONO · PROPOSED · the line's second sentence for a sensor that measures brightness only, and the tooltip of its empty colour temperature cell · Tools ▸ Read single patches
 

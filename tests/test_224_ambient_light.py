@@ -487,7 +487,7 @@ def test_the_wrong_position_window_per_instrument(dialog, monkeypatch, reported,
     ("ColorMunki", "ambient", "ambient position"),
     ("i1Pro2", None, "ambient light measuring head"),
     ("i1Pro3", None, "ambient light measuring head"),
-    ("", None, "measuring light as its manual describes"),
+    ("", None, "Follow its manual"),
 ])
 def test_calibration_complete_in_ambient_mode(dialog, monkeypatch, reported,
                                               position, words):

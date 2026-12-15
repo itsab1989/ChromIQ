@@ -7978,11 +7978,11 @@ M_SPOT_AMBIENT_HEAD = _m(
 M_SPOT_AMBIENT_CAL_DONE_DIAL = _m(
     'M-SPOT-AMBIENT-CAL-DONE-DIAL',
     'Now turn the dial to the ambient position',
-    'Now turn the dial to the ambient position, at the top (see the '
-    'picture). There the sensor looks through the white diffuser on top '
-    'of the instrument.\n\nHold the instrument with the diffuser facing '
-    'the light you want to measure, then click Take reading or press '
-    'the button on the instrument.',
+    'The ambient position is at the top of the dial (see the picture). '
+    'There the sensor looks through the white diffuser on top of the '
+    'instrument.\n\nHold the instrument with the diffuser facing the '
+    'light you want to measure, then click Take reading or press the '
+    'button on the instrument.',
     approved=False)
 
 M_SPOT_AMBIENT_CAL_DONE_HEAD = _m(
@@ -7999,10 +7999,9 @@ M_SPOT_AMBIENT_CAL_DONE_HEAD = _m(
 M_SPOT_AMBIENT_CAL_DONE_OTHER = _m(
     'M-SPOT-AMBIENT-CAL-DONE-OTHER',
     'Now set the instrument up for measuring light',
-    'Now set the instrument up for measuring light as its manual '
-    'describes, usually with a diffuser over the sensor.\n\nHold the '
-    'instrument with the diffuser facing the light you want to measure, '
-    'then click Take reading.',
+    'Follow its manual: usually a diffuser goes over the sensor.\n\nHold '
+    'the instrument with the diffuser facing the light you want to '
+    'measure, then click Take reading.',
     approved=False)
 
 M_SPOT_AMBIENT_LUX_DARK = _m(
@@ -8051,9 +8050,10 @@ M_SPOT_AMBIENT_LUX_BRIGHT = _m(
 M_SPOT_AMBIENT_CCT = _m(
     'M-SPOT-AMBIENT-CCT',
     'Colour temperature',
-    'Its colour temperature is {cct} K. For both, the standard asks for '
-    'light like daylight at about 5000 K (D50). A lower number looks '
-    'warmer (more yellow), a higher number cooler (more blue).',
+    'Its colour temperature is {cct} K. For judging prints, the '
+    'standard asks for light like daylight at about 5000 K (D50). A '
+    'lower number looks warmer (more yellow), a higher number cooler '
+    '(more blue).',
     approved=False)
 
 M_SPOT_AMBIENT_MONO = _m(
