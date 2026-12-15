@@ -302,3 +302,24 @@ def test_every_mark_stands_clear_at_150_px_on_a_100_percent_screen(
         assert _radial_min_alpha(img, clock, centre + DP.MARK_REACH * 0.6,
                                  centre + top - 0.004) < 90, \
             "the sun touches the top edge"
+
+
+@pytest.mark.parametrize("position", ["", "Calibrate", "measurement", "light", None])
+def test_an_unknown_position_is_refused_not_drawn_at_six(qapp, position):
+    """It used to draw the bar at six o'clock without a word."""
+    with pytest.raises(ValueError):
+        dial(position, None, 150)
+
+
+def test_every_caller_asks_for_a_known_position():
+    """The windows that draw the dial pass only the three positions."""
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    found = []
+    for rel in ("ui/tabs/tab_measure.py", "ui/dialogs/spot_read_dialog.py",
+                "scripts/drive_theme_is_asked.py"):
+        text = (root / rel).read_text(encoding="utf-8")
+        found += re.findall(r'\bdial\("([^"]*)"', text)
+        found += re.findall(r'_dial_column\(dlg, lay, "([^"]*)"', text)
+    assert found and set(found) <= set(DP._CLOCK), found

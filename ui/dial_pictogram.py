@@ -99,6 +99,10 @@ TOP_GAP = 0.012
 TOP_RAISE = 0.175 - (0.480 - (0.246 + MARK_GAP + 2 * MARK_REACH + TOP_GAP))
 
 
+#: Where the bar points for each position, on a clock face.
+_CLOCK = {"calibrate": 4.5, "measure": 6.0, "ambient": 12.0}
+
+
 def _at(c: QPointF, r: float, clock: float) -> QPointF:
     ang = math.radians(clock * 30.0 - 90.0)
     return QPointF(c.x() + r * math.cos(ang), c.y() + r * math.sin(ang))
@@ -207,7 +211,13 @@ def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
     mark) or "ambient" (the bar at twelve o'clock, pointing at the little sun,
     which every picture draws, in ink unless the bar points at it). The mark
     being pointed at wears the accent; the others, and the projector mark at
-    three o'clock which ChromIQ never uses, stay ink."""
+    three o'clock which ChromIQ never uses, stay ink.
+
+    Any other `position` is a ValueError: it used to draw the bar at six
+    o'clock without a word, a picture that tells the user the wrong thing."""
+    if position not in _CLOCK:
+        raise ValueError(f"unknown dial position {position!r}; "
+                         f"one of {', '.join(_CLOCK)}")
     dpr = (widget.devicePixelRatioF() if widget is not None
            else (QApplication.instance().devicePixelRatio()
                  if QApplication.instance() else 1.0))
@@ -274,8 +284,7 @@ def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
     # missing at the lower right; the pointer bar sits in that gap. This is the
     # shape that makes the device recognisable, and the first attempt put it in
     # the body instead.
-    clock = (4.5 if position == "calibrate"
-             else 12.0 if position == "ambient" else 6.0)
+    clock = _CLOCK[position]
     r_out, r_in = w * 0.231, w * 0.133
     # A CLOSED RING. It was drawn open at one point, with a wedge cut out
     # where the pointer sits; Basti has the instrument in front of him and the
