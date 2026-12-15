@@ -23,6 +23,13 @@ approved:
 * the measuring mark is a CROSS INSIDE FOUR CORNER BRACKETS, the registration
   mark, not the four filled squares it resembles at a glance.
 
+The drawing is an i1Studio's, which has small symbols at the dial positions (a
+ColorMunki Design or Photo has dots there). The AMBIENT position (#224, 4.3.110)
+is the top one, twelve o'clock, marked on an i1Studio with a LITTLE SUN, drawn
+in the same scale and style as the gear and the target. The sun is drawn only in
+the ambient picture: the calibrate and measure pictures were approved as they
+are and stay pixel-identical (`tests/test_colormunki_dial_pictogram.py`).
+
 The pointer bar rides ON the ring, it does not interrupt it: the ring is drawn
 first and whole, the bar over it. Nothing here is a gap in the ring.
 """
@@ -101,10 +108,31 @@ def _target_mark(p, c, r, ink):
     p.drawLine(QPointF(c.x(), c.y() - cross), QPointF(c.x(), c.y() + cross))
 
 
+def _sun(p, c, r, ink):
+    """The ambient mark: a LITTLE SUN, as on an i1Studio at twelve o'clock.
+
+    Kept apart from the gear on purpose: a round disc with NO hole, and eight
+    thin rays with round ends that stand free of it, where the gear's square
+    teeth touch its body."""
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(ink)
+    p.drawEllipse(c, r * 0.42, r * 0.42)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(ink, r * 0.20, cap=Qt.PenCapStyle.RoundCap))
+    for i in range(8):
+        a = math.radians(i * 45.0)
+        p.drawLine(QPointF(c.x() + math.cos(a) * r * 0.66,
+                           c.y() + math.sin(a) * r * 0.66),
+                   QPointF(c.x() + math.cos(a) * r * 1.0,
+                           c.y() + math.sin(a) * r * 1.0))
+
+
 def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
     """`position` is "calibrate" (the white bar at half past four, pointing at
-    the gear mark) or "measure" (the bar at six o'clock, pointing at the target
-    mark). The mark being pointed at wears the accent; the other stays ink."""
+    the gear mark), "measure" (the bar at six o'clock, pointing at the target
+    mark) or "ambient" (the bar at twelve o'clock, pointing at the little sun,
+    which only this picture draws). The mark being pointed at wears the
+    accent; the others stay ink."""
     dpr = (widget.devicePixelRatioF() if widget is not None
            else (QApplication.instance().devicePixelRatio()
                  if QApplication.instance() else 1.0))
@@ -164,7 +192,8 @@ def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
     # missing at the lower right; the pointer bar sits in that gap. This is the
     # shape that makes the device recognisable, and the first attempt put it in
     # the body instead.
-    clock = 4.5 if position == "calibrate" else 6.0
+    clock = (4.5 if position == "calibrate"
+             else 12.0 if position == "ambient" else 6.0)
     r_out, r_in = w * 0.231, w * 0.133
     # A CLOSED RING. It was drawn open at one point, with a wedge cut out
     # where the pointer sits; Basti has the instrument in front of him and the
@@ -184,5 +213,17 @@ def dial(position: str = "calibrate", widget=None, size: int = 260) -> QPixmap:
          acc if position == "calibrate" else ink)
     _target_mark(p, _at(c, mark_r, 6.0), w * 0.043,
                 acc if position == "measure" else ink)
+    if position == "ambient":
+        # At the same distance as the gear and the target, which puts it on
+        # the top edge of the body: a clear halo is punched through the
+        # outline first, so the sun reads as a symbol of its own rather than
+        # a blot on the line (the gear's hole is punched the same way).
+        sun_c, sun_r = _at(c, mark_r, 12.0), w * 0.044
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(ink)
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
+        p.drawEllipse(sun_c, sun_r * 1.35, sun_r * 1.35)
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+        _sun(p, sun_c, sun_r, acc)
     p.end()
     return px
