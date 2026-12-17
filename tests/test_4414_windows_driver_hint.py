@@ -59,6 +59,13 @@ def test_nowhere_but_windows_is_there_a_paragraph(platform):
     assert with_windows_driver_hint("abc", platform) == "abc"
 
 
+def test_the_paragraph_is_never_noted_as_a_shown_message():
+    from core import question_log as Q
+    Q._RENDERED.pop("M-NO-INSTRUMENT-WINDOWS-DRIVER", None)
+    no_instrument_driver_paragraph("win32")
+    assert "M-NO-INSTRUMENT-WINDOWS-DRIVER" not in Q._RENDERED
+
+
 def test_on_windows_it_names_the_driver_and_the_button():
     text = no_instrument_driver_paragraph("win32")
     assert "ArgyllCMS's own USB driver" in text
@@ -67,6 +74,7 @@ def test_on_windows_it_names_the_driver_and_the_button():
         assert name in text
     assert ("open Preferences ▸ General ▸ ArgyllCMS Binaries and click "
             "“Instrument drivers”.") in text
+    assert "i1Profiler cannot use it until the manufacturer's driver is put back" in text
     assert "{" not in text and "—" not in text
     assert with_windows_driver_hint("abc", "win32") == "abc\n\n" + text
 
@@ -98,9 +106,13 @@ def mtab(qapp):
     from ui.tabs.tab_measure import TabMeasure
     st = AppSettings()
     t = TabMeasure(ArgyllRunner(st), st)
+    stored = st.is_stored("fast_instrument_connect")
     before = st.get("fast_instrument_connect", True)
     yield t
-    st.set("fast_instrument_connect", before)
+    if stored:
+        st.set("fast_instrument_connect", before)
+    else:
+        st.unset("fast_instrument_connect")
     t.deleteLater()
 
 
@@ -136,6 +148,31 @@ def test_the_measure_window_is_unchanged_off_windows(mtab, monkeypatch, platform
     assert "USB driver" not in box.informativeText()
 
 
+@pytest.mark.parametrize("platform", ("win32",) + OTHERS)
+@pytest.mark.parametrize("refused,fast,mid", VARIANTS)
+def test_the_measure_window_keeps_its_own_log_id(mtab, monkeypatch, platform,
+                                                 refused, fast, mid):
+    """Review of #225, item 1: the question log names a window by the newest
+    rendered message whose text it shows, so the paragraph must not be the
+    newest one: the window is M-NO-INSTRUMENT / -FAST / -NONE, never the
+    paragraph's id, on Windows as elsewhere."""
+    from core.question_log import message_id_of
+    box = _measure_window(mtab, monkeypatch, platform, refused, fast)
+    assert message_id_of(box) == mid
+
+
+@pytest.mark.parametrize("fast", [True, False])
+def test_the_spot_window_keeps_its_log_id(spot, monkeypatch, fast):
+    """Read single patches' window is not in the catalogue; on Windows the
+    paragraph must not give it the paragraph's id."""
+    from core.question_log import _RENDERED, message_id_of
+    _RENDERED.pop("M-NO-INSTRUMENT-WINDOWS-DRIVER", None)   # another file may have
+    native = message_id_of(_spot_window(spot, monkeypatch, "darwin", fast))
+    windows = message_id_of(_spot_window(spot, monkeypatch, "win32", fast))
+    assert windows == native
+    assert windows != "M-NO-INSTRUMENT-WINDOWS-DRIVER"
+
+
 @pytest.mark.parametrize("refused,fast,mid", VARIANTS)
 def test_the_measure_window_ends_with_the_paragraph_on_windows(mtab, monkeypatch,
                                                                refused, fast, mid):
@@ -161,9 +198,13 @@ def spot(qapp, tmp_path):
     s = AppSettings()
     s._qs = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
     dlg = SpotReadDialog(ArgyllRunner(s), s, None)
+    stored = s.is_stored("fast_instrument_connect")
     before = s.get("fast_instrument_connect", True)
     yield dlg
-    s.set("fast_instrument_connect", before)
+    if stored:
+        s.set("fast_instrument_connect", before)
+    else:
+        s.unset("fast_instrument_connect")
     dlg.deleteLater()
 
 

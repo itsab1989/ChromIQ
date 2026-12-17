@@ -7073,16 +7073,20 @@ M_NO_INSTRUMENT_FAST = _m(
 #: there, every no-instrument window ends with this paragraph
 #: (`ui/windows_driver_hint.py`); on macOS and Linux the windows are unchanged.
 #: {where} is "Preferences ▸ General ▸ ArgyllCMS Binaries" and {button} the
-#: "Instrument drivers…" button, both from their own translated labels.
+#: "Instrument drivers…" button, both from their own translated labels. The
+#: title is not shown in any window; the body is filled without `render`, so a
+#: window keeps its own id in the question log (`ui/windows_driver_hint.py`).
+#: The last sentence: ArgyllCMS's Installing_MSWindows.html, "Using Argyll
+#: drivers with existing OEM drivers" (one driver at a time per device).
 M_NO_INSTRUMENT_WINDOWS_DRIVER = _m(
     "M-NO-INSTRUMENT-WINDOWS-DRIVER",
     "On Windows, some instruments need ArgyllCMS's own USB driver",
-    "On Windows, instruments such as the i1Pro, i1Pro 2, i1Pro 3, ColorMunki "
-    "Photo or Design and i1Studio can only be found once ArgyllCMS's own USB "
-    "driver is installed for them. Programs such as i1Profiler use the "
-    "manufacturer's driver instead, and ArgyllCMS cannot use that one, so an "
-    "instrument that works there may still not be found here. To check for "
-    "the driver and install it, open {where} and click “{button}”.",
+    "On Windows, the i1Pro, i1Pro 2, i1Pro 3, ColorMunki Photo or Design and "
+    "i1Studio need ArgyllCMS's own USB driver, so an instrument that works in "
+    "i1Profiler may still not be found here. To check for the driver and "
+    "install it, open {where} and click "
+    "“{button}”. While the instrument uses that driver, i1Profiler cannot use "
+    "it until the manufacturer's driver is put back.",
     approved=False)
 
 

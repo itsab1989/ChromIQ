@@ -27,9 +27,12 @@ def no_instrument_driver_paragraph(platform: "str | None" = None) -> str:
     from workflow.measurement_messages import M_NO_INSTRUMENT_WINDOWS_DRIVER
     where = " ▸ ".join((tr("Preferences"), tr("General"),
                         tr("ArgyllCMS Binaries")))
-    _title, body = M_NO_INSTRUMENT_WINDOWS_DRIVER.render(
+    # NOT `Message.render`: that notes the message as the newest one shown, and
+    # `core.question_log.message_id_of` names a window by the newest rendered
+    # message whose text it holds, so every no-instrument window would be logged
+    # under this paragraph's id instead of its own (review of #225, item 1).
+    return tr(M_NO_INSTRUMENT_WINDOWS_DRIVER.body).format(
         where=where, button=_in_prose(tr("Instrument drivers…")))
-    return body
 
 
 def with_windows_driver_hint(text: str, platform: "str | None" = None) -> str:

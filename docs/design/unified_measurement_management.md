@@ -7410,7 +7410,9 @@ original text is unchanged.*
 
 > **On Windows, some instruments need ArgyllCMS's own USB driver**
 >
-> On Windows, instruments such as the i1Pro, i1Pro 2, i1Pro 3, ColorMunki Photo or Design and i1Studio can only be found once ArgyllCMS's own USB driver is installed for them. Programs such as i1Profiler use the manufacturer's driver instead, and ArgyllCMS cannot use that one, so an instrument that works there may still not be found here. To check for the driver and install it, open {where} and click “{button}”.
+> On Windows, the i1Pro, i1Pro 2, i1Pro 3, ColorMunki Photo or Design and i1Studio need ArgyllCMS's own USB driver, so an instrument that works in i1Profiler may still not be found here. To check for the driver and install it, open {where} and click “{button}”. While the instrument uses that driver, i1Profiler cannot use it until the manufacturer's driver is put back.
+
+*The headline above is the catalogue's title only: it is not shown in any window. The paragraph is filled without `Message.render`, so each window keeps its own id in the question log (M-NO-INSTRUMENT, -FAST, -NONE). The last sentence follows ArgyllCMS's Installing_MSWindows.html, "Using Argyll drivers with existing OEM drivers": a device uses one driver at a time, switched in Device Manager. Revised 2026-12-17 after review: shorter, and the i1Profiler warning added.*
 
 *No buttons of its own: it is a paragraph of the window it ends.*
 
