@@ -233,9 +233,9 @@ def _live(monkeypatch, t, running: bool) -> None:
 def test_a_fall_back_that_finds_the_instrument_is_not_ended_by_the_engines_window(
         mtab, monkeypatch, qtbot):
     """Review item 1: the engine's "no instrument" (its JSON event) armed the 5-s
-    window, the engine fell back, and stock chartread FOUND the instrument. The
-    old window must not fire into that live session, and "Measuring continues as
-    normal" is shown once stock chartread has the instrument."""
+    window, the engine fell back, and stock chartread found the instrument. The old
+    window must not fire into that live session; M-ENGINE-FELL-BACK comes as on
+    master (queued at the fall-back)."""
     from workflow import measurement_messages as M
     m = mtab._manager
     m.no_instrument.emit()                          # the engine's event
@@ -244,33 +244,47 @@ def test_a_fall_back_that_finds_the_instrument_is_not_ended_by_the_engines_windo
     m.engine_fell_back.emit("no instrument detected")
     assert mtab._no_instrument is False
     assert not mtab._no_instrument_timer.isActive()
+    fell_back = M.M_ENGINE_FELL_BACK.render(reason="no instrument detected")[0]
+    qtbot.waitUntil(lambda: mtab._windows == [fell_back], timeout=2000)
     qtbot.wait(50)
-    assert mtab._windows == []                      # not before stock has it
-    m._handle_line("Instrument Type:   i1Pro", lambda _l: None)   # stock's -v header
+    assert mtab._windows == [fell_back]             # and no no-instrument window
+
+
+def test_the_fell_back_window_needs_no_instrument_type_line(mtab, monkeypatch, qtbot):
+    """Re-review of 3fa94fb99: a strip reader such as the DTP20 / DTP41 never prints
+    "Instrument Type:". After a fall-back that then works, M-ENGINE-FELL-BACK still
+    appears, with no line from stock chartread at all, exactly as on master."""
+    from workflow import measurement_messages as M
+    m = mtab._manager
+    _live(monkeypatch, mtab, True)
+    m.engine_fell_back.emit("communication problem")
+    for line in ("Place the instrument on the strip A1, and press the button",
+                 "Ready to read strip pass A"):
+        m._handle_line(line, lambda _l: None)
     qtbot.waitUntil(lambda: len(mtab._windows) == 1, timeout=2000)
     assert mtab._windows == [M.M_ENGINE_FELL_BACK.render(
-        reason="no instrument detected")[0]]
-    qtbot.wait(50)
-    assert len(mtab._windows) == 1
+        reason="communication problem")[0]]
 
 
-def test_a_fall_back_with_nothing_connected_shows_one_window(mtab, monkeypatch, qtbot):
-    """Review item 2: nothing connected, the engine falls back, stock chartread
-    finds nothing either: only the No Instrument Found window, never "Measuring
-    continues as normal" before it."""
+def test_a_fall_back_with_nothing_connected_still_ends_with_the_window(
+        mtab, monkeypatch, qtbot):
+    """Nothing connected, the engine falls back, stock chartread finds nothing
+    either: the No Instrument Found window when the read ends. (M-ENGINE-FELL-BACK
+    still comes first on that path, as before #225: a known, older, cosmetic
+    double; the fall-back window is left exactly as on master.)"""
+    from workflow import measurement_messages as M
     m = mtab._manager
     m.no_instrument.emit()
     _live(monkeypatch, mtab, True)
     m.engine_fell_back.emit("no instrument detected")
     m._handle_line(PORT_LINE, lambda _l: None)       # stock: nothing either
     assert mtab._no_instrument is True and mtab._no_instrument_timer.isActive()
-    qtbot.wait(50)
-    assert mtab._windows == []
+    fell_back = M.M_ENGINE_FELL_BACK.render(reason="no instrument detected")[0]
+    qtbot.waitUntil(lambda: mtab._windows == [fell_back], timeout=2000)
     _live(monkeypatch, mtab, False)
     mtab._on_measure_done(1)
-    assert mtab._windows == [_no_instrument_title(mtab)]
-    mtab._show_engine_fell_back_pending()           # a late timer: nothing
-    assert len(mtab._windows) == 1
+    assert mtab._windows == [fell_back, _no_instrument_title(mtab)]
+    assert not mtab._no_instrument_timer.isActive()
 
 
 def test_a_resumed_fall_back_forgets_the_engines_no_instrument(mtab):

@@ -2446,9 +2446,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # (e.g. Windows AttachConsole failure — issue #20).
         self._last_chartread_output_ts: float = 0.0
         self._saw_instrument: bool = False
-        #: after a fall-back to stock chartread: M-ENGINE-FELL-BACK waits for
-        #: stock chartread to report the instrument (#225 review)
-        self._fell_back_waiting: bool = False
         self._key_watchdog = QTimer(self)
         self._key_watchdog.setSingleShot(True)
         self._key_watchdog.setInterval(12000)
@@ -7646,13 +7643,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         A chart records only the family it was laid out for, so this is the only
         place the actual generation — i1Pro vs i1Pro 2 vs i1Pro 3 — is known."""
         from core.measure_pace import model_key, refines
-        # #225 review: after a fall-back to stock chartread, M-ENGINE-FELL-BACK
-        # ("Measuring continues as normal") waits for stock chartread to report
-        # the instrument, before the repeat check below (the engine may have
-        # reported the same device already).
-        if model and getattr(self, "_fell_back_waiting", False):
-            self._fell_back_waiting = False
-            QTimer.singleShot(0, self._show_engine_fell_back_pending)
         # In engine mode the same device is reported twice, Argyll's verbose
         # header first and the helper's JSON event after it (#202). Everything
         # with a side the user sees (the log line, the mismatch WINDOW) happens
@@ -11863,7 +11853,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._saw_instrument = False
         self._reported_instrument = None
         self._no_instrument = False
-        self._fell_back_waiting = False
         self._dual_reset()
         # …AND THE WINDOW IS ALLOWED TO APPEAR AGAIN.
         #
@@ -15690,24 +15679,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # a window armed by the engine must not fire 5 s into a live session
         # (its OK ends the session); if it finds nothing, it arms it again.
         self._forget_no_instrument()
-        # …and "Measuring continues as normal" is true only once stock
-        # chartread has the instrument: `_on_instrument_detected` then queues
-        # `_show_engine_fell_back_pending`, which shows the window. With
-        # nothing connected it never comes: the No Instrument Found window is
-        # the one window for that one cause.
-        self._fell_back_waiting = True
+        QTimer.singleShot(0, self._show_engine_fell_back_pending)
 
     def _show_engine_fell_back_pending(self) -> None:
         """The timer's slot: a bound method, never a lambda (CLAUDE.md).
 
         Never on top of another question (4.3.5 beta 5 review): a window
         already open is answered first, and this one follows it."""
-        if getattr(self, "_no_instrument", False):
-            # stock chartread found no instrument either (#225 review): the
-            # No Instrument Found window says it, alone
-            log.info("engine fell back: not shown, stock chartread found no "
-                     "instrument either")
-            return
         if self._runner.is_running and self._a_question_is_open():
             QTimer.singleShot(_QUESTION_WAIT_MS, self._show_engine_fell_back_pending)
             return
@@ -21995,9 +21973,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     @_settles_the_replaced_chart
     def _on_measure_done(self, code: int) -> None:
-        # a fall-back window still waiting for stock chartread's instrument
-        # belongs to this session (#225 review)
-        self._fell_back_waiting = False
         # EVERYTHING THAT BELONGS TO THE MEASUREMENT GOES WITH IT (Knut,
         # beta.139). First, before any of the tidying below, so a window that
         # is still spinning its own event loop cannot answer into a process
