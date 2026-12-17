@@ -1,5 +1,20 @@
 # Changelog
 
+## v4.3.114
+
+**Windows: an instrument that works in i1Profiler but is not found in ChromIQ now gets an explanation (issue 225).**
+
+### Changed
+
+- **On Windows, every no-instrument window ends with one paragraph about the USB driver**: the i1Pro, i1Pro 2, i1Pro 3, ColorMunki Photo or Design and i1Studio need ArgyllCMS's own USB driver, so an instrument that works in i1Profiler may still not be found. It points to Preferences > General > ArgyllCMS Binaries > "Instrument drivers...", and says that i1Profiler cannot use the instrument while that driver is installed. This is in the Measure tab (every run type) and in Read single patches. On macOS and Linux the windows are unchanged.
+- **The FAQ has a new section, "Measuring instruments"**, with the steps.
+
+### Fixed
+
+- **ArgyllCMS's "No instrument at port 1" now opens the no-instrument window.** Argyll prints it when it finds no instrument at all, which is what happens on Windows when the instrument uses the manufacturer's driver. Read single patches used to end the session without saying why, and the Measure tab only showed it when ChromIQ's own reader reported it. Found on a real Windows 11 machine.
+- **The Measure tab's no-instrument window is reached again from ArgyllCMS's own chartread** ("Unknown, inappropriate or no instrument detected"), as before July.
+- **A "no instrument" from ChromIQ's own reader can no longer end a working session after the switch to ArgyllCMS's chartread** that did find the instrument.
+
 ## v4.3.113
 
 **Read single patches: the colour of the light without the ambient head.**
