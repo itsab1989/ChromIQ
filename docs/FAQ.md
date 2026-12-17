@@ -123,3 +123,35 @@ get GUIDED and MANUAL back; your projects are not changed.
 
 Then the feature is already part of your ChromIQ: skip that step. Every guide
 names the feature by what it does, so you can find it either way.
+
+## Measuring instruments
+
+### Windows: i1Profiler and other programs find my instrument, but ChromIQ says "No measuring instrument was found".
+
+On Windows, ArgyllCMS (which ChromIQ uses for every measurement) cannot read
+most spectrophotometers through the manufacturer's driver. The i1Pro, i1Pro 2,
+i1Pro 3, ColorMunki Photo / Design and i1Studio need ArgyllCMS's own USB
+driver (libusb0). Programs such as i1Profiler use X-Rite's driver, which is
+why they see the instrument and ChromIQ does not. Colorimeters such as the
+i1Display Pro need no extra driver.
+
+1. Plug the instrument in and close i1Profiler and any other measuring
+   program.
+2. In ChromIQ open **Preferences > General > ArgyllCMS Binaries >
+   Instrument drivers…** (the button is only there on Windows).
+3. Your instrument is listed with "driver not installed". Click
+   **Install Driver** and accept the Windows prompt.
+4. Unplug and replug the instrument, click **Check again**, and start the
+   measurement again.
+
+Once ArgyllCMS's driver is installed, the instrument is bound to it, and
+i1Profiler may no longer see it. To switch back, open Device Manager,
+right-click the instrument, choose Update driver > Browse my computer >
+Let me pick from a list, and pick X-Rite's driver (or ArgyllCMS's to come
+back to ChromIQ). The ArgyllCMS documentation says that plugging the
+instrument into a different USB port for each driver often saves the
+switching.
+
+If ChromIQ still finds nothing, open an issue with a picture of the
+Instrument drivers window and the log file
+`%LOCALAPPDATA%\ChromIQ\Logs\chromiq.log`.
