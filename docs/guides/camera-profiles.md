@@ -123,6 +123,15 @@ camera: see [its guide](printer-profile-with-camera.md), part B.
 
    ![The Print Chart tab](images/camera/en-09-print-tab.png)
 
+   **Colour management on or off?** For a camera chart both work, because the
+   reference is the measurement of the printed sheet (step 2), not the colours
+   in the chart file. Printed with colour management off, as above, the chart
+   uses the whole range of colours your printer can make. Printed through the
+   ICC profile of your printer and paper, the patches come out nearer the
+   colours ChromIQ planned, with truly neutral greys, but the most saturated
+   colours are pulled in to what the profile allows. Choose one, and always
+   measure the sheet you actually photograph.
+
 2. **Measure the printed chart with your instrument** in tab **3. Measure**, as
    usual. This measurement is the reference for the camera profile, frame and
    cross included.
