@@ -165,26 +165,117 @@ def test_the_measure_reader_ignores_a_port_line(qapp, engine, line):
     assert "no_instrument" not in _measure_signals(line, engine=engine)
 
 
-def test_the_measure_tab_opens_its_window_after_the_recorded_sequence(qapp, monkeypatch):
-    """chartread prints the line and exits 1: the tab shows M-NO-INSTRUMENT(-FAST)."""
+# ---- the Measure tab, from the line to the ending ------------------------------
+PORT_LINE = "chartread: Error - No instrument at port 1"
+ENGINE_PORT_LINE = "chromiq-chartread: Error - No instrument at port 1"
+WAITS_EVENT = '{"event":"waits","lamp_off_ms":-1,"lamp_off_i1pro2_ms":-1}'
+
+
+@pytest.fixture
+def mtab(qapp, monkeypatch):
     from core.argyll_runner import ArgyllRunner
     from core.settings import AppSettings
     from ui.tabs.tab_measure import TabMeasure
     st = AppSettings()
     stored = st.is_stored("fast_instrument_connect")
     t = TabMeasure(ArgyllRunner(st), st)
-    shown = []
-    monkeypatch.setattr(t, "_show_no_instrument_window",
-                        lambda: shown.append("window"))
-    try:
-        t._no_instrument_shown = False
-        t._manager._handle_line("chartread: Error - No instrument at port 1",
-                                lambda _l: None)
-        assert t._no_instrument is True
-        timer = t._no_instrument_timer
-        assert timer.isActive()            # the window comes 5 s later, as always
-        timer.stop()
-    finally:
-        if not stored:
-            st.unset("fast_instrument_connect")
-        t.deleteLater()
+    t._windows = []
+    monkeypatch.setattr(t, "_exec_measurement_window",
+                        lambda box: t._windows.append(box.text()) or 0)
+    monkeypatch.setattr(t, "_cue_window", lambda *_: None)
+    t._no_instrument_shown = False
+    yield t
+    if not stored:
+        st.unset("fast_instrument_connect")
+    t.deleteLater()
+
+
+def _no_instrument_title(t) -> str:
+    from workflow import measurement_messages as M
+    fast = bool(t._settings.get("fast_instrument_connect", True))
+    return (M.M_NO_INSTRUMENT_FAST if fast else M.M_NO_INSTRUMENT).render(
+        n=t._NO_INSTRUMENT_DELAY_S)[0]
+
+
+def test_stock_chartread_line_then_exit_1_shows_the_window_once(mtab):
+    """chartread prints the line and exits 1 (the VM's sequence): the tab shows the
+    window when the read ends, once, and no 5-second timer is left behind."""
+    mtab._manager._handle_line(PORT_LINE, lambda _l: None)
+    assert mtab._no_instrument is True and mtab._no_instrument_timer.isActive()
+    mtab._on_measure_done(1)
+    assert mtab._windows == [_no_instrument_title(mtab)]
+    assert not mtab._no_instrument_timer.isActive()
+    assert mtab._no_instrument is False
+    mtab._on_measure_done(1)                          # a later ending: silent
+    assert len(mtab._windows) == 1
+
+
+def test_the_engine_with_events_does_not_fall_back_and_shows_the_window_once(mtab):
+    """The engine spoke (its `waits` event) and then printed the port error: no
+    fall-back to stock chartread, and the one window when it ends."""
+    m = mtab._manager
+    m._engine_active = True
+    m._handle_engine_line(WAITS_EVENT, lambda _l: None)
+    assert m._engine_saw_event is True
+    m._handle_engine_line(ENGINE_PORT_LINE, lambda _l: None)
+    assert mtab._no_instrument is True
+    assert m._engine_should_fall_back(1) is False          # pinned: no fall-back
+    mtab._on_measure_done(1)
+    assert mtab._windows == [_no_instrument_title(mtab)]
+    assert not mtab._no_instrument_timer.isActive()
+
+
+def _live(monkeypatch, t, running: bool) -> None:
+    monkeypatch.setattr(type(t._runner), "is_running",
+                        property(lambda _s: running))
+
+
+def test_a_fall_back_that_finds_the_instrument_is_not_ended_by_the_engines_window(
+        mtab, monkeypatch, qtbot):
+    """Review item 1: the engine's "no instrument" (its JSON event) armed the 5-s
+    window, the engine fell back, and stock chartread FOUND the instrument. The
+    old window must not fire into that live session, and "Measuring continues as
+    normal" is shown once stock chartread has the instrument."""
+    from workflow import measurement_messages as M
+    m = mtab._manager
+    m.no_instrument.emit()                          # the engine's event
+    assert mtab._no_instrument_timer.isActive()
+    _live(monkeypatch, mtab, True)
+    m.engine_fell_back.emit("no instrument detected")
+    assert mtab._no_instrument is False
+    assert not mtab._no_instrument_timer.isActive()
+    qtbot.wait(50)
+    assert mtab._windows == []                      # not before stock has it
+    m._handle_line("Instrument Type:   i1Pro", lambda _l: None)   # stock's -v header
+    qtbot.waitUntil(lambda: len(mtab._windows) == 1, timeout=2000)
+    assert mtab._windows == [M.M_ENGINE_FELL_BACK.render(
+        reason="no instrument detected")[0]]
+    qtbot.wait(50)
+    assert len(mtab._windows) == 1
+
+
+def test_a_fall_back_with_nothing_connected_shows_one_window(mtab, monkeypatch, qtbot):
+    """Review item 2: nothing connected, the engine falls back, stock chartread
+    finds nothing either: only the No Instrument Found window, never "Measuring
+    continues as normal" before it."""
+    m = mtab._manager
+    m.no_instrument.emit()
+    _live(monkeypatch, mtab, True)
+    m.engine_fell_back.emit("no instrument detected")
+    m._handle_line(PORT_LINE, lambda _l: None)       # stock: nothing either
+    assert mtab._no_instrument is True and mtab._no_instrument_timer.isActive()
+    qtbot.wait(50)
+    assert mtab._windows == []
+    _live(monkeypatch, mtab, False)
+    mtab._on_measure_done(1)
+    assert mtab._windows == [_no_instrument_title(mtab)]
+    mtab._show_engine_fell_back_pending()           # a late timer: nothing
+    assert len(mtab._windows) == 1
+
+
+def test_a_resumed_fall_back_forgets_the_engines_no_instrument(mtab):
+    m = mtab._manager
+    m.no_instrument.emit()
+    m.engine_fell_back_resumed.emit("communication problem")
+    assert mtab._no_instrument is False
+    assert not mtab._no_instrument_timer.isActive()
