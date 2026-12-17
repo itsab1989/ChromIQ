@@ -144,6 +144,15 @@ i1Display Pro need no extra driver.
 4. Unplug and replug the instrument, click **Check again**, and start the
    measurement again.
 
+If your instrument is not in the list at all, click **My instrument is not
+listed…** in the same window and ChromIQ offers the driver anyway.
+
+From ChromIQ 4.3.114 the no-instrument window says this too, on Windows only:
+
+![The no-instrument window on Windows, with the paragraph about the USB driver](forum_4414/4414-1-no-instrument-windows-en.png)
+
+![The Instrument drivers window](forum_4414/4414-3-instrument-drivers-en.png)
+
 Once ArgyllCMS's driver is installed, the instrument is bound to it, and
 i1Profiler may no longer see it. To switch back, open Device Manager,
 right-click the instrument, choose Update driver > Browse my computer >
