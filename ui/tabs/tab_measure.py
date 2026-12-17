@@ -13376,6 +13376,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         msg = (M_NO_INSTRUMENT_NONE if none
                else M_NO_INSTRUMENT_FAST if fast_on else M_NO_INSTRUMENT)
         title, body = msg.render(n=self._NO_INSTRUMENT_DELAY_S)
+        # Issue #225: on Windows only, the paragraph about ArgyllCMS's own USB
+        # driver (M-NO-INSTRUMENT-WINDOWS-DRIVER); elsewhere `body` is unchanged.
+        from ui.windows_driver_hint import with_windows_driver_hint
+        body = with_windows_driver_hint(body)
         self._log.appendPlainText("\n" + title + "\n" + body)
         self._log.ensureCursorVisible()
 
@@ -15670,6 +15674,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         ).format(reason=reason))
         self._log.ensureCursorVisible()
         self._fell_back_reason = reason
+        # #225 review: the engine's "no instrument" belongs to the engine's
+        # attempt. Stock chartread starts afresh: if it finds the instrument,
+        # a window armed by the engine must not fire 5 s into a live session
+        # (its OK ends the session); if it finds nothing, it arms it again.
+        self._forget_no_instrument()
         QTimer.singleShot(0, self._show_engine_fell_back_pending)
 
     def _show_engine_fell_back_pending(self) -> None:
@@ -15681,6 +15690,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             QTimer.singleShot(_QUESTION_WAIT_MS, self._show_engine_fell_back_pending)
             return
         self._show_engine_fell_back(str(getattr(self, "_fell_back_reason", "")))
+
+    def _forget_no_instrument(self) -> None:
+        """A reader is starting again (a fall-back to stock chartread): a "no
+        instrument" from the reader before it is not this one's."""
+        self._no_instrument = False
+        self._disarm_no_instrument_window()
 
     def _show_engine_fell_back(self, reason: str) -> None:
         """M-ENGINE-FELL-BACK as a window with one OK: nothing to decide."""
@@ -15706,6 +15721,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         status flash so the good news — nothing was lost, just carry on — is
         impossible to miss without interrupting the measurement."""
         self._silence_for_stock_chartread()
+        self._forget_no_instrument()      # #225 review, as in _on_engine_fell_back
         self._flash_status(
             tr("Your measured strips are safe — continuing on ArgyllCMS "
                "chartread from where you left off."),

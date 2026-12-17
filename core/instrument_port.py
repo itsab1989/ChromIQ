@@ -55,6 +55,18 @@ log = get_logger(__name__)
 #: The ArgyllCMS tools (and ChromIQ's fork) that open an instrument port.
 INSTRUMENT_TOOLS = ("chartread", "spotread", "chromiq-chartread")
 
+#: A line of an instrument tool's output that means "no instrument" (issue
+#: #225, the Windows VM, 2026-12-17). The first three are what the tools print
+#: when the port has a device that is no instrument they know. The last is
+#: ``error("No instrument at port %d")`` (spotread.c, chartread.c and ChromIQ's
+#: fork, 3.5.0) when the port number is past the end of Argyll's list: nothing
+#: is connected that Argyll can use, which on Windows is also an i1Pro on the
+#: manufacturer's driver. Only Argyll's own ``error()`` form ("<tool>: Error -
+#: No instrument at port 1") counts, never a line that merely names a port.
+NO_INSTRUMENT_LINE_RE = re.compile(
+    r"no instrument detected|no suitable instruments|no instruments connected"
+    r"|\bError - No instrument at port \d+\b", re.IGNORECASE)
+
 #: Port names that are never a measuring instrument. The Bluetooth INCOMING
 #: port is macOS's own listener; an outgoing Bluetooth serial port (a paired
 #: SwatchMate Cube, say) has the device's name and is not matched.

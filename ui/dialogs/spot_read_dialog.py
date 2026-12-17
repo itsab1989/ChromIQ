@@ -3664,8 +3664,12 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
         set_warning_icon(box)
         box.setWindowTitle(tr("No instrument detected"))
         box.setText(tr("No measuring instrument was found."))
+        # Issue #225: on Windows only, both texts end with the paragraph about
+        # ArgyllCMS's own USB driver (M-NO-INSTRUMENT-WINDOWS-DRIVER); on macOS
+        # and Linux `with_windows_driver_hint` returns its text unchanged.
+        from ui.windows_driver_hint import with_windows_driver_hint
         if fast_on:
-            box.setInformativeText(tr(
+            box.setInformativeText(with_windows_driver_hint(tr(
                 "Check that the instrument is plugged in, try a different USB "
                 "port and plug straight into the computer rather than through "
                 "a hub, and close any other program that may be holding it.\n\n"
@@ -3675,17 +3679,17 @@ class SpotReadDialog(Cr30CalibrationMixin, QDialog):
                 "never plugged into, and on some computers that is what stops "
                 "the instrument being seen at all. The button below turns it "
                 "off straight away. Try again afterwards. You can switch it "
-                "back on whenever you like in Preferences ▸ Measurement."))
+                "back on whenever you like in Preferences ▸ Measurement.")))
             # ResetRole keeps OK on the right (Sebastian), as in the same
             # window in the Measure tab.
             turn_off = box.addButton(tr("Turn off faster connection"),
                                      QMessageBox.ButtonRole.ResetRole)
         else:
             turn_off = None
-            box.setInformativeText(tr(
+            box.setInformativeText(with_windows_driver_hint(tr(
                 "Check that the instrument is plugged in, try a different USB "
                 "port and plug straight into the computer rather than through "
-                "a hub, and close any other program that may be holding it."))
+                "a hub, and close any other program that may be holding it.")))
         box.addButton(tr("OK"), QMessageBox.ButtonRole.AcceptRole)
         self._no_instrument_open = True
         try:

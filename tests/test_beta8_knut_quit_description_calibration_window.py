@@ -365,7 +365,9 @@ def test_the_window_picks_its_text(mtab, monkeypatch, refused, fast, expected):
     want_title, want_body = M.CATALOGUE[expected].render(
         n=mtab._NO_INSTRUMENT_DELAY_S)
     assert box.text() == want_title          # (macOS ignores a box title)
-    assert box.informativeText() == want_body
+    # issue #225: on Windows the driver paragraph follows (it is "" elsewhere)
+    from ui.windows_driver_hint import with_windows_driver_hint
+    assert box.informativeText() == with_windows_driver_hint(want_body)
     has_switch = any("faster" in b.text().lower() for b in box.buttons())
     assert has_switch is (expected == "M-NO-INSTRUMENT-FAST")
 

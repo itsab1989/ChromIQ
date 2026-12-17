@@ -49,7 +49,8 @@ _AMBIENT_CAP_RE = re.compile(r"Place ambient adapter and cap", re.IGNORECASE)
 _MISREAD_RE        = re.compile(r"Spot read failed due to misread",               re.IGNORECASE)
 _COMS_FAIL_RE      = re.compile(r"Spot read failed due to communication problem", re.IGNORECASE)
 _SENSOR_POS_RE     = re.compile(r"sensor being in the wrong position",            re.IGNORECASE)
-_NO_INSTRUMENT_RE  = re.compile(r"no instrument detected|no suitable instruments|no instruments connected", re.IGNORECASE)
+# + Argyll's "Error - No instrument at port N" (#225: nothing in its list)
+from core.instrument_port import NO_INSTRUMENT_LINE_RE as _NO_INSTRUMENT_RE  # noqa: E402
 # spotread -v prints "Instrument Type:   ColorMunki" once it has opened the
 # device. Knut ran it in a terminal and pasted the output (#130, 2026-07-31),
 # which settled something I had got wrong: `-c 1` selects the COMMUNICATION

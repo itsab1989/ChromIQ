@@ -88,7 +88,8 @@ _STRIP_ERROR_RE        = re.compile(r"(?:Strip|Patch)\s+read\s+failed[^(]*\(([^)
 _STRIP_COMS_FAIL_RE    = re.compile(r"Strip\s+read\s+failed\s+due\s+to\s+communication\s+problem", re.IGNORECASE)
 _USB_ERROR_RE          = re.compile(r"ReadPipeAsync\s+failed",                   re.IGNORECASE)
 _DEVICE_BUSY_RE        = re.compile(r"Device being used",                        re.IGNORECASE)
-_NO_INSTRUMENT_RE      = re.compile(r"no instrument detected|no suitable instruments|no instruments connected", re.IGNORECASE)
+# + Argyll's "Error - No instrument at port N" (#225: nothing in its list)
+from core.instrument_port import NO_INSTRUMENT_LINE_RE as _NO_INSTRUMENT_RE  # noqa: E402
 _WRONG_STRIP_RE        = re.compile(r"Seem to have read strip pass (\w+) rather than (\w+)", re.IGNORECASE)
 _UNEXPECTED_RESP_RE    = re.compile(r"unexpected response.*\(DeltaE\s*([\d.]+)\)",            re.IGNORECASE)
 #: A successful read, in EITHER of stock chartread's two modes. It prints
@@ -5732,6 +5733,19 @@ class MeasureManager(QObject):
         m = _MODE_SET_FAIL_RE.search(line)
         if m:
             self.mode_set_failed.emit(m.group(1).strip())
+        # NO INSTRUMENT, FROM THE PRINTED TEXT (#225, the Windows VM,
+        # 2026-12-17), from both readers. Stock chartread and ChromIQ's engine
+        # print "Error - No instrument at port 1" and exit 1 when Argyll's list
+        # holds no instrument (nothing plugged in, or on Windows an i1Pro on
+        # X-Rite's driver); stock chartread prints "Unknown, inappropriate or
+        # no instrument detected" when the port holds no instrument it knows.
+        # Neither reached the window: the text check left the stock parser on
+        # 2026-07-30 (f09bd354c), and the engine sends no JSON `no_instrument`
+        # for the port error. The engine's own event and its printed line may
+        # both arrive: harmless, the tab only sets a flag and (re)starts its
+        # 5-second timer, and the window opens once (`_no_instrument_shown`).
+        if _NO_INSTRUMENT_RE.search(line):
+            self.no_instrument.emit()
         # dpreview #349 (4.3.45): the -F choice refused, which ended the read
         # with nothing on screen. Stock chartread refuses it the same way, so
         # it is no reason to fall back to it either.
