@@ -7066,6 +7066,25 @@ M_NO_INSTRUMENT_FAST = _m(
     "can keep waiting instead if you would rather.",
     approved=False)
 
+#: Issue #225 (2026-12-17, the owner's go the same day): a Windows user's i1Pro
+#: 2 worked in i1Profiler while ChromIQ said no instrument was found. On
+#: Windows ArgyllCMS reads these spectrophotometers only through its own USB
+#: driver (libusb0), never through the manufacturer's. So on Windows, and only
+#: there, every no-instrument window ends with this paragraph
+#: (`ui/windows_driver_hint.py`); on macOS and Linux the windows are unchanged.
+#: {where} is "Preferences ▸ General ▸ ArgyllCMS Binaries" and {button} the
+#: "Instrument drivers…" button, both from their own translated labels.
+M_NO_INSTRUMENT_WINDOWS_DRIVER = _m(
+    "M-NO-INSTRUMENT-WINDOWS-DRIVER",
+    "On Windows, some instruments need ArgyllCMS's own USB driver",
+    "On Windows, instruments such as the i1Pro, i1Pro 2, i1Pro 3, ColorMunki "
+    "Photo or Design and i1Studio can only be found once ArgyllCMS's own USB "
+    "driver is installed for them. Programs such as i1Profiler use the "
+    "manufacturer's driver instead, and ArgyllCMS cannot use that one, so an "
+    "instrument that works there may still not be found here. To check for "
+    "the driver and install it, open {where} and click “{button}”.",
+    approved=False)
+
 
 # --- PROPOSED: the typed project name that already exists ------------------
 # Knut, 2026-08-27: *"if I name project name 'test' which also exists
@@ -19307,6 +19326,7 @@ CATALOGUE = {m.id: m for m in (
     M_IMPORT_DEVICE_FROM_CHART,
     M_VERIFY_SAVED, M_HOW_PRINTED,
     M_NO_INSTRUMENT, M_NO_INSTRUMENT_FAST, M_NO_INSTRUMENT_NONE,
+    M_NO_INSTRUMENT_WINDOWS_DRIVER,
     M_OVERLAY_NO_MEASUREMENT, M_ALL_STRIPS_PATCHES_LEFT, M_END_WRITTEN,
     M_UNREAD_NEXT_OR_JUMP_STRIP, M_UNREAD_NEXT_OR_JUMP_PATCH,
     M_STRIP_READ_TWICE, M_STRIP_READ_TWICE_EARLIER,

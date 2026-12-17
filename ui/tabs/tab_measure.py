@@ -13376,6 +13376,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         msg = (M_NO_INSTRUMENT_NONE if none
                else M_NO_INSTRUMENT_FAST if fast_on else M_NO_INSTRUMENT)
         title, body = msg.render(n=self._NO_INSTRUMENT_DELAY_S)
+        # Issue #225: on Windows only, the paragraph about ArgyllCMS's own USB
+        # driver (M-NO-INSTRUMENT-WINDOWS-DRIVER); elsewhere `body` is unchanged.
+        from ui.windows_driver_hint import with_windows_driver_hint
+        body = with_windows_driver_hint(body)
         self._log.appendPlainText("\n" + title + "\n" + body)
         self._log.ensureCursorVisible()
 
