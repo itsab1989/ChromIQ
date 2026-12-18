@@ -59,6 +59,47 @@ static struct {
 	int cal_asked;
 } cq_dd;
 
+/* 4.3.115 (issue 226): for the dual_calibration event, WHICH rule of
+ * cq_dual_check refused this calibration ("rule", in words), and when the
+ * factory tables were refused (bad_uv_tables, no_uv_tables) their 18 values
+ * kA and kD with their wavelengths, so a tester's app log says what the
+ * instrument holds. Factory data and the tile check only: never the serial
+ * number or any other identifier of the instrument. Non-finite values are
+ * written as null (JSON has no NaN). "" when *why* is empty (usable). */
+#define CQ_DD_TABLE_BANDS 18		/* the EEPROM tables' values, 380-550 nm */
+static void cq_dd_cal_detail(char *buf, size_t n, const char *why) {
+	char rule[160], esc[200];
+	size_t at;
+	int j, k;
+	if (buf == NULL || n == 0)
+		return;
+	buf[0] = '\0';
+	if (why == NULL || why[0] == '\0')
+		return;
+	(void)cq_dual_check_rule(&cq_dd.cal, rule, sizeof(rule));
+	cq_json_escape(esc, sizeof(esc), rule);
+	at = (size_t)snprintf(buf, n, ",\"rule\":\"%s\"", esc);
+	if (at >= n || (strcmp(why, "bad_uv_tables") != 0 && strcmp(why, "no_uv_tables") != 0))
+		return;
+	for (k = 0; k < 3 && at < n; k++) {
+		const double *v = k == 1 ? cq_dd.cal.kA : cq_dd.cal.kD;
+		at += (size_t)snprintf(buf + at, n - at, k == 0 ? ",\"tables_nm\":[" : k == 1
+		                       ? ",\"kA\":[" : ",\"kD\":[");
+		for (j = 0; j < CQ_DD_TABLE_BANDS && at < n; j++) {
+			if (k == 0)
+				at += (size_t)snprintf(buf + at, n - at, j ? ",%d" : "%d", 380 + 10 * j);
+			else if (v[j] == v[j] && v[j] - v[j] == 0.0)
+				at += (size_t)snprintf(buf + at, n - at, j ? ",%.9g" : "%.9g", v[j]);
+			else
+				at += (size_t)snprintf(buf + at, n - at, j ? ",null" : "null");
+		}
+		if (at < n)
+			at += (size_t)snprintf(buf + at, n - at, "]");
+	}
+	if (at >= n)
+		buf[0] = '\0';		/* never half a JSON array */
+}
+
 /* in cq_cond_for_session: NULL when this real i1Pro 2 can do it, else why */
 static const char *cq_dd_start(inst *it) {
 	int na, j;
@@ -90,7 +131,7 @@ static const char *cq_dd_start(inst *it) {
 	if (cq_dual_table && cq_dd_nocal) {
 		cq_dual_tile t;
 		const char *why, *rwhy, *rdet = NULL;
-		char rdet_esc[200];
+		char rdet_esc[200], detail[1600];
 		double wl = 0.0;	/* 2026-11-29 (item 49): this reader's wavelength offset */
 		(void)i1pro2_cq_wl_nm(it, &wl);
 		if (i1pro2_cq_dual_tile_restore(it, &t, wl)) {
@@ -111,13 +152,16 @@ static const char *cq_dd_start(inst *it) {
 		 * 2026-11-24: plus why a kept tile was not taken up (reporting only) */
 		rwhy = i1pro2_cq_dual_tile_restore_why(&rdet);
 		cq_json_escape(rdet_esc, sizeof(rdet_esc), rdet != NULL ? rdet : "");
+		/* 4.3.115: which rule refused, and the tables when they were refused */
+		cq_dd_cal_detail(detail, sizeof(detail), cq_dd.cal_ok ? ""
+		                 : (cq_dd.cal.have_uv_tile ? cq_dd.cal_why : ""));
 		cq_emit_raw("{\"event\":\"dual_calibration\",\"ok\":%s,\"why\":\"%s\",\"mode\":\"%s\","
 		            "\"lamp_clocks\":%d,\"uv_clocks\":%d,\"volts\":[-1,-1],\"driver\":0,"
-		            "\"restore\":\"%s\",\"restore_detail\":\"%s\"}",
+		            "\"restore\":\"%s\",\"restore_detail\":\"%s\"%s}",
 		            cq_dd.cal_ok ? "true" : "false",
 		            cq_dd.cal_ok ? "" : (cq_dd.cal.have_uv_tile ? cq_dd.cal_why : "no_dual_calibration"),
 		            cq_dd.cal_scan ? "scan" : "spot", cq_dd.cal.cal_lamp_clocks,
-		            cq_dd.cal.cal_uv_clocks, rwhy != NULL ? rwhy : "", rdet_esc);
+		            cq_dd.cal.cal_uv_clocks, rwhy != NULL ? rwhy : "", rdet_esc, detail);
 	}
 	return NULL;
 }
@@ -126,6 +170,7 @@ static const char *cq_dd_start(inst *it) {
 static void cq_dd_after_cal(inst *p) {
 	cq_dual_tile t;
 	const char *why = NULL;
+	char detail[1600];
 	int ev, j;
 	if (!cq_dd.on || p != cq_dd.it)
 		return;
@@ -154,11 +199,16 @@ static void cq_dd_after_cal(inst *p) {
 		(void)i1pro2_cq_wl_nm(p, &wl);
 		(void)i1pro2_cq_dual_tile_save(p, &t, wl);
 	}
+	/* 4.3.115 (issue 226): which rule refused, and the factory tables when they
+	 * were refused (cq_dd_cal_detail: factory data only, no identifier). Only
+	 * the tile's own reading was checked when the tile was read (have_uv_tile);
+	 * a tile reading that failed has no rule beyond its reason. */
+	cq_dd_cal_detail(detail, sizeof(detail), cq_dd.cal.have_uv_tile ? why : NULL);
 	cq_emit_raw("{\"event\":\"dual_calibration\",\"ok\":%s,\"why\":\"%s\",\"mode\":\"%s\","
-	            "\"lamp_clocks\":%d,\"uv_clocks\":%d,\"volts\":[%d,%d],\"driver\":%d}",
+	            "\"lamp_clocks\":%d,\"uv_clocks\":%d,\"volts\":[%d,%d],\"driver\":%d%s}",
 	            cq_dd.cal_ok ? "true" : "false", why != NULL ? why : "",
 	            t.mode_scan ? "scan" : "spot", t.lamp_clocks, t.uv_clocks,
-	            t.volts_before, t.volts_after, ev);
+	            t.volts_before, t.volts_after, ev, detail);
 }
 
 /* A failure of the PASS (read it again) rather than of the session (the
@@ -501,7 +551,13 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	 * read this strip as a plain lamp scan (no ruler stream: no second pass
 	 * is due). The first such strip after that calibration is refused with
 	 * "calibrate again" (a misread: read again); read again without a new
-	 * calibration, it is kept as M0 and M1 / M2 end, as before. */
+	 * calibration, it is kept as M0 and M1 / M2 end, as before.
+	 * 4.3.115 (issue 226): refused ONLY for a reason a new calibration can
+	 * mend (cq_dd_cal_reason, the spot path's rule since 4.3.49; design
+	 * section 11). For any other (the factory tables, bad_uv_tables or
+	 * no_uv_tables; bad_values) the strip is kept as M0 at once and M1 / M2
+	 * end: a new calibration cannot change the tables, and a tester was asked
+	 * to calibrate again for nothing. */
 	if (cq_dd.uncal != NULL) {
 		const char *cw = cq_dd.uncal;
 		int again;
@@ -510,7 +566,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 		free(l.L);
 		if (*rv != inst_ok)
 			return;			/* ArgyllCMS's own misread: read again, as always */
-		again = cq_dd_ask_calibration();
+		again = cq_dd_cal_reason(cw) && cq_dd_ask_calibration();
 		cq_dd_result("strip", strip, cw, 0, NULL, 0, NULL, "", again, NULL);
 		cq_dd.why = cw;
 		cq_dd.n = 0;

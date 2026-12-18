@@ -3,6 +3,7 @@
  * AGPL-3.0 - see ../instlib/License.txt. */
 #include <math.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include "chromiq_dualscan.h"
 
@@ -17,47 +18,84 @@ static double cq_dual_wl(const cq_dual_cal *c, int j) {
 }
 
 const char *cq_dual_check(const cq_dual_cal *c) {
+	return cq_dual_check_rule(c, NULL, 0);
+}
+
+/* 4.3.115 (issue 226): the same check, and WHICH rule refused, in words, for
+ * the log (*rule*, may be NULL). The rules and their order are cq_dual_check's
+ * since 2026-11-18, unchanged; only the words are new. */
+#define CQ_RULE(...) do { if (rule != NULL && n > 0) snprintf(rule, n, __VA_ARGS__); } while (0)
+const char *cq_dual_check_rule(const cq_dual_cal *c, char *rule, size_t n) {
 	int j, any = 0;
-	if (c == NULL || c->nb != CQ_DUAL_NB)
+	if (rule != NULL && n > 0)
+		rule[0] = '\0';
+	if (c == NULL || c->nb != CQ_DUAL_NB) {
+		CQ_RULE("no tables (%d bands, %d expected)", c == NULL ? 0 : c->nb, CQ_DUAL_NB);
 		return "no_uv_tables";
-	if (!c->have_uv_tile)
+	}
+	if (!c->have_uv_tile) {
+		CQ_RULE("no UV reading of the tile");
 		return "no_dual_calibration";
+	}
 	for (j = 0; j < c->nb; j++) {
 		double wl = cq_dual_wl(c, j);
-		if (!cq_dual_isfinite(c->kA[j]) || !cq_dual_isfinite(c->kD[j]))
+		int nm = (int)floor(wl + 0.5);
+		if (!cq_dual_isfinite(c->kA[j]) || !cq_dual_isfinite(c->kD[j])) {
+			CQ_RULE("non-finite %s at %d nm", !cq_dual_isfinite(c->kA[j]) ? "kA" : "kD", nm);
 			return "bad_uv_tables";
-		if (c->kA[j] < 0.0 || c->kD[j] < 0.0)
+		}
+		if (c->kA[j] < 0.0 || c->kD[j] < 0.0) {
+			CQ_RULE("negative %s at %d nm", c->kA[j] < 0.0 ? "kA" : "kD", nm);
 			return "bad_uv_tables";
+		}
 		if (c->kA[j] > 0.0) {
 			any = 1;
-			if (wl < 410.0 - 1e-6 || wl > 550.0 + 1e-6 || c->kD[j] <= 0.0)
+			if (wl < 410.0 - 1e-6 || wl > 550.0 + 1e-6) {
+				CQ_RULE("kA>0 outside 410-550 nm at %d nm", nm);
 				return "bad_uv_tables";
-		} else if (c->kD[j] != 0.0)
+			}
+			if (c->kD[j] <= 0.0) {
+				CQ_RULE("kD<=0 where kA>0 at %d nm", nm);
+				return "bad_uv_tables";
+			}
+		} else if (c->kD[j] != 0.0) {
+			CQ_RULE("kD!=0 where kA==0 at %d nm", nm);
 			return "bad_uv_tables";
-		if (!cq_dual_isfinite(c->W[j]) || !cq_dual_isfinite(c->T[j]) || !cq_dual_isfinite(c->E[j]))
+		}
+		if (!cq_dual_isfinite(c->W[j]) || !cq_dual_isfinite(c->T[j]) || !cq_dual_isfinite(c->E[j])) {
+			CQ_RULE("non-finite tile reading (W, T or E) at %d nm", nm);
 			return "bad_values";
-		if (c->W[j] <= 0.0 || c->E[j] <= 0.0)
+		}
+		if (c->W[j] <= 0.0 || c->E[j] <= 0.0) {
+			CQ_RULE("%s<=0 at %d nm", c->W[j] <= 0.0 ? "W" : "E", nm);
 			return "no_dual_calibration";
+		}
 	}
-	if (!any)
+	if (!any) {
+		CQ_RULE("kA==0 at every band");
 		return "no_uv_tables";
+	}
 	/* the UV LED lit at calibration: Te = T / W * E over 380-410 nm
 	 * (model.py MIN_UV_TILE_TE, from the two recorded instruments) */
 	{
 		double sum = 0.0;
-		int n = 0;
+		int k = 0;
 		for (j = 0; j < c->nb; j++) {
 			double wl = cq_dual_wl(c, j);
 			if (wl >= CQ_DUAL_TILE_LO - 1e-6 && wl <= CQ_DUAL_TILE_HI + 1e-6) {
 				sum += c->T[j] / c->W[j] * c->E[j];
-				n++;
+				k++;
 			}
 		}
-		if (!(n > 0 && sum / (double)n >= CQ_DUAL_MIN_TILE_TE))
+		if (!(k > 0 && sum / (double)k >= CQ_DUAL_MIN_TILE_TE)) {
+			CQ_RULE("Te mean %.4g at 380-410 nm below %.0f", k > 0 ? sum / (double)k : 0.0,
+			        (double)CQ_DUAL_MIN_TILE_TE);
 			return "uv_tile_dark";
+		}
 	}
 	return NULL;
 }
+#undef CQ_RULE
 
 const char *cq_dual_patch(const cq_dual_cal *c, double s, const double *L,
                           const double *U, double *m1, double *m2) {

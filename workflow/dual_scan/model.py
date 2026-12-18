@@ -98,19 +98,34 @@ class UVTables:
             raise DualScanRefused("bad_uv_tables", "size")
         a = np.r_[a, np.zeros(n - a.size)]
         d = np.r_[d, np.zeros(n - d.size)]
+        wl = np.asarray(wavelengths, dtype=float)
+
+        def at(mask) -> str:
+            # 4.3.115 (issue 226): the first band that breaks the rule, in the
+            # words chromiq_dualscan.c cq_dual_check_rule logs
+            return f"at {int(round(float(wl[np.flatnonzero(mask)[0]])))} nm"
+
+        # the rules and their order are unchanged; the details name the rule
+        # and the first band that breaks it, as the helper's "rule" does
         if not (np.all(np.isfinite(a)) and np.all(np.isfinite(d))):
-            raise DualScanRefused("bad_uv_tables", "not finite")
+            j = int(np.flatnonzero(~np.isfinite(a) | ~np.isfinite(d))[0])
+            raise DualScanRefused("bad_uv_tables", "non-finite {} at {} nm".format(
+                "kA" if not np.isfinite(a[j]) else "kD", int(round(float(wl[j])))))
         if np.any(a < 0) or np.any(d < 0):
-            raise DualScanRefused("bad_uv_tables", "negative")
+            j = int(np.flatnonzero((a < 0) | (d < 0))[0])
+            raise DualScanRefused("bad_uv_tables", "negative {} at {} nm".format(
+                "kA" if a[j] < 0 else "kD", int(round(float(wl[j])))))
         band = a > 0
         if not band.any():
-            raise DualScanRefused("no_uv_tables", "all zero")
-        wl = np.asarray(wavelengths, dtype=float)
+            raise DualScanRefused("no_uv_tables", "kA==0 at every band")
         lo, hi = GLOW_BAND_NM
-        if np.any(band & ((wl < lo) | (wl > hi))):
-            raise DualScanRefused("bad_uv_tables", "outside 410-550 nm")
-        if np.any(band & (d <= 0)) or np.any(~band & (d != 0)):
-            raise DualScanRefused("bad_uv_tables", "kD where kA is not")
+        out = band & ((wl < lo) | (wl > hi))
+        if np.any(out):
+            raise DualScanRefused("bad_uv_tables", f"kA>0 outside {lo}-{hi} nm {at(out)}")
+        if np.any(band & (d <= 0)):
+            raise DualScanRefused("bad_uv_tables", f"kD<=0 where kA>0 {at(band & (d <= 0))}")
+        if np.any(~band & (d != 0)):
+            raise DualScanRefused("bad_uv_tables", f"kD!=0 where kA==0 {at(~band & (d != 0))}")
         return cls(kA=a, kD=d)
 
     @property

@@ -75,6 +75,28 @@ SHOWN_REASONS = (
 )
 SHOWN_NOTES = tuple(NOTES)
 
+#: 4.3.115 (issue 226): the reasons a dual calibration gives that a NEW
+#: calibration can mend; only for these the engine refuses the next reading
+#: once with "calibrate again" (chromiq_dualdev.c ``cq_dd_cal_reason``, the
+#: same four words; design ``i1pro2_dual_scan.md`` section 11). Any other
+#: reason (the factory tables, a reading that is not a number) keeps the
+#: reading as M0 and ends M1 / M2 at once, and no text asks for a calibration.
+CALIBRATION_MENDS = ("no_dual_calibration", "uv_tile_dark", "calibration_mismatch",
+                     "calibration_mode_changed")
+#: the reasons that are the instrument's factory data: neither a calibration
+#: nor Continue Measurement changes them (M-DUAL-ENDED-INSTRUMENT)
+FACTORY_TABLE_REASONS = ("no_uv_tables", "bad_uv_tables")
+
+
+def calibration_mends(why: str) -> bool:
+    """A new calibration can mend this engine ``why`` (:data:`CALIBRATION_MENDS`)."""
+    return reason_id(why) in CALIBRATION_MENDS
+
+
+def factory_tables_reason(why: str) -> bool:
+    """This engine ``why`` is about the instrument's factory tables."""
+    return reason_id(why) in FACTORY_TABLE_REASONS
+
 
 def switched_on(settings: Any) -> bool:
     """Preferences > Beta: the dual-scan switch AND the i1Pro 3 Beta it

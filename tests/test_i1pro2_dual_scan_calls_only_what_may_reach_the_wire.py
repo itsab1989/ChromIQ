@@ -82,6 +82,9 @@ HELPER_MAY_CALL = _LIBC | {
     # arithmetic and output, no instrument
     "cq_dual_check", "cq_dual_cut", "cq_dual_patch", "cq_dual_positions", "cq_cx_from_ipatch",
     "cq_dual_pairing",                 # the pairing check (M1 fix), arithmetic only
+    # 4.3.115 (issue 226): the same check with WHICH rule refused, in words, for the
+    # dual_calibration event (chromiq_dualscan.c: arithmetic and snprintf, no instrument)
+    "cq_dual_check_rule",
     "cq_emit_raw", "cq_json_escape", "cq_ruler_rec_clear",
     # the conditions event "active: false" (chromiq_chartread.c); its only instrument call is
     # the i1Pro 3's own conditions switch, never reached for an i1Pro 2

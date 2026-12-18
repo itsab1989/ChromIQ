@@ -2057,9 +2057,23 @@ def _dual_cal_unusable(tab) -> bool:
     """The i1Pro 2 dual scan: the last dual calibration of this session
     cannot give M1 / M2 (dual_calibration ok false). Since 4.3.49 the engine
     then reads the next strip once, asks for no second pass and refuses it
-    once with "calibrate again" (M-DUAL-CAL-AGAIN)."""
+    once with "calibrate again" (M-DUAL-CAL-AGAIN), since 4.3.115 only when
+    a new calibration can mend the reason (:func:`_dual_cal_mendable`)."""
     ev = getattr(tab, "_dual_cal_ev", None)
     return ev is not None and not ev.get("ok")
+
+
+def _dual_cal_mendable(tab) -> bool:
+    """4.3.115 (issue 226): the last dual calibration cannot give M1 / M2 AND
+    a new calibration can mend its reason (``session.CALIBRATION_MENDS``, the
+    helper's ``cq_dd_cal_reason``). For any other reason (the factory tables,
+    bad_uv_tables) the engine keeps the next strip as M0 and ends M1 / M2, so
+    nothing may ask for a new calibration."""
+    if not _dual_cal_unusable(tab):
+        return False
+    from workflow.dual_scan import session as D
+    why = str(tab._dual_cal_ev.get("why") or "")
+    return not why or D.calibration_mends(why)     # no reason given: as before 4.3.115
 
 
 def _only_strips(tab, name: str, *args, default=False):
@@ -15061,6 +15075,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         msg = (M.M_DUAL_ENDED_KEPT
                if getattr(self._manager, "_dual_end_kept", False)
                else M.M_DUAL_ENDED)
+        if D.factory_tables_reason(why):
+            # 4.3.115 (issue 226): the instrument's factory data: neither a new
+            # calibration nor Continue Measurement gives M1 / M2 back, so the
+            # note does not offer them (M-DUAL-ENDED-KEPT did)
+            msg = M.M_DUAL_ENDED_INSTRUMENT
         title, body = msg.render(reason=D.reason_sentence(why))
         self._dual_ended_text = f"{title}. {body}"
         self._log.appendPlainText(f"[{title}]\n{body}")
@@ -15149,8 +15168,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return None
         if ev.get("ok"):
             return M.M_DUAL_CAL_DONE.render()
-        return M.M_DUAL_CAL_REFUSED.render(
-            reason=D.reason_sentence(str(ev.get("why") or "")))
+        why = str(ev.get("why") or "")
+        if why and not D.calibration_mends(why):
+            # 4.3.115 (issue 226): a new calibration cannot mend this (the
+            # factory tables): the engine keeps the next strip as M0 and ends
+            # M1 / M2, so nothing here asks for one (M-DUAL-CAL-CANNOT)
+            return M.M_DUAL_CAL_CANNOT.render(reason=D.reason_sentence(why))
+        return M.M_DUAL_CAL_REFUSED.render(reason=D.reason_sentence(why))
 
     def _dual_calibration_done(self, layout, dlg) -> None:
         """Calibration Complete: the tile was read with the UV light, you can
@@ -15220,6 +15244,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # after it (Nelson's 4.3.72 log, 2026-11-29). Display only; a
             # strip read again still gets its pass 2 line as always.
             self._drop_dual_pass_one_prompt()
+            return
+        if _dual_cal_unusable(self) and not _dual_cal_mendable(self):
+            # 4.3.115 (issue 226): a calibration whose reason a new one cannot
+            # mend (the factory tables): the engine reads this strip once and
+            # keeps it as M0 (M1 / M2 end, M-DUAL-ENDED-INSTRUMENT follows),
+            # so neither "pass 1 of 2" nor "calibrate again first": the
+            # tab's own strip prompt stands (M-DUAL-CAL-CANNOT said why)
+            self._dual_status("")
             return
         if not _dual_cal_unusable(self):
             msg = M.M_DUAL_PASS_ONE

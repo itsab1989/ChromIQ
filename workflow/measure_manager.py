@@ -501,6 +501,47 @@ def _keeps_the_computer_awake(start):
     return wrapper
 
 
+#: 4.3.115 (issue 226): the factory-table values a refused dual calibration
+#: carries (chromiq_dualdev.c ``cq_dd_cal_detail``); written in a line of
+#: their own (:func:`_log_dual_factory_tables`), not as "[18 items]"
+_DUAL_TABLE_KEYS = ("tables_nm", "kA", "kD")
+
+
+def _log_dual_factory_tables(ev: dict) -> None:
+    """4.3.115 (issue 226): when the helper refused the i1Pro 2's factory
+    tables, the app log gets WHICH rule refused and the 18 values of kA and
+    kD with their wavelengths, one line, so a tester's chromiq.log says what
+    the instrument holds: ``dual factory tables: why=bad_uv_tables
+    rule="kA>0 outside 410-550 nm at 400 nm" kA=380:0,390:0,...
+    kD=380:0,...``. Only the factory values and the rule: never the serial
+    number or any other identifier (the event carries none, and only these
+    keys are read). Never raises."""
+    try:
+        if not isinstance(ev, dict) or ev.get("ok"):
+            return
+        nm, ka, kd = (ev.get(k) for k in _DUAL_TABLE_KEYS)
+        if not (isinstance(nm, list) and isinstance(ka, list) and isinstance(kd, list)
+                and len(nm) == len(ka) == len(kd) and nm):
+            return
+
+        def num(v) -> str:
+            if v is None:
+                return "nan"           # the helper writes a non-finite value as null
+            try:
+                return format(float(v), ".9g")
+            except (TypeError, ValueError):
+                return "?"
+
+        def pairs(vals) -> str:
+            return ",".join(f"{num(w)}:{num(v)}" for w, v in zip(nm, vals))
+
+        from core.app_log import line
+        line("dual factory tables", why=str(ev.get("why") or ""),
+             rule=str(ev.get("rule") or ""), kA=pairs(ka), kD=pairs(kd))
+    except Exception:      # noqa: BLE001 - a log line never stops a measurement
+        log.debug("dual scan: factory tables not logged", exc_info=True)
+
+
 class MeasureManager(QObject):
     #: 4.3.52: the i1Pro 2's quiet time in use, ms (set at every Start)
     _lights_quiet_ms = LIGHTS_QUIET_DEFAULT_MS
@@ -4859,9 +4900,10 @@ class MeasureManager(QObject):
             try:   # S1: a log line never stands between an event and its handling
                 from core.app_log import flat, line
                 line("dual calibration", **{k: v for k, v in flat(ev).items()
-                                            if k != "event"})
+                                            if k not in ("event",) + _DUAL_TABLE_KEYS})
             except Exception:      # noqa: BLE001
                 pass
+            _log_dual_factory_tables(ev)
             self.dual_calibration.emit(dict(ev))
 
         elif kind == "dual_pass":

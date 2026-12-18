@@ -15960,6 +15960,20 @@ M_DUAL_CAL_REFUSED = _m(
     "calibrating, ChromIQ keeps it and goes on with M0 only.",
     approved=False)
 
+#: 4.3.115 (issue 226, Basti 2026-12-18): in "Calibration Complete" instead
+#: of M-DUAL-CAL-REFUSED when the dual calibration's reason is one a new
+#: calibration cannot mend (the factory tables, bad_uv_tables or no_uv_tables;
+#: bad_values): the engine keeps the next strip as M0 and M1 / M2 end, so
+#: nothing here asks for a calibration.
+M_DUAL_CAL_CANNOT = _m(
+    "M-DUAL-CAL-CANNOT",
+    "Dual scan: M1 and M2 cannot be worked out",
+    "{reason}\n\n"
+    "You can lift the instrument now and carry on measuring. A strip read "
+    "after this calibration is kept with M0 only, and M1 and M2 then stop "
+    "for the rest of this measurement.",
+    approved=False)
+
 #: Above the chart while the first pass of a strip is due.
 M_DUAL_PASS_ONE = _m(
     "M-DUAL-PASS-ONE",
@@ -16085,6 +16099,19 @@ M_DUAL_ENDED_KEPT = _m(
     "well, press Continue Measurement later with the dual scan still "
     "switched on: after a new calibration ChromIQ takes you to those strips "
     "and reads them again with both passes.",
+    approved=False)
+
+#: 4.3.115 (issue 226, Basti 2026-12-18): M-DUAL-ENDED / M-DUAL-ENDED-KEPT
+#: when the reason is the instrument's factory data (no_uv_tables,
+#: bad_uv_tables): neither a new calibration nor Continue Measurement can give
+#: M1 and M2 then, so this says so instead of offering them.
+M_DUAL_ENDED_INSTRUMENT = _m(
+    "M-DUAL-ENDED-INSTRUMENT",
+    "Dual scan: M1 and M2 stop for this measurement",
+    "{reason}\n\n"
+    "A new calibration or Continue Measurement does not change this. From "
+    "here on ChromIQ reads M0 as always, one pass per strip: carry on "
+    "measuring.",
     approved=False)
 
 #: In the log when a session keeps all three conditions from dual scans.
@@ -19196,7 +19223,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1PRO2_LIGHTS_LEFT_ON,
     M_FILTER_REFUSED,
     M_DUAL_FILTER_OFF, M_DUAL_FILTER_NOT_DUAL, M_DUAL_BEFORE_START,
-    M_DUAL_CAL_TILE, M_DUAL_CAL_DONE, M_DUAL_CAL_REFUSED,
+    M_DUAL_CAL_TILE, M_DUAL_CAL_DONE, M_DUAL_CAL_REFUSED, M_DUAL_CAL_CANNOT,
     M_DUAL_PASS_ONE, M_DUAL_PASS_TWO, M_DUAL_PASS_TWO_UNREAD,
     M_DUAL_PASS_ONE_REFUSED, M_DUAL_PASS_ONE_AGAIN,
     M_DUAL_PRESS_TO_END, M_DUAL_REPLUG,
@@ -19212,7 +19239,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_DRIVE_DUAL_FILL_OFFER, M_COND_CONTINUE_FILL,
     M_DUAL_CONTINUE_FILL_ALL, M_DUAL_FILL_OFFER_ALL,
     M_DUAL_FILL_NOT_NOW, M_COND_FILL_NOT_NOW,
-    M_DUAL_ENDED_KEPT,
+    M_DUAL_ENDED_KEPT, M_DUAL_ENDED_INSTRUMENT,
     M_COND_FILL_OFFER,
     M_DUAL_MODEL_ASK, M_DUAL_MODEL_CORRECTED,
     M_DUAL_MODEL_NOTED,

@@ -12,6 +12,8 @@
 #ifndef CHROMIQ_DUALSCAN_H
 #define CHROMIQ_DUALSCAN_H
 
+#include <stddef.h>
+
 #define CQ_DUAL_NB 36			/* the i1Pro 2's standard bands, 380-730 nm */
 
 /* What one calibration and the instrument's tables give (lamp-white units). */
@@ -32,6 +34,10 @@ typedef struct {
 
 /* Check the calibration and tables: NULL when usable, else a reason id. */
 const char *cq_dual_check(const cq_dual_cal *c);
+/* The same check; *rule* (n bytes, may be NULL) gets WHICH rule refused, in
+ * words for the log ("kA>0 outside 410-550 nm at 400 nm", ...; issue 226).
+ * Factory data and the tile only, never an identifier of the instrument. */
+const char *cq_dual_check_rule(const cq_dual_cal *c, char *rule, size_t n);
 
 /* M1 and M2 (0..1 reflectance) of one patch from L and U (0..1, lamp-white
  * units) with scale s. NULL on success, else a reason id. */
