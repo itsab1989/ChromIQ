@@ -751,39 +751,95 @@ def test_the_simulation_keeps_the_first_strip_for_refused_factory_tables(tmp_pat
 
 # ------------------------------------------------- Build Profile's explanation (coordinator, 18 Dec)
 
-def _bp_main(tmp_path, record, *, dual=True, pair=False):
+def _bp_main(tmp_path, record, *, dual=True, pair=False, gaps=("B", "C")):
     from tests.test_dual_final_fix_4349 import _partial_pair, _run, _ti3
     from core.file_manager import Run
     from workflow.dual_scan.record import PassRecord
     main = _ti3(_run(tmp_path), ["A1", "B1", "C1"], dual=dual)
     if pair:
-        _partial_pair(main, ["A1"])
+        _partial_pair(main, [f"{s}1" for s in "ABC" if s not in gaps])
     if record:
         rec = PassRecord(["A", "B", "C"])
-        for strip in ("B", "C"):
+        for strip in gaps:
             rec.helper_lamp_only(strip, record)
         rec.save(Run.dual_pass_record(main))
     return main
 
 
-@pytest.mark.parametrize("pair", [False, True])
-@pytest.mark.parametrize("why", ["bad_uv_tables", "no_uv_tables", "not_available", "bad_values"])
-def test_build_profile_promises_no_m1_m2_after_such_an_end(tmp_path, why, pair):
+_ONE_OR_MORE = [(("C",), "strip C"), (("B", "C"), "strips B, C")]
+
+
+@pytest.mark.parametrize("gaps,named", _ONE_OR_MORE)
+@pytest.mark.parametrize("why", ["bad_uv_tables", "no_uv_tables", "not_available"])
+def test_build_profile_says_nothing_changes_an_instrument_end(tmp_path, why, gaps, named):
     """Build Profile's "why no M1 / M2" (i1pro3_conditions.no_file_reason) said Continue
     Measurement takes you back to the strips for a reading with both passes, also after the
-    factory tables were refused. Now the reason and no promise."""
+    factory tables were refused. For the instrument's own reasons (nothing changes them) it now
+    says the reason and that the profile can only be made from M0, with no Continue sentence."""
+    from core.i18n import tr
     from workflow import i1pro3_conditions as ic
-    text = ic.no_file_reason(_bp_main(tmp_path, why, pair=pair))
-    assert D.reason_sentence(why) in text, text
-    assert "takes you back" not in text and "To complete the measurement" not in text
-    assert "To add them" not in text and not _says_calibrate(text)
-    assert "\u2014" not in text
+    text = ic.no_file_reason(_bp_main(tmp_path, why, pair=True, gaps=gaps))
+    assert text == tr(
+        "M1 and M2 are missing from {strips}, read with M0 only, because the "
+        "dual scan stopped during the measurement: {reason} The profile of this "
+        "measurement can only be made from M0.").format(
+            strips=named, reason=D.reason_sentence(why))
+    assert "Continue Measurement" not in text and "tries" not in text
+    assert "these strips" not in text and not _says_calibrate(text)
+
+
+@pytest.mark.parametrize("gaps,named", _ONE_OR_MORE)
+@pytest.mark.parametrize("pair", [False, True])
+def test_build_profile_for_a_value_that_is_not_a_number_tries_again(tmp_path, gaps, named, pair):
+    from workflow import i1pro3_conditions as ic
+    text = ic.no_file_reason(_bp_main(tmp_path, "bad_values", gaps=gaps, pair=pair))
+    # without any pair kept every strip has M0 only (i1pro3_conditions.m0_only_locs)
+    named = named if pair else "strips A, B, C"
+    assert f"missing from {named}," in text and D.reason_sentence("bad_values") in text
+    assert "Continue Measurement calibrates and tries the dual scan again" in text
+    assert "M0 stays the only condition there" in text
+    assert "takes you back" not in text and "these strips" not in text
+
+
+def test_build_profile_texts_fit_one_strip_or_several_in_every_language():
+    """The translations name {strips} in a way that reads for one strip or several (the
+    translation challenge of 2026-12-18, K8): same placeholders, no em dash, the old key gone."""
+    import json
+    from string import Formatter
+    keys = {
+        "M1 and M2 are missing from {strips}, read with M0 only, because the dual scan stopped "
+        "during the measurement: {reason} Continue Measurement calibrates and tries the dual "
+        "scan again, and if the same happens, M0 stays the only condition there. Until then "
+        "the profile of this measurement can only be made from M0.",
+        "M1 and M2 are missing from {strips}, read with M0 only, because the dual scan stopped "
+        "during the measurement: {reason} The profile of this measurement can only be made "
+        "from M0."}
+    old = ("M1 and M2 are missing from {strips}, read with M0 only, because the dual scan "
+           "stopped during the measurement: {reason} Continue Measurement tries the dual scan "
+           "again with its own calibration, and if the same happens, these strips stay M0 only. "
+           "Until then this measurement can be built from M0 only.")
+    src = (ROOT / "workflow" / "i1pro3_conditions.py").read_text(encoding="utf-8")
+    flat = re.sub(r'"\s*\n\s*"', "", src)
+    for k in keys:
+        assert k in flat, k[:60]
+    for f in sorted((ROOT / "data" / "i18n").glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        if "@language_name" not in d:
+            continue
+        assert old not in d, f.name
+        for k in keys:
+            v = d[k]
+            assert sorted(x[1] for x in Formatter().parse(v) if x[1]) == ["reason", "strips"]
+            assert "\u2014" not in v
+    ja = json.loads((ROOT / "data" / "i18n" / "ja.json").read_text(encoding="utf-8"))
+    for k in keys:
+        assert ja[k].count("ため") == 1 and "独自" not in ja[k]
 
 
 @pytest.mark.parametrize("record", ["", "dual_needs_ruler", "uv_tile_dark"])
 def test_build_profile_keeps_its_promise_for_the_other_ends(tmp_path, record):
     from workflow import i1pro3_conditions as ic
-    text = ic.no_file_reason(_bp_main(tmp_path / "p", record, pair=True))
+    text = ic.no_file_reason(_bp_main(tmp_path / "p", record, pair=True, gaps=("C",)))
     assert "Continue Measurement" in text and "takes you back" in text
     text = ic.no_file_reason(_bp_main(tmp_path / "n", record))
     assert "To add them" in text and "takes you back" in text
