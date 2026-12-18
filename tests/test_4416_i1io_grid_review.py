@@ -458,8 +458,9 @@ def test_neighbouring_rows_differ_and_the_fill_is_spread(tmp_path, n,
     assert len(set(fill_rows)) >= min(fills, len(cells[0])) // 2
     # and the same chart every time
     again, _s = _grid_build(tmp_path / "again", grey, randomize)
-    assert (tmp_path / "again" / "c.ti2").read_text().split("BEGIN_DATA")[
-        1] == ti2.read_text().split("BEGIN_DATA")[1]
+    assert (tmp_path / "again" / "c.ti2").read_text(
+        encoding="utf-8").split("BEGIN_DATA")[1] == ti2.read_text(
+            encoding="utf-8").split("BEGIN_DATA")[1]
 
 
 def test_rows_stay_alike_only_when_every_colour_is_alike(tmp_path):

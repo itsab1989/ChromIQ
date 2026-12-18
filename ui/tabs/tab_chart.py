@@ -10388,7 +10388,9 @@ class TabChart(QWidget):
             # 21 strips at 8.33 x 8.56 mm, and the build produced 418, 22 per
             # strip, 19 strips at 9.23 x 9.82 mm. The helper-marker overlay
             # already injects the same key for the same reason.
-            _kw = self._i1p_grid_estimate(r.build_kwargs())
+            _kw = r.build_kwargs()
+            if _kw.get("instrument") == "IO2":
+                _kw = TabChart._i1p_grid_estimate(self, _kw)
             if _npat:
                 # A calibration chart's ramps each start a strip of their own,
                 # with the whites that takes (#182, Knut 5965186237), so the
@@ -20951,7 +20953,7 @@ class TabChart(QWidget):
                                     if box is not None else ""))
         if instr == "IO2":
             # i1Profiler's grid, as the build asks for it (an i1iO chart only)
-            kw = self._i1p_grid_estimate(kw)
+            kw = TabChart._i1p_grid_estimate(self, kw)
         return instruments.geom_from_build_kwargs(kw)
 
     def _engine_capacity(self, instr: str, paper: str, *, dd: bool, td: bool,
@@ -26599,8 +26601,10 @@ class TabChart(QWidget):
         try:
             from workflow.layout_engine import geometry, instruments, papers
             rec = panel.get_recipe()
-            geom = instruments.geom_from_build_kwargs(
-                self._i1p_grid_estimate(rec.build_kwargs()))
+            _rkw = rec.build_kwargs()
+            if _rkw.get("instrument") == "IO2":
+                _rkw = TabChart._i1p_grid_estimate(self, _rkw)
+            geom = instruments.geom_from_build_kwargs(_rkw)
             w_mm, h_mm = papers.piece_mm_of(rec)
             n = int(papers.patches_on_a_sheet(
                 geometry.patches_per_sheet(geom, w_mm, h_mm), rec))
@@ -30774,8 +30778,9 @@ class TabChart(QWidget):
                     or (_e is not None and (_e.text() or "").strip())))
             except Exception:      # noqa: BLE001 — never a blocker
                 pass
-            geom = instruments.geom_from_build_kwargs(
-                self._i1p_grid_estimate(_kw_notes))
+            if _kw_notes.get("instrument") == "IO2":
+                _kw_notes = TabChart._i1p_grid_estimate(self, _kw_notes)
+            geom = instruments.geom_from_build_kwargs(_kw_notes)
             # A "BY COLUMNS / ROWS" GRID THE SHEET CANNOT HOLD IS SAID, NEVER
             # PRINTED SHORT IN SILENCE (Knut, #182 6126438230). The patch size
             # always adapts so the strips and patches per strip asked for are
