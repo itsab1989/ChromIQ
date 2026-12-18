@@ -4647,6 +4647,7 @@ class SettingsDialog(QDialog):
         # the profile-engine toggle above it (Knut): ON = ChromIQ engine.
         self._chartread_engine_check = QCheckBox(
             tr("ChromIQ chart-reading engine"), self)
+        from core import instrument_waits as _iw_tip
         chartread_engine_tip = TooltipButton(
             tr("ChromIQ Chart-Reading Engine"),
             tr("This box changes how ChromIQ reads your printed chart in the "
@@ -4654,16 +4655,21 @@ class SettingsDialog(QDialog):
             "When it is ON (the default), ChromIQ reads charts with its "
             "own engine. Switch it OFF and ChromIQ measures with Argyll's "
             "own chartread program instead, exactly the way plain ArgyllCMS "
-            "works; the measured numbers are the same either way.\n\n"
+            "works. Either way, ArgyllCMS's own code works out the measured "
+            "values.\n\n"
             "When it is ON, ChromIQ uses its own chart-reading engine. The "
             "engine is built from the very same ArgyllCMS source code and "
-            "talks to your instrument through Argyll's own drivers, "
-            "unmodified. The one exception is the beta option for the lights "
-            "of the i1Pro 2 and i1Pro 3 (Preferences, Beta tab): when you "
-            "switch it on, the engine also sends these two instruments the "
-            "commands that switch their lights, and nothing else. Either way the measurements themselves "
-            "are identical, down to the numbers in your file. What the engine "
-            "adds is everything around the measuring:\n\n"
+            "talks to your instrument through Argyll's own drivers. ChromIQ "
+            "changes those drivers in only a few places:\n\n"
+            "  • X-Rite i1Pro 2: after the lamp goes off, the engine waits "
+            "{i1pro2} s before the dark reading, where ArgyllCMS waits "
+            "{argyll} s. That is about what X-Rite's own software was measured "
+            "waiting. You can change it in Preferences, Beta tab.\n\n"
+            "  • The beta options in Preferences, Beta tab, and only while you "
+            "have them switched on: the lights of the i1Pro 2 and i1Pro 3, the "
+            "ruler check, the margin tolerance and the i1Pro 2 dual scan. The "
+            "ⓘ beside each one says what it changes.\n\n"
+            "What the engine adds is everything around the measuring:\n\n"
             "  • Your readings are saved to disk after every single strip. "
             "If the instrument loses its connection, the app closes, or the "
             "power goes out, you lose at most the one strip you were reading, "
@@ -4701,7 +4707,7 @@ class SettingsDialog(QDialog):
             "  • per-strip figures in the end-of-measurement summary\n"
             "  • only the sounds you chose are heard\n\n"
             "**The same either way:**\n"
-            "  • the measured values themselves, down to the numbers\n"
+            "  • ArgyllCMS's own code works out the measured values\n"
             "  • ArgyllCMS's own “Slow Down!” cue\n"
             "  • the right sound for the right kind of failure\n"
             "  • the strip-failure window and its advice\n"
@@ -4716,7 +4722,10 @@ class SettingsDialog(QDialog):
             "are silenced in the engine, because it runs inside ChromIQ. The "
             "separate chartread program beeps on its own and offers no way to "
             "turn that off, so with it you may hear both its beeps and your "
-            "chosen sounds.\n\n**Default:** on"),
+            "chosen sounds.\n\n**Default:** on").format(
+                # 4.3.116 (issue 226): the waits from their one table
+                i1pro2=decimal_text(_iw_tip.I1PRO2_LAMP_OFF.default_s, 1),
+                argyll=decimal_text(_iw_tip.LAMP_OFF.default_s, 1)),
             self,
             min_width=680,
         )

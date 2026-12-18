@@ -270,6 +270,41 @@ def coms_failure_detail(ev: dict) -> str:
     return "; ".join(parts)
 
 
+#: The ICOM bits a transfer that merely ran out of time may carry
+#: (native/instlib/icoms.h): timed out, plus "short" or "cancelled", which the
+#: USB layers add to a timed-out transfer they had to cancel.
+_ICOM_TIMEOUT = 0x004000
+_ICOM_TIMEOUT_COMPANIONS = 0x004000 | 0x008000 | 0x010000
+
+
+def coms_failure_is_timeout(ev: dict) -> bool:
+    """True when the engine's coms event is a USB TIMEOUT, not a broken link
+    (4.3.116, issue 226).
+
+    The helper's USB watch (chromiq_usbwatch.c) gives the ICOM code of every
+    failed transfer. A device that vanished, a pulled cable or a driver error
+    fails with a USB read / write or system error (ICOM_USBR, ICOM_USBW,
+    ICOM_SYS: usbio_w0.c, usbio_ox.c, usbio_lx.c); a transfer the instrument
+    simply did not answer in time carries ICOM_TO alone. A tester's i1Pro 2
+    (Windows) timed out on the measurement data read about one strip in three
+    while its other transfers went on, and a plain Retry read the strip every
+    time. So: every failed transfer the event names timed out, and none had
+    any other error. Nothing named (an older helper, "no failed USB transfer
+    seen") is not a timeout: the window then says what it always said."""
+    usb = ev.get("usb") if isinstance(ev.get("usb"), list) else []
+    usb = [f for f in usb if isinstance(f, dict)]
+    if not usb:
+        return False
+    for f in usb:
+        try:
+            n = int(str(f.get("icom")), 16)
+        except (TypeError, ValueError):
+            return False
+        if not n & _ICOM_TIMEOUT or n & ~_ICOM_TIMEOUT_COMPANIONS:
+            return False
+    return True
+
+
 def _instrument_text(raw: object) -> str:
     """An instrument-supplied instruction, or ``""`` when it isn't real text.
 
@@ -602,6 +637,10 @@ class MeasureManager(QObject):
     #: (`coms_failure_detail`), "" when it said nothing more. The Strip Read
     #: Failed window shows it as M-STRIP-FAILED-COMS-DETAIL.
     last_coms_detail: str = ""
+    #: 4.3.116 (issue 226): the last engine communication failure was a USB
+    #: timeout with no other error (`coms_failure_is_timeout`): the Strip Read
+    #: Failed window then asks for Retry, not for a reconnect.
+    last_coms_timeout: bool = False
     #: The pause between pages, per session (see :meth:`start`).
     _page_pause_on: bool = False
     _engine_holds: bool = False
@@ -3893,8 +3932,28 @@ class MeasureManager(QObject):
         self._relaunch = params
         log.warning("engine: ended before the first reading, to start again "
                     "for the instrument it reported")
-        self._runner.abort()
+        # 4.3.116 (issue 226): asked to quit, NOT killed. The helper has
+        # just opened the instrument; killed there and started again 30 ms
+        # later, a tester's i1Pro 2 on Windows could not be opened for about
+        # a minute ("Communications failure" three times). {"cmd":"quit"} is
+        # Esc at the helper's next poll (chromiq_json.c), which ends its
+        # calibration prompt the way stock chartread's Esc does: the
+        # instrument is closed (it->del) and nothing is written. The new
+        # start waits for that exit (`_on_finish`); a helper that has not
+        # ended after RELAUNCH_QUIT_MS is killed as before. A runner without
+        # the clean ending (a test double) is aborted as before.
+        end = getattr(self._runner, "end_cleanly", None)
+        if callable(end):
+            end(json.dumps({"cmd": "quit"}) + "\n", self.RELAUNCH_QUIT_MS)
+        else:
+            self._runner.abort()
         return True
+
+    #: How long a helper asked to quit before a start again may take to close
+    #: the instrument and end (`relaunch_before_reading`). At its calibration
+    #: prompt it answers within 100 ms; an i1Pro 2 with the lights (Beta) may
+    #: hold a trigger for the quiet time, 2.1 s by default.
+    RELAUNCH_QUIT_MS = 5000
 
     def abort(self) -> None:
         """End the run now. Always deliberate — never an engine failure.
@@ -4553,7 +4612,14 @@ class MeasureManager(QObject):
         from workflow.chartread_engine import parse_engine_line
 
         if getattr(self, "_relaunch", None) is not None:
-            return     # the engine being ended for a new start says nothing
+            # the engine being ended for a new start says nothing. 4.3.116:
+            # one exception, so the quit it was sent can finish cleanly: at
+            # the menu its Esc asks "Abort? Are you sure?" (nothing read, so
+            # the answer closes the instrument and writes nothing).
+            ev = parse_engine_line(line)
+            if ev is not None and ev.get("event") == "abort_confirm":
+                self._runner.write_stdin(json.dumps({"cmd": "yes"}) + "\n")
+            return
         ev = parse_engine_line(line)
         if ev is None:
             if line.strip():
@@ -5597,6 +5663,7 @@ class MeasureManager(QObject):
                 # chromiq_usbwatch.c). Into the app log in full, and one
                 # technical line the Strip Read Failed window shows.
                 self.last_coms_detail = coms_failure_detail(ev)
+                self.last_coms_timeout = coms_failure_is_timeout(ev)
                 log.warning("engine: communication failure: %s | %s",
                             self.last_coms_detail or "no detail",
                             json.dumps({k: v for k, v in ev.items()
@@ -5973,6 +6040,7 @@ class MeasureManager(QObject):
             elif _STRIP_COMS_FAIL_RE.search(line):
                 self._at_retry_prompt = True      # chartread.c:1671-1673, same prompt
                 self.last_coms_detail = ""        # stock chartread says nothing more
+                self.last_coms_timeout = False    # ...and nothing about a timeout
                 self.strip_error.emit("communication problem")
 
         # A. Mid-measurement recovery prompts ------------------------------

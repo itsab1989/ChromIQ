@@ -14936,6 +14936,29 @@ M_STRIP_FAILED_COMS_DETAIL = _m(
     "{detail}",
     approved=False)
 
+# --- PROPOSED: a strip's readings did not arrive in time (4.3.116) --------
+#: Issue 226: a tester's i1Pro 2 (Windows) timed out on the measurement data
+#: read about one strip in three (32.5 s, ICOM "timed out" and no other error)
+#: while its other transfers went on, and a plain Retry, with nothing
+#: unplugged, read the same strip every time. The window said the connection
+#: was lost and asked for a reconnect before retrying. Shown by the Strip Read
+#: Failed window in place of the lost-connection paragraph when the engine's
+#: event says every failed transfer only timed out
+#: (`workflow.measure_manager.coms_failure_is_timeout`). {retry} is the
+#: window's Retry button.
+M_STRIP_FAILED_COMS_TIMEOUT = _m(
+    "M-STRIP-FAILED-COMS-TIMEOUT",
+    "The instrument did not send this strip in time",
+    "ChromIQ waited for the readings of this strip, but they did not arrive "
+    "in time. The instrument did not report a broken connection, so reading "
+    "the strip again often works: click {retry} and read it again. You do "
+    "not need to unplug the instrument for this.\n\n"
+    "If it happens again straight away, check the USB cable (a port directly "
+    "on the computer is best, not a hub) and that no other program is using "
+    "the instrument. Then unplug the instrument, plug it back in and click "
+    "{retry} again.",
+    approved=False)
+
 #: misread_kind() -> the message for it.
 STRIP_FAILED_ADVICE = {
     "too_many": M_STRIP_FAILED_TOO_MANY,
@@ -19292,6 +19315,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_MODEL_NOTED,
     M_DUAL_BEFORE_START_TABLE, M_DUAL_M0_CHOSEN, M_DUAL_SINGLE_CONTINUES, M_DUAL_NOT_I1PRO2, M_DUAL_NOT_THIS_CHART, M_DUAL_NO_ENGINE, M_DUAL_HIGHRES_NOTE, M_DUAL_NOCAL_NOTE, M_DUAL_FILTER_NOTE, M_DUAL_CANNOT_CONTINUE, M_DUAL_LAST_CANNOT, M_DUAL_GUIDED_SINGLE, M_DUAL_OLD_FILE, M_I1IO_ROW_SPEED_END,
     M_STRIP_FAILED_COMS_DETAIL,
+    M_STRIP_FAILED_COMS_TIMEOUT,
     M_RESUME_RESOLUTION,
     M_RESUME_RESOLUTION_INSTRUMENT,
     M_STRIP_RULER_DIRECTION,
