@@ -264,14 +264,16 @@ All of it stays in the run's folder (`~/ChromIQ/<your project>/runs/runN/`):
 
 ## Honest limits
 
-* **The dual scan has been tried on a real instrument only twice.** A tester made two real dual
-  scans by hand with an i1Pro 2: the pass with the lamp is sound, and M1 and M2 have not
-  yet been checked against a reference. Nothing of it has run on a real table yet. It was built from USB
-  recordings of X-Rite's i1Profiler, made with two i1Pro 2 instruments, and checked against those
-  recordings and with a simulated instrument. Everything ChromIQ sends to the instrument for it is
-  in the forms seen in those recordings, and nothing is written into the instrument. The first
-  real runs may still stop early, or be refused where they should not be. If that happens,
-  ChromIQ says why.
+* **How much it has been tried on real instruments.** Several testers have used the dual scan
+  by hand with their own i1Pro 2 instruments, on papers with and without optical brighteners, and
+  one tester has used it on a real i1iO 2 table. On one print read by ChromIQ and by X-Rite's
+  i1Profiler 12 minutes apart, ChromIQ's M1 agreed with i1Profiler's to 0.03 ΔE00 on average
+  (0.15 at most, once the small difference in M0 between the two readings is taken out). ChromIQ
+  learnt the instrument's commands from USB recordings of i1Profiler, made with two i1Pro 2
+  instruments; it sends them in the forms seen there, and nothing is written into the instrument.
+  One instrument so far has factory data that ChromIQ cannot use for M1 and M2. ChromIQ then
+  measures M0 only, says so, and writes into its log which check refused the data, so that the
+  check can be looked at again.
 * **How close M1 and M2 come to X-Rite's own values.** On the recorded readings, ChromIQ's M1 and
   M2 agree with i1Profiler's values to a few hundredths of a ΔE00 on average (about 0.05 to 0.08)
   when the instrument's own factor is known. That factor differs from instrument to instrument,
