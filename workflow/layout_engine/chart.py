@@ -668,6 +668,9 @@ def build_chart(
     #: on the left, decision B3): the pages are drawn upright, as 4.3.83 drew
     #: them, and turned once, a quarter turn clockwise, before they are saved.
     _landscape_pages: bool = False,
+    #: Private: set only by the fallback below (an i1iO chart asked for
+    #: i1Profiler's grid is tried on it once).
+    _i1p_grid_tried: bool = False,
 ) -> ChartResult:
     """Full chart build: write ``out_base.ti2`` + page TIFF(s) + strip geometry.
 
@@ -718,6 +721,37 @@ def build_chart(
             _result = build_chart(_ti1, _out, **_args)
             mark_landscape(_result.ti2_path)
             return _result
+    if (instrument == "IO2" and i1io_i1profiler_grid is True
+            and not _i1p_grid_tried):
+        # i1Profiler's GRID IS AN OFFER, NEVER A FAILED BUILD (review of
+        # 4.3.116, item 3): a chart the grid cannot hold sensibly (so few
+        # patches that it is one row and its corner brackets lie too close
+        # for the table to aim at, or no margins give the grid's rows) is
+        # laid out as ChromIQ lays it out, and its .ti2 says why
+        # (`i1profiler_grid.REFUSED_PREFIX`). Nothing is written before
+        # either refusal, so the second build starts from a clean slate.
+        from workflow.i1io import chart as _i1io_c
+        from workflow.i1io import i1profiler_grid as _i1p_g
+        from . import geometry as _geometry
+        _code = build_chart.__code__
+        _names = _code.co_varnames[:_code.co_argcount
+                                   + _code.co_kwonlyargcount]
+        _here = locals()
+        _args = {k: _here[k] for k in _names}
+        _ti1, _out = _args.pop("ti1_path"), _args.pop("out_base")
+        _args["_i1p_grid_tried"] = True
+        try:
+            return build_chart(_ti1, _out, **_args)
+        except (_i1io_c.I1ioSheetRefused, _geometry.LayoutError) as _exc:
+            import logging as _logging
+            _logging.getLogger(__name__).info(
+                "i1Profiler grid not used for %s: %s", Path(_out).name, _exc)
+        _args["i1io_i1profiler_grid"] = False
+        from dataclasses import replace as _replace_r
+        _result = _replace_r(build_chart(_ti1, _out, **_args),
+                             i1io_i1profiler_grid_refused=_i1p_g.FEW_PATCHES)
+        _i1p_g.mark_refused(_result.ti2_path, _i1p_g.FEW_PATCHES)
+        return _result
     from workflow.fd9.support import fd9_enabled
     # THE FRAME FOR CAMERA PHOTOS (a Beta, #223): a value only that Beta's
     # panel writes; with the Beta off a chart that has one is refused in
@@ -831,9 +865,11 @@ def build_chart(
             "text_edge": text_edge,
             _i1io_chart.NUMBERS_EDGE_KEY: i1io_numbers_edge_mm,
             _i1io_chart.TEXT_ALIGN_KEY: i1io_text_align,
-            # (an RGB chart only: i1Profiler's test chart is written for RGB)
+            # (an RGB chart only: i1Profiler's test chart is written for
+            # RGB; never a calibration chart, whose ramps start strips of
+            # their own)
             "i1io_i1profiler_grid": bool(
-                i1io_i1profiler_grid is True
+                i1io_i1profiler_grid is True and not ramps_per_strip
                 and _i1p_grid_rules.ti1_is_rgb(ti1_path)),
             **_i1io_rule1}
         _i1io_chart.refuse_bad_pieces({**_asked, "paper": paper})
@@ -1266,6 +1302,7 @@ def build_chart(
         # the same grid. Every other chart is untouched.
         from workflow.i1io import i1profiler_grid as _i1p_grid
         _i1p_plan = _i1p_grid.plan_of_geom(geom)
+        _i1p_real = len(target.patches)
         if _i1p_plan is not None and _i1p_plan.patches > len(target.patches):
             from dataclasses import replace as _replace_p
             target = _replace_p(target, patches=list(target.patches)
@@ -1513,6 +1550,14 @@ def build_chart(
             _slots = _i1io_chart.sheet_slots(target, layout, geom, w_mm,
                                              h_mm, seed, randomize,
                                              _i1io_marked)
+            if getattr(geom, "i1io_i1p_grid", ()):
+                # on i1Profiler's grid: the paper white fill spread over the
+                # chart and no two neighbouring rows alike, as far as the
+                # colours allow (`i1profiler_export.arranged_slots`)
+                from workflow.i1io.i1profiler_export import arranged_slots
+                _slots = arranged_slots(_slots, list(target.patches),
+                                        _i1p_real, layout.patches_per_page,
+                                        layout.steps_in_pass)
         # Which pages carry the corner brackets: all of them, or without
         # marks only a page whose corner patches cannot be aimed at
         # (`page_brackets`).
@@ -2050,7 +2095,8 @@ def build_chart(
         i1io_i1profiler_grid=bool(
             _i1io and getattr(geom, "i1io_i1p_grid", ())),
         i1io_i1profiler_grid_refused=(
-            (_i1io_chart.i1profiler_grid_refusal(_asked) or "not_rgb")
+            (_i1io_chart.i1profiler_grid_refusal(_asked)
+             or ("calibration" if ramps_per_strip else "not_rgb"))
             if _i1io and i1io_i1profiler_grid is True
             and not getattr(geom, "i1io_i1p_grid", ()) else ""),
         isis_pieces=(_isis_pc.token_of(_isis_plan, _isis_model)

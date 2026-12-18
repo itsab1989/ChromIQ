@@ -214,7 +214,16 @@ Layout:
       renderer must draw differently is asked of the geometry's key there
       (example: the Barbieri's automatic letter size and its underline from
       the ink, `workflow/layout_engine/raster.py::effective_indicator_size_mm`),
-      and every other instrument's pixels stay as they were.
+      and every other instrument's pixels stay as they were. A spacer an
+      instrument's chart draws in its own way gets a spacer mode of its own
+      in `workflow/layout_engine/contrast.py::spacer_for_mode` (example: the
+      i1iO chart on i1Profiler's grid, mode `"i1p"`, i1Profiler's black bar
+      between light patches and bare paper elsewhere), which only that
+      instrument's fixed values ever ask for. A measurement file of another
+      program whose places follow the instrument's own grid rule is checked
+      in `workflow/reference_convert.py::_cxf_i1p_grid`, only for that
+      instrument's files (example: an i1iO measurement of i1Profiler's on
+      several pages, its columns dealt over the pages).
 - [ ] **2.9** Engine routing: `workflow/chart_creator.py::ENGINE_INSTRUMENTS`,
       `workflow/chart_creator.py::ENGINE_ONLY_INSTRUMENTS` when `printtarg`
       cannot lay it out (not in `workflow/ti2_relayout.py::PRINTTARG_INSTRUMENTS`;

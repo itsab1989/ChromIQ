@@ -968,11 +968,19 @@ class I1pGrid:
     patches: int
     located: int
     misplaced: int
+    #: An i1iO measurement on several pages only (4.3.116, i1Profiler's i1iO
+    #: 2 grid): how many located patches are NOT in the cell i1Profiler's
+    #: i1iO rule gives them, its columns dealt over the pages in turn
+    #: (`workflow.i1io.i1profiler_grid.cell_of`); -1 (never written) for
+    #: every other file, whose keyword therefore stays as it was.
+    dealt_misplaced: int = -1
 
     def as_keyword(self) -> str:
         return (f"columns={self.columns} rows={self.rows} pages={self.pages} "
                 f"patches={self.patches} located={self.located} "
-                f"misplaced={self.misplaced}")
+                f"misplaced={self.misplaced}"
+                + (f" dealt_misplaced={self.dealt_misplaced}"
+                   if self.dealt_misplaced >= 0 else ""))
 
     @classmethod
     def from_keyword(cls, value: str) -> "I1pGrid | None":
@@ -980,7 +988,7 @@ class I1pGrid:
             kv = dict(part.split("=", 1) for part in str(value).split())
             return cls(*(int(kv[k]) for k in (
                 "columns", "rows", "pages", "patches", "located",
-                "misplaced")))
+                "misplaced")), int(kv.get("dealt_misplaced", -1)))
         except (KeyError, ValueError, TypeError):
             return None
 
@@ -1073,7 +1081,21 @@ def _cxf_i1p_grid(root, targets) -> "I1pGrid | None":
         except ValueError:
             want = None
         misplaced += cell != want
-    return I1pGrid(cols, rows, pages, n, located, misplaced)
+    dealt = -1
+    if pages > 1 and "i1io" in str(
+            attrs.get("MeasurementDevice") or "").replace(" ", "").lower():
+        # AN i1iO MEASUREMENT ON SEVERAL PAGES (4.3.116): i1Profiler deals
+        # its columns over the pages in turn, every page holding *rows*
+        # rows; each located patch is checked against that cell too. Only
+        # here, so every other file's keyword is what it always was.
+        from workflow.i1io.i1profiler_grid import cell_of
+        dealt = 0
+        for j, cell in enumerate(cells):
+            if cell is None:
+                continue
+            pg, r, c = cell_of(j, rows, pages)
+            dealt += cell != (pg + 1, r, c)
+    return I1pGrid(cols, rows, pages, n, located, misplaced, dealt)
 
 
 def _cxf_instrument(root) -> str:

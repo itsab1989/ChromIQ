@@ -73,6 +73,40 @@ def grid_record(ti2: "str | Path") -> "G.Plan | None":
     return None
 
 
+def dealt_no_place_reason(pages: int) -> str:
+    """Why an i1iO measurement on several pages is not imported: it does not
+    record where every patch was measured (`turned_grid_verdict`)."""
+    return tr(
+        "i1Profiler's measurement of this i1iO chart on {pages} pages does "
+        "not record where every patch was measured, so ChromIQ cannot check "
+        "that each reading belongs to its own patch on the sheet. Load the "
+        ".txf ChromIQ wrote for this chart in i1Profiler 3.8.6, measure it "
+        "again and save the measurement as an .mxf file.").format(pages=pages)
+
+
+def dealt_cells_reason(pages: int, count: int, total: int) -> str:
+    """Why an i1iO measurement on several pages is not imported: patches sit
+    in other cells than the chart's (`turned_grid_verdict`)."""
+    return tr(
+        "In i1Profiler's measurement of this i1iO chart on {pages} pages, "
+        "{count} of the {total} patches are not in the place ChromIQ's chart "
+        "has them, so their readings would be filed on the wrong patches. "
+        "Load the .txf ChromIQ wrote for this chart in i1Profiler 3.8.6 and "
+        "measure it again.").format(pages=pages, count=count, total=total)
+
+
+def rows_phrase(rows: int, cols: int) -> str:
+    """"1 row of 20 patches" / "22 rows of 24 patches": a counted phrase
+    with a real singular (never "row(s)"); a page holds far more than one
+    patch per row, so only the rows are counted in words."""
+    from core.i18n import PluralText
+    text = (tr("1 row of {cols} patches") if rows == 1
+            else tr("{n} rows of {cols} patches"))
+    if isinstance(text, PluralText):
+        text = text.for_count(rows)
+    return str(text).format(n=rows, cols=cols)
+
+
 def reason_text(code: str) -> str:
     """The reason *code* (`i1profiler_grid.why_not`, ...) in words."""
     texts = {
@@ -95,10 +129,25 @@ def reason_text(code: str) -> str:
             "i1Profiler makes i1iO patches 6 to 20 mm long along the row and "
             "7 to 20 mm wide across it, and this chart's patches are outside "
             "that"),
+        G.FEW_PATCHES: tr(
+            "the chart has so few patches that on i1Profiler's grid it would "
+            "be a single row, and its corner brackets would then lie too "
+            "close together for the table to aim at them. ChromIQ kept its "
+            "own layout. Add patches to fill at least two rows"),
+        G.CALIBRATION: tr(
+            "this is a calibration chart: its ramps each start a row of their "
+            "own, which i1Profiler's grid cannot do, so ChromIQ keeps its own "
+            "layout"),
         "not_on_grid": tr(
             "this chart was not laid out on i1Profiler's grid: it was made "
             "with the option off or by an earlier ChromIQ. Make the chart "
             "again with the option on"),
+        "not_on_grid_drawn_again": tr(
+            "this chart was not laid out on i1Profiler's grid when it was "
+            "first made (the option was off then, or an earlier ChromIQ made "
+            "it), and a chart drawn again keeps its own layout so that it "
+            "matches the sheet already printed. Make a new chart to have it "
+            "on i1Profiler's grid"),
         "not_rgb": tr("the i1Profiler test chart is written for RGB charts "
                       "only"),
         "no_side_file": tr("the chart's i1iO side file is missing"),
@@ -111,6 +160,9 @@ def refusal_of_chart(ti2: Path) -> str:
     its side file says (the paper, the patch shape and size, the aiming
     marks), then the reason its recipe gives (`chart.
     i1profiler_grid_refusal`), else "not_on_grid"."""
+    refused = G.refused_of_ti2(ti2)
+    if refused:
+        return refused
     try:
         if not _device_rows(Path(ti2)):
             return "not_rgb"
@@ -150,7 +202,9 @@ def refusal_of_chart(ti2: Path) -> str:
                 return why
     except Exception:  # noqa: BLE001 - the general reason then
         log.debug("i1iO grid refusal not worked out", exc_info=True)
-    return "not_on_grid"
+    # while the option is on, never "made with the option off" as advice to
+    # switch it on: the chart was drawn again as it was first made
+    return "not_on_grid_drawn_again" if G.switch_on() else "not_on_grid"
 
 
 def _device_rows(ti2: Path) -> "dict[str, tuple[str, dict]]":
@@ -205,11 +259,108 @@ def _lab(vals: dict) -> "tuple[float, float, float]":
     return 116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz)
 
 
+def _rows_alike(a: list, b: list) -> bool:
+    """Whether two neighbouring rows (CIELAB of their patches, None where a
+    row has no patch) hardly differ: the patches one above the other differ
+    by less than ROWS_DIFFER_DE (median)."""
+    import statistics
+    d = [sum((x - y) ** 2 for x, y in zip(u, v)) ** 0.5
+         for u, v in zip(a, b) if u is not None and v is not None]
+    return bool(d) and statistics.median(d) < ROWS_DIFFER_DE
+
+
+def arranged_slots(slots: "list[int]", patches: list, n_real: int,
+                   per_page: int, cols: int) -> "list[int]":
+    """*slots* (patch index -> sheet slot) of a chart laid out on
+    i1Profiler's grid, arranged so that i1Profiler's measurement can tell
+    its rows apart (review of 4.3.116, item 5). Deterministic, from the
+    order *slots* already has:
+
+    * the paper white patches that fill the last rows (patch index
+      *n_real* and on) are spread evenly over the chart, never left
+      together at its end;
+    * then, page by page, a row too much like the row above it is replaced
+      by the next row that is not, or turned round (its patches shifted
+      along it) until it is not; a row that fits under none is put between
+      two rows it differs from. Rows that already differ keep their place.
+
+    Only where no row and no turn differs (a set whose colours are all
+    alike) does a pair stay, and the note says so (`alike_rows`).
+    *patches* are ``(device values 0..100, xyz)`` of every patch index
+    below ``len(patches)``; a higher index is paper white."""
+    n = len(slots)
+    order = sorted(range(n), key=lambda i: slots[i])
+    real = [i for i in order if i < n_real]
+    fills = [i for i in order if i >= n_real]
+    seq = real
+    if fills:
+        at = {int((k + 0.5) * n / len(fills)) for k in range(len(fills))}
+        ri, fi, seq = iter(real), iter(fills), []
+        for k in range(n):
+            seq.append(next(fi) if k in at else next(ri))
+    white = (100.0, 100.0, 100.0)
+
+    def lab(i):
+        dev = patches[i][0] if i < len(patches) else white
+        if len(dev) < 3:
+            return None
+        return _lab({"R": float(dev[0]), "G": float(dev[1]),
+                     "B": float(dev[2])})
+    labs = {i: lab(i) for i in seq}
+    out = []
+    for p0 in range(0, n, max(1, per_page)):
+        page = seq[p0:p0 + per_page]
+        rows = [page[k:k + cols] for k in range(0, len(page), cols)]
+        if not rows:
+            continue
+        done, rest = [rows[0]], rows[1:]
+        while rest:
+            above = [labs[i] for i in done[-1]]
+            pick = None
+            for j, row in enumerate(rest):
+                if len(row) != len(done[-1]):
+                    continue
+                for k in range(len(row)):
+                    cand = row[k:] + row[:k]
+                    if not _rows_alike(above, [labs[i] for i in cand]):
+                        pick = (j, cand)
+                        break
+                if pick is not None:
+                    break
+            if pick is not None:
+                done.append(pick[1])
+                rest.pop(pick[0])
+                continue
+            # no row left fits under the last one: the next row goes, turned
+            # as needed, between two rows it differs from both of, else last
+            row = rest.pop(0)
+            placed = False
+            for q in range(1, len(done)):
+                a = [labs[i] for i in done[q - 1]]
+                b = [labs[i] for i in done[q]]
+                for k in range(len(row)):
+                    cand = row[k:] + row[:k]
+                    lc = [labs[i] for i in cand]
+                    if not _rows_alike(a, lc) and not _rows_alike(lc, b):
+                        done.insert(q, cand)
+                        placed = True
+                        break
+                if placed:
+                    break
+            if not placed:
+                done.append(row)
+        for row in done:
+            out.extend(row)
+    new = [0] * n
+    for pos, i in enumerate(out):
+        new[i] = pos
+    return new
+
+
 def alike_rows(ti2: Path, side: dict) -> "list[tuple[int, int, int]]":
     """Neighbouring rows of the sheet that hardly differ: (page, row, next
     row), from 1, whose patches one above the other differ by less than
     ROWS_DIFFER_DE (median). Empty on a chart whose rows all differ."""
-    import statistics
     rows = _device_rows(ti2)
     if not rows:
         return []
@@ -218,10 +369,7 @@ def alike_rows(ti2: Path, side: dict) -> "list[tuple[int, int, int]]":
         labs = [[_lab(rows[loc][1]) if loc in rows else None for loc in row]
                 for row in page]
         for r in range(len(labs) - 1):
-            d = [sum((a - b) ** 2 for a, b in zip(u, v)) ** 0.5
-                 for u, v in zip(labs[r], labs[r + 1])
-                 if u is not None and v is not None]
-            if d and statistics.median(d) < ROWS_DIFFER_DE:
+            if _rows_alike(labs[r], labs[r + 1]):
                 out.append((p, r + 1, r + 2))
     return out
 
@@ -272,8 +420,8 @@ def write_txf(order: list, plan: G.Plan, w: float, h: float, out: Path,
     out.write_text(text, encoding="utf-8", newline="")
 
 
-def order_doc(ti2: Path, order: list, plan: G.Plan, w: float, h: float,
-              pads: "set[str]") -> dict:
+def order_doc(ti2: Path, order: list, plan: G.Plan, w: float,
+              h: float) -> dict:
     from workflow.i1profiler_turned import sha256_of
     d = design(plan, w, h)
     return {
@@ -288,9 +436,7 @@ def order_doc(ti2: Path, order: list, plan: G.Plan, w: float, h: float,
         "patches": len(order),
         "patch_mm": [w, h],
         "txf_page_mm": [d["page_w_mm"], d["page_h_mm"]],
-        "order": [dict({"sample_id": sid, "loc": loc},
-                       **({"pad": True} if loc in pads else {}))
-                  for sid, loc, _v in order],
+        "order": [{"sample_id": sid, "loc": loc} for sid, loc, _v in order],
     }
 
 
@@ -329,21 +475,20 @@ def note_written(plan: G.Plan, w: float, h: float, ending: str,
         "Load and choose the file ending in {ending}. When i1Profiler asks "
         "whether to copy the file to the assets folder, either answer is "
         "fine.").format(ending=ending))
+    grid = rows_phrase(plan.rows, plan.columns)
     if plan.pages == 1:
         parts.append(tr(
             "3. Check the chart i1Profiler now shows. It must be this grid: "
-            "{rows} rows of {cols} patches on one page, patches {w} mm long "
-            "and {h} mm wide. If it shows anything else, stop: the rows "
-            "would not match the sheet.").format(
-                rows=plan.rows, cols=plan.columns, w=f"{w:g}", h=f"{h:g}"))
+            "{grid} on one page, patches {w} mm long and {h} mm wide. If it "
+            "shows anything else, stop: the rows would not match the "
+            "sheet.").format(grid=grid, w=f"{w:g}", h=f"{h:g}"))
     else:
         parts.append(tr(
             "3. Check the chart i1Profiler now shows. It must be this grid: "
-            "{rows} rows of {cols} patches on each of {pages} pages, patches "
-            "{w} mm long and {h} mm wide. If it shows anything else, stop: "
-            "the rows would not match the sheet.").format(
-                rows=plan.rows, cols=plan.columns, pages=plan.pages,
-                w=f"{w:g}", h=f"{h:g}"))
+            "{grid} on each of {pages} pages, patches {w} mm long and {h} mm "
+            "wide. If it shows anything else, stop: the rows would not match "
+            "the sheet.").format(grid=grid, pages=plan.pages,
+                                 w=f"{w:g}", h=f"{h:g}"))
     if not d["a4"]:
         parts.append(tr(
             "   The file asks for a page of {pw} x {ph} mm, not A4, because "
@@ -430,11 +575,10 @@ def write_export(ti2: Path, out_dir: Path, stem: str, res) -> None:
                             note=files.note.name)
         return
     w, h = (float(v) for v in side["patch_mm"][::-1])
-    pads = set(side.get("padding_locs") or ())
     txf = files.txf(FAMILY)
     write_txf(order, plan, w, h, txf, f"{stem}-{G.DEVICE.replace(' ', '')}")
     res.written.append(txf)
-    files.order.write_text(json.dumps(order_doc(ti2, order, plan, w, h, pads),
+    files.order.write_text(json.dumps(order_doc(ti2, order, plan, w, h),
                                       indent=1), encoding="utf-8")
     res.written.append(files.order)
     alike = alike_rows(ti2, side)

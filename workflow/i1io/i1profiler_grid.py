@@ -108,6 +108,30 @@ def switch_on() -> bool:
         return False
 
 
+def ask_for_new_chart(kw: dict, *, redraw: bool, instrument: str = "",
+                      calibration: bool = False,
+                      switch: "bool | None" = None) -> None:
+    """*kw* (an i1iO build's kwargs, changed in place) as a NEW chart asks
+    for i1Profiler's grid: yes when the switch is on; a stored chart drawn
+    again (*redraw*) keeps exactly its own record. Only a "yes" is kept, as
+    the recipe records it: a build without it is laid out as it always was.
+    Create Chart, the patch set editor and every estimate of theirs ask
+    here, so a count shown is the count built. *calibration*: an estimate
+    for a calibration chart, which keeps ChromIQ's own layout (the build
+    then says why, `CALIBRATION`). *switch*: the switch as the caller's own
+    settings hold it (the patch set editor's), else read here."""
+    if str(instrument or kw.get("instrument") or "") != "IO2":
+        return
+    if switch is None:
+        switch = switch_on()
+    want = (kw.get(KEY) is True) if redraw else (
+        bool(switch) and not calibration)
+    if want:
+        kw[KEY] = True
+    else:
+        kw.pop(KEY, None)
+
+
 def asked(kw: dict) -> bool:
     """Whether the build *kw* asks for i1Profiler's grid: only its own
     value. The switch is read where a NEW chart's kwargs are made
@@ -220,7 +244,15 @@ HEX = "hex"
 NO_MARKS = "no_marks"
 AREA = "area"
 SIZE = "size"
+#: a calibration chart (its ramps start a strip of their own)
 CALIBRATION = "calibration"
+#: so few patches that i1Profiler's grid would leave the table nothing to
+#: aim at (one row: the corner brackets too close), or no margins give its
+#: rows: the build tried the grid and kept ChromIQ's own layout
+FEW_PATCHES = "few_patches"
+#: what a `.ti2` laid out WITHOUT the grid that was asked for carries in
+#: ``TI2_KEYWORD``: "refused <code>" (no numbers, so `grid_record` is None)
+REFUSED_PREFIX = "refused"
 
 
 def why_not(kw: dict) -> "str | None":
@@ -342,6 +374,38 @@ def restrict(geom, paper_w: float, paper_h: float, n: "int | None"):
                    extra_keywords=tuple(geom.extra_keywords or ()) + (
                        (TI2_KEYWORD, f"{plan.pages} {plan.rows} "
                                      f"{plan.columns} {plan.patches}"),))
+
+
+def mark_refused(ti2_path, code: str) -> None:
+    """Write ``TI2_KEYWORD "refused <code>"`` into the `.ti2` *ti2_path*: the
+    grid was asked for and the chart keeps ChromIQ's own layout for *code*
+    (`i1profiler_export.refusal_of_chart` reads it)."""
+    from pathlib import Path
+    p = Path(ti2_path)
+    text = p.read_text(encoding="utf-8")
+    head, sep, rest = text.partition("NUMBER_OF_FIELDS")
+    if not sep or TI2_KEYWORD in head:
+        return
+    p.write_text(head + f'KEYWORD "{TI2_KEYWORD}"\n'
+                 f'{TI2_KEYWORD} "{REFUSED_PREFIX} {code}"\n' + sep + rest,
+                 encoding="utf-8")
+
+
+def refused_of_ti2(ti2_path) -> str:
+    """The code `mark_refused` wrote into *ti2_path*, "" when none."""
+    import re
+    try:
+        with open(ti2_path, encoding="utf-8", errors="replace") as fh:
+            for _n, line in zip(range(160), fh):
+                m = re.match(rf'{TI2_KEYWORD}\s+"{REFUSED_PREFIX}\s+(\w+)"',
+                             line)
+                if m:
+                    return m.group(1)
+                if line.startswith("BEGIN_DATA"):
+                    break
+    except OSError:
+        return ""
+    return ""
 
 
 def plan_of_geom(geom) -> "Plan | None":

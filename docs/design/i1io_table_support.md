@@ -3461,16 +3461,31 @@ i1iO support on it now covers the i1iO table too (`workflow/i1io/i1profiler_grid
   byte for byte, and gets only the how-to note with the reason, and one line in the Create Chart
   log: A3 and larger (i1Profiler's block plus the table's run before and after every row is longer
   than the reach), other sizes (not compared with i1Profiler), honeycombs, no aiming marks,
-  "Prioritise chart area", sizes outside the sliders, CMYK.
+  "Prioritise chart area", sizes outside the sliders, CMYK, calibration charts (their ramps start
+  rows of their own), and a chart so small that the grid would make it one row with its corner
+  brackets too close for the table to aim at (the build tries the grid, falls back to ChromIQ's
+  layout and records `CHROMIQ_I1IO_I1PROFILER_GRID "refused few_patches"` in the `.ti2`; never a
+  failed build). With the switch on, the note never says "made with the option off" (a chart
+  drawn again is said to keep the layout it was printed with).
 * **The grid.** The chart keeps ChromIQ's margins, letters, numbers, Sheet text, clip border and
   run length, and lays its patches out as i1Profiler does: along a row the gap is 7.5 % of the
   patch on a 0.25 mm grid, at least 0.75 mm, drawn black when the darker of its two patches is
   light (sRGB L* above 68.6) and bare paper otherwise; the rows touch; no edge spacers. A
-  "Spacers: None" choice is overruled for such a chart (i1Profiler's grid has its gap).
+  "Spacers: None" choice is overruled for such a chart (i1Profiler's grid has its gap), and the
+  layout panel says so under the spacer settings whenever the grid overrules them.
 * **Whole rows on every page.** As few pages as hold the patches, the patches shared evenly over
   them, every page R rows of C patches; the room left is filled with paper white patches (the
-  brightest patch of the set), placed by the chart's shuffle like every other patch. R and C are
-  what ChromIQ's own layout holds; the block is centred by the side margins.
+  brightest patch of the set), spread evenly over the chart. R and C are what ChromIQ's own
+  layout holds; the block is centred by the side margins.
+* **Neighbouring rows differ.** After the shuffle, page by page, a row too much like the row
+  above it (median difference below 12, the page check's threshold) is replaced by the next row
+  that is not, or turned (its patches shifted along it) until it is not, or put between two rows
+  it differs from; rows that already differ keep their place. Deterministic. Only a set whose
+  colours are all alike keeps such a pair, and the how-to note says so.
+* **Counted as built.** Create Chart's estimates (per page, Auto, a typed count), the Guided
+  estimate and the patch set editor's count and preview ask for the grid exactly as the build
+  does, so the number shown is the number laid out. Create Chart's log says when a chart is laid
+  out on the grid because of the switch, or why it is not.
 * **The corner marks are i1Profiler's:** an L of 0.25 mm lines at the block's top left, bottom
   left and bottom right (on the table), its outer edges 0.25 mm outside the block, each arm one
   patch plus 0.125 mm long. The aimed point is the middle of the L's corner, 0.125 mm off the
@@ -3479,7 +3494,9 @@ i1iO support on it now covers the i1iO table too (`workflow/i1io/i1profiler_grid
 * **The record.** The `.ti2` carries `CHROMIQ_I1IO_I1PROFILER_GRID "pages rows columns patches"`
   and the stored recipe `i1io_i1profiler_grid: true`. A chart drawn again (Restore Used Chart,
   any rebuild that keeps the chart's date) is drawn as it was made, whatever the switch says
-  then; a new chart asks the switch.
+  then; a new chart asks the switch. The patch set editor's Save is a new chart and asks the
+  switch as its window's settings hold it (the same answer that decides whether its i1Profiler
+  files are written).
 
 ### The files (exports/, the names of the hand-held export)
 
@@ -3492,8 +3509,11 @@ i1iO support on it now covers the i1iO table too (`workflow/i1io/i1profiler_grid
 * `<stem>-i1profiler-turned.json`: the order (`kind` "i1io", version 2: rows, all columns,
   pages, the chart's SHA-256). An i1Profiler measurement with device values is put back on the
   patches by it, as a hand-held turned measurement is. On several pages the grid it records must
-  have the order's rows and pages, and its columns counted a page or in all (how i1Profiler
-  records a dealt i1iO grid in its measurement has not been seen yet).
+  have the order's rows and pages, and its columns counted a page or in all; and every patch must
+  carry a Location that is its cell of the dealt grid (Page from 1, Row, Column on that page, as
+  the `.txf` writes them). The converter counts that for an i1iO measurement on several pages only
+  (`dealt_misplaced` in `CHROMIQ_I1P_GRID`); a file without Locations, or with one patch
+  elsewhere, is refused with its reason, never filed on its shape alone.
 * `<stem>-i1profiler-turned-how-to.txt`: step by step (print from ChromIQ, load the file, the
   grid to check, aim at ChromIQ's marks, save as .mxf, import); a note when neighbouring rows of
   a page are alike (median difference below 12, the page check's own threshold).
@@ -3522,7 +3542,10 @@ gaps differ, every one between two patches whose darker one lies within 1.1 L* o
 ### Not yet known
 
 * Nobody has measured such a sheet on a real i1iO table in i1Profiler or imported a real
-  measurement; the layout was compared with i1Profiler 3.8.6's own chart from the `.txf`.
+  measurement; the layout was compared with i1Profiler 3.8.6's own chart from the `.txf`. The
+  import was run on simulated i1Profiler measurements (one page and two). How a real i1Profiler
+  measurement of a dealt i1iO grid on several pages records its Locations has not been seen: if
+  it is not as the `.txf` writes them, such a file is refused (not misfiled) until it is known.
 * The bar rule matched 15 334 of the study's 15 364 gaps and 2,516 of these 2,551; the others
   lie within about 1 L* of the line, where either answer leaves an edge.
 * The Measure tab reads such a chart on the simulated i1iO 2 table, rows and patch by patch:

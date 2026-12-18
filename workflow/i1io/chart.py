@@ -1088,6 +1088,37 @@ def _with_i1profiler_grid(kw: dict, out: dict) -> None:
     out[G.KEY] = True
 
 
+#: The spacer choices i1Profiler's grid decides (`_with_i1profiler_grid`).
+_I1P_GRID_SPACER_KEYS = ("spacer_on", "spacer_mode", "spacer_width",
+                         "inter_patch", "strip_gap", "edge_spacers")
+
+
+def i1profiler_grid_spacer_note(kw: dict) -> str:
+    """A line for the layout panel when the i1iO build *kw* is laid out on
+    i1Profiler's grid and the grid overrules the person's spacer choices
+    (review of 4.3.116, item 1); "" otherwise (and with the Beta off, whose
+    builds never carry the key). Never raises."""
+    from . import i1profiler_grid as G
+    try:
+        kw = dict(kw, instrument="IO2")
+        if kw.get(G.KEY) is not True:
+            return ""
+        on = fixed_build_kwargs(dict(kw))
+        if on.get(G.KEY) is not True:
+            return ""
+        off = fixed_build_kwargs({k: v for k, v in kw.items() if k != G.KEY})
+        if all(on.get(k) == off.get(k) for k in _I1P_GRID_SPACER_KEYS):
+            return ""
+        return tr(
+            "Laid out on i1Profiler's grid (Preferences > Beta, \"Also write "
+            "an i1Profiler chart\"): the rows touch and the patches of a row "
+            "are {gap} mm apart, with i1Profiler's black or paper-white bar "
+            "between them, so the spacer settings here are not used for this "
+            "chart.").format(gap=f"{float(on['spacer_width']):g}")
+    except Exception:  # noqa: BLE001 - a line of help, never a blocker
+        return ""
+
+
 def table_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
     """The margins ``(top, right, bottom, left)`` of the upright page below which
     the TABLE could not use the chart *kw* (build kwargs, upright words), whatever

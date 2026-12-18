@@ -1,0 +1,31 @@
+{
+ "cases": {
+  "A4_1000_two_pages": {
+   "c.i1io.json": "6723af2a53470f3a8faa76a9be82ebc776f75afbabdf245052f3f50a133139d9",
+   "c.strips.json": "59919467f49e29e14af6ff72535c029db46de7a13bf9e5f4be17bf5c531738ac",
+   "c.ti2": "a6a6fe25505941ccb8f3283eb00fad3d6da06c836bfa8adfcb479552ab4c7761",
+   "c_01.tif:pixels": "2fd59956f7811b8b95cfae8800862c9ee8c9ab0fafc40792778041e9d19aedb5",
+   "c_02.tif:pixels": "1f2c85e75c52b6c70e6a72cace40129d262f308d674e7453f7b81a795d59b5ac"
+  },
+  "A4_24_one_row": {
+   "c.i1io.json": "e22294a7e4d7871a06df0f46ff70fa5649a73c158e981c636b6c646731726b07",
+   "c.strips.json": "58a8d9197db51d55b85b877196b5e3144d416e7add0c308708e17e8f9f2c9467",
+   "c.ti2": "e4282c0a507350183d6aad9177531b58c921093a481e9eaf730e5894f9335af6",
+   "c.tif:pixels": "f6274497089e04d8e299eb02fbd2c47f9fb9499b5910e6c10b9a60be3280263a"
+  },
+  "A4_300": {
+   "c.i1io.json": "a1a0ef17e49d6997e43e34e8be433621de9cd4f4c337412bfdc28e6eefdad401",
+   "c.strips.json": "5d5a199ca9a2fffc6927a4b38a4a2ef79f7518a2481178ea539e26359e7351fb",
+   "c.ti2": "a7fed40e0988fc5c27770c1c65cd98b40ba9ce4fd75998be72763e09480920eb",
+   "c.tif:pixels": "7031a4221a7d93b95dcfb78b16ebdefb872cd2b4184e3e143c0a1f2f819744c1"
+  },
+  "Letter_300": {
+   "c.i1io.json": "b9057bb3a941f3b623947bf6932acfd1d5528131e5e8cdcba598bbb8a7cf7cda",
+   "c.strips.json": "9430db907ea5a05c30a02a89117567e5a051a0e14c55a235e72e688e1a4e6b04",
+   "c.ti2": "b7cd8a3f74f89398246e1eca2f0ddf537f91b8a91bbb5e539602697b29e84d02",
+   "c.tif:pixels": "7f30e944d1bb123ae6a5446742451a2eaef70a75482bceb7299c8960a07ea4db"
+  }
+ },
+ "pillow": "13.0.0",
+ "recorded_in": "4.3.115 (master 9ecb4de1f)"
+}

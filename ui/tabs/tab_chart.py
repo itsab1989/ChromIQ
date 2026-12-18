@@ -9366,6 +9366,9 @@ class TabChart(QWidget):
         # The i1iO's "Aiming marks" (i) names the chart and its pages (a
         # bound method, as above).
         self._manual_layout_panel.i1io_context = self._manual_i1io_context
+        # …and i1Profiler's grid as the build will ask for it (Preferences >
+        # Beta; a bound method)
+        self._manual_layout_panel.i1p_grid_context = self._i1p_grid_estimate
         # …and the Sheet text's Preview line names the project (a bound method)
         self._manual_layout_panel.project_name_lookup = self._manual_project_name
         # …and the run's target information for its sample line (4.3.94)
@@ -10385,7 +10388,7 @@ class TabChart(QWidget):
             # 21 strips at 8.33 x 8.56 mm, and the build produced 418, 22 per
             # strip, 19 strips at 9.23 x 9.82 mm. The helper-marker overlay
             # already injects the same key for the same reason.
-            _kw = r.build_kwargs()
+            _kw = self._i1p_grid_estimate(r.build_kwargs())
             if _npat:
                 # A calibration chart's ramps each start a strip of their own,
                 # with the whites that takes (#182, Knut 5965186237), so the
@@ -20946,6 +20949,9 @@ class TabChart(QWidget):
             box = getattr(self, "_barbieri_head_combo", None)
             kw.update(guided_kwargs(paper, box.currentData()
                                     if box is not None else ""))
+        if instr == "IO2":
+            # i1Profiler's grid, as the build asks for it (an i1iO chart only)
+            kw = self._i1p_grid_estimate(kw)
         return instruments.geom_from_build_kwargs(kw)
 
     def _engine_capacity(self, instr: str, paper: str, *, dd: bool, td: bool,
@@ -26553,6 +26559,33 @@ class TabChart(QWidget):
         # intent, Auto) arrives here.
         self._refresh_layout_estimate()
 
+    def _i1p_grid_estimate(self, kw: dict) -> dict:
+        """*kw* (an estimate's build kwargs) as the build will ask for
+        i1Profiler's i1iO 2 grid (Preferences > Beta, `workflow.i1io.
+        i1profiler_grid`): a new i1iO chart with the switch on is counted on
+        the grid, so the per-page count, Auto and a typed count are the ones
+        the build lays out (review of 4.3.116, item 1). A chart drawn again
+        keeps its own record; a calibration chart keeps ChromIQ's layout.
+        Never raises: an estimate is never a blocker. Nothing of the i1iO's
+        is loaded for any other instrument (the option off loads none)."""
+        if str(kw.get("instrument") or "") != "IO2":
+            return kw
+        try:
+            from workflow.i1io.i1profiler_grid import ask_for_new_chart
+            _cal = getattr(self, "_calibration_selected", None)
+            redraw = bool(getattr(self, "_restored_chart_date", ""))
+            if redraw:
+                # the chart's own record (`_pin_restored_recipe` builds from it)
+                _rec = getattr(self, "_restored_exact_recipe", None)
+                kw.pop("i1io_i1profiler_grid", None)
+                if getattr(_rec, "i1io_i1profiler_grid", False) is True:
+                    kw["i1io_i1profiler_grid"] = True
+            ask_for_new_chart(kw, redraw=redraw,
+                              calibration=bool(_cal is not None and _cal()))
+        except Exception:      # noqa: BLE001 - an estimate, never a blocker
+            pass
+        return kw
+
     def _recipe_capacity(self) -> "int | None":
         """Patches per sheet under the LIVE Manual layout recipe.
 
@@ -26566,7 +26599,8 @@ class TabChart(QWidget):
         try:
             from workflow.layout_engine import geometry, instruments, papers
             rec = panel.get_recipe()
-            geom = instruments.geom_from_build_kwargs(rec.build_kwargs())
+            geom = instruments.geom_from_build_kwargs(
+                self._i1p_grid_estimate(rec.build_kwargs()))
             w_mm, h_mm = papers.piece_mm_of(rec)
             n = int(papers.patches_on_a_sheet(
                 geometry.patches_per_sheet(geom, w_mm, h_mm), rec))
@@ -30740,7 +30774,8 @@ class TabChart(QWidget):
                     or (_e is not None and (_e.text() or "").strip())))
             except Exception:      # noqa: BLE001 — never a blocker
                 pass
-            geom = instruments.geom_from_build_kwargs(_kw_notes)
+            geom = instruments.geom_from_build_kwargs(
+                self._i1p_grid_estimate(_kw_notes))
             # A "BY COLUMNS / ROWS" GRID THE SHEET CANNOT HOLD IS SAID, NEVER
             # PRINTED SHORT IN SILENCE (Knut, #182 6126438230). The patch size
             # always adapts so the strips and patches per strip asked for are

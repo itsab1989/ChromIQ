@@ -223,17 +223,23 @@ def test_the_export_writes_the_txf_and_its_order(tmp_path):
 
 def test_the_grid_of_a_measurement_is_checked(tmp_path):
     """A one-page chart is judged like a hand-held turned chart; a chart of
-    several pages by its rows, pages and columns."""
+    several pages by its rows, pages and columns, and then by every patch's
+    place with the columns dealt over the pages (review, item 4): a file
+    whose places were not recorded or not checked is refused."""
     from workflow import i1profiler_turned as T
     from workflow.reference_convert import I1pGrid
     order = T.TurnedOrder(Path("x"), ["1"], ["A1"], rows=21, columns=48,
                           kind="i1io", pages=2)
-    ok = I1pGrid(48, 21, 2, 1008, 0, 0)
-    per_page = I1pGrid(24, 21, 2, 1008, 0, 0)
-    wrong = I1pGrid(25, 21, 2, 1008, 0, 0)
+    ok = I1pGrid(48, 21, 2, 1008, 1008, 900, 0)
+    per_page = I1pGrid(24, 21, 2, 1008, 1008, 900, 0)
+    wrong = I1pGrid(25, 21, 2, 1008, 1008, 0, 0)
     assert T.turned_grid_verdict("x", order, grid=ok)[0] == ""
     assert T.turned_grid_verdict("x", order, grid=per_page)[0] == ""
     assert T.turned_grid_verdict("x", order, grid=wrong)[0] != ""
+    for bad in (I1pGrid(48, 21, 2, 1008, 0, 0, 0),
+                I1pGrid(48, 21, 2, 1008, 1008, 0),
+                I1pGrid(48, 21, 2, 1008, 1008, 0, 3)):
+        assert T.turned_grid_verdict("x", order, grid=bad)[0] != ""
 
 
 # ---- off changes nothing; other sheets keep ChromIQ's layout ---------------
