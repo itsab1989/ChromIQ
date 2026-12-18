@@ -82,6 +82,9 @@ HELPER_MAY_CALL = _LIBC | {
     # arithmetic and output, no instrument
     "cq_dual_check", "cq_dual_cut", "cq_dual_patch", "cq_dual_positions", "cq_cx_from_ipatch",
     "cq_dual_pairing",                 # the pairing check (M1 fix), arithmetic only
+    # 4.3.115 (issue 226): the same check with WHICH rule refused, in words, for the
+    # dual_calibration event (chromiq_dualscan.c: arithmetic and snprintf, no instrument)
+    "cq_dual_check_rule", "cq_dual_cal_detail",
     "cq_emit_raw", "cq_json_escape", "cq_ruler_rec_clear",
     # the conditions event "active: false" (chromiq_chartread.c); its only instrument call is
     # the i1Pro 3's own conditions switch, never reached for an i1Pro 2
@@ -298,6 +301,9 @@ TABLE_HELPER_MAY_CALL = _LIBC | {
     # 2026-11-29 (item 49): the wavelength offset the filters use, kept with the dual tile and
     # compared when a row's reader takes it up (cq_i1pro2_wlreport.h: reads only)
     "i1pro2_cq_wl_nm",
+    # 4.3.115 (issue 226): which rule refused the tile, and the factory tables' values, for
+    # the tdual_calibration event (chromiq_dualscan.c: arithmetic and snprintf, nothing sent)
+    "cq_dual_cal_detail",
 }
 
 

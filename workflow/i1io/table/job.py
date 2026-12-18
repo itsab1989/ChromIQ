@@ -4616,7 +4616,11 @@ class TableJob:
         if self._earlier_dirs:
             # review 8, S-3: options set after an adoption keep it (never silently undone)
             detail["adopted_still_missing"] = len(self.only_locs or ())
-        why = self._dual_refusal(rep.options)
+        # 4.3.115: -H as ASKED. For strip rows options_from_chartread_args drops -H as having no
+        # meaning (NO_MEANING_STRIP), so rep.options.high_res is False there and the dual scan's
+        # -H refusal never fired: the rows were read as dual rows with -H ticked (reproduced
+        # 18 Dec 2026). Patch by patch keeps -H in the options and was refused already.
+        why = self._dual_refusal(rep.options, high_res_asked="-H" in rep.no_meaning)
         if why:
             self.options_report, self._requested = before
             self._apply_locs()
@@ -4706,10 +4710,12 @@ class TableJob:
         except Exception:      # noqa: BLE001 - not known: not refused for it
             return 0
 
-    def _dual_refusal(self, opts: "sp.ReadOptions") -> "str | None":
+    def _dual_refusal(self, opts: "sp.ReadOptions",
+                      high_res_asked: bool = False) -> "str | None":
         """The dual scan on the table (2026-11-18): an option or a measurement it cannot go on
         with, as the hand dual scan refuses them (reason ids of workflow/dual_scan/reasons.py).
-        Never anything without the dual scan."""
+        Never anything without the dual scan. *high_res_asked*: the tab asked for -H although
+        the options dropped it (strip rows, NO_MEANING_STRIP); refused as -H is (4.3.115)."""
         import workflow.dual_scan.storage as S
         base = self._resume_base
         if self.dual is None:
@@ -4719,7 +4725,7 @@ class TableJob:
             return None
         if opts.skip_initial_calibration:
             return "dual_needs_a_calibration"
-        if opts.high_res:
+        if opts.high_res or high_res_asked:
             return "dual_high_resolution"
         if base is not None:
             rec = S.read_dual_record(base)

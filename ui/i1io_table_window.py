@@ -1530,6 +1530,18 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
     }
     if rid == "table_state_unknown":
         return table_state_text(d.get("a0"))
+    if rid == "dual_calibration_failed" and d.get("why"):
+        # 4.3.115 (issue 226, review of 2026-12-18): "calibrate again" only when a new
+        # calibration can help (session.CALIBRATION_MENDS, the helper's cq_dd_cal_reason); for
+        # the factory tables or a value that is not a number the reason itself is said instead
+        from workflow.dual_scan import session as D
+        if not D.calibration_mends(d.get("why")):
+            return tr(
+                "The calibration on the white tile worked, but M1 and M2 cannot be worked out "
+                "from it: {reason} Nothing has been read with this calibration. Calibrating "
+                "again does not help here: to measure this chart, switch the dual scan off in "
+                "Preferences > Beta and measure M0 only.").format(
+                    reason=D.reason_sentence(d.get("why")))
     if rid in ("free_arm_outside_area", "homing_only_from_inside_the_area"):
         push = push_text(d.get("push") or {})
         if rid == "free_arm_outside_area":

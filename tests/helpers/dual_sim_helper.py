@@ -53,6 +53,12 @@ as the real helper since 4.3.49, a strip is read as one plain pass (no
 ``dual_pass``): the first after each calibration is refused with
 ``"calibrate": true`` (a misread), the next one read without a new
 calibration is kept as M0 and M1 / M2 end (``dual_uv_tile_dark``).
+``CHROMIQ_DUAL_SIM_CAL=badtables`` (4.3.115, issue 226) makes every calibration
+``bad_uv_tables`` with the helper's ``rule`` and the 18 invented factory values
+``tables_nm`` / ``kA`` / ``kD`` (kA > 0 at 400 nm); as the real helper since
+2026-12-18a, a reason a new calibration cannot mend is never refused with
+``"calibrate": true``: the first strip is kept as M0 and M1 / M2 end at once
+(``dual_bad_uv_tables``).
 
 AFTER M1 / M2 ENDED, AS THE REAL HELPER (review of 2026-11-18, NOTE: the
 simulation used to keep writing M1 / M2, which hid M-1 on screen). With
@@ -169,7 +175,7 @@ def main(argv: "list[str]") -> int:
           "pending": None, "lamp_fault": "", "lamp_reason": "",
           # with "dark" the session starts as after a dark calibration (the
           # replay reports no start-up calibration of its own)
-          "cal_ok": os.environ.get("CHROMIQ_DUAL_SIM_CAL") != "dark",
+          "cal_ok": os.environ.get("CHROMIQ_DUAL_SIM_CAL") not in ("dark", "badtables"),
           "asked": False,
           "mode": "spot" if "-p" in argv else "scan",
           # 4.3.52: the blue before the second pass (see THE LIGHTS above)
@@ -235,11 +241,22 @@ def main(argv: "list[str]") -> int:
                 "lamp_cells": [c + 3 for c in counts], "uv_counts": counts}
 
     def calibration() -> dict:
-        dark = os.environ.get("CHROMIQ_DUAL_SIM_CAL") == "dark"
+        how = os.environ.get("CHROMIQ_DUAL_SIM_CAL")
+        if how == "badtables":
+            # 4.3.115: invented values, kA > 0 at 400 nm (outside 410-550 nm)
+            kA = [0.0, 0.0] + [round(1.0e-4 * (1.0 + 0.05 * j), 9) for j in range(2, 18)]
+            kD = [0.0, 0.0] + [round(1.6 * a, 9) for a in kA[2:]]
+            return {"event": "dual_calibration", "ok": False, "why": "bad_uv_tables",
+                    "mode": st["mode"], "lamp_clocks": 139, "uv_clocks": 139,
+                    "volts": [1310, 1304], "driver": 0,
+                    "rule": "kA>0 outside 410-550 nm at 400 nm",
+                    "tables_nm": list(range(380, 551, 10)), "kA": kA, "kD": kD}
+        dark = how == "dark"
         return {"event": "dual_calibration", "ok": not dark,
                 "why": "uv_tile_dark" if dark else "", "mode": st["mode"],
                 "lamp_clocks": 139, "uv_clocks": 139, "volts": [1310, 1304],
-                "driver": 0}
+                "driver": 0, **({"rule": "Te mean 2.1 at 380-410 nm below 100"}
+                                if dark else {})}
 
     def pump_child() -> None:
         for raw in iter(child.stdout.readline, b""):
@@ -400,16 +417,20 @@ def main(argv: "list[str]") -> int:
             # 4.3.49: a plain lamp pass (no ruler stream, no second pass)
             emit({"event": "scan_started"})
             time.sleep(PASS_S)
-            if not st["asked"]:
+            # 4.3.115: refused once ONLY for a reason a calibration mends
+            # (chromiq_dualdev.c cq_dd_cal_reason); the factory tables never
+            cwhy = ("bad_uv_tables" if os.environ.get("CHROMIQ_DUAL_SIM_CAL") == "badtables"
+                    else "uv_tile_dark")
+            if not st["asked"] and cwhy == "uv_tile_dark":
                 st["asked"] = True
-                st["pending"] = result("strip", strip, False, "uv_tile_dark",
+                st["pending"] = result("strip", strip, False, cwhy,
                                        calibrate=True)
                 to_child({"cmd": "swipe", "fault": "misread",
                           "reason": "Misread"})
                 continue
-            emit(result("strip", strip, False, "uv_tile_dark"))
+            emit(result("strip", strip, False, cwhy))
             emit({"event": "conditions", "active": False,
-                  "why": "dual_uv_tile_dark", "kept": True})
+                  "why": "dual_" + cwhy, "kept": True})
             st["dual"] = False
             st["ended"] = True
             if M0_SUFFIX and not plain.get("as"):

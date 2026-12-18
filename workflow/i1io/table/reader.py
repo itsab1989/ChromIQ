@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 HELPER_NAME = "chromiq-chartread"
-HELPER_BUILD = "2026-12-05a"      # ChromIQ's helper: the table scan (2026-11-17a) + the button wait (17b)
+HELPER_BUILD = "2026-12-18a"      # ChromIQ's helper: the table scan (2026-11-17a) + the button wait (17b)
 #                                    + the i1Pro 2 dual-scan conditions (18a, nothing for the table)
 #                                    + the dual scan's resume rule (18b, nothing for the table)
 #                                    + the dual scan's device side (18c, nothing for the table yet)
@@ -80,6 +80,11 @@ HELPER_BUILD = "2026-12-05a"      # ChromIQ's helper: the table scan (2026-11-17
 #                                    + a JSON goto takes the whole patch name (12-05a, 4.3.94,
 #                                      crismi2 #129: "0 22" was cut to "0"; the label is only
 #                                      compared with the chart, nothing sent changes)
+#                                    + a hand dual strip is refused with "calibrate again"
+#                                      only for a reason a calibration can mend, and the
+#                                      dual calibration event names the refusing rule and
+#                                      the factory tables (12-18a, 4.3.115, issue 226;
+#                                      nothing sent changes)
 #: the build token of the helper's button wait (--i1io-press-wait, round B). A helper without it
 #: (2026-11-17a and older) is simply not asked: the panel's Aimed button always works.
 PRESS_WAIT_TOKEN = "+i1io-press-wait"
@@ -344,6 +349,9 @@ class _Proc:
                     self._wavelength(ev)
                 elif ev.get("event") in ("tdual_state", "dual_calibration") and ev.get("restore"):
                     self._dual_restore(ev)
+                if ev.get("event") in ("tdual_calibration", "dual_calibration") and not ev.get(
+                        "ok") and ev.get("why"):
+                    self._dual_refused(ev)
                 self.events.append(ev)
                 self.q.put(ev)
         except Exception:
@@ -358,6 +366,21 @@ class _Proc:
             hr = "-H" in (getattr(self, "argv", None) or ())
             self.log("DATA", wavelength_text(ev, hr))
             log_wavelength(ev, "table", hr)
+        except Exception:      # noqa: BLE001
+            pass
+
+    def _dual_refused(self, ev: dict) -> None:
+        """4.3.115 (issue 226, review of 2026-12-18): a dual calibration the helper refused, with
+        WHICH rule refused it (its "rule") and, for the factory tables, their values, as one
+        line in the table session log and in the app log (the session log's event line may be
+        cut at 600 characters). Factory data only: the event carries no identifier, and only
+        these keys are read. Diagnostics only; never raises."""
+        try:
+            why, rule = str(ev.get("why") or ""), str(ev.get("rule") or "")
+            self.log("DATA", "dual calibration refused: " + why + (" (" + rule + ")" if rule
+                                                                   else ""))
+            from workflow.chartread_engine import log_dual_calibration_refused
+            log_dual_calibration_refused(ev, "table")
         except Exception:      # noqa: BLE001
             pass
 

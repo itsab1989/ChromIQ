@@ -2057,9 +2057,23 @@ def _dual_cal_unusable(tab) -> bool:
     """The i1Pro 2 dual scan: the last dual calibration of this session
     cannot give M1 / M2 (dual_calibration ok false). Since 4.3.49 the engine
     then reads the next strip once, asks for no second pass and refuses it
-    once with "calibrate again" (M-DUAL-CAL-AGAIN)."""
+    once with "calibrate again" (M-DUAL-CAL-AGAIN), since 4.3.115 only when
+    a new calibration can mend the reason (:func:`_dual_cal_mendable`)."""
     ev = getattr(tab, "_dual_cal_ev", None)
     return ev is not None and not ev.get("ok")
+
+
+def _dual_cal_mendable(tab) -> bool:
+    """4.3.115 (issue 226): the last dual calibration cannot give M1 / M2 AND
+    a new calibration can mend its reason (``session.CALIBRATION_MENDS``, the
+    helper's ``cq_dd_cal_reason``). For any other reason (the factory tables,
+    bad_uv_tables) the engine keeps the next strip as M0 and ends M1 / M2, so
+    nothing may ask for a new calibration."""
+    if not _dual_cal_unusable(tab):
+        return False
+    from workflow.dual_scan import session as D
+    why = str(tab._dual_cal_ev.get("why") or "")
+    return not why or D.calibration_mends(why)     # no reason given: as before 4.3.115
 
 
 def _only_strips(tab, name: str, *args, default=False):
@@ -14661,13 +14675,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     where=D.where_label())
             if plan.why_not == "single_record":
                 if fill[0]:
-                    return ("",) + tuple(fill)
+                    return self._dual_fill_note(fill)
                 return ("cannot:single_record",) + M.M_DUAL_SINGLE_CONTINUES.render()
-            return ("",) + tuple(fill)
+            return self._dual_fill_note(fill)
         if plan.ended_before:
             return ("",) + tuple(M.M_DUAL_CONTINUE_M0.render())
         if fill[0]:
-            return ("",) + tuple(fill)
+            return self._dual_fill_note(fill)
         more = ""
         if D.mode(self._settings) == D.MODE_M1_M2 and self._current_mode() != "guided":
             more = " " + tr("Or choose M0: then each strip is read once, as without the "
@@ -14733,6 +14747,42 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001
             pass
         return tr("another instrument, from your answer")
+
+    def _dual_fill_note(self, fill) -> "tuple[str, str, str]":
+        """4.3.115 review (item 1, issue 226): the strips-to-complete note, unless the
+        measurement's dual scan ended for a reason no later calibration is known to mend
+        (`session.NO_LATER_PROMISE`): then M-DUAL-CONTINUE-FILL(-ALL) / M-DUAL-FILL-OFFER(-ALL)
+        would promise M1 and M2 from Continue Measurement, which the ending note
+        (M-DUAL-ENDED-INSTRUMENT) and the engine contradict, so the honest
+        M-DUAL-LAST-CANNOT is said instead."""
+        if not fill or not fill[0]:
+            return ("",) + tuple(fill or ("", ""))
+        why = self._dual_run_cannot()
+        if not why:
+            return ("",) + tuple(fill)
+        from workflow import measurement_messages as M
+        from workflow.dual_scan import session as D
+        return ("cannot:last_" + why,) + M.M_DUAL_LAST_CANNOT.render(
+            reason=D.reason_sentence(why))
+
+    def _dual_run_cannot(self) -> str:
+        """The reason the dual scan of the measurement on screen ended with, from its pass
+        record (the strips kept as M0 only), when it is one after which nothing may promise
+        M1 / M2 (`session.NO_LATER_PROMISE`); else the instrument's factory-data reason kept
+        from the last measurement (`_DUAL_LAST_KEY`); "" when neither."""
+        from workflow.dual_scan import session as D, storage
+        try:
+            main = self._fill_main()
+            if main is None or not storage.read_dual_record(main).dual:
+                return ""      # an i1Pro 3 "keep M0, M1 and M2" measurement: its own note
+            why = D.run_end_without_promise(main)
+            if why:
+                return why
+            last = str(self._settings.get(TabMeasure._DUAL_LAST_KEY, "") or "")
+            return last if D.factory_tables_reason(last) else ""
+        except Exception:      # noqa: BLE001 - a note never blocks the tab
+            log.debug("dual scan: no pass record for the note", exc_info=True)
+            return ""
 
     def _dual_remember_last(self, rid: str, ok: bool = False) -> None:
         """The reason the instrument or its calibration gave for ending the dual scan,
@@ -15061,6 +15111,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         msg = (M.M_DUAL_ENDED_KEPT
                if getattr(self._manager, "_dual_end_kept", False)
                else M.M_DUAL_ENDED)
+        if D.factory_tables_reason(why) or D.reason_id(why) == "not_available":
+            # 4.3.115 (issue 226): the instrument's factory data, or an instrument
+            # without what the dual scan needs: neither a new calibration nor
+            # Continue Measurement gives M1 / M2 back, so the note does not offer
+            # them (M-DUAL-ENDED-KEPT did)
+            msg = M.M_DUAL_ENDED_INSTRUMENT
+        elif D.reason_id(why) == "bad_values" and msg is M.M_DUAL_ENDED_KEPT:
+            # 4.3.115 review (item 3): section 11 counts a value that is not a number
+            # among the reasons a calibration cannot mend, and Calibration Complete
+            # said M1 / M2 stop (M-DUAL-CAL-CANNOT): no promise of them for later
+            msg = M.M_DUAL_ENDED_VALUES
         title, body = msg.render(reason=D.reason_sentence(why))
         self._dual_ended_text = f"{title}. {body}"
         self._log.appendPlainText(f"[{title}]\n{body}")
@@ -15149,8 +15210,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return None
         if ev.get("ok"):
             return M.M_DUAL_CAL_DONE.render()
-        return M.M_DUAL_CAL_REFUSED.render(
-            reason=D.reason_sentence(str(ev.get("why") or "")))
+        why = str(ev.get("why") or "")
+        if why and not D.calibration_mends(why):
+            # 4.3.115 (issue 226): a new calibration cannot mend this (the
+            # factory tables): the engine keeps the next strip as M0 and ends
+            # M1 / M2, so nothing here asks for one (M-DUAL-CAL-CANNOT)
+            return M.M_DUAL_CAL_CANNOT.render(reason=D.reason_sentence(why))
+        return M.M_DUAL_CAL_REFUSED.render(reason=D.reason_sentence(why))
 
     def _dual_calibration_done(self, layout, dlg) -> None:
         """Calibration Complete: the tile was read with the UV light, you can
@@ -15220,6 +15286,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # after it (Nelson's 4.3.72 log, 2026-11-29). Display only; a
             # strip read again still gets its pass 2 line as always.
             self._drop_dual_pass_one_prompt()
+            return
+        if _dual_cal_unusable(self) and not _dual_cal_mendable(self):
+            # 4.3.115 (issue 226): a calibration whose reason a new one cannot
+            # mend (the factory tables): the engine reads this strip once and
+            # keeps it as M0 (M1 / M2 end, M-DUAL-ENDED-INSTRUMENT follows),
+            # so neither "pass 1 of 2" nor "calibrate again first": the
+            # tab's own strip prompt stands (M-DUAL-CAL-CANNOT said why)
+            self._dual_status("")
             return
         if not _dual_cal_unusable(self):
             msg = M.M_DUAL_PASS_ONE
@@ -25968,8 +26042,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 stem=stem, path=str(Path(ti3).parent))
 
         if facts.state is Ti3State.COMPLETE:
-            return M.M_REPLACE_COMPLETE.render(a=a if a is not None else c,
-                                               path=path)
+            # Two variants (Basti, 2026-12-18): the profile sentences only
+            # when a profile was built from this measurement; a run without
+            # one (and a dated verification, never built into a profile) gets
+            # the same window without them.
+            from workflow.chart_integrity import profile_built_from_measurement
+            msg = (M.M_REPLACE_COMPLETE if profile_built_from_measurement(ti3)
+                   else M.M_REPLACE_COMPLETE_NO_PROFILE)
+            return msg.render(a=a if a is not None else c, path=path)
 
         if c == 0:
             # The file is there but holds nothing readable (§3a's empty,

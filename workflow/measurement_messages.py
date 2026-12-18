@@ -3336,6 +3336,39 @@ M_REPLACE_COMPLETE = _m(
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}")
 
+#: PROPOSED (Basti, 2026-12-18, "Two variants"): M-REPLACE-COMPLETE said "this
+#: run's profile was built from that measurement" for EVERY finished
+#: measurement, and it was seen on screen on a run that had no profile. When
+#: no profile was built from the measurement
+#: (`workflow.chart_integrity.profile_built_from_measurement`), this variant
+#: is shown instead: the same window without the profile sentences. A run
+#: with such a profile still gets M-REPLACE-COMPLETE, word for word.
+M_REPLACE_COMPLETE_NO_PROFILE = _m(
+    "M-REPLACE-COMPLETE-NO-PROFILE",
+    "This chart is fully measured",
+    "All {a} patches have been read.\n\n"
+    "Starting a new measurement replaces this measurement. The finished "
+    "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
+    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "window does not change your choice.\n\n"
+    "The measurement file is:\n{path}",
+    count_key="a",
+    body_one=
+    "The chart's one patch has been read.\n\n"
+    "Starting a new measurement replaces this measurement. The finished "
+    "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
+    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "window does not change your choice.\n\n"
+    "The measurement file is:\n{path}",
+    body_two=
+    "Both of the chart's patches have been read.\n\n"
+    "Starting a new measurement replaces this measurement. The finished "
+    "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
+    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "window does not change your choice.\n\n"
+    "The measurement file is:\n{path}",
+    approved=False)
+
 M_TI3_MISMATCH = _m(
     "M-TI3-MISMATCH",
     "This run's measurement and its chart do not match",
@@ -15960,6 +15993,20 @@ M_DUAL_CAL_REFUSED = _m(
     "calibrating, ChromIQ keeps it and goes on with M0 only.",
     approved=False)
 
+#: 4.3.115 (issue 226, Basti 2026-12-18): in "Calibration Complete" instead
+#: of M-DUAL-CAL-REFUSED when the dual calibration's reason is one a new
+#: calibration cannot mend (the factory tables, bad_uv_tables or no_uv_tables;
+#: bad_values): the engine keeps the next strip as M0 and M1 / M2 end, so
+#: nothing here asks for a calibration.
+M_DUAL_CAL_CANNOT = _m(
+    "M-DUAL-CAL-CANNOT",
+    "Dual scan: M1 and M2 cannot be worked out",
+    "{reason}\n\n"
+    "You can lift the instrument now and carry on measuring. A strip read "
+    "after this calibration is kept with M0 only, and M1 and M2 then stop "
+    "for the rest of this measurement.",
+    approved=False)
+
 #: Above the chart while the first pass of a strip is due.
 M_DUAL_PASS_ONE = _m(
     "M-DUAL-PASS-ONE",
@@ -16085,6 +16132,33 @@ M_DUAL_ENDED_KEPT = _m(
     "well, press Continue Measurement later with the dual scan still "
     "switched on: after a new calibration ChromIQ takes you to those strips "
     "and reads them again with both passes.",
+    approved=False)
+
+#: 4.3.115 (issue 226, Basti 2026-12-18): M-DUAL-ENDED / M-DUAL-ENDED-KEPT
+#: when the reason is the instrument's factory data (no_uv_tables,
+#: bad_uv_tables): neither a new calibration nor Continue Measurement can give
+#: M1 and M2 then, so this says so instead of offering them.
+M_DUAL_ENDED_INSTRUMENT = _m(
+    "M-DUAL-ENDED-INSTRUMENT",
+    "Dual scan: M1 and M2 stop for this measurement",
+    "{reason}\n\n"
+    "A new calibration or Continue Measurement does not change this. From "
+    "here on ChromIQ reads M0 as always, one pass per strip: carry on "
+    "measuring.",
+    approved=False)
+
+#: 4.3.115 review (item 3): M-DUAL-ENDED-KEPT when the reason is a value that is
+#: not a number (`bad_values`). Section 11 counts it among the reasons a new
+#: calibration cannot mend, and "Calibration Complete" (M-DUAL-CAL-CANNOT) says
+#: M1 / M2 stop, so the ending makes no promise of them for later either; unlike
+#: the factory data it does not say that nothing can change it.
+M_DUAL_ENDED_VALUES = _m(
+    "M-DUAL-ENDED-VALUES",
+    "Dual scan: M1 and M2 stop for the rest of this sitting",
+    "{reason}\n\n"
+    "The strips already read with both passes keep their M1 and M2. From "
+    "here on ChromIQ reads M0 as always, one pass per strip: carry on "
+    "measuring.",
     approved=False)
 
 #: In the log when a session keeps all three conditions from dual scans.
@@ -19196,7 +19270,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1PRO2_LIGHTS_LEFT_ON,
     M_FILTER_REFUSED,
     M_DUAL_FILTER_OFF, M_DUAL_FILTER_NOT_DUAL, M_DUAL_BEFORE_START,
-    M_DUAL_CAL_TILE, M_DUAL_CAL_DONE, M_DUAL_CAL_REFUSED,
+    M_DUAL_CAL_TILE, M_DUAL_CAL_DONE, M_DUAL_CAL_REFUSED, M_DUAL_CAL_CANNOT,
     M_DUAL_PASS_ONE, M_DUAL_PASS_TWO, M_DUAL_PASS_TWO_UNREAD,
     M_DUAL_PASS_ONE_REFUSED, M_DUAL_PASS_ONE_AGAIN,
     M_DUAL_PRESS_TO_END, M_DUAL_REPLUG,
@@ -19212,7 +19286,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_DRIVE_DUAL_FILL_OFFER, M_COND_CONTINUE_FILL,
     M_DUAL_CONTINUE_FILL_ALL, M_DUAL_FILL_OFFER_ALL,
     M_DUAL_FILL_NOT_NOW, M_COND_FILL_NOT_NOW,
-    M_DUAL_ENDED_KEPT,
+    M_DUAL_ENDED_KEPT, M_DUAL_ENDED_INSTRUMENT, M_DUAL_ENDED_VALUES,
     M_COND_FILL_OFFER,
     M_DUAL_MODEL_ASK, M_DUAL_MODEL_CORRECTED,
     M_DUAL_MODEL_NOTED,
@@ -19274,7 +19348,8 @@ CATALOGUE = {m.id: m for m in (
     M_PREVIEW_AS_PRINTED, M_PREVIEW_PAPER_WHITE,
     M_REPORT_WORKED_OUT_EARLIER, M_REPORT_NOT_WORKED_OUT,
     *K59_TEXTS, M_REPORT_MIXED_OPENING_RUNS,
-    M_REPLACE_PARTIAL, M_REPLACE_COMPLETE, M_TI3_MISMATCH,
+    M_REPLACE_PARTIAL, M_REPLACE_COMPLETE, M_REPLACE_COMPLETE_NO_PROFILE,
+    M_TI3_MISMATCH,
     M_REPLACE_UNCOUNTABLE,
     M_PRINT_COLOUR_CONFIRM, M_PRINT_JOB_CONFIRMED, M_PRINT_JOB_NOT_AS_SENT,
     M_PRINT_JOB_UNTAGGED, M_PRINT_PAPER_PROFILE_UNKNOWN, M_PRINT_QUALITY,

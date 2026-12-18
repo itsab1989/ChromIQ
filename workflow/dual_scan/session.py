@@ -75,6 +75,66 @@ SHOWN_REASONS = (
 )
 SHOWN_NOTES = tuple(NOTES)
 
+#: 4.3.115 (issue 226): the reasons a dual calibration gives that a NEW
+#: calibration can mend; only for these the engine refuses the next reading
+#: once with "calibrate again" (chromiq_dualdev.c ``cq_dd_cal_reason``, the
+#: same four words; design ``i1pro2_dual_scan.md`` section 11). Any other
+#: reason (the factory tables, a reading that is not a number) keeps the
+#: reading as M0 and ends M1 / M2 at once, and no text asks for a calibration.
+CALIBRATION_MENDS = ("no_dual_calibration", "uv_tile_dark", "calibration_mismatch",
+                     "calibration_mode_changed")
+#: the reasons that are the instrument's factory data: neither a calibration
+#: nor Continue Measurement changes them (M-DUAL-ENDED-INSTRUMENT)
+FACTORY_TABLE_REASONS = ("no_uv_tables", "bad_uv_tables")
+#: 4.3.115 review (item 1 and 3): the ends after which no text may promise that
+#: a new calibration or Continue Measurement gives M1 / M2 back: the factory
+#: data, an instrument without what the dual scan needs, and a value that is not
+#: a number (section 11 counts it among the reasons a calibration cannot mend).
+#: The note before START says M-DUAL-LAST-CANNOT for them ("ChromIQ tries again
+#: ... if the same happens, M0 only"), never a "Continue adds M1 and M2" note.
+NO_LATER_PROMISE = FACTORY_TABLE_REASONS + ("not_available", "bad_values")
+
+
+def calibration_mends(why: str) -> bool:
+    """A new calibration can mend this engine ``why`` (:data:`CALIBRATION_MENDS`)."""
+    return reason_id(why) in CALIBRATION_MENDS
+
+
+def factory_tables_reason(why: str) -> bool:
+    """This engine ``why`` is about the instrument's factory tables."""
+    return reason_id(why) in FACTORY_TABLE_REASONS
+
+
+def no_later_promise(why: str) -> bool:
+    """No text may promise M1 / M2 later after this engine ``why``
+    (:data:`NO_LATER_PROMISE`)."""
+    return reason_id(why) in NO_LATER_PROMISE
+
+
+def run_end_without_promise(main) -> str:
+    """4.3.115 review: the reason the dual scan of measurement *main* ended with, from its pass
+    record (a strip whose second pass is due or failed), when it is one after which nothing may
+    promise M1 / M2 (:data:`NO_LATER_PROMISE`); "" when there is none, no record, or the record
+    cannot be read. The Measure tab's note before START and Build Profile's explanation both
+    ask this. Never raises."""
+    try:
+        from pathlib import Path
+        from core.file_manager import Run
+        from workflow.dual_scan.record import OK, PassRecord
+        if not main:
+            return ""
+        path = Run.dual_pass_record(Path(main))
+        if not Path(path).is_file():
+            return ""
+        rec = PassRecord.load(path)
+        for strip in rec.strips:
+            st = rec.uv.get(strip)
+            if st is not None and st.state != OK and no_later_promise(st.reason):
+                return reason_id(st.reason)
+    except Exception:      # noqa: BLE001 - an explanation never stops anything
+        return ""
+    return ""
+
 
 def switched_on(settings: Any) -> bool:
     """Preferences > Beta: the dual-scan switch AND the i1Pro 3 Beta it

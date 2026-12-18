@@ -440,6 +440,29 @@ def no_file_reason(main: Path) -> str:
         # 4.3.49 (Basti, 2026-11-19): the other conditions of the strips
         # already read are kept; these strips have the main condition only
         named = strips_phrase(gaps)
+        if dual.read_dual_record(main).dual:
+            # 4.3.115 review (issue 226): the dual scan ended for a reason no later
+            # calibration is known to mend (the factory data, not_available,
+            # bad_values): Continue Measurement is not promised to add M1 and M2
+            from workflow.dual_scan import session as _ds
+            why = _ds.run_end_without_promise(main)
+            if why == "bad_values":
+                # a value that was not a number: Continue calibrates and tries again
+                return tr(
+                    "M1 and M2 are missing from {strips}, read with M0 only, because the "
+                    "dual scan stopped during the measurement: {reason} Continue "
+                    "Measurement calibrates and tries the dual scan again, and if the same "
+                    "happens, M0 stays the only condition there. Until then the profile of "
+                    "this measurement can only be made from M0.").format(
+                        strips=named, reason=_ds.reason_sentence(why))
+            if why:
+                # the instrument itself (its factory data, or no dual scan at all): nothing
+                # changes this, so no Continue Measurement sentence (M-DUAL-ENDED-INSTRUMENT)
+                return tr(
+                    "M1 and M2 are missing from {strips}, read with M0 only, because the "
+                    "dual scan stopped during the measurement: {reason} The profile of this "
+                    "measurement can only be made from M0.").format(
+                        strips=named, reason=_ds.reason_sentence(why))
         if dual.read_dual_record(main).dual and no_pair_kept(main):
             # review SHOULD-1: no pair at all, so no other strip keeps any
             return tr(

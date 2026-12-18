@@ -382,7 +382,8 @@ def test_the_replace_warning_explains_its_buttons():
     of them leaves the user guessing what Cancel means."""
     from workflow import measurement_messages as M
 
-    for msg in (M.M_REPLACE_PARTIAL, M.M_REPLACE_COMPLETE, M.M_TI3_MISMATCH,
+    for msg in (M.M_REPLACE_PARTIAL, M.M_REPLACE_COMPLETE,
+                M.M_REPLACE_COMPLETE_NO_PROFILE, M.M_TI3_MISMATCH,
                 M.M_REPLACE_UNCOUNTABLE):
         body = msg.body
         assert "Starting" in body or "What each button does" in body, msg.id

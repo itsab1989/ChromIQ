@@ -98,19 +98,36 @@ class UVTables:
             raise DualScanRefused("bad_uv_tables", "size")
         a = np.r_[a, np.zeros(n - a.size)]
         d = np.r_[d, np.zeros(n - d.size)]
-        if not (np.all(np.isfinite(a)) and np.all(np.isfinite(d))):
-            raise DualScanRefused("bad_uv_tables", "not finite")
-        if np.any(a < 0) or np.any(d < 0):
-            raise DualScanRefused("bad_uv_tables", "negative")
-        band = a > 0
-        if not band.any():
-            raise DualScanRefused("no_uv_tables", "all zero")
         wl = np.asarray(wavelengths, dtype=float)
+
+        # 4.3.115 (issue 226, review of 2026-12-18): band by band, in the order
+        # of chromiq_dualscan.c cq_dual_check_rule, so a case with several faults
+        # gives the helper's reason and the helper's words (the rule, the band and,
+        # for a rule about the values, the two values). The rules are unchanged.
         lo, hi = GLOW_BAND_NM
-        if np.any(band & ((wl < lo) | (wl > hi))):
-            raise DualScanRefused("bad_uv_tables", "outside 410-550 nm")
-        if np.any(band & (d <= 0)) or np.any(~band & (d != 0)):
-            raise DualScanRefused("bad_uv_tables", "kD where kA is not")
+        any_glow = False
+        for j in range(n):
+            x, y, w = float(a[j]), float(d[j]), float(wl[j])
+            nm = int(np.floor(w + 0.5))
+            vals = f"(kA={x:.6g}, kD={y:.6g})"
+            if not (np.isfinite(x) and np.isfinite(y)):
+                raise DualScanRefused("bad_uv_tables", "non-finite {} at {} nm".format(
+                    "kA" if not np.isfinite(x) else "kD", nm))
+            if x < 0 or y < 0:
+                raise DualScanRefused("bad_uv_tables", "negative {} at {} nm {}".format(
+                    "kA" if x < 0 else "kD", nm, vals))
+            if x > 0:
+                any_glow = True
+                if w < lo - 1e-6 or w > hi + 1e-6:
+                    raise DualScanRefused(
+                        "bad_uv_tables", f"kA>0 outside {lo}-{hi} nm at {nm} nm {vals}")
+                if y <= 0:
+                    raise DualScanRefused("bad_uv_tables",
+                                          f"kD<=0 where kA>0 at {nm} nm {vals}")
+            elif y != 0:
+                raise DualScanRefused("bad_uv_tables", f"kD!=0 where kA==0 at {nm} nm {vals}")
+        if not any_glow:
+            raise DualScanRefused("no_uv_tables", "kA==0 at every band")
         return cls(kA=a, kD=d)
 
     @property
