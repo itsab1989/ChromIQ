@@ -59,45 +59,11 @@ static struct {
 	int cal_asked;
 } cq_dd;
 
-/* 4.3.115 (issue 226): for the dual_calibration event, WHICH rule of
- * cq_dual_check refused this calibration ("rule", in words), and when the
- * factory tables were refused (bad_uv_tables, no_uv_tables) their 18 values
- * kA and kD with their wavelengths, so a tester's app log says what the
- * instrument holds. Factory data and the tile check only: never the serial
- * number or any other identifier of the instrument. Non-finite values are
- * written as null (JSON has no NaN). "" when *why* is empty (usable). */
-#define CQ_DD_TABLE_BANDS 18		/* the EEPROM tables' values, 380-550 nm */
+/* 4.3.115 (issue 226): the dual_calibration event's "rule" and, for refused
+ * factory tables, their values: cq_dual_cal_detail (chromiq_dualscan.c, the
+ * same for the i1iO table's tdual_calibration). Factory data only. */
 static void cq_dd_cal_detail(char *buf, size_t n, const char *why) {
-	char rule[160], esc[200];
-	size_t at;
-	int j, k;
-	if (buf == NULL || n == 0)
-		return;
-	buf[0] = '\0';
-	if (why == NULL || why[0] == '\0')
-		return;
-	(void)cq_dual_check_rule(&cq_dd.cal, rule, sizeof(rule));
-	cq_json_escape(esc, sizeof(esc), rule);
-	at = (size_t)snprintf(buf, n, ",\"rule\":\"%s\"", esc);
-	if (at >= n || (strcmp(why, "bad_uv_tables") != 0 && strcmp(why, "no_uv_tables") != 0))
-		return;
-	for (k = 0; k < 3 && at < n; k++) {
-		const double *v = k == 1 ? cq_dd.cal.kA : cq_dd.cal.kD;
-		at += (size_t)snprintf(buf + at, n - at, k == 0 ? ",\"tables_nm\":[" : k == 1
-		                       ? ",\"kA\":[" : ",\"kD\":[");
-		for (j = 0; j < CQ_DD_TABLE_BANDS && at < n; j++) {
-			if (k == 0)
-				at += (size_t)snprintf(buf + at, n - at, j ? ",%d" : "%d", 380 + 10 * j);
-			else if (v[j] == v[j] && v[j] - v[j] == 0.0)
-				at += (size_t)snprintf(buf + at, n - at, j ? ",%.9g" : "%.9g", v[j]);
-			else
-				at += (size_t)snprintf(buf + at, n - at, j ? ",null" : "null");
-		}
-		if (at < n)
-			at += (size_t)snprintf(buf + at, n - at, "]");
-	}
-	if (at >= n)
-		buf[0] = '\0';		/* never half a JSON array */
+	cq_dual_cal_detail(&cq_dd.cal, why, buf, n);
 }
 
 /* in cq_cond_for_session: NULL when this real i1Pro 2 can do it, else why */

@@ -16114,6 +16114,20 @@ M_DUAL_ENDED_INSTRUMENT = _m(
     "measuring.",
     approved=False)
 
+#: 4.3.115 review (item 3): M-DUAL-ENDED-KEPT when the reason is a value that is
+#: not a number (`bad_values`). Section 11 counts it among the reasons a new
+#: calibration cannot mend, and "Calibration Complete" (M-DUAL-CAL-CANNOT) says
+#: M1 / M2 stop, so the ending makes no promise of them for later either; unlike
+#: the factory data it does not say that nothing can change it.
+M_DUAL_ENDED_VALUES = _m(
+    "M-DUAL-ENDED-VALUES",
+    "Dual scan: M1 and M2 stop for the rest of this sitting",
+    "{reason}\n\n"
+    "The strips already read with both passes keep their M1 and M2. From "
+    "here on ChromIQ reads M0 as always, one pass per strip: carry on "
+    "measuring.",
+    approved=False)
+
 #: In the log when a session keeps all three conditions from dual scans.
 M_DUAL_ON = _m(
     "M-DUAL-ON",
@@ -19239,7 +19253,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_DRIVE_DUAL_FILL_OFFER, M_COND_CONTINUE_FILL,
     M_DUAL_CONTINUE_FILL_ALL, M_DUAL_FILL_OFFER_ALL,
     M_DUAL_FILL_NOT_NOW, M_COND_FILL_NOT_NOW,
-    M_DUAL_ENDED_KEPT, M_DUAL_ENDED_INSTRUMENT,
+    M_DUAL_ENDED_KEPT, M_DUAL_ENDED_INSTRUMENT, M_DUAL_ENDED_VALUES,
     M_COND_FILL_OFFER,
     M_DUAL_MODEL_ASK, M_DUAL_MODEL_CORRECTED,
     M_DUAL_MODEL_NOTED,

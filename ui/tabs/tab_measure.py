@@ -14675,13 +14675,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     where=D.where_label())
             if plan.why_not == "single_record":
                 if fill[0]:
-                    return ("",) + tuple(fill)
+                    return self._dual_fill_note(fill)
                 return ("cannot:single_record",) + M.M_DUAL_SINGLE_CONTINUES.render()
-            return ("",) + tuple(fill)
+            return self._dual_fill_note(fill)
         if plan.ended_before:
             return ("",) + tuple(M.M_DUAL_CONTINUE_M0.render())
         if fill[0]:
-            return ("",) + tuple(fill)
+            return self._dual_fill_note(fill)
         more = ""
         if D.mode(self._settings) == D.MODE_M1_M2 and self._current_mode() != "guided":
             more = " " + tr("Or choose M0: then each strip is read once, as without the "
@@ -14747,6 +14747,49 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001
             pass
         return tr("another instrument, from your answer")
+
+    def _dual_fill_note(self, fill) -> "tuple[str, str, str]":
+        """4.3.115 review (item 1, issue 226): the strips-to-complete note, unless the
+        measurement's dual scan ended for a reason no later calibration is known to mend
+        (`session.NO_LATER_PROMISE`): then M-DUAL-CONTINUE-FILL(-ALL) / M-DUAL-FILL-OFFER(-ALL)
+        would promise M1 and M2 from Continue Measurement, which the ending note
+        (M-DUAL-ENDED-INSTRUMENT) and the engine contradict, so the honest
+        M-DUAL-LAST-CANNOT is said instead."""
+        if not fill or not fill[0]:
+            return ("",) + tuple(fill or ("", ""))
+        why = self._dual_run_cannot()
+        if not why:
+            return ("",) + tuple(fill)
+        from workflow import measurement_messages as M
+        from workflow.dual_scan import session as D
+        return ("cannot:last_" + why,) + M.M_DUAL_LAST_CANNOT.render(
+            reason=D.reason_sentence(why))
+
+    def _dual_run_cannot(self) -> str:
+        """The reason the dual scan of the measurement on screen ended with, from its pass
+        record (the strips kept as M0 only), when it is one after which nothing may promise
+        M1 / M2 (`session.NO_LATER_PROMISE`); else the instrument's factory-data reason kept
+        from the last measurement (`_DUAL_LAST_KEY`); "" when neither."""
+        from workflow.dual_scan import session as D, storage
+        try:
+            main = self._fill_main()
+            if main is None or not storage.read_dual_record(main).dual:
+                return ""      # an i1Pro 3 "keep M0, M1 and M2" measurement: its own note
+            from core.file_manager import Run
+            from workflow.dual_scan.record import OK, PassRecord
+            path = Run.dual_pass_record(main)
+            if Path(path).is_file():
+                rec = PassRecord.load(path)
+                for strip in rec.strips:
+                    st = rec.uv.get(strip)
+                    if st is not None and st.state != OK and D.no_later_promise(
+                            st.reason):
+                        return D.reason_id(st.reason)
+            last = str(self._settings.get(TabMeasure._DUAL_LAST_KEY, "") or "")
+            return last if D.factory_tables_reason(last) else ""
+        except Exception:      # noqa: BLE001 - a note never blocks the tab
+            log.debug("dual scan: no pass record for the note", exc_info=True)
+            return ""
 
     def _dual_remember_last(self, rid: str, ok: bool = False) -> None:
         """The reason the instrument or its calibration gave for ending the dual scan,
@@ -15075,11 +15118,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         msg = (M.M_DUAL_ENDED_KEPT
                if getattr(self._manager, "_dual_end_kept", False)
                else M.M_DUAL_ENDED)
-        if D.factory_tables_reason(why):
-            # 4.3.115 (issue 226): the instrument's factory data: neither a new
-            # calibration nor Continue Measurement gives M1 / M2 back, so the
-            # note does not offer them (M-DUAL-ENDED-KEPT did)
+        if D.factory_tables_reason(why) or D.reason_id(why) == "not_available":
+            # 4.3.115 (issue 226): the instrument's factory data, or an instrument
+            # without what the dual scan needs: neither a new calibration nor
+            # Continue Measurement gives M1 / M2 back, so the note does not offer
+            # them (M-DUAL-ENDED-KEPT did)
             msg = M.M_DUAL_ENDED_INSTRUMENT
+        elif D.reason_id(why) == "bad_values" and msg is M.M_DUAL_ENDED_KEPT:
+            # 4.3.115 review (item 3): section 11 counts a value that is not a number
+            # among the reasons a calibration cannot mend, and Calibration Complete
+            # said M1 / M2 stop (M-DUAL-CAL-CANNOT): no promise of them for later
+            msg = M.M_DUAL_ENDED_VALUES
         title, body = msg.render(reason=D.reason_sentence(why))
         self._dual_ended_text = f"{title}. {body}"
         self._log.appendPlainText(f"[{title}]\n{body}")

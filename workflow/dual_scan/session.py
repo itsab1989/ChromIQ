@@ -86,6 +86,13 @@ CALIBRATION_MENDS = ("no_dual_calibration", "uv_tile_dark", "calibration_mismatc
 #: the reasons that are the instrument's factory data: neither a calibration
 #: nor Continue Measurement changes them (M-DUAL-ENDED-INSTRUMENT)
 FACTORY_TABLE_REASONS = ("no_uv_tables", "bad_uv_tables")
+#: 4.3.115 review (item 1 and 3): the ends after which no text may promise that
+#: a new calibration or Continue Measurement gives M1 / M2 back: the factory
+#: data, an instrument without what the dual scan needs, and a value that is not
+#: a number (section 11 counts it among the reasons a calibration cannot mend).
+#: The note before START says M-DUAL-LAST-CANNOT for them ("ChromIQ tries again
+#: ... if the same happens, M0 only"), never a "Continue adds M1 and M2" note.
+NO_LATER_PROMISE = FACTORY_TABLE_REASONS + ("not_available", "bad_values")
 
 
 def calibration_mends(why: str) -> bool:
@@ -96,6 +103,12 @@ def calibration_mends(why: str) -> bool:
 def factory_tables_reason(why: str) -> bool:
     """This engine ``why`` is about the instrument's factory tables."""
     return reason_id(why) in FACTORY_TABLE_REASONS
+
+
+def no_later_promise(why: str) -> bool:
+    """No text may promise M1 / M2 later after this engine ``why``
+    (:data:`NO_LATER_PROMISE`)."""
+    return reason_id(why) in NO_LATER_PROMISE
 
 
 def switched_on(settings: Any) -> bool:

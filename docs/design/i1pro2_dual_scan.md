@@ -1321,7 +1321,8 @@ real i1Pro 2 on Windows was refused with `bad_uv_tables` after every calibration
 was refused with "calibrate again", which cannot change the factory data). Built and tested on the
 helper's own code compiled with stubs and on the simulated helper; never run on a real instrument.
 Tests: `tests/test_4415_dual_calibrate_only_when_it_helps.py`. Texts §M-PROPOSED:
-M-DUAL-CAL-CANNOT, M-DUAL-ENDED-INSTRUMENT.
+M-DUAL-CAL-CANNOT, M-DUAL-ENDED-INSTRUMENT, M-DUAL-ENDED-VALUES. Extended after the review of the
+branch on 2026-12-18 (the note before START, the i1iO 2 table, `bad_values`, the Python twin).
 
 * **The fault.** Section 11 names the reasons a new calibration can mend: `no_dual_calibration`,
   `uv_tile_dark`, `calibration_mode_changed` and `calibration_mismatch`. Patch by patch the helper
@@ -1335,7 +1336,14 @@ M-DUAL-CAL-CANNOT, M-DUAL-ENDED-INSTRUMENT.
   refused with "calibrate again": it is kept as M0 at once and M1 / M2 end for the session with
   the note (the record kept, section 12). Calibration Complete says M-DUAL-CAL-CANNOT instead of
   M-DUAL-CAL-REFUSED, no "pass 1 of 2" or "calibrate again first" line comes at the strip prompt,
-  and the ending for the factory data is M-DUAL-ENDED-INSTRUMENT. The four curable reasons are
+  and the ending for the factory data (and for `not_available`) is M-DUAL-ENDED-INSTRUMENT; for
+  `bad_values` with the record kept it is M-DUAL-ENDED-VALUES, which keeps the strips' M1 and M2
+  and promises none for later (it does not say that nothing can change it). The note before the
+  next START promises no M1 / M2 either: when the measurement's pass record holds such an end for
+  a strip read as M0 only (`session.NO_LATER_PROMISE`: the factory data, `not_available`,
+  `bad_values`), or the factory-data reason was kept from the last measurement, the
+  strips-to-complete notes (M-DUAL-CONTINUE-FILL(-ALL), M-DUAL-FILL-OFFER(-ALL) and the table's)
+  give way to M-DUAL-LAST-CANNOT (`TabMeasure._dual_fill_note`). The four curable reasons are
   unchanged in every step (`workflow/dual_scan/session.py` CALIBRATION_MENDS = the helper's
   `cq_dd_cal_reason`, held together by a test).
 * **The log.** The helper's `dual_calibration` event (after every calibration, and for a table
@@ -1343,12 +1351,26 @@ M-DUAL-CAL-CANNOT, M-DUAL-ENDED-INSTRUMENT.
   outside 410-550 nm at 400 nm", "kD<=0 where kA>0 at 430 nm", "kD!=0 where kA==0 at 390 nm",
   "non-finite kA at 420 nm", "negative kD at 450 nm", "kA==0 at every band", "Te mean ... at
   380-410 nm below 100", ...; `cq_dual_check_rule`), and when the factory tables were refused
-  their 18 values `kA` and `kD` at `tables_nm` 380-550 nm (a non-finite value as null). The app
+  their 18 values `kA` and `kD` at `tables_nm` 380-550 nm (a non-finite value as null); a rule
+  about the values of one band names them in its words as well ("kA>0 outside 410-550 nm at
+  630 nm (kA=0.00025, kD=0.0003)"), so a rule above 550 nm is covered too. One function writes
+  it, `cq_dual_cal_detail` (chromiq_dualscan.c). The app
   writes them into chromiq.log as one line, `dual factory tables: why=... rule=... kA=380:...
   kD=380:...` (`workflow/measure_manager.py` `_log_dual_factory_tables`), beside the event's
   own line. Factory data only: never the serial number or any other identifier. The Python
-  twin (`model.UVTables.from_values`) gives the same words in its refusal's detail.
+  twin (`model.UVTables.from_values`) checks band by band in the helper's order and gives the
+  same reason and words, also when several rules fail (all kA zero with a stray kD is
+  `bad_uv_tables` "kD!=0 where kA==0", as in the helper). The tile's own values (W, T, E) are
+  checked by the twin separately (`DualCalibration.checked`), so a case with a bad tile AND bad
+  tables may still differ in its reason.
+* **The i1iO 2 table.** Its `tdual_calibration` event carries the same `rule` and values
+  (`ts_dual_after_cal`, when the tile was read), and the table's reader writes a refused dual
+  calibration into the table session log and the app log (`i1pro2 dual calibration refused:
+  where=table why=... rule=...` and `dual factory tables: where=table ...`,
+  `reader._Proc._dual_refused`), for both the strip and the patch-by-patch reader. The table
+  window's `dual_calibration_failed` says "Please calibrate again" only for the curable
+  reasons; for the others it says the reason, that calibrating again does not help, and how
+  to measure M0 only (`ui/i1io_table_window.reason_text`). What the table does is unchanged.
 * **Not changed.** The acceptance rules themselves (section 1, `cq_dual_check`): which rule the
   tester's instrument fails is not known until its values arrive, and relaxing a rule blindly could
-  give wrong M1 / M2. Nothing sent to the instrument changes. The i1iO 2 table's own
-  `tdual_calibration` event and its rows are unchanged.
+  give wrong M1 / M2. Nothing sent to the instrument or the table changes.

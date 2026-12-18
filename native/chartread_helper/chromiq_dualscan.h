@@ -38,6 +38,11 @@ const char *cq_dual_check(const cq_dual_cal *c);
  * words for the log ("kA>0 outside 410-550 nm at 400 nm", ...; issue 226).
  * Factory data and the tile only, never an identifier of the instrument. */
 const char *cq_dual_check_rule(const cq_dual_cal *c, char *rule, size_t n);
+/* The event detail: ",\"rule\":\"...\"" and, for refused factory tables,
+ * ",\"tables_nm\":[...],\"kA\":[...],\"kD\":[...]" at 380-550 nm into *buf*
+ * (n bytes); "" for an empty *why*. Factory data only (issue 226). */
+#define CQ_DUAL_TABLE_BANDS 18		/* the EEPROM tables' values, 380-550 nm */
+void cq_dual_cal_detail(const cq_dual_cal *c, const char *why, char *buf, size_t n);
 
 /* M1 and M2 (0..1 reflectance) of one patch from L and U (0..1, lamp-white
  * units) with scale s. NULL on success, else a reason id. */

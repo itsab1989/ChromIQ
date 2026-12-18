@@ -216,6 +216,14 @@ int main(void) {
 	good(&c); for (j = 0; j < CQ_DUAL_NB; j++) c.kA[j] = c.kD[j] = 0.0; show("zero", &c);
 	good(&c); for (j = 0; j < CQ_DUAL_NB; j++) c.T[j] = 1.0e-6; show("dark", &c);
 	good(&c); c.have_uv_tile = 0; show("notile", &c);
+	/* several faults at once (review of 2026-12-18): the first band decides */
+	good(&c); for (j = 0; j < CQ_DUAL_NB; j++) c.kA[j] = c.kD[j] = 0.0; c.kD[1] = 1.0e-5;
+	show("zerostray", &c);
+	good(&c); c.kA[2] = 1.0e-4; c.kD[2] = 1.6e-4; c.kD[7] = -1.0e-5; show("outneg", &c);
+	good(&c); c.kD[5] = 0.0; c.kA[9] = NAN; show("kd0nan", &c);
+	good(&c); c.kD[1] = 1.0e-5; c.kA[20] = 1.0e-4; c.kD[20] = 1.0e-4; show("strayout", &c);
+	good(&c); c.kA[25] = 2.5e-4; c.kD[25] = 3.0e-4; show("out630", &c);
+	good(&c); c.kD[6] = -2.0e-5; c.kA[3] = -1.0e-6; show("negneg", &c);
 	return 0;
 }
 """
@@ -235,13 +243,21 @@ def rules(tmp_path_factory) -> "dict[str, tuple[str, str, str]]":
 def test_the_helper_names_the_rule_that_refused(rules):
     assert rules["ok"] == ("ok", "", "same")
     want = {
-        "out400": ("bad_uv_tables", "kA>0 outside 410-550 nm at 400 nm"),
-        "kd0": ("bad_uv_tables", "kD<=0 where kA>0 at 430 nm"),
-        "kdstray": ("bad_uv_tables", "kD!=0 where kA==0 at 390 nm"),
+        "out400": ("bad_uv_tables", "kA>0 outside 410-550 nm at 400 nm (kA=0.0001, kD=0.00016)"),
+        "kd0": ("bad_uv_tables", "kD<=0 where kA>0 at 430 nm (kA=0.000125, kD=0)"),
+        "kdstray": ("bad_uv_tables", "kD!=0 where kA==0 at 390 nm (kA=0, kD=1e-05)"),
         "nan": ("bad_uv_tables", "non-finite kA at 420 nm"),
-        "neg": ("bad_uv_tables", "negative kD at 450 nm"),
+        "neg": ("bad_uv_tables", "negative kD at 450 nm (kA=0.000135, kD=-1e-05)"),
         "zero": ("no_uv_tables", "kA==0 at every band"),
         "notile": ("no_dual_calibration", "no UV reading of the tile"),
+        # several faults: the first band in the helper's order decides, and above
+        # 550 nm (outside the event's 18 values) the rule names the values itself
+        "zerostray": ("bad_uv_tables", "kD!=0 where kA==0 at 390 nm (kA=0, kD=1e-05)"),
+        "outneg": ("bad_uv_tables", "kA>0 outside 410-550 nm at 400 nm (kA=0.0001, kD=0.00016)"),
+        "kd0nan": ("bad_uv_tables", "kD<=0 where kA>0 at 430 nm (kA=0.000125, kD=0)"),
+        "strayout": ("bad_uv_tables", "kD!=0 where kA==0 at 390 nm (kA=0, kD=1e-05)"),
+        "out630": ("bad_uv_tables", "kA>0 outside 410-550 nm at 630 nm (kA=0.00025, kD=0.0003)"),
+        "negneg": ("bad_uv_tables", "negative kA at 410 nm (kA=-1e-06, kD=0.000184)"),
     }
     for name, (why, rule) in want.items():
         assert rules[name] == (why, rule, "same"), (name, rules[name])
@@ -256,7 +272,9 @@ def test_the_rules_themselves_are_unchanged(rules):
     assert {k: v[0] for k, v in rules.items()} == {
         "ok": "ok", "out400": "bad_uv_tables", "kd0": "bad_uv_tables",
         "kdstray": "bad_uv_tables", "nan": "bad_uv_tables", "neg": "bad_uv_tables",
-        "zero": "no_uv_tables", "dark": "uv_tile_dark", "notile": "no_dual_calibration"}
+        "zero": "no_uv_tables", "dark": "uv_tile_dark", "notile": "no_dual_calibration",
+        "zerostray": "bad_uv_tables", "outneg": "bad_uv_tables", "kd0nan": "bad_uv_tables",
+        "strayout": "bad_uv_tables", "out630": "bad_uv_tables", "negneg": "bad_uv_tables"}
 
 
 def test_the_python_twin_gives_the_same_words(rules):
@@ -281,10 +299,29 @@ def test_the_python_twin_gives_the_same_words(rules):
         elif name == "zero":
             a[:] = 0.0
             d[:] = 0.0
+        elif name == "zerostray":
+            a[:] = 0.0
+            d[:] = 0.0
+            d[1] = 1.0e-5
+        elif name == "outneg":
+            a[2], d[2] = 1.0e-4, 1.6e-4
+            d[7] = -1.0e-5
+        elif name == "kd0nan":
+            d[5] = 0.0
+            a[9] = np.nan
+        elif name == "strayout":
+            d[1] = 1.0e-5
+            a[20], d[20] = 1.0e-4, 1.0e-4
+        elif name == "out630":
+            a[25], d[25] = 2.5e-4, 3.0e-4
+        elif name == "negneg":
+            d[6] = -2.0e-5
+            a[3] = -1.0e-6
         return a, d
 
     model.UVTables.from_values(*case("ok"))
-    for name in ("out400", "kd0", "kdstray", "nan", "neg", "zero"):
+    for name in ("out400", "kd0", "kdstray", "nan", "neg", "zero", "zerostray", "outneg",
+                 "kd0nan", "strayout", "out630", "negneg"):
         with pytest.raises(DualScanRefused) as e:
             model.UVTables.from_values(*case(name))
         assert (e.value.reason, e.value.detail) == rules[name][:2], name
@@ -297,32 +334,32 @@ _DETAIL_MAIN = r"""
 #include <stdio.h>
 #include <string.h>
 #include "chromiq_dualscan.h"
-static struct { cq_dual_cal cal; } cq_dd;
-static void cq_json_escape(char *d, size_t n, const char *s) { snprintf(d, n, "%s", s); }
-@FN@
-int main(void) {
+static cq_dual_cal cal;
+static void show(int ok) {
 	char buf[1600];
+	const char *why = cq_dual_check(&cal);
+	cq_dual_cal_detail(&cal, why, buf, sizeof(buf));
+	printf("{\"event\":\"dual_calibration\",\"ok\":%s,\"why\":\"%s\"%s}\n",
+	       ok ? "true" : "false", why ? why : "", buf);
+}
+int main(void) {
 	int j;
-	memset(&cq_dd, 0, sizeof(cq_dd));
-	cq_dd.cal.nb = CQ_DUAL_NB; cq_dd.cal.wl_short = 380.0; cq_dd.cal.wl_long = 730.0;
-	cq_dd.cal.have_uv_tile = 1;
+	memset(&cal, 0, sizeof(cal));
+	cal.nb = CQ_DUAL_NB; cal.wl_short = 380.0; cal.wl_long = 730.0;
+	cal.have_uv_tile = 1;
 	for (j = 0; j < CQ_DUAL_NB; j++) {
-		cq_dd.cal.W[j] = 1.0; cq_dd.cal.T[j] = 0.01; cq_dd.cal.E[j] = 2.0e4;
-		if (j >= 2 && j <= 17) { cq_dd.cal.kA[j] = 1.0e-4 * (1.0 + 0.05 * j); cq_dd.cal.kD[j] = 1.6 * cq_dd.cal.kA[j]; }
+		cal.W[j] = 1.0; cal.T[j] = 0.01; cal.E[j] = 2.0e4;
+		if (j >= 2 && j <= 17) { cal.kA[j] = 1.0e-4 * (1.0 + 0.05 * j); cal.kD[j] = 1.6 * cal.kA[j]; }
 	}
-	cq_dd_cal_detail(buf, sizeof(buf), cq_dual_check(&cq_dd.cal));
-	printf("{\"event\":\"dual_calibration\",\"ok\":false,\"why\":\"%s\"%s}\n", cq_dual_check(&cq_dd.cal), buf);
-	cq_dd.cal.kA[2] = cq_dd.cal.kD[2] = 0.0;
-	cq_dd.cal.kD[9] = NAN;
-	cq_dd_cal_detail(buf, sizeof(buf), cq_dual_check(&cq_dd.cal));
-	printf("{\"event\":\"dual_calibration\",\"ok\":false,\"why\":\"%s\"%s}\n", cq_dual_check(&cq_dd.cal), buf);
-	cq_dd.cal.kD[9] = 1.6 * cq_dd.cal.kA[9];
-	for (j = 0; j < CQ_DUAL_NB; j++) cq_dd.cal.T[j] = 1.0e-6;
-	cq_dd_cal_detail(buf, sizeof(buf), cq_dual_check(&cq_dd.cal));
-	printf("{\"event\":\"dual_calibration\",\"ok\":false,\"why\":\"%s\"%s}\n", cq_dual_check(&cq_dd.cal), buf);
-	for (j = 0; j < CQ_DUAL_NB; j++) cq_dd.cal.T[j] = 0.01;
-	cq_dd_cal_detail(buf, sizeof(buf), cq_dual_check(&cq_dd.cal));
-	printf("{\"event\":\"dual_calibration\",\"ok\":true,\"why\":\"\"%s}\n", buf);
+	show(0);
+	cal.kA[2] = cal.kD[2] = 0.0;
+	cal.kD[9] = NAN;
+	show(0);
+	cal.kD[9] = 1.6 * cal.kA[9];
+	for (j = 0; j < CQ_DUAL_NB; j++) cal.T[j] = 1.0e-6;
+	show(0);
+	for (j = 0; j < CQ_DUAL_NB; j++) cal.T[j] = 0.01;
+	show(1);
 	return 0;
 }
 """
@@ -330,18 +367,17 @@ int main(void) {
 
 @pytest.fixture(scope="module")
 def events(tmp_path_factory) -> "list[dict]":
-    src = _dualdev()
-    k = src.index("#define CQ_DD_TABLE_BANDS")
-    fn = src[k:src.index("\n}\n", src.index("static void cq_dd_cal_detail(", k)) + 3]
+    """The event detail as the helper writes it (chromiq_dualscan.c cq_dual_cal_detail, the
+    one function the hand path's dual_calibration and the table's tdual_calibration call)."""
     tmp = tmp_path_factory.mktemp("detail")
-    exe = _build(tmp, "detail", _DETAIL_MAIN.replace("@FN@", fn), str(HELPER / "chromiq_dualscan.c"))
+    exe = _build(tmp, "detail", _DETAIL_MAIN, str(HELPER / "chromiq_dualscan.c"))
     return [json.loads(ln) for ln in _run(exe).splitlines() if ln.strip()]
 
 
 def test_the_event_names_the_rule_and_the_18_values(events):
     ev = events[0]
     assert ev["why"] == "bad_uv_tables"
-    assert ev["rule"] == "kA>0 outside 410-550 nm at 400 nm"
+    assert ev["rule"] == "kA>0 outside 410-550 nm at 400 nm (kA=0.00011, kD=0.000176)"
     assert ev["tables_nm"] == list(range(380, 551, 10))
     assert len(ev["kA"]) == len(ev["kD"]) == 18
     assert ev["kA"][:2] == [0, 0] and ev["kA"][2] == pytest.approx(1.1e-4, rel=1e-9)
@@ -366,7 +402,8 @@ def test_no_identifier_of_the_instrument_is_in_the_event(events):
         text = json.dumps(ev).lower()
         for word in ("serial", "s/n", "unit", "chip", "id\""):
             assert word not in text, (word, ev)
-    fn = _fn(_dualdev(), "static void cq_dd_cal_detail(char *buf, size_t n, const char *why) {")
+    src = _code((HELPER / "chromiq_dualscan.c").read_text(encoding="utf-8"))
+    fn = _fn(src, "void cq_dual_cal_detail(const cq_dual_cal *c, const char *why, char *buf, size_t n) {")
     assert "serial" not in fn.lower() and "i1pro2_cq_" not in fn
 
 
@@ -526,8 +563,157 @@ def test_the_ending_for_the_factory_tables_offers_no_calibration(qapp, tmp_path)
     assert fake._dual_ended_text == f"{title}. {body}"
 
 
+def test_a_value_that_is_not_a_number_ends_without_a_later_promise(qapp, tmp_path):
+    """Review of 2026-12-18, item 3: section 11 counts bad_values among the reasons a
+    calibration cannot mend and Calibration Complete says M1 / M2 stop, so the ending makes
+    no promise of them through Continue Measurement either (M-DUAL-ENDED-KEPT did)."""
+    from ui.tabs.tab_measure import TabMeasure
+    fake, logged, notices = _fake(tmp_path / "values")
+    fake._manager._dual_end_kept = True
+    TabMeasure._on_dual_ended(fake, "dual_bad_values")
+    title, body = M.M_DUAL_ENDED_VALUES.render(reason=D.reason_sentence("bad_values"))
+    assert fake._dual_ended_text == f"{title}. {body}"
+    assert not _says_calibrate(fake._dual_ended_text)
+    assert "Continue Measurement" not in fake._dual_ended_text
+    # an instrument without what the dual scan needs: the instrument's own ending
+    fake, logged, notices = _fake(tmp_path / "na")
+    fake._manager._dual_end_kept = True
+    TabMeasure._on_dual_ended(fake, "dual_not_available")
+    title, body = M.M_DUAL_ENDED_INSTRUMENT.render(reason=D.reason_sentence("not_available"))
+    assert fake._dual_ended_text == f"{title}. {body}"
+    # a record NOT kept: M-DUAL-ENDED as before (it promises nothing)
+    fake, logged, notices = _fake(tmp_path / "lost")
+    fake._manager._dual_end_kept = False
+    TabMeasure._on_dual_ended(fake, "dual_bad_values")
+    title, body = M.M_DUAL_ENDED.render(reason=D.reason_sentence("bad_values"))
+    assert fake._dual_ended_text == f"{title}. {body}"
+
+
+# ------------------------------------------------- review item 1: the note before START
+
+def _note_fake(tmp_path, resume: bool, settings=None, record=None, dual=True):
+    from tests.test_dual_final_fix_4349 import _fake as fake49, _on, _run, _ti3
+    from core.file_manager import Run
+    from ui.tabs.tab_measure import TabMeasure
+    from workflow.dual_scan.record import PassRecord
+    main = _ti3(_run(tmp_path), ["A1", "B1"], dual=dual)
+    if record:
+        rec = PassRecord(["A", "B"])
+        for strip in ("A", "B"):
+            rec.helper_lamp_only(strip, record)
+        rec.save(Run.dual_pass_record(main))
+    sett = _on()
+    sett.update(settings or {})
+    f = fake49(main, resume, sett)
+    f._dual_run_cannot = lambda: TabMeasure._dual_run_cannot(f)
+    return f
+
+
+@pytest.mark.parametrize("resume", [True, False])
+@pytest.mark.parametrize("why", ["bad_uv_tables", "no_uv_tables", "bad_values"])
+def test_the_note_before_start_promises_no_m1_m2_after_such_an_end(
+        tmp_path, qapp, resume, why):
+    """Rouli16's case: every strip M0 only, its pass record says bad_uv_tables. The fill note
+    (M-DUAL-CONTINUE-FILL-ALL / M-DUAL-FILL-OFFER-ALL) said Continue Measurement gives the
+    whole measurement M1 and M2; now the honest M-DUAL-LAST-CANNOT."""
+    from ui.tabs.tab_measure import TabMeasure
+    f = _note_fake(tmp_path, resume, record=why)
+    fill = TabMeasure._fill_note_text(f)
+    assert fill[0], "the strips-to-complete note would come"
+    kind, title, body = TabMeasure._dual_fill_note(f, fill)
+    assert (title, body) == M.M_DUAL_LAST_CANNOT.render(reason=D.reason_sentence(why))
+    assert kind == "cannot:last_" + why
+    assert "Continue Measurement" not in body and not _says_calibrate(body)
+
+
+def test_the_kept_factory_reason_counts_without_a_record(tmp_path, qapp):
+    from ui.tabs.tab_measure import TabMeasure
+    f = _note_fake(tmp_path, True, settings={TabMeasure._DUAL_LAST_KEY: "bad_uv_tables"})
+    kind, title, body = TabMeasure._dual_fill_note(f, TabMeasure._fill_note_text(f))
+    assert (title, body) == M.M_DUAL_LAST_CANNOT.render(
+        reason=D.reason_sentence("bad_uv_tables"))
+
+
+@pytest.mark.parametrize("record,last", [
+    ("uv_tile_dark", ""), ("dual_needs_ruler", ""), ("", ""), ("", "uv_tile_dark")])
+def test_a_curable_end_keeps_the_fill_note(tmp_path, qapp, record, last):
+    """A reason a calibration (or a new reading) can mend: the note is the one before."""
+    from ui.tabs.tab_measure import TabMeasure
+    f = _note_fake(tmp_path, True, record=record,
+                   settings={TabMeasure._DUAL_LAST_KEY: last} if last else None)
+    fill = TabMeasure._fill_note_text(f)
+    assert fill[0]
+    assert TabMeasure._dual_fill_note(f, fill) == ("",) + tuple(fill)
+
+
+def test_an_i1pro3_measurement_keeps_its_own_note(tmp_path, qapp):
+    from ui.tabs.tab_measure import TabMeasure
+    f = _note_fake(tmp_path, True, dual=False,
+                   settings={TabMeasure._DUAL_LAST_KEY: "bad_uv_tables"})
+    assert TabMeasure._dual_run_cannot(f) == ""
+
+
+def test_every_fill_note_before_start_goes_through_the_check():
+    import inspect
+    from ui.tabs.tab_measure import TabMeasure
+    src = inspect.getsource(TabMeasure._dual_note_now)
+    # with the Beta off the dual fill list is empty (`_fill_strips`): only the i1Pro 3's note
+    src = src[src.index("start = self._start_button_name()"):]
+    assert 'return ("",) + tuple(fill)' not in src
+    assert src.count("self._dual_fill_note(fill)") == 3
+
+
+# ------------------------------------------------- review item 2: the i1iO table
+
+def test_the_table_asks_for_a_calibration_only_when_one_can_help(qapp):
+    from ui.i1io_table_window import reason_text
+    for why in ("bad_uv_tables", "no_uv_tables", "bad_values", "dual_not_available"):
+        text = reason_text("dual_calibration_failed", {"why": why})
+        assert "calibrate again;" not in text.lower(), (why, text)
+        assert "Calibrating again does not help here" in text
+        assert D.reason_sentence(why) in text
+        assert "\u2014" not in text
+    for why in ("no_dual_calibration", "uv_tile_dark", "calibration_mismatch"):
+        text = reason_text("dual_calibration_failed", {"why": why})
+        assert "Please calibrate again" in text, (why, text)
+
+
+def test_the_table_raises_with_the_helper_reason():
+    src = (ROOT / "workflow" / "i1io" / "table" / "job.py").read_text(encoding="utf-8")
+    raises = re.findall(r'raise StageFailed\("dual_calibration_failed",\s*why=[^\n]*', src)
+    assert len(raises) == 2 and all('.get("why")' in r for r in raises), raises
+
+
+def test_the_table_helper_event_names_the_rule_and_the_values():
+    src = _code((HELPER / "chromiq_tablescan.c").read_text(encoding="utf-8"))
+    fn = _fn(src, "static void ts_dual_after_cal(inst *it) {")
+    assert "cq_dual_cal_detail(&ts_dd.cal, why, detail, sizeof(detail));" in fn
+    assert re.search(r'\\"kept\\":%s%s}",.*?kept \? "true" : "false", detail\);', fn, re.S)
+    for word in ("serial", "i1pro2_cq_serial"):
+        assert word not in fn.lower()
+
+
+def test_the_table_reader_writes_the_refusal_into_the_app_log(caplog):
+    from workflow.i1io.table.reader import _Proc
+    seen = []
+    proc = _Proc.__new__(_Proc)
+    proc.log = lambda kind, text: seen.append((kind, text))
+    ev = dict(_EV, event="tdual_calibration", serial="1234567")
+    with caplog.at_level(logging.INFO, logger="chromiq.events"):
+        _Proc._dual_refused(proc, ev)
+    msgs = [r.getMessage() for r in caplog.records]
+    refused = [m for m in msgs if "i1pro2 dual calibration refused" in m]
+    tables = [m for m in msgs if "dual factory tables" in m]
+    assert len(refused) == 1 and "where=table" in refused[0] and "why=bad_uv_tables" in refused[0]
+    assert 'rule="kA>0 outside 410-550 nm at 400 nm"' in refused[0]
+    assert len(tables) == 1 and "where=table" in tables[0] and " kA=380:0," in tables[0]
+    assert seen == [("DATA", "dual calibration refused: bad_uv_tables "
+                             "(kA>0 outside 410-550 nm at 400 nm)")]
+    assert not [m for m in msgs if "1234567" in m]
+
+
 def test_the_new_texts_ask_for_nothing_a_calibration_cannot_give():
-    for msg in (M.M_DUAL_CAL_CANNOT, M.M_DUAL_ENDED_INSTRUMENT):
+    for msg in (M.M_DUAL_CAL_CANNOT, M.M_DUAL_ENDED_INSTRUMENT, M.M_DUAL_ENDED_VALUES):
         title, body = msg.render(reason="R")
         assert not _says_calibrate(title + " " + body)
         assert "\u2014" not in title + body

@@ -349,6 +349,9 @@ class _Proc:
                     self._wavelength(ev)
                 elif ev.get("event") in ("tdual_state", "dual_calibration") and ev.get("restore"):
                     self._dual_restore(ev)
+                if ev.get("event") in ("tdual_calibration", "dual_calibration") and not ev.get(
+                        "ok") and ev.get("why"):
+                    self._dual_refused(ev)
                 self.events.append(ev)
                 self.q.put(ev)
         except Exception:
@@ -363,6 +366,23 @@ class _Proc:
             hr = "-H" in (getattr(self, "argv", None) or ())
             self.log("DATA", wavelength_text(ev, hr))
             log_wavelength(ev, "table", hr)
+        except Exception:      # noqa: BLE001
+            pass
+
+    def _dual_refused(self, ev: dict) -> None:
+        """4.3.115 (issue 226, review of 2026-12-18): a dual calibration the helper refused, with
+        WHICH rule refused it (its "rule") and, for the factory tables, their values, as one
+        line in the table session log and in the app log (the session log's event line may be
+        cut at 600 characters). Factory data only: the event carries no identifier, and only
+        these keys are read. Diagnostics only; never raises."""
+        try:
+            why, rule = str(ev.get("why") or ""), str(ev.get("rule") or "")
+            self.log("DATA", "dual calibration refused: " + why + (" (" + rule + ")" if rule
+                                                                   else ""))
+            from core.app_log import line
+            from workflow.chartread_engine import log_dual_factory_tables
+            line("i1pro2 dual calibration refused", where="table", why=why, rule=rule)
+            log_dual_factory_tables(ev, "table")
         except Exception:      # noqa: BLE001
             pass
 

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "chromiq_dualscan.h"
 
 static int cq_dual_isfinite(double v) {
@@ -23,7 +24,9 @@ const char *cq_dual_check(const cq_dual_cal *c) {
 
 /* 4.3.115 (issue 226): the same check, and WHICH rule refused, in words, for
  * the log (*rule*, may be NULL). The rules and their order are cq_dual_check's
- * since 2026-11-18, unchanged; only the words are new. */
+ * since 2026-11-18, unchanged; only the words are new. A rule about the
+ * values of one band names them as well (review of 2026-12-18: the event's
+ * table lists 380-550 nm, a rule may fire at any of the 36 bands). */
 #define CQ_RULE(...) do { if (rule != NULL && n > 0) snprintf(rule, n, __VA_ARGS__); } while (0)
 const char *cq_dual_check_rule(const cq_dual_cal *c, char *rule, size_t n) {
 	int j, any = 0;
@@ -45,21 +48,23 @@ const char *cq_dual_check_rule(const cq_dual_cal *c, char *rule, size_t n) {
 			return "bad_uv_tables";
 		}
 		if (c->kA[j] < 0.0 || c->kD[j] < 0.0) {
-			CQ_RULE("negative %s at %d nm", c->kA[j] < 0.0 ? "kA" : "kD", nm);
+			CQ_RULE("negative %s at %d nm (kA=%.6g, kD=%.6g)", c->kA[j] < 0.0 ? "kA" : "kD", nm,
+			        c->kA[j], c->kD[j]);
 			return "bad_uv_tables";
 		}
 		if (c->kA[j] > 0.0) {
 			any = 1;
 			if (wl < 410.0 - 1e-6 || wl > 550.0 + 1e-6) {
-				CQ_RULE("kA>0 outside 410-550 nm at %d nm", nm);
+				CQ_RULE("kA>0 outside 410-550 nm at %d nm (kA=%.6g, kD=%.6g)", nm, c->kA[j],
+				        c->kD[j]);
 				return "bad_uv_tables";
 			}
 			if (c->kD[j] <= 0.0) {
-				CQ_RULE("kD<=0 where kA>0 at %d nm", nm);
+				CQ_RULE("kD<=0 where kA>0 at %d nm (kA=%.6g, kD=%.6g)", nm, c->kA[j], c->kD[j]);
 				return "bad_uv_tables";
 			}
 		} else if (c->kD[j] != 0.0) {
-			CQ_RULE("kD!=0 where kA==0 at %d nm", nm);
+			CQ_RULE("kD!=0 where kA==0 at %d nm (kA=%.6g, kD=%.6g)", nm, c->kA[j], c->kD[j]);
 			return "bad_uv_tables";
 		}
 		if (!cq_dual_isfinite(c->W[j]) || !cq_dual_isfinite(c->T[j]) || !cq_dual_isfinite(c->E[j])) {
@@ -96,6 +101,52 @@ const char *cq_dual_check_rule(const cq_dual_cal *c, char *rule, size_t n) {
 	return NULL;
 }
 #undef CQ_RULE
+
+/* 4.3.115 (issue 226): for the helper's dual_calibration event and the i1iO
+ * table's tdual_calibration, WHICH rule of cq_dual_check refused *c*
+ * (",\"rule\":...", in words), and when the factory tables were refused
+ * (bad_uv_tables, no_uv_tables) their values kA and kD at 380-550 nm (the
+ * EEPROM's 18; a rule above that names its values itself), so a tester's app
+ * log says what the instrument holds. Factory data and the tile check only:
+ * never the serial number or any other identifier of the instrument.
+ * Non-finite values are written as null (JSON has no NaN). "" when *why* is
+ * NULL or empty (usable), and "" rather than half a JSON array. */
+void cq_dual_cal_detail(const cq_dual_cal *c, const char *why, char *buf, size_t n) {
+	char rule[200];
+	size_t at;
+	int j, k;
+	if (buf == NULL || n == 0)
+		return;
+	buf[0] = '\0';
+	if (c == NULL || why == NULL || why[0] == '\0')
+		return;
+	(void)cq_dual_check_rule(c, rule, sizeof(rule));
+	for (j = 0; rule[j] != '\0'; j++)	/* the words are plain; JSON-safe all the same */
+		if (rule[j] == '"' || rule[j] == '\\' || (unsigned char)rule[j] < 0x20)
+			rule[j] = '?';
+	at = (size_t)snprintf(buf, n, ",\"rule\":\"%s\"", rule);
+	if (at >= n || (strcmp(why, "bad_uv_tables") != 0 && strcmp(why, "no_uv_tables") != 0))
+		goto end;
+	for (k = 0; k < 3 && at < n; k++) {
+		const double *v = k == 1 ? c->kA : c->kD;
+		int nbands = c->nb < CQ_DUAL_TABLE_BANDS ? c->nb : CQ_DUAL_TABLE_BANDS;
+		at += (size_t)snprintf(buf + at, n - at, k == 0 ? ",\"tables_nm\":[" : k == 1
+		                       ? ",\"kA\":[" : ",\"kD\":[");
+		for (j = 0; j < nbands && at < n; j++) {
+			if (k == 0)
+				at += (size_t)snprintf(buf + at, n - at, j ? ",%d" : "%d", 380 + 10 * j);
+			else if (cq_dual_isfinite(v[j]))
+				at += (size_t)snprintf(buf + at, n - at, j ? ",%.9g" : "%.9g", v[j]);
+			else
+				at += (size_t)snprintf(buf + at, n - at, j ? ",null" : "null");
+		}
+		if (at < n)
+			at += (size_t)snprintf(buf + at, n - at, "]");
+	}
+end:
+	if (at >= n)
+		buf[0] = '\0';		/* never half a JSON value */
+}
 
 const char *cq_dual_patch(const cq_dual_cal *c, double s, const double *L,
                           const double *U, double *m1, double *m2) {

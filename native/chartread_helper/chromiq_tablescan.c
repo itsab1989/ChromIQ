@@ -313,6 +313,7 @@ static void ts_dual_start(inst *it) {
 static void ts_dual_after_cal(inst *it) {
 	cq_dual_tile t;
 	const char *why = NULL;
+	char detail[1600];
 	int ev, kept = 0;
 	ts_dd.have_tile = 0;
 	ts_dd.cal.have_uv_tile = 0;
@@ -331,11 +332,18 @@ static void ts_dual_after_cal(inst *it) {
 			kept = i1pro2_cq_dual_tile_save((void *)it, &t, wl);
 		}
 	}
+	/* 4.3.115 (issue 226, review of 2026-12-18): which rule refused the tile and,
+	 * for refused factory tables, their values, as the hand path's dual_calibration
+	 * (cq_dual_cal_detail: factory data only, never an identifier). Only when the
+	 * tile was read and checked: no reading, nothing to name */
+	detail[0] = '\0';
+	if (ts_dd.on && ts_dd.cal.have_uv_tile && why != NULL)
+		cq_dual_cal_detail(&ts_dd.cal, why, detail, sizeof(detail));
 	cq_emit_raw("{\"event\":\"tdual_calibration\",\"t\":%u,\"ok\":%s,\"why\":\"%s\","
 	            "\"mode\":\"%s\",\"lamp_clocks\":%d,\"uv_clocks\":%d,\"volts\":[%d,%d],"
-	            "\"kept\":%s}", msec_time(), ts_dd.have_tile ? "true" : "false",
+	            "\"kept\":%s%s}", msec_time(), ts_dd.have_tile ? "true" : "false",
 	            why != NULL ? why : "", t.mode_scan ? "scan" : "spot", t.lamp_clocks,
-	            t.uv_clocks, t.volts_before, t.volts_after, kept ? "true" : "false");
+	            t.uv_clocks, t.volts_before, t.volts_after, kept ? "true" : "false", detail);
 }
 
 /* 2026-11-19 (re-review, NOTE-B): a calibration clears the armed pass here and
