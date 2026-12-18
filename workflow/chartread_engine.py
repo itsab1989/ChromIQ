@@ -224,6 +224,63 @@ def log_dual_tile_restore(restore: str, detail: str, where: str) -> None:
         pass
 
 
+#: 4.3.115 (issue 226): the factory-table values a refused dual calibration
+#: carries (chromiq_dualscan.c ``cq_dual_cal_detail``, in the hand path's
+#: dual_calibration and the i1iO table's tdual_calibration); written in a line
+#: of their own (:func:`log_dual_factory_tables`), not as "[18 items]"
+DUAL_TABLE_KEYS = ("tables_nm", "kA", "kD")
+
+
+def log_dual_factory_tables(ev: dict, where: str = "") -> None:
+    """4.3.115 (issue 226): when the helper refused the i1Pro 2's factory
+    tables, the app log gets WHICH rule refused and the 18 values of kA and
+    kD with their wavelengths, one line, so a tester's chromiq.log says what
+    the instrument holds: ``dual factory tables: why=bad_uv_tables
+    rule="kA>0 outside 410-550 nm at 400 nm" kA=380:0,390:0,...
+    kD=380:0,...``. Only the factory values and the rule: never the serial
+    number or any other identifier (the event carries none, and only these
+    keys are read). *where*: "table" for the i1iO table's reader. Never raises."""
+    try:
+        if not isinstance(ev, dict) or ev.get("ok"):
+            return
+        nm, ka, kd = (ev.get(k) for k in DUAL_TABLE_KEYS)
+        if not (isinstance(nm, list) and isinstance(ka, list) and isinstance(kd, list)
+                and len(nm) == len(ka) == len(kd) and nm):
+            return
+
+        def num(v) -> str:
+            if v is None:
+                return "nan"           # the helper writes a non-finite value as null
+            try:
+                return format(float(v), ".9g")
+            except (TypeError, ValueError):
+                return "?"
+
+        def pairs(vals) -> str:
+            return ",".join(f"{num(w)}:{num(v)}" for w, v in zip(nm, vals))
+
+        from core.app_log import line
+        extra = {"where": where} if where else {}
+        line("dual factory tables", **extra, why=str(ev.get("why") or ""),
+             rule=str(ev.get("rule") or ""), kA=pairs(ka), kD=pairs(kd))
+    except Exception:      # noqa: BLE001 - a log line never stops a measurement
+        log.debug("dual scan: factory tables not logged", exc_info=True)
+
+
+def log_dual_calibration_refused(ev: dict, where: str) -> None:
+    """4.3.115 (issue 226, review of 2026-12-18): a dual calibration a reader outside the
+    Measure tab's manager saw refused (the i1iO table's tdual_calibration or dual_calibration):
+    the app log's line with WHICH rule refused, and for the factory tables their values
+    (:func:`log_dual_factory_tables`). Only "why" and "rule" are read here. Never raises."""
+    try:
+        from core.app_log import line
+        line("i1pro2 dual calibration refused", where=where, why=str(ev.get("why") or ""),
+             rule=str(ev.get("rule") or ""))
+        log_dual_factory_tables(ev, where)
+    except Exception:      # noqa: BLE001
+        pass
+
+
 # Keystroke → command translation. The engine understands the same key
 # semantics as chartread's console — this map keeps MeasureManager's
 # existing send_key('f'|'\r'|…) call sites working unchanged when the

@@ -501,6 +501,15 @@ def _keeps_the_computer_awake(start):
     return wrapper
 
 
+#: 4.3.115 (issue 226): the factory-table values a refused dual calibration
+#: carries, and their app-log line: ``workflow.chartread_engine`` (shared with
+#: the i1iO table's reader since the review of 2026-12-18)
+from workflow.chartread_engine import (  # noqa: E402
+    DUAL_TABLE_KEYS as _DUAL_TABLE_KEYS,
+    log_dual_factory_tables as _log_dual_factory_tables,
+)
+
+
 class MeasureManager(QObject):
     #: 4.3.52: the i1Pro 2's quiet time in use, ms (set at every Start)
     _lights_quiet_ms = LIGHTS_QUIET_DEFAULT_MS
@@ -4859,9 +4868,10 @@ class MeasureManager(QObject):
             try:   # S1: a log line never stands between an event and its handling
                 from core.app_log import flat, line
                 line("dual calibration", **{k: v for k, v in flat(ev).items()
-                                            if k != "event"})
+                                            if k not in ("event",) + _DUAL_TABLE_KEYS})
             except Exception:      # noqa: BLE001
                 pass
+            _log_dual_factory_tables(ev)
             self.dual_calibration.emit(dict(ev))
 
         elif kind == "dual_pass":
