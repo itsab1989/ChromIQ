@@ -747,3 +747,49 @@ def test_the_simulation_keeps_the_first_strip_for_refused_factory_tables(tmp_pat
     ends = [e for e in s.events if e.get("event") == "conditions" and not e.get("active")]
     assert [e["why"] for e in ends] == ["dual_bad_uv_tables"]
     assert not [e for e in s.events if e.get("event") == "error"], "no misread"
+
+
+# ------------------------------------------------- Build Profile's explanation (coordinator, 18 Dec)
+
+def _bp_main(tmp_path, record, *, dual=True, pair=False):
+    from tests.test_dual_final_fix_4349 import _partial_pair, _run, _ti3
+    from core.file_manager import Run
+    from workflow.dual_scan.record import PassRecord
+    main = _ti3(_run(tmp_path), ["A1", "B1", "C1"], dual=dual)
+    if pair:
+        _partial_pair(main, ["A1"])
+    if record:
+        rec = PassRecord(["A", "B", "C"])
+        for strip in ("B", "C"):
+            rec.helper_lamp_only(strip, record)
+        rec.save(Run.dual_pass_record(main))
+    return main
+
+
+@pytest.mark.parametrize("pair", [False, True])
+@pytest.mark.parametrize("why", ["bad_uv_tables", "no_uv_tables", "not_available", "bad_values"])
+def test_build_profile_promises_no_m1_m2_after_such_an_end(tmp_path, why, pair):
+    """Build Profile's "why no M1 / M2" (i1pro3_conditions.no_file_reason) said Continue
+    Measurement takes you back to the strips for a reading with both passes, also after the
+    factory tables were refused. Now the reason and no promise."""
+    from workflow import i1pro3_conditions as ic
+    text = ic.no_file_reason(_bp_main(tmp_path, why, pair=pair))
+    assert D.reason_sentence(why) in text, text
+    assert "takes you back" not in text and "To complete the measurement" not in text
+    assert "To add them" not in text and not _says_calibrate(text)
+    assert "\u2014" not in text
+
+
+@pytest.mark.parametrize("record", ["", "dual_needs_ruler", "uv_tile_dark"])
+def test_build_profile_keeps_its_promise_for_the_other_ends(tmp_path, record):
+    from workflow import i1pro3_conditions as ic
+    text = ic.no_file_reason(_bp_main(tmp_path / "p", record, pair=True))
+    assert "Continue Measurement" in text and "takes you back" in text
+    text = ic.no_file_reason(_bp_main(tmp_path / "n", record))
+    assert "To add them" in text and "takes you back" in text
+
+
+def test_build_profile_for_the_i1pro3_is_unchanged(tmp_path):
+    from workflow import i1pro3_conditions as ic
+    text = ic.no_file_reason(_bp_main(tmp_path, "", dual=False, pair=True))
+    assert "all three conditions" in text and "takes you back" in text

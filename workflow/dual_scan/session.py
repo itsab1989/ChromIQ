@@ -111,6 +111,31 @@ def no_later_promise(why: str) -> bool:
     return reason_id(why) in NO_LATER_PROMISE
 
 
+def run_end_without_promise(main) -> str:
+    """4.3.115 review: the reason the dual scan of measurement *main* ended with, from its pass
+    record (a strip whose second pass is due or failed), when it is one after which nothing may
+    promise M1 / M2 (:data:`NO_LATER_PROMISE`); "" when there is none, no record, or the record
+    cannot be read. The Measure tab's note before START and Build Profile's explanation both
+    ask this. Never raises."""
+    try:
+        from pathlib import Path
+        from core.file_manager import Run
+        from workflow.dual_scan.record import OK, PassRecord
+        if not main:
+            return ""
+        path = Run.dual_pass_record(Path(main))
+        if not Path(path).is_file():
+            return ""
+        rec = PassRecord.load(path)
+        for strip in rec.strips:
+            st = rec.uv.get(strip)
+            if st is not None and st.state != OK and no_later_promise(st.reason):
+                return reason_id(st.reason)
+    except Exception:      # noqa: BLE001 - an explanation never stops anything
+        return ""
+    return ""
+
+
 def switched_on(settings: Any) -> bool:
     """Preferences > Beta: the dual-scan switch AND the i1Pro 3 Beta it
     belongs to (the files are that Beta's)."""

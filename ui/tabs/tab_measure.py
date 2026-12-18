@@ -14775,16 +14775,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             main = self._fill_main()
             if main is None or not storage.read_dual_record(main).dual:
                 return ""      # an i1Pro 3 "keep M0, M1 and M2" measurement: its own note
-            from core.file_manager import Run
-            from workflow.dual_scan.record import OK, PassRecord
-            path = Run.dual_pass_record(main)
-            if Path(path).is_file():
-                rec = PassRecord.load(path)
-                for strip in rec.strips:
-                    st = rec.uv.get(strip)
-                    if st is not None and st.state != OK and D.no_later_promise(
-                            st.reason):
-                        return D.reason_id(st.reason)
+            why = D.run_end_without_promise(main)
+            if why:
+                return why
             last = str(self._settings.get(TabMeasure._DUAL_LAST_KEY, "") or "")
             return last if D.factory_tables_reason(last) else ""
         except Exception:      # noqa: BLE001 - a note never blocks the tab
