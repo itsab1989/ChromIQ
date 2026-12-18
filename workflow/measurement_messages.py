@@ -3347,23 +3347,23 @@ M_REPLACE_COMPLETE_NO_PROFILE = _m(
     "M-REPLACE-COMPLETE-NO-PROFILE",
     "This chart is fully measured",
     "All {a} patches have been read.\n\n"
-    "Starting a new measurement replaces it. The finished measurement is moved "
-    "to the run's “old” folder and nothing is deleted.\n\n"
+    "Starting a new measurement replaces this measurement. The finished "
+    "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
     "Refine / resume is left exactly as you set it before pressing Start; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     count_key="a",
     body_one=
     "The chart's one patch has been read.\n\n"
-    "Starting a new measurement replaces it. The finished measurement is moved "
-    "to the run's “old” folder and nothing is deleted.\n\n"
+    "Starting a new measurement replaces this measurement. The finished "
+    "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
     "Refine / resume is left exactly as you set it before pressing Start; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",
     body_two=
     "Both of the chart's patches have been read.\n\n"
-    "Starting a new measurement replaces it. The finished measurement is moved "
-    "to the run's “old” folder and nothing is deleted.\n\n"
+    "Starting a new measurement replaces this measurement. The finished "
+    "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
     "Refine / resume is left exactly as you set it before pressing Start; this "
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}",

@@ -107,6 +107,9 @@ def test_replace_complete_counts_one_two_and_many(n, want):
     from workflow import measurement_messages as M
     _t, body = M.M_REPLACE_COMPLETE.render(a=n, path="/x")
     assert body.startswith(want)
+    # the variant for a run without a profile built from it (2026-12-18)
+    _t, body = M.M_REPLACE_COMPLETE_NO_PROFILE.render(a=n, path="/x")
+    assert body.startswith(want + ".\n\n")
 
 
 @pytest.mark.parametrize("n,want", [
@@ -126,6 +129,8 @@ def test_the_one_and_two_forms_are_in_every_catalogue(lang):
     cat = json.loads((ROOT / "data" / "i18n" / f"{lang}.json")
                      .read_text(encoding="utf-8"))
     for k in (M.M_REPLACE_COMPLETE.body_one, M.M_REPLACE_COMPLETE.body_two,
+              M.M_REPLACE_COMPLETE_NO_PROFILE.body_one,
+              M.M_REPLACE_COMPLETE_NO_PROFILE.body_two,
               M.M_IMPORT_DEVICE_FROM_CHART.body_two):
         assert cat.get(k), lang
         assert "—" not in cat[k], lang

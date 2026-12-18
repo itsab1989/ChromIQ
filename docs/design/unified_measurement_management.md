@@ -7408,13 +7408,13 @@ original text is unchanged.*
 
 ### M-REPLACE-COMPLETE-NO-PROFILE · PROPOSED · starting over a finished measurement that no profile was built from — §5
 
-*New 2026-12-18. M-REPLACE-COMPLETE says "this run's profile was built from that measurement" for every finished measurement, and it was seen on screen on a run with no profile (18 Dec). Basti approved "Two variants" the same day: a run whose profile was built from the measurement keeps M-REPLACE-COMPLETE word for word; a run without one (and a dated verification, which is never built into a profile) gets this text, the same window without the profile sentences. "Built from that measurement" is `workflow.chart_integrity.profile_built_from_measurement`: the run's built profile (`built_profile_icc()`, the answer §4's ChartCost gives as `has_profile`); no for `verifications/` and `cal/`; beside a chart outside a project, the `.icc` / `.icm` colprof writes next to `<name>.ti3`.*
+*New 2026-12-18. M-REPLACE-COMPLETE says "this run's profile was built from that measurement" for every finished measurement, and it was seen on screen on a run with no profile (18 Dec). Basti approved "Two variants" the same day: a run whose profile was built from the measurement keeps M-REPLACE-COMPLETE word for word; a run without one (and a dated verification, which is never built into a profile) gets this text, the same window without the profile sentences. "Built from that measurement" is `workflow.chart_integrity.profile_built_from_measurement`: the run's built profile (`built_profile_icc()`, the answer §4's ChartCost gives as `has_profile`); no for `verifications/` and `cal/`; beside a chart outside a project, the `.icc` / `.icm` colprof writes next to `<name>.ti3`. That profile counts only when it was made at or after the measurement: its ICC header's creation time (UTC, read as local time) is not earlier than the `.ti3`'s `CREATED` (local time, which chartread writes again at every save, a resume or refinement included). So after a re-measure, or a resume or refinement after the build, this text is shown. When either date cannot be read, the profile counts and M-REPLACE-COMPLETE is shown as before: wrongly mentioning the profile only adds a reminder to build again, while wrongly leaving it out would hide the one consequence the user would not think of.*
 
 > **This chart is fully measured**
 >
 > All {a} patches have been read.
 >
-> Starting a new measurement replaces it. The finished measurement is moved to the run's “old” folder and nothing is deleted.
+> Starting a new measurement replaces this measurement. The finished measurement is moved to the run's “old” folder and nothing is deleted.
 >
 > Refine / resume is left exactly as you set it before pressing Start; this window does not change your choice.
 >

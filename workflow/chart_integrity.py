@@ -16,7 +16,9 @@ not touch, or silence about files it does.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import Enum
+from pathlib import Path
 
 from core.logger import get_logger
 from workflow.chart_slot import has_layout_recipe, slot_for_run
@@ -119,31 +121,81 @@ def _profile_exists(run) -> bool:
     return False
 
 
+def _measurement_created(ti3) -> "datetime | None":
+    """The ``CREATED`` moment of the measurement *ti3*, local and naive, or
+    None when it is absent or has no time of day.
+
+    chartread (ArgyllCMS's and ChromIQ's own reader, ``native/chartread_helper/
+    chromiq_chartread.c``) stamps it with the current time each time it
+    WRITES the file, a resumed or refined read included, so it says when this
+    version of the measurement came to be. Only the header is searched.
+    """
+    import re
+
+    from core.cgats_date import parse_created_datetime
+    from core.text_io import read_text
+    try:
+        head = read_text(ti3, lenient=True)
+    except OSError:
+        return None
+    head = head.split("BEGIN_DATA", 1)[0]
+    m = re.search(r'^\s*CREATED\s+"?(.*?)"?\s*$', head, re.MULTILINE)
+    return parse_created_datetime(m.group(1)) if m else None
+
+
+def _profile_path(run) -> "Path | None":
+    """The run's profile file as :func:`_profile_exists` finds it, or None."""
+    for attr in ("built_profile_icc", "profile_icc"):
+        try:
+            value = getattr(run, attr)
+            path = value() if callable(value) else value
+            return path if path.exists() else None
+        except Exception:      # noqa: BLE001
+            continue
+    return None
+
+
 def profile_built_from_measurement(ti3) -> bool:
     """Whether a profile built from the measurement *ti3* is present (§5).
 
     Asked when a FINISHED measurement is about to be replaced, to choose
     between M-REPLACE-COMPLETE (the run's profile was built from it and will
     stop matching) and M-REPLACE-COMPLETE-NO-PROFILE (there is no such
-    profile, so nothing will stop matching). Basti, 2026-12-18, after
-    M-REPLACE-COMPLETE spoke of "this run's profile" on a run that had none.
+    profile). Basti, 2026-12-18, after M-REPLACE-COMPLETE spoke of "this
+    run's profile" on a run that had none.
 
-    No new notion of "has a profile": it is :func:`_profile_exists`, the
-    answer :class:`ChartCost` gives as ``has_profile`` ("a profile built from
-    that measurement is present"), asked of the run the measurement belongs
-    to, the same ``built_profile_icc()`` the Measure tab's refinement and
-    verification guards ask. Where no run owns the file:
+    **Which profile.** No new notion of "the run's profile": the one
+    :func:`_profile_exists` finds (``built_profile_icc()``, what
+    :class:`ChartCost` reports as ``has_profile``, and what the Measure tab's
+    refinement and verification guards ask). Where no run owns the file:
 
     * a dated verification (``verifications/``) and a calibration (``cal/``)
       are never built into a profile, so the answer is no;
     * a chart outside a project: the ``.icc`` (or ``.icm``) colprof writes
       beside ``<name>.ti3``, the same pairing :attr:`Run.profile_icc` uses.
 
+    **Built from THIS measurement** (independent review, 2026-12-18). A profile left
+    from an earlier measurement does not count: after a re-measure (the old
+    ``.ti3`` goes to ``old/``, the ``.icc`` stays) or a resume or refinement
+    after the build, the profile was built from a measurement that is no
+    longer this one. The test is the one ``workflow.verification_profile_match``
+    already uses: the ICC header's creation time
+    (:func:`~workflow.verification_profile_match.profile_created`, written in
+    UTC by ArgyllCMS and by the profile engine, read back as local time) and
+    the ``.ti3``'s ``CREATED`` (local time, rewritten by chartread at every
+    save). The profile counts when it was made at or after that moment.
+
+    **When either date cannot be read** (an imported file dated without a
+    time, a header with no date) the profile counts, which is the text the
+    window showed before this change. Of the two possible mistakes that one is
+    the smaller: wrongly saying "this run's profile was built from that
+    measurement" only adds a reminder to build again, while wrongly leaving it
+    out hides the one consequence the user would not think of.
+
     Never raises: it picks a text, and an unreadable folder answers no.
     """
-    from pathlib import Path
-
     from core.file_manager import VERIFICATIONS_DIRNAME, Run, profile_file
+    from workflow.verification_profile_match import profile_created
     try:
         ti3 = Path(ti3)
         parent = ti3.parent
@@ -152,9 +204,17 @@ def profile_built_from_measurement(ti3) -> bool:
         if parent.name == "cal":
             return False
         if parent.parent.name == "runs":
-            return _profile_exists(Run.for_dir(parent))
-        return profile_file(ti3.with_suffix(".icc"),
-                            ti3.with_suffix(".icm")).exists()
+            icc = _profile_path(Run.for_dir(parent))
+        else:
+            icc = profile_file(ti3.with_suffix(".icc"), ti3.with_suffix(".icm"))
+            icc = icc if icc.exists() else None
+        if icc is None:
+            return False
+        made = profile_created(icc)
+        measured = _measurement_created(ti3)
+        if made is None or measured is None:
+            return True
+        return made >= measured
     except Exception:      # noqa: BLE001 - a text choice, never a crash
         log.debug("could not tell whether %s has a profile", ti3,
                   exc_info=True)
