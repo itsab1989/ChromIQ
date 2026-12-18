@@ -3336,6 +3336,39 @@ M_REPLACE_COMPLETE = _m(
     "window does not change your choice.\n\n"
     "The measurement file is:\n{path}")
 
+#: PROPOSED (Basti, 2026-12-18, "Two variants"): M-REPLACE-COMPLETE said "this
+#: run's profile was built from that measurement" for EVERY finished
+#: measurement, and it was seen on screen on a run that had no profile. When
+#: no profile was built from the measurement
+#: (`workflow.chart_integrity.profile_built_from_measurement`), this variant
+#: is shown instead: the same window without the profile sentences. A run
+#: with such a profile still gets M-REPLACE-COMPLETE, word for word.
+M_REPLACE_COMPLETE_NO_PROFILE = _m(
+    "M-REPLACE-COMPLETE-NO-PROFILE",
+    "This chart is fully measured",
+    "All {a} patches have been read.\n\n"
+    "Starting a new measurement replaces this measurement. The finished "
+    "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
+    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "window does not change your choice.\n\n"
+    "The measurement file is:\n{path}",
+    count_key="a",
+    body_one=
+    "The chart's one patch has been read.\n\n"
+    "Starting a new measurement replaces this measurement. The finished "
+    "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
+    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "window does not change your choice.\n\n"
+    "The measurement file is:\n{path}",
+    body_two=
+    "Both of the chart's patches have been read.\n\n"
+    "Starting a new measurement replaces this measurement. The finished "
+    "measurement is moved to the run's “old” folder and nothing is deleted.\n\n"
+    "Refine / resume is left exactly as you set it before pressing Start; this "
+    "window does not change your choice.\n\n"
+    "The measurement file is:\n{path}",
+    approved=False)
+
 M_TI3_MISMATCH = _m(
     "M-TI3-MISMATCH",
     "This run's measurement and its chart do not match",
@@ -19274,7 +19307,8 @@ CATALOGUE = {m.id: m for m in (
     M_PREVIEW_AS_PRINTED, M_PREVIEW_PAPER_WHITE,
     M_REPORT_WORKED_OUT_EARLIER, M_REPORT_NOT_WORKED_OUT,
     *K59_TEXTS, M_REPORT_MIXED_OPENING_RUNS,
-    M_REPLACE_PARTIAL, M_REPLACE_COMPLETE, M_TI3_MISMATCH,
+    M_REPLACE_PARTIAL, M_REPLACE_COMPLETE, M_REPLACE_COMPLETE_NO_PROFILE,
+    M_TI3_MISMATCH,
     M_REPLACE_UNCOUNTABLE,
     M_PRINT_COLOUR_CONFIRM, M_PRINT_JOB_CONFIRMED, M_PRINT_JOB_NOT_AS_SENT,
     M_PRINT_JOB_UNTAGGED, M_PRINT_PAPER_PROFILE_UNKNOWN, M_PRINT_QUALITY,
