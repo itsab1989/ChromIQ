@@ -1,5 +1,20 @@
 # Changelog
 
+## v4.3.115
+
+**The i1Pro 2 dual scan no longer asks for a calibration that cannot help (issue 226), and two smaller fixes.**
+
+### Fixed
+
+- **i1Pro 2 dual scan: "calibrate again" only when a calibration can help.** When the instrument's factory data for M1 and M2 is not in the form ChromIQ knows, no calibration can change that. ChromIQ used to refuse the first strip after every calibration and ask for a new one. Now the strip is kept with M0, M1 and M2 end for that measurement, and every window says so without promising M1 and M2 later: Calibration Complete, the note before the next Start, the end of the measurement and Build Profile. The same applies to the X-Rite i1iO table's dual scan. A dark UV tile and the other cases a new calibration can mend ask for a calibration as before. Found on a real i1Pro 2 under Windows 11.
+- **The log now says which check refused the factory data, with its values** (the 36 values for M1 and M2, never a serial number), so that the check can be looked at again with real instruments.
+- **The window for a fully measured chart no longer speaks of a profile when none was built from that measurement.** It says that starting a new measurement replaces this one and that nothing is deleted. With a profile built from the measurement, the window is unchanged.
+- **i1iO table: a dual scan read in rows refuses "High resolution spectral mode (-H)" before the table moves,** as patch by patch already did. The dual scan reads in the standard resolution only.
+
+### Changed
+
+- **The dual scan guide's "Honest limits" say what has really been tried**: several real i1Pro 2 instruments and one real i1iO 2 table.
+
 ## v4.3.114
 
 **Windows: an instrument that works in i1Profiler but is not found in ChromIQ now gets an explanation (issue 225).**
