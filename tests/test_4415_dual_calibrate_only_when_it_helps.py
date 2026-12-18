@@ -71,7 +71,8 @@ def _build(tmp_path, name: str, source: str, *extra: str) -> Path:
     prog.write_text(source, encoding="utf-8")
     exe = tmp_path / name
     r = subprocess.run([_cc(), "-std=c99", "-I", str(HELPER), "-o", str(exe), str(prog),
-                        *extra, "-lm"], capture_output=True, text=True, timeout=120)
+                        *extra, "-lm"], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", timeout=120)
     assert r.returncode == 0, r.stderr[-3000:]
     return exe
 
