@@ -25968,8 +25968,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 stem=stem, path=str(Path(ti3).parent))
 
         if facts.state is Ti3State.COMPLETE:
-            return M.M_REPLACE_COMPLETE.render(a=a if a is not None else c,
-                                               path=path)
+            # Two variants (Basti, 2026-12-18): the profile sentences only
+            # when a profile was built from this measurement; a run without
+            # one (and a dated verification, never built into a profile) gets
+            # the same window without them.
+            from workflow.chart_integrity import profile_built_from_measurement
+            msg = (M.M_REPLACE_COMPLETE if profile_built_from_measurement(ti3)
+                   else M.M_REPLACE_COMPLETE_NO_PROFILE)
+            return msg.render(a=a if a is not None else c, path=path)
 
         if c == 0:
             # The file is there but holds nothing readable (§3a's empty,

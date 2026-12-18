@@ -120,6 +120,7 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-REPLACE-COMPLETE-NO-PROFILE",  # 2026-12-18, Basti "Two variants": no profile sentences when the run has none
     "M-NO-INSTRUMENT-WINDOWS-DRIVER",  # 2026-12-17, #225: Windows only, ArgyllCMS's own USB driver
     "M-SCAN-PRINTER-TO-RUN",  # 2026-12-10, #221: the scanner's printer measurement goes to its run
     "M-SCAN-PRINTER-RUN-HAS-MEASUREMENT",  # 2026-12-10, #221: asked before replacing

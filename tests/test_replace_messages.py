@@ -42,13 +42,26 @@ def test_a_partial_measurement_points_at_resume():
     assert "read only the patches that are still missing" in body
 
 
-def test_a_complete_measurement_warns_about_the_profile():
+def test_a_complete_measurement_warns_about_the_profile(tmp_path):
     """The consequence a user would not think of: the profile beside it stops
-    matching until it is built again."""
-    title, body = _msg(Ti3State.COMPLETE, held=400, expected=400)
+    matching until it is built again. Only said when the run HAS a profile
+    built from that measurement (Basti, 2026-12-18, "Two variants"; the run
+    without one is tests/test_4415_replace_complete_no_profile.py)."""
+    run = tmp_path / "proj" / "runs" / "run1"
+    run.mkdir(parents=True)
+    (run / "proj.icc").write_bytes(b"icc")
+    facts = Ti3Facts(Ti3State.COMPLETE, held=400, expected=400)
+    title, body = TabMeasure._replace_message(None, facts, run / "proj.ti3")
     assert "fully measured" in title
     assert "All 400 patches" in body
     assert "the profile in this run will no longer match" in body
+
+
+def test_a_complete_measurement_without_a_profile_does_not_mention_one():
+    title, body = _msg(Ti3State.COMPLETE, held=400, expected=400)
+    assert "fully measured" in title
+    assert "All 400 patches have been read." in body
+    assert "profile" not in body
 
 
 def test_a_mismatch_refuses_to_resume_and_says_why():

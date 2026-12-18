@@ -119,6 +119,48 @@ def _profile_exists(run) -> bool:
     return False
 
 
+def profile_built_from_measurement(ti3) -> bool:
+    """Whether a profile built from the measurement *ti3* is present (§5).
+
+    Asked when a FINISHED measurement is about to be replaced, to choose
+    between M-REPLACE-COMPLETE (the run's profile was built from it and will
+    stop matching) and M-REPLACE-COMPLETE-NO-PROFILE (there is no such
+    profile, so nothing will stop matching). Basti, 2026-12-18, after
+    M-REPLACE-COMPLETE spoke of "this run's profile" on a run that had none.
+
+    No new notion of "has a profile": it is :func:`_profile_exists`, the
+    answer :class:`ChartCost` gives as ``has_profile`` ("a profile built from
+    that measurement is present"), asked of the run the measurement belongs
+    to, the same ``built_profile_icc()`` the Measure tab's refinement and
+    verification guards ask. Where no run owns the file:
+
+    * a dated verification (``verifications/``) and a calibration (``cal/``)
+      are never built into a profile, so the answer is no;
+    * a chart outside a project: the ``.icc`` (or ``.icm``) colprof writes
+      beside ``<name>.ti3``, the same pairing :attr:`Run.profile_icc` uses.
+
+    Never raises: it picks a text, and an unreadable folder answers no.
+    """
+    from pathlib import Path
+
+    from core.file_manager import VERIFICATIONS_DIRNAME, Run, profile_file
+    try:
+        ti3 = Path(ti3)
+        parent = ti3.parent
+        if VERIFICATIONS_DIRNAME in (parent.name, parent.parent.name):
+            return False
+        if parent.name == "cal":
+            return False
+        if parent.parent.name == "runs":
+            return _profile_exists(Run.for_dir(parent))
+        return profile_file(ti3.with_suffix(".icc"),
+                            ti3.with_suffix(".icm")).exists()
+    except Exception:      # noqa: BLE001 - a text choice, never a crash
+        log.debug("could not tell whether %s has a profile", ti3,
+                  exc_info=True)
+        return False
+
+
 def _pages(files) -> int:
     return sum(1 for p in files if p.suffix.lower() in (".tif", ".tiff"))
 
