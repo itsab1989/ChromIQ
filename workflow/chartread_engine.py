@@ -267,6 +267,20 @@ def log_dual_factory_tables(ev: dict, where: str = "") -> None:
         log.debug("dual scan: factory tables not logged", exc_info=True)
 
 
+def log_dual_calibration_refused(ev: dict, where: str) -> None:
+    """4.3.115 (issue 226, review of 2026-12-18): a dual calibration a reader outside the
+    Measure tab's manager saw refused (the i1iO table's tdual_calibration or dual_calibration):
+    the app log's line with WHICH rule refused, and for the factory tables their values
+    (:func:`log_dual_factory_tables`). Only "why" and "rule" are read here. Never raises."""
+    try:
+        from core.app_log import line
+        line("i1pro2 dual calibration refused", where=where, why=str(ev.get("why") or ""),
+             rule=str(ev.get("rule") or ""))
+        log_dual_factory_tables(ev, where)
+    except Exception:      # noqa: BLE001
+        pass
+
+
 # Keystroke → command translation. The engine understands the same key
 # semantics as chartread's console — this map keeps MeasureManager's
 # existing send_key('f'|'\r'|…) call sites working unchanged when the

@@ -379,10 +379,8 @@ class _Proc:
             why, rule = str(ev.get("why") or ""), str(ev.get("rule") or "")
             self.log("DATA", "dual calibration refused: " + why + (" (" + rule + ")" if rule
                                                                    else ""))
-            from core.app_log import line
-            from workflow.chartread_engine import log_dual_factory_tables
-            line("i1pro2 dual calibration refused", where="table", why=why, rule=rule)
-            log_dual_factory_tables(ev, "table")
+            from workflow.chartread_engine import log_dual_calibration_refused
+            log_dual_calibration_refused(ev, "table")
         except Exception:      # noqa: BLE001
             pass
 
