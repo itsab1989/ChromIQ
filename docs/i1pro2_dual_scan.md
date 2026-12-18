@@ -271,9 +271,9 @@ All of it stays in the run's folder (`~/ChromIQ/<your project>/runs/runN/`):
   (0.15 at most, once the small difference in M0 between the two readings is taken out). ChromIQ
   learnt the instrument's commands from USB recordings of i1Profiler, made with two i1Pro 2
   instruments; it sends them in the forms seen there, and nothing is written into the instrument.
-  One instrument so far has factory data that ChromIQ cannot use for M1 and M2. ChromIQ then
-  measures M0 only, says so, and writes into its log which check refused the data, so that the
-  check can be looked at again.
+  If ChromIQ cannot use an instrument's factory data for M1 and M2, it measures M0 only, says
+  so, and writes into its log which check refused the data and its values, so that the check
+  can be looked at again.
 * **How close M1 and M2 come to X-Rite's own values.** On the recorded readings, ChromIQ's M1 and
   M2 agree with i1Profiler's values to a few hundredths of a ΔE00 on average (about 0.05 to 0.08)
   when the instrument's own factor is known. That factor differs from instrument to instrument,
