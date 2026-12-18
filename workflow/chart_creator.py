@@ -2043,6 +2043,7 @@ class ChartCreator:
             if params.instrument == "XRISIS":
                 kw["isis_trailer_lines"] = self._isis_trailer_lines(params)
             self._add_i1io_notes(kw, params)
+            self._add_i1io_i1profiler_grid(kw, params)
             return kw
         # Guided mode has no editable margin boxes and no "Use instrument
         # margins" toggle, so the jig-safety threshold clamp is intentionally
@@ -2057,7 +2058,29 @@ class ChartCreator:
         if params.instrument == "XRISIS":
             kw["isis_trailer_lines"] = self._isis_trailer_lines(params)
         self._add_i1io_notes(kw, params)
+        self._add_i1io_i1profiler_grid(kw, params)
         return kw
+
+    @staticmethod
+    def _add_i1io_i1profiler_grid(kw: dict, params: "ChartParams") -> None:
+        """An i1iO chart is laid out on i1Profiler's i1iO 2 grid when
+        Preferences > Beta asks for i1Profiler's chart and the chart can be
+        (`workflow.i1io.i1profiler_grid`). A NEW chart asks the switch; a
+        stored chart drawn again (it keeps its date) is drawn as it was made,
+        from its own record, whatever the switch says now."""
+        if params.instrument != "IO2":
+            return
+        if str(getattr(params, "chart_date", "") or ""):
+            want = kw.get("i1io_i1profiler_grid") is True
+        else:
+            from workflow.i1io.i1profiler_grid import switch_on
+            want = switch_on()
+        # only a "yes" is passed on, as the recipe records it: a chart
+        # without it is built as it always was
+        if want:
+            kw["i1io_i1profiler_grid"] = True
+        else:
+            kw.pop("i1io_i1profiler_grid", None)
 
     @staticmethod
     def _add_i1io_notes(kw: dict, params: "ChartParams") -> None:

@@ -3442,3 +3442,91 @@ run-plus-edge and bracket checks at Generate and the reach of `table/reach.py` a
   and Straight strip honeycombs at their default sizes. Knut's three built-in i1iO presets carry
   the marker (Basti, 2026-12-05); they are Straight strip charts with a typed size, so they print
   as before.
+
+## ⏳ Awaiting confirmation: an i1iO chart that i1Profiler 3.8.6 can measure too (Preferences > Beta, 2026-12-18)
+
+**Confirmed by:** *nobody yet.* (Basti approved building it on 2026-12-18: "Build it".)
+
+The Preferences > Beta switch "Also write an i1Profiler chart that matches the printed ChromIQ
+sheet" covered hand-held charts only (the quarter turn, `workflow/i1profiler_turned.py`). With
+i1iO support on it now covers the i1iO table too (`workflow/i1io/i1profiler_grid.py`, the rules;
+`workflow/i1io/i1profiler_export.py`, the files). The rules are i1Profiler 3.8.6's own, read off
+33 probe charts in `ChromIQ-work/2026-12-18_i1io_txf_study` (every grid predicted).
+
+### What a NEW chart does with the switch on
+
+* **Which charts.** An RGB i1iO chart on an A4 sheet with square patches, Corner brackets and
+  "Prioritise patch size, then fit to page", its patches 6 to 20 mm along the row and 7 to 20 mm
+  across it (i1Profiler's sliders for the i1iO 2). Every other chart keeps ChromIQ's own layout,
+  byte for byte, and gets only the how-to note with the reason, and one line in the Create Chart
+  log: A3 and larger (i1Profiler's block plus the table's run before and after every row is longer
+  than the reach), other sizes (not compared with i1Profiler), honeycombs, no aiming marks,
+  "Prioritise chart area", sizes outside the sliders, CMYK.
+* **The grid.** The chart keeps ChromIQ's margins, letters, numbers, Sheet text, clip border and
+  run length, and lays its patches out as i1Profiler does: along a row the gap is 7.5 % of the
+  patch on a 0.25 mm grid, at least 0.75 mm, drawn black when the darker of its two patches is
+  light (sRGB L* above 68.6) and bare paper otherwise; the rows touch; no edge spacers. A
+  "Spacers: None" choice is overruled for such a chart (i1Profiler's grid has its gap).
+* **Whole rows on every page.** As few pages as hold the patches, the patches shared evenly over
+  them, every page R rows of C patches; the room left is filled with paper white patches (the
+  brightest patch of the set), placed by the chart's shuffle like every other patch. R and C are
+  what ChromIQ's own layout holds; the block is centred by the side margins.
+* **The corner marks are i1Profiler's:** an L of 0.25 mm lines at the block's top left, bottom
+  left and bottom right (on the table), its outer edges 0.25 mm outside the block, each arm one
+  patch plus 0.125 mm long. The aimed point is the middle of the L's corner, 0.125 mm off the
+  block both ways. The run of the first and last rows passes the marks' arms, as it does on
+  i1Profiler's own chart (the study read such sheets without a refusal).
+* **The record.** The `.ti2` carries `CHROMIQ_I1IO_I1PROFILER_GRID "pages rows columns patches"`
+  and the stored recipe `i1io_i1profiler_grid: true`. A chart drawn again (Restore Used Chart,
+  any rebuild that keeps the chart's date) is drawn as it was made, whatever the switch says
+  then; a new chart asks the switch.
+
+### The files (exports/, the names of the hand-held export)
+
+* `<stem>-i1profiler-turned-i1iO2.txf`: device "i1iO 2", the patch size as slider percents, one
+  entry per patch named by its location (SampleName), and a page that makes i1Profiler's rule
+  lay out exactly ChromIQ's grid: A4 when A4 already does, else a custom page half a patch
+  larger than the grid each way. i1Profiler's list is column-major and deals its columns over
+  the pages in turn, so entry j is the patch in row j mod R, column j div R of that dealing; the
+  entry is worked out from where the side file puts every patch on the sheet.
+* `<stem>-i1profiler-turned.json`: the order (`kind` "i1io", version 2: rows, all columns,
+  pages, the chart's SHA-256). An i1Profiler measurement with device values is put back on the
+  patches by it, as a hand-held turned measurement is. On several pages the grid it records must
+  have the order's rows and pages, and its columns counted a page or in all (how i1Profiler
+  records a dealt i1iO grid in its measurement has not been seen yet).
+* `<stem>-i1profiler-turned-how-to.txt`: step by step (print from ChromIQ, load the file, the
+  grid to check, aim at ChromIQ's marks, save as .mxf, import); a note when neighbouring rows of
+  a page are alike (median difference below 12, the page check's own threshold).
+
+### Off
+
+With the switch off nothing changes: 102 i1iO reference cases (every case of
+`scripts/i1io_reference_set.py`, built as the app builds them) and four hand-held charts with
+their turned export came out byte for byte as from master 9ecb4de1f (the `.ti2` clock and the
+`.txf` creation stamp aside). With it on, the same 102 charts drawn again (they keep their date
+and carry no record) and the hand-held exports are byte for byte the same too. Built as NEW
+charts with it on, exactly the 26 eligible A4 cases change; the honeycombs, the charts without
+aiming marks and every other paper keep their layout.
+
+### What was compared with i1Profiler 3.8.6
+
+Five of the files, loaded in i1Profiler 3.8.6 (the app's "Load" on the Test chart page; the
+chart saved as PDF, never printed): a chart from the app's own Create Chart (A4, 528 patches,
+22 rows of 24, custom page), 12 x 10 mm patches (the A4 page itself), 8.9 x 8 mm patches, a
+clip border chart, and a two-page chart (2 x 15 rows of 24). Every page: i1Profiler's rows and
+columns, every patch's colour and every patch's place (relative to the first) the same as on
+ChromIQ's sheet, 2,302 patches, 0 different (place within 0.0001 mm). The bars: 35 of 2,551
+gaps differ, every one between two patches whose darker one lies within 1.1 L* of the line
+(i1Profiler's own rule is not plain sRGB L*; no simpler rule tried fitted better).
+
+### Not yet known
+
+* Nobody has measured such a sheet on a real i1iO table in i1Profiler or imported a real
+  measurement; the layout was compared with i1Profiler 3.8.6's own chart from the `.txf`.
+* The bar rule matched 15 334 of the study's 15 364 gaps and 2,516 of these 2,551; the others
+  lie within about 1 L* of the line, where either answer leaves an edge.
+* The Measure tab reads such a chart on the simulated i1iO 2 table, rows and patch by patch:
+  every row placed and checked, every patch saved (the simulated table only).
+* The study read i1Profiler's grid with ChromIQ's 10 mm run with a few row ends sent back to
+  patch-by-patch reading (2 of 12 rows, against 1 of 13 on ChromIQ's own chart); with an 8 mm run
+  none. The run is left at ChromIQ's own 10 mm.

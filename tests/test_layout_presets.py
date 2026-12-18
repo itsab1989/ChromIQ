@@ -163,6 +163,9 @@ def test_the_full_recipe_really_is_full():
         "i1io_page_number",
         # ...and the fitted patch numbers of one begun from 4.3.95 on
         "i1io_number_fit",
+        # ...and an i1iO chart laid out on i1Profiler's grid (4.3.116, written
+        # only for an "IO2" recipe): tests/test_4416_i1io_i1profiler_grid.py
+        "i1io_i1profiler_grid",
         # ...and a Guided CR30 / SpectroScan chart begun from 4.3.96 on keeps
         # its letters off the patches (written only for "CR30" / "SS"):
         # tests/test_guided_strip_letters_never_touch_a_patch.py

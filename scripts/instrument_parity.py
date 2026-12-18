@@ -191,6 +191,11 @@ NOT_A_CANDIDATE = {
     "i1io_number_fit": "bookkeeping: an i1iO chart begun from 4.3.95 on fits "
                        "its patch numbers to their pitch, never an option a "
                        "person sets; tests/test_i1io_column_numbers_4395.py",
+    "i1io_i1profiler_grid": "bookkeeping: an i1iO chart laid out on i1Profiler's "
+                            "grid (the Preferences > Beta switch 'Also write an "
+                            "i1Profiler chart', 4.3.116), recorded by Generate, "
+                            "never a panel option; tests/test_4416_i1io_"
+                            "i1profiler_grid.py",
     "i1io_page_number": "bookkeeping: an i1iO chart begun from 4.3.93 on prints "
                         "its page number (Q3, N3), never an option a person "
                         "sets; tests/test_knut_4391_i1io_fixes.py",

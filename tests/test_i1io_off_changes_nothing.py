@@ -286,6 +286,9 @@ HOOKED_FILES = {
     # matching i1Profiler chart yet; reached only for an "IO2" recipe
     "workflow/i1profiler_turned.py",
     "workflow/layout_engine/chart.py",
+    # the gap bar of an i1iO chart laid out on i1Profiler's grid ("i1p"
+    # spacers, 4.3.116 Beta): only a chart built with that value asks for it
+    "workflow/layout_engine/contrast.py",
     "workflow/layout_engine/instruments.py",
     "workflow/layout_engine/papers.py",
     "workflow/layout_engine/presets.py",

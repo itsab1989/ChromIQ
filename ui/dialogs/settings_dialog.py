@@ -3850,7 +3850,7 @@ class SettingsDialog(QDialog):
         from workflow.i1profiler_turned import I1PRO2_VERSION_NOTE
         self._i1p_turned_check = QCheckBox(
             tr("Also write an i1Profiler chart that matches the printed "
-               "ChromIQ sheet (i1Pro 2 and i1Pro 3, beta)"), self)
+               "ChromIQ sheet (i1Pro 2, i1Pro 3 and i1iO, beta)"), self)
         i1p_turned_tip = TooltipButton(
             tr("An i1Profiler chart for the printed ChromIQ sheet (beta)"),
             "\n\n".join((
@@ -3878,13 +3878,34 @@ class SettingsDialog(QDialog):
                   "with each chart says which way to turn that chart. Then you "
                   "load the matching file in i1Profiler."),
                tr(
-                  "Instruments: only the i1Pro 2 and the i1Pro 3, read by hand "
-                  "along the ruler. It does not work for the original i1Pro "
-                  "(i1Profiler 3.8.8 no longer supports it at all), the i1Pro 3 "
-                  "Plus (its i1Profiler rows are about twice as long as a "
-                  "ChromIQ strip), the ColorMunki, the i1iO or the i1iSis, or "
-                  "any other instrument."),
+                  "Instruments: the i1Pro 2 and the i1Pro 3, read by hand "
+                  "along the ruler, and the i1iO 2 table (see below). It does "
+                  "not work for the original i1Pro (i1Profiler 3.8.8 no longer "
+                  "supports it at all), the i1Pro 3 Plus (its i1Profiler rows "
+                  "are about twice as long as a ChromIQ strip), the ColorMunki "
+                  "or the i1iSis, or any other instrument."),
                tr(I1PRO2_VERSION_NOTE),
+               tr(
+                  "The i1iO 2 table (with i1iO support on): an i1iO chart is "
+                  "not turned. For a chart on an A4 sheet with square patches "
+                  "and Corner brackets, ChromIQ lays the patches out on the "
+                  "grid i1Profiler 3.8.6 makes for the i1iO 2: i1Profiler's "
+                  "gap between the patches of a row (a black bar between two "
+                  "light patches, otherwise bare paper), rows that touch, "
+                  "i1Profiler's corner marks, and every page filled to whole "
+                  "rows with paper white patches. It then writes a test-chart "
+                  "file (ending in -i1iO2.txf) that makes i1Profiler lay out "
+                  "that very grid. The sheet keeps ChromIQ's own margins, "
+                  "labels and the run before and after every row, so ChromIQ "
+                  "reads it on the table as before. On A3 and larger sheets "
+                  "i1Profiler's chart and the table's run are longer than the "
+                  "table can reach, and other sizes have not been compared "
+                  "with i1Profiler, so those charts keep ChromIQ's own layout "
+                  "and the note says why. A chart made this way is drawn again "
+                  "the same way, whatever this switch says later. This was "
+                  "compared patch for patch with i1Profiler 3.8.6 on A4. "
+                  "Nobody has yet measured such a sheet on a real table in "
+                  "i1Profiler."),
                tr(
                   "Which charts: an RGB chart made by ChromIQ's layout engine "
                   "for the i1Pro, with no spacers between the patches and every "

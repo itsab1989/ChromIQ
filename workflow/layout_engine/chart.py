@@ -60,6 +60,12 @@ class ChartResult:
     #: An i1iO chart on a sheet larger than its table: the division it was
     #: made with (`workflow.i1io.pieces.Plan.token`), recorded with the chart.
     i1io_pieces: str = ""
+    #: An i1iO chart laid out on i1Profiler's i1iO 2 grid (Preferences >
+    #: Beta; `workflow.i1io.i1profiler_grid`): recorded with the chart.
+    i1io_i1profiler_grid: bool = False
+    #: An i1iO chart for which i1Profiler's grid was asked and that keeps
+    #: ChromIQ's own layout: the reason's code (`i1profiler_grid.why_not`).
+    i1io_i1profiler_grid_refused: str = ""
     #: An i1iSis chart on a sheet its model cannot take: the division it was
     #: made with (`workflow.isis.pieces.token_of`), recorded with the chart.
     isis_pieces: str = ""
@@ -641,6 +647,10 @@ def build_chart(
     #: i1iO only: a chart begun from 4.3.95 on fits its automatic patch
     #: numbers to their own pitch (`LayoutRecipe.i1io_number_fit`)
     i1io_number_fit: bool = False,
+    #: i1iO only (Preferences > Beta, the i1Profiler chart): lay the chart out
+    #: on i1Profiler's i1iO 2 grid when it can be (`workflow.i1io.
+    #: i1profiler_grid`). False (the default) = ChromIQ's own layout.
+    i1io_i1profiler_grid: bool = False,
     #: CR30 / SpectroScan, a Guided chart begun from 4.3.96 on: the patch area
     #: starts below the strip letters' real ink (`LayoutRecipe.
     #: letters_clear_patches`). Absent = as every older chart was laid out.
@@ -753,6 +763,7 @@ def build_chart(
     _i1io_chart_text = chart_text
     if _i1io:
         from workflow.i1io import chart as _i1io_chart
+        from workflow.i1io import i1profiler_grid as _i1p_grid_rules
         # What the person asked for (patch size, labels) is kept inside the
         # table's limits; everything else is the i1iO's own.
         # rule 1's values (absent on every chart of 4.3.83)
@@ -820,6 +831,10 @@ def build_chart(
             "text_edge": text_edge,
             _i1io_chart.NUMBERS_EDGE_KEY: i1io_numbers_edge_mm,
             _i1io_chart.TEXT_ALIGN_KEY: i1io_text_align,
+            # (an RGB chart only: i1Profiler's test chart is written for RGB)
+            "i1io_i1profiler_grid": bool(
+                i1io_i1profiler_grid is True
+                and _i1p_grid_rules.ti1_is_rgb(ti1_path)),
             **_i1io_rule1}
         _i1io_chart.refuse_bad_pieces({**_asked, "paper": paper})
         _i1io_said = _i1io_chart.old_size_message(_asked)
@@ -1086,6 +1101,8 @@ def build_chart(
             # the patch numbers' distance (review 3, item 3): without it
             # the geometry re-derived the default and the numbers never moved
             _i1io_chart.NUMBERS_EDGE_KEY: i1io_numbers_edge_mm,
+            # i1Profiler's grid, as decided above (never the switch again)
+            "i1io_i1profiler_grid": bool(_f.get("i1io_i1profiler_grid")),
             **_i1io_rule1}
            if _i1io else {}),
         "instrument": instrument, "paper": paper, "hflag": hflag,
@@ -1242,6 +1259,22 @@ def build_chart(
                                 + [target.media_patch()] * _frame_fill)
             printed = target
     geom = _geom_for(len(target.patches))
+    if _i1io:
+        # ON i1Profiler's i1iO 2 GRID (`workflow.i1io.i1profiler_grid`, Preferences
+        # > Beta): whole rows on every page, the room left filled with paper
+        # white as i1Profiler's own chart leaves it, so that its rule lays out
+        # the same grid. Every other chart is untouched.
+        from workflow.i1io import i1profiler_grid as _i1p_grid
+        _i1p_plan = _i1p_grid.plan_of_geom(geom)
+        if _i1p_plan is not None and _i1p_plan.patches > len(target.patches):
+            from dataclasses import replace as _replace_p
+            target = _replace_p(target, patches=list(target.patches)
+                                + [target.media_patch()]
+                                * (_i1p_plan.patches - len(target.patches)))
+            printed = target
+            geom = _geom_for(len(target.patches))
+            if _i1p_grid.plan_of_geom(geom) != _i1p_plan:
+                raise RuntimeError("i1Profiler grid: the plan moved")
     # A text distance as large as the paper, or ruler marks that would meet
     # (4.3.57, limits round 2: no cap but the page): said before the layout,
     # which their reserves would also break, in a sentence about the wrong box.
@@ -2014,6 +2047,12 @@ def build_chart(
         patch_size_mm=_patch_size,
         i1io_pieces=(_i1io_plan.token if _i1io and _i1io_plan is not None
                      else ""),
+        i1io_i1profiler_grid=bool(
+            _i1io and getattr(geom, "i1io_i1p_grid", ())),
+        i1io_i1profiler_grid_refused=(
+            (_i1io_chart.i1profiler_grid_refusal(_asked) or "not_rgb")
+            if _i1io and i1io_i1profiler_grid is True
+            and not getattr(geom, "i1io_i1p_grid", ()) else ""),
         isis_pieces=(_isis_pc.token_of(_isis_plan, _isis_model)
                      if _isis and _isis_plan is not None else ""),
         edge_frame_patches=(len(_ring_cells) if _frame_cells is not None
