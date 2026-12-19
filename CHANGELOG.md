@@ -1,5 +1,21 @@
 # Changelog
 
+## v4.3.116
+
+**i1iO table charts that i1Profiler can measure too (A4, Beta, issue 129), and clearer help when the instrument does not send a strip in time (issue 226).**
+
+### New
+
+- **i1iO table charts on i1Profiler's grid (Beta).** With Preferences > Beta "Also write an i1Profiler chart that matches the printed ChromIQ sheet" on, a new A4 chart for the X-Rite i1iO table is laid out the way i1Profiler 3.8.6 lays out an i1iO 2 chart (patch sizes, gaps with i1Profiler's black or paper-white bars, borders and corner marks), and ChromIQ writes the matching i1Profiler chart (.txf) with an order file and a short how-to. One print can then be measured on the table both in ChromIQ and in i1Profiler, and i1Profiler's measurement can be imported back, also from several pages. Create Chart's estimates and the patch set editor follow the same grid. A chart the grid cannot hold (for example another paper size, hexagons, a calibration chart, too few patches) keeps ChromIQ's own layout, and the chart file and the how-to say why. With the Beta off nothing changes, and charts drawn again keep the layout they were printed with.
+
+### Fixed
+
+- **A strip the instrument did not send in time is no longer reported as a lost connection.** When every USB failure of a strip was a timeout, the Strip Read Failed window now says to click Retry, without unplugging the instrument first, and to check the cable and unplug only if it happens again. Any other USB error keeps the old advice.
+- **Such a timeout no longer gets swipe-speed advice** and no longer enters the list of strip reading times.
+- **ChromIQ closes its reading helper cleanly before starting it again** when the instrument turns out to be another model than expected, instead of ending it at once, which on Windows could leave the instrument unusable for about a minute.
+- **The chart-reading engine's help says what the engine changes**: the i1Pro 2's shorter wait after the lamp goes off (1.1 s instead of ArgyllCMS's 1.5 s), and the Beta options only while they are on.
+- **The warning when nothing answers a key press is translated.**
+
 ## v4.3.115
 
 **The i1Pro 2 dual scan no longer asks for a calibration that cannot help (issue 226), and two smaller fixes.**
