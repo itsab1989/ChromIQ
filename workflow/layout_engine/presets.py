@@ -76,6 +76,13 @@ def stored_layout_mode(d: dict) -> str:
 HIDES_PATCH_CONTROLS_KEY = "area_first_hides_patch_controls"
 
 
+def _refused_code_of(value) -> str:
+    """A stored i1Profiler-grid reason (`LayoutRecipe.
+    i1io_i1profiler_grid_refused`) as a code, "" for anything else."""
+    text = str(value or "") if isinstance(value, str) else ""
+    return text if text.isidentifier() else ""
+
+
 def stored_recipe(recipe, result) -> dict:
     """THE RECIPE AS IT IS STORED WITH A CHART (``channels.json``, layout
     block): *recipe* (a `LayoutRecipe`) with what its build *result* resolved.
@@ -90,6 +97,21 @@ def stored_recipe(recipe, result) -> dict:
     token = getattr(result, "isis_pieces", "")
     if token and getattr(recipe, "instrument", "") == "XRISIS":
         d["isis_pieces"] = token
+    # an i1iO chart laid out on i1Profiler's grid says so, whatever the
+    # recipe it was asked with said (the build decided: Preferences > Beta)
+    if getattr(result, "i1io_i1profiler_grid", False) is True and getattr(
+            recipe, "instrument", "") == "IO2":
+        d["i1io_i1profiler_grid"] = True
+    else:
+        d.pop("i1io_i1profiler_grid", None)
+    # ...and one it was asked for and NOT laid out on keeps why (second review
+    # of 4.3.116, item 1), so Restore Used Chart writes the reason again
+    _refused = str(getattr(result, "i1io_i1profiler_grid_refused", "") or "")
+    if (_refused.isidentifier() and not d.get("i1io_i1profiler_grid")
+            and getattr(recipe, "instrument", "") == "IO2"):
+        d["i1io_i1profiler_grid_refused"] = _refused
+    else:
+        d.pop("i1io_i1profiler_grid_refused", None)
     return d
 
 
@@ -419,6 +441,16 @@ class LayoutRecipe:
     #: before has no such key and prints its numbers as it did. Print only:
     #: no patch moves. Written only for "IO2" and only when True.
     i1io_number_fit: bool = False
+    #: i1iO: a chart laid out on i1Profiler's i1iO 2 grid (Preferences >
+    #: Beta, the i1Profiler chart; `workflow.i1io.i1profiler_grid`), recorded
+    #: so that it is drawn again on that grid whatever the switch says then.
+    #: Absent (False) on every other chart.
+    i1io_i1profiler_grid: bool = False
+    #: i1iO: why i1Profiler's grid, asked for when the chart was made, was not
+    #: used (`i1profiler_grid.REFUSED_PREFIX`; a code such as "calibration"),
+    #: recorded so that a chart drawn again says so again. "" on every other
+    #: chart, and never written then.
+    i1io_i1profiler_grid_refused: str = ""
     #: CR30 / SpectroScan: a chart begun in GUIDED from 4.3.96 on (Basti's
     #: ruling of 2026-12-06). Its patch area starts below where the strip
     #: letters' ink really ends, the Q's tail included
@@ -809,6 +841,12 @@ class LayoutRecipe:
             d.pop("i1io_page_number", None)
         if self.instrument != "IO2" or not self.i1io_number_fit:
             d.pop("i1io_number_fit", None)
+        if self.instrument != "IO2" or not self.i1io_i1profiler_grid:
+            d.pop("i1io_i1profiler_grid", None)
+        if (self.instrument != "IO2" or self.i1io_i1profiler_grid
+                or not str(self.i1io_i1profiler_grid_refused
+                           or "").isidentifier()):
+            d.pop("i1io_i1profiler_grid_refused", None)
         if (self.instrument not in ("CR30", "SS")
                 or not self.letters_clear_patches):
             d.pop("letters_clear_patches", None)
@@ -886,6 +924,11 @@ class LayoutRecipe:
             kw["i1io_page_number"] = kw["i1io_page_number"] is True
         if "i1io_number_fit" in kw:
             kw["i1io_number_fit"] = kw["i1io_number_fit"] is True
+        if "i1io_i1profiler_grid" in kw:
+            kw["i1io_i1profiler_grid"] = kw["i1io_i1profiler_grid"] is True
+        if "i1io_i1profiler_grid_refused" in kw:
+            kw["i1io_i1profiler_grid_refused"] = _refused_code_of(
+                kw["i1io_i1profiler_grid_refused"])
         if "letters_clear_patches" in kw:
             kw["letters_clear_patches"] = kw["letters_clear_patches"] is True
         if "strip_label_side" in kw:
@@ -974,6 +1017,9 @@ class LayoutRecipe:
             i1io_margins_typed=margins_typed_of(d.get("i1io_margins_typed")),
             i1io_page_number=d.get("i1io_page_number") is True,
             i1io_number_fit=d.get("i1io_number_fit") is True,
+            i1io_i1profiler_grid=d.get("i1io_i1profiler_grid") is True,
+            i1io_i1profiler_grid_refused=_refused_code_of(
+                d.get("i1io_i1profiler_grid_refused")),
             letters_clear_patches=(d.get("letters_clear_patches") is True
                                    and inst in ("CR30", "SS")),
             # build kwargs are in the upright page's words (a landscape
@@ -1362,6 +1408,12 @@ class LayoutRecipe:
             kw["i1io_page_number"] = True
         if self.instrument == "IO2" and self.i1io_number_fit:
             kw["i1io_number_fit"] = True
+        if self.instrument == "IO2" and self.i1io_i1profiler_grid:
+            kw["i1io_i1profiler_grid"] = True
+        elif self.instrument == "IO2" and _refused_code_of(
+                self.i1io_i1profiler_grid_refused):
+            kw["i1io_i1profiler_grid_refused"] = _refused_code_of(
+                self.i1io_i1profiler_grid_refused)
         if self.instrument in ("CR30", "SS") and self.letters_clear_patches:
             kw["letters_clear_patches"] = True
         # The i1iSis chart's own options, only those that differ from its

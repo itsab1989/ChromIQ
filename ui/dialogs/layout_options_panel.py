@@ -2657,6 +2657,13 @@ class LayoutOptionsPanel(QWidget):
                "switches patch-by-patch on for this chart."),
             self)
         g.addWidget(self.hex_flat_top_info, 11, 2)
+        # i1Profiler's grid (Preferences > Beta) overrules the spacers: said
+        # here, under them (review of 4.3.116, item 1); never shown otherwise
+        self._i1p_grid_note = QLabel("", self)
+        self._i1p_grid_note.setWordWrap(True)
+        self._i1p_grid_note.setVisible(False)
+        g.addWidget(self._i1p_grid_note, 12, 0, 1, 3)
+        self.changed.connect(self._show_i1p_grid_note)
         _expert_v.addWidget(ps)
 
         # ---- Randomisation ----
@@ -9946,6 +9953,48 @@ class LayoutOptionsPanel(QWidget):
         except Exception:      # noqa: BLE001 - a line of help, never a blocker
             self._paper_tip.set_live_note("")
         return True
+
+    #: The host's rule for i1Profiler's grid (`TabChart._i1p_grid_estimate`):
+    #: kwargs in, the kwargs the build will be given out. None: a new chart
+    #: (the patch set editor's).
+    i1p_grid_context = None
+
+    def i1p_grid_kwargs(self, kw: dict) -> dict:
+        """*kw* as the build asks for i1Profiler's grid (Preferences > Beta)."""
+        fn = self.i1p_grid_context
+        if fn is not None:
+            return fn(kw)
+        from workflow.i1io.i1profiler_grid import ask_for_new_chart
+        ask_for_new_chart(kw, redraw=False)
+        return kw
+
+    def _show_i1p_grid_note(self, *_a) -> None:
+        note = getattr(self, "_i1p_grid_note", None)
+        if note is None:
+            return
+        text = ""
+        try:
+            # nothing is built for another instrument or with the switch off
+            # (second review of 4.3.116, item 6): the recipe is made on every
+            # change of the panel. The switch is asked as the build asks it,
+            # in this panel's own context (the patch set editor's settings).
+            if (self._current_instrument_code() != "IO2"
+                    or not self.i1p_grid_kwargs({"instrument": "IO2"}).get(
+                        "i1io_i1profiler_grid")):
+                if note.text():
+                    note.setText("")
+                note.setVisible(False)
+                return
+            r = self.get_recipe()
+            if r.instrument == "IO2":
+                from workflow.i1io.chart import i1profiler_grid_spacer_note
+                text = i1profiler_grid_spacer_note(
+                    self.i1p_grid_kwargs(r.build_kwargs()))
+        except Exception:      # noqa: BLE001 - a line of help, never a blocker
+            text = ""
+        if note.text() != text:
+            note.setText(text)
+        note.setVisible(bool(text))
 
     def _show_i1io_pieces(self) -> None:
         """What Pages counts, and the paper's (i), while the sheet is cut into

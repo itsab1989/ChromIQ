@@ -308,6 +308,13 @@
     "XRISIS": "not an i1iSis reader"
    }
   },
+  "workflow/i1io/i1profiler_grid.py": {
+   "why_not: dimensions_mm": {
+    "calls": 1,
+    "is": "sheet",
+    "XRISIS": "not an i1iSis reader"
+   }
+  },
   "workflow/i1io/left_layout.py": {
    "furniture_of: piece_mm_of": {
     "calls": 1,
@@ -390,6 +397,11 @@
     "XRISIS": "piece"
    },
    "builtin_instrument_margins: dimensions_mm": {
+    "calls": 1,
+    "is": "never divided",
+    "XRISIS": "not an i1iSis reader"
+   },
+   "geom_from_build_kwargs: dimensions_mm": {
     "calls": 1,
     "is": "never divided",
     "XRISIS": "not an i1iSis reader"

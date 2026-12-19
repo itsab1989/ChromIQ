@@ -257,6 +257,10 @@ class Geom:
     #: i1iO: a chart begun from 4.3.95 on (`LayoutRecipe.i1io_number_fit`):
     #: its automatic patch numbers keep the #93 rule against their own pitch
     i1io_number_fit: bool = False
+    #: i1iO: a chart laid out on i1Profiler's i1iO 2 grid
+    #: (`workflow.i1io.i1profiler_grid`): ``(pages, rows, columns, patches)``
+    #: of its plan; empty on every other chart, which is laid out as before.
+    i1io_i1p_grid: tuple = ()
     #: CR30 / SpectroScan, a chart begun in Guided from 4.3.96 on
     #: (`LayoutRecipe.letters_clear_patches`): the patch area starts below
     #: where the strip letters' ink really ends, the Q's tail included
@@ -1070,6 +1074,17 @@ def geom_from_build_kwargs(kw: dict) -> Geom:
     if str(kw.get("instrument") or "") == "IO2" and kw.get(
             "i1io_number_fit") is True:
         geom = replace(geom, i1io_number_fit=True)
+    if (str(kw.get("instrument") or "") == "IO2" and _i1io_on()
+            and kw.get("i1io_i1profiler_grid") is True):
+        # ON i1Profiler's i1iO 2 GRID (`workflow.i1io.i1profiler_grid`): the
+        # rows each page holds for this many patches, whole rows on every
+        # page; set only by `workflow.i1io.chart.fixed_build_kwargs`
+        from workflow.i1io import i1profiler_grid as _i1p
+        from . import papers as _papers
+        _pw, _ph = _papers.dimensions_mm(kw.get("paper") or "A4")
+        _n = kw.get("area_target_count")
+        geom = _i1p.restrict(geom, _pw, _ph,
+                             int(_n) if _n and int(_n) < 10 ** 8 else None)
     if str(kw.get("instrument") or "") in LETTERS_CLEAR_INSTRUMENTS and kw.get(
             "letters_clear_patches") is True:
         geom = replace(geom, letters_clear_patches=True)
