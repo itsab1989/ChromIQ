@@ -376,7 +376,8 @@ def test_retries_are_bounded_then_the_run_is_ended(tmp_path):
     from workflow.measure_manager import CAL_AUTO_RETRIES
     mgr, runner, lines, finished = _start_engine_run(tmp_path)
     failures: list[str] = []
-    mgr.inst_init_failed.connect(failures.append)
+    # 4.3.117 (issue 226): its own signal, not inst_init_failed
+    mgr.calibration_failed.connect(lambda d, _n: failures.append(d))
 
     for _ in range(CAL_AUTO_RETRIES + 1):
         _feed_engine(mgr, {"event": "error", "kind": "cal_failed",
@@ -405,6 +406,7 @@ def test_no_retry_after_the_user_stopped_the_run(tmp_path):
     """A deliberate stop must not be second-guessed by an automatic retry."""
     mgr, runner, lines, _ = _start_engine_run(tmp_path)
     failures: list[str] = []
+    mgr.calibration_failed.connect(lambda d, _n: failures.append(d))
     mgr.inst_init_failed.connect(failures.append)
 
     mgr.send_key("\x1b")
@@ -412,7 +414,9 @@ def test_no_retry_after_the_user_stopped_the_run(tmp_path):
     _feed_engine(mgr, {"event": "error", "kind": "cal_failed", "detail": "x"}, lines)
     _drain_timers()
 
-    assert failures == ["x"]
+    # 4.3.117 (review S2): and no failure window after the user's own Stop;
+    # Stop's ending is the window (4.3.116 reported inst_init_failed here)
+    assert failures == []
     assert '"retry"' not in "".join(runner.writes)
 
 
@@ -463,7 +467,8 @@ def test_retries_can_be_turned_off(tmp_path):
     """0 = no retries: report the failure immediately and end the run."""
     mgr, runner = _start_engine_run_retries(tmp_path, 0)
     failures: list[str] = []
-    mgr.inst_init_failed.connect(failures.append)
+    # 4.3.117 (issue 226): its own signal, not inst_init_failed
+    mgr.calibration_failed.connect(lambda d, _n: failures.append(d))
     _feed_engine(mgr, {"event": "error", "kind": "cal_failed",
                        "detail": "misread"}, [])
     _drain_timers()

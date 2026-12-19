@@ -331,6 +331,28 @@ M_CAL_REQUESTED_FAILED = _m(
     approved=False)
 
 
+#: 4.3.117 (issue 226): the instrument opened, but its calibration at the
+#: start of a measurement failed, also after the automatic attempts
+#: (Preferences: "Automatic calibration retries"), and the measurement ended
+#: before anything was read. Until 4.3.117 this ended in "Instrument Failed
+#: to Initialize", which says the instrument could not be opened and asks for
+#: a replug: the wrong cause and the wrong advice. {attempts}: how many
+#: attempts were made; {reason}: the instrument's own words; {start}: the
+#: Start button's name.
+M_CAL_START_FAILED = _m(
+    "M-CAL-START-FAILED",
+    "The instrument could not be calibrated",
+    "The instrument was found and opened, but it could not be calibrated. "
+    "ChromIQ tried {attempts} times, and every attempt failed, so the "
+    "measurement has ended before anything was read.\n\n"
+    "Nothing was measured, and nothing has changed: a measurement this run already had is kept exactly as it was.\n\nTo try again:\n\n\u2022  Put the instrument on its white calibration tile (or in its calibration position), as it asks. The tile should be clean and the instrument should sit flat on it.\n\n\u2022  Keep the instrument still until the calibration has finished.\n\n\u2022  Press {start} again. A calibration that did not succeed often works on the next try.\n\nWhat the instrument reported: {reason}",
+    approved=False,
+    count_key="attempts",
+    body_one=
+    "The instrument was found and opened, but it could not be calibrated, "
+    "so the measurement has ended before anything was read.\n\n"
+    "Nothing was measured, and nothing has changed: a measurement this run already had is kept exactly as it was.\n\nTo try again:\n\n\u2022  Put the instrument on its white calibration tile (or in its calibration position), as it asks. The tile should be clean and the instrument should sit flat on it.\n\n\u2022  Keep the instrument still until the calibration has finished.\n\n\u2022  Press {start} again. A calibration that did not succeed often works on the next try.\n\nWhat the instrument reported: {reason}")
+
 # --- PROPOSED: a reading that did not come through --------------------------
 #: #159. The owner, 2026-08-30, with a screenshot of it in the log panel:
 #: *"a message like this would be better in a pop up so the user is aware of it
@@ -14971,6 +14993,15 @@ STRIP_FAILED_ADVICE = {
 }
 STRIP_FAILED_MESSAGES = (*STRIP_FAILED_ADVICE.values(), M_STRIP_FAILED_BUTTON)
 
+#: 4.3.117 (issue 226): paragraphs that are only ever a PART of another
+#: message's window (a footnote, an added paragraph), so they never name the
+#: window in the app log's question line (`core.question_log`). Rendered
+#: after the window's own text, they used to win the newest-first match: the
+#: Strip Read Failed window after a USB timeout was logged as
+#: M-STRIP-FAILED-COMS-DETAIL while it showed M-STRIP-FAILED-COMS-TIMEOUT.
+WINDOW_PART_IDS = frozenset({M_STRIP_FAILED_COMS_DETAIL.id,
+                             M_STRIP_FAILED_BUTTON.id})
+
 
 # --- PROPOSED: part of a strip read one patch out (forum post 149786) -------
 #: jctay's i1Pro 3 read strip 36 of a 585-patch verification chart with
@@ -19516,6 +19547,7 @@ CATALOGUE = {m.id: m for m in (
     M_FD9_SHEET_TURNED_ASK, M_FD9_SHEET_TURNED_ASK_PARTIAL,
     M_FD9_WRONG_SHEET_ASK, M_FD9_WRONG_SHEET_ASK_PARTIAL,
     M_CAL_REQUESTED, M_CAL_REQUESTED_DONE, M_CAL_REQUESTED_FAILED,
+    M_CAL_START_FAILED,
     M_CAL_DONE_UNDERLAY,
     M_REPORT_NOT_SAVED,
     M_CAL_REPLACE_CHART, M_CAL_REPLACE_MEASURED, M_CAL_ARCHIVED_HERE,

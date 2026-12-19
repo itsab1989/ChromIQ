@@ -2256,6 +2256,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # Pending terminal dialogs for group-B startup failures (shown by _on_measure_done).
         self._coms_init_failed_msg: str | None = None
         self._inst_init_failed_msg: str | None = None
+        #: 4.3.117 (issue 226): the instrument opened but its calibration
+        #: failed (M-CAL-START-FAILED): the instrument's reason, and attempts
+        self._calibration_failed_msg: str | None = None
+        self._calibration_failed_attempts: int = 0
         self._instrument_wrong_type: str | None = None
         self._ccmx_load_failed_msg: str | None = None
         self._mode_set_failed_msg: str | None = None
@@ -2395,6 +2399,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # B. Startup / config error capture (dialogs shown in _on_measure_done)
         self._manager.coms_init_failed.connect(self._on_coms_init_failed)
         self._manager.inst_init_failed.connect(self._on_inst_init_failed)
+        self._manager.calibration_failed.connect(self._on_start_calibration_failed)
         self._manager.instrument_wrong_type.connect(self._on_instrument_wrong_type)
         self._manager.ccmx_load_failed.connect(self._on_ccmx_load_failed)
         self._manager.mode_set_failed.connect(self._on_mode_set_failed)
@@ -11699,10 +11704,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # Capture the verification-measurement choice now, so toggling the box
         # mid-read can't change how the finished .ti3 is handled.
         self._verify_run = self._is_verification_run()
-        self._instrument_disconnected = False
-        self._device_busy = False
-        self._no_instrument = False
-        self._filter_refused = False
+        self._reset_per_run_failure_state()
         # (`_ti3_pre` / `_ti3_mtime_before` were taken above, before the archive)
         # §2a: copy the measurement aside and record C₀ before anything can
         # touch it. chartread writes its .ti3 only on a clean exit and a resume
@@ -13973,6 +13975,42 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._inst_init_failed_msg = msg
         self._measure_failed = True      # exits 0 — see _on_coms_init_failed
 
+    def _on_start_calibration_failed(self, msg: str, attempts: int) -> None:
+        """The instrument opened, but its calibration failed and the run ends
+        (4.3.117, issue 226). Shown by `_on_measure_done` as
+        M-CAL-START-FAILED, "The instrument could not be calibrated", once
+        the reader has exited; it used to be "Instrument Failed to
+        Initialize", which blamed the cable."""
+        self._calibration_failed_msg = msg or tr("no reason given")
+        self._calibration_failed_attempts = max(1, int(attempts or 1))
+        self._measure_failed = True      # the helper exits 0 after our quit
+
+    def _reset_per_run_failure_state(self) -> None:
+        """EVERY MEASUREMENT STARTS FROM A CLEAN SHEET (4.3.117, issue 226).
+
+        Each failure flag below is set by a signal during a run and read by
+        `_on_measure_done` when the reader exits, and each window there
+        returns early. So a flag the window of ANOTHER failure stepped over,
+        or `_measure_failed`, which only the end of a normal ending put back,
+        lived on into the next measurement: a tester's failed calibration
+        turned his next measurement, 504 patches saved by Save and stop,
+        into "[ERROR] Measurement failed". Cleared here, at Start, before
+        the reader is launched; a failure of THIS run still sets its flag
+        and shows its window exactly as before."""
+        self._measure_failed = False
+        self._usb_claimed_by_vm = False
+        self._no_instrument = False
+        self._device_busy = False
+        self._instrument_disconnected = False
+        self._coms_init_failed_msg = None
+        self._inst_init_failed_msg = None
+        self._calibration_failed_msg = None
+        self._calibration_failed_attempts = 0
+        self._instrument_wrong_type = None
+        self._ccmx_load_failed_msg = None
+        self._mode_set_failed_msg = None
+        self._filter_refused = False
+
     def _on_instrument_wrong_type(self, capability: str) -> None:
         self._instrument_wrong_type = capability
 
@@ -15779,6 +15817,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         instrument" from the reader before it is not this one's."""
         self._no_instrument = False
         self._disarm_no_instrument_window()
+        # …and nor is a calibration that failed on the engine (4.3.117): the
+        # automatic quit lets stock chartread try, and it calibrates afresh.
+        if getattr(self, "_calibration_failed_msg", None):
+            self._calibration_failed_msg = None
+            self._calibration_failed_attempts = 0
+            self._measure_failed = False
 
     def _show_engine_fell_back(self, reason: str) -> None:
         """M-ENGINE-FELL-BACK as a window with one OK: nothing to decide."""
@@ -18231,6 +18275,36 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.addWidget(btn_box)
         tint_dialog_primary(dlg, _TAB_COLOR)
         self._exec_measurement_window(dlg)
+
+    def _show_start_calibration_failed(self) -> None:
+        """M-CAL-START-FAILED, "The instrument could not be calibrated": the
+        calibration at the start failed, also after the automatic attempts,
+        and the measurement has ended with nothing read (4.3.117, issue 226).
+        One OK: nothing to decide. It also says that nothing was measured and
+        nothing changed, so the "Nothing was measured" window is not shown
+        before it (`_archive_empty_measurement`): one window, not two."""
+        from PyQt6.QtWidgets import QMessageBox
+        from ui.widgets import (fit_message_box_buttons,
+                                keep_message_box_inside_the_work_area)
+        from workflow import measurement_messages as MM
+
+        reason = self._calibration_failed_msg or tr("no reason given")
+        attempts = max(1, int(self._calibration_failed_attempts or 1))
+        self._calibration_failed_msg = None
+        self._calibration_failed_attempts = 0
+        self._cue_window("INSTRUMENT_ERROR")   # as the window opens
+        title, body = MM.M_CAL_START_FAILED.render(
+            attempts=attempts, reason=reason,
+            start=self._start_button_name())
+        self._log.appendPlainText(f"\n[ERROR] {title} ({reason})")
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.NoIcon)
+        box.setWindowTitle(title)
+        box.setText(title + "\n\n" + body)
+        box.setStandardButtons(QMessageBox.StandardButton.Ok)
+        keep_message_box_inside_the_work_area(box, widen_when_it_fits=False)
+        fit_message_box_buttons(box)
+        box.exec()
 
     def _show_requested_calibration_failed(self, reason: str) -> None:
         """M-CAL-REQUESTED-FAILED, "The calibration did not succeed": reading
@@ -21956,6 +22030,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         box.exec()
         return True
 
+    def _calibration_failed_as_before(self) -> None:
+        """A failed start calibration whose earlier measurement could NOT be
+        put back (review S3, 4.3.117): M-CAL-START-FAILED would say it is
+        "kept exactly as it was", which is untrue, so this ending is shown
+        exactly as 4.3.116 showed it: the window that explains the "old"
+        folder (when there is an empty file to move) and "Instrument Failed
+        to Initialize" with the instrument's reason."""
+        log.warning("the earlier measurement could not be put back after the "
+                    "failed calibration; shown as in 4.3.116")
+        self._inst_init_failed_msg = self._calibration_failed_msg
+        self._calibration_failed_msg = None
+        self._calibration_failed_attempts = 0
+
     def _archive_empty_measurement(self) -> None:
         """Move a measurement file that holds no readings into ``old/``, and say so.
 
@@ -21980,8 +22067,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # replacement once something takes its place.
         quiet = bool(getattr(self, "_ended_by_discard", False))
         self._ended_by_discard = False
+        # 4.3.117 (issue 226): a calibration that failed at the start has its
+        # own window (M-CAL-START-FAILED), which says that nothing was
+        # measured and nothing changed; the log still says what was done.
+        cal_failed = bool(getattr(self, "_calibration_failed_msg", None))
+        had_displaced = getattr(self, "_displaced_measurement", None) is not None
+        quiet = quiet or cal_failed
         if not ti3.is_file():
-            self._restore_displaced_measurement(ti3, quiet=quiet)
+            put_back = self._restore_displaced_measurement(ti3, quiet=quiet)
+            if cal_failed and had_displaced and not put_back:
+                self._calibration_failed_as_before()
             return
         if not _cgats_has_no_readings(ti3):
             return
@@ -21996,6 +22091,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # being undone is the one the archive step recorded, wherever that was.
         if self._restore_displaced_measurement(ti3, quiet=quiet):
             return
+        if cal_failed and had_displaced:
+            # the earlier measurement could not be put back (review S3)
+            self._calibration_failed_as_before()
+            cal_failed = False
         from core.file_manager import Run
         try:
             dest = Run.for_dir(ti3.parent).archive_to_old([ti3])
@@ -22009,6 +22108,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             "No measurements were recorded in that session. The empty file has "
             "been moved to the run's old folder, so this chart is not treated "
             "as measured."))
+        if cal_failed:
+            self._displaced_measurement = None
+            return
         from PyQt6.QtWidgets import QMessageBox
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.NoIcon)
@@ -22295,6 +22397,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # The window sounds again as it opens — his ruling: the sound comes
             # immediately AND with the window (#130, 2026-07-29).
             self._show_instrument_disconnected_window()
+            return
+
+        if self._calibration_failed_msg:
+            # 4.3.117 (issue 226): the instrument opened, its calibration
+            # did not succeed. Its own window, once; not "Instrument Failed
+            # to Initialize", whose cause (the cable) and advice (replug)
+            # were both wrong for it.
+            self._show_start_calibration_failed()
             return
 
         # Group B: friendly terminal dialogs for chartread startup failures.

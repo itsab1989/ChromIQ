@@ -392,8 +392,26 @@ def test_h_the_paths_without_a_stop_send_what_4370_sent(exe, chart, tmp_path):
         assert got[name] == want["runs"][name], name
 
 
+def test_h2_a_ruler_that_did_not_move_logs_no_travel_on_every_run(exe, chart, tmp_path):
+    """4.3.117: a strip whose UV pass the ruler could not place (``no_ruler``)
+    used to log ``uv_travel`` / ``uv_dir`` from memory nobody wrote
+    (chromiq_dualdev.c cq_dd_positions: malloc, and cq_dual_window returns
+    without writing when the ruler did not move): run to run the 4.3.116 helper
+    said dir 1 or 0 for the same recording. The positions are zeroed now: travel
+    0 and dir 0, the same on every run."""
+    seen = []
+    for k in range(3):
+        r = run(exe, chart, tmp_path / f"run{k}", ["press"], env=LAMP_OK)
+        res = [e for e in r.kinds("dual_pass_result")
+               if e.get("strip") == "A" and e.get("why") == "no_ruler"]
+        assert res, [e.get("event") for e in r.events]
+        seen.append((res[0]["uv_travel"], res[0]["uv_dir"]))
+    assert seen == [(0, 0)] * 3, seen
+
+
 def test_i_the_build_string_names_the_change():
     ext = (HELPER_SRC / "chromiq_ext.h").read_text(encoding="utf-8")
     assert '"chromiq-chartread 2026-12-18a ' in ext and "+dual-stop-waits-for-press" in ext
+    assert "+dual-pace-zeroed" in ext
     data = (ROOT / "native" / "chromiq-chartread").read_bytes()
     assert b"chromiq-chartread 2026-12-18a " in data and b"dual_press_to_end" in data

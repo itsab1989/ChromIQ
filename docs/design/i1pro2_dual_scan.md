@@ -85,6 +85,10 @@ keys 0x2f77 / 0x2f76, 380-550 nm, zero outside 410-550 nm) and s the glow scale:
     Ue = U EMIS;  Te = (T / W) EMIS
     J  = s kA (Ue - Te L) / (1 - s kA Te)
     M2 = L - J;   M1 = L + (kD / kA - 1) J;   outside 410-550 nm M0 = M1 = M2; nothing clipped.
+    where kA = 0 and kD > 0 inside 410-550 nm: J = 0, M2 = L, M1 = L + s kD (Ue - Te L)
+
+The last line is the limit of `L + (kD / kA - 1) J` for kA -> 0 (approved by Basti, 2026-12-19,
+issue 226; section 24): such a band is accepted, where it used to be refused.
 
 The form is ArgyllCMS's i1Pro 3 computation (`i1pro3_comp_refl_value`) with the i1Pro 2's own
 tables. Refused, each with a reason id (`workflow/dual_scan/reasons.py`): no dual-scan
@@ -1374,3 +1378,53 @@ branch on 2026-12-18 (the note before START, the i1iO 2 table, `bad_values`, the
 * **Not changed.** The acceptance rules themselves (section 1, `cq_dual_check`): which rule the
   tester's instrument fails is not known until its values arrive, and relaxing a rule blindly could
   give wrong M1 / M2. Nothing sent to the instrument or the table changes.
+  (Later: the values arrived on 2026-12-19, and one rule was relaxed on them, section 24.)
+
+### 24. ⏳ Awaiting confirmation: kA = 0 with kD > 0 inside 410-550 nm is accepted, and M1 there is the limit of the formula (2026-12-19, for 4.3.117, helper 2026-12-18a+dual-ka-zero-band+dual-pace-zeroed)
+
+**Confirmed by:** *nobody yet.* Approved by Basti, 2026-12-19 (issue 226). A tester's real i1Pro 2 was
+refused with `bad_uv_tables`, rule "kD!=0 where kA==0 at 550 nm (kA=-0, kD=0.0012269)": its kA table
+tapers to exactly zero at 550 nm (0.00078, 0.00052, 0.00033, 0), the last band of the table, while kD
+is still small and positive there. Every other band of that instrument passed every rule. Built and
+tested on the helper's own code compiled in the suite and on the Python twin; never run on a real
+instrument. Tests: `tests/test_4417_dual_tables_ka_zero_band.py` (the tester's 18 kA and 18 kD values,
+copied as numbers; factory data, no identifier of the instrument) and
+`tests/test_4417_dual_tables_shipped_helper.py` (the same tables through the shipped helper's replay
+instrument: accepted, M2 = M0 and M1 = the formula at 550 nm, and kD moved to 560 nm still refused).
+
+* **Why the rule was there.** M1 is written as `L + (kD/kA - 1) J`, which is 0/0 where kA = 0; the old
+  rule refused such a band instead of working it out. The division-free form of the same formula
+  (section 1, `M1 = M2 + s kD (Ue - Te M2)`) is defined there.
+* **The rules now** (`cq_dual_check_rule`, chromiq_dualscan.c; `model.UVTables.from_values`, same order
+  and words). Still refused: a non-finite kA or kD; a true negative (`< 0`: -0 is zero, not negative);
+  kA > 0 outside 410-550 nm ("kA>0 outside 410-550 nm at ..."); kD non-zero where kA is zero outside
+  410-550 nm (the old words, "kD!=0 where kA==0 at ... nm"); kD <= 0 where kA > 0; kA == 0 at every
+  band (`no_uv_tables`); then the tile checks as before. Accepted: kA == 0 (also -0) with kD >= 0 inside
+  410-550 nm. One table changes its reason: kA == 0 at every band with kD > 0 inside 410-550 nm was
+  refused as `bad_uv_tables` and is now refused as `no_uv_tables`. It is handled the same way (no dual
+  scan, M0 measured as always); only the reason's sentence differs ("does not hold the factory data
+  needed to work out M1 and M2" instead of "not in the form ChromIQ knows"), and it is true for such a
+  table, which holds no UV glow at any band.
+* **The calculation at such a band.** J = 0 (no lamp glow), M2 = L, and M1 = L + s kD (Ue - Te L), the
+  limit of `L + (kD/kA - 1) J` for kA -> 0 (`cq_dual_patch`; `model.compute`, the bands
+  `UVTables.daylight_only_band`). With kD == 0 (or -0) it gives M1 = L, as before. A band with kA > 0 is
+  computed exactly as before: the code there is unchanged.
+* **No regression, measured.** Every table that passed before still passes, and the only new
+  arithmetic runs on a band that was refused before. The 152 helper-driving test files were run with
+  the 4.3.116 helper and its sources and with the new ones side by side, twice with the old one, and
+  every file and output they produced was compared (446 + 44 runs of the helper and its fake-USB
+  harnesses); every call of the Python twin was made old and new as well. The only differences are
+  the build string and the field below; the round's notes are in
+  `~/Desktop/ChromIQ-work/2026-12-19_4417_dualtables/`.
+* **A fix found by that comparison** (helper token `+dual-pace-zeroed`). For a strip whose UV pass the
+  ruler could not place (`no_ruler`), the pace fields `uv_travel` / `uv_dir` (and `lamp_travel` /
+  `lamp_dir`) of the `dual_pass_result` event were read from memory nobody had written
+  (`cq_dd_positions` allocated the positions and `cq_dual_window` returns without writing them when
+  the ruler did not move): the same recording logged dir 1 or 0 from run to run in 4.3.116. The
+  positions are now zeroed when they are allocated, so such a pass logs travel 0 and dir 0, the same
+  on every run. These fields only feed the app log (`workflow/dual_scan/pace.py`); no text, no
+  decision. Test: `tests/test_dual_strip_stop_in_the_wait.py::test_h2_...`.
+* **Not changed.** What is logged when the tables ARE refused (`rule`, `kA`, `kD`, section 23); the
+  texts M-DUAL-CAL-CANNOT and M-DUAL-ENDED-INSTRUMENT; the scale fit (`scale.py` works on the kA > 0
+  bands); nothing sent to the instrument or the table. Whether the rest of the dual scan works on that
+  tester's instrument (its UV tile check has never been reached there) is not known.

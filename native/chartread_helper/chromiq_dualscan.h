@@ -7,6 +7,8 @@
  *   Ue = U * EMIS        Te = (T / W) * EMIS
  *   J  = s kA (Ue - Te L) / (1 - s kA Te)
  *   M2 = L - J           M1 = L + (kD / kA - 1) J      (J = 0 where kA = 0)
+ *   where kA = 0 and kD > 0 (inside 410-550 nm, 4.3.117, issue 226):
+ *   M2 = L               M1 = L + s kD (Ue - Te L)      (the limit for kA -> 0)
  *
  * AGPL-3.0 - see ../instlib/License.txt. */
 #ifndef CHROMIQ_DUALSCAN_H

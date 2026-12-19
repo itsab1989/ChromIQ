@@ -1,5 +1,19 @@
 # Changelog
 
+## v4.3.117
+
+**The i1Pro 2 dual scan works on more instruments, and clearer endings when a calibration fails (issue 226).**
+
+### Changed
+
+- **The i1Pro 2 dual scan (Beta) accepts more instruments.** Some i1Pro 2 units end their UV factory table one band before the daylight table (at 550 nm). ChromIQ's check of these tables was stricter than the calculation needs and refused such an instrument, so M1 and M2 stopped after the first strip. Such a band is now accepted, and M1 is worked out there with the exact limit of the same formula. Every other band, and every instrument that worked before, gives exactly the same result as in 4.3.116, and every other check still refuses what it refused. An instrument whose UV table is empty at every band while its daylight table is not is now told that it does not hold the factory data needed, instead of that the data is not in a form ChromIQ knows.
+
+### Fixed
+
+- **A calibration that fails at the start has its own window.** When the instrument opened but its calibration failed, also after the automatic attempts, ChromIQ showed "Nothing was measured" and then "Instrument Failed to Initialize", which blamed the cable. It now shows one window, "The instrument could not be calibrated", with what the instrument reported and what to try. A calibration that fails in the middle of a measurement ends as before, and pressing Stop during a calibration no longer brings up a failure window afterwards.
+- **A good measurement no longer ends with "[ERROR] Measurement failed"** because an earlier measurement in the same session had failed. Every measurement now starts with a clean state.
+- **The app log is more exact:** it names the strip timeout window by its own text, counts and logs every failed strip attempt, and the dual scan's pace line no longer contains a random value for a strip whose ruler did not move.
+
 ## v4.3.116
 
 **i1iO table charts that i1Profiler can measure too (A4, Beta, issue 129), and clearer help when the instrument does not send a strip in time (issue 226).**

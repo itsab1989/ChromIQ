@@ -45,6 +45,7 @@ identifiers.
 | Instrument in Wrong Position | Both | Instrument error |
 | Instrument Not Accessible (claimed by a virtual machine) | Both | Instrument error |
 | Instrument Failed to Initialize | Both | Instrument error |
+| The instrument could not be calibrated (at the start) | Both | Instrument error |
 | Instrument Type Mismatch | Both | Instrument error |
 | Correction File Failed to Load | Both | Instrument error |
 | Instrument Mode Rejected | Both | Instrument error |
@@ -68,6 +69,15 @@ the window for such a calibration that did not succeed
 a calibration succeeds, so it is a failure the user has to act on. Knut's
 ruling covered the request, not its failure, so this value is ours until he
 names one.
+
+### 1a2. The calibration at the start did not succeed (4.3.117)
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* The window for
+an instrument that opened but could not be calibrated at the start of a
+measurement, also after the automatic attempts (M-CAL-START-FAILED, issue
+#226), plays **Instrument error**, as "Instrument Failed to Initialize", which
+was shown for it before, does: the measurement has ended and the user has to
+act on the instrument.
 
 ### 1b. The instrument refused the filter choice (4.3.45)
 

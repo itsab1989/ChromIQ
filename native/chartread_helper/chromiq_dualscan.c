@@ -63,7 +63,12 @@ const char *cq_dual_check_rule(const cq_dual_cal *c, char *rule, size_t n) {
 				CQ_RULE("kD<=0 where kA>0 at %d nm (kA=%.6g, kD=%.6g)", nm, c->kA[j], c->kD[j]);
 				return "bad_uv_tables";
 			}
-		} else if (c->kD[j] != 0.0) {
+		} else if (c->kD[j] != 0.0 && (wl < 410.0 - 1e-6 || wl > 550.0 + 1e-6)) {
+			/* 4.3.117 (issue 226, approved by Basti 2026-12-19): kA == 0 (or -0)
+			 * with kD > 0 INSIDE 410-550 nm is accepted (a real i1Pro 2 ends its
+			 * kA table one band before kD, at 550 nm); cq_dual_patch works out
+			 * M1 there without dividing by kA. Outside 410-550 nm kD must still
+			 * be 0; these are the words the rule had before. */
 			CQ_RULE("kD!=0 where kA==0 at %d nm (kA=%.6g, kD=%.6g)", nm, c->kA[j], c->kD[j]);
 			return "bad_uv_tables";
 		}
@@ -163,6 +168,15 @@ const char *cq_dual_patch(const cq_dual_cal *c, double s, const double *L,
 		double te, ue, den, jj;
 		if (c->kA[j] <= 0.0) {
 			m1[j] = m2[j] = L[j];
+			/* 4.3.117 (issue 226, approved by Basti 2026-12-19): kA == 0 with
+			 * kD > 0 (inside 410-550 nm, cq_dual_check): J = 0, M2 = L, and M1
+			 * is the limit of L + (kD/kA - 1) J for kA -> 0, i.e.
+			 * L + s kD (Ue - Te L). With kD == 0 nothing changes (M1 = L). */
+			if (c->kD[j] > 0.0) {
+				te = c->T[j] / c->W[j] * c->E[j];
+				ue = U[j] * c->E[j];
+				m1[j] = L[j] + s * c->kD[j] * (ue - te * L[j]);
+			}
 			continue;
 		}
 		te = c->T[j] / c->W[j] * c->E[j];
