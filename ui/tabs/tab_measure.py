@@ -22030,6 +22030,19 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         box.exec()
         return True
 
+    def _calibration_failed_as_before(self) -> None:
+        """A failed start calibration whose earlier measurement could NOT be
+        put back (review S3, 4.3.117): M-CAL-START-FAILED would say it is
+        "kept exactly as it was", which is untrue, so this ending is shown
+        exactly as 4.3.116 showed it: the window that explains the "old"
+        folder (when there is an empty file to move) and "Instrument Failed
+        to Initialize" with the instrument's reason."""
+        log.warning("the earlier measurement could not be put back after the "
+                    "failed calibration; shown as in 4.3.116")
+        self._inst_init_failed_msg = self._calibration_failed_msg
+        self._calibration_failed_msg = None
+        self._calibration_failed_attempts = 0
+
     def _archive_empty_measurement(self) -> None:
         """Move a measurement file that holds no readings into ``old/``, and say so.
 
@@ -22058,9 +22071,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # own window (M-CAL-START-FAILED), which says that nothing was
         # measured and nothing changed; the log still says what was done.
         cal_failed = bool(getattr(self, "_calibration_failed_msg", None))
+        had_displaced = getattr(self, "_displaced_measurement", None) is not None
         quiet = quiet or cal_failed
         if not ti3.is_file():
-            self._restore_displaced_measurement(ti3, quiet=quiet)
+            put_back = self._restore_displaced_measurement(ti3, quiet=quiet)
+            if cal_failed and had_displaced and not put_back:
+                self._calibration_failed_as_before()
             return
         if not _cgats_has_no_readings(ti3):
             return
@@ -22075,6 +22091,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # being undone is the one the archive step recorded, wherever that was.
         if self._restore_displaced_measurement(ti3, quiet=quiet):
             return
+        if cal_failed and had_displaced:
+            # the earlier measurement could not be put back (review S3)
+            self._calibration_failed_as_before()
+            cal_failed = False
         from core.file_manager import Run
         try:
             dest = Run.for_dir(ti3.parent).archive_to_old([ti3])

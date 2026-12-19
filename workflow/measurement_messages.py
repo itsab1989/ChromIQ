@@ -353,7 +353,7 @@ M_CAL_START_FAILED = _m(
     "so the measurement has ended before anything was read.\n\n"
     "Nothing was measured, and nothing has changed: a measurement this run already had is kept exactly as it was.\n\nTo try again:\n\n\u2022  Put the instrument on its white calibration tile (or in its calibration position), as it asks. The tile should be clean and the instrument should sit flat on it.\n\n\u2022  Keep the instrument still until the calibration has finished.\n\n\u2022  Press {start} again. A calibration that did not succeed often works on the next try.\n\nWhat the instrument reported: {reason}")
 
-# --- PROPOSED: a reading that did not come through that did not come through --------------------------
+# --- PROPOSED: a reading that did not come through --------------------------
 #: #159. The owner, 2026-08-30, with a screenshot of it in the log panel:
 #: *"a message like this would be better in a pop up so the user is aware of it
 #: instead of ruining a whole measurement session when this is unnoticed"*.

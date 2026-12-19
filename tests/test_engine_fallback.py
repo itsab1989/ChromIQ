@@ -406,15 +406,17 @@ def test_no_retry_after_the_user_stopped_the_run(tmp_path):
     """A deliberate stop must not be second-guessed by an automatic retry."""
     mgr, runner, lines, _ = _start_engine_run(tmp_path)
     failures: list[str] = []
-    # 4.3.117 (issue 226): its own signal, not inst_init_failed
     mgr.calibration_failed.connect(lambda d, _n: failures.append(d))
+    mgr.inst_init_failed.connect(failures.append)
 
     mgr.send_key("\x1b")
     runner.writes.clear()
     _feed_engine(mgr, {"event": "error", "kind": "cal_failed", "detail": "x"}, lines)
     _drain_timers()
 
-    assert failures == ["x"]
+    # 4.3.117 (review S2): and no failure window after the user's own Stop;
+    # Stop's ending is the window (4.3.116 reported inst_init_failed here)
+    assert failures == []
     assert '"retry"' not in "".join(runner.writes)
 
 

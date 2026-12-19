@@ -411,3 +411,196 @@ def test_a_communication_failure_is_an_attempt(caplog):
                              "reason=coms"), ln
         assert "timeout=on" in ln and "usb_step=measurement_read" in ln
     assert lines[4].startswith("strip: id=E attempt=5 result=kept"), lines[4]
+
+
+# --------------------------------------------------------------------------
+# review of 4.3.117 (B1, S1, S2, S3, N2)
+# --------------------------------------------------------------------------
+def _engine_session(tab, monkeypatch):
+    """The tab's own manager, after Start, as an engine session (no process):
+    every command it sends is recorded instead of written."""
+    from workflow.measure_manager import CAL_AUTO_RETRIES
+    m = tab._manager
+    m._engine_active = True
+    m._user_quit = False
+    m._cal_auto_retries = CAL_AUTO_RETRIES
+    m._cal_retries_left = CAL_AUTO_RETRIES
+    sent: list = []
+    monkeypatch.setattr(m, "send_command", lambda c: sent.append(c))
+    monkeypatch.setattr(m, "send_key", lambda k: sent.append(k))
+    return m, sent
+
+
+def _feed_tab(tab, ev) -> None:
+    tab._manager._handle_engine_line(json.dumps(ev), tab._on_log_line)
+
+
+def _a_calibration_fails_mid_session(tab, monkeypatch, tmp_path):
+    """Two strips read, then a strip asks for a recalibration that fails four
+    times; on our quit the helper writes the readings and exits 0."""
+    from tests.test_engine_fallback import _drain_timers
+    from tests.test_the_app_log_tells_each_strip import _patches
+    from workflow.measure_manager import CAL_AUTO_RETRIES
+    ti1 = _chart(tmp_path)
+    tab.set_ti1_path(ti1)
+    _start_a_read(tab, monkeypatch)
+    m, sent = _engine_session(tab, monkeypatch)
+    log_from = len(_log_text(tab).splitlines())
+    for strip in ("A", "B"):
+        _feed_tab(tab, {"event": "strip_ready", "strip": strip})
+        _feed_tab(tab, {"event": "strip_read", "strip": strip, "worst_de": 1.0,
+                        "patches": _patches(strip, 28)})
+    _feed_tab(tab, {"event": "strip_ready", "strip": "C"})
+    for _ in range(CAL_AUTO_RETRIES + 1):
+        _feed_tab(tab, {"event": "error", "kind": "cal_failed",
+                        "detail": "Measurement misread"})
+        _drain_timers()
+    _a_good_ending(tab, ti1, n=56)
+    lines = [ln for ln in _log_text(tab).splitlines()[log_from:] if ln.strip()]
+    return sent, lines
+
+
+#: What 4.3.116 (5ffa09b85) showed and wrote for `_a_calibration_fails_mid_
+#: session`, recorded by running that helper on the 4.3.116 tree: the
+#: "Instrument Failed to Initialize" window, and these panel lines from the
+#: first calibration failure on.
+MID_SESSION_4316_WINDOWS = ["Instrument Failed to Initialize"]
+MID_SESSION_4316_LOG_TAIL = [
+    "[Engine] Calibration didn't succeed (Measurement misread). Trying again automatically — attempt 1 of 3. Leave the instrument where it is.",
+    "[Engine] Calibration didn't succeed (Measurement misread). Trying again automatically — attempt 2 of 3. Leave the instrument where it is.",
+    "[Engine] Calibration didn't succeed (Measurement misread). Trying again automatically — attempt 3 of 3. Leave the instrument where it is.",
+    "[Engine] Calibration did not succeed after 4 attempts. Stopping here so you can check the instrument.",
+]
+MID_SESSION_4316_SENT = [{"cmd": "quit"}]
+
+
+def test_a_calibration_failing_mid_session_ends_exactly_as_in_4316(
+        tmp_path, monkeypatch, windows):
+    """Review B1: once something was read, "nothing was measured" would be
+    untrue. That ending is what 4.3.116 did, window for window, line for
+    line."""
+    tab = _make_tab()
+    sent, lines = _a_calibration_fails_mid_session(tab, monkeypatch, tmp_path)
+    assert [t for t, _x in windows] == MID_SESSION_4316_WINDOWS, windows
+    tail = lines[next(i for i, ln in enumerate(lines)
+                      if "Calibration didn't succeed" in ln):]
+    assert tail == MID_SESSION_4316_LOG_TAIL, tail
+    assert sent == MID_SESSION_4316_SENT, sent
+    assert not any("could not be calibrated" in x for _t, x in windows)
+
+
+def test_the_manager_reports_a_mid_session_failure_as_before(tmp_path):
+    from tests.test_engine_fallback import _drain_timers, _feed_engine
+    from tests.test_the_app_log_tells_each_strip import _patches
+    from workflow.measure_manager import CAL_AUTO_RETRIES
+    mgr, runner, lines, _finished = _manager_run(tmp_path)
+    cal, init = [], []
+    mgr.calibration_failed.connect(lambda *a: cal.append(a))
+    mgr.inst_init_failed.connect(init.append)
+    _feed_engine(mgr, {"event": "strip_ready", "strip": "A"}, lines)
+    _feed_engine(mgr, {"event": "strip_read", "strip": "A", "worst_de": 1.0,
+                       "patches": _patches("A")}, lines)
+    for _ in range(CAL_AUTO_RETRIES + 1):
+        _feed_engine(mgr, {"event": "error", "kind": "cal_failed",
+                           "detail": "Measurement misread"}, lines)
+        _drain_timers()
+    assert cal == [] and init == ["Measurement misread"]
+
+
+def test_a_stop_during_the_calibration_shows_no_failure_window(tmp_path):
+    """Review S2: the user pressed Stop while the instrument calibrated. The
+    ending is theirs (Stop's window); no failure window follows it, and the
+    log names the true attempt."""
+    from tests.test_engine_fallback import _drain_timers, _feed_engine
+    mgr, runner, lines, _finished = _manager_run(tmp_path)
+    cal, init = [], []
+    mgr.calibration_failed.connect(lambda *a: cal.append(a))
+    mgr.inst_init_failed.connect(init.append)
+    _feed_engine(mgr, {"event": "error", "kind": "cal_failed",
+                       "detail": "Measurement misread"}, lines)
+    _drain_timers()
+    mgr._user_quit = True                     # Stop, during the retry
+    with _caplog_records() as recs:
+        _feed_engine(mgr, {"event": "error", "kind": "cal_failed",
+                           "detail": "Measurement misread"}, lines)
+    assert cal == [] and init == []
+    said = [r.getMessage() for r in recs]
+    assert any("after the measurement was stopped (attempt 2)" in s
+               for s in said), said
+
+
+class _caplog_records:
+    """The manager's log records while the block runs."""
+    def __enter__(self):
+        self.records: list = []
+        self._h = logging.Handler()
+        self._h.emit = self.records.append
+        self._lg = logging.getLogger("workflow.measure_manager")
+        self._old = self._lg.level
+        self._lg.setLevel(logging.INFO)
+        self._lg.addHandler(self._h)
+        return self.records
+
+    def __exit__(self, *_exc):
+        self._lg.removeHandler(self._h)
+        self._lg.setLevel(self._old)
+
+
+@pytest.mark.parametrize("how", ["missing_copy", "empty_file"])
+def test_a_measurement_that_could_not_be_put_back_is_explained(
+        tmp_path, monkeypatch, windows, how):
+    """Review S3: when the earlier measurement could not be put back,
+    "kept exactly as it was" would be untrue, so the ending is 4.3.116's:
+    the window about the "old" folder (when there is an empty file) and
+    Instrument Failed to Initialize."""
+    tab = _make_tab()
+    ti1 = _chart(tmp_path)
+    tab.set_ti1_path(ti1)
+    _start_a_read(tab, monkeypatch)
+    displaced = tab._displaced_measurement
+    assert displaced is not None
+    for f in list(displaced.iterdir()):      # the copy is gone
+        f.unlink()
+    ti3 = ti1.with_suffix(".ti3")
+    if how == "empty_file":
+        _write(ti3, _TI3, 0, " 1 1 1")
+    elif ti3.exists():
+        ti3.unlink()
+    tab._manager.calibration_failed.emit("Measurement misread", 4)
+    tab._on_measure_done(0)
+    titles = [t for t, _x in windows]
+    texts = " ".join(x for _t, x in windows)
+    assert "kept exactly as it was" not in texts
+    assert titles[-1] == "Instrument Failed to Initialize", windows
+    if how == "empty_file":          # (macOS shows no title on a box)
+        assert len(windows) == 2, windows
+        assert windows[0][1].startswith(
+            "That session ended before any patch was read"), windows
+        assert "\u201cold\u201d folder" in windows[0][1]
+
+
+def test_the_coms_line_comes_before_the_answer_to_its_window(caplog):
+    """Review S1: the Strip Read Failed window runs inside strip_error's slot;
+    Skip Strip pressed there is the NEXT decision, logged after the refusal."""
+    from tests.test_the_app_log_tells_each_strip import _events, _feed, _manager
+    m = _manager()
+    m.strip_error.connect(lambda _msg: m.skip_current_strip())
+    with caplog.at_level(logging.INFO, logger="chromiq.events"):
+        _feed(m, {"event": "strip_ready", "strip": "E"})
+        _feed(m, TIMEOUT_EVENT)
+    lines = _events(caplog, "strip")
+    assert len(lines) == 2, lines
+    assert lines[0].startswith("strip: id=E attempt=1 result=refused reason=coms"), lines
+    assert lines[1].startswith("strip: id=E attempt=2 result=skipped"), lines
+
+
+def test_a_coms_failure_patch_by_patch_names_the_patch(caplog):
+    """Review N2: in patch mode the line names the patch the reader is on."""
+    from tests.test_the_app_log_tells_each_strip import _events, _feed, _manager
+    m = _manager()
+    m._spot_mode = True
+    with caplog.at_level(logging.INFO, logger="chromiq.events"):
+        _feed(m, {"event": "spot_ready", "id": "17", "loc": "A17"})
+        _feed(m, TIMEOUT_EVENT)
+    lines = _events(caplog, "strip")
+    assert lines and lines[0].startswith("strip: id=A17 attempt=1 result=refused"), lines

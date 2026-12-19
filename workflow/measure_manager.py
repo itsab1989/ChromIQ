@@ -1097,6 +1097,7 @@ class MeasureManager(QObject):
         self._window_hold_mark = 0
         self._read_something = False
         self._readings_count = 0
+        self._spot_patch_now = ""
         #: patch-by-patch (spot) reading, which answers keys differently — see
         #: :meth:`skip_current_strip`.
         self._spot_mode      = bool(params.patch_by_patch)
@@ -1880,8 +1881,18 @@ class MeasureManager(QObject):
         automatic attempts turn that from a dead end into a short pause. Once the
         attempts are used up the failure is reported as before, and quitting lets
         the run end so the stock-chartread fallback can still take over."""
-        if not self._engine_active or self._user_quit:
-            self.calibration_failed.emit(detail, 1)
+        attempts = self._cal_auto_retries - self._cal_retries_left + 1
+        if self._user_quit:
+            # 4.3.117 (review S2): the user pressed Stop while the instrument
+            # was calibrating. That ending is theirs and has its own window
+            # (Stop's ending); a failure window after it would call their own
+            # choice a fault. The log still says what happened.
+            log.info("calibration failed (%s) after the measurement was "
+                     "stopped (attempt %d); no failure window",
+                     detail or "unknown", attempts)
+            return
+        if not self._engine_active:
+            self._report_cal_failure(detail, attempts)
             return
 
         if self._cal_retries_left <= 0:
@@ -1891,7 +1902,7 @@ class MeasureManager(QObject):
                 "[Engine] Calibration did not succeed after {total} attempts. "
                 "Stopping here so you can check the instrument."
             ).format(total=self._cal_auto_retries + 1))
-            self.calibration_failed.emit(detail, self._cal_auto_retries + 1)
+            self._report_cal_failure(detail, self._cal_auto_retries + 1)
             # Sent as a COMMAND, not a key: this is our decision, not the user's,
             # so it must not mark the run as user-aborted — that flag would stop
             # the stock-chartread fallback from getting its turn.
@@ -1912,6 +1923,22 @@ class MeasureManager(QObject):
         # A pause gives a sagging USB rail time to recover; a single-shot timer
         # keeps the UI responsive instead of blocking on a sleep.
         QTimer.singleShot(CAL_RETRY_PAUSE_MS, self._send_cal_retry)
+
+    def _report_cal_failure(self, detail: str, attempts: int) -> None:
+        """Say that the calibration failed for good (4.3.117, issue 226).
+
+        Before anything was read it is the start's calibration, and the tab
+        shows M-CAL-START-FAILED ("nothing was measured"). Once something was
+        read the helper is mid-session (a strip asked for a recalibration),
+        it writes the readings on our quit, and "nothing was measured" would
+        be untrue: that ending stays exactly as in 4.3.116 (review B1)."""
+        if self._read_something or self._readings_count:
+            log.info("calibration failed mid-session (%s); %d reading(s) "
+                     "taken, reported as in 4.3.116",
+                     detail or "unknown", self._readings_count)
+            self.inst_init_failed.emit(detail)
+            return
+        self.calibration_failed.emit(detail, attempts)
 
     def _send_cal_retry(self) -> None:
         """Tell the engine to try the calibration again, unless the run ended."""
@@ -4735,6 +4762,10 @@ class MeasureManager(QObject):
                 self._dual_strip_now = str(ev.get("strip") or "")
             elif kind == "spot_ready":
                 self._dual_strip_now = ""
+        if kind == "spot_ready":
+            # the patch the reader sits on, for the app log's strip lines
+            # (4.3.117: a communication failure in patch mode names it)
+            self._spot_patch_now = str(ev.get("loc") or ev.get("id") or "")
         if kind in ("strip_ready", "spot_ready") and getattr(self, "_strip_log", None) is not None \
                 and self._strip_log.clock is None:
             try:   # S1
@@ -5690,17 +5721,23 @@ class MeasureManager(QObject):
                             json.dumps({k: v for k, v in ev.items()
                                         if k not in ("event", "kind")},
                                        sort_keys=True))
-                self.strip_error.emit("communication problem")
                 # 4.3.117 (issue 226): a failed attempt is an attempt. Without
                 # this line a strip that failed four times and then read was
                 # logged once, as attempt=1, and the failures not at all.
+                # Written BEFORE the window (review S1): strip_error opens the
+                # Strip Read Failed window inside its slot, and what the user
+                # answers there (Skip Strip, Save and stop) is logged as the
+                # NEXT decision, so it must come after this one.
                 if getattr(self, "_strip_log", None) is not None:
                     self._strip_decided(
-                        getattr(self, "_dual_strip_now", "") or "?",
+                        getattr(self, "_dual_strip_now", "")
+                        or (getattr(self, "_spot_patch_now", "")
+                            if self._spot_mode else "") or "?",
                         "refused", reason="coms",
                         timeout=bool(self.last_coms_timeout),
                         usb_step=ev.get("usb_step") or None,
                         mode="patch" if self._spot_mode else "strip")
+                self.strip_error.emit("communication problem")
             elif ekind == "read_error":
                 # The helper's generic ierror() path — where "Wrong Sensor
                 # Position" lands. It prints the same "any other key to retry"
