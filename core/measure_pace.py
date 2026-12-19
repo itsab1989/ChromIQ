@@ -563,14 +563,30 @@ _NOT_PACE = (
 )
 
 
+#: NOT a reading at all: the instrument's link to the computer failed (stock
+#: chartread's "Strip read failed due to communication problem", the
+#: engine's "communication problem"). Its time is a USB timeout, not a swipe.
+_COMS = (
+    "communication problem",
+)
+
+
 def failure_kind(detail: str) -> str:
-    """Classify a strip failure as ``"too_fast"``, ``"too_slow"``, ``"other"``.
+    """Classify a strip failure as ``"too_fast"``, ``"too_slow"``,
+    ``"coms"`` or ``"other"``.
 
     "Reading is inconsistent" deliberately lands in *other*: it means the swipe
     was uneven rather than simply quick, and blaming speed for it would send the
     user in a direction that may not help.
+
+    ``"coms"`` (4.3.116, issue 226): a communication failure. A tester's i1Pro
+    2 timed out after 32.5 s on the measurement data read, and that time was
+    reported as a 32 s swipe with swipe advice; it gets neither.
     """
     low = (detail or "").lower()
+    for needle in _COMS:
+        if needle in low:
+            return "coms"
     for needle in _TOO_FAST:
         if needle in low:
             return "too_fast"
@@ -620,6 +636,8 @@ def failure_advice(detail: str, config: "PaceConfig") -> str:
     changes what the user is told (Knut, #131)."""
     from core.i18n import tr
     kind = failure_kind(detail)
+    if kind == "coms":
+        return ""          # not about the swipe at all (4.3.116, issue 226)
     target_ms = int(config.target_seconds * 1000)
     if kind == "too_fast":
         if config.knows_rate:
