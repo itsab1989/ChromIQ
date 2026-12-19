@@ -213,7 +213,9 @@ def test_the_engine_help_names_what_the_engine_changes(qapp, settings):
     assert f"{iw.I1PRO2_LAMP_OFF.default_s:.1f} s" in body
     assert f"{iw.LAMP_OFF.default_s:.1f} s" in body
     for need in ("i1Pro 2", "lights", "ruler check", "margin tolerance",
-                 "dual scan", "Beta"):
+                 "dual scan", "Beta",
+                 # review M2: the conditions Beta changes the i1Pro 3 driver
+                 "keep M0, M1 and M2 from every scan"):
         assert need in body, need
 
 
@@ -367,3 +369,85 @@ def test_the_key_watchdog_text_is_translated(qapp, monkeypatch):
     assert marked
     for text in marked:
         assert text in de, text
+
+
+# ---------------------------------------------------------------------------
+# Review fixes (4.3.116)
+# ---------------------------------------------------------------------------
+def test_hidden_failures_are_not_called_a_timeout():
+    """L1: the helper keeps at most CQ_UW_KEEP (4) failed transfers in the
+    list; usb_failures counts them all. Failures nobody can see may be USB
+    errors, so the old lost-connection text stays."""
+    from workflow.measure_manager import coms_failure_is_timeout
+    four = json.loads(json.dumps(TIMEOUT_EVENT))
+    four["usb"] = [dict(TIMEOUT_EVENT["usb"][0]) for _ in range(4)]
+    four["usb_failures"] = 4
+    assert coms_failure_is_timeout(four) is True
+    four["usb_failures"] = 6
+    assert coms_failure_is_timeout(four) is False
+    missing = json.loads(json.dumps(TIMEOUT_EVENT))
+    del missing["usb_failures"]
+    assert coms_failure_is_timeout(missing) is False
+
+
+def _relaunching(tmp_path, monkeypatch):
+    from workflow.measure_manager import MeasureManager, MeasureParams
+    monkeypatch.setattr(MeasureManager, "_refuse_system_port",
+                        lambda self, *a, **k: False)
+
+    class _Runner:
+        def __init__(self):
+            self.calls, self.aborted, self.ended = [], 0, []
+            self.is_running = True
+
+        def run(self, tool, args, cwd, on_line=None, on_finish=None,
+                use_pty=False):
+            self.calls.append((str(tool), list(args), on_finish))
+
+        def abort(self):
+            self.aborted += 1
+
+        def end_cleanly(self, line, timeout_ms):
+            self.ended.append((line, timeout_ms))
+
+        def set_kill_courtesy(self, line):
+            pass
+
+        def write_stdin(self, text):
+            pass
+
+    runner = _Runner()
+    m = MeasureManager(runner)
+    finished = []
+    p = MeasureParams(ti1_path=tmp_path / "chart.ti1",
+                      engine_helper=tmp_path / "chromiq-chartread",
+                      extra_args="-T 0.7")
+    m.start(p, lambda _l: None, finished.append)
+    q = MeasureParams(ti1_path=tmp_path / "chart.ti1",
+                      engine_helper=tmp_path / "chromiq-chartread",
+                      extra_args="-F u -T 0.7")
+    assert m.relaunch_before_reading(q) is True
+    return m, runner, finished
+
+
+def test_stop_during_the_clean_quit_ends_the_session(
+        qapp, tmp_path, monkeypatch):
+    """M1: Stop while the helper is being asked to quit: the session ends,
+    and no new helper is started for it."""
+    m, runner, finished = _relaunching(tmp_path, monkeypatch)
+    m.abort()                                   # the user's Stop
+    runner.calls[-1][2](62097)
+    assert len(runner.calls) == 1, "no helper started for an ended session"
+    assert finished == [62097]
+    assert getattr(m, "_relaunch", None) is None
+
+
+def test_quitting_the_app_during_the_clean_quit_starts_nothing(
+        qapp, tmp_path, monkeypatch):
+    """M1: the app quits during the wait (cleanup -> finished): no orphan
+    helper behind the closing app."""
+    m, runner, finished = _relaunching(tmp_path, monkeypatch)
+    m.note_app_quitting()
+    runner.calls[-1][2](9)
+    assert len(runner.calls) == 1
+    assert finished == [9]

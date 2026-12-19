@@ -295,6 +295,13 @@ def coms_failure_is_timeout(ev: dict) -> bool:
     usb = [f for f in usb if isinstance(f, dict)]
     if not usb:
         return False
+    # The helper lists at most CQ_UW_KEEP (4) failed transfers and counts
+    # all of them in usb_failures (chromiq_usbwatch.c). A failure that is
+    # counted but not listed may be a USB error: not a timeout (review L1).
+    total = ev.get("usb_failures")
+    if not isinstance(total, int) or isinstance(total, bool) \
+            or total > len(usb):
+        return False
     for f in usb:
         try:
             n = int(str(f.get("icom")), 16)
@@ -1213,6 +1220,14 @@ class MeasureManager(QObject):
             # tab does
             self._queue_measure_end_log(params, code)
             relaunch = getattr(self, "_relaunch", None)
+            if relaunch is not None and self._user_quit:
+                # 4.3.116 review (M1): Stop, or the app quitting, during the
+                # clean quit's wait (up to RELAUNCH_QUIT_MS) ends the session:
+                # no new helper for an ended session or behind a closing app.
+                self._relaunch = None
+                relaunch = None
+                log.info("start again dropped: the session was ended while "
+                         "the helper was being asked to quit")
             if relaunch is not None:
                 # the instrument reported another model than START assumed
                 # (the owner, 2026-11-18: its report wins): the same read
