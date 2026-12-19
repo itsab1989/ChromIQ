@@ -406,10 +406,15 @@ static void cq_dd_spot(inst_code *rv) {
 	}
 }
 
-/* Ruler positions of the two passes from the ruler check's record. */
+/* Ruler positions of the two passes from the ruler check's record. 4.3.117:
+ * zeroed at allocation. cq_dual_window returns 0 WITHOUT writing them when the
+ * ruler did not move in a pass's window ("no_ruler"), and the pace fields of
+ * the dual_pass_result event (uv_travel, uv_dir, lamp_travel, lamp_dir) still
+ * read the first and last value: before, that was uninitialised memory (a
+ * log-only field, different from run to run); now it is travel 0, dir 0. */
 static int cq_dd_positions(const cq_ruler_rec *r, int n1, int n2, double **lp, double **up) {
-	*lp = (double *)malloc(sizeof(double) * (size_t)(n1 > 0 ? n1 : 1));
-	*up = (double *)malloc(sizeof(double) * (size_t)(n2 > 0 ? n2 : 1));
+	*lp = (double *)calloc((size_t)(n1 > 0 ? n1 : 1), sizeof(double));
+	*up = (double *)calloc((size_t)(n2 > 0 ? n2 : 1), sizeof(double));
 	if (*lp == NULL || *up == NULL)
 		return 0;
 	return cq_dual_positions(r->first, r->nch, r->ch_gap, r->ch_code, r->samples,

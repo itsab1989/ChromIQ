@@ -1380,7 +1380,7 @@ branch on 2026-12-18 (the note before START, the i1iO 2 table, `bad_values`, the
   give wrong M1 / M2. Nothing sent to the instrument or the table changes.
   (Later: the values arrived on 2026-12-19, and one rule was relaxed on them, section 24.)
 
-### 24. ⏳ Awaiting confirmation: kA = 0 with kD > 0 inside 410-550 nm is accepted, and M1 there is the limit of the formula (2026-12-19, for 4.3.117, helper 2026-12-18a+dual-ka-zero-band)
+### 24. ⏳ Awaiting confirmation: kA = 0 with kD > 0 inside 410-550 nm is accepted, and M1 there is the limit of the formula (2026-12-19, for 4.3.117, helper 2026-12-18a+dual-ka-zero-band+dual-pace-zeroed)
 
 **Confirmed by:** *nobody yet.* Approved by Basti, 2026-12-19 (issue 226). A tester's real i1Pro 2 was
 refused with `bad_uv_tables`, rule "kD!=0 where kA==0 at 550 nm (kA=-0, kD=0.0012269)": its kA table
@@ -1403,13 +1403,21 @@ copied as numbers; factory data, no identifier of the instrument).
   limit of `L + (kD/kA - 1) J` for kA -> 0 (`cq_dual_patch`; `model.compute`, the bands
   `UVTables.daylight_only_band`). With kD == 0 (or -0) it gives M1 = L, as before. A band with kA > 0 is
   computed exactly as before: the code there is unchanged.
-* **No regression: how it is being checked.** Every table that passed before still passes, and the
-  only new arithmetic runs on a band that was refused before. The helper-driving test files are run
-  with the 4.3.116 helper and with the new one side by side and every file and output they produce
-  is compared, and every call of the Python twin old against new (the round's notes,
-  `~/Desktop/ChromIQ-work/2026-12-19_4417_dualtables/`). One log-only field was found to differ
-  between runs of the 4.3.116 helper itself (a pre-existing read of uninitialised memory in the pace
-  fields of a strip refused with `no_ruler`); it is reported and not yet decided.
+* **No regression, measured.** Every table that passed before still passes, and the only new
+  arithmetic runs on a band that was refused before. The 152 helper-driving test files were run with
+  the 4.3.116 helper and its sources and with the new ones side by side, twice with the old one, and
+  every file and output they produced was compared (446 + 44 runs of the helper and its fake-USB
+  harnesses); every call of the Python twin was made old and new as well. The only differences are
+  the build string and the field below; the round's notes are in
+  `~/Desktop/ChromIQ-work/2026-12-19_4417_dualtables/`.
+* **A fix found by that comparison** (helper token `+dual-pace-zeroed`). For a strip whose UV pass the
+  ruler could not place (`no_ruler`), the pace fields `uv_travel` / `uv_dir` (and `lamp_travel` /
+  `lamp_dir`) of the `dual_pass_result` event were read from memory nobody had written
+  (`cq_dd_positions` allocated the positions and `cq_dual_window` returns without writing them when
+  the ruler did not move): the same recording logged dir 1 or 0 from run to run in 4.3.116. The
+  positions are now zeroed when they are allocated, so such a pass logs travel 0 and dir 0, the same
+  on every run. These fields only feed the app log (`workflow/dual_scan/pace.py`); no text, no
+  decision. Test: `tests/test_dual_strip_stop_in_the_wait.py::test_h2_...`.
 * **Not changed.** What is logged when the tables ARE refused (`rule`, `kA`, `kD`, section 23); the
   texts M-DUAL-CAL-CANNOT and M-DUAL-ENDED-INSTRUMENT; the scale fit (`scale.py` works on the kA > 0
   bands); nothing sent to the instrument or the table. Whether the rest of the dual scan works on that
