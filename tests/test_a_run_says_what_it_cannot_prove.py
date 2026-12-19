@@ -237,7 +237,9 @@ def test_eight_files_skip_wholesale_without_it():
     # (test_item43_steps23.py; its manager and window tests run without the helper);
     # 44 with 4.3.72 (helper 29a): the dual Stop-in-the-wait app test's simulation
     # (test_dual_stop_in_the_wait_app.py)
-    assert len(whole) == 11 and len(partial) == 44, (
+    # 12 wholesale with 4.3.117 (issue 226, 2026-12-19): the tester's factory tables
+    # through the shipped helper's replay instrument
+    assert len(whole) == 12 and len(partial) == 44, (
         "the number of files gated on the chart-reading helper has changed "
         f"({len(whole)} wholesale, {len(partial)} in part) -> update the "
         f"header in tests/conftest.py. wholesale={whole} partial={partial}")

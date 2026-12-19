@@ -19,6 +19,9 @@ THE FORMULA (per patch, per wavelength band)::
     M2 = L - J
     M1 = L + (kD / kA - 1) J
     (outside the bands where kA > 0: M0 = M1 = M2 = L; nothing is clipped)
+    where kA = 0 and kD > 0 (inside 410-550 nm; 4.3.117, issue 226, approved
+    by Basti 2026-12-19): J = 0, M2 = L and M1 = L + s kD (Ue - Te L), the
+    limit of the line above for kA -> 0
 
 DERIVATION. ``Ue - Te * R`` is what the UV reading holds beyond the UV
 light the patch simply reflects (a patch of reflectance R reflects
@@ -124,7 +127,10 @@ class UVTables:
                 if y <= 0:
                     raise DualScanRefused("bad_uv_tables",
                                           f"kD<=0 where kA>0 at {nm} nm {vals}")
-            elif y != 0:
+            elif y != 0 and (w < lo - 1e-6 or w > hi + 1e-6):
+                # 4.3.117 (issue 226, approved by Basti 2026-12-19): kA == 0 with
+                # kD > 0 inside 410-550 nm is accepted (see daylight_only_band);
+                # outside it kD must still be 0, in the rule's old words.
                 raise DualScanRefused("bad_uv_tables", f"kD!=0 where kA==0 at {nm} nm {vals}")
         if not any_glow:
             raise DualScanRefused("no_uv_tables", "kA==0 at every band")
@@ -134,6 +140,13 @@ class UVTables:
     def band(self) -> np.ndarray:
         """The bands that carry glow (kA > 0)."""
         return self.kA > 0
+
+    @property
+    def daylight_only_band(self) -> np.ndarray:
+        """The bands where kA == 0 and kD > 0 (inside 410-550 nm, 4.3.117,
+        issue 226): no lamp glow (J = 0, M2 = M0), but M1 carries the daylight
+        glow ``s kD (Ue - Te L)``."""
+        return (self.kA <= 0) & (self.kD > 0)
 
     @property
     def a(self) -> np.ndarray:
@@ -264,7 +277,11 @@ def compute(lamp, uv, calibration: DualCalibration, tables: UVTables, s, *,
         raise DualScanRefused("uv_pass_count", f"{L.shape[0]} lamp, {U.shape[0]} uv")
     te = cal.te()
     j = glow(L, U, te, cal.emis, tables, sv)
-    return Conditions(m0=L.copy(), m1=L + tables.a * j, m2=L - j, glow=j, scale=sv)
+    m1 = L + tables.a * j
+    d = tables.daylight_only_band
+    if np.any(d):           # 4.3.117 (issue 226); never for a table that passed before
+        m1[:, d] = L[:, d] + sv * tables.kD[d] * (U * cal.emis - te * L)[:, d]
+    return Conditions(m0=L.copy(), m1=m1, m2=L - j, glow=j, scale=sv)
 
 
 def forward(m2: np.ndarray, glow_d50_unit: np.ndarray, calibration: DualCalibration,
@@ -278,7 +295,7 @@ def forward(m2: np.ndarray, glow_d50_unit: np.ndarray, calibration: DualCalibrat
     cal = calibration.checked(tables.kA.size)
     te = cal.te()
     g = np.asarray(glow_d50_unit, dtype=float)
-    g = np.where(tables.band, g, 0.0)
+    g = np.where(tables.band | tables.daylight_only_band, g, 0.0)
     L = m2 + s * tables.kA * g
     ue = te * m2 + g
     U = ue / cal.emis
