@@ -6726,8 +6726,10 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._refresh_fixed_note()
 
     def _is_as_loaded(self) -> bool:
-        """Whether a Save lays out the loaded chart exactly as it was printed
-        (`_as_loaded_build`'s case)."""
+        """Whether the patch set is exactly the loaded chart's (the same
+        patches in the same order), so that a Save builds from that chart's
+        own .ti1 and shuffle (`_as_loaded_build`'s case). The page itself is
+        laid out by this window's recipe and settings as for any Save."""
         orig = getattr(self, "_fixed_original", None)
         if orig is None or self._engine_ti1 is None:
             return False
@@ -9226,8 +9228,10 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         _kw = recipe.build_kwargs()
         self._as_loaded_build(_kw, target / f"{name}.ti1")
         # i1Profiler's grid (Preferences > Beta) is asked as Create Chart asks
-        # it (review of 4.3.116, item 2): a chart saved here is a new chart
-        # unless it is the loaded one laid out as it was printed
+        # it (review of 4.3.116, item 2), with the switch as this window's
+        # settings hold it now. Only when the patch set is the loaded one
+        # exactly (`_is_as_loaded`) does the recipe's own grid value decide,
+        # as Restore Used Chart's record does
         self._i1p_grid_kwargs(_kw, redraw=self._is_as_loaded())
         result = le_chart.build_chart(str(target / f"{name}.ti1"), target / name,
                                       project=name, i1io_landscape=True,

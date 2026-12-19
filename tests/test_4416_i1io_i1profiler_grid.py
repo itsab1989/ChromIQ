@@ -260,6 +260,21 @@ def test_off_builds_the_chart_it_always_built(tmp_path, switch):
     assert "I1PROFILER_GRID" not in ti2
 
 
+def _same_but_the_reason(on: Path, off: Path, code: str) -> None:
+    """The chart the grid was asked for and not used for is the chart built
+    without asking, byte for byte, but for the one keyword in its `.ti2` that
+    says why (second review of 4.3.116, item 1)."""
+    from workflow.i1io import i1profiler_grid as G
+    a, b = _files(on), _files(off)
+    assert {k: v for k, v in a.items() if k != "c.ti2"} == {
+        k: v for k, v in b.items() if k != "c.ti2"}
+    assert G.refused_of_ti2(on / "c.ti2") == code
+    keep = [ln for ln in a["c.ti2"].decode().splitlines()
+            if G.TI2_KEYWORD not in ln and not ln.startswith("CREATED")]
+    assert keep == [ln for ln in b["c.ti2"].decode().splitlines()
+                    if not ln.startswith("CREATED")]
+
+
 @pytest.mark.parametrize("paper,kw,code", [
     ("Letter", {}, "paper"),
     ("A4", {"i1io_hex": True}, "hex"),
@@ -275,7 +290,7 @@ def test_a_chart_the_grid_is_not_for_keeps_its_layout(tmp_path, paper, kw,
     _build(tmp_path / "off", 120, paper=paper, **kw)
     assert r_on.i1io_i1profiler_grid is False
     assert r_on.i1io_i1profiler_grid_refused == code
-    assert _files(tmp_path / "on") == _files(tmp_path / "off")
+    _same_but_the_reason(tmp_path / "on", tmp_path / "off", code)
     ti2 = tmp_path / "on" / "c.ti2"
     res = T.write_turned_export(ti2, tmp_path / "on" / "exports", "c")
     assert [p.name for p in res.written] == ["c-i1profiler-turned-how-to.txt"]
@@ -298,7 +313,7 @@ def test_a_cmyk_chart_keeps_its_layout(tmp_path):
             i1io_i1profiler_grid=grid)
     assert out["on"].i1io_i1profiler_grid is False
     assert out["on"].i1io_i1profiler_grid_refused == "not_rgb"
-    assert _files(tmp_path / "on") == _files(tmp_path / "off")
+    _same_but_the_reason(tmp_path / "on", tmp_path / "off", "not_rgb")
 
 
 def test_a_printer_chart_from_targen_is_laid_out_on_the_grid(tmp_path):

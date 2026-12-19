@@ -241,8 +241,10 @@ def test_one_row_keeps_chromiqs_layout_with_its_reason(tmp_path, n):
     # the .ti2 is the off chart's, with the reason recorded
     ti2_on = a["c.ti2"].decode()
     assert f'{G.TI2_KEYWORD} "refused {G.FEW_PATCHES}"' in ti2_on
-    keep = [ln for ln in ti2_on.splitlines() if G.TI2_KEYWORD not in ln]
-    assert keep == [ln for ln in b["c.ti2"].decode().splitlines()]
+    keep = [ln for ln in ti2_on.splitlines()
+            if G.TI2_KEYWORD not in ln and not ln.startswith("CREATED")]
+    assert keep == [ln for ln in b["c.ti2"].decode().splitlines()
+                    if not ln.startswith("CREATED")]
     assert X.grid_record(tmp_path / "on" / "c.ti2") is None
     res = T.write_turned_export(tmp_path / "on" / "c.ti2",
                                 tmp_path / "on" / "x", "c")
@@ -280,11 +282,13 @@ _NS = "http://colorexchangeformat.com/CxF3-core"
 _XRP = "http://www.xrite.com/products/prism"
 
 
-def _mxf(txf: Path, out: Path, *, locations="txf", swap=None) -> Path:
+def _mxf(txf: Path, out: Path, *, locations="txf", swap=None, cells=None,
+         device="i1iO 2") -> Path:
     """An .mxf as i1Profiler 3.8.6 would write it for the ``.txf``: the
     patch list in its order with the device values, readings index-aligned,
-    every patch's Location as the ``.txf`` has it (or none), and the grid in
-    the CustomAttributes for the i1iO 2."""
+    every patch's Location as the ``.txf`` has it (or none, or *cells*: one
+    ``(Page, Row, Column)`` per patch), and the grid in the CustomAttributes
+    for *device*."""
     from tests.test_i1profiler_turned_import import _spectrum
     text = txf.read_text(encoding="utf-8")
     objs = re.findall(r'(<cc:Object ObjectType="Target".*?</cc:Object>)',
@@ -294,6 +298,12 @@ def _mxf(txf: Path, out: Path, *, locations="txf", swap=None) -> Path:
     locs = [re.search(r'(<cc:TagCollection Name="Location">.*?'
                       r"</cc:TagCollection>)", o, flags=re.S).group(1)
             for o in objs]
+    if cells is not None:
+        locs = ['<cc:TagCollection Name="Location">'
+                f'<cc:Tag Name="Column" Value="{c}"/>'
+                f'<cc:Tag Name="Page" Value="{pg}"/>'
+                f'<cc:Tag Name="Row" Value="{r}"/></cc:TagCollection>'
+                for pg, r, c in cells]
     if swap is not None:
         a, b = swap
         locs[a], locs[b] = locs[b], locs[a]
@@ -321,7 +331,7 @@ def _mxf(txf: Path, out: Path, *, locations="txf", swap=None) -> Path:
         "<cc:Resources><cc:ObjectCollection>" + "".join(parts)
         + "</cc:ObjectCollection></cc:Resources>"
         f'<cc:CustomResources><xrp:Prism xmlns:xrp="{_XRP}" release="2.0">'
-        '<xrp:CustomAttributes MeasurementDevice="i1iO 2" '
+        f'<xrp:CustomAttributes MeasurementDevice="{device}" '
         f'NumberPatchColumns="{attrs["NumberPatchColumns"]}" '
         f'NumberPatchPages="{attrs.get("NumberPatchPages", "1")}" '
         f'NumberPatchRows="{attrs["NumberPatchRows"]}" '
@@ -487,3 +497,246 @@ def test_the_note_counts_its_rows_in_words():
     from workflow.i1io.i1profiler_export import rows_phrase
     assert rows_phrase(1, 20) == "1 row of 20 patches"
     assert rows_phrase(22, 24) == "22 rows of 24 patches"
+
+
+def test_pl_ru_uk_never_put_a_noun_after_the_patch_count():
+    """Second review, item 7: the patch count of a row stands after a colon
+    in Polish, Russian and Ukrainian ("pól w wierszu: 24"), so no noun takes
+    a form a number would decide; the rows are counted the same way."""
+    root = Path(__file__).resolve().parents[1] / "data" / "i18n"
+    for code in ("pl", "ru", "uk"):
+        cat = json.loads((root / f"{code}.json").read_text(encoding="utf-8"))
+        for key in ("1 row of {cols} patches", "{n} rows of {cols} patches"):
+            text = str(cat[key])
+            assert text.endswith(": {cols}"), (code, text)
+            assert not re.search(r"\{n\}\s+\w", text), (code, text)
+
+
+# ---- second review (2026-12-19) ----------------------------------------------
+#
+# 1: every reason the grid was not used is written into the .ti2, and a chart
+#    drawn again from its record writes it again;
+# 2: an i1iO measurement on several pages is filed when its Locations fit ONE
+#    way of numbering them, each built here by `_placed` (never `cell_of`);
+# 3: no margins giving the grid's rows is its own reason;
+# 4: the log line says the fill is spread;
+# 6: the panel builds no recipe for its line unless it is wanted.
+
+def test_a_calibration_chart_records_why_and_never_says_option_off(tmp_path,
+                                                                   switch):
+    from workflow import i1profiler_turned as T
+    from workflow.i1io import i1profiler_export as X
+    from workflow.i1io import i1profiler_grid as G
+    from workflow.layout_engine import chart
+    folder = tmp_path / "cal"
+    folder.mkdir()
+    ti1 = _ti1(folder / "c.ti1", 60)
+    chart.build_chart(ti1, folder / "c", instrument="IO2", paper="A4", dpi=72,
+                      seed=7, i1io_landscape=True, chart_date="2026-12-18",
+                      ramps_per_strip=True, i1io_i1profiler_grid=True)
+    ti2 = folder / "c.ti2"
+    assert G.refused_of_ti2(ti2) == G.CALIBRATION
+    switch(True)
+    assert X.refusal_of_chart(ti2) == G.CALIBRATION
+    res = T.write_turned_export(ti2, folder / "x", "c")
+    assert X.reason_text(G.CALIBRATION) in res.skipped
+    assert "option was off" not in res.skipped
+
+
+def test_a_refused_chart_drawn_again_keeps_its_reason(tmp_path, switch):
+    """A few-patches chart (made with the grid asked for) drawn again from
+    its stored record, as Restore Used Chart draws it, says why again."""
+    from dataclasses import replace
+    from workflow.i1io import i1profiler_export as X
+    from workflow.i1io import i1profiler_grid as G
+    from workflow.layout_engine import chart, presets
+    ti1 = _ti1(tmp_path / "c.ti1", 24)
+    first = replace(presets.default_recipe("IO2", "A4"), seed=7,
+                    i1io_i1profiler_grid=True)
+    res, used = chart.build_from_recipe(ti1, tmp_path / "a", first)
+    assert res.i1io_i1profiler_grid_refused == G.FEW_PATCHES
+    stored = presets.stored_recipe(used, res)
+    assert stored["i1io_i1profiler_grid_refused"] == G.FEW_PATCHES
+    assert "i1io_i1profiler_grid" not in stored
+    # the record survives its round trip, and a redraw asks no grid
+    again = presets.LayoutRecipe.from_dict(json.loads(json.dumps(stored)))
+    kw = again.build_kwargs()
+    assert kw["i1io_i1profiler_grid_refused"] == G.FEW_PATCHES
+    assert "i1io_i1profiler_grid" not in kw
+    res2, _u = chart.build_from_recipe(ti1, tmp_path / "b", again)
+    assert res2.i1io_i1profiler_grid_refused == G.FEW_PATCHES
+    assert G.refused_of_ti2(tmp_path / "b.ti2") == G.FEW_PATCHES
+    switch(True)
+    assert X.refusal_of_chart(tmp_path / "b.ti2") == G.FEW_PATCHES
+    # every other recipe stays without the key
+    plain = presets.default_recipe("IO2", "A4")
+    assert "i1io_i1profiler_grid_refused" not in plain.to_dict()
+    assert "i1io_i1profiler_grid_refused" not in plain.build_kwargs()
+    other = replace(presets.default_recipe("i1", "A4"),
+                    i1io_i1profiler_grid_refused=G.FEW_PATCHES)
+    assert "i1io_i1profiler_grid_refused" not in other.to_dict()
+    assert "i1io_i1profiler_grid_refused" not in other.build_kwargs()
+
+
+def test_no_margins_for_the_grid_is_its_own_reason(tmp_path, monkeypatch):
+    """Item 3: `restrict` finding no side margins that give the grid's rows
+    is recorded as that, never as "few patches"."""
+    from workflow.i1io import i1profiler_export as X
+    from workflow.i1io import i1profiler_grid as G
+    real = G.plan_for
+
+    def unreachable(rows_max, columns, n):
+        p = real(rows_max, columns, n)
+        # one row fewer than a page holds, one patch more than a row holds:
+        # no margins give that, and the real `restrict` says so
+        return G.Plan(p.pages, max(1, rows_max - 1), columns + 1, p.patches)
+
+    monkeypatch.setattr(G, "plan_for", unreachable)
+    res, _s = _build(tmp_path, 300, i1io_i1profiler_grid=True)
+    assert res.i1io_i1profiler_grid is False
+    assert res.i1io_i1profiler_grid_refused == G.NO_MARGINS
+    assert G.refused_of_ti2(tmp_path / "c.ti2") == G.NO_MARGINS
+    assert "side margins" in X.reason_text(G.NO_MARGINS)
+    assert X.reason_text(G.NO_MARGINS) != X.reason_text(G.FEW_PATCHES)
+
+
+def test_the_log_says_the_fill_is_spread():
+    from types import SimpleNamespace
+    from workflow.chart_creator import _i1p_grid_log_lines
+    on = _i1p_grid_log_lines(SimpleNamespace(i1io_i1profiler_grid=True))[0]
+    assert "spread over the chart" in on and "last rows" not in on
+
+
+def test_the_panel_makes_no_recipe_for_its_line_unless_wanted():
+    from types import SimpleNamespace
+    from ui.dialogs.layout_options_panel import LayoutOptionsPanel as P
+    shown = {}
+    label = SimpleNamespace(text=lambda: "", setText=lambda t: None,
+                            setVisible=lambda v: shown.__setitem__("v", v))
+    calls = []
+
+    def recipe():
+        calls.append(1)
+        raise AssertionError("no recipe wanted")
+
+    for inst, switch_on in (("i1", True), ("IO2", False)):
+        stub = SimpleNamespace(
+            _i1p_grid_note=label, get_recipe=recipe,
+            _current_instrument_code=lambda inst=inst: inst,
+            i1p_grid_kwargs=lambda kw, on=switch_on: (
+                dict(kw, i1io_i1profiler_grid=True) if on else kw))
+        P._show_i1p_grid_note(stub)
+        assert shown["v"] is False
+    assert calls == []
+
+
+def _placed(n: int, rows: int, pages: int, scheme: str) -> list:
+    """Where i1Profiler would put each of *n* patches on an i1iO chart of
+    *rows* rows a page over *pages* pages, as a person reads its pages: the
+    list cut into columns of *rows* patches, the columns handed to page 1, 2,
+    ..., *pages*, 1, 2, ... in turn; each patch's (Page, Row, Column)
+    numbered within its page ("dealt"), with the columns counted on over the
+    pages ("columns_on"), or with the rows counted on ("rows_on")."""
+    columns = [list(range(k, min(k + rows, n))) for k in range(0, n, rows)]
+    on_page: list = [[] for _ in range(pages)]
+    for i, col in enumerate(columns):
+        on_page[i % pages].append(col)
+    out: list = [None] * n
+    before = 0
+    for p, cols in enumerate(on_page):
+        for c, col in enumerate(cols):
+            for r, j in enumerate(col):
+                out[j] = {"dealt": (p + 1, r, c),
+                          "columns_on": (p + 1, r, before + c),
+                          "rows_on": (p + 1, p * rows + r, c)}[scheme]
+        before += len(cols)
+    return out
+
+
+def _txf_cells(txf: Path) -> list:
+    text = txf.read_text(encoding="utf-8")
+    out = []
+    for o in re.findall(r'<cc:Object ObjectType="Target".*?</cc:Object>',
+                        text, flags=re.S):
+        tags = dict(re.findall(r'<cc:Tag Name="(\w+)" Value="([^"]*)"', o))
+        out.append((int(tags["Page"]), int(tags["Row"]), int(tags["Column"])))
+    return out
+
+
+def test_the_txf_places_are_the_ones_a_person_reads_off_the_pages(tmp_path):
+    from workflow.i1io import i1profiler_export as X
+    ti2, txf = _chart_and_txf(tmp_path, 1000)
+    rec = X.grid_record(ti2)
+    assert rec.pages == 2
+    assert _txf_cells(txf) == _placed(rec.patches, rec.rows, rec.pages,
+                                      "dealt")
+
+
+@pytest.mark.parametrize("scheme", ["dealt", "columns_on", "rows_on"])
+def test_every_way_of_numbering_the_places_is_filed(tmp_path, scheme):
+    from workflow.i1io import i1profiler_export as X
+    from workflow.measurement_import import (assess,
+                                             complete_from_turned_order)
+    from workflow.reference_convert import cxf_measurement_to_ti3, i1p_grid_of
+    ti2, txf = _chart_and_txf(tmp_path, 1000)
+    rec = X.grid_record(ti2)
+    cells = _placed(rec.patches, rec.rows, rec.pages, scheme)
+    ti3 = cxf_measurement_to_ti3(_mxf(txf, tmp_path / "m.mxf", cells=cells),
+                                 tmp_path / "m.ti3")
+    g = i1p_grid_of(ti3)
+    assert (g.located, g.dealt_misplaced, g.dealt_scheme) == (
+        rec.patches, 0, scheme)
+    v = assess(ti3, ti2)
+    assert v.ok and v.turned_order, v.reason
+    assert complete_from_turned_order(ti3, ti2) == rec.patches
+    assert _device_by_sid(ti3) == _device_by_sid(ti2)
+
+
+@pytest.mark.parametrize("scheme", ["dealt", "columns_on", "rows_on"])
+def test_a_swapped_place_is_refused_under_every_numbering(tmp_path, scheme):
+    from workflow.i1io import i1profiler_export as X
+    from workflow.measurement_import import assess
+    from workflow.reference_convert import cxf_measurement_to_ti3, i1p_grid_of
+    ti2, txf = _chart_and_txf(tmp_path, 1000)
+    rec = X.grid_record(ti2)
+    cells = _placed(rec.patches, rec.rows, rec.pages, scheme)
+    cells[0], cells[rec.rows] = cells[rec.rows], cells[0]
+    ti3 = cxf_measurement_to_ti3(_mxf(txf, tmp_path / "m.mxf", cells=cells),
+                                 tmp_path / "m.ti3")
+    assert i1p_grid_of(ti3).dealt_misplaced == 2
+    v = assess(ti3, ti2)
+    assert not v.ok
+    assert f"2 of the {rec.patches} patches" in v.reason
+
+
+def test_a_file_naming_another_instrument_says_so(tmp_path):
+    from workflow.measurement_import import assess
+    from workflow.reference_convert import cxf_measurement_to_ti3, i1p_grid_of
+    ti2, txf = _chart_and_txf(tmp_path, 1000)
+    ti3 = cxf_measurement_to_ti3(_mxf(txf, tmp_path / "m.mxf",
+                                      device="i1Pro 2"), tmp_path / "m.ti3")
+    g = i1p_grid_of(ti3)
+    assert g.located == g.patches and g.dealt_misplaced == -1
+    v = assess(ti3, ti2)
+    assert not v.ok
+    assert "does not name an i1iO table" in v.reason
+    assert "does not record where" not in v.reason
+
+
+_XRITE_I1IO = Path("/Library/Application Support/X-Rite/i1Profiler/"
+                   "ColorSpaceRGB/Measurements/RGB_default-i1iO.mxf")
+
+
+@pytest.mark.skipif(not _XRITE_I1IO.is_file(),
+                    reason="X-Rite's i1iO measurement (i1Profiler) not here")
+def test_x_rites_own_i1io_measurement_numbers_its_places_in_the_page(
+        tmp_path):
+    """The only real i1Profiler measurement of an i1iO chart on several
+    pages seen: X-Rite's own, shipped with i1Profiler (an i1iO 3, 4 pages,
+    29 columns, 18 rows). Every one of its 2033 patches is in its place under
+    the "dealt" numbering."""
+    from workflow.reference_convert import cxf_measurement_to_ti3, i1p_grid_of
+    ti3 = cxf_measurement_to_ti3(_XRITE_I1IO, tmp_path / "x.ti3")
+    g = i1p_grid_of(ti3)
+    assert (g.pages, g.rows, g.patches, g.located) == (4, 18, 2033, 2033)
+    assert (g.dealt_misplaced, g.dealt_scheme) == (0, "dealt")

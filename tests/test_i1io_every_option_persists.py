@@ -179,6 +179,10 @@ NOT_AN_I1IO_OPTION = {
                             "grid (Preferences > Beta, 4.3.116), recorded "
                             "by Generate, never a panel option; "
                             "tests/test_4416_i1io_i1profiler_grid.py",
+    "i1io_i1profiler_grid_refused": "bookkeeping: why i1Profiler's grid, "
+                                    "asked for by Generate, was not used "
+                                    "(4.3.116), never a panel option; "
+                                    "tests/test_4416_i1io_grid_review.py",
     "i1io_number_fit": "bookkeeping: a chart begun from 4.3.95 on fits its "
                        "patch numbers to their pitch, written by the panel, "
                        "never a person's option; "

@@ -1721,24 +1721,35 @@ def turned_grid_verdict(ti3_path: "str | Path",
         # ...AND EVERY READING IN ITS OWN CELL (review of 4.3.116, item 4),
         # as the hand-held chart on several pages is filed: each patch's
         # Location, with the columns dealt over the pages, must be the cell
-        # the order gives that entry. A file that records no Location, or
-        # whose places were not checked, is refused: never filed on its
-        # shape alone.
+        # the order gives that entry, under one way of numbering them
+        # (`i1profiler_grid.LOCATION_SCHEMES`: the file is then filed in its
+        # order, which is that numbering's order). A file that records no
+        # Location, or whose places were not checked because it names no
+        # i1iO table, is refused, each with its own reason: never filed on
+        # its shape alone.
         from workflow.i1io.i1profiler_export import (dealt_cells_reason,
-                                                     dealt_no_place_reason)
-        if grid.located < grid.patches or grid.dealt_misplaced < 0:
+                                                     dealt_no_place_reason,
+                                                     dealt_not_i1io_reason)
+        if grid.located < grid.patches:
             log.info("import: the i1iO measurement on %d pages records no "
                      "place for %d of %d patches", order.pages,
                      grid.patches - grid.located, grid.patches)
             return dealt_no_place_reason(int(order.pages)), None
+        if grid.dealt_misplaced < 0:
+            log.info("import: the measurement of the i1iO chart on %d pages "
+                     "names no i1iO table, so its places were not checked",
+                     order.pages)
+            return dealt_not_i1io_reason(int(order.pages)), None
         if grid.dealt_misplaced:
             log.info("import: the i1iO measurement on %d pages has %d of %d "
-                     "patches outside their cell", order.pages,
-                     grid.dealt_misplaced, grid.patches)
+                     "patches outside their cell under every numbering "
+                     "(fewest: %s)", order.pages, grid.dealt_misplaced,
+                     grid.patches, grid.dealt_scheme or "dealt")
             return dealt_cells_reason(int(order.pages), grid.dealt_misplaced,
                                       grid.patches), None
         log.info("import: the i1iO measurement on %d pages has every patch "
-                 "in its cell of i1Profiler's i1iO 2 grid", order.pages)
+                 "in its cell of i1Profiler's i1iO 2 grid (Locations "
+                 "numbered %s)", order.pages, grid.dealt_scheme or "dealt")
         return "", None
     if getattr(order, "kind", "") == "isis" and int(order.pages or 1) > 1:
         # AN i1iSis CHART OF SEVERAL PAGES (the i1iSis Beta): its grid is C

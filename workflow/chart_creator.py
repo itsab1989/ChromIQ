@@ -314,8 +314,8 @@ def _i1p_grid_log_lines(result) -> "list[str]":
             "write an i1Profiler chart\", is on, so that i1Profiler can "
             "measure it too. That is why it looks different from an i1iO "
             "chart made with the option off: i1Profiler's gaps between the "
-            "patches, rows that touch, and paper white patches filling the "
-            "last rows.")]
+            "patches, rows that touch, and paper white patches spread over "
+            "the chart to fill its grid.")]
     code = str(getattr(result, "i1io_i1profiler_grid_refused", "") or "")
     if code:
         from workflow.i1io.i1profiler_export import reason_text

@@ -9974,6 +9974,17 @@ class LayoutOptionsPanel(QWidget):
             return
         text = ""
         try:
+            # nothing is built for another instrument or with the switch off
+            # (second review of 4.3.116, item 6): the recipe is made on every
+            # change of the panel. The switch is asked as the build asks it,
+            # in this panel's own context (the patch set editor's settings).
+            if (self._current_instrument_code() != "IO2"
+                    or not self.i1p_grid_kwargs({"instrument": "IO2"}).get(
+                        "i1io_i1profiler_grid")):
+                if note.text():
+                    note.setText("")
+                note.setVisible(False)
+                return
             r = self.get_recipe()
             if r.instrument == "IO2":
                 from workflow.i1io.chart import i1profiler_grid_spacer_note

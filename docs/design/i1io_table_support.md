@@ -3462,11 +3462,14 @@ i1iO support on it now covers the i1iO table too (`workflow/i1io/i1profiler_grid
   log: A3 and larger (i1Profiler's block plus the table's run before and after every row is longer
   than the reach), other sizes (not compared with i1Profiler), honeycombs, no aiming marks,
   "Prioritise chart area", sizes outside the sliders, CMYK, calibration charts (their ramps start
-  rows of their own), and a chart so small that the grid would make it one row with its corner
-  brackets too close for the table to aim at (the build tries the grid, falls back to ChromIQ's
-  layout and records `CHROMIQ_I1IO_I1PROFILER_GRID "refused few_patches"` in the `.ti2`; never a
-  failed build). With the switch on, the note never says "made with the option off" (a chart
-  drawn again is said to keep the layout it was printed with).
+  rows of their own), a chart so small that the grid would make it one row with its corner
+  brackets too close for the table to aim at, and a page on which no side margins give exactly
+  the grid's rows (for these two the build tries the grid and falls back to ChromIQ's layout;
+  never a failed build). Whatever the reason, a chart the grid was asked for and not used for
+  records it in its `.ti2` (`CHROMIQ_I1IO_I1PROFILER_GRID "refused <reason>"`) and its stored
+  recipe (`i1io_i1profiler_grid_refused`), so a chart drawn again from its record (Restore Used
+  Chart) records it again. With the switch on, the note never says "made with the option off" (a
+  chart drawn again is said to keep the layout it was printed with).
 * **The grid.** The chart keeps ChromIQ's margins, letters, numbers, Sheet text, clip border and
   run length, and lays its patches out as i1Profiler does: along a row the gap is 7.5 % of the
   patch on a 0.25 mm grid, at least 0.75 mm, drawn black when the darker of its two patches is
@@ -3510,10 +3513,15 @@ i1iO support on it now covers the i1iO table too (`workflow/i1io/i1profiler_grid
   pages, the chart's SHA-256). An i1Profiler measurement with device values is put back on the
   patches by it, as a hand-held turned measurement is. On several pages the grid it records must
   have the order's rows and pages, and its columns counted a page or in all; and every patch must
-  carry a Location that is its cell of the dealt grid (Page from 1, Row, Column on that page, as
-  the `.txf` writes them). The converter counts that for an i1iO measurement on several pages only
-  (`dealt_misplaced` in `CHROMIQ_I1P_GRID`); a file without Locations, or with one patch
-  elsewhere, is refused with its reason, never filed on its shape alone.
+  carry a Location that is its cell of the dealt grid under ONE way of numbering the Locations:
+  Page from 1 with Row and Column on that page (as the `.txf` writes them, and as X-Rite's own
+  i1iO measurement shipped with i1Profiler numbers all 2,033 of its patches: an i1iO 3, 4 pages,
+  29 x 18), or the Column counted on over the pages, or the Row counted on over the pages. The
+  converter counts that for a measurement naming an i1iO on several pages only (`dealt_misplaced`
+  and `dealt_scheme` in `CHROMIQ_I1P_GRID`); the file is then filed in its order, which is that
+  numbering's order. A file without Locations, one that names no i1iO table (its places are not
+  checked), or one with a patch outside its cell under every numbering is refused, each with its
+  own reason, never filed on its shape alone.
 * `<stem>-i1profiler-turned-how-to.txt`: step by step (print from ChromIQ, load the file, the
   grid to check, aim at ChromIQ's marks, save as .mxf, import); a note when neighbouring rows of
   a page are alike (median difference below 12, the page check's own threshold).
@@ -3525,8 +3533,11 @@ With the switch off nothing changes: 102 i1iO reference cases (every case of
 their turned export came out byte for byte as from master 9ecb4de1f (the `.ti2` clock and the
 `.txf` creation stamp aside). With it on, the same 102 charts drawn again (they keep their date
 and carry no record) and the hand-held exports are byte for byte the same too. Built as NEW
-charts with it on, exactly the 26 eligible A4 cases change; the honeycombs, the charts without
-aiming marks and every other paper keep their layout.
+charts with it on, 24 A4 cases are laid out on the grid (each checked against i1Profiler's rule
+from its `.txf`); the other 78 (other papers, larger sheets, honeycombs, no aiming marks, the two
+calibration charts, CMYK) keep their layout byte for byte and differ from master only by the
+reason in their `.ti2` and their stored recipe (second review, 2026-12-19; the switch-off and
+redrawn comparisons stay 654 of 654).
 
 ### What was compared with i1Profiler 3.8.6
 
@@ -3543,9 +3554,11 @@ gaps differ, every one between two patches whose darker one lies within 1.1 L* o
 
 * Nobody has measured such a sheet on a real i1iO table in i1Profiler or imported a real
   measurement; the layout was compared with i1Profiler 3.8.6's own chart from the `.txf`. The
-  import was run on simulated i1Profiler measurements (one page and two). How a real i1Profiler
-  measurement of a dealt i1iO grid on several pages records its Locations has not been seen: if
-  it is not as the `.txf` writes them, such a file is refused (not misfiled) until it is known.
+  import was run on simulated i1Profiler measurements (one page, and two pages under each of the
+  three numberings). The only real i1Profiler measurement of an i1iO chart on several pages seen
+  is X-Rite's own sample (an i1iO 3, not an i1iO 2); it numbers its Locations within the page. A
+  real i1iO 2 measurement numbered in a way none of the three fits would be refused (not
+  misfiled) until it is known; one that names its instrument other than "i1iO" is refused too.
 * The bar rule matched 15 334 of the study's 15 364 gaps and 2,516 of these 2,551; the others
   lie within about 1 L* of the line, where either answer leaves an edge.
 * The Measure tab reads such a chart on the simulated i1iO 2 table, rows and patch by patch:

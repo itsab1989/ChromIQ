@@ -651,6 +651,11 @@ def build_chart(
     #: on i1Profiler's i1iO 2 grid when it can be (`workflow.i1io.
     #: i1profiler_grid`). False (the default) = ChromIQ's own layout.
     i1io_i1profiler_grid: bool = False,
+    #: i1iO only: why i1Profiler's grid, once asked for, was not used for this
+    #: chart (`i1profiler_grid.REFUSED_PREFIX`): a chart drawn again from its
+    #: record (`LayoutRecipe.i1io_i1profiler_grid_refused`) or the second
+    #: build of the fallback below. Its `.ti2` then says so again. "" = none.
+    i1io_i1profiler_grid_refused: str = "",
     #: CR30 / SpectroScan, a Guided chart begun from 4.3.96 on: the patch area
     #: starts below the strip letters' real ink (`LayoutRecipe.
     #: letters_clear_patches`). Absent = as every older chart was laid out.
@@ -746,12 +751,12 @@ def build_chart(
             import logging as _logging
             _logging.getLogger(__name__).info(
                 "i1Profiler grid not used for %s: %s", Path(_out).name, _exc)
+            # one row with its brackets too close (the sheet refused), or
+            # no margins giving the grid's rows (`restrict` says so)
+            _why = getattr(_exc, "i1p_refused", "") or _i1p_g.FEW_PATCHES
         _args["i1io_i1profiler_grid"] = False
-        from dataclasses import replace as _replace_r
-        _result = _replace_r(build_chart(_ti1, _out, **_args),
-                             i1io_i1profiler_grid_refused=_i1p_g.FEW_PATCHES)
-        _i1p_g.mark_refused(_result.ti2_path, _i1p_g.FEW_PATCHES)
-        return _result
+        _args["i1io_i1profiler_grid_refused"] = _why
+        return build_chart(_ti1, _out, **_args)
     from workflow.fd9.support import fd9_enabled
     # THE FRAME FOR CAMERA PHOTOS (a Beta, #223): a value only that Beta's
     # panel writes; with the Beta off a chart that has one is refused in
@@ -2070,6 +2075,22 @@ def build_chart(
                    else stem.parent / f"{stem.name}_{pg + 1:02d}.cht")
             cht_paths.append(cht_writer.write_cht(cht, boxes, expected))
 
+    # WHY i1Profiler's GRID WAS NOT USED, written into the `.ti2` for every
+    # reason (second review of 4.3.116, item 1): the build's own reason when
+    # the grid was asked for, else the one handed on (a chart drawn again
+    # from its record, the fallback's second build), so that the export
+    # never takes such a chart for one made with the option off
+    _i1p_refused = ""
+    if _i1io and not getattr(geom, "i1io_i1p_grid", ()):
+        if i1io_i1profiler_grid is True:
+            _i1p_refused = (_i1io_chart.i1profiler_grid_refusal(_asked)
+                            or ("calibration" if ramps_per_strip
+                                else "not_rgb"))
+        elif str(i1io_i1profiler_grid_refused or "").isidentifier():
+            _i1p_refused = str(i1io_i1profiler_grid_refused)
+        if _i1p_refused:
+            _i1p_grid_rules.mark_refused(ti2_path, _i1p_refused)
+
     return ChartResult(
         ti2_path=ti2_path, seed=seed, randomize=randomize,
         color_rep=target.color_rep, layout=layout,
@@ -2094,11 +2115,7 @@ def build_chart(
                      else ""),
         i1io_i1profiler_grid=bool(
             _i1io and getattr(geom, "i1io_i1p_grid", ())),
-        i1io_i1profiler_grid_refused=(
-            (_i1io_chart.i1profiler_grid_refusal(_asked)
-             or ("calibration" if ramps_per_strip else "not_rgb"))
-            if _i1io and i1io_i1profiler_grid is True
-            and not getattr(geom, "i1io_i1p_grid", ()) else ""),
+        i1io_i1profiler_grid_refused=_i1p_refused,
         isis_pieces=(_isis_pc.token_of(_isis_plan, _isis_model)
                      if _isis and _isis_plan is not None else ""),
         edge_frame_patches=(len(_ring_cells) if _frame_cells is not None

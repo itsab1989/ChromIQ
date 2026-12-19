@@ -84,9 +84,24 @@ def dealt_no_place_reason(pages: int) -> str:
         "again and save the measurement as an .mxf file.").format(pages=pages)
 
 
+def dealt_not_i1io_reason(pages: int) -> str:
+    """Why an i1iO measurement on several pages is not imported: the file
+    records every patch's place but names another instrument than an i1iO
+    table, so the places were not checked (`turned_grid_verdict`)."""
+    return tr(
+        "i1Profiler's measurement of this i1iO chart on {pages} pages does "
+        "not name an i1iO table as the instrument it was measured with, so "
+        "ChromIQ cannot tell whether i1Profiler laid the patches out as the "
+        "i1iO table does and cannot check that each reading belongs to its "
+        "own patch on the sheet. Measure the chart on the i1iO table with "
+        "the .txf ChromIQ wrote for it in i1Profiler 3.8.6 and save the "
+        "measurement as an .mxf file.").format(pages=pages)
+
+
 def dealt_cells_reason(pages: int, count: int, total: int) -> str:
     """Why an i1iO measurement on several pages is not imported: patches sit
-    in other cells than the chart's (`turned_grid_verdict`)."""
+    in other cells than the chart's under every way of numbering them
+    (*count*: the fewest; `turned_grid_verdict`)."""
     return tr(
         "In i1Profiler's measurement of this i1iO chart on {pages} pages, "
         "{count} of the {total} patches are not in the place ChromIQ's chart "
@@ -134,6 +149,11 @@ def reason_text(code: str) -> str:
             "be a single row, and its corner brackets would then lie too "
             "close together for the table to aim at them. ChromIQ kept its "
             "own layout. Add patches to fill at least two rows"),
+        G.NO_MARGINS: tr(
+            "on this page no side margins give exactly the rows i1Profiler "
+            "lays these patches out in, so ChromIQ kept its own layout. A "
+            "few patches more or fewer, or another patch size, usually lets "
+            "the chart fit i1Profiler's grid"),
         G.CALIBRATION: tr(
             "this is a calibration chart: its ramps each start a row of their "
             "own, which i1Profiler's grid cannot do, so ChromIQ keeps its own "
@@ -276,7 +296,7 @@ def arranged_slots(slots: "list[int]", patches: list, n_real: int,
     its rows apart (review of 4.3.116, item 5). Deterministic, from the
     order *slots* already has:
 
-    * the paper white patches that fill the last rows (patch index
+    * the paper white patches that complete the grid (patch index
       *n_real* and on) are spread evenly over the chart, never left
       together at its end;
     * then, page by page, a row too much like the row above it is replaced

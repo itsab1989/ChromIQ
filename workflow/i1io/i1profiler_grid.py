@@ -190,6 +190,55 @@ def cell_of(j: int, rows: int, pages: int) -> "tuple[int, int, int]":
     return g % pages, r, g // pages
 
 
+#: How an i1Profiler measurement of an i1iO chart on several pages may number
+#: each patch's Location (Page from 1, Row, Column from 0), the columns dealt
+#: over the pages in either case (`cell_of`):
+#:   "dealt"      Row and Column within the page. X-Rite's own i1iO
+#:                measurement shipped with i1Profiler (RGB_default-i1iO.mxf,
+#:                an i1iO 3, 4 pages, 29 x 18) numbers all 2033 of its
+#:                patches so, the only real file seen (2026-12-19);
+#:   "columns_on" Column counted on from page to page;
+#:   "rows_on"    Row counted on from page to page, as i1Profiler counts rows
+#:                ON SCREEN for a hand-held chart cut over pages.
+#: A file is filed when every patch sits where ONE of them puts it.
+LOCATION_SCHEMES = ("dealt", "columns_on", "rows_on")
+
+
+def scheme_cells(n: int, rows: int, pages: int
+                 ) -> "dict[str, list[tuple[int, int, int]]]":
+    """Each `LOCATION_SCHEMES` name -> the Location ``(Page from 1, Row,
+    Column)`` it gives list entries 0 .. n-1 on a grid of *rows* rows a page
+    over *pages* pages."""
+    rows, pages = max(1, int(rows)), max(1, int(pages))
+    groups = -(-int(n) // rows)
+    cols = [len(range(p, groups, pages)) for p in range(pages)]
+    first = [sum(cols[:p]) for p in range(pages)]
+    out: "dict[str, list[tuple[int, int, int]]]" = {
+        k: [] for k in LOCATION_SCHEMES}
+    for j in range(int(n)):
+        pg, r, c = cell_of(j, rows, pages)
+        out["dealt"].append((pg + 1, r, c))
+        out["columns_on"].append((pg + 1, r, first[pg] + c))
+        out["rows_on"].append((pg + 1, pg * rows + r, c))
+    return out
+
+
+def best_scheme(cells, rows: int, pages: int) -> "tuple[str, int]":
+    """``(scheme, misplaced)``: the `LOCATION_SCHEMES` entry under which the
+    fewest located *cells* (one ``(Page, Row, Column)`` or None per list
+    entry) are outside their place, and how many are (the first one on a
+    tie, "dealt" before the others)."""
+    by = scheme_cells(len(cells), rows, pages)
+    best = ("dealt", len(cells) + 1)
+    for name in LOCATION_SCHEMES:
+        want = by[name]
+        bad = sum(1 for j, c in enumerate(cells)
+                  if c is not None and c != want[j])
+        if bad < best[1]:
+            best = (name, bad)
+    return best
+
+
 def srgb_l_star(rgb8) -> float:
     def lin(c):
         c = c / 255.0
@@ -247,9 +296,12 @@ SIZE = "size"
 #: a calibration chart (its ramps start a strip of their own)
 CALIBRATION = "calibration"
 #: so few patches that i1Profiler's grid would leave the table nothing to
-#: aim at (one row: the corner brackets too close), or no margins give its
-#: rows: the build tried the grid and kept ChromIQ's own layout
+#: aim at (one row: the corner brackets too close): the build tried the
+#: grid and kept ChromIQ's own layout
 FEW_PATCHES = "few_patches"
+#: no side margins give exactly the rows i1Profiler lays out for the patches
+#: (`restrict`): the build tried the grid and kept ChromIQ's own layout
+NO_MARGINS = "no_margins"
 #: what a `.ti2` laid out WITHOUT the grid that was asked for carries in
 #: ``TI2_KEYWORD``: "refused <code>" (no numbers, so `grid_record` is None)
 REFUSED_PREFIX = "refused"
@@ -367,8 +419,11 @@ def restrict(geom, paper_w: float, paper_h: float, n: "int | None"):
                 out = cand
                 break
         else:
-            raise geometry.LayoutError(
+            err = geometry.LayoutError(
                 f"i1Profiler grid: no margins give {plan.rows} rows")
+            # the reason `build_chart` records (never "few patches")
+            err.i1p_refused = NO_MARGINS
+            raise err
     return replace(out, i1io_i1p_grid=(plan.pages, plan.rows, plan.columns,
                                        plan.patches),
                    extra_keywords=tuple(geom.extra_keywords or ()) + (

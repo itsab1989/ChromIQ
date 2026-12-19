@@ -196,6 +196,10 @@ NOT_A_CANDIDATE = {
                             "i1Profiler chart', 4.3.116), recorded by Generate, "
                             "never a panel option; tests/test_4416_i1io_"
                             "i1profiler_grid.py",
+    "i1io_i1profiler_grid_refused": "bookkeeping: why i1Profiler's grid, asked "
+                                    "for by Generate, was not used for an i1iO "
+                                    "chart (4.3.116), never a panel option; "
+                                    "tests/test_4416_i1io_grid_review.py",
     "i1io_page_number": "bookkeeping: an i1iO chart begun from 4.3.93 on prints "
                         "its page number (Q3, N3), never an option a person "
                         "sets; tests/test_knut_4391_i1io_fixes.py",
