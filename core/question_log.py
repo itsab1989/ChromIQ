@@ -131,6 +131,16 @@ def _texts_of(win) -> "list[str]":
     return [_plain(t) for t in out if t]
 
 
+def _window_part_ids() -> "frozenset[str]":
+    """The catalogue ids that are only a part of another message's window
+    (`workflow.measurement_messages.WINDOW_PART_IDS`); empty if unknown."""
+    try:
+        from workflow.measurement_messages import WINDOW_PART_IDS
+        return WINDOW_PART_IDS
+    except Exception:      # noqa: BLE001
+        return frozenset()
+
+
 @never_raises
 def message_id_of(win) -> str:
     """The catalogue id whose title (or the start of whose body) the window
@@ -138,7 +148,10 @@ def message_id_of(win) -> str:
     try:
         texts = _texts_of(win)
         joined = "\n".join(texts)
+        parts = _window_part_ids()
         for mid, (title, _body, _t, pb) in reversed(list(_RENDERED.items())):
+            if mid in parts:
+                continue      # a footnote of the window, never its name
             pt = _plain(title).strip()
             if (pt and pt in joined) or (pb and pb in joined):
                 return mid

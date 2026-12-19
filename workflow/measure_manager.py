@@ -702,6 +702,12 @@ class MeasureManager(QObject):
     # B. Startup / config failures (terminal — chartread exits)
     coms_init_failed           = pyqtSignal(str)    # serial/USB init failed
     inst_init_failed           = pyqtSignal(str)    # init_inst() failed
+    #: 4.3.117 (issue 226): the instrument opened, but its calibration failed
+    #: and the run ends (the automatic retries used up, or none allowed).
+    #: (the instrument's reason, the number of attempts made). Not
+    #: inst_init_failed: that window says the instrument could not be opened
+    #: and asks for a replug, which is the wrong cause and the wrong advice.
+    calibration_failed         = pyqtSignal(str, int)
     instrument_wrong_type      = pyqtSignal(str)    # instrument can't do reflection/transmission/emissive as needed
     ccmx_load_failed           = pyqtSignal(str)    # CCMX/CCSS load failed
     mode_set_failed            = pyqtSignal(str)    # setting instrument mode failed
@@ -1875,7 +1881,7 @@ class MeasureManager(QObject):
         attempts are used up the failure is reported as before, and quitting lets
         the run end so the stock-chartread fallback can still take over."""
         if not self._engine_active or self._user_quit:
-            self.inst_init_failed.emit(detail)
+            self.calibration_failed.emit(detail, 1)
             return
 
         if self._cal_retries_left <= 0:
@@ -1885,7 +1891,7 @@ class MeasureManager(QObject):
                 "[Engine] Calibration did not succeed after {total} attempts. "
                 "Stopping here so you can check the instrument."
             ).format(total=self._cal_auto_retries + 1))
-            self.inst_init_failed.emit(detail)
+            self.calibration_failed.emit(detail, self._cal_auto_retries + 1)
             # Sent as a COMMAND, not a key: this is our decision, not the user's,
             # so it must not mark the run as user-aborted — that flag would stop
             # the stock-chartread fallback from getting its turn.
@@ -5685,6 +5691,16 @@ class MeasureManager(QObject):
                                         if k not in ("event", "kind")},
                                        sort_keys=True))
                 self.strip_error.emit("communication problem")
+                # 4.3.117 (issue 226): a failed attempt is an attempt. Without
+                # this line a strip that failed four times and then read was
+                # logged once, as attempt=1, and the failures not at all.
+                if getattr(self, "_strip_log", None) is not None:
+                    self._strip_decided(
+                        getattr(self, "_dual_strip_now", "") or "?",
+                        "refused", reason="coms",
+                        timeout=bool(self.last_coms_timeout),
+                        usb_step=ev.get("usb_step") or None,
+                        mode="patch" if self._spot_mode else "strip")
             elif ekind == "read_error":
                 # The helper's generic ierror() path — where "Wrong Sensor
                 # Position" lands. It prints the same "any other key to retry"
