@@ -740,3 +740,97 @@ def test_x_rites_own_i1io_measurement_numbers_its_places_in_the_page(
     g = i1p_grid_of(ti3)
     assert (g.pages, g.rows, g.patches, g.located) == (4, 18, 2033, 2033)
     assert (g.dealt_misplaced, g.dealt_scheme) == (0, "dealt")
+
+
+# ---- third review (2026-12-19) -----------------------------------------------
+
+def test_a_new_chart_never_inherits_an_old_reason():
+    """Item 2: a NEW chart's kwargs drop a refusal reason they carry; a
+    redraw keeps its own record."""
+    from workflow.i1io.i1profiler_grid import (KEY, REFUSED_KEY,
+                                               ask_for_new_chart)
+    for switch_on in (True, False):
+        kw = {"instrument": "IO2", REFUSED_KEY: "few_patches"}
+        ask_for_new_chart(kw, redraw=False, switch=switch_on)
+        assert REFUSED_KEY not in kw
+        assert (kw.get(KEY) is True) is switch_on
+    kw = {"instrument": "IO2", REFUSED_KEY: "few_patches"}
+    ask_for_new_chart(kw, redraw=True, switch=True)
+    assert kw == {"instrument": "IO2", REFUSED_KEY: "few_patches"}
+    ask_for_new_chart(kw, redraw=False, calibration=True, switch=True)
+    assert REFUSED_KEY not in kw and KEY not in kw
+
+
+def _real_editor(tmp_path: Path, switch_on: bool):
+    import ui.dialogs.ti2_relayout_dialog as M
+    from PyQt6.QtCore import QSettings
+    from core.argyll_runner import ArgyllRunner
+    from core.settings import AppSettings
+    s = AppSettings()
+    s._qs = QSettings(str(tmp_path / f"ed-{switch_on}.ini"),
+                      QSettings.Format.IniFormat)
+    s.set("use_chromiq_layout_engine", True)
+    s.set("i1profiler_turned_export", switch_on)
+    return M.Ti2RelayoutDialog(ArgyllRunner(s), s)
+
+
+def test_the_editor_saves_a_loaded_chart_as_a_new_chart(qtbot, tmp_path):
+    """Item 1, through the editor's own Load and Save: a chart laid out on
+    i1Profiler's grid, loaded and saved unchanged, is on the grid with the
+    switch on, and on ChromIQ's layout with no reason left over with it off."""
+    from dataclasses import replace
+    from workflow.i1io import i1profiler_grid as G
+    from workflow.i1io import i1profiler_export as X
+    from workflow.layout_engine import presets
+    ti1 = _ti1(tmp_path / "in.ti1", 300)
+    # the chart to load: saved from the editor with the switch on
+    first = _real_editor(tmp_path, True)
+    qtbot.addWidget(first)
+    first._engine_panel.set_recipe(
+        replace(presets.default_recipe("IO2", "A4"), dpi=72))
+    first._engine_ti1 = ti1
+    src = tmp_path / "src"
+    src.mkdir()
+    first._write_engine_chart_into(src, "x")
+    assert X.grid_record(src / "x.ti2") is not None
+    for switch_on in (True, False):
+        ed = _real_editor(tmp_path, switch_on)
+        qtbot.addWidget(ed)
+        assert ed._load_chart_from(src / "x.ti2") is True
+        out = tmp_path / f"out-{switch_on}"
+        out.mkdir()
+        ed._write_engine_chart_into(out, "y")
+        text = (out / "y.ti2").read_text(encoding="utf-8")
+        if switch_on:
+            assert X.grid_record(out / "y.ti2") is not None
+        else:
+            assert G.TI2_KEYWORD not in text
+            rec = json.loads((out / "y.channels.json").read_text(
+                encoding="utf-8"))["layout"]["recipe"]
+            assert "i1io_i1profiler_grid" not in rec
+            assert "i1io_i1profiler_grid_refused" not in rec
+
+
+def test_the_editor_passes_no_old_reason_on(qtbot, tmp_path):
+    from dataclasses import replace
+    from workflow.i1io import i1profiler_grid as G
+    from workflow.layout_engine import presets
+    first = _real_editor(tmp_path, True)
+    qtbot.addWidget(first)
+    first._engine_panel.set_recipe(
+        replace(presets.default_recipe("IO2", "A4"), dpi=72))
+    first._engine_ti1 = _ti1(tmp_path / "in.ti1", 24)
+    src = tmp_path / "src"
+    src.mkdir()
+    first._write_engine_chart_into(src, "x")
+    assert G.refused_of_ti2(src / "x.ti2") == G.FEW_PATCHES
+    ed = _real_editor(tmp_path, False)
+    qtbot.addWidget(ed)
+    assert ed._load_chart_from(src / "x.ti2") is True
+    out = tmp_path / "out"
+    out.mkdir()
+    ed._write_engine_chart_into(out, "y")
+    assert G.TI2_KEYWORD not in (out / "y.ti2").read_text(encoding="utf-8")
+    rec = json.loads((out / "y.channels.json").read_text(
+        encoding="utf-8"))["layout"]["recipe"]
+    assert "i1io_i1profiler_grid_refused" not in rec

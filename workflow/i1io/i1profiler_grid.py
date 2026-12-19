@@ -58,6 +58,8 @@ from dataclasses import dataclass
 #: False (never), absent (follow Preferences > Beta, for a NEW chart only:
 #: `workflow.chart_creator` passes an explicit value for every build).
 KEY = "i1io_i1profiler_grid"
+#: the build kwarg / recipe key that keeps why the grid was not used
+REFUSED_KEY = "i1io_i1profiler_grid_refused"
 #: The `.ti2` keyword a chart laid out on i1Profiler's grid carries (absent
 #: on every other chart, whose `.ti2` therefore stays as it was).
 TI2_KEYWORD = "CHROMIQ_I1IO_I1PROFILER_GRID"
@@ -126,6 +128,10 @@ def ask_for_new_chart(kw: dict, *, redraw: bool, instrument: str = "",
         switch = switch_on()
     want = (kw.get(KEY) is True) if redraw else (
         bool(switch) and not calibration)
+    if not redraw:
+        # a new chart never inherits an older chart's reason (third review
+        # of 4.3.116, item 2): its build works out its own
+        kw.pop(REFUSED_KEY, None)
     if want:
         kw[KEY] = True
     else:

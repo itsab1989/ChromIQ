@@ -9227,12 +9227,13 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._engine_grid_ti1(target / f"{name}.ti1")
         _kw = recipe.build_kwargs()
         self._as_loaded_build(_kw, target / f"{name}.ti1")
-        # i1Profiler's grid (Preferences > Beta) is asked as Create Chart asks
-        # it (review of 4.3.116, item 2), with the switch as this window's
-        # settings hold it now. Only when the patch set is the loaded one
-        # exactly (`_is_as_loaded`) does the recipe's own grid value decide,
-        # as Restore Used Chart's record does
-        self._i1p_grid_kwargs(_kw, redraw=self._is_as_loaded())
+        # i1Profiler's grid (Preferences > Beta): a Save here is a NEW chart
+        # (the spec), so it follows the switch as this window's settings hold
+        # it now, also for a loaded chart saved unchanged. The panel's recipe
+        # is rebuilt from its controls and carries neither the loaded chart's
+        # grid value nor its refusal reason, and neither is asked for
+        # (third review of 4.3.116, item 1)
+        self._i1p_grid_kwargs(_kw, redraw=False)
         result = le_chart.build_chart(str(target / f"{name}.ti1"), target / name,
                                       project=name, i1io_landscape=True,
                                       **_kw)
