@@ -561,6 +561,9 @@ AWAITING_APPROVAL: "set[str]" = {
     # 4.3.36, 2026-11-14: the technical line under a communication failure
     # (which USB step failed), for a report.
     "M-STRIP-FAILED-COMS-DETAIL",
+    # 4.3.116, issue 226: a USB timeout with no broken connection asks for
+    # Retry first, not for a reconnect.
+    "M-STRIP-FAILED-COMS-TIMEOUT",
     # 4.3.37: Refine / resume at another spectral resolution (-H).
     "M-RESUME-RESOLUTION",
     # 4.3.37 review (M4): the same, with an instrument without high resolution.

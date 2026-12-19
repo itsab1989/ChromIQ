@@ -23,7 +23,11 @@ def test_the_reading_engine_help_compares_it_with_chartread():
     assert "Only with the ChromIQ engine:" in SETTINGS
     assert "The same either way:" in SETTINGS
     for item in ("saved after every strip", "the reading time for every strip",
-                 "read too fast", "the measured values themselves"):
+                 "read too fast",
+                 # 4.3.116 (issue 226): no longer "the measured values
+                 # themselves, down to the numbers" (the engine's i1Pro 2
+                 # lamp wait differs from ArgyllCMS's)
+                 "ArgyllCMS's own code works out the measured values"):
         assert item in SETTINGS, item
 
 

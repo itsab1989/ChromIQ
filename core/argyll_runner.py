@@ -532,6 +532,36 @@ class ArgyllRunner(QObject):
             self._process.kill()
             log.info("ArgyllRunner: process killed")
 
+    def end_cleanly(self, line: str, timeout_ms: int) -> None:
+        """Ask the running process to end by itself (*line* on its stdin),
+        and kill it only if it has not ended *timeout_ms* later (4.3.116,
+        issue 226). Never blocks: the run's own finish handler hears the end
+        either way.
+
+        For the chart-reading helper right after it opened the instrument: a
+        kill there, followed at once by a new start, left a tester's i1Pro 2
+        on Windows unopenable for about a minute. Asked to quit, the helper
+        closes the instrument the way ArgyllCMS does. A PTY run (stock
+        chartread on macOS / Linux) is aborted as before."""
+        if self._pty_proc is not None or self._process is None \
+                or self._process.state() == QProcess.ProcessState.NotRunning:
+            self.abort()
+            return
+        from PyQt6.QtCore import QTimer
+        proc = self._process
+        # the lights' courtesy is not wanted on top: the quit closes the
+        # instrument, and the driver switches its lights off as it lets go
+        self._kill_courtesy = None
+        proc.write(line.encode())
+        # A child of the process: it dies with it, and its slot is the
+        # process's own kill (no closure in a C++ object), as in abort().
+        backstop = QTimer(proc)
+        backstop.setSingleShot(True)
+        backstop.timeout.connect(proc.kill)
+        backstop.start(int(timeout_ms))
+        log.info("ArgyllRunner: asked the process to end by itself; killed "
+                 "in %d ms if it has not", int(timeout_ms))
+
     def forget_run_callbacks(self) -> None:
         """Drop the current run's ``on_line`` / ``on_finish`` callbacks.
 

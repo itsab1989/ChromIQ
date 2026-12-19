@@ -968,11 +968,24 @@ class I1pGrid:
     patches: int
     located: int
     misplaced: int
+    #: An i1iO measurement on several pages only (4.3.116, i1Profiler's i1iO
+    #: 2 grid): how many located patches are NOT in their cell, the columns
+    #: dealt over the pages in turn (`workflow.i1io.i1profiler_grid.
+    #: cell_of`), under the way of numbering the Locations that fits the
+    #: file best (*dealt_scheme*, one of `i1profiler_grid.LOCATION_SCHEMES`);
+    #: -1 (never written) for every other file, whose keyword therefore
+    #: stays as it was.
+    dealt_misplaced: int = -1
+    dealt_scheme: str = ""
 
     def as_keyword(self) -> str:
         return (f"columns={self.columns} rows={self.rows} pages={self.pages} "
                 f"patches={self.patches} located={self.located} "
-                f"misplaced={self.misplaced}")
+                f"misplaced={self.misplaced}"
+                + (f" dealt_misplaced={self.dealt_misplaced}"
+                   + (f" dealt_scheme={self.dealt_scheme}"
+                      if self.dealt_scheme else "")
+                   if self.dealt_misplaced >= 0 else ""))
 
     @classmethod
     def from_keyword(cls, value: str) -> "I1pGrid | None":
@@ -980,7 +993,8 @@ class I1pGrid:
             kv = dict(part.split("=", 1) for part in str(value).split())
             return cls(*(int(kv[k]) for k in (
                 "columns", "rows", "pages", "patches", "located",
-                "misplaced")))
+                "misplaced")), int(kv.get("dealt_misplaced", -1)),
+                str(kv.get("dealt_scheme", "")))
         except (KeyError, ValueError, TypeError):
             return None
 
@@ -1073,7 +1087,21 @@ def _cxf_i1p_grid(root, targets) -> "I1pGrid | None":
         except ValueError:
             want = None
         misplaced += cell != want
-    return I1pGrid(cols, rows, pages, n, located, misplaced)
+    dealt, scheme = -1, ""
+    if pages > 1 and "i1io" in str(
+            attrs.get("MeasurementDevice") or "").replace(" ", "").lower():
+        # AN i1iO MEASUREMENT ON SEVERAL PAGES (4.3.116): i1Profiler deals
+        # its columns over the pages in turn, every page holding *rows*
+        # rows; each located patch is checked against that cell too, under
+        # each way the Locations may be numbered (within the page, or the
+        # columns or the rows counted on over the pages: second review of
+        # 4.3.116, item 2), and the one that fits best is kept. X-Rite's
+        # own i1iO measurement shipped with i1Profiler numbers them within
+        # the page ("dealt", 2033 of 2033). Only here, so every other
+        # file's keyword is what it always was.
+        from workflow.i1io.i1profiler_grid import best_scheme
+        scheme, dealt = best_scheme(cells, rows, pages)
+    return I1pGrid(cols, rows, pages, n, located, misplaced, dealt, scheme)
 
 
 def _cxf_instrument(root) -> str:

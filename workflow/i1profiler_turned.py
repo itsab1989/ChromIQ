@@ -108,6 +108,8 @@ log = logging.getLogger(__name__)
 
 #: i1Profiler's device families this export writes a ``.txf`` for.
 from core.file_manager import I1P_TURNED_FAMILIES as FAMILIES  # noqa: E402
+#: ...and the i1iO table's (`workflow.i1io.i1profiler_export`).
+from core.file_manager import I1P_TABLE_FAMILY  # noqa: E402
 
 #: The longest handheld row i1Profiler 3.8.8 makes, in mm: 8.05 mm patches
 #: still gave 30 per row, 8.08 mm gave 29, so the cap lies between 241.5 and
@@ -697,7 +699,8 @@ def carry_turned_export(src_ti2: "str | Path", dst_ti2: "str | Path",
         src = TurnedFiles(order.path.parent, src_ti2.stem)
         dst = TurnedFiles(Path(dst_folder), dst_stem)
         pairs = [(src.order, dst.order), (src.note, dst.note),
-                 *((src.txf(f), dst.txf(f)) for f in FAMILIES)]
+                 *((src.txf(f), dst.txf(f))
+                   for f in (*FAMILIES, I1P_TABLE_FAMILY))]
         Path(dst_folder).mkdir(parents=True, exist_ok=True)
         for a, b in pairs:
             if a.is_file():
@@ -839,6 +842,14 @@ def write_turned_export(ti2: "str | Path", out_dir: "str | Path",
         ti2, out_dir = Path(ti2), Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         files = TurnedFiles(out_dir, stem)
+        from workflow.i1io import i1profiler_export as _i1io_x
+        if _i1io_x.is_i1io_chart(ti2):
+            # AN i1iO CHART (the i1iO Beta): not turned. Laid out on
+            # i1Profiler's i1iO 2 grid when it could be, and then written
+            # with its own .txf (`workflow.i1io.i1profiler_export`).
+            res.removed = remove_stale(out_dir, stem)
+            _i1io_x.write_export(ti2, out_dir, stem, res)
+            return res
         plan = plan_for(ti2)
         # Read BEFORE the old files go: an order this very chart already had
         # (4.3.17's anticlockwise one, say) is kept as an earlier order.
@@ -1414,6 +1425,15 @@ def _order_in(path: Path, chart_ti2: "str | Path",
             # order of this chart's patch list and is ignored.
             if o is not None and sorted(o.sample_ids) == sorted(main.sample_ids):
                 earlier.append(o)
+    if doc.get("kind") == "i1io":
+        # an i1iO chart on i1Profiler's grid (`workflow.i1io.
+        # i1profiler_export`): R rows on P pages, the columns dealt over
+        # the pages; "columns" is all of them
+        return TurnedOrder(main.path, main.sample_ids, main.locs,
+                           turn=main.turn, earlier=tuple(earlier),
+                           version=main.version, rows=main.rows,
+                           columns=main.columns, kind="i1io",
+                           pages=max(1, _count("pages")))
     if doc.get("kind") == "isis":
         return TurnedOrder(main.path, main.sample_ids, main.locs,
                            turn=main.turn, earlier=tuple(earlier),
@@ -1684,6 +1704,52 @@ def turned_grid_verdict(ti3_path: "str | Path",
     if grid is None:
         grid = i1p_grid_of(ti3_path)
     if grid is None:
+        return "", None
+    if getattr(order, "kind", "") == "i1io" and int(order.pages or 1) > 1:
+        # AN i1iO CHART OF SEVERAL PAGES on i1Profiler's grid: R rows a page,
+        # its columns dealt over the pages. How i1Profiler records such a
+        # grid in its measurement has not been seen yet, so the rows and the
+        # pages must agree, and the columns may be counted a page or in all.
+        _per = int(order.columns) // max(1, int(order.pages))
+        if (int(grid.rows) != int(order.rows)
+                or int(grid.pages or 0) not in (0, int(order.pages))
+                or int(grid.columns) not in (int(order.columns), _per)):
+            from workflow.measurement_messages import isis_pages_grid_reason
+            return isis_pages_grid_reason(
+                _per, order.rows, order.pages, grid.columns,
+                grid.rows, grid.pages), None
+        # ...AND EVERY READING IN ITS OWN CELL (review of 4.3.116, item 4),
+        # as the hand-held chart on several pages is filed: each patch's
+        # Location, with the columns dealt over the pages, must be the cell
+        # the order gives that entry, under one way of numbering them
+        # (`i1profiler_grid.LOCATION_SCHEMES`: the file is then filed in its
+        # order, which is that numbering's order). A file that records no
+        # Location, or whose places were not checked because it names no
+        # i1iO table, is refused, each with its own reason: never filed on
+        # its shape alone.
+        from workflow.i1io.i1profiler_export import (dealt_cells_reason,
+                                                     dealt_no_place_reason,
+                                                     dealt_not_i1io_reason)
+        if grid.located < grid.patches:
+            log.info("import: the i1iO measurement on %d pages records no "
+                     "place for %d of %d patches", order.pages,
+                     grid.patches - grid.located, grid.patches)
+            return dealt_no_place_reason(int(order.pages)), None
+        if grid.dealt_misplaced < 0:
+            log.info("import: the measurement of the i1iO chart on %d pages "
+                     "names no i1iO table, so its places were not checked",
+                     order.pages)
+            return dealt_not_i1io_reason(int(order.pages)), None
+        if grid.dealt_misplaced:
+            log.info("import: the i1iO measurement on %d pages has %d of %d "
+                     "patches outside their cell under every numbering "
+                     "(fewest: %s)", order.pages, grid.dealt_misplaced,
+                     grid.patches, grid.dealt_scheme or "dealt")
+            return dealt_cells_reason(int(order.pages), grid.dealt_misplaced,
+                                      grid.patches), None
+        log.info("import: the i1iO measurement on %d pages has every patch "
+                 "in its cell of i1Profiler's i1iO 2 grid (Locations "
+                 "numbered %s)", order.pages, grid.dealt_scheme or "dealt")
         return "", None
     if getattr(order, "kind", "") == "isis" and int(order.pages or 1) > 1:
         # AN i1iSis CHART OF SEVERAL PAGES (the i1iSis Beta): its grid is C

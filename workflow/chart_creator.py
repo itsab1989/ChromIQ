@@ -300,6 +300,31 @@ def _engine_padding_log_line(total: int, padding: int) -> str:
                   designed=designed, fill=fill, total=total)
 
 
+def _i1p_grid_log_lines(result) -> "list[str]":
+    """What Create Chart's log says about i1Profiler's i1iO 2 grid
+    (Preferences > Beta, `workflow.i1io.i1profiler_grid`): a chart laid out
+    on it, so that someone who had the switch on for hand-held charts sees
+    why the table chart looks different; or why a chart it was asked for
+    keeps ChromIQ's own layout. Nothing for any other chart."""
+    from core.i18n import tr
+    if getattr(result, "i1io_i1profiler_grid", False) is True:
+        return [tr(
+            "[ChromIQ layout engine] This i1iO chart is laid out on "
+            "i1Profiler's i1iO 2 grid because Preferences > Beta, \"Also "
+            "write an i1Profiler chart\", is on, so that i1Profiler can "
+            "measure it too. That is why it looks different from an i1iO "
+            "chart made with the option off: i1Profiler's gaps between the "
+            "patches, rows that touch, and paper white patches spread over "
+            "the chart to fill its grid.")]
+    code = str(getattr(result, "i1io_i1profiler_grid_refused", "") or "")
+    if code:
+        from workflow.i1io.i1profiler_export import reason_text
+        return [tr("[ChromIQ layout engine] i1Profiler's grid was not used "
+                   "for this i1iO chart: {why}.").format(
+                       why=reason_text(code))]
+    return []
+
+
 def _engine_summary_log_line(total: int, steps: int, passes: int,
                              pages: int, seed, randomized: bool = True) -> str:
     """The engine's "what was built" line: patches, grid, pages and seed.
@@ -2043,6 +2068,7 @@ class ChartCreator:
             if params.instrument == "XRISIS":
                 kw["isis_trailer_lines"] = self._isis_trailer_lines(params)
             self._add_i1io_notes(kw, params)
+            self._add_i1io_i1profiler_grid(kw, params)
             return kw
         # Guided mode has no editable margin boxes and no "Use instrument
         # margins" toggle, so the jig-safety threshold clamp is intentionally
@@ -2057,7 +2083,24 @@ class ChartCreator:
         if params.instrument == "XRISIS":
             kw["isis_trailer_lines"] = self._isis_trailer_lines(params)
         self._add_i1io_notes(kw, params)
+        self._add_i1io_i1profiler_grid(kw, params)
         return kw
+
+    @staticmethod
+    def _add_i1io_i1profiler_grid(kw: dict, params: "ChartParams") -> None:
+        """An i1iO chart is laid out on i1Profiler's i1iO 2 grid when
+        Preferences > Beta asks for i1Profiler's chart and the chart can be
+        (`workflow.i1io.i1profiler_grid`). A NEW chart asks the switch; a
+        stored chart drawn again (it keeps its date) is drawn as it was made,
+        from its own record, whatever the switch says now."""
+        if params.instrument != "IO2":
+            return
+        from workflow.i1io.i1profiler_grid import ask_for_new_chart
+        # (a calibration chart asks too: the build keeps ChromIQ's own
+        # layout for it and says why)
+        ask_for_new_chart(
+            kw, instrument="IO2",
+            redraw=bool(str(getattr(params, "chart_date", "") or "")))
 
     @staticmethod
     def _add_i1io_notes(kw: dict, params: "ChartParams") -> None:
@@ -2225,6 +2268,10 @@ class ChartCreator:
         for _ef_line in _edge_frame_log_lines(
                 result, str(engine_kwargs.get("edge_frame") or "")):
             on_line(_ef_line)
+        # i1Profiler's grid (Preferences > Beta): why this i1iO chart looks
+        # as it does (review of 4.3.116, item 9); nothing on any other chart
+        for _gl in _i1p_grid_log_lines(result):
+            on_line(_gl)
         # An i1iO chart built with a risky option (Job D: allowed, and
         # said, as other instruments' charts are)
         from workflow.isis.support import is_isis_code as _is_isis

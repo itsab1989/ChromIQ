@@ -60,6 +60,12 @@ class ChartResult:
     #: An i1iO chart on a sheet larger than its table: the division it was
     #: made with (`workflow.i1io.pieces.Plan.token`), recorded with the chart.
     i1io_pieces: str = ""
+    #: An i1iO chart laid out on i1Profiler's i1iO 2 grid (Preferences >
+    #: Beta; `workflow.i1io.i1profiler_grid`): recorded with the chart.
+    i1io_i1profiler_grid: bool = False
+    #: An i1iO chart for which i1Profiler's grid was asked and that keeps
+    #: ChromIQ's own layout: the reason's code (`i1profiler_grid.why_not`).
+    i1io_i1profiler_grid_refused: str = ""
     #: An i1iSis chart on a sheet its model cannot take: the division it was
     #: made with (`workflow.isis.pieces.token_of`), recorded with the chart.
     isis_pieces: str = ""
@@ -641,6 +647,15 @@ def build_chart(
     #: i1iO only: a chart begun from 4.3.95 on fits its automatic patch
     #: numbers to their own pitch (`LayoutRecipe.i1io_number_fit`)
     i1io_number_fit: bool = False,
+    #: i1iO only (Preferences > Beta, the i1Profiler chart): lay the chart out
+    #: on i1Profiler's i1iO 2 grid when it can be (`workflow.i1io.
+    #: i1profiler_grid`). False (the default) = ChromIQ's own layout.
+    i1io_i1profiler_grid: bool = False,
+    #: i1iO only: why i1Profiler's grid, once asked for, was not used for this
+    #: chart (`i1profiler_grid.REFUSED_PREFIX`): a chart drawn again from its
+    #: record (`LayoutRecipe.i1io_i1profiler_grid_refused`) or the second
+    #: build of the fallback below. Its `.ti2` then says so again. "" = none.
+    i1io_i1profiler_grid_refused: str = "",
     #: CR30 / SpectroScan, a Guided chart begun from 4.3.96 on: the patch area
     #: starts below the strip letters' real ink (`LayoutRecipe.
     #: letters_clear_patches`). Absent = as every older chart was laid out.
@@ -658,6 +673,9 @@ def build_chart(
     #: on the left, decision B3): the pages are drawn upright, as 4.3.83 drew
     #: them, and turned once, a quarter turn clockwise, before they are saved.
     _landscape_pages: bool = False,
+    #: Private: set only by the fallback below (an i1iO chart asked for
+    #: i1Profiler's grid is tried on it once).
+    _i1p_grid_tried: bool = False,
 ) -> ChartResult:
     """Full chart build: write ``out_base.ti2`` + page TIFF(s) + strip geometry.
 
@@ -708,6 +726,37 @@ def build_chart(
             _result = build_chart(_ti1, _out, **_args)
             mark_landscape(_result.ti2_path)
             return _result
+    if (instrument == "IO2" and i1io_i1profiler_grid is True
+            and not _i1p_grid_tried):
+        # i1Profiler's GRID IS AN OFFER, NEVER A FAILED BUILD (review of
+        # 4.3.116, item 3): a chart the grid cannot hold sensibly (so few
+        # patches that it is one row and its corner brackets lie too close
+        # for the table to aim at, or no margins give the grid's rows) is
+        # laid out as ChromIQ lays it out, and its .ti2 says why
+        # (`i1profiler_grid.REFUSED_PREFIX`). Nothing is written before
+        # either refusal, so the second build starts from a clean slate.
+        from workflow.i1io import chart as _i1io_c
+        from workflow.i1io import i1profiler_grid as _i1p_g
+        from . import geometry as _geometry
+        _code = build_chart.__code__
+        _names = _code.co_varnames[:_code.co_argcount
+                                   + _code.co_kwonlyargcount]
+        _here = locals()
+        _args = {k: _here[k] for k in _names}
+        _ti1, _out = _args.pop("ti1_path"), _args.pop("out_base")
+        _args["_i1p_grid_tried"] = True
+        try:
+            return build_chart(_ti1, _out, **_args)
+        except (_i1io_c.I1ioSheetRefused, _geometry.LayoutError) as _exc:
+            import logging as _logging
+            _logging.getLogger(__name__).info(
+                "i1Profiler grid not used for %s: %s", Path(_out).name, _exc)
+            # one row with its brackets too close (the sheet refused), or
+            # no margins giving the grid's rows (`restrict` says so)
+            _why = getattr(_exc, "i1p_refused", "") or _i1p_g.FEW_PATCHES
+        _args["i1io_i1profiler_grid"] = False
+        _args["i1io_i1profiler_grid_refused"] = _why
+        return build_chart(_ti1, _out, **_args)
     from workflow.fd9.support import fd9_enabled
     # THE FRAME FOR CAMERA PHOTOS (a Beta, #223): a value only that Beta's
     # panel writes; with the Beta off a chart that has one is refused in
@@ -753,6 +802,7 @@ def build_chart(
     _i1io_chart_text = chart_text
     if _i1io:
         from workflow.i1io import chart as _i1io_chart
+        from workflow.i1io import i1profiler_grid as _i1p_grid_rules
         # What the person asked for (patch size, labels) is kept inside the
         # table's limits; everything else is the i1iO's own.
         # rule 1's values (absent on every chart of 4.3.83)
@@ -820,6 +870,12 @@ def build_chart(
             "text_edge": text_edge,
             _i1io_chart.NUMBERS_EDGE_KEY: i1io_numbers_edge_mm,
             _i1io_chart.TEXT_ALIGN_KEY: i1io_text_align,
+            # (an RGB chart only: i1Profiler's test chart is written for
+            # RGB; never a calibration chart, whose ramps start strips of
+            # their own)
+            "i1io_i1profiler_grid": bool(
+                i1io_i1profiler_grid is True and not ramps_per_strip
+                and _i1p_grid_rules.ti1_is_rgb(ti1_path)),
             **_i1io_rule1}
         _i1io_chart.refuse_bad_pieces({**_asked, "paper": paper})
         _i1io_said = _i1io_chart.old_size_message(_asked)
@@ -1086,6 +1142,8 @@ def build_chart(
             # the patch numbers' distance (review 3, item 3): without it
             # the geometry re-derived the default and the numbers never moved
             _i1io_chart.NUMBERS_EDGE_KEY: i1io_numbers_edge_mm,
+            # i1Profiler's grid, as decided above (never the switch again)
+            "i1io_i1profiler_grid": bool(_f.get("i1io_i1profiler_grid")),
             **_i1io_rule1}
            if _i1io else {}),
         "instrument": instrument, "paper": paper, "hflag": hflag,
@@ -1242,6 +1300,23 @@ def build_chart(
                                 + [target.media_patch()] * _frame_fill)
             printed = target
     geom = _geom_for(len(target.patches))
+    if _i1io:
+        # ON i1Profiler's i1iO 2 GRID (`workflow.i1io.i1profiler_grid`, Preferences
+        # > Beta): whole rows on every page, the room left filled with paper
+        # white as i1Profiler's own chart leaves it, so that its rule lays out
+        # the same grid. Every other chart is untouched.
+        from workflow.i1io import i1profiler_grid as _i1p_grid
+        _i1p_plan = _i1p_grid.plan_of_geom(geom)
+        _i1p_real = len(target.patches)
+        if _i1p_plan is not None and _i1p_plan.patches > len(target.patches):
+            from dataclasses import replace as _replace_p
+            target = _replace_p(target, patches=list(target.patches)
+                                + [target.media_patch()]
+                                * (_i1p_plan.patches - len(target.patches)))
+            printed = target
+            geom = _geom_for(len(target.patches))
+            if _i1p_grid.plan_of_geom(geom) != _i1p_plan:
+                raise RuntimeError("i1Profiler grid: the plan moved")
     # A text distance as large as the paper, or ruler marks that would meet
     # (4.3.57, limits round 2: no cap but the page): said before the layout,
     # which their reserves would also break, in a sentence about the wrong box.
@@ -1480,6 +1555,14 @@ def build_chart(
             _slots = _i1io_chart.sheet_slots(target, layout, geom, w_mm,
                                              h_mm, seed, randomize,
                                              _i1io_marked)
+            if getattr(geom, "i1io_i1p_grid", ()):
+                # on i1Profiler's grid: the paper white fill spread over the
+                # chart and no two neighbouring rows alike, as far as the
+                # colours allow (`i1profiler_export.arranged_slots`)
+                from workflow.i1io.i1profiler_export import arranged_slots
+                _slots = arranged_slots(_slots, list(target.patches),
+                                        _i1p_real, layout.patches_per_page,
+                                        layout.steps_in_pass)
         # Which pages carry the corner brackets: all of them, or without
         # marks only a page whose corner patches cannot be aimed at
         # (`page_brackets`).
@@ -1992,6 +2075,22 @@ def build_chart(
                    else stem.parent / f"{stem.name}_{pg + 1:02d}.cht")
             cht_paths.append(cht_writer.write_cht(cht, boxes, expected))
 
+    # WHY i1Profiler's GRID WAS NOT USED, written into the `.ti2` for every
+    # reason (second review of 4.3.116, item 1): the build's own reason when
+    # the grid was asked for, else the one handed on (a chart drawn again
+    # from its record, the fallback's second build), so that the export
+    # never takes such a chart for one made with the option off
+    _i1p_refused = ""
+    if _i1io and not getattr(geom, "i1io_i1p_grid", ()):
+        if i1io_i1profiler_grid is True:
+            _i1p_refused = (_i1io_chart.i1profiler_grid_refusal(_asked)
+                            or ("calibration" if ramps_per_strip
+                                else "not_rgb"))
+        elif str(i1io_i1profiler_grid_refused or "").isidentifier():
+            _i1p_refused = str(i1io_i1profiler_grid_refused)
+        if _i1p_refused:
+            _i1p_grid_rules.mark_refused(ti2_path, _i1p_refused)
+
     return ChartResult(
         ti2_path=ti2_path, seed=seed, randomize=randomize,
         color_rep=target.color_rep, layout=layout,
@@ -2014,6 +2113,9 @@ def build_chart(
         patch_size_mm=_patch_size,
         i1io_pieces=(_i1io_plan.token if _i1io and _i1io_plan is not None
                      else ""),
+        i1io_i1profiler_grid=bool(
+            _i1io and getattr(geom, "i1io_i1p_grid", ())),
+        i1io_i1profiler_grid_refused=_i1p_refused,
         isis_pieces=(_isis_pc.token_of(_isis_plan, _isis_model)
                      if _isis and _isis_plan is not None else ""),
         edge_frame_patches=(len(_ring_cells) if _frame_cells is not None

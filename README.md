@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.115-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.116-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -782,6 +782,7 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.116: with the Beta "Also write an i1Profiler chart" on, an A4 chart for the X-Rite i1iO table is laid out on i1Profiler's own i1iO 2 grid with a matching i1Profiler chart, so one print can be measured in both programs; a USB timeout while reading a strip is no longer reported as a lost connection or a swipe-speed problem.
 > - New in 4.3.115: the i1Pro 2 dual scan asks for a new calibration only when one can help, and an instrument whose factory data for M1 and M2 cannot be used keeps measuring M0; the window for a fully measured chart no longer speaks of a profile when none was built from that measurement.
 > - New in 4.3.114: on Windows, the no-instrument windows explain that the i1Pro family, the ColorMunki Photo / Design and the i1Studio need ArgyllCMS's own USB driver, and Read single patches explains an instrument that is not found at all.
 > - New in 4.3.113: Read single patches measures the colour of the light through a homemade diffuser on an i1Pro or i1Pro 2 sold without the ambient head.

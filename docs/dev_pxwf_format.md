@@ -116,8 +116,13 @@ When present, each Object gets:
     none.
   - X-Rite's `RGB_default-i1iO.mxf` (the i1iO table, 4 pages) does NOT follow
     this rule: of its 2033 patches only 71 are where the rule puts them and
-    1962 are elsewhere. The i1iO lays its pages out by its own rules, and
-    nothing here is claimed for it.
+    1962 are elsewhere. The i1iO lays its pages out by its own rules: its
+    columns of `NumberPatchRows` patches (18) are DEALT over the pages in
+    turn (column g of the list on page g mod 4, as column g div 4 there),
+    Row and Column counted within the page. All 2033 of its patches are where
+    that rule puts them (`workflow.i1io.i1profiler_grid.cell_of`; checked
+    2026-12-19, `tests/test_4416_i1io_grid_review.py` when the file is on
+    disk). It names its device "i1iO 3".
 - **How many columns i1Profiler makes, handheld i1Pro 2 / i1Pro 3** (3.8.8
   measured for the cap and the page; the balancing step agrees with every
   grid seen so far, 20 of 20 cases, among them three of pharmacist's

@@ -67,7 +67,14 @@ def colored_spacer_rgb(above: tuple[int, int, int] | None,
 def spacer_for_mode(mode: str, above, below,
                     palette: "list[tuple[int, int, int]] | None" = None
                     ) -> tuple[int, int, int]:
-    """Spacer colour for *mode* ("colored" | "bw"); *palette* customises colored."""
+    """Spacer colour for *mode* ("colored" | "bw"); *palette* customises colored.
+
+    ``"i1p"`` is i1Profiler's own bar on an i1iO chart laid out on its grid
+    (`workflow.i1io.i1profiler_grid.bar_rgb`): black between two light
+    patches, else bare paper. Only that chart's fixed build sets it."""
+    if mode == "i1p":
+        from workflow.i1io.i1profiler_grid import bar_rgb
+        return bar_rgb(above, below)
     return colored_spacer_rgb(above, below, palette) if mode == "colored" \
         else spacer_rgb(above, below)
 

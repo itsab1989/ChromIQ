@@ -6228,6 +6228,8 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._engine_panel = LayoutOptionsPanel(
             panel, with_selectors=True, with_calibration=True)
         self._engine_panel.changed.connect(self._engine_preview_timer.start)
+        # i1Profiler's grid as this window's Save asks for it (a bound method)
+        self._engine_panel.i1p_grid_context = self._i1p_grid_kwargs
         # Live "Pages": editing it fills patches (via the generator) up to that
         # many full pages, so the new page isn't left empty (#93, Knut).
         if self._engine_panel.pages is not None:
@@ -6722,6 +6724,32 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._fixed_counts = (0, 0, 0)
         self._engine_fixed_slots = set()
         self._refresh_fixed_note()
+
+    def _is_as_loaded(self) -> bool:
+        """Whether the patch set is exactly the loaded chart's (the same
+        patches in the same order), so that a Save builds from that chart's
+        own .ti1 and shuffle (`_as_loaded_build`'s case). The page itself is
+        laid out by this window's recipe and settings as for any Save."""
+        orig = getattr(self, "_fixed_original", None)
+        if orig is None or self._engine_ti1 is None:
+            return False
+        try:
+            return tuple(tuple(c) for c in self._program_from_grid()) == orig[0]
+        except Exception:  # noqa: BLE001 - then a new chart
+            return False
+
+    def _i1p_grid_kwargs(self, kw: dict, redraw: bool = False) -> dict:
+        """*kw* as this window's build asks for i1Profiler's i1iO 2 grid
+        (`workflow.i1io.i1profiler_grid.ask_for_new_chart`), with the switch
+        as this window's settings hold it, the same answer that decides
+        whether its i1Profiler files are written. Nothing of the i1iO's is
+        loaded for any other instrument."""
+        if str(kw.get("instrument") or "") != "IO2":
+            return kw
+        from workflow.i1io.i1profiler_grid import SETTING, ask_for_new_chart
+        ask_for_new_chart(kw, redraw=redraw, switch=bool(
+            self._settings and self._settings.get(SETTING, False)))
+        return kw
 
     def _as_loaded_build(self, kw: dict, ti1: Path) -> Path:
         """For a framed chart whose patch set is exactly as it was loaded:
@@ -8347,6 +8375,11 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
             from workflow.layout_engine import geometry, papers
             recipe = self._engine_panel.get_recipe()
             geom, w_mm, h_mm = self._engine_geom_from_recipe(recipe)
+            if recipe.instrument == "IO2":
+                # counted on i1Profiler's grid when Save lays it out there
+                from workflow.layout_engine import instruments
+                geom = instruments.geom_from_build_kwargs(
+                    self._i1p_grid_kwargs(recipe.build_kwargs()))
             per_page = geometry.patches_per_sheet(geom, w_mm, h_mm)
             return papers.patches_on_a_sheet(
                 per_page - _fixed_places_per_page(recipe, geom, w_mm, h_mm,
@@ -8421,7 +8454,9 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
                 log.info("engine preview not drawn: %s", _why)
                 self._status.setText(_why)
                 return
-            kw = recipe.build_kwargs()
+            # i1Profiler's grid as Save will ask for it (Preferences > Beta)
+            kw = self._i1p_grid_kwargs(recipe.build_kwargs(),
+                                       redraw=self._is_as_loaded())
             # A PAGE TYPED IN PIXELS (the page-output Beta, #215) IS ITS
             # MILLIMETRES HERE. Its pixel count belongs to the chart's own
             # resolution: kept beside 150 dpi it laid out a page of N px at
@@ -9192,6 +9227,13 @@ class Ti2RelayoutDialog(WorkAreaClamped, QDialog):
         self._engine_grid_ti1(target / f"{name}.ti1")
         _kw = recipe.build_kwargs()
         self._as_loaded_build(_kw, target / f"{name}.ti1")
+        # i1Profiler's grid (Preferences > Beta): a Save here is a NEW chart
+        # (the spec), so it follows the switch as this window's settings hold
+        # it now, also for a loaded chart saved unchanged. The panel's recipe
+        # is rebuilt from its controls and carries neither the loaded chart's
+        # grid value nor its refusal reason, and neither is asked for
+        # (third review of 4.3.116, item 1)
+        self._i1p_grid_kwargs(_kw, redraw=False)
         result = le_chart.build_chart(str(target / f"{name}.ti1"), target / name,
                                       project=name, i1io_landscape=True,
                                       **_kw)

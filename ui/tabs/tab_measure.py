@@ -9972,6 +9972,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # (Knut, #131 2026-07-27).
         if bool(getattr(self, "_spot_session", False)):
             return
+        # 4.3.116 (issue 226): a communication failure is not a swipe. Its
+        # time is the USB timeout (32.5 s for a tester's i1Pro 2), so it
+        # gets no speed advice and no place in the pace list.
+        from core.measure_pace import failure_kind as _failure_kind
+        if _failure_kind(reason) == "coms":
+            return
         if not self._settings.get("pace_hint_enabled", True):
             return
         try:
@@ -13087,14 +13093,17 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         idle = time.monotonic() - self._last_chartread_output_ts
         if idle < self._key_watchdog.interval() / 1000.0 - 0.5:
             return
-        self._log.appendPlainText(
+        # 4.3.116 (issue 226): in the person's language, like the rest of
+        # the log
+        self._log.appendPlainText(tr(
             "[WARNING] No response from chartread after sending a key. "
             "The keystroke may not have reached the instrument. "
             "Try pressing the key again, or click Stop and restart the measurement."
-        )
+        ))
         self._log.ensureCursorVisible()
         self._flash_status(
-            "chartread is not responding — the last keystroke may have been lost.",
+            tr("chartread is not responding: the last keystroke may have been "
+               "lost."),
             duration_ms=8000,
         )
 
@@ -16777,7 +16786,23 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         layout.setContentsMargins(24, 20, 24, 20)
 
         is_coms = "communication" in reason.lower()
-        if is_coms and self._manager.engine_active:
+        # 4.3.116 (issue 226): a USB TIMEOUT with no other error is not a lost
+        # connection (the engine's event says which, coms_failure_is_timeout):
+        # Retry first, a reconnect only if that fails again.
+        coms_timeout = (is_coms and self._manager.engine_active
+                        and not bool(getattr(self, "_spot_session", False))
+                        and bool(getattr(self._manager, "last_coms_timeout",
+                                         False)))
+        if coms_timeout:
+            from workflow import measurement_messages as M
+            advice = _catalogue_html(*M.M_STRIP_FAILED_COMS_TIMEOUT.render(
+                retry=tr("Retry"))) + tr(
+                "<b>Good news:</b> everything you have read so far is already "
+                "saved on disk — the engine writes your readings after every "
+                "strip. Whatever you choose here, nothing is lost, and "
+                "<i>Continue Measurement</i> can pick up exactly where you "
+                "stopped.") + "<br><br>"
+        elif is_coms and self._manager.engine_active:
             # Engine: the readings were already written to disk before this
             # dialog appeared — no data-loss warning needed, just calm facts.
             advice = tr(

@@ -980,6 +980,7 @@ def fixed_build_kwargs(kw: dict) -> dict:
         indicator_rotation=F.LABEL_TURN_DEG.value,
         row_indicator_rotation=F.LABEL_TURN_DEG.value,
     )
+    _with_i1profiler_grid(kw, out)
     out[LABELS_KEY] = labels
     out[AIM_MARKS_KEY] = brackets_of(kw)
     if hexed:
@@ -1047,6 +1048,75 @@ def fixed_build_kwargs(kw: dict) -> dict:
                 ROW_LABELS_CLEAR_CLIP_INK_ALWAYS)
             out[ROW_LABELS_CLEAR_CLIP_INK_ALWAYS] = True
     return out
+
+
+def i1profiler_grid_wanted(kw: dict) -> bool:
+    """Whether the i1iO build *kw* is laid out on i1Profiler's i1iO 2 grid
+    (`workflow.i1io.i1profiler_grid`): asked for (the chart's own record, or
+    Preferences > Beta for a new chart), and a chart that can be."""
+    from . import i1profiler_grid as G
+    return G.asked(kw) and not i1profiler_grid_refusal(kw)
+
+
+def i1profiler_grid_refusal(kw: dict) -> str:
+    """Why the i1iO build *kw* cannot be laid out on i1Profiler's i1iO 2 grid
+    (`i1profiler_grid.why_not`, or the patch size), "" when it can."""
+    from . import i1profiler_grid as G
+    why = G.why_not(kw)
+    if why is not None:
+        return why
+    along, across, _s, _r = asked_sizes(kw)
+    along, across = F.patch_size_mm(along, across)
+    return G.size_reason(along, across) or ""
+
+
+def _with_i1profiler_grid(kw: dict, out: dict) -> None:
+    """*out* (the fixed kwargs of *kw*) laid out on i1Profiler's i1iO 2 grid
+    when `i1profiler_grid_wanted`: i1Profiler's gap between the patches of a
+    row (its black bar or bare paper, spacer mode ``"i1p"``), rows touching,
+    no edge spacers. The rows and the patches per row are the chart's own
+    (`i1profiler_grid.restrict`). Otherwise *out* is left exactly as it was
+    (the key taken out), so every other chart is built as before."""
+    from . import i1profiler_grid as G
+    if not i1profiler_grid_wanted(kw):
+        out.pop(G.KEY, None)
+        return
+    along = float(out["patch_h"])
+    out.update(spacer_on=True, spacer_mode="i1p",
+               spacer_width=G.gap_mm(along), inter_patch=0.0,
+               strip_gap=0.0, edge_spacers=False)
+    out[G.KEY] = True
+
+
+#: The spacer choices i1Profiler's grid decides (`_with_i1profiler_grid`).
+_I1P_GRID_SPACER_KEYS = ("spacer_on", "spacer_mode", "spacer_width",
+                         "inter_patch", "strip_gap", "edge_spacers")
+
+
+def i1profiler_grid_spacer_note(kw: dict) -> str:
+    """A line for the layout panel when the i1iO build *kw* is laid out on
+    i1Profiler's grid and the grid overrules the person's spacer choices
+    (review of 4.3.116, item 1); "" otherwise (and with the Beta off, whose
+    builds never carry the key). Never raises."""
+    from . import i1profiler_grid as G
+    try:
+        kw = dict(kw, instrument="IO2")
+        if kw.get(G.KEY) is not True:
+            return ""
+        on = fixed_build_kwargs(dict(kw))
+        if on.get(G.KEY) is not True:
+            return ""
+        off = fixed_build_kwargs({k: v for k, v in kw.items() if k != G.KEY})
+        if all(on.get(k) == off.get(k) for k in _I1P_GRID_SPACER_KEYS):
+            return ""
+        return tr(
+            "Laid out on i1Profiler's grid (Preferences > Beta, \"Also write "
+            "an i1Profiler chart\"): the rows touch and the patches of a row "
+            "are {gap} mm apart, with i1Profiler's black or paper-white bar "
+            "between them, so the spacer settings here are not used for this "
+            "chart.").format(gap=f"{float(on['spacer_width']):g}")
+    except Exception:  # noqa: BLE001 - a line of help, never a blocker
+        return ""
 
 
 def table_margins_mm(kw: dict) -> "tuple[float, float, float, float]":
@@ -2152,7 +2222,11 @@ def check_sheet(geom, layout, w: float, h: float,
         # chart): on the sheet, clear of the clip border's band, never on a
         # patch and, on a square chart, never on the blank paper a strip's
         # run reads (by construction they lie outside: this is the guard)
-        runs = ([] if geom_is_hex(geom) else
+        # (i1Profiler's own marks, on a chart laid out on its grid, reach
+        # one patch along the block's edge by its design: the first and the
+        # last rows' runs pass them, as they do on i1Profiler's own chart,
+        # which ChromIQ read without a refusal in the study of 2026-12-18)
+        runs = ([] if geom_is_hex(geom) or on_i1profiler_grid(geom) else
                 [(col[0][3], y0, col[0][5], y1)
                  for _x, y0, y1, col in scan_strips(cells, run_mm_of(geom))])
         off = off_edges(ink, w, h, landscape)
@@ -2176,8 +2250,13 @@ def check_sheet(geom, layout, w: float, h: float,
                 raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_OFF_SHEET))
             if band is not None and _overlap(r, (band[0], 0.0, band[2], h)):
                 raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_IN_CLIP))
-            if any(_overlap(r, c[3:]) for c in cells) or any(
-                    _overlap(r, run) for run in runs):
+            # i1Profiler's marks touch the block by design (their outer
+            # edges 0.25 mm outside it): touching is not lying on a patch,
+            # whatever the last digit of a sum says
+            rr = ((r[0] + 1e-6, r[1] + 1e-6, r[2] - 1e-6, r[3] - 1e-6)
+                  if on_i1profiler_grid(geom) else r)
+            if any(_overlap(rr, c[3:]) for c in cells) or any(
+                    _overlap(rr, run) for run in runs):
                 raise I1ioSheetRefused(tr(_mm._I1IO_BRACKET_ON_PATCH))
         # A SQUARE CHART'S BRACKET IS NEVER IN THE PRINTER'S EDGE (safety review, 1 Dec 2026): a
         # page of a chart without aiming marks at Manual's floor margins that gets its brackets
@@ -2473,8 +2552,29 @@ _ARMS_OUT = {k: (-sx, -sy) for k, (sx, sy) in _ARMS_IN.items()}
 _BRACKET_ARMS = _ARMS_IN          # (the name of 4.3.74 to 4.3.79)
 
 
+def on_i1profiler_grid(geom) -> bool:
+    """Whether *geom* is an i1iO chart laid out on i1Profiler's i1iO 2 grid
+    (`workflow.i1io.i1profiler_grid`): its corner marks are i1Profiler's."""
+    return bool(getattr(geom, "i1io_i1p_grid", ()) or ())
+
+
+#: i1Profiler's own corner marks (the study of 2026-12-18, its i1iO 2 PDF):
+#: an L of 0.25 mm lines whose outer edges lie 0.25 mm outside the block, its
+#: two arms reaching one patch into it. The aimed point is the middle of the
+#: L's corner, 0.125 mm out both ways; each arm is a patch plus that.
+I1P_BRACKET_LINE_MM = 0.25
+I1P_BRACKET_GAP_MM = 0.125
+
+
+def bracket_line_mm(geom) -> float:
+    """The width of a bracket's lines."""
+    return I1P_BRACKET_LINE_MM if on_i1profiler_grid(geom) else BRACKET_LINE_MM
+
+
 def bracket_gaps_mm(geom) -> "tuple[float, float]":
     """``(across, along)``: how far outside the grid a bracket's corner lies."""
+    if on_i1profiler_grid(geom):
+        return I1P_BRACKET_GAP_MM, I1P_BRACKET_GAP_MM
     if geom_is_hex(geom):
         return BRACKET_GAP_MM, BRACKET_GAP_MM
     return BRACKET_GAP_ACROSS_SQUARE_MM, BRACKET_GAP_ALONG_SQUARE_MM
@@ -2482,6 +2582,9 @@ def bracket_gaps_mm(geom) -> "tuple[float, float]":
 
 def bracket_arm_mm(geom) -> "tuple[float, float]":
     """``(across, along)``: the length of a bracket's two arms."""
+    if on_i1profiler_grid(geom):
+        return (round(float(geom.pwid) + I1P_BRACKET_GAP_MM, 4),
+                round(float(geom.plen) + I1P_BRACKET_GAP_MM, 4))
     if geom_is_hex(geom):
         return BRACKET_ACROSS_MM, BRACKET_ALONG_MM
     return BRACKET_ACROSS_SQUARE_MM, BRACKET_ALONG_MM
@@ -2528,7 +2631,7 @@ def bracket_rects_mm(geom, layout, w: float, h: float, page: int
     """The ink of the three brackets of *page*, two hairline bars each, in mm on
     the page: one along the strips and one across, meeting at the aimed point."""
     out = []
-    lw = BRACKET_LINE_MM / 2.0
+    lw = bracket_line_mm(geom) / 2.0
     arms = bracket_arms(geom)
     arm_x, arm_y = bracket_arm_mm(geom)
     for corner, (cx, cy) in bracket_points(geom, layout, w, h, page).items():
@@ -3172,7 +3275,7 @@ def draw_furniture(render, w: float, h: float, dpi: int, *, name: str,
             # each hairline CENTRED on the corner's own pixel, as the crosses'
             # lines were (the owner's centring rule): the line's middle is the
             # aimed point, however the pixels round
-            line = max(1, px(BRACKET_LINE_MM))
+            line = max(1, px(bracket_line_mm(geom)))
             hl = line // 2
             arms = bracket_arms(geom)
             arm_x, arm_y = bracket_arm_mm(geom)

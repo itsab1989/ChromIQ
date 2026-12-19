@@ -244,6 +244,9 @@ def exports_subdir(folder: Path | str) -> Path:
 #: i1Profiler's device families the beta "turned" export writes a ``.txf`` for
 #: (``workflow.i1profiler_turned``).
 I1P_TURNED_FAMILIES = ("i1Pro 2", "i1Pro 3")
+#: The i1iO table's file of the same export (an i1iO chart laid out on
+#: i1Profiler's grid, `workflow.i1io.i1profiler_export`): not turned.
+I1P_TABLE_FAMILY = "i1iO 2"
 
 
 @dataclass(frozen=True)
@@ -271,8 +274,13 @@ class I1ProfilerTurnedFiles:
         return self.folder / f"{self.stem}-i1profiler-turned-{tag}.txf"
 
     def all(self) -> "list[Path]":
+        """Every file of the export. An i1iO chart's export holds the
+        table's ``.txf`` (4.3.116) and is listed with it only when it is
+        there, so a hand-held chart's list is what it always was."""
+        table = self.txf(I1P_TABLE_FAMILY)
         return [self.order, self.note,
-                *(self.txf(f) for f in I1P_TURNED_FAMILIES)]
+                *(self.txf(f) for f in I1P_TURNED_FAMILIES),
+                *((table,) if table.is_file() else ())]
 
     @classmethod
     def for_chart(cls, chart_ti2: "Path | str") -> "list[I1ProfilerTurnedFiles]":

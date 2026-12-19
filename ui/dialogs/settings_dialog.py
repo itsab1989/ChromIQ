@@ -3850,7 +3850,7 @@ class SettingsDialog(QDialog):
         from workflow.i1profiler_turned import I1PRO2_VERSION_NOTE
         self._i1p_turned_check = QCheckBox(
             tr("Also write an i1Profiler chart that matches the printed "
-               "ChromIQ sheet (i1Pro 2 and i1Pro 3, beta)"), self)
+               "ChromIQ sheet (i1Pro 2, i1Pro 3 and i1iO, beta)"), self)
         i1p_turned_tip = TooltipButton(
             tr("An i1Profiler chart for the printed ChromIQ sheet (beta)"),
             "\n\n".join((
@@ -3878,13 +3878,34 @@ class SettingsDialog(QDialog):
                   "with each chart says which way to turn that chart. Then you "
                   "load the matching file in i1Profiler."),
                tr(
-                  "Instruments: only the i1Pro 2 and the i1Pro 3, read by hand "
-                  "along the ruler. It does not work for the original i1Pro "
-                  "(i1Profiler 3.8.8 no longer supports it at all), the i1Pro 3 "
-                  "Plus (its i1Profiler rows are about twice as long as a "
-                  "ChromIQ strip), the ColorMunki, the i1iO or the i1iSis, or "
-                  "any other instrument."),
+                  "Instruments: the i1Pro 2 and the i1Pro 3, read by hand "
+                  "along the ruler, and the i1iO 2 table (see below). It does "
+                  "not work for the original i1Pro (i1Profiler 3.8.8 no longer "
+                  "supports it at all), the i1Pro 3 Plus (its i1Profiler rows "
+                  "are about twice as long as a ChromIQ strip), the ColorMunki "
+                  "or the i1iSis, or any other instrument."),
                tr(I1PRO2_VERSION_NOTE),
+               tr(
+                  "The i1iO 2 table (with i1iO support on): an i1iO chart is "
+                  "not turned. For a chart on an A4 sheet with square patches "
+                  "and Corner brackets, ChromIQ lays the patches out on the "
+                  "grid i1Profiler 3.8.6 makes for the i1iO 2: i1Profiler's "
+                  "gap between the patches of a row (a black bar between two "
+                  "light patches, otherwise bare paper), rows that touch, "
+                  "i1Profiler's corner marks, and every page filled to whole "
+                  "rows with paper white patches. It then writes a test-chart "
+                  "file (ending in -i1iO2.txf) that makes i1Profiler lay out "
+                  "that very grid. The sheet keeps ChromIQ's own margins, "
+                  "labels and the run before and after every row, so ChromIQ "
+                  "reads it on the table as before. On A3 and larger sheets "
+                  "i1Profiler's chart and the table's run are longer than the "
+                  "table can reach, and other sizes have not been compared "
+                  "with i1Profiler, so those charts keep ChromIQ's own layout "
+                  "and the note says why. A chart made this way is drawn again "
+                  "the same way, whatever this switch says later. This was "
+                  "compared patch for patch with i1Profiler 3.8.6 on A4. "
+                  "Nobody has yet measured such a sheet on a real table in "
+                  "i1Profiler."),
                tr(
                   "Which charts: an RGB chart made by ChromIQ's layout engine "
                   "for the i1Pro, with no spacers between the patches and every "
@@ -4647,6 +4668,7 @@ class SettingsDialog(QDialog):
         # the profile-engine toggle above it (Knut): ON = ChromIQ engine.
         self._chartread_engine_check = QCheckBox(
             tr("ChromIQ chart-reading engine"), self)
+        from core import instrument_waits as _iw_tip
         chartread_engine_tip = TooltipButton(
             tr("ChromIQ Chart-Reading Engine"),
             tr("This box changes how ChromIQ reads your printed chart in the "
@@ -4654,16 +4676,22 @@ class SettingsDialog(QDialog):
             "When it is ON (the default), ChromIQ reads charts with its "
             "own engine. Switch it OFF and ChromIQ measures with Argyll's "
             "own chartread program instead, exactly the way plain ArgyllCMS "
-            "works; the measured numbers are the same either way.\n\n"
+            "works. Either way, ArgyllCMS's own code works out the measured "
+            "values.\n\n"
             "When it is ON, ChromIQ uses its own chart-reading engine. The "
             "engine is built from the very same ArgyllCMS source code and "
-            "talks to your instrument through Argyll's own drivers, "
-            "unmodified. The one exception is the beta option for the lights "
-            "of the i1Pro 2 and i1Pro 3 (Preferences, Beta tab): when you "
-            "switch it on, the engine also sends these two instruments the "
-            "commands that switch their lights, and nothing else. Either way the measurements themselves "
-            "are identical, down to the numbers in your file. What the engine "
-            "adds is everything around the measuring:\n\n"
+            "talks to your instrument through Argyll's own drivers. ChromIQ "
+            "changes those drivers in only a few places:\n\n"
+            "  • X-Rite i1Pro 2: after the lamp goes off, the engine waits "
+            "{i1pro2} s before the dark reading, where ArgyllCMS waits "
+            "{argyll} s. That is about what X-Rite's own software was measured "
+            "waiting. You can change it in Preferences, Beta tab.\n\n"
+            "  • The beta options in Preferences, Beta tab, and only while you "
+            "have them switched on: the lights of the i1Pro 2 and i1Pro 3, the "
+            "ruler check, the margin tolerance, the i1Pro 2 dual scan, and "
+            "“keep M0, M1 and M2 from every scan” (i1Pro 3 and i1Pro 2). The "
+            "ⓘ beside each one says what it changes.\n\n"
+            "What the engine adds is everything around the measuring:\n\n"
             "  • Your readings are saved to disk after every single strip. "
             "If the instrument loses its connection, the app closes, or the "
             "power goes out, you lose at most the one strip you were reading, "
@@ -4701,7 +4729,7 @@ class SettingsDialog(QDialog):
             "  • per-strip figures in the end-of-measurement summary\n"
             "  • only the sounds you chose are heard\n\n"
             "**The same either way:**\n"
-            "  • the measured values themselves, down to the numbers\n"
+            "  • ArgyllCMS's own code works out the measured values\n"
             "  • ArgyllCMS's own “Slow Down!” cue\n"
             "  • the right sound for the right kind of failure\n"
             "  • the strip-failure window and its advice\n"
@@ -4716,7 +4744,10 @@ class SettingsDialog(QDialog):
             "are silenced in the engine, because it runs inside ChromIQ. The "
             "separate chartread program beeps on its own and offers no way to "
             "turn that off, so with it you may hear both its beeps and your "
-            "chosen sounds.\n\n**Default:** on"),
+            "chosen sounds.\n\n**Default:** on").format(
+                # 4.3.116 (issue 226): the waits from their one table
+                i1pro2=decimal_text(_iw_tip.I1PRO2_LAMP_OFF.default_s, 1),
+                argyll=decimal_text(_iw_tip.LAMP_OFF.default_s, 1)),
             self,
             min_width=680,
         )
