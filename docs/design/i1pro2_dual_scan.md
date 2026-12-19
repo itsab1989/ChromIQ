@@ -1388,7 +1388,9 @@ tapers to exactly zero at 550 nm (0.00078, 0.00052, 0.00033, 0), the last band o
 is still small and positive there. Every other band of that instrument passed every rule. Built and
 tested on the helper's own code compiled in the suite and on the Python twin; never run on a real
 instrument. Tests: `tests/test_4417_dual_tables_ka_zero_band.py` (the tester's 18 kA and 18 kD values,
-copied as numbers; factory data, no identifier of the instrument).
+copied as numbers; factory data, no identifier of the instrument) and
+`tests/test_4417_dual_tables_shipped_helper.py` (the same tables through the shipped helper's replay
+instrument: accepted, M2 = M0 and M1 = the formula at 550 nm, and kD moved to 560 nm still refused).
 
 * **Why the rule was there.** M1 is written as `L + (kD/kA - 1) J`, which is 0/0 where kA = 0; the old
   rule refused such a band instead of working it out. The division-free form of the same formula
@@ -1398,7 +1400,11 @@ copied as numbers; factory data, no identifier of the instrument).
   kA > 0 outside 410-550 nm ("kA>0 outside 410-550 nm at ..."); kD non-zero where kA is zero outside
   410-550 nm (the old words, "kD!=0 where kA==0 at ... nm"); kD <= 0 where kA > 0; kA == 0 at every
   band (`no_uv_tables`); then the tile checks as before. Accepted: kA == 0 (also -0) with kD >= 0 inside
-  410-550 nm.
+  410-550 nm. One table changes its reason: kA == 0 at every band with kD > 0 inside 410-550 nm was
+  refused as `bad_uv_tables` and is now refused as `no_uv_tables`. It is handled the same way (no dual
+  scan, M0 measured as always); only the reason's sentence differs ("does not hold the factory data
+  needed to work out M1 and M2" instead of "not in the form ChromIQ knows"), and it is true for such a
+  table, which holds no UV glow at any band.
 * **The calculation at such a band.** J = 0 (no lamp glow), M2 = L, and M1 = L + s kD (Ue - Te L), the
   limit of `L + (kD/kA - 1) J` for kA -> 0 (`cq_dual_patch`; `model.compute`, the bands
   `UVTables.daylight_only_band`). With kD == 0 (or -0) it gives M1 = L, as before. A band with kA > 0 is
