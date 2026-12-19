@@ -120,6 +120,7 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-CAL-START-FAILED",  # 2026-12-19, #226: the calibration at the start failed (was "Instrument Failed to Initialize")
     "M-REPLACE-COMPLETE-NO-PROFILE",  # 2026-12-18, Basti "Two variants": no profile sentences when the run has none
     # 2026-12-18, #226: the i1Pro 2 dual scan asks for a calibration only when one can help
     "M-DUAL-CAL-CANNOT", "M-DUAL-ENDED-INSTRUMENT", "M-DUAL-ENDED-VALUES",

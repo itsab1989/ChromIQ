@@ -60,6 +60,10 @@ WINDOW_ROWS = [
     (tr("Instrument Not Accessible (claimed by a virtual machine)"), tr("Both"),
      tr("Instrument error")),
     (tr("Instrument Failed to Initialize"), tr("Both"), tr("Instrument error")),
+    # 4.3.117 (M-CAL-START-FAILED, awaiting approval): the instrument opened,
+    # its calibration at the start did not succeed
+    (tr("The instrument could not be calibrated (at the start)"), tr("Both"),
+     tr("Instrument error")),
     (tr("Instrument Type Mismatch"), tr("Both"), tr("Instrument error")),
     (tr("Correction File Failed to Load"), tr("Both"), tr("Instrument error")),
     (tr("Instrument Mode Rejected"), tr("Both"), tr("Instrument error")),
