@@ -259,9 +259,13 @@ def test_t5_logging_off_keeps_a_move_line_and_no_wire_line(qtbot, monkeypatch, t
     import logging
     caplog.set_level(logging.INFO, logger="chromiq.events")
     lines = {}
+    from workflow.i1io.table import reuse_aims as ra
     for on in (True, False):
         settings.set(W.EXTRA_LOG_KEY, on)
         caplog.clear()
+        # 4.3.118: the first sitting keeps its aims for the next START (another run here, so
+        # the second would log why they are not offered): both sittings start alike
+        ra.put(None)
         win, sim, run, p, *_ = _unguided(qtbot, monkeypatch, tmp_path / str(on), settings)
         _to_done(p)
         p.press("Close")

@@ -606,6 +606,23 @@ def _the_usb_bus_is_not_read(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_table_aims_kept_from_another_test():
+    """4.3.118 (issue 129): a clean i1iO table sitting keeps its aiming points in memory for
+    the next START in the same process (`workflow/i1io/table/reuse_aims.py`). In the suite
+    one worker runs many tests, so every test starts and ends without such a record; a test
+    that wants two sittings in a row makes them itself. Only touched when a test has loaded
+    the module."""
+    import sys as _sys
+    mod = _sys.modules.get("workflow.i1io.table.reuse_aims")
+    if mod is not None:
+        mod.put(None)
+    yield
+    mod = _sys.modules.get("workflow.i1io.table.reuse_aims")
+    if mod is not None:
+        mod.put(None)
+
+
+@pytest.fixture(autouse=True)
 def _the_ui_language_is_put_back():
     """Give every test back the UI language it started with.
 

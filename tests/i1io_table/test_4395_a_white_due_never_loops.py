@@ -223,6 +223,10 @@ def test_a_white_due_at_the_question_gives_up_a_row_read_beside_its_place_as_the
         rows_again = {}
         _give_up_these_aims = J.TableJob._give_up_these_aims
 
+        def _taint_aims(self, why):
+            # 4.3.118: the given-up aims are never kept for a later START
+            calls.append(("taint", why))
+
         def _grant_for_row(self, plan):
             calls.append(("grant", plan.index))
 
@@ -234,13 +238,15 @@ def test_a_white_due_at_the_question_gives_up_a_row_read_beside_its_place_as_the
     f = Fake()
     J.TableJob._white_due_at_the_question(f, Plan(), True)
     assert f.calibration_due is True and f.row_status == {0: {1: "read"}}
-    assert f.rows_again == {0: 1} and calls == [("grant", 4), ("drop", 4)]
+    assert f.rows_again == {0: 1} and calls == [("taint", "the aims were given up"),
+                                                 ("grant", 4), ("drop", 4)]
     assert seen == [(None, True)]
     f2 = Fake()
     f2.row_status = {0: {4: "failed"}}
     calls.clear()
     J.TableJob._white_due_at_the_question(f2, Plan(), False)
-    assert f2.row_status == {0: {4: "failed"}} and calls == [("drop", 4)]
+    assert f2.row_status == {0: {4: "failed"}} and \
+        calls == [("taint", "the aims were given up"), ("drop", 4)]
 
 
 def test_a_keep_measuring_row_refused_for_a_white_due_is_read_after_it(
