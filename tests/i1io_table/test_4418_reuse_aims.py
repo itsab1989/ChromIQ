@@ -18,6 +18,7 @@ pinned on the simulated table:
 | only TRUSTED patches are judged: flagged ones corrected by 5 dE00 pass,   | test_a_refine_that_*    |
 | the same with the sheet moved 2 mm fails; too few trusted: no offer       | test_no_offer_with_too_*|
 | a START that ends before its first aiming page keeps the record           | test_a_start_that_*     |
+| a strip refine of part of a row reads it patch by patch: no references    | test_a_strip_refine_*   |
 | no offer: restart, another run / table / page, power cycle, unclean or    | test_no_offer_*         |
 | stopped ending, voided aims, no earlier readings                          |                         |
 | the instrument's button never answers the new choice                      | test_the_button_*       |
@@ -533,6 +534,31 @@ def test_no_offer_with_too_few_trusted_patches(tmp_path):
     note = [n for n in job.reuse_notes if n["what"] == "not_offered"][0]
     assert note["compared"] == 0 and note["limit"] == ra.MIN_TRUSTED
     log = job.diag.log_path.read_text(encoding="utf-8")
+    assert "(too_few_trusted_patches; 0 trusted patches to read, 25 needed)" in log
+    job.close()
+
+
+def test_a_strip_refine_of_two_patches_of_a_row_reads_them_patch_by_patch_and_offers_nothing(
+        tmp_path):
+    """Round 3, source A (checked, does NOT hold): with Strip reading on, a refinement of two
+    flagged patches of a row of 29 does NOT scan the row whole. The strip plan refuses a part
+    of a row (``strip_only_some_patches``) and the two patches are read one by one, so no other
+    patch of the row is read and none can serve as a reference: no offer, reason logged. If a
+    later change scans such a row whole, this test fails and the references can be revisited
+    (compared only, never saved)."""
+    _proj, run = project(tmp_path)
+    sheet = small_sheet([29])
+    _first_sitting(run, tmp_path, sheet)
+    row = sheet["pages"][0]["strips"][0]["patches"]
+    two = {row[6]["loc"], row[18]["loc"]}
+    job, sim, _h, p = job_on(run, tmp_path / REFINE, sheet=sheet, stamp=REFINE)
+    rep = job.set_options(["-r"], only_locs=two)
+    assert rep.ok and job.row_kind == "strip", rep.detail
+    ready_to_read(job, p)
+    assert not _offered(p) and _why_not_offered(job) == "too_few_trusted_patches"
+    assert all(r.ok for r in read_page(job, p))
+    log = job.diag.log_path.read_text(encoding="utf-8")
+    assert "row 1 is read patch by patch: strip_only_some_patches" in log
     assert "(too_few_trusted_patches; 0 trusted patches to read, 25 needed)" in log
     job.close()
 

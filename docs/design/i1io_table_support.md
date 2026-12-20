@@ -3613,6 +3613,21 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   a slipped strip. A patch without an earlier reading is read and not judged. Since a
   refinement from a Refine_Strips file re-reads only flagged patches, it is offered the aims only
   when at least 25 of them are confirmed in that record.
+* **No other references without a new movement (checked 2026-12-20, round 3).** Two sources
+  were looked for and neither holds, so none was built:
+  * *Rows scanned whole.* With Strip reading on, a refinement of part of a row does not scan the
+    row: the strip plan refuses it (`strip_only_some_patches`) and the flagged patches are read
+    one by one, so the other patches of the row are never read (simulated sitting: a row of 29
+    with 2 flagged, both read patch by patch, no offer, reason `too_few_trusted_patches`).
+  * *In-limit patches of the named strips.* Every Refine_Strips file written since 2026-10-15
+    (#211, before the table Beta) lists the patches above the limit as `#P` lines, and every
+    named strip has at least one; the table then reads only those. The in-limit patches of a
+    named strip are trustworthy but are not read, so there is nothing to compare them with. A
+    list without `#P` lines (older, or hand-written) has its whole strips read, but neither it
+    nor the Quality Check report names the `.ti3` it was made from, so its in-limit patches
+    cannot be found reliably; today's rule stays.
+  A table refinement therefore offers the aims only with 25 confirmed patches on the page. Reading
+  a few extra check patches would change what is sent and is for Basti to decide.
 * **The check of every row read on them.** Every trusted patch of every row read on reused aims
   is compared (CIEDE2000) with its own reading in the run's measurement before any other check.
   One trusted patch more than **2.0** apart fails them: the row and every row read on these aims are dropped,
