@@ -3595,8 +3595,9 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
 * **When it is offered.** Only at the FIRST aiming page of a START, and only when the same table,
   run, chart, page and aiming way are on, the table's first status answer (a0) does not say it
   was just switched on (`...1800`), the START continues a complete measurement of the run, it
-  reads its rows as strips with a strip white (not patch by patch, not with the dual scan, not on
-  hexagons) and the page has a **check row** (below). Otherwise not offered, with the reason in
+  has a strip white (a strips sitting always; a patch by patch sitting makes one for the check
+  row, below; a dual sitting read patch by patch has none), the chart has no hexagons, and the
+  page has a **check row** (below). Otherwise not offered, with the reason in
   the detailed table log and the app log. Never for another page; never at a second alignment in
   a sitting (the re-aim after a white falls due is unchanged).
 * **How it is offered.** No new window: the first aiming page shows a second button, "The sheet
@@ -3665,6 +3666,24 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   (`strip_placement_not_confirmed`); a sheet moved across the rows shows in the colours (2 mm on
   8 mm patches: 11 of 29 patches over 2.0, worst 12.0). The placement offset alone cannot see a
   move: on crismi2's freshly aimed sittings it ranges about 1.9 mm either way from row to row.
+* **Patch by patch sittings (Basti, "Widen first", 2026-12-20).** A patch by patch (`-p`) START
+  that holds a kept record matching its table, run and chart (the table not switched off and on,
+  earlier readings present, no dual scan, no hexagons) makes the strip white as well at its
+  calibration, on the same tile, before the offer is answered. The strip white sends nothing to
+  the table (simulated: no line and no movement; the calibration's lines are those of the same
+  START without a record); it only opens the instrument's strip reader once more. If the person
+  then aims, the white is simply unused: the lines sent and the files saved are those of a START
+  without a record. The check row is then read as a strip, and the Refine's patches one by one
+  as before. The detailed table log says when the white was made for this.
+* **The dual scan (Basti, "Widen first", 2026-12-20).** In a sitting that reads its rows as dual
+  strips, the check row is an ordinary dual row at the dual scan's recorded speed: read with the
+  lamp, then back with the UV light, both passes cut by position and checked as every dual row
+  (the timing of both passes, the row placement check, the row identity check on the lamp pass).
+  It is compared on M0 (the lamp pass) only, and nothing of it is kept: no M1 or M2 is worked out,
+  no row file is written. The offer then says about 20 seconds (M-I1IO-DRIVE-AIM-REUSE-DUAL). A
+  dual row needs longer patches than a single strip (`dual_row_patches_too_short`); on a chart
+  whose patches are too short for it, no row qualifies and there is no offer. A dual sitting read
+  patch by patch has no dual strip white, so no offer (`dual_scan_patch_by_patch`).
 * **Later rows on the reused aims.** Every trusted patch of every row read afterwards is still
   compared with its earlier reading (2.0, M-I1IO-DRIVE-REUSE-CHECK-FAILED), as before; the
   patches the Refine re-reads are not judged.
