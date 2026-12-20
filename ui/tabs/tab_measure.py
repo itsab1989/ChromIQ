@@ -15742,9 +15742,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._log.appendPlainText(f"[{title}]\n{body}")
         self._log.ensureCursorVisible()
         self._dual_restart_go = ""
+        # the window "The instrument does not answer" (M-INSTRUMENT-NO-ANSWER)
         box = QMessageBox(self)
         box.setObjectName("instrument_no_answer")
-        box.setIcon(QMessageBox.Icon.Warning)
+        set_warning_icon(box)
         box.setWindowTitle(title)
         box.setText(f"<b>{html.escape(title)}</b>")
         box.setInformativeText(html.escape(body).replace("\n", "<br>"))
@@ -15753,7 +15754,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         box.setDefaultButton(wait_btn)
         box.setEscapeButton(stop_btn)
         self._cue_window("INSTRUMENT_ERROR")
-        from ui.widgets import fit_message_box_buttons
+        from ui.widgets import (fit_message_box_buttons,
+                                keep_message_box_inside_the_work_area)
+        keep_message_box_inside_the_work_area(box)
         fit_message_box_buttons(box)
         box.exec()
         if not self._manager.instrument_open_pending():

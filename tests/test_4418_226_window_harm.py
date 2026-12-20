@@ -129,7 +129,8 @@ def test_c_and_python_give_the_same_lab_and_de00(c_out):
 
 def test_the_lab_weights_header_is_what_the_generator_writes():
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "gen_dual_lab_weights.py"),
-                        "--check"], capture_output=True, text=True, timeout=120)
+                        "--check"], capture_output=True, text=True, encoding="utf-8",
+                       timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
 
 
