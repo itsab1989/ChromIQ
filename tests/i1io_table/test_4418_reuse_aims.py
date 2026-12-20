@@ -435,6 +435,8 @@ def test_a_moved_sheet_fails_the_check_row_aims_again_and_keeps_nothing(tmp_path
     assert run.measurement_ti3.read_bytes() == ti3_before
     log = job.diag.log_path.read_text(encoding="utf-8")
     assert "the check row of the aiming points used again" in log and "NOT passed" in log
+    assert job.aims_void is True and job.needs_aims()
+    assert "the page is aimed at again before another row of it is read" in log
     # aim again: the next align asks for the three marks, with no offer
     n = len(p.asked)
     table.shift = [0.0, 0.0]

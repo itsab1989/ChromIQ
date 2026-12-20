@@ -6202,7 +6202,10 @@ class TableJob:
             return
         self._aims_refused.add(self.page)
         self.colours_refused.add(self.page)
-        self._taint_aims("their check row does not match the earlier readings")
+        # given up as after a dropped row (B1): the page is aimed at again before anything of it
+        # is read (needs_aims)
+        self._void_the_aims("the check row of the aiming points used again does not match "
+                            "the earlier readings")
         self._go_page = None
         yield Ask(Confirm.ROW_FAILED_STRIP, {
             "row": k + 1, "page": self.page + 1, "why": idn.REASON_PAGE, "loc": None,

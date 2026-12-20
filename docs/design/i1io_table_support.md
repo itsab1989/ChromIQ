@@ -3575,7 +3575,8 @@ gaps differ, every one between two patches whose darker one lies within 1.1 L* o
 **Confirmed by:** *nobody yet.* Requested by crismi2 (#129, 2026-12-20), approved to build by
 Basti 2026-12-20 ("if it makes sense build it"; his conditions: reuse only if the sheet has not
 moved, no extra pop-up, only while the aims are known, never for another sheet of a chart in
-several pages, asked again after a restart).
+several pages, asked again after a restart). The check row is Basti's decision of 2026-12-20
+("Extra check row"): one row with no flagged patch, read first as an ordinary strip, never kept.
 
 A Refine (or any later START) right after a measurement used to ask for the three aiming points
 again, because every homing clears them (a cautious choice of the B1 review; no shift of the
@@ -3593,26 +3594,33 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   most can use it) and, if it ends cleanly, keeps its own aims in turn.
 * **When it is offered.** Only at the FIRST aiming page of a START, and only when the same table,
   run, chart, page and aiming way are on, the table's first status answer (a0) does not say it
-  was just switched on (`...1800`), the START continues a complete measurement of the run and
-  it will read at least **25 trusted patches** on that page (below). Otherwise not offered, with
-  the reason (and the number of trusted patches) in the detailed table log and the app log. Never for another page; never at a second
-  alignment in a sitting (the re-aim after a white falls due is unchanged).
+  was just switched on (`...1800`), the START continues a complete measurement of the run, it
+  reads its rows as strips with a strip white (not patch by patch, not with the dual scan, not on
+  hexagons) and the page has a **check row** (below). Otherwise not offered, with the reason in
+  the detailed table log and the app log. Never for another page; never at a second alignment in
+  a sitting (the re-aim after a white falls due is unchanged).
 * **How it is offered.** No new window: the first aiming page shows a second button, "The sheet
   was not moved" ("The piece was not moved" on a chart in pieces), beside Aimed, and one
   paragraph (M-I1IO-DRIVE-AIM-REUSE, §M-PROPOSED). Aimed stays first and stays the default; the
   instrument's button always answers Aimed.
-* **What it changes on the wire.** Choosing it skips exactly the three p1 exchanges of the aims;
-  everything before and after is sent as after a third aim (the fit, `alignment.json`, the page
-  fit, the front zone, the hands-off GO or countdown before the next move). Not choosing it sends
-  and writes byte for byte what a START without a kept record sends and writes.
+* **What it changes on the wire.** Choosing it skips exactly the three p1 exchanges of the aims and
+  adds ONE ordinary strip row, the check row, before the first Refine patch: the very lines a
+  START aimed by hand sends to read that row as a strip (its first position read, the strip
+  move, the reads), with no new line, form or speed. Everything else is sent as after a third aim
+  (the fit, `alignment.json`, the page fit, the front zone, the hands-off GO or countdown before
+  the first move); the first Refine row then reads its position once, not twice, because after a
+  strip the motors hold the arm (after aiming it is free and the row first confirms it was not
+  pushed). Not choosing it sends and writes byte for byte what a START without a kept record
+  sends and writes (simulated on master and on the branch: 13 sittings, single page, two pages,
+  a failed row, strips with the offer shown).
 * **Trusted patches.** A refinement re-reads patches because a check flagged them, so their
   earlier readings are the ones in doubt and are not judged: a refinement that corrects a misread
   by any amount keeps it. Trusted are the earlier readings of patches the refinement does not
   re-read for a flag, or that a re-read confirmed in the measurement's own record (#182 K4,
   `<stem>.confirmed.json`, "confirmed" entries, valid for that very `.ti3`), never a reading from
-  a slipped strip. A patch without an earlier reading is read and not judged. Since a
-  refinement from a Refine_Strips file re-reads only flagged patches, it is offered the aims only
-  when at least 25 of them are confirmed in that record.
+  a slipped strip. A patch without an earlier reading is read and not judged. (Before the check
+  row, 25 trusted patches read on the page were needed; a Refine_Strips file re-reads only its
+  flagged patches, so the aims were almost never offered. The check row replaces that rule.)
 * **No other references without a new movement (checked 2026-12-20, round 3).** Two sources
   were looked for and neither holds, so none was built:
   * *Rows scanned whole.* With Strip reading on, a refinement of part of a row does not scan the
@@ -3626,8 +3634,40 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
     list without `#P` lines (older, or hand-written) has its whole strips read, but neither it
     nor the Quality Check report names the `.ti3` it was made from, so its in-limit patches
     cannot be found reliably; today's rule stays.
-  A table refinement therefore offers the aims only with 25 confirmed patches on the page. Reading
-  a few extra check patches would change what is sent and is for Basti to decide.
+  So the comparison needs a reading made for it: the check row (Basti, 2026-12-20).
+* **The check row.** When the person chooses "The sheet was not moved", ChromIQ first reads ONE
+  row of the page as an ordinary strip, about 10 seconds (a strip row of 29 patches took 8.4 to
+  9.9 s on crismi2's table, 3 Dec), and compares every patch of it with its own reading in the
+  run's measurement. The row has no patch the START re-reads and none from a slipped strip, an
+  earlier reading for every patch, and is chosen so that a moved sheet shows (below). It is read
+  with the strip planner's own checks, the first-visit rule, the cut, the row placement check and
+  the row identity check; any refusal of it counts as not passed. Its readings are NEVER kept:
+  its files are diagnostics in the block's `aims_check/` folder (never assembled), there is no
+  row record, row status or patch event, and the saved measurement, `confirmed.json` and reports
+  are byte for byte those of the same Refine aimed by hand (simulated). Passed: the Refine goes
+  on with the reused aims. Not passed (one patch more than **2.0** dE00, or any refusal): the aims
+  are given up, the failed-row page gives the reason in its own words
+  (M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED) and offers End this step only, and the marks are aimed at
+  again, as after the page blend check. The detailed log and the app log name the row, its
+  numbers (patches compared, median, worst and which patch, the limit) and the verdict.
+* **Which row.** For every row with no doubtful patch, its earlier readings predict how many of
+  its patches would change by more than 2.0 if the sheet lay 0.25 mm past the patch margin in
+  each of the four directions (along the row both ways, across it both ways: the patch mixed with
+  that neighbour by the share of the 4.5 mm opening past the margin, 2.19 %). A row needs at least
+  one such patch in every direction. Best first: the most in its weakest direction, then the most
+  in all, then the nearest to the rows the Refine reads (else the middle of the page), and the
+  first of them the strip planner takes as a strip on the alignment of the recorded aims. None:
+  no offer (`no_row_without_refined_patches`, `no_row_shows_a_shift_in_every_direction`,
+  `no_check_row_reads_as_a_strip`).
+* **Along and across.** The strip is cut by position, so a sheet moved along the row is first
+  seen by the row placement check (its bound is 61.2 ms, about 3.7 mm at the strip speed), and in
+  the simulation a 2 mm move along 8 mm patches was refused by it
+  (`strip_placement_not_confirmed`); a sheet moved across the rows shows in the colours (2 mm on
+  8 mm patches: 11 of 29 patches over 2.0, worst 12.0). The placement offset alone cannot see a
+  move: on crismi2's freshly aimed sittings it ranges about 1.9 mm either way from row to row.
+* **Later rows on the reused aims.** Every trusted patch of every row read afterwards is still
+  compared with its earlier reading (2.0, M-I1IO-DRIVE-REUSE-CHECK-FAILED), as before; the
+  patches the Refine re-reads are not judged.
 * **The check of every row read on them.** Every trusted patch of every row read on reused aims
   is compared (CIEDE2000) with its own reading in the run's measurement before any other check.
   One trusted patch more than **2.0** apart fails them: the row and every row read on these aims are dropped,
@@ -3641,14 +3681,19 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   drying) 1.76. A sheet moved just past the patch's margin (2 mm on 8 mm patches with the 4.5 mm
   aperture) puts the worst patch of a row at 4.3 to 8.4 while the row's median stays below 0.6, so
   a per-patch limit separates where a row statistic cannot. A shift within the margin changes no
-  reading. A false alarm costs only what happened before: aim again.
-* **Why 25 trusted patches.** In the same model a 2.0 mm shift on 8 mm patches moves 22 % of the
-  patches of crismi2's sheet and 9 % of the other measured sheet by more than 2.0, a 2.25 mm
-  shift 39 % and 30 %. With 25 trusted patches a 2.0 mm shift is missed with 0.2 % and 11 %
-  probability, a 2.25 mm shift with less than 0.02 % on both.
+  reading. A false alarm costs only what happened before: aim again. ONE patch over the limit
+  fails the check row: its patches are read on an unmoved sheet within 0.82 of their earlier
+  readings, so no "how many must agree" margin is needed.
+* **How well one row sees a move** (THRESHOLD.txt section 8, the two measured sheets, the opening
+  modelled): on crismi2's sheet 20 of 22 rows qualify; the best row sees every direction of a
+  2.0, 2.25 and 2.5 mm move that changes any patch of the page by more than 2.0 (12 of 12, 20 of
+  20, 20 of 20), the median row 10 of 12, 18 of 20, 20 of 20. On the other sheet (lighter
+  colours) 8 rows qualify; the best sees 8 of 10 at 2.0 mm, 16 of 18 at 2.25 mm (the two it
+  misses change no patch of the page by more than 3.23) and 20 of 20 at 2.5 mm.
 * **A START that ends before its first aiming page**, having moved and read nothing (no fault,
   no problem report, the table not just switched on, the same table), leaves the kept aims for
   the next START, which judges them again from the start.
 * **What it cannot see.** A sheet moved by exactly one whole pitch onto patches of the same
-  colours (the row identity and placement checks are still on). A START stopped and saved after
-  its first rows keeps those rows when fewer than all its trusted patches have been compared.
+  colours (the row identity and placement checks are still on). A move small enough that no
+  patch of the check row changes by more than 2.0 (on the lighter sheet, some directions of a
+  2.0 to 2.25 mm move); such a move changes the page's patches by at most 3.23 in the model.
