@@ -3594,8 +3594,8 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
 * **When it is offered.** Only at the FIRST aiming page of a START, and only when the same table,
   run, chart, page and aiming way are on, the table's first status answer (a0) does not say it
   was just switched on (`...1800`), the START continues a complete measurement of the run and
-  every patch it will read on that page has an earlier reading. Otherwise not offered, with the
-  reason in the detailed table log and the app log. Never for another page; never at a second
+  it will read at least **25 trusted patches** on that page (below). Otherwise not offered, with
+  the reason (and the number of trusted patches) in the detailed table log and the app log. Never for another page; never at a second
   alignment in a sitting (the re-aim after a white falls due is unchanged).
 * **How it is offered.** No new window: the first aiming page shows a second button, "The sheet
   was not moved" ("The piece was not moved" on a chart in pieces), beside Aimed, and one
@@ -3605,9 +3605,17 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   everything before and after is sent as after a third aim (the fit, `alignment.json`, the page
   fit, the front zone, the hands-off GO or countdown before the next move). Not choosing it sends
   and writes byte for byte what a START without a kept record sends and writes.
-* **The check of every row read on them.** Every patch of every row read on reused aims is
-  compared (CIEDE2000) with its own reading in the run's measurement before any other check. One
-  patch more than **2.0** apart fails them: the row and every row read on these aims are dropped,
+* **Trusted patches.** A refinement re-reads patches because a check flagged them, so their
+  earlier readings are the ones in doubt and are not judged: a refinement that corrects a misread
+  by any amount keeps it. Trusted are the earlier readings of patches the refinement does not
+  re-read for a flag, or that a re-read confirmed in the measurement's own record (#182 K4,
+  `<stem>.confirmed.json`, "confirmed" entries, valid for that very `.ti3`), never a reading from
+  a slipped strip. A patch without an earlier reading is read and not judged. Since a
+  refinement from a Refine_Strips file re-reads only flagged patches, it is offered the aims only
+  when at least 25 of them are confirmed in that record.
+* **The check of every row read on them.** Every trusted patch of every row read on reused aims
+  is compared (CIEDE2000) with its own reading in the run's measurement before any other check.
+  One trusted patch more than **2.0** apart fails them: the row and every row read on these aims are dropped,
   the failed-row page gives the reason in its own words (M-I1IO-DRIVE-REUSE-CHECK-FAILED) and
   offers End this step only, and new aims follow, as after the page blend check. The detailed log
   and the app log carry each row's numbers (patches compared, median, worst and which patch, the
@@ -3619,7 +3627,13 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   aperture) puts the worst patch of a row at 4.3 to 8.4 while the row's median stays below 0.6, so
   a per-patch limit separates where a row statistic cannot. A shift within the margin changes no
   reading. A false alarm costs only what happened before: aim again.
+* **Why 25 trusted patches.** In the same model a 2.0 mm shift on 8 mm patches moves 22 % of the
+  patches of crismi2's sheet and 9 % of the other measured sheet by more than 2.0, a 2.25 mm
+  shift 39 % and 30 %. With 25 trusted patches a 2.0 mm shift is missed with 0.2 % and 11 %
+  probability, a 2.25 mm shift with less than 0.02 % on both.
+* **A START that ends before its first aiming page**, having moved and read nothing (no fault,
+  no problem report, the table not just switched on, the same table), leaves the kept aims for
+  the next START, which judges them again from the start.
 * **What it cannot see.** A sheet moved by exactly one whole pitch onto patches of the same
-  colours (the row identity and placement checks are still on); a misread that the refinement
-  corrects by more than 2.0 looks like a moved sheet, so such a refinement falls back to aiming
-  again.
+  colours (the row identity and placement checks are still on). A START stopped and saved after
+  its first rows keeps those rows when fewer than all its trusted patches have been compared.

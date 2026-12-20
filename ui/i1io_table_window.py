@@ -3427,6 +3427,7 @@ class TableMeasureWindow(QFrame):
                      compared=ev.get("compared"), median=ev.get("median"),
                      worst=ev.get("worst"), worst_patch=ev.get("worst_patch"),
                      limit=ev.get("limit"), verdict=verdict, over=ev.get("over"),
+                     not_judged=ev.get("not_judged"),
                      _level=logging.WARNING if passed is False else logging.INFO)
             except Exception:      # noqa: BLE001 - a log line never stops a row
                 pass

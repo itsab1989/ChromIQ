@@ -17436,9 +17436,10 @@ M_I1IO_DRIVE_AIM_REUSE = _m(
     "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
     "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
-    "ChromIQ compares every row it reads with your earlier readings of the same patches. If a "
-    "patch does not match, it keeps none of these rows and asks you to aim at the marks again. "
-    "If you are not sure, aim as usual.",
+    "ChromIQ compares every row it reads with your earlier readings of the same patches, "
+    "leaving out the patches this refinement reads again unless a re-read confirmed them. If "
+    "one of them does not match, it keeps none of these rows and asks you to aim at the marks "
+    "again. If you are not sure, aim as usual.",
     approved=False)
 
 #: 4.3.118: the failed-row page's reason (a clause) when the check of the reused aiming points

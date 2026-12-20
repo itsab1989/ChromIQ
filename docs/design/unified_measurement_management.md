@@ -14929,7 +14929,7 @@ For one (n = 1):
 >
 > Has the sheet stayed exactly where it lay for your last measurement on this table (it ended at {clock})? Then you can press “The sheet was not moved” instead of aiming. ChromIQ uses the three aiming points of that measurement again.
 >
-> ChromIQ compares every row it reads with your earlier readings of the same patches. If a patch does not match, it keeps none of these rows and asks you to aim at the marks again. If you are not sure, aim as usual.
+> ChromIQ compares every row it reads with your earlier readings of the same patches, leaving out the patches this refinement reads again unless a re-read confirmed them. If one of them does not match, it keeps none of these rows and asks you to aim at the marks again. If you are not sure, aim as usual.
 
 ### M-I1IO-DRIVE-REUSE-CHECK-FAILED · PROPOSED · the failed-row page's reason (a clause) when a row read on reused aiming points does not match its earlier readings
 

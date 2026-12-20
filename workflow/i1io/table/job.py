@@ -3864,6 +3864,33 @@ class TableJob:
         self._earlier_lab_cache = out
         return out
 
+    def _trusted_locs(self) -> "set[str]":
+        """The patches whose earlier reading is a reference for the aims check
+        (reuse_aims.trusted_locations): not re-read by this refinement for a flag, or confirmed
+        by a re-read in the measurement's own record (#182 K4), and never slipped (#210). Read
+        once per job; nothing in doubt (an empty set: no offer)."""
+        if getattr(self, "_trusted_cache", None) is not None:
+            return self._trusted_cache
+        out: "set[str]" = set()
+        try:
+            earlier = self._earlier_lab() or {}
+            confirmed, slipped = set(), set()
+            base = self._resume_base
+            if base is not None:
+                import workflow.confirmed_patches as cpm
+                data = cpm.load(base) or {}
+                confirmed = {loc for loc, e in (data.get("patches") or {}).items()
+                             if e.get("kind") == cpm.KIND_CONFIRMED}
+                slipped = set(data.get("slipped") or ())
+            out = ra.trusted_locations(earlier, self.only_locs or (), confirmed, slipped)
+            self._trusted_counts = {"confirmed": len(confirmed), "slipped": len(slipped)}
+        except Exception as exc:      # noqa: BLE001 - in doubt: nothing is trusted
+            self.diag.log("DATA", "the trusted earlier readings could not be worked out: "
+                                  f"{type(exc).__name__}")
+            out = set()
+        self._trusted_cache = out
+        return out
+
     def _to_read_on_page(self, page: int) -> "list[str]":
         locs = [q["loc"] for st in (self.sheet["pages"][page].get("strips") or [])
                 for q in st.get("patches") or []]
@@ -3888,25 +3915,39 @@ class TableJob:
                 cand, ident=ra.ident_hash(getattr(d, "memory_ident", None)),
                 place=ra.place_id(self.run), chart=ra.chart_sha(self._chart_ti2),
                 page=self.page, aimed_way=aimed_way, a0=getattr(d, "a0_answer", None),
-                to_read=self._to_read_on_page(self.page), earlier=self._earlier_lab())
+                to_read=self._to_read_on_page(self.page), earlier=self._earlier_lab(),
+                trusted=self._trusted_locs())
         except Exception as exc:      # noqa: BLE001 - in doubt: no offer
             why = f"not_known ({type(exc).__name__})"
         if why is None and len(cand.get("readings") or ()) != len(aims):
             why = "another_number_of_aims"
         if why is not None:
             if cand is not None:
+                n = self._trusted_on_page()
                 self.diag.log("DATA", f"page {self.page + 1}: the aiming points of the sitting "
-                                      f"{cand.get('stamp')} are not offered again ({why})")
+                                      f"{cand.get('stamp')} are not offered again ({why}; "
+                                      f"{n} trusted patches to read, {ra.MIN_TRUSTED} needed)")
                 self._reuse_note({"what": "not_offered", "why": why, "page": self.page + 1,
-                                  "from": cand.get("stamp")})
+                                  "from": cand.get("stamp"), "compared": n,
+                                  "limit": ra.MIN_TRUSTED})
             return None
         self.diag.log("DATA", f"page {self.page + 1}: the aiming points of the sitting "
                               f"{cand.get('stamp')} ({cand.get('clock')}) are offered again "
                               "beside Aimed (the same table, run, chart, page and aiming way; "
                               "the table was not switched off and on; that sitting ended "
-                              "cleanly)")
-        self._reuse_note({"what": "offered", "page": self.page + 1, "from": cand.get("stamp")})
+                              f"cleanly; {self._trusted_on_page()} trusted patches to read, "
+                              f"{ra.MIN_TRUSTED} needed)")
+        self._reuse_note({"what": "offered", "page": self.page + 1, "from": cand.get("stamp"),
+                          "compared": self._trusted_on_page(), "limit": ra.MIN_TRUSTED})
         return cand
+
+    def _trusted_on_page(self) -> int:
+        """How many trusted patches this START reads on its page (never raises)."""
+        try:
+            return len(ra.trusted_to_read(self._to_read_on_page(self.page),
+                                          self._earlier_lab(), self._trusted_locs()))
+        except Exception:      # noqa: BLE001
+            return 0
 
     def _reuse_chosen(self, cand: dict, readings) -> None:
         self.diag.log("DATA", f"page {self.page + 1}: the person chose \"The sheet was not "
@@ -3925,7 +3966,7 @@ class TableJob:
         if info is None or plan.page != info["page"]:
             return None
         try:
-            v = ra.compare(lab, self._earlier_lab() or {})
+            v = ra.compare(lab, self._earlier_lab() or {}, self._trusted_locs())
         except Exception as exc:      # noqa: BLE001
             v = {"compared": 0, "read": len(lab), "passed": False, "worst": None,
                  "worst_patch": None, "median": None, "over": [], "limit": ra.MAX_DE00,
@@ -3938,7 +3979,8 @@ class TableJob:
                           "from": info.get("stamp"), "compared": v.get("compared"),
                           "median": v.get("median"), "worst": v.get("worst"),
                           "worst_patch": v.get("worst_patch"), "limit": ra.MAX_DE00,
-                          "passed": bool(v.get("passed")), "over": len(v.get("over") or ())})
+                          "passed": bool(v.get("passed")), "over": len(v.get("over") or ()),
+                          "not_judged": v.get("not_judged")})
         if v.get("passed"):
             return None
         self._aims_refused.add(plan.page)
@@ -8460,6 +8502,35 @@ class TableJob:
         except Exception:      # noqa: BLE001 - a record, never the job's concern
             return {"exit_path": self.exit_path or "unknown"}
 
+    def _give_the_record_back(self, st) -> None:
+        """A START that ended before its first aiming page, having moved nothing and read
+        nothing, leaves the record it took as it found it (the next START judges it again,
+        a0 included). Not when this START saw the table just switched on, another table, a
+        fault, a problem report, a lost link or a movement that may be unfinished."""
+        cand = self._reuse_candidate
+        if cand is None or self._reuse_considered:
+            return
+        d = self._table
+        why = None
+        if st.moves_sent or any(self.row_status.get(pg) for pg in self.row_status):
+            why = "it moved or read"
+        elif self.problems or self._fault_seen or st.link_lost or st.movement_may_be_unfinished:
+            why = "a fault, a problem or a lost link"
+        elif d is not None and ra.switched_on_again(getattr(d, "a0_answer", None)):
+            why = "the table was just switched on"
+        elif d is not None and getattr(d, "memory_ident", None) is not None and \
+                ra.ident_hash(d.memory_ident) != cand.get("ident"):
+            why = "another table"
+        self._reuse_candidate = None
+        if why is None:
+            ra.put(cand)
+            self.diag.log("INFO", "this START ended before its first aiming page and moved and "
+                                  "read nothing: the aiming points of the sitting "
+                                  f"{cand.get('stamp')} stay kept for the next START")
+        else:
+            self.diag.log("INFO", "the aiming points of the sitting "
+                                  f"{cand.get('stamp')} are no longer kept ({why})")
+
     def _leave_aims_for_later(self, st, wb) -> None:
         """4.3.118 (issue 129): a sitting that ended CLEANLY (saved, homed at its end, the arm at
         rest, no stop, no fault, no problem report, the link kept) leaves the last page's aims,
@@ -8471,6 +8542,8 @@ class TableJob:
             d = self._table
             snap = self._aims_snapshot
             er = self.ending_record or {}
+            if ra.REUSE_AIMS and snap is None:
+                self._give_the_record_back(st)
             if not ra.REUSE_AIMS or snap is None:
                 return                    # nothing to keep, nothing said
             if self._snapshot_tainted or self.aims_void or snap["page"] in self._aims_refused:
