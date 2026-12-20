@@ -783,16 +783,17 @@ void cq_dual_inner(int nb, int ncell, const int (*cells)[2], const double *lamp_
 
 double cq_dual_window_harm(const cq_dual_cal *c, double s, int n, const double *L,
                            const double *u_used, const double *u_inner,
-                           const int *inner_counts, double *h1, double *h2) {
+                           const int *inner_counts, double *h1, double *h2, int *judged) {
 	double a1[CQ_DUAL_NB], a2[CQ_DUAL_NB], b1[CQ_DUAL_NB], b2[CQ_DUAL_NB];
 	double la[3], lb[3], m1 = 0.0, m2 = 0.0, d;
-	int i;
+	int i, nj = 0;
 	for (i = 0; i < n; i++) {
-		if (inner_counts[i] <= 0)
+		if (inner_counts[i] < CQ_DUAL_MIN_INNER)
 			continue;
 		if (cq_dual_patch(c, s, L + i * CQ_DUAL_NB, u_used + i * CQ_DUAL_NB, a1, a2) != NULL
 		 || cq_dual_patch(c, s, L + i * CQ_DUAL_NB, u_inner + i * CQ_DUAL_NB, b1, b2) != NULL)
 			continue;
+		nj++;
 		cq_dual_spec_lab(a1, la);
 		cq_dual_spec_lab(b1, lb);
 		d = cq_dual_de00(la, lb);
@@ -804,5 +805,16 @@ double cq_dual_window_harm(const cq_dual_cal *c, double s, int n, const double *
 	}
 	if (h1 != NULL) *h1 = m1;
 	if (h2 != NULL) *h2 = m2;
+	if (judged != NULL) *judged = nj;
 	return m1 > m2 ? m1 : m2;
+}
+
+const char *cq_dual_window_verdict(double harm, int judged, int n, double wflat,
+                                   const char **by) {
+	if (judged > 0 && 2 * judged >= n) {
+		if (by != NULL) *by = "harm";
+		return harm > CQ_DUAL_MAX_WINDOW_HARM ? "uv_pass_shifted" : NULL;
+	}
+	if (by != NULL) *by = "flatness";
+	return wflat == wflat && wflat > CQ_DUAL_MAX_EDGE_FLATNESS ? "uv_pass_shifted" : NULL;
 }

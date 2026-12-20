@@ -244,6 +244,9 @@ def log_result(ev: dict) -> None:
                 "window_harm_m1": _num(ev.get("window_harm_m1")),
                 "window_harm_m2": _num(ev.get("window_harm_m2")),
                 "max_window_harm": _num(ev.get("max_window_harm")),
+                "window_harm_judged": ev.get("window_harm_judged"),
+                "window_harm_patches": ev.get("window_harm_patches"),
+                "window_rule": str(ev.get("window_rule") or "") or None,
                 # second fix round: the UV pass lined up (offset subtracted, how clearly)
                 "align": str(ev.get("align") or "") or None,
                 # the window the readings were counted in: "span_less_edge" (lined up) or

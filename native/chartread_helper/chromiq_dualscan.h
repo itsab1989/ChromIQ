@@ -112,7 +112,8 @@ const char *cq_dual_cut(int nb, int ncell, const int (*cells)[2],
  * 0.1 dE00 of the unshifted level (0.47 -> at most 0.52 dE00), while the
  * passes as recorded give at most 0.00008, and simulated up to 1.75 times
  * faster at most 0.00027 (0 of 13 refused by it). */
-#define CQ_DUAL_MAX_EDGE_FLATNESS 0.001	/* until 4.3.117; logged only since 4.3.118 */
+#define CQ_DUAL_MAX_EDGE_FLATNESS 0.001	/* the gate until 4.3.117; since 4.3.118 only when
+					 * the harm judged too few patches (cq_dual_window_verdict) */
 #define CQ_DUAL_MIN_ALIGN_SPREAD 0.05	/* the cells differ enough to judge */
 
 /* The alignment measure (cut.py::_flatness): NAN when not judged. */
@@ -240,6 +241,13 @@ int cq_dual_positions(int first, int nch, const int *gaps, const unsigned char *
  * gate (uv_pass_misaligned) is unchanged. workflow/dual_scan/harm.py is the
  * Python twin. */
 #define CQ_DUAL_MAX_WINDOW_HARM 0.10
+/* Review of 2026-12-20: a patch is judged only with at least CQ_DUAL_MIN_INNER
+ * readings in its inner window (one reading is mostly noise). When fewer than
+ * half of the strip's patches (or none) can be judged, as on short or fast
+ * patches whose readings lie in the outer part, the strip falls back to the
+ * old measure, the window flatness at CQ_DUAL_MAX_EDGE_FLATNESS (the stricter
+ * side): cq_dual_window_verdict. */
+#define CQ_DUAL_MIN_INNER 2
 
 /* Lab (D50, CIE 1931 2 degree, ICC white) of a CQ_DUAL_NB spectrum (0..1):
  * colour.py::spec_to_lab, through chromiq_dual_lab.h. */
@@ -254,10 +262,17 @@ void cq_dual_inner(int nb, int ncell, const int (*cells)[2], const double *lamp_
                    double *out, int *counts);
 /* The largest dE00 over n patches between M1 (*h1*) and M2 (*h2*) worked out
  * from U_used and from U_inner (both [n][CQ_DUAL_NB]) with the lamp patches L;
- * patches with inner_counts[i] == 0 or whose M1 / M2 cannot be worked out are
- * left out. Returns max(*h1, *h2); 0 when none was judged. */
+ * patches with fewer than CQ_DUAL_MIN_INNER inner readings, or whose M1 / M2
+ * cannot be worked out, are left out; *judged* (may be NULL) gets how many were
+ * judged. Returns max(*h1, *h2); 0 when none was judged. */
 double cq_dual_window_harm(const cq_dual_cal *c, double s, int n, const double *L,
                            const double *u_used, const double *u_inner,
-                           const int *inner_counts, double *h1, double *h2);
+                           const int *inner_counts, double *h1, double *h2, int *judged);
+/* The strip's verdict: by the harm when at least half of its n patches (and at
+ * least one) were judged, else by the window flatness *wflat* (NAN: not
+ * judged, accepted, as until 4.3.117). NULL or "uv_pass_shifted"; *by* (may be
+ * NULL) gets "harm" or "flatness". */
+const char *cq_dual_window_verdict(double harm, int judged, int n, double wflat,
+                                   const char **by);
 
 #endif /* CHROMIQ_DUALSCAN_H */

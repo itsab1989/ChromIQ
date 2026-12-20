@@ -209,8 +209,9 @@ static void align_cases(const char *path) {
 /* The window's harm (4.3.118, issue 226) on cases from a file named by
  * CQ_DUAL_HARM_CASES (tests/test_4418_226_window_harm.py writes it): per case
  * "harm <name> <n>", then n lines "L", n lines "U" (the averaged UV), n lines
- * "I" (the inner window's UV) of 36 numbers, and "N" with n counts; the
- * invented calibration, scale 1.137. Prints "harmcase <name> <harm> <M1> <M2>"
+ * "I" (the inner window's UV) of 36 numbers, "N" with n counts and "F" with the
+ * window flatness (< 0: not judged); the invented calibration, scale 1.137.
+ * Prints "harmcase <name> <harm> <M1> <M2> <judged> <by> <verdict>"
  * and per patch "harmlab <name> <i> <L*> <a*> <b*> <dE00 L vs I>". */
 static void harm_cases(const char *path) {
 	FILE *f = fopen(path, "r");
@@ -227,8 +228,9 @@ static void harm_cases(const char *path) {
 		double *I = malloc(sizeof(double) * CQ_DUAL_NB * (size_t)n);
 		double *cn = malloc(sizeof(double) * (size_t)n);
 		int *cnt = malloc(sizeof(int) * (size_t)n);
-		double h, h1, h2;
-		int ok = L && U && I && cn && cnt;
+		double h, h1, h2, wf = NAN;
+		int ok = L && U && I && cn && cnt, nj = -1;
+		const char *by = "", *v;
 		invented(&c);
 		for (i = 0; ok && i < n; i++)
 			ok = read_vec(f, "L", L + i * CQ_DUAL_NB);
@@ -236,7 +238,7 @@ static void harm_cases(const char *path) {
 			ok = read_vec(f, "U", U + i * CQ_DUAL_NB);
 		for (i = 0; ok && i < n; i++)
 			ok = read_vec(f, "I", I + i * CQ_DUAL_NB);
-		ok = ok && read_n(f, "N", cn, n);
+		ok = ok && read_n(f, "N", cn, n) && read_n(f, "F", &wf, 1);
 		if (!ok) {
 			printf("harm %s unreadable\n", name);
 			free(L); free(U); free(I); free(cn); free(cnt);
@@ -244,8 +246,10 @@ static void harm_cases(const char *path) {
 		}
 		for (i = 0; i < n; i++)
 			cnt[i] = (int)cn[i];
-		h = cq_dual_window_harm(&c, 1.137, n, L, U, I, cnt, &h1, &h2);
-		printf("harmcase %s %.17g %.17g %.17g\n", name, h, h1, h2);
+		h = cq_dual_window_harm(&c, 1.137, n, L, U, I, cnt, &h1, &h2, &nj);
+		v = cq_dual_window_verdict(h, nj, n, wf < 0.0 ? (double)NAN : wf, &by);
+		printf("harmcase %s %.17g %.17g %.17g %d %s %s\n", name, h, h1, h2, nj, by,
+		       v == NULL ? "ok" : v);
 		for (i = 0; i < n; i++) {
 			double a[3], b[3];
 			cq_dual_spec_lab(L + i * CQ_DUAL_NB, a);

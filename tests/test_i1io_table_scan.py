@@ -316,16 +316,17 @@ def test_the_build_string():
     # a JSON goto takes the whole patch name (4.3.94, crismi2: "0 22"; nothing sent changes);
     # 2026-12-20a = 18a + the UV windows and a failed UV read in the log, and the window judged
     # by its harm (4.3.118, issue 226; nothing sent changes);
+    # 2026-12-20b = 20a + a patch is judged only with 2 inner readings (else the flatness);
     # 2026-12-18a = 05a + a hand dual strip after a calibration whose reason a new calibration
     # cannot mend is kept as M0 at once, and the dual_calibration event names the rule that
     # refused and the factory tables (4.3.115, issue 226; nothing sent changes), last
-    assert "chromiq-chartread 2026-12-20a " in h
+    assert "chromiq-chartread 2026-12-20b " in h
     assert ("+i1io-table-scan+i1io-press-wait+i1pro2-dual-conditions+i1pro2-dual-resume-rule"
             "+i1pro2-dual-device+i1pro2-dual-safety+i1io-table-dual+i1io-table-dual-fix2"
             "+i1io-table-dual-calreset+i1pro2-dual-gaps+conditions-kept+lights-quiet"
             "+i1pro2-dual-blue+blue-own-quiet+blue-quiet-return-only+instrument-waits"
             "+blue-side+i1pro2-dual-fresh-start+uv-whole-middle+i1pro2-dual-pace+uv-window-gate+lamp-off-i1pro2+uv-aligned+uv-fallback-window+lamp-refused-no-blue+dual-startup-wavelength+wavelength-report"
-            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm\"") in h
+            "+dual-tile-restore+spot-session+dual-stop-waits-for-press+dual-tile-wavelength+goto-whole-name+dual-cal-reason-strip+dual-table-rule-log+tdual-rule-log+dual-ka-zero-band+dual-pace-zeroed+dual-pass-windows+dual-uv-read-failed+dual-window-harm+dual-window-min-inner\"") in h
 
 
 def _base_tree(tmp: Path) -> Path:

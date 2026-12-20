@@ -23,6 +23,9 @@ from workflow.dual_scan.reasons import DualScanRefused
 
 #: dE00, M1 or M2 of one patch (``CQ_DUAL_MAX_WINDOW_HARM``)
 MAX_WINDOW_HARM = 0.10
+#: fewest inner readings for a patch to be judged (``CQ_DUAL_MIN_INNER``,
+#: review 2026-12-20: one reading is mostly noise)
+MIN_INNER = 2
 
 
 def inner_uv(cells, lamp_pos, uv_pos, uv_readings, trim: float = cut.TRIM
@@ -44,39 +47,55 @@ def inner_uv(cells, lamp_pos, uv_pos, uv_readings, trim: float = cut.TRIM
 
 
 def window_harm(lamp, used, inner, inner_counts, calibration, tables, s
-                ) -> "tuple[float, float, float]":
-    """(harm, harm M1, harm M2): the largest dE00 between M1 / M2 from *used* and
-    from *inner* over the patches (``cq_dual_window_harm``). Patches with no inner
-    reading, or whose M1 / M2 cannot be worked out, are left out; 0 when none was."""
+                ) -> "tuple[float, float, float, int]":
+    """(harm, harm M1, harm M2, judged): the largest dE00 between M1 / M2 from
+    *used* and from *inner* over the patches (``cq_dual_window_harm``). Patches with
+    fewer than MIN_INNER inner readings, or whose M1 / M2 cannot be worked out, are
+    left out; 0 when none was; *judged*: how many were judged."""
     L = np.asarray(lamp, dtype=float)
     U = np.asarray(used, dtype=float)
     I = np.asarray(inner, dtype=float)
     h1 = h2 = 0.0
+    judged = 0
     for i in range(L.shape[0]):
-        if int(inner_counts[i]) <= 0:
+        if int(inner_counts[i]) < MIN_INNER:
             continue
         try:
             a = compute(L[i:i + 1], U[i:i + 1], calibration, tables, s)
             b = compute(L[i:i + 1], I[i:i + 1], calibration, tables, s)
         except DualScanRefused:
             continue
+        judged += 1
         d1 = float(de00_spectra(a.m1, b.m1)[0])
         d2 = float(de00_spectra(a.m2, b.m2)[0])
         if d1 == d1 and d1 > h1:
             h1 = d1
         if d2 == d2 and d2 > h2:
             h2 = d2
-    return max(h1, h2), h1, h2
+    return max(h1, h2), h1, h2, judged
+
+
+def window_verdict(harm: float, judged: int, n: int, wflat: float
+                   ) -> "tuple[str | None, str]":
+    """(None or "uv_pass_shifted", "harm" or "flatness"): ``cq_dual_window_verdict``.
+    By the harm when at least half of the n patches (and one) were judged; else
+    by the window flatness at ``cut.MAX_EDGE_FLATNESS`` (NaN: accepted)."""
+    if judged > 0 and 2 * judged >= n:
+        return ("uv_pass_shifted" if harm > MAX_WINDOW_HARM else None), "harm"
+    return ("uv_pass_shifted" if wflat == wflat and wflat > cut.MAX_EDGE_FLATNESS
+            else None), "flatness"
 
 
 def judge_window(cells, lamp_pos, uv_pos_lined_up, uv_readings, lamp, r: "cut.CutResult",
-                 calibration, tables, s) -> "tuple[float, float, float]":
+                 calibration, tables, s) -> "tuple[float, float, float, int]":
     """The helper's step after the cut: for a lined-up pass, the harm, and
-    ``uv_pass_shifted`` above MAX_WINDOW_HARM. (0, 0, 0) for any other pass."""
+    ``uv_pass_shifted`` by :func:`window_verdict`. (0, 0, 0, 0) for any other pass."""
     if r.lined_up != "lined_up":
-        return 0.0, 0.0, 0.0
+        return 0.0, 0.0, 0.0, 0
     inner, counts = inner_uv(cells, lamp_pos, uv_pos_lined_up, uv_readings)
     h = window_harm(lamp, r.uv, inner, counts, calibration, tables, s)
-    if h[0] > MAX_WINDOW_HARM:
-        raise DualScanRefused("uv_pass_shifted", f"window harm {h[0]:.3f} dE00")
+    why, by = window_verdict(h[0], h[3], len(counts), r.window_flatness)
+    if why is not None:
+        raise DualScanRefused(why, f"window {by}: harm {h[0]:.3f} dE00, {h[3]} of "
+                                   f"{len(counts)} judged, flatness {r.window_flatness:.5f}")
     return h

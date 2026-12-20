@@ -1465,7 +1465,7 @@ what was built for it, and awaits confirmation.
   (`session_start`) and the instrument has not opened (`instrument`) or reported an error within 60 s
   (`MeasureManager.OPEN_WAIT_MS`; an open takes about 1 s, the driver's own coms timeout is 15 s),
   M-INSTRUMENT-NO-ANSWER asks Keep Waiting (another 60 s) or Stop (the reader is ended as Stop ends
-  it). Not for the replay instrument or values typed in. In the same tester's log a start 14 s after
+  it). Only for a dual-scan read (review 2026-12-20: every other instrument and read is as in 4.3.117), never for the replay instrument or values typed in; the window closes by itself when the instrument answers or the read ends. In the same tester's log a start 14 s after
   a failed second pass never opened the instrument (90 s, five clicks unanswered, ended only by
   closing ChromIQ); the lights marker's replug question before it was answered after 1.6 s. Whether a
   replug prevents that is NOT known.
@@ -1486,11 +1486,15 @@ what was built for it, and awaits confirmation.
   60 % of the same lined-up span, which a neighbouring patch's readings cannot reach), compared in
   dE00 (D50, CIE 1931 2 degree). The harm is the largest over the strip's patches, M1 or M2. Above
   L = 0.10 the pass is refused as `uv_pass_shifted` (the window and its text, M-DUAL-PASS-SHIFTED,
-  are unchanged apart from section 25's new wording). A patch without inner readings is left out.
+  are unchanged apart from section 25's new wording). A patch with fewer than 2 inner readings
+  (`CQ_DUAL_MIN_INNER`) is not judged. When fewer than half of the strip's patches (or none) are
+  judged, as on short patches read fast, the strip is held to the old window-flatness check at
+  0.001 instead (the conservative side; review 2026-12-20).
   A pass that was not lined up keeps 4.3.54's central window and is not judged. The central-60 %
   alignment gate (`uv_pass_misaligned`) and every other gate are unchanged. The window flatness is
-  still measured and logged; the app log adds `window_harm_m1`, `window_harm_m2` and
-  `max_window_harm`.
+  still measured and logged; the app log adds `window_harm_m1`, `window_harm_m2`,
+  `max_window_harm`, `window_harm_judged` / `window_harm_patches` and `window_rule`
+  (`harm` or `flatness`).
 * **The evidence (replay of instrument 1's 13 recorded strips, private study folder
   2026-12-20_rouli16_226d/harm, numbers only).** Strips refused of 13, and the worst increase of a
   single accepted patch's M2 / M1 over its reference (dE00):

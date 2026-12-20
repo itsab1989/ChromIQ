@@ -236,6 +236,7 @@ def main(argv: "list[str]") -> int:
                 "window_harm_m1": 0.31 if why == "uv_pass_shifted" else 0.004,
                 "window_harm_m2": 0.42 if why == "uv_pass_shifted" else 0.006,
                 "max_window_harm": 0.10,
+                "window_harm_judged": 12, "window_harm_patches": 12, "window_rule": "harm",
                 # second fix round: the UV pass lined up with the lamp pass
                 "offset_steps": 0.85, "offset_rise": 1.7,
                 "align": "refused" if why == "uv_pass_shifted" else "lined_up",

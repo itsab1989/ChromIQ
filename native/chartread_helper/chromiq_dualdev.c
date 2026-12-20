@@ -265,8 +265,11 @@ typedef struct {
 	const int *cells;			/* ArgyllCMS's trimmed lamp cells: readings per patch */
 	const int *counts;			/* UV readings per patch (the cut) */
 	int npatch;
+	int npatch_all;				/* the strip's patches (the harm's "of") */
 	double flat_c, flat_w;		/* the alignment gates' measures (-1 not judged) */
 	double harm1, harm2;		/* 4.3.118: the window's harm, M1 / M2 dE00 (-1 not judged) */
+	int harm_judged;			/* patches judged by it (-1 not asked) */
+	const char *harm_by;		/* "harm", "flatness" or "" */
 	double align_off, align_rise;	/* the UV pass's measured offset and its sharpness */
 	const char *align_state;
 	cq_dual_times t;
@@ -345,7 +348,7 @@ static char *cq_dd_windows_json(int npatch, const int (*cells)[2], int n1, const
 static void cq_dd_result(const char *what, const char *strip, const char *why, int nuv,
                          const int *counts, int npatch, const cq_dual_uv *u, const char *pairing,
                          int calibrate, const cq_dd_pace *pc) {
-	char sb[64], pace[1024];
+	char sb[64], pace[1536];
 	char *lc = NULL, *uc = NULL;
 	int i, mn = -1;
 	cq_json_escape(sb, sizeof(sb), strip != NULL ? strip : "");
@@ -365,6 +368,7 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 		         "\"lamp_off_ms\":%ld,\"uv_dark_ms\":%ld,\"uv_trigger_ms\":%ld,\"uv_done_ms\":%ld,"
 		         "\"flatness\":%.6g,\"window_flatness\":%.6g,"
 		         "\"window_harm_m1\":%.4f,\"window_harm_m2\":%.4f,\"max_window_harm\":%.2f,"
+		         "\"window_harm_judged\":%d,\"window_harm_patches\":%d,\"window_rule\":\"%s\","
 		         "\"offset_steps\":%.2f,\"offset_rise\":%.3g,\"align\":\"%s\",\"window\":\"%s\"",
 		         CQ_DUAL_MIN_UV, cq_dd_edge(pc->align_state), rs * 1000.0,
 		         pc->n1, pc->n1 * rs, pc->lamp_travel, pc->lamp_dir,
@@ -374,6 +378,7 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 		         pc->flat_c == pc->flat_c ? pc->flat_c : -1.0,
 		         pc->flat_w == pc->flat_w ? pc->flat_w : -1.0,
 		         pc->harm1, pc->harm2, (double)CQ_DUAL_MAX_WINDOW_HARM,
+		         pc->harm_judged, pc->npatch_all, pc->harm_by != NULL ? pc->harm_by : "",
 		         pc->align_off, pc->align_rise == pc->align_rise && pc->align_rise < 1e6
 		         ? pc->align_rise : -1.0, pc->align_state != NULL ? pc->align_state : "",
 		         cq_dd_edge(pc->align_state) >= 0.0 ? "span_less_edge" : "central_60");
@@ -537,6 +542,8 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	int lamp_ok, got_r = 0, calibrate = 0, left_open = 0;
 	double flat_c = -1.0, flat_w = -1.0;	/* -1: not measured / not judged */
 	double harm1 = -1.0, harm2 = -1.0;	/* 4.3.118: the window's harm (-1 not judged) */
+	int harm_judged = -1;		/* patches the harm judged (-1 not asked) */
+	const char *harm_by = "";	/* "harm", "flatness" (too few judged) or "" */
 	char *wjs = NULL;	/* 4.3.118: the per-patch UV windows for the log (cq_dd_windows_json) */
 	double align_off = 0.0, align_rise = -1.0;	/* the UV pass's measured offset */
 	const char *align_state = "not_reached";
@@ -758,28 +765,32 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 				/* 4.3.118 (issue 226, Basti 2026-12-20): a lined-up pass is judged
 				 * by its harm, M1 / M2 from the averaged readings against the inner
 				 * window's (chromiq_dualscan.h, CQ_DUAL_MAX_WINDOW_HARM) */
-				if (why == NULL && cq_dd_edge(align_state) >= 0.0) {
-					double *inner = (double *)malloc(sizeof(double) * CQ_DUAL_NB * (size_t)npatch);
-					int *icnt = (int *)malloc(sizeof(int) * (size_t)npatch);
-					if (inner == NULL || icnt == NULL)
-						why = "memory";
-					else {
-						cq_dual_inner(CQ_DUAL_NB, npatch, (const int (*)[2])cells, lp, u.n, up,
-						              u.U, CQ_DUAL_TRIM, inner, icnt);
-						if (cq_dual_window_harm(&cq_dd.cal, cq_dual_scale, npatch, l.L, cutv,
-						                        inner, icnt, &harm1, &harm2)
-						    > CQ_DUAL_MAX_WINDOW_HARM)
-							why = "uv_pass_shifted";
-					}
-					free(inner);
-					free(icnt);
-				}
 				/* fix round of 2026-11-21: both alignment measures for the log */
 				flat_c = cq_dual_flatness(CQ_DUAL_NB, npatch, (const int (*)[2])cells, lp,
 				                          u.n, up, u.U, CQ_DUAL_TRIM);
 				flat_w = cq_dd_edge(align_state) >= 0.0
 				         ? cq_dual_window_flatness(CQ_DUAL_NB, npatch, (const int (*)[2])cells,
 				                                   lp, u.n, up, u.U, CQ_DUAL_EDGE_STEPS) : -1.0;
+				if (why == NULL && cq_dd_edge(align_state) >= 0.0) {
+					double *inner = (double *)malloc(sizeof(double) * CQ_DUAL_NB * (size_t)npatch);
+					int *icnt = (int *)malloc(sizeof(int) * (size_t)npatch);
+					if (inner == NULL || icnt == NULL)
+						why = "memory";
+					else {
+						double h;
+						cq_dual_inner(CQ_DUAL_NB, npatch, (const int (*)[2])cells, lp, u.n, up,
+						              u.U, CQ_DUAL_TRIM, inner, icnt);
+						h = cq_dual_window_harm(&cq_dd.cal, cq_dual_scale, npatch, l.L, cutv,
+						                        inner, icnt, &harm1, &harm2, &harm_judged);
+						/* fewer than half judged: the window flatness decides
+						 * (the stricter side, review 2026-12-20) */
+						why = cq_dual_window_verdict(h, harm_judged, npatch,
+						                             flat_w >= 0.0 ? flat_w : (double)NAN,
+						                             &harm_by);
+					}
+					free(inner);
+					free(icnt);
+				}
 				wjs = cq_dd_windows_json(npatch, (const int (*)[2])cells, n1, lp, u.n, up, u.U,
 				                         cq_dd_edge(align_state));
 				free(cells);
@@ -819,6 +830,9 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 			pc.flat_w = flat_w;
 			pc.harm1 = harm1;
 			pc.harm2 = harm2;
+			pc.harm_judged = harm_judged;
+			pc.harm_by = harm_by;
+			pc.npatch_all = npatch;
 			pc.align_off = align_off;
 			pc.align_rise = align_rise;
 			pc.align_state = align_state;

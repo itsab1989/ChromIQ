@@ -62,9 +62,17 @@ def _cases():
         cnt = [5] * len(L)
         if seed == 3:
             cnt[2] = 0                     # no inner reading: left out
-        out.append((f"s{seed}", L, Uu, I, cnt))
+            cnt[5] = 1                     # one: left out too (MIN_INNER)
+        out.append((f"s{seed}", L, Uu, I, cnt, -1.0))
     L, U = _strip(seed=9)
-    out.append(("same", L, U, U.copy(), [4] * len(L)))
+    out.append(("same", L, U, U.copy(), [4] * len(L), -1.0))
+    # short / fast patches: fewer than half judged, the window flatness decides
+    L, U = _strip(seed=5)
+    Uu = 0.7 * U + 0.3 * np.roll(U, 1, axis=0)
+    few = [5, 5, 5, 1, 1, 0, 1, 0]
+    out.append(("few_flat_ok", L, Uu, U.copy(), few, 0.0004))
+    out.append(("few_flat_bad", L, Uu, U.copy(), few, 0.0021))
+    out.append(("none_unjudged", L, Uu, U.copy(), [0] * len(L), -1.0))
     return out
 
 
@@ -72,7 +80,7 @@ def _write(path: Path, cases) -> None:
     def vec(tag, v):
         return tag + " " + " ".join(repr(float(x)) for x in np.ravel(v)) + "\n"
     with path.open("w", encoding="utf-8") as f:
-        for name, L, U, I, cnt in cases:
+        for name, L, U, I, cnt, wf in cases:
             f.write(f"harm {name} {len(L)}\n")
             for r in L:
                 f.write(vec("L", r))
@@ -81,6 +89,7 @@ def _write(path: Path, cases) -> None:
             for r in I:
                 f.write(vec("I", r))
             f.write(vec("N", cnt))
+            f.write(vec("F", [wf]))
 
 
 @pytest.fixture(scope="module")
@@ -101,15 +110,26 @@ def c_out(tmp_path_factory):
 def test_c_and_python_give_the_same_harm(c_out):
     cases, out = c_out
     tab, cal = _invented()
-    got = {ln.split()[1]: [float(v) for v in ln.split()[2:]]
-           for ln in out.splitlines() if ln.startswith("harmcase ")}
+    got = {ln.split()[1]: ln.split()[2:] for ln in out.splitlines()
+           if ln.startswith("harmcase ")}
     assert set(got) == {c[0] for c in cases}, out[-1500:]
-    spread = []
-    for name, L, U, I, cnt in cases:
+    spread, verdicts = [], {}
+    for name, L, U, I, cnt, wf in cases:
         py = harm.window_harm(L, U, I, cnt, cal, tab, S)
-        np.testing.assert_allclose(got[name], py, rtol=0, atol=1e-9, err_msg=name)
-        spread.append(py[0])
-    assert got["same"] == [0.0, 0.0, 0.0]
+        c = got[name]
+        np.testing.assert_allclose([float(v) for v in c[:3]], py[:3], rtol=0, atol=1e-9,
+                                   err_msg=name)
+        assert int(c[3]) == py[3], name
+        why, by = harm.window_verdict(py[0], py[3], len(cnt), wf if wf >= 0 else float("nan"))
+        assert (c[4], c[5]) == (by, why or "ok"), (name, c, by, why)
+        verdicts[name] = (by, why or "ok")
+        if by == "harm":
+            spread.append(py[0])
+    assert got["same"][:4] == ["0", "0", "0", "8"]
+    assert int(got["s3"][3]) == 6                     # counts 0 and 1 are not judged
+    assert verdicts["few_flat_ok"] == ("flatness", "ok")
+    assert verdicts["few_flat_bad"] == ("flatness", "uv_pass_shifted")
+    assert verdicts["none_unjudged"] == ("flatness", "ok")      # no flatness either
     # the cases reach both sides of the limit, so the comparison means something
     assert min(spread) < harm.MAX_WINDOW_HARM < max(spread), spread
 
@@ -155,7 +175,13 @@ def test_the_helper_judges_only_a_lined_up_pass_after_the_cut():
     i = d.index("cq_dual_window_harm(&cq_dd.cal")
     head = d[d.rindex("why = cq_dual_cut(", 0, i):i]
     assert "cq_dd_edge(align_state) >= 0.0" in head and "cq_dual_inner(" in head
-    assert "CQ_DUAL_MAX_WINDOW_HARM" in d[i:i + 300] and '"uv_pass_shifted"' in d[i:i + 300]
+    after = d[i:i + 900]
+    assert "cq_dual_window_verdict(" in after and "flat_w" in after
+    v = (HELPER / "chromiq_dualscan.c").read_text(encoding="utf-8")
+    j = v.index("const char *cq_dual_window_verdict(")
+    body = v[j:v.index("\n}", j)]
+    assert "CQ_DUAL_MAX_WINDOW_HARM" in body and "CQ_DUAL_MAX_EDGE_FLATNESS" in body
+    assert '"uv_pass_shifted"' in body and "CQ_DUAL_MIN_INNER" not in body
 
 
 # ------------------------------------------------------------ the rule itself
@@ -207,13 +233,44 @@ def test_a_pass_that_is_not_lined_up_is_not_judged():
     cells, lp, up, ur = _positions(L, U, contaminate=0.9)
     r = cut.cut_uv_pass(cells, lp, up, ur, edge=cut.EDGE_STEPS)
     r.lined_up = "not_lined_up"
-    assert harm.judge_window(cells, lp, up, ur, L, r, cal, tab, S) == (0.0, 0.0, 0.0)
+    assert harm.judge_window(cells, lp, up, ur, L, r, cal, tab, S) == (0.0, 0.0, 0.0, 0)
 
 
 def test_the_log_keeps_the_harm():
     from workflow.dual_scan import pace
     src = Path(pace.__file__).read_text(encoding="utf-8")
-    for k in ("window_harm_m1", "window_harm_m2", "max_window_harm"):
+    for k in ("window_harm_m1", "window_harm_m2", "max_window_harm", "window_harm_judged",
+              "window_harm_patches", "window_rule"):
         assert f'"{k}"' in src
     d = (HELPER / "chromiq_dualdev.c").read_text(encoding="utf-8")
     assert '\\"max_window_harm\\":%.2f' in d
+
+
+def test_a_strip_of_short_patches_falls_back_to_the_window_flatness():
+    """Review 2026-12-20: patches whose readings all lie in the outer part are
+    not judged by the harm; with fewer than half judged, the strip is held to
+    the old window flatness at 0.001 (the stricter side), in C and Python."""
+    tab, cal = _invented()
+    L, U = _strip(seed=4)
+    n = len(L)
+    # a fast pass over short patches: 3 lamp readings a patch, the UV readings
+    # near both ends of each, none in the central 60 %
+    per = 3
+    lp = np.arange(n * per, dtype=float)
+    cells = [(k * per, per) for k in range(n)]
+    up = np.array([k * per + f for k in range(n) for f in (0.1, 0.3, 1.7, 1.9)])
+    ur = np.array([U[k] for k in range(n) for _f in range(4)])
+    _inner, counts = harm.inner_uv(cells, lp, up, ur)
+    assert max(counts) < harm.MIN_INNER
+    for wf, refused in ((0.0004, False), (0.0021, True), (float("nan"), False)):
+        r = cut.CutResult(uv=U, counts=[4] * n, flatness=0.0, window_flatness=wf,
+                          lined_up="lined_up")
+        if refused:
+            with pytest.raises(DualScanRefused, match="window flatness"):
+                harm.judge_window(cells, lp, up, ur, L, r, cal, tab, S)
+        else:
+            assert harm.judge_window(cells, lp, up, ur, L, r, cal, tab, S)[3] == 0
+    assert harm.window_verdict(0.0, 0, n, 0.002) == ("uv_pass_shifted", "flatness")
+    assert harm.window_verdict(0.5, 3, 8, 0.0) == (None, "flatness")
+    assert harm.window_verdict(0.5, 4, 8, 0.0) == ("uv_pass_shifted", "harm")
+    assert harm.window_verdict(0.05, 4, 8, 0.5) == (None, "harm")
