@@ -273,10 +273,10 @@ Every file in `scripts/` (581 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/drive_182_saved_reports_challenge.py` | example | The challenge round against B8-250: assume the Saved reports row broke something a user can see, in a REAL window. | display, settings sandbox, maintainer's paths: adapt first |
 | `scripts/drive_46_aiming_overlay_report.py` | example | Drive the REAL ChromIQ window for report 46 (aiming overlay design review). | - |
 | `scripts/drive_47_aiming_overlay_verify.py` | example | Adversarial on-screen verification of the CR30 aiming overlay (6b879c6e). | settings sandbox |
-| `scripts/drive_49_legend_hover_verify.py` | example | (no description in the file) | settings sandbox |
+| `scripts/drive_49_legend_hover_verify.py` | example | Adversarial on-screen verification of the legend hover-hide (29c1a7c6). | settings sandbox |
 | `scripts/drive_52_bt_report_verify.py` | example | Live verification of the in-app CR30 Bluetooth report (final beta-3 review). | display, settings sandbox |
 | `scripts/drive_b22_knuts_five_report_defects.py` | example | a maintainer's five Measurement Report defects, 2026-09-18, driven in a real window. | display, settings sandbox |
-| `scripts/drive_b29_report_review.py` | example | (no description in the file) | display, settings sandbox |
+| `scripts/drive_b29_report_review.py` | example | Drive a maintainer's beta-29 Measurement Report review ON SCREEN, in a real window. | display, settings sandbox |
 | `scripts/drive_b384_the_older_reports.py` | example | B8-384's remainder: what changing "Judged against" does to a saved report that was written before this beta, driven in a REAL window on a REAL screen. | display, settings sandbox |
 | `scripts/drive_b388_the_report_defaults.py` | example | B8-388 / B8-391 / B8-392: a maintainer's Measurement Report defaults, on screen. | display, settings sandbox |
 | `scripts/drive_b42_all_metrics.py` | example | B42, a maintainer #182 5814820283: "All metrics" in "Which presets can be used for verification?", driven ON SCREEN. | display, settings sandbox |
@@ -607,10 +607,10 @@ Every file in `scripts/` (581 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/drive_182_right_edge_k1_k5.py` | example | K1 and K5 from a maintainer's beta 7 report, measured by driving the REAL window. | display, settings sandbox |
 | `scripts/drive_182_right_left_edges.py` | example | #182 RIGHT AND LEFT PAGE EDGES: driven in the REAL window, on screen. | display, settings sandbox |
 | `scripts/drive_182_round3_capture_probe.py` | example | Why did ONE capture of round 3's delete run refuse, twice, in the same place? | display, settings sandbox |
-| `scripts/drive_182_the_five_rows.py` | example | (no description in the file) | display, settings sandbox |
+| `scripts/drive_182_the_five_rows.py` | example | B8-397: the five limit rows that had no detection, in the REAL windows. | display, settings sandbox |
 | `scripts/drive_182_top_bottom_edges.py` | example | On-screen proof for the TOP and BOTTOM page edges of #182 (a maintainer, 2026-09-12). | display, settings sandbox, ArgyllCMS |
 | `scripts/drive_182_warning_gaps.py` | example | K2 / K3 / K4 (#182, a maintainer, beta 7): the truncations that say nothing. | display, settings sandbox, ArgyllCMS |
-| `scripts/drive_55_transport_note.py` | example | (no description in the file) | - |
+| `scripts/drive_55_transport_note.py` | example | Report 55: does the transport note actually appear on screen, and read well? | - |
 | `scripts/drive_adversary_align_undo.py` | example | Does the Auto align undo let go when the PICTURE changes, or only when the Patch sample area does? | display, settings sandbox |
 | `scripts/drive_b21_split_overlay_gap.py` | example | Photograph the split-patch overlay against the chart it is drawn on. | display, settings sandbox, maintainer's paths: adapt first |
 | `scripts/drive_b22_the_document_record.py` | example | B8-383/382/381/380 after the document record, driven in a real window. | display, settings sandbox |
