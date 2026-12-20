@@ -102,8 +102,9 @@ def table(monkeypatch):
     return state
 
 
-def _sheet(pages=1):
-    sheet = shaped_sheet([29] * 5, pages=pages, along=8.0, across=8.0, w=210.0, h=297.0)
+def _sheet(pages=1, along=8.0, n=29):
+    """5 rows of *n* patches; a dual row needs longer patches than 8 mm (12 mm, 20 a row)."""
+    sheet = shaped_sheet([n] * 5, pages=pages, along=along, across=8.0, w=210.0, h=297.0)
     if pages > 1:
         n = sum(len(st["patches"]) for st in sheet["pages"][0]["strips"])
         for k, pg in enumerate(sheet["pages"][1:], start=1):
@@ -195,6 +196,8 @@ def _saved_files(run):
             data = f.read_bytes()
             if f.suffix == ".ti3":       # its clock line (CREATED) is the only line a clock writes
                 data = re.sub(rb'\nCREATED "[^"\n]*"', b'\nCREATED "*"', data)
+            # the dual scan's condition files are named by a number and a hash of the moment
+            rel = re.sub(r"^conditions/[^/]+-(M[0-9])\.ti3$", r"conditions/*-\1.ti3", rel)
             out[re.sub(r"^old/[^/]+/", "old/*/", rel)] = data
     return out
 
@@ -566,31 +569,122 @@ def test_a_patch_by_patch_refine_without_a_record_takes_no_strip_white(tmp_path,
 
 
 def test_the_check_row_finder_names_the_sessions_it_refuses():
-    """Before any row is looked at: the dual scan, patch by patch, no strip white, hexagons."""
+    """Before any row is looked at: a dual sitting read patch by patch, patch by patch without
+    a strip white, no strip white, hexagons."""
     find = J.TableJob._find_check_row
 
     def stub(dual=None, strip=True, white=True, skip=False, hexa=False):
         return NS(dual=dual, options_report=NS(options=NS(strip=strip,
                                                           skip_initial_calibration=skip)),
                   strip_calibration=object() if white else None, hexagonal=lambda: hexa)
-    assert find(stub(dual=object()), [], {}) == "dual_scan"
+    assert find(stub(dual=object(), strip=False), [], {}) == "dual_scan_patch_by_patch"
     assert find(stub(strip=False, white=False), [], {}) == "patch_by_patch_mode"
     assert find(stub(white=False), [], {}) == "no_strip_white"
     assert find(stub(hexa=True), [], {}) == "hexagonal_patches"
 
 
-def test_no_offer_with_the_dual_scan(tmp_path, table):
+DUAL_SHEET = {"along": 12.0, "n": 20}
+
+
+def _dual_refine(run, tmp_path, sheet, stamp=REFINE, script=None, locs=None):
+    from tests.i1io_table.test_dual_table import dual_setup
+    job, sim, helper, p = job_on(run, tmp_path / stamp, script=script, sheet=sheet, stamp=stamp)
+    job.dual = dual_setup("M2")
+    rep = job.set_options(["-r"], only_locs=set(locs or _flagged(sheet)))
+    assert rep.ok, rep.reason
+    return job, sim, helper, p
+
+
+def _dual_first(run, tmp_path, sheet):
+    from tests.i1io_table.test_dual_table import dual_setup
+    _first_sitting(run, tmp_path, sheet, dual=dual_setup("M2"))
+    assert ra.peek() is not None
+
+
+def test_a_dual_refine_reads_the_check_row_as_a_dual_row_compares_m0_and_keeps_nothing(
+        tmp_path, table):
+    """Basti, "Widen first": with the dual scan the check row is an ordinary dual row (the lamp
+    pass, then the UV pass back), compared on M0 only; neither M0 nor M1 / M2 of it is kept; the
+    offer says about 20 seconds. The wire: the original minus the three p1 plus the check row's
+    lines inserted whole."""
+    from workflow import measurement_messages as M
+    _proj, run = project(tmp_path / "a")
+    sheet = _sheet(**DUAL_SHEET)
+    _dual_first(run, tmp_path / "a", sheet)
+    rec = ra.peek()
+    a, sim_a, _h, pa = _dual_refine(run, tmp_path / "a", sheet, stamp=REFINE)
+    ready_to_read(a, pa)
+    asks = _aim_asks(pa)
+    assert asks[0].get("reuse_offer") is True and asks[0].get("reuse_dual") is True
+    k = len([x for x in sim_a.received if x != AIM_LINE])
+    assert all(r.ok for r in read_page(a, pa))
+    wire_a = [x for x in sim_a.received if x != AIM_LINE]
+    assert a.save().ok
+    ra.put(rec)
+    _proj, run_b = project(tmp_path / "b")
+    _dual_first(run_b, tmp_path / "b", sheet)
+    b, sim_b, _h, pb = _dual_refine(run_b, tmp_path / "b", sheet, stamp=REFINE)
+    _reuse(b, pb)
+    assert len(sim_b.received) == k
+    assert all(r.ok for r in read_page(b, pb))
+    note = _check_note(b)
+    assert note["passed"] is True and note["compared"] == 20, note
+    wire_b = list(sim_b.received)
+    n = len(wire_b) - len(wire_a)
+    block = wire_b[k:k + n]
+    assert block and block[0] == POSITION_LINE
+    assert wire_b[:k] == wire_a[:k] and wire_b[k + n:] == wire_a[k:] or \
+        wire_b == wire_a[:k] + block[:-1] + [wire_a[k]] + wire_a[k + 2:], (block, wire_a[k:k + 3])
+    # two passes: the strip move twice
+    assert sum(1 for x in block if x.startswith(";m2")) == 2
+    assert b.save().ok
+    sess = run_b.i1io_table_session_dir(REFINE)
+    assert list(sess.rglob(f"{J.AIMS_CHECK_DIR}/*.dual_out.txt")) == []     # no M1 / M2 made
+    assert not [f for f in sess.rglob("*.row.json") if "check_row" in f.name]
+    assert b.row_status[0][note["row"] - 1] == "nothing_to_read"
+    sa, sb = _saved_files(run), _saved_files(run_b)
+    diff = {x: [(la, lb) for la, lb in zip(sa[x].splitlines(), sb[x].splitlines()) if la != lb][:2]
+            for x in sa if sa[x] != sb.get(x)}
+    assert sorted(sa) == sorted(sb) and not diff, diff
+    body = M.M_I1IO_DRIVE_AIM_REUSE_DUAL.body
+    assert "about 20 seconds" in body and "\u2014" not in body
+    assert sim_a.violations == [] and sim_b.violations == []
+
+
+def test_a_dual_refine_on_a_moved_sheet_fails_its_check_row(tmp_path, table):
+    _proj, run = project(tmp_path)
+    sheet = _sheet(**DUAL_SHEET)
+    _dual_first(run, tmp_path, sheet)
+    ti3_before = run.measurement_ti3.read_bytes()
+    job, sim, _h, p = _dual_refine(run, tmp_path, sheet, script={C.ROW_FAILED_STRIP: "stop"})
+    _reuse(job, p)
+    table.shift = [0.0, 20.0]
+    read_page(job, p)
+    note = _check_note(job)
+    assert note["passed"] is False
+    assert job.aims_void is True and run.measurement_ti3.read_bytes() == ti3_before
+    asked = [d for _s, c, d, _n, _m in p.asked if c == C.ROW_FAILED_STRIP]
+    assert asked and asked[0]["aims_check_row"] is True and asked[0]["only_end"] is True
+
+
+def test_no_offer_in_a_dual_refine_read_patch_by_patch(tmp_path, table):
     from tests.i1io_table.test_dual_table import dual_setup
     _proj, run = project(tmp_path)
     sheet = _sheet()
-    _first_sitting(run, tmp_path, sheet, dual=dual_setup("M2"))
+    job, sim, _h, p = job_on(run, tmp_path / "first", sheet=sheet, stamp=FIRST)
+    job.dual = dual_setup("M2")
+    assert job.set_options(["-p"]).ok
+    ready_to_read(job, p)
+    assert all(r.ok for r in read_page(job, p))
+    assert job.save().ok and p.drive(job.home()).ok
+    job.close()
     assert ra.peek() is not None
     job, sim, _h, p = job_on(run, tmp_path / REFINE, sheet=sheet, stamp=REFINE)
     job.dual = dual_setup("M2")
-    rep = job.set_options(["-r"], only_locs=_row_locs(sheet, row=1))   # a whole strip row
-    assert rep.ok, rep.reason
+    assert job.set_options(["-p", "-r"], only_locs=_flagged(sheet)).ok
     ready_to_read(job, p)
-    assert not _offered(p) and _why_not_offered(job) == "dual_scan"
+    assert job.strip_calibration is None
+    assert not _offered(p) and _why_not_offered(job) == "dual_scan_patch_by_patch"
 
 
 def test_no_offer_after_a_restart(tmp_path, table):

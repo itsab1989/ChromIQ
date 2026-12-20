@@ -4525,7 +4525,8 @@ class TableMeasureWindow(QFrame):
                 body += "\n\n" + M.M_I1IO_DRIVE_AIM_BUTTON_NOT_NOW.render()[1]
             if d.get("reuse_offer"):
                 # 4.3.118 (issue 129): the last measurement's aiming points, beside Aimed
-                body += "\n\n" + M.M_I1IO_DRIVE_AIM_REUSE.render(
+                body += "\n\n" + (M.M_I1IO_DRIVE_AIM_REUSE_DUAL if d.get("reuse_dual")
+                                    else M.M_I1IO_DRIVE_AIM_REUSE).render(
                     clock=str(d.get("reuse_clock") or "?"))[1]
             self._aim_event(d.get("mark"), d.get("patch") if d.get("target") == "patch"
                             else None, d.get("page_mm") if corner_aim else None)

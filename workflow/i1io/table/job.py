@@ -3957,6 +3957,11 @@ class TableJob:
                           "limit": ra.MAX_DE00})
         return cand
 
+    def _check_row_speed(self) -> dict:
+        """How the check row is planned, as every row of this sitting: a dual row at the dual
+        scan's recorded speed, else at the sitting's row speed."""
+        return {"dual": True} if self.dual is not None else {"speed_factor": self.row_speed_factor}
+
     def _check_row_white_wanted(self) -> bool:
         """4.3.118 (Basti, "Widen first"): whether a patch by patch sitting makes the strip white
         at its calibration as well, for a check row: only before the first aiming page, with a
@@ -3986,8 +3991,10 @@ class TableJob:
         the dual scan or on hexagons; the row is the best of reuse_aims.check_row_candidates that
         the strip planner takes on the alignment the recorded aims give. Nothing is sent."""
         opts = self.options_report.options
-        if self.dual is not None:
-            return "dual_scan"
+        if self.dual is not None and not opts.strip:
+            # a dual sitting read patch by patch has no dual strip white (the strip white's
+            # tile read with the UV LED): no check row
+            return "dual_scan_patch_by_patch"
         if self.strip_calibration is None and not (opts.strip and opts.skip_initial_calibration):
             # a patch by patch sitting has one only when it was made for the check row
             return "patch_by_patch_mode" if not opts.strip else "no_strip_white"
@@ -4015,8 +4022,10 @@ class TableJob:
             try:
                 plan = sp.plan_row(self.sheet, self.page, c["row"], al, self._table.front_y,
                                    cap_y=geo.table_cap(al.aimed_front_y()), kind="strip",
-                                   only_locs=None, speed_factor=self.row_speed_factor)
-            except (sp.RowRefused, geo.AreaRefused):
+                                   only_locs=None, **self._check_row_speed())
+            except (sp.RowRefused, geo.AreaRefused) as exc:
+                self.diag.log("DATA", f"check row candidate {c['row'] + 1}: not planned as a "
+                                      f"strip ({getattr(exc, 'reason', None) or exc})")
                 continue
             if plan.kind != "strip" or not plan.patches:
                 continue
@@ -4146,6 +4155,8 @@ class TableJob:
                     # only with this key); Aimed stays the first answer and the button's
                     ask.update(reuse_offer=True, reuse_from=offer.get("stamp"),
                                reuse_clock=offer.get("clock"))
+                    if self.dual is not None:
+                        ask.update(reuse_dual=True)      # the check row is a dual row
                 ans = yield Ask(Confirm.AIMED, ask)
                 by_button, self._by_button = self._by_button, False
                 self._press_disarm()
@@ -6207,7 +6218,7 @@ class TableJob:
         try:
             cplan = sp.plan_row(self.sheet, self.page, k, self.alignment, self._table.front_y,
                                 cap_y=self._cap(), kind="strip", only_locs=None,
-                                speed_factor=self.row_speed_factor)
+                                **self._check_row_speed())
         except sp.RowRefused as exc:
             v = {"refused": exc.reason, "passed": False}
         except geo.AreaRefused as exc:
@@ -6215,7 +6226,7 @@ class TableJob:
         if v is None and cplan.kind != "strip":
             v = {"refused": "not_a_strip", "passed": False}
         if v is None:
-            ln, mv = cp.row_cost(len(cplan.patches))
+            ln, mv = cp.row_cost(len(cplan.patches), self.dual is not None)
             self._grant(f"the check row (row {k + 1} of page {self.page + 1}) of the aiming "
                         "points used again", ln, mv)
             v = yield from self._check_row_attempt(cplan)
@@ -6253,6 +6264,9 @@ class TableJob:
         record, no patch_read / row_start / row_end event, no row status. Its files stay in the
         block's AIMS_CHECK_DIR (diagnostics only, never assembled). Returns the comparison
         (reuse_aims.compare over every patch of the row), or {"refused": why, "passed": False}."""
+        if self.dual is not None:
+            out = yield from self._dual_check_row_attempt(plan)
+            return out
         d = self._table
         scan_plan = plan.scan
         name = f"check_row{plan.index + 1}"
@@ -6341,6 +6355,172 @@ class TableJob:
             if not cut.ok:
                 raise _RowFailed(cut.reason, str(cut.info.get("loc") or ""))
             lab = {loc: stp.lab_d50(x) for _sid, loc, _v, x in cut.patches}
+            locs = self._row_locs(plan.page, plan.index)
+            v = idn.judge(lab, locs, self.expected_lab or {},
+                          self._other_rows(plan.page, plan.index))
+            rec["identity"] = idn.record(v)
+            self.diag.log("DATA", f"check row {plan.index + 1} of page {plan.page + 1}: "
+                                  + idn.summary(v))
+            if v["judged"] and v["verdict"] in ("shifted", "ask"):
+                raise _RowFailed(idn.REASON_STRIP if v["verdict"] == "shifted"
+                                 else "row_identity_in_doubt", "")
+            out = ra.compare(lab, self._earlier_lab() or {}, set(locs))
+            if out["compared"] < len(locs):
+                out = dict(out, passed=False, refused="patches_not_read")
+            rec["status"] = "read"
+        except _RowFailed as f:
+            out = {"refused": f.reason, "passed": False}
+            rec.update(status="failed", why=f.reason)
+        except BaseException as exc:      # noqa: BLE001 - recorded, then the step ends
+            rec.update(status="stopped", why=getattr(exc, "reason", type(exc).__name__))
+            raise
+        finally:
+            if scan is not None:
+                self._close_reader(scan)
+            rec["check"] = out
+            self.diag.write_json(f"{self._block['folder']}/{AIMS_CHECK_DIR}/{name}.check.json",
+                                 rec)
+        return out
+
+    def _dual_check_row_attempt(self, plan: "sp.RowPlan"):
+        """The check row of a dual-scan sitting: moved and read as :meth:`_dual_strip_attempt`
+        moves and reads a dual row (the lamp pass, then the UV pass back; the same checks, the
+        cut of both passes by position, the timing and placement checks, the row identity check
+        on the lamp pass), compared on M0 (the lamp pass) only. Nothing of it is kept, M0, M1
+        and M2 alike: the helper's M1 / M2 are not worked out, there is no row file, row record,
+        row status or patch event; its files stay in the block's AIMS_CHECK_DIR. Returns the
+        comparison, or {"refused": why, "passed": False}."""
+        d = self._table
+        name = f"check_row{plan.index + 1}"
+        folder = self.diag.folder / self._block["folder"] / AIMS_CHECK_DIR
+        folder.mkdir(parents=True, exist_ok=True)
+        lamp = plan.scan
+        lamp = sc.plan_row(name, lamp.start, lamp.end, lamp.speed,
+                           [sc.Patch(q.sample_id, q.loc, q.xy, q.along_mm, q.half_mm)
+                            for q in lamp.patches], lamp.aperture_mm, dual=True)
+        uv = sp.uv_pass_of(lamp)
+        rec = {"page": plan.page + 1, "row": plan.index + 1, "kind": "check_row", "dual": True,
+               "patches": len(plan.patches), "speed": lamp.speed, "status": "started"}
+        self.diag.log("DATA", f"check row {plan.index + 1}: a dual row (the lamp pass, then the "
+                              "UV pass), compared on M0 only")
+        scan = None
+        out: dict = {"refused": "not_read", "passed": False}
+        try:
+            if d.arm_free or d.position_now is None:
+                self._step("row_where", 1, 0)
+                d.position()
+            a0 = d.position_now
+            ok = yield from self._confirm_new_part(a0, lamp.start, lamp.end,
+                                                   what=f"row {plan.index + 1}")
+            if not ok:
+                raise PersonStopped("first_visit_declined")
+            scan = yield from self._start_scan(folder)
+            try:
+                ev = scan.opened(timeout=sp.OPEN_TIMEOUT_S)
+            except rd.ReaderFailed as exc:
+                raise _RowFailed("strip_reader_did_not_open", "") from exc
+            if not _is_i1pro2(ev.get("model")):
+                raise _RowFailed("wrong_instrument", "")
+            state = scan.dual_state()
+            self._check_row_wavelength(scan, plan, rec, WL_EVENT_WAIT_S)
+            if not state.get("on"):
+                raise _RowFailed(str(state.get("why") or "dual_not_available"), "")
+            if state.get("tile") != "kept":
+                # no dual tile kept for this white: a check row that cannot be read
+                raise _RowFailed("dual_tile_not_kept", "")
+            self._wavelength_settled()
+            self._soft_stop()
+            if self._pause_stop:
+                self._pause_stop = False
+                raise PersonStopped("stopped_before_the_strip")
+            beyond = self._row_ends_beyond(lamp.start, lamp.end)
+            if beyond:
+                self.diag.log("DATA", f"check row {plan.index + 1}: its "
+                                      + " and ".join(beyond) + " lie beyond the ground this "
+                                      "table is known to reach: both row ends are driven to "
+                                      "first, once (then remembered for this table)")
+                self._step("row_ends", 9, 2)
+                a = d.position()
+                if d.arm_free:
+                    self._still(a)
+                try:
+                    yield from self._move_to(lamp.start, f"row {plan.index + 1}'s start")
+                    yield from self._move_to(lamp.end, f"row {plan.index + 1}'s end")
+                except _ArrivedBeside as exc:
+                    raise _RowFailed(exc.reason, "") from None
+            if self._hands_off_due:
+                raise _RowFailed("strip_move_refused_here", "")
+            for which, pplan in (("lamp", lamp), ("uv", uv)):
+                if which == "uv":
+                    self._soft_stop()
+                    if self._pause_stop:
+                        self._pause_stop = False
+                        raise PersonStopped("stopped_before_the_uv_pass")
+                    self._step("row_uv", *cp.DUAL_UV_PASS)
+                    if d.position_now is not None:
+                        self._read_again_if_asked(d.position_now, f"row {plan.index + 1}'s "
+                                                  "UV pass")
+                else:
+                    self._step("row", 12, 2)
+                self._progress(event="strip_move", row=plan.index + 1, speed=pplan.speed,
+                               dual_pass=which, check_row=True)
+                guard = self._latency_guard() if self._latency_guard is not None else None
+                if guard is not None:
+                    guard.__enter__()
+                d.dual_phase = which
+                try:
+                    res = sc.run_row(
+                        d, dl.DualPass(scan, which), pplan, d.log, str(folder),
+                        confirm_move=(lambda a, b, e=lamp.end: (self._seg_visited(a, b)
+                                                                and self._seg_visited(b, e))),
+                        uv_pass=(which == "uv"))
+                finally:
+                    d.dual_phase = None
+                    if guard is not None:
+                        try:
+                            guard.__exit__(None, None, None)
+                        except Exception:      # noqa: BLE001 - never the job's concern
+                            pass
+                self._note_c4(pplan.name, plan, res.c4)
+                if which == "lamp":
+                    sc.save_row(str(folder), res)
+                else:
+                    _save_pass(str(folder), res)
+                if res.kind == "done":
+                    self._learn_strip_ends(res, pplan)
+                if res.kind == "pending":
+                    raise Doubt("a scan move may be pending", sc.PENDING_TEXT)
+                if res.kind == "after_doubt":
+                    raise Doubt(res.why)
+                if res.kind != "done":
+                    raise _RowFailed(_strip_clean_id(res.why), "")
+                self.driven.append((pplan.start, pplan.end))
+                self._arrived_at(pplan.start)
+                self._arrived_at(pplan.end)
+            try:
+                wl, lrows = sc.read_spec_csv(str(folder / f"{lamp.name}.spec.csv"))
+                _wl2, urows = sc.read_spec_csv(str(folder / f"{uv.name}.spec.csv"))
+            except (OSError, ValueError):
+                raise _RowFailed("strip_readings_unreadable", "") from None
+            cut = dl.cut_dual(lamp, uv, lrows, urows, wavelengths=wl,
+                              uniform_row=self._uniform_row(lamp))
+            cut.wavelengths = list(wl)
+            timing = dl.uv_timing_fit(lamp, uv, lrows, urows, wl)
+            _write_json(folder / f"{name}.dual_cut.json",
+                        {"ok": cut.ok, "reason": cut.reason, "info": cut.info,
+                         "uv_timing": timing})
+            self._placement_record(rec, plan, cut.info.get("placement"))
+            if not cut.ok:
+                raise _RowFailed(cut.reason, str(cut.info.get("loc") or ""))
+            if timing.get("lamp_refuse"):
+                raise _RowFailed("lamp_pass_timing_off", "")
+            if timing.get("refuse"):
+                raise _RowFailed("uv_pass_timing_off", "")
+            xyz0 = stp._xyz(cut.lamp, cut.wavelengths)
+            for q, xyz in zip(plan.patches, xyz0):
+                if sp.plausible(xyz) or not all(math.isfinite(v) for v in xyz):
+                    raise _RowFailed("strip_patch_implausible", q.loc)
+            lab = {q.loc: stp.lab_d50(x) for q, x in zip(plan.patches, xyz0)}
             locs = self._row_locs(plan.page, plan.index)
             v = idn.judge(lab, locs, self.expected_lab or {},
                           self._other_rows(plan.page, plan.index))
