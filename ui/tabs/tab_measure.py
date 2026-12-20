@@ -2370,6 +2370,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # 4.3.118 (issue 226): the instrument has not opened in time
         if hasattr(self._manager, "instrument_no_answer"):
             self._manager.instrument_no_answer.connect(self._on_instrument_no_answer)
+        # ... and its window closes by itself once it has (or the read ended)
+        if hasattr(self._manager, "instrument_open_settled"):
+            self._manager.instrument_open_settled.connect(self._close_no_answer_box)
         self._manager.strip_measured.connect(self._report_strip_pace)
         self._manager.scan_started.connect(self._on_scan_started)
         if hasattr(self._manager, "scan_ready"):
@@ -10206,9 +10209,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # classified — only a genuinely hurried scan gets the "slow down" cue,
         # because telling someone to slow down when they hesitated (too many
         # patches) or drifted off the strip sends them the wrong way.
-        # 4.3.118 (issue 226): with the pace really measured, as the hint
-        # under the strip is (_report_failed_strip_pace), so the cue and the
-        # sentence never disagree.
+        # 4.3.118 (issue 226): with the pace really measured, by the same rule
+        # as the hint under the strip (_report_failed_strip_pace). The cue
+        # times the scan from the press (wall clock), the hint from the
+        # helper's own pass time where it sends one, so very near the target
+        # the two can still differ (review 2026-12-20).
         kind = failure_kind(reason)
         try:
             import time
@@ -11329,6 +11334,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     @_disarms_a_start_that_did_not_start
     @_settles_the_replaced_chart
     def _on_start(self) -> None:
+        # 4.3.118: a start (the person's own, or the guided restart's) takes
+        # over any restart still waiting (`_dual_restart_continue`)
+        self._dual_restart_go = ""
         # FD-9 (Beta): its own worker, after the same preflight as every
         # instrument (`_start_fd9_measurement`). Nothing when it is off.
         if getattr(self, "_fd9_live", False) or _fd9_ask(
@@ -15688,9 +15696,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             log.debug("lights marker not cleared", exc_info=True)
         self._manager.send_save_partial_and_quit()
 
-    #: How often the start again is put off while a window is open or the
-    #: reader has not ended yet, before it is dropped (every 300 ms: 60 s).
-    DUAL_RESTART_TRIES = 200
+    #: How often the start again looks whether it may go (ms). It waits for
+    #: as long as a window is open or a reader is running; it is never
+    #: dropped silently (review 2026-12-20): only a start of the person's own
+    #: (`_on_start`) takes it over.
+    DUAL_RESTART_POLL_MS = 300
 
     def _dual_restart_after_end(self) -> None:
         """From `_on_measure_done`: the reader has ended; start again once
@@ -15711,16 +15721,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 or QApplication.activeModalWidget() is not None)
         if busy:
             self._dual_restart_tries = getattr(self, "_dual_restart_tries", 0) + 1
-            if self._dual_restart_tries > self.DUAL_RESTART_TRIES:
-                self._dual_restart_go = ""
-                log.warning("dual scan: guided restart dropped (the reader or a "
-                            "window was still open after 60 s)")
-                return
-            QTimer.singleShot(300, self._dual_restart_continue)
+            if self._dual_restart_tries == 200:       # 60 s: said once in the log
+                log.info("dual scan: guided restart still waiting for a window "
+                         "or the reader to close")
+            QTimer.singleShot(self.DUAL_RESTART_POLL_MS, self._dual_restart_continue)
             return
-        self._dual_restart_go = ""
         cb = self._resume_cb if self._current_mode() == "guided" else self._m_resume_cb
-        resumes = cb.isVisible() and cb.isChecked()
+        # The strips the restart saved are continued, never measured over:
+        # Continue Measurement is ticked whenever there is a measurement to
+        # continue (a profiling run's beside the chart, a verification's on
+        # its date; review 2026-12-20). Nothing saved (the first strip): a
+        # new start, as before.
+        try:
+            self._update_resume_availability()
+        except Exception:      # noqa: BLE001 - the start then goes as it is
+            log.debug("resume availability not refreshed", exc_info=True)
+        if not cb.isHidden() and not cb.isChecked():
+            cb.setChecked(True)
+        resumes = (not cb.isHidden()) and cb.isChecked()
         log.info("dual scan: guided restart for strip %s: %s", strip,
                  "Continue Measurement" if resumes else "a new start (nothing "
                  "was saved to continue from)")
@@ -15744,6 +15762,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._dual_restart_go = ""
         # the window "The instrument does not answer" (M-INSTRUMENT-NO-ANSWER)
         box = QMessageBox(self)
+        self._no_answer_box = box
         box.setObjectName("instrument_no_answer")
         set_warning_icon(box)
         box.setWindowTitle(title)
@@ -15758,14 +15777,26 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                 keep_message_box_inside_the_work_area)
         keep_message_box_inside_the_work_area(box)
         fit_message_box_buttons(box)
-        box.exec()
+        try:
+            box.exec()
+        finally:
+            self._no_answer_box = None
         if not self._manager.instrument_open_pending():
-            return              # it answered while the window was open
+            return              # it answered (or the read ended) meanwhile
         if box.clickedButton() is wait_btn:
             self._manager.keep_waiting_for_instrument()
             return
         log.info("the instrument did not open; the user chose Stop")
         self._manager.abort()
+
+    def _close_no_answer_box(self) -> None:
+        """The instrument answered, or the read ended: a "does not answer"
+        window still up closes by itself (review 2026-12-20), and neither of
+        its answers is acted on."""
+        box = getattr(self, "_no_answer_box", None)
+        if box is not None and box.isVisible():
+            log.info("the instrument answered: its no-answer window closes")
+            box.done(0)
 
     def _on_dual_start_refused(self, kind: str) -> None:
         """The engine refused to continue this measurement (the START check

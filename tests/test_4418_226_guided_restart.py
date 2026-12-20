@@ -204,6 +204,7 @@ def test_an_instrument_that_does_not_open_is_reported(tmp_path, monkeypatch):
     from workflow.measure_manager import MeasureManager
     monkeypatch.setattr(MeasureManager, "OPEN_WAIT_MS", 40)
     mgr, runner, lines, _f = _start_engine_run(tmp_path)
+    mgr._dual_requested = True          # a dual-scan read: the only one waited for
     _running(runner, monkeypatch)
     told: list = []
     mgr.instrument_no_answer.connect(told.append)
@@ -227,6 +228,7 @@ def test_an_instrument_that_answers_is_never_reported(tmp_path, monkeypatch, end
     from workflow.measure_manager import MeasureManager
     monkeypatch.setattr(MeasureManager, "OPEN_WAIT_MS", 40)
     mgr, runner, lines, _f = _start_engine_run(tmp_path)
+    mgr._dual_requested = True          # a dual-scan read: the only one waited for
     _running(runner, monkeypatch)
     told: list = []
     mgr.instrument_no_answer.connect(told.append)
@@ -255,6 +257,7 @@ def test_the_replay_instrument_is_not_waited_for(tmp_path, monkeypatch):
     ti1.write_text("", encoding="utf-8")
     mgr.start(MeasureParams(ti1_path=ti1, engine_helper=Path("/fake/chromiq-chartread"),
                             engine_replay=tmp_path / "replay.txt"), [].append, [].append)
+    mgr._dual_requested = True
     told: list = []
     mgr.instrument_no_answer.connect(told.append)
     _feed_engine(mgr, {"event": "session_start", "chart": "x"}, [])

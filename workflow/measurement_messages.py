@@ -16200,8 +16200,8 @@ M_INSTRUMENT_NO_ANSWER = _m(
     "\u2022  Keep Waiting: give the instrument another {seconds} seconds.\n\n"
     "\u2022  Stop: end this start. Then unplug the instrument, wait about 5 "
     "seconds, plug it in again (directly into the computer if you can) and "
-    "start the measurement again. Continue Measurement picks up where you "
-    "stopped.\n\n"
+    "start the measurement again. If strips were already saved, Continue "
+    "Measurement picks up after them.\n\n"
     "If the measurement still does not end after Stop, close ChromIQ and "
     "open it again.",
     approved=False)

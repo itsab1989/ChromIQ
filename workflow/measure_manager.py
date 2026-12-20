@@ -756,6 +756,9 @@ class MeasureManager(QObject):
     #: not opened within OPEN_WAIT_MS (seconds waited so far). The tab asks
     #: Keep Waiting (`keep_waiting_for_instrument`) or Stop (`abort`).
     instrument_no_answer       = pyqtSignal(int)
+    #: 4.3.118: the wait above is over (the instrument answered, or the read
+    #: ended): a "does not answer" window still open closes by itself
+    instrument_open_settled    = pyqtSignal()
     readings_saved             = pyqtSignal(str, int)  # (.ti3 path, patches on disk)
     #: The engine's automatic save failed (M3): (.ti3 path, kept temp, code).
     #: The next save that works emits `readings_saved` again.
@@ -4043,10 +4046,14 @@ class MeasureManager(QObject):
     OPEN_WAIT_MS = 60000
 
     def _arm_open_wait(self) -> None:
-        """At the engine's session_start: start waiting for the instrument,
-        except for the replay instrument and values typed in (-x), which open
-        no device."""
-        if (getattr(self, "_open_wait_replay", False)
+        """At the engine's session_start: start waiting for the instrument.
+        ONLY for an i1Pro 2 dual-scan session (the read the guided restart
+        starts, and its first open): every other instrument and read is as in
+        4.3.117 (a serial instrument's baud search or a first USB detection on
+        Windows may take long; review 2026-12-20, ruled by the coordinator).
+        Never for the replay instrument or values typed in (-x)."""
+        if (not getattr(self, "_dual_requested", False)
+                or getattr(self, "_open_wait_replay", False)
                 or getattr(self, "_external_values", False)):
             return
         t = getattr(self, "_open_wait_timer", None)
@@ -4066,6 +4073,7 @@ class MeasureManager(QObject):
         t = getattr(self, "_open_wait_timer", None)
         if t is not None:
             t.stop()
+        self.instrument_open_settled.emit()
 
     def _open_wait_over(self) -> None:
         if not getattr(self, "_open_wait_armed", False):

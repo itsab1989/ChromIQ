@@ -13000,7 +13000,7 @@ The choices paragraph under it reads:
 
 ### M-INSTRUMENT-NO-ANSWER · PROPOSED · the instrument did not answer when the measurement started, Measure, 2026-12-20
 
-*New 2026-12-20 (ChromIQ 4.3.118, issue #226). A window with two buttons, Keep Waiting (the default) and Stop, shown when ChromIQ's engine has begun a session (`session_start`) and the instrument has not been opened (`instrument`, or any error) within {seconds} seconds (`MeasureManager.OPEN_WAIT_MS`, 60 s; an open takes about 1 s). A tester's i1Pro 2 did not open for 90 s after a failed second pass: five clicks went unanswered and only closing ChromIQ ended it. Keep Waiting waits the same time again; Stop ends the reading program as Stop does (nothing read before is touched). Not for the replay instrument or values typed in. Sound: Instrument error. Shown in the beta while awaiting approval.*
+*New 2026-12-20 (ChromIQ 4.3.118, issue #226). A window with two buttons, Keep Waiting (the default) and Stop, shown when ChromIQ's engine has begun a session (`session_start`) and the instrument has not been opened (`instrument`, or any error) within {seconds} seconds (`MeasureManager.OPEN_WAIT_MS`, 60 s; an open takes about 1 s). A tester's i1Pro 2 did not open for 90 s after a failed second pass: five clicks went unanswered and only closing ChromIQ ended it. Keep Waiting waits the same time again; Stop ends the reading program as Stop does (nothing read before is touched). Only for an i1Pro 2 dual-scan read (review 2026-12-20: every other instrument and read is as in 4.3.117), never for the replay instrument or values typed in. It closes by itself when the instrument answers or the read ends. Sound: Instrument error. Shown in the beta while awaiting approval.*
 
 > **The instrument does not answer**
 >
@@ -13010,7 +13010,7 @@ The choices paragraph under it reads:
 >
 > •  Keep Waiting: give the instrument another {seconds} seconds.
 >
-> •  Stop: end this start. Then unplug the instrument, wait about 5 seconds, plug it in again (directly into the computer if you can) and start the measurement again. Continue Measurement picks up where you stopped.
+> •  Stop: end this start. Then unplug the instrument, wait about 5 seconds, plug it in again (directly into the computer if you can) and start the measurement again. If strips were already saved, Continue Measurement picks up after them.
 >
 > If the measurement still does not end after Stop, close ChromIQ and open it again.
 
