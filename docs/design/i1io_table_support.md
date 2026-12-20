@@ -3651,6 +3651,16 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   (M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED) and offers End this step only, and the marks are aimed at
   again, as after the page blend check. The detailed log and the app log name the row, its
   numbers (patches compared, median, worst and which patch, the limit) and the verdict.
+  Only a PASSED check row counts as checked (independent review of daf5bf2d9, B1): a check row
+  that ends any other way (the first-visit question answered No, Stop before the strip, a
+  refused reader or instrument check, a doubt about a move, any error) gives the aims up as a
+  failed one does: nothing is read on them, the page is aimed at again, and they are never
+  left for a later START. The failed-row page of the check row opens with its own way on
+  (M-I1IO-DRIVE-REUSE-CHECK-AIM-AGAIN: End this step and Next step, aim again, the Refine's
+  patches are then read on the new aims; the check row is not read again). With the table's
+  stored white tile values in use (Preferences > Beta), the check row is scaled per band as the
+  measurement's readings are at assembly before it is compared (review S3). On a chart in pieces
+  the offer and the two failed-row reasons speak of the piece, as its button does (review S5).
 * **Which row.** For every row with no doubtful patch, its earlier readings predict how many of
   its patches would change by more than 2.0 if the sheet lay 0.25 mm past the patch margin in
   each of the four directions (along the row both ways, across it both ways: the patch mixed with
@@ -3674,7 +3684,15 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   START without a record); it only opens the instrument's strip reader once more. If the person
   then aims, the white is simply unused: the lines sent and the files saved are those of a START
   without a record. The check row is then read as a strip, and the Refine's patches one by one
-  as before. The detailed table log says when the white was made for this.
+  as before. The detailed table log says when the white was made for this. That white may never
+  fail the sitting (review S1): refused (no strip reader, the reader not starting, its
+  calibration failing), it is logged, the calibration counts as before and nothing is offered
+  (`check_row_white_failed`). A later white of the same sitting is made for it only while the
+  check row is still due; otherwise a patch by patch sitting holds no strip white, as before
+  4.3.118 (review S2). Declined, the lines sent and the files saved equal master's; the
+  instrument's extra strip white (one more opening of its strip reader on the tile, nothing
+  moved) cannot be left out without knowing the answer, which comes after the calibration, and
+  making it after the answer would need the instrument back on the tile.
 * **The dual scan (Basti, "Widen first", 2026-12-20).** In a sitting that reads its rows as dual
   strips, the check row is an ordinary dual row at the dual scan's recorded speed: read with the
   lamp, then back with the UV light, both passes cut by position and checked as every dual row
@@ -3686,7 +3704,11 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   patch by patch has no dual strip white, so no offer (`dual_scan_patch_by_patch`).
 * **Later rows on the reused aims.** Every trusted patch of every row read afterwards is still
   compared with its earlier reading (2.0, M-I1IO-DRIVE-REUSE-CHECK-FAILED), as before; the
-  patches the Refine re-reads are not judged.
+  patches the Refine re-reads are not judged. A failed one drops the rows read on these aims
+  that no passing page blend check vouched for (safety review 81c, F2); rows it vouched for stay,
+  and the text says so (review S6). These rows are compared as read: with the stored white tile
+  values in use their earlier readings are scaled and they are not, which can only refuse more
+  (a false alarm costs aiming again).
 * **The check of every row read on them.** Every trusted patch of every row read on reused aims
   is compared (CIEDE2000) with its own reading in the run's measurement before any other check.
   One trusted patch more than **2.0** apart fails them: the row and every row read on these aims are dropped,

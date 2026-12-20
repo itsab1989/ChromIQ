@@ -1331,6 +1331,7 @@ class TableJob:
         self._reuse_candidate: "dict | None" = ra.take()
         self._check_row: "dict | None" = None      # 4.3.118: the row read first on reused aims
         self._reuse_considered = False
+        self._check_white_failed: "str | None" = None
         #: the reuse in force for the present aims (None: they were aimed in this sitting)
         self.aims_reused: "dict | None" = None
         #: what this sitting did about the reuse (offered / why not / chosen / every check), the
@@ -3978,7 +3979,8 @@ class TableJob:
                 cand, ident=ra.ident_hash(getattr(d, "memory_ident", None)),
                 place=ra.place_id(self.run), chart=ra.chart_sha(self._chart_ti2),
                 page=cand.get("page"), aimed_way=cand.get("aimed_way"),
-                a0=getattr(d, "a0_answer", None), to_read=self._to_read_on_page(self.page),
+                a0=getattr(d, "a0_answer", None),
+                to_read=self._to_read_on_page(int(cand.get("page", self.page))),
                 earlier=self._earlier_lab())
             return why is None
         except Exception:      # noqa: BLE001 - in doubt: no extra white
@@ -3991,6 +3993,8 @@ class TableJob:
         the dual scan or on hexagons; the row is the best of reuse_aims.check_row_candidates that
         the strip planner takes on the alignment the recorded aims give. Nothing is sent."""
         opts = self.options_report.options
+        if getattr(self, "_check_white_failed", None) and not opts.strip:
+            return "check_row_white_failed"
         if self.dual is not None and not opts.strip:
             # a dual sitting read patch by patch has no dual strip white (the strip white's
             # tile read with the UV LED): no check row
@@ -5654,7 +5658,10 @@ class TableJob:
             self.diag.log("STEP", "the dual calibration (the tile with the UV LED) is made and "
                                   "kept for the rows: " + json.dumps(dual_ev))
         strip_white = False
-        for_check = not self.options_report.options.strip and self._check_row_white_wanted()
+        # review of daf5bf2d9, S2: a later white of the same sitting while the check row is
+        # still due (a white run out before the first row) is made for it too
+        for_check = not self.options_report.options.strip and (
+            self._check_row_white_wanted() or self._aims_check_due())
         if self.options_report.options.strip or for_check:
             # round B (tester C1): the strip white as well, on the same tile, while the
             # instrument is where it is; the helper's table-scan mode needs its own.
@@ -5665,8 +5672,21 @@ class TableJob:
                 self.diag.log("STEP", "the strip white is made as well, for the check row of "
                                       "the aiming points that may be offered again (nothing is "
                                       "sent to the table; unused if the marks are aimed at)")
-            self._strip_white(folder)
-            strip_white = True
+                # review of daf5bf2d9, S1: the sitting never needed it, so it may never fail
+                # the calibration: refused, it is logged and the aims are not offered
+                try:
+                    self._strip_white(folder)
+                    strip_white = True
+                    self._check_white_failed = None
+                except StageFailed as exc:
+                    self._check_white_failed = exc.reason
+                    self.diag.log("STEP", "the strip white for the check row could not be made "
+                                          f"({exc.reason}); the calibration counts as before, "
+                                          "and the aiming points of the last sitting are not "
+                                          "offered")
+            else:
+                self._strip_white(folder)
+                strip_white = True
         self.cal_place = place
         made = d.t.now()
         if place == "own tile":
@@ -5695,6 +5715,10 @@ class TableJob:
         self.calibration = {"place": place, "t": made, "kind": "spot"}
         if strip_white:
             self.strip_calibration = {"place": place, "t": made}
+        elif not self.options_report.options.strip:
+            # review of daf5bf2d9, S2: a patch by patch sitting holds a strip white only while it
+            # is the one made at this calibration for the check row (None before 4.3.118)
+            self.strip_calibration = None
         self.calibration_due = False
         need = self.white_needed()
         decided = self.session_white is not None or self.built_on_white() is not None
@@ -6198,7 +6222,8 @@ class TableJob:
     def _aims_check_due(self) -> bool:
         info = self.aims_reused
         return bool(info is not None and info.get("page") == self.page
-                    and info.get("check_row") is not None and not info.get("checked"))
+                    and info.get("check_row") is not None and not info.get("checked")
+                    and not self.aims_void)
 
     def _aims_check_patches(self) -> int:
         """The patches the check row adds to the next row (0 when none is due)."""
@@ -6213,7 +6238,57 @@ class TableJob:
         the aims are given up and the failed-row page offers End this step only (new aims)."""
         info = self.aims_reused
         k = int(info["check_row"])
-        info["checked"] = True
+        try:
+            v = yield from self._aims_check_read(k)
+        except BaseException:
+            # review of daf5bf2d9, B1: a stop (the first-visit question answered No, Stop before
+            # the strip), a StageFailed or a doubt inside the check row: it did not pass, so
+            # these aims are given up as after a failed check (never read on, never kept)
+            if not self.aims_void:
+                self._aims_refused.add(self.page)
+                self._void_the_aims("the check row of the aiming points used again was not "
+                                    "completed")
+            raise
+        if v.get("passed"):
+            info["checked"] = True
+            return
+        self._aims_refused.add(self.page)
+        self.colours_refused.add(self.page)
+        # given up as after a dropped row (B1): the page is aimed at again before anything of it
+        # is read (needs_aims)
+        self._void_the_aims("the check row of the aiming points used again does not match "
+                            "the earlier readings")
+        self._go_page = None
+        yield Ask(Confirm.ROW_FAILED_STRIP, {
+            "row": k + 1, "page": self.page + 1, "why": idn.REASON_PAGE, "loc": None,
+            "read": 0, "patches": int((self._check_row or {}).get("patches") or 0),
+            "kind": "strip", "again_allowed": False, "rows_read_again":
+            self.rows_again.get(self.page, 0), "calibration_due": False, "offer_rest": False,
+            "aim_again": True, "only_end": True, "reused_aims_failed": True,
+            "aims_check_row": True, "check_refused": v.get("refused"), "moved": True,
+            "m0_kept": False})
+        raise PersonStopped("stopped_after_a_failed_row", row=k + 1)
+
+    def _check_row_lab(self, spectra, wl, raw_lab: dict) -> dict:
+        """Review of daf5bf2d9, S3: the check row's {location: Lab} as its patches would be
+        written into the measurement, so it is compared like with like: with the table's stored
+        white tile values in use (Preferences > Beta), every reading of the session is scaled
+        per band at assembly (``measurement._scaled``), and so is the check row here. Without
+        them: *raw_lab* as read. *spectra*: [(loc, spectrum 0..1)] on *wl*."""
+        scale = self.white_scale
+        if not scale:
+            return raw_lab
+        wl = [float(w) for w in wl]
+        out = {}
+        for loc, v in spectra:
+            vals = [float(x) * sp.factor_at(scale, w) for x, w in zip(v, wl)]
+            out[loc] = stp.lab_d50(stp._xyz([vals], wl)[0])
+        return out
+
+    def _aims_check_read(self, k: int):
+        """A generator: plan and read the check row *k*, log and note the verdict; returns it
+        ({"passed": ...}). Any exception goes to :meth:`_aims_check`, which gives the aims up."""
+        info = self.aims_reused
         v = None
         try:
             cplan = sp.plan_row(self.sheet, self.page, k, self.alignment, self._table.front_y,
@@ -6238,24 +6313,7 @@ class TableJob:
                           "worst_patch": v.get("worst_patch"), "limit": ra.MAX_DE00,
                           "passed": bool(v.get("passed")), "over": len(v.get("over") or ()),
                           "why": v.get("refused")})
-        if v.get("passed"):
-            return
-        self._aims_refused.add(self.page)
-        self.colours_refused.add(self.page)
-        # given up as after a dropped row (B1): the page is aimed at again before anything of it
-        # is read (needs_aims)
-        self._void_the_aims("the check row of the aiming points used again does not match "
-                            "the earlier readings")
-        self._go_page = None
-        yield Ask(Confirm.ROW_FAILED_STRIP, {
-            "row": k + 1, "page": self.page + 1, "why": idn.REASON_PAGE, "loc": None,
-            "read": 0, "patches": int((self._check_row or {}).get("patches") or 0),
-            "kind": "strip", "again_allowed": False, "rows_read_again":
-            self.rows_again.get(self.page, 0), "calibration_due": False, "offer_rest": False,
-            "aim_again": True, "only_end": True, "reused_aims_failed": True,
-            "aims_check_row": True, "check_refused": v.get("refused"), "moved": True,
-            "m0_kept": False})
-        raise PersonStopped("stopped_after_a_failed_row", row=k + 1)
+        return v
 
     def _check_row_attempt(self, plan: "sp.RowPlan"):
         """The check row's strip, as :meth:`_strip_attempt` moves and reads one (the first-visit
@@ -6364,7 +6422,9 @@ class TableJob:
             if v["judged"] and v["verdict"] in ("shifted", "ask"):
                 raise _RowFailed(idn.REASON_STRIP if v["verdict"] == "shifted"
                                  else "row_identity_in_doubt", "")
-            out = ra.compare(lab, self._earlier_lab() or {}, set(locs))
+            out = ra.compare(self._check_row_lab([(loc, v) for _sid, loc, v, _x in cut.patches],
+                                                 cut.wavelengths, lab),
+                             self._earlier_lab() or {}, set(locs))
             if out["compared"] < len(locs):
                 out = dict(out, passed=False, refused="patches_not_read")
             rec["status"] = "read"
@@ -6530,7 +6590,10 @@ class TableJob:
             if v["judged"] and v["verdict"] in ("shifted", "ask"):
                 raise _RowFailed(idn.REASON_STRIP if v["verdict"] == "shifted"
                                  else "row_identity_in_doubt", "")
-            out = ra.compare(lab, self._earlier_lab() or {}, set(locs))
+            out = ra.compare(self._check_row_lab([(q.loc, v) for q, v in
+                                                  zip(plan.patches, cut.lamp)],
+                                                 cut.wavelengths, lab),
+                             self._earlier_lab() or {}, set(locs))
             if out["compared"] < len(locs):
                 out = dict(out, passed=False, refused="patches_not_read")
             rec["status"] = "read"

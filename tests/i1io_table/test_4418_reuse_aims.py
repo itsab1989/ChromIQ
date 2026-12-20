@@ -1099,6 +1099,121 @@ def test_the_de00_is_the_apps_ciede2000():
         assert math.isclose(ra.de00(a, b), ciede2000(a, b), rel_tol=1e-9, abs_tol=1e-9)
 
 
+# ---- the independent review of daf5bf2d9 (2026-12-20) -----------------------------------------
+
+def _stopped_check(how):
+    """A check row that ends without a verdict, the way *how* names."""
+    from workflow.i1io.table.session_table import Doubt
+
+    def attempt(plan):
+        if how == "first_visit_declined":
+            raise J.PersonStopped("first_visit_declined")
+        if how == "stopped_before_the_strip":
+            raise J.PersonStopped("stopped_before_the_strip")
+        if how == "stage_failed":
+            raise J.StageFailed(J.BUTTON_WAIT_HOLDS)
+        if how == "doubt":
+            raise Doubt("a scan move may be pending")
+        raise RuntimeError(how)
+        yield  # pragma: no cover  (a generator)
+    return attempt
+
+
+@pytest.mark.parametrize("how", ["first_visit_declined", "stopped_before_the_strip",
+                                 "stage_failed", "doubt", "unexpected"])
+def test_b1_a_check_row_that_ends_without_passing_gives_the_aims_up(tmp_path, table, how):
+    """Review B1: the check counted as done before anything was read, so a stop or a refusal
+    inside the check row left the reused aims in force: the Refine read on unchecked aims and a
+    clean ending left them for the next START. Now only a pass counts; every other way out voids
+    the aims (aim again before any row) and taints them (never left for a later START)."""
+    _proj, run = project(tmp_path)
+    sheet = _sheet()
+    _first_sitting(run, tmp_path, sheet)
+    job, sim, _h, p = _refine(run, tmp_path, sheet)
+    _reuse(job, p)
+    assert job.aims_reused is not None and job._aims_check_due()
+    job._check_row_attempt = _stopped_check(how)
+    moves = [x for x in sim.received if x.startswith(";m")]
+    got = read_page(job, p)            # rows with nothing to read pass by; the first real one
+    assert got and not got[-1].ok      # starts with the check row, which ends without a verdict
+    assert job.aims_void is True and job.needs_aims() and job._snapshot_tainted is True
+    assert job.page in job._aims_refused and not job.aims_reused.get("checked")
+    assert not job._aims_check_due()                       # never tried again on these aims
+    again = job.read_row()
+    # an unforeseen error closes the sending for the whole START (stricter still)
+    assert not again.ok and again.reason == ("sending_closed" if how == "unexpected"
+                                             else "needs_alignment"), again.reason
+    assert [x for x in sim.received if x.startswith(";m")] == moves   # nothing read on them
+    log = job.diag.log_path.read_text(encoding="utf-8")
+    assert "the check row of the aiming points used again was not completed" in log
+    assert sim.violations == []
+
+
+def test_b1_only_a_passed_check_counts_as_checked(tmp_path, table):
+    _proj, run = project(tmp_path)
+    sheet = _sheet()
+    _first_sitting(run, tmp_path, sheet)
+    job, sim, _h, p = _refine(run, tmp_path, sheet)
+    _reuse(job, p)
+    assert not job.aims_reused["checked"]
+    assert all(r.ok for r in read_page(job, p))
+    assert job.aims_reused["checked"] is True and job.aims_void is False
+
+
+def test_s1_a_failed_white_for_the_check_row_never_fails_a_patch_by_patch_calibration(
+        tmp_path, table):
+    """Review S1: the extra strip white of a -p sitting is made only for the check row; refused,
+    the calibration counts as before, nothing is offered, and the reason is logged."""
+    _proj, run = project(tmp_path)
+    sheet = _sheet()
+    _first_sitting(run, tmp_path, sheet)
+    job, sim, _h, p = _refine(run, tmp_path, sheet, args=("-p", "-r"))
+
+    def refused(folder):
+        raise J.StageFailed("strip_calibration_failed")
+    job._strip_white = refused
+    ready_to_read(job, p)
+    assert job.calibration is not None and job.strip_calibration is None
+    assert not _offered(p) and _why_not_offered(job) == "check_row_white_failed"
+    assert all(r.ok for r in read_page(job, p)) and job.save().ok
+    assert "the strip white for the check row could not be made" in \
+        job.diag.log_path.read_text(encoding="utf-8")
+
+
+def test_s2_a_later_white_of_a_patch_by_patch_sitting_holds_no_strip_white(tmp_path, table):
+    """Review S2: in a -p sitting strip_calibration is the white made for the check row only;
+    a later calibration (the check row done or not wanted) leaves it None, as before 4.3.118."""
+    _proj, run = project(tmp_path)
+    sheet = _sheet()
+    _first_sitting(run, tmp_path, sheet)
+    job, sim, _h, p = _refine(run, tmp_path, sheet, args=("-p", "-r"))
+    ready_to_read(job, p)                                  # answered Aimed
+    assert job.strip_calibration is not None               # made for the offer
+    assert all(r.ok for r in read_page(job, p))
+    assert p.drive(job.home()).ok
+    assert p.drive(job.calibrate()).ok
+    assert job.strip_calibration is None
+
+
+def test_s3_the_check_row_is_compared_as_the_measurement_holds_it():
+    """Review S3: with the table's stored white tile values (Preferences > Beta) the readings
+    in the measurement are scaled per band at assembly (measurement._scaled); the check row is
+    scaled the same way before it is compared, else unscaled."""
+    from workflow.i1io.table import measurement as ms
+    from workflow.i1io.table import strip as stp
+    wl = [380.0 + 10 * i for i in range(36)]
+    spec = [0.2 + 0.015 * i for i in range(36)]
+    raw = {"A1": stp.lab_d50(stp._xyz([spec], wl)[0])}
+    assert J.TableJob._check_row_lab(NS(white_scale=None), [("A1", spec)], wl, raw) is raw
+    scale = tuple(1.0 + 0.004 * i for i in range(36))
+    got = J.TableJob._check_row_lab(NS(white_scale=scale), [("A1", spec)], wl, raw)["A1"]
+    fields = [f"SPEC_{int(w)}" for w in wl] + ["XYZ_X", "XYZ_Y", "XYZ_Z"]
+    row = [f"{100 * v:.5f}" for v in spec] + ["0", "0", "0"]
+    want = stp.lab_d50([float(x) for x in ms._scaled(fields, row, scale)[-3:]])
+    assert max(abs(a - b) for a, b in zip(got, want)) < 0.01
+    assert ra.de00(got, raw["A1"]) > 0.5                   # the scale really changes it
+
+
 # ---- the window ------------------------------------------------------------------------------
 
 def _aimed_res(**extra):
@@ -1140,12 +1255,58 @@ def test_the_window_shows_the_new_button_only_where_it_is_offered(qtbot, monkeyp
     assert M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED.render()[1] in win._text.text()
     assert M.M_I1IO_DRIVE_REUSE_CHECK_FAILED.render()[1] not in win._text.text()
     assert [b.text() for b in win._buttons] == [W.tr("End this step")]
+    # review S4: its own lead-in (the check row is never read again; End is the only way on)
+    assert M.M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN.render()[1] in win._text.text()
+    assert M.M_I1IO_DRIVE_ROW_AIM_AGAIN.render()[1] not in win._text.text()
+    assert "and then this row is read" not in win._text.text()
     # a later row on the reused aims keeps its own reason
     res = NS(kind="needs_confirmation", confirm="row_failed", step="read_row", choices=(),
              detail={"row": 1, "page": 1, "why": "page_not_where_aimed", "aim_again": True,
                      "again_allowed": True, "only_end": True, "reused_aims_failed": True})
     win._ask(res)
     assert M.M_I1IO_DRIVE_REUSE_CHECK_FAILED.render()[1] in win._text.text()
+
+
+def test_s5_on_a_chart_in_pieces_the_offer_speaks_of_the_piece(qtbot, monkeypatch, tmp_path):
+    from PyQt6.QtCore import QSettings
+    from core.settings import AppSettings
+    from tests.i1io_table.test_window import open_window
+    from ui import i1io_table_window as W
+    from workflow import measurement_messages as M
+    st = AppSettings()
+    st._qs = QSettings(str(tmp_path / "w.ini"), QSettings.Format.IniFormat)
+    win, *_rest = open_window(qtbot, monkeypatch, tmp_path, st)
+    win._sheet = dict(win._sheet, sheet={"pieces": 2})
+    assert W.in_pieces(win._sheet)
+    for dual, msg in ((False, M.M_I1IO_DRIVE_AIM_REUSE_PIECE),
+                      (True, M.M_I1IO_DRIVE_AIM_REUSE_DUAL_PIECE)):
+        win._ask(_aimed_res(reuse_offer=True, reuse_from=FIRST, reuse_clock="10:42",
+                            reuse_dual=dual))
+        text = win._text.text()
+        assert msg.render(clock="10:42")[1] in text and "sheet" not in msg.body
+        assert "\u201cThe piece was not moved\u201d" in msg.body
+        assert W.tr("The piece was not moved") in [b.text() for b in win._buttons]
+    for key, msg in (("aims_check_row", M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE),
+                     ("reused_aims_failed", M.M_I1IO_DRIVE_REUSE_CHECK_FAILED_PIECE)):
+        res = NS(kind="needs_confirmation", confirm="row_failed_strip", step="read_row",
+                 choices=(), detail={"row": 4, "page": 1, "why": "page_not_where_aimed",
+                                     "aim_again": True, "again_allowed": False,
+                                     "only_end": True, key: True, "reused_aims_failed": True,
+                                     "kind": "strip"})
+        win._ask(res)
+        assert msg.render()[1] in win._text.text() and "sheet" not in msg.body
+
+
+def test_s6_the_failed_check_text_says_which_rows_go():
+    """Review S6: after a row on reused aims fails, F2 drops the rows read on them that no
+    passing page blend check vouched for, and keeps those it vouched for; the text says so."""
+    from workflow import measurement_messages as M
+    body = M.M_I1IO_DRIVE_REUSE_CHECK_FAILED.body
+    assert "none of the rows read on the aiming points used again is kept" not in body
+    assert "not yet confirmed by comparing the rows of the page" in body
+    import inspect
+    src = inspect.getsource(J.TableJob._drop_unvouched_rows)
+    assert "not in self._aim_vouched" in src
 
 
 def test_only_the_table_job_reaches_the_record():

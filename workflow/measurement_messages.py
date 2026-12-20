@@ -17464,8 +17464,9 @@ M_I1IO_DRIVE_REUSE_CHECK_FAILED = _m(
     "M-I1IO-DRIVE-REUSE-CHECK-FAILED",
     "Rows that do not match your earlier readings",
     "the colours of this row do not match your earlier readings of the same patches, so the sheet "
-    "may have moved since your last measurement; none of the rows read on the aiming points used "
-    "again is kept, and no row is kept until you have aimed at the marks again",
+    "may have moved since your last measurement; this row is not kept, nor is any row read before "
+    "it on these aiming points that ChromIQ has not yet confirmed by comparing the rows of the "
+    "page, and no row is kept until you have aimed at the marks again",
     approved=False)
 
 #: 4.3.118 (Basti, 2026-12-20, "Extra check row"): the failed-row page's reason (a clause) when
@@ -17478,6 +17479,32 @@ M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED = _m(
     "not be read), so the sheet may have moved; nothing of it is kept, and nothing is read until "
     "you have aimed at the marks again",
     approved=False)
+
+#: 4.3.118 (review of daf5bf2d9, S4): first on the failed-row page of the check row (in the
+#: place of M-I1IO-DRIVE-ROW-AIM-AGAIN, whose "and then this row is read" and choice do not hold
+#: there: End this step is the only answer, and the check row is never read again)
+M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN = _m(
+    "M-I1IO-DRIVE-REUSE-CHECK-AIM-AGAIN",
+    "The check row did not match: aim again",
+    "Please choose \u201cEnd this step\u201d and then \u201cNext step\u201d: the arm goes to its "
+    "resting place, and ChromIQ asks you to aim at the marks again. Then the patches you want to "
+    "measure are read on the new aiming points. This row is not read again: ChromIQ read it only "
+    "as a check.",
+    approved=False)
+
+
+def _reuse_piece_twin(msg):
+    """4.3.118 (review of daf5bf2d9, S5): the reuse texts on a chart in pieces, where the
+    button reads \u201cThe piece was not moved\u201d (every \u201csheet\u201d is the piece)."""
+    return _m(msg.id + "-PIECE", msg.title, msg.body.replace("sheet", "piece").replace("of the page", "of the piece"),
+              approved=False)
+
+
+M_I1IO_DRIVE_AIM_REUSE_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_AIM_REUSE)
+M_I1IO_DRIVE_AIM_REUSE_DUAL_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_AIM_REUSE_DUAL)
+M_I1IO_DRIVE_REUSE_CHECK_FAILED_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_REUSE_CHECK_FAILED)
+M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE = _reuse_piece_twin(
+    M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED)
 
 #: the ending after "End measurement" at the question whether the right sheet lies there: the
 #: rows read before it that the check could not judge stay, and are named ({strips} their letters)
@@ -19334,6 +19361,11 @@ PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
     M_I1IO_DRIVE_ROW_M0_ONLY_STRIP, M_I1IO_DRIVE_ROW_PLACEMENT_REST,
     M_I1IO_DRIVE_ROW_FAILED_STRIP_NOT_MOVED, M_I1IO_DRIVE_ROW_M1_M2_NOT_WRITTEN,
     M_I1IO_DRIVE_ROW_NOT_IN_PLACE, M_I1IO_DRIVE_ROW_NOT_IN_PLACE_SPOT)}
+PIECE_MESSAGES.update({m.id: t for m, t in (
+    (M_I1IO_DRIVE_AIM_REUSE, M_I1IO_DRIVE_AIM_REUSE_PIECE),
+    (M_I1IO_DRIVE_AIM_REUSE_DUAL, M_I1IO_DRIVE_AIM_REUSE_DUAL_PIECE),
+    (M_I1IO_DRIVE_REUSE_CHECK_FAILED, M_I1IO_DRIVE_REUSE_CHECK_FAILED_PIECE),
+    (M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE))})
 
 CATALOGUE = {m.id: m for m in (
     *VERIFY_MODE_MESSAGES,
@@ -19353,6 +19385,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_DRIVE_PAGE_BESIDE,
     M_I1IO_DRIVE_AIM_REUSE, M_I1IO_DRIVE_REUSE_CHECK_FAILED,
     M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_AIM_REUSE_DUAL,
+    M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN,
     M_I1IO_DRIVE_ROW_AIM_AGAIN, M_I1IO_DRIVE_ROW_AIM_AGAIN_PIECE,
     M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN,
     M_I1IO_DRIVE_STRIP_PATCHES_SHORT,

@@ -4525,8 +4525,9 @@ class TableMeasureWindow(QFrame):
                 body += "\n\n" + M.M_I1IO_DRIVE_AIM_BUTTON_NOT_NOW.render()[1]
             if d.get("reuse_offer"):
                 # 4.3.118 (issue 129): the last measurement's aiming points, beside Aimed
-                body += "\n\n" + (M.M_I1IO_DRIVE_AIM_REUSE_DUAL if d.get("reuse_dual")
-                                    else M.M_I1IO_DRIVE_AIM_REUSE).render(
+                body += "\n\n" + M.of_pieces(
+                    M.M_I1IO_DRIVE_AIM_REUSE_DUAL if d.get("reuse_dual")
+                    else M.M_I1IO_DRIVE_AIM_REUSE, in_pieces(self._sheet)).render(
                     clock=str(d.get("reuse_clock") or "?"))[1]
             self._aim_event(d.get("mark"), d.get("patch") if d.get("target") == "patch"
                             else None, d.get("page_mm") if corner_aim else None)
@@ -4590,8 +4591,13 @@ class TableMeasureWindow(QFrame):
         if kind in ("row_failed", "row_failed_strip") and d.get("aim_again"):
             # the row identity check's refusal: the one way on after the sheet was moved. First,
             # so that it is seen without scrolling (found on screen)
-            body = (M.M_I1IO_DRIVE_ROW_AIM_AGAIN_PIECE if in_pieces(self._sheet)
-                    else M.M_I1IO_DRIVE_ROW_AIM_AGAIN).render()[1] + "\n\n" + body
+            if d.get("aims_check_row"):
+                # 4.3.118 (review S4): the check row is never read again, End is the only way
+                lead = M.M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN
+            else:
+                lead = (M.M_I1IO_DRIVE_ROW_AIM_AGAIN_PIECE if in_pieces(self._sheet)
+                        else M.M_I1IO_DRIVE_ROW_AIM_AGAIN)
+            body = lead.render()[1] + "\n\n" + body
         if kind == "go" and d.get("again"):
             body = M.M_I1IO_DRIVE_GO.render()[1]
         self._pending_kind = kind
@@ -4649,10 +4655,12 @@ class TableMeasureWindow(QFrame):
         if d.get("aims_check_row"):
             # the check row read first on the reused aiming points (never kept)
             from workflow import measurement_messages as M
-            return M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED.render()[1]
+            return M.of_pieces(M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED,
+                               in_pieces(self._sheet)).render()[1]
         if d.get("reused_aims_failed"):
             from workflow import measurement_messages as M
-            return M.M_I1IO_DRIVE_REUSE_CHECK_FAILED.render()[1]
+            return M.of_pieces(M.M_I1IO_DRIVE_REUSE_CHECK_FAILED,
+                               in_pieces(self._sheet)).render()[1]
         return self._reason(d.get("why", ""))
 
     def _answer_slot(self, value: str):
