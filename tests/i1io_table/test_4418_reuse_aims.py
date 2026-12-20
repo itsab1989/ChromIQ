@@ -495,15 +495,74 @@ def test_no_offer_when_no_row_would_show_a_moved_sheet(tmp_path):
     assert _why_not_offered(job) == "no_row_shows_a_shift_in_every_direction"
 
 
-def test_no_offer_in_a_patch_by_patch_session(tmp_path, table):
-    """Patch by patch (-p) there is no strip white: the check row could not be read as a strip
-    without the extra moves to the tile, so no offer."""
+WHITE_FOR_CHECK = "the strip white is made as well, for the check row"
+
+
+def test_a_patch_by_patch_refine_takes_the_strip_white_for_the_check_row_and_sends_nothing(
+        tmp_path, table):
+    """Basti, "Widen first" (2026-12-20): a patch by patch (-p) Refine with a matching record
+    makes the strip white at the same calibration, on the same tile, so the check row can be
+    read as a strip. It sends nothing to the table: the calibration's lines are those of the
+    same -p Refine without a record. Declined (Aimed), the white is unused and the wire is the
+    same; chosen, the wire is the original minus the three p1 plus the check row."""
     _proj, run = project(tmp_path)
     sheet = _sheet()
     _first_sitting(run, tmp_path, sheet)
+    rec = ra.peek()
+    # A: no record (no extra white), aimed by hand
+    ra.put(None)
+    a, sim_a, _h, pa = _refine(run, tmp_path, sheet, stamp=REFINE, args=("-p", "-r"))
+    ready_to_read(a, pa, steps=("open", "calibrate"))
+    cal_a = list(sim_a.received)
+    assert a.strip_calibration is None
+    p_align = pa.drive(a.align())
+    assert p_align.ok
+    k = len([x for x in sim_a.received if x != AIM_LINE])
+    assert all(r.ok for r in read_page(a, pa))
+    wire_a = [x for x in sim_a.received if x != AIM_LINE]
+    # B: the record held: the extra white, then declined (Aimed)
+    ra.put(rec)
+    b, sim_b, _h, pb = _refine(run, tmp_path, sheet, stamp=REFINE_B, args=("-p", "-r"))
+    ready_to_read(b, pb, steps=("open", "calibrate"))
+    assert list(sim_b.received) == cal_a
+    assert b.strip_calibration is not None
+    assert pb.drive(b.align()).ok
+    assert _offered(pb) and b.aims_reused is None
+    assert all(r.ok for r in read_page(b, pb))
+    assert list(sim_b.received) == list(sim_a.received)
+    assert WHITE_FOR_CHECK in b.diag.log_path.read_text(encoding="utf-8")
+    assert WHITE_FOR_CHECK not in a.diag.log_path.read_text(encoding="utf-8")
+    # C: the record held, chosen: the check row as a strip, then the patches one by one
+    ra.put(rec)
+    c, sim_c, _h, pc = _refine(run, tmp_path, sheet, stamp="20261220-130000",
+                               args=("-p", "-r"))
+    _reuse(c, pc)
+    assert len(sim_c.received) == k
+    assert all(r.ok for r in read_page(c, pc))
+    note = _check_note(c)
+    assert note["passed"] is True and note["compared"] == 29
+    wire_c = list(sim_c.received)
+    assert wire_c[:k] == wire_a[:k]
+    n = len(wire_c) - len(wire_a)
+    block = wire_c[k:k + n]
+    # the check row's lines inserted whole before the first patch; everything after them is the
+    # -p Refine's own wire, unchanged (its first patch row starts with its own position reads)
+    assert wire_c == wire_a[:k] + block + wire_a[k:]
+    assert block[0] == POSITION_LINE and any(x.startswith(";m2") for x in block)
+    # the check row is no row of this Refine: its status is what it was, nothing to read
+    assert c.row_status[0][note["row"] - 1] == "nothing_to_read"
+    assert sim_a.violations == [] and sim_b.violations == [] and sim_c.violations == []
+
+
+def test_a_patch_by_patch_refine_without_a_record_takes_no_strip_white(tmp_path, table):
+    _proj, run = project(tmp_path)
+    sheet = _sheet()
+    _first_sitting(run, tmp_path, sheet)
+    ra.put(None)
     job, sim, _h, p = _refine(run, tmp_path, sheet, args=("-p", "-r"))
     ready_to_read(job, p)
-    assert not _offered(p) and _why_not_offered(job) == "patch_by_patch_mode"
+    assert job.strip_calibration is None and not _offered(p)
+    assert WHITE_FOR_CHECK not in job.diag.log_path.read_text(encoding="utf-8")
 
 
 def test_the_check_row_finder_names_the_sessions_it_refuses():
@@ -515,7 +574,7 @@ def test_the_check_row_finder_names_the_sessions_it_refuses():
                                                           skip_initial_calibration=skip)),
                   strip_calibration=object() if white else None, hexagonal=lambda: hexa)
     assert find(stub(dual=object()), [], {}) == "dual_scan"
-    assert find(stub(strip=False), [], {}) == "patch_by_patch_mode"
+    assert find(stub(strip=False, white=False), [], {}) == "patch_by_patch_mode"
     assert find(stub(white=False), [], {}) == "no_strip_white"
     assert find(stub(hexa=True), [], {}) == "hexagonal_patches"
 

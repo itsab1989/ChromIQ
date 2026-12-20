@@ -3957,6 +3957,28 @@ class TableJob:
                           "limit": ra.MAX_DE00})
         return cand
 
+    def _check_row_white_wanted(self) -> bool:
+        """4.3.118 (Basti, "Widen first"): whether a patch by patch sitting makes the strip white
+        at its calibration as well, for a check row: only before the first aiming page, with a
+        kept record that matches this table, run and chart, a table not switched off and on,
+        and earlier readings, without the dual scan and on no honeycomb (the page and the aiming
+        way are judged at the aiming page; a white made for nothing stays unused). Never
+        raises."""
+        try:
+            cand = self._reuse_candidate
+            if self._reuse_considered or not cand or self.dual is not None or self.hexagonal():
+                return False
+            d = self._table
+            why = ra.why_not(
+                cand, ident=ra.ident_hash(getattr(d, "memory_ident", None)),
+                place=ra.place_id(self.run), chart=ra.chart_sha(self._chart_ti2),
+                page=cand.get("page"), aimed_way=cand.get("aimed_way"),
+                a0=getattr(d, "a0_answer", None), to_read=self._to_read_on_page(self.page),
+                earlier=self._earlier_lab())
+            return why is None
+        except Exception:      # noqa: BLE001 - in doubt: no extra white
+            return False
+
     def _find_check_row(self, aims, cand: dict) -> "str | None":
         """4.3.118 (Basti, 2026-12-20, "Extra check row"): the row of this page that is read
         first as a strip when the recorded aims are chosen (:attr:`_check_row`), or why there is
@@ -3966,10 +3988,9 @@ class TableJob:
         opts = self.options_report.options
         if self.dual is not None:
             return "dual_scan"
-        if not opts.strip:
-            return "patch_by_patch_mode"
-        if self.strip_calibration is None and not opts.skip_initial_calibration:
-            return "no_strip_white"
+        if self.strip_calibration is None and not (opts.strip and opts.skip_initial_calibration):
+            # a patch by patch sitting has one only when it was made for the check row
+            return "patch_by_patch_mode" if not opts.strip else "no_strip_white"
         if self.hexagonal():
             return "hexagonal_patches"
         self._earlier_lab()
@@ -5622,9 +5643,17 @@ class TableJob:
             self.diag.log("STEP", "the dual calibration (the tile with the UV LED) is made and "
                                   "kept for the rows: " + json.dumps(dual_ev))
         strip_white = False
-        if self.options_report.options.strip:
+        for_check = not self.options_report.options.strip and self._check_row_white_wanted()
+        if self.options_report.options.strip or for_check:
             # round B (tester C1): the strip white as well, on the same tile, while the
-            # instrument is where it is; the helper's table-scan mode needs its own
+            # instrument is where it is; the helper's table-scan mode needs its own.
+            # 4.3.118 (Basti, "Widen first"): in a patch by patch sitting too when the aims of
+            # the last sitting may be offered, for the check row (nothing is sent to the table;
+            # unused when the person aims)
+            if for_check:
+                self.diag.log("STEP", "the strip white is made as well, for the check row of "
+                                      "the aiming points that may be offered again (nothing is "
+                                      "sent to the table; unused if the marks are aimed at)")
             self._strip_white(folder)
             strip_white = True
         self.cal_place = place
