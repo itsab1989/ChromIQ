@@ -17436,10 +17436,11 @@ M_I1IO_DRIVE_AIM_REUSE = _m(
     "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
     "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
-    "ChromIQ compares every row it reads with your earlier readings of the same patches, "
-    "leaving out the patches this refinement reads again unless a re-read confirmed them. If "
-    "one of them does not match, it keeps none of these rows and asks you to aim at the marks "
-    "again. If you are not sure, aim as usual.",
+    "If you press it, ChromIQ first reads one row of the sheet as a strip, which takes about 10 "
+    "seconds, to make sure the sheet lies where it lay. It compares that row with your earlier "
+    "readings of the same patches and does not keep it. If it does not match, ChromIQ reads "
+    "nothing on these aiming points and asks you to aim at the marks again. If you are not "
+    "sure, aim as usual.",
     approved=False)
 
 #: 4.3.118: the failed-row page's reason (a clause) when the check of the reused aiming points
@@ -17450,6 +17451,17 @@ M_I1IO_DRIVE_REUSE_CHECK_FAILED = _m(
     "the colours of this row do not match your earlier readings of the same patches, so the sheet "
     "may have moved since your last measurement; none of the rows read on the aiming points used "
     "again is kept, and no row is kept until you have aimed at the marks again",
+    approved=False)
+
+#: 4.3.118 (Basti, 2026-12-20, "Extra check row"): the failed-row page's reason (a clause) when
+#: the check row read first on the reused aiming points did not match (or could not be read)
+M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED = _m(
+    "M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED",
+    "The check row does not match",
+    "ChromIQ read this row only to make sure the sheet lies where it lay for your last "
+    "measurement, and it does not match your earlier readings of the same patches (or it could "
+    "not be read), so the sheet may have moved; nothing of it is kept, and nothing is read until "
+    "you have aimed at the marks again",
     approved=False)
 
 #: the ending after "End measurement" at the question whether the right sheet lies there: the
@@ -19325,6 +19337,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_DRIVE_ROW_NOT_IN_PLACE, M_I1IO_DRIVE_ROW_NOT_IN_PLACE_SPOT,
     M_I1IO_DRIVE_PAGE_BESIDE,
     M_I1IO_DRIVE_AIM_REUSE, M_I1IO_DRIVE_REUSE_CHECK_FAILED,
+    M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED,
     M_I1IO_DRIVE_ROW_AIM_AGAIN, M_I1IO_DRIVE_ROW_AIM_AGAIN_PIECE,
     M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN,
     M_I1IO_DRIVE_STRIP_PATCHES_SHORT,

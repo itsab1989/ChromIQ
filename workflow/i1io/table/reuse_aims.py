@@ -20,12 +20,17 @@ At the first aiming page of a NEW START the job offers "The sheet was not moved"
 when the record matches (``why_not`` is None). Choosing it skips only the three p1 exchanges:
 the fit and everything after it run on the recorded readings exactly as after a fresh aim.
 
-THE CHECK (required). Every row read on reused aims is compared, patch by patch, with the
-earlier reading of the same patch in the measurement this session completes, for the TRUSTED
-patches (below). ONE trusted patch more than
-MAX_DE00 apart refuses the reused aims as the page blend check refuses aims: this row and every
-row read on them are dropped, and the one way on is End this step and new aims. So no reading is
-ever kept on reused aims that differs from its own earlier reading by more than MAX_DE00.
+THE CHECK ROW (required; Basti, 2026-12-20, "Extra check row"). Choosing the recorded aims makes
+the START read ONE extra row first, a whole row as an ordinary strip (the move every strip
+measurement makes, about 9 s on the owner's table), before the first patch of the refinement. The
+row is one with no patch the refinement re-reads and none from a slipped strip, every patch with
+an earlier reading, and read as a strip on these aims (:func:`check_row_candidates`). Its
+readings are compared, patch by patch, with the earlier readings of the same patches and then
+NEVER kept: no row file, no row record, nothing in the measurement, the confirmed-patches record
+or a report. ONE patch more than MAX_DE00 apart, or any refusal of the row (its strip plan, the
+cut, the row placement check, the row identity check), fails the recorded aims: they are given
+up, and the way on is End this step and new aims. Every row read on them afterwards is still
+held against the earlier readings of its TRUSTED patches (:func:`trusted_locations`).
 
 THE THRESHOLD (derivation: ~/Desktop/ChromIQ-work/2026-12-20_reuse_aims_study/THRESHOLD.txt and
 the spec). Same-sheet re-reads on the owner's real table in later sittings (each one after a
@@ -34,18 +39,20 @@ homing, a new white and new aims): 1,032 patches in four pairs, at most 0.82 dE0
 owner's table, fresh ink still drying: 528 patches, at most 1.76 dE00 (2 above 1.5, none above
 2.0). A sheet that lies beyond the opening's margin (1.75 mm on 8 mm rows) mixes the neighbours
 in: 0.25 mm past it, the worst patch of a row is 4 to 8 dE00 off; 0.75 mm past it the row's
-median is 2.2 dE00 or more. MAX_DE00 = 2.0 sits above every same-sheet re-read on record.
+median is 2.2 dE00 or more. MAX_DE00 = 2.0 sits above every same-sheet re-read on record, so ONE
+patch above it fails the row (no patch of an unmoved sheet has come near it).
 
-ONLY TRUSTED PATCHES ARE JUDGED (coordinator, 2026-12-20). A refinement re-reads patches BECAUSE
-a check flagged them, so their earlier reading is the one in doubt, and a corrected misread must
-not refuse the aims. The check holds a row only against TRUSTED earlier readings
-(:func:`trusted_locations`): patches the refinement does not re-read for a flag, or that a re-read
-confirmed in the measurement's own record (#182 K4, ``<stem>.confirmed.json`` valid for that very
-.ti3), never one from a slipped strip (#210). The other patches are read and kept as always and
-not judged. The offer needs MIN_TRUSTED trusted patches to be read on the page: a 2.0 mm shift on
-8 mm patches moves 22 % (crismi2's sheet) and 9 % (the other measured sheet) of the patches by
-more than 2.0, a 2.25 mm shift 39 % and 30 %; with 25 trusted patches the check misses a 2.0 mm
-shift with 0.2 % and 11 % probability and a 2.25 mm shift with less than 0.02 % on both.
+WHICH ROW. A shift shows on a patch whose NEIGHBOUR in the direction of the shift has another
+colour. :func:`row_sensitivity` predicts, for each row and each of the four directions (along and
+across the rows, both ways), how many of its patches would move by more than MAX_DE00 when the
+sheet lies 0.25 mm past the margin (SHARE_PAST of the opening's area then lies over the patch
+edge), from the earlier readings of the patch and of its neighbour. The row with the most in its
+weakest direction is taken (then the most in all, then the one nearest the rows the refinement
+reads, else the middle of the page); it needs at least MIN_PER_DIRECTION in every direction. On
+the two measured tester sheets (row_sens.py, the disc model of THRESHOLD.txt) the row so chosen
+caught every direction in which a 2.0, 2.25 or 2.5 mm shift moves ANY patch of the page by more
+than 2.0 on the owner's sheet; on the paler sheet it missed 2 of 10 directions at 2.0 mm and 2 of
+18 at 2.25 mm (the page's worst patch then 3.2 dE00), none at 2.5 mm.
 
 Standard library only; nothing here is sent to the table.
 """
@@ -63,8 +70,15 @@ REUSE_AIMS = True
 #: dE00 a patch read on reused aims may differ from its earlier reading (THE THRESHOLD above)
 MAX_DE00 = 2.0
 
-#: the fewest TRUSTED patches a START must read on the page before the aims are offered (above)
-MIN_TRUSTED = 25
+#: the share of the 4.5 mm opening's area past a patch edge when the sheet lies 0.25 mm beyond
+#: the opening's margin (a circle segment 0.25 mm deep of a 2.25 mm radius): WHICH ROW above
+SHARE_PAST = 0.0219
+
+#: patches the check row must be predicted to move past MAX_DE00 in EACH of the four directions
+MIN_PER_DIRECTION = 1
+
+#: the directions a shift is predicted for (WHICH ROW above)
+DIRECTIONS = ("along+", "along-", "across+", "across-")
 
 #: the answer of the aiming question that takes the recorded aims (Confirm.AIMED's choices)
 CHOICE = "same place"
@@ -135,14 +149,6 @@ def record(*, ident, place, chart, page: int, aimed_way: str, readings, stamp, a
             "stamp": stamp, "clock": time.strftime("%H:%M")}
 
 
-def trusted_to_read(to_read, earlier, trusted) -> "list[str]":
-    """The patches this START reads on the page whose earlier reading is a reference: it has
-    one (*earlier*), and it is TRUSTED (*trusted*, see :func:`trusted_locations`)."""
-    earlier = earlier or {}
-    trusted = trusted or set()
-    return [loc for loc in (to_read or ()) if loc in earlier and loc in trusted]
-
-
 def trusted_locations(earlier, refined, confirmed, slipped) -> "set[str]":
     """Which earlier readings the check may hold a row against.
 
@@ -163,11 +169,10 @@ def trusted_locations(earlier, refined, confirmed, slipped) -> "set[str]":
 
 def why_not(rec: "dict | None", *, ident, place, chart, page: int, aimed_way: str, a0,
             to_read, earlier, trusted=None) -> "str | None":
-    """Why the recorded aims are NOT offered at this START (None: they are). *to_read*: the
-    locations this session reads on the page; *earlier*: {location: Lab} of the measurement it
-    completes (None: it completes none); *trusted*: the locations whose earlier reading is a
-    reference (:func:`trusted_locations`). At least MIN_TRUSTED of the patches read must be
-    trusted; the others are read and kept as always, and not judged."""
+    """Why the recorded aims are NOT offered at this START (None: they are, when the job finds a
+    check row too: :func:`check_row_candidates`). *to_read*: the locations this session reads on
+    the page; *earlier*: {location: Lab} of the measurement it completes (None: it completes
+    none). Which row is read first to check the aims is :func:`check_row_candidates`."""
     if not REUSE_AIMS:
         return "switched_off"
     if not rec:
@@ -189,8 +194,6 @@ def why_not(rec: "dict | None", *, ident, place, chart, page: int, aimed_way: st
     locs = list(to_read or ())
     if not locs:
         return "nothing_to_read_on_this_page"
-    if len(trusted_to_read(locs, earlier, trusted)) < MIN_TRUSTED:
-        return "too_few_trusted_patches"
     return None
 
 
@@ -198,7 +201,7 @@ def compare(lab_now: dict, earlier: dict, trusted=None) -> dict:
     """This row's readings ({location: Lab}) against the earlier readings of the same patches,
     the TRUSTED ones only (*trusted*: None = every patch with an earlier reading). ``passed``
     is False when one compared patch is more than MAX_DE00 apart. A row with no trusted patch
-    passes (the offer needs MIN_TRUSTED trusted patches on the page); a row whose readings
+    passes (the check row is what holds the aims); a row whose readings
     could not be read at all does not."""
     diffs = {}
     ignored = 0
@@ -219,6 +222,100 @@ def compare(lab_now: dict, earlier: dict, trusted=None) -> dict:
             "worst_patch": worst_loc,
             "median": None if median is None else round(median, 2),
             "over": over, "limit": MAX_DE00, "passed": passed}
+
+
+def _dist(a, b) -> float:
+    return math.hypot(float(a[0]) - float(b[0]), float(a[1]) - float(b[1]))
+
+
+def _neighbours(rows) -> dict:
+    """{loc: {direction: neighbour loc}} of a page's *rows* ([[(loc, centre_mm), ...], ...] in
+    the chart's order). Along: the patch before and after in the row. Across: the nearest patch
+    of the row before and after, when it lies within 1.5 times the larger of the row's pitch and
+    the rows' spacing."""
+    out = {}
+    for k, row in enumerate(rows):
+        steps = sorted(_dist(a[1], b[1]) for a, b in zip(row, row[1:]))
+        pitch = steps[len(steps) // 2] if steps else 0.0
+        for i, (loc, c) in enumerate(row):
+            nb = {}
+            if i + 1 < len(row):
+                nb["along+"] = row[i + 1][0]
+            if i > 0:
+                nb["along-"] = row[i - 1][0]
+            for name, kk in (("across+", k + 1), ("across-", k - 1)):
+                if 0 <= kk < len(rows) and rows[kk] and row:
+                    other = min(rows[kk], key=lambda q: _dist(q[1], c))
+                    spacing = _dist(rows[kk][0][1], row[0][1])
+                    if _dist(other[1], c) <= 1.5 * max(pitch, spacing):
+                        nb[name] = other[0]
+            out[loc] = nb
+    return out
+
+
+def row_sensitivity(rows, xyz, to_lab, doubtful=()) -> "list[dict]":
+    """For every row of a page (*rows* as :func:`_neighbours` takes them): how many of its
+    patches would move by more than MAX_DE00 in each direction when the sheet lies 0.25 mm past
+    the opening's margin (the patch's earlier XYZ mixed with its neighbour's by SHARE_PAST).
+    *xyz*: {loc: earlier XYZ}; *to_lab*: XYZ -> Lab; *doubtful*: locations whose earlier reading
+    is not used as a neighbour (the patches the refinement re-reads, slipped strips)."""
+    nbs = _neighbours(rows)
+    bad = set(doubtful or ())
+    out = []
+    for k, row in enumerate(rows):
+        counts = {d: 0 for d in DIRECTIONS}
+        for loc, _c in row:
+            own = xyz.get(loc)
+            if own is None:
+                continue
+            lab_own = to_lab(own)
+            for d, other in nbs.get(loc, {}).items():
+                if other in bad or xyz.get(other) is None:
+                    continue
+                mix = tuple((1.0 - SHARE_PAST) * a + SHARE_PAST * b
+                            for a, b in zip(own, xyz[other]))
+                if de00(lab_own, to_lab(mix)) > MAX_DE00:
+                    counts[d] += 1
+        out.append({"row": k, "patches": len(row), "counts": counts,
+                    "weakest": min(counts.values()), "total": sum(counts.values())})
+    return out
+
+
+def check_row_candidates(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[list[dict], str]":
+    """The rows of a page that may be the check row, best first, and why there is none ("" when
+    there are). A candidate has no patch the refinement re-reads (*refined*) or from a slipped
+    strip, an earlier reading for every patch, and at least MIN_PER_DIRECTION patches predicted
+    to show a shift in each direction (:func:`row_sensitivity`). Order: the most in the weakest
+    direction, then the most in all, then the nearest to the rows the refinement reads (else
+    the middle of the page)."""
+    refined = set(refined or ())
+    slipped = set(slipped or ())
+    sens = row_sensitivity(rows, xyz, to_lab, doubtful=refined | slipped)
+    full = [s for s in sens
+            if rows[s["row"]] and all(loc not in refined and loc not in slipped
+                                      and loc in xyz for loc, _c in rows[s["row"]])]
+    if not full:
+        return [], "no_row_without_refined_patches"
+    ok = [s for s in full if s["weakest"] >= MIN_PER_DIRECTION]
+    if not ok:
+        return [], "no_row_shows_a_shift_in_every_direction"
+    hit = [k for k, row in enumerate(rows) if any(loc in refined for loc, _c in row)]
+    centre = (sum(hit) / len(hit)) if hit else (len(rows) - 1) / 2.0
+    ok.sort(key=lambda s: (-s["weakest"], -s["total"], abs(s["row"] - centre), s["row"]))
+    return ok, ""
+
+
+def check_summary(v: dict, row: int, page: int) -> str:
+    """The check row's line for the logs (which row, the numbers, the verdict)."""
+    head = f"the check row of the aiming points used again (row {row} of page {page}): "
+    if v.get("refused"):
+        return head + f"not read to the end ({v['refused']}): NOT passed; nothing of it is kept"
+    return (head + f"{v.get('compared', 0)} patches compared with their earlier readings, "
+            f"median {(v.get('median') or 0.0):.2f} dE00, worst {(v.get('worst') or 0.0):.2f} "
+            f"dE00 (patch {v.get('worst_patch')}), limit {MAX_DE00:.1f}: "
+            + ("passed" if v.get("passed") else
+               f"NOT passed ({len(v.get('over') or ())} patches above the limit)")
+            + "; its readings are not kept")
 
 
 def summary(v: dict) -> str:

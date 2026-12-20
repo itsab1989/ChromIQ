@@ -4645,6 +4645,10 @@ class TableMeasureWindow(QFrame):
     def _failed_row_why(self, d: dict) -> str:
         """The failed-row page's reason: 4.3.118, the check of the aiming points used again has
         its own words (the way on is the page blend check's); every other reason as before."""
+        if d.get("aims_check_row"):
+            # the check row read first on the reused aiming points (never kept)
+            from workflow import measurement_messages as M
+            return M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED.render()[1]
         if d.get("reused_aims_failed"):
             from workflow import measurement_messages as M
             return M.M_I1IO_DRIVE_REUSE_CHECK_FAILED.render()[1]

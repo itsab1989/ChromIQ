@@ -1,41 +1,53 @@
-"""4.3.118 (issue 129): THE AIMING POINTS OF THE LAST CLEAN SITTING, USED AGAIN.
+"""4.3.118 (issue 129): THE AIMING POINTS OF THE LAST CLEAN SITTING, USED AGAIN, AFTER A CHECK ROW.
 
 Requested by the table owner crismi2 (#129, 2026-12-20): a Refine right after a measurement asked
 for the three aiming points again although the sheet had not moved. Approved to build by Basti
 (2026-12-20): no new window, only while the earlier aims are known, never another page, asked
-again after a restart. ``workflow/i1io/table/reuse_aims.py`` holds the rules; here they are
-pinned on the simulated table:
+again after a restart. Basti's "Extra check row" (2026-12-20): when the person chooses "The sheet
+was not moved", ChromIQ first reads ONE row with no flagged patch as an ordinary strip and
+compares it with that row's earlier readings; passed, the Refine goes on with the reused aims;
+not passed (or the row refused in any way), the aims are given up and the person aims again. The
+check row's readings are NEVER kept. ``workflow/i1io/table/reuse_aims.py`` holds the rules; here
+they are pinned on the simulated table.
 
-| rule                                                                      | test                    |
-|---------------------------------------------------------------------------|-------------------------|
-| a clean sitting leaves its aims; the next START offers them on its FIRST  | test_offered_once_*     |
-| aiming page only, beside Aimed (the default and the button stay Aimed)     |                         |
-| choosing them sends exactly the original wire minus the three p1          | test_the_wire_*         |
-| the fit, alignment.json and the page fit are those of the original aims   | test_the_wire_*         |
-| declining (Aimed) runs byte-identically to a START with no record         | test_declining_*        |
-| an unmoved sheet passes the check of every row, and is saved              | test_an_unmoved_sheet_* |
-| a moved sheet is caught: no row on those aims kept, End this step         | test_a_moved_sheet_*    |
-| only TRUSTED patches are judged: flagged ones corrected by 5 dE00 pass,   | test_a_refine_that_*    |
-| the same with the sheet moved 2 mm fails; too few trusted: no offer       | test_no_offer_with_too_*|
-| a START that ends before its first aiming page keeps the record           | test_a_start_that_*     |
-| a strip refine of part of a row reads it patch by patch: no references    | test_a_strip_refine_*   |
-| no offer: restart, another run / table / page, power cycle, unclean or    | test_no_offer_*         |
-| stopped ending, voided aims, no earlier readings                          |                         |
-| the instrument's button never answers the new choice                      | test_the_button_*       |
-| the new answer is refused where it is not offered                         | test_the_answer_is_*    |
-| the threshold's dE00 is the app's CIEDE2000                               | test_the_de00_*         |
+The simulated sheet: 5 rows of 29 patches at 8 mm, each patch the simulator's own spectrum made
+dark or light by a hash of its cell (strong contrast between neighbours, as on a real chart),
+seen through a 4.5 mm opening (17 points of a disc, so a sheet moved by 2 mm mixes neighbours
+into a reading as on the real instrument). The default simulator colours are too alike for any
+row to show a shift (see test_no_offer_when_no_row_would_show_a_moved_sheet).
+
+| rule                                                                     | test                     |
+|--------------------------------------------------------------------------|--------------------------|
+| a clean sitting leaves its aims; the next START offers them on its FIRST | test_offered_once_*      |
+| aiming page only, beside Aimed (the default and the button stay Aimed)    |                          |
+| the wire: the original minus the three p1, plus ONE ordinary strip row   | test_the_wire_*          |
+| (the check row) before the first Refine patch                            |                          |
+| declining (Aimed) runs byte-identically to a START with no record        | test_declining_*         |
+| an unmoved sheet passes; the saved files equal a fresh-aims Refine's     | test_an_unmoved_sheet_*  |
+| flagged patches that were misread pass the check (not in the check row)  | test_a_refine_that_*     |
+| a sheet moved 2 mm across or along fails: aim again, nothing kept        | test_a_moved_sheet_*     |
+| which row: none without a refined patch, none sensitive, not a strip,    | test_no_offer_*          |
+| patch-by-patch mode, the dual scan: no offer, the reason logged          |                          |
+| a START that ends before its first aiming page keeps the record          | test_a_start_that_*      |
+| no offer: restart, another run / table / page, power cycle, unclean or   | test_no_offer_*          |
+| stopped ending, voided aims, no earlier readings                         |                          |
+| the instrument's button never answers the new choice                     | test_the_button_*        |
+| the new answer is refused where it is not offered                        | test_the_answer_is_*     |
+| the row rule (sensitivity, order), the log line, the threshold's dE00    | test_the_row_*, test_*   |
 """
 from __future__ import annotations
 
 import math
 import random
+from types import SimpleNamespace as NS
 
 import pytest
 
 from tests.i1io_table import job_harness as H
 from tests.i1io_table import reader_sim as RS
 from tests.i1io_table.test_job_ending import job_on, project
-from tests.i1io_table.test_job_reading import read_page, ready_to_read, small_sheet
+from tests.i1io_table.test_job_reading import read_page, ready_to_read
+from tests.i1io_table.test_job_safety import shaped_sheet
 from workflow.i1io.table import job as J
 from workflow.i1io.table import lines as cl
 from workflow.i1io.table import reuse_aims as ra
@@ -45,6 +57,11 @@ FIRST = "20261220-100000"
 REFINE = "20261220-110000"
 REFINE_B = "20261220-120000"
 AIM_LINE = cl.C_FIXED["aim"].decode("ascii").strip()
+POSITION_LINE = ";p025"
+
+# the opening: its centre and two rings of eight points (1.125 and 2.25 mm, table units 0.1 mm)
+DISC = [(0.0, 0.0)] + [(r * math.cos(a * math.pi / 4), r * math.sin(a * math.pi / 4))
+                       for r in (11.25, 22.5) for a in range(8)]
 
 
 @pytest.fixture(autouse=True)
@@ -55,23 +72,54 @@ def _no_record_before_or_after():
     ra.put(None)
 
 
+@pytest.fixture
+def table(monkeypatch):
+    """The contrast sheet seen through the opening; ``table.shift`` = [x, y] in table units
+    (0.1 mm) moves the printed sheet under the opening (y: across the rows, x: along them)."""
+    state = NS(shift=[0.0, 0.0])
+    plain = RS.spectrum_at
+
+    def contrast(x, y):
+        base = plain(x, y)
+        if y < 300:
+            return base
+        cx, cy = round(x / 87.0), round(y / 87.0)
+        dark = ((math.sin(cx * 4.898 + cy * 7.23) * 43758.5453) % 1.0) < 0.5
+        top = max(base)
+        return [v / top * (0.12 if dark else 0.92) for v in base]
+
+    point = RS.HelperSim.colour_at
+
+    def opening(self, x, y):
+        acc = None
+        for dx, dy in DISC:
+            v = point(self, x + dx - state.shift[0], y + dy - state.shift[1])
+            acc = list(v) if acc is None else [a + b for a, b in zip(acc, v)]
+        return [a / len(DISC) for a in acc]
+
+    monkeypatch.setattr(RS, "spectrum_at", contrast)
+    monkeypatch.setattr(RS.HelperSim, "colour_at", opening)
+    return state
+
+
 def _sheet(pages=1):
-    """Three rows of ten patches a page: 30 patches, so a refinement of a page can hold the
-    MIN_TRUSTED (25) trusted patches the offer needs."""
-    sheet = small_sheet([10, 10, 10], pages=pages)
+    sheet = shaped_sheet([29] * 5, pages=pages, along=8.0, across=8.0, w=210.0, h=297.0)
     if pages > 1:
         n = sum(len(st["patches"]) for st in sheet["pages"][0]["strips"])
         for k, pg in enumerate(sheet["pages"][1:], start=1):
             for st in pg["strips"]:
                 for q in st["patches"]:
-                    q["sample_id"] = str(int(q["sample_id"]) + k * n)
+                    q["sample_id"] = int(q["sample_id"]) + k * n
                     q["loc"] = f"{k + 1}-" + q["loc"]
     return sheet
 
 
-def _first_sitting(run, tmp_path, sheet, close=True, home=True, pages=1, **kw):
-    """A complete measurement in one START: every page read, saved, homed, closed."""
+def _first_sitting(run, tmp_path, sheet, close=True, home=True, pages=1, dual=None, **kw):
+    """A complete measurement in one START, read as strips: every page, saved, homed, closed.
+    *dual*: the dual scan's setup (None: single scan)."""
     job, sim, helper, p = job_on(run, tmp_path / "first", sheet=sheet, stamp=FIRST, **kw)
+    job.dual = dual
+    assert job.set_options([]).ok and job.row_kind == "strip"
     ready_to_read(job, p)
     for pg in range(pages):
         if pg:
@@ -95,28 +143,19 @@ def _page_locs(sheet, page=0):
     return {q["loc"] for st in sheet["pages"][page]["strips"] for q in st["patches"]}
 
 
-def _flagged(sheet):
-    """The patches the quality check flagged: the first three of row 2 (page 1)."""
-    return {q["loc"] for q in sheet["pages"][0]["strips"][1]["patches"][:3]}
+def _flagged(sheet, page=0):
+    """The patches the quality check flagged: two of row 2 (read patch by patch by the strip
+    refine, ``strip_only_some_patches``)."""
+    row = sheet["pages"][page]["strips"][1]["patches"]
+    return {row[6]["loc"], row[18]["loc"]}
 
 
-def _confirm(run, locs):
-    """The measurement's own record (#182 K4) that a re-read confirmed *locs*."""
-    from workflow import confirmed_patches as cpm
-    cpm.write(run.measurement_ti3, {loc: {"kind": "confirmed", "de": 1.0, "prev_de": 1.0}
-                                    for loc in sorted(locs)}, "patch")
-
-
-def _refine(run, tmp_path, sheet, stamp=REFINE, script=None, locs=None, confirm=True, **kw):
-    """A refinement of *locs* (default: every patch of page 1). *confirm*: the measurement's
-    K4 record confirms every patch it re-reads but the three flagged ones, so 27 of 30 are
-    trusted."""
-    locs = set(locs or _page_locs(sheet))
-    if confirm and run.measurement_ti3.exists():
-        _confirm(run, locs - _flagged(sheet))
+def _refine(run, tmp_path, sheet, stamp=REFINE, script=None, locs=None, args=("-r",), **kw):
+    """A refinement of *locs* (default: the two flagged patches), strips on (``-r``)."""
+    locs = set(locs or _flagged(sheet))
     job, sim, helper, p = job_on(run, tmp_path / stamp, script=script, sheet=sheet, stamp=stamp,
                                  **kw)
-    rep = job.set_options(["-p", "-r"], only_locs=locs)
+    rep = job.set_options(list(args), only_locs=locs)
     assert rep.ok and rep.detail.get("refine"), rep.detail
     return job, sim, helper, p
 
@@ -131,9 +170,38 @@ def _reuse(job, p):
     ready_to_read(job, p)
 
 
+def _offered(p) -> bool:
+    return any(d.get("reuse_offer") for d in _aim_asks(p))
+
+
+def _why_not_offered(job) -> "str | None":
+    return next((n["why"] for n in job.reuse_notes if n["what"] == "not_offered"), None)
+
+
+def _check_note(job):
+    return next((n for n in job.reuse_notes if n["what"] == "check_row"), None)
+
+
+def _saved_files(run):
+    """{relative path: bytes} of what a save leaves in the run, without the table's session
+    folders (their logs and diagnostics name the START) and the project manifest's clock; the
+    folder of the measurement set aside (``old/<clock>/``) is named by its clock, so it reads
+    ``old/*/`` here."""
+    import re
+    out = {}
+    for f in sorted(run.dir.rglob("*")):
+        rel = f.relative_to(run.dir).as_posix()
+        if f.is_file() and not rel.startswith("i1io-table/") and f.name != "meta.json":
+            data = f.read_bytes()
+            if f.suffix == ".ti3":       # its clock line (CREATED) is the only line a clock writes
+                data = re.sub(rb'\nCREATED "[^"\n]*"', b'\nCREATED "*"', data)
+            out[re.sub(r"^old/[^/]+/", "old/*/", rel)] = data
+    return out
+
+
 # ---- the record and the offer ----------------------------------------------------------------
 
-def test_offered_once_on_the_first_aiming_page_beside_aimed(tmp_path):
+def test_offered_once_on_the_first_aiming_page_beside_aimed(tmp_path, table):
     _proj, run = project(tmp_path)
     sheet = _sheet()
     first, _sim, _p = _first_sitting(run, tmp_path, sheet)
@@ -148,48 +216,64 @@ def test_offered_once_on_the_first_aiming_page_beside_aimed(tmp_path):
     assert asks[0].get("reuse_offer") is True and asks[0]["reuse_from"] == FIRST
     assert not any(a.get("reuse_offer") for a in asks[1:])
     assert job.aims_reused is None
+    note = [n for n in job.reuse_notes if n["what"] == "offered"][0]
+    assert note["row"] is not None and note["compared"] == 29 and note["limit"] == ra.MAX_DE00
+    assert note["row"] - 1 not in (1,)            # never the row with the flagged patches
     log = job.diag.log_path.read_text(encoding="utf-8")
     assert f"the aiming points of the sitting {FIRST}" in log and "are offered again" in log
-    # the default answer and the window's first button stay Aimed
-    assert J.CHOICES[C.AIMED][0] == "aimed"
+    assert J.CHOICES[C.AIMED][0] == "aimed"       # the default answer stays Aimed
 
 
-def test_the_wire_is_the_original_minus_the_three_p1_and_the_fit_is_the_same(tmp_path):
+def test_the_wire_is_the_original_minus_the_three_p1_plus_one_ordinary_strip_row(tmp_path,
+                                                                                table):
+    """Coordinator point 3: the sent lines of a Refine on the reused aims are those of the same
+    Refine aimed by hand, without its three p1, with ONE ordinary strip row inserted before the
+    first Refine patch: the very lines a fresh-aims START sends to read that row as a strip.
+    One position read of the first Refine row falls away: after aiming, the arm is free and the
+    row confirms it has not been pushed (``_still``); after a strip the motors hold it."""
     _proj, run = project(tmp_path)
     sheet = _sheet()
     _first_sitting(run, tmp_path, sheet)
     rec = ra.peek()
-    # A: aimed again by hand (the original way); B: the same START with the aims reused
+    # A: aimed again by hand (the original way)
     a, sim_a, _h, pa = _refine(run, tmp_path, sheet, stamp=REFINE)
     ready_to_read(a, pa)
     al_a = a.alignment
-    wire_a = list(sim_a.received)
+    k = len([x for x in sim_a.received if x != AIM_LINE])
+    assert all(r.ok for r in read_page(a, pa))
+    wire_a = [x for x in sim_a.received if x != AIM_LINE]
+    # B: the same START with the aims reused
     ra.put(rec)
     b, sim_b, _h, pb = _refine(run, tmp_path, sheet, stamp=REFINE_B)
     _reuse(b, pb)
     al_b = b.alignment
+    assert len(sim_b.received) == k and sim_b.received.count(AIM_LINE) == 0
+    assert all(r.ok for r in read_page(b, pb))
     wire_b = list(sim_b.received)
-    assert b.aims_reused is not None and b.aims_reused["stamp"] == FIRST
-    assert wire_a.count(AIM_LINE) == 3 and wire_b.count(AIM_LINE) == 0
-    assert [x for x in wire_a if x != AIM_LINE] == wire_b
+    row = b.aims_reused["check_row"]
+    assert _check_note(b)["passed"] is True
+    # C: a fresh-aims START that reads the check row (all of it) as a strip
+    ra.put(None)
+    c, sim_c, _h, pc = _refine(run, tmp_path, sheet, stamp="20261220-130000",
+                               locs=_row_locs(sheet, row=row))
+    ready_to_read(c, pc)
+    assert all(r.ok for r in read_page(c, pc))
+    wire_c = [x for x in sim_c.received if x != AIM_LINE]
+    assert wire_c[:k] == wire_a[:k] == wire_b[:k]
+    block = wire_c[k:]
+    assert block and block[0] == POSITION_LINE
+    assert wire_b == wire_a[:k] + block + [wire_a[k]] + wire_a[k + 2:]
+    assert wire_a[k] == wire_a[k + 1] == POSITION_LINE
     # the fit runs on the recorded readings exactly as after a fresh aim
     assert [tuple(r) for r in al_b.readings] == list(rec["readings"])
     assert al_b.M == al_a.M and al_b.aims_mm == al_a.aims_mm and al_b.checks == al_a.checks
-    assert b.fit == a.fit
     ja = (run.i1io_table_session_dir(REFINE) / "d1-1" / "alignment.json").read_bytes()
     jb = (run.i1io_table_session_dir(REFINE_B) / "d1-1" / "alignment.json").read_bytes()
     assert ja == jb
-    # the hands-off GO / countdown before the next move stays as after the third aim
-    assert b._go_page is None and b._countdown_owed is True
-    # and the rows read the same patches at the same places
-    ra_ = read_page(a, pa)
-    rb_ = read_page(b, pb)
-    assert all(r.ok for r in ra_ + rb_)
-    assert [x for x in sim_a.received if x != AIM_LINE] == list(sim_b.received)
-    assert sim_a.violations == [] and sim_b.violations == []
+    assert sim_a.violations == [] and sim_b.violations == [] and sim_c.violations == []
 
 
-def test_declining_runs_byte_identically_to_a_start_without_a_record(tmp_path):
+def test_declining_runs_byte_identically_to_a_start_without_a_record(tmp_path, table):
     _proj, run = project(tmp_path)
     sheet = _sheet()
     _first_sitting(run, tmp_path, sheet)
@@ -214,96 +298,241 @@ def test_declining_runs_byte_identically_to_a_start_without_a_record(tmp_path):
     assert not any(k.startswith("reuse_") for d in db for k in d)
 
 
-def test_an_unmoved_sheet_passes_the_check_of_every_row_and_is_saved(tmp_path):
+def _misread_earlier(run, locs, factor=0.6):
+    """The run's measurement holds a MISREAD of *locs* (their XYZ scaled by *factor*), so a
+    correct re-read differs from it by far more than the limit."""
+    from core.cgats_row import split_row
+    path = run.measurement_ti3
+    lines = path.read_text(encoding="utf-8").splitlines()
+    fields = None
+    out = []
+    for ln in lines:
+        if ln.startswith("BEGIN_DATA_FORMAT"):
+            fields = []
+        elif fields is not None and not fields and not ln.startswith(("END_", "BEGIN_")):
+            fields = ln.split()
+        parts = split_row(ln) if fields else None
+        if fields and parts and len(parts) == len(fields) and "SAMPLE_LOC" in fields:
+            at = {f: i for i, f in enumerate(fields)}
+            if parts[at["SAMPLE_LOC"]].strip('"') in locs:
+                for k in ("XYZ_X", "XYZ_Y", "XYZ_Z"):
+                    parts[at[k]] = f"{float(parts[at[k]]) * factor:.6f}"
+                ln = " ".join(parts)
+        out.append(ln)
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+def _refine_and_save(tmp_path, reuse, misread=False):
+    """One project: a first sitting, then a Refine of the flagged patches (on reused aims or
+    aimed by hand), saved and homed. Returns (run, job, the saved files)."""
     _proj, run = project(tmp_path)
     sheet = _sheet()
     _first_sitting(run, tmp_path, sheet)
+    if misread:
+        _misread_earlier(run, _flagged(sheet))
     job, sim, _h, p = _refine(run, tmp_path, sheet)
-    _reuse(job, p)
+    if reuse:
+        _reuse(job, p)
+        assert job.aims_reused is not None
+    else:
+        ready_to_read(job, p)
     assert all(r.ok for r in read_page(job, p))
-    checks = [n for n in job.reuse_notes if n["what"] == "check"]
-    assert len(checks) == 3 and all(n["passed"] for n in checks)
-    # row 2 holds the three flagged patches: read and kept, not judged
-    assert [n["compared"] for n in checks] == [10, 7, 10]
-    assert [n["not_judged"] for n in checks] == [0, 3, 0]
-    assert all(n["worst"] <= ra.MAX_DE00 for n in checks)
     s = job.save()
     assert s.ok, (s.reason, s.detail)
     assert p.drive(job.home()).ok
     job.close()
+    return run, job, _saved_files(run)
+
+
+def test_an_unmoved_sheet_passes_and_saves_what_a_fresh_aims_refine_saves(tmp_path, table):
+    """Coordinator point 5: the check row passes, its readings are never kept, and the saved
+    measurement, confirmed.json and reports are byte-identical to the same Refine done with
+    fresh aims (the simulated aims land where the recorded ones were)."""
+    run_a, a, saved_a = _refine_and_save(tmp_path / "a", reuse=False)
+    ra.put(None)
+    run_b, b, saved_b = _refine_and_save(tmp_path / "b", reuse=True)
+    note = _check_note(b)
+    assert note["passed"] is True and note["compared"] == 29 and note["worst"] <= ra.MAX_DE00
+    assert note["row"] != 2                         # not the row of the flagged patches
+    assert sorted(saved_a) == sorted(saved_b)
+    assert run_b.measurement_ti3.relative_to(run_b.dir).as_posix() in saved_b
+    for rel in saved_a:
+        assert saved_a[rel] == saved_b[rel], rel
+    # the check row's files are diagnostics in their own folder, never row records
+    sess = run_b.i1io_table_session_dir(REFINE)
+    checks = sorted(p.name for p in sess.rglob(f"{J.AIMS_CHECK_DIR}/*.check.json"))
+    assert checks == [f"check_row{note['row']}.check.json"]
+    rows_a = sorted(p.relative_to(run_a.i1io_table_session_dir(REFINE)).as_posix()
+                    for p in run_a.i1io_table_session_dir(REFINE).rglob("*.row.json"))
+    rows_b = sorted(p.relative_to(sess).as_posix() for p in sess.rglob("*.row.json"))
+    assert rows_a == rows_b
+    assert set(b.row_status.get(0, {})) == set(a.row_status.get(0, {}))
     # the refinement leaves its aims (the reused ones, untouched) for the next START
     rec = ra.peek()
     assert rec is not None and rec["stamp"] == REFINE
-    log = job.diag.log_path.read_text(encoding="utf-8")
+    log = b.diag.log_path.read_text(encoding="utf-8")
     assert "the person chose \"The sheet was not moved\"" in log
-    assert "trusted patches compared with their earlier readings" in log and ": passed" in log
+    assert (f"the check row of the aiming points used again (row {note['row']} of page 1): "
+            "29 patches compared with their earlier readings") in log
+    assert "passed; its readings are not kept" in log
 
 
-def _moved_sheet(monkeypatch, dy_units):
-    """The sheet lies *dy_units* (0.1 mm) further to the front than where it was aimed: what the
-    opening sees at a table point is what lay there before *dy_units* further back."""
-    real = RS.spectrum_at
+def test_a_refine_that_corrects_its_misread_flagged_patches_passes(tmp_path, table):
+    """THE USE CASE: the flagged patches' earlier readings were misreads; they are not in the
+    check row, which passes; the Refine keeps the corrections, as a fresh-aims Refine does."""
+    from workflow.i1io.table import strip as stp
+    sheet = _sheet()
+    run_a, _a, saved_a = _refine_and_save(tmp_path / "a", reuse=False, misread=True)
+    ra.put(None)
+    _proj, run_b = project(tmp_path / "b")
+    _first_sitting(run_b, tmp_path / "b", sheet)
+    _misread_earlier(run_b, _flagged(sheet))
+    misread = J._xyz_by_loc(run_b.measurement_ti3)
+    job, sim, _h, p = _refine(run_b, tmp_path / "b", sheet)
+    _reuse(job, p)
+    assert all(r.ok for r in read_page(job, p))
+    assert _check_note(job)["passed"] is True
+    assert job.save().ok and p.drive(job.home()).ok
+    job.close()
+    got = J._xyz_by_loc(run_b.measurement_ti3)
+    for loc in _flagged(sheet):
+        assert ra.de00(stp.lab_d50(got[loc]), stp.lab_d50(misread[loc])) > 5.0, loc
+    assert _saved_files(run_b) == saved_a
 
-    def moved(x, y):
-        return real(x, y - dy_units) if y >= 300 else real(x, y)
-    monkeypatch.setattr(RS, "spectrum_at", moved)
 
-
-def test_a_moved_sheet_is_caught_at_the_first_row_and_nothing_is_kept(tmp_path, monkeypatch):
+@pytest.mark.parametrize("axis,why", [("across", None), ("along", "strip_placement_not_confirmed")])
+def test_a_moved_sheet_fails_the_check_row_aims_again_and_keeps_nothing(tmp_path, table, axis,
+                                                                        why):
+    """A sheet moved 2 mm since the last sitting. Across the rows the check row's colours give
+    it away; along them the row placement check refuses the strip first (the cut is by
+    position). Either way: the failed-row page with End this step only, the aims given up,
+    nothing of the check row kept, and the next align asks for the marks again."""
     _proj, run = project(tmp_path)
     sheet = _sheet()
     _first_sitting(run, tmp_path, sheet)
-    job, sim, _h, p = _refine(run, tmp_path, sheet, script={C.ROW_FAILED: "stop"})
+    ti3_before = run.measurement_ti3.read_bytes()
+    job, sim, _h, p = _refine(run, tmp_path, sheet, script={C.ROW_FAILED_STRIP: "stop"})
     _reuse(job, p)
-    _moved_sheet(monkeypatch, 20)                  # 2 mm across the rows
+    table.shift = [0.0, 20.0] if axis == "across" else [20.0, 0.0]
     rows = read_page(job, p)
-    r = rows[-1]
-    asked = [(c, d) for _s, c, d, _n, _m in p.asked if c == C.ROW_FAILED]
-    assert asked, [c for _s, c, *_r in p.asked]
-    c, d = asked[-1]
-    assert d["why"] == "page_not_where_aimed" and d["only_end"] is True
-    assert d.get("reused_aims_failed") is True
-    # only End this step: the other answers are refused
-    check = [n for n in job.reuse_notes if n["what"] == "check"][-1]
-    assert check["passed"] is False and check["worst"] > ra.MAX_DE00
-    assert r.kind != J.Kind.OK
-    checks = [n for n in job.reuse_notes if n["what"] == "check"]
-    assert checks[-1]["passed"] is False and all(n["passed"] for n in checks[:-1])
-    # no row read on the reused aims is kept (the page blend check's way)
+    assert rows and rows[-1].kind != J.Kind.OK
+    note = _check_note(job)
+    assert note["passed"] is False
+    if why is None:
+        assert note["why"] is None and note["worst"] > ra.MAX_DE00 and note["over"] >= 1
+    else:
+        assert note["why"] == why
+    asked = [d for _s, c, d, _n, _m in p.asked if c == C.ROW_FAILED_STRIP]
+    assert len(asked) == 1
+    d = asked[0]
+    assert d["only_end"] is True and d["aims_check_row"] is True and d["aim_again"] is True
+    assert d["reused_aims_failed"] is True and d["again_allowed"] is False
+    assert d["row"] == note["row"]
+    # nothing read and nothing kept: no row status, no row file, the measurement untouched
     assert "read" not in set(job.row_status.get(0, {}).values()), job.row_status
+    sess = run.i1io_table_session_dir(REFINE)
+    assert list(sess.rglob("*.row.json")) == []
+    assert run.measurement_ti3.read_bytes() == ti3_before
     log = job.diag.log_path.read_text(encoding="utf-8")
-    assert "NOT passed" in log
-    # this sitting leaves nothing for a later START
+    assert "the check row of the aiming points used again" in log and "NOT passed" in log
+    # aim again: the next align asks for the three marks, with no offer
+    n = len(p.asked)
+    table.shift = [0.0, 0.0]
+    p.script.pop((C.AIMED, 1), None)
+    assert p.drive(job.home()).ok
+    assert p.drive(job.align()).ok
+    again = [dd for _s, c, dd, _n, _m in p.asked[n:] if c == C.AIMED]
+    assert [x["mark"] for x in again] == [1, 2, 3] and not any(x.get("reuse_offer") for x in again)
+    assert job.aims_reused is None
     job.close()
     assert ra.peek() is None
 
 
-def test_the_answers_of_the_failed_row_page_are_end_this_step_only(tmp_path, monkeypatch):
+def test_the_answers_of_the_failed_check_row_page_are_end_this_step_only(tmp_path, table):
     _proj, run = project(tmp_path)
     sheet = _sheet()
     _first_sitting(run, tmp_path, sheet)
     seen = {}
 
     def on_ask(person, res):
-        if res.confirm == C.ROW_FAILED and "again" not in seen:
-            seen["again"] = person.job.answer(res.confirm, "again")
-            seen["skip"] = person.job.answer(res.confirm, "skip")
+        if res.confirm == C.ROW_FAILED_STRIP and "again" not in seen:
+            for v in ("again", "patch by patch", "rest patch by patch", "skip"):
+                seen[v] = person.job.answer(res.confirm, v)
         return None
     job, sim, _h, _p = _refine(run, tmp_path, sheet)
-    p = H.Person(job, sim, {C.ROW_FAILED: "stop", (C.AIMED, 1): ra.CHOICE}, on_ask=on_ask)
+    p = H.Person(job, sim, {C.ROW_FAILED_STRIP: "stop", (C.AIMED, 1): ra.CHOICE}, on_ask=on_ask)
     ready_to_read(job, p)
-    _moved_sheet(monkeypatch, 20)
+    table.shift = [0.0, 20.0]
     read_page(job, p)
-    assert seen["again"].kind == J.Kind.REFUSED and seen["skip"].kind == J.Kind.REFUSED
+    assert seen and all(r.kind == J.Kind.REFUSED for r in seen.values()), seen
 
 
 # ---- no offer --------------------------------------------------------------------------------
 
-def _offered(p) -> bool:
-    return any(d.get("reuse_offer") for d in _aim_asks(p))
+def test_no_offer_when_every_row_holds_a_patch_the_refinement_reads(tmp_path, table):
+    _proj, run = project(tmp_path)
+    sheet = _sheet()
+    _first_sitting(run, tmp_path, sheet)
+    one_a_row = {st["patches"][3]["loc"] for st in sheet["pages"][0]["strips"]}
+    job, sim, _h, p = _refine(run, tmp_path, sheet, locs=one_a_row)
+    ready_to_read(job, p)
+    assert not _offered(p) and _why_not_offered(job) == "no_row_without_refined_patches"
+    log = job.diag.log_path.read_text(encoding="utf-8")
+    assert "are not offered again (no_row_without_refined_patches)" in log
 
 
-def test_no_offer_after_a_restart(tmp_path):
+def test_no_offer_when_no_row_would_show_a_moved_sheet(tmp_path):
+    """The simulator's own colours (no contrast fixture): neighbours too alike for any row to
+    show a 2 mm shift in every direction, so no check row and no offer."""
+    _proj, run = project(tmp_path)
+    sheet = _sheet()
+    _first_sitting(run, tmp_path, sheet)
+    job, sim, _h, p = _refine(run, tmp_path, sheet)
+    ready_to_read(job, p)
+    assert not _offered(p)
+    assert _why_not_offered(job) == "no_row_shows_a_shift_in_every_direction"
+
+
+def test_no_offer_in_a_patch_by_patch_session(tmp_path, table):
+    """Patch by patch (-p) there is no strip white: the check row could not be read as a strip
+    without the extra moves to the tile, so no offer."""
+    _proj, run = project(tmp_path)
+    sheet = _sheet()
+    _first_sitting(run, tmp_path, sheet)
+    job, sim, _h, p = _refine(run, tmp_path, sheet, args=("-p", "-r"))
+    ready_to_read(job, p)
+    assert not _offered(p) and _why_not_offered(job) == "patch_by_patch_mode"
+
+
+def test_the_check_row_finder_names_the_sessions_it_refuses():
+    """Before any row is looked at: the dual scan, patch by patch, no strip white, hexagons."""
+    find = J.TableJob._find_check_row
+
+    def stub(dual=None, strip=True, white=True, skip=False, hexa=False):
+        return NS(dual=dual, options_report=NS(options=NS(strip=strip,
+                                                          skip_initial_calibration=skip)),
+                  strip_calibration=object() if white else None, hexagonal=lambda: hexa)
+    assert find(stub(dual=object()), [], {}) == "dual_scan"
+    assert find(stub(strip=False), [], {}) == "patch_by_patch_mode"
+    assert find(stub(white=False), [], {}) == "no_strip_white"
+    assert find(stub(hexa=True), [], {}) == "hexagonal_patches"
+
+
+def test_no_offer_with_the_dual_scan(tmp_path, table):
+    from tests.i1io_table.test_dual_table import dual_setup
+    _proj, run = project(tmp_path)
+    sheet = _sheet()
+    _first_sitting(run, tmp_path, sheet, dual=dual_setup("M2"))
+    assert ra.peek() is not None
+    job, sim, _h, p = job_on(run, tmp_path / REFINE, sheet=sheet, stamp=REFINE)
+    job.dual = dual_setup("M2")
+    rep = job.set_options(["-r"], only_locs=_row_locs(sheet, row=1))   # a whole strip row
+    assert rep.ok, rep.reason
+    ready_to_read(job, p)
+    assert not _offered(p) and _why_not_offered(job) == "dual_scan"
+
+
+def test_no_offer_after_a_restart(tmp_path, table):
     """The record lives in this process only: a new ChromIQ starts without one."""
     _proj, run = project(tmp_path)
     sheet = _sheet()
@@ -315,22 +544,18 @@ def test_no_offer_after_a_restart(tmp_path):
     assert job.reuse_notes == []                    # nothing to say: nothing was recorded
 
 
-def _why_not_offered(job) -> "str | None":
-    return next((n["why"] for n in job.reuse_notes if n["what"] == "not_offered"), None)
-
-
-def test_no_offer_for_another_run(tmp_path):
+def test_no_offer_for_another_run(tmp_path, table):
     _proj, run = project(tmp_path / "a")
     sheet = _sheet()
     _first_sitting(run, tmp_path, sheet)
     _proj2, run2 = project(tmp_path / "b")
-    _first_partner = None
     job, sim, _h, p = job_on(run2, tmp_path / "second", sheet=sheet, stamp=REFINE)
+    assert job.set_options([]).ok
     ready_to_read(job, p)
     assert not _offered(p) and _why_not_offered(job) == "another_run"
 
 
-def test_no_offer_for_another_table(tmp_path):
+def test_no_offer_for_another_table(tmp_path, table):
     _proj, run = project(tmp_path)
     sheet = _sheet()
     _first_sitting(run, tmp_path, sheet)
@@ -339,7 +564,7 @@ def test_no_offer_for_another_table(tmp_path):
     assert not _offered(p) and _why_not_offered(job) == "another_table"
 
 
-def test_no_offer_after_the_table_was_switched_off_and_on(tmp_path):
+def test_no_offer_after_the_table_was_switched_off_and_on(tmp_path, table):
     _proj, run = project(tmp_path)
     sheet = _sheet()
     _first_sitting(run, tmp_path, sheet)
@@ -352,21 +577,21 @@ def test_no_offer_after_the_table_was_switched_off_and_on(tmp_path):
     assert not _offered(p) and _why_not_offered(job) == "table_switched_off_and_on"
 
 
-def test_no_offer_for_another_page(tmp_path):
+def test_no_offer_for_another_page(tmp_path, table):
     """A two-page chart: page 2 lay on the table last; a refinement that starts on page 1 is
     never offered page 2's aims (Basti's condition)."""
     _proj, run = project(tmp_path)
     sheet = _sheet(pages=2)
     _first_sitting(run, tmp_path, sheet, pages=2)
     assert ra.peek()["page"] == 1
-    job, sim, _h, p = _refine(run, tmp_path, sheet, locs=_row_locs(sheet, page=0))
+    job, sim, _h, p = _refine(run, tmp_path, sheet)
     ready_to_read(job, p)
     assert job.page == 0
     assert not _offered(p) and _why_not_offered(job) == "another_page"
 
 
 @pytest.mark.parametrize("how", ["not_closed_after_save", "not_homed", "discarded", "stopped"])
-def test_no_offer_after_an_ending_that_was_not_clean(tmp_path, how):
+def test_no_offer_after_an_ending_that_was_not_clean(tmp_path, table, how):
     """A first measurement (its record cleared), then a refinement that ends uncleanly: the
     START after it is offered nothing."""
     _proj, run = project(tmp_path)
@@ -396,11 +621,12 @@ def test_no_offer_after_an_ending_that_was_not_clean(tmp_path, how):
     assert not _offered(p2)
 
 
-def test_no_offer_when_the_aims_were_voided(tmp_path):
+def test_no_offer_when_the_aims_were_voided(tmp_path, table):
     """A row dropped by a check (B1) gives the aims up: they are never left for later."""
     _proj, run = project(tmp_path)
     sheet = _sheet()
     job, sim, _h, p = job_on(run, tmp_path / "first", sheet=sheet, stamp=FIRST)
+    assert job.set_options([]).ok
     ready_to_read(job, p)
     assert all(r.ok for r in read_page(job, p))
     job._void_the_aims("the person said the sheet may have moved")
@@ -412,18 +638,19 @@ def test_no_offer_when_the_aims_were_voided(tmp_path):
     assert "no aiming points are kept for a later START (aims_voided_given_up_or_refused)" in log
 
 
-def test_no_offer_for_a_start_that_reads_patches_without_earlier_readings(tmp_path):
+def test_no_offer_for_a_start_that_reads_patches_without_earlier_readings(tmp_path, table):
     """A whole new measurement of the chart (no base): nothing to check the rows against."""
     _proj, run = project(tmp_path)
     sheet = _sheet()
     _first_sitting(run, tmp_path, sheet)
     run.measurement_ti3.replace(run.dir / "set-aside.ti3")
     job, sim, _h, p = job_on(run, tmp_path / "again", sheet=sheet, stamp=REFINE)
+    assert job.set_options([]).ok
     ready_to_read(job, p)
     assert not _offered(p) and _why_not_offered(job) == "no_earlier_readings"
 
 
-def test_a_start_that_ends_before_its_first_aiming_page_keeps_the_record(tmp_path):
+def test_a_start_that_ends_before_its_first_aiming_page_keeps_the_record(tmp_path, table):
     """Coordinator, 2026-12-20: a START that ends before its first aiming page, having moved
     and read nothing, leaves the record as it found it; one that reached the aiming page (or
     moved) does not."""
@@ -445,7 +672,7 @@ def test_a_start_that_ends_before_its_first_aiming_page_keeps_the_record(tmp_pat
     job.close()
 
 
-def test_a_start_that_moved_does_not_keep_the_record(tmp_path):
+def test_a_start_that_moved_does_not_keep_the_record(tmp_path, table):
     _proj, run = project(tmp_path)
     sheet = _sheet()
     _first_sitting(run, tmp_path, sheet)
@@ -455,128 +682,9 @@ def test_a_start_that_moved_does_not_keep_the_record(tmp_path):
     assert ra.peek() is None
 
 
-def _misread_earlier(run, locs, factor=0.6):
-    """The run's measurement holds a MISREAD of *locs* (their XYZ scaled by *factor*), so a
-    correct re-read differs from it by far more than the limit."""
-    from core.cgats_row import split_row
-    path = run.measurement_ti3
-    lines = path.read_text(encoding="utf-8").splitlines()
-    fields = None
-    out = []
-    for ln in lines:
-        if ln.startswith("BEGIN_DATA_FORMAT"):
-            fields = []
-        elif fields is not None and not fields and not ln.startswith(("END_", "BEGIN_")):
-            fields = ln.split()
-        parts = split_row(ln) if fields else None
-        if fields and parts and len(parts) == len(fields) and "SAMPLE_LOC" in fields:
-            at = {f: i for i, f in enumerate(fields)}
-            if parts[at["SAMPLE_LOC"]].strip('"') in locs:
-                for k in ("XYZ_X", "XYZ_Y", "XYZ_Z"):
-                    parts[at[k]] = f"{float(parts[at[k]]) * factor:.6f}"
-                ln = " ".join(parts)
-        out.append(ln)
-    path.write_text("\n".join(out) + "\n", encoding="utf-8")
-
-
-def test_a_refine_that_corrects_its_flagged_patches_passes(tmp_path):
-    """THE USE CASE: the flagged patches' earlier readings were misreads; the refinement on the
-    reused aims reads them correctly (5 dE00 and more apart), the trusted ones unchanged: it
-    passes and keeps the corrections."""
-    from workflow.i1io.table import strip as stp
-    _proj, run = project(tmp_path)
-    sheet = _sheet()
-    _first_sitting(run, tmp_path, sheet)
-    flagged = _flagged(sheet)
-    before = J._xyz_by_loc(run.measurement_ti3)
-    _misread_earlier(run, flagged)
-    earlier = J._xyz_by_loc(run.measurement_ti3)
-    gaps = [ra.de00(stp.lab_d50(before[loc]), stp.lab_d50(earlier[loc])) for loc in flagged]
-    assert min(gaps) > 5.0, gaps
-    job, sim, _h, p = _refine(run, tmp_path, sheet)
-    _reuse(job, p)
-    assert job.aims_reused is not None
-    assert all(r.ok for r in read_page(job, p))
-    checks = [n for n in job.reuse_notes if n["what"] == "check"]
-    assert checks and all(n["passed"] for n in checks)
-    assert sum(n["compared"] for n in checks) == 27
-    assert job.save().ok
-    got = J._xyz_by_loc(run.measurement_ti3)
-    for loc in flagged:
-        assert ra.de00(stp.lab_d50(got[loc]), stp.lab_d50(before[loc])) < 0.5, loc
-
-
-def test_a_refine_that_corrects_its_flagged_patches_on_a_moved_sheet_fails(tmp_path,
-                                                                          monkeypatch):
-    _proj, run = project(tmp_path)
-    sheet = _sheet()
-    _first_sitting(run, tmp_path, sheet)
-    _misread_earlier(run, _flagged(sheet))
-    job, sim, _h, p = _refine(run, tmp_path, sheet, script={C.ROW_FAILED: "stop"})
-    _reuse(job, p)
-    _moved_sheet(monkeypatch, 20)                  # 2 mm across the rows
-    read_page(job, p)
-    checks = [n for n in job.reuse_notes if n["what"] == "check"]
-    assert checks[-1]["passed"] is False and checks[-1]["worst"] > ra.MAX_DE00
-    assert "read" not in set(job.row_status.get(0, {}).values())
-
-
-def test_no_offer_with_too_few_trusted_patches(tmp_path):
-    """A refinement of flagged patches only, none confirmed by a re-read (the usual case of a
-    Refine_Strips file today): nothing to hold the rows against, so no offer, and the log says
-    how many trusted patches there were."""
-    _proj, run = project(tmp_path)
-    sheet = _sheet()
-    _first_sitting(run, tmp_path, sheet)
-    job, sim, _h, p = _refine(run, tmp_path, sheet, confirm=False)
-    ready_to_read(job, p)
-    assert not _offered(p) and _why_not_offered(job) == "too_few_trusted_patches"
-    note = [n for n in job.reuse_notes if n["what"] == "not_offered"][0]
-    assert note["compared"] == 0 and note["limit"] == ra.MIN_TRUSTED
-    log = job.diag.log_path.read_text(encoding="utf-8")
-    assert "(too_few_trusted_patches; 0 trusted patches to read, 25 needed)" in log
-    job.close()
-
-
-def test_a_strip_refine_of_two_patches_of_a_row_reads_them_patch_by_patch_and_offers_nothing(
-        tmp_path):
-    """Round 3, source A (checked, does NOT hold): with Strip reading on, a refinement of two
-    flagged patches of a row of 29 does NOT scan the row whole. The strip plan refuses a part
-    of a row (``strip_only_some_patches``) and the two patches are read one by one, so no other
-    patch of the row is read and none can serve as a reference: no offer, reason logged. If a
-    later change scans such a row whole, this test fails and the references can be revisited
-    (compared only, never saved)."""
-    _proj, run = project(tmp_path)
-    sheet = small_sheet([29])
-    _first_sitting(run, tmp_path, sheet)
-    row = sheet["pages"][0]["strips"][0]["patches"]
-    two = {row[6]["loc"], row[18]["loc"]}
-    job, sim, _h, p = job_on(run, tmp_path / REFINE, sheet=sheet, stamp=REFINE)
-    rep = job.set_options(["-r"], only_locs=two)
-    assert rep.ok and job.row_kind == "strip", rep.detail
-    ready_to_read(job, p)
-    assert not _offered(p) and _why_not_offered(job) == "too_few_trusted_patches"
-    assert all(r.ok for r in read_page(job, p))
-    log = job.diag.log_path.read_text(encoding="utf-8")
-    assert "row 1 is read patch by patch: strip_only_some_patches" in log
-    assert "(too_few_trusted_patches; 0 trusted patches to read, 25 needed)" in log
-    job.close()
-
-
-@pytest.mark.parametrize("n,offered", [(24, False), (25, True)])
-def test_the_offer_needs_min_trusted_patches(tmp_path, n, offered):
-    _proj, run = project(tmp_path)
-    sheet = _sheet()
-    _first_sitting(run, tmp_path, sheet)
-    _confirm(run, sorted(_page_locs(sheet))[:n])
-    job, sim, _h, p = _refine(run, tmp_path, sheet, confirm=False)
-    ready_to_read(job, p)
-    assert _offered(p) is offered, n
-
-
 # ---- the answer, the button ------------------------------------------------------------------
 
-def test_the_answer_is_refused_where_it_is_not_offered(tmp_path):
+def test_the_answer_is_refused_where_it_is_not_offered(tmp_path, table):
     _proj, run = project(tmp_path)
     sheet = _sheet()
     job, sim, _h, p = job_on(run, tmp_path / "first", sheet=sheet, stamp=FIRST)
@@ -592,7 +700,7 @@ def test_the_answer_is_refused_where_it_is_not_offered(tmp_path):
     assert len(sim.received) == n and job.alignment is None
 
 
-def test_the_button_never_answers_the_new_choice(tmp_path):
+def test_the_button_never_answers_the_new_choice(tmp_path, table):
     from tests.i1io_table.test_roundB_button import ButtonPerson
     _proj, run = project(tmp_path)
     sheet = _sheet()
@@ -621,7 +729,7 @@ LOCS = [f"A{i}" for i in range(1, 31)]
 
 def _why(rec, **kw):
     args = dict(ident="T", place="P", chart="C", page=0, aimed_way="brackets", a0="130000",
-                to_read=LOCS, earlier={loc: (50, 0, 0) for loc in LOCS}, trusted=set(LOCS))
+                to_read=LOCS, earlier={loc: (50, 0, 0) for loc in LOCS})
     args.update(kw)
     return ra.why_not(rec, **args)
 
@@ -643,10 +751,7 @@ def test_why_not_names_every_condition():
     assert _why(rec, to_read=[]) == "nothing_to_read_on_this_page"
     # a patch without an earlier reading is read and not judged; it blocks nothing by itself
     assert _why(rec, to_read=LOCS + ["B9"]) is None
-    # but at least MIN_TRUSTED trusted patches must be read
-    assert _why(rec, trusted=set(LOCS[:ra.MIN_TRUSTED])) is None
-    assert _why(rec, trusted=set(LOCS[:ra.MIN_TRUSTED - 1])) == "too_few_trusted_patches"
-    assert _why(rec, trusted=None) == "too_few_trusted_patches"
+    assert not hasattr(ra, "MIN_TRUSTED")           # replaced by the check row (round 4)
 
 
 def test_which_earlier_readings_are_trusted():
@@ -656,12 +761,77 @@ def test_which_earlier_readings_are_trusted():
                                slipped={"A5"})
     assert got == {"A2", "A3", "A4"}
     assert ra.trusted_locations(earlier, refined=earlier, confirmed=(), slipped=()) == set()
-    assert ra.MIN_TRUSTED == 25
 
 
 def test_the_ship_switch_off_offers_nothing(monkeypatch):
     monkeypatch.setattr(ra, "REUSE_AIMS", False)
     assert _why(_rec()) == "switched_off"
+
+
+def _grid(n_rows, n, pattern):
+    """A page of *n_rows* x *n* patches at 8 mm and {loc: XYZ} from *pattern(k, i)* (Y)."""
+    rows = [[(f"{k}-{i}", (15.0 + 8.0 * k, 16.0 + 8.0 * i)) for i in range(n)]
+            for k in range(n_rows)]
+    xyz = {f"{k}-{i}": (pattern(k, i) * 0.9642, pattern(k, i), pattern(k, i) * 0.8249)
+           for k in range(n_rows) for i in range(n)}
+    return rows, xyz
+
+
+def _lab(xyz):
+    from workflow.i1io.table import strip as stp
+    return stp.lab_d50(xyz)
+
+
+def test_the_row_sensitivity_counts_what_a_shift_would_show_in_each_direction():
+    # one dark patch (Y 3) in a light page (Y 90): a little of a light neighbour in the dark
+    # patch's reading is far more than 2 dE00, a little of it in a light one is not
+    rows, xyz = _grid(3, 5, lambda k, i: 3.0 if (k, i) == (1, 2) else 90.0)
+    sens = ra.row_sensitivity(rows, xyz, _lab)
+    assert sens[1]["counts"] == {d: 1 for d in ra.DIRECTIONS}
+    assert sens[1]["weakest"] == 1 and sens[1]["total"] == 4
+    assert sens[0]["total"] == 0 and sens[2]["total"] == 0
+    # a flat page: no patch would show anything
+    flat_rows, flat = _grid(3, 5, lambda k, i: 50.0)
+    assert all(s["total"] == 0 for s in ra.row_sensitivity(flat_rows, flat, _lab))
+    # a doubtful neighbour is never used
+    sens = ra.row_sensitivity(rows, xyz, _lab, doubtful={"1-1", "1-3", "0-2", "2-2"})
+    assert sens[1]["total"] == 0
+
+
+def test_the_check_row_is_a_fully_trusted_row_sensitive_in_every_direction_best_first():
+    pat = (lambda k, i: 5.0 if (k * 7 + i * 3) % 4 in (0, 1) else 85.0)
+    rows, xyz = _grid(5, 12, pat)
+    cands, why = ra.check_row_candidates(rows, xyz, _lab, refined={"1-4"})
+    assert why == "" and cands
+    assert all(c["row"] != 1 for c in cands)                  # never a row with a refined patch
+    assert all(c["weakest"] >= ra.MIN_PER_DIRECTION for c in cands)
+    keys = [(-c["weakest"], -c["total"]) for c in cands]
+    assert keys == sorted(keys)
+    # a slipped strip's patches are no reference either
+    cands2, _w = ra.check_row_candidates(rows, xyz, _lab, slipped={f"{cands[0]['row']}-0"})
+    assert all(c["row"] != cands[0]["row"] for c in cands2)
+    # every row holds a refined patch / no row is sensitive / a patch without a reading
+    assert ra.check_row_candidates(rows, xyz, _lab, refined={f"{k}-0" for k in range(5)}) == \
+        ([], "no_row_without_refined_patches")
+    flat_rows, flat = _grid(5, 12, lambda k, i: 50.0)
+    assert ra.check_row_candidates(flat_rows, flat, _lab) == \
+        ([], "no_row_shows_a_shift_in_every_direction")
+    some = {loc: v for loc, v in xyz.items() if not loc.endswith("-5")}
+    assert ra.check_row_candidates(rows, some, _lab) == ([], "no_row_without_refined_patches")
+
+
+def test_the_check_rows_log_line_names_the_row_the_numbers_and_the_verdict():
+    ok = ra.check_summary({"compared": 29, "median": 0.12, "worst": 0.81, "worst_patch": "3-7",
+                           "passed": True, "over": []}, 4, 1)
+    assert ok == ("the check row of the aiming points used again (row 4 of page 1): 29 patches "
+                  "compared with their earlier readings, median 0.12 dE00, worst 0.81 dE00 "
+                  "(patch 3-7), limit 2.0: passed; its readings are not kept")
+    bad = ra.check_summary({"compared": 29, "median": 1.26, "worst": 11.98, "worst_patch": "3-2",
+                            "passed": False, "over": ["a"] * 11}, 4, 1)
+    assert bad.endswith("NOT passed (11 patches above the limit); its readings are not kept")
+    ref = ra.check_summary({"refused": "strip_placement_not_confirmed", "passed": False}, 4, 2)
+    assert ref == ("the check row of the aiming points used again (row 4 of page 2): not read "
+                   "to the end (strip_placement_not_confirmed): NOT passed; nothing of it is kept")
 
 
 def test_the_check_refuses_one_patch_beyond_the_limit():
@@ -670,14 +840,11 @@ def test_the_check_refuses_one_patch_beyond_the_limit():
     assert ok["passed"] and ok["compared"] == 2 and ok["worst"] < ra.MAX_DE00
     bad = ra.compare({"A1": (50.0, 0.0, 0.0), "A2": (64.0, 10.0, -10.0)}, earlier)
     assert not bad["passed"] and bad["over"] == ["A2"] and bad["worst_patch"] == "A2"
-    # only trusted patches are judged: a flagged patch corrected by far more than the limit
-    # passes, a trusted one does not
     trusted = {"A1"}
     v = ra.compare({"A1": (50.3, 0.0, 0.0), "A2": (70.0, 10.0, -10.0)}, earlier, trusted)
     assert v["passed"] and v["compared"] == 1 and v["not_judged"] == 1
     v = ra.compare({"A1": (55.0, 0.0, 0.0), "A2": (60.0, 10.0, -10.0)}, earlier, trusted)
     assert not v["passed"] and v["over"] == ["A1"]
-    # a row with no trusted patch is not judged (the page minimum is the guard)
     assert ra.compare({"Z9": (1.0, 0.0, 0.0)}, earlier)["passed"]
     assert ra.MAX_DE00 == 2.0
 
@@ -694,7 +861,6 @@ def test_the_de00_is_the_apps_ciede2000():
 # ---- the window ------------------------------------------------------------------------------
 
 def _aimed_res(**extra):
-    from types import SimpleNamespace as NS
     d = {"mark": 1, "page": 1, "aimed_way": "corners"}
     d.update(extra)
     return NS(kind="needs_confirmation", confirm="aimed", step="align",
@@ -702,7 +868,6 @@ def _aimed_res(**extra):
 
 
 def test_the_window_shows_the_new_button_only_where_it_is_offered(qtbot, monkeypatch, tmp_path):
-    from types import SimpleNamespace as NS
     from PyQt6.QtCore import QSettings
     from core.settings import AppSettings
     from tests.i1io_table.test_window import open_window
@@ -722,15 +887,24 @@ def test_the_window_shows_the_new_button_only_where_it_is_offered(qtbot, monkeyp
     assert W.tr("The sheet was not moved") in offered
     assert [t for t in offered if t != W.tr("The sheet was not moved")] == plain
     text = win._text.text()
-    assert M.M_I1IO_DRIVE_AIM_REUSE.render(clock="10:42")[1] in text
-    # the failed row on reused aims says why in its own words; End this step only
+    body = M.M_I1IO_DRIVE_AIM_REUSE.render(clock="10:42")[1]
+    assert body in text and "about 10 seconds" in body and "\u2014" not in body
+    # the failed check row says why in its own words; End this step only
+    res = NS(kind="needs_confirmation", confirm="row_failed_strip", step="read_row",
+             choices=(), detail={"row": 4, "page": 1, "why": "page_not_where_aimed",
+                                 "aim_again": True, "again_allowed": False, "only_end": True,
+                                 "reused_aims_failed": True, "aims_check_row": True,
+                                 "kind": "strip"})
+    win._ask(res)
+    assert M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED.render()[1] in win._text.text()
+    assert M.M_I1IO_DRIVE_REUSE_CHECK_FAILED.render()[1] not in win._text.text()
+    assert [b.text() for b in win._buttons] == [W.tr("End this step")]
+    # a later row on the reused aims keeps its own reason
     res = NS(kind="needs_confirmation", confirm="row_failed", step="read_row", choices=(),
              detail={"row": 1, "page": 1, "why": "page_not_where_aimed", "aim_again": True,
                      "again_allowed": True, "only_end": True, "reused_aims_failed": True})
     win._ask(res)
     assert M.M_I1IO_DRIVE_REUSE_CHECK_FAILED.render()[1] in win._text.text()
-    assert "across the rows, from where you aimed at its marks" not in win._text.text()
-    assert [b.text() for b in win._buttons] == [W.tr("End this step")]
 
 
 def test_only_the_table_job_reaches_the_record():
