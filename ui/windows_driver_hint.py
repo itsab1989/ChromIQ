@@ -39,3 +39,34 @@ def with_windows_driver_hint(text: str, platform: "str | None" = None) -> str:
     """*text* with the paragraph after it on Windows; *text* itself elsewhere."""
     extra = no_instrument_driver_paragraph(platform)
     return f"{text}\n\n{extra}" if extra else text
+
+
+def old_usb_driver_paragraph(platform: "str | None" = None, advised=None) -> str:
+    """Issue 226: §M's M-STRIP-FAILED-OLD-USB-DRIVER, translated and filled, when a strip read
+    timed out on Windows and the loaded libusb0.sys is one ChromIQ no longer installs for this
+    computer's architecture (`core.usb_driver_report.driver_update_advised`); "" otherwise.
+
+    *advised* is ``driver_update_advised_now`` (a test passes its own). Never raises: a driver
+    that cannot be read gives no paragraph."""
+    if (sys.platform if platform is None else platform) != "win32":
+        return ""
+    try:
+        if advised is None:
+            from core.usb_driver_report import driver_update_advised_now as advised
+        ok, driver = advised()
+        if not ok:
+            return ""
+        from ui.dialogs.settings_dialog import _in_prose, _label_reinstall_driver
+        from workflow.measurement_messages import M_STRIP_FAILED_OLD_USB_DRIVER
+        from core.logger import get_logger
+        get_logger(__name__).info(
+            "Strip Read Failed: the USB driver update is advised (%s)", driver.words())
+        where = " ▸ ".join((tr("Preferences"), tr("General"),
+                            tr("ArgyllCMS Binaries")))
+        # NOT `Message.render`, for the reason given in no_instrument_driver_paragraph
+        return tr(M_STRIP_FAILED_OLD_USB_DRIVER.body).format(
+            version=driver.version, where=where,
+            button=_in_prose(tr("Instrument drivers…")),
+            reinstall=_in_prose(_label_reinstall_driver()))
+    except Exception:      # noqa: BLE001 - advice never blocks the window
+        return ""

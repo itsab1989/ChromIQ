@@ -16839,8 +16839,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                                          False)))
         if coms_timeout:
             from workflow import measurement_messages as M
+            # Issue 226: on Windows, with a libusb0.sys ChromIQ no longer installs
+            # for this computer, one paragraph on updating it ("" otherwise).
+            from ui.windows_driver_hint import old_usb_driver_paragraph
+            _old_driver = old_usb_driver_paragraph()
             advice = _catalogue_html(*M.M_STRIP_FAILED_COMS_TIMEOUT.render(
-                retry=tr("Retry"))) + tr(
+                retry=tr("Retry"))) + (
+                html.escape(_old_driver) + "<br><br>" if _old_driver else "") + tr(
                 "<b>Good news:</b> everything you have read so far is already "
                 "saved on disk — the engine writes your readings after every "
                 "strip. Whatever you choose here, nothing is lost, and "
