@@ -97,8 +97,19 @@ def table(monkeypatch):
             acc = list(v) if acc is None else [a + b for a, b in zip(acc, v)]
         return [a / len(DISC) for a in acc]
 
+    def spot_here(self):
+        # a spot reading sees the same printed sheet as a strip (each patch one colour, through
+        # the opening), not the simulator's 8.7 mm cells at the arm point: with 12 mm patches a
+        # cell edge ran 0.05 mm from a patch centre, so an arrival 0.2 mm apart (within the
+        # arrival tolerance, after a strip instead of after aiming) read another colour
+        x, y = self.helper.sim.pos
+        spec = opening(self.helper, x, y)
+        Y = 100 * sum(spec) / len(spec)
+        return [round(Y * 0.96, 4), round(Y, 4), round(Y * 0.82, 4)], [100 * v for v in spec]
+
     monkeypatch.setattr(RS, "spectrum_at", contrast)
     monkeypatch.setattr(RS.HelperSim, "colour_at", opening)
+    monkeypatch.setattr(RS.FakeHelperProc, "_xyz_here", spot_here)
     return state
 
 
@@ -665,6 +676,17 @@ def test_a_dual_refine_on_a_moved_sheet_fails_its_check_row(tmp_path, table):
     assert job.aims_void is True and run.measurement_ti3.read_bytes() == ti3_before
     asked = [d for _s, c, d, _n, _m in p.asked if c == C.ROW_FAILED_STRIP]
     assert asked and asked[0]["aims_check_row"] is True and asked[0]["only_end"] is True
+
+
+def test_the_simulators_own_cells_are_why_a_spot_reading_once_differed(tmp_path):
+    """The finding of 2026-12-20 (the dual Refine's flagged patch 1-18, Y 5.4 aimed by hand
+    against 54.5 on the reused aims, with the same lines sent): the simulated arm arrived at
+    x 1002 after aiming and at x 1000 after the check row, 0.2 mm apart and within the arrival
+    tolerance, and the simulator's spot reading takes its 8.7 mm cell at the arm point, whose
+    edge lies at x 1000.5. A printed patch is one colour over its whole area, so the fixture
+    reads spot patches as the strip simulator does (the nearest patch centre)."""
+    assert round(1000 / 87.0) != round(1002 / 87.0)
+    assert RS.spectrum_at(1000, 930) != RS.spectrum_at(1002, 930)
 
 
 def test_no_offer_in_a_dual_refine_read_patch_by_patch(tmp_path, table):
