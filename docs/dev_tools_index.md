@@ -148,7 +148,7 @@ you are changing, read it, and copy its pattern. Their names say the round they 
 
 <!-- BEGIN GENERATED: python scripts/make_tools_index.py -->
 
-Every file in `scripts/` (579 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
+Every file in `scripts/` (580 in all), by topic. TOOL: reusable, kept working. example: a one-off check kept as a worked pattern; it may need adapting, and one marked "maintainer's paths" will not run unchanged on another machine. "needs" is read from the source by a heuristic. Read a script before you run it, and set CHROMIQ_SETTINGS_FILE first (scripts/README.md).
 
 ### Driven instruments and recordings (16)
 
@@ -416,11 +416,12 @@ Every file in `scripts/` (579 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/scanner_sweep/scanner_window_sweep.py` | example | AGENT-J: B8-22 regression sweep of the scanner/camera window. | settings sandbox, ArgyllCMS, maintainer's paths: adapt first |
 | `scripts/shot_strip_error.py` | example | Pop the real Strip-Read-Failed dialog on screen so you can see it live. | display, ArgyllCMS |
 
-### Instruments (22)
+### Instruments (23)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
 | `scripts/audit_default_buttons.py` | TOOL | K44 audit: in every window, which button is FILLED and which one Return presses (a maintainer, #182 5833983335: one standard for every window and pop-up). | settings sandbox |
+| `scripts/compose_libusb0_dir.py` | example | Compose the libusb-win32 folder wdi-simple embeds: 1.2.7.3 on x86/x64, 1.4.0.2 on ARM64. | - |
 | `scripts/cr30_devinfo.py` | example | CR30 device-info test (stage 2 of the firmware research, 2026-10-09). | - |
 | `scripts/drive_182_c3_fold_buttons.py` | example | Challenge 3: attack round two's button check on the margin-warning fold. | display, settings sandbox |
 | `scripts/drive_a10_libusb_only.py` | example | A10: drive the real driver window ON SCREEN and photograph what it says. | settings sandbox |
