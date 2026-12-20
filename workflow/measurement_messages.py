@@ -17428,6 +17428,29 @@ M_I1IO_DRIVE_PAGE_BESIDE = _m(
     "you have aimed at the marks again",
     approved=False)
 
+#: 4.3.118 (issue 129, workflow/i1io/table/reuse_aims.py): the first aiming page of a START offers
+#: the aiming points of the last measurement on the same sheet beside Aimed ({clock}: when it ended)
+M_I1IO_DRIVE_AIM_REUSE = _m(
+    "M-I1IO-DRIVE-AIM-REUSE",
+    "The aiming points of your last measurement",
+    "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
+    "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
+    "ChromIQ uses the three aiming points of that measurement again.\n\n"
+    "ChromIQ compares every row it reads with your earlier readings of the same patches. If a "
+    "patch does not match, it keeps none of these rows and asks you to aim at the marks again. "
+    "If you are not sure, aim as usual.",
+    approved=False)
+
+#: 4.3.118: the failed-row page's reason (a clause) when the check of the reused aiming points
+#: refused a row (the way on is the page blend check's: End this step, then aim again)
+M_I1IO_DRIVE_REUSE_CHECK_FAILED = _m(
+    "M-I1IO-DRIVE-REUSE-CHECK-FAILED",
+    "Rows that do not match your earlier readings",
+    "the colours of this row do not match your earlier readings of the same patches, so the sheet "
+    "may have moved since your last measurement; none of the rows read on the aiming points used "
+    "again is kept, and no row is kept until you have aimed at the marks again",
+    approved=False)
+
 #: the ending after "End measurement" at the question whether the right sheet lies there: the
 #: rows read before it that the check could not judge stay, and are named ({strips} their letters)
 M_I1IO_DRIVE_ROWS_NOT_JUDGED = _m(
@@ -19300,6 +19323,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_DRIVE_ROWS_NOT_JUDGED,
     M_I1IO_DRIVE_ROW_NOT_IN_PLACE, M_I1IO_DRIVE_ROW_NOT_IN_PLACE_SPOT,
     M_I1IO_DRIVE_PAGE_BESIDE,
+    M_I1IO_DRIVE_AIM_REUSE, M_I1IO_DRIVE_REUSE_CHECK_FAILED,
     M_I1IO_DRIVE_ROW_AIM_AGAIN, M_I1IO_DRIVE_ROW_AIM_AGAIN_PIECE,
     M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN,
     M_I1IO_DRIVE_STRIP_PATCHES_SHORT,

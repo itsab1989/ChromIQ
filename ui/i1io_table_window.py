@@ -612,6 +612,8 @@ def piece_choice_label(kind: str, value: str) -> "str | None":
     return {
         ("sheet_laid", "yes"): tr("The piece is laid, and my hands are away from the table"),
         ("row_identity", "right"): tr("It is the right piece, and it was not moved"),
+        # 4.3.118 (issue 129): the aiming points of the last measurement used again
+        ("aimed", "same place"): tr("The piece was not moved"),
     }.get((kind, value))
 
 
@@ -636,6 +638,8 @@ def choice_label(kind: str, value: str) -> str:
         ("arm_felt", "holds"): tr("It does not move"),
         ("arm_felt", "not sure"): tr("Not sure"),
         ("aimed", "aimed"): tr("Aimed"),
+        # 4.3.118 (issue 129): shown only on the first aiming page that offers it
+        ("aimed", "same place"): tr("The sheet was not moved"),
         ("aimed", "stop"): tr("End this step"),
         # 4.3.50: ONE front question; "go on" is the hands-off confirmation (its page says so)
         ("front_choice", "back"): tr("I will move the sheet"),
@@ -3411,6 +3415,21 @@ class TableMeasureWindow(QFrame):
                      off_mm=ev.get("off_mm"), what=ev.get("what"))
             except Exception:      # noqa: BLE001 - a log line never stops a row
                 pass
+        if _kind == "aims_reuse":
+            # 4.3.118 (issue 129): the aiming points of the last sitting: offered or why not,
+            # chosen, every row's check with its numbers and verdict, kept for later or not
+            try:
+                from core.app_log import line
+                passed = ev.get("passed")
+                verdict = None if passed is None else ("passed" if passed else "not passed")
+                line("table aims reuse", what=ev.get("what"), page=ev.get("page"),
+                     row=ev.get("row"), from_sitting=ev.get("from"), why=ev.get("why"),
+                     compared=ev.get("compared"), median=ev.get("median"),
+                     worst=ev.get("worst"), worst_patch=ev.get("worst_patch"),
+                     limit=ev.get("limit"), verdict=verdict, over=ev.get("over"),
+                     _level=logging.WARNING if passed is False else logging.INFO)
+            except Exception:      # noqa: BLE001 - a log line never stops a row
+                pass
         if _kind in ("row_identity", "row_dropped"):
             # the row identity check: one line per row, judged or not, and every row dropped
             try:
@@ -4503,6 +4522,10 @@ class TableMeasureWindow(QFrame):
                 # 4.3.57 (item 32): a button wait was started for these aims but does not listen
                 # for this mark: said plainly, the panel's Aimed is the way
                 body += "\n\n" + M.M_I1IO_DRIVE_AIM_BUTTON_NOT_NOW.render()[1]
+            if d.get("reuse_offer"):
+                # 4.3.118 (issue 129): the last measurement's aiming points, beside Aimed
+                body += "\n\n" + M.M_I1IO_DRIVE_AIM_REUSE.render(
+                    clock=str(d.get("reuse_clock") or "?"))[1]
             self._aim_event(d.get("mark"), d.get("patch") if d.get("target") == "patch"
                             else None, d.get("page_mm") if corner_aim else None)
         elif kind == "front_choice":
@@ -4517,7 +4540,7 @@ class TableMeasureWindow(QFrame):
             title, body = M.of_pieces(M.M_I1IO_DRIVE_ROW_FAILED_BESIDE,
                                       in_pieces(self._sheet)).render(
                 row=d.get("row", "?"), page=d.get("page", page),
-                why=as_clause(self._reason(d.get("why", ""))))
+                why=as_clause(self._failed_row_why(d)))
         elif kind == "row_failed_strip":
             # 4.3.50: a dual row that keeps its lamp pass as M0 only has its own words
             msg = (M.M_I1IO_DRIVE_ROW_M0_ONLY_STRIP if d.get("m0_kept")
@@ -4528,7 +4551,7 @@ class TableMeasureWindow(QFrame):
                    else M.M_I1IO_DRIVE_ROW_FAILED_STRIP_NOT_MOVED)
             title, body = M.of_pieces(msg, in_pieces(self._sheet)).render(
                 row=d.get("row", "?"), page=d.get("page", page),
-                why=as_clause(self._reason(d.get("why", ""))))
+                why=as_clause(self._failed_row_why(d)))
             if not d.get("again_allowed", True):
                 why = self._not_again_why(d)
                 body += "\n\n" + M.M_I1IO_DRIVE_ROW_NOT_AGAIN.render(why=why)[1]
@@ -4543,7 +4566,7 @@ class TableMeasureWindow(QFrame):
                    else M.M_I1IO_DRIVE_ROW_FAILED)
             title, body = M.of_pieces(msg, in_pieces(self._sheet)).render(
                 row=d.get("row", "?"), page=d.get("page", page),
-                why=as_clause(self._reason(d.get("why", ""))))
+                why=as_clause(self._failed_row_why(d)))
             if d.get("after_auto") and msg is M.M_I1IO_DRIVE_ROW_FAILED:
                 # item 80b: tried as a strip and then patch by patch by itself; said first, on
                 # the plain failed-row page only (review item 1: the M0-only, the M1 / M2 not
@@ -4576,6 +4599,9 @@ class TableMeasureWindow(QFrame):
             # one page that offers it (four answers fit in one row in every language)
             drop = "patch by patch" if d.get("offer_rest") else "rest patch by patch"
             values = tuple(v for v in values if v != drop)
+        if kind == "aimed" and not d.get("reuse_offer"):
+            # 4.3.118: "The sheet was not moved" only where the job offers it
+            values = tuple(v for v in values if v != "same place")
         no_again = kind == "row_failed" and d.get("why") == "dual_conditions_not_written"
         if no_again:
             values = tuple(v for v in values if v != "again")
@@ -4614,6 +4640,14 @@ class TableMeasureWindow(QFrame):
             j.person_answered(page_id, what)
         except Exception:      # noqa: BLE001 - never in the way of the button
             log.exception("i1iO table: the answer could not be noted")
+
+    def _failed_row_why(self, d: dict) -> str:
+        """The failed-row page's reason: 4.3.118, the check of the aiming points used again has
+        its own words (the way on is the page blend check's); every other reason as before."""
+        if d.get("reused_aims_failed"):
+            from workflow import measurement_messages as M
+            return M.M_I1IO_DRIVE_REUSE_CHECK_FAILED.render()[1]
+        return self._reason(d.get("why", ""))
 
     def _answer_slot(self, value: str):
         """A bound answer for one button (no lambda capturing self on a child's signal)."""

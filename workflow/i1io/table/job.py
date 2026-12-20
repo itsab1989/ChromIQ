@@ -71,6 +71,7 @@ from . import page_blend as pb
 from . import placement as pl
 from . import reach as rc
 from . import reader as rd
+from . import reuse_aims as ra
 from . import scan as sc
 from . import session_table as tbl
 from . import session_end as se
@@ -128,7 +129,9 @@ CHOICES = {
     Confirm.GO: ("yes", "back"),
     Confirm.SHEET_LAID: ("yes", "stop"),
     Confirm.ARM_FELT: ("free", "holds", "not sure", "skip"),
-    Confirm.AIMED: ("aimed", "stop"),
+    #: 4.3.118: "same place" (reuse_aims.CHOICE) only on the first aiming page of a START whose
+    #: question offers it (detail "reuse_offer"); refused everywhere else
+    Confirm.AIMED: ("aimed", "same place", "stop"),
     Confirm.FRONT_CHOICE: ("back", "go on"),
     Confirm.FIRST_VISIT: ("yes", "no"),
     Confirm.MARKER: ("switched off and on", "stop"),
@@ -1316,6 +1319,20 @@ class TableJob:
         #: 4.3.49 (the volunteer's run of 19 Nov 2026): refused alignments in a row, so the
         #: page can say more from the second one on (reset by an alignment that fits)
         self.align_refusals_in_a_row = 0
+        #: 4.3.118 (issue 129, reuse_aims.py): the aims the LAST clean sitting in this process
+        #: left, TAKEN now (every job takes them, so nothing survives a job that does not leave
+        #: its own); offered at most once, at this job's first aiming page
+        self._reuse_candidate: "dict | None" = ra.take()
+        self._reuse_considered = False
+        #: the reuse in force for the present aims (None: they were aimed in this sitting)
+        self.aims_reused: "dict | None" = None
+        #: what this sitting did about the reuse (offered / why not / chosen / every check), the
+        #: logs read it
+        self.reuse_notes: "list[dict]" = []
+        #: the last page's aims that fitted in this sitting, and whether anything has since
+        #: voided, given up or refused them (only untouched aims are left for a later START)
+        self._aims_snapshot: "dict | None" = None
+        self._snapshot_tainted = False
         self._helper_check = helper_check or _default_helper_check
         self._instrument_check = instrument_check or us.instrument_now
         self._chart_ti2 = Path(chart_ti2) if chart_ti2 is not None else (
@@ -1890,6 +1907,11 @@ class TableJob:
         if value not in CHOICES[kind]:
             return self._result(step, Kind.REFUSED, "not_one_of_the_choices",
                                 asked=self._pending.kind, choices=list(CHOICES[kind]))
+        if kind == Confirm.AIMED and value == ra.CHOICE and not (
+                (self._pending.detail or {}).get("reuse_offer")):
+            # 4.3.118: the earlier aims only where this very question offers them
+            return self._result(step, Kind.REFUSED, "not_one_of_the_choices",
+                                asked=self._pending.kind, choices=["aimed", "stop"])
         if kind in (Confirm.ROW_FAILED, Confirm.ROW_FAILED_STRIP) and value != "stop" and (
                 (self._pending.detail or {}).get("only_end")):
             # safety review 81b: a row the page blend check refused: its aims are refused, nothing
@@ -3208,6 +3230,9 @@ class TableJob:
         skipped = [pg + 1 for pg in range(self.page + 1, later[0])]
         self.page = later[0]
         self.alignment = self.fit = None
+        # 4.3.118: the next sheet is laid now: the last page's aims are not left for later
+        self._aims_snapshot = None
+        self.aims_reused = None
         self.aims_void = False
         self.front_need = None
         return self._result("next_page", Kind.OK, page=self.page + 1, passed_over=skipped)
@@ -3780,6 +3805,7 @@ class TableJob:
     def _void_the_aims(self, why: str) -> None:
         """B1: the aims of this page are not used for another row (:attr:`aims_void`)."""
         self.aims_void = True
+        self._taint_aims(why)
         self.diag.log("DATA", f"page {self.page + 1}: {why}: the page is aimed at again before "
                               "another row of it is read")
 
@@ -3797,6 +3823,128 @@ class TableJob:
         self.worked.discard("d1")
         self.worked.discard("d2")
         self._front_agreed_for = None
+        self.aims_reused = None
+
+    # ---- 4.3.118 (issue 129): the aims of the last clean sitting, used again ------------------
+    def _taint_aims(self, why: str) -> None:
+        """The present aims were voided, given up or refused: they are never left for a later
+        START (the record is written only from untouched aims). Never raises."""
+        if not self._snapshot_tainted and self._aims_snapshot is not None:
+            self.diag.log("DATA", f"page {self._aims_snapshot['page'] + 1}: these aiming points "
+                                  f"are not kept for a later START ({why})")
+        self._snapshot_tainted = True
+
+    def _reuse_note(self, note: dict) -> None:
+        self.reuse_notes.append(note)
+        try:
+            self._progress(event="aims_reuse", **note)
+        except Exception:      # noqa: BLE001 - a log line never stops the job
+            pass
+
+    def _earlier_lab(self) -> "dict | None":
+        """{location: Lab} of the measurement this session completes (a refinement's base),
+        else None; read once per job. Locations a chart has twice are left out."""
+        if getattr(self, "_earlier_lab_cache", False) is not False:
+            return self._earlier_lab_cache
+        out = None
+        try:
+            base = self._resume_base
+            if base is not None and Path(base).is_file():
+                seen: "dict[str, int]" = {}
+                for pg in self.sheet.get("pages") or []:
+                    for st in pg.get("strips") or []:
+                        for q in st.get("patches") or []:
+                            seen[q["loc"]] = seen.get(q["loc"], 0) + 1
+                out = {loc: stp.lab_d50(x) for loc, x in _xyz_by_loc(base).items()
+                       if seen.get(loc) == 1}
+        except Exception as exc:      # noqa: BLE001 - not known: no offer, no check passes
+            self.diag.log("DATA", "the earlier readings could not be read for the aims check: "
+                                  f"{type(exc).__name__}")
+            out = None
+        self._earlier_lab_cache = out
+        return out
+
+    def _to_read_on_page(self, page: int) -> "list[str]":
+        locs = [q["loc"] for st in (self.sheet["pages"][page].get("strips") or [])
+                for q in st.get("patches") or []]
+        if self.only_locs is not None:
+            keep = set(self.only_locs)
+            locs = [loc for loc in locs if loc in keep]
+        return locs
+
+    def _reuse_offer(self, aims, aimed_way: str) -> "dict | None":
+        """The recorded aims when they may be offered at this aiming page, else None (and why
+        not, in the logs, when there were any). Only once per job: the first aiming page of this
+        START; never for a later page, a second alignment of a page or an aiming of a sitting
+        whose aims a check gave up (scope of Basti's approval, 2026-12-20). Never raises."""
+        if self._reuse_considered:
+            return None
+        self._reuse_considered = True
+        cand = self._reuse_candidate
+        self._reuse_candidate = None
+        try:
+            d = self._table
+            why = ra.why_not(
+                cand, ident=ra.ident_hash(getattr(d, "memory_ident", None)),
+                place=ra.place_id(self.run), chart=ra.chart_sha(self._chart_ti2),
+                page=self.page, aimed_way=aimed_way, a0=getattr(d, "a0_answer", None),
+                to_read=self._to_read_on_page(self.page), earlier=self._earlier_lab())
+        except Exception as exc:      # noqa: BLE001 - in doubt: no offer
+            why = f"not_known ({type(exc).__name__})"
+        if why is None and len(cand.get("readings") or ()) != len(aims):
+            why = "another_number_of_aims"
+        if why is not None:
+            if cand is not None:
+                self.diag.log("DATA", f"page {self.page + 1}: the aiming points of the sitting "
+                                      f"{cand.get('stamp')} are not offered again ({why})")
+                self._reuse_note({"what": "not_offered", "why": why, "page": self.page + 1,
+                                  "from": cand.get("stamp")})
+            return None
+        self.diag.log("DATA", f"page {self.page + 1}: the aiming points of the sitting "
+                              f"{cand.get('stamp')} ({cand.get('clock')}) are offered again "
+                              "beside Aimed (the same table, run, chart, page and aiming way; "
+                              "the table was not switched off and on; that sitting ended "
+                              "cleanly)")
+        self._reuse_note({"what": "offered", "page": self.page + 1, "from": cand.get("stamp")})
+        return cand
+
+    def _reuse_chosen(self, cand: dict, readings) -> None:
+        self.diag.log("DATA", f"page {self.page + 1}: the person chose \"The sheet was not "
+                              f"moved\": the aiming points of the sitting {cand.get('stamp')} are "
+                              f"used again, nothing is sent for the aims; p1 {list(readings)}; "
+                              "every row read on them is checked against its earlier readings "
+                              f"(limit {ra.MAX_DE00:.1f} dE00 a patch)")
+        self._reuse_note({"what": "chosen", "page": self.page + 1, "from": cand.get("stamp")})
+
+    def _check_reused_row(self, plan, rec: dict, lab: dict) -> "str | None":
+        """A row read on reused aims, against the earlier readings of the same patches. "beside"
+        (the page blend check's way: this row and every row on these aims dropped, End this step
+        and new aims) when a patch is more than reuse_aims.MAX_DE00 apart, else None. Never
+        raises (in doubt: not passed)."""
+        info = self.aims_reused
+        if info is None or plan.page != info["page"]:
+            return None
+        try:
+            v = ra.compare(lab, self._earlier_lab() or {})
+        except Exception as exc:      # noqa: BLE001
+            v = {"compared": 0, "read": len(lab), "passed": False, "worst": None,
+                 "worst_patch": None, "median": None, "over": [], "limit": ra.MAX_DE00,
+                 "error": type(exc).__name__}
+        rec["reused_aims_check"] = dict(v, reused_from=info.get("stamp"))
+        info["rows_checked"] += 1
+        text = ra.summary(v)
+        self.diag.log("DATA", f"row {plan.index + 1} of page {plan.page + 1}: {text}")
+        self._reuse_note({"what": "check", "page": plan.page + 1, "row": plan.index + 1,
+                          "from": info.get("stamp"), "compared": v.get("compared"),
+                          "median": v.get("median"), "worst": v.get("worst"),
+                          "worst_patch": v.get("worst_patch"), "limit": ra.MAX_DE00,
+                          "passed": bool(v.get("passed")), "over": len(v.get("over") or ())})
+        if v.get("passed"):
+            return None
+        self._aims_refused.add(plan.page)
+        self._taint_aims("a row on the aiming points used again differs from its earlier "
+                         "readings")
+        return "beside"
 
     # ---- park: the recorded homing at rest -----------------------------------------------------
     def _park(self):
@@ -3857,6 +4005,10 @@ class TableJob:
         self._block["data"]["aim_at"] = aimed_way
         self.aimed_ways[self.page] = aimed_way
         readings = []
+        # 4.3.118 (issue 129, reuse_aims.py): at the FIRST aiming page of this START only, the
+        # aims the last clean sitting left may be offered beside Aimed (never asked on their own)
+        offer = self._reuse_offer(aims, aimed_way)
+        reused = None
         self._soft_stop()
         # round B: the instrument's button may answer each aiming question (never a GO: the
         # hand is on the arm). Started here, ended before anything after the aims runs
@@ -3872,9 +4024,19 @@ class TableJob:
                 if a.get("aim_at") == sc.AIM_CORNERS:
                     # the page names the corner; the preview rings this point (page mm)
                     ask.update(aim_at=sc.AIM_CORNERS, page_mm=list(a["page_mm"]))
+                if offer is not None and not readings:
+                    # 4.3.118: the second answer of the first aiming page (the window shows it
+                    # only with this key); Aimed stays the first answer and the button's
+                    ask.update(reuse_offer=True, reuse_from=offer.get("stamp"),
+                               reuse_clock=offer.get("clock"))
                 ans = yield Ask(Confirm.AIMED, ask)
                 by_button, self._by_button = self._by_button, False
                 self._press_disarm()
+                if ans == ra.CHOICE and offer is not None and not readings and not by_button:
+                    # nothing is sent for the aims: the fit below runs on the recorded readings
+                    readings = [tuple(p) for p in offer["readings"]]
+                    reused = offer
+                    break
                 if ans != "aimed":
                     raise PersonStopped("stopped_during_the_aims")
                 rep = d.c_exchange(cl.C_FIXED["aim"], cl.C_DATA_LEN["aim"])
@@ -3903,9 +4065,18 @@ class TableJob:
         for _ in range(F4_AFTER_AIMS):
             d._f4("01")
         self._block["data"]["aims"] = readings
-        self.reach_diag["aims"].append({"page": self.page + 1, "p1": [list(p) for p in readings]})
-        self._p0_after_aims_due = tuple(readings[-1]) if readings else None
+        self.reach_diag["aims"].append(dict({"page": self.page + 1,
+                                             "p1": [list(p) for p in readings]},
+                                            **({"reused_from": reused.get("stamp")}
+                                               if reused is not None else {})))
+        # 4.3.118: after reused aims the arm stands where the alignment start let it go, not at
+        # a third aim: no p0-after-aims note
+        self._p0_after_aims_due = (tuple(readings[-1]) if readings and reused is None
+                                   else None)
         aims_mm = [tuple(sc.sheet_table_mm(sheet, a["page_mm"])) for a in aims]
+        if reused is not None:
+            self._block["data"]["aims_reused_from"] = reused.get("stamp")
+            self._reuse_chosen(reused, readings)
         try:
             # 4.3.53 fix round (A11): a sheet read patch by patch may lie turned further
             al = geo.fit_alignment(aims_mm, readings,
@@ -3924,6 +4095,15 @@ class TableJob:
                              {"aims_mm": al.aims_mm, "readings": al.readings, "M": al.M,
                               "checks": al.checks, "aim_at": aimed_way})
         self.alignment = al
+        # 4.3.118: the aims that fitted, for a later START (left only by a clean ending, see
+        # close()); and whether the rows on them are checked against their earlier readings
+        self.aims_reused = (None if reused is None else
+                            {"page": self.page, "stamp": reused.get("stamp"),
+                             "clock": reused.get("clock"), "rows_checked": 0})
+        self._aims_snapshot = {"page": self.page, "aimed_way": aimed_way,
+                               "readings": [tuple(p) for p in readings],
+                               "aims_mm": [tuple(p) for p in aims_mm]}
+        self._snapshot_tainted = False
         self.aims_void = False
         self._aim_readings = {}
         self._aim_vouched = set()
@@ -5770,6 +5950,11 @@ class TableJob:
                 "offer_rest": offer_rest, "aim_again": beside,
                 # safety review 81b: the page blend check refused the aims: End this step only
                 "only_end": rec["why"] == idn.REASON_PAGE,
+                # 4.3.118: the refusal came from the check of the aiming points used again (the
+                # page names that reason, the way on is the same)
+                **({"reused_aims_failed": True}
+                   if rec["why"] == idn.REASON_PAGE and rec.get("reused_aims_check")
+                   and not rec["reused_aims_check"].get("passed") else {}),
                 # what really happened, not the reason's name: did this attempt send any move,
                 # and do the motors hold the arm (the page says so first)
                 "moved": self._table.motions_sent > moves_before
@@ -5855,6 +6040,7 @@ class TableJob:
         clears them): a row dropped beside its place (B1 / S4) is read first after the new aims,
         and the rows on these aims that no passing page check has judged go too (safety review
         81c, F2). The stop path and the white-due path (4.3.95) both come here."""
+        self._taint_aims("the aims were given up")
         if beside:
             # B1 / S4: new aims, then this row first
             self.row_status[self.page].pop(plan.index, None)
@@ -6985,6 +7171,14 @@ class TableJob:
             self.diag.log("DATA", "row identity: the readings could not be converted: "
                                   f"{type(exc).__name__}")
             lab, others = {}, []
+        if self.aims_reused is not None and plan.page == self.aims_reused["page"]:
+            # 4.3.118 (issue 129): a row on reused aims is first held against its earlier
+            # readings; the checks below then judge it as any other row
+            if self._check_reused_row(plan, rec, lab) == "beside":
+                rec["page_blend"] = {"judged": False, "why": "the aiming points used again: the "
+                                     "row differs from its earlier readings", "share": None,
+                                     "row": None, "rows": 0, "beside": True}
+                return "beside"
         v = idn.judge(lab, self._row_locs(plan.page, plan.index), expected, others)
         if not expected and self.expected_why and idn.ROW_IDENTITY_CHECK:
             v["why"] = self.expected_why
@@ -7046,6 +7240,7 @@ class TableJob:
                        beside=v["beside"], share=v["share"], what=text)
         if v["beside"]:
             self._aims_refused.add(plan.page)
+            self._taint_aims("the page blend check refused them")
             return "beside"
         if v["judged"]:
             # safety review 81c, F2: every row this passing check judged is vouched for. Only the
@@ -7064,6 +7259,8 @@ class TableJob:
         page). Nothing is sent for it; hands may go to the sheet, so the next movement is
         preceded by the hands-off GO, exactly as after a failed row."""
         self._go_page = None
+        # 4.3.118: hands may reach the sheet at this question: these aims are not left for later
+        self._taint_aims("the question whether the right sheet lies there was asked")
         # whatever ends this question unanswered, the row is not read
         self.row_status.setdefault(plan.page, {})[plan.index] = "failed"
         before, self.identity_ended_at = self.identity_ended_at, self._row_seq
@@ -7141,6 +7338,7 @@ class TableJob:
         # ended (refused, the question, a reading that failed, Stop), its aims are given up
         rec["identity_dropped"] = reason
         self.aims_void = True
+        self._taint_aims(f"a row dropped: {reason}")
         self.diag.log("DATA", f"row {plan.index + 1} of page {plan.page + 1}: {reason}; none of "
                               f"its {n} readings is kept")
         earlier = self._drop_earlier_attempts(plan, reason)
@@ -8262,6 +8460,49 @@ class TableJob:
         except Exception:      # noqa: BLE001 - a record, never the job's concern
             return {"exit_path": self.exit_path or "unknown"}
 
+    def _leave_aims_for_later(self, st, wb) -> None:
+        """4.3.118 (issue 129): a sitting that ended CLEANLY (saved, homed at its end, the arm at
+        rest, no stop, no fault, no problem report, the link kept) leaves the last page's aims,
+        when nothing voided, gave up or refused them, for a later START in this process. Every
+        other ending leaves nothing (the job took the earlier record when it was built). Never
+        raises."""
+        why = None
+        try:
+            d = self._table
+            snap = self._aims_snapshot
+            er = self.ending_record or {}
+            if not ra.REUSE_AIMS or snap is None:
+                return                    # nothing to keep, nothing said
+            if self._snapshot_tainted or self.aims_void or snap["page"] in self._aims_refused:
+                why = "aims_voided_given_up_or_refused"
+            elif self.ended != "saved":
+                why = f"ended_{self.ended or 'without_save'}"
+            elif not (wb == WayBack.NONE and not self.problems and not self.stopped_by_person
+                      and not self.stop_pressed and not self._fault_seen
+                      and not st.movement_may_be_unfinished and not st.link_lost
+                      and d is not None and d.closed_reason == "the session is over"):
+                why = "the_ending_was_not_clean"
+            elif not (er.get("homed_at_end") and er.get("at_rest")):
+                why = "not_homed_at_the_end"
+            elif not ra.ident_hash(getattr(d, "memory_ident", None)):
+                why = "the_table_is_not_known"
+            if why is None:
+                ra.put(ra.record(ident=ra.ident_hash(d.memory_ident), place=ra.place_id(self.run),
+                                 chart=ra.chart_sha(self._chart_ti2), page=snap["page"],
+                                 aimed_way=snap["aimed_way"], readings=snap["readings"],
+                                 stamp=self.stamp, aims_mm=snap["aims_mm"]))
+                self.diag.log("INFO", f"the aiming points of page {snap['page'] + 1} are kept in "
+                                      "this ChromIQ (not on disk) for a later START on the same "
+                                      "sheet")
+            else:
+                self.diag.log("INFO", f"no aiming points are kept for a later START ({why})")
+            self._reuse_note({"what": "kept" if why is None else "not_kept", "why": why,
+                              "page": snap["page"] + 1, "from": self.stamp})
+        except Exception as exc:      # noqa: BLE001 - in doubt, nothing is kept
+            ra.put(None)
+            self.diag.log("INFO", "no aiming points are kept for a later START "
+                                  f"(not known: {type(exc).__name__})")
+
     # ---- close: sends nothing ----------------------------------------------------------------
     def close(self) -> StepResult:
         if self._gen is not None:
@@ -8323,6 +8564,7 @@ class TableJob:
         # is left in and what the next START does about it (the app log carries it too)
         self.ending_record = self._ending_record(st, wb)
         self.diag.log("INFO", "the ending: " + json.dumps(self.ending_record, default=str))
+        self._leave_aims_for_later(st, wb)
         if not (self.ended == "saved" and wb == WayBack.NONE and not self.problems
                 and not self.stopped_by_person and not st.movement_may_be_unfinished
                 and not st.link_lost and (d is None or d.closed_reason == "the session is over")):
