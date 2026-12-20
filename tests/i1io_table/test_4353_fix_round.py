@@ -88,8 +88,11 @@ def test_after_every_answer_a_person_gives_unguided_the_next_movement_has_its_co
     job.guided = False
     job._countdown_owed = False                  # as after a movement with nobody asked
 
+    # 4.3.118: "The sheet was not moved" is an answer only on the page that offers it
+    offered = {"reuse_offer": True} if (kind, value) == (J.Confirm.AIMED, "same place") else {}
+
     def gen():
-        yield J.Ask(kind, {"step": "x"})
+        yield J.Ask(kind, {"step": "x", **offered})
         return {}
     job._gen, job._gen_step, job._pending = gen(), "x", None
     job._pending = job._gen.send(None)
