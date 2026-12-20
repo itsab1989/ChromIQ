@@ -53,9 +53,13 @@ def test_the_windows_build_ships_them_and_the_notices_name_them():
     for text in ("libwdi", "30df0c0e051b0132c4b9ebed8c054bc8eb3aaaec",
                  "GNU Lesser General Public License, version 3 or later",
                  "Zadig 2.9", "GNU General Public License, version 3 or later",
-                 "libusb-win32 1.4.0.0", "the driver under the GNU General Public License",
+                 "libusb-win32 1.2.7.3 and 1.4.0.2", "the same files ArgyllCMS 3.5.0 ships",
+                 "version 1.4.0.2 for Windows on ARM",
+                 "the driver under the GNU General Public License",
+                 "Zadig 2.9 carries its own copy of libusb-win32 1.4.0.0",
                  "libusbK 3.1.0.0", "New BSD", "WDF co-installer",
-                 "https://github.com/mcuee/libusb-win32/releases/tag/release_1.4.0.0"):
+                 "https://github.com/mcuee/libusb-win32/releases/tag/snapshot_1.2.7.3",
+                 "https://github.com/mcuee/libusb-win32/releases/tag/release_1.4.0.2"):
         assert text in flat, text
     readme = (V / "README.md").read_text(encoding="utf-8")
     for name in LICENCES:
@@ -63,7 +67,10 @@ def test_the_windows_build_ships_them_and_the_notices_name_them():
     # the pins the notices quote are the build's own
     wf = (ROOT / ".github" / "workflows" / "build-windows.yml").read_text(encoding="utf-8")
     assert "30df0c0e051b0132c4b9ebed8c054bc8eb3aaaec" in wf
-    assert "libusb-win32-bin-1.4.0.0.zip" in wf and "libusbK-3.1.0.0-bin.7z" in wf
+    assert "libusb-win32-bin-1.2.7.3.zip" in wf and "libusb-win32-bin-1.4.0.2.zip" in wf
+    assert "libusbK-3.1.0.0-bin.7z" in wf
+    # issue 226: the wdi-simple package no longer carries libusb-win32 1.4.0.0
+    assert "libusb-win32-bin-1.4.0.0" not in wf
     assert "zadig-2.9.exe" in wf
     from ui.licences import NOTICE_SECTIONS
     assert "USB driver installer on Windows" in NOTICE_SECTIONS

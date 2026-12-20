@@ -58,7 +58,12 @@ jobs:
       # something nobody looked at: re-download it, check it, re-pin it.
       LIBWDI_COMMIT: 30df0c0e051b0132c4b9ebed8c054bc8eb3aaaec  # master since 2025-07-17, used by 4.3.27 and 4.3.28
       WDK_REDIST_SHA256: 29314207814ce9d5d73695f7e9239539cf37c79e750b9d5ea5a5ef5487a583d6     # wdfcoinstaller.msi via fwlink 253170
-      LIBUSB0_SHA256: 9950b7a226e3ea387365c046d13b68bd0b0b18c015c034363601ff601c5b5585        # libusb-win32-bin-1.4.0.0.zip
+      # libusb-win32: 1.2.7.3 on x86/x64 (the files ArgyllCMS 3.5.0 ships), 1.4.0.2 on ARM64
+      # (issue 226, Basti 2026-12-20). scripts/compose_libusb0_dir.py pins the same two zip
+      # hashes and every file it takes from them; tests/test_libusb0_package_composition.py
+      # keeps the three in step.
+      LIBUSB0_X86_X64_SHA256: c62450696dd06dc8b4914e06cfc74a327415173ef81c0c922dc69de807460fb4  # libusb-win32-bin-1.2.7.3.zip
+      LIBUSB0_ARM64_SHA256: 00004c92cdb99be36e17fb2377165eb97e63b48ba895bfc04a642ea9c3e26d94    # libusb-win32-bin-1.4.0.2.zip
       LIBUSBK_SHA256: 38605d8d5a86f408a4b7bec60f6d4a096050eee72f89a63a8d5be125252d3fe7        # libusbK-3.1.0.0-bin.7z
       ZADIG_SHA256: 4ecaa95df3da3621486a043aef8b3050b8bafe7c901402871e816229ef82039b          # zadig-2.9.exe (libwdi v1.5.1)
       LLVM_MINGW_SHA256: 46be741db12b2ba4b0f0f8f22bef2bd86780de4b139092f3413664b5a8b42337     # llvm-mingw-20250430-ucrt-aarch64.zip
@@ -173,7 +178,7 @@ jobs:
 
       # libwdi at one fixed commit, fetched by its SHA (git checks every object
       # against its id, so the tree is the one that commit names), and the
-      # three driver packages wdi-simple embeds, each checked against its
+      # driver packages wdi-simple embeds, each checked against its
       # pinned sha256 before anything unpacks it. Was `git clone --depth=1` of
       # master and three unchecked downloads.
       - name: Fetch libwdi and its driver packages (pinned, verified)
@@ -192,8 +197,14 @@ jobs:
             echo "$3  $2" | sha256sum -c -
           }
           fetch "https://go.microsoft.com/fwlink/p/?LinkID=253170" wdk-redist.msi "$WDK_REDIST_SHA256"
-          fetch "https://github.com/mcuee/libusb-win32/releases/download/release_1.4.0.0/libusb-win32-bin-1.4.0.0.zip" libusb0.zip "$LIBUSB0_SHA256"
+          fetch "https://github.com/mcuee/libusb-win32/releases/download/snapshot_1.2.7.3/libusb-win32-bin-1.2.7.3.zip" libusb0-1.2.7.3.zip "$LIBUSB0_X86_X64_SHA256"
+          fetch "https://github.com/mcuee/libusb-win32/releases/download/release_1.4.0.2/libusb-win32-bin-1.4.0.2.zip" libusb0-1.4.0.2.zip "$LIBUSB0_ARM64_SHA256"
           fetch "https://github.com/mcuee/libusbk/releases/download/V3.1.0.0/libusbK-3.1.0.0-bin.7z" libusbk.7z "$LIBUSBK_SHA256"
+
+          # The folder libwdi embeds libusb-win32 from (LIBUSB0_DIR): x86 and x64 from 1.2.7.3,
+          # ARM64 (driver and libusb0.dll) from 1.4.0.2, every file checked against its own
+          # sha256. The script refuses an existing folder.
+          python scripts/compose_libusb0_dir.py libusb0-1.2.7.3.zip libusb0-1.4.0.2.zip libwdi-src/libusb0
 
           # wdi-simple's VERSIONINFO. libwdi ships examples/wdi-simple.rc
           # (Pete Batard's own name, version and licence for the program), but
@@ -228,12 +239,11 @@ jobs:
           REM (downloaded and sha256-checked by the step before)
           msiexec /a wdk-redist.msi /qn TARGETDIR=%CD%\libwdi-src\wdk
 
-          7z x libusb0.zip -o"libwdi-src"
+          REM libwdi-src\libusb0 was composed by scripts/compose_libusb0_dir.py in the step before
 
           7z x libusbk.7z -o"libwdi-src"
 
           cd libwdi-src
-          ren libusb-win32-bin-1.4.0.0 libusb0
           ren libusbK-3.1.0.0-bin libusbk
           msbuild libwdi.sln /m /p:Configuration=Release,Platform=x64,BuildMacros="WDK_DIR=\"../wdk/Windows Kits/8.0\";LIBUSB0_DIR=\"../libusb0\";LIBUSBK_DIR=\"../libusbk/bin\""
 

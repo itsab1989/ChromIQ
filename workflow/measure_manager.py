@@ -1056,6 +1056,14 @@ class MeasureManager(QObject):
             log_alert_sound_state_async()
         except Exception:      # noqa: BLE001 — a log line never blocks a read
             log.debug("alert sound state not logged", exc_info=True)
+        # Issue 226: which USB driver Windows has bound to the instrument, and the
+        # version of the libusb0.sys it loads, into the app log (Windows only; a few
+        # registry reads; never raises, never blocks a read).
+        try:
+            from core.usb_driver_report import log_usb_drivers
+            log_usb_drivers("measurement start")
+        except Exception:      # noqa: BLE001 — a log line never blocks a read
+            log.debug("USB driver lines not logged", exc_info=True)
         #: The system port a refused start would have opened, or None. The
         #: tab reads it to tell "no instrument is connected" (nothing was
         #: asked of any instrument) from "the instrument did not answer".

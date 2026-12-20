@@ -213,7 +213,8 @@ def open_failure(exc: BaseException, system: "str | None" = None,
 # (STEP4_PROPOSAL section 3), as ArgyllCMS's instruments do.
 #
 # WINDOWS: the table gets libusb-win32's kernel driver (libusb0.sys), installed by ChromIQ's own
-# driver installer (wdi-simple, which embeds libusb-win32 1.4.0.0) ONLY on the person's explicit
+# driver installer (wdi-simple, which embeds libusb-win32 1.2.7.3 for x86/x64 and 1.4.0.2 for
+# ARM64 since issue 226, 2026-12-20; 1.4.0.0 before) ONLY on the person's explicit
 # choice. libusb-1.0 does NOT open libusb0.sys devices by itself: its Windows backend reaches
 # libusb0.sys only through libusbK.dll ("all libusb0.sys accesses are done through it", libusb's
 # Windows wiki), which ChromIQ does not ship. libusb-win32's own user library, libusb0.dll, is

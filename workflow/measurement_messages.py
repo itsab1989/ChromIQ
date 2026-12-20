@@ -14981,6 +14981,28 @@ M_STRIP_FAILED_COMS_TIMEOUT = _m(
     "{retry} again.",
     approved=False)
 
+# --- PROPOSED: the strip timed out and the USB driver is the older one (issue 226) --
+#: Issue 226 (2026-12-20): a tester's i1Pro 2 timed out on strip reads on two Windows PCs
+#: with the libusb-win32 1.4.0.0 driver earlier ChromIQ versions installed, and stopped doing
+#: so with ArgyllCMS's own package (libusb0.sys 1.2.7.3). ChromIQ now installs 1.2.7.3 on x86
+#: and x64 and 1.4.0.2 on ARM64. Added after M-STRIP-FAILED-COMS-TIMEOUT, Windows only, when
+#: the loaded libusb0.sys is one ChromIQ no longer installs for that architecture
+#: (`core.usb_driver_report.driver_update_advised`). Filled without `render` (it is a part of
+#: the window, which keeps its own id in the question log). {version}: the file version of the
+#: loaded libusb0.sys; {where}: "Preferences ▸ General ▸ ArgyllCMS Binaries"; {button}: the
+#: "Instrument drivers…" button; {reinstall}: its "Reinstall Driver" button, each from its own
+#: translated label.
+M_STRIP_FAILED_OLD_USB_DRIVER = _m(
+    "M-STRIP-FAILED-OLD-USB-DRIVER",
+    "A newer USB driver is available for your instrument",
+    "Your instrument still uses the USB driver that earlier versions of ChromIQ "
+    "installed (libusb-win32 {version}). With that driver, the readings of a strip "
+    "sometimes arrive too late, and that may be what happened here. ChromIQ now "
+    "installs the same driver as ArgyllCMS itself. To update it, open {where}, "
+    "click \u201c{button}\u201d and then \u201c{reinstall}\u201d. Your measurements "
+    "and settings are not touched.",
+    approved=False)
+
 #: misread_kind() -> the message for it.
 STRIP_FAILED_ADVICE = {
     "too_many": M_STRIP_FAILED_TOO_MANY,
@@ -15000,7 +15022,8 @@ STRIP_FAILED_MESSAGES = (*STRIP_FAILED_ADVICE.values(), M_STRIP_FAILED_BUTTON)
 #: Strip Read Failed window after a USB timeout was logged as
 #: M-STRIP-FAILED-COMS-DETAIL while it showed M-STRIP-FAILED-COMS-TIMEOUT.
 WINDOW_PART_IDS = frozenset({M_STRIP_FAILED_COMS_DETAIL.id,
-                             M_STRIP_FAILED_BUTTON.id})
+                             M_STRIP_FAILED_BUTTON.id,
+                             M_STRIP_FAILED_OLD_USB_DRIVER.id})
 
 
 # --- PROPOSED: part of a strip read one patch out (forum post 149786) -------
@@ -19347,6 +19370,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_BEFORE_START_TABLE, M_DUAL_M0_CHOSEN, M_DUAL_SINGLE_CONTINUES, M_DUAL_NOT_I1PRO2, M_DUAL_NOT_THIS_CHART, M_DUAL_NO_ENGINE, M_DUAL_HIGHRES_NOTE, M_DUAL_NOCAL_NOTE, M_DUAL_FILTER_NOTE, M_DUAL_CANNOT_CONTINUE, M_DUAL_LAST_CANNOT, M_DUAL_GUIDED_SINGLE, M_DUAL_OLD_FILE, M_I1IO_ROW_SPEED_END,
     M_STRIP_FAILED_COMS_DETAIL,
     M_STRIP_FAILED_COMS_TIMEOUT,
+    M_STRIP_FAILED_OLD_USB_DRIVER,
     M_RESUME_RESOLUTION,
     M_RESUME_RESOLUTION_INSTRUMENT,
     M_STRIP_RULER_DIRECTION,

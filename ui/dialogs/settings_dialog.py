@@ -10674,6 +10674,12 @@ class SettingsDialog(QDialog):
             if _with_isis:
                 _kw["include_isis"] = True
             devices = enumerate_connected(**_kw)
+            # Issue 226: the bound driver and its libusb0.sys version, into the app log.
+            try:
+                from core.usb_driver_report import log_usb_drivers
+                log_usb_drivers("Instrument drivers window")
+            except Exception:      # noqa: BLE001 - a log line never blocks the window
+                pass
             # a Windows for ARM computer: the table cannot be driven there, so it is not
             # offered an install that cannot help (said in one sentence instead)
             tables_not_offered = [] if _table_can_help or not _with_table else \
