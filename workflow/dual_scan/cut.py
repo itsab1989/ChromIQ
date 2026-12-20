@@ -92,7 +92,8 @@ MIN_UV_READINGS = 3
 #: largest within-cell / between-cell variance of an aligned pass
 MAX_FLATNESS = 0.01
 #: the same over the AVERAGING window (fix round of 2026-11-21, review B1;
-#: ``CQ_DUAL_MAX_EDGE_FLATNESS``): above it ``uv_pass_shifted``. A second
+#: ``CQ_DUAL_MAX_EDGE_FLATNESS``): above it ``uv_pass_shifted`` UNTIL 4.3.117;
+#: since 4.3.118 logged only, the window is judged by its harm (harm.py). A second
 #: check only: an average over the strip, it does not hold a single patch end
 #: (the verification's V1); the alignment (estimate_offset) does. Recorded
 #: passes give at most 0.00008, simulated up to 1.75 times faster 0.00027
@@ -201,9 +202,9 @@ def cut_uv_pass(cells, lamp_pos, uv_pos, uv_readings, *, trim: float = TRIM,
     if flat == flat and flat > MAX_FLATNESS:
         raise DualScanRefused("uv_pass_misaligned", f"flatness {flat:.5f}")
     # the passes lined up over the readings that are averaged (review B1)
+    # measured for the log only since 4.3.118: the window is judged by its harm
+    # after the cut (harm.judge_window, the helper's cq_dual_window_harm)
     wflat = _flatness(spans, up, ur, trim, edge=edge) if edge is not None else float("nan")
-    if wflat == wflat and wflat > MAX_EDGE_FLATNESS:
-        raise DualScanRefused("uv_pass_shifted", f"window flatness {wflat:.5f}")
     return CutResult(uv=np.array(out), counts=counts, flatness=flat,
                      aligned_checked=flat == flat, window_flatness=wflat,
                      offset=offset, rise=rise, lined_up=lined)
@@ -321,6 +322,36 @@ def _flatness(spans, up, ur, trim, edge: "float | None" = None) -> float:
     if not (abs(mu) > 0 and np.std(means) / abs(mu) >= MIN_ALIGN_SPREAD):
         return float("nan")
     return float(np.mean(within) / max(np.var(means), 1e-30))
+
+
+def window_stats(cells, lamp_pos, uv_pos, uv, edge: float, trim: float = TRIM) -> list:
+    """The per-patch UV signal for the app log (4.3.118, issue 226), the twin
+    of chromiq_dualscan.c cq_dual_window_stats: per lamp cell (first reading,
+    count) the span (lo, hi) and, of the 400-500 nm signal _flatness uses,
+    (n, mean, sd) in the USED window (the span less *edge* steps; *edge* < 0:
+    the central part, *trim* at each end) and in the INNER window (always the
+    central part). Population sd, 0 below two readings; mean 0 with none."""
+    lp, up = np.asarray(lamp_pos, float), np.asarray(uv_pos, float)
+    ur = np.asarray(uv, float)
+    sig = ur[:, 2:13].mean(axis=1) if ur.shape[1] > 13 else ur.mean(axis=1)
+
+    def win(lo, hi):
+        m = (up >= lo) & (up <= hi)
+        n = int(m.sum())
+        if n == 0:
+            return 0, 0.0, 0.0
+        v = sig[m]
+        return n, float(v.mean()), float(v.std()) if n > 1 else 0.0
+
+    out = []
+    for s_, n_ in cells:
+        a, b = lp[s_], lp[s_ + n_ - 1]
+        lo, hi = float(min(a, b)), float(max(a, b))
+        w = hi - lo
+        used = win(lo + edge, hi - edge) if edge >= 0 else win(lo + trim * w, hi - trim * w)
+        inner = win(lo + trim * w, hi - trim * w)
+        out.append((lo, hi) + used + inner)
+    return out
 
 
 def pair_spot(lamp, uv) -> "tuple[np.ndarray, np.ndarray]":

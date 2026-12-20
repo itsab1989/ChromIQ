@@ -16183,6 +16183,52 @@ M_DUAL_SPOT_FAILED = _m(
     "{reason}",
     approved=False)
 
+#: 4.3.118 (issue 226, Basti 2026-12-20: the guided restart). In the Strip
+#: Read Failed window, in place of M-DUAL-PASS-FAILED, when the second pass
+#: of a hand strip could not be READ (the helper's dual_uv_read_failed, or
+#: uv_pass_missing with no UV-LED trigger counted). The instrument's driver
+#: then gives the ruler up for the session, so the old Retry ended M1 and M2
+#: at the next lamp pass (8 of 8 in the tester's logs). The window's first
+#: button is {restart}: the readings are saved, the instrument is closed and
+#: opened again with a new calibration, and the reading goes on at this strip.
+M_DUAL_RESTART = _m(
+    "M-DUAL-RESTART",
+    "The second pass of strip {strip} could not be read",
+    "The instrument stopped sending readings during the second pass (UV "
+    "light). After that it can only read a second pass again once it has "
+    "been started afresh: reading this strip again now would end M1 and M2 "
+    "for the rest of this measurement.\n\n"
+    "Nothing you have read is lost: every strip read so far keeps its M0, M1 "
+    "and M2.\n\n"
+    "To carry on with M1 and M2:\n\n"
+    "\u2022  Unplug the instrument, wait about 5 seconds and plug it in "
+    "again, directly into the computer if you can.\n\n"
+    "\u2022  Press {restart}. ChromIQ saves your readings, starts the "
+    "instrument again and asks for a new calibration: put the instrument on "
+    "its white tile, as usual.\n\n"
+    "\u2022  Then read strip {strip} again, with both passes, as before.",
+    approved=False)
+
+#: 4.3.118 (issue 226): the instrument was asked to open and has not answered
+#: within {seconds} seconds (MeasureManager.OPEN_WAIT_MS). A tester's i1Pro 2
+#: did not open for 90 s after a failed second pass, the app ignored five
+#: clicks and only closing ChromIQ ended it. Keep Waiting gives it the same
+#: time again; Stop ends the start (nothing read before is touched).
+M_INSTRUMENT_NO_ANSWER = _m(
+    "M-INSTRUMENT-NO-ANSWER",
+    "The instrument does not answer",
+    "ChromIQ asked the instrument to start {seconds} seconds ago and has had "
+    "no answer yet. Usually this takes a second or two.\n\n"
+    "Nothing you measured before is lost.\n\n"
+    "\u2022  Keep Waiting: give the instrument another {seconds} seconds.\n\n"
+    "\u2022  Stop: end this start. Then unplug the instrument, wait about 5 "
+    "seconds, plug it in again (directly into the computer if you can) and "
+    "start the measurement again. If strips were already saved, Continue "
+    "Measurement picks up after them.\n\n"
+    "If the measurement still does not end after Stop, close ChromIQ and "
+    "open it again.",
+    approved=False)
+
 #: Under the chart and in the log when M1 / M2 end for the session and M0
 #: goes on (the helper's conditions event, why dual_*).
 M_DUAL_ENDED = _m(
@@ -16375,12 +16421,11 @@ M_DUAL_PASS_TOO_FAST_LINE = _m(
 M_DUAL_PASS_SHIFTED = _m(
     "M-DUAL-PASS-SHIFTED",
     "The second pass (UV light) did not line up with the first",
-    "The second pass (UV light) did not line up closely enough with the first pass "
-    "at the ends of the patches: on the way back the instrument's position along "
-    "the ruler came out a little different, for example because it was lifted "
-    "slightly, tilted or pressed differently. Near the patch edges ChromIQ then "
-    "cannot be sure which patch a reading belongs to, so none of this pass is "
-    "used. "
+    "The second pass (UV light) did not line up closely enough with the first "
+    "pass: near the edges of some patches its readings differ too much from "
+    "those in the middle of the same patch. ChromIQ then cannot be sure which "
+    "patch those readings belong to, so none of this pass is used. A steady, "
+    "even movement on the way back usually helps. "
     "Read this strip once more, both passes: the first pass with the lamp "
     "as usual, then the second pass with the UV light right after it, "
     "without lifting the instrument. For now ChromIQ always reads the two "
@@ -19450,6 +19495,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_CONTINUE_FILL_ALL, M_DUAL_FILL_OFFER_ALL,
     M_DUAL_FILL_NOT_NOW, M_COND_FILL_NOT_NOW,
     M_DUAL_ENDED_KEPT, M_DUAL_ENDED_INSTRUMENT, M_DUAL_ENDED_VALUES,
+    M_DUAL_RESTART, M_INSTRUMENT_NO_ANSWER,  # 4.3.118, issue 226
     M_COND_FILL_OFFER,
     M_DUAL_MODEL_ASK, M_DUAL_MODEL_CORRECTED,
     M_DUAL_MODEL_NOTED,

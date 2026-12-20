@@ -705,7 +705,7 @@ Every file in `scripts/` (580 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/splice_landing_shots.py` | example | Put freshly captured screenshots into the landing page (docs/index.html). | - |
 | `scripts/userdrive.py` | TOOL | Drive ChromIQ ON SCREEN the way a user does, and read the log afterwards. | display, settings sandbox |
 
-### Other one-off checks (90)
+### Other one-off checks (91)
 
 | file | kind | what it does | needs |
 |---|---|---|---|
@@ -769,6 +769,7 @@ Every file in `scripts/` (580 in all), by topic. TOOL: reusable, kept working. e
 | `scripts/check_issue_133_numbers.py` | example | Re-derive every checkable claim in issue #133 from the code. | ArgyllCMS |
 | `scripts/derive_prebuilt_geometry.py` | example | Generate scan-recognition geometry for the prebuilt chart bundles. | ArgyllCMS |
 | `scripts/diag_native_cm.py` | example | No-ink diagnostic for the macOS native-print colour-management-off path. | - |
+| `scripts/gen_dual_lab_weights.py` | example | Write native/chartread_helper/chromiq_dual_lab.h: the 36 x 3 weights that turn an i1Pro 2 spectrum (reflectance 0..1, 380..730 nm, 10 nm) into XYZ (D50, CIE 1931 2 degree), exactly as workflow/dual_scan/colour.py ... | - |
 | `scripts/install_iso_12647_values_into_repo.py` | example | Copy ISO 12647 values into the repository's own data file, PRINTING NONE. | - |
 | `scripts/iso_values_template.py` | example | Write a file a licence holder can fill in with ISO 12647 tolerance values. | - |
 | `scripts/issue_new_comments.py` | example | Say what is new on a GitHub issue since the last time this was asked. | - |

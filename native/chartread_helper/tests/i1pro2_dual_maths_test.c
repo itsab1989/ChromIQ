@@ -153,6 +153,22 @@ static void cut_cases(const char *path) {
 		for (k = 0; k < nc; k++)
 			printf(" %.17g", counts[k] > 0 ? out[k * CQ_DUAL_NB] : 0.0);
 		printf("\n");
+		{	/* 4.3.118: the per-patch UV windows for the log, both window kinds */
+			cq_dual_wstat *ws = malloc(sizeof(cq_dual_wstat) * (size_t)nc);
+			double edges[2] = { CQ_DUAL_EDGE_STEPS, -1.0 };
+			int e;
+			for (e = 0; ws != NULL && e < 2; e++) {
+				int got = cq_dual_window_stats(CQ_DUAL_NB, nc, (const int (*)[2])cells, nl, lp,
+				                               nu, up, uv, edges[e], CQ_DUAL_TRIM, ws);
+				printf("wstats %s %d %d", name, e, got);
+				for (k = 0; k < got; k++)
+					printf(" %.17g %.17g %d %.17g %.17g %d %.17g %.17g", ws[k].lo, ws[k].hi,
+					       ws[k].n_used, ws[k].mean_used, ws[k].sd_used, ws[k].n_inner,
+					       ws[k].mean_inner, ws[k].sd_inner);
+				printf("\n");
+			}
+			free(ws);
+		}
 		free(cells); free(counts); free(cv); free(lp); free(up); free(uv); free(out);
 	}
 	fclose(f);
@@ -186,6 +202,62 @@ static void align_cases(const char *path) {
 		why = cq_dual_align(nl, lp, ls, nu, up, us, lo, hi, &off, &rise);
 		printf("aligncase %s %s %.17g %.17g\n", name, why == NULL ? "ok" : why, off, rise);
 		free(lp); free(ls); free(up); free(us);
+	}
+	fclose(f);
+}
+
+/* The window's harm (4.3.118, issue 226) on cases from a file named by
+ * CQ_DUAL_HARM_CASES (tests/test_4418_226_window_harm.py writes it): per case
+ * "harm <name> <n>", then n lines "L", n lines "U" (the averaged UV), n lines
+ * "I" (the inner window's UV) of 36 numbers, "N" with n counts and "F" with the
+ * window flatness (< 0: not judged); the invented calibration, scale 1.137.
+ * Prints "harmcase <name> <harm> <M1> <M2> <judged> <by> <verdict>"
+ * and per patch "harmlab <name> <i> <L*> <a*> <b*> <dE00 L vs I>". */
+static void harm_cases(const char *path) {
+	FILE *f = fopen(path, "r");
+	char kw[16], name[128];
+	int n, i;
+	if (f == NULL) {
+		printf("harm_cases unreadable\n");
+		return;
+	}
+	while (fscanf(f, "%15s %127s %d", kw, name, &n) == 3 && strcmp(kw, "harm") == 0 && n > 0) {
+		cq_dual_cal c;
+		double *L = malloc(sizeof(double) * CQ_DUAL_NB * (size_t)n);
+		double *U = malloc(sizeof(double) * CQ_DUAL_NB * (size_t)n);
+		double *I = malloc(sizeof(double) * CQ_DUAL_NB * (size_t)n);
+		double *cn = malloc(sizeof(double) * (size_t)n);
+		int *cnt = malloc(sizeof(int) * (size_t)n);
+		double h, h1, h2, wf = NAN;
+		int ok = L && U && I && cn && cnt, nj = -1;
+		const char *by = "", *v;
+		invented(&c);
+		for (i = 0; ok && i < n; i++)
+			ok = read_vec(f, "L", L + i * CQ_DUAL_NB);
+		for (i = 0; ok && i < n; i++)
+			ok = read_vec(f, "U", U + i * CQ_DUAL_NB);
+		for (i = 0; ok && i < n; i++)
+			ok = read_vec(f, "I", I + i * CQ_DUAL_NB);
+		ok = ok && read_n(f, "N", cn, n) && read_n(f, "F", &wf, 1);
+		if (!ok) {
+			printf("harm %s unreadable\n", name);
+			free(L); free(U); free(I); free(cn); free(cnt);
+			break;
+		}
+		for (i = 0; i < n; i++)
+			cnt[i] = (int)cn[i];
+		h = cq_dual_window_harm(&c, 1.137, n, L, U, I, cnt, &h1, &h2, &nj);
+		v = cq_dual_window_verdict(h, nj, n, wf < 0.0 ? (double)NAN : wf, &by);
+		printf("harmcase %s %.17g %.17g %.17g %d %s %s\n", name, h, h1, h2, nj, by,
+		       v == NULL ? "ok" : v);
+		for (i = 0; i < n; i++) {
+			double a[3], b[3];
+			cq_dual_spec_lab(L + i * CQ_DUAL_NB, a);
+			cq_dual_spec_lab(I + i * CQ_DUAL_NB, b);
+			printf("harmlab %s %d %.17g %.17g %.17g %.17g\n", name, i, a[0], a[1], a[2],
+			       cq_dual_de00(a, b));
+		}
+		free(L); free(U); free(I); free(cn); free(cnt);
 	}
 	fclose(f);
 }
@@ -289,6 +361,8 @@ int main(void) {
 		pairing_cases(getenv("CQ_DUAL_PAIRING_CASES"));
 	if (getenv("CQ_DUAL_CUT_CASES") != NULL)
 		cut_cases(getenv("CQ_DUAL_CUT_CASES"));
+	if (getenv("CQ_DUAL_HARM_CASES") != NULL)
+		harm_cases(getenv("CQ_DUAL_HARM_CASES"));
 	if (getenv("CQ_DUAL_ALIGN_CASES") != NULL)
 		align_cases(getenv("CQ_DUAL_ALIGN_CASES"));
 	printf("align_consts %.17g %.17g %d %.17g %.17g\n", (double)CQ_DUAL_ALIGN_SPAN,

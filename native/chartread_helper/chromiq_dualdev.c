@@ -265,7 +265,11 @@ typedef struct {
 	const int *cells;			/* ArgyllCMS's trimmed lamp cells: readings per patch */
 	const int *counts;			/* UV readings per patch (the cut) */
 	int npatch;
+	int npatch_all;				/* the strip's patches (the harm's "of") */
 	double flat_c, flat_w;		/* the alignment gates' measures (-1 not judged) */
+	double harm1, harm2;		/* 4.3.118: the window's harm, M1 / M2 dE00 (-1 not judged) */
+	int harm_judged;			/* patches judged by it (-1 not asked) */
+	const char *harm_by;		/* "harm", "flatness" or "" */
 	double align_off, align_rise;	/* the UV pass's measured offset and its sharpness */
 	const char *align_state;
 	cq_dual_times t;
@@ -302,11 +306,49 @@ static long cq_dd_after(unsigned int stamp, unsigned int base) {
 	return (long)(int)(stamp - base);
 }
 
+/* 4.3.118 (issue 226): the per-patch UV windows of a cut strip for the app
+ * log, as the JSON members "edge_steps", "trim", "patches" (the count) and
+ * "p": [[lo, hi, n_used, mean_used, sd_used, n_inner, mean_inner, sd_inner],
+ * ...] (chromiq_dualscan.h cq_dual_window_stats). Bounded: at most
+ * CQ_DD_WIN_MAX patches (then "truncated": true), 4 significant digits, so a
+ * strip costs about 60 bytes a patch. NULL when there is nothing to say. */
+#define CQ_DD_WIN_MAX 64
+static char *cq_dd_windows_json(int npatch, const int (*cells)[2], int n1, const double *lp,
+                                int nuv, const double *up, const double *U, double edge) {
+	cq_dual_wstat ws[CQ_DD_WIN_MAX];
+	int n = npatch < CQ_DD_WIN_MAX ? npatch : CQ_DD_WIN_MAX, got, k;
+	size_t cap, at = 0;
+	char *b;
+	if (npatch <= 0 || cells == NULL || lp == NULL || up == NULL || U == NULL || nuv <= 0)
+		return NULL;
+	got = cq_dual_window_stats(CQ_DUAL_NB, n, cells, n1, lp, nuv, up, U, edge, CQ_DUAL_TRIM, ws);
+	if (got <= 0)
+		return NULL;
+	cap = (size_t)got * 112 + 128;
+	if ((b = (char *)malloc(cap)) == NULL)
+		return NULL;
+	at += (size_t)snprintf(b + at, cap - at, "\"edge_steps\":%.2f,\"trim\":%.2f,\"patches\":%d,"
+	                       "\"truncated\":%s,\"p\":[", edge, (double)CQ_DUAL_TRIM, npatch,
+	                       npatch > got ? "true" : "false");
+	for (k = 0; k < got && at < cap; k++)
+		at += (size_t)snprintf(b + at, cap - at, "%s[%.5g,%.5g,%d,%.4g,%.4g,%d,%.4g,%.4g]",
+		                       k ? "," : "", ws[k].lo, ws[k].hi, ws[k].n_used, ws[k].mean_used,
+		                       ws[k].sd_used, ws[k].n_inner, ws[k].mean_inner, ws[k].sd_inner);
+	if (at + 2 < cap) {
+		b[at++] = ']';
+		b[at] = '\0';
+	} else {
+		free(b);
+		return NULL;
+	}
+	return b;
+}
+
 /* pairing: "checked", "pairing_not_checked" (too dark to judge: the note) or "" */
 static void cq_dd_result(const char *what, const char *strip, const char *why, int nuv,
                          const int *counts, int npatch, const cq_dual_uv *u, const char *pairing,
                          int calibrate, const cq_dd_pace *pc) {
-	char sb[64], pace[1024];
+	char sb[64], pace[1536];
 	char *lc = NULL, *uc = NULL;
 	int i, mn = -1;
 	cq_json_escape(sb, sizeof(sb), strip != NULL ? strip : "");
@@ -324,7 +366,9 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 		         "\"lamp_readings\":%d,\"lamp_s\":%.2f,\"lamp_travel\":%.0f,\"lamp_dir\":%d,"
 		         "\"uv_s\":%.2f,\"uv_travel\":%.0f,\"uv_dir\":%d,"
 		         "\"lamp_off_ms\":%ld,\"uv_dark_ms\":%ld,\"uv_trigger_ms\":%ld,\"uv_done_ms\":%ld,"
-		         "\"flatness\":%.6g,\"window_flatness\":%.6g,\"max_window_flatness\":%.6g,"
+		         "\"flatness\":%.6g,\"window_flatness\":%.6g,"
+		         "\"window_harm_m1\":%.4f,\"window_harm_m2\":%.4f,\"max_window_harm\":%.2f,"
+		         "\"window_harm_judged\":%d,\"window_harm_patches\":%d,\"window_rule\":\"%s\","
 		         "\"offset_steps\":%.2f,\"offset_rise\":%.3g,\"align\":\"%s\",\"window\":\"%s\"",
 		         CQ_DUAL_MIN_UV, cq_dd_edge(pc->align_state), rs * 1000.0,
 		         pc->n1, pc->n1 * rs, pc->lamp_travel, pc->lamp_dir,
@@ -332,7 +376,9 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 		         cq_dd_after(pc->t.lamp_off, b), cq_dd_after(pc->t.uv_dark, b),
 		         cq_dd_after(pc->t.uv_trigger, b), cq_dd_after(pc->t.uv_done, b),
 		         pc->flat_c == pc->flat_c ? pc->flat_c : -1.0,
-		         pc->flat_w == pc->flat_w ? pc->flat_w : -1.0, (double)CQ_DUAL_MAX_EDGE_FLATNESS,
+		         pc->flat_w == pc->flat_w ? pc->flat_w : -1.0,
+		         pc->harm1, pc->harm2, (double)CQ_DUAL_MAX_WINDOW_HARM,
+		         pc->harm_judged, pc->npatch_all, pc->harm_by != NULL ? pc->harm_by : "",
 		         pc->align_off, pc->align_rise == pc->align_rise && pc->align_rise < 1e6
 		         ? pc->align_rise : -1.0, pc->align_state != NULL ? pc->align_state : "",
 		         cq_dd_edge(pc->align_state) >= 0.0 ? "span_less_edge" : "central_60");
@@ -495,6 +541,10 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	inst_code rv2;
 	int lamp_ok, got_r = 0, calibrate = 0, left_open = 0;
 	double flat_c = -1.0, flat_w = -1.0;	/* -1: not measured / not judged */
+	double harm1 = -1.0, harm2 = -1.0;	/* 4.3.118: the window's harm (-1 not judged) */
+	int harm_judged = -1;		/* patches the harm judged (-1 not asked) */
+	const char *harm_by = "";	/* "harm", "flatness" (too few judged) or "" */
+	char *wjs = NULL;	/* 4.3.118: the per-patch UV windows for the log (cq_dd_windows_json) */
 	double align_off = 0.0, align_rise = -1.0;	/* the UV pass's measured offset */
 	const char *align_state = "not_reached";
 	const char *why = NULL, *pairing = "";
@@ -650,6 +700,25 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	 * and the next lamp pass went out over the open stream). A kept key
 	 * (cq_dd_end_key) is acted on now that the press has closed the stream:
 	 * this strip is not filed, as for a Stop at the wait before. */
+	/* 4.3.118 (issue 226): a UV pass whose read FAILED. Its own error was
+	 * replaced by the strip's misread below ("No device error"), so the log
+	 * never said what failed: Rouli16's i1Pro 2 ended four UV passes 32.4 s
+	 * after the press (the scan read's timeout, i1pro_imp.c readmeasurement:
+	 * 2 s + 30 s of readings) with no UV-LED trigger counted, and the ruler
+	 * was then given up for the session. Said once, numbers only. */
+	if (rv2 != inst_ok && (rv2 & inst_mask) != inst_user_abort) {
+		cq_dual_times tt;
+		memset(&tt, 0, sizeof(tt));
+		i1pro2_cq_dual_times(it, &tt);
+		cq_emit_raw("{\"event\":\"dual_uv_read_failed\",\"strip\":\"%s\",\"rv\":\"0x%x\","
+		            "\"uv_triggers\":%d,\"ruler_record\":%s,\"ruler_ended\":%d,"
+		            "\"ruler_giveup\":%d,\"ruler_icom_err\":%d,\"ruler_bytes\":%ld,"
+		            "\"uv_dark_ms\":%ld,\"uv_trigger_ms\":%ld,\"uv_done_ms\":%ld}",
+		            sb, (unsigned int)rv2, u.uv_triggers, got_r ? "true" : "false",
+		            got_r ? r.ended : -1, got_r ? r.giveup : -1, got_r ? r.icom_err : -1,
+		            got_r ? r.bytes : -1L, cq_dd_after(tt.uv_dark, tt.lamp_done),
+		            cq_dd_after(tt.uv_trigger, tt.lamp_done), cq_dd_after(tt.uv_done, tt.lamp_done));
+	}
 	if (cq_dd_end_key != 0 || (rv2 & inst_mask) == inst_user_abort) {
 		*rv = inst_user_abort;	/* the loop handles the key or command */
 		why = lamp_ok ? "uv_pass_missing" : "lamp";
@@ -693,12 +762,37 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 				why = cq_dual_cut(CQ_DUAL_NB, npatch, (const int (*)[2])cells, n1, lp,
 				                  u.n, up, u.U, CQ_DUAL_TRIM, CQ_DUAL_MIN_UV,
 				                  cq_dd_edge(align_state), cutv, counts);
+				/* 4.3.118 (issue 226, Basti 2026-12-20): a lined-up pass is judged
+				 * by its harm, M1 / M2 from the averaged readings against the inner
+				 * window's (chromiq_dualscan.h, CQ_DUAL_MAX_WINDOW_HARM) */
 				/* fix round of 2026-11-21: both alignment measures for the log */
 				flat_c = cq_dual_flatness(CQ_DUAL_NB, npatch, (const int (*)[2])cells, lp,
 				                          u.n, up, u.U, CQ_DUAL_TRIM);
 				flat_w = cq_dd_edge(align_state) >= 0.0
 				         ? cq_dual_window_flatness(CQ_DUAL_NB, npatch, (const int (*)[2])cells,
 				                                   lp, u.n, up, u.U, CQ_DUAL_EDGE_STEPS) : -1.0;
+				if (why == NULL && cq_dd_edge(align_state) >= 0.0) {
+					double *inner = (double *)malloc(sizeof(double) * CQ_DUAL_NB * (size_t)npatch);
+					int *icnt = (int *)malloc(sizeof(int) * (size_t)npatch);
+					if (inner == NULL || icnt == NULL)
+						why = "memory";
+					else {
+						double h;
+						cq_dual_inner(CQ_DUAL_NB, npatch, (const int (*)[2])cells, lp, u.n, up,
+						              u.U, CQ_DUAL_TRIM, inner, icnt);
+						h = cq_dual_window_harm(&cq_dd.cal, cq_dual_scale, npatch, l.L, cutv,
+						                        inner, icnt, &harm1, &harm2, &harm_judged);
+						/* fewer than half judged: the window flatness decides
+						 * (the stricter side, review 2026-12-20) */
+						why = cq_dual_window_verdict(h, harm_judged, npatch,
+						                             flat_w >= 0.0 ? flat_w : (double)NAN,
+						                             &harm_by);
+					}
+					free(inner);
+					free(icnt);
+				}
+				wjs = cq_dd_windows_json(npatch, (const int (*)[2])cells, n1, lp, u.n, up, u.U,
+				                         cq_dd_edge(align_state));
 				free(cells);
 				if (strcmp(align_state, "refused") == 0) {
 					free(counts);		/* no cut was made: no counts to report */
@@ -734,6 +828,11 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 			pc.uv_dir = cq_dd_dir(up, pc.n2);
 			pc.flat_c = flat_c;
 			pc.flat_w = flat_w;
+			pc.harm1 = harm1;
+			pc.harm2 = harm2;
+			pc.harm_judged = harm_judged;
+			pc.harm_by = harm_by;
+			pc.npatch_all = npatch;
 			pc.align_off = align_off;
 			pc.align_rise = align_rise;
 			pc.align_state = align_state;
@@ -753,6 +852,12 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	free(cutv);
 	free(counts);
 	cq_ruler_rec_clear(&r);
+	if (wjs != NULL) {
+		cq_emit_raw("{\"event\":\"dual_pass_windows\",\"strip\":\"%s\",\"why\":\"%s\","
+		            "\"align\":\"%s\",\"offset_steps\":%.2f,%s}", sb, why != NULL ? why : "",
+		            align_state != NULL ? align_state : "", align_off, wjs);
+		free(wjs);
+	}
 	if (left_open)
 		cq_emit_raw("{\"event\":\"dual_end_without_press\",\"strip\":\"%s\"}", sb);
 	if (cq_dd_end_key != 0) {

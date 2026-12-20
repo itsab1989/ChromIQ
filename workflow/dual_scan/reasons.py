@@ -100,13 +100,16 @@ REASONS: "dict[str, str]" = {
         "the two passes. " + _BOTH_AGAIN),
     # fix round of 2026-11-21 (review B1): the passes lined up over the
     # readings that are averaged (cut.py MAX_EDGE_FLATNESS)
+    # 4.3.118 (issue 226): the old sentence blamed lifting and tilting; the
+    # tester's refusals came at small offsets on the same strips whatever the
+    # hand did, so it no longer names a cause it cannot know
     "uv_pass_shifted": (
-        "The second pass (UV light) did not line up closely enough with the"
-        " first pass at the ends of the patches: on the way back the "
-        "instrument's position along the ruler came out a little different,"
-        " for example because it was lifted slightly, tilted or pressed "
-        "differently. Near the patch edges ChromIQ then cannot be sure "
-        "which patch a reading belongs to, so none of this pass is used. " + _BOTH_AGAIN),
+        "The second pass (UV light) did not line up closely enough with the "
+        "first pass: near the edges of some patches its readings differ too "
+        "much from those in the middle of the same patch. ChromIQ then cannot "
+        "be sure which patch those readings belong to, so none of this pass "
+        "is used. A steady, even movement on the way back usually helps. "
+        + _BOTH_AGAIN),
     "lamp_pass_changed": (
         "The first pass of this strip was read again, and the second pass "
         "taken earlier does not fit it any more. Read the second pass "

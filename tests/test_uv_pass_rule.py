@@ -198,8 +198,10 @@ def test_c_and_python_cut_every_case_the_same(c_out):
                 assert c_ != c_, name
         np.testing.assert_allclose(cfirsts, firsts, rtol=0, atol=1e-12)
         verdicts.add(why)
-    # the cases reach every verdict the speed can give, and the gate
-    assert {"ok", "uv_pass_too_fast", "uv_pass_misaligned", "uv_pass_shifted"} <= verdicts, verdicts
+    # the cases reach every verdict the speed can give, and the gate; since 4.3.118 the
+    # cut no longer refuses by window flatness (the harm is judged after it, harm.py)
+    assert {"ok", "uv_pass_too_fast", "uv_pass_misaligned"} <= verdicts, verdicts
+    assert "uv_pass_shifted" not in verdicts
     assert res["boundary"][2] == [3, 3, 3]          # inclusive at lo + 0.25 / hi - 0.25, in C too
 
 
