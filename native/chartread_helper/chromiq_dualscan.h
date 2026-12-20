@@ -124,6 +124,28 @@ double cq_dual_window_flatness(int nb, int ncell, const int (*cells)[2],
                                const double *lamp_pos, int nuv, const double *uv_pos,
                                const double *uv, double edge);
 
+/* THE UV SIGNAL OF EACH PATCH, FOR THE APP LOG (4.3.118, issue 226). A tester's
+ * hand UV passes were refused as "uv_pass_shifted" 24 times with small
+ * offsets, and the log held only the two alignment measures for the whole
+ * strip, so nobody could tell which patch made them or whether M1 / M2 would
+ * have changed. Per patch: the lamp cell's span on the ruler (lo, hi, the
+ * corrected UV positions' frame), and the 400-500 nm UV signal (the band
+ * mean the alignment measures use, cut.py::_flatness) in two windows:
+ * USED, the window the cut averages (the span less *edge* steps; edge < 0:
+ * the central part, *trim* at each end, 4.3.54's), and INNER, always the
+ * central part (*trim* at each end), which a neighbouring patch's readings
+ * cannot reach at the recorded offsets. n, mean and standard deviation of
+ * each (n = 0: none; mean and sd 0 then). Returns the number of patches
+ * filled (<= ncell), 0 on bad input. cut.py::window_stats is the twin. */
+typedef struct {
+	double lo, hi;
+	int n_used, n_inner;
+	double mean_used, sd_used, mean_inner, sd_inner;
+} cq_dual_wstat;
+int cq_dual_window_stats(int nb, int ncell, const int (*cells)[2],
+                         int nlamp, const double *lamp_pos, int nuv, const double *uv_pos,
+                         const double *uv, double edge, double trim, cq_dual_wstat *out);
+
 /* DOES THIS UV PASS BELONG TO THIS LAMP PASS? (safety review 2026-11-18,
  * M1): the C twin of workflow/dual_scan/pairing.py::check_pairing, the same
  * rule and the same numbers (tests/test_i1pro2_dual_scan_pairing_c.py holds

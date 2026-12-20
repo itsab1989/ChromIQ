@@ -259,3 +259,60 @@ def log_result(ev: dict) -> None:
             line("dual pass", **kv)
     except Exception:      # noqa: BLE001 - a log line never stops a read
         log.debug("dual pass log line", exc_info=True)
+
+
+#: the most patches one "dual pass windows" line carries (the helper sends at
+#: most 64, chromiq_dualdev.c CQ_DD_WIN_MAX); a bound on the app log's size
+WINDOWS_MAX_PATCHES = 64
+#: patches per app-log line (about 50 characters each): one value stays under
+#: the app log's MAX_VALUE (400) and one line under its MAX_LINE (core/app_log.py)
+WINDOWS_PER_LINE = 7
+
+
+def log_windows(ev: dict) -> None:
+    """The app log (4.3.118, issue 226): the per-patch UV windows of a cut
+    strip, one DEBUG line. Per patch "lo-hi:nU/meanU/sdU:nI/meanI/sdI": the
+    lamp cell's span on the ruler, and the 400-500 nm UV signal in the window
+    the cut averaged (U) and in the central part of the span (I). With it a
+    report shows which patch made a strip's alignment measures, and whether
+    the readings near its ends differ from its middle. Numbers only; at most
+    WINDOWS_MAX_PATCHES patches, about 50 characters each."""
+    try:
+        from core.app_log import line
+        ev = ev or {}
+        rows = ev.get("p")
+        if not isinstance(rows, list):
+            return
+        parts = []
+        for r in rows[:WINDOWS_MAX_PATCHES]:
+            if not isinstance(r, (list, tuple)) or len(r) != 8:
+                parts.append("?")
+                continue
+            lo, hi, nu, mu, su, ni, mi, si = r
+            parts.append(f"{_g(lo)}-{_g(hi)}:{int(nu)}/{_g(mu)}/{_g(su)}"
+                         f":{int(ni)}/{_g(mi)}/{_g(si)}")
+        # in parts of WINDOWS_PER_LINE patches, which the app log does not cut
+        chunks = [parts[i:i + WINDOWS_PER_LINE]
+                  for i in range(0, len(parts), WINDOWS_PER_LINE)] or [[]]
+        for k, chunk in enumerate(chunks):
+            line("dual pass windows", _level=logging.DEBUG,
+                 strip=str(ev.get("strip") or "") or "-",
+                 why=str(ev.get("why") or "") or "-",
+                 align=str(ev.get("align") or "") or "-",
+                 offset_steps=_num(ev.get("offset_steps")),
+                 edge_steps=_num(ev.get("edge_steps")), trim=_num(ev.get("trim")),
+                 patches=ev.get("patches"),
+                 truncated=bool(ev.get("truncated")) or len(rows) > WINDOWS_MAX_PATCHES,
+                 part=f"{k + 1}/{len(chunks)}",
+                 first=k * WINDOWS_PER_LINE + 1,
+                 p=",".join(chunk) or "-")
+    except Exception:      # noqa: BLE001 - a log line never stops a read
+        log.debug("dual pass windows log line", exc_info=True)
+
+
+def _g(v) -> str:
+    """4 significant digits, as the helper sends them."""
+    try:
+        return f"{float(v):.4g}"
+    except (TypeError, ValueError):
+        return "?"

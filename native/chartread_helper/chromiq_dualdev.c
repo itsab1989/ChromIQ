@@ -302,6 +302,44 @@ static long cq_dd_after(unsigned int stamp, unsigned int base) {
 	return (long)(int)(stamp - base);
 }
 
+/* 4.3.118 (issue 226): the per-patch UV windows of a cut strip for the app
+ * log, as the JSON members "edge_steps", "trim", "patches" (the count) and
+ * "p": [[lo, hi, n_used, mean_used, sd_used, n_inner, mean_inner, sd_inner],
+ * ...] (chromiq_dualscan.h cq_dual_window_stats). Bounded: at most
+ * CQ_DD_WIN_MAX patches (then "truncated": true), 4 significant digits, so a
+ * strip costs about 60 bytes a patch. NULL when there is nothing to say. */
+#define CQ_DD_WIN_MAX 64
+static char *cq_dd_windows_json(int npatch, const int (*cells)[2], int n1, const double *lp,
+                                int nuv, const double *up, const double *U, double edge) {
+	cq_dual_wstat ws[CQ_DD_WIN_MAX];
+	int n = npatch < CQ_DD_WIN_MAX ? npatch : CQ_DD_WIN_MAX, got, k;
+	size_t cap, at = 0;
+	char *b;
+	if (npatch <= 0 || cells == NULL || lp == NULL || up == NULL || U == NULL || nuv <= 0)
+		return NULL;
+	got = cq_dual_window_stats(CQ_DUAL_NB, n, cells, n1, lp, nuv, up, U, edge, CQ_DUAL_TRIM, ws);
+	if (got <= 0)
+		return NULL;
+	cap = (size_t)got * 112 + 128;
+	if ((b = (char *)malloc(cap)) == NULL)
+		return NULL;
+	at += (size_t)snprintf(b + at, cap - at, "\"edge_steps\":%.2f,\"trim\":%.2f,\"patches\":%d,"
+	                       "\"truncated\":%s,\"p\":[", edge, (double)CQ_DUAL_TRIM, npatch,
+	                       npatch > got ? "true" : "false");
+	for (k = 0; k < got && at < cap; k++)
+		at += (size_t)snprintf(b + at, cap - at, "%s[%.5g,%.5g,%d,%.4g,%.4g,%d,%.4g,%.4g]",
+		                       k ? "," : "", ws[k].lo, ws[k].hi, ws[k].n_used, ws[k].mean_used,
+		                       ws[k].sd_used, ws[k].n_inner, ws[k].mean_inner, ws[k].sd_inner);
+	if (at + 2 < cap) {
+		b[at++] = ']';
+		b[at] = '\0';
+	} else {
+		free(b);
+		return NULL;
+	}
+	return b;
+}
+
 /* pairing: "checked", "pairing_not_checked" (too dark to judge: the note) or "" */
 static void cq_dd_result(const char *what, const char *strip, const char *why, int nuv,
                          const int *counts, int npatch, const cq_dual_uv *u, const char *pairing,
@@ -495,6 +533,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	inst_code rv2;
 	int lamp_ok, got_r = 0, calibrate = 0, left_open = 0;
 	double flat_c = -1.0, flat_w = -1.0;	/* -1: not measured / not judged */
+	char *wjs = NULL;	/* 4.3.118: the per-patch UV windows for the log (cq_dd_windows_json) */
 	double align_off = 0.0, align_rise = -1.0;	/* the UV pass's measured offset */
 	const char *align_state = "not_reached";
 	const char *why = NULL, *pairing = "";
@@ -699,6 +738,8 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 				flat_w = cq_dd_edge(align_state) >= 0.0
 				         ? cq_dual_window_flatness(CQ_DUAL_NB, npatch, (const int (*)[2])cells,
 				                                   lp, u.n, up, u.U, CQ_DUAL_EDGE_STEPS) : -1.0;
+				wjs = cq_dd_windows_json(npatch, (const int (*)[2])cells, n1, lp, u.n, up, u.U,
+				                         cq_dd_edge(align_state));
 				free(cells);
 				if (strcmp(align_state, "refused") == 0) {
 					free(counts);		/* no cut was made: no counts to report */
@@ -753,6 +794,12 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	free(cutv);
 	free(counts);
 	cq_ruler_rec_clear(&r);
+	if (wjs != NULL) {
+		cq_emit_raw("{\"event\":\"dual_pass_windows\",\"strip\":\"%s\",\"why\":\"%s\","
+		            "\"align\":\"%s\",\"offset_steps\":%.2f,%s}", sb, why != NULL ? why : "",
+		            align_state != NULL ? align_state : "", align_off, wjs);
+		free(wjs);
+	}
 	if (left_open)
 		cq_emit_raw("{\"event\":\"dual_end_without_press\",\"strip\":\"%s\"}", sb);
 	if (cq_dd_end_key != 0) {

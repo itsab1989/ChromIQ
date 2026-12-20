@@ -5033,6 +5033,12 @@ class MeasureManager(QObject):
                         ev.get("strip"))
             self.dual_end_without_press.emit(dict(ev))
 
+        elif kind == "dual_pass_windows":
+            # 4.3.118 (issue 226): the per-patch UV windows of a cut strip,
+            # one app-log line (DEBUG), what a harm judgement needs
+            from workflow.dual_scan.pace import log_windows as _dual_win_log
+            _dual_win_log(ev)
+
         elif kind == "dual_pass_result":
             self._dual_pass_due = ""
             log.info("engine: dual scan pass result %s", ev)

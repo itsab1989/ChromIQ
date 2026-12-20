@@ -646,3 +646,56 @@ done:
 	free(r);
 	return why;
 }
+
+/* 4.3.118 (issue 226): the per-patch UV signal for the app log (header) */
+static void cq_dual_wwin(int nb, int nuv, const double *uv_pos, const double *uv,
+                         double wlo, double whi, int *n, double *mean, double *sd) {
+	int b0 = nb > 13 ? 2 : 0, b1 = nb > 13 ? 13 : nb, i, j, cnt = 0;
+	double sum = 0.0, sq = 0.0;
+	for (i = 0; i < nuv; i++) {
+		if (uv_pos[i] >= wlo && uv_pos[i] <= whi) {
+			double sig = 0.0;
+			for (j = b0; j < b1; j++)
+				sig += uv[i * nb + j];
+			sig /= (double)(b1 - b0);
+			sum += sig;
+			sq += sig * sig;
+			cnt++;
+		}
+	}
+	*n = cnt;
+	*mean = cnt > 0 ? sum / (double)cnt : 0.0;
+	if (cnt > 1) {
+		double v = sq / (double)cnt - (*mean) * (*mean);
+		*sd = v > 0.0 ? sqrt(v) : 0.0;
+	} else
+		*sd = 0.0;
+}
+
+int cq_dual_window_stats(int nb, int ncell, const int (*cells)[2],
+                         int nlamp, const double *lamp_pos, int nuv, const double *uv_pos,
+                         const double *uv, double edge, double trim, cq_dual_wstat *out) {
+	int k;
+	if (nb <= 0 || ncell <= 0 || cells == NULL || lamp_pos == NULL || uv_pos == NULL
+	 || uv == NULL || out == NULL || nuv <= 0)
+		return 0;
+	for (k = 0; k < ncell; k++) {
+		int s = cells[k][0], n = cells[k][1];
+		double a, b, lo, hi, w;
+		if (n < 1 || s < 0 || s + n > nlamp)
+			return k;
+		a = lamp_pos[s];
+		b = lamp_pos[s + n - 1];
+		lo = a < b ? a : b;
+		hi = a < b ? b : a;
+		w = hi - lo;
+		out[k].lo = lo;
+		out[k].hi = hi;
+		cq_dual_wwin(nb, nuv, uv_pos, uv, edge >= 0.0 ? lo + edge : lo + trim * w,
+		             edge >= 0.0 ? hi - edge : hi - trim * w,
+		             &out[k].n_used, &out[k].mean_used, &out[k].sd_used);
+		cq_dual_wwin(nb, nuv, uv_pos, uv, lo + trim * w, hi - trim * w,
+		             &out[k].n_inner, &out[k].mean_inner, &out[k].sd_inner);
+	}
+	return ncell;
+}

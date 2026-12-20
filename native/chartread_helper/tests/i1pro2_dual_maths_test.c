@@ -153,6 +153,22 @@ static void cut_cases(const char *path) {
 		for (k = 0; k < nc; k++)
 			printf(" %.17g", counts[k] > 0 ? out[k * CQ_DUAL_NB] : 0.0);
 		printf("\n");
+		{	/* 4.3.118: the per-patch UV windows for the log, both window kinds */
+			cq_dual_wstat *ws = malloc(sizeof(cq_dual_wstat) * (size_t)nc);
+			double edges[2] = { CQ_DUAL_EDGE_STEPS, -1.0 };
+			int e;
+			for (e = 0; ws != NULL && e < 2; e++) {
+				int got = cq_dual_window_stats(CQ_DUAL_NB, nc, (const int (*)[2])cells, nl, lp,
+				                               nu, up, uv, edges[e], CQ_DUAL_TRIM, ws);
+				printf("wstats %s %d %d", name, e, got);
+				for (k = 0; k < got; k++)
+					printf(" %.17g %.17g %d %.17g %.17g %d %.17g %.17g", ws[k].lo, ws[k].hi,
+					       ws[k].n_used, ws[k].mean_used, ws[k].sd_used, ws[k].n_inner,
+					       ws[k].mean_inner, ws[k].sd_inner);
+				printf("\n");
+			}
+			free(ws);
+		}
 		free(cells); free(counts); free(cv); free(lp); free(up); free(uv); free(out);
 	}
 	fclose(f);

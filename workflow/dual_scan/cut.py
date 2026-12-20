@@ -323,6 +323,36 @@ def _flatness(spans, up, ur, trim, edge: "float | None" = None) -> float:
     return float(np.mean(within) / max(np.var(means), 1e-30))
 
 
+def window_stats(cells, lamp_pos, uv_pos, uv, edge: float, trim: float = TRIM) -> list:
+    """The per-patch UV signal for the app log (4.3.118, issue 226), the twin
+    of chromiq_dualscan.c cq_dual_window_stats: per lamp cell (first reading,
+    count) the span (lo, hi) and, of the 400-500 nm signal _flatness uses,
+    (n, mean, sd) in the USED window (the span less *edge* steps; *edge* < 0:
+    the central part, *trim* at each end) and in the INNER window (always the
+    central part). Population sd, 0 below two readings; mean 0 with none."""
+    lp, up = np.asarray(lamp_pos, float), np.asarray(uv_pos, float)
+    ur = np.asarray(uv, float)
+    sig = ur[:, 2:13].mean(axis=1) if ur.shape[1] > 13 else ur.mean(axis=1)
+
+    def win(lo, hi):
+        m = (up >= lo) & (up <= hi)
+        n = int(m.sum())
+        if n == 0:
+            return 0, 0.0, 0.0
+        v = sig[m]
+        return n, float(v.mean()), float(v.std()) if n > 1 else 0.0
+
+    out = []
+    for s_, n_ in cells:
+        a, b = lp[s_], lp[s_ + n_ - 1]
+        lo, hi = float(min(a, b)), float(max(a, b))
+        w = hi - lo
+        used = win(lo + edge, hi - edge) if edge >= 0 else win(lo + trim * w, hi - trim * w)
+        inner = win(lo + trim * w, hi - trim * w)
+        out.append((lo, hi) + used + inner)
+    return out
+
+
 def pair_spot(lamp, uv) -> "tuple[np.ndarray, np.ndarray]":
     """Spot mode: one lamp and one UV reading per patch, in the same order."""
     L = np.atleast_2d(np.asarray(lamp, dtype=float))
