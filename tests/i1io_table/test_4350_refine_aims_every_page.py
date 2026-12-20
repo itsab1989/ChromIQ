@@ -2,12 +2,23 @@
 i1iO chart, every page that is read is aimed again with its own three points IN THAT SITTING; no
 sheet position is reused from an earlier sitting or from another page.
 
+4.3.118 (issue 129, requested by crismi2, approved to build by Basti 2026-12-20) changes the rule
+in ONE place: at the FIRST aiming page of a START, the person may answer "The sheet was not
+moved" instead of aiming, and the three aim readings of the LAST clean sitting in this ChromIQ on
+the same table, run, chart, PAGE and aiming way are fitted again
+(``workflow/i1io/table/reuse_aims.py``, pinned in test_4418_reuse_aims.py). Everything else this
+file guards still holds: another page is never offered (so a page of a multipage refinement is
+still never read on another page's position), a page after the first is always aimed in the
+sitting, and only the person's own answer can bring readings in that were not taken in this
+sitting.
+
 How the job holds it: the sheet position is ``TableJob.alignment``, set only by ``_align`` from
-this sitting's three p1 readings, cleared at ``next_page``, at every homing and at a failed
-alignment; a row refuses ``needs_alignment`` without it; a job is built per START. These tests
-fail if a page could be read without being aimed in the same sitting: by behaviour (a two-page
-refinement, the sheet of page 2 laid elsewhere than page 1's), and by a census of the source (no
-other code gives the job a sheet position).
+three p1 readings (this sitting's, or the recorded ones the person chose), cleared at
+``next_page``, at every homing and at a failed alignment; a row refuses ``needs_alignment``
+without it; a job is built per START. These tests fail if a page could be read without being
+aimed in the same sitting other than by that one answer: by behaviour (a two-page refinement, the
+sheet of page 2 laid elsewhere than page 1's), and by a census of the source (no other code gives
+the job a sheet position).
 """
 from __future__ import annotations
 
@@ -159,3 +170,18 @@ def test_only_the_aiming_gives_the_job_a_sheet_position():
         n for n in ast.walk(ast.parse((ROOT / job_py).read_text(encoding="utf-8")))
         if isinstance(n, ast.FunctionDef) and n.name == "_align"))
     assert "geo.fit_alignment(aims_mm, readings," in src      # 4.3.53: + the turn allowed
+    # 4.3.118: the readings are this sitting's p1 answers, or (one place only) the recorded ones
+    # of the offer, taken only on the person's own answer, never on a button press, and only
+    # before any aim of this page was read
+    taken = [ln.strip() for ln in src.splitlines()
+             if ln.strip().startswith("readings = ") or "readings.append(" in ln]
+    assert taken == ["readings = []", 'readings = [tuple(p) for p in offer["readings"]]',
+                     "readings.append(p)"], taken
+    assert "offer = self._reuse_offer(aims, aimed_way)" in src
+    assert ("if ans == ra.CHOICE and offer is not None and not readings and not by_button:"
+            in src)
+    offer_src = ast.get_source_segment((ROOT / job_py).read_text(encoding="utf-8"), next(
+        n for n in ast.walk(ast.parse((ROOT / job_py).read_text(encoding="utf-8")))
+        if isinstance(n, ast.FunctionDef) and n.name == "_reuse_offer"))
+    # the offer names the page it is for: another page's aims are never offered
+    assert "page=self.page" in offer_src or "self.page," in offer_src, offer_src

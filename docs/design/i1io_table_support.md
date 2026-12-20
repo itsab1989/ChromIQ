@@ -1266,7 +1266,10 @@ form, no helper change.
   planted out (S-1), and the geometry's own back-strip refusal (safety review G2). *(Superseded for 4.3.52 by "the START rule by state, not by place" below: the place decides nothing but the back strip, and the homing goes straight home.)*
 * **A multipage refinement aims every page in its own sitting** (the owner's requirement): pinned
   by a two-page refinement whose second page lies elsewhere, and a census of the code (only the
-  aiming gives the job a sheet position; the next page and every homing clear it).
+  aiming gives the job a sheet position; the next page and every homing clear it). *(Changed
+  for 4.3.118, see "the aiming points of the last sitting, used again" at the end: the FIRST
+  aiming page of a START may take the aims of the last clean sitting on the same page instead;
+  another page is never offered, and every later page is still aimed in its own sitting.)*
 * **The dual scan's M1 and M2 per row**: `i1pro2_dual_scan.md` section 13.
 
 ### ⏳ Awaiting confirmation: after the first complete page on a real table (2026-11-20, for 4.3.50)
@@ -3566,3 +3569,57 @@ gaps differ, every one between two patches whose darker one lies within 1.1 L* o
 * The study read i1Profiler's grid with ChromIQ's 10 mm run with a few row ends sent back to
   patch-by-patch reading (2 of 12 rows, against 1 of 13 on ChromIQ's own chart); with an 8 mm run
   none. The run is left at ChromIQ's own 10 mm.
+
+## ⏳ Awaiting confirmation: the aiming points of the last sitting, used again (4.3.118, 2026-12-20)
+
+**Confirmed by:** *nobody yet.* Requested by crismi2 (#129, 2026-12-20), approved to build by
+Basti 2026-12-20 ("if it makes sense build it"; his conditions: reuse only if the sheet has not
+moved, no extra pop-up, only while the aims are known, never for another sheet of a chart in
+several pages, asked again after a restart).
+
+A Refine (or any later START) right after a measurement used to ask for the three aiming points
+again, because every homing clears them (a cautious choice of the B1 review; no shift of the
+frame after a homing was ever recorded: on crismi2's table the aims repeat within 0.2 to 0.7 mm
+across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
+
+* **What is kept.** When a sitting ends cleanly, the job keeps its last aims in memory (never on
+  disk): the table (a hash of its identity, never logged), the run folder, the chart (the sha256
+  of its `.ti2`), the page, the aiming way, the three p1 readings, the time it ended. Cleanly
+  means: saved, homed at the end with the arm at rest, no fault, no problem reported, no Stop,
+  no lost link, no unfinished movement, closed as "the session is over", and the aims never
+  voided, given up or refused by a check (the row identity check, the page blend check, the row
+  placement check, a dropped row, "the sheet may have moved"). A discard, a crash, a quit of
+  ChromIQ or anything else keeps nothing. Every new START takes what is kept (so one START at
+  most can use it) and, if it ends cleanly, keeps its own aims in turn.
+* **When it is offered.** Only at the FIRST aiming page of a START, and only when the same table,
+  run, chart, page and aiming way are on, the table's first status answer (a0) does not say it
+  was just switched on (`...1800`), the START continues a complete measurement of the run and
+  every patch it will read on that page has an earlier reading. Otherwise not offered, with the
+  reason in the detailed table log and the app log. Never for another page; never at a second
+  alignment in a sitting (the re-aim after a white falls due is unchanged).
+* **How it is offered.** No new window: the first aiming page shows a second button, "The sheet
+  was not moved" ("The piece was not moved" on a chart in pieces), beside Aimed, and one
+  paragraph (M-I1IO-DRIVE-AIM-REUSE, §M-PROPOSED). Aimed stays first and stays the default; the
+  instrument's button always answers Aimed.
+* **What it changes on the wire.** Choosing it skips exactly the three p1 exchanges of the aims;
+  everything before and after is sent as after a third aim (the fit, `alignment.json`, the page
+  fit, the front zone, the hands-off GO or countdown before the next move). Not choosing it sends
+  and writes byte for byte what a START without a kept record sends and writes.
+* **The check of every row read on them.** Every patch of every row read on reused aims is
+  compared (CIEDE2000) with its own reading in the run's measurement before any other check. One
+  patch more than **2.0** apart fails them: the row and every row read on these aims are dropped,
+  the failed-row page gives the reason in its own words (M-I1IO-DRIVE-REUSE-CHECK-FAILED) and
+  offers End this step only, and new aims follow, as after the page blend check. The detailed log
+  and the app log carry each row's numbers (patches compared, median, worst and which patch, the
+  limit) and the verdict.
+* **Why 2.0** (derivation: `ChromIQ-work/2026-12-20_reuse_aims_study/THRESHOLD.txt`): 1,032
+  patches re-read on the same sheet in later sittings on crismi2's table never differed by more
+  than 0.82; the worst case on record (another table, spot against strip, a fresh print still
+  drying) 1.76. A sheet moved just past the patch's margin (2 mm on 8 mm patches with the 4.5 mm
+  aperture) puts the worst patch of a row at 4.3 to 8.4 while the row's median stays below 0.6, so
+  a per-patch limit separates where a row statistic cannot. A shift within the margin changes no
+  reading. A false alarm costs only what happened before: aim again.
+* **What it cannot see.** A sheet moved by exactly one whole pitch onto patches of the same
+  colours (the row identity and placement checks are still on); a misread that the refinement
+  corrects by more than 2.0 looks like a moved sheet, so such a refinement falls back to aiming
+  again.
