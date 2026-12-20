@@ -9987,7 +9987,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return
         try:
             import time
-            from core.measure_pace import failure_advice, failure_kind
+            from core.measure_pace import failure_advice, paced_failure_kind
             patches = getattr(self, "_last_strip_patches", 0)
             if not started:
                 return
@@ -10001,7 +10001,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     return
                 elapsed = lamp_s
             tracker = self._pace_tracker()          # config re-read from settings
-            kind = failure_kind(reason)
+            # 4.3.118 (issue 226): judged with the pace really measured, so a
+            # well-paced "Not enough patches" is not called too quick
+            _mean = (elapsed / patches) if patches else None
+            kind = paced_failure_kind(reason, tracker.config, _mean)
 
             pace = tracker.strip_timed(elapsed, patches) if patches else None
             # after 4.3.54: a refused second pass with a text of its own
@@ -10040,7 +10043,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._pace_times[letter] = (elapsed, False)
             self._refresh_pace_panel(headline, colour)
 
-            note = failure_advice(reason, tracker.config)
+            note = failure_advice(reason, tracker.config, _mean)
             if pace is not None and pace.mean_seconds > 0:
                 note = tr("That strip took {secs} s — about {ms} ms per patch. "
                           ).format(secs=decimal_text(elapsed, 1),
@@ -10195,12 +10198,26 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         here after a too-fast swipe — play the calmer 'slow down' cue for that,
         and the plain 'strip failed' sound otherwise."""
         import core.sound as _snd
-        from core.measure_pace import failure_kind
+        from core.measure_pace import failure_kind, paced_failure_kind
         # Knut (#131): the cue must match the fault. Argyll's own wording is
         # classified — only a genuinely hurried scan gets the "slow down" cue,
         # because telling someone to slow down when they hesitated (too many
         # patches) or drifted off the strip sends them the wrong way.
-        if failure_kind(reason) == "too_fast":
+        # 4.3.118 (issue 226): with the pace really measured, as the hint
+        # under the strip is (_report_failed_strip_pace), so the cue and the
+        # sentence never disagree.
+        kind = failure_kind(reason)
+        try:
+            import time
+            started = getattr(self, "_scan_started_at", None)
+            patches = getattr(self, "_last_strip_patches", 0)
+            if kind == "too_fast" and started and patches:
+                kind = paced_failure_kind(
+                    reason, self._pace_tracker().config,
+                    (time.monotonic() - started) / patches)
+        except Exception:      # noqa: BLE001 — a cue must never break a read
+            log.warning("failed-strip pace for the sound failed", exc_info=True)
+        if kind == "too_fast":
             self._sound.play(_snd.SLOW_DOWN)
         else:
             self._sound.play(_snd.STRIP_FAIL)
