@@ -18,7 +18,9 @@ what a tester's app log must hold to tell why a pass was refused:
   and its end, in ms after the lamp pass's readings were in (-1 unknown);
 * ``flatness`` / ``window_flatness``: the alignment gates' measures over the
   central 60 % and over the averaging window (-1 not judged), and
-  ``max_window_flatness`` (fix round of 2026-11-21, review B1).
+  ``max_window_flatness`` (fix round of 2026-11-21, review B1; helpers until
+  2026-12-18a); ``window_harm_m1`` / ``window_harm_m2`` / ``max_window_harm``
+  (4.3.118: the window judged by its harm, harm.py).
 
 An older helper sends none of this; then nothing here says anything and the
 texts are those of 4.3.54. Texts: §M-PROPOSED M-DUAL-PASS-PACE, -PACE-CLOSE,
@@ -237,6 +239,11 @@ def log_result(ev: dict) -> None:
                 "flatness": _sci(ev.get("flatness")),
                 "window_flatness": _sci(ev.get("window_flatness")),
                 "max_window_flatness": _sci(ev.get("max_window_flatness")),
+                # 4.3.118 (issue 226): the window judged by its harm, M1 / M2 dE00
+                # (-1 not judged; harm.py, CQ_DUAL_MAX_WINDOW_HARM)
+                "window_harm_m1": _num(ev.get("window_harm_m1")),
+                "window_harm_m2": _num(ev.get("window_harm_m2")),
+                "max_window_harm": _num(ev.get("max_window_harm")),
                 # second fix round: the UV pass lined up (offset subtracted, how clearly)
                 "align": str(ev.get("align") or "") or None,
                 # the window the readings were counted in: "span_less_edge" (lined up) or

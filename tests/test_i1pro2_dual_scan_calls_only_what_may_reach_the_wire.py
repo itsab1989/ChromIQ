@@ -111,6 +111,7 @@ HELPER_MAY_CALL = _LIBC | {
     # 4.3.118 (issue 226): the per-patch UV windows for the app log, arithmetic on readings
     # already taken (chromiq_dualscan.c), nothing sent
     "cq_dual_window_stats",
+    "cq_dual_inner", "cq_dual_window_harm",     # 4.3.118: the window judged by its harm
     # second fix round (2026-11-21, V1): i1pro2_cq_dual_take_lamp_readings hands over the copy of
     # the lamp pass's 380-400 nm readings the read hook kept (cq_i1pro2_dual.h: a pointer
     # handed over, nothing sent); cq_dual_align is the cut's arithmetic (chromiq_dualscan.c)

@@ -206,6 +206,58 @@ static void align_cases(const char *path) {
 	fclose(f);
 }
 
+/* The window's harm (4.3.118, issue 226) on cases from a file named by
+ * CQ_DUAL_HARM_CASES (tests/test_4418_226_window_harm.py writes it): per case
+ * "harm <name> <n>", then n lines "L", n lines "U" (the averaged UV), n lines
+ * "I" (the inner window's UV) of 36 numbers, and "N" with n counts; the
+ * invented calibration, scale 1.137. Prints "harmcase <name> <harm> <M1> <M2>"
+ * and per patch "harmlab <name> <i> <L*> <a*> <b*> <dE00 L vs I>". */
+static void harm_cases(const char *path) {
+	FILE *f = fopen(path, "r");
+	char kw[16], name[128];
+	int n, i;
+	if (f == NULL) {
+		printf("harm_cases unreadable\n");
+		return;
+	}
+	while (fscanf(f, "%15s %127s %d", kw, name, &n) == 3 && strcmp(kw, "harm") == 0 && n > 0) {
+		cq_dual_cal c;
+		double *L = malloc(sizeof(double) * CQ_DUAL_NB * (size_t)n);
+		double *U = malloc(sizeof(double) * CQ_DUAL_NB * (size_t)n);
+		double *I = malloc(sizeof(double) * CQ_DUAL_NB * (size_t)n);
+		double *cn = malloc(sizeof(double) * (size_t)n);
+		int *cnt = malloc(sizeof(int) * (size_t)n);
+		double h, h1, h2;
+		int ok = L && U && I && cn && cnt;
+		invented(&c);
+		for (i = 0; ok && i < n; i++)
+			ok = read_vec(f, "L", L + i * CQ_DUAL_NB);
+		for (i = 0; ok && i < n; i++)
+			ok = read_vec(f, "U", U + i * CQ_DUAL_NB);
+		for (i = 0; ok && i < n; i++)
+			ok = read_vec(f, "I", I + i * CQ_DUAL_NB);
+		ok = ok && read_n(f, "N", cn, n);
+		if (!ok) {
+			printf("harm %s unreadable\n", name);
+			free(L); free(U); free(I); free(cn); free(cnt);
+			break;
+		}
+		for (i = 0; i < n; i++)
+			cnt[i] = (int)cn[i];
+		h = cq_dual_window_harm(&c, 1.137, n, L, U, I, cnt, &h1, &h2);
+		printf("harmcase %s %.17g %.17g %.17g\n", name, h, h1, h2);
+		for (i = 0; i < n; i++) {
+			double a[3], b[3];
+			cq_dual_spec_lab(L + i * CQ_DUAL_NB, a);
+			cq_dual_spec_lab(I + i * CQ_DUAL_NB, b);
+			printf("harmlab %s %d %.17g %.17g %.17g %.17g\n", name, i, a[0], a[1], a[2],
+			       cq_dual_de00(a, b));
+		}
+		free(L); free(U); free(I); free(cn); free(cnt);
+	}
+	fclose(f);
+}
+
 int main(void) {
 	cq_dual_cal c;
 	double L[CQ_DUAL_NB], U[CQ_DUAL_NB], m1[CQ_DUAL_NB], m2[CQ_DUAL_NB];
@@ -305,6 +357,8 @@ int main(void) {
 		pairing_cases(getenv("CQ_DUAL_PAIRING_CASES"));
 	if (getenv("CQ_DUAL_CUT_CASES") != NULL)
 		cut_cases(getenv("CQ_DUAL_CUT_CASES"));
+	if (getenv("CQ_DUAL_HARM_CASES") != NULL)
+		harm_cases(getenv("CQ_DUAL_HARM_CASES"));
 	if (getenv("CQ_DUAL_ALIGN_CASES") != NULL)
 		align_cases(getenv("CQ_DUAL_ALIGN_CASES"));
 	printf("align_consts %.17g %.17g %d %.17g %.17g\n", (double)CQ_DUAL_ALIGN_SPAN,

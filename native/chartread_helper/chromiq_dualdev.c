@@ -266,6 +266,7 @@ typedef struct {
 	const int *counts;			/* UV readings per patch (the cut) */
 	int npatch;
 	double flat_c, flat_w;		/* the alignment gates' measures (-1 not judged) */
+	double harm1, harm2;		/* 4.3.118: the window's harm, M1 / M2 dE00 (-1 not judged) */
 	double align_off, align_rise;	/* the UV pass's measured offset and its sharpness */
 	const char *align_state;
 	cq_dual_times t;
@@ -362,7 +363,8 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 		         "\"lamp_readings\":%d,\"lamp_s\":%.2f,\"lamp_travel\":%.0f,\"lamp_dir\":%d,"
 		         "\"uv_s\":%.2f,\"uv_travel\":%.0f,\"uv_dir\":%d,"
 		         "\"lamp_off_ms\":%ld,\"uv_dark_ms\":%ld,\"uv_trigger_ms\":%ld,\"uv_done_ms\":%ld,"
-		         "\"flatness\":%.6g,\"window_flatness\":%.6g,\"max_window_flatness\":%.6g,"
+		         "\"flatness\":%.6g,\"window_flatness\":%.6g,"
+		         "\"window_harm_m1\":%.4f,\"window_harm_m2\":%.4f,\"max_window_harm\":%.2f,"
 		         "\"offset_steps\":%.2f,\"offset_rise\":%.3g,\"align\":\"%s\",\"window\":\"%s\"",
 		         CQ_DUAL_MIN_UV, cq_dd_edge(pc->align_state), rs * 1000.0,
 		         pc->n1, pc->n1 * rs, pc->lamp_travel, pc->lamp_dir,
@@ -370,7 +372,8 @@ static void cq_dd_result(const char *what, const char *strip, const char *why, i
 		         cq_dd_after(pc->t.lamp_off, b), cq_dd_after(pc->t.uv_dark, b),
 		         cq_dd_after(pc->t.uv_trigger, b), cq_dd_after(pc->t.uv_done, b),
 		         pc->flat_c == pc->flat_c ? pc->flat_c : -1.0,
-		         pc->flat_w == pc->flat_w ? pc->flat_w : -1.0, (double)CQ_DUAL_MAX_EDGE_FLATNESS,
+		         pc->flat_w == pc->flat_w ? pc->flat_w : -1.0,
+		         pc->harm1, pc->harm2, (double)CQ_DUAL_MAX_WINDOW_HARM,
 		         pc->align_off, pc->align_rise == pc->align_rise && pc->align_rise < 1e6
 		         ? pc->align_rise : -1.0, pc->align_state != NULL ? pc->align_state : "",
 		         cq_dd_edge(pc->align_state) >= 0.0 ? "span_less_edge" : "central_60");
@@ -533,6 +536,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	inst_code rv2;
 	int lamp_ok, got_r = 0, calibrate = 0, left_open = 0;
 	double flat_c = -1.0, flat_w = -1.0;	/* -1: not measured / not judged */
+	double harm1 = -1.0, harm2 = -1.0;	/* 4.3.118: the window's harm (-1 not judged) */
 	char *wjs = NULL;	/* 4.3.118: the per-patch UV windows for the log (cq_dd_windows_json) */
 	double align_off = 0.0, align_rise = -1.0;	/* the UV pass's measured offset */
 	const char *align_state = "not_reached";
@@ -751,6 +755,25 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 				why = cq_dual_cut(CQ_DUAL_NB, npatch, (const int (*)[2])cells, n1, lp,
 				                  u.n, up, u.U, CQ_DUAL_TRIM, CQ_DUAL_MIN_UV,
 				                  cq_dd_edge(align_state), cutv, counts);
+				/* 4.3.118 (issue 226, Basti 2026-12-20): a lined-up pass is judged
+				 * by its harm, M1 / M2 from the averaged readings against the inner
+				 * window's (chromiq_dualscan.h, CQ_DUAL_MAX_WINDOW_HARM) */
+				if (why == NULL && cq_dd_edge(align_state) >= 0.0) {
+					double *inner = (double *)malloc(sizeof(double) * CQ_DUAL_NB * (size_t)npatch);
+					int *icnt = (int *)malloc(sizeof(int) * (size_t)npatch);
+					if (inner == NULL || icnt == NULL)
+						why = "memory";
+					else {
+						cq_dual_inner(CQ_DUAL_NB, npatch, (const int (*)[2])cells, lp, u.n, up,
+						              u.U, CQ_DUAL_TRIM, inner, icnt);
+						if (cq_dual_window_harm(&cq_dd.cal, cq_dual_scale, npatch, l.L, cutv,
+						                        inner, icnt, &harm1, &harm2)
+						    > CQ_DUAL_MAX_WINDOW_HARM)
+							why = "uv_pass_shifted";
+					}
+					free(inner);
+					free(icnt);
+				}
 				/* fix round of 2026-11-21: both alignment measures for the log */
 				flat_c = cq_dual_flatness(CQ_DUAL_NB, npatch, (const int (*)[2])cells, lp,
 				                          u.n, up, u.U, CQ_DUAL_TRIM);
@@ -794,6 +817,8 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 			pc.uv_dir = cq_dd_dir(up, pc.n2);
 			pc.flat_c = flat_c;
 			pc.flat_w = flat_w;
+			pc.harm1 = harm1;
+			pc.harm2 = harm2;
 			pc.align_off = align_off;
 			pc.align_rise = align_rise;
 			pc.align_state = align_state;

@@ -1469,3 +1469,41 @@ what was built for it, and awaits confirmation.
   a failed second pass never opened the instrument (90 s, five clicks unanswered, ended only by
   closing ChromIQ); the lights marker's replug question before it was answered after 1.6 s. Whether a
   replug prevents that is NOT known.
+
+### 26. ⏳ Awaiting confirmation: the averaging window of a lined-up UV pass is judged by its harm (2026-12-20, for 4.3.118, issue 226)
+
+**Confirmed by:** *nobody yet.* Basti approved the rule and the limit L = 0.10 dE00 on 2026-12-20
+(issue 226). Helper 2026-12-20a; C `cq_dual_window_harm` / `CQ_DUAL_MAX_WINDOW_HARM`
+(chromiq_dualscan.c, called in chromiq_dualdev.c right after the cut), Python twin
+`workflow/dual_scan/harm.py`, held equal by `tests/test_4418_226_window_harm.py`.
+
+* **Why.** Until 4.3.117 a lined-up UV pass was refused (`uv_pass_shifted`) when its window
+  flatness, one measure averaged over the whole strip, passed 0.001. A tester's hand passes were
+  refused that way 24 times with small offsets, and the measure says nothing about what a patch's
+  M1 or M2 would have been.
+* **The rule.** For a pass that was lined up (section 17), per patch: M1 and M2 worked out from the
+  UV readings actually averaged (the span less 0.25 step) and from the inner window (the central
+  60 % of the same lined-up span, which a neighbouring patch's readings cannot reach), compared in
+  dE00 (D50, CIE 1931 2 degree). The harm is the largest over the strip's patches, M1 or M2. Above
+  L = 0.10 the pass is refused as `uv_pass_shifted` (the window and its text, M-DUAL-PASS-SHIFTED,
+  are unchanged apart from section 25's new wording). A patch without inner readings is left out.
+  A pass that was not lined up keeps 4.3.54's central window and is not judged. The central-60 %
+  alignment gate (`uv_pass_misaligned`) and every other gate are unchanged. The window flatness is
+  still measured and logged; the app log adds `window_harm_m1`, `window_harm_m2` and
+  `max_window_harm`.
+* **The evidence (replay of instrument 1's 13 recorded strips, private study folder
+  2026-12-20_rouli16_226d/harm, numbers only).** Strips refused of 13, and the worst increase of a
+  single accepted patch's M2 / M1 over its reference (dE00):
+
+  | planted | today (0.001) | no window gate | L 0.05 | **L 0.10** | L 0.20 |
+  |---|---|---|---|---|---|
+  | as recorded | 0, +0.087 / +0.014 | 0, +0.087 / +0.014 | 3, +0.038 / +0.009 | **0, +0.087 / +0.014** | 0, +0.087 / +0.014 |
+  | offset 2 steps wrong (-) | 4, +0.362 / +0.112 | 0, +1.382 / +0.359 | 10, +0.036 / +0.011 | **8, +0.066 / +0.011** | 6, +0.103 / +0.028 |
+  | offset 2 steps wrong (+) | 0, +0.217 / +0.040 | 0, +0.217 / +0.040 | 11, +0.075 / +0.004 | **3, +0.089 / +0.029** | 1, +0.115 / +0.040 |
+  | UV pass 1.5 times faster | 3, +0.078 / +0.016 | 3, +0.078 / +0.016 | 6, +0.078 / +0.016 | **5, +0.078 / +0.016** | 3, +0.078 / +0.016 |
+
+  So at L = 0.10 no good strip is refused, and over every planted offset error from -2 to +2 steps
+  no accepted patch moves by more than 0.089 dE00 (M2), where today's gate let 0.362 through. The
+  price: at 1.5 times the recorded pace two more strips are refused than today.
+* **Not verified.** The rule has not run on a real instrument; the tester's next log will show the
+  harm of every strip.

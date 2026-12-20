@@ -106,6 +106,10 @@ Code derived from ArgyllCMS (Python):
 * workflow/dual_scan/colour.py
     Spectrum to CIELAB for the i1Pro 2 dual scan, measured against
     ArgyllCMS spec2cie and built on the tables in workflow/cie_data.py.
+* native/chartread_helper/chromiq_dual_lab.h, scripts/gen_dual_lab_weights.py
+    The same conversion's weights for the chart-reading helper (4.3.118),
+    written from workflow/dual_scan/colour.py and so from the tables in
+    workflow/cie_data.py.
 * workflow/argyll_colorimetry.py
     Spectrum to XYZ, written to give the results of ArgyllCMS spec2cie
     (xicc/xspect.c, xsp2cie_sconvert).

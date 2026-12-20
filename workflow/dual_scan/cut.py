@@ -92,7 +92,8 @@ MIN_UV_READINGS = 3
 #: largest within-cell / between-cell variance of an aligned pass
 MAX_FLATNESS = 0.01
 #: the same over the AVERAGING window (fix round of 2026-11-21, review B1;
-#: ``CQ_DUAL_MAX_EDGE_FLATNESS``): above it ``uv_pass_shifted``. A second
+#: ``CQ_DUAL_MAX_EDGE_FLATNESS``): above it ``uv_pass_shifted`` UNTIL 4.3.117;
+#: since 4.3.118 logged only, the window is judged by its harm (harm.py). A second
 #: check only: an average over the strip, it does not hold a single patch end
 #: (the verification's V1); the alignment (estimate_offset) does. Recorded
 #: passes give at most 0.00008, simulated up to 1.75 times faster 0.00027
@@ -201,9 +202,9 @@ def cut_uv_pass(cells, lamp_pos, uv_pos, uv_readings, *, trim: float = TRIM,
     if flat == flat and flat > MAX_FLATNESS:
         raise DualScanRefused("uv_pass_misaligned", f"flatness {flat:.5f}")
     # the passes lined up over the readings that are averaged (review B1)
+    # measured for the log only since 4.3.118: the window is judged by its harm
+    # after the cut (harm.judge_window, the helper's cq_dual_window_harm)
     wflat = _flatness(spans, up, ur, trim, edge=edge) if edge is not None else float("nan")
-    if wflat == wflat and wflat > MAX_EDGE_FLATNESS:
-        raise DualScanRefused("uv_pass_shifted", f"window flatness {wflat:.5f}")
     return CutResult(uv=np.array(out), counts=counts, flatness=flat,
                      aligned_checked=flat == flat, window_flatness=wflat,
                      offset=offset, rise=rise, lined_up=lined)

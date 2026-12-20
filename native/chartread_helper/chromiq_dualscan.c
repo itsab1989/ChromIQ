@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "chromiq_dualscan.h"
+#include "chromiq_dual_lab.h"
 
 static int cq_dual_isfinite(double v) {
 	return v == v && v - v == 0.0;		/* not NaN, not +-inf */
@@ -273,13 +274,8 @@ const char *cq_dual_cut(int nb, int ncell, const int (*cells)[2],
 		if (f == f && f > CQ_DUAL_MAX_FLATNESS)
 			return "uv_pass_misaligned";
 	}
-	/* the same measure over the readings that are AVERAGED (the span less
-	 * *edge*): the two passes lined up there too (header, CQ_DUAL_MAX_EDGE_FLATNESS) */
-	if (edge >= 0.0) {
-		double f = cq_dual_window_flatness(nb, ncell, cells, lamp_pos, nuv, uv_pos, uv, edge);
-		if (f == f && f > CQ_DUAL_MAX_EDGE_FLATNESS)
-			return "uv_pass_shifted";
-	}
+	/* the readings that are AVERAGED (the span less *edge*) are judged by
+	 * their harm since 4.3.118 (cq_dual_window_harm, after the cut) */
 	return NULL;
 }
 
@@ -698,4 +694,115 @@ int cq_dual_window_stats(int nb, int ncell, const int (*cells)[2],
 		             &out[k].n_inner, &out[k].mean_inner, &out[k].sd_inner);
 	}
 	return ncell;
+}
+
+/* ---- the window's harm (4.3.118, issue 226; header) -------------------- */
+
+void cq_dual_spec_lab(const double *spec, double lab[3]) {
+	const double e = 216.0 / 24389.0, k = 24389.0 / 27.0;
+	double xyz[3] = {0.0, 0.0, 0.0}, f[3];
+	int i, j;
+	for (i = 0; i < CQ_DUAL_NB; i++)
+		for (j = 0; j < 3; j++)
+			xyz[j] += spec[i] * CQ_DUAL_LAB_W[i][j];
+	for (j = 0; j < 3; j++) {
+		double r = xyz[j] / CQ_DUAL_LAB_WHITE[j];
+		f[j] = r > e ? cbrt(r) : (k * r + 16.0) / 116.0;
+	}
+	lab[0] = 116.0 * f[1] - 16.0;
+	lab[1] = 500.0 * (f[0] - f[1]);
+	lab[2] = 200.0 * (f[1] - f[2]);
+}
+
+#define CQ_PI 3.14159265358979323846	/* not M_PI: MSVC has it only on request */
+static double cq_deg(double r) { return r * (180.0 / CQ_PI); }
+static double cq_rad(double d) { return d * (CQ_PI / 180.0); }
+static double cq_hue(double b, double ap) {	/* np.degrees(np.arctan2(b, ap)) % 360 */
+	double h;
+	if (ap == 0.0 && b == 0.0)
+		return 0.0;
+	h = cq_deg(atan2(b, ap));
+	return h < 0.0 ? h + 360.0 : h;
+}
+
+double cq_dual_de00(const double l1[3], const double l2[3]) {
+	double c1 = hypot(l1[1], l1[2]), c2 = hypot(l2[1], l2[2]);
+	double cbar = 0.5 * (c1 + c2), c7 = pow(cbar, 7.0);
+	double g = 0.5 * (1.0 - sqrt(c7 / (c7 + pow(25.0, 7.0))));
+	double a1p = (1.0 + g) * l1[1], a2p = (1.0 + g) * l2[1];
+	double c1p = hypot(a1p, l1[2]), c2p = hypot(a2p, l2[2]);
+	double h1p = cq_hue(l1[2], a1p), h2p = cq_hue(l2[2], a2p);
+	double dlp = l2[0] - l1[0], dcp = c2p - c1p, dh = h2p - h1p, dhp;
+	double lbar, cbarp, hsum, habs, hbar, t, dtheta, cp7, rc, sl, sc, sh, rt;
+	if (dh > 180.0) dh -= 360.0;
+	if (dh < -180.0) dh += 360.0;
+	if (c1p * c2p == 0.0) dh = 0.0;
+	dhp = 2.0 * sqrt(c1p * c2p) * sin(cq_rad(dh) / 2.0);
+	lbar = 0.5 * (l1[0] + l2[0]);
+	cbarp = 0.5 * (c1p + c2p);
+	hsum = h1p + h2p;
+	habs = fabs(h1p - h2p);
+	hbar = c1p * c2p == 0.0 ? hsum
+	     : habs <= 180.0 ? 0.5 * hsum
+	     : hsum < 360.0 ? 0.5 * (hsum + 360.0) : 0.5 * (hsum - 360.0);
+	t = 1.0 - 0.17 * cos(cq_rad(hbar - 30.0)) + 0.24 * cos(cq_rad(2.0 * hbar))
+	  + 0.32 * cos(cq_rad(3.0 * hbar + 6.0)) - 0.20 * cos(cq_rad(4.0 * hbar - 63.0));
+	dtheta = 30.0 * exp(-((hbar - 275.0) / 25.0) * ((hbar - 275.0) / 25.0));
+	cp7 = pow(cbarp, 7.0);
+	rc = 2.0 * sqrt(cp7 / (cp7 + pow(25.0, 7.0)));
+	sl = 1.0 + 0.015 * (lbar - 50.0) * (lbar - 50.0) / sqrt(20.0 + (lbar - 50.0) * (lbar - 50.0));
+	sc = 1.0 + 0.045 * cbarp;
+	sh = 1.0 + 0.015 * cbarp * t;
+	rt = -sin(cq_rad(2.0 * dtheta)) * rc;
+	return sqrt((dlp / sl) * (dlp / sl) + (dcp / sc) * (dcp / sc) + (dhp / sh) * (dhp / sh)
+	            + rt * (dcp / sc) * (dhp / sh));
+}
+
+void cq_dual_inner(int nb, int ncell, const int (*cells)[2], const double *lamp_pos,
+                   int nuv, const double *uv_pos, const double *uv, double trim,
+                   double *out, int *counts) {
+	int k, i, j;
+	for (k = 0; k < ncell; k++) {
+		int s = cells[k][0], n = cells[k][1], cnt = 0;
+		double a = lamp_pos[s], b = lamp_pos[s + n - 1];
+		double lo = a < b ? a : b, hi = a < b ? b : a, w = hi - lo;
+		for (j = 0; j < nb; j++)
+			out[k * nb + j] = 0.0;
+		for (i = 0; i < nuv; i++) {
+			if (uv_pos[i] >= lo + trim * w && uv_pos[i] <= hi - trim * w) {
+				for (j = 0; j < nb; j++)
+					out[k * nb + j] += uv[i * nb + j];
+				cnt++;
+			}
+		}
+		for (j = 0; j < nb && cnt > 0; j++)
+			out[k * nb + j] /= (double)cnt;
+		counts[k] = cnt;
+	}
+}
+
+double cq_dual_window_harm(const cq_dual_cal *c, double s, int n, const double *L,
+                           const double *u_used, const double *u_inner,
+                           const int *inner_counts, double *h1, double *h2) {
+	double a1[CQ_DUAL_NB], a2[CQ_DUAL_NB], b1[CQ_DUAL_NB], b2[CQ_DUAL_NB];
+	double la[3], lb[3], m1 = 0.0, m2 = 0.0, d;
+	int i;
+	for (i = 0; i < n; i++) {
+		if (inner_counts[i] <= 0)
+			continue;
+		if (cq_dual_patch(c, s, L + i * CQ_DUAL_NB, u_used + i * CQ_DUAL_NB, a1, a2) != NULL
+		 || cq_dual_patch(c, s, L + i * CQ_DUAL_NB, u_inner + i * CQ_DUAL_NB, b1, b2) != NULL)
+			continue;
+		cq_dual_spec_lab(a1, la);
+		cq_dual_spec_lab(b1, lb);
+		d = cq_dual_de00(la, lb);
+		if (d == d && d > m1) m1 = d;
+		cq_dual_spec_lab(a2, la);
+		cq_dual_spec_lab(b2, lb);
+		d = cq_dual_de00(la, lb);
+		if (d == d && d > m2) m2 = d;
+	}
+	if (h1 != NULL) *h1 = m1;
+	if (h2 != NULL) *h2 = m2;
+	return m1 > m2 ? m1 : m2;
 }

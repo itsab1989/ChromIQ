@@ -233,7 +233,9 @@ def main(argv: "list[str]") -> int:
                 # fix round of 2026-11-21: the two alignment measures
                 "flatness": 0.00002,
                 "window_flatness": 0.0021 if why == "uv_pass_shifted" else 0.00003,
-                "max_window_flatness": 0.001,
+                "window_harm_m1": 0.31 if why == "uv_pass_shifted" else 0.004,
+                "window_harm_m2": 0.42 if why == "uv_pass_shifted" else 0.006,
+                "max_window_harm": 0.10,
                 # second fix round: the UV pass lined up with the lamp pass
                 "offset_steps": 0.85, "offset_rise": 1.7,
                 "align": "refused" if why == "uv_pass_shifted" else "lined_up",
