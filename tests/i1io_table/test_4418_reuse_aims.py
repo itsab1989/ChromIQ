@@ -102,15 +102,24 @@ def table(monkeypatch):
         # the opening), not the simulator's 8.7 mm cells at the arm point: with 12 mm patches a
         # cell edge ran 0.05 mm from a patch centre, so an arrival 0.2 mm apart (within the
         # arrival tolerance, after a strip instead of after aiming) read another colour
+        # and its XYZ is worked out from the spectrum as a strip patch's is (the simulator's own
+        # spot XYZ is a stand-in, Y x 0.96 / 0.82, that a strip reading of the same patch misses
+        # by a median 15.8 dE00: a check row against readings made patch by patch failed on it)
         x, y = self.helper.sim.pos
         spec = opening(self.helper, x, y)
-        Y = 100 * sum(spec) / len(spec)
-        return [round(Y * 0.96, 4), round(Y, 4), round(Y * 0.82, 4)], [100 * v for v in spec]
+        return spot_xyz(spec), [100 * v for v in spec]
 
     monkeypatch.setattr(RS, "spectrum_at", contrast)
     monkeypatch.setattr(RS.HelperSim, "colour_at", opening)
     monkeypatch.setattr(RS.FakeHelperProc, "_xyz_here", spot_here)
     return state
+
+
+def spot_xyz(spec):
+    """XYZ of a simulated spectrum (36 bands from 380 nm, 0..1) as the strip reader works it out
+    (``strip._xyz``: ArgyllCMS's D50, 1931 2 degree)."""
+    from workflow.i1io.table import strip as stp
+    return [round(v, 4) for v in stp._xyz([spec], [380 + 10 * w for w in range(36)])[0]]
 
 
 def _sheet(pages=1, along=8.0, n=29):
@@ -687,6 +696,61 @@ def test_the_simulators_own_cells_are_why_a_spot_reading_once_differed(tmp_path)
     reads spot patches as the strip simulator does (the nearest patch centre)."""
     assert round(1000 / 87.0) != round(1002 / 87.0)
     assert RS.spectrum_at(1000, 930) != RS.spectrum_at(1002, 930)
+
+
+def _pbp_first(run, tmp_path, sheet):
+    """A complete first measurement read patch by patch (-p), saved, homed, closed."""
+    job, sim, helper, p = job_on(run, tmp_path / "first", sheet=sheet, stamp=FIRST)
+    assert job.set_options(["-p"]).ok and job.row_kind != "strip"
+    ready_to_read(job, p)
+    assert all(r.ok for r in read_page(job, p))
+    assert job.save().ok and p.drive(job.home()).ok
+    job.close()
+    assert ra.peek() is not None
+
+
+def test_a_patch_by_patch_sitting_then_a_patch_by_patch_refine_passes_its_check_row(
+        tmp_path, table):
+    """crismi2's own way (-p for the first sitting and the Refine): the earlier readings the
+    check row is compared with were made patch by patch, the check row as a strip. Found by the
+    before/after run of 2026-12-20: with the simulator's stand-in spot XYZ every patch of the
+    check row missed (median 13 dE00); with the spot XYZ worked out as a strip's (the fixture's
+    spot_xyz) the same patch read both ways agrees, the check row passes, and the saved files
+    equal those of the same Refine aimed by hand."""
+    sheet = _sheet()
+    _proj, run_a = project(tmp_path / "a")
+    _pbp_first(run_a, tmp_path / "a", sheet)
+    a, sim_a, _h, pa = _refine(run_a, tmp_path / "a", sheet, args=("-p", "-r"))
+    ready_to_read(a, pa)
+    assert _offered(pa) and a.aims_reused is None
+    assert all(r.ok for r in read_page(a, pa)) and a.save().ok
+    _proj, run_b = project(tmp_path / "b")
+    _pbp_first(run_b, tmp_path / "b", sheet)
+    b, sim_b, _h, pb = _refine(run_b, tmp_path / "b", sheet, args=("-p", "-r"))
+    _reuse(b, pb)
+    assert all(r.ok for r in read_page(b, pb))
+    note = _check_note(b)
+    assert note["passed"] is True and note["compared"] == 29 and note["worst"] < 0.5, note
+    assert b.save().ok
+    sa, sb = _saved_files(run_a), _saved_files(run_b)
+    assert sorted(sa) == sorted(sb) and [x for x in sa if sa[x] != sb[x]] == []
+    assert sim_a.violations == [] and sim_b.violations == []
+
+
+def test_the_fixture_reads_one_patch_alike_as_a_spot_and_in_a_strip(tmp_path, table):
+    """The same sheet read once as strips and once patch by patch: every patch within 0.5 dE00
+    (the simulator's own spot XYZ missed by a median 15.8 dE00 on this sheet)."""
+    from workflow.i1io.table import strip as stp
+    sheet = _sheet()
+    _proj, run_s = project(tmp_path / "s")
+    _first_sitting(run_s, tmp_path / "s", sheet)
+    ra.put(None)
+    _proj, run_p = project(tmp_path / "p")
+    _pbp_first(run_p, tmp_path / "p", sheet)
+    xs, xp = J._xyz_by_loc(run_s.measurement_ti3), J._xyz_by_loc(run_p.measurement_ti3)
+    assert sorted(xs) == sorted(xp) and len(xs) == 145
+    worst = max(ra.de00(stp.lab_d50(xs[k]), stp.lab_d50(xp[k])) for k in xs)
+    assert worst < 0.5, worst
 
 
 def test_no_offer_in_a_dual_refine_read_patch_by_patch(tmp_path, table):
