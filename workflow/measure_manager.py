@@ -5033,6 +5033,13 @@ class MeasureManager(QObject):
                         ev.get("strip"))
             self.dual_end_without_press.emit(dict(ev))
 
+        elif kind == "dual_uv_read_failed":
+            # 4.3.118 (issue 226): what a failed UV pass read really was (its
+            # own error code, the ruler stream's end and give-up, the times);
+            # the strip's misread that follows says only "No device error"
+            from workflow.dual_scan.pace import log_uv_read_failed as _dual_uvf_log
+            _dual_uvf_log(ev)
+
         elif kind == "dual_pass_windows":
             # 4.3.118 (issue 226): the per-patch UV windows of a cut strip,
             # one app-log line (DEBUG), what a harm judgement needs

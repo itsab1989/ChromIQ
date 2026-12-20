@@ -689,6 +689,25 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 	 * and the next lamp pass went out over the open stream). A kept key
 	 * (cq_dd_end_key) is acted on now that the press has closed the stream:
 	 * this strip is not filed, as for a Stop at the wait before. */
+	/* 4.3.118 (issue 226): a UV pass whose read FAILED. Its own error was
+	 * replaced by the strip's misread below ("No device error"), so the log
+	 * never said what failed: Rouli16's i1Pro 2 ended four UV passes 32.4 s
+	 * after the press (the scan read's timeout, i1pro_imp.c readmeasurement:
+	 * 2 s + 30 s of readings) with no UV-LED trigger counted, and the ruler
+	 * was then given up for the session. Said once, numbers only. */
+	if (rv2 != inst_ok && (rv2 & inst_mask) != inst_user_abort) {
+		cq_dual_times tt;
+		memset(&tt, 0, sizeof(tt));
+		i1pro2_cq_dual_times(it, &tt);
+		cq_emit_raw("{\"event\":\"dual_uv_read_failed\",\"strip\":\"%s\",\"rv\":\"0x%x\","
+		            "\"uv_triggers\":%d,\"ruler_record\":%s,\"ruler_ended\":%d,"
+		            "\"ruler_giveup\":%d,\"ruler_icom_err\":%d,\"ruler_bytes\":%ld,"
+		            "\"uv_dark_ms\":%ld,\"uv_trigger_ms\":%ld,\"uv_done_ms\":%ld}",
+		            sb, (unsigned int)rv2, u.uv_triggers, got_r ? "true" : "false",
+		            got_r ? r.ended : -1, got_r ? r.giveup : -1, got_r ? r.icom_err : -1,
+		            got_r ? r.bytes : -1L, cq_dd_after(tt.uv_dark, tt.lamp_done),
+		            cq_dd_after(tt.uv_trigger, tt.lamp_done), cq_dd_after(tt.uv_done, tt.lamp_done));
+	}
 	if (cq_dd_end_key != 0 || (rv2 & inst_mask) == inst_user_abort) {
 		*rv = inst_user_abort;	/* the loop handles the key or command */
 		why = lamp_ok ? "uv_pass_missing" : "lamp";

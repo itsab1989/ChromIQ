@@ -316,3 +316,23 @@ def _g(v) -> str:
         return f"{float(v):.4g}"
     except (TypeError, ValueError):
         return "?"
+
+
+def log_uv_read_failed(ev: dict) -> None:
+    """The app log (4.3.118, issue 226): a UV pass whose read failed, one INFO
+    line with the read's own error code (an ArgyllCMS inst_code in hex), the
+    UV-LED triggers counted, the ruler stream's end (CQ_RULER_END_*), give-up
+    (CQ_RULER_GIVEUP_*), USB error and bytes, and the dark / trigger / done
+    times after the lamp pass (ms, -1 unknown). Numbers only."""
+    try:
+        from core.app_log import line
+        ev = ev or {}
+        line("dual uv read failed",
+             strip=str(ev.get("strip") or "") or "-", rv=str(ev.get("rv") or "") or "-",
+             uv_triggers=ev.get("uv_triggers"), ruler_record=bool(ev.get("ruler_record")),
+             ruler_ended=ev.get("ruler_ended"), ruler_giveup=ev.get("ruler_giveup"),
+             ruler_icom_err=ev.get("ruler_icom_err"), ruler_bytes=ev.get("ruler_bytes"),
+             uv_dark_ms=ev.get("uv_dark_ms"), uv_trigger_ms=ev.get("uv_trigger_ms"),
+             uv_done_ms=ev.get("uv_done_ms"))
+    except Exception:      # noqa: BLE001 - a log line never stops a read
+        log.debug("dual uv read failed log line", exc_info=True)

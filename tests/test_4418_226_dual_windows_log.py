@@ -118,3 +118,47 @@ def test_the_manager_routes_the_event():
     src = inspect.getsource(MeasureManager)
     assert 'elif kind == "dual_pass_windows":' in src
     assert "_dual_win_log(ev)" in src
+
+
+def test_a_failed_uv_read_is_logged_with_its_own_code(caplog):
+    """The strip's misread says "No device error"; the UV read's own error,
+    the ruler's end and give-up, and the times go into the app log."""
+    src = (ROOT / "native/chartread_helper/chromiq_dualdev.c").read_text(encoding="utf-8")
+    assert '\\"event\\":\\"dual_uv_read_failed\\"' in src
+    fn = src.split("static void cq_dd_strip(", 1)[1]
+    at_emit = fn.index("dual_uv_read_failed")
+    assert fn.index("got_r = i1pro2_cq_ruler_take(it, &r);") < at_emit   # after the take
+    ev = {"event": "dual_uv_read_failed", "strip": "AA", "rv": "0x20", "uv_triggers": 0,
+          "ruler_record": True, "ruler_ended": 3, "ruler_giveup": 7, "ruler_icom_err": 0,
+          "ruler_bytes": 0, "uv_dark_ms": 2800, "uv_trigger_ms": -1, "uv_done_ms": -1}
+    with caplog.at_level(logging.INFO):
+        pace.log_uv_read_failed(ev)
+    msg = [r.getMessage() for r in caplog.records if "dual uv read failed" in r.getMessage()]
+    assert len(msg) == 1
+    for part in ("strip=AA", "rv=0x20", "uv_triggers=0", "ruler_ended=3", "ruler_giveup=7",
+                 "uv_trigger_ms=-1"):
+        assert part in msg[0], part
+    pace.log_uv_read_failed(None)
+
+
+# ---- on the fake instrument (dual_strip_wire_test): a UV pass whose dark read fails
+from tests.test_dual_strip_stop_in_the_wait import LAMP_OK, chart, exe, run  # noqa: E402,F401
+
+
+def test_the_helper_says_what_the_failed_uv_read_was(exe, chart, tmp_path):
+    """Planted: the second press's dark read (the UV pass's) comes back short. The helper
+    sends dual_uv_read_failed with the read's own code before the strip's verdict, and no
+    UV-LED trigger was counted (the dark read comes before it)."""
+    r = run(exe, chart, tmp_path, ["press", "press"],
+            env={**LAMP_OK, "CQ_WIRE_SHORT_AT": "2"}, timeout=30.0)
+    assert "SHORT-READ" in r.wire
+    f = r.kinds("dual_uv_read_failed")
+    assert len(f) == 1, [e.get("event") for e in r.events]
+    assert f[0]["rv"].startswith("0x") and f[0]["rv"] != "0x0"
+    assert f[0]["uv_triggers"] == 0
+    ki = [e.get("event") for e in r.events]
+    assert ki.index("dual_uv_read_failed") < ki.index("dual_pass_result")
+    print("UVFAIL", f[0], [e.get("why") for e in r.kinds("dual_pass_result")])
+    # the failed UV read leaves the ruler given up: the retry's lamp pass then ends
+    # M1 / M2 for the session (Rouli16's 8 of 8; item C changes this)
+    assert [e["why"] for e in r.kinds("dual_pass_result")][0] == "uv_pass_missing"
