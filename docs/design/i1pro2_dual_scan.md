@@ -1428,3 +1428,44 @@ instrument: accepted, M2 = M0 and M1 = the formula at 550 nm, and kD moved to 56
   texts M-DUAL-CAL-CANNOT and M-DUAL-ENDED-INSTRUMENT; the scale fit (`scale.py` works on the kA > 0
   bands); nothing sent to the instrument or the table. Whether the rest of the dual scan works on that
   tester's instrument (its UV tile check has never been reached there) is not known.
+
+### 25. ⏳ Awaiting confirmation: a second pass that could not be read is a guided restart, and the instrument's open is waited for at most 60 s at a time (2026-12-20, for 4.3.118, issue 226)
+
+**Confirmed by:** *nobody yet.* Basti chose the guided restart on 2026-12-20; the behaviour below is
+what was built for it, and awaits confirmation.
+
+* **What happened.** In a tester's two logs of 20 Dec 2026 (an i1Pro 2, Windows) eight second
+  passes ended 32.4 s after the press with no UV reading, no UV-LED trigger counted and "No device
+  error" (`uv_pass_missing`). 32.4 s is the scan read's own timeout in the vendored driver
+  (`i1pro_imp.c` `i1pro_readmeasurement`: 2 s plus 30 s of readings), so the instrument never
+  delivered that pass. A read that fails while the ruler is recorded makes the driver give the ruler
+  up for the session (`i1pro_imp.c` `cq_ruler_give_up`, "never again this session"), so the next
+  lamp pass ended M1 and M2 (`dual_needs_ruler`) every time: the Retry of the failure window could
+  not work, 8 times out of 8. On the fake instrument a failed read of the UV pass gives the same
+  sequence (`tests/test_4418_226_dual_windows_log.py`). Why the instrument did not deliver the pass
+  is NOT known; since helper 2026-12-20a the helper says what the read returned
+  (`dual_uv_read_failed`: the read's code, the UV-LED triggers, the ruler stream's end and give-up,
+  the times; app log "dual uv read failed").
+* **The window.** For a hand strip whose second pass could not be read (the helper's
+  `dual_uv_read_failed` for that strip, or `uv_pass_missing` with no UV-LED trigger), the Strip
+  Read Failed window shows M-DUAL-RESTART in place of M-DUAL-PASS-FAILED, with the buttons Restart
+  Instrument (the default, and what the instrument's button does) and Save Partial & Quit. Retry and
+  Skip Strip are not offered: both read on with the ruler given up. Closing the window (Escape, the
+  close box) is Restart Instrument too, never Retry: the first on-screen drive saw Escape send the
+  Retry key and end M1 and M2. A pass that was read and refused
+  (too fast, shifted, ...) keeps the Retry of section 0 (a).
+* **Restart Instrument.** The readings are saved as Save Partial & Quit saves them (the strips read
+  keep M0, M1 and M2: section 12). The i1Pro 2 lights marker is cleared, because the window asked for
+  the replug its question asks for. When the reader has ended and the windows of its ending are
+  closed (at most 60 s), Continue Measurement starts by itself: the instrument is opened again,
+  calibrated on the white tile with the UV light, and the reader is at the first unread strip, which
+  is the failed one when the chart is read in order. When the save left nothing to continue from
+  (the first strip failed), the measurement starts again from the beginning.
+* **The open is waited for at most 60 s at a time.** When ChromIQ's engine has begun a session
+  (`session_start`) and the instrument has not opened (`instrument`) or reported an error within 60 s
+  (`MeasureManager.OPEN_WAIT_MS`; an open takes about 1 s, the driver's own coms timeout is 15 s),
+  M-INSTRUMENT-NO-ANSWER asks Keep Waiting (another 60 s) or Stop (the reader is ended as Stop ends
+  it). Not for the replay instrument or values typed in. In the same tester's log a start 14 s after
+  a failed second pass never opened the instrument (90 s, five clicks unanswered, ended only by
+  closing ChromIQ); the lights marker's replug question before it was answered after 1.6 s. Whether a
+  replug prevents that is NOT known.

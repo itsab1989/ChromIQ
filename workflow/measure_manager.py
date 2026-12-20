@@ -752,6 +752,10 @@ class MeasureManager(QObject):
     #: "X-Rite i1 Pro2" — Argyll distinguishes the i1Pro generations, which a
     #: chart's TARGET_INSTRUMENT does not (#131 Phase 2)
     instrument_detected        = pyqtSignal(str)
+    #: 4.3.118 (issue 226): the engine began a session and the instrument has
+    #: not opened within OPEN_WAIT_MS (seconds waited so far). The tab asks
+    #: Keep Waiting (`keep_waiting_for_instrument`) or Stop (`abort`).
+    instrument_no_answer       = pyqtSignal(int)
     readings_saved             = pyqtSignal(str, int)  # (.ti3 path, patches on disk)
     #: The engine's automatic save failed (M3): (.ti3 path, kept temp, code).
     #: The next save that works emits `readings_saved` again.
@@ -1171,6 +1175,13 @@ class MeasureManager(QObject):
         #: helper opens none. Kept because the SAVE-AND-STOP path differs — see
         #: `save_partial_and_quit`.
         self._external_values = bool(getattr(params, "external_values", False))
+        #: 4.3.118 (issue 226): the open watchdog (`_arm_open_wait`), and the
+        #: strip whose second pass could not be READ (the helper's
+        #: dual_uv_read_failed): the tab's guided restart asks for it.
+        self._open_wait_armed = False
+        self._open_waited_s = 0
+        self._open_wait_replay = params.engine_replay is not None
+        self.dual_uv_read_failed_strip = ""
         # Engine → stock-chartread safety net (#126, mavtop). Reset per run.
         self._engine_fatal = None
         self._engine_progress = False
@@ -1219,6 +1230,7 @@ class MeasureManager(QObject):
         self._relaunch: "MeasureParams | None" = None
 
         def _on_finish(code: int) -> None:
+            self._disarm_open_wait()
             self._lights_session_ended(code)
             self._ruler_session_ended(on_line)
             # S2 (4.3.50): the end-of-measurement summary reads the files, so
@@ -4016,7 +4028,74 @@ class MeasureManager(QObject):
         error)". Nothing had failed; they had quit.
         """
         self._user_quit = True
+        self._disarm_open_wait()
         self._runner.abort()
+
+    # ------------------------------------------------------------------
+    # 4.3.118 (issue 226): never a silent hang while the instrument opens.
+    # A tester's i1Pro 2 did not open for 90 s after a failed second pass
+    # (no "instrument" event, five clicks ignored, only closing ChromIQ ended
+    # it). Its opens take about 1 s; ArgyllCMS's own coms timeout is 15 s.
+    # ------------------------------------------------------------------
+
+    #: How long the engine may take from session_start to opening the
+    #: instrument before the tab is told (M-INSTRUMENT-NO-ANSWER).
+    OPEN_WAIT_MS = 60000
+
+    def _arm_open_wait(self) -> None:
+        """At the engine's session_start: start waiting for the instrument,
+        except for the replay instrument and values typed in (-x), which open
+        no device."""
+        if (getattr(self, "_open_wait_replay", False)
+                or getattr(self, "_external_values", False)):
+            return
+        t = getattr(self, "_open_wait_timer", None)
+        if t is None:
+            t = QTimer(self)
+            t.setSingleShot(True)
+            t.timeout.connect(self._open_wait_over)
+            self._open_wait_timer = t
+        self._open_wait_armed = True
+        self._open_waited_s = 0
+        t.start(self.OPEN_WAIT_MS)
+
+    def _disarm_open_wait(self) -> None:
+        if not getattr(self, "_open_wait_armed", False):
+            return
+        self._open_wait_armed = False
+        t = getattr(self, "_open_wait_timer", None)
+        if t is not None:
+            t.stop()
+
+    def _open_wait_over(self) -> None:
+        if not getattr(self, "_open_wait_armed", False):
+            return
+        if not self._runner.is_running:
+            self._open_wait_armed = False
+            return
+        self._open_waited_s = (getattr(self, "_open_waited_s", 0)
+                               + self.OPEN_WAIT_MS // 1000)
+        log.warning("engine: the instrument has not opened %d s after the "
+                    "session began (no instrument event); asking the user",
+                    self._open_waited_s)
+        try:
+            from core.app_log import line
+            line("instrument open slow", waited_s=self._open_waited_s)
+        except Exception:      # noqa: BLE001 - a log line never stops a start
+            pass
+        self.instrument_no_answer.emit(self._open_waited_s)
+
+    def keep_waiting_for_instrument(self) -> None:
+        """Keep Waiting: the same time again, unless it answered meanwhile."""
+        if not getattr(self, "_open_wait_armed", False) or not self._runner.is_running:
+            return
+        log.info("engine: waiting another %d s for the instrument to open",
+                 self.OPEN_WAIT_MS // 1000)
+        self._open_wait_timer.start(self.OPEN_WAIT_MS)
+
+    def instrument_open_pending(self) -> bool:
+        """True while the engine waits for the instrument to open."""
+        return bool(getattr(self, "_open_wait_armed", False))
 
     # ------------------------------------------------------------------
 
@@ -4774,6 +4853,7 @@ class MeasureManager(QObject):
                 pass
 
         if kind == "session_start":
+            self._arm_open_wait()
             self.gestures_active = False
             self.lights_active = False
             self._lights_failed = False
@@ -5036,9 +5116,11 @@ class MeasureManager(QObject):
         elif kind == "dual_uv_read_failed":
             # 4.3.118 (issue 226): what a failed UV pass read really was (its
             # own error code, the ruler stream's end and give-up, the times);
-            # the strip's misread that follows says only "No device error"
+            # the strip's misread that follows says only "No device error".
+            # The tab's guided restart asks for the strip.
             from workflow.dual_scan.pace import log_uv_read_failed as _dual_uvf_log
             _dual_uvf_log(ev)
+            self.dual_uv_read_failed_strip = str(ev.get("strip") or "")
 
         elif kind == "dual_pass_windows":
             # 4.3.118 (issue 226): the per-patch UV windows of a cut strip,
@@ -5428,6 +5510,7 @@ class MeasureManager(QObject):
             self._flush_held_calibration()
 
         elif kind == "instrument":
+            self._disarm_open_wait()
             # The engine opened the device and reports what it actually is.
             self._engine_model = str(ev.get("model") or "")  # R4
             self.instrument_detected.emit(str(ev.get("model") or ""))
@@ -5649,6 +5732,7 @@ class MeasureManager(QObject):
             self.strip_partly_misaligned.emit(self._engine_slip_finding(ev))
 
         elif kind == "error":
+            self._disarm_open_wait()     # the open failed, or ended: it answered
             self._scan_in_progress = False
             ekind = ev.get("kind", "")
             if ekind == "misread":
