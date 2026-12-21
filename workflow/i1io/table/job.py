@@ -456,7 +456,7 @@ def _strip_of(loc: str) -> str:
     return head or loc.rstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") or loc
 
 
-#: 4.3.118: the folder (inside a step's block folder) of the check row of the aiming points used
+#: 4.3.118: the folder (inside a step's block folder) of the check rows of the aiming points used
 #: again: one level deeper than the row records measurement.row_records assembles, so nothing in
 #: it can ever reach the measurement
 AIMS_CHECK_DIR = "aims_check"
@@ -1329,7 +1329,7 @@ class TableJob:
         #: left, TAKEN now (every job takes them, so nothing survives a job that does not leave
         #: its own); offered at most once, at this job's first aiming page
         self._reuse_candidate: "dict | None" = ra.take()
-        self._check_row: "dict | None" = None      # 4.3.118: the row read first on reused aims
+        self._check_row: "dict | None" = None      # 4.3.118: the rows read first on reused aims
         self._reuse_considered = False
         self._check_white_failed: "str | None" = None
         #: the reuse in force for the present aims (None: they were aimed in this sitting)
@@ -3944,17 +3944,39 @@ class TableJob:
                                   "from": cand.get("stamp")})
             return None
         c = self._check_row
+        if c.get("locs"):
+            # hexagons (reuse_aims.py, EIGHT PATCHES INSTEAD OF A ROW)
+            self.diag.log("DATA", f"page {self.page + 1}: the aiming points of the sitting "
+                                  f"{cand.get('stamp')} ({cand.get('clock')}) are offered again "
+                                  "beside Aimed (the same table, run, chart, page and aiming "
+                                  "way; the table was not switched off and on; that sitting "
+                                  f"ended cleanly); if they are chosen, {c['patches']} single "
+                                  f"patches ({', '.join(c['locs'])}; none of them re-read by "
+                                  "this START) are read first to check them and are not kept; "
+                                  "patches predicted to show a shift 0.25 mm past the opening's "
+                                  "margin, in each of the six directions: "
+                                  + ", ".join(str(n) for n in c["counts"])
+                                  + "; directions each corner patch would show: "
+                                  + ", ".join(str(n) for n in c["corners"]))
+            self._reuse_note({"what": "offered", "page": self.page + 1,
+                              "from": cand.get("stamp"), "row": None, "compared": c["patches"],
+                              "limit": ra.MAX_DE00})
+            return cand
         self.diag.log("DATA", f"page {self.page + 1}: the aiming points of the sitting "
                               f"{cand.get('stamp')} ({cand.get('clock')}) are offered again "
                               "beside Aimed (the same table, run, chart, page and aiming way; "
                               "the table was not switched off and on; that sitting ended "
-                              f"cleanly); if they are chosen, row {c['row'] + 1} ({c['patches']} "
-                              "patches, none of them re-read by this START) is read first as a "
-                              "strip to check them and is not kept; patches predicted to show a "
-                              "shift 0.25 mm past the opening's margin: "
-                              + ", ".join(f"{k} {v}" for k, v in c["counts"].items()))
+                              "cleanly); if they are chosen, rows "
+                              + " and ".join(str(r["row"] + 1) for r in c["rows"])
+                              + f" ({c['patches']} patches, none of them re-read by this START) "
+                              "are read first as strips to check them and are not kept; patches "
+                              "predicted to show a shift 0.25 mm past the opening's margin: "
+                              + "; ".join(f"row {r['row'] + 1}: "
+                                          + ", ".join(f"{k} {v}" for k, v in r["counts"].items())
+                                          for r in c["rows"]))
         self._reuse_note({"what": "offered", "page": self.page + 1, "from": cand.get("stamp"),
-                          "row": c["row"] + 1, "compared": c["patches"],
+                          "row": "+".join(str(r["row"] + 1) for r in c["rows"]),
+                          "compared": c["patches"],
                           "limit": ra.MAX_DE00})
         return cand
 
@@ -3987,12 +4009,18 @@ class TableJob:
             return False
 
     def _find_check_row(self, aims, cand: dict) -> "str | None":
-        """4.3.118 (Basti, 2026-12-20, "Extra check row"): the row of this page that is read
-        first as a strip when the recorded aims are chosen (:attr:`_check_row`), or why there is
-        none (then no offer). Only in a session that reads strips with a strip white, never with
-        the dual scan or on hexagons; the row is the best of reuse_aims.check_row_candidates that
-        the strip planner takes on the alignment the recorded aims give. Nothing is sent."""
+        """4.3.118 (Basti, 2026-12-20, "Extra check row"): the TWO rows of this page that are
+        read first as strips when the recorded aims are chosen (:attr:`_check_row`, ``rows``), or
+        why there are none (then no offer). Only in a session that holds a strip white, never in
+        a dual scan read patch by patch; one row near each end of the page (a turned sheet,
+        reuse_aims.py WHICH ROWS): the outermost of reuse_aims.check_row_ends that the strip
+        planner takes on the alignment the recorded aims give. Nothing is sent.
+
+        On hexagons (asked FIRST, so that the log names the real reason): eight single patches
+        instead of a row (:meth:`_find_check_patches`)."""
         opts = self.options_report.options
+        if self.hexagonal():
+            return self._find_check_patches(aims, cand)
         if getattr(self, "_check_white_failed", None) and not opts.strip:
             return "check_row_white_failed"
         if self.dual is not None and not opts.strip:
@@ -4002,16 +4030,7 @@ class TableJob:
         if self.strip_calibration is None and not (opts.strip and opts.skip_initial_calibration):
             # a patch by patch sitting has one only when it was made for the check row
             return "patch_by_patch_mode" if not opts.strip else "no_strip_white"
-        if self.hexagonal():
-            return "hexagonal_patches"
-        self._earlier_lab()
-        xyz = getattr(self, "_earlier_xyz_cache", None) or {}
-        rows = [[(q["loc"], tuple(float(v) for v in q["centre_mm"])) for q in st.get("patches") or []]
-                for st in self.sheet["pages"][self.page].get("strips") or []]
-        slipped = set()
-        if self._resume_base is not None:
-            import workflow.confirmed_patches as cpm
-            slipped = set((cpm.load(self._resume_base) or {}).get("slipped") or ())
+        rows, xyz, slipped = self._check_sources()
         cands, why = ra.check_row_candidates(rows, xyz, stp.lab_d50,
                                              refined=self.only_locs or (), slipped=slipped)
         if not cands:
@@ -4022,6 +4041,18 @@ class TableJob:
                                    geo.ROTATION_TOL_DEG)
         except geo.AlignmentRefused:
             return "recorded_aims_do_not_fit"
+        first, last, why = ra.check_row_ends(cands, len(rows))
+        if why:
+            return why
+        found = [self._first_that_reads_as_a_strip(end, al) for end in (first, last)]
+        if None in found:
+            return "no_check_row_reads_as_a_strip"
+        self._check_row = {"rows": found, "patches": sum(c["patches"] for c in found)}
+        return None
+
+    def _first_that_reads_as_a_strip(self, cands, al) -> "dict | None":
+        """The first of *cands* the strip planner takes as a strip on the alignment *al*, with
+        its number of patches, or None. Nothing is sent."""
         for c in cands:
             try:
                 plan = sp.plan_row(self.sheet, self.page, c["row"], al, self._table.front_y,
@@ -4033,9 +4064,62 @@ class TableJob:
                 continue
             if plan.kind != "strip" or not plan.patches:
                 continue
-            self._check_row = dict(c, patches=len(plan.patches))
-            return None
-        return "no_check_row_reads_as_a_strip"
+            return dict(c, patches=len(plan.patches))
+        return None
+
+    def _check_sources(self) -> tuple:
+        """What the check row or the check patches are chosen from: this page's rows
+        ([[(loc, centre_mm), ...], ...]), the earlier readings ({loc: XYZ}) and the patches from
+        a slipped strip."""
+        self._earlier_lab()
+        xyz = getattr(self, "_earlier_xyz_cache", None) or {}
+        rows = [[(q["loc"], tuple(float(v) for v in q["centre_mm"])) for q in st.get("patches") or []]
+                for st in self.sheet["pages"][self.page].get("strips") or []]
+        slipped = set()
+        if self._resume_base is not None:
+            import workflow.confirmed_patches as cpm
+            slipped = set((cpm.load(self._resume_base) or {}).get("slipped") or ())
+        return rows, xyz, slipped
+
+    def _find_check_patches(self, aims, cand: dict) -> "str | None":
+        """Hexagonal charts: the eight patches read first, one by one, when the recorded aims
+        are chosen (:attr:`_check_row`, with ``locs``), or why there are none (then no offer):
+        reuse_aims.hex_check_patches, every one of them planned as a patch-by-patch row plans it
+        on the alignment the recorded aims give. Nothing is sent."""
+        if self.dual is not None:
+            return "hexagons_dual_scan"
+        rows, xyz, slipped = self._check_sources()
+        c, why = ra.hex_check_patches([r for r in rows if r], xyz, stp.lab_d50,
+                                      refined=self.only_locs or (), slipped=slipped)
+        if c is None:
+            return why
+        aims_mm = [tuple(sc.sheet_table_mm(self.sheet, a["page_mm"])) for a in aims]
+        try:
+            # as _align fits a sheet read patch by patch
+            al = geo.fit_alignment(aims_mm, [tuple(p) for p in cand["readings"]],
+                                   geo.ROTATION_TOL_SPOT_DEG)
+        except geo.AlignmentRefused:
+            return "recorded_aims_do_not_fit"
+        try:
+            plan = self._check_patches_plan(c["way"], al, geo.table_cap(al.aimed_front_y()))
+        except (sp.RowRefused, geo.AreaRefused) as exc:
+            return ("hexagons_a_check_patch_is_out_of_reach ("
+                    f"{getattr(exc, 'reason', None) or area_id(str(exc))})")
+        self._check_row = dict(c, row=None, patches=len(plan.patches))
+        return None
+
+    def _check_patches_plan(self, locs, alignment, cap_y) -> "sp.RowPlan":
+        """*locs* of this page, in this order, as one patch-by-patch plan: every target is the
+        one its own row's plan gives it (spot.plan_row, with all its area checks)."""
+        rows = [[q["loc"] for q in st.get("patches") or []]
+                for st in self.sheet["pages"][self.page].get("strips") or []]
+        out = []
+        for loc in locs:
+            k = next(i for i, r in enumerate(rows) if loc in r)
+            out += sp.plan_row(self.sheet, self.page, k, alignment, self._table.front_y,
+                               cap_y=cap_y, kind="spot", only_locs=[loc]).patches
+        first = next(i for i, r in enumerate(rows) if locs[0] in r)
+        return sp.RowPlan(self.page, first, "spot", tuple(out))
 
     def _reuse_chosen(self, cand: dict, readings) -> None:
         self.diag.log("DATA", f"page {self.page + 1}: the person chose \"The sheet was not "
@@ -4161,6 +4245,9 @@ class TableJob:
                                reuse_clock=offer.get("clock"))
                     if self.dual is not None:
                         ask.update(reuse_dual=True)      # the check row is a dual row
+                    if (self._check_row or {}).get("locs"):
+                        # hexagons: single patches instead of a row (the page's own words)
+                        ask.update(reuse_patches=self._check_row["patches"])
                 ans = yield Ask(Confirm.AIMED, ask)
                 by_button, self._by_button = self._by_button, False
                 self._press_disarm()
@@ -4232,8 +4319,11 @@ class TableJob:
         self.aims_reused = (None if reused is None else
                             {"page": self.page, "stamp": reused.get("stamp"),
                              "clock": reused.get("clock"), "rows_checked": 0,
-                             "check_row": (self._check_row or {}).get("row"),
+                             "check_rows": [c["row"] for c in
+                                            (self._check_row or {}).get("rows") or ()],
                              "checked": False})
+        if reused is not None and (self._check_row or {}).get("locs"):
+            self.aims_reused["check_patches"] = list(self._check_row["way"])
         self._aims_snapshot = {"page": self.page, "aimed_way": aimed_way,
                                "readings": [tuple(p) for p in readings],
                                "aims_mm": [tuple(p) for p in aims_mm]}
@@ -5181,6 +5271,20 @@ class TableJob:
         except Exception:      # noqa: BLE001 - a record only
             pass
 
+    def _take_back(self, why: str, lines: int, moves: int) -> None:
+        """What a grant for ONE reading (the check patches of the aiming points used again) left
+        unused leaves the session's caps again, so that nothing else can send on it."""
+        d = self._table
+        if d is None or getattr(d, "c_caps", None) is None or (lines <= 0 and moves <= 0):
+            return
+        d.c_caps = (d.c_caps[0] - int(lines), d.c_caps[1] - int(moves))
+        self.caps_granted.append((f"{why}: unused", -int(lines), -int(moves)))
+        try:
+            d.log("DATA", f"caps -{lines} lines / -{moves} movements, not used for {why}: now "
+                          f"{d.c_caps[0]} / {d.c_caps[1]}")
+        except Exception:      # noqa: BLE001 - a record only
+            pass
+
     def _grant_for_run(self, key: str) -> None:
         """A stage run beyond the first of its kind on this page brings its own allowance, but
         only when a PERSON answered something since the last run of that kind was granted (the
@@ -5661,7 +5765,8 @@ class TableJob:
         # review of daf5bf2d9, S2: a later white of the same sitting while the check row is
         # still due (a white run out before the first row) is made for it too
         for_check = not self.options_report.options.strip and (
-            self._check_row_white_wanted() or self._aims_check_due())
+            self._check_row_white_wanted()
+            or (self._aims_check_due() and not self.hexagonal()))
         if self.options_report.options.strip or for_check:
             # round B (tester C1): the strip white as well, on the same tile, while the
             # instrument is where it is; the helper's table-scan mode needs its own.
@@ -5669,7 +5774,7 @@ class TableJob:
             # the last sitting may be offered, for the check row (nothing is sent to the table;
             # unused when the person aims)
             if for_check:
-                self.diag.log("STEP", "the strip white is made as well, for the check row of "
+                self.diag.log("STEP", "the strip white is made as well, for the check rows of "
                                       "the aiming points that may be offered again (nothing is "
                                       "sent to the table; unused if the marks are aimed at)")
                 # review of daf5bf2d9, S1: the sitting never needed it, so it may never fail
@@ -5680,7 +5785,7 @@ class TableJob:
                     self._check_white_failed = None
                 except StageFailed as exc:
                     self._check_white_failed = exc.reason
-                    self.diag.log("STEP", "the strip white for the check row could not be made "
+                    self.diag.log("STEP", "the strip white for the check rows could not be made "
                                           f"({exc.reason}); the calibration counts as before, "
                                           "and the aiming points of the last sitting are not "
                                           "offered")
@@ -5980,7 +6085,7 @@ class TableJob:
             self._progress(event="strip_fallback", row=plan.index + 1, why=fallback,
                            where=det.get("where"))
         if self._aims_check_due():
-            # 4.3.118: the check row of the aiming points used again, before the first patch
+            # 4.3.118: the check rows of the aiming points used again, before the first patch
             # of this START (its readings are never kept; a failure ends here)
             yield from self._aims_check(plan)
         attempt = 1
@@ -6218,35 +6323,52 @@ class TableJob:
         # sheet's place: KEEP_ROWS_AFTER)
         self._drop_unvouched_rows(plan, why=why, beside=beside)
 
-    # ---- 4.3.118: the check row of the aiming points used again --------------------------------
+    # ---- 4.3.118: the check rows of the aiming points used again --------------------------------
     def _aims_check_due(self) -> bool:
         info = self.aims_reused
         return bool(info is not None and info.get("page") == self.page
-                    and info.get("check_row") is not None and not info.get("checked")
+                    and (info.get("check_rows") or info.get("check_patches"))
+                    and not info.get("checked")
                     and not self.aims_void)
 
     def _aims_check_patches(self) -> int:
-        """The patches the check row adds to the next row (0 when none is due)."""
+        """The patches the check rows (or, on hexagons, the check patches) add to the next row
+        (0 when none is due)."""
         if not self._aims_check_due():
             return 0
         return int((self._check_row or {}).get("patches") or 0)
 
     def _aims_check(self, plan):
-        """A generator: the check row (Basti, 2026-12-20, "Extra check row"), read as an ordinary
-        strip on the recorded aims, compared with the earlier readings of the same patches and
-        never kept. Passed: the START goes on with *plan*. Not passed, or any refusal of the row:
-        the aims are given up and the failed-row page offers End this step only (new aims)."""
+        """A generator: the two check rows (Basti, 2026-12-20, "Extra check row"; 2026-12-22, a
+        turned sheet), each read as an ordinary strip on the recorded aims, compared with the
+        earlier readings of the same patches and never kept. BOTH passed: the START goes on with
+        *plan*. One not passed, or any refusal of one: no further row is read, the aims are given
+        up and the failed-row page (it names that row) offers End this step only (new aims).
+
+        On hexagons: the eight check patches instead of the rows (:meth:`_check_patches_read`),
+        with the same consequences on every way out."""
         info = self.aims_reused
-        k = int(info["check_row"])
+        hexed = bool(info.get("check_patches"))
+        k = None
         try:
-            v = yield from self._aims_check_read(k)
-        except BaseException:
+            if hexed:
+                v = yield from self._check_patches_read()
+            else:
+                v = {"passed": False}
+                for k in info["check_rows"]:
+                    v = yield from self._aims_check_read(k)
+                    if not v.get("passed"):
+                        break
+        except BaseException as exc:
+            if hexed and isinstance(getattr(exc, "detail", None), dict):
+                exc.detail.setdefault("check_patches", True)     # the step's report names no row
             # review of daf5bf2d9, B1: a stop (the first-visit question answered No, Stop before
             # the strip), a StageFailed or a doubt inside the check row: it did not pass, so
             # these aims are given up as after a failed check (never read on, never kept)
             if not self.aims_void:
                 self._aims_refused.add(self.page)
-                self._void_the_aims("the check row of the aiming points used again was not "
+                self._void_the_aims(f"the check {'patches' if hexed else 'row'} of the aiming "
+                                    f"points used again {'were' if hexed else 'was'} not "
                                     "completed")
             raise
         if v.get("passed"):
@@ -6256,18 +6378,167 @@ class TableJob:
         self.colours_refused.add(self.page)
         # given up as after a dropped row (B1): the page is aimed at again before anything of it
         # is read (needs_aims)
-        self._void_the_aims("the check row of the aiming points used again does not match "
-                            "the earlier readings")
+        self._void_the_aims(f"the check {'patches' if hexed else 'row'} of the aiming points "
+                            f"used again {'do' if hexed else 'does'} not match the earlier "
+                            "readings")
         self._go_page = None
+        if hexed:
+            n = int((self._check_row or {}).get("patches") or 0)
+            yield Ask(Confirm.ROW_FAILED_STRIP, {
+                "row": None, "page": self.page + 1, "why": idn.REASON_PAGE, "loc": None,
+                "read": 0, "patches": n, "kind": "spot", "again_allowed": False,
+                "rows_read_again": self.rows_again.get(self.page, 0), "calibration_due": False,
+                "offer_rest": False, "aim_again": True, "only_end": True,
+                "reused_aims_failed": True, "aims_check_row": True, "check_patches": n,
+                "check_refused": v.get("refused"), "moved": True, "m0_kept": False})
+            raise PersonStopped("stopped_after_failed_check_patches")
         yield Ask(Confirm.ROW_FAILED_STRIP, {
             "row": k + 1, "page": self.page + 1, "why": idn.REASON_PAGE, "loc": None,
-            "read": 0, "patches": int((self._check_row or {}).get("patches") or 0),
+            "read": 0, "patches": next((c["patches"] for c in self._check_row["rows"]
+                                        if c["row"] == k), 0),
             "kind": "strip", "again_allowed": False, "rows_read_again":
             self.rows_again.get(self.page, 0), "calibration_due": False, "offer_rest": False,
             "aim_again": True, "only_end": True, "reused_aims_failed": True,
             "aims_check_row": True, "check_refused": v.get("refused"), "moved": True,
             "m0_kept": False})
         raise PersonStopped("stopped_after_a_failed_row", row=k + 1)
+
+    def _check_patches_read(self):
+        """A generator: the eight check patches of a hexagonal page (reuse_aims.py, EIGHT
+        PATCHES INSTEAD OF A ROW): planned again on the alignment in force, read, the verdict
+        logged and noted; returns it ({"passed": ...}). The caps get one row attempt of eight
+        patches (caps.spot_row_step) for this reading only: what it did not use is taken back
+        whatever ends it, so nothing else can send on it. Any exception goes to
+        :meth:`_aims_check`, which gives the aims up."""
+        info = self.aims_reused
+        locs = list(info["check_patches"])
+        v = None
+        try:
+            plan = self._check_patches_plan(locs, self.alignment, self._cap())
+        except sp.RowRefused as exc:
+            v = {"refused": exc.reason, "passed": False}
+        except geo.AreaRefused as exc:
+            v = {"refused": area_id(str(exc)), "passed": False}
+        if v is None:
+            d = self._table
+            ln, mv = cp.spot_row_step(len(plan.patches))
+            sent, moved = d.lines_sent, d.motions_sent
+            what = f"the check patches (page {self.page + 1}) of the aiming points used again"
+            self._grant(what, ln, mv)
+            try:
+                v = yield from self._check_patches_attempt(plan)
+            finally:
+                self._take_back(what, max(0, ln - (d.lines_sent - sent)),
+                                max(0, mv - (d.motions_sent - moved)))
+        info["check"] = dict(v)
+        self.diag.log("DATA", ra.patches_summary(v, locs, self.page + 1))
+        self._reuse_note({"what": "check_patches", "page": self.page + 1, "row": None,
+                          "from": info.get("stamp"), "compared": v.get("compared"),
+                          "median": v.get("median"), "worst": v.get("worst"),
+                          "worst_patch": v.get("worst_patch"), "limit": ra.MAX_DE00,
+                          "passed": bool(v.get("passed")), "over": len(v.get("over") or ()),
+                          "why": v.get("refused")})
+        return v
+
+    def _check_patches_attempt(self, plan: "sp.RowPlan"):
+        """The check patches, moved to and read as :meth:`_row_attempt` moves to and reads the
+        patches of a row (where the arm is, the first-visit rule for the whole way, one reader,
+        then per patch the pace, the move with its checks and the reading), but NOTHING of them
+        is kept: no row record, no row event, no row status. The reader's files stay in the
+        block's AIMS_CHECK_DIR (diagnostics only, never assembled). Compared as the measurement
+        holds readings: from the reader's own file, with the table's stored white where it is in
+        use. Returns the comparison, or {"refused": why, "passed": False}; a patch that could
+        not be read is a refusal."""
+        d = self._table
+        n = len(plan.patches)
+        name = "check_patches"
+        folder = self.diag.folder / self._block["folder"] / AIMS_CHECK_DIR
+        folder.mkdir(parents=True, exist_ok=True)
+        rec = {"page": plan.page + 1, "row": None, "kind": "check_patches", "patches": n,
+               "locs": [p.loc for p in plan.patches], "failed": [], "status": "started"}
+        readings: "list[dict]" = []
+        reader = None
+        opened = False
+        out: dict = {"refused": "not_read", "passed": False}
+        try:
+            self._step("row", *cp.spot_row_step(n))
+            self._beside_retries_left = cp.BESIDE_RETRIES_PER_ROW
+            here = d.position()
+            self._free_arm_inside(here)
+            first = plan.patches[0]
+            geo.check_move_from_reading(here, first.target, f"the way to patch {first.loc}",
+                                        d.front_y, self._cap())
+            ok = yield from self._confirm_new_part(here, *[p.target for p in plan.patches],
+                                                   what="the check patches")
+            if not ok:
+                raise PersonStopped("first_visit_declined")
+            reader = yield from self._start_reader(
+                folder, name, [(p.sample_id, p.loc) for p in plan.patches], False,
+                moves_next=True)
+            self._cal_refused = None
+            self._open_reader(reader, self._cal_in_a_row)
+            opened = True
+            self._check_row_wavelength(reader, plan, rec)
+            self._wavelength_settled()
+            last_t = 0.0
+            for i, p in enumerate(plan.patches):
+                # a stop or a problem asked for meanwhile is honoured before every move
+                self._between_patches()
+                if i:
+                    d.c_wait(max(0.0, sp.PACE_FLOOR_S - last_t))
+                elif d.arm_free:
+                    self._still(here)
+                self._progress(event="aims_check_patch", loc=p.loc, number=i + 1, count=n)
+                try:
+                    yield from self._move_to(p.target, f"the move to patch {p.loc}",
+                                             retry_beside=True)
+                except _ArrivedBeside as exc:
+                    raise _RowFailed(exc.reason, p.loc) from None
+                self._arrival = (d.lines_sent, d.position_now)
+                last_t = self._patch(reader, p, rec, readings)["t"]
+            ti3 = self._finish_reader(reader)
+            reader = None
+            out = self._check_patches_compared(plan, ti3)
+            rec["status"] = "read"
+        except _RowFailed as f:
+            out = {"refused": f.reason, "passed": False}
+            rec.update(status="failed", why=f.reason, failed_loc=f.loc)
+        except BaseException as exc:      # noqa: BLE001 - recorded, then the step ends
+            rec.update(status="stopped", why=getattr(exc, "reason", type(exc).__name__))
+            raise
+        finally:
+            if reader is not None:
+                if opened:
+                    self._finish_reader(reader)
+                else:
+                    self._close_reader(reader)
+            rec["check"] = out
+            self.diag.write_json(f"{self._block['folder']}/{AIMS_CHECK_DIR}/{name}.check.json",
+                                 rec)
+            self._write_readings(folder, name, readings + rec["failed"])
+        return out
+
+    def _check_patches_compared(self, plan, ti3) -> dict:
+        """The check patches' readings, from the reader's own file *ti3*, against the earlier
+        ones. Every patch must be there and have an earlier reading, else it is a refusal."""
+        locs = [p.loc for p in plan.patches]
+        try:
+            wl, data = rd.read_ti3_spectra(Path(ti3))
+        except (OSError, TypeError, ValueError):
+            return {"refused": "check_patches_not_read", "passed": False}
+        got = {loc: data[loc] for loc in locs if loc in data}
+        if len(got) < len(locs) or any(
+                len(x) != 3 or not all(math.isfinite(v) for v in x) for _s, x, _v in got.values()):
+            return {"refused": "check_patches_not_read", "passed": False}
+        if self.white_scale and not wl:
+            return {"refused": "stored_white_needs_spectral_values", "passed": False}
+        lab = self._check_row_lab([(loc, [v / 100.0 for v in spec])
+                                   for loc, (_s, _x, spec) in got.items()], wl,
+                                  {loc: stp.lab_d50(x) for loc, (_s, x, _v) in got.items()})
+        out = ra.compare(lab, self._earlier_lab() or {}, set(locs))
+        if out["compared"] < len(locs):
+            out = dict(out, passed=False, refused="patches_not_read")
+        return out
 
     def _check_row_lab(self, spectra, wl, raw_lab: dict) -> dict:
         """Review of daf5bf2d9, S3: the check row's {location: Lab} as its patches would be

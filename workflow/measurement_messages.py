@@ -17581,9 +17581,9 @@ M_I1IO_DRIVE_AIM_REUSE = _m(
     "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
     "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
-    "If you press it, ChromIQ first reads one row of the sheet as a strip, which takes about 10 "
-    "seconds, to make sure the sheet lies where it lay. It compares that row with your earlier "
-    "readings of the same patches and does not keep it. If it does not match, ChromIQ reads "
+    "If you press it, ChromIQ first reads two rows of the sheet as strips, which takes about 20 "
+    "seconds, to make sure the sheet lies where it lay. It compares them with your earlier "
+    "readings of the same patches and does not keep them. If they do not match, ChromIQ reads "
     "nothing on these aiming points and asks you to aim at the marks again. If you are not "
     "sure, aim as usual.",
     approved=False)
@@ -17596,11 +17596,11 @@ M_I1IO_DRIVE_AIM_REUSE_DUAL = _m(
     "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
     "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
-    "If you press it, ChromIQ first reads one row of the sheet as a strip, with the lamp and then "
-    "with the UV light as in every row of the dual scan, which takes about 20 seconds, to make "
-    "sure the sheet lies where it lay. It compares that row with your earlier readings of the "
-    "same patches and does not keep it. If it does not match, ChromIQ reads nothing on these "
-    "aiming points and asks you to aim at the marks again. If you are not sure, aim as usual.",
+    "If you press it, ChromIQ first reads two rows of the sheet as strips, with the lamp and then "
+    "with the UV light as in every row of the dual scan, which takes about 40 seconds, to make "
+    "sure the sheet lies where it lay. It compares them with your earlier readings of the same "
+    "patches and does not keep them. If they do not match, ChromIQ reads nothing on these aiming "
+    "points and asks you to aim at the marks again. If you are not sure, aim as usual.",
     approved=False)
 
 #: 4.3.118: the failed-row page's reason (a clause) when the check of the reused aiming points
@@ -17655,6 +17655,56 @@ M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN = _m(
     approved=False)
 
 
+#: 2026-12-21 (after 4.3.118): the same offer on a chart of HEXAGONAL patches, whose rows cannot
+#: be read as strips: eight single patches are read instead of a row (reuse_aims.py)
+M_I1IO_DRIVE_AIM_REUSE_PATCHES = _m(
+    "M-I1IO-DRIVE-AIM-REUSE-PATCHES",
+    "The aiming points of your last measurement",
+    "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
+    "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
+    "ChromIQ uses the three aiming points of that measurement again.\n\n"
+    "If you press it, ChromIQ first reads eight patches spread over the sheet, one after the "
+    "other, which takes about 30 seconds, to make sure the sheet lies where it lay. You do not "
+    "have to aim for this. It compares them with your earlier readings of the same patches and "
+    "does not keep them. If they do not match, ChromIQ reads nothing on these aiming points and "
+    "asks you to aim at the marks again. If you are not sure, aim as usual.",
+    approved=False)
+
+#: the page after the eight check patches when one of them did not match
+M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED = _m(
+    "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED",
+    "The check patches do not match",
+    "ChromIQ read eight patches of page {page} only to make sure the sheet lies where it lay for "
+    "your last measurement. At least one of them does not match your earlier reading of the same "
+    "patch, so the sheet may have moved. Nothing of them is kept, and nothing is read until you "
+    "have aimed at the marks again.\n\n"
+    "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
+    "happens next.",
+    approved=False)
+
+#: the same page when not all of the eight patches could be read
+M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD = _m(
+    "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-UNREAD",
+    "The check patches could not be read",
+    "ChromIQ tried to read eight patches of page {page} only to make sure the sheet lies where it "
+    "lay for your last measurement, but not all of them could be read, so ChromIQ cannot be sure "
+    "the sheet has not moved. Nothing of them is kept, and nothing is read until you have aimed "
+    "at the marks again.\n\n"
+    "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
+    "happens next.",
+    approved=False)
+
+#: first on both pages, as M-I1IO-DRIVE-REUSE-CHECK-AIM-AGAIN is after a check row
+M_I1IO_DRIVE_REUSE_CHECK_PATCHES_AIM_AGAIN = _m(
+    "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-AIM-AGAIN",
+    "The check patches did not match: aim again",
+    "Please choose \u201cEnd this step\u201d and then \u201cNext step\u201d: the arm goes to its "
+    "resting place, and ChromIQ asks you to aim at the marks again. Then the patches you want to "
+    "measure are read on the new aiming points. The eight check patches are not read again: "
+    "ChromIQ read them only as a check.",
+    approved=False)
+
+
 def _reuse_piece_twin(msg):
     """4.3.118 (review of daf5bf2d9, S5): the reuse texts on a chart in pieces, where the
     button reads \u201cThe piece was not moved\u201d (every \u201csheet\u201d is the piece)."""
@@ -17670,6 +17720,11 @@ M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE = _reuse_piece_twin(
     M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED)
 M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD_PIECE = _reuse_piece_twin(
     M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD)
+M_I1IO_DRIVE_AIM_REUSE_PATCHES_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_AIM_REUSE_PATCHES)
+M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED_PIECE = _reuse_piece_twin(
+    M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED)
+M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD_PIECE = _reuse_piece_twin(
+    M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD)
 
 #: the ending after "End measurement" at the question whether the right sheet lies there: the
 #: rows read before it that the check could not judge stay, and are named ({strips} their letters)
@@ -19561,7 +19616,10 @@ PIECE_MESSAGES.update({m.id: t for m, t in (
     (M_I1IO_DRIVE_AIM_REUSE_DUAL, M_I1IO_DRIVE_AIM_REUSE_DUAL_PIECE),
     (M_I1IO_DRIVE_REUSE_CHECK_FAILED, M_I1IO_DRIVE_REUSE_CHECK_FAILED_PIECE),
     (M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE),
-    (M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD, M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD_PIECE))})
+    (M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD, M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD_PIECE),
+    (M_I1IO_DRIVE_AIM_REUSE_PATCHES, M_I1IO_DRIVE_AIM_REUSE_PATCHES_PIECE),
+    (M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED, M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED_PIECE),
+    (M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD, M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD_PIECE))})
 
 CATALOGUE = {m.id: m for m in (
     *VERIFY_MODE_MESSAGES,
@@ -19583,6 +19641,8 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_AIM_REUSE_DUAL,
     M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD,
     M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN,
+    M_I1IO_DRIVE_AIM_REUSE_PATCHES, M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED,
+    M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD, M_I1IO_DRIVE_REUSE_CHECK_PATCHES_AIM_AGAIN,
     M_I1IO_DRIVE_ROW_AIM_AGAIN, M_I1IO_DRIVE_ROW_AIM_AGAIN_PIECE,
     M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN,
     M_I1IO_DRIVE_STRIP_PATCHES_SHORT,

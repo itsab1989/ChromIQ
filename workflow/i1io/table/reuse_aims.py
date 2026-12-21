@@ -20,14 +20,16 @@ At the first aiming page of a NEW START the job offers "The sheet was not moved"
 when the record matches (``why_not`` is None). Choosing it skips only the three p1 exchanges:
 the fit and everything after it run on the recorded readings exactly as after a fresh aim.
 
-THE CHECK ROW (required; Basti, 2026-12-20, "Extra check row"). Choosing the recorded aims makes
-the START read ONE extra row first, a whole row as an ordinary strip (the move every strip
-measurement makes, about 9 s on the owner's table), before the first patch of the refinement. The
+THE CHECK ROWS (required; Basti, 2026-12-20, "Extra check row"; two of them since 2026-12-22,
+"fix the turned sheet check too"). Choosing the recorded aims makes the START read TWO extra rows
+first, each a whole row as an ordinary strip (the move every strip measurement makes, about 9 s
+each on the owner's table), before the first patch of the refinement: one in the first third of
+the page's rows and one in the last third (:func:`check_row_ends`). Each
 row is one with no patch the refinement re-reads and none from a slipped strip, every patch with
-an earlier reading, and read as a strip on these aims (:func:`check_row_candidates`). Its
+an earlier reading, and read as a strip on these aims (:func:`check_row_candidates`). Their
 readings are compared, patch by patch, with the earlier readings of the same patches and then
 NEVER kept: no row file, no row record, nothing in the measurement, the confirmed-patches record
-or a report. ONE patch more than MAX_DE00 apart, or any refusal of the row (its strip plan, the
+or a report. ONE patch more than MAX_DE00 apart, or any refusal of a row (its strip plan, the
 cut, the row placement check, the row identity check), fails the recorded aims: they are given
 up, and the way on is End this step and new aims. Every row read on them afterwards is still
 held against the earlier readings of its TRUSTED patches (:func:`trusted_locations`).
@@ -42,17 +44,47 @@ in: 0.25 mm past it, the worst patch of a row is 4 to 8 dE00 off; 0.75 mm past i
 median is 2.2 dE00 or more. MAX_DE00 = 2.0 sits above every same-sheet re-read on record, so ONE
 patch above it fails the row (no patch of an unmoved sheet has come near it).
 
-WHICH ROW. A shift shows on a patch whose NEIGHBOUR in the direction of the shift has another
+WHICH ROWS. A shift shows on a patch whose NEIGHBOUR in the direction of the shift has another
 colour. :func:`row_sensitivity` predicts, for each row and each of the four directions (along and
 across the rows, both ways), how many of its patches would move by more than MAX_DE00 when the
 sheet lies 0.25 mm past the margin (SHARE_PAST of the opening's area then lies over the patch
-edge), from the earlier readings of the patch and of its neighbour. The row with the most in its
-weakest direction is taken (then the most in all, then the one nearest the rows the refinement
-reads, else the middle of the page); it needs at least MIN_PER_DIRECTION in every direction. On
-the two measured tester sheets (row_sens.py, the disc model of THRESHOLD.txt) the row so chosen
-caught every direction in which a 2.0, 2.25 or 2.5 mm shift moves ANY patch of the page by more
-than 2.0 on the owner's sheet; on the paler sheet it missed 2 of 10 directions at 2.0 mm and 2 of
-18 at 2.25 mm (the page's worst patch then 3.2 dE00), none at 2.5 mm.
+edge), from the earlier readings of the patch and of its neighbour (bare paper beside the page's
+outer rows and at the rows' ends). A check row needs at least
+MIN_PER_DIRECTION in every direction.
+
+A TURNED sheet lies still at the point it turned about and moves most far from it, so ONE row
+near that point sees nothing (4.3.118 read one row, the most sensitive of the page). Two rows
+near the page's two ends cannot both lie near it: of the rows that qualify, the OUTERMOST of the
+first third and the outermost of the last third are read. Simulated on the two measured tester
+sheets with the real cut and the real row placement check (~/Desktop/ChromIQ-work/
+2026-12-21_hex_aim_check/REPORT.md, section 9), for sheets turned, or turned and shifted, by 0.5
+to 1 mm past the margin at the worst patch, the share of sittings in which the check passes and
+one of two re-read patches is wrong by more than MAX_DE00 falls to about a tenth. IT IS NOT NIL:
+a check that passes while a few patches of one corner are off stays possible there (reading all
+six outer rows would still miss some); past 1 mm it is about nil.
+
+HEXAGONAL CHARTS: EIGHT PATCHES INSTEAD OF A ROW (study and simulation:
+~/Desktop/ChromIQ-work/2026-12-21_hex_aim_check/REPORT.md). A row of hexagons cannot be read as a
+strip, so the check reads HEX_PATCHES single patches spread over the page, each as every
+patch-by-patch row reads one, in one run of the reader (:func:`hex_check_patches`). One patch in
+each of eight zones (HEX_ZONES: the four corners, the centre, the middles of the first and last
+row and of the first column; a zone reaches a sixth of the page each way round its anchor): a
+turned sheet moves the corners most, and the corner that is never aimed at (first row, last
+column) scatters most. In each zone the patch with the most contrast to its six neighbours is
+taken: the mean, over the six directions, of the change predicted 0.25 mm past the margin
+(SHARE_PAST of the neighbour mixed in, each capped at HEX_CAP), with bare paper where the page
+has no patch. Only patches the refinement does not re-read, from no slipped strip and with an
+earlier reading are taken, and only the readings of such patches count as a neighbour's colour.
+No offer when a zone has no such patch, when one of the six directions would show (more than
+MAX_DE00) on fewer than HEX_MIN_PER_DIRECTION of the eight, or when a corner patch shows fewer
+than HEX_MIN_AT_CORNER directions (a chart in sorted colour order, trusted patches in one part of
+the page only). The limit is MAX_DE00 as for a row; ONE patch above it, or one that could not be
+read, fails the recorded aims. With the dual scan there is no such check and no offer.
+
+WHAT THE CHECK CANNOT SAY. The margin of a small hexagon (0.5 mm at 5.5 mm across the flats) is as
+small as an aiming error. A patch at the page's edge that was misread because the aims were a
+little off is read a little off again on the same aims: a re-read on reused aims is no
+independent proof that such a patch was right. Only new aims are.
 
 Standard library only; nothing here is sent to the table.
 """
@@ -74,11 +106,34 @@ MAX_DE00 = 2.0
 #: the opening's margin (a circle segment 0.25 mm deep of a 2.25 mm radius): WHICH ROW above
 SHARE_PAST = 0.0219
 
-#: patches the check row must be predicted to move past MAX_DE00 in EACH of the four directions
+#: patches a check row must be predicted to move past MAX_DE00 in EACH of the four directions
 MIN_PER_DIRECTION = 1
 
 #: the directions a shift is predicted for (WHICH ROW above)
 DIRECTIONS = ("along+", "along-", "across+", "across-")
+
+#: hexagonal charts (EIGHT PATCHES INSTEAD OF A ROW above): the zones' anchors, as the share of the
+#: page along the rows (0: the first patch of a row) and across them (0: the first row), in the
+#: order the patches are chosen. The first four are the corners
+HEX_ZONES = (((0.0, 0.0), "the first row's start"), ((1.0, 1.0), "the last row's end"),
+             ((1.0, 0.0), "the first row's end"), ((0.0, 1.0), "the last row's start"),
+             ((0.5, 0.5), "the centre"), ((0.5, 0.0), "the first row's middle"),
+             ((0.5, 1.0), "the last row's middle"), ((0.0, 0.5), "the rows' start, halfway"))
+HEX_PATCHES = len(HEX_ZONES)
+HEX_CORNERS = 4
+
+#: the order the arm visits them in (indexes of HEX_ZONES): round the page, the centre on the way
+HEX_WAY = (0, 5, 2, 4, 1, 6, 3, 7)
+
+#: how far a zone reaches from its anchor, each way, as a share of the page
+HEX_ZONE_REACH = 1.0 / 6.0
+
+#: one direction's predicted change counts at most this much (dE00) in a patch's mean
+HEX_CAP = 6.0
+
+#: patches that must show each of the six directions, and directions each corner patch must show
+HEX_MIN_PER_DIRECTION = 3
+HEX_MIN_AT_CORNER = 3
 
 #: the answer of the aiming question that takes the recorded aims (Confirm.AIMED's choices)
 CHOICE = "same place"
@@ -258,9 +313,14 @@ def row_sensitivity(rows, xyz, to_lab, doubtful=()) -> "list[dict]":
     patches would move by more than MAX_DE00 in each direction when the sheet lies 0.25 mm past
     the opening's margin (the patch's earlier XYZ mixed with its neighbour's by SHARE_PAST).
     *xyz*: {loc: earlier XYZ}; *to_lab*: XYZ -> Lab; *doubtful*: locations whose earlier reading
-    is not used as a neighbour (the patches the refinement re-reads, slipped strips)."""
+    is not used as a neighbour (the patches the refinement re-reads, slipped strips). Where the
+    page has no neighbour (outside its first and last row, at a row's ends) lies bare paper: the
+    brightest reading not in doubt. Without it the page's outermost rows, the ones that see a
+    turned sheet best, would never show the direction out of the page."""
     nbs = _neighbours(rows)
     bad = set(doubtful or ())
+    paper = max((v for loc, v in xyz.items() if loc not in bad and v is not None),
+                key=lambda v: v[1], default=None)
     out = []
     for k, row in enumerate(rows):
         counts = {d: 0 for d in DIRECTIONS}
@@ -269,11 +329,13 @@ def row_sensitivity(rows, xyz, to_lab, doubtful=()) -> "list[dict]":
             if own is None:
                 continue
             lab_own = to_lab(own)
-            for d, other in nbs.get(loc, {}).items():
-                if other in bad or xyz.get(other) is None:
+            for d in DIRECTIONS:
+                other = nbs.get(loc, {}).get(d)
+                beside = paper if other is None else None if other in bad else xyz.get(other)
+                if beside is None:
                     continue
                 mix = tuple((1.0 - SHARE_PAST) * a + SHARE_PAST * b
-                            for a, b in zip(own, xyz[other]))
+                            for a, b in zip(own, beside))
                 if de00(lab_own, to_lab(mix)) > MAX_DE00:
                     counts[d] += 1
         out.append({"row": k, "patches": len(row), "counts": counts,
@@ -285,7 +347,8 @@ def check_row_candidates(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[li
     """The rows of a page that may be the check row, best first, and why there is none ("" when
     there are). A candidate has no patch the refinement re-reads (*refined*) or from a slipped
     strip, an earlier reading for every patch, and at least MIN_PER_DIRECTION patches predicted
-    to show a shift in each direction (:func:`row_sensitivity`). Order: the most in the weakest
+    to show a shift in each direction (:func:`row_sensitivity`). Which two of them are read is
+    :func:`check_row_ends`. Order: the most in the weakest
     direction, then the most in all, then the nearest to the rows the refinement reads (else
     the middle of the page)."""
     refined = set(refined or ())
@@ -303,6 +366,169 @@ def check_row_candidates(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[li
     centre = (sum(hit) / len(hit)) if hit else (len(rows) - 1) / 2.0
     ok.sort(key=lambda s: (-s["weakest"], -s["total"], abs(s["row"] - centre), s["row"]))
     return ok, ""
+
+
+def check_row_ends(cands, n_rows: int) -> "tuple[list[dict], list[dict], str]":
+    """(the candidates of the first third of the page's *n_rows* rows, those of the last third,
+    why there is no pair: "" when there is one), each list from the page's end inwards. *cands*
+    as :func:`check_row_candidates` gives them; the caller takes the first of each list that the
+    strip planner accepts. A row belongs to a third when its middle lies in it."""
+    first = sorted((c for c in cands if 3 * (2 * c["row"] + 1) <= 2 * n_rows),
+                   key=lambda c: c["row"])
+    last = sorted((c for c in cands if 3 * (2 * c["row"] + 1) >= 4 * n_rows),
+                  key=lambda c: -c["row"])
+    if not first:
+        return first, last, ("no_check_row_at_either_end_of_the_page" if not last else
+                             "no_check_row_in_the_first_third")
+    return first, last, "" if last else "no_check_row_in_the_last_third"
+
+
+def _page_shares(rows) -> "dict[str, tuple[float, float]]":
+    """{loc: (share along the rows, share across them)} of a page's *rows* (as
+    :func:`_neighbours` takes them): 0 at the first patch of a row and at the first row, 1 at the
+    other end, whatever way the page lies."""
+    ux = sum(r[-1][1][0] - r[0][1][0] for r in rows if len(r) > 1)
+    uy = sum(r[-1][1][1] - r[0][1][1] for r in rows if len(r) > 1)
+    n = math.hypot(ux, uy)
+    if n <= 0.0 or len(rows) < 2:
+        return {}
+    ux, uy = ux / n, uy / n
+    vx, vy = -uy, ux                              # across the rows, towards the last one
+    a, b = rows[0][0][1], rows[-1][0][1]
+    if (b[0] - a[0]) * vx + (b[1] - a[1]) * vy < 0:
+        vx, vy = -vx, -vy
+    at = {loc: (c[0] * ux + c[1] * uy, c[0] * vx + c[1] * vy) for r in rows for loc, c in r}
+    lo = [min(p[k] for p in at.values()) for k in (0, 1)]
+    hi = [max(p[k] for p in at.values()) for k in (0, 1)]
+    if hi[0] - lo[0] <= 0.0 or hi[1] - lo[1] <= 0.0:
+        return {}
+    return {loc: ((p[0] - lo[0]) / (hi[0] - lo[0]), (p[1] - lo[1]) / (hi[1] - lo[1]))
+            for loc, p in at.items()}
+
+
+def hex_neighbours(rows) -> "dict[str, tuple]":
+    """{loc: its neighbour in each of the six directions of the honeycomb, None where the page
+    has no patch} for a page's *rows* (as :func:`_neighbours` takes them). The pitch and the turn
+    of the honeycomb are taken from the patch centres, so both ways of laying hexagons (straight
+    rows, zigzag rows) are read alike. {} when the centres are no honeycomb."""
+    pts = [(loc, float(c[0]), float(c[1])) for r in rows for loc, c in r]
+    if len(pts) < 3:
+        return {}
+    xs, ys = [p[1] for p in pts], [p[2] for p in pts]
+    # a cell about one patch large: the nearest patches lie in the cells around
+    cell = max(math.sqrt((max(xs) - min(xs)) * (max(ys) - min(ys)) / len(pts)),
+               (max(xs) - min(xs) + max(ys) - min(ys)) / len(pts), 1e-6)
+    grid: "dict[tuple[int, int], list]" = {}
+    for p in pts:
+        grid.setdefault((math.floor(p[1] / cell), math.floor(p[2] / cell)), []).append(p)
+
+    def around(x, y, reach=2):
+        i, j = math.floor(x / cell), math.floor(y / cell)
+        return [q for a in range(i - reach, i + reach + 1) for b in range(j - reach, j + reach + 1)
+                for q in grid.get((a, b), ())]
+    near = {}
+    for loc, x, y in pts:
+        others = [(math.hypot(q[1] - x, q[2] - y), q) for q in around(x, y) if q[0] != loc]
+        if others:
+            near[loc] = min(others, key=lambda o: o[0])
+    if len(near) < len(pts):
+        return {}
+    dists = sorted(d for d, _q in near.values())
+    pitch = dists[len(dists) // 2]
+    if pitch <= 0.0:
+        return {}
+    # the honeycomb's turn, modulo its 60 degrees
+    s = c = 0.0
+    for loc, x, y in pts:
+        for q in around(x, y):
+            if q[0] != loc and abs(math.hypot(q[1] - x, q[2] - y) - pitch) <= 0.1 * pitch:
+                a = 6.0 * math.atan2(q[2] - y, q[1] - x)
+                s, c = s + math.sin(a), c + math.cos(a)
+    turn = math.atan2(s, c) / 6.0
+    steps = [(pitch * math.cos(turn + k * math.pi / 3), pitch * math.sin(turn + k * math.pi / 3))
+             for k in range(6)]
+    out = {}
+    full = 0
+    for loc, x, y in pts:
+        nb = []
+        for dx, dy in steps:
+            hit = [q[0] for q in around(x + dx, y + dy, 1)
+                   if math.hypot(q[1] - x - dx, q[2] - y - dy) <= 0.25 * pitch]
+            nb.append(hit[0] if hit else None)
+        full += all(nb)
+        out[loc] = tuple(nb)
+    return out if full else {}
+
+
+def hex_check_patches(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[dict | None, str]":
+    """The eight patches of a hexagonal page that check the recorded aims, and why there are none
+    ("" when there are). *rows*, *xyz*, *to_lab*, *refined* and *slipped* as
+    :func:`check_row_candidates` takes them. The result: ``locs`` (in the order of HEX_ZONES),
+    ``way`` (the same patches in the order the arm visits them), ``counts`` (how many of them
+    would show a sheet 0.25 mm past the margin, for each of the six directions) and ``corners``
+    (how many directions each corner patch would show)."""
+    doubtful = set(refined or ()) | set(slipped or ())
+    nbs = hex_neighbours(rows)
+    share = _page_shares(rows)
+    if not nbs or not share:
+        return None, "hexagons_not_a_honeycomb"
+    good = {loc: xyz[loc] for loc in nbs if loc not in doubtful and xyz.get(loc) is not None}
+    if not good:
+        return None, "hexagons_no_trusted_patch"
+    paper = max(good.values(), key=lambda v: v[1])
+
+    def changes(loc) -> "list[float]":
+        own = good[loc]
+        lab_own = to_lab(own)
+        out = []
+        for other in nbs[loc]:
+            col = paper if other is None else good.get(other)
+            # a neighbour whose earlier reading is missing or in doubt proves no contrast
+            out.append(0.0 if col is None else de00(lab_own, to_lab(tuple(
+                (1.0 - SHARE_PAST) * a + SHARE_PAST * b for a, b in zip(own, col)))))
+        return out
+    picks: "list[str]" = []
+    shown: "list[list[float]]" = []
+    for (ax, ay), name in HEX_ZONES:
+        best = None
+        for row in rows:
+            for loc, _c in row:
+                sx, sy = share[loc]
+                if (loc not in good or loc in picks or abs(sx - ax) > HEX_ZONE_REACH + 1e-9
+                        or abs(sy - ay) > HEX_ZONE_REACH + 1e-9):
+                    continue
+                ch = changes(loc)
+                score = sum(min(v, HEX_CAP) for v in ch) / len(ch)
+                if best is None or score > best[0]:
+                    best = (score, loc, ch)
+        if best is None:
+            return None, f"hexagons_no_trusted_patch_in_a_zone ({name})"
+        picks.append(best[1])
+        shown.append(best[2])
+    counts = [sum(ch[k] > MAX_DE00 for ch in shown) for k in range(6)]
+    corners = [sum(v > MAX_DE00 for v in ch) for ch in shown[:HEX_CORNERS]]
+    if min(counts) < HEX_MIN_PER_DIRECTION:
+        return None, ("hexagons_a_direction_would_not_show ("
+                      + ", ".join(str(n) for n in counts) + f" of {HEX_PATCHES} patches)")
+    if min(corners) < HEX_MIN_AT_CORNER:
+        return None, ("hexagons_a_corner_would_not_show ("
+                      + ", ".join(str(n) for n in corners) + " of 6 directions)")
+    return {"locs": picks, "way": [picks[k] for k in HEX_WAY], "counts": counts,
+            "corners": corners}, ""
+
+
+def patches_summary(v: dict, locs, page: int) -> str:
+    """The eight check patches' line for the logs (which, the numbers, the verdict)."""
+    head = (f"the check patches of the aiming points used again ({', '.join(locs)} of page "
+            f"{page}): ")
+    if v.get("refused"):
+        return head + f"not read to the end ({v['refused']}): NOT passed; nothing of them is kept"
+    return (head + f"{v.get('compared', 0)} patches compared with their earlier readings, "
+            f"median {(v.get('median') or 0.0):.2f} dE00, worst {(v.get('worst') or 0.0):.2f} "
+            f"dE00 (patch {v.get('worst_patch')}), limit {MAX_DE00:.1f}: "
+            + ("passed" if v.get("passed") else
+               f"NOT passed ({len(v.get('over') or ())} patches above the limit)")
+            + "; their readings are not kept")
 
 
 def check_summary(v: dict, row: int, page: int) -> str:
