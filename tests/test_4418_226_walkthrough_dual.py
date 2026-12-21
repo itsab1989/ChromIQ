@@ -189,3 +189,43 @@ def test_french_names_the_button_as_it_is_and_the_tile_is_feminine():
     bad = re.compile(r"(\b[Ll]e|\bdu|\bson|\bce|\bun|\bau) pastille|pastille blanc\b")
     assert not [v for v in vals if bad.search(v)]
     assert not [v for v in vals if re.search(r"pastille blanche (a|a aussi) été lu\b", v)]
+
+
+# ------------------------------- the panel line under the preview, as shown
+
+LANGS = sorted(p.stem for p in I18N.glob("*.json")) + ["en"]
+
+
+@pytest.mark.parametrize("kind", ["too_fast", "too_slow", "other"])
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_failed_strip_panel_line_as_shown_has_no_em_dash(qapp, monkeypatch, lang, kind):
+    """The line under the preview after a failed strip is put together from
+    pieces (headline, the pace note in the log), so the em dash test over tr()
+    literals cannot see it: the RENDERED strings are checked, in every language."""
+    import time
+
+    import core.i18n as i18n
+    import core.measure_pace as mp
+    before = i18n.current_language()
+    tab = _tab()
+    shown: list = []
+    try:
+        i18n.set_language(lang)
+        monkeypatch.setattr(mp, "paced_failure_kind", lambda *a, **k: kind)
+        monkeypatch.setattr(mp, "failure_kind", lambda r: kind)
+        monkeypatch.setattr(type(tab), "_refresh_pace_panel",
+                            lambda self, headline, colour: shown.append(headline))
+        tab._spot_session = False
+        tab._dual_failed_ev = None
+        tab._last_strip_patches = 21
+        tab._scan_started_at = time.monotonic() - 2.5
+        tab._report_failed_strip_pace("Not enough patches")
+        assert shown, "no panel line"
+        assert "—" not in shown[0], (lang, shown[0])
+        # ... and the note the same failure puts in the log, pieces joined
+        log_text = tab._log.toPlainText().strip()
+        assert log_text, "no pace note in the log"
+        assert "—" not in log_text.splitlines()[-1], (lang, log_text.splitlines()[-1])
+    finally:
+        i18n.set_language(before)
+        tab.deleteLater()

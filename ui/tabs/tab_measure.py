@@ -10035,13 +10035,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                     _P.TOO_FAST)
                 return
             if kind == "too_fast":
-                headline = tr("Too fast — that is probably why the strip failed")
+                headline = tr("Too fast: that is probably why the strip failed")
                 colour = "#ff6b6b"
             elif kind == "too_slow":
-                headline = tr("Uneven swipe — too many patches were found")
+                headline = tr("Uneven swipe: too many patches were found")
                 colour = "#e0a63a"
             else:
-                headline = tr("Strip failed — this does not look like speed")
+                headline = tr("Strip failed: this does not look like speed")
                 colour = "#e0a63a"
             # The failed strip is listed with its time like any other (Knut:
             # "even if OK or failed"), marked so it reads as a failure.
