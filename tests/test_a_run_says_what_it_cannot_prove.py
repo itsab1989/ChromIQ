@@ -239,7 +239,9 @@ def test_eight_files_skip_wholesale_without_it():
     # (test_dual_stop_in_the_wait_app.py)
     # 12 wholesale with 4.3.117 (issue 226, 2026-12-19): the tester's factory tables
     # through the shipped helper's replay instrument
-    assert len(whole) == 12 and len(partial) == 44, (
+    # 45 in part with 4.3.118 (issue 226 review, 2026-12-20): kept strips and their
+    # M1 / M2 written once across a guided restart (test_4418_226_restart_review.py)
+    assert len(whole) == 12 and len(partial) == 45, (
         "the number of files gated on the chart-reading helper has changed "
         f"({len(whole)} wholesale, {len(partial)} in part) -> update the "
         f"header in tests/conftest.py. wholesale={whole} partial={partial}")

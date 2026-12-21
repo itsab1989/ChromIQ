@@ -79,6 +79,12 @@ def test_the_window_puts_every_row_reason_through_as_clause():
     src = inspect.getsource(W.TableMeasureWindow)
     assert 'reason_text(d.get("why", "")).rstrip(".")' not in src
     # (4.3.69, safety review 81b: the third is the page of a row the page blend check refused)
-    assert src.count('why=as_clause(self._reason(d.get("why", "")))') == 3
+    # 4.3.118: the three failed-row pages take their reason from _failed_row_why, which is
+    # _reason's text, or the reused aims check's own clause; both through as_clause
+    assert src.count('why=as_clause(self._failed_row_why(d)))') == 3
+    fsrc = inspect.getsource(W.TableMeasureWindow._failed_row_why)
+    assert 'return self._reason(d.get("why", ""))' in fsrc
+    # 4.3.118 (review S5): through of_pieces, so a chart in pieces gets its -PIECE twin
+    assert "M.of_pieces(M.M_I1IO_DRIVE_REUSE_CHECK_FAILED," in fsrc
     assert W.as_clause("abc。") == "abc" and W.as_clause("abc.") == "abc"
     assert W.as_clause("abc． ") == "abc" and W.as_clause("abc?") == "abc?"

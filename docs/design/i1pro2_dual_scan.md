@@ -1428,3 +1428,93 @@ instrument: accepted, M2 = M0 and M1 = the formula at 550 nm, and kD moved to 56
   texts M-DUAL-CAL-CANNOT and M-DUAL-ENDED-INSTRUMENT; the scale fit (`scale.py` works on the kA > 0
   bands); nothing sent to the instrument or the table. Whether the rest of the dual scan works on that
   tester's instrument (its UV tile check has never been reached there) is not known.
+
+### 25. ⏳ Awaiting confirmation: a second pass that could not be read is a guided restart, and the instrument's open is waited for at most 60 s at a time (2026-12-20, for 4.3.118, issue 226)
+
+**Confirmed by:** *nobody yet.* Basti chose the guided restart on 2026-12-20; the behaviour below is
+what was built for it, and awaits confirmation.
+
+* **What happened.** In a tester's two logs of 20 Dec 2026 (an i1Pro 2, Windows) eight second
+  passes ended 32.4 s after the press with no UV reading, no UV-LED trigger counted and "No device
+  error" (`uv_pass_missing`). 32.4 s is the scan read's own timeout in the vendored driver
+  (`i1pro_imp.c` `i1pro_readmeasurement`: 2 s plus 30 s of readings), so the instrument never
+  delivered that pass. A read that fails while the ruler is recorded makes the driver give the ruler
+  up for the session (`i1pro_imp.c` `cq_ruler_give_up`, "never again this session"), so the next
+  lamp pass ended M1 and M2 (`dual_needs_ruler`) every time: the Retry of the failure window could
+  not work, 8 times out of 8. On the fake instrument a failed read of the UV pass gives the same
+  sequence (`tests/test_4418_226_dual_windows_log.py`). Why the instrument did not deliver the pass
+  is NOT known; since helper 2026-12-20a the helper says what the read returned
+  (`dual_uv_read_failed`: the read's code, the UV-LED triggers, the ruler stream's end and give-up,
+  the times; app log "dual uv read failed").
+* **The window.** For a hand strip whose second pass could not be read (the helper's
+  `dual_uv_read_failed` for that strip, or `uv_pass_missing` with no UV-LED trigger), the Strip
+  Read Failed window shows M-DUAL-RESTART in place of M-DUAL-PASS-FAILED, with the buttons Restart
+  Instrument (the default, and what the instrument's button does) and Save Partial & Quit. Retry and
+  Skip Strip are not offered: both read on with the ruler given up. Closing the window (Escape, the
+  close box) is Restart Instrument too, never Retry: the first on-screen drive saw Escape send the
+  Retry key and end M1 and M2. A pass that was read and refused
+  (too fast, shifted, ...) keeps the Retry of section 0 (a).
+* **Restart Instrument.** The readings are saved as Save Partial & Quit saves them (the strips read
+  keep M0, M1 and M2: section 12). The i1Pro 2 lights marker is cleared, because the window asked for
+  the replug its question asks for. When the reader has ended and the windows of its ending are
+  closed (it waits for as long as a window is open; a start of the person's own takes it over),
+  Continue Measurement starts by itself (ticked whenever there is something to continue, also on a
+  verification's date): the instrument is opened again,
+  calibrated on the white tile with the UV light, and the reader is at the first unread strip, which
+  is the failed one when the chart is read in order. When the save left nothing to continue from
+  (the first strip failed), the measurement starts again from the beginning. It starts only when
+  the restart's own save worked (no automatic save failed, and the measurement file was written
+  after the press when patches had been read) and the chart (path and content), the run type, the
+  run and the dated verification are still the ones saved, checked when the reader ends and again
+  just before the start; otherwise nothing starts, the Measure log shows M-DUAL-RESTART-DROPPED
+  and the app log names the reason (final review S3, 2026-12-21).
+* **The open is waited for at most 60 s at a time.** When ChromIQ's engine has begun a session
+  (`session_start`) and the instrument has not opened (`instrument`) or reported an error within 60 s
+  (`MeasureManager.OPEN_WAIT_MS`; an open takes about 1 s, the driver's own coms timeout is 15 s),
+  M-INSTRUMENT-NO-ANSWER asks Keep Waiting (another 60 s) or Stop (the reader is ended as Stop ends
+  it). Only for a dual-scan read (review 2026-12-20: every other instrument and read is as in 4.3.117), never for the replay instrument or values typed in; the window closes by itself when the instrument answers or the read ends. In the same tester's log a start 14 s after
+  a failed second pass never opened the instrument (90 s, five clicks unanswered, ended only by
+  closing ChromIQ); the lights marker's replug question before it was answered after 1.6 s. Whether a
+  replug prevents that is NOT known.
+
+### 26. ⏳ Awaiting confirmation: the averaging window of a lined-up UV pass is judged by its harm (2026-12-20, for 4.3.118, issue 226)
+
+**Confirmed by:** *nobody yet.* Basti approved the rule and the limit L = 0.10 dE00 on 2026-12-20
+(issue 226). Helper 2026-12-20a; C `cq_dual_window_harm` / `CQ_DUAL_MAX_WINDOW_HARM`
+(chromiq_dualscan.c, called in chromiq_dualdev.c right after the cut), Python twin
+`workflow/dual_scan/harm.py`, held equal by `tests/test_4418_226_window_harm.py`.
+
+* **Why.** Until 4.3.117 a lined-up UV pass was refused (`uv_pass_shifted`) when its window
+  flatness, one measure averaged over the whole strip, passed 0.001. A tester's hand passes were
+  refused that way 24 times with small offsets, and the measure says nothing about what a patch's
+  M1 or M2 would have been.
+* **The rule.** For a pass that was lined up (section 17), per patch: M1 and M2 worked out from the
+  UV readings actually averaged (the span less 0.25 step) and from the inner window (the central
+  60 % of the same lined-up span, which a neighbouring patch's readings cannot reach), compared in
+  dE00 (D50, CIE 1931 2 degree). The harm is the largest over the strip's patches, M1 or M2. Above
+  L = 0.10 the pass is refused as `uv_pass_shifted` (the window and its text, M-DUAL-PASS-SHIFTED,
+  are unchanged apart from section 25's new wording). A patch with fewer than 2 inner readings
+  (`CQ_DUAL_MIN_INNER`) is not judged. When fewer than half of the strip's patches (or none) are
+  judged, as on short patches read fast, the strip is held to the old window-flatness check at
+  0.001 instead (the conservative side; review 2026-12-20).
+  A pass that was not lined up keeps 4.3.54's central window and is not judged. The central-60 %
+  alignment gate (`uv_pass_misaligned`) and every other gate are unchanged. The window flatness is
+  still measured and logged; the app log adds `window_harm_m1`, `window_harm_m2`,
+  `max_window_harm`, `window_harm_judged` / `window_harm_patches` and `window_rule`
+  (`harm` or `flatness`).
+* **The evidence (replay of instrument 1's 13 recorded strips, private study folder
+  2026-12-20_rouli16_226d/harm, numbers only).** Strips refused of 13, and the worst increase of a
+  single accepted patch's M2 / M1 over its reference (dE00):
+
+  | planted | today (0.001) | no window gate | L 0.05 | **L 0.10** | L 0.20 |
+  |---|---|---|---|---|---|
+  | as recorded | 0, +0.087 / +0.014 | 0, +0.087 / +0.014 | 3, +0.038 / +0.009 | **0, +0.087 / +0.014** | 0, +0.087 / +0.014 |
+  | offset 2 steps wrong (-) | 4, +0.362 / +0.112 | 0, +1.382 / +0.359 | 10, +0.036 / +0.011 | **8, +0.066 / +0.011** | 6, +0.103 / +0.028 |
+  | offset 2 steps wrong (+) | 0, +0.217 / +0.040 | 0, +0.217 / +0.040 | 11, +0.075 / +0.004 | **3, +0.089 / +0.029** | 1, +0.115 / +0.040 |
+  | UV pass 1.5 times faster | 3, +0.078 / +0.016 | 3, +0.078 / +0.016 | 6, +0.078 / +0.016 | **5, +0.078 / +0.016** | 3, +0.078 / +0.016 |
+
+  So at L = 0.10 no good strip is refused, and over every planted offset error from -2 to +2 steps
+  no accepted patch moves by more than 0.089 dE00 (M2), where today's gate let 0.362 through. The
+  price: at 1.5 times the recorded pace two more strips are refused than today.
+* **Not verified.** The rule has not run on a real instrument; the tester's next log will show the
+  harm of every strip.

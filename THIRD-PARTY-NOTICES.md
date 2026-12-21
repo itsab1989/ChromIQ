@@ -294,13 +294,18 @@ the app. ChromIQ builds it from libwdi's unmodified source.
 
 **Zadig 2.9**, copyright © 2010-2025 Pete Batard. **Terms: the GNU General Public License,
 version 3 or later**, from its own source; the text travels with the app. Its source is libwdi's
-release v1.5.1.
+release v1.5.1. Zadig 2.9 carries its own copy of libusb-win32 1.4.0.0 (Zadig's
+ChangeLog), under the libusb-win32 terms below; ChromIQ starts Zadig only when wdi-simple cannot
+be used.
 
-**libusb-win32 1.4.0.0**, embedded in wdi-simple, the driver it installs (`libusb0.sys`) and its
-library (`libusb0.dll`); copyright © Stephan Meyer, Johannes Erdfelt, Thomas Sailer, Travis
-Robinson and its other authors. **Terms, from the package's own licence file: the driver under the
-GNU General Public License, the library, test files and installer under the GNU Lesser General
-Public License, both version 3.** Source: https://github.com/mcuee/libusb-win32/releases/tag/release_1.4.0.0.
+**libusb-win32 1.2.7.3 and 1.4.0.2**, embedded in wdi-simple, the driver it installs
+(`libusb0.sys`) and its library (`libusb0.dll`): version 1.2.7.3 for 32-bit and 64-bit Intel and
+AMD Windows (the same files ArgyllCMS 3.5.0 ships), version 1.4.0.2 for Windows on ARM; copyright ©
+Stephan Meyer, Johannes Erdfelt, Thomas Sailer, Travis Robinson and its other authors. **Terms,
+from the packages' own licence file (the same text in both): the driver under the GNU General
+Public License, the library, test files and installer under the GNU Lesser General Public
+License, both version 3.** Source: https://github.com/mcuee/libusb-win32/releases/tag/snapshot_1.2.7.3
+and https://github.com/mcuee/libusb-win32/releases/tag/release_1.4.0.2.
 
 **libusbK 3.1.0.0**, embedded in wdi-simple; copyright © 2011-2012 Travis Lee Robinson. **Terms:
 the New BSD licence**, one option of its dual licence, whose text travels with the app. Source:

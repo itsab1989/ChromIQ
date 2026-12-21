@@ -14335,6 +14335,21 @@ M_REFINE_REBUILD = _m(
     approved=False)
 
 
+#: The same moment in a CALIBRATION run (the release walkthrough of 2026-12-21: a calibration
+#: Refine on the i1iO table said "The profile you checked was built from the earlier readings").
+#: A calibration measurement is turned into a calibration file (.cal) on the {build_tab} tab
+#: with the button {create}; that file, if one was made, does not follow the new readings.
+M_REFINE_REBUILD_CAL = _m(
+    "M-REFINE-REBUILD-CAL",
+    "Your calibration file has not changed yet",
+    "The patches you read again are saved in this calibration measurement. If you have already "
+    "made a calibration file (.cal) from it, that file was made from the earlier readings, and "
+    "it does not update by itself.\n\n"
+    "To use the new readings, make the calibration file again: press \u201c{create}\u201d on "
+    "the {build_tab} tab.",
+    approved=False)
+
+
 #: The same moment on a VERIFICATION (Check & Refine in Run type
 #: Verification, Basti 2026-10-22): the guide re-read strips of a dated
 #: verification, which builds no profile, so M-REFINE-REBUILD's "build the
@@ -14428,6 +14443,40 @@ M_REFINE_DONE_NEXT = _m(
     "jumps to the next unread one, and d saves the measurement and ends the "
     "session. The automatic strip navigation is switched off for the rest of "
     "this session.",
+    approved=False)
+
+def _refine_next_cal() -> str:
+    """M-REFINE-DONE-NEXT-CAL's {build} and {close} lines (a calibration run)."""
+    return (
+    "{build}: saves the measurement, ends the measuring session and takes you "
+    "to the {tab} tab. The calibration file is not made yet: press \u201c{create}"
+    "\u201d there, and your calibration file (.cal) is made from the new readings.\n"
+    "{close}: saves the measurement and ends the measuring session as well, "
+    "but stays on this tab. Go to the {tab} tab yourself whenever you are "
+    "ready to make the calibration file.\n")
+
+
+M_REFINE_DONE_NEXT_CAL = _m(
+    "M-REFINE-DONE-NEXT-CAL",
+    "What would you like to do next?",
+    _refine_next_cal() +
+    "{cont}: keeps the measurement running so you can read more strips "
+    "yourself. You have full manual control: f and b move between strips, n "
+    "jumps to the next unread one, and d saves the measurement and ends the "
+    "session. The automatic strip navigation is switched off for the rest of "
+    "this session.",
+    approved=False)
+
+M_REFINE_DONE_NEXT_CAL_PATCHES = _m(
+    "M-REFINE-DONE-NEXT-CAL-PATCHES",
+    "What would you like to do next?",
+    _refine_next_cal() +
+    "{cont}: keeps the measurement running so you can read more patches "
+    "yourself. You have full manual control: f and b move between patches, n "
+    "jumps to the next unread one, you can click a patch in the preview to "
+    "jump to it, and d saves the measurement and ends the session. The "
+    "automatic patch navigation is switched off for the rest of this "
+    "session.",
     approved=False)
 
 M_REFINE_DONE_NEXT_PATCHES = _m(
@@ -14981,6 +15030,30 @@ M_STRIP_FAILED_COMS_TIMEOUT = _m(
     "{retry} again.",
     approved=False)
 
+# --- PROPOSED: the strip timed out and the USB driver is the older one (issue 226) --
+#: Issue 226 (2026-12-20): a tester's i1Pro 2 timed out on strip reads on two Windows PCs
+#: with the libusb-win32 1.4.0.0 driver earlier ChromIQ versions installed, and stopped doing
+#: so with ArgyllCMS's own package (libusb0.sys 1.2.7.3). ChromIQ now installs 1.2.7.3 on x86
+#: and x64 and 1.4.0.2 on ARM64. Added after M-STRIP-FAILED-COMS-TIMEOUT, Windows only, when
+#: the instrument that timed out is bound to libusb-win32 and its libusb0.sys is 1.3.0.0 up to
+#: 1.4.0.0, the versions with the hang of libusb-win32 issue 77, on any architecture
+#: (`core.usb_driver_report.instrument_driver_advised`; review of 4.3.118, S1 and S2: the text
+#: no longer says what ChromIQ installed before, which on ARM64 is also ArgyllCMS's own
+#: driver). Filled without `render` (it is a part of
+#: the window, which keeps its own id in the question log). {version}: the file version of the
+#: loaded libusb0.sys; {where}: "Preferences ▸ General ▸ ArgyllCMS Binaries"; {button}: the
+#: "Instrument drivers…" button; {reinstall}: its "Reinstall Driver" button, each from its own
+#: translated label.
+M_STRIP_FAILED_OLD_USB_DRIVER = _m(
+    "M-STRIP-FAILED-OLD-USB-DRIVER",
+    "A newer USB driver can help",
+    "Your instrument uses version {version} of the libusb-win32 USB driver. This "
+    "version is known to sometimes hold back the readings of a strip until the time runs "
+    "out, and that may be what happened here. ChromIQ can install a version without this "
+    "fault: open {where}, click \u201c{button}\u201d and then \u201c{reinstall}\u201d. "
+    "Your measurements and settings are not touched.",
+    approved=False)
+
 #: misread_kind() -> the message for it.
 STRIP_FAILED_ADVICE = {
     "too_many": M_STRIP_FAILED_TOO_MANY,
@@ -15000,7 +15073,8 @@ STRIP_FAILED_MESSAGES = (*STRIP_FAILED_ADVICE.values(), M_STRIP_FAILED_BUTTON)
 #: Strip Read Failed window after a USB timeout was logged as
 #: M-STRIP-FAILED-COMS-DETAIL while it showed M-STRIP-FAILED-COMS-TIMEOUT.
 WINDOW_PART_IDS = frozenset({M_STRIP_FAILED_COMS_DETAIL.id,
-                             M_STRIP_FAILED_BUTTON.id})
+                             M_STRIP_FAILED_BUTTON.id,
+                             M_STRIP_FAILED_OLD_USB_DRIVER.id})
 
 
 # --- PROPOSED: part of a strip read one patch out (forum post 149786) -------
@@ -16160,6 +16234,78 @@ M_DUAL_SPOT_FAILED = _m(
     "{reason}",
     approved=False)
 
+#: 4.3.118 (issue 226, Basti 2026-12-20: the guided restart). In the Strip
+#: Read Failed window, in place of M-DUAL-PASS-FAILED, when the second pass
+#: of a hand strip could not be READ (the helper's dual_uv_read_failed, or
+#: uv_pass_missing with no UV-LED trigger counted). The instrument's driver
+#: then gives the ruler up for the session, so the old Retry ended M1 and M2
+#: at the next lamp pass (8 of 8 in the tester's logs). The window's first
+#: button is {restart}: the readings are saved, the instrument is closed and
+#: opened again with a new calibration, and the reading goes on at this strip.
+M_DUAL_RESTART = _m(
+    "M-DUAL-RESTART",
+    "The second pass of strip {strip} could not be read",
+    "The instrument stopped sending readings during the second pass (UV "
+    "light). After that it can only read a second pass again once it has "
+    "been started afresh: reading this strip again now would end M1 and M2 "
+    "for the rest of this measurement.\n\n"
+    "Nothing you have read is lost: every strip read so far keeps its M0, M1 "
+    "and M2.\n\n"
+    "To carry on with M1 and M2:\n\n"
+    "\u2022  Unplug the instrument, wait about 5 seconds and plug it in "
+    "again, directly into the computer if you can.\n\n"
+    "\u2022  Press {restart}. ChromIQ saves your readings, starts the "
+    "instrument again and asks for a new calibration: put the instrument on "
+    "its white tile, as usual.\n\n"
+    "\u2022  Then read strip {strip} again, with both passes, as before.",
+    approved=False)
+
+#: 4.3.118 (walkthrough 2026-12-21): the Calibration Complete window of the
+#: start the guided restart makes (M-DUAL-RESTART). The Manual Re-measurement
+#: window told the person to press f / b to find the strip, while the reader
+#: goes to the first unread strip by itself, normally the failed one.
+_DUAL_RESTART_CAL_TITLE = "Calibration Complete: Continue at Strip {strip}"
+_DUAL_RESTART_CAL_READY = "<b>Calibration complete. The instrument has been started again.</b><br><br>ChromIQ continues your measurement: every strip you read before is kept."
+_DUAL_RESTART_CAL_WHICH = "ChromIQ takes the reader to the first strip that is not read yet, normally strip <b>{strip}</b>, the one to read again. The output field below names it. If it names another strip, press <b>f</b> (forward) or <b>b</b> (back) until it shows strip {strip}."
+_DUAL_RESTART_CAL_FINISH = "Then read the other strips that are not read yet. When all are read, press <b>d</b> to finish and save."
+M_DUAL_RESTART_CAL_DONE = _m(
+    "M-DUAL-RESTART-CAL-DONE",
+    _DUAL_RESTART_CAL_TITLE,
+    "\n\n".join((_DUAL_RESTART_CAL_READY, _DUAL_RESTART_CAL_WHICH,
+                   _DUAL_RESTART_CAL_FINISH)),
+    approved=False)
+
+#: 4.3.118 (review S3, 2026-12-21): the guided restart (M-DUAL-RESTART) did
+#: not start by itself: its save failed, or another target, run or chart was
+#: opened in the meantime. In the Measure log, once.
+M_DUAL_RESTART_DROPPED = _m(
+    "M-DUAL-RESTART-DROPPED",
+    "Restart Instrument: please start again yourself",
+    "ChromIQ did not start the measurement again by itself, because the readings could not be saved, or because a different target, run or chart is open now than when you pressed Restart Instrument." "\n\n"
+    "Everything that was saved is kept." "\n\n"
+    "Check that the right chart is open, then press Start Measurement. If strips were already saved, tick Continue Measurement to carry on after them.",
+    approved=False)
+
+#: 4.3.118 (issue 226): the instrument was asked to open and has not answered
+#: within {seconds} seconds (MeasureManager.OPEN_WAIT_MS). A tester's i1Pro 2
+#: did not open for 90 s after a failed second pass, the app ignored five
+#: clicks and only closing ChromIQ ended it. Keep Waiting gives it the same
+#: time again; Stop ends the start (nothing read before is touched).
+M_INSTRUMENT_NO_ANSWER = _m(
+    "M-INSTRUMENT-NO-ANSWER",
+    "The instrument does not answer",
+    "ChromIQ asked the instrument to start {seconds} seconds ago and has had "
+    "no answer yet. Usually this takes a second or two.\n\n"
+    "Nothing you measured before is lost.\n\n"
+    "\u2022  Keep Waiting: give the instrument another {seconds} seconds.\n\n"
+    "\u2022  Stop: end this start. Then unplug the instrument, wait about 5 "
+    "seconds, plug it in again (directly into the computer if you can) and "
+    "start the measurement again. If strips were already saved, Continue "
+    "Measurement picks up after them.\n\n"
+    "If the measurement still does not end after Stop, close ChromIQ and "
+    "open it again.",
+    approved=False)
+
 #: Under the chart and in the log when M1 / M2 end for the session and M0
 #: goes on (the helper's conditions event, why dual_*).
 M_DUAL_ENDED = _m(
@@ -16352,12 +16498,11 @@ M_DUAL_PASS_TOO_FAST_LINE = _m(
 M_DUAL_PASS_SHIFTED = _m(
     "M-DUAL-PASS-SHIFTED",
     "The second pass (UV light) did not line up with the first",
-    "The second pass (UV light) did not line up closely enough with the first pass "
-    "at the ends of the patches: on the way back the instrument's position along "
-    "the ruler came out a little different, for example because it was lifted "
-    "slightly, tilted or pressed differently. Near the patch edges ChromIQ then "
-    "cannot be sure which patch a reading belongs to, so none of this pass is "
-    "used. "
+    "The second pass (UV light) did not line up closely enough with the first "
+    "pass: near the edges of some patches its readings differ too much from "
+    "those in the middle of the same patch. ChromIQ then cannot be sure which "
+    "patch those readings belong to, so none of this pass is used. A steady, "
+    "even movement on the way back usually helps. "
     "Read this strip once more, both passes: the first pass with the lamp "
     "as usual, then the second pass with the UV light right after it, "
     "without lifting the instrument. For now ChromIQ always reads the two "
@@ -17135,7 +17280,7 @@ M_I1IO_DRIVE_AIM_PATCH = _m(
     "at. A patch has no fine point to aim at, as a bracket's corner has, so aim as well as "
     "you can at its middle. ChromIQ works out where every other patch lies from your three "
     "aims.\n\n"
-    "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
+    "The arm should slide easily. If it resists, do not push it: press \u201cEnd this step\u201d.\n\n"
     "ChromIQ only reads where the arm is; it does not move it while you aim.",
     approved=False)
 
@@ -17427,6 +17572,104 @@ M_I1IO_DRIVE_PAGE_BESIDE = _m(
     "rows, from where you aimed at its marks; none of these rows is kept, and no row is kept until "
     "you have aimed at the marks again",
     approved=False)
+
+#: 4.3.118 (issue 129, workflow/i1io/table/reuse_aims.py): the first aiming page of a START offers
+#: the aiming points of the last measurement on the same sheet beside Aimed ({clock}: when it ended)
+M_I1IO_DRIVE_AIM_REUSE = _m(
+    "M-I1IO-DRIVE-AIM-REUSE",
+    "The aiming points of your last measurement",
+    "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
+    "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
+    "ChromIQ uses the three aiming points of that measurement again.\n\n"
+    "If you press it, ChromIQ first reads one row of the sheet as a strip, which takes about 10 "
+    "seconds, to make sure the sheet lies where it lay. It compares that row with your earlier "
+    "readings of the same patches and does not keep it. If it does not match, ChromIQ reads "
+    "nothing on these aiming points and asks you to aim at the marks again. If you are not "
+    "sure, aim as usual.",
+    approved=False)
+
+#: 4.3.118 (Basti, "Widen first"): the same with the dual scan: the check row is a dual row
+#: (the lamp pass and the UV pass back), about twice as long
+M_I1IO_DRIVE_AIM_REUSE_DUAL = _m(
+    "M-I1IO-DRIVE-AIM-REUSE-DUAL",
+    "The aiming points of your last measurement",
+    "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
+    "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
+    "ChromIQ uses the three aiming points of that measurement again.\n\n"
+    "If you press it, ChromIQ first reads one row of the sheet as a strip, with the lamp and then "
+    "with the UV light as in every row of the dual scan, which takes about 20 seconds, to make "
+    "sure the sheet lies where it lay. It compares that row with your earlier readings of the "
+    "same patches and does not keep it. If it does not match, ChromIQ reads nothing on these "
+    "aiming points and asks you to aim at the marks again. If you are not sure, aim as usual.",
+    approved=False)
+
+#: 4.3.118: the failed-row page's reason (a clause) when the check of the reused aiming points
+#: refused a row (the way on is the page blend check's: End this step, then aim again)
+M_I1IO_DRIVE_REUSE_CHECK_FAILED = _m(
+    "M-I1IO-DRIVE-REUSE-CHECK-FAILED",
+    "Rows that do not match your earlier readings",
+    "the colours of this row do not match your earlier readings of the same patches, so the sheet "
+    "may have moved since your last measurement; this row is not kept, nor is any row read before "
+    "it on these aiming points that ChromIQ has not yet confirmed by comparing the rows of the "
+    "page, and no row is kept until you have aimed at the marks again",
+    approved=False)
+
+#: 4.3.118 (Basti, 2026-12-20, "Extra check row"): the page after the check row read first on
+#: the reused aiming points did not match its earlier readings. Its own page since the release
+#: walkthrough of 2026-12-21: inside M-I1IO-DRIVE-ROW-FAILED-BESIDE it read "Row 12 could not be
+#: read ... could not be read: ChromIQ read this row ...", which is not what happened
+M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED = _m(
+    "M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED",
+    "The check row does not match",
+    "ChromIQ read row {row} of page {page} only to make sure the sheet lies where it lay for "
+    "your last measurement. It does not match your earlier readings of the same patches, so the "
+    "sheet may have moved. Nothing of this row is kept, and nothing is read until you have aimed "
+    "at the marks again.\n\n"
+    "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
+    "happens next.",
+    approved=False)
+
+#: the same page when the check row could not be read at all (its strip plan, the reader, the
+#: cut, the row placement or row identity check refused it)
+M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD = _m(
+    "M-I1IO-DRIVE-REUSE-CHECK-ROW-UNREAD",
+    "The check row could not be read",
+    "ChromIQ tried to read row {row} of page {page} only to make sure the sheet lies where it "
+    "lay for your last measurement, but the row could not be read, so ChromIQ cannot be sure the "
+    "sheet has not moved. Nothing of this row is kept, and nothing is read until you have aimed "
+    "at the marks again.\n\n"
+    "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
+    "happens next.",
+    approved=False)
+
+#: 4.3.118 (review of daf5bf2d9, S4): first on the failed-row page of the check row (in the
+#: place of M-I1IO-DRIVE-ROW-AIM-AGAIN, whose "and then this row is read" and choice do not hold
+#: there: End this step is the only answer, and the check row is never read again)
+M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN = _m(
+    "M-I1IO-DRIVE-REUSE-CHECK-AIM-AGAIN",
+    "The check row did not match: aim again",
+    "Please choose \u201cEnd this step\u201d and then \u201cNext step\u201d: the arm goes to its "
+    "resting place, and ChromIQ asks you to aim at the marks again. Then the patches you want to "
+    "measure are read on the new aiming points. This row is not read again: ChromIQ read it only "
+    "as a check.",
+    approved=False)
+
+
+def _reuse_piece_twin(msg):
+    """4.3.118 (review of daf5bf2d9, S5): the reuse texts on a chart in pieces, where the
+    button reads \u201cThe piece was not moved\u201d (every \u201csheet\u201d is the piece)."""
+    return _m(msg.id + "-PIECE", msg.title,
+              msg.body.replace("sheet", "piece").replace("of the page", "of the piece")
+              .replace("of page {page}", "of piece {page}"), approved=False)
+
+
+M_I1IO_DRIVE_AIM_REUSE_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_AIM_REUSE)
+M_I1IO_DRIVE_AIM_REUSE_DUAL_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_AIM_REUSE_DUAL)
+M_I1IO_DRIVE_REUSE_CHECK_FAILED_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_REUSE_CHECK_FAILED)
+M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE = _reuse_piece_twin(
+    M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED)
+M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD_PIECE = _reuse_piece_twin(
+    M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD)
 
 #: the ending after "End measurement" at the question whether the right sheet lies there: the
 #: rows read before it that the check could not judge stay, and are named ({strips} their letters)
@@ -18892,6 +19135,19 @@ M_I1IO_DRIVE_PREPARE_SOME_PIECES = _m(
     "printed on each piece says which one it is. The other pieces stay off the table.",
     approved=False)
 
+#: the release walkthrough of 2026-12-21: the same after a calibration Refine on the table
+M_I1IO_DRIVE_REFINE_DONE_NEXT_CAL = _m(
+    "M-I1IO-DRIVE-REFINE-DONE-NEXT-CAL",
+    "What would you like to do next?",
+    "{build}: takes you to the {tab} tab. Your calibration measurement is saved already, with "
+    "the new readings in it. The calibration file is not made from them yet: press "
+    "\u201c{create}\u201d there, and your calibration file (.cal) is made from these "
+    "readings.\n{close}: keeps the measurement and stays on this tab. Go to the {tab} tab "
+    "yourself whenever you are ready to make the calibration file.\nTo read more patches with "
+    "the table, press START MEASUREMENT again: ChromIQ asks you to take your hands away from the "
+    "table before the arm moves.",
+    approved=False)
+
 M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE = _m(
     "M-I1IO-DRIVE-REFINE-DONE-NEXT-NO-PROFILE",
     "What would you like to do next?",
@@ -18905,7 +19161,7 @@ M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE = _m(
     approved=False)
 
 ONLY_STRIPS_MESSAGES = (
-    M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE,
+    M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE, M_I1IO_DRIVE_REFINE_DONE_NEXT_CAL,
     M_I1IO_DRIVE_PREPARE_ONE_PAGE, M_I1IO_DRIVE_PREPARE_SOME_PAGES,
     M_I1IO_DRIVE_PREPARE_ONE_PIECE, M_I1IO_DRIVE_PREPARE_SOME_PIECES,
     M_I1IO_DRIVE_STRIPS_REFUSED, M_I1IO_DRIVE_STRIPS_START, M_I1IO_DRIVE_STRIPS_START_NEW,
@@ -18945,7 +19201,7 @@ M_I1IO_DRIVE_AIM_CORNER = _m(
     "This chart has no aiming marks, and you chose to aim at the outer corners of its corner "
     "patches (Aim at, on the Measure tab). ChromIQ works out where every other patch lies from "
     "your three aims.\n\n"
-    "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
+    "The arm should slide easily. If it resists, do not push it: press \u201cEnd this step\u201d.\n\n"
     "ChromIQ only reads where the arm is; it does not move it while you aim.",
     approved=False)
 
@@ -19060,7 +19316,7 @@ M_I1IO_DRIVE_AIM_BRACKET = _m(
     "A thin bracket, two short lines at a right angle, is printed just outside each of three "
     "corners of the patches, and their corners are the three points you aim at. ChromIQ works out where every "
     "patch lies from your three aims.\n\n"
-    "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
+    "The arm should slide easily. If it resists, do not push it: press \u201cEnd this step\u201d.\n\n"
     "ChromIQ only reads where the arm is; it does not move it while you aim.",
     approved=False)
 
@@ -19283,6 +19539,12 @@ PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
     M_I1IO_DRIVE_ROW_M0_ONLY_STRIP, M_I1IO_DRIVE_ROW_PLACEMENT_REST,
     M_I1IO_DRIVE_ROW_FAILED_STRIP_NOT_MOVED, M_I1IO_DRIVE_ROW_M1_M2_NOT_WRITTEN,
     M_I1IO_DRIVE_ROW_NOT_IN_PLACE, M_I1IO_DRIVE_ROW_NOT_IN_PLACE_SPOT)}
+PIECE_MESSAGES.update({m.id: t for m, t in (
+    (M_I1IO_DRIVE_AIM_REUSE, M_I1IO_DRIVE_AIM_REUSE_PIECE),
+    (M_I1IO_DRIVE_AIM_REUSE_DUAL, M_I1IO_DRIVE_AIM_REUSE_DUAL_PIECE),
+    (M_I1IO_DRIVE_REUSE_CHECK_FAILED, M_I1IO_DRIVE_REUSE_CHECK_FAILED_PIECE),
+    (M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE),
+    (M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD, M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD_PIECE))})
 
 CATALOGUE = {m.id: m for m in (
     *VERIFY_MODE_MESSAGES,
@@ -19300,6 +19562,10 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_DRIVE_ROWS_NOT_JUDGED,
     M_I1IO_DRIVE_ROW_NOT_IN_PLACE, M_I1IO_DRIVE_ROW_NOT_IN_PLACE_SPOT,
     M_I1IO_DRIVE_PAGE_BESIDE,
+    M_I1IO_DRIVE_AIM_REUSE, M_I1IO_DRIVE_REUSE_CHECK_FAILED,
+    M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_AIM_REUSE_DUAL,
+    M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD,
+    M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN,
     M_I1IO_DRIVE_ROW_AIM_AGAIN, M_I1IO_DRIVE_ROW_AIM_AGAIN_PIECE,
     M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN,
     M_I1IO_DRIVE_STRIP_PATCHES_SHORT,
@@ -19341,12 +19607,16 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_CONTINUE_FILL_ALL, M_DUAL_FILL_OFFER_ALL,
     M_DUAL_FILL_NOT_NOW, M_COND_FILL_NOT_NOW,
     M_DUAL_ENDED_KEPT, M_DUAL_ENDED_INSTRUMENT, M_DUAL_ENDED_VALUES,
+    M_DUAL_RESTART, M_INSTRUMENT_NO_ANSWER,  # 4.3.118, issue 226
+    M_DUAL_RESTART_DROPPED,  # 4.3.118, review S3
+    M_DUAL_RESTART_CAL_DONE,  # 4.3.118, walkthrough
     M_COND_FILL_OFFER,
     M_DUAL_MODEL_ASK, M_DUAL_MODEL_CORRECTED,
     M_DUAL_MODEL_NOTED,
     M_DUAL_BEFORE_START_TABLE, M_DUAL_M0_CHOSEN, M_DUAL_SINGLE_CONTINUES, M_DUAL_NOT_I1PRO2, M_DUAL_NOT_THIS_CHART, M_DUAL_NO_ENGINE, M_DUAL_HIGHRES_NOTE, M_DUAL_NOCAL_NOTE, M_DUAL_FILTER_NOTE, M_DUAL_CANNOT_CONTINUE, M_DUAL_LAST_CANNOT, M_DUAL_GUIDED_SINGLE, M_DUAL_OLD_FILE, M_I1IO_ROW_SPEED_END,
     M_STRIP_FAILED_COMS_DETAIL,
     M_STRIP_FAILED_COMS_TIMEOUT,
+    M_STRIP_FAILED_OLD_USB_DRIVER,
     M_RESUME_RESOLUTION,
     M_RESUME_RESOLUTION_INSTRUMENT,
     M_STRIP_RULER_DIRECTION,
@@ -19468,7 +19738,7 @@ CATALOGUE = {m.id: m for m in (
     M_CR_STRIPS, M_CR_START_OVER, M_CR_PRECONDITIONING,
     M_CR_VERIFICATION, M_CR_VERIFICATION_BY_HAND, M_REFINE_VERIFY_DONE,
     M_REFINE_VERIFY_DONE_PATCHES,
-    M_REFINE_DONE_NEXT, M_REFINE_DONE_NEXT_PATCHES,
+    M_REFINE_DONE_NEXT, M_REFINE_DONE_NEXT_PATCHES, M_REFINE_DONE_NEXT_CAL, M_REFINE_DONE_NEXT_CAL_PATCHES,
     M_ENGINE_FELL_BACK,
     M_CHART_PATTERN_REFUSED, M_CHART_LOCATIONS_UNREADABLE, M_CHART_NAME_TOO_LONG,
     M_CHART_NAMES_SPACED_HAND, M_CHART_NAMES_SPACED_ENDED,
@@ -19599,7 +19869,7 @@ CATALOGUE = {m.id: m for m in (
     M_PRINT_PS_FORM_HELP_PROJECT_EXPLAINED, M_PRINT_DIALOG_COLOUR_MATCHING,
     *CONVERT_MESSAGES,
     *STRIP_FAILED_MESSAGES,
-    M_RESUME_LAYOUT_DIFFERS, M_REFINE_REBUILD,
+    M_RESUME_LAYOUT_DIFFERS, M_REFINE_REBUILD, M_REFINE_REBUILD_CAL,
     *I1IO_DRIVE_MESSAGES,
 )}
 

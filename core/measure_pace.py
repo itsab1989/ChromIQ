@@ -630,12 +630,39 @@ def misread_kind(detail: str) -> str:
     return "other"
 
 
-def failure_advice(detail: str, config: "PaceConfig") -> str:
+def paced_failure_kind(detail: str, config: "PaceConfig",
+                       mean_patch_seconds: "float | None" = None) -> str:
+    """:func:`failure_kind`, corrected by the pace the strip was really read at.
+
+    "Not enough patches" is filed under *too fast* because a hurried swipe is
+    its commonest cause. It is not its only one: ArgyllCMS also says it when it
+    found fewer patch edges than the strip holds for another reason (the swipe
+    started or ended on a patch, left the strip, or two neighbours look alike).
+    4.3.118 (issue 226): Rouli16's i1Pro 2 was told "too quick, aim for at
+    least 100 ms on each patch" for passes read at 216 to 390 ms per patch.
+    So when the measured mean time per patch is at or above the slowest time
+    the settings accept, that failure is "other" (not a speed problem). The
+    other too-fast messages ("not enough samples per patch", "reading is too
+    short") are the instrument's own speed verdicts and stay as they are; so
+    does every verdict without a measured pace or without a target."""
+    kind = failure_kind(detail)
+    if (kind == "too_fast" and mean_patch_seconds is not None
+            and "not enough patches" in (detail or "").lower()):
+        target = config.target_seconds
+        if target > 0 and mean_patch_seconds >= target:
+            return "other"
+    return kind
+
+
+def failure_advice(detail: str, config: "PaceConfig",
+                   mean_patch_seconds: "float | None" = None) -> str:
     """A sentence about *why* a strip failed, in terms of the thresholds
     currently set in Preferences — never a fixed number, so changing a setting
-    changes what the user is told (Knut, #131)."""
+    changes what the user is told (Knut, #131). *mean_patch_seconds*, the
+    measured mean time per patch when known, keeps a well-paced "Not enough
+    patches" from being called too quick (:func:`paced_failure_kind`)."""
     from core.i18n import tr
-    kind = failure_kind(detail)
+    kind = paced_failure_kind(detail, config, mean_patch_seconds)
     if kind == "coms":
         return ""          # not about the swipe at all (4.3.116, issue 226)
     target_ms = int(config.target_seconds * 1000)
@@ -643,7 +670,7 @@ def failure_advice(detail: str, config: "PaceConfig") -> str:
         if config.knows_rate:
             return tr(
                 "That reading was too quick for the instrument to gather what "
-                "it needs. Aim for at least {ms} ms on each patch — that is the "
+                "it needs. Aim for at least {ms} ms on each patch: that is the "
                 "{n} readings per patch set for this instrument in Preferences "
                 "→ Measurement, at {hz} readings per second."
             ).format(ms=target_ms, n=config.min_samples, hz=int(config.sample_hz))

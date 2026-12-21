@@ -606,6 +606,23 @@ def _the_usb_bus_is_not_read(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_table_aims_kept_from_another_test():
+    """4.3.118 (issue 129): a clean i1iO table sitting keeps its aiming points in memory for
+    the next START in the same process (`workflow/i1io/table/reuse_aims.py`). In the suite
+    one worker runs many tests, so every test starts and ends without such a record; a test
+    that wants two sittings in a row makes them itself. Only touched when a test has loaded
+    the module."""
+    import sys as _sys
+    mod = _sys.modules.get("workflow.i1io.table.reuse_aims")
+    if mod is not None:
+        mod.put(None)
+    yield
+    mod = _sys.modules.get("workflow.i1io.table.reuse_aims")
+    if mod is not None:
+        mod.put(None)
+
+
+@pytest.fixture(autouse=True)
 def _the_ui_language_is_put_back():
     """Give every test back the UI language it started with.
 
@@ -2407,7 +2424,7 @@ def pytest_addoption(parser):
 #
 # * `tests/test_chartread_engine.py` and seven other files carry a MODULE-LEVEL
 #   `skipif` on a GITIGNORED build artefact, and an eighth skips part of itself
-#   on the same thing (12 wholesale and 44 in part since 2026-12-19, 4.3.117: the tester's dual tables through the shipped helper; 11 wholesale since 2026-12-05, 4.3.94: the whole-name goto test; 10 wholesale since 2026-11-29 (4.3.72: the dual Stop-in-the-wait app test; 43 since 2026-11-24, item 43 steps 2-3: the spot session's test; 42 since 2026-11-23, 4.3.58: the item 17 refused-first-pass test; 41 since 2026-11-21, 4.3.54: the issue 217 Measure-path test), the i1Pro 2 dual-scan engine, review-fix, UI, UI fix-round, 4.3.49 gap, kept-conditions, final-fix and 4.3.50 strip shift tests, counted by
+#   on the same thing (12 wholesale and 45 in part since 2026-12-20, 4.3.118: the restart's kept-strips test; 44 in part and 12 wholesale since 2026-12-19, 4.3.117: the tester's dual tables through the shipped helper; 11 wholesale since 2026-12-05, 4.3.94: the whole-name goto test; 10 wholesale since 2026-11-29 (4.3.72: the dual Stop-in-the-wait app test; 43 since 2026-11-24, item 43 steps 2-3: the spot session's test; 42 since 2026-11-23, 4.3.58: the item 17 refused-first-pass test; 41 since 2026-11-21, 4.3.54: the issue 217 Measure-path test), the i1Pro 2 dual-scan engine, review-fix, UI, UI fix-round, 4.3.49 gap, kept-conditions, final-fix and 4.3.50 strip shift tests, counted by
 #   `test_a_run_says_what_it_cannot_prove.py`). Absent, 85 tests skip. A worktree,
 #   a fresh clone and any CI runner are the normal case for that artefact, and
 #   the only trace in the log is the total - so "the helper was present so

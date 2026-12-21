@@ -120,6 +120,20 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # M-PATCH-SIMILAR joined on 2026-10-15 (4.3.5 beta 8): Knut confirmed the
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
+    "M-STRIP-FAILED-OLD-USB-DRIVER",  # 2026-12-20, #226: Windows, strip timed out with a libusb0.sys ChromIQ no longer installs
+    # 2026-12-20, #129: the i1iO table offers the last measurement's aiming points again
+    "M-I1IO-DRIVE-AIM-REUSE", "M-I1IO-DRIVE-REUSE-CHECK-FAILED",
+    "M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED", "M-I1IO-DRIVE-AIM-REUSE-DUAL",
+    "M-I1IO-DRIVE-REUSE-CHECK-AIM-AGAIN", "M-I1IO-DRIVE-AIM-REUSE-PIECE",
+    "M-I1IO-DRIVE-AIM-REUSE-DUAL-PIECE", "M-I1IO-DRIVE-REUSE-CHECK-FAILED-PIECE",
+    "M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED-PIECE",
+    # 2026-12-21, 4.3.118's release walkthrough: the check row's own page, a calibration Refine
+    "M-I1IO-DRIVE-REUSE-CHECK-ROW-UNREAD", "M-I1IO-DRIVE-REUSE-CHECK-ROW-UNREAD-PIECE",
+    "M-REFINE-REBUILD-CAL", "M-REFINE-DONE-NEXT-CAL", "M-REFINE-DONE-NEXT-CAL-PATCHES",
+    "M-I1IO-DRIVE-REFINE-DONE-NEXT-CAL",
+    # 2026-12-20, #226 (4.3.118): the guided restart and the open that does not answer
+    "M-DUAL-RESTART", "M-INSTRUMENT-NO-ANSWER", "M-DUAL-RESTART-DROPPED",
+    "M-DUAL-RESTART-CAL-DONE",
     "M-CAL-START-FAILED",  # 2026-12-19, #226: the calibration at the start failed (was "Instrument Failed to Initialize")
     "M-REPLACE-COMPLETE-NO-PROFILE",  # 2026-12-18, Basti "Two variants": no profile sentences when the run has none
     # 2026-12-18, #226: the i1Pro 2 dual scan asks for a calibration only when one can help

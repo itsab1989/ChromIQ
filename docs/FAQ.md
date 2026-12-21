@@ -164,3 +164,27 @@ switching.
 If ChromIQ still finds nothing, open an issue with a picture of the
 Instrument drivers window and the log file
 `%LOCALAPPDATA%\ChromIQ\Logs\chromiq.log`.
+
+### Windows: which USB driver does ChromIQ install, and how do I update it?
+
+ChromIQ's **Instrument drivers…** button installs libusb-win32, the driver
+ArgyllCMS reads these instruments through. On ordinary Intel and AMD PCs it
+installs version 1.2.7.3, the very same driver file that ArgyllCMS itself
+ships. On Windows on ARM it installs version 1.4.0.2.
+
+Earlier versions of ChromIQ installed version 1.4.0.0. With that driver an
+i1Pro 2 sometimes sent the readings of a strip too late, so the strip read
+timed out and had to be read again (issue 226). If your instrument still
+uses that driver, the Strip Read Failed window says so after such a timeout.
+
+To update the driver:
+
+1. Open **Preferences > General > ArgyllCMS Binaries > Instrument drivers…**.
+2. Click **Reinstall Driver** and accept the Windows prompt.
+
+Your measurements and settings are not touched. If you prefer ArgyllCMS's own
+package, run `ArgyllCMS_install_USB.exe` from the `usb` folder of your
+ArgyllCMS installation; Device Manager then also offers "Eye-One Pro
+(Argyll)" under Update driver > Browse my computer > Let me pick from a list.
+ChromIQ works with either. The app log names the driver in use: look for the
+lines that start with `USB driver (`.

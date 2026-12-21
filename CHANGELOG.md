@@ -1,5 +1,26 @@
 # Changelog
 
+## v4.3.118
+
+**A steadier USB connection on Windows, the i1iO table can reuse its aiming points, and a hand dual scan that recovers by itself (issues 129 and 226).**
+
+### New
+
+- **The i1iO table (Beta) can reuse its aiming points.** When you refine or continue a sheet that has not moved since you aimed at its marks in the same ChromIQ session, the existing question about the sheet now also offers "The sheet was not moved". ChromIQ then reads one ordinary row first, only as a check, and compares it with your earlier readings of the same patches. If it matches, the measurement goes on without aiming again; if it does not match (the sheet has moved), nothing of that row is kept and you aim at the marks as usual. The offer is never made after ChromIQ was restarted, after another sheet was on the table, or when no row of the chart can show a shift. This works for strip, patch by patch and dual scan sittings, and for calibration and verification charts.
+
+### Changed
+
+- **Windows: ChromIQ now installs the same USB driver as ArgyllCMS on 64-bit and 32-bit Windows** (libusb-win32 1.2.7.3), and the newer 1.4.0.2 on Windows on ARM. The 1.4.0.0 driver earlier versions installed could hold back the readings of a strip until the time ran out. If an instrument still uses an affected version, the Strip Read Failed window explains it and points to Reinstall Driver in Preferences. The app log now names the driver each instrument uses.
+- **The i1Pro 2 dual scan (Beta) judges a shifted UV pass by its effect.** A second pass is now refused only when the way it lines up would change M1 or M2 of a patch by more than 0.10 dE00. Before, a stricter measure refused strips whose patches differ little in UV light even though the result would not have changed. Where too few readings allow this judgement, the earlier check is used. The refusal text no longer says you lifted or tilted the instrument.
+- **The app log records the UV readings of each patch** during a dual scan, so a refused strip can be understood from the log alone.
+
+### Fixed
+
+- **A UV pass that never arrives no longer leads to a dead end.** The window used to offer Retry, which could never work, because the instrument gives up its position ruler after such a failure. It now offers Restart Instrument: ChromIQ saves what you have measured, starts the instrument again with a new calibration and continues at the same strip. If the instrument does not answer within a minute, ChromIQ asks whether to keep waiting.
+- **"Not enough patches" no longer tells you to slow down** when you moved at a normal pace.
+- **A calibration or verification chart measured on the i1iO table with the dual scan on no longer fails when it is saved.** A calibration chart is read with the lamp only, as by hand, and a verification keeps M1 and M2 in its own folder.
+- **French:** "la pastille blanche" and the button names are now consistent, and many new texts in other languages were checked again.
+
 ## v4.3.117
 
 **The i1Pro 2 dual scan works on more instruments, and clearer endings when a calibration fails (issue 226).**

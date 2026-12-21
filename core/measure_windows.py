@@ -64,6 +64,9 @@ WINDOW_ROWS = [
     # its calibration at the start did not succeed
     (tr("The instrument could not be calibrated (at the start)"), tr("Both"),
      tr("Instrument error")),
+    # 4.3.118 (M-INSTRUMENT-NO-ANSWER, awaiting approval): the instrument has
+    # not opened 60 s after the start; Keep Waiting or Stop
+    (tr("The instrument does not answer"), tr("Both"), tr("Instrument error")),
     (tr("Instrument Type Mismatch"), tr("Both"), tr("Instrument error")),
     (tr("Correction File Failed to Load"), tr("Both"), tr("Instrument error")),
     (tr("Instrument Mode Rejected"), tr("Both"), tr("Instrument error")),

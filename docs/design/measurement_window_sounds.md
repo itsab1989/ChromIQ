@@ -46,6 +46,7 @@ identifiers.
 | Instrument Not Accessible (claimed by a virtual machine) | Both | Instrument error |
 | Instrument Failed to Initialize | Both | Instrument error |
 | The instrument could not be calibrated (at the start) | Both | Instrument error |
+| The instrument does not answer | Both | Instrument error |
 | Instrument Type Mismatch | Both | Instrument error |
 | Correction File Failed to Load | Both | Instrument error |
 | Instrument Mode Rejected | Both | Instrument error |
@@ -78,6 +79,15 @@ measurement, also after the automatic attempts (M-CAL-START-FAILED, issue
 #226), plays **Instrument error**, as "Instrument Failed to Initialize", which
 was shown for it before, does: the measurement has ended and the user has to
 act on the instrument.
+
+### 1a3. The instrument does not answer when the measurement starts (4.3.118)
+
+⏳ **Awaiting confirmation.** **Confirmed by:** *nobody yet.* The window for
+an instrument that has not opened 60 s after ChromIQ's engine began the
+session (M-INSTRUMENT-NO-ANSWER, issue #226, Keep Waiting or Stop) plays
+**Instrument error**: the user has to act on the instrument. The guided
+restart of the i1Pro 2 dual scan (M-DUAL-RESTART) is the Strip Read Failed
+window with other buttons and keeps its sound, Strip read failed.
 
 ### 1b. The instrument refused the filter choice (4.3.45)
 

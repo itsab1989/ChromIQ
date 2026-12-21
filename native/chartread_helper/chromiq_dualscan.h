@@ -56,8 +56,9 @@ const char *cq_dual_patch(const cq_dual_cal *c, double s, const double *L,
  * uv[nuv][nb]; out[ncell][nb], counts[ncell]. NULL on success, else a
  * reason id ("no_ruler", "uv_pass_count", "uv_pass_short",
  * "uv_pass_stalled", "uv_pass_too_fast": cut.py::travel_verdict;
- * "uv_pass_misaligned": the alignment gate, cut.py::_flatness;
- * "uv_pass_shifted": the same over the averaging window).
+ * "uv_pass_misaligned": the alignment gate, cut.py::_flatness; since
+ * 4.3.118 the averaging window is judged by its harm, cq_dual_window_harm,
+ * after the cut, not here).
  * A patch's UV readings are those whose ruler position lies in its lamp
  * cell's span (the first to the last lamp reading's position) less *edge*
  * ruler steps at each end (CQ_DUAL_EDGE_STEPS, cut.py EDGE_STEPS); *trim*
@@ -111,7 +112,8 @@ const char *cq_dual_cut(int nb, int ncell, const int (*cells)[2],
  * 0.1 dE00 of the unshifted level (0.47 -> at most 0.52 dE00), while the
  * passes as recorded give at most 0.00008, and simulated up to 1.75 times
  * faster at most 0.00027 (0 of 13 refused by it). */
-#define CQ_DUAL_MAX_EDGE_FLATNESS 0.001
+#define CQ_DUAL_MAX_EDGE_FLATNESS 0.001	/* the gate until 4.3.117; since 4.3.118 only when
+					 * the harm judged too few patches (cq_dual_window_verdict) */
 #define CQ_DUAL_MIN_ALIGN_SPREAD 0.05	/* the cells differ enough to judge */
 
 /* The alignment measure (cut.py::_flatness): NAN when not judged. */
@@ -123,6 +125,28 @@ double cq_dual_flatness(int nb, int ncell, const int (*cells)[2],
 double cq_dual_window_flatness(int nb, int ncell, const int (*cells)[2],
                                const double *lamp_pos, int nuv, const double *uv_pos,
                                const double *uv, double edge);
+
+/* THE UV SIGNAL OF EACH PATCH, FOR THE APP LOG (4.3.118, issue 226). A tester's
+ * hand UV passes were refused as "uv_pass_shifted" 24 times with small
+ * offsets, and the log held only the two alignment measures for the whole
+ * strip, so nobody could tell which patch made them or whether M1 / M2 would
+ * have changed. Per patch: the lamp cell's span on the ruler (lo, hi, the
+ * corrected UV positions' frame), and the 400-500 nm UV signal (the band
+ * mean the alignment measures use, cut.py::_flatness) in two windows:
+ * USED, the window the cut averages (the span less *edge* steps; edge < 0:
+ * the central part, *trim* at each end, 4.3.54's), and INNER, always the
+ * central part (*trim* at each end), which a neighbouring patch's readings
+ * cannot reach at the recorded offsets. n, mean and standard deviation of
+ * each (n = 0: none; mean and sd 0 then). Returns the number of patches
+ * filled (<= ncell), 0 on bad input. cut.py::window_stats is the twin. */
+typedef struct {
+	double lo, hi;
+	int n_used, n_inner;
+	double mean_used, sd_used, mean_inner, sd_inner;
+} cq_dual_wstat;
+int cq_dual_window_stats(int nb, int ncell, const int (*cells)[2],
+                         int nlamp, const double *lamp_pos, int nuv, const double *uv_pos,
+                         const double *uv, double edge, double trim, cq_dual_wstat *out);
 
 /* DOES THIS UV PASS BELONG TO THIS LAMP PASS? (safety review 2026-11-18,
  * M1): the C twin of workflow/dual_scan/pairing.py::check_pairing, the same
@@ -199,5 +223,57 @@ const char *cq_dual_align(int nlamp, const double *lamp_pos, const double *lamp_
 #define CQ_DUAL_MAXCHG 20000
 int cq_dual_positions(int first, int nch, const int *gaps, const unsigned char *codes,
                       long total, int n1, int n2, int clk, double *lp, double *up);
+
+/* JUDGED BY THE HARM (4.3.118, issue 226; approved by Basti 2026-12-20). A UV
+ * pass that is lined up is cut with the span less CQ_DUAL_EDGE_STEPS; until
+ * 4.3.117 it was refused ("uv_pass_shifted") when its window flatness, a
+ * measure averaged over the strip, passed 0.001, which refused a tester's good
+ * passes 24 times while saying nothing about what a patch's M1 / M2 would
+ * have been. Now the HARM is judged: per patch, M1 and M2 from the readings
+ * actually averaged against M1 and M2 from the inner window (the central part,
+ * CQ_DUAL_TRIM at each end, of the same lined-up positions, which a
+ * neighbouring patch cannot reach), dE00 (D50, CIE 1931 2 degree). Refused when
+ * the largest over the strip's patches passes CQ_DUAL_MAX_WINDOW_HARM. Replayed
+ * on instrument 1's 13 recorded strips with the alignment planted 2 steps
+ * wrong either way: 0 good strips refused, every accepted patch within 0.089
+ * dE00 (M2) of its reference (the 0.001 gate: 0.362). A pass that is not lined
+ * up keeps 4.3.54's central window and is not judged (harm 0). The central-60 %
+ * gate (uv_pass_misaligned) is unchanged. workflow/dual_scan/harm.py is the
+ * Python twin. */
+#define CQ_DUAL_MAX_WINDOW_HARM 0.10
+/* Review of 2026-12-20: a patch is judged only with at least CQ_DUAL_MIN_INNER
+ * readings in its inner window (one reading is mostly noise). When fewer than
+ * half of the strip's patches (or none) can be judged, as on short or fast
+ * patches whose readings lie in the outer part, the strip falls back to the
+ * old measure, the window flatness at CQ_DUAL_MAX_EDGE_FLATNESS (the stricter
+ * side): cq_dual_window_verdict. */
+#define CQ_DUAL_MIN_INNER 2
+
+/* Lab (D50, CIE 1931 2 degree, ICC white) of a CQ_DUAL_NB spectrum (0..1):
+ * colour.py::spec_to_lab, through chromiq_dual_lab.h. */
+void cq_dual_spec_lab(const double *spec, double lab[3]);
+/* CIEDE2000 (kL = kC = kH = 1): profile_engine/metrics.py::delta_e_2000. */
+double cq_dual_de00(const double a[3], const double b[3]);
+/* The inner window's UV per patch: the mean of the UV readings whose (lined-up)
+ * position lies in the cell's span less *trim* of it at each end, into
+ * out[ncell][nb]; counts[ncell] (0: none, out zeros then). A cell outside the
+ * nlamp lamp readings counts 0. Judges nothing. */
+void cq_dual_inner(int nb, int ncell, const int (*cells)[2], int nlamp,
+                   const double *lamp_pos, int nuv, const double *uv_pos, const double *uv,
+                   double trim, double *out, int *counts);
+/* The largest dE00 over n patches between M1 (*h1*) and M2 (*h2*) worked out
+ * from U_used and from U_inner (both [n][CQ_DUAL_NB]) with the lamp patches L;
+ * patches with fewer than CQ_DUAL_MIN_INNER inner readings, or whose M1 / M2
+ * cannot be worked out, are left out; *judged* (may be NULL) gets how many were
+ * judged. Returns max(*h1, *h2); 0 when none was judged. */
+double cq_dual_window_harm(const cq_dual_cal *c, double s, int n, const double *L,
+                           const double *u_used, const double *u_inner,
+                           const int *inner_counts, double *h1, double *h2, int *judged);
+/* The strip's verdict: by the harm when at least half of its n patches (and at
+ * least one) were judged, else by the window flatness *wflat* (NAN: not
+ * judged, accepted, as until 4.3.117). NULL or "uv_pass_shifted"; *by* (may be
+ * NULL) gets "harm" or "flatness". */
+const char *cq_dual_window_verdict(double harm, int judged, int n, double wflat,
+                                   const char **by);
 
 #endif /* CHROMIQ_DUALSCAN_H */

@@ -18,7 +18,9 @@ what a tester's app log must hold to tell why a pass was refused:
   and its end, in ms after the lamp pass's readings were in (-1 unknown);
 * ``flatness`` / ``window_flatness``: the alignment gates' measures over the
   central 60 % and over the averaging window (-1 not judged), and
-  ``max_window_flatness`` (fix round of 2026-11-21, review B1).
+  ``max_window_flatness`` (fix round of 2026-11-21, review B1; helpers until
+  2026-12-18a); ``window_harm_m1`` / ``window_harm_m2`` / ``max_window_harm``
+  (4.3.118: the window judged by its harm, harm.py).
 
 An older helper sends none of this; then nothing here says anything and the
 texts are those of 4.3.54. Texts: §M-PROPOSED M-DUAL-PASS-PACE, -PACE-CLOSE,
@@ -237,6 +239,14 @@ def log_result(ev: dict) -> None:
                 "flatness": _sci(ev.get("flatness")),
                 "window_flatness": _sci(ev.get("window_flatness")),
                 "max_window_flatness": _sci(ev.get("max_window_flatness")),
+                # 4.3.118 (issue 226): the window judged by its harm, M1 / M2 dE00
+                # (-1 not judged; harm.py, CQ_DUAL_MAX_WINDOW_HARM)
+                "window_harm_m1": _num(ev.get("window_harm_m1")),
+                "window_harm_m2": _num(ev.get("window_harm_m2")),
+                "max_window_harm": _num(ev.get("max_window_harm")),
+                "window_harm_judged": ev.get("window_harm_judged"),
+                "window_harm_patches": ev.get("window_harm_patches"),
+                "window_rule": str(ev.get("window_rule") or "") or None,
                 # second fix round: the UV pass lined up (offset subtracted, how clearly)
                 "align": str(ev.get("align") or "") or None,
                 # the window the readings were counted in: "span_less_edge" (lined up) or
@@ -259,3 +269,80 @@ def log_result(ev: dict) -> None:
             line("dual pass", **kv)
     except Exception:      # noqa: BLE001 - a log line never stops a read
         log.debug("dual pass log line", exc_info=True)
+
+
+#: the most patches one "dual pass windows" line carries (the helper sends at
+#: most 64, chromiq_dualdev.c CQ_DD_WIN_MAX); a bound on the app log's size
+WINDOWS_MAX_PATCHES = 64
+#: patches per app-log line (about 50 characters each): one value stays under
+#: the app log's MAX_VALUE (400) and one line under its MAX_LINE (core/app_log.py)
+WINDOWS_PER_LINE = 7
+
+
+def log_windows(ev: dict) -> None:
+    """The app log (4.3.118, issue 226): the per-patch UV windows of a cut
+    strip, one DEBUG line. Per patch "lo-hi:nU/meanU/sdU:nI/meanI/sdI": the
+    lamp cell's span on the ruler, and the 400-500 nm UV signal in the window
+    the cut averaged (U) and in the central part of the span (I). With it a
+    report shows which patch made a strip's alignment measures, and whether
+    the readings near its ends differ from its middle. Numbers only; at most
+    WINDOWS_MAX_PATCHES patches, about 50 characters each."""
+    try:
+        from core.app_log import line
+        ev = ev or {}
+        rows = ev.get("p")
+        if not isinstance(rows, list):
+            return
+        parts = []
+        for r in rows[:WINDOWS_MAX_PATCHES]:
+            if not isinstance(r, (list, tuple)) or len(r) != 8:
+                parts.append("?")
+                continue
+            lo, hi, nu, mu, su, ni, mi, si = r
+            parts.append(f"{_g(lo)}-{_g(hi)}:{int(nu)}/{_g(mu)}/{_g(su)}"
+                         f":{int(ni)}/{_g(mi)}/{_g(si)}")
+        # in parts of WINDOWS_PER_LINE patches, which the app log does not cut
+        chunks = [parts[i:i + WINDOWS_PER_LINE]
+                  for i in range(0, len(parts), WINDOWS_PER_LINE)] or [[]]
+        for k, chunk in enumerate(chunks):
+            line("dual pass windows", _level=logging.DEBUG,
+                 strip=str(ev.get("strip") or "") or "-",
+                 why=str(ev.get("why") or "") or "-",
+                 align=str(ev.get("align") or "") or "-",
+                 offset_steps=_num(ev.get("offset_steps")),
+                 edge_steps=_num(ev.get("edge_steps")), trim=_num(ev.get("trim")),
+                 patches=ev.get("patches"),
+                 truncated=bool(ev.get("truncated")) or len(rows) > WINDOWS_MAX_PATCHES,
+                 part=f"{k + 1}/{len(chunks)}",
+                 first=k * WINDOWS_PER_LINE + 1,
+                 p=",".join(chunk) or "-")
+    except Exception:      # noqa: BLE001 - a log line never stops a read
+        log.debug("dual pass windows log line", exc_info=True)
+
+
+def _g(v) -> str:
+    """4 significant digits, as the helper sends them."""
+    try:
+        return f"{float(v):.4g}"
+    except (TypeError, ValueError):
+        return "?"
+
+
+def log_uv_read_failed(ev: dict) -> None:
+    """The app log (4.3.118, issue 226): a UV pass whose read failed, one INFO
+    line with the read's own error code (an ArgyllCMS inst_code in hex), the
+    UV-LED triggers counted, the ruler stream's end (CQ_RULER_END_*), give-up
+    (CQ_RULER_GIVEUP_*), USB error and bytes, and the dark / trigger / done
+    times after the lamp pass (ms, -1 unknown). Numbers only."""
+    try:
+        from core.app_log import line
+        ev = ev or {}
+        line("dual uv read failed",
+             strip=str(ev.get("strip") or "") or "-", rv=str(ev.get("rv") or "") or "-",
+             uv_triggers=ev.get("uv_triggers"), ruler_record=bool(ev.get("ruler_record")),
+             ruler_ended=ev.get("ruler_ended"), ruler_giveup=ev.get("ruler_giveup"),
+             ruler_icom_err=ev.get("ruler_icom_err"), ruler_bytes=ev.get("ruler_bytes"),
+             uv_dark_ms=ev.get("uv_dark_ms"), uv_trigger_ms=ev.get("uv_trigger_ms"),
+             uv_done_ms=ev.get("uv_done_ms"))
+    except Exception:      # noqa: BLE001 - a log line never stops a read
+        log.debug("dual uv read failed log line", exc_info=True)
