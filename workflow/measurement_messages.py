@@ -16211,6 +16211,21 @@ M_DUAL_RESTART = _m(
     "\u2022  Then read strip {strip} again, with both passes, as before.",
     approved=False)
 
+#: 4.3.118 (walkthrough 2026-12-21): the Calibration Complete window of the
+#: start the guided restart makes (M-DUAL-RESTART). The Manual Re-measurement
+#: window told the person to press f / b to find the strip, while the reader
+#: goes to the first unread strip by itself, normally the failed one.
+_DUAL_RESTART_CAL_TITLE = "Calibration Complete: Continue at Strip {strip}"
+_DUAL_RESTART_CAL_READY = "<b>Calibration complete. The instrument has been started again.</b><br><br>ChromIQ continues your measurement: every strip you read before is kept."
+_DUAL_RESTART_CAL_WHICH = "ChromIQ takes the reader to the first strip that is not read yet, normally strip <b>{strip}</b>, the one to read again. The output field below names it. If it names another strip, press <b>f</b> (forward) or <b>b</b> (back) until it shows strip {strip}."
+_DUAL_RESTART_CAL_FINISH = "Then read the other strips that are not read yet. When all are read, press <b>d</b> to finish and save."
+M_DUAL_RESTART_CAL_DONE = _m(
+    "M-DUAL-RESTART-CAL-DONE",
+    _DUAL_RESTART_CAL_TITLE,
+    "\n\n".join((_DUAL_RESTART_CAL_READY, _DUAL_RESTART_CAL_WHICH,
+                   _DUAL_RESTART_CAL_FINISH)),
+    approved=False)
+
 #: 4.3.118 (review S3, 2026-12-21): the guided restart (M-DUAL-RESTART) did
 #: not start by itself: its save failed, or another target, run or chart was
 #: opened in the meantime. In the Measure log, once.
@@ -19510,6 +19525,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_ENDED_KEPT, M_DUAL_ENDED_INSTRUMENT, M_DUAL_ENDED_VALUES,
     M_DUAL_RESTART, M_INSTRUMENT_NO_ANSWER,  # 4.3.118, issue 226
     M_DUAL_RESTART_DROPPED,  # 4.3.118, review S3
+    M_DUAL_RESTART_CAL_DONE,  # 4.3.118, walkthrough
     M_COND_FILL_OFFER,
     M_DUAL_MODEL_ASK, M_DUAL_MODEL_CORRECTED,
     M_DUAL_MODEL_NOTED,

@@ -10051,7 +10051,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
             note = failure_advice(reason, tracker.config, _mean)
             if pace is not None and pace.mean_seconds > 0:
-                note = tr("That strip took {secs} s — about {ms} ms per patch. "
+                note = tr("That strip took {secs} s, about {ms} ms per patch. "
                           ).format(secs=decimal_text(elapsed, 1),
                                    ms=int(pace.mean_seconds * 1000)) + note
             self._log.appendPlainText("\n" + note)
@@ -15759,7 +15759,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
 
     def _dual_restart_drop(self, strip: str, why: str) -> None:
         """M-DUAL-RESTART-DROPPED: no start of its own; the person starts."""
-        from workflow import measurement_messages as M
         self._dual_restart_go = ""
         log.warning("dual scan: guided restart for strip %s not started: %s",
                     strip, why)
@@ -15768,8 +15767,23 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             line("dual restart", step="dropped", strip=strip, why=why)
         except Exception:      # noqa: BLE001
             pass
+        # written AFTER the ending's own lines ("partial readings saved", the
+        # report line), so the true outcome is the last thing in the log and
+        # stays in view (walkthrough 2026-12-21)
+        self._dual_restart_drop_note = True
+        QTimer.singleShot(0, self._dual_restart_write_drop)
+
+    def _dual_restart_write_drop(self) -> None:
+        if not getattr(self, "_dual_restart_drop_note", False):
+            return
+        if (self._runner.is_running
+                or QApplication.activeModalWidget() is not None):
+            QTimer.singleShot(self.DUAL_RESTART_POLL_MS, self._dual_restart_write_drop)
+            return
+        self._dual_restart_drop_note = False
+        from workflow import measurement_messages as M
         title, body = M.M_DUAL_RESTART_DROPPED.render()
-        self._log.appendPlainText(f"[{title}]\n{body}")
+        self._log.appendPlainText(f"\n[{title}]\n{body}")
         self._log.ensureCursorVisible()
 
     def _dual_restart_after_end(self) -> None:
@@ -15834,6 +15848,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                  resume=bool(resumes))
         except Exception:      # noqa: BLE001
             pass
+        # the Calibration Complete window of this start names the strip
+        self._dual_restart_strip_now = strip
         self._on_start()
 
     def _on_instrument_no_answer(self, seconds: int) -> None:
@@ -17123,7 +17139,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 retry=tr("Retry"))) + (
                 html.escape(_old_driver) + "<br><br>" if _old_driver else "") + tr(
                 "<b>Good news:</b> everything you have read so far is already "
-                "saved on disk — the engine writes your readings after every "
+                "saved on disk. The engine writes your readings after every "
                 "strip. Whatever you choose here, nothing is lost, and "
                 "<i>Continue Measurement</i> can pick up exactly where you "
                 "stopped.") + "<br><br>"
@@ -17136,7 +17152,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "different USB port or cable), make sure no other application is "
                 "using the device, then reconnect it before retrying.") + "<br><br>" + tr(
                 "<b>Good news:</b> everything you have read so far is already "
-                "saved on disk — the engine writes your readings after every "
+                "saved on disk. The engine writes your readings after every "
                 "strip. Whatever you choose here, nothing is lost, and "
                 "<i>Continue Measurement</i> can pick up exactly where you "
                 "stopped.") + "<br><br>"
@@ -17199,24 +17215,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # question the user has to answer for no reason (Knut, #131
             # 2026-07-28). What it explained is now said by the remaining one.
             choices = tr(
-                "&nbsp;&nbsp;<b>{retry}</b> — read this same patch again.<br>"
+                "&nbsp;&nbsp;<b>{retry}</b>: read this same patch again.<br>"
             ).format(retry=tr("Retry"))
         elif last_one:
             choices = tr(
-                "&nbsp;&nbsp;<b>{retry}</b> — read this same strip again.<br>"
+                "&nbsp;&nbsp;<b>{retry}</b>: read this same strip again.<br>"
             ).format(retry=tr("Retry"))
         elif _spot:
             choices = tr(
-                "&nbsp;&nbsp;<b>{retry}</b> — read this same patch again.<br>"
-                "&nbsp;&nbsp;<b>{skip}</b> — leave this patch unread and move "
+                "&nbsp;&nbsp;<b>{retry}</b>: read this same patch again.<br>"
+                "&nbsp;&nbsp;<b>{skip}</b>: leave this patch unread and move "
                 "on to the next one. You can come back to it later in this "
                 "session; the chart is not finished until every patch has a "
                 "reading.<br>"
             ).format(retry=tr("Retry"), skip=tr("Skip Patch"))
         else:
             choices = tr(
-                "&nbsp;&nbsp;<b>{retry}</b> — read this same strip again.<br>"
-                "&nbsp;&nbsp;<b>{skip}</b> — leave this strip unread for now "
+                "&nbsp;&nbsp;<b>{retry}</b>: read this same strip again.<br>"
+                "&nbsp;&nbsp;<b>{skip}</b>: leave this strip unread for now "
                 "and jump to the next unread one. You can come back to it later in "
                 "this session.<br>"
             ).format(retry=tr("Retry"), skip=tr("Skip Strip"))
@@ -17230,21 +17246,21 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # rule, restated #131 2026-07-28).
         if last_one and _spot:
             save_text = tr(
-                "&nbsp;&nbsp;<b>{save_partial}</b> — ends the measurement "
+                "&nbsp;&nbsp;<b>{save_partial}</b>: ends the measurement "
                 "and saves every patch you have read. This patch stays unread, "
                 "and nothing else is lost. Next time you load this chart, "
                 "<i>Continue Measurement</i> picks up from here."
             ).format(save_partial=_save_partial_name())
         elif last_one:
             save_text = tr(
-                "&nbsp;&nbsp;<b>{save_partial}</b> — ends the measurement "
+                "&nbsp;&nbsp;<b>{save_partial}</b>: ends the measurement "
                 "and saves every strip you have read. This strip stays unread, "
                 "and nothing else is lost. Next time you load this chart, "
                 "<i>Continue Measurement</i> picks up from here."
             ).format(save_partial=_save_partial_name())
         else:
             save_text = tr(
-                "&nbsp;&nbsp;<b>{save_partial}</b> — stop here and save what "
+                "&nbsp;&nbsp;<b>{save_partial}</b>: stop here and save what "
                 "you have read so far. Next time you load this chart, "
                 "<i>Continue Measurement</i> will pick up where you left off."
             ).format(save_partial=_save_partial_name())
@@ -18887,6 +18903,31 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             layout.addWidget(footnote)
             self._add_calibrate_key_note(layout, dlg, _dim_style)
             self._add_dual_key_note(layout, dlg, _dual_steps, _dim_style)
+
+        elif self._resume_active and getattr(self, "_dual_restart_strip_now", ""):
+            # 4.3.118 (walkthrough 2026-12-21): the start the guided restart
+            # made; the reader goes to the first unread strip by itself
+            # (M-DUAL-RESTART-CAL-DONE), so no "press f / b to find it"
+            from workflow import measurement_messages as _MMr
+            _rs = str(self._dual_restart_strip_now)
+            self._dual_restart_strip_now = ""
+            dlg.setWindowTitle(tr(_MMr._DUAL_RESTART_CAL_TITLE).format(strip=_rs))
+            msg = QLabel(tr(_MMr._DUAL_RESTART_CAL_READY), dlg)
+            msg.setTextFormat(Qt.TextFormat.RichText)
+            msg.setWordWrap(True)
+            layout.addWidget(msg)
+            layout.addWidget(self._calibration_steps_frame(dlg, [
+                tr(_MMr._DUAL_RESTART_CAL_WHICH).format(strip=html.escape(_rs)),
+                _how,
+                tr(_MMr._DUAL_RESTART_CAL_FINISH),
+            ], _frame_style, _key_style, _plain_style))
+            layout.addWidget(self._strip_key_frame(
+                dlg, _frame_style, _key_style, _plain_style))
+            self._add_dual_key_note(layout, dlg, _dual_steps, _dim_style)
+            footnote = QLabel(tr("These instructions are always visible in the output log below."), dlg)
+            footnote.setWordWrap(True)
+            footnote.setStyleSheet(_dim_style)
+            layout.addWidget(footnote)
 
         elif self._resume_active:
             dlg.setWindowTitle(tr("Calibration Complete — Manual Re-measurement"))
@@ -22487,6 +22528,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._close_measurement_windows()
         self._end_page_pause()
         self._dual_session_over()
+        self._dual_restart_strip_now = ""      # its window belonged to that start
         # 4.3.118 (issue 226): Restart Instrument was chosen; the start again
         # waits for this ending's windows (`_dual_restart_continue`)
         self._dual_restart_after_end()
