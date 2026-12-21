@@ -83,7 +83,9 @@ def table(monkeypatch):
         base = plain(x, y)
         if y < 300:
             return base
-        cx, cy = round(x / 87.0), round(y / 87.0)
+        # one printed row, one row of cells (the rows are 8.0 mm apart: 8.7 mm cells gave two
+        # neighbouring rows the same colours, which no check row can tell apart)
+        cx, cy = round(x / 87.0), round(y / 80.0)
         dark = ((math.sin(cx * 4.898 + cy * 7.23) * 43758.5453) % 1.0) < 0.5
         top = max(base)
         return [v / top * (0.12 if dark else 0.92) for v in base]
@@ -199,8 +201,25 @@ def _why_not_offered(job) -> "str | None":
     return next((n["why"] for n in job.reuse_notes if n["what"] == "not_offered"), None)
 
 
+def _check_notes(job):
+    return [n for n in job.reuse_notes if n["what"] == "check_row"]
+
+
 def _check_note(job):
-    return next((n for n in job.reuse_notes if n["what"] == "check_row"), None)
+    """The verdict that counts: the last check row read (the failing one, or the second)."""
+    return (_check_notes(job) or [None])[-1]
+
+
+def _both_passed(job):
+    """Two check rows read and passed, in different thirds of the page; their numbers (1..)."""
+    notes = _check_notes(job)
+    assert len(notes) == 2 and all(n["passed"] is True for n in notes), notes
+    rows = [n["row"] for n in notes]
+    n = len(job.sheet["pages"][job.page]["strips"])
+    assert rows[0] <= n / 3 + 1 and rows[1] >= 2 * n / 3, rows
+    if job.aims_reused is not None:               # (a closed job has let go of it)
+        assert [r - 1 for r in rows] == job.aims_reused["check_rows"]
+    return rows
 
 
 def _saved_files(run):
@@ -240,18 +259,18 @@ def test_offered_once_on_the_first_aiming_page_beside_aimed(tmp_path, table):
     assert not any(a.get("reuse_offer") for a in asks[1:])
     assert job.aims_reused is None
     note = [n for n in job.reuse_notes if n["what"] == "offered"][0]
-    assert note["row"] is not None and note["compared"] == 29 and note["limit"] == ra.MAX_DE00
-    assert note["row"] - 1 not in (1,)            # never the row with the flagged patches
+    assert note["row"] == "1+5" and note["compared"] == 58 and note["limit"] == ra.MAX_DE00
+    # rows 1 and 5: the page's two ends, never row 2 with the flagged patches
     log = job.diag.log_path.read_text(encoding="utf-8")
     assert f"the aiming points of the sitting {FIRST}" in log and "are offered again" in log
     assert J.CHOICES[C.AIMED][0] == "aimed"       # the default answer stays Aimed
 
 
-def test_the_wire_is_the_original_minus_the_three_p1_plus_one_ordinary_strip_row(tmp_path,
-                                                                                table):
+def test_the_wire_is_the_original_minus_the_three_p1_plus_two_ordinary_strip_rows(
+        tmp_path, table):
     """Coordinator point 3: the sent lines of a Refine on the reused aims are those of the same
-    Refine aimed by hand, without its three p1, with ONE ordinary strip row inserted before the
-    first Refine patch: the very lines a fresh-aims START sends to read that row as a strip.
+    Refine aimed by hand, without its three p1, with TWO ordinary strip rows inserted before the
+    first Refine patch: the very lines a fresh-aims START sends to read those rows as strips.
     One position read of the first Refine row falls away: after aiming, the arm is free and the
     row confirms it has not been pushed (``_still``); after a strip the motors hold it."""
     _proj, run = project(tmp_path)
@@ -273,12 +292,12 @@ def test_the_wire_is_the_original_minus_the_three_p1_plus_one_ordinary_strip_row
     assert len(sim_b.received) == k and sim_b.received.count(AIM_LINE) == 0
     assert all(r.ok for r in read_page(b, pb))
     wire_b = list(sim_b.received)
-    row = b.aims_reused["check_row"]
-    assert _check_note(b)["passed"] is True
-    # C: a fresh-aims START that reads the check row (all of it) as a strip
+    first, last = _both_passed(b)
+    # C: a fresh-aims START that reads the two check rows (all of them) as strips
     ra.put(None)
     c, sim_c, _h, pc = _refine(run, tmp_path, sheet, stamp="20261220-130000",
-                               locs=_row_locs(sheet, row=row))
+                               locs=_row_locs(sheet, row=first - 1)
+                               | _row_locs(sheet, row=last - 1))
     ready_to_read(c, pc)
     assert all(r.ok for r in read_page(c, pc))
     wire_c = [x for x in sim_c.received if x != AIM_LINE]
@@ -374,9 +393,9 @@ def test_an_unmoved_sheet_passes_and_saves_what_a_fresh_aims_refine_saves(tmp_pa
     run_a, a, saved_a = _refine_and_save(tmp_path / "a", reuse=False)
     ra.put(None)
     run_b, b, saved_b = _refine_and_save(tmp_path / "b", reuse=True)
-    note = _check_note(b)
-    assert note["passed"] is True and note["compared"] == 29 and note["worst"] <= ra.MAX_DE00
-    assert note["row"] != 2                         # not the row of the flagged patches
+    note, nums = _check_note(b), _both_passed(b)
+    assert all(n["compared"] == 29 and n["worst"] <= ra.MAX_DE00 for n in _check_notes(b))
+    assert 2 not in nums                            # not the row of the flagged patches
     assert sorted(saved_a) == sorted(saved_b)
     assert run_b.measurement_ti3.relative_to(run_b.dir).as_posix() in saved_b
     for rel in saved_a:
@@ -384,7 +403,7 @@ def test_an_unmoved_sheet_passes_and_saves_what_a_fresh_aims_refine_saves(tmp_pa
     # the check row's files are diagnostics in their own folder, never row records
     sess = run_b.i1io_table_session_dir(REFINE)
     checks = sorted(p.name for p in sess.rglob(f"{J.AIMS_CHECK_DIR}/*.check.json"))
-    assert checks == [f"check_row{note['row']}.check.json"]
+    assert checks == [f"check_row{k}.check.json" for k in nums]
     rows_a = sorted(p.relative_to(run_a.i1io_table_session_dir(REFINE)).as_posix()
                     for p in run_a.i1io_table_session_dir(REFINE).rglob("*.row.json"))
     rows_b = sorted(p.relative_to(sess).as_posix() for p in sess.rglob("*.row.json"))
@@ -518,7 +537,7 @@ def test_no_offer_when_no_row_would_show_a_moved_sheet(tmp_path):
     assert _why_not_offered(job) == "no_row_shows_a_shift_in_every_direction"
 
 
-WHITE_FOR_CHECK = "the strip white is made as well, for the check row"
+WHITE_FOR_CHECK = "the strip white is made as well, for the check rows"
 
 
 def test_a_patch_by_patch_refine_takes_the_strip_white_for_the_check_row_and_sends_nothing(
@@ -628,7 +647,7 @@ def test_a_dual_refine_reads_the_check_row_as_a_dual_row_compares_m0_and_keeps_n
         tmp_path, table):
     """Basti, "Widen first": with the dual scan the check row is an ordinary dual row (the lamp
     pass, then the UV pass back), compared on M0 only; neither M0 nor M1 / M2 of it is kept; the
-    offer says about 20 seconds. The wire: the original minus the three p1 plus the check row's
+    offer says about 40 seconds (two rows). The wire: the original minus the three p1 plus the check row's
     lines inserted whole."""
     from workflow import measurement_messages as M
     _proj, run = project(tmp_path / "a")
@@ -659,7 +678,8 @@ def test_a_dual_refine_reads_the_check_row_as_a_dual_row_compares_m0_and_keeps_n
     assert wire_b[:k] == wire_a[:k] and wire_b[k + n:] == wire_a[k:] or \
         wire_b == wire_a[:k] + block[:-1] + [wire_a[k]] + wire_a[k + 2:], (block, wire_a[k:k + 3])
     # two passes: the strip move twice
-    assert sum(1 for x in block if x.startswith(";m2")) == 2
+    assert sum(1 for x in block if x.startswith(";m2")) == 4      # two rows
+    _both_passed(b)
     assert b.save().ok
     sess = run_b.i1io_table_session_dir(REFINE)
     assert list(sess.rglob(f"{J.AIMS_CHECK_DIR}/*.dual_out.txt")) == []     # no M1 / M2 made
@@ -670,7 +690,7 @@ def test_a_dual_refine_reads_the_check_row_as_a_dual_row_compares_m0_and_keeps_n
             for x in sa if sa[x] != sb.get(x)}
     assert sorted(sa) == sorted(sb) and not diff, diff
     body = M.M_I1IO_DRIVE_AIM_REUSE_DUAL.body
-    assert "about 20 seconds" in body and "\u2014" not in body
+    assert "two rows" in body and "about 40 seconds" in body and "\u2014" not in body
     assert sim_a.violations == [] and sim_b.violations == []
 
 
@@ -1179,7 +1199,7 @@ def test_s1_a_failed_white_for_the_check_row_never_fails_a_patch_by_patch_calibr
     assert job.calibration is not None and job.strip_calibration is None
     assert not _offered(p) and _why_not_offered(job) == "check_row_white_failed"
     assert all(r.ok for r in read_page(job, p)) and job.save().ok
-    assert "the strip white for the check row could not be made" in \
+    assert "the strip white for the check rows could not be made" in \
         job.diag.log_path.read_text(encoding="utf-8")
 
 
@@ -1247,7 +1267,7 @@ def test_the_window_shows_the_new_button_only_where_it_is_offered(qtbot, monkeyp
     assert [t for t in offered if t != W.tr("The sheet was not moved")] == plain
     text = win._text.text()
     body = M.M_I1IO_DRIVE_AIM_REUSE.render(clock="10:42")[1]
-    assert body in text and "about 10 seconds" in body and "\u2014" not in body
+    assert body in text and "two rows" in body and "about 20 seconds" in body and "\u2014" not in body
     # the failed check row says why in its own words; End this step only
     res = NS(kind="needs_confirmation", confirm="row_failed_strip", step="read_row",
              choices=(), detail={"row": 4, "page": 1, "why": "page_not_where_aimed",

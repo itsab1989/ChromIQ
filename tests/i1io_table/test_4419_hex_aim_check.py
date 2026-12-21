@@ -263,7 +263,7 @@ def test_every_run_type_offers_it_and_an_unmoved_sheet_passes(tmp_path, charts, 
     assert not any(a.get("reuse_offer") for a in asks[1:])
     assert place.measurement_ti3.read_bytes() == earlier
     way = job.aims_reused["check_patches"]
-    assert len(way) == 8 and not set(way) & _flags(ch) and job.aims_reused["check_row"] is None
+    assert len(way) == 8 and not set(way) & _flags(ch) and job.aims_reused["check_rows"] == []
     assert all(r.ok for r in read_page(job, p))
     n = _note(job)
     assert n["passed"] is True and n["compared"] == 8 and n["worst"] < 1.0 and n["why"] is None
