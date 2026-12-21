@@ -8401,7 +8401,11 @@ class TableJob:
         if not self.dual_conditions_refused and pair != "none" \
                 and len(files) == len(dl.CONDITIONS):
             for cond, src in files.items():
-                to = self.run.condition_ti3(cond)
+                # by the measurement's own path rule (Run.condition_dir_of, as the hand path's
+                # TabMeasure._condition_dir_for): a run's conditions/, and for a verification
+                # the run's verifications/conditions/. It was self.run.condition_ti3, which only
+                # a Run has: a verification or calibration place raised here (4.3.118 audit)
+                to = ic.sibling_path(dest, cond)
                 if to is None:
                     break
                 if pair == "partial":
