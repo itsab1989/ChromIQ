@@ -17581,9 +17581,9 @@ M_I1IO_DRIVE_AIM_REUSE = _m(
     "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
     "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
-    "If you press it, ChromIQ first reads one row of the sheet as a strip, which takes about 10 "
-    "seconds, to make sure the sheet lies where it lay. It compares that row with your earlier "
-    "readings of the same patches and does not keep it. If it does not match, ChromIQ reads "
+    "If you press it, ChromIQ first reads two rows of the sheet as strips, which takes about 20 "
+    "seconds, to make sure the sheet lies where it lay. It compares them with your earlier "
+    "readings of the same patches and does not keep them. If they do not match, ChromIQ reads "
     "nothing on these aiming points and asks you to aim at the marks again. If you are not "
     "sure, aim as usual.",
     approved=False)
@@ -17596,11 +17596,11 @@ M_I1IO_DRIVE_AIM_REUSE_DUAL = _m(
     "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
     "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
-    "If you press it, ChromIQ first reads one row of the sheet as a strip, with the lamp and then "
-    "with the UV light as in every row of the dual scan, which takes about 20 seconds, to make "
-    "sure the sheet lies where it lay. It compares that row with your earlier readings of the "
-    "same patches and does not keep it. If it does not match, ChromIQ reads nothing on these "
-    "aiming points and asks you to aim at the marks again. If you are not sure, aim as usual.",
+    "If you press it, ChromIQ first reads two rows of the sheet as strips, with the lamp and then "
+    "with the UV light as in every row of the dual scan, which takes about 40 seconds, to make "
+    "sure the sheet lies where it lay. It compares them with your earlier readings of the same "
+    "patches and does not keep them. If they do not match, ChromIQ reads nothing on these aiming "
+    "points and asks you to aim at the marks again. If you are not sure, aim as usual.",
     approved=False)
 
 #: 4.3.118: the failed-row page's reason (a clause) when the check of the reused aiming points

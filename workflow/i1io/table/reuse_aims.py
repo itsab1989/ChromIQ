@@ -20,14 +20,16 @@ At the first aiming page of a NEW START the job offers "The sheet was not moved"
 when the record matches (``why_not`` is None). Choosing it skips only the three p1 exchanges:
 the fit and everything after it run on the recorded readings exactly as after a fresh aim.
 
-THE CHECK ROW (required; Basti, 2026-12-20, "Extra check row"). Choosing the recorded aims makes
-the START read ONE extra row first, a whole row as an ordinary strip (the move every strip
-measurement makes, about 9 s on the owner's table), before the first patch of the refinement. The
+THE CHECK ROWS (required; Basti, 2026-12-20, "Extra check row"; two of them since 2026-12-22,
+"fix the turned sheet check too"). Choosing the recorded aims makes the START read TWO extra rows
+first, each a whole row as an ordinary strip (the move every strip measurement makes, about 9 s
+each on the owner's table), before the first patch of the refinement: one in the first third of
+the page's rows and one in the last third (:func:`check_row_ends`). Each
 row is one with no patch the refinement re-reads and none from a slipped strip, every patch with
-an earlier reading, and read as a strip on these aims (:func:`check_row_candidates`). Its
+an earlier reading, and read as a strip on these aims (:func:`check_row_candidates`). Their
 readings are compared, patch by patch, with the earlier readings of the same patches and then
 NEVER kept: no row file, no row record, nothing in the measurement, the confirmed-patches record
-or a report. ONE patch more than MAX_DE00 apart, or any refusal of the row (its strip plan, the
+or a report. ONE patch more than MAX_DE00 apart, or any refusal of a row (its strip plan, the
 cut, the row placement check, the row identity check), fails the recorded aims: they are given
 up, and the way on is End this step and new aims. Every row read on them afterwards is still
 held against the earlier readings of its TRUSTED patches (:func:`trusted_locations`).
@@ -42,17 +44,24 @@ in: 0.25 mm past it, the worst patch of a row is 4 to 8 dE00 off; 0.75 mm past i
 median is 2.2 dE00 or more. MAX_DE00 = 2.0 sits above every same-sheet re-read on record, so ONE
 patch above it fails the row (no patch of an unmoved sheet has come near it).
 
-WHICH ROW. A shift shows on a patch whose NEIGHBOUR in the direction of the shift has another
+WHICH ROWS. A shift shows on a patch whose NEIGHBOUR in the direction of the shift has another
 colour. :func:`row_sensitivity` predicts, for each row and each of the four directions (along and
 across the rows, both ways), how many of its patches would move by more than MAX_DE00 when the
 sheet lies 0.25 mm past the margin (SHARE_PAST of the opening's area then lies over the patch
-edge), from the earlier readings of the patch and of its neighbour. The row with the most in its
-weakest direction is taken (then the most in all, then the one nearest the rows the refinement
-reads, else the middle of the page); it needs at least MIN_PER_DIRECTION in every direction. On
-the two measured tester sheets (row_sens.py, the disc model of THRESHOLD.txt) the row so chosen
-caught every direction in which a 2.0, 2.25 or 2.5 mm shift moves ANY patch of the page by more
-than 2.0 on the owner's sheet; on the paler sheet it missed 2 of 10 directions at 2.0 mm and 2 of
-18 at 2.25 mm (the page's worst patch then 3.2 dE00), none at 2.5 mm.
+edge), from the earlier readings of the patch and of its neighbour (bare paper beside the page's
+outer rows and at the rows' ends). A check row needs at least
+MIN_PER_DIRECTION in every direction.
+
+A TURNED sheet lies still at the point it turned about and moves most far from it, so ONE row
+near that point sees nothing (4.3.118 read one row, the most sensitive of the page). Two rows
+near the page's two ends cannot both lie near it: of the rows that qualify, the OUTERMOST of the
+first third and the outermost of the last third are read. Simulated on the two measured tester
+sheets with the real cut and the real row placement check (~/Desktop/ChromIQ-work/
+2026-12-21_hex_aim_check/REPORT.md, section 9), for sheets turned, or turned and shifted, by 0.5
+to 1 mm past the margin at the worst patch, the share of sittings in which the check passes and
+one of two re-read patches is wrong by more than MAX_DE00 falls to about a tenth. IT IS NOT NIL:
+a check that passes while a few patches of one corner are off stays possible there (reading all
+six outer rows would still miss some); past 1 mm it is about nil.
 
 HEXAGONAL CHARTS: EIGHT PATCHES INSTEAD OF A ROW (study and simulation:
 ~/Desktop/ChromIQ-work/2026-12-21_hex_aim_check/REPORT.md). A row of hexagons cannot be read as a
@@ -97,7 +106,7 @@ MAX_DE00 = 2.0
 #: the opening's margin (a circle segment 0.25 mm deep of a 2.25 mm radius): WHICH ROW above
 SHARE_PAST = 0.0219
 
-#: patches the check row must be predicted to move past MAX_DE00 in EACH of the four directions
+#: patches a check row must be predicted to move past MAX_DE00 in EACH of the four directions
 MIN_PER_DIRECTION = 1
 
 #: the directions a shift is predicted for (WHICH ROW above)
@@ -304,9 +313,14 @@ def row_sensitivity(rows, xyz, to_lab, doubtful=()) -> "list[dict]":
     patches would move by more than MAX_DE00 in each direction when the sheet lies 0.25 mm past
     the opening's margin (the patch's earlier XYZ mixed with its neighbour's by SHARE_PAST).
     *xyz*: {loc: earlier XYZ}; *to_lab*: XYZ -> Lab; *doubtful*: locations whose earlier reading
-    is not used as a neighbour (the patches the refinement re-reads, slipped strips)."""
+    is not used as a neighbour (the patches the refinement re-reads, slipped strips). Where the
+    page has no neighbour (outside its first and last row, at a row's ends) lies bare paper: the
+    brightest reading not in doubt. Without it the page's outermost rows, the ones that see a
+    turned sheet best, would never show the direction out of the page."""
     nbs = _neighbours(rows)
     bad = set(doubtful or ())
+    paper = max((v for loc, v in xyz.items() if loc not in bad and v is not None),
+                key=lambda v: v[1], default=None)
     out = []
     for k, row in enumerate(rows):
         counts = {d: 0 for d in DIRECTIONS}
@@ -315,11 +329,13 @@ def row_sensitivity(rows, xyz, to_lab, doubtful=()) -> "list[dict]":
             if own is None:
                 continue
             lab_own = to_lab(own)
-            for d, other in nbs.get(loc, {}).items():
-                if other in bad or xyz.get(other) is None:
+            for d in DIRECTIONS:
+                other = nbs.get(loc, {}).get(d)
+                beside = paper if other is None else None if other in bad else xyz.get(other)
+                if beside is None:
                     continue
                 mix = tuple((1.0 - SHARE_PAST) * a + SHARE_PAST * b
-                            for a, b in zip(own, xyz[other]))
+                            for a, b in zip(own, beside))
                 if de00(lab_own, to_lab(mix)) > MAX_DE00:
                     counts[d] += 1
         out.append({"row": k, "patches": len(row), "counts": counts,
@@ -331,7 +347,8 @@ def check_row_candidates(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[li
     """The rows of a page that may be the check row, best first, and why there is none ("" when
     there are). A candidate has no patch the refinement re-reads (*refined*) or from a slipped
     strip, an earlier reading for every patch, and at least MIN_PER_DIRECTION patches predicted
-    to show a shift in each direction (:func:`row_sensitivity`). Order: the most in the weakest
+    to show a shift in each direction (:func:`row_sensitivity`). Which two of them are read is
+    :func:`check_row_ends`. Order: the most in the weakest
     direction, then the most in all, then the nearest to the rows the refinement reads (else
     the middle of the page)."""
     refined = set(refined or ())
@@ -349,6 +366,21 @@ def check_row_candidates(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[li
     centre = (sum(hit) / len(hit)) if hit else (len(rows) - 1) / 2.0
     ok.sort(key=lambda s: (-s["weakest"], -s["total"], abs(s["row"] - centre), s["row"]))
     return ok, ""
+
+
+def check_row_ends(cands, n_rows: int) -> "tuple[list[dict], list[dict], str]":
+    """(the candidates of the first third of the page's *n_rows* rows, those of the last third,
+    why there is no pair: "" when there is one), each list from the page's end inwards. *cands*
+    as :func:`check_row_candidates` gives them; the caller takes the first of each list that the
+    strip planner accepts. A row belongs to a third when its middle lies in it."""
+    first = sorted((c for c in cands if 3 * (2 * c["row"] + 1) <= 2 * n_rows),
+                   key=lambda c: c["row"])
+    last = sorted((c for c in cands if 3 * (2 * c["row"] + 1) >= 4 * n_rows),
+                  key=lambda c: -c["row"])
+    if not first:
+        return first, last, ("no_check_row_at_either_end_of_the_page" if not last else
+                             "no_check_row_in_the_first_third")
+    return first, last, "" if last else "no_check_row_in_the_last_third"
 
 
 def _page_shares(rows) -> "dict[str, tuple[float, float]]":

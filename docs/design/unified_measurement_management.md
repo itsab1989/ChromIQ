@@ -15043,23 +15043,23 @@ For one (n = 1):
 
 ### M-I1IO-DRIVE-AIM-REUSE · PROPOSED · the first aiming page of an i1iO table START, below the aiming text, beside the button “The sheet was not moved”
 
-*New 2026-12-20 (4.3.118, issue #129, requested by crismi2, approved to build by Basti: `workflow/i1io/table/reuse_aims.py`; the check row is Basti's "Extra check row" of 2026-12-20). Shown only when the last sitting in this ChromIQ ended cleanly on the same table, run, chart, page and aiming way, the table was not switched off and on, the START reads its rows as strips (no dual scan), and the page has a row with no patch this START reads again that would show a moved sheet. {clock} is when that sitting ended (hours and minutes). About 10 seconds: a strip row of 29 patches took 8.4 to 9.9 s on the owner's table (2026-12-03).*
+*New 2026-12-20 (4.3.118, issue #129, requested by crismi2, approved to build by Basti: `workflow/i1io/table/reuse_aims.py`; the check row is Basti's "Extra check row" of 2026-12-20). Shown only when the last sitting in this ChromIQ ended cleanly on the same table, run, chart, page and aiming way, the table was not switched off and on, the START reads its rows as strips (no dual scan), and the page has, in the first and in the last third of its rows, a row with no patch this START reads again that would show a moved sheet. {clock} is when that sitting ended (hours and minutes). Revised 2026-12-22 (Basti, "fix the turned sheet check too"): two rows, one near each end of the page, instead of one. About 20 seconds: a strip row of 29 patches took 8.4 to 9.9 s on the owner's table (2026-12-03).*
 
 > **The aiming points of your last measurement**
 >
 > Has the sheet stayed exactly where it lay for your last measurement on this table (it ended at {clock})? Then you can press “The sheet was not moved” instead of aiming. ChromIQ uses the three aiming points of that measurement again.
 >
-> If you press it, ChromIQ first reads one row of the sheet as a strip, which takes about 10 seconds, to make sure the sheet lies where it lay. It compares that row with your earlier readings of the same patches and does not keep it. If it does not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. If you are not sure, aim as usual.
+> If you press it, ChromIQ first reads two rows of the sheet as strips, which takes about 20 seconds, to make sure the sheet lies where it lay. It compares them with your earlier readings of the same patches and does not keep them. If they do not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. If you are not sure, aim as usual.
 
 ### M-I1IO-DRIVE-AIM-REUSE-DUAL · PROPOSED · the same offer in a sitting with the dual scan
 
-*New 2026-12-20 (4.3.118, issue #129, Basti's "Widen first"). With the dual scan the check row is an ordinary dual row: read with the lamp, then back with the UV light, compared on M0 only and never kept (M0, M1 and M2 alike), about twice as long as a single strip. Shown instead of M-I1IO-DRIVE-AIM-REUSE when the sitting reads its rows as dual strips.*
+*New 2026-12-20 (4.3.118, issue #129, Basti's "Widen first"). With the dual scan the check rows (two since 2026-12-22) are ordinary dual rows: read with the lamp, then back with the UV light, compared on M0 only and never kept (M0, M1 and M2 alike), about twice as long as single strips. Shown instead of M-I1IO-DRIVE-AIM-REUSE when the sitting reads its rows as dual strips.*
 
 > **The aiming points of your last measurement**
 >
 > Has the sheet stayed exactly where it lay for your last measurement on this table (it ended at {clock})? Then you can press “The sheet was not moved” instead of aiming. ChromIQ uses the three aiming points of that measurement again.
 >
-> If you press it, ChromIQ first reads one row of the sheet as a strip, with the lamp and then with the UV light as in every row of the dual scan, which takes about 20 seconds, to make sure the sheet lies where it lay. It compares that row with your earlier readings of the same patches and does not keep it. If it does not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. If you are not sure, aim as usual.
+> If you press it, ChromIQ first reads two rows of the sheet as strips, with the lamp and then with the UV light as in every row of the dual scan, which takes about 40 seconds, to make sure the sheet lies where it lay. It compares them with your earlier readings of the same patches and does not keep them. If they do not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. If you are not sure, aim as usual.
 
 ### M-I1IO-DRIVE-REUSE-CHECK-FAILED · PROPOSED · the failed-row page's reason (a clause) when a row read on reused aiming points does not match its earlier readings
 
@@ -15105,7 +15105,7 @@ For one (n = 1):
 >
 > Has the piece stayed exactly where it lay for your last measurement on this table (it ended at {clock})? Then you can press “The piece was not moved” instead of aiming. ChromIQ uses the three aiming points of that measurement again.
 >
-> If you press it, ChromIQ first reads one row of the piece as a strip, which takes about 10 seconds, to make sure the piece lies where it lay. It compares that row with your earlier readings of the same patches and does not keep it. If it does not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. If you are not sure, aim as usual.
+> If you press it, ChromIQ first reads two rows of the piece as strips, which takes about 20 seconds, to make sure the piece lies where it lay. It compares them with your earlier readings of the same patches and does not keep them. If they do not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. If you are not sure, aim as usual.
 
 ### M-I1IO-DRIVE-AIM-REUSE-DUAL-PIECE · PROPOSED · M-I1IO-DRIVE-AIM-REUSE-DUAL on a chart in pieces
 
@@ -15115,7 +15115,7 @@ For one (n = 1):
 >
 > Has the piece stayed exactly where it lay for your last measurement on this table (it ended at {clock})? Then you can press “The piece was not moved” instead of aiming. ChromIQ uses the three aiming points of that measurement again.
 >
-> If you press it, ChromIQ first reads one row of the piece as a strip, with the lamp and then with the UV light as in every row of the dual scan, which takes about 20 seconds, to make sure the piece lies where it lay. It compares that row with your earlier readings of the same patches and does not keep it. If it does not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. If you are not sure, aim as usual.
+> If you press it, ChromIQ first reads two rows of the piece as strips, with the lamp and then with the UV light as in every row of the dual scan, which takes about 40 seconds, to make sure the piece lies where it lay. It compares them with your earlier readings of the same patches and does not keep them. If they do not match, ChromIQ reads nothing on these aiming points and asks you to aim at the marks again. If you are not sure, aim as usual.
 
 ### M-I1IO-DRIVE-REUSE-CHECK-FAILED-PIECE · PROPOSED · M-I1IO-DRIVE-REUSE-CHECK-FAILED on a chart in pieces
 
