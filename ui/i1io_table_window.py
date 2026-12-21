@@ -2481,7 +2481,6 @@ class TableMeasureWindow(QFrame):
             from ui.tooltip_button import TooltipButton
             self._aim_picture = AimPicture(page, measure_tab_accent())
             self._aim_info = TooltipButton("", "", page)
-            self._aim_info.setObjectName("i1io_aim_info")
         left = top = 0
         if self._aim_picture is not None:
             geo = form.geo if form is not None else None
@@ -2507,7 +2506,7 @@ class TableMeasureWindow(QFrame):
         """The (i) at the end of the small window's first line."""
         b = self._aim_info
         if b is not None and not b.isHidden():
-            b.move(self._scroll.viewport().width() - 6 - b.width(), -2)
+            b.move(self._scroll.viewport().width() - 6 - b.width(), 0)
 
     def _close_aim_help(self) -> None:
         """The (i)'s own window never outlives its question: the instrument's button can answer
@@ -2648,6 +2647,10 @@ class TableMeasureWindow(QFrame):
             area = self._area_rect()
             w = self._popup_width()
             max_h = max(260, area.height() - 32) if area is not None else 700
+            if self._aim_form is not None and pop.screen() is not None:
+                # 4.3.119: an aiming page stands beside its target, anywhere on the screen, so
+                # the left column's height does not bound it
+                max_h = max(max_h, pop.screen().availableGeometry().height() - 60)
             lay = pop.layout()
             m = lay.contentsMargins()
             sp = lay.spacing()

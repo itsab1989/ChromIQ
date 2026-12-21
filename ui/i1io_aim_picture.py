@@ -27,7 +27,7 @@ BRACKET, PATCH, CORNER, CROSS = "bracket", "patch", "corner", "cross"
 SHEET_BOX = QSize(170, 122)
 LOUPE_D = 72
 #: how much of the sheet the close-up shows, from its middle (mm)
-LOUPE_R_MM = 7.5
+LOUPE_R_MM = 6.0
 #: a sheet drawn narrower than this has its close-up beside it, not over its middle
 LOUPE_INSIDE_FROM = 150
 _GAP = 8
@@ -127,7 +127,7 @@ class AimPicture(QLabel):
         w, h = geo.sheet
         k = min(SHEET_BOX.width() / w, SHEET_BOX.height() / h)
         sw, sh = w * k, h * k
-        m = 1.0                                        # the paper's outline
+        m = 4.0                        # room for the ring on a target at the paper's edge
         self._sheet = QRectF(m, m, sw, sh)
         inside = sw >= LOUPE_INSIDE_FROM and sh >= LOUPE_D + 16
         if inside:
@@ -210,23 +210,23 @@ class AimPicture(QLabel):
         p.setPen(QPen(QColor(self.EDGE), 1.0))
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawRect(QRectF(ox, oy, g.sheet[0] * k, g.sheet[1] * k))
-        p.setPen(QPen(ink, 3.4, cap=Qt.PenCapStyle.FlatCap))
-        if g.kind == BRACKET:
-            # the printed lines, drawn thicker than they are (0.15 mm would not show)
-            for x0, y0, x1, y1 in g.bracket:
-                mx, my = ox + (x0 + x1) / 2 * k, oy + (y0 + y1) / 2 * k
-                if x1 - x0 >= y1 - y0:
-                    p.drawLine(QPointF(ox + x0 * k, my), QPointF(ox + x1 * k, my))
-                else:
-                    p.drawLine(QPointF(mx, oy + y0 * k), QPointF(mx, oy + y1 * k))
-        elif g.kind == CROSS:
-            p.drawLine(QPointF(c.x() - 2.5 * k, c.y()), QPointF(c.x() + 2.5 * k, c.y()))
-            p.drawLine(QPointF(c.x(), c.y() - 2.5 * k), QPointF(c.x(), c.y() + 2.5 * k))
-        # the sight's cross hairs, a fine line on a coloured one, over the whole close-up
-        for colour, width in ((accent, 2.0), (ink, 0.8)):
+        # the sight's cross hairs, a fine line on a coloured one, over the whole close-up; the
+        # printed bracket or cross over them, thicker, as the hairs lie along its lines
+        for colour, width in ((accent, 3.0), (ink, 0.9)):
             p.setPen(QPen(colour, width))
             p.drawLine(QPointF(self._loupe.left(), c.y()), QPointF(self._loupe.right(), c.y()))
             p.drawLine(QPointF(c.x(), self._loupe.top()), QPointF(c.x(), self._loupe.bottom()))
+        p.setPen(QPen(ink, 4.6, cap=Qt.PenCapStyle.SquareCap))
+        if g.kind == BRACKET:
+            # the printed lines, drawn thicker than they are (0.15 mm would not show)
+            for x0, y0, x1, y1 in g.bracket:
+                far_x = x1 if abs(x1 - g.target[0]) > abs(x0 - g.target[0]) else x0
+                far_y = y1 if abs(y1 - g.target[1]) > abs(y0 - g.target[1]) else y0
+                p.drawLine(c, QPointF(ox + far_x * k, c.y()) if x1 - x0 >= y1 - y0
+                           else QPointF(c.x(), oy + far_y * k))
+        elif g.kind == CROSS:
+            p.drawLine(QPointF(c.x() - 2.5 * k, c.y()), QPointF(c.x() + 2.5 * k, c.y()))
+            p.drawLine(QPointF(c.x(), c.y() - 2.5 * k), QPointF(c.x(), c.y() + 2.5 * k))
         p.restore()
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.setPen(QPen(ink, 1.6))
