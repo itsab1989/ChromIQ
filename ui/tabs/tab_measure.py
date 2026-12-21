@@ -14177,6 +14177,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         try:
             if not D.switched_on(self._settings):
                 return None
+            # 4.3.118 (calibration audit, 2026-12-21): the calibration chart is read with the
+            # lamp only, as by hand (`_dual_plan_now`: "not_this_chart"; `_condition_dir_for`:
+            # no conditions folder for a calibration) and as the note before START says
+            # (M-DUAL-NOT-THIS-CHART). The table read it with the dual scan, and its Save then
+            # failed on M1 / M2 a calibration has no place for (`Calibration.condition_ti3`).
+            _ti1 = getattr(self, "_ti1_path", None)
+            if _ti1 is not None and Path(_ti1).parent.name == "cal":
+                log.info("dual scan: not used for this read (not_this_chart: the calibration "
+                         "chart on the table)")
+                return None
             _logd = getattr(self, "_log_dual_decision", None)
             if callable(_logd):
                 _logd("table")   # 4.3.54: the same words as by hand
