@@ -4538,6 +4538,13 @@ class TableMeasureWindow(QFrame):
             if "macos_normally_starts_that_service_again_by_itself" in d.get("facts", []):
                 mac = M.M_I1IO_DRIVE_READER_CONSENT_MAC.render()[1]
             title, body = M.M_I1IO_DRIVE_READER_CONSENT.render(mac=mac)
+        elif kind == "row_failed_strip" and d.get("aims_check_row"):
+            # 4.3.118: the check row of the reused aiming points has its own page (the release
+            # walkthrough, 2026-12-21: inside the page below it read "Row 12 could not be read")
+            msg = (M.M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD if d.get("check_refused")
+                   else M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED)
+            title, body = M.of_pieces(msg, in_pieces(self._sheet)).render(
+                row=d.get("row", "?"), page=d.get("page", page))
         elif kind == "row_failed_strip" and d.get("only_end"):
             # safety review 81b: the page blend check refused the aims: End this step only
             title, body = M.of_pieces(M.M_I1IO_DRIVE_ROW_FAILED_BESIDE,
@@ -4652,11 +4659,6 @@ class TableMeasureWindow(QFrame):
     def _failed_row_why(self, d: dict) -> str:
         """The failed-row page's reason: 4.3.118, the check of the aiming points used again has
         its own words (the way on is the page blend check's); every other reason as before."""
-        if d.get("aims_check_row"):
-            # the check row read first on the reused aiming points (never kept)
-            from workflow import measurement_messages as M
-            return M.of_pieces(M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED,
-                               in_pieces(self._sheet)).render()[1]
         if d.get("reused_aims_failed"):
             from workflow import measurement_messages as M
             return M.of_pieces(M.M_I1IO_DRIVE_REUSE_CHECK_FAILED,

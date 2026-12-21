@@ -1252,7 +1252,7 @@ def test_the_window_shows_the_new_button_only_where_it_is_offered(qtbot, monkeyp
                                  "reused_aims_failed": True, "aims_check_row": True,
                                  "kind": "strip"})
     win._ask(res)
-    assert M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED.render()[1] in win._text.text()
+    assert M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED.render(row=4, page=1)[1] in win._text.text()
     assert M.M_I1IO_DRIVE_REUSE_CHECK_FAILED.render()[1] not in win._text.text()
     assert [b.text() for b in win._buttons] == [W.tr("End this step")]
     # review S4: its own lead-in (the check row is never read again; End is the only way on)
@@ -1294,7 +1294,8 @@ def test_s5_on_a_chart_in_pieces_the_offer_speaks_of_the_piece(qtbot, monkeypatc
                                      "only_end": True, key: True, "reused_aims_failed": True,
                                      "kind": "strip"})
         win._ask(res)
-        assert msg.render()[1] in win._text.text() and "sheet" not in msg.body
+        kw = {"row": 4, "page": 1} if key == "aims_check_row" else {}
+        assert msg.render(**kw)[1] in win._text.text() and "sheet" not in msg.body
 
 
 def test_s6_the_failed_check_text_says_which_rows_go():
@@ -1319,3 +1320,103 @@ def test_only_the_table_job_reaches_the_record():
             if f.name != "reuse_aims.py" and "import reuse_aims" in f.read_text(encoding="utf-8"):
                 users.append(f.relative_to(root).as_posix())
     assert sorted(users) == ["workflow/i1io/table/job.py"], users
+
+
+# ---- the release walkthrough of 2026-12-21 -------------------------------------------------------
+def _check_row_res(**extra):
+    detail = {"row": 12, "page": 1, "why": "page_not_where_aimed", "aim_again": True,
+              "again_allowed": False, "only_end": True, "reused_aims_failed": True,
+              "aims_check_row": True, "kind": "strip", "moved": True, "m0_kept": False}
+    detail.update(extra)
+    return NS(kind="needs_confirmation", confirm="row_failed_strip", step="read_row",
+              choices=(), detail=detail)
+
+
+@pytest.mark.parametrize("pieces", [False, True])
+@pytest.mark.parametrize("refused", [None, "row_identity_doubt"])
+def test_walk_the_failed_check_row_page_says_what_happened(qtbot, monkeypatch, tmp_path,
+                                                            pieces, refused):
+    """The walkthrough (i1io-main-en4 6b): the page was titled "Row 12 could not be read" and
+    said "could not be read: ChromIQ read this row...". The check row WAS read and did not match
+    (or, when it was refused, it could not be read): the page's title and body say which. One
+    page for strips, -p and dual sittings, because the job asks the same question for all."""
+    from PyQt6.QtCore import QSettings
+    from core.settings import AppSettings
+    from tests.i1io_table.test_window import open_window
+    from ui import i1io_table_window as W
+    from workflow import measurement_messages as M
+    st = AppSettings()
+    st._qs = QSettings(str(tmp_path / "w.ini"), QSettings.Format.IniFormat)
+    win, *_rest = open_window(qtbot, monkeypatch, tmp_path, st)
+    if pieces:
+        win._sheet = dict(win._sheet, sheet={"pieces": 2})
+    msg = (M.M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD if refused
+           else M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED)
+    msg = M.of_pieces(msg, pieces)
+    win._ask(_check_row_res(check_refused=refused))
+    title, body = msg.render(row=12, page=1)
+    text = win._text.text()
+    assert win._title.text() == title
+    assert title == ("The check row could not be read" if refused
+                     else "The check row does not match")
+    assert body in text
+    assert "Row 12 could not be read" not in text and "could not be read: " not in text
+    assert ("piece 1" in body) == pieces and ("page 1" in body) == (not pieces)
+    if not refused:
+        assert "could not be read" not in body
+    assert [b.text() for b in win._buttons] == [W.tr("End this step")]
+    assert M.M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN.render()[1] in text
+    assert "\u2014" not in title + body
+
+
+def test_walk_the_job_names_a_refused_check_row():
+    """The window tells a refused check row from one that did not match by the job's
+    check_refused (the job's question carries it)."""
+    import inspect
+    src = inspect.getsource(J.TableJob._aims_check)
+    assert '"check_refused": v.get("refused")' in src
+
+
+def test_walk_the_aiming_pages_name_the_button_they_have():
+    """The walkthrough: the aiming page said "Press Stop." where its buttons are Aimed, End
+    this step and End measurement. It names End this step, the page's own way out."""
+    from workflow import measurement_messages as M
+    from ui import i1io_table_window as W
+    assert W.choice_label("aimed", "stop") == W.tr("End this step")
+    for msg in (M.M_I1IO_DRIVE_AIM_PATCH, M.M_I1IO_DRIVE_AIM_CORNER, M.M_I1IO_DRIVE_AIM_BRACKET):
+        assert "Press Stop" not in msg.body and "press Stop" not in msg.body
+        assert "do not push it: press \u201cEnd this step\u201d." in msg.body
+
+
+def test_walk_a_calibration_refine_speaks_of_the_calibration_file(qtbot, tmp_path):
+    """The walkthrough (i1io-calibration-en popup 6): after a calibration Refine the
+    Re-measurement Complete window said "The profile you checked was built from the earlier
+    readings". In a calibration run it speaks of the calibration file; a profile run as before."""
+    from pathlib import Path
+    from ui.tabs.tab_measure import TabMeasure
+    from workflow import measurement_messages as M
+
+    class _S(dict):
+        def get(self, k, d=None):
+            return dict.get(self, k, d)
+
+    fake = NS(_ti1_path=Path(tmp_path) / "cal" / "x-cal.ti1",
+              _settings=_S(calibration_mode=True),
+              _profile_tab_name=lambda: "Calibration & Profiling")
+    fake._refine_is_cal = lambda: TabMeasure._refine_is_cal(fake)
+    title, body = TabMeasure._refine_rebuild_texts(fake)
+    assert (title, body) == M.M_REFINE_REBUILD_CAL.render(
+        build_tab="Calibration & Profiling", create="Create Calibration File")
+    assert "profile you checked" not in body and "calibration file (.cal)" in body
+    # a profile run, and a cal/ chart with the calibration options off, keep M-REFINE-REBUILD
+    for ti1, mode in ((Path(tmp_path) / "runs" / "run1" / "x.ti1", True),
+                      (Path(tmp_path) / "cal" / "x-cal.ti1", False)):
+        fake._ti1_path, fake._settings = ti1, _S(calibration_mode=mode)
+        assert TabMeasure._refine_rebuild_texts(fake)[0] == M.M_REFINE_REBUILD.title
+    for msg in (M.M_REFINE_DONE_NEXT_CAL, M.M_REFINE_DONE_NEXT_CAL_PATCHES,
+                M.M_I1IO_DRIVE_REFINE_DONE_NEXT_CAL):
+        assert "profile" not in msg.body.replace("Profiling", "")
+        assert "{create}" in msg.body and "\u2014" not in msg.body
+    import inspect
+    src = inspect.getsource(TabMeasure._show_all_stripes_done)
+    assert "M_I1IO_DRIVE_REFINE_DONE_NEXT_CAL if table" in src
