@@ -41,19 +41,21 @@ def with_windows_driver_hint(text: str, platform: "str | None" = None) -> str:
     return f"{text}\n\n{extra}" if extra else text
 
 
-def old_usb_driver_paragraph(platform: "str | None" = None, advised=None) -> str:
+def old_usb_driver_paragraph(platform: "str | None" = None, advised=None,
+                             model: "str | None" = None) -> str:
     """Issue 226: §M's M-STRIP-FAILED-OLD-USB-DRIVER, translated and filled, when a strip read
-    timed out on Windows and the loaded libusb0.sys is one ChromIQ no longer installs for this
-    computer's architecture (`core.usb_driver_report.driver_update_advised`); "" otherwise.
+    timed out on Windows, the instrument that timed out (*model*, the engine's name for it) is
+    bound to libusb-win32, and its libusb0.sys is a version with the issue 77 hang
+    (`core.usb_driver_report.instrument_driver_advised`); "" otherwise.
 
-    *advised* is ``driver_update_advised_now`` (a test passes its own). Never raises: a driver
-    that cannot be read gives no paragraph."""
+    *advised* is ``driver_update_advised_now`` (a test passes its own), called with *model*.
+    Never raises: anything that cannot be read gives no paragraph."""
     if (sys.platform if platform is None else platform) != "win32":
         return ""
     try:
         if advised is None:
             from core.usb_driver_report import driver_update_advised_now as advised
-        ok, driver = advised()
+        ok, driver = advised(model)
         if not ok:
             return ""
         from ui.dialogs.settings_dialog import _in_prose, _label_reinstall_driver

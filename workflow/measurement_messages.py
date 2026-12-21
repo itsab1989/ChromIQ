@@ -14986,21 +14986,23 @@ M_STRIP_FAILED_COMS_TIMEOUT = _m(
 #: with the libusb-win32 1.4.0.0 driver earlier ChromIQ versions installed, and stopped doing
 #: so with ArgyllCMS's own package (libusb0.sys 1.2.7.3). ChromIQ now installs 1.2.7.3 on x86
 #: and x64 and 1.4.0.2 on ARM64. Added after M-STRIP-FAILED-COMS-TIMEOUT, Windows only, when
-#: the loaded libusb0.sys is one ChromIQ no longer installs for that architecture
-#: (`core.usb_driver_report.driver_update_advised`). Filled without `render` (it is a part of
+#: the instrument that timed out is bound to libusb-win32 and its libusb0.sys is 1.3.0.0 up to
+#: 1.4.0.0, the versions with the hang of libusb-win32 issue 77, on any architecture
+#: (`core.usb_driver_report.instrument_driver_advised`; review of 4.3.118, S1 and S2: the text
+#: no longer says what ChromIQ installed before, which on ARM64 is also ArgyllCMS's own
+#: driver). Filled without `render` (it is a part of
 #: the window, which keeps its own id in the question log). {version}: the file version of the
 #: loaded libusb0.sys; {where}: "Preferences ▸ General ▸ ArgyllCMS Binaries"; {button}: the
 #: "Instrument drivers…" button; {reinstall}: its "Reinstall Driver" button, each from its own
 #: translated label.
 M_STRIP_FAILED_OLD_USB_DRIVER = _m(
     "M-STRIP-FAILED-OLD-USB-DRIVER",
-    "A newer USB driver is available for your instrument",
-    "Your instrument still uses the USB driver that earlier versions of ChromIQ "
-    "installed (libusb-win32 {version}). With that driver, the readings of a strip "
-    "sometimes arrive too late, and that may be what happened here. ChromIQ now "
-    "installs the same driver as ArgyllCMS itself. To update it, open {where}, "
-    "click \u201c{button}\u201d and then \u201c{reinstall}\u201d. Your measurements "
-    "and settings are not touched.",
+    "A newer USB driver can help",
+    "Your instrument uses version {version} of the libusb-win32 USB driver. This "
+    "version is known to sometimes hold back the readings of a strip until the time runs "
+    "out, and that may be what happened here. ChromIQ can install a version without this "
+    "fault: open {where}, click \u201c{button}\u201d and then \u201c{reinstall}\u201d. "
+    "Your measurements and settings are not touched.",
     approved=False)
 
 #: misread_kind() -> the message for it.

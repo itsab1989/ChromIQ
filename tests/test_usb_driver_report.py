@@ -106,17 +106,20 @@ def test_no_device_is_one_line_too():
 
 
 @pytest.mark.parametrize("version, machine, advised", [
+    # review of 4.3.118 (S1): the versions with the libusb-win32 issue 77 hang, on every
+    # architecture, so the window's "this version is known to ..." is true wherever it shows
     ("1.4.0.0", "x64", True),       # what ChromIQ installed before: the issue 226 driver
-    ("1.4.0.2", "x64", True),       # not what ChromIQ installs on x64 (Basti: "any 1.4.x")
     ("1.3.0.2", "x64", True),
-    ("1.2.7.3", "x64", False),      # ArgyllCMS's own and ChromIQ's now
-    ("1.2.6.0", "x64", False),
-    ("1.4.0.0", "x86", True),
-    ("1.4.0.0", "arm64", True),     # before the ZLP fix (libusb-win32 issue 77)
-    ("1.4.0.1", "arm64", False),
+    ("1.3.0.0", "x86", True),
+    ("1.4.0.0", "arm64", True),     # also ArgyllCMS 3.5.0's own ARM64 driver
+    ("1.4.0.1", "arm64", False),    # the fix
     ("1.4.0.2", "arm64", False),    # what ChromIQ installs on ARM64 now
+    ("1.4.0.2", "x64", False),      # has the fix: not "known" to fail
+    ("1.2.7.3", "x64", False),      # ArgyllCMS's own and ChromIQ's now on x64
+    ("1.2.6.0", "x64", False),
     (None, "x64", False),           # not readable: never advise
     ("1.4.0.0", None, False),
+    ("1.4.0.0", "ia64", False),
     ("garbage", "x64", False),
 ])
 def test_when_the_update_is_advised(version, machine, advised):
@@ -146,8 +149,10 @@ def test_the_paragraph_on_windows_with_an_old_driver(qapp):
     from ui.windows_driver_hint import old_usb_driver_paragraph
     from workflow import measurement_messages as M
     drv = R.DriverFile(r"C:\Windows\System32\drivers\libusb0.sys", "1.4.0.0", "x64")
-    text = old_usb_driver_paragraph(platform="win32", advised=lambda: (True, drv))
-    assert "libusb-win32 1.4.0.0" in text
+    text = old_usb_driver_paragraph(platform="win32", advised=lambda _m: (True, drv))
+    assert "version 1.4.0.0 of the libusb-win32 USB driver" in text
+    # S1: true on every architecture: nothing about what ChromIQ installed before
+    assert "earlier versions of ChromIQ" not in text and "same driver as ArgyllCMS" not in text
     assert "Instrument drivers" in text and "Reinstall Driver" in text
     assert "Preferences ▸ General ▸ ArgyllCMS Binaries" in text
     assert "{" not in text and "\u2014" not in text
@@ -158,10 +163,10 @@ def test_the_paragraph_on_windows_with_an_old_driver(qapp):
 def test_no_paragraph_otherwise(qapp):
     from ui.windows_driver_hint import old_usb_driver_paragraph
     drv = R.DriverFile("x", "1.2.7.3", "x64")
-    assert old_usb_driver_paragraph(platform="win32", advised=lambda: (False, drv)) == ""
-    assert old_usb_driver_paragraph(platform="darwin", advised=lambda: (True, drv)) == ""
+    assert old_usb_driver_paragraph(platform="win32", advised=lambda _m: (False, drv)) == ""
+    assert old_usb_driver_paragraph(platform="darwin", advised=lambda _m: (True, drv)) == ""
 
-    def boom():
+    def boom(_m):
         raise RuntimeError("registry gone")
     assert old_usb_driver_paragraph(platform="win32", advised=boom) == ""
 
@@ -171,5 +176,71 @@ def test_the_timeout_window_takes_the_paragraph():
     tm = (root / "ui" / "tabs" / "tab_measure.py").read_text(encoding="utf-8")
     i = tm.index("if coms_timeout:")
     block = tm[i:i + 1200]
-    assert "old_usb_driver_paragraph()" in block
+    assert "old_usb_driver_paragraph(" in block
     assert "M_STRIP_FAILED_COMS_TIMEOUT" in block
+
+
+# --------------------------------------------------------------------------- S2: THIS instrument
+
+OLD = R.DriverFile(r"C:\Windows\System32\drivers\libusb0.sys", "1.4.0.0", "x64")
+NEW = R.DriverFile(r"C:\Windows\System32\drivers\libusb0.sys", "1.2.7.3", "x64")
+I1PRO2 = ("0971", "2000")
+TABLE = ("0971", "2004")
+
+
+def test_the_engines_model_names_the_usb_device():
+    assert R.usb_ids_for_model("X-Rite i1 Pro 2") == I1PRO2
+    assert R.usb_ids_for_model("i1pro2") == I1PRO2
+    assert R.usb_ids_for_model("X-Rite i1 Pro 3") == ("0765", "6009")
+    assert R.usb_ids_for_model("i1Studio") == ("0765", "6008")
+    assert R.usb_ids_for_model("ColorMunki") == ("0971", "2007")
+    assert R.usb_ids_for_model("") is None
+    assert R.usb_ids_for_model("Spyder X") is None
+
+
+def test_shown_for_the_instrument_on_an_old_libusb0():
+    inst = [(*I1PRO2, "libusb0", r"{eb781aaf}\0003")]
+    assert R.instrument_driver_advised(I1PRO2, inst, OLD) is True
+    assert R.instrument_driver_advised(I1PRO2, inst, NEW) is False
+
+
+@pytest.mark.parametrize("service", ["WinUSB", "xrite", "usbccgp", ""])
+def test_not_shown_for_an_instrument_on_another_driver_next_to_an_old_libusb0_table(service):
+    inst = [(*TABLE, "libusb0", r"{eb781aaf}\0004"),       # the table on libusb0 1.4.0.0
+            (*I1PRO2, service, r"{88bae032}\0001")]        # the instrument is not
+    assert R.instrument_driver_advised(I1PRO2, inst, OLD) is False
+
+
+def test_unknown_is_no():
+    """The paragraph asks the person to replace a driver, so anything ChromIQ cannot tell
+    gives no paragraph: no name for the instrument, no attached instance, or a driver file
+    that cannot be read. The window's own Retry advice stands either way."""
+    inst = [(*I1PRO2, "libusb0", "")]
+    assert R.instrument_driver_advised(None, inst, OLD) is False
+    assert R.instrument_driver_advised(I1PRO2, [], OLD) is False
+    assert R.instrument_driver_advised(
+        I1PRO2, inst, R.DriverFile("", None, None)) is False
+    # two instances of the instrument, one of them not on libusb0: not sure, so no
+    two = inst + [(*I1PRO2, "WinUSB", "")]
+    assert R.instrument_driver_advised(I1PRO2, two, OLD) is False
+
+
+def test_the_window_passes_the_engines_model(qapp):
+    from ui.windows_driver_hint import old_usb_driver_paragraph
+    seen = []
+
+    def advised(model):
+        seen.append(model)
+        return False, NEW
+    assert old_usb_driver_paragraph(platform="win32", advised=advised,
+                                    model="X-Rite i1 Pro 2") == ""
+    assert seen == ["X-Rite i1 Pro 2"]
+    root = Path(__file__).resolve().parent.parent
+    tm = (root / "ui" / "tabs" / "tab_measure.py").read_text(encoding="utf-8")
+    i = tm.index("if coms_timeout:")
+    assert '_engine_model' in tm[i:i + 1200]
+
+
+def test_off_windows_the_instrument_is_never_advised(monkeypatch):
+    monkeypatch.setattr(R.sys, "platform", "darwin")
+    assert R.driver_update_advised_now("X-Rite i1 Pro 2")[0] is False
