@@ -3596,8 +3596,9 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   run, chart, page and aiming way are on, the table's first status answer (a0) does not say it
   was just switched on (`...1800`), the START continues a complete measurement of the run, it
   has a strip white (a strips sitting always; a patch by patch sitting makes one for the check
-  row, below; a dual sitting read patch by patch has none), the chart has no hexagons, and the
-  page has a **check row** (below). Otherwise not offered, with the reason in
+  row, below; a dual sitting read patch by patch has none), and the
+  page has a **check row** (below). A chart of hexagonal patches has no strip white and no check
+  row; it has its own check (the next section). Otherwise not offered, with the reason in
   the detailed table log and the app log. Never for another page; never at a second alignment in
   a sitting (the re-aim after a white falls due is unchanged).
 * **How it is offered.** No new window: the first aiming page shows a second button, "The sheet
@@ -3738,3 +3739,69 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   colours (the row identity and placement checks are still on). A move small enough that no
   patch of the check row changes by more than 2.0 (on the lighter sheet, some directions of a
   2.0 to 2.25 mm move); such a move changes the page's patches by at most 3.23 in the model.
+
+## ⏳ Awaiting confirmation: the aiming points used again on hexagonal charts, eight check patches (2026-12-21)
+
+**Confirmed by:** *nobody yet.* Approved to build by Basti "if it is safe" (2026-12-21), after a
+study (`ChromIQ-work/2026-12-21_hex_aim_check/REPORT.md`). Everything of the section above holds
+here as well (what is kept, when it is offered, who may answer, what a failed check does, the
+later rows) except the check row: a row of hexagons cannot be read as a strip.
+`reuse_aims.hex_check_patches`, `TableJob._find_check_patches`, `_check_patches_read`,
+`_check_patches_attempt`.
+
+* **What is read.** Eight single patches spread over the page, before the first patch of the START,
+  in one run of the reading program, each moved to and read as every patch of a patch-by-patch row
+  is: the same two table lines (m0, p0), the same target from the same alignment, the same area,
+  first-visit, time and arrival checks, the same pace. No new command and no new reach. New is
+  only the combination: the patches of one reader run lie in different rows.
+* **Which patches.** One in each of eight zones: the four corners of the page, its centre, and the
+  middles of the first row, the last row and the rows' start; a zone reaches a sixth of the page
+  each way round its anchor. In each zone the patch that would show a moved sheet best: the
+  change predicted 0.25 mm past the patch margin (2.19 % of the neighbour's colour mixed in) in
+  each of the six directions, each counted up to 6 dE00, on average the largest; beyond the page
+  lies bare paper (the brightest earlier reading). Only patches this START does not re-read, from
+  no slipped strip and with an earlier reading; the reading of a patch that is itself in doubt or
+  missing is never used as a neighbour's colour either.
+* **Passed or not.** Every one of the eight is compared with its earlier reading (CIEDE2000), as the
+  measurement holds readings (from the reader's own file; with the table's stored white in use,
+  scaled per band as at assembly). ONE patch more than **2.0** apart, or one that could not be read
+  for any reason, fails the check.
+* **After it.** Exactly as after a check row: only a passed check counts. A failed one, and every
+  other way out (Stop, a declined first-visit question, a refused reader or instrument, a lost
+  link, a cap reached, any error), gives the aims up: nothing is read on them, they are never left
+  for a later START, and the page is aimed at again. The failed page offers End this step only
+  (M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED, or -UNREAD, with -AIM-AGAIN first; `-PIECE` on a chart
+  in pieces). Nothing of the eight patches is kept: their files are diagnostics in `aims_check/`,
+  there is no row record, row status or row event.
+* **The caps.** The session's caps get the allowance of one patch-by-patch row of eight patches
+  (42 lines, 10 movements) for this reading only; what it did not use is taken back as soon as it
+  ends, whatever ends it.
+* **When it is not offered,** besides the reasons above (each named in the detailed log and the app
+  log): the dual scan is on (`hexagons_dual_scan`); a zone holds no trusted patch
+  (`hexagons_no_trusted_patch_in_a_zone`, with the zone); one of the six directions would show on
+  fewer than 3 of the 8 patches (`hexagons_a_direction_would_not_show`, with the numbers); a corner
+  patch would show fewer than 3 directions (`hexagons_a_corner_would_not_show`); the recorded aims
+  do not fit (`recorded_aims_do_not_fit`); a check patch lies where the arm is not sent
+  (`hexagons_a_check_patch_is_out_of_reach`); the page is no honeycomb
+  (`hexagons_not_a_honeycomb`). So a chart in sorted colour order, or one of which only a part has
+  been read, is usually aimed at as before. The log used to give `patch_by_patch_mode` or
+  `dual_scan_patch_by_patch` for every hexagonal chart, because the hexagons were asked about last.
+* **How long.** About 26 seconds, worked out from the times of crismi2's own patch-by-patch rows;
+  the offer says about 30. Aiming took 35 to 78 seconds on the same table. Not yet timed on a real
+  table.
+* **How well it sees a move** (simulated on the real colours of a 1960-patch chart, hexagons of
+  5.67 mm, 300 moves a line): every shift, turn or both that goes 0.5 mm or more past the patch
+  margin is caught; 0.25 to 0.5 mm past it, 0 % of the harmful shifts, 7 % of the turns and 2 % of
+  both are missed. Below that few patches of the page change at all, but the check misses more
+  (up to 44 % of the harmful turns). On the one real sitting whose sheet or aims were off (about
+  1.1 mm at one corner) the rule failed 97 to 100 % of the possible choices of patches when the
+  earlier readings were good ones, and 93 % of the offered ones (91 % of all) when the earlier
+  readings were the sitting that was off. That is ONE real event.
+* **False alarms.** On the same aims inside one sitting, 139 re-reads differed by 0.18 at most. When
+  the earlier readings were made on OTHER aims than the ones used again, 17 to 29 % of the checks
+  failed in the simulation on hexagons of 5.5 to 5.7 mm (none at 10 mm): their margin is as small
+  as an aiming error. A false alarm costs what happened before: aim again.
+* **What it cannot say.** A re-read on reused aims repeats the same aiming error. For a small
+  hexagon at the edge of the page it is NO independent proof that the earlier reading was right,
+  whatever the check says; only new aims are. The corner that is never aimed at (the first row's
+  end) is the least certain place of the page.
