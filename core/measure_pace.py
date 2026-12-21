@@ -670,7 +670,7 @@ def failure_advice(detail: str, config: "PaceConfig",
         if config.knows_rate:
             return tr(
                 "That reading was too quick for the instrument to gather what "
-                "it needs. Aim for at least {ms} ms on each patch — that is the "
+                "it needs. Aim for at least {ms} ms on each patch: that is the "
                 "{n} readings per patch set for this instrument in Preferences "
                 "→ Measurement, at {hz} readings per second."
             ).format(ms=target_ms, n=config.min_samples, hz=int(config.sample_hz))

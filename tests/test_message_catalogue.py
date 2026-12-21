@@ -133,6 +133,7 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-DRIVE-REFINE-DONE-NEXT-CAL",
     # 2026-12-20, #226 (4.3.118): the guided restart and the open that does not answer
     "M-DUAL-RESTART", "M-INSTRUMENT-NO-ANSWER", "M-DUAL-RESTART-DROPPED",
+    "M-DUAL-RESTART-CAL-DONE",
     "M-CAL-START-FAILED",  # 2026-12-19, #226: the calibration at the start failed (was "Instrument Failed to Initialize")
     "M-REPLACE-COMPLETE-NO-PROFILE",  # 2026-12-18, Basti "Two variants": no profile sentences when the run has none
     # 2026-12-18, #226: the i1Pro 2 dual scan asks for a calibration only when one can help
