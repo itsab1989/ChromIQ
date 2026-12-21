@@ -96,23 +96,55 @@ def test_a_calibration_start_passes_no_dual_scan_to_the_engine(tmp_path):
     assert tab._dual_restart_strip() == ""
 
 
-def test_the_restarts_start_again_would_continue_the_calibration(tmp_path, monkeypatch):
-    """Defence in depth: the start-again after Restart Instrument, with the calibration chart
-    loaded, ticks Continue Measurement on the calibration's own measurement beside the chart
-    (cal/<name>-cal.ti3), so the saved strips are continued, none measured over."""
-    cal, _run = _charts(tmp_path)
-    tab = _tab(**DUAL_ON)
-    tab.set_ti1_path(cal)
-    assert tab._selected_measurement_ti3() == cal.with_suffix(".ti3")
+def _restart_after_its_save(tab, cal, monkeypatch, *, change=None):
+    """Restart Instrument in a calibration as review S3 (4.3.118) has it: the snapshot taken
+    at the press, the restart's own Save Partial & Quit writing the calibration's measurement
+    beside the chart (cal/<name>-cal.ti3), then the reader's end. *change* alters something
+    between the save and the start again. Returns the starts the restart made."""
     starts: list = []
     monkeypatch.setattr(type(tab), "_on_start", lambda self: starts.append(
         (self._ti1_path, self._m_resume_cb.isChecked() if self._current_mode() != "guided"
          else self._resume_cb.isChecked())))
     monkeypatch.setattr(type(tab._runner), "is_running", property(lambda self: False))
+    tab._dual_restart_read_patches = 2
     tab._dual_restart_pending = "B"
+    tab._dual_restart_saved = tab._dual_restart_snapshot()
+    assert tab._dual_restart_saved["chart"] == str(cal.with_suffix(".ti2"))
+    # what the restart's Save Partial & Quit leaves: the calibration's own measurement
+    _write(cal.with_suffix(".ti3"), _TI3, 48, " 1 1 1")
+    if change is not None:
+        change()
     tab._dual_restart_after_end()
     _drain_timers(100)
-    assert starts == [(cal, True)]
+    return starts
+
+
+def test_the_restarts_start_again_would_continue_the_calibration(tmp_path, monkeypatch):
+    """Defence in depth: after its own successful save on the same calibration chart (path
+    and sha256), run and run type (review S3), the start-again after Restart Instrument ticks
+    Continue Measurement on the calibration's own measurement beside the chart
+    (cal/<name>-cal.ti3), so the saved strips are continued, none measured over."""
+    cal, _run = _charts(tmp_path)
+    tab = _tab(**DUAL_ON)
+    tab.set_ti1_path(cal)
+    assert tab._selected_measurement_ti3() == cal.with_suffix(".ti3")
+    assert _restart_after_its_save(tab, cal, monkeypatch) == [(cal, True)]
+    assert "not started" not in tab._log.toPlainText()
+
+
+def test_a_calibration_restart_whose_chart_changed_never_starts(tmp_path, monkeypatch):
+    """The S3 conditions hold in a calibration too: the calibration chart rewritten between
+    the save and the start again (another sha256) gives no start, and the dropped text."""
+    from workflow import measurement_messages as M
+    cal, _run = _charts(tmp_path)
+    tab = _tab(**DUAL_ON)
+    tab.set_ti1_path(cal)
+    ti2 = cal.with_suffix(".ti2")
+    starts = _restart_after_its_save(
+        tab, cal, monkeypatch,
+        change=lambda: ti2.write_bytes(ti2.read_bytes() + b"\n"))
+    assert starts == []
+    assert M.M_DUAL_RESTART_DROPPED.render()[0] in tab._log.toPlainText()
 
 
 # ---- the pace advice -------------------------------------------------------------------------
@@ -168,22 +200,40 @@ def _timeout_window_text(tab, monkeypatch) -> str:
 
 def test_the_old_usb_driver_paragraph_is_shown_the_same_in_a_calibration(tmp_path,
                                                                           monkeypatch):
+    """The 4.3.118 rule (review S2): the paragraph only when the instrument that timed out is
+    itself attached and bound to an affected libusb0.sys. The same bound i1Pro 2 gives the same
+    paragraph in a calibration as in a profiling run, and the window asks about the same
+    instrument in both; the same i1Pro 2 on WinUSB (only another device on the old libusb0)
+    gives none in either."""
     from core import usb_driver_report as R
     from ui import windows_driver_hint as WH
     drv = R.DriverFile(r"C:\Windows\System32\drivers\libusb0.sys", "1.4.0.0", "x64")
+    ids = R.usb_ids_for_model("i1Pro 2")
+    assert ids is not None
     real = WH.old_usb_driver_paragraph
-    monkeypatch.setattr(WH, "old_usb_driver_paragraph",
-                        lambda: real(platform="win32", advised=lambda: (True, drv)))
-    para = real(platform="win32", advised=lambda: (True, drv))
-    assert "libusb-win32 1.4.0.0" in para
+    asked: list = []
+
+    def with_instances(instances):
+        def advised(model):
+            asked.append(model)
+            return R.instrument_driver_advised(R.usb_ids_for_model(model), instances, drv), drv
+        monkeypatch.setattr(WH, "old_usb_driver_paragraph", lambda model=None: real(
+            platform="win32", advised=advised, model=model))
+
     cal, run = _charts(tmp_path)
-    texts = []
-    for ti1 in (cal, run):
-        tab = _tab(**DUAL_ON)
-        tab.set_ti1_path(ti1)
-        texts.append(_timeout_window_text(tab, monkeypatch))
-    assert "libusb-win32 1.4.0.0" in texts[0]
-    assert texts[0] == texts[1]
+    bound = [(ids[0], ids[1], "libusb0", "{k}\\0001")]
+    other = [(ids[0], ids[1], "WinUSB", "{k}\\0001"), ("0765", "d094", "libusb0", "{k}\\0002")]
+    for instances, shown in ((bound, True), (other, False)):
+        with_instances(instances)
+        texts = []
+        for ti1 in (cal, run):
+            tab = _tab(**DUAL_ON)
+            tab.set_ti1_path(ti1)
+            tab._manager._engine_model = "i1Pro 2"
+            texts.append(_timeout_window_text(tab, monkeypatch))
+        assert ("version 1.4.0.0 of the libusb-win32" in texts[0]) is shown, texts[0]
+        assert texts[0] == texts[1]
+    assert asked == ["i1Pro 2"] * 4
 
 
 # ---- the table's dual scan on the calibration chart (the bug this audit found) ---------------
