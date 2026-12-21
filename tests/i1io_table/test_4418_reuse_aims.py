@@ -590,17 +590,20 @@ def test_a_patch_by_patch_refine_without_a_record_takes_no_strip_white(tmp_path,
 
 def test_the_check_row_finder_names_the_sessions_it_refuses():
     """Before any row is looked at: a dual sitting read patch by patch, patch by patch without
-    a strip white, no strip white, hexagons."""
+    a strip white, no strip white. Hexagons are asked about FIRST (after 4.3.118): they have
+    their own check (test_4419_hex_aim_check.py), and the log names their own reason."""
     find = J.TableJob._find_check_row
 
     def stub(dual=None, strip=True, white=True, skip=False, hexa=False):
         return NS(dual=dual, options_report=NS(options=NS(strip=strip,
                                                           skip_initial_calibration=skip)),
-                  strip_calibration=object() if white else None, hexagonal=lambda: hexa)
+                  strip_calibration=object() if white else None, hexagonal=lambda: hexa,
+                  _find_check_patches=lambda aims, cand: "the hexagons' own answer")
     assert find(stub(dual=object(), strip=False), [], {}) == "dual_scan_patch_by_patch"
     assert find(stub(strip=False, white=False), [], {}) == "patch_by_patch_mode"
     assert find(stub(white=False), [], {}) == "no_strip_white"
-    assert find(stub(hexa=True), [], {}) == "hexagonal_patches"
+    for kw in ({}, dict(strip=False, white=False), dict(dual=object(), strip=False)):
+        assert find(stub(hexa=True, **kw), [], {}) == "the hexagons' own answer"
 
 
 DUAL_SHEET = {"along": 12.0, "n": 20}
