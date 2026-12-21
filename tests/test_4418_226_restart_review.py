@@ -119,6 +119,7 @@ def test_the_restart_waits_through_a_long_window_and_then_starts(monkeypatch):
     monkeypatch.setattr(QApplication, "activeModalWidget",
                         staticmethod(lambda: object() if modal["on"] else None))
     tab._dual_restart_pending = "B"
+    tab._dual_restart_saved = tab._dual_restart_snapshot()
     tab._dual_restart_after_end()
     _drain_timers(900)                  # far more than the old 200 tries
     assert starts == []
@@ -143,7 +144,10 @@ def test_the_restart_never_drops_itself_in_the_source():
     import inspect
     from ui.tabs.tab_measure import TabMeasure
     src = inspect.getsource(TabMeasure._dual_restart_continue)
-    assert "dropped" not in src and 'self._dual_restart_go = ""' not in src
+    # never dropped silently: the only way out other than the start is the
+    # told drop (M-DUAL-RESTART-DROPPED, review S3), never a count running out
+    assert "_dual_restart_tries >" not in src and "dropped" not in src
+    assert src.count("self._dual_restart_drop(") == 1
 
 
 # ------------------------------------------------------------ 8. verification
@@ -171,10 +175,13 @@ def test_a_restart_in_a_verification_continues_the_same_date(tmp_path, monkeypat
     tab._m_resume_cb.setChecked(False)
     monkeypatch.setattr(tab, "_ask_how_printed", lambda ti3: None)
     monkeypatch.setattr(tab, "_show_verification_saved", lambda dst: None)
+    tab._ti1_path = run.verify_chart_ti2
+    # the press: 4 patches were saved so far (review S3: the save is checked)
+    tab._dual_restart_read_patches = 4
+    tab._dual_restart_saved = tab._dual_restart_snapshot()
     # what the restart's Save Partial & Quit leaves: half of the patches
     run.verify_chart_ti2.with_suffix(".ti3").write_text(
         _cgats("CTI3", _PATCHES[:4]), encoding="utf-8")
-    tab._ti1_path = run.verify_chart_ti2
     tab._verify_run = True
     tab._ti3_mtime_before = None
     tab._all_done_shown = False
@@ -266,6 +273,123 @@ def test_the_restart_continues_what_it_saved(monkeypatch, saved):
     monkeypatch.setattr(type(tab), "_on_start",
                         lambda self: seen.append(self._resume_cb.isChecked()))
     tab._dual_restart_pending = "C"
+    tab._dual_restart_saved = tab._dual_restart_snapshot()
     tab._dual_restart_after_end()
     _drain_timers(100)
     assert seen == [saved]
+
+
+# ------------------------------- S3: only after its own save, on what it saved
+
+def _saved_restart(tab, tmp_path, monkeypatch, *, patches=4, run_type="profiling"):
+    """A chart on disk, a target, and the press of Restart Instrument with
+    *patches* saved; returns (chart, starts)."""
+    from types import SimpleNamespace
+    chart = tmp_path / "chart.ti2"
+    chart.write_text("CTI2\nchart one\n", encoding="utf-8")
+    tab._ti1_path = chart
+    tab._target_ctl = SimpleNamespace(target=SimpleNamespace(
+        run_type=run_type, profile_run="run1", verification_id=""))
+    tab._dual_restart_read_patches = patches
+    tab._dual_restart_save_failed = False
+    tab._dual_restart_pending = "B"
+    tab._dual_restart_saved = tab._dual_restart_snapshot()
+    starts: list = []
+    monkeypatch.setattr(type(tab), "_on_start", lambda self: starts.append(True))
+    monkeypatch.setattr(type(tab), "_update_resume_availability", lambda self: None)
+    monkeypatch.setattr(type(tab), "DUAL_RESTART_POLL_MS", 1)
+    monkeypatch.setattr(type(tab._runner), "is_running", property(lambda self: False))
+    return chart, starts
+
+
+def _dropped(tab) -> bool:
+    return "[Restart Instrument: please start again yourself]" in tab._log.toPlainText()
+
+
+@pytest.mark.parametrize("run_type", ["profiling", "calibration", "verification"])
+def test_after_its_own_save_the_restart_starts(tmp_path, monkeypatch, run_type):
+    tab = _make_tab()
+    chart, starts = _saved_restart(tab, tmp_path, monkeypatch, run_type=run_type)
+    chart.with_suffix(".ti3").write_text("CTI3\n", encoding="utf-8")   # the save
+    tab._dual_restart_after_end()
+    _drain_timers(100)
+    assert starts == [True] and not _dropped(tab)
+
+
+def test_nothing_read_yet_starts_afresh_without_a_file(tmp_path, monkeypatch):
+    tab = _make_tab()
+    _chart, starts = _saved_restart(tab, tmp_path, monkeypatch, patches=0)
+    tab._dual_restart_after_end()
+    _drain_timers(100)
+    assert starts == [True]
+
+
+def test_a_failed_save_never_starts(tmp_path, monkeypatch):
+    tab = _make_tab()
+    chart, starts = _saved_restart(tab, tmp_path, monkeypatch)
+    chart.with_suffix(".ti3").write_text("CTI3\n", encoding="utf-8")
+    tab._dual_restart_save_failed = True          # the automatic save failed
+    tab._dual_restart_after_end()
+    _drain_timers(100)
+    assert starts == [] and _dropped(tab)
+    assert tab._dual_restart_go == ""
+
+
+def test_a_save_that_wrote_no_file_never_starts(tmp_path, monkeypatch):
+    tab = _make_tab()
+    _chart, starts = _saved_restart(tab, tmp_path, monkeypatch)
+    tab._dual_restart_after_end()                 # no .ti3 beside the chart
+    _drain_timers(100)
+    assert starts == [] and _dropped(tab)
+
+
+@pytest.mark.parametrize("change", ["other_chart", "chart_content", "run", "run_type",
+                                    "verification"])
+def test_a_switched_target_or_chart_never_starts(tmp_path, monkeypatch, change):
+    """The ending's window was used to open something else: checked when the
+    reader ends AND again just before the start."""
+    tab = _make_tab()
+    chart, starts = _saved_restart(tab, tmp_path, monkeypatch)
+    chart.with_suffix(".ti3").write_text("CTI3\n", encoding="utf-8")
+    modal = {"on": True}
+    monkeypatch.setattr(QApplication, "activeModalWidget",
+                        staticmethod(lambda: object() if modal["on"] else None))
+    tab._dual_restart_after_end()
+    _drain_timers(30)
+    assert tab._dual_restart_go == "B" and starts == []
+    t = tab._target_ctl.target
+    if change == "other_chart":
+        other = tmp_path / "other.ti2"
+        other.write_text("CTI2\nchart one\n", encoding="utf-8")
+        tab._ti1_path = other
+    elif change == "chart_content":
+        chart.write_text("CTI2\nchart two\n", encoding="utf-8")
+    elif change == "run":
+        t.profile_run = "run2"
+    elif change == "run_type":
+        t.run_type = "verification"
+    else:
+        t.verification_id = "2026-12-21"
+    modal["on"] = False
+    _drain_timers(100)
+    assert starts == [] and _dropped(tab)
+    assert tab._dual_restart_go == ""
+
+
+def test_the_dropped_text_is_in_the_catalogue():
+    from workflow import measurement_messages as M
+    assert M.CATALOGUE["M-DUAL-RESTART-DROPPED"] is M.M_DUAL_RESTART_DROPPED
+    assert M.M_DUAL_RESTART_DROPPED.approved is False
+    assert "Start Measurement" in M.M_DUAL_RESTART_DROPPED.render()[1]
+
+
+# ----------------------------------------- N2: a failed UV read is per attempt
+
+def test_a_failed_uv_read_belongs_to_one_attempt(tmp_path):
+    from tests.test_engine_fallback import _feed_engine, _start_engine_run
+    m, _runner, lines, _fin = _start_engine_run(tmp_path)
+    _feed_engine(m, {"event": "scan_started"}, lines)
+    _feed_engine(m, {"event": "dual_uv_read_failed", "strip": "B"}, lines)
+    assert m.dual_uv_read_failed_strip == "B"
+    _feed_engine(m, {"event": "scan_started"}, lines)      # B read again
+    assert m.dual_uv_read_failed_strip == ""

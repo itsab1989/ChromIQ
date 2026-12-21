@@ -16211,6 +16211,17 @@ M_DUAL_RESTART = _m(
     "\u2022  Then read strip {strip} again, with both passes, as before.",
     approved=False)
 
+#: 4.3.118 (review S3, 2026-12-21): the guided restart (M-DUAL-RESTART) did
+#: not start by itself: its save failed, or another target, run or chart was
+#: opened in the meantime. In the Measure log, once.
+M_DUAL_RESTART_DROPPED = _m(
+    "M-DUAL-RESTART-DROPPED",
+    "Restart Instrument: please start again yourself",
+    "ChromIQ did not start the measurement again by itself, because the readings could not be saved, or because a different target, run or chart is open now than when you pressed Restart Instrument." "\n\n"
+    "Everything that was saved is kept." "\n\n"
+    "Check that the right chart is open, then press Start Measurement. If strips were already saved, tick Continue Measurement to carry on after them.",
+    approved=False)
+
 #: 4.3.118 (issue 226): the instrument was asked to open and has not answered
 #: within {seconds} seconds (MeasureManager.OPEN_WAIT_MS). A tester's i1Pro 2
 #: did not open for 90 s after a failed second pass, the app ignored five
@@ -19498,6 +19509,7 @@ CATALOGUE = {m.id: m for m in (
     M_DUAL_FILL_NOT_NOW, M_COND_FILL_NOT_NOW,
     M_DUAL_ENDED_KEPT, M_DUAL_ENDED_INSTRUMENT, M_DUAL_ENDED_VALUES,
     M_DUAL_RESTART, M_INSTRUMENT_NO_ANSWER,  # 4.3.118, issue 226
+    M_DUAL_RESTART_DROPPED,  # 4.3.118, review S3
     M_COND_FILL_OFFER,
     M_DUAL_MODEL_ASK, M_DUAL_MODEL_CORRECTED,
     M_DUAL_MODEL_NOTED,

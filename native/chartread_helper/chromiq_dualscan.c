@@ -758,16 +758,25 @@ double cq_dual_de00(const double l1[3], const double l2[3]) {
 	            + rt * (dcp / sc) * (dhp / sh));
 }
 
-void cq_dual_inner(int nb, int ncell, const int (*cells)[2], const double *lamp_pos,
-                   int nuv, const double *uv_pos, const double *uv, double trim,
-                   double *out, int *counts) {
+void cq_dual_inner(int nb, int ncell, const int (*cells)[2], int nlamp,
+                   const double *lamp_pos, int nuv, const double *uv_pos, const double *uv,
+                   double trim, double *out, int *counts) {
 	int k, i, j;
 	for (k = 0; k < ncell; k++) {
 		int s = cells[k][0], n = cells[k][1], cnt = 0;
-		double a = lamp_pos[s], b = lamp_pos[s + n - 1];
-		double lo = a < b ? a : b, hi = a < b ? b : a, w = hi - lo;
+		double a, b, lo, hi, w;
 		for (j = 0; j < nb; j++)
 			out[k * nb + j] = 0.0;
+		counts[k] = 0;
+		/* a cell outside the lamp readings is never read (as in
+		 * cq_dual_window_stats; review N3): count 0, so not judged */
+		if (n < 1 || s < 0 || s + n > nlamp)
+			continue;
+		a = lamp_pos[s];
+		b = lamp_pos[s + n - 1];
+		lo = a < b ? a : b;
+		hi = a < b ? b : a;
+		w = hi - lo;
 		for (i = 0; i < nuv; i++) {
 			if (uv_pos[i] >= lo + trim * w && uv_pos[i] <= hi - trim * w) {
 				for (j = 0; j < nb; j++)

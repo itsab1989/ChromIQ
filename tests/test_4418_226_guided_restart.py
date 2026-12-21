@@ -142,6 +142,7 @@ def test_the_restart_continues_when_the_reader_has_ended(monkeypatch):
 def test_the_restart_waits_for_a_window_of_the_ending(monkeypatch):
     tab = _make_tab()
     tab._dual_restart_pending = "AG"
+    tab._dual_restart_saved = tab._dual_restart_snapshot()
     starts: list = []
     monkeypatch.setattr(type(tab), "_on_start", lambda self: starts.append(True))
     monkeypatch.setattr(type(tab._runner), "is_running", property(lambda self: False))

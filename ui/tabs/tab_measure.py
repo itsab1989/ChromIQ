@@ -11337,6 +11337,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # 4.3.118: a start (the person's own, or the guided restart's) takes
         # over any restart still waiting (`_dual_restart_continue`)
         self._dual_restart_go = ""
+        self._dual_restart_read_patches = 0    # counted again from this start
+        self._dual_restart_save_failed = False
         # FD-9 (Beta): its own worker, after the same preflight as every
         # instrument (`_start_fd9_measurement`). Nothing when it is off.
         if getattr(self, "_fd9_live", False) or _fd9_ask(
@@ -15694,6 +15696,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         except Exception:      # noqa: BLE001
             pass
         self._dual_restart_pending = strip
+        # what the start again must still find (review S3, 2026-12-21)
+        self._dual_restart_saved = self._dual_restart_snapshot()
         # the person was asked to unplug and plug the instrument in again,
         # which is what the lights marker's question asks for
         try:
@@ -15712,12 +15716,76 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     #: (`_on_start`) takes it over.
     DUAL_RESTART_POLL_MS = 300
 
+    def _dual_restart_snapshot(self) -> dict:
+        """What the restart saves and must find again before it starts: the
+        chart (path and content), the target's run type, run and dated
+        verification, the time of the save and how many patches were saved."""
+        import hashlib
+        import time
+        chart = self._chart_file_for(getattr(self, "_ti1_path", None))
+        try:
+            digest = hashlib.sha256(chart.read_bytes()).hexdigest()
+        except OSError:
+            digest = ""
+        ctl = getattr(self, "_target_ctl", None)
+        t = getattr(ctl, "target", None)
+        return {
+            "chart": str(chart), "sha256": digest,
+            "run_type": str(getattr(t, "run_type", "")),
+            "profile_run": str(getattr(t, "profile_run", "")),
+            "verification_id": str(getattr(t, "verification_id", "")),
+            "at": time.time(),
+            "patches": int(getattr(self, "_dual_restart_read_patches", 0) or 0),
+        }
+
+    def _dual_restart_blocker(self, saved: dict, *, after_save: bool) -> str:
+        """Why the restart may not start (English, for the log), or ""."""
+        now = self._dual_restart_snapshot()
+        for key in ("chart", "sha256", "run_type", "profile_run", "verification_id"):
+            if now[key] != saved.get(key):
+                return f"the {key.replace('_', ' ')} changed since the save"
+        if after_save:
+            if getattr(self, "_dual_restart_save_failed", False):
+                return "the readings could not be saved"
+            if saved.get("patches", 0) > 0:
+                ti3 = Path(saved["chart"]).with_suffix(".ti3")
+                try:
+                    newer = ti3.stat().st_mtime >= saved["at"] - 1.0
+                except OSError:
+                    newer = False
+                if not newer:
+                    return "the save did not write the measurement"
+        return ""
+
+    def _dual_restart_drop(self, strip: str, why: str) -> None:
+        """M-DUAL-RESTART-DROPPED: no start of its own; the person starts."""
+        from workflow import measurement_messages as M
+        self._dual_restart_go = ""
+        log.warning("dual scan: guided restart for strip %s not started: %s",
+                    strip, why)
+        try:
+            from core.app_log import line
+            line("dual restart", step="dropped", strip=strip, why=why)
+        except Exception:      # noqa: BLE001
+            pass
+        title, body = M.M_DUAL_RESTART_DROPPED.render()
+        self._log.appendPlainText(f"[{title}]\n{body}")
+        self._log.ensureCursorVisible()
+
     def _dual_restart_after_end(self) -> None:
         """From `_on_measure_done`: the reader has ended; start again once
-        the windows of the ending are closed."""
+        the windows of the ending are closed, and only after the restart's own
+        save worked, on the target and chart it saved (review S3)."""
         strip = str(getattr(self, "_dual_restart_pending", "") or "")
         self._dual_restart_pending = ""
         if not strip:
+            return
+        saved = getattr(self, "_dual_restart_saved", None) or {}
+        why = (self._dual_restart_blocker(saved, after_save=True) if saved
+               else "nothing was recorded at the save")
+        self._dual_restart_save_failed = False
+        if why:
+            self._dual_restart_drop(strip, why)
             return
         self._dual_restart_go = strip
         self._dual_restart_tries = 0
@@ -15736,6 +15804,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                          "or the reader to close")
             QTimer.singleShot(self.DUAL_RESTART_POLL_MS, self._dual_restart_continue)
             return
+        # a window of the ending may have been used to open another target
+        # or chart meanwhile: then the person starts, never the restart
+        why = self._dual_restart_blocker(
+            getattr(self, "_dual_restart_saved", None) or {}, after_save=False)
+        if why:
+            self._dual_restart_drop(strip, why)
+            return
+        self._dual_restart_go = ""
         cb = self._resume_cb if self._current_mode() == "guided" else self._m_resume_cb
         # The strips the restart saved are continued, never measured over:
         # Continue Measurement is ticked whenever there is a measurement to
@@ -28746,11 +28822,14 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     def _on_readings_saved(self, path: str, n: int) -> None:
         # A save that worked: the normal line again, after a failed one too.
         self._set_autosave_banner(n)
+        self._dual_restart_read_patches = int(n or 0)   # what a restart saves
+        self._dual_restart_save_failed = False
 
     def _on_autosave_failed(self, path: str, temp: str, code: str) -> None:
         """The engine's automatic save failed (M3): the line under the chart
         says so, M-AUTOSAVE-RETRYING, until a later save works (Basti,
         2026-10-21). The log carries M-AUTOSAVE-NOT-SAVED with the file names."""
+        self._dual_restart_save_failed = True   # a restart's save may not start
         if not self._manager.engine_active:
             return
         from workflow import measurement_messages as M
