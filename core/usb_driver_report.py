@@ -121,22 +121,66 @@ def _parts(version: "str | None") -> "tuple[int, ...] | None":
         return None
 
 
-def driver_update_advised(version: "str | None", machine: "str | None") -> bool:
-    """True when the loaded libusb0.sys is one ChromIQ no longer installs for this
-    architecture and whose transfer code has the hang of libusb-win32 issue 77.
+#: The libusb-win32 kernel drivers with the hang of libusb-win32 issue 77 (a bulk read that ends
+#: on a packet boundary waits until its timeout): the rewritten transfer code of 1.3.0.0 up to
+#: 1.4.0.0, fixed in 1.4.0.1 (released as 1.4.0.2). 1.4.0.0 is what ChromIQ installed before
+#: issue 226, what Zadig 2.9 installs, and what ArgyllCMS 3.5.0 ships for ARM64.
+AFFECTED_FROM = (1, 3)
+FIXED_IN = (1, 4, 0, 1)
 
-    x86 and x64: ChromIQ installs 1.2.7.3 (what ArgyllCMS ships); any 1.3 or later is the
-    rewritten transfer code, 1.4.0.0 being what ChromIQ installed before (issue 226, Basti's
-    rule of 2026-12-20). ARM64: ChromIQ installs 1.4.0.2; 1.3.0.0 up to 1.4.0.0 lack the fix
-    (1.4.0.1). An unknown version or architecture never advises anything."""
+
+def driver_update_advised(version: "str | None", machine: "str | None") -> bool:
+    """True when the loaded libusb0.sys is one of the versions with the issue 77 hang and
+    "Reinstall Driver" installs one without it: 1.2.7.3 on x86 and x64, 1.4.0.2 on ARM64.
+
+    Review of 4.3.118 (S1): the same rule on every architecture, so that the window's sentence
+    ("this version is known to ...") is true wherever it is shown. An unknown version or
+    architecture never advises anything."""
     v = _parts(version)
-    if v is None or machine is None:
+    if v is None or machine not in ("x64", "x86", "arm64"):
         return False
-    if machine in ("x64", "x86"):
-        return v >= (1, 3)
-    if machine == "arm64":
-        return (1, 3) <= v < (1, 4, 0, 1)
-    return False
+    return AFFECTED_FROM <= v < FIXED_IN
+
+
+#: The engine's "instrument" event names the model ("X-Rite i1 Pro 2"); which USB device that is
+#: (`core.usb_driver_installer.KNOWN_COLORIMETERS`). Words in order of the more specific first.
+_MODEL_IDS = (
+    ("i1pro3", ("0765", "6009")),
+    ("i1pro", ("0971", "2000")),          # i1 Pro and i1 Pro 2 share one id
+    ("i1studio", ("0765", "6008")),
+    ("colormunki", ("0971", "2007")),     # Photo / Design; the Display is HID and never here
+    ("dtp20", ("0765", "d020")),
+)
+
+
+def usb_ids_for_model(model: "str | None") -> "tuple[str, str] | None":
+    """The (vid, pid) of the instrument the engine named, or None when it is not one ChromIQ
+    knows on USB."""
+    m = "".join(str(model or "").lower().split())
+    if not m:
+        return None
+    for word, ids in _MODEL_IDS:
+        if word in m:
+            return ids
+    return None
+
+
+def instrument_driver_advised(ids: "tuple[str, str] | None",
+                              instances: "Iterable[tuple[str, str, str, str]]",
+                              driver: "DriverFile") -> bool:
+    """Review of 4.3.118 (S2): advise only when THE instrument that timed out is attached and
+    bound to libusb-win32, and the libusb0.sys it runs on is affected. Another device on an old
+    libusb0 (an i1iO table) next to an instrument on another driver is never the instrument's
+    problem. UNKNOWN IS NO: an instrument ChromIQ cannot name, no attached instance of it, or a
+    registry that cannot be read gives no advice, because the paragraph tells the person to
+    replace a driver, and the window's own Retry advice stands either way. Pure."""
+    if ids is None:
+        return False
+    services = [str(svc or "").strip().lower()
+                for vid, pid, svc, _drv in instances if (vid, pid) == ids]
+    if not services or any(s != "libusb0" for s in services):
+        return False
+    return driver_update_advised(driver.version, driver.machine)
 
 
 # --------------------------------------------------------------------------- the device lines
@@ -304,10 +348,17 @@ def log_usb_drivers(when: str) -> None:
         log.debug("USB driver lines not written", exc_info=True)
 
 
-def driver_update_advised_now() -> "tuple[bool, DriverFile]":
-    """Whether this computer's libusb0.sys should be updated, and the file; never raises."""
+def driver_update_advised_now(model: "str | None" = None) -> "tuple[bool, DriverFile]":
+    """Whether the instrument *model* (the engine's name for it) should get the newer driver,
+    and the libusb0.sys file; never raises (False when anything cannot be read)."""
     try:
+        if sys.platform != "win32":
+            return False, DriverFile("", None, None)
+        import winreg
         f = libusb0_driver_file_now()
-        return driver_update_advised(f.version, f.machine), f
+        ids = usb_ids_for_model(model)
+        if ids is None:
+            return False, f
+        return instrument_driver_advised(ids, _present_instances(winreg), f), f
     except Exception:      # noqa: BLE001
         return False, DriverFile("", None, None)
