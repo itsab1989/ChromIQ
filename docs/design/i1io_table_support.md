@@ -1459,7 +1459,7 @@ nothing of it has run on a real table.
   | the START rule's homing M-I1IO-DRIVE-HOME-AT-START | the countdown instead (not a fault; the run goes on); a homing that fails turns the rest of the sitting guided |
   | homing offers on a page (M-I1IO-DRIVE-HOME-OFFERED, -HOME-AFTER-STOP, -ARM-OUT-BACK, -HOME-AT-START-DONE) | stay |
   | sheet laid M-I1IO-DRIVE-SHEET-LAID | answered "yes" by the setting; the countdown before the way out |
-  | arm felt M-I1IO-DRIVE-ARM-FELT | not asked; the aim page says "The arm should slide easily. If it resists, do not push it. Press Stop." (both modes); the table's own checks of the freed arm stay |
+  | arm felt M-I1IO-DRIVE-ARM-FELT | not asked; the aim page says "The arm should slide easily. If it resists, do not push it: press “End this step”." (both modes; "Press Stop." until 4.3.118, the page has no Stop); the table's own checks of the freed arm stay |
   | aims M-I1IO-DRIVE-AIM / -AIM-PATCH (+ -BUTTON) | stay; the countdown before the next movement |
   | front M-I1IO-DRIVE-FRONT | answered "go on" by the setting; the countdown before the 5 mm steps; -FRONT-STOPPED / -FRONT-END stay |
   | first visit M-I1IO-DRIVE-FIRST-VISIT | answered "yes" by the setting (no countdown: not between rows) |
@@ -3648,7 +3648,7 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   are byte for byte those of the same Refine aimed by hand (simulated). Passed: the Refine goes
   on with the reused aims. Not passed (one patch more than **2.0** dE00, or any refusal): the aims
   are given up, the failed-row page gives the reason in its own words
-  (M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED) and offers End this step only, and the marks are aimed at
+  (M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED, its own page since the release walkthrough of 2026-12-21; M-I1IO-DRIVE-REUSE-CHECK-ROW-UNREAD when the row could not be read) and offers End this step only, and the marks are aimed at
   again, as after the page blend check. The detailed log and the app log name the row, its
   numbers (patches compared, median, worst and which patch, the limit) and the verdict.
   Only a PASSED check row counts as checked (independent review of daf5bf2d9, B1): a check row

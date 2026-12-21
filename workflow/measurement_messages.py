@@ -14335,6 +14335,21 @@ M_REFINE_REBUILD = _m(
     approved=False)
 
 
+#: The same moment in a CALIBRATION run (the release walkthrough of 2026-12-21: a calibration
+#: Refine on the i1iO table said "The profile you checked was built from the earlier readings").
+#: A calibration measurement is turned into a calibration file (.cal) on the {build_tab} tab
+#: with the button {create}; that file, if one was made, does not follow the new readings.
+M_REFINE_REBUILD_CAL = _m(
+    "M-REFINE-REBUILD-CAL",
+    "Your calibration file has not changed yet",
+    "The patches you read again are saved in this calibration measurement. If you have already "
+    "made a calibration file (.cal) from it, that file was made from the earlier readings, and "
+    "it does not update by itself.\n\n"
+    "To use the new readings, make the calibration file again: press \u201c{create}\u201d on "
+    "the {build_tab} tab.",
+    approved=False)
+
+
 #: The same moment on a VERIFICATION (Check & Refine in Run type
 #: Verification, Basti 2026-10-22): the guide re-read strips of a dated
 #: verification, which builds no profile, so M-REFINE-REBUILD's "build the
@@ -14428,6 +14443,40 @@ M_REFINE_DONE_NEXT = _m(
     "jumps to the next unread one, and d saves the measurement and ends the "
     "session. The automatic strip navigation is switched off for the rest of "
     "this session.",
+    approved=False)
+
+def _refine_next_cal() -> str:
+    """M-REFINE-DONE-NEXT-CAL's {build} and {close} lines (a calibration run)."""
+    return (
+    "{build}: saves the measurement, ends the measuring session and takes you "
+    "to the {tab} tab. The calibration file is not made yet: press \u201c{create}"
+    "\u201d there, and your calibration file (.cal) is made from the new readings.\n"
+    "{close}: saves the measurement and ends the measuring session as well, "
+    "but stays on this tab. Go to the {tab} tab yourself whenever you are "
+    "ready to make the calibration file.\n")
+
+
+M_REFINE_DONE_NEXT_CAL = _m(
+    "M-REFINE-DONE-NEXT-CAL",
+    "What would you like to do next?",
+    _refine_next_cal() +
+    "{cont}: keeps the measurement running so you can read more strips "
+    "yourself. You have full manual control: f and b move between strips, n "
+    "jumps to the next unread one, and d saves the measurement and ends the "
+    "session. The automatic strip navigation is switched off for the rest of "
+    "this session.",
+    approved=False)
+
+M_REFINE_DONE_NEXT_CAL_PATCHES = _m(
+    "M-REFINE-DONE-NEXT-CAL-PATCHES",
+    "What would you like to do next?",
+    _refine_next_cal() +
+    "{cont}: keeps the measurement running so you can read more patches "
+    "yourself. You have full manual control: f and b move between patches, n "
+    "jumps to the next unread one, you can click a patch in the preview to "
+    "jump to it, and d saves the measurement and ends the session. The "
+    "automatic patch navigation is switched off for the rest of this "
+    "session.",
     approved=False)
 
 M_REFINE_DONE_NEXT_PATCHES = _m(
@@ -17216,7 +17265,7 @@ M_I1IO_DRIVE_AIM_PATCH = _m(
     "at. A patch has no fine point to aim at, as a bracket's corner has, so aim as well as "
     "you can at its middle. ChromIQ works out where every other patch lies from your three "
     "aims.\n\n"
-    "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
+    "The arm should slide easily. If it resists, do not push it: press \u201cEnd this step\u201d.\n\n"
     "ChromIQ only reads where the arm is; it does not move it while you aim.",
     approved=False)
 
@@ -17550,15 +17599,32 @@ M_I1IO_DRIVE_REUSE_CHECK_FAILED = _m(
     "page, and no row is kept until you have aimed at the marks again",
     approved=False)
 
-#: 4.3.118 (Basti, 2026-12-20, "Extra check row"): the failed-row page's reason (a clause) when
-#: the check row read first on the reused aiming points did not match (or could not be read)
+#: 4.3.118 (Basti, 2026-12-20, "Extra check row"): the page after the check row read first on
+#: the reused aiming points did not match its earlier readings. Its own page since the release
+#: walkthrough of 2026-12-21: inside M-I1IO-DRIVE-ROW-FAILED-BESIDE it read "Row 12 could not be
+#: read ... could not be read: ChromIQ read this row ...", which is not what happened
 M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED = _m(
     "M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED",
     "The check row does not match",
-    "ChromIQ read this row only to make sure the sheet lies where it lay for your last "
-    "measurement, and it does not match your earlier readings of the same patches (or it could "
-    "not be read), so the sheet may have moved; nothing of it is kept, and nothing is read until "
-    "you have aimed at the marks again",
+    "ChromIQ read row {row} of page {page} only to make sure the sheet lies where it lay for "
+    "your last measurement. It does not match your earlier readings of the same patches, so the "
+    "sheet may have moved. Nothing of this row is kept, and nothing is read until you have aimed "
+    "at the marks again.\n\n"
+    "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
+    "happens next.",
+    approved=False)
+
+#: the same page when the check row could not be read at all (its strip plan, the reader, the
+#: cut, the row placement or row identity check refused it)
+M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD = _m(
+    "M-I1IO-DRIVE-REUSE-CHECK-ROW-UNREAD",
+    "The check row could not be read",
+    "ChromIQ tried to read row {row} of page {page} only to make sure the sheet lies where it "
+    "lay for your last measurement, but the row could not be read, so ChromIQ cannot be sure the "
+    "sheet has not moved. Nothing of this row is kept, and nothing is read until you have aimed "
+    "at the marks again.\n\n"
+    "\u2022  End this step: nothing more is read now, and nothing moves until you choose what "
+    "happens next.",
     approved=False)
 
 #: 4.3.118 (review of daf5bf2d9, S4): first on the failed-row page of the check row (in the
@@ -17577,8 +17643,9 @@ M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN = _m(
 def _reuse_piece_twin(msg):
     """4.3.118 (review of daf5bf2d9, S5): the reuse texts on a chart in pieces, where the
     button reads \u201cThe piece was not moved\u201d (every \u201csheet\u201d is the piece)."""
-    return _m(msg.id + "-PIECE", msg.title, msg.body.replace("sheet", "piece").replace("of the page", "of the piece"),
-              approved=False)
+    return _m(msg.id + "-PIECE", msg.title,
+              msg.body.replace("sheet", "piece").replace("of the page", "of the piece")
+              .replace("of page {page}", "of piece {page}"), approved=False)
 
 
 M_I1IO_DRIVE_AIM_REUSE_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_AIM_REUSE)
@@ -17586,6 +17653,8 @@ M_I1IO_DRIVE_AIM_REUSE_DUAL_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_AIM_REUSE_DUA
 M_I1IO_DRIVE_REUSE_CHECK_FAILED_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_REUSE_CHECK_FAILED)
 M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE = _reuse_piece_twin(
     M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED)
+M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD_PIECE = _reuse_piece_twin(
+    M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD)
 
 #: the ending after "End measurement" at the question whether the right sheet lies there: the
 #: rows read before it that the check could not judge stay, and are named ({strips} their letters)
@@ -19051,6 +19120,19 @@ M_I1IO_DRIVE_PREPARE_SOME_PIECES = _m(
     "printed on each piece says which one it is. The other pieces stay off the table.",
     approved=False)
 
+#: the release walkthrough of 2026-12-21: the same after a calibration Refine on the table
+M_I1IO_DRIVE_REFINE_DONE_NEXT_CAL = _m(
+    "M-I1IO-DRIVE-REFINE-DONE-NEXT-CAL",
+    "What would you like to do next?",
+    "{build}: takes you to the {tab} tab. Your calibration measurement is saved already, with "
+    "the new readings in it. The calibration file is not made from them yet: press "
+    "\u201c{create}\u201d there, and your calibration file (.cal) is made from these "
+    "readings.\n{close}: keeps the measurement and stays on this tab. Go to the {tab} tab "
+    "yourself whenever you are ready to make the calibration file.\nTo read more patches with "
+    "the table, press START MEASUREMENT again: ChromIQ asks you to take your hands away from the "
+    "table before the arm moves.",
+    approved=False)
+
 M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE = _m(
     "M-I1IO-DRIVE-REFINE-DONE-NEXT-NO-PROFILE",
     "What would you like to do next?",
@@ -19064,7 +19146,7 @@ M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE = _m(
     approved=False)
 
 ONLY_STRIPS_MESSAGES = (
-    M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE,
+    M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE, M_I1IO_DRIVE_REFINE_DONE_NEXT_CAL,
     M_I1IO_DRIVE_PREPARE_ONE_PAGE, M_I1IO_DRIVE_PREPARE_SOME_PAGES,
     M_I1IO_DRIVE_PREPARE_ONE_PIECE, M_I1IO_DRIVE_PREPARE_SOME_PIECES,
     M_I1IO_DRIVE_STRIPS_REFUSED, M_I1IO_DRIVE_STRIPS_START, M_I1IO_DRIVE_STRIPS_START_NEW,
@@ -19104,7 +19186,7 @@ M_I1IO_DRIVE_AIM_CORNER = _m(
     "This chart has no aiming marks, and you chose to aim at the outer corners of its corner "
     "patches (Aim at, on the Measure tab). ChromIQ works out where every other patch lies from "
     "your three aims.\n\n"
-    "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
+    "The arm should slide easily. If it resists, do not push it: press \u201cEnd this step\u201d.\n\n"
     "ChromIQ only reads where the arm is; it does not move it while you aim.",
     approved=False)
 
@@ -19219,7 +19301,7 @@ M_I1IO_DRIVE_AIM_BRACKET = _m(
     "A thin bracket, two short lines at a right angle, is printed just outside each of three "
     "corners of the patches, and their corners are the three points you aim at. ChromIQ works out where every "
     "patch lies from your three aims.\n\n"
-    "The arm should slide easily. If it resists, do not push it. Press Stop.\n\n"
+    "The arm should slide easily. If it resists, do not push it: press \u201cEnd this step\u201d.\n\n"
     "ChromIQ only reads where the arm is; it does not move it while you aim.",
     approved=False)
 
@@ -19446,7 +19528,8 @@ PIECE_MESSAGES.update({m.id: t for m, t in (
     (M_I1IO_DRIVE_AIM_REUSE, M_I1IO_DRIVE_AIM_REUSE_PIECE),
     (M_I1IO_DRIVE_AIM_REUSE_DUAL, M_I1IO_DRIVE_AIM_REUSE_DUAL_PIECE),
     (M_I1IO_DRIVE_REUSE_CHECK_FAILED, M_I1IO_DRIVE_REUSE_CHECK_FAILED_PIECE),
-    (M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE))})
+    (M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE),
+    (M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD, M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD_PIECE))})
 
 CATALOGUE = {m.id: m for m in (
     *VERIFY_MODE_MESSAGES,
@@ -19466,6 +19549,7 @@ CATALOGUE = {m.id: m for m in (
     M_I1IO_DRIVE_PAGE_BESIDE,
     M_I1IO_DRIVE_AIM_REUSE, M_I1IO_DRIVE_REUSE_CHECK_FAILED,
     M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_AIM_REUSE_DUAL,
+    M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD,
     M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN,
     M_I1IO_DRIVE_ROW_AIM_AGAIN, M_I1IO_DRIVE_ROW_AIM_AGAIN_PIECE,
     M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN,
@@ -19638,7 +19722,7 @@ CATALOGUE = {m.id: m for m in (
     M_CR_STRIPS, M_CR_START_OVER, M_CR_PRECONDITIONING,
     M_CR_VERIFICATION, M_CR_VERIFICATION_BY_HAND, M_REFINE_VERIFY_DONE,
     M_REFINE_VERIFY_DONE_PATCHES,
-    M_REFINE_DONE_NEXT, M_REFINE_DONE_NEXT_PATCHES,
+    M_REFINE_DONE_NEXT, M_REFINE_DONE_NEXT_PATCHES, M_REFINE_DONE_NEXT_CAL, M_REFINE_DONE_NEXT_CAL_PATCHES,
     M_ENGINE_FELL_BACK,
     M_CHART_PATTERN_REFUSED, M_CHART_LOCATIONS_UNREADABLE, M_CHART_NAME_TOO_LONG,
     M_CHART_NAMES_SPACED_HAND, M_CHART_NAMES_SPACED_ENDED,
@@ -19769,7 +19853,7 @@ CATALOGUE = {m.id: m for m in (
     M_PRINT_PS_FORM_HELP_PROJECT_EXPLAINED, M_PRINT_DIALOG_COLOUR_MATCHING,
     *CONVERT_MESSAGES,
     *STRIP_FAILED_MESSAGES,
-    M_RESUME_LAYOUT_DIFFERS, M_REFINE_REBUILD,
+    M_RESUME_LAYOUT_DIFFERS, M_REFINE_REBUILD, M_REFINE_REBUILD_CAL,
     *I1IO_DRIVE_MESSAGES,
 )}
 

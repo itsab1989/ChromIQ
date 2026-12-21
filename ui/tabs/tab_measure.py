@@ -10938,11 +10938,28 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._manager.set_guided_strips([])
             QApplication.instance().installEventFilter(self)
 
+    def _refine_is_cal(self) -> bool:
+        """A Refine of a calibration measurement: the chart lives in the
+        project's cal/ folder and Preferences' calibration options are on (as
+        `_on_measure_done` decides it). Never raises."""
+        try:
+            ti = getattr(self, "_ti1_path", None)
+            return (ti is not None and Path(ti).parent.name == "cal"
+                    and bool(self._settings.get("calibration_mode", False)))
+        except Exception:      # noqa: BLE001 - in doubt: the profile's words
+            return False
+
     def _refine_rebuild_texts(self) -> "tuple[str, str]":
         """M-REFINE-REBUILD, with the two tabs named as the tab strip names
-        them."""
+        them; in a calibration run M-REFINE-REBUILD-CAL (the release
+        walkthrough of 2026-12-21: a calibration Refine spoke of "the profile
+        you checked")."""
         import re
         from workflow import measurement_messages as M
+        if self._refine_is_cal():
+            return M.M_REFINE_REBUILD_CAL.render(
+                build_tab=self._profile_tab_name(),
+                create=tr("Create Calibration File"))
         check = re.sub(r"^\s*\d+\s*[.)]\s*", "",
                        tr("5. Check & Refine")).strip() or tr("Check & Refine")
         return M.M_REFINE_REBUILD.render(build_tab=self._profile_tab_name(),
@@ -19415,15 +19432,24 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             from workflow import measurement_messages as _MMn
             # the table has let go: no "Continue Measuring Manually" (no reader
             # is waiting for keys); its own proposed text (round A)
-            _nt, _nb = ((_MMn.M_I1IO_DRIVE_REFINE_DONE_NEXT
-                         if getattr(self, "_table_had_profile", True)
-                         else _MMn.M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE) if table
-                        else _MMn.M_REFINE_DONE_NEXT_PATCHES if _pl
-                        else _MMn.M_REFINE_DONE_NEXT).render(
+            if is_cal:
+                # the release walkthrough (2026-12-21): a calibration Refine
+                # makes a calibration file, not a profile
+                _next_msg = (_MMn.M_I1IO_DRIVE_REFINE_DONE_NEXT_CAL if table
+                             else _MMn.M_REFINE_DONE_NEXT_CAL_PATCHES if _pl
+                             else _MMn.M_REFINE_DONE_NEXT_CAL)
+            else:
+                _next_msg = ((_MMn.M_I1IO_DRIVE_REFINE_DONE_NEXT
+                              if getattr(self, "_table_had_profile", True)
+                              else _MMn.M_I1IO_DRIVE_REFINE_DONE_NEXT_NO_PROFILE) if table
+                             else _MMn.M_REFINE_DONE_NEXT_PATCHES if _pl
+                             else _MMn.M_REFINE_DONE_NEXT)
+            _nt, _nb = _next_msg.render(
                 build=tr("Go to {tab} Tab →").format(tab=self._profile_tab_name()),
                 close=tr("Close"), cont=tr("Continue Measuring Manually"),
                 tab=self._profile_tab_name(),
-                build_profile=tr("Build Profile"))
+                build_profile=tr("Build Profile"),
+                create=tr("Create Calibration File"))
             _next = ("<br><br><b>" + _html.escape(_nt) + "</b><br>"
                      + _html.escape(_nb).replace("\n", "<br>"))
             msg = QLabel(_opening + _rebuild + _next, dlg)
