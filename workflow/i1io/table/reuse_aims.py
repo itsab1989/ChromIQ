@@ -54,6 +54,29 @@ caught every direction in which a 2.0, 2.25 or 2.5 mm shift moves ANY patch of t
 than 2.0 on the owner's sheet; on the paler sheet it missed 2 of 10 directions at 2.0 mm and 2 of
 18 at 2.25 mm (the page's worst patch then 3.2 dE00), none at 2.5 mm.
 
+HEXAGONAL CHARTS: EIGHT PATCHES INSTEAD OF A ROW (study and simulation:
+~/Desktop/ChromIQ-work/2026-12-21_hex_aim_check/REPORT.md). A row of hexagons cannot be read as a
+strip, so the check reads HEX_PATCHES single patches spread over the page, each as every
+patch-by-patch row reads one, in one run of the reader (:func:`hex_check_patches`). One patch in
+each of eight zones (HEX_ZONES: the four corners, the centre, the middles of the first and last
+row and of the first column; a zone reaches a sixth of the page each way round its anchor): a
+turned sheet moves the corners most, and the corner that is never aimed at (first row, last
+column) scatters most. In each zone the patch with the most contrast to its six neighbours is
+taken: the mean, over the six directions, of the change predicted 0.25 mm past the margin
+(SHARE_PAST of the neighbour mixed in, each capped at HEX_CAP), with bare paper where the page
+has no patch. Only patches the refinement does not re-read, from no slipped strip and with an
+earlier reading are taken, and only the readings of such patches count as a neighbour's colour.
+No offer when a zone has no such patch, when one of the six directions would show (more than
+MAX_DE00) on fewer than HEX_MIN_PER_DIRECTION of the eight, or when a corner patch shows fewer
+than HEX_MIN_AT_CORNER directions (a chart in sorted colour order, trusted patches in one part of
+the page only). The limit is MAX_DE00 as for a row; ONE patch above it, or one that could not be
+read, fails the recorded aims. With the dual scan there is no such check and no offer.
+
+WHAT THE CHECK CANNOT SAY. The margin of a small hexagon (0.5 mm at 5.5 mm across the flats) is as
+small as an aiming error. A patch at the page's edge that was misread because the aims were a
+little off is read a little off again on the same aims: a re-read on reused aims is no
+independent proof that such a patch was right. Only new aims are.
+
 Standard library only; nothing here is sent to the table.
 """
 from __future__ import annotations
@@ -79,6 +102,29 @@ MIN_PER_DIRECTION = 1
 
 #: the directions a shift is predicted for (WHICH ROW above)
 DIRECTIONS = ("along+", "along-", "across+", "across-")
+
+#: hexagonal charts (EIGHT PATCHES INSTEAD OF A ROW above): the zones' anchors, as the share of the
+#: page along the rows (0: the first patch of a row) and across them (0: the first row), in the
+#: order the patches are chosen. The first four are the corners
+HEX_ZONES = (((0.0, 0.0), "the first row's start"), ((1.0, 1.0), "the last row's end"),
+             ((1.0, 0.0), "the first row's end"), ((0.0, 1.0), "the last row's start"),
+             ((0.5, 0.5), "the centre"), ((0.5, 0.0), "the first row's middle"),
+             ((0.5, 1.0), "the last row's middle"), ((0.0, 0.5), "the rows' start, halfway"))
+HEX_PATCHES = len(HEX_ZONES)
+HEX_CORNERS = 4
+
+#: the order the arm visits them in (indexes of HEX_ZONES): round the page, the centre on the way
+HEX_WAY = (0, 5, 2, 4, 1, 6, 3, 7)
+
+#: how far a zone reaches from its anchor, each way, as a share of the page
+HEX_ZONE_REACH = 1.0 / 6.0
+
+#: one direction's predicted change counts at most this much (dE00) in a patch's mean
+HEX_CAP = 6.0
+
+#: patches that must show each of the six directions, and directions each corner patch must show
+HEX_MIN_PER_DIRECTION = 3
+HEX_MIN_AT_CORNER = 3
 
 #: the answer of the aiming question that takes the recorded aims (Confirm.AIMED's choices)
 CHOICE = "same place"
@@ -303,6 +349,154 @@ def check_row_candidates(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[li
     centre = (sum(hit) / len(hit)) if hit else (len(rows) - 1) / 2.0
     ok.sort(key=lambda s: (-s["weakest"], -s["total"], abs(s["row"] - centre), s["row"]))
     return ok, ""
+
+
+def _page_shares(rows) -> "dict[str, tuple[float, float]]":
+    """{loc: (share along the rows, share across them)} of a page's *rows* (as
+    :func:`_neighbours` takes them): 0 at the first patch of a row and at the first row, 1 at the
+    other end, whatever way the page lies."""
+    ux = sum(r[-1][1][0] - r[0][1][0] for r in rows if len(r) > 1)
+    uy = sum(r[-1][1][1] - r[0][1][1] for r in rows if len(r) > 1)
+    n = math.hypot(ux, uy)
+    if n <= 0.0 or len(rows) < 2:
+        return {}
+    ux, uy = ux / n, uy / n
+    vx, vy = -uy, ux                              # across the rows, towards the last one
+    a, b = rows[0][0][1], rows[-1][0][1]
+    if (b[0] - a[0]) * vx + (b[1] - a[1]) * vy < 0:
+        vx, vy = -vx, -vy
+    at = {loc: (c[0] * ux + c[1] * uy, c[0] * vx + c[1] * vy) for r in rows for loc, c in r}
+    lo = [min(p[k] for p in at.values()) for k in (0, 1)]
+    hi = [max(p[k] for p in at.values()) for k in (0, 1)]
+    if hi[0] - lo[0] <= 0.0 or hi[1] - lo[1] <= 0.0:
+        return {}
+    return {loc: ((p[0] - lo[0]) / (hi[0] - lo[0]), (p[1] - lo[1]) / (hi[1] - lo[1]))
+            for loc, p in at.items()}
+
+
+def hex_neighbours(rows) -> "dict[str, tuple]":
+    """{loc: its neighbour in each of the six directions of the honeycomb, None where the page
+    has no patch} for a page's *rows* (as :func:`_neighbours` takes them). The pitch and the turn
+    of the honeycomb are taken from the patch centres, so both ways of laying hexagons (straight
+    rows, zigzag rows) are read alike. {} when the centres are no honeycomb."""
+    pts = [(loc, float(c[0]), float(c[1])) for r in rows for loc, c in r]
+    if len(pts) < 3:
+        return {}
+    xs, ys = [p[1] for p in pts], [p[2] for p in pts]
+    # a cell about one patch large: the nearest patches lie in the cells around
+    cell = max(math.sqrt((max(xs) - min(xs)) * (max(ys) - min(ys)) / len(pts)),
+               (max(xs) - min(xs) + max(ys) - min(ys)) / len(pts), 1e-6)
+    grid: "dict[tuple[int, int], list]" = {}
+    for p in pts:
+        grid.setdefault((math.floor(p[1] / cell), math.floor(p[2] / cell)), []).append(p)
+
+    def around(x, y, reach=2):
+        i, j = math.floor(x / cell), math.floor(y / cell)
+        return [q for a in range(i - reach, i + reach + 1) for b in range(j - reach, j + reach + 1)
+                for q in grid.get((a, b), ())]
+    near = {}
+    for loc, x, y in pts:
+        others = [(math.hypot(q[1] - x, q[2] - y), q) for q in around(x, y) if q[0] != loc]
+        if others:
+            near[loc] = min(others, key=lambda o: o[0])
+    if len(near) < len(pts):
+        return {}
+    dists = sorted(d for d, _q in near.values())
+    pitch = dists[len(dists) // 2]
+    if pitch <= 0.0:
+        return {}
+    # the honeycomb's turn, modulo its 60 degrees
+    s = c = 0.0
+    for loc, x, y in pts:
+        for q in around(x, y):
+            if q[0] != loc and abs(math.hypot(q[1] - x, q[2] - y) - pitch) <= 0.1 * pitch:
+                a = 6.0 * math.atan2(q[2] - y, q[1] - x)
+                s, c = s + math.sin(a), c + math.cos(a)
+    turn = math.atan2(s, c) / 6.0
+    steps = [(pitch * math.cos(turn + k * math.pi / 3), pitch * math.sin(turn + k * math.pi / 3))
+             for k in range(6)]
+    out = {}
+    full = 0
+    for loc, x, y in pts:
+        nb = []
+        for dx, dy in steps:
+            hit = [q[0] for q in around(x + dx, y + dy, 1)
+                   if math.hypot(q[1] - x - dx, q[2] - y - dy) <= 0.25 * pitch]
+            nb.append(hit[0] if hit else None)
+        full += all(nb)
+        out[loc] = tuple(nb)
+    return out if full else {}
+
+
+def hex_check_patches(rows, xyz, to_lab, refined=(), slipped=()) -> "tuple[dict | None, str]":
+    """The eight patches of a hexagonal page that check the recorded aims, and why there are none
+    ("" when there are). *rows*, *xyz*, *to_lab*, *refined* and *slipped* as
+    :func:`check_row_candidates` takes them. The result: ``locs`` (in the order of HEX_ZONES),
+    ``way`` (the same patches in the order the arm visits them), ``counts`` (how many of them
+    would show a sheet 0.25 mm past the margin, for each of the six directions) and ``corners``
+    (how many directions each corner patch would show)."""
+    doubtful = set(refined or ()) | set(slipped or ())
+    nbs = hex_neighbours(rows)
+    share = _page_shares(rows)
+    if not nbs or not share:
+        return None, "hexagons_not_a_honeycomb"
+    good = {loc: xyz[loc] for loc in nbs if loc not in doubtful and xyz.get(loc) is not None}
+    if not good:
+        return None, "hexagons_no_trusted_patch"
+    paper = max(good.values(), key=lambda v: v[1])
+
+    def changes(loc) -> "list[float]":
+        own = good[loc]
+        lab_own = to_lab(own)
+        out = []
+        for other in nbs[loc]:
+            col = paper if other is None else good.get(other)
+            # a neighbour whose earlier reading is missing or in doubt proves no contrast
+            out.append(0.0 if col is None else de00(lab_own, to_lab(tuple(
+                (1.0 - SHARE_PAST) * a + SHARE_PAST * b for a, b in zip(own, col)))))
+        return out
+    picks: "list[str]" = []
+    shown: "list[list[float]]" = []
+    for (ax, ay), name in HEX_ZONES:
+        best = None
+        for row in rows:
+            for loc, _c in row:
+                sx, sy = share[loc]
+                if (loc not in good or loc in picks or abs(sx - ax) > HEX_ZONE_REACH + 1e-9
+                        or abs(sy - ay) > HEX_ZONE_REACH + 1e-9):
+                    continue
+                ch = changes(loc)
+                score = sum(min(v, HEX_CAP) for v in ch) / len(ch)
+                if best is None or score > best[0]:
+                    best = (score, loc, ch)
+        if best is None:
+            return None, f"hexagons_no_trusted_patch_in_a_zone ({name})"
+        picks.append(best[1])
+        shown.append(best[2])
+    counts = [sum(ch[k] > MAX_DE00 for ch in shown) for k in range(6)]
+    corners = [sum(v > MAX_DE00 for v in ch) for ch in shown[:HEX_CORNERS]]
+    if min(counts) < HEX_MIN_PER_DIRECTION:
+        return None, ("hexagons_a_direction_would_not_show ("
+                      + ", ".join(str(n) for n in counts) + f" of {HEX_PATCHES} patches)")
+    if min(corners) < HEX_MIN_AT_CORNER:
+        return None, ("hexagons_a_corner_would_not_show ("
+                      + ", ".join(str(n) for n in corners) + " of 6 directions)")
+    return {"locs": picks, "way": [picks[k] for k in HEX_WAY], "counts": counts,
+            "corners": corners}, ""
+
+
+def patches_summary(v: dict, locs, page: int) -> str:
+    """The eight check patches' line for the logs (which, the numbers, the verdict)."""
+    head = (f"the check patches of the aiming points used again ({', '.join(locs)} of page "
+            f"{page}): ")
+    if v.get("refused"):
+        return head + f"not read to the end ({v['refused']}): NOT passed; nothing of them is kept"
+    return (head + f"{v.get('compared', 0)} patches compared with their earlier readings, "
+            f"median {(v.get('median') or 0.0):.2f} dE00, worst {(v.get('worst') or 0.0):.2f} "
+            f"dE00 (patch {v.get('worst_patch')}), limit {MAX_DE00:.1f}: "
+            + ("passed" if v.get("passed") else
+               f"NOT passed ({len(v.get('over') or ())} patches above the limit)")
+            + "; their readings are not kept")
 
 
 def check_summary(v: dict, row: int, page: int) -> str:
