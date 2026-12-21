@@ -11375,5 +11375,7 @@
  "Now: reading check patch {number} of {count}, patch {loc}.": "Ahora: leyendo el parche de comprobación {number} de {count}, parche {loc}.",
  "You chose to end this step after the check of the aiming points did not pass.": "Elegiste terminar este paso después de que no se superara la comprobación de los puntos de puntería.",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "El brazo se movió por la página {page} hasta los parches que ChromIQ lee para comprobar los puntos de puntería; la comprobación no se superó.",
- "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "El brazo se movió por el trozo {page} hasta los parches que ChromIQ lee para comprobar los puntos de puntería; la comprobación no se superó."
+ "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "El brazo se movió por el trozo {page} hasta los parches que ChromIQ lee para comprobar los puntos de puntería; la comprobación no se superó.",
+ "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points, but the check was not finished, because you pressed Stop.": "El brazo se movió por la página {page} hasta los parches que ChromIQ lee para comprobar los puntos de puntería, pero la comprobación no terminó, porque pulsaste Detener.",
+ "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points, but the check was not finished, because you pressed Stop.": "El brazo se movió por el trozo {page} hasta los parches que ChromIQ lee para comprobar los puntos de puntería, pero la comprobación no terminó, porque pulsaste Detener."
 }

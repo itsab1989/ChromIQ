@@ -6334,7 +6334,9 @@ class TableJob:
         k = None if hexed else int(info["check_row"])
         try:
             v = yield from (self._check_patches_read() if hexed else self._aims_check_read(k))
-        except BaseException:
+        except BaseException as exc:
+            if hexed and isinstance(getattr(exc, "detail", None), dict):
+                exc.detail.setdefault("check_patches", True)     # the step's report names no row
             # review of daf5bf2d9, B1: a stop (the first-visit question answered No, Stop before
             # the strip), a StageFailed or a doubt inside the check row: it did not pass, so
             # these aims are given up as after a failed check (never read on, never kept)

@@ -776,12 +776,21 @@ def step_done_text(step: str, detail: dict, page: "int | None" = None,
         row = detail.get("row", "?")
         pg = detail.get("page") or page or "?"
         status = detail.get("status", "")
+        if detail.get("check_patches") and (reason in STOP_REASONS
+                                            or reason == "stopped_by_person"):
+            return (tr("The arm moved over piece {page} to the patches ChromIQ reads to check "
+                       "the aiming points, but the check was not finished, because you pressed "
+                       "Stop.") if pieces else
+                    tr("The arm moved over page {page} to the patches ChromIQ reads to check "
+                       "the aiming points, but the check was not finished, because you pressed "
+                       "Stop.")).format(page=pg)
         if reason in STOP_REASONS or reason == "stopped_by_person":
             return (tr("The arm moved along row {row} of piece {page}, but the row was not "
                        "read to its end, because you pressed Stop.") if pieces else
                     tr("The arm moved along row {row} of page {page}, but the row was not "
                        "read to its end, because you pressed Stop.")).format(row=row, page=pg)
-        if reason == "stopped_after_failed_check_patches":
+        if reason == "stopped_after_failed_check_patches" or (
+                detail.get("check_patches") and reason):
             return (tr("The arm moved over piece {page} to the patches ChromIQ reads to check "
                        "the aiming points; the check did not pass.") if pieces else
                     tr("The arm moved over page {page} to the patches ChromIQ reads to check "

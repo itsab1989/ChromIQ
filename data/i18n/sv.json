@@ -11375,5 +11375,7 @@
  "Now: reading check patch {number} of {count}, patch {loc}.": "Nu: läser kontrollfält {number} av {count}, fält {loc}.",
  "You chose to end this step after the check of the aiming points did not pass.": "Du valde att avsluta det här steget efter att kontrollen av siktpunkterna inte godkändes.",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Armen åkte över sida {page} till fälten som ChromIQ läser för att kontrollera siktpunkterna; kontrollen godkändes inte.",
- "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Armen åkte över bit {page} till fälten som ChromIQ läser för att kontrollera siktpunkterna; kontrollen godkändes inte."
+ "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Armen åkte över bit {page} till fälten som ChromIQ läser för att kontrollera siktpunkterna; kontrollen godkändes inte.",
+ "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points, but the check was not finished, because you pressed Stop.": "Armen åkte över sida {page} till fälten som ChromIQ läser för att kontrollera siktpunkterna, men kontrollen slutfördes inte, eftersom du tryckte på Stoppa.",
+ "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points, but the check was not finished, because you pressed Stop.": "Armen åkte över bit {page} till fälten som ChromIQ läser för att kontrollera siktpunkterna, men kontrollen slutfördes inte, eftersom du tryckte på Stoppa."
 }

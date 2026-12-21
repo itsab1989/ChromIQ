@@ -390,6 +390,9 @@ def test_every_other_way_out_stop_between_two_check_patches(tmp_path, charts):
     job.on_progress = progress
     got = read_page(job, p)
     assert not got[-1].ok and [s[:2] for s in seen] == [(1, 8), (2, 8), (3, 8)]
+    from ui import i1io_table_window as W
+    said = W.step_done_text("read_row", got[-1].detail, 1, got[-1].reason)
+    assert "the check was not finished, because you pressed Stop" in said and "?" not in said
     _assert_given_up(job, sim, [x for x in sim.received if x.startswith(";m")])
 
 

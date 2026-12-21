@@ -12415,5 +12415,7 @@
  "Now: reading check patch {number} of {count}, patch {loc}.": "Teraz: odczyt pola kontrolnego {number} z {count}, pole {loc}.",
  "You chose to end this step after the check of the aiming points did not pass.": "Wybrano zakończenie tego kroku po niepomyślnym sprawdzeniu punktów celowania.",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Ramię przejechało nad stroną {page} do pól, które ChromIQ odczytuje, aby sprawdzić punkty celowania; sprawdzenie się nie powiodło.",
- "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Ramię przejechało nad częścią {page} do pól, które ChromIQ odczytuje, aby sprawdzić punkty celowania; sprawdzenie się nie powiodło."
+ "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "Ramię przejechało nad częścią {page} do pól, które ChromIQ odczytuje, aby sprawdzić punkty celowania; sprawdzenie się nie powiodło.",
+ "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points, but the check was not finished, because you pressed Stop.": "Ramię przejechało nad stroną {page} do pól, które ChromIQ odczytuje, aby sprawdzić punkty celowania, ale sprawdzenie nie zostało ukończone, ponieważ naciśnięto Zatrzymaj.",
+ "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points, but the check was not finished, because you pressed Stop.": "Ramię przejechało nad częścią {page} do pól, które ChromIQ odczytuje, aby sprawdzić punkty celowania, ale sprawdzenie nie zostało ukończone, ponieważ naciśnięto Zatrzymaj."
 }
