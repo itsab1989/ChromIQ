@@ -164,7 +164,7 @@ def test_pieces_keep_their_word(qtbot, monkeypatch, tmp_path, settings, four):  
 
 
 
-def test_the_offer_stands_in_the_small_window_in_full(qtbot, monkeypatch, tmp_path,
+def test_the_offer_is_short_in_the_small_window_and_full_behind_the_i(qtbot, monkeypatch, tmp_path,
                                                       settings):  # noqa: F811
     """A real refine on the same sheet, the second START of this ChromIQ: the last aiming points
     are offered (4.3.118); aimed again instead, its three pages are small."""
@@ -194,10 +194,153 @@ def test_the_offer_stands_in_the_small_window_in_full(qtbot, monkeypatch, tmp_pa
     f = win._aim_form
     assert f.small and f.offer
     text = win._text.text()
-    offered = f.body[f.body.index("Has the sheet stayed"):]
-    assert text.startswith(SAFETY) and text.endswith(offered.strip())
+    clock = win._last.detail["reuse_clock"]
+    assert text == SAFETY + "\n\n" + M.M_I1IO_DRIVE_AIM_REUSE_SMALL.render(
+        clock=clock, seconds=20)[1]
+    assert M.M_I1IO_DRIVE_AIM_REUSE.render(clock=clock)[1] in f.body
+    assert win._aim_info.dialog_body() == f.body
+    # the third answer has a row of its own; the window is as wide as every small one
+    a, same, end = win._buttons
+    qtbot.wait(200)
+    assert [a.text(), same.text(), end.text()] == ["Aimed", "The sheet was not moved",
+                                                   "End this step"]
+    at = [b.mapTo(win._popup, QPoint(0, 0)) for b in (a, same, end)]
+    assert at[1].y() + same.height() <= at[0].y() and abs(at[0].y() - at[2].y()) <= 6
+    assert win._popup.width() <= 460
     assert [b.text() for b in win._buttons if b.isDefault()] == ["Aimed"]
     assert [x[0] for x in _forms(win, p, sim2)] == [True] * 3 and not win._aim_form.offer
+
+
+KINDS = {"strips": ({}, "", 20), "dual": ({"reuse_dual": True}, "_DUAL", 40),
+         "hexagons": ({"reuse_patches": True}, "_PATCHES", 30)}
+
+
+@pytest.mark.parametrize("pieces", [False, True])
+@pytest.mark.parametrize("kind", list(KINDS))
+def test_every_variant_of_the_offer_says_its_own_time(qtbot, monkeypatch, tmp_path, settings,  # noqa: F811
+                                                      kind, pieces):
+    flags, name, seconds = KINDS[kind]
+    full = getattr(M, "M_I1IO_DRIVE_AIM_REUSE" + name)
+    assert f"about {seconds} seconds" in full.body and M.REUSE_CHECK_SECONDS[full.id] == seconds
+    monkeypatch.setattr(W, "in_pieces", lambda _s: pieces)
+    win, sim, run, p, *_ = _open(qtbot, monkeypatch, tmp_path, settings)
+    p.drive_until("aimed")
+    win._last.detail.update(reuse_offer=True, reuse_clock="10:20", **flags)
+    win._ask(win._last)                 # the first of its kind: the full offer
+    word = "piece" if pieces else "sheet"
+    assert not win._aim_form.small and f"about {seconds} seconds, to make sure the {word}" \
+        in win._text.text()
+    p.answer_page()
+    win._last.detail.update(reuse_offer=True, reuse_clock="10:20", **flags)
+    win._ask(win._last)
+    text = win._text.text()
+    assert win._aim_form.small and f"in about {seconds} seconds. If you are not sure" in text
+    assert f"Does the {word} still lie" in text and f"The {word} was not moved" in text
+    assert "10:20" in text and f"The {word} was not moved" in p.labels()
+    assert full.body.split("\n\n")[1].replace("sheet", word) in win._aim_info.dialog_body()
+
+
+def test_the_title_bar_and_the_line_say_the_same(qtbot, monkeypatch, tmp_path, settings,  # noqa: F811
+                                                 std):  # noqa: F811
+    _f, sheet = std
+    win, sim, run, p, *_ = _open(qtbot, monkeypatch, tmp_path, settings, sheet=sheet,
+                                 sim=WindowSim(aims=_aims(sheet, "centres")))
+    for _ in range(3):
+        p.drive_until("aimed")
+        assert win._popup.windowTitle() == win._title.text()
+        p.answer_page()
+
+
+# ---- no footer, and always a way out ------------------------------------------------------------
+
+def _foot(win):
+    pop = win._popup
+    return [b.text() for b in (pop.problem_btn, pop.end_btn, pop.close_btn, pop.stop_btn)
+            if b.isVisible()]
+
+
+def _way(qtbot, monkeypatch, tmp_path, settings, how, answers=0):  # noqa: F811
+    """An aiming page (after *answers* aims) left by *how*: (win, sim, p)."""
+    win, sim, run, p, *_ = _open(qtbot, monkeypatch, tmp_path, settings)
+    p.drive_until("aimed")
+    for _ in range(answers):
+        p.answer_page()
+    assert p.page() == "aimed" and win._popup.foot.isHidden() and _foot(win) == []
+    if how == "x":
+        win._popup.close()
+    elif how == "esc":
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtCore import Qt
+        QTest.keyClick(win._popup, Qt.Key.Key_Escape)
+    elif how == "button":                       # what the footer's End measurement did
+        win._on_end_pressed()
+    else:
+        p.press("End this step")
+    p.idle()
+    return win, sim, p
+
+
+@pytest.mark.parametrize("answers", [0, 1])
+def test_x_and_esc_end_the_measurement_as_the_footers_button_did(qtbot, monkeypatch, tmp_path,
+                                                                 settings, answers):  # noqa: F811
+    got = {}
+    for how in ("button", "x", "esc"):
+        W.AIM_SESSION.reset()
+        win, sim, p = _way(qtbot, monkeypatch, tmp_path / how, settings, how, answers)
+        pages = list(win.pages_shown)
+        assert pages[-1] != "aimed" and win.popup_open()
+        got[how] = (pages, p.labels(), list(sim.sim.received))
+        p.drive_until("done")
+        got[how] += (list(sim.sim.received),)
+    assert got["x"] == got["button"] and got["esc"] == got["button"]
+
+
+@pytest.mark.parametrize("answers", [0, 1])
+def test_after_end_this_step_the_next_page_offers_end_measurement(qtbot, monkeypatch, tmp_path,
+                                                                  settings, answers):  # noqa: F811
+    win, sim, p = _way(qtbot, monkeypatch, tmp_path, settings, "step", answers)
+    assert p.page() != "aimed" and win.popup_open()
+    assert "End measurement" in p.labels() + _foot(win), (p.page(), p.labels(), _foot(win))
+    (win._popup.end_btn if win._popup.end_btn.isVisible() else
+     next(b for b in win._buttons if b.text() == "End measurement")).click()
+    p.idle()
+    p.drive_until("done")
+
+
+def test_the_footer_is_back_on_the_page_after_the_aims(qtbot, monkeypatch, tmp_path,
+                                                       settings):  # noqa: F811
+    """After the last Aimed, after a press of the instrument's button, and after refused aims."""
+    want = ["Report a problem", "End measurement"]
+    win, sim, run, p, *_ = _open(qtbot, monkeypatch, tmp_path / "a", settings, asking=False,
+                                 guided=None)
+    p.drive_until("aimed")
+    for _ in range(3):
+        assert _foot(win) == []
+        p.answer_page()
+    assert p.page() == "go" and _foot(win) == want
+    win, sim, run, p, *_ = _open(qtbot, monkeypatch, tmp_path / "b", settings, asking=False,
+                                 guided=None, sim=WindowSim(press=True))
+    p.drive_until("aimed")
+    for mark in (1, 2, 3):
+        qtbot.waitUntil(lambda: "is ready" in win._status.text(), timeout=5000)
+        assert _foot(win) == []
+        sim.aim(mark)
+        sim.sim.clock += 2.0
+        assert sim.helper.press()["event"] == "press"
+        qtbot.waitUntil(lambda m=mark: p.page() != "aimed"
+                        or win._last.detail.get("mark") != m, timeout=5000)
+        p.idle()
+    assert p.page() == "go" and _foot(win) == want
+    # refused aims: every aim on one place
+    win, sim, run, p, *_ = _open(qtbot, monkeypatch, tmp_path / "c", settings)
+    p.drive_until("aimed")
+    for _ in range(3):
+        sim.aim(1)
+        p.press("Aimed")
+        if p.page() != "aimed":
+            break
+    assert p.page() != "aimed", win.pages_shown
+    assert "End measurement" in p.labels() + _foot(win) and "Report a problem" in _foot(win)
 
 
 def test_the_buttons_notices_stay(qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
@@ -368,6 +511,33 @@ def test_the_ringed_target_is_never_covered_and_the_window_never_off_screen(scre
             assert not r.intersects(ring)
 
 
+MAIN = QRect(22, 45, 1500, 1040)
+SHEET = QRect(608, 330, 890, 630)
+LINE, STOP = QRect(38, 755, 330, 40), QRect(250, 835, 105, 38)
+
+
+@pytest.mark.parametrize("ring,size", [
+    (QRect(628, 379, 17, 17), QSize(440, 270)), (QRect(628, 937, 17, 16), QSize(440, 270)),
+    (QRect(1467, 937, 17, 16), QSize(440, 270)), (QRect(628, 379, 17, 17), QSize(440, 400)),
+    (QRect(628, 379, 17, 17), QSize(548, 620)), (QRect(628, 937, 17, 16), QSize(548, 500))])
+@pytest.mark.parametrize("screen", [QRect(0, 34, 1728, 1083), QRect(0, 34, 2560, 1300)])
+def test_neither_the_sheet_nor_the_switch_off_line_and_stop_are_covered(ring, size, screen):
+    r = QRect(P.place_beside(ring, size, screen, SHEET, [LINE, STOP]), size)
+    assert screen.contains(r) and not r.intersects(ring) and not r.intersects(SHEET), r
+    if size.height() < 600:
+        assert not r.intersects(LINE) and not r.intersects(STOP), r
+
+
+def test_a_wide_window_goes_over_the_left_column_rather_than_over_the_sheet():
+    """German, 4.3.119 first build: 634 px, opened under the ring and covered 31 % of the sheet."""
+    screen = QRect(0, 34, 1728, 1083)
+    r = QRect(P.place_beside(QRect(628, 379, 17, 17), QSize(634, 496), screen, SHEET, []),
+              QSize(634, 496))
+    over = r.intersected(SHEET)
+    assert not r.intersects(QRect(628, 379, 17, 17))
+    assert over.width() * over.height() < 0.02 * SHEET.width() * SHEET.height()
+
+
 def test_with_no_room_beside_the_target_the_window_stays_on_the_screen():
     screen = QRect(0, 0, 600, 420)
     r = QRect(P.place_beside(QRect(290, 200, 18, 18), QSize(560, 400), screen, None),
@@ -409,8 +579,9 @@ def test_the_window_opens_beside_the_ring_and_a_dragged_one_stays(qtbot, monkeyp
 
 # ---- the texts ----------------------------------------------------------------------------------
 
+@pytest.mark.parametrize("offer", [False, True], ids=["plain", "offer"])
 @pytest.mark.parametrize("code", CODES + ["en"])
-def test_no_language_clips_the_small_window(qtbot, monkeypatch, tmp_path, settings, code):  # noqa: F811
+def test_no_language_clips_the_small_window(qtbot, monkeypatch, tmp_path, settings, code, offer):  # noqa: F811
     from core import i18n
     monkeypatch.setattr(W.TablePopup, "isActiveWindow", lambda s: True, raising=False)
     if code != "en":
@@ -420,11 +591,15 @@ def test_no_language_clips_the_small_window(qtbot, monkeypatch, tmp_path, settin
                                  sim=WindowSim(press=True))
     p.drive_until("aimed")
     p.answer_page()
+    if offer:
+        win._last.detail.update(reuse_offer=True, reuse_clock="10:20")
+        win._ask(win._last)
+        assert len(win._buttons) == 3
     qtbot.wait(250)
     assert win._aim_form.small
     pop = win._popup
     assert win._scroll.verticalScrollBar().maximum() == 0, code
-    assert pop.width() <= 620 and pop.height() <= 420, (code, pop.size())
+    assert pop.width() <= 480 and pop.height() <= (470 if offer else 330), (code, pop.size())
     for b in pop.findChildren(QPushButton):
         if b.isVisible():
             assert b.width() >= b.sizeHint().width() - 1, (code, b.text())

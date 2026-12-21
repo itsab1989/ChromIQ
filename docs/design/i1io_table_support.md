@@ -3840,11 +3840,24 @@ not every time because it often covers the preview window"), approved to build b
   kind of target (corner bracket, patch centre, outer patch corner) is the full page as before,
   with a picture above its text. Another kind of target shows its own full page once.
 * **Every later one** (the second and third point, later STARTs, after a white in between) is a
-  small window: the picture, one line that names the target, the safety line
+  small window: the picture, one line that names the target (the title bar says the same), the
+  safety line
   (M-I1IO-DRIVE-AIM-SMALL), the status line, the same buttons. The (i) opens the full page's text.
   The same question shown again keeps its form.
-* **What is never shortened away.** The offer of the last aiming points stands in the small window
-  in full (it is a choice), in the piece's words on a chart in pieces. The instrument's button has
+* **The offer of the last aiming points** stands in the small window in four short sentences
+  (M-I1IO-DRIVE-AIM-REUSE-SMALL, or its piece form): when it may be pressed, that ChromIQ checks it
+  first, for about how long (20 seconds for strips, 40 with the dual scan, 30 for hexagons, as the
+  full offer says), and to aim as usual when in doubt. The full offer stands on the first page of
+  its kind and behind the (i). Its answer, "The sheet was not moved", has a row of its own above
+  the other two, so the window keeps its width in every language; "Aimed" stays the default.
+* **No footer on an aiming page.** Every aiming page (the full first one, the small ones, the one
+  with the offer) shows only its own answers: "End measurement" and "Report a problem" are left
+  out, on Basti's word of 2026-12-22 (they were for the early betas). This differs from "Every
+  pop-up of an open table offers End measurement" above for these pages only. Why it is safe:
+  nothing moves while an aiming page is open; its X and its Esc end the measurement exactly as
+  that button did; and "End this step" leads to a page that offers End measurement. The footer is
+  back on every other page, the pages after a stop, a fault or a refused aim among them.
+* **What is never shortened away.** The instrument's button has
   its status line as before (getting ready, ready, cannot be used); when it is not listening for
   this aim, M-I1IO-DRIVE-AIM-SMALL-NOT-NOW says so. "Switch the table off now" still comes first
   on every page while it applies. A refused set of aims has its own page, unchanged.
@@ -3853,10 +3866,12 @@ not every time because it often covers the preview window"), approved to build b
   close-up of the real place with the sight's cross hairs on it. Shapes, not colours, say which
   target it is. Its paper is light in every appearance, as the preview's is. Its accessible name
   names the target.
-* **Where it opens.** Aiming pages open beside the target ringed in the preview, on the side
-  (left, right, below, above) that covers the least of the page shown, on the screen the main
-  window is on; with no side free, where the ring is covered least. Never off the screen. An
-  aiming window the person dragged stays there for the rest of this ChromIQ. This is a change for
+* **Where it opens.** On the screen the main window is on, at the place that, in this order:
+  leaves the ringed target free, covers the least of the sheet in the preview, covers the least of
+  the tab's switch-off line and its Stop, and is nearest to the target. So a target on the left has
+  it beside the ring, over the left column; a target on the right has it to the right of the main
+  window where there is room, else over the left column. Never off the screen. An aiming window
+  the person dragged stays there for the rest of this ChromIQ. This is a change for
   the aiming pages only to "It opens over the tab's left column" (quiet round, condition 1);
   every other pop-up opens where it did.
 * **The (i)'s window** closes when its question is answered by the instrument's button, so nothing

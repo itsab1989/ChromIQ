@@ -19417,8 +19417,27 @@ M_I1IO_CHART_HAS_CROSSES = _m(
     "it.",
     approved=False)
 
+#: 4.3.119 (issue 129): the offer of the last aiming points in the SMALL aiming window: when it
+#: may be pressed, that ChromIQ checks it first and for how long, and the safe way when in doubt.
+#: One text for every kind of check, {seconds} from `REUSE_CHECK_SECONDS`; the full offer (what is
+#: read, what is not kept) stands on the first page of its kind and behind the window's (i)
+M_I1IO_DRIVE_AIM_REUSE_SMALL = _m(
+    "M-I1IO-DRIVE-AIM-REUSE-SMALL",
+    "The aiming points of your last measurement",
+    "Does the sheet still lie exactly as it did when your last measurement ended at {clock}? Then "
+    "you can press \u201cThe sheet was not moved\u201d. ChromIQ first checks this, in about "
+    "{seconds} seconds. If you are not sure, aim as usual.",
+    approved=False)
+M_I1IO_DRIVE_AIM_REUSE_SMALL_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_AIM_REUSE_SMALL)
+
+#: how long the check takes, by the full offer's id: the number that text itself says
+#: (tests/i1io_table/test_4419_small_aim_window.py holds the two together)
+REUSE_CHECK_SECONDS = {M_I1IO_DRIVE_AIM_REUSE.id: 20, M_I1IO_DRIVE_AIM_REUSE_DUAL.id: 40,
+                       M_I1IO_DRIVE_AIM_REUSE_PATCHES.id: 30}
+
 HEX_MESSAGES = (M_I1IO_HEX_PATCH_BY_PATCH, M_I1IO_DRIVE_AIM_BRACKET, M_I1IO_AIM_BRACKETS,
-                M_I1IO_CHART_HAS_CROSSES, M_I1IO_DRIVE_AIM_SMALL, M_I1IO_DRIVE_AIM_SMALL_NOT_NOW)
+                M_I1IO_CHART_HAS_CROSSES, M_I1IO_DRIVE_AIM_SMALL, M_I1IO_DRIVE_AIM_SMALL_NOT_NOW,
+                M_I1IO_DRIVE_AIM_REUSE_SMALL)
 
 AIM_AT_MESSAGES = (
     M_I1IO_DRIVE_AIM_CORNER, M_I1IO_DRIVE_AIM_BUTTON_CORNER, M_I1IO_DRIVE_AIMS_WERE_CENTRES,
@@ -19613,6 +19632,7 @@ PIECE_MESSAGES = {m.id: _piece_twin(m) for m in (
     M_I1IO_DRIVE_ROW_NOT_IN_PLACE, M_I1IO_DRIVE_ROW_NOT_IN_PLACE_SPOT)}
 PIECE_MESSAGES.update({m.id: t for m, t in (
     (M_I1IO_DRIVE_AIM_REUSE, M_I1IO_DRIVE_AIM_REUSE_PIECE),
+    (M_I1IO_DRIVE_AIM_REUSE_SMALL, M_I1IO_DRIVE_AIM_REUSE_SMALL_PIECE),
     (M_I1IO_DRIVE_AIM_REUSE_DUAL, M_I1IO_DRIVE_AIM_REUSE_DUAL_PIECE),
     (M_I1IO_DRIVE_REUSE_CHECK_FAILED, M_I1IO_DRIVE_REUSE_CHECK_FAILED_PIECE),
     (M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED, M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE),

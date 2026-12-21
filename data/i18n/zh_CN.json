@@ -11382,5 +11382,7 @@
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "机械臂已在第 {page} 页上移动到 ChromIQ 用来检查对准点的色块；检查未通过。",
  "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points; the check did not pass.": "机械臂已在裁片 {page} 上移动到 ChromIQ 用来检查对准点的色块；检查未通过。",
  "The arm moved over page {page} to the patches ChromIQ reads to check the aiming points, but the check was not finished, because you pressed Stop.": "机械臂已在第 {page} 页上移动到 ChromIQ 用来检查对准点的色块，但检查没有完成，因为你按了「停止」。",
- "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points, but the check was not finished, because you pressed Stop.": "机械臂已在裁片 {page} 上移动到 ChromIQ 用来检查对准点的色块，但检查没有完成，因为你按了「停止」。"
+ "The arm moved over piece {page} to the patches ChromIQ reads to check the aiming points, but the check was not finished, because you pressed Stop.": "机械臂已在裁片 {page} 上移动到 ChromIQ 用来检查对准点的色块，但检查没有完成，因为你按了「停止」。",
+ "Does the sheet still lie exactly as it did when your last measurement ended at {clock}? Then you can press “The sheet was not moved”. ChromIQ first checks this, in about {seconds} seconds. If you are not sure, aim as usual.": "纸张是否仍与你上次测量在 {clock} 结束时的位置完全相同？如果是，你可以按「纸张没有被移动过」。ChromIQ 会先检查这一点，大约需要 {seconds} 秒。如果你不确定，请像平常一样对准。",
+ "Does the piece still lie exactly as it did when your last measurement ended at {clock}? Then you can press “The piece was not moved”. ChromIQ first checks this, in about {seconds} seconds. If you are not sure, aim as usual.": "裁片是否仍与你上次测量在 {clock} 结束时的位置完全相同？如果是，你可以按「裁片没有被移动过」。ChromIQ 会先检查这一点，大约需要 {seconds} 秒。如果你不确定，请像平常一样对准。"
 }

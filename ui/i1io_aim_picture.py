@@ -243,25 +243,33 @@ def _area(r: QRect) -> int:
     return max(0, r.width()) * max(0, r.height())
 
 
-def place_beside(target: QRect, size: QSize, screen: QRect,
-                 preview: "QRect | None" = None) -> QPoint:
+def place_beside(target: QRect, size: QSize, screen: QRect, sheet: "QRect | None" = None,
+                 keep_free=()) -> QPoint:
     """The top left corner for a window of *size* (its frame included) on *screen* (the
-    available area of the main window's screen): beside *target* (left, right, below or above
-    it), the side that covers the least of *preview*; with no side free, the corner of the
-    screen that covers the least of the target. Always on the screen when the window fits it."""
+    available area of the main window's screen). Of every place on it, the one that, in this
+    order: leaves *target* free (and a little room around it), covers the least of the *sheet*
+    in the preview, covers the least of *keep_free* (the tab's switch-off line and its Stop),
+    and is nearest to the target. Always on the screen when the window fits it."""
     keep = target.adjusted(-TARGET_CLEAR, -TARGET_CLEAR, TARGET_CLEAR, TARGET_CLEAR)
     w, h = size.width(), size.height()
     x_lo, y_lo = screen.x(), screen.y()
     x_hi, y_hi = max(x_lo, x_lo + screen.width() - w), max(y_lo, y_lo + screen.height() - h)
+    others = [r for r in (sheet, *keep_free) if r is not None and not r.isEmpty()]
+    # what a place covers changes its slope only where an edge of the window meets an edge of
+    # one of these, so the best place is among these few
+    c = target.center()
+    xs, ys = {x_lo, x_hi, c.x() - w // 2}, {y_lo, y_hi, c.y() - h // 2}
+    for r in (keep, *others):
+        xs |= {r.x() - w, r.x(), r.x() + r.width() - w, r.x() + r.width()}
+        ys |= {r.y() - h, r.y(), r.y() + r.height() - h, r.y() + r.height()}
+    xs = {min(max(x, x_lo), x_hi) for x in xs}
+    ys = {min(max(y, y_lo), y_hi) for y in ys}
 
-    def on(x: int, y: int) -> QRect:
-        return QRect(min(max(x, x_lo), x_hi), min(max(y, y_lo), y_hi), w, h)
-    cx, cy = target.center().x() - w // 2, target.center().y() - h // 2
-    sides = [on(keep.x() - w, cy), on(keep.x() + keep.width(), cy),
-             on(cx, keep.y() + keep.height()), on(cx, keep.y() - h)]
-    free = [r for r in sides if not r.intersects(keep)]
-    if free:
-        best = min(free, key=lambda r: _area(r.intersected(preview)) if preview else 0)
-        return best.topLeft()
-    corners = [on(x, y) for x in (x_lo, x_hi) for y in (y_lo, y_hi)]
-    return min(sides + corners, key=lambda r: _area(r.intersected(target))).topLeft()
+    def cost(at):
+        r = QRect(at[0], at[1], w, h)
+        m = r.center()
+        return (_area(r.intersected(target)), _area(r.intersected(keep)),
+                _area(r.intersected(sheet)) if sheet is not None else 0,
+                sum(_area(r.intersected(k)) for k in keep_free),
+                (m.x() - c.x()) ** 2 + (m.y() - c.y()) ** 2, at)
+    return QPoint(*min(((x, y) for x in xs for y in ys), key=cost))

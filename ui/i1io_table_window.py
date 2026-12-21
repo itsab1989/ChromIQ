@@ -2011,7 +2011,8 @@ class TablePopup(AnswerKeyOnce, QDialog):
     2. open only while an answer is needed: the window hides it before every job call;
     3. nothing moves while it is open: the job waits for the answer (the window starts no job
        call before it has hidden the pop-up), and every pop-up of an open table offers End
-       measurement, since the tab's Stop is behind it;
+       measurement, since the tab's Stop is behind it (an aiming page by its X and Esc and by
+       the page after "End this step": Basti, 2026-12-22);
     4. THE KEYS AS IN EVERY OTHER CHROMIQ DIALOG (item 80, decided by Basti on 27 Nov 2026,
        "just allow it like for everything else"; it replaces "no default button"): Return and
        Enter press the filled (AcceptRole) answer, and nothing on a page without one or while
@@ -2427,6 +2428,10 @@ class TableMeasureWindow(QFrame):
         self._answer_box.setObjectName("i1io_table_popup_answers")
         av = self._answers.layout()
         av.insertWidget(av.indexOf(self._status), self._answer_box)
+        #: the row above them for the small aiming window's third answer (_offer_answer)
+        self._offer_row = QHBoxLayout()
+        self._offer_row.addStretch(1)
+        av.insertLayout(av.indexOf(self._answer_box), self._offer_row)
         self._button_roles = {}
         # the true state goes to the log in this presentation (after every step, and live)
         self._state.setVisible(False)
@@ -2449,8 +2454,9 @@ class TableMeasureWindow(QFrame):
     def _aim_form_for(self, res, title: str, body: str, offer_text: str) -> "tuple[str, _AimForm]":
         """(the text to show, the form) of the aiming question *res*, whose full text is
         *body*: the full page the first time its kind of target is asked for in this ChromIQ,
-        after that the small window. Display only: the question and its answers do not change,
-        and the same question shown again keeps its form."""
+        after that the small window (with *offer_text*, the short offer of the last aiming
+        points, where the job offers them). Display only: the question and its answers do not
+        change, and the same question shown again keeps its form."""
         from ui import i1io_aim_picture as P
         from workflow import measurement_messages as M
         d = res.detail
@@ -2472,7 +2478,7 @@ class TableMeasureWindow(QFrame):
                     d.get("button") and d.get("button_token")):
                 parts.append(M.M_I1IO_DRIVE_AIM_SMALL_NOT_NOW.render()[1])
             if offer_text:
-                parts.append(offer_text)         # a choice: always in full
+                parts.append(offer_text)
             text = "\n\n".join(parts)
         geo = P.aim_geometry(self._sheet, self.job.page, d) if self.job is not None else None
         try:
@@ -2553,7 +2559,7 @@ class TableMeasureWindow(QFrame):
             size = pop.frameGeometry().size()
             if not pop.isVisible():
                 size = QSize(pop.width(), pop.height() + 28)       # the title bar to come
-            pos = place_beside(spot[0], size, spot[2], spot[1])
+            pos = place_beside(spot[0], size, spot[2], spot[1], *spot[3:])
         if pop.pos() != pos:
             pop.move(pos)
         pop.placed_at = QPoint(pos)
@@ -2608,11 +2614,8 @@ class TableMeasureWindow(QFrame):
         base = POPUP_MAX_W if r is None else max(POPUP_MIN_W, min(POPUP_MAX_W, r.width() - 32))
         need = self._popup_row_need()
         if self._aim_form is not None and self._aim_form.small:
-            # 4.3.119: the small aiming window; its footer's buttons in one row too
-            if not self._aim_form.offer:
-                base = POPUP_AIM_W
-            m = self._popup.layout().contentsMargins()
-            need = max(need, self._popup.foot.minimumSizeHint().width() + m.left() + m.right())
+            # 4.3.119: the small aiming window
+            base = POPUP_AIM_W
         if need <= base:
             return base
         cap = POPUP_WIDE_MAX_W
@@ -2636,11 +2639,24 @@ class TableMeasureWindow(QFrame):
         try:
             m = pop.layout().contentsMargins()
             sp = box.layout().spacing() if box.layout() is not None else 12
-            row = sum(max(b.sizeHint().width(), b.minimumSizeHint().width()) for b in made) \
-                + max(6, sp) * (len(made) - 1)
+            alone = self._offer_answer(made)
+            row = sum(max(b.sizeHint().width(), b.minimumSizeHint().width()) for b in made
+                      if b is not alone) + max(6, sp) * (len(made) - 1 - (alone is not None))
+            if alone is not None:
+                row = max(row, alone.sizeHint().width(), alone.minimumSizeHint().width())
             return row + m.left() + m.right()
         except RuntimeError:          # a button gone with its page
             return 0
+
+    def _offer_answer(self, made) -> "QPushButton | None":
+        """4.3.119: the small aiming window's third answer, "The sheet was not moved": it has a
+        row of its own above the two every small aiming window has, so the window stays small in
+        every language. None on every other page."""
+        f = self._aim_form
+        if f is None or not (f.small and f.offer):
+            return None
+        want = (choice_label("aimed", "same place"), piece_choice_label("aimed", "same place"))
+        return next((b for b in made if b.text() in want), None)
 
     def _host_width(self) -> int:
         """The width the answers are laid out in: the panel's, or the pop-up's."""
@@ -2705,6 +2721,8 @@ class TableMeasureWindow(QFrame):
                         self._answers.minimumSizeHint().height())
             foot_h = pop.foot.sizeHint().height() if not pop.foot.isHidden() else 0
             fixed = m.top() + m.bottom() + foot_h + sp * 2
+            if self._aim_form is not None and not foot_h:
+                fixed -= sp                       # an aiming page: no footer, one gap less
             fits = fixed + text_h + ans_h + sp <= max_h
             pinned = self._answers_pinned()
             in_scroll = not fits and not pinned
@@ -2743,6 +2761,10 @@ class TableMeasureWindow(QFrame):
         side at the pop-up's width."""
         box = self._answer_box
         roles = self._button_roles
+        alone = self._offer_answer(made)
+        if alone is not None and self._offer_row.indexOf(alone) < 0:
+            self._offer_row.addWidget(alone)
+        made = [b for b in made if b is not alone]
         for b in made:
             if box.buttonRole(b) == QDialogButtonBox.ButtonRole.InvalidRole:
                 box.addButton(b, roles.get(id(b), QDialogButtonBox.ButtonRole.ActionRole))
@@ -2777,6 +2799,12 @@ class TableMeasureWindow(QFrame):
                 mark_destructive(b)
             b.style().unpolish(b)
             b.style().polish(b)
+        alone = self._offer_answer(list(getattr(self, "_buttons", []) or []))
+        if alone is not None:
+            alone.setStyleSheet("")
+            alone.setObjectName("")
+            alone.style().unpolish(alone)
+            alone.style().polish(alone)
         tint_dialog_primary(self._answers, measure_tab_accent())
         for b in self._not_ready:
             # review 14, S-1: not yet ready: the same font and frame (so the same size), no fill
@@ -2857,6 +2885,10 @@ class TableMeasureWindow(QFrame):
         # the ending itself offers no End measurement (it IS the ending)
         on_ending = getattr(self, "_page_id", "") in ("end_of_session", "done")
         counting = getattr(self, "_page_id", "") == "countdown"
+        # Basti, 2026-12-22: an aiming page keeps only its own answers. Nothing moves while it is
+        # open, "End this step" leads to a page that offers End measurement, and the window's X
+        # and Esc end the measurement as that button does (_on_close_pressed)
+        aiming = getattr(self, "_page_id", "") == "aimed"
         pop.stop_btn.setVisible(counting)
         if counting:
             # the panel's own Stop look (red), by this button's own name (the tab's style
@@ -2864,6 +2896,7 @@ class TableMeasureWindow(QFrame):
             pop.stop_btn.setStyleSheet(stop_button_qss("QPushButton#i1io_table_popup_stop"))
         for mine, theirs in pairs:
             mine.setVisible(not theirs.isHidden() and mine.text() not in labels
+                            and not (aiming and mine is not pop.close_btn)
                             and not ((on_ending or counting) and mine is pop.end_btn)
                             and not (getattr(self, "_page_id", "") == "problem"
                                      and mine is pop.problem_btn))
@@ -3107,6 +3140,12 @@ class TableMeasureWindow(QFrame):
                 b.setParent(None)
                 b.deleteLater()
             self._button_roles = {}
+            row = self._offer_row
+            while row.count() > 1:                    # (its first item is the stretch)
+                b = row.takeAt(1).widget()
+                b.hide()
+                b.setParent(None)
+                b.deleteLater()
         for lay in (self._choices, self._ticks):
             while lay.count():
                 it = lay.takeAt(0)
@@ -3416,8 +3455,7 @@ class TableMeasureWindow(QFrame):
             # most recent i1profiler anymore so we should not rely on it". The parts' own flag
             # decides (needs_old_i1profiler), never the wording (re-review S1, S2)
             text = text + "\n\n" + _M.M_I1IO_DRIVE_I1PROFILER_LIMIT.render()[1]
-        self._title.setText(self._aim_form.line if self._aim_form is not None
-                            and self._aim_form.small else title)
+        self._title.setText(title)
         if self._popups:
             self._dress_popup(self._aim_form)
         # fix round, S-1: the countdown is shown large (both presentations)
@@ -4732,21 +4770,27 @@ class TableMeasureWindow(QFrame):
                 # 4.3.57 (item 32): a button wait was started for these aims but does not listen
                 # for this mark: said plainly, the panel's Aimed is the way
                 body += "\n\n" + M.M_I1IO_DRIVE_AIM_BUTTON_NOT_NOW.render()[1]
-            asked = body
+            short_offer = ""
             if d.get("reuse_offer"):
                 # 4.3.118 (issue 129): the last measurement's aiming points, beside Aimed
-                body += "\n\n" + M.of_pieces(
-                    M.M_I1IO_DRIVE_AIM_REUSE_DUAL if d.get("reuse_dual")
-                    # hexagons: eight single patches are read instead of a row
-                    else M.M_I1IO_DRIVE_AIM_REUSE_PATCHES if d.get("reuse_patches")
-                    else M.M_I1IO_DRIVE_AIM_REUSE, in_pieces(self._sheet)).render(
-                    clock=str(d.get("reuse_clock") or "?"))[1]
+                offer = (M.M_I1IO_DRIVE_AIM_REUSE_DUAL if d.get("reuse_dual")
+                         # hexagons: eight single patches are read instead of a row
+                         else M.M_I1IO_DRIVE_AIM_REUSE_PATCHES if d.get("reuse_patches")
+                         else M.M_I1IO_DRIVE_AIM_REUSE)
+                clock = str(d.get("reuse_clock") or "?")
+                body += "\n\n" + M.of_pieces(offer, in_pieces(self._sheet)).render(
+                    clock=clock)[1]
+                # 4.3.119: the same choice in the small aiming window
+                short_offer = M.of_pieces(M.M_I1IO_DRIVE_AIM_REUSE_SMALL,
+                                          in_pieces(self._sheet)).render(
+                    clock=clock, seconds=M.REUSE_CHECK_SECONDS[offer.id])[1]
             self._aim_event(d.get("mark"), d.get("patch") if d.get("target") == "patch"
                             else None, d.get("page_mm") if corner_aim else None)
             if self._popups:
                 # 4.3.119 (issue 129): after the first page of its kind, the small window
-                body, self._aim_next = self._aim_form_for(res, title, body,
-                                                          body[len(asked):].strip())
+                body, self._aim_next = self._aim_form_for(res, title, body, short_offer)
+                if self._aim_next.small:
+                    title = self._aim_next.line      # the title bar and the line say the same
         elif kind == "front_choice":
             title, body = M.M_I1IO_DRIVE_FRONT.render(back_mm=d.get("back_mm", "?"))
         elif kind == "reader_consent":
