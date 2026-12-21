@@ -781,6 +781,11 @@ def step_done_text(step: str, detail: dict, page: "int | None" = None,
                        "read to its end, because you pressed Stop.") if pieces else
                     tr("The arm moved along row {row} of page {page}, but the row was not "
                        "read to its end, because you pressed Stop.")).format(row=row, page=pg)
+        if reason == "stopped_after_failed_check_patches":
+            return (tr("The arm moved over piece {page} to the patches ChromIQ reads to check "
+                       "the aiming points; the check did not pass.") if pieces else
+                    tr("The arm moved over page {page} to the patches ChromIQ reads to check "
+                       "the aiming points; the check did not pass.")).format(page=pg)
         if status in ("failed", "skipped") or reason == "stopped_after_a_failed_row" \
                 or (reason and status != "read"):
             return (tr("The arm moved along row {row} of piece {page}; the row could not be "
@@ -1402,6 +1407,8 @@ def reason_text(rid: str, detail: "dict | None" = None, pieces: bool = False) ->
                                          "no start-up."),
         "stopped_after_a_failed_row": tr("You chose to end this step after the row could "
                                          "not be read."),
+        "stopped_after_failed_check_patches": tr("You chose to end this step after the "
+                                                 "check of the aiming points did not pass."),
         "measurement_refused": tr("The readings could not be put together into a "
                                   "measurement file."),
         "instrument_not_seated_again": tr("The i1Pro 2 is not back in the arm yet."),
@@ -3469,6 +3476,12 @@ class TableMeasureWindow(QFrame):
             live["now"] = (tr("Now: reading row {row} of piece {page}, patch {loc}.") if pc else
                            tr("Now: reading row {row} of page {page}, patch {loc}.")).format(
                 row=ev.get("row", "?"), page=ev.get("page", "?"), loc=ev.get("loc", "?"))
+        elif kind == "aims_check_patch":
+            # the check patches of the aiming points used again (hexagons); never a row's
+            live["patch_row"] = True
+            live["now"] = tr("Now: reading check patch {number} of {count}, patch {loc}.").format(
+                number=ev.get("number", "?"), count=ev.get("count", "?"),
+                loc=ev.get("loc", "?"))
         elif kind == "patch_read":
             live["readings"] = int(live.get("readings", 0)) + 1
         elif kind == "row_end":
@@ -4527,6 +4540,8 @@ class TableMeasureWindow(QFrame):
                 # 4.3.118 (issue 129): the last measurement's aiming points, beside Aimed
                 body += "\n\n" + M.of_pieces(
                     M.M_I1IO_DRIVE_AIM_REUSE_DUAL if d.get("reuse_dual")
+                    # hexagons: eight single patches are read instead of a row
+                    else M.M_I1IO_DRIVE_AIM_REUSE_PATCHES if d.get("reuse_patches")
                     else M.M_I1IO_DRIVE_AIM_REUSE, in_pieces(self._sheet)).render(
                     clock=str(d.get("reuse_clock") or "?"))[1]
             self._aim_event(d.get("mark"), d.get("patch") if d.get("target") == "patch"
@@ -4543,6 +4558,9 @@ class TableMeasureWindow(QFrame):
             # walkthrough, 2026-12-21: inside the page below it read "Row 12 could not be read")
             msg = (M.M_I1IO_DRIVE_REUSE_CHECK_ROW_UNREAD if d.get("check_refused")
                    else M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED)
+            if d.get("check_patches"):
+                msg = (M.M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD if d.get("check_refused")
+                       else M.M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED)
             title, body = M.of_pieces(msg, in_pieces(self._sheet)).render(
                 row=d.get("row", "?"), page=d.get("page", page))
         elif kind == "row_failed_strip" and d.get("only_end"):
@@ -4600,7 +4618,8 @@ class TableMeasureWindow(QFrame):
             # so that it is seen without scrolling (found on screen)
             if d.get("aims_check_row"):
                 # 4.3.118 (review S4): the check row is never read again, End is the only way
-                lead = M.M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN
+                lead = (M.M_I1IO_DRIVE_REUSE_CHECK_PATCHES_AIM_AGAIN if d.get("check_patches")
+                        else M.M_I1IO_DRIVE_REUSE_CHECK_AIM_AGAIN)
             else:
                 lead = (M.M_I1IO_DRIVE_ROW_AIM_AGAIN_PIECE if in_pieces(self._sheet)
                         else M.M_I1IO_DRIVE_ROW_AIM_AGAIN)
