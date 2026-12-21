@@ -778,7 +778,7 @@ static void cq_dd_strip(inst *it, const char *strip, inst_code *rv, int npatch, 
 						why = "memory";
 					else {
 						double h;
-						cq_dual_inner(CQ_DUAL_NB, npatch, (const int (*)[2])cells, lp, u.n, up,
+						cq_dual_inner(CQ_DUAL_NB, npatch, (const int (*)[2])cells, n1, lp, u.n, up,
 						              u.U, CQ_DUAL_TRIM, inner, icnt);
 						h = cq_dual_window_harm(&cq_dd.cal, cq_dual_scale, npatch, l.L, cutv,
 						                        inner, icnt, &harm1, &harm2, &harm_judged);

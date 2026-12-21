@@ -1457,10 +1457,17 @@ what was built for it, and awaits confirmation.
 * **Restart Instrument.** The readings are saved as Save Partial & Quit saves them (the strips read
   keep M0, M1 and M2: section 12). The i1Pro 2 lights marker is cleared, because the window asked for
   the replug its question asks for. When the reader has ended and the windows of its ending are
-  closed (at most 60 s), Continue Measurement starts by itself: the instrument is opened again,
+  closed (it waits for as long as a window is open; a start of the person's own takes it over),
+  Continue Measurement starts by itself (ticked whenever there is something to continue, also on a
+  verification's date): the instrument is opened again,
   calibrated on the white tile with the UV light, and the reader is at the first unread strip, which
   is the failed one when the chart is read in order. When the save left nothing to continue from
-  (the first strip failed), the measurement starts again from the beginning.
+  (the first strip failed), the measurement starts again from the beginning. It starts only when
+  the restart's own save worked (no automatic save failed, and the measurement file was written
+  after the press when patches had been read) and the chart (path and content), the run type, the
+  run and the dated verification are still the ones saved, checked when the reader ends and again
+  just before the start; otherwise nothing starts, the Measure log shows M-DUAL-RESTART-DROPPED
+  and the app log names the reason (final review S3, 2026-12-21).
 * **The open is waited for at most 60 s at a time.** When ChromIQ's engine has begun a session
   (`session_start`) and the instrument has not opened (`instrument`) or reported an error within 60 s
   (`MeasureManager.OPEN_WAIT_MS`; an open takes about 1 s, the driver's own coms timeout is 15 s),

@@ -5007,6 +5007,9 @@ class MeasureManager(QObject):
             self._held_after_read = None
             self._wrong_strip_warned = False
             self._scan_in_progress = True
+            # 4.3.118 (review N2): a failed UV read belongs to THIS strip's
+            # attempt only, never to a later attempt of the same strip name
+            self.dual_uv_read_failed_strip = ""
             self.scan_started.emit()
 
         elif kind == "switch":

@@ -262,6 +262,50 @@ static void harm_cases(const char *path) {
 	fclose(f);
 }
 
+/* The inner window's guard (review N3): cases from CQ_DUAL_INNER_CASES, per
+ * case "inner <name> <ncell> <nlamp> <nuv>", then "C" with 2*ncell numbers
+ * (start, length), "P" the nlamp lamp positions, "Q" the nuv UV positions and
+ * "V" their one-band values. Prints "innercase <name> <count> <mean> ...". */
+static void inner_cases(const char *path) {
+	FILE *f = fopen(path, "r");
+	char kw[16], name[128];
+	int nc, nl, nu, i;
+	if (f == NULL) {
+		printf("inner_cases unreadable\n");
+		return;
+	}
+	while (fscanf(f, "%15s %127s %d %d %d", kw, name, &nc, &nl, &nu) == 5
+	       && strcmp(kw, "inner") == 0 && nc > 0 && nl > 0 && nu > 0) {
+		double *cd = malloc(sizeof(double) * 2 * (size_t)nc);
+		int (*cells)[2] = malloc(sizeof(int[2]) * (size_t)nc);
+		double *P = malloc(sizeof(double) * (size_t)nl);
+		double *Q = malloc(sizeof(double) * (size_t)nu);
+		double *V = malloc(sizeof(double) * (size_t)nu);
+		double *out = malloc(sizeof(double) * (size_t)nc);
+		int *cnt = malloc(sizeof(int) * (size_t)nc);
+		int ok = cd && cells && P && Q && V && out && cnt;
+		ok = ok && read_n(f, "C", cd, 2 * nc) && read_n(f, "P", P, nl)
+		     && read_n(f, "Q", Q, nu) && read_n(f, "V", V, nu);
+		if (ok) {
+			for (i = 0; i < nc; i++) {
+				cells[i][0] = (int)cd[2 * i];
+				cells[i][1] = (int)cd[2 * i + 1];
+			}
+			cq_dual_inner(1, nc, (const int (*)[2])cells, nl, P, nu, Q, V, CQ_DUAL_TRIM,
+			              out, cnt);
+			printf("innercase %s", name);
+			for (i = 0; i < nc; i++)
+				printf(" %d %.17g", cnt[i], out[i]);
+			printf("\n");
+		} else
+			printf("inner %s unreadable\n", name);
+		free(cd); free(cells); free(P); free(Q); free(V); free(out); free(cnt);
+		if (!ok)
+			break;
+	}
+	fclose(f);
+}
+
 int main(void) {
 	cq_dual_cal c;
 	double L[CQ_DUAL_NB], U[CQ_DUAL_NB], m1[CQ_DUAL_NB], m2[CQ_DUAL_NB];
@@ -363,6 +407,8 @@ int main(void) {
 		cut_cases(getenv("CQ_DUAL_CUT_CASES"));
 	if (getenv("CQ_DUAL_HARM_CASES") != NULL)
 		harm_cases(getenv("CQ_DUAL_HARM_CASES"));
+	if (getenv("CQ_DUAL_INNER_CASES") != NULL)
+		inner_cases(getenv("CQ_DUAL_INNER_CASES"));
 	if (getenv("CQ_DUAL_ALIGN_CASES") != NULL)
 		align_cases(getenv("CQ_DUAL_ALIGN_CASES"));
 	printf("align_consts %.17g %.17g %d %.17g %.17g\n", (double)CQ_DUAL_ALIGN_SPAN,

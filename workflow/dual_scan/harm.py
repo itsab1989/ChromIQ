@@ -37,6 +37,10 @@ def inner_uv(cells, lamp_pos, uv_pos, uv_readings, trim: float = cut.TRIM
     ur = np.asarray(uv_readings, dtype=float)
     out, counts = [], []
     for start, length in cells:
+        if int(length) < 1 or int(start) < 0 or int(start) + int(length) > len(lp):
+            counts.append(0)            # outside the lamp readings: never read (review N3)
+            out.append(np.zeros(ur.shape[1]))
+            continue
         a, b = lp[int(start)], lp[int(start) + int(length) - 1]
         lo, hi = min(a, b), max(a, b)
         w = hi - lo

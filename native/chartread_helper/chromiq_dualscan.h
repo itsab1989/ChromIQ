@@ -256,10 +256,11 @@ void cq_dual_spec_lab(const double *spec, double lab[3]);
 double cq_dual_de00(const double a[3], const double b[3]);
 /* The inner window's UV per patch: the mean of the UV readings whose (lined-up)
  * position lies in the cell's span less *trim* of it at each end, into
- * out[ncell][nb]; counts[ncell] (0: none, out zeros then). Judges nothing. */
-void cq_dual_inner(int nb, int ncell, const int (*cells)[2], const double *lamp_pos,
-                   int nuv, const double *uv_pos, const double *uv, double trim,
-                   double *out, int *counts);
+ * out[ncell][nb]; counts[ncell] (0: none, out zeros then). A cell outside the
+ * nlamp lamp readings counts 0. Judges nothing. */
+void cq_dual_inner(int nb, int ncell, const int (*cells)[2], int nlamp,
+                   const double *lamp_pos, int nuv, const double *uv_pos, const double *uv,
+                   double trim, double *out, int *counts);
 /* The largest dE00 over n patches between M1 (*h1*) and M2 (*h2*) worked out
  * from U_used and from U_inner (both [n][CQ_DUAL_NB]) with the lamp patches L;
  * patches with fewer than CQ_DUAL_MIN_INNER inner readings, or whose M1 / M2

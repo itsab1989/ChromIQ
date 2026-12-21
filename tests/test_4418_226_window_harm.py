@@ -274,3 +274,47 @@ def test_a_strip_of_short_patches_falls_back_to_the_window_flatness():
     assert harm.window_verdict(0.5, 3, 8, 0.0) == (None, "flatness")
     assert harm.window_verdict(0.5, 4, 8, 0.0) == ("uv_pass_shifted", "harm")
     assert harm.window_verdict(0.05, 4, 8, 0.5) == (None, "harm")
+
+
+# ------------------------------------------------- the inner window's guard (N3)
+
+def test_a_cell_outside_the_lamp_readings_is_never_read_c_and_python(tmp_path_factory):
+    """Review 2026-12-21 N3: cq_dual_inner checks start + length <= the lamp
+    readings, as cq_dual_window_stats does; such a cell counts 0 (not judged),
+    in C and in the Python twin, and the good cells are unchanged."""
+    from tests.test_i1pro3_lights_modes import _build_and_run
+    lp = [float(i) for i in range(12)]
+    up = [i + 0.5 for i in range(11)]
+    uv = [[10.0 + i] for i in range(11)]
+    cases = {
+        "good": [(0, 4), (4, 4), (8, 4)],
+        "past_end": [(0, 4), (4, 4), (9, 4)],
+        "negative": [(-1, 4), (4, 4), (8, 4)],
+        "empty": [(0, 4), (4, 0), (8, 4)],
+    }
+    p = tmp_path_factory.mktemp("innercases") / "inner.txt"
+    with p.open("w", encoding="utf-8") as fp:
+        for name, cells in cases.items():
+            fp.write(f"inner {name} {len(cells)} {len(lp)} {len(up)}\n")
+            fp.write("C " + " ".join(f"{s} {n}" for s, n in cells) + "\n")
+            fp.write("P " + " ".join(map(str, lp)) + "\n")
+            fp.write("Q " + " ".join(map(str, up)) + "\n")
+            fp.write("V " + " ".join(str(v[0]) for v in uv) + "\n")
+    mp = pytest.MonkeyPatch()
+    mp.setenv("CQ_DUAL_INNER_CASES", str(p))
+    try:
+        out = _build_and_run(tmp_path_factory, "i1pro2_dual_maths_test")
+    finally:
+        mp.undo()
+    got = {ln.split()[1]: ln.split()[2:] for ln in out.splitlines()
+           if ln.startswith("innercase ")}
+    assert set(got) == set(cases), out[-800:]
+    for name, cells in cases.items():
+        means, counts = harm.inner_uv(cells, lp, up, uv)
+        c = got[name]
+        assert [int(x) for x in c[0::2]] == counts, name
+        np.testing.assert_allclose([float(x) for x in c[1::2]], means[:, 0], atol=1e-12,
+                                   err_msg=name)
+    assert harm.inner_uv(cases["past_end"], lp, up, uv)[1][2] == 0
+    assert harm.inner_uv(cases["negative"], lp, up, uv)[1][0] == 0
+    assert all(k > 0 for k in harm.inner_uv(cases["good"], lp, up, uv)[1])
