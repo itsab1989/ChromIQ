@@ -117,6 +117,8 @@ POPUP_MIN_W, POPUP_MAX_W = 380, 560
 #: screen free). tests/i1io_table/test_4352_every_popup_page_fits_the_cap.py measures every page
 #: in every language against it.
 POPUP_WIDE_MAX_W = 1000
+#: 4.3.119 (issue 129): the small aiming window's width, before its buttons ask for more
+POPUP_AIM_W = 440
 #: the sound a pop-up plays as it opens (measurement_window_sounds.md, rule W-1: a warning or an
 #: error window sounds as it appears; a question that is part of the normal flow, like the
 #: hand path's "Calibrate the instrument" or the pause after a page, makes none): a row that
@@ -2067,6 +2069,32 @@ class TablePopup(AnswerKeyOnce, QDialog):
         self._win._on_close_pressed()
 
 
+class _AimSession:
+    """4.3.119 (issue 129): what the aiming pages remember while this ChromIQ runs, never on
+    disk: the kinds of target whose full explanation was shown, and where the person dragged an
+    aiming window to."""
+
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        self.explained: "set[str]" = set()
+        self.place = None               # QPoint of the pop-up's frame, or None
+
+
+AIM_SESSION = _AimSession()
+
+
+class _AimForm:
+    """How one aiming question is shown in the pop-ups: in full (the first of its kind in this
+    ChromIQ) or small, with its picture. The question, its answers and its texts are the same."""
+
+    def __init__(self, small: bool, kind: str, title: str, body: str, line: str, geo,
+                 pieces: bool, offer: bool) -> None:
+        self.small, self.kind, self.title, self.body = small, kind, title, body
+        self.line, self.geo, self.pieces, self.offer = line, geo, pieces, offer
+
+
 # ---- the window -------------------------------------------------------------------------------
 
 class TableMeasureWindow(QFrame):
@@ -2116,6 +2144,12 @@ class TableMeasureWindow(QFrame):
         self._popups = self.presentation == PRESENTATION_POPUPS
         self._popup: "TablePopup | None" = None
         self._popup_area = None
+        #: 4.3.119: the small aiming window (see _aim_form_for)
+        self._aim_spot = None
+        self._aim_next: "_AimForm | None" = None
+        self._aim_form: "_AimForm | None" = None
+        self._aim_asked = None
+        self._aim_picture = self._aim_info = None
         self._logged_state: "list[str]" = []
         self._sheet = sheet
         self._run = run
@@ -2387,8 +2421,132 @@ class TableMeasureWindow(QFrame):
         beside the chart preview), or None."""
         self._popup_area = fn
 
+    def set_aim_spot(self, fn) -> None:
+        """4.3.119: *fn()* gives (the preview's ringed target, the page in the preview, the
+        available area of the main window's screen), all in screen coordinates, or None."""
+        self._aim_spot = fn
+
     def popup(self) -> "TablePopup | None":
         return self._popup
+
+    # ---- the small aiming window (4.3.119, issue 129) ----------------------------------------
+    def _aim_form_for(self, res, title: str, body: str, offer_text: str) -> "tuple[str, _AimForm]":
+        """(the text to show, the form) of the aiming question *res*, whose full text is
+        *body*: the full page the first time its kind of target is asked for in this ChromIQ,
+        after that the small window. Display only: the question and its answers do not change,
+        and the same question shown again keeps its form."""
+        from ui import i1io_aim_picture as P
+        from workflow import measurement_messages as M
+        d = res.detail
+        kind = P.aim_kind(d)
+        if self._aim_asked is not None and self._aim_asked[0] is res:
+            small = self._aim_asked[1]
+        else:
+            # a cross has no short words of its own (START refuses such a chart first)
+            small = kind in AIM_SESSION.explained and kind != P.CROSS
+        self._aim_asked = (res, small)
+        AIM_SESSION.explained.add(kind)
+        line, safety = M.M_I1IO_DRIVE_AIM_SMALL.render(patch=d.get("patch") or "?")
+        if kind != P.PATCH:
+            line = title                 # "Aim at the bracket at the top-left corner"
+        text = body
+        if small:
+            parts = [safety]
+            if d.get("button_unavailable") in _BUTTON_MEANT_BUT_NOT_NOW and not (
+                    d.get("button") and d.get("button_token")):
+                parts.append(M.M_I1IO_DRIVE_AIM_SMALL_NOT_NOW.render()[1])
+            if offer_text:
+                parts.append(offer_text)         # a choice: always in full
+            text = "\n\n".join(parts)
+        geo = P.aim_geometry(self._sheet, self.job.page, d) if self.job is not None else None
+        try:
+            from core.app_log import line as _log_line
+            _log_line("table aiming window", form="small" if small else "full", target=kind,
+                      picture=geo is not None, offer=bool(offer_text))
+        except Exception:      # noqa: BLE001
+            pass
+        return text, _AimForm(small, kind, title, body, line, geo, in_pieces(self._sheet),
+                              bool(offer_text))
+
+    def _dress_popup(self, form: "_AimForm | None") -> None:
+        """The pop-up's margins, the picture and the (i) for *form*; None: any other page, as it
+        always was."""
+        small = form is not None and form.small
+        lay = self._popup.layout()
+        lay.setContentsMargins(*((18, 16, 18, 14) if small else (24, 20, 24, 20)))
+        lay.setSpacing(10 if small else 16)
+        page = self._scroll.widget()
+        if form is not None and self._aim_picture is None:
+            from ui.i1io_aim_picture import AimPicture
+            from ui.tooltip_button import TooltipButton
+            self._aim_picture = AimPicture(page, measure_tab_accent())
+            self._aim_info = TooltipButton("", "", page)
+            self._aim_info.setObjectName("i1io_aim_info")
+        left = top = 0
+        if self._aim_picture is not None:
+            geo = form.geo if form is not None else None
+            self._aim_picture.setVisible(geo is not None)
+            self._aim_info.setVisible(small)
+            if geo is not None:
+                self._aim_picture.set_aim(geo, (
+                    tr("Picture of the piece with the place to aim at marked. {target}")
+                    if form.pieces else
+                    tr("Picture of the sheet with the place to aim at marked. {target}")
+                ).format(target=form.line))
+                self._aim_picture.move(0, 0)
+                left = self._aim_picture.width() + 14 if small else 0
+                top = 0 if small else self._aim_picture.height() + 12
+            if small:
+                self._aim_info.set_content(form.title, form.body)
+                self._aim_info.raise_()
+        self._title.setContentsMargins(0, 0, 28 if small else 0, 0)
+        self._page.setContentsMargins(left, top, 6, 0)
+        page.setMinimumHeight(self._aim_picture.height() if left else 0)
+
+    def _put_aim_info(self) -> None:
+        """The (i) at the end of the small window's first line."""
+        b = self._aim_info
+        if b is not None and not b.isHidden():
+            b.move(self._scroll.viewport().width() - 6 - b.width(), -2)
+
+    def _close_aim_help(self) -> None:
+        """The (i)'s own window never outlives its question: the instrument's button can answer
+        while it is open, and nothing may stand open while the arm moves (condition 2)."""
+        if self._aim_info is None or self._popup is None:
+            return
+        for w in self._popup.findChildren(QDialog):
+            if w.isVisible():
+                w.reject()
+
+    def _place_aim_popup(self) -> bool:
+        """The aiming pages' own place: where the person dragged one in this ChromIQ, else
+        beside the target ringed in the preview. False: no such place (the usual one then)."""
+        from PyQt6.QtCore import QPoint, QSize
+        pop = self._popup
+        pos = AIM_SESSION.place
+        if pos is not None and not self._on_a_screen(pos):
+            pos = None
+        if pos is None:
+            try:
+                spot = self._aim_spot() if self._aim_spot is not None else None
+            except Exception:      # noqa: BLE001 - the usual place then
+                log.debug("i1iO table: the ringed target's place is not known", exc_info=True)
+                spot = None
+            if spot is None:
+                return False
+            from ui.i1io_aim_picture import place_beside
+            size = pop.frameGeometry().size()
+            if not pop.isVisible():
+                size = QSize(pop.width(), pop.height() + 28)       # the title bar to come
+            pos = place_beside(spot[0], size, spot[2], spot[1])
+        if pop.pos() != pos:
+            pop.move(pos)
+        pop.placed_at = QPoint(pos)
+        return True
+
+    def _popup_was_dragged(self) -> bool:
+        at, here = self._popup.placed_at, self._popup.pos()
+        return at is not None and (abs(here.x() - at.x()) > 4 or abs(here.y() - at.y()) > 4)
 
     def popup_open(self) -> bool:
         """A pop-up of this window is on screen (the job waits for its answer)."""
@@ -2434,6 +2592,12 @@ class TableMeasureWindow(QFrame):
         r = self._area_rect()
         base = POPUP_MAX_W if r is None else max(POPUP_MIN_W, min(POPUP_MAX_W, r.width() - 32))
         need = self._popup_row_need()
+        if self._aim_form is not None and self._aim_form.small:
+            # 4.3.119: the small aiming window; its footer's buttons in one row too
+            if not self._aim_form.offer:
+                base = POPUP_AIM_W
+            m = self._popup.layout().contentsMargins()
+            need = max(need, self._popup.foot.minimumSizeHint().width() + m.left() + m.right())
         if need <= base:
             return base
         cap = POPUP_WIDE_MAX_W
@@ -2489,14 +2653,14 @@ class TableMeasureWindow(QFrame):
             sp = lay.spacing()
             inner = max(1, w - m.left() - m.right())
             sb = self._scroll.verticalScrollBar().sizeHint().width()
-            tw = max(1, inner - 2 * self._scroll.frameWidth() - sb - 6
-                     - self._page.contentsMargins().right())
+            pm = self._page.contentsMargins()       # 4.3.119: the aiming picture's room
+            tw = max(1, inner - 2 * self._scroll.frameWidth() - sb - 6 - pm.left() - pm.right())
             text_h, n = 0, 0
             real = pop.isVisible() and self._scroll.viewport().width() > 40
             if real:
                 # on screen: the heights the labels really have at the viewport's width
                 # (_fit_text set them), not an estimate
-                tw = max(1, self._scroll.viewport().width() - 6)
+                tw = max(1, self._scroll.viewport().width() - 6 - pm.left())
             for lab in (self._title, self._text):
                 if lab.text():
                     # a label's heightForWidth never answers less than its own minimum, which
@@ -2510,7 +2674,9 @@ class TableMeasureWindow(QFrame):
             if self._note_box.isVisibleTo(pop) or getattr(self, "_note_sticky", False):
                 text_h += self._note_box.sizeHint().height()
                 n += 1
-            text_h += self._page.spacing() * max(0, n - 1) + 8
+            text_h += self._page.spacing() * max(0, n - 1) + 8 + pm.top()
+            if self._scroll.widget() is not None:
+                text_h = max(text_h, self._scroll.widget().minimumHeight())
             alay = self._answers.layout()
             ans_h = (alay.totalHeightForWidth(inner) if alay is not None
                      and alay.hasHeightForWidth() else 0)
@@ -2653,6 +2819,9 @@ class TableMeasureWindow(QFrame):
                 self._flow_choices()
                 self._fit_text()
                 self._fit_popup()
+                if self._aim_form is not None and AIM_SESSION.place is None \
+                        and not self._popup_was_dragged():
+                    self._place_aim_popup()          # beside the target, at its real size
                 self._keep_popup_on_screen()
         except RuntimeError:          # gone
             pass
@@ -2730,6 +2899,8 @@ class TableMeasureWindow(QFrame):
 
     def _move_popup_into_place(self) -> None:
         pop = self._popup
+        if self._aim_form is not None and self._place_aim_popup():
+            return
         from PyQt6.QtCore import QPoint
         pos = None
         raw = ""
@@ -2789,6 +2960,7 @@ class TableMeasureWindow(QFrame):
         if pop is None:
             return
         try:
+            self._close_aim_help()
             if pop.isVisible():
                 self._remember_popup_place()
                 pop.hide()
@@ -2806,6 +2978,9 @@ class TableMeasureWindow(QFrame):
         except Exception:      # noqa: BLE001 - only a convenience
             log.debug("the table pop-up's place was not stored", exc_info=True)
         pop.placed_at = here
+        if self._aim_form is not None:
+            # 4.3.119: an aiming window dragged stays there for the rest of this ChromIQ
+            AIM_SESSION.place = here
 
     def _log_state(self) -> None:
         """The true state in the log, line by line, whenever a line of it changed."""
@@ -3123,7 +3298,8 @@ class TableMeasureWindow(QFrame):
         """A word-wrapped label in a scroll area is laid out at its one-line minimum, so its
         last lines were cut off (review 10, M-2): the title and the text get the height their
         words need at the width they really have, and the scroll area scrolls the rest."""
-        vw = self._scroll.viewport().width() - 6
+        self._put_aim_info()
+        vw = self._scroll.viewport().width() - 6 - self._page.contentsMargins().left()
         if vw <= 0:
             return
         for lab in (self._title, self._text):
@@ -3192,6 +3368,11 @@ class TableMeasureWindow(QFrame):
         """One page: a title, its text, optional ticks and the answer buttons (none default).
         Returns the buttons in order."""
         from ui.widgets import WrappingCheckBox
+        if self._popups:
+            self._close_aim_help()
+            if self._aim_form is not None and self.popup_open():
+                self._remember_popup_place()       # the aiming window was dragged
+        self._aim_form, self._aim_next = self._aim_next, None
         self._clear_page()
         self.pages_shown.append(page_id)
         self._page_id = page_id
@@ -3216,7 +3397,10 @@ class TableMeasureWindow(QFrame):
             # most recent i1profiler anymore so we should not rely on it". The parts' own flag
             # decides (needs_old_i1profiler), never the wording (re-review S1, S2)
             text = text + "\n\n" + _M.M_I1IO_DRIVE_I1PROFILER_LIMIT.render()[1]
-        self._title.setText(title)
+        self._title.setText(self._aim_form.line if self._aim_form is not None
+                            and self._aim_form.small else title)
+        if self._popups:
+            self._dress_popup(self._aim_form)
         # fix round, S-1: the countdown is shown large (both presentations)
         self._title.setStyleSheet(self.COUNTDOWN_TITLE_QSS if page_id == "countdown" else "")
         self._text.setText(text)
@@ -4523,6 +4707,7 @@ class TableMeasureWindow(QFrame):
                 # 4.3.57 (item 32): a button wait was started for these aims but does not listen
                 # for this mark: said plainly, the panel's Aimed is the way
                 body += "\n\n" + M.M_I1IO_DRIVE_AIM_BUTTON_NOT_NOW.render()[1]
+            asked = body
             if d.get("reuse_offer"):
                 # 4.3.118 (issue 129): the last measurement's aiming points, beside Aimed
                 body += "\n\n" + M.of_pieces(
@@ -4531,6 +4716,10 @@ class TableMeasureWindow(QFrame):
                     clock=str(d.get("reuse_clock") or "?"))[1]
             self._aim_event(d.get("mark"), d.get("patch") if d.get("target") == "patch"
                             else None, d.get("page_mm") if corner_aim else None)
+            if self._popups:
+                # 4.3.119 (issue 129): after the first page of its kind, the small window
+                body, self._aim_next = self._aim_form_for(res, title, body,
+                                                          body[len(asked):].strip())
         elif kind == "front_choice":
             title, body = M.M_I1IO_DRIVE_FRONT.render(back_mm=d.get("back_mm", "?"))
         elif kind == "reader_consent":

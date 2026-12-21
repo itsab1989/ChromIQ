@@ -3738,3 +3738,40 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   colours (the row identity and placement checks are still on). A move small enough that no
   patch of the check row changes by more than 2.0 (on the lighter sheet, some directions of a
   2.0 to 2.25 mm move); such a move changes the page's patches by at most 3.23 in the model.
+
+## ⏳ Awaiting confirmation: the small aiming window (issue #129, 2026-12-22)
+
+**Confirmed by:** *nobody yet.* Requested by crismi2 (#129: "please keep the dialog for aiming
+smaller and with a visual indication of the aiming, the explanation can appear at the beginning
+not every time because it often covers the preview window"), approved to build by Basti
+2026-12-22. `ui/i1io_aim_picture.py`, `ui/i1io_table_window.py` (`_aim_form_for`, `_dress_popup`,
+`_place_aim_popup`). Tests: `tests/i1io_table/test_4419_small_aim_window.py`.
+
+* **Display only.** The table job, the questions, their answers, the default button, the keys and
+  the instrument's button are unchanged: the lines sent to the simulated table are the same.
+* **The first page of its kind.** While ChromIQ runs (never stored), the first aiming page for a
+  kind of target (corner bracket, patch centre, outer patch corner) is the full page as before,
+  with a picture above its text. Another kind of target shows its own full page once.
+* **Every later one** (the second and third point, later STARTs, after a white in between) is a
+  small window: the picture, one line that names the target, the safety line
+  (M-I1IO-DRIVE-AIM-SMALL), the status line, the same buttons. The (i) opens the full page's text.
+  The same question shown again keeps its form.
+* **What is never shortened away.** The offer of the last aiming points stands in the small window
+  in full (it is a choice), in the piece's words on a chart in pieces. The instrument's button has
+  its status line as before (getting ready, ready, cannot be used); when it is not listening for
+  this aim, M-I1IO-DRIVE-AIM-SMALL-NOT-NOW says so. "Switch the table off now" still comes first
+  on every page while it applies. A refused set of aims has its own page, unchanged.
+* **The picture** is drawn from the chart's side file: the sheet as it lies on the table and as
+  the preview shows it, its patches (hexagons as hexagons), the target ringed, and a round
+  close-up of the real place with the sight's cross hairs on it. Shapes, not colours, say which
+  target it is. Its paper is light in every appearance, as the preview's is. Its accessible name
+  names the target.
+* **Where it opens.** Aiming pages open beside the target ringed in the preview, on the side
+  (left, right, below, above) that covers the least of the page shown, on the screen the main
+  window is on; with no side free, where the ring is covered least. Never off the screen. An
+  aiming window the person dragged stays there for the rest of this ChromIQ. This is a change for
+  the aiming pages only to "It opens over the tab's left column" (quiet round, condition 1);
+  every other pop-up opens where it did.
+* **The (i)'s window** closes when its question is answered by the instrument's button, so nothing
+  stands open while the table works (condition 2).
+* **The panel presentation** (`QUIET_POPUPS` off, a developer's switch) keeps the full page.

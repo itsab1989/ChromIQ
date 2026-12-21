@@ -8271,6 +8271,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             win.moving_changed.connect(self._on_table_moving)
             win.cue.connect(self._cue_window)
             win.set_popup_area(self._table_popup_area)
+            win.set_aim_spot(self._table_aim_spot)
             # End measurement in a pop-up looks like the tab's own Stop
             win.set_stop_style(self._stop_btn.styleSheet())
             self._table_quiet_room(True)
@@ -8447,6 +8448,16 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return None
         top_left = left.mapToGlobal(QPoint(0, 0))
         return QRect(top_left, left.size())
+
+    def _table_aim_spot(self):
+        """4.3.119 (issue 129): (the ringed target, the page, the available area of the screen
+        the main window is on), in screen coordinates: the aiming window opens beside the ring.
+        None while the preview shows no ring."""
+        spot = self._preview.ring_on_screen()
+        scr = self.window().screen()
+        if spot is None or scr is None:
+            return None
+        return spot[0], spot[1], scr.availableGeometry()
 
     def _table_refinement_locs(self, params) -> "set[str] | None":
         """The patches a refinement asks the table to read again (open point

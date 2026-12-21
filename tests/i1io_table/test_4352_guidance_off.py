@@ -266,6 +266,7 @@ def test_t5_logging_off_keeps_a_move_line_and_no_wire_line(qtbot, monkeypatch, t
         # 4.3.118: the first sitting keeps its aims for the next START (another run here, so
         # the second would log why they are not offered): both sittings start alike
         ra.put(None)
+        W.AIM_SESSION.reset()       # 4.3.119: ...and its first aiming page is the full one
         win, sim, run, p, *_ = _unguided(qtbot, monkeypatch, tmp_path / str(on), settings)
         _to_done(p)
         p.press("Close")

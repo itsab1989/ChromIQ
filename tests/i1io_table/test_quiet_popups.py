@@ -551,7 +551,8 @@ def test_a_disabled_confirming_answer_is_not_filled(qtbot, monkeypatch, tmp_path
 def test_every_question_of_the_panel_is_a_pop_up_with_the_same_words(qtbot, monkeypatch,
                                                                     tmp_path, settings):
     """One definition: the same walk in both presentations shows the same pages with the same
-    titles, texts and answers."""
+    titles, texts and answers. 4.3.119 (issue 129): the pop-ups' second and third aiming pages
+    are the small window, whose (i) holds that same title and text."""
     walks = {}
     for pres in (W.PRESENTATION_PANEL, W.PRESENTATION_POPUPS):
         win, sim, run, p, saved, finished = open_window(
@@ -560,8 +561,10 @@ def test_every_question_of_the_panel_is_a_pop_up_with_the_same_words(qtbot, monk
         seen = []
         for _ in range(200):
             page = p.page()
-            seen.append((page, win._title.text(), win._text.text(),
-                         tuple(b.text() for b in win._buttons)))
+            form = win._aim_form
+            shown = ((form.title, form.body) if form is not None and form.small
+                     else (win._title.text(), win._text.text()))
+            seen.append((page, *shown, tuple(b.text() for b in win._buttons)))
             if page == "done":
                 break
             p.answer_page(page)

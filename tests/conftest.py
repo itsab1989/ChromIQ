@@ -888,6 +888,19 @@ def _nothing_is_written_beside_the_tests_own_folders(tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def _every_test_is_a_new_chromiq_for_the_aiming_pages():
+    """The i1iO table's aiming pages explain themselves in full once per running ChromIQ and
+    keep a dragged window's place (``ui.i1io_table_window.AIM_SESSION``, 4.3.119): one test's
+    aims never decide what the next test's first aiming page looks like. Looked up in
+    ``sys.modules``, so a test without the table window pays nothing."""
+    module = sys.modules.get("ui.i1io_table_window")
+    session = getattr(module, "AIM_SESSION", None)
+    if session is not None:
+        session.reset()
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _no_real_usb_device_list(monkeypatch):
     """NO TEST MAY DEPEND ON WHAT IS PLUGGED INTO THE MACHINE RUNNING IT.
 

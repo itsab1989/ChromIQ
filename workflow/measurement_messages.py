@@ -19320,6 +19320,23 @@ M_I1IO_DRIVE_AIM_BRACKET = _m(
     "ChromIQ only reads where the arm is; it does not move it while you aim.",
     approved=False)
 
+#: 4.3.119 (issue 129, requested by crismi2): the small aiming window, every aiming page after
+#: the first of its kind in one ChromIQ. Its one line is this title on a chart aimed at patch
+#: centres, else the full page's own title; its text is this body for every kind of target. The
+#: full page (M-I1IO-DRIVE-AIM-*) is behind the window's (i)
+M_I1IO_DRIVE_AIM_SMALL = _m(
+    "M-I1IO-DRIVE-AIM-SMALL",
+    "Aim at the centre of patch {patch}",
+    "The arm should slide easily. If it resists, do not push it: press \u201cEnd this step\u201d.",
+    approved=False)
+
+#: M-I1IO-DRIVE-AIM-BUTTON-NOT-NOW in the small aiming window
+M_I1IO_DRIVE_AIM_SMALL_NOT_NOW = _m(
+    "M-I1IO-DRIVE-AIM-SMALL-NOT-NOW",
+    "Please press Aimed on the screen",
+    "The button on the i1Pro 2 is not listening right now. Please press Aimed on the screen.",
+    approved=False)
+
 #: M-I1IO-AIM-*'s paragraph for a chart aimed at its corner brackets
 M_I1IO_AIM_BRACKETS = _m(
     "M-I1IO-AIM-BRACKETS",
@@ -19346,7 +19363,7 @@ M_I1IO_CHART_HAS_CROSSES = _m(
     approved=False)
 
 HEX_MESSAGES = (M_I1IO_HEX_PATCH_BY_PATCH, M_I1IO_DRIVE_AIM_BRACKET, M_I1IO_AIM_BRACKETS,
-                M_I1IO_CHART_HAS_CROSSES)
+                M_I1IO_CHART_HAS_CROSSES, M_I1IO_DRIVE_AIM_SMALL, M_I1IO_DRIVE_AIM_SMALL_NOT_NOW)
 
 AIM_AT_MESSAGES = (
     M_I1IO_DRIVE_AIM_CORNER, M_I1IO_DRIVE_AIM_BUTTON_CORNER, M_I1IO_DRIVE_AIMS_WERE_CENTRES,
