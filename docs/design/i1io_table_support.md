@@ -931,7 +931,7 @@ in-app drive has still not run on a real table.
   the hand path's measurement windows, never a macOS sheet (never `WindowModal` on a child of the
   main window). It opens over the tab's left column, beside the chart preview, never over it at
   the default window size or the smallest; where the person moves it is kept as a setting
-  (`i1io_table_popup_pos`) for the session and later ones.
+  (`i1io_table_popup_place`) for the session and later ones.
 * **Condition 2, only for an answer.** It is open only while an answer is needed; before every
   job call (and so before every move) it is closed.
 * **Condition 3, nothing moves while one is open.** The job waits for the answer. Report a problem
@@ -4326,3 +4326,20 @@ Tests: `tests/i1io_table/test_4421_a_slipped_honeycomb_is_found.py`.
   per page which labels the first and the last row have.
 
 Tests: `tests/i1io_table/test_4422_rows_by_their_printed_name.py`.
+
+## ⏳ Awaiting confirmation: the place of a pop-up, and an ending with nothing to go on with (4.3.122, 2026-12-22)
+
+**Confirmed by:** *nobody yet.*
+
+* **Only a drag is remembered.** macOS moves a window that becomes modal to the middle of the screen and
+  Qt moves it back, 6 to 100 ms later. A pop-up closed in between (the countdown before the arm moves) had
+  that middle remembered as if the person had dragged it there, and every later pop-up opened over the chart
+  preview. A move the system makes in the first second is no longer taken for a drag, and a pop-up that is
+  still where the system put it goes back to its own place. The setting has a new name
+  (`i1io_table_popup_place`): a wrong place stored before cannot be told from a real one, so a place chosen
+  in an earlier version has to be chosen once more.
+* **"Keep measuring" is offered only where the measurement can go on.** After a lost USB connection, "Send
+  nothing more" or a move that may still wait, the question at the ending has "Save and stop" and "Discard
+  and stop", and says why. Closing the question still leaves everything as it is.
+
+Tests: `tests/i1io_table/test_4422_the_popups_place_and_the_ending.py`.

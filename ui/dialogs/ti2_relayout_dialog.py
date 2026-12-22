@@ -4338,6 +4338,18 @@ class _NewChartDialog(QDialog):
         self._fold_btn.blockSignals(False)
         self._on_fold_toggled(shown)
 
+    #: 4.3.122: (the middle the window was last sized about, where it stood after that)
+    _kept_middle = None
+
+    def _middle_to_keep(self):
+        """The middle to grow or shrink about: the window's own, or, while it stands where the last
+        "Show 3D preview" put it, the one it had BEFORE that. Near a screen edge the wide window is
+        moved in, and shrunk about its new middle it ended up to 90 px off centre."""
+        kept = self._kept_middle
+        if kept is not None and self.pos() == kept[1]:
+            return kept[0]
+        return self.frameGeometry().center()
+
     def _on_fold_toggled(self, shown: bool) -> None:
         self._cube_shown = shown
         # Unfolding in state 3 renders the Lab cloud on demand (#72) — it is
@@ -4349,7 +4361,7 @@ class _NewChartDialog(QDialog):
         # fixed), so a centre read after that already reflects the grown, shifted
         # geometry. Remembering it up front lets us recentre symmetrically.
         was_visible = self.isVisible()
-        center = self.frameGeometry().center()
+        center = self._middle_to_keep()
         self._cube_panel.setVisible(shown)
         # Cube sits on the right: hiding collapses it inward (◂), showing
         # expands it outward (▸).
@@ -4370,6 +4382,7 @@ class _NewChartDialog(QDialog):
             # edge beside a main window near it, 2026-12-22).
             from ui.window_place import grow_about
             grow_about(self, center)
+            self._kept_middle = (center, self.pos())
         # (Not shown yet → construction; showEvent centres it over the parent.)
         if shown:
             self._do_push_live_preview()   # refresh after being hidden
@@ -4387,21 +4400,30 @@ class _NewChartDialog(QDialog):
         starts unfolded (the view stays visible) or folded (a later unfold just
         re-shows the existing surface instead of creating one while modal). A
         folded-open cube must be momentarily shown to realize the surface; we
-        hide that behind window-opacity 0 so there's no flash."""
+        hide that behind window-opacity 0 so there's no flash. It stays so until
+        the window has its height too (4.3.122): it was seen at 754 px and
+        jumped 34 px up when it became 838 px high."""
         panel = getattr(self, "_cube_panel", None)
-        if panel is not None:
-            folded = not getattr(self, "_cube_shown", False)
-            if folded:
+        try:
+            if panel is not None:
+                folded = not getattr(self, "_cube_shown", False)
                 self.setWindowOpacity(0.0)   # hide the brief realize-unfold
-            self.show()                      # non-modal: realize the dialog
-            if folded:
-                panel.setVisible(True)       # must be visible to realize the surface
-            panel.ensure_view()              # build the web view off the grab
-            QApplication.processEvents()     # let the native surface settle
-            if folded:
-                panel.setVisible(False)      # restore folded; the surface persists
+                self.show()                  # non-modal: realize the dialog
+                if folded:
+                    panel.setVisible(True)   # must be visible to realize the surface
+                panel.ensure_view()          # build the web view off the grab
+                QApplication.processEvents()     # let the native surface settle
+                if folded:
+                    panel.setVisible(False)  # restore folded; the surface persists
+            self._fit_content_min_height()
+        finally:
+            if panel is not None:
+                QApplication.processEvents()     # (its place has reached the screen)
                 self.setWindowOpacity(1.0)
-        self._fit_content_min_height()
+        from ui.window_place import home_window
+        home = home_window(self)
+        if home is not None:
+            self._kept_middle = (home.frameGeometry().center(), self.pos())
         return super().exec()
 
     def _fit_content_min_height(self) -> None:
@@ -4428,8 +4450,9 @@ class _NewChartDialog(QDialog):
         screen = self.screen() or QApplication.primaryScreen()
         if screen is not None:
             need = min(need, int(screen.availableGeometry().height() * 0.92))
+        grows = self.height() < need      # (asked first: the new minimum already makes it grow)
         self.setMinimumHeight(need)
-        if self.height() < need:
+        if grows:
             self.resize(self.width(), need)
             from ui.window_place import centre_now
             centre_now(self)      # it is just opening: centred for this height

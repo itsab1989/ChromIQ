@@ -6193,12 +6193,13 @@
  "← Go to Create Chart": "← 前往创建色卡",
  "← Guide Me Through Refinement": "← 引导我完成优化",
  "← Use as Pre-conditioning": "← 用作预调节",
- "→ Next step: go to the '4. Build Profile' tab to create your ICC profile.": "→ 下一步: 前往「4. 生成配置文件」标签页创建ICC配置文件。",
+ "→ Next step: go to the '{tab}' tab to create your ICC profile.": "→ 下一步: 前往「{tab}」标签页创建ICC配置文件。",
  "→ Next step: go to the '4. Calibration & Profiling' tab to create your calibration file.": "→ 下一步: 前往「4. 校准与配置文件」标签页创建校准文件。",
  "→ Press Continue Measurement to resume where you left off, or untick 'Refine / resume existing measurement (-r)' to start over.": "→ 按「继续测量」从停下的地方恢复，或取消勾选「优化/恢复已有测量 (-r)」从头开始。",
  "→ This file is for verification only: do not build a profile from it. Open Tools ▸ “Measurement report (accuracy & trends)” to see the colour-accuracy figures.": "→ 此文件仅用于验证，不要用它生成配置文件。打开「工具」▸「测量报告（准确度与趋势）」查看色彩准确度数据。",
  "→ This file is for verification only — do not build a profile from it. Open it in Tools ▸ Inspect a measurement to check the profile.": "→ 此文件仅用于验证——不要用它构建配置文件。在「工具 ▸ 检查测量」中打开它以检查配置文件。",
- "→ Your measurement is saved. When you want the profile, go to the “4. Build Profile” tab and press “Build Profile”.": "→ 你的测量已保存。想要配置文件时，请转到「4. 生成配置文件」标签页，按「生成配置文件」。",
+ "→ Your measurement is saved. When you want the profile, go to the “{tab}” tab and press “Build Profile”.": "→ 你的测量已保存。想要配置文件时，请转到「{tab}」标签页，按「生成配置文件」。",
+ "→ Your measurement is saved. When you want the calibration file, go to the “{tab}” tab and press “Create Calibration File”.": "→ 你的测量已保存。想要校准文件时，请转到「{tab}」标签页，按「创建校准文件」。",
  "→ ink set: {rep}": "→ 墨水组合: {rep}",
  "↶ Undo": "↶ 撤销",
  "≈ {n} fit one page": "≈ 一页可放 {n} 个",
@@ -11476,5 +11477,9 @@
  "{row} (counted from the first row of the page)": "{row}（从该页第一行数起）",
  "{row} (counted from the first row of the piece)": "{row}（从该裁片第一行数起）",
  "{rows} (counted from the first row of the page)": "{rows}（从该页第一行数起）",
- "{rows} (counted from the first row of the piece)": "{rows}（从该裁片第一行数起）"
+ "{rows} (counted from the first row of the piece)": "{rows}（从该裁片第一行数起）",
+ "They are not in your measurement file yet. ChromIQ can write them now, or end the measurement without them.\n\nWhat each button does:\n\n•  Save and stop: writes your readings, as described above, into this run's measurement file and ends the measurement. If patches are still missing, you can read them later: tick “Refine / resume existing measurement (-r)” and press START MEASUREMENT, and the table reads only the patches that are still missing.\n\n•  Discard and stop: ends the measurement and writes nothing of it into the run. Your readings stay in this measurement's own folder, for the diagnostics only.": "它们还没有写入你的测量文件。ChromIQ 可以现在写入，也可以不写入就结束测量。\n\n各个按钮的作用：\n\n•  保存并停止：按上面所述，把你的读数写入这次运行的测量文件，并结束测量。如果还缺少色块，你可以以后再读取：勾选「优化/恢复已有测量 (-r)」并按「开始测量」，扫描台就只读取仍然缺少的色块。\n\n•  放弃并停止：结束测量，不把其中任何内容写入这次运行。你的读数保留在这次测量自己的文件夹里，仅供诊断使用。",
+ "They are not in your measurement file yet. ChromIQ can write them now, or end the measurement without them.\n\nWhat each button does:\n\n•  Save and stop: writes your readings, as described above, into this run's measurement file and ends the measurement. Patches on your list of strips to refine that were not read this time keep the readings they had, if they had any. To read them later, start again with the same list: the table then reads the whole list.\n\n•  Discard and stop: ends the measurement and writes nothing of it into the run. Your readings stay in this measurement's own folder, for the diagnostics only.": "它们还没有写入你的测量文件。ChromIQ 可以现在写入，也可以不写入就结束测量。\n\n各个按钮的作用：\n\n•  保存并停止：按上面所述，把你的读数写入这次运行的测量文件，并结束测量。待优化色条列表中这次没有读取的色块如果原来有读数，会保留原有的读数。如果以后要读取它们，请用同一个列表重新开始：扫描台会读取整个列表。\n\n•  放弃并停止：结束测量，不把其中任何内容写入这次运行。你的读数保留在这次测量自己的文件夹里，仅供诊断使用。",
+ "This measurement cannot go on here": "本次测量无法在这里继续",
+ "This measurement cannot go on here, because ChromIQ sends nothing more to the table in it. So there is no “Keep measuring” this time.": "本次测量无法在这里继续，因为 ChromIQ 在本次测量中不会再向扫描台发送任何内容。所以这次没有「接着测量」。"
 }

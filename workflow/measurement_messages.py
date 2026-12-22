@@ -19271,6 +19271,26 @@ M_I1IO_DRIVE_END_CHOICES_LIST_AIM_AGAIN = _m(
     M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN.body.replace(I1IO_END_MISSING, I1IO_END_LIST),
     approved=False)
 
+#: 4.3.122: the ending where nothing more can be sent to the table (its USB connection was lost, "Send
+#: nothing more", a move that may still wait): "Keep measuring" led to a page that only said so. It is
+#: not offered there; the two lists without it, and why, in place of M-I1IO-DRIVE-END
+M_I1IO_DRIVE_END_CHOICES_OVER = _m(
+    "M-I1IO-DRIVE-END-CHOICES-OVER",
+    "What each button does",
+    M_I1IO_DRIVE_END_CHOICES.body.rsplit("\n\n", 1)[0],
+    approved=False)
+M_I1IO_DRIVE_END_CHOICES_LIST_OVER = _m(
+    "M-I1IO-DRIVE-END-CHOICES-LIST-OVER",
+    "What each button does",
+    M_I1IO_DRIVE_END_CHOICES_LIST.body.rsplit("\n\n", 1)[0],
+    approved=False)
+M_I1IO_DRIVE_END_OVER = _m(
+    "M-I1IO-DRIVE-END-OVER",
+    "This measurement cannot go on here",
+    "This measurement cannot go on here, because ChromIQ sends nothing more to the table in it. "
+    "So there is no “Keep measuring” this time.",
+    approved=False)
+
 M_I1IO_DRIVE_MARKER_APP_ENDED = _m(
     "M-I1IO-DRIVE-MARKER-APP-ENDED",
     "Please switch the table off first",
@@ -19365,6 +19385,7 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_LINK_LOST_NONE_KEPT, M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_NONE_KEPT,
     M_I1IO_DRIVE_ROW_OLD_READINGS, M_I1IO_DRIVE_ROWS_OLD_READINGS,
     M_I1IO_DRIVE_END_CHOICES_LIST, M_I1IO_DRIVE_END_CHOICES_LIST_AIM_AGAIN,
+    M_I1IO_DRIVE_END_CHOICES_OVER, M_I1IO_DRIVE_END_CHOICES_LIST_OVER, M_I1IO_DRIVE_END_OVER,
     M_I1IO_DRIVE_ROW_NOT_AGAIN, M_I1IO_DRIVE_REPORT, M_I1IO_DRIVE_PROBLEM,
     M_I1IO_DRIVE_NOTE, M_I1IO_DRIVE_NEXT_PAGE, M_I1IO_DRIVE_STOPPED_BY_YOU,
     M_I1IO_DRIVE_REFUSED, M_I1IO_DRIVE_FRONT_END, M_I1IO_DRIVE_FRONT_STOPPED,

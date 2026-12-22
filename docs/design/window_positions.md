@@ -25,6 +25,9 @@ Requested by Basti, 2026-12-22, for 4.3.120: *"yes fix the window positions in
    button in it, stays completely on its screen: "Show 3D preview" in "Add
    patches" and "New patch set" widens the window about its middle and moves it
    in at the edge; others grow where they stand.
+   "Hide 3D preview" gives the window back the middle it had before, while nobody has
+   moved it in between, and "Add patches" is seen only once it has its full height
+   (4.3.122).
 5. No window is raised or given the keyboard in order to place it.
 6. File dialogs and the sheets of macOS are placed by the system.
 

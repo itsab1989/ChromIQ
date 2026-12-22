@@ -9119,7 +9119,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 "\n" + tr("[OK] Measurement complete.") + f"\nSaved: {ti3}\n\n"
                 + (tr("→ Next step: go to the '4. Calibration & Profiling' tab to create your calibration file.")
                    if is_cal else
-                   tr("→ Next step: go to the '4. Build Profile' tab to create your ICC profile.")))
+                   self._next_step_profile_text()))
             # THE USUAL WINDOW, a refinement's and a calibration's too (review
             # 11, opinion ii; round A): after the table has let go
             self._table_complete_ti3 = ti3
@@ -19363,6 +19363,25 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         return name or (tr("Calibration & Profiling") if on
                         else tr("Build Profile"))
 
+    def _profile_tab_label(self) -> str:
+        """Tab 4 as the tab strip shows it now, number and all (for the log's lines)."""
+        return (tr("4. Calibration & Profiling") if self._calibration_options_on()
+                else tr("4. Build Profile"))
+
+    def _next_step_profile_text(self) -> str:
+        return tr("→ Next step: go to the '{tab}' tab to create your ICC profile.").format(
+            tab=self._profile_tab_label())
+
+    def _saved_go_on_text(self, is_cal: bool) -> str:
+        """The log's line after Close. 4.3.122: a calibration run's names its own next step; both
+        name the tab by what it is called now."""
+        if is_cal:
+            return tr("→ Your measurement is saved. When you want the calibration file, go to the "
+                      "“{tab}” tab and press “Create Calibration File”.").format(
+                tab=self._profile_tab_label())
+        return tr("→ Your measurement is saved. When you want the profile, go to the “{tab}” tab "
+                  "and press “Build Profile”.").format(tab=self._profile_tab_label())
+
     def _profile_tab_name_btn(self) -> str:
         """The same name, safe to put on a QPushButton.
 
@@ -19780,9 +19799,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # back; the choice is the hand path's own (auto-proceed or Close)
             if not accepted:
                 self._log.appendPlainText(
-                    "\n" + tr("→ Your measurement is saved. When you want the "
-                              "profile, go to the “4. Build Profile” tab and "
-                              "press “Build Profile”."))
+                    "\n" + self._saved_go_on_text(is_cal))
             else:
                 self.proceed_to_profile.emit()
             self._log.ensureCursorVisible()
@@ -19793,9 +19810,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._auto_proceed = accepted
             if closed["chosen"]:
                 self._log.appendPlainText(
-                    "\n" + tr("→ Your measurement is saved. When you want the "
-                              "profile, go to the “4. Build Profile” tab and "
-                              "press “Build Profile”."))
+                    "\n" + self._saved_go_on_text(is_cal))
             self._manager.send_key("d")
             self._arm_key_watchdog()
             # Event filter stays off — chartread will finish momentarily.
@@ -23083,7 +23098,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             if is_cal:
                 next_step = tr("→ Next step: go to the '4. Calibration & Profiling' tab to create your calibration file.")
             else:
-                next_step = tr("→ Next step: go to the '4. Build Profile' tab to create your ICC profile.")
+                next_step = self._next_step_profile_text()
             self._log.appendPlainText(
                 "\n" + tr("[OK] Measurement complete.")
                 + f"\nSaved: {ti3}\n\n"
@@ -23113,7 +23128,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._log.appendPlainText(
                 "\n" + tr("[OK] Measurement complete.")
                 + f"\nSaved: {ti3}\n\n"
-                + tr("→ Next step: go to the '4. Build Profile' tab to create your ICC profile.")
+                + self._next_step_profile_text()
             )
             self.measure_finished.emit(ti3)
             if self._auto_proceed:
@@ -23257,9 +23272,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # Knut (#131): keep the measurement, go nowhere. The profile can be
             # built whenever the user likes.
             self._log.appendPlainText(
-                "\n" + tr("→ Your measurement is saved. When you want the "
-                          "profile, go to the “4. Build Profile” tab and press "
-                          "“Build Profile”."))
+                "\n" + self._saved_go_on_text(False))
             return
         self.proceed_to_profile.emit()
 
@@ -23596,7 +23609,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                 return
             self._log.appendPlainText(
                 tr("[OK] Averaged measurement saved: {name}").format(name=result.name)
-                + "\n" + tr("→ Next step: go to the '4. Build Profile' tab to create your ICC profile.")
+                + "\n" + self._next_step_profile_text()
             )
             # Its condition, before the yellow memory takes its checksum:
             # the reads' common one; after "Average them" (the only way

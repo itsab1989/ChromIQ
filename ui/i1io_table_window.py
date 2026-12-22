@@ -108,7 +108,11 @@ QUIET_POPUPS = True
 PRESENTATION_PANEL, PRESENTATION_POPUPS = "panel", "popups"
 #: where the person last moved the pop-up ("x,y" in screen points), for the session and across
 #: sessions
-POPUP_POS_KEY = "i1io_table_popup_pos"
+#: (4.3.122: a new name. Under the old one, "i1io_table_popup_pos", the middle of the screen could be
+#: stored without anybody having dragged the pop-up there; nothing tells such a place from a real one)
+POPUP_POS_KEY = "i1io_table_popup_place"
+#: 4.3.122: a move the window server makes this soon after a pop-up opens is not the person's (seconds)
+POPUP_SETTLE_S = 1.0
 #: the pop-up's width (it stands over the Measure tab's left column, beside the chart preview)
 POPUP_MIN_W, POPUP_MAX_W = 380, 560
 #: the widest a pop-up gets so that its answers stay in one row (then they are stacked). 1000,
@@ -2100,6 +2104,10 @@ class AnswerKeyOnce:
         return False
 
 
+def _near(a, b) -> bool:
+    return abs(a.x() - b.x()) <= 4 and abs(a.y() - b.y()) <= 4
+
+
 class TablePopup(AnswerKeyOnce, QDialog):
     """The quiet mode's pop-up: the window's question (title, text, ticks, note, answers) in a
     small, MOVABLE top-level dialog, in the style of the other instruments' measurement windows
@@ -2176,7 +2184,30 @@ class TablePopup(AnswerKeyOnce, QDialog):
         lay.addWidget(self.foot)
         #: where the window last put the pop-up (a later difference is the person's move)
         self.placed_at = None
+        #: 4.3.122: where the SYSTEM put it while it opened. macOS moves a window that becomes modal
+        #: to the middle of the screen and Qt moves it back, 6 to 100 ms later (measured on screen);
+        #: a pop-up closed in between (the countdown) looked dragged there, and that was remembered
+        self.put_by_system = None
+        self._opened_at = 0.0
         self.watch_answer_key()
+
+    def showEvent(self, event) -> None:      # noqa: N802
+        self.put_by_system, self._opened_at = None, time.monotonic()
+        super().showEvent(event)
+
+    def moveEvent(self, event) -> None:      # noqa: N802
+        super().moveEvent(event)
+        if event.spontaneous() and time.monotonic() - self._opened_at < POPUP_SETTLE_S:
+            self.put_by_system = self.pos()
+
+    def away(self) -> bool:
+        """It is not where the window put it (4 px are nothing)."""
+        return self.placed_at is not None and not _near(self.pos(), self.placed_at)
+
+    def dragged(self) -> bool:
+        """The person moved it: it is neither where the window nor where the system put it."""
+        return self.away() and not (self.put_by_system is not None
+                                    and _near(self.pos(), self.put_by_system))
 
     def reject(self) -> None:      # Esc: the window's own Esc, never a hidden answer
         self._win.reject()
@@ -2675,8 +2706,7 @@ class TableMeasureWindow(QFrame):
         return True
 
     def _popup_was_dragged(self) -> bool:
-        at, here = self._popup.placed_at, self._popup.pos()
-        return at is not None and (abs(here.x() - at.x()) > 4 or abs(here.y() - at.y()) > 4)
+        return self._popup.dragged()
 
     def popup_open(self) -> bool:
         """A pop-up of this window is on screen (the job waits for its answer)."""
@@ -2997,6 +3027,8 @@ class TableMeasureWindow(QFrame):
                 self._flow_choices()
                 self._fit_text()
                 self._fit_popup()
+                if self._popup.away() and not self._popup.dragged():
+                    self._popup.move(self._popup.placed_at)      # the system moved it (put_by_system)
                 if self._aim_form is not None and AIM_SESSION.place is None \
                         and not self._popup_was_dragged():
                     self._place_aim_popup()          # beside the target, at its real size
@@ -3152,9 +3184,8 @@ class TableMeasureWindow(QFrame):
 
     def _remember_popup_place(self) -> None:
         pop = self._popup
-        at = pop.placed_at
         here = pop.pos()
-        if at is None or (abs(here.x() - at.x()) <= 4 and abs(here.y() - at.y()) <= 4):
+        if not pop.dragged():
             return
         try:
             self._settings.set(POPUP_POS_KEY, f"{here.x()},{here.y()}")
@@ -6226,8 +6257,11 @@ class TableMeasureWindow(QFrame):
         void = getattr(self.job, "aims_void", False)
         # 4.3.120: started again with a list of strips to refine, the table reads all of it
         unsure = st.get("unsure")
+        over = self._nothing_more_can_be_sent()
         choices = (
-            (M.M_I1IO_DRIVE_END_CHOICES_LIST_AIM_AGAIN if void
+            (M.M_I1IO_DRIVE_END_CHOICES_LIST_OVER if self._reads_a_list()
+             else M.M_I1IO_DRIVE_END_CHOICES_OVER) if over
+            else (M.M_I1IO_DRIVE_END_CHOICES_LIST_AIM_AGAIN if void
              else M.M_I1IO_DRIVE_END_CHOICES_LIST) if self._reads_a_list()
             else M.M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN if void
             else M.M_I1IO_DRIVE_END_CHOICES).render()[1]
@@ -6278,7 +6312,9 @@ class TableMeasureWindow(QFrame):
             unchecked = self._strips_unchecked_text(st.get("read_without_the_page_check"))
             if unchecked:
                 body = unchecked + "\n\n" + body
-        if not self._switch_off_needed():
+        if over:
+            body += "\n\n" + M.M_I1IO_DRIVE_END_OVER.render()[1]
+        elif not self._switch_off_needed():
             # (review 14, M-1: while a move may still wait, the switch-off line is first and
             # nothing here says ChromIQ brings the arm home)
             body += "\n\n" + M.M_I1IO_DRIVE_END.render()[1]
@@ -6286,14 +6322,26 @@ class TableMeasureWindow(QFrame):
         self._pending_kind = "end_of_session"
         self._show("end_of_session", tr("Keep what you have measured so far?"), body,
                    [(choice_label("end_of_session", "save"), self._answer_slot("save")),
-                    (choice_label("end_of_session", "discard"), self._answer_slot("discard")),
-                    (choice_label("end_of_session", "keep measuring"),
-                     self._answer_slot("keep measuring"))],
+                    (choice_label("end_of_session", "discard"), self._answer_slot("discard"))]
+                   + ([] if over else [(choice_label("end_of_session", "keep measuring"),
+                                        self._answer_slot("keep measuring"))]),
                    # 4.3.120: while rows can still be kept, the answer that keeps them; 4.3.121:
                    # none is filled (and Return presses none) where Save replaces earlier readings
                    main=choice_label("end_of_session", "keep measuring") if unsure
                    and unsure["can_keep"] else "" if replaces
                    else choice_label("end_of_session", "save"))
+
+    def _nothing_more_can_be_sent(self) -> bool:
+        """4.3.122: this sitting is over for the table, so nothing can be read on in it: its
+        connection was lost, "Send nothing more", a move that may still wait. False while ChromIQ
+        may still bring the arm home itself after a stop: the sitting goes on after that."""
+        j = self.job
+        try:
+            return j is not None and j.phase == "open" and j._sending_ready() is not None \
+                and j.way_back() not in ("home_after_stop", "repair_at_start")
+        except Exception:      # noqa: BLE001 - offered then, as before
+            log.debug("i1iO table: whether the sitting can go on is not known", exc_info=True)
+            return False
 
     def _rows_unsure_text(self, ending: bool = False, home: bool = False) -> str:
         """4.3.120: which rows are saved only when a refused row is read after all, before they

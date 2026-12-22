@@ -313,7 +313,9 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-DRIVE-LINK-LOST-SWITCH-OFF-NONE-KEPT",
     "M-I1IO-DRIVE-ROW-OLD-READINGS",              # what a row keeps, with a refine list, 2026-12-22
     "M-I1IO-DRIVE-ROWS-OLD-READINGS",
-    "M-I1IO-DRIVE-END-CHOICES-LIST",
+    "M-I1IO-DRIVE-END-CHOICES-OVER", "M-I1IO-DRIVE-END-CHOICES-LIST-OVER",
+        "M-I1IO-DRIVE-END-OVER",      # 4.3.122: nothing more can be sent
+        "M-I1IO-DRIVE-END-CHOICES-LIST",
     "M-I1IO-DRIVE-END-CHOICES-LIST-AIM-AGAIN",
     "M-I1IO-DRIVE-ROWS-NOT-JUDGED",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-SPOT-PATCH",                 # the new i1iO chart layout, 2026-11-25
