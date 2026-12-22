@@ -99,7 +99,7 @@ def test_a_creep_step_answered_badly_stops_with_its_facts_and_sends_nothing_more
 
 def _page(detail, reason, step="creep"):
     from ui.i1io_table_window import TableMeasureWindow as W
-    fake = types.SimpleNamespace(_log_name="session.log")
+    fake = types.SimpleNamespace(_log_name="session.log", _rows_out=lambda: "")
     fake._front_stop_way = lambda rid, ending: W._front_stop_way(fake, rid, ending)
     res = types.SimpleNamespace(step=step, reason=reason, detail=detail)
     return W._front_stop_page(fake, res)

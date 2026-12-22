@@ -197,7 +197,7 @@ def test_a_white_due_at_the_failed_row_question_sets_the_flag_and_drops_the_unvo
     assert len(sim.received) == at_ask["n"]                   # nothing sent after the answer
     # 4.3.120: named before the way home, which takes it
     assert job.rows_unsure() == {"page": 1, "rows": [1], "refused": [2], "can_keep": False,
-                                 "readings": len(ch.sheet["pages"][0]["strips"][0]["patches"])}
+                                 "others": 0, "readings": len(ch.sheet["pages"][0]["strips"][0]["patches"])}
     assert job.rows_left()[:2] == [1, 2]
     # the way on is the existing one: home, a new white, the aims, then the rows
     assert p.drive(job.home()).ok
@@ -225,7 +225,9 @@ def test_a_white_due_at_the_question_gives_up_a_row_read_beside_its_place_as_the
         calibration_due = False
         row_status = {0: {4: "failed", 1: "read"}}
         rows_again = {}
+        _row_refused = None
         _leave_the_refusal_open = J.TableJob._leave_the_refusal_open
+        _standing_refusal = J.TableJob._standing_refusal
         problems = ()
 
         def _taint_aims(self, why):

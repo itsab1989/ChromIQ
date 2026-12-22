@@ -71,6 +71,7 @@ from . import page_blend as pb
 from . import placement as pl
 from . import reach as rc
 from . import reader as rd
+from . import refusals as rf
 from . import reuse_aims as ra
 from . import scan as sc
 from . import session_table as tbl
@@ -293,26 +294,9 @@ UNVOUCHED = "not_vouched_for_by_the_page_check"
 KEPT_UNJUDGED = "kept_the_page_check_cannot_judge_this_chart"
 #: 4.3.95 (KEEPROWS95 safety review, B1): the failed-row reasons that say NOTHING about where the
 #: sheet lies; only after one of them does option A keep rows at End this step. An ALLOW list on
-#: purpose: a reason not named here (the row identity and page checks' own vetoes, idn.REASONS,
-#: the placement refusals, PLACE_REASONS, an implausible reading, which a reading beside the sheet
-#: gives, every strip refusal of the readings, and any reason added later) counts as a reason
-#: about the sheet's place, and F2 empties the rows as before. A honeycomb is read patch by patch
-#: only, so these are the patch by patch reasons:
-#: * the ARM (the table's own position reading, not the sheet): it arrived beside its target
-#:   twice, or the reading place was not confirmed after the move;
-#: * the INSTRUMENT or its reading program: no reading, an error, a timeout, a calibration asked
-#:   for or failed, another instrument, a reader that reported another patch, the wavelength
-#:   scale, the dual scan's tile, UV pass or M1 / M2 files.
-KEEP_ROWS_AFTER = frozenset((
-    "arrived_beside_the_target_again", "reading_off_target",
-    "reading_failed", "reading_without_values", "reading_timed_out", "reader_died",
-    "reader_error", "reader_did_not_get_ready", "reader_did_not_go_to_patch",
-    "reader_chart_refused", "reading_of_another_patch", "instrument_not_found",
-    "instrument_busy", "instrument_asks_for_calibration", "calibration_not_done",
-    "calibration_failed", "strip_reader_did_not_open", "wrong_instrument",
-    "row_wavelength_factory", "row_wavelength_again", "dual_calibration_other_wavelength",
-    "dual_calibration_not_kept", "dual_conditions_not_written", "dual_conditions_missing",
-    "uv_spot_failed"))
+#: purpose: any other reason, also one added later, empties the rows as before (F2). 4.3.120: every
+#: reason is decided in one table, :mod:`refusals`
+KEEP_ROWS_AFTER = frozenset(r for r, (kind, _why) in rf.REASONS.items() if kind == rf.OTHER)
 
 
 def _files_in(folder) -> "set[Path]":
@@ -436,13 +420,22 @@ def empty_row_records(folder, page: int, row: int, reason: str, log=None) -> "li
 
 def read_unsure_rows(sdir) -> dict:
     """What UNSURE_ROWS of the sitting *sdir* says ({} without one): ``rows`` and ``refused``
-    ([[page, row], ...], 1-based), ``not_kept`` once a START emptied them, ``told`` once said."""
+    ([[page, row], ...], 1-based), ``not_kept`` once a START emptied them, ``told`` once said. A
+    row the sitting never had is left out. ``{"damaged": True}``: there is one, and it cannot be
+    read."""
+    f = Path(sdir) / UNSURE_ROWS
     try:
-        doc = json.loads((Path(sdir) / UNSURE_ROWS).read_text(encoding="utf-8"))
+        doc = json.loads(f.read_text(encoding="utf-8"))
         doc["rows"] = [[int(p), int(r)] for p, r in doc["rows"]]
         doc["refused"] = [[int(p), int(r)] for p, r in doc["refused"]]
-    except (OSError, ValueError, KeyError, TypeError):
+        if not doc["rows"] or not doc["refused"]:
+            raise ValueError("it names no row")
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {"damaged": True}
+    known = {(rec.get("page"), rec.get("row")) for _f, rec in ms.row_records([sdir])}
+    doc["rows"] = [r for r in doc["rows"] if tuple(r) in known]
     return doc
 
 
@@ -452,7 +445,7 @@ def drop_unsure_leftovers(session_dirs) -> "list[str]":
     gone = []
     for sdir in map(Path, session_dirs):
         doc = read_unsure_rows(sdir)
-        if not doc or doc.get("not_kept") or (sdir / ms.SESSION_RESULT).is_file() \
+        if not doc or doc.get("damaged") or doc.get("not_kept") or (sdir / ms.SESSION_RESULT).is_file() \
                 or (sdir / ms.DISCARDED).is_file():
             continue
         for page, row in doc["rows"]:
@@ -1457,6 +1450,7 @@ class TableJob:
         #: sheet lies, until the row is read or skipped or the aims are given up for it
         self._row_refused: "tuple | None" = None
         self._refused_plan = None                    # that row's plan
+        self._refusal_from_before: "tuple | None" = None     # the one it began with
         #: 4.3.120: such refusals whose row was then left to be read (a Stop, "Read it again" and
         #: an instrument that could not be started, ...): {(page, row): (plan, beside, why)}. The
         #: row read or skipped settles it; so does whatever ends the reading on these aims
@@ -6283,19 +6277,26 @@ class TableJob:
         does not (S3-E): its page says that the right sheet is laid and the row is read then.
 
         The rows on these aims that no check has judged, when the row was refused for a reason
-        that may say where the sheet lies (:meth:`_read_row_attempts`): the refusal stays open.
+        that may say where the sheet lies (:mod:`refusals`, PLACE): the refusal stays open, whatever
+        the row's later tries end with, until it is read or passes a check (:meth:`_passed_a_check`).
         "Next step" reads the row again and keeps them, as "Read it again" does; ending the
         measurement or going home (also for new aims) drops them, as "End this step" does
         (:meth:`_settle_open_refusals`). They never go before the person was told
         (:meth:`rows_unsure`, on the page in between)."""
         self._row_failed_answer = self._row_refused = None
         key = (self.page, plan.index)
+        before = self._open_refusals.get(key)
+        if before is not None:
+            self._refused_plan, self._row_refused = before[0], tuple(before[1:])
+        self._refusal_from_before = self._row_refused
         try:
             out = yield from self._read_row_attempts(plan, again, fallback)
         except BaseException as exc:
             set_aside = self._row_failed_answer in ("skip", "stop")
             if self._row_refused is not None:
-                self._leave_the_refusal_open(plan, *self._row_refused)
+                self._leave_the_refusal_open(plan, *self._row_refused,
+                                             new=self._row_refused is not
+                                             self._refusal_from_before)
             page = self.row_status.get(self.page, {})
             if not set_aside and page.get(plan.index) == "failed":
                 page.pop(plan.index)
@@ -6314,15 +6315,29 @@ class TableJob:
         self._note_unsure_rows()
         return out
 
-    def _leave_the_refusal_open(self, plan, beside: bool, why: "str | None") -> None:
+    def _standing_refusal(self, beside: bool, why: "str | None") -> tuple:
+        """(beside, why) of the present row's refusal that says something about its place, also an
+        earlier try's; without one what is given (this try's own)."""
+        return self._row_refused if self._row_refused is not None else (beside, why)
+
+    def _passed_a_check(self, plan) -> None:
+        """The row *plan* was judged in this try and lies in its place: an earlier refusal of it
+        counts no longer (this try's own is noted after it)."""
+        if self._refused_plan is not None and (plan.page, plan.index) == (
+                self._refused_plan.page, self._refused_plan.index):
+            self._row_refused = None
+            self._open_refusals.pop((plan.page, plan.index), None)
+
+    def _leave_the_refusal_open(self, plan, beside: bool, why: "str | None",
+                                new: bool = True) -> None:
         """A refused row is left to be read (:meth:`_read_row`). One dropped beside its place needs
-        new aims, and is read first after them. Aims the way home takes next (those, a problem
+        new aims, and is read first after them (granted once, when it is *new*). Aims the way home takes next (those, a problem
         reported, a new white due) are never kept for a later START."""
         self._row_refused = None
         self._open_refusals[(self.page, plan.index)] = (plan, beside, why)
         if beside or self.problems or self.calibration_due:
             self._taint_aims("the aims were given up")
-        if beside:
+        if beside and new:
             self.row_status.setdefault(self.page, {}).pop(plan.index, None)
             self.rows_again[self.page] = self.rows_again.get(self.page, 0) + 1
             self._grant_for_row(plan)
@@ -6339,10 +6354,10 @@ class TableJob:
 
     def _refusals_now(self) -> list:
         """The refusals nobody has settled: those left open, and the present row's."""
-        out = list(self._open_refusals.values())
+        out = dict(self._open_refusals)
         if self._row_refused is not None and self._refused_plan is not None:
-            out.append((self._refused_plan, *self._row_refused))
-        return out
+            out[(self.page, self._refused_plan.index)] = (self._refused_plan, *self._row_refused)
+        return list(out.values())
 
     def _unsure_of(self, refusals) -> "tuple[list[int], list[int]]":
         """(the rows these refusals leave unconfirmed, the refused rows), 0-based."""
@@ -6355,28 +6370,35 @@ class TableJob:
                 refused.add(plan.index)
         return sorted(rows), sorted(refused)
 
-    def rows_unsure(self) -> "dict | None":
+    def rows_unsure(self, asked: bool = False) -> "dict | None":
         """4.3.120: the rows whose readings are kept only while a refused row can still be read (that
         row among them when it was read patch by patch up to the refused patch):
-        ``{page, rows, refused, readings, can_keep}`` (1-based; None without any). *can_keep*: the
-        next step reads the refused row on the present aims; else the way home comes first, and
-        drops them. Sends nothing."""
-        rows, refused = self._unsure_of(self._open_refusals.values())
+        ``{page, rows, refused, readings, others, can_keep}`` (1-based; None without any).
+        *readings*: the patches read of them, *others*: those of the other rows of this sitting.
+        *can_keep*: the next step reads the refused row on the present aims; else the way home comes
+        first, and drops them. *asked*: while a question is open (a row's page, the hands-away
+        question before the way home), as if it had been answered with its way back; the present
+        row's refusal counts too. Sends nothing."""
+        rows, refused = self._unsure_of(self._refusals_now() if asked
+                                        else self._open_refusals.values())
         if not rows:
             return None
-        first = refused[0] + 1
-        can = (self._ready("read_row") is None and not self.needs_aims() and not self.problems
+        first, unsure = refused[0] + 1, {(self.page + 1, r + 1) for r in rows}
+        can = ((asked or self._ready("read_row") is None)
+               and not self.needs_aims() and not self.problems
                and not self.calibration_due and self.before_the_row(first) != "white")
         return {"page": self.page + 1, "rows": [r + 1 for r in rows],
                 "refused": [r + 1 for r in refused], "can_keep": bool(can),
-                "readings": len(self._kept_locs({(self.page + 1, r + 1) for r in rows}))}
+                "readings": len(self._kept_locs(lambda q: q in unsure)),
+                "others": len(self._kept_locs(lambda q: q not in unsure))}
 
-    def _kept_locs(self, rows: "set[tuple[int, int]]") -> "set[str]":
-        """The patches this sitting holds readings of in *rows* ((page, row), 1-based)."""
+    def _kept_locs(self, wanted) -> "set[str]":
+        """The patches this sitting holds readings of in the rows ((page, row), 1-based) that
+        *wanted* says yes to."""
         folder = getattr(self.diag, "folder", None)
         return {str(a.get("loc", "")) for _f, rec in
                 (ms.row_records([folder]) if folder is not None else ())
-                if (rec.get("page"), rec.get("row")) in rows for a in rec.get("accepted") or []}
+                if wanted((rec.get("page"), rec.get("row"))) for a in rec.get("accepted") or []}
 
     def rows_not_kept(self) -> "list[dict]":
         """The rows read in this sitting whose readings were dropped with a refused row (no check
@@ -6448,11 +6470,14 @@ class TableJob:
                     self._auto_patch_ended(auto_try, plan, "read", "")
                 break
             self.row_status.setdefault(self.page, {})[plan.index] = "failed"
-            if rec.get("identity_dropped") or rec["why"] not in KEEP_ROWS_AFTER:
-                # (the dividing line of 4.3.95: any other reason may say that the sheet moved)
+            if rec.get("m0_only") and rec.get("accepted"):
+                # a dual row that kept its lamp pass only: as a row read in part
+                self._aim_partial.add((self.page, plan.index))
+            if rec.get("identity_dropped") or rf.kind(rec["why"]) == rf.PLACE:
+                # (any other reason leaves an earlier try's refusal as it is)
                 self._row_refused = (bool(rec.get("identity_dropped")), rec["why"])
                 self._refused_plan = plan
-                self._note_unsure_rows()
+            self._note_unsure_rows()
             # 4.3.52: a row that could not be read keeps the detailed lines before it
             self.diag.trip(f"row {plan.index + 1} of page {self.page + 1} failed: {rec['why']}")
             plan, own_speed_line = self._own_speed_plan(plan, rec)
@@ -6553,11 +6578,12 @@ class TableJob:
             # B1: the aims of a dropped row are given up (:meth:`_drop_row`) until the person chose
             # a way on that keeps them: skip, or again and then GO
             # 4.3.120: the rows "End this step" would drop, named on the page before it is chosen
-            unsure = self._unvouched_rows(plan, rec["why"], beside)[0]
+            standing = self._standing_refusal(beside, rec["why"])
+            unsure = self._unvouched_rows(plan, standing[1], standing[0])[0]
             ans = yield Ask(ask, {
                 "row": plan.index + 1, "page": self.page + 1, "why": rec["why"],
                 **({"unsure_rows": [r + 1 for r in unsure],
-                    "about_the_sheet": beside or rec["why"] not in KEEP_ROWS_AFTER}
+                    "about_the_sheet": standing[0] or rf.kind(standing[1]) == rf.PLACE}
                    if unsure else {}),
                 # 4.3.50: the row's M0 readings are kept (its M1 / M2 are not): a dual row
                 # whose second pass failed, or a dual row read patch by patch whose reader
@@ -6676,6 +6702,7 @@ class TableJob:
         clears them): a row dropped beside its place (B1 / S4) is read first after the new aims,
         and the rows on these aims that no passing page check has judged go too (safety review
         81c, F2). The stop path and the white-due path (4.3.95) both come here."""
+        was_beside, why = self._standing_refusal(beside, why)
         self._row_refused = None
         self._open_refusals.pop((self.page, plan.index), None)
         self._taint_aims("the aims were given up")
@@ -6687,8 +6714,8 @@ class TableJob:
         # safety review 81c, F2: the rows on these aims that no passing page check has
         # judged go too; they are read again after the new aims (on a honeycomb, option A keeps
         # the rows that passed their identity check only when *why* says nothing about the
-        # sheet's place: KEEP_ROWS_AFTER)
-        self._drop_unvouched_rows(plan, why=why, beside=beside)
+        # sheet's place: KEEP_ROWS_AFTER; an earlier try's refusal still counts)
+        self._drop_unvouched_rows(plan, why=why, beside=was_beside)
 
     # ---- 4.3.118: the check rows of the aiming points used again --------------------------------
     def _aims_check_due(self) -> bool:
@@ -7271,7 +7298,8 @@ class TableJob:
         with it (:meth:`_settle_open_refusals`), exactly as on the stop path: otherwise rows F2
         drops would be saved. Not before: the page of the homing names them (4.3.120)."""
         self.calibration_due = True
-        self._leave_the_refusal_open(plan, beside, why)
+        new = self._row_refused is None or self._row_refused is not self._refusal_from_before
+        self._leave_the_refusal_open(plan, *self._standing_refusal(beside, why), new=new)
 
     def _auto_patch_due(self, plan, rec: dict, offer_rest: bool, beside: bool) -> bool:
         """Item 80b: whether this failed row is read patch by patch by itself now. Only with the
@@ -7509,6 +7537,7 @@ class TableJob:
                 if rec["accepted"] and rec["conditions"] is None and rec["status"] == "read":
                     rec.update(status="failed", why=NOT_WRITTEN if self._dual_not_written(
                         reader) else "dual_conditions_missing")
+                    self._aim_partial.add((plan.page, plan.index))
                     self._progress(event="row_end", row=plan.index + 1, status="failed",
                                    loc=None, why=rec["why"])
             self.diag.write_json(f"{self._block['folder']}/{name}{ms.ROW_RECORD_SUFFIX}", rec)
@@ -8410,6 +8439,7 @@ class TableJob:
         self._aim_identity_ok.discard((plan.page, plan.index))
         if v["judged"] and v["verdict"] == "ok":
             self._aim_identity_ok.add((plan.page, plan.index))
+            self._passed_a_check(plan)
         text = idn.summary(v)
         key = (f"not judged: {v['why']}" if not v["judged"]
                else "confirmed" if rec["identity"].get("confirmed_by_the_person")
@@ -8467,6 +8497,8 @@ class TableJob:
             judged = {(plan.page, r) for r in v.get("judged_rows") or ()}
             self._aim_vouched |= judged
             self._blend_vouched_sitting |= judged
+            if (plan.page, plan.index) in judged:
+                self._passed_a_check(plan)
         return None
 
     def _ask_row_identity(self, plan, rec: dict):
@@ -8560,7 +8592,7 @@ class TableJob:
         if self.identity_ended_at != self._row_seq:
             # also when a Stop or a lost link ended the row and its readings were judged then. Not
             # at the question about the sheet: the rows before it stay, and the ending names them
-            self._row_refused = (True, rec["why"])
+            self._row_refused, self._refused_plan = (True, rec["why"]), plan
         self.diag.log("DATA", f"row {plan.index + 1} of page {plan.page + 1}: {reason}; none of "
                               f"its {n} readings is kept")
         earlier = self._drop_earlier_attempts(plan, reason)
@@ -8602,11 +8634,11 @@ class TableJob:
                       and self.row_status.get(pg, {}).get(r) == "read")
         # (KEEP_ROWS_AFTER holds none of idn.REASONS / PLACE_REASONS: pinned by
         # tests/i1io_table/test_4395_end_keeps_rows_the_page_check_cannot_judge.py)
-        about_the_sheet = beside or why not in KEEP_ROWS_AFTER
-        cannot = self._page_check_cannot_judge() if rows and not about_the_sheet else None
+        cannot = (self._page_check_cannot_judge()
+                  if rows and not beside and why in KEEP_ROWS_AFTER else None)
         kept = [r for r in rows if cannot is not None and (plan.page, r) in self._aim_identity_ok]
         rows = {r for r in rows if r not in kept}
-        if about_the_sheet:
+        if beside or rf.kind(why) == rf.PLACE:
             rows |= {r for (pg, r) in self._aim_partial - self._aim_vouched if pg == plan.page}
         return sorted(rows), kept, cannot
 
@@ -8689,6 +8721,7 @@ class TableJob:
                         if folder is not None else [])
                 self.row_status.setdefault(plan.page, {}).pop(r, None)
                 self.row_speed_marks.pop((plan.page, r), None)
+                self._aim_partial.discard((plan.page, r))
                 if kept:
                     self._not_kept[(plan.page, r)] = plan.index
                 self.diag.log("DATA", f"row {r + 1} of page {plan.page + 1}: {reason}: read on the "
@@ -9329,6 +9362,8 @@ class TableJob:
             rows = [{"page": pg["page"], "row": r["row"], "patches": r["patches"]}
                     for pg in st.get("missing", []) for r in pg["rows"]]
             rows += self._refused_rows_not_missing(rows)
+            # 4.3.120: the refused row first, as the question said: it decides about the others
+            rows.sort(key=lambda r: (r["page"] - 1, r["row"] - 1) not in self._open_refusals)
             # review 8, NOTE: the missing rows of EVERY page are listed; read_row() reaches
             # only the current page's (``current_page``), the others need next_page()
             return {"ending": "keep_measuring", "missing_rows": rows,
@@ -9360,16 +9395,17 @@ class TableJob:
 
     def _refused_rows_not_missing(self, listed) -> "list[dict]":
         """4.3.120: "Keep measuring" offers again the rows this sitting should read and did not
-        (refused, or skipped). In a Refine the run holds their earlier readings, so they are not
+        (refused, or skipped, or refused and left to be read). In a Refine the run holds their earlier readings, so they are not
         among the missing ones (*listed*) and were passed over without a word."""
         have = {(r["page"], r["row"]) for r in listed}
         out = []
-        for pg, rows in sorted(self.row_status.items()):
-            for k, status in sorted(rows.items()):
-                n = sum(1 for q in self._row_locs(pg, k)
-                        if self.only_locs is None or q in self.only_locs)
-                if status in ("failed", "skipped") and n and (pg + 1, k + 1) not in have:
-                    out.append({"page": pg + 1, "row": k + 1, "patches": n})
+        rows = {(pg, k) for pg, st in self.row_status.items() for k, status in st.items()
+                if status in ("failed", "skipped")}
+        for pg, k in sorted(rows | set(self._open_refusals)):
+            n = sum(1 for q in self._row_locs(pg, k)
+                    if self.only_locs is None or q in self.only_locs)
+            if n and (pg + 1, k + 1) not in have:
+                out.append({"page": pg + 1, "row": k + 1, "patches": n})
         return out
 
     def dismiss_end(self) -> StepResult:
@@ -9570,9 +9606,14 @@ class TableJob:
         out = [e.as_dict() for e in se.earlier_sessions(self.run, exclude=self.stamp,
                                                         chart_ti2=self._chart_ti2)]
         for e in out:
-            doc = read_unsure_rows(self.run.i1io_table_session_dir(e["stamp"]))
-            if doc.get("not_kept") and (e["state"] == se.INTERRUPTED or (
-                    e["state"] == se.EMPTY and not doc.get("told"))):
+            sdir = self.run.i1io_table_session_dir(e["stamp"])
+            doc = read_unsure_rows(sdir)
+            if doc.get("damaged"):
+                e["unsure_note_damaged"] = True
+            # (rows of another chart or another verification are not to be read again here)
+            elif doc.get("not_kept") and (e["state"] == se.INTERRUPTED or (
+                    e["state"] == se.EMPTY and not doc.get("told")
+                    and not se.belongs_elsewhere(self.run, sdir, self._chart_ti2))):
                 e["not_kept"] = [{"page": p, "row": r, "refused": doc["refused"][0][1]}
                                  for p, r in doc["rows"] if doc["refused"]]
         return out

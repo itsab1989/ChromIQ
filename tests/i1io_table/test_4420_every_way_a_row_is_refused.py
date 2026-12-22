@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 from types import SimpleNamespace
 
@@ -42,6 +43,7 @@ from tests.i1io_table import bed_sim as B
 from tests.i1io_table import test_4419_hex_aim_check as HX
 from tests.i1io_table import test_4419_turned_sheet_squares as SQ
 from tests.i1io_table.test_job_reading import ready_to_read
+from ui import i1io_table_window as W
 from workflow.i1io.table import job as J
 from workflow.i1io.table import measurement as ms
 from workflow.i1io.table import reuse_aims as ra
@@ -306,6 +308,31 @@ class Fault:
         mp.setattr(J.pb, "judge", judge)
 
 
+class Told:
+    """The window's own texts over a job, without the window."""
+
+    for _name in ("_rows_unsure_text", "_unsure_now", "_unsure_named", "_rows_named", "_rows_out",
+                  "_not_kept_text", "_unsure_failed_text"):
+        locals()[_name] = getattr(W.TableMeasureWindow, _name)
+
+    def __init__(self, job):
+        self.job, self._sheet = job, job.sheet
+
+
+def named(text, page=None):
+    """The rows (1..) a text names after "these rows"; with *page* it must name that page."""
+    out = set()
+    for part in re.findall(r"these rows[^:]*: ([^.]+)\.", text):
+        for bit in part.split("; "):
+            m = re.fullmatch(r"(?:(?:page|piece) (\d+): )?([\d, \u2013]+)", bit)
+            assert m, (bit, text)
+            assert (m.group(1) or None) == (str(page) if page else None), text
+            for g in m.group(2).split(", "):
+                a, _dash, b = g.partition("\u2013")
+                out |= set(range(int(a), int(b or a) + 1))
+    return out
+
+
 def happens(job, sim, p, name):
     """One of the things that interrupt."""
     if name == "Stop":
@@ -431,14 +458,15 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False, wh
             happens(job, sim, p, name)
     over = act in OVER or answer in OVER
 
-    told = set()
+    told, says = set(), Told(job)            # the rows the texts of the window have named
 
     def hear():
-        told.update((job.rows_unsure() or {}).get("rows", ()))
+        told.update(named(says._rows_unsure_text()))
 
     def on_ask(person, res):
         """Leaves the question open (returns it) when what happens has closed it."""
-        told.update(res.detail.get("unsure_rows", ()))
+        if res.confirm in PAGES:
+            told.update(named(says._unsure_failed_text(res.detail)))
         if res.confirm in PAGES and "page" not in done:
             done.append("page")
             person.script[res.confirm] = {"End this step": "stop", "Skip it": "skip"}.get(
@@ -488,9 +516,9 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False, wh
                 held = [k for k in on_disk(job, rows) if k == target]
                 if held != ([] if own_dropped else own):
                     bad.append(f"{when}: of what was read of the refused row {held} can be saved")
-            named = [m["row"] - 1 for m in job.rows_not_kept()]
-            if named != (before + own_dropped if dropped else []):
-                bad.append(f"{when}: {named} are named as not kept")
+            said = sorted(r - 1 for r in named(says._not_kept_text()))
+            if said != (sorted(before + own_dropped) if dropped else []):
+                bad.append(f"{when}: {said} are named as not kept")
 
         def earlier_readings_stay():
             job.save()
@@ -516,8 +544,8 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False, wh
             look(f"Save ({s.reason or 'done'})")
         else:
             e = job.end()
-            unsure = e.detail["end_state"].get("unsure", {}).get("rows", [])
-            told.update(unsure)
+            unsure = named(says._rows_unsure_text(ending=True))
+            told |= unsure
             if dropped and not unsure and not job.rows_not_kept():
                 bad.append("the ending does not name the rows before it")
             if e.confirm == C.END and finish == "save":

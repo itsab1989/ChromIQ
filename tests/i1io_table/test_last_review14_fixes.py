@@ -236,8 +236,8 @@ def test_m1_no_page_contradicts_the_true_state(qtbot, monkeypatch, tmp_path, set
     bad = []
     real_show = W.TableMeasureWindow._show
 
-    def show(self, page_id, title, text, buttons=(), ticks=()):
-        made = real_show(self, page_id, title, text, buttons, ticks)
+    def show(self, page_id, title, text, buttons=(), ticks=(), **kw):
+        made = real_show(self, page_id, title, text, buttons, ticks, **kw)
         shown = self._text.text().lower()
         if M.M_I1IO_DRIVE_AFTER_PROBLEM.render()[1].lower() in shown and not self._arm_at_rest():
             bad.append(("resting place said", page_id))

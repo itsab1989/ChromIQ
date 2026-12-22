@@ -6,10 +6,13 @@ refused.py; here: what the person reads, on the simulated table.)"""
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from PyQt6.QtCore import Qt
+from PyQt6.QtTest import QTest
 
 from tests.i1io_table.test_4420_every_way_a_row_is_refused import Fault
 from tests.i1io_table.test_job_reading import small_sheet
@@ -46,6 +49,11 @@ def at_the_failed_row(request, qtbot, monkeypatch, tmp_path, settings):  # noqa:
 
 def text(s):
     return s.win._text.text()
+
+
+def filled(s):
+    """The answer the pop-up fills in and Return presses."""
+    return [b.text() for b in s.win._buttons if b.isDefault()]
 
 
 def stopped(s):
@@ -113,7 +121,8 @@ def test_bringing_the_arm_home_says_it_before_it_moves(at_the_failed_row):
     s = at_the_failed_row
     stopped(s)
     s.p.press("Bring the arm home")
-    assert s.p.page() == "go" and "no longer be confirmed: 1, 2." in text(s)
+    assert s.p.page() == "go" and "if the arm goes home now" in text(s)
+    assert "are not saved: 1, 2." in text(s) and "“Back” keeps the chance" in text(s)
     assert s.job.rows_not_kept() == []              # nothing is lost before the answer
     s.p.answer_page("go")
     assert [r["row"] for r in s.job.rows_not_kept()] == [1, 2]
@@ -223,6 +232,179 @@ def test_the_preview_takes_the_mark_of_a_read_row_off():
     for row, status in ((0, "read"), (1, "read"), (2, "failed"), (0, "unread"), (1, "failed")):
         TabMeasure._table_highlight_row(tab, 0, row, [], status=status)
     assert shown[2] == ({0, 1}, {2}) and shown[-1] == (set(), {1, 2})
+
+
+@pytest.mark.parametrize("answer", ["Send nothing more", "Something looks or sounds wrong"])
+@pytest.mark.parametrize("when", ["at the failed row", "at Stopped"])
+def test_a_problem_report_names_the_rows_it_costs(at_the_failed_row, answer, when):
+    s = at_the_failed_row
+    if when == "at Stopped":
+        stopped(s)
+    s.win._problem_btn.click()
+    assert s.p.page() == "problem"
+    assert "Either way the readings of these rows are not saved: 1, 2." in text(s)
+    assert "“Cancel” takes you back" in text(s)
+    s.p.press("Cancel")
+    assert s.p.page() == ("row_failed" if when == "at the failed row" else "stopped_by_you")
+    s.win._problem_btn.click()
+    s.p.press(answer)
+    s.p.idle()
+    assert "these rows" in text(s) and "1, 2." in text(s), text(s)
+    assert "Your readings so far are kept." not in text(s)
+    assert "Your readings so far are kept:" not in text(s)
+    s.win._end_btn.click()
+    s.p.idle()
+    assert "1, 2." in text(s) and s.saved == []
+
+
+@pytest.mark.parametrize("when", ["at the failed row", "at Stopped"])
+def test_unplugged_names_the_rows(at_the_failed_row, when):
+    s = at_the_failed_row
+    if when == "at Stopped":
+        stopped(s)
+    s.sim.sim.unplugged = True
+    s.p.press("Read it again" if when == "at the failed row" else "Next step")
+    if s.p.page() == "go":
+        s.p.press("Go")
+    s.p.idle()
+    assert s.p.page() == "stopped"
+    assert "these rows" in text(s) and "1, 2." in text(s), text(s)
+    assert "Your readings so far are kept." not in text(s)
+    assert "Your readings so far are kept:" not in text(s)
+
+
+def test_the_closed_question_at_the_ending_still_names_them(at_the_failed_row):
+    s = at_the_failed_row
+    stopped(s)
+    s.win._end_btn.click()
+    s.p.idle()
+    assert s.p.page() == "end_of_session"
+    s.win._dismiss_end()
+    s.p.idle()
+    assert s.p.page() == "ending_closed" and "not confirmed yet: 1, 2." in text(s)
+    assert s.job.rows_not_kept() == [] and s.saved == []
+
+
+def test_a_saved_measurement_names_the_rows_left_out(at_the_failed_row):
+    s = at_the_failed_row
+    s.job._aim_vouched.add((0, 0))
+    s.p.press("End this step")
+    s.win._end_btn.click()
+    s.p.idle()
+    s.p.press("Save and stop")
+    s.p.leave_it_there()
+    assert s.p.page() == "done" and "were not kept: 2." in text(s), text(s)
+    assert s.saved
+
+
+def test_a_completed_measurement_counts_what_save_writes(at_the_failed_row, qtbot, monkeypatch,
+                                                         tmp_path, settings):  # noqa: F811
+    """Row 1 is an earlier sitting's; row 2 is read now and not confirmed: Save writes 4 patches."""
+    s = at_the_failed_row
+    s.job._aim_vouched.add((0, 0))
+    s.job._note_unsure_rows()
+    s.win._finished = True
+    s.win.close()
+    Fault(monkeypatch, "patch:reading_implausible", 2, 2, 0)
+    win, sim, _run, p, _saved, _finished = open_window(
+        qtbot, monkeypatch, tmp_path, settings, asking=False, sheet=s.sheet, run=s.run,
+        stamp="20261222-160000")
+    p.press("Complete it")
+    again = SimpleNamespace(win=win, p=p)
+    assert p.drive_until("row_failed") == "row_failed"
+    stopped(again)
+    win._end_btn.click()
+    p.idle()
+    assert "holds 4 patches" in text(again) and "of these rows: 2." in text(again), text(again)
+
+
+@pytest.mark.parametrize("at_the_failed_row", [(2, 2)], indirect=True)
+def test_the_question_at_the_ending_counts_and_fills_the_answer_that_keeps_them(at_the_failed_row):
+    s = at_the_failed_row
+    s.job._aim_vouched.add((0, 0))
+    stopped(s)
+    s.win._end_btn.click()
+    s.p.idle()
+    assert "You have read 10 patches in this session. If you save now, 4 of them are written." \
+        in text(s), text(s)
+    assert "not in your file yet" not in text(s)
+    assert text(s).count("these rows") == 1
+    assert filled(s) == ["Keep measuring"]
+    QTest.keyClick(s.win.popup(), Qt.Key.Key_Return)      # and Return follows it
+    assert s.p.drive_until("end_of_session") == "end_of_session"
+    assert filled(s) == ["Save and stop"] and THESE not in text(s)
+    QTest.keyClick(s.win.popup(), Qt.Key.Key_Return)
+    s.p.idle()
+    s.p.leave_it_there()
+    assert classify(s.run.measurement_ti3, s.run.chart_ti2).state is Ti3State.COMPLETE
+
+
+def test_when_nothing_can_be_kept_save_and_stop_is_filled(at_the_failed_row):
+    s = at_the_failed_row
+    s.job._aim_vouched.add((0, 0))
+    s.p.press("End this step")                       # new aims: row 2 is gone already
+    s.win._end_btn.click()
+    s.p.idle()
+    assert s.p.page() == "end_of_session" and filled(s) == ["Save and stop"]
+    assert "were not kept: 2." in text(s)
+
+
+def test_escape_at_the_ending_loses_nothing(at_the_failed_row):
+    s = at_the_failed_row
+    stopped(s)
+    s.win._end_btn.click()
+    s.p.idle()
+    QTest.keyClick(s.win.popup(), Qt.Key.Key_Escape)
+    s.p.idle()
+    assert s.p.page() == "ending_closed" and s.job.rows_not_kept() == [] and s.saved == []
+    assert s.job.rows_unsure()["can_keep"]
+
+
+def test_a_damaged_note_is_said_where_the_measurement_is_offered(at_the_failed_row, qtbot,
+                                                                monkeypatch, tmp_path,
+                                                                settings):  # noqa: F811
+    s = at_the_failed_row
+    (s.job.diag.folder / J.UNSURE_ROWS).write_text("{", encoding="utf-8")
+    s.win._finished = True
+    s.win.close()
+    win, *_rest = open_window(qtbot, monkeypatch, tmp_path, settings, asking=False, sheet=s.sheet,
+                              run=s.run, stamp="20261222-160000")
+    assert win.pages_shown[-1] == "earlier" and "its note about them is damaged" in win._text.text()
+
+
+def test_the_lost_rows_are_told_until_the_page_was_answered(at_the_failed_row, qtbot, monkeypatch,
+                                                            tmp_path, settings):  # noqa: F811
+    s = at_the_failed_row
+    s.win._finished = True
+    s.win.close()
+    for stamp, answer in (("20261222-160000", "Cancel"), ("20261222-170000", "Continue"),
+                          ("20261222-180000", None)):
+        win, sim, _r, p, *_rest = open_window(qtbot, monkeypatch, tmp_path, settings,
+                                              asking=False, sheet=s.sheet, run=s.run, stamp=stamp)
+        assert ("earlier_not_kept" in win.pages_shown) is (answer is not None), stamp
+        if answer:
+            p.press(answer)
+        win._finished = True
+        if sim.jobs:
+            sim.jobs[0].close()
+        win.close()
+
+
+def test_the_choices_at_the_ending_have_a_first_paragraph_of_their_own():
+    """The question replaces it by the number Save writes: in every language it stands alone."""
+    from core.i18n import available_languages
+    from workflow import measurement_messages as M
+    root = W.__file__.replace("ui/i1io_table_window.py", "data/i18n/")
+    codes = [code for code, _name in available_languages()]
+    assert len(codes) >= 14
+    for code in codes:
+        cat = {} if code == "en" else json.loads(
+            Path(f"{root}{code}.json").read_text(encoding="utf-8"))
+        for m in (M.M_I1IO_DRIVE_END_CHOICES, M.M_I1IO_DRIVE_END_CHOICES_AIM_AGAIN,
+                  M.M_I1IO_DRIVE_END_CHOICES_LIST, M.M_I1IO_DRIVE_END_CHOICES_LIST_AIM_AGAIN):
+            body = cat.get(m.body, m.body)
+            first, rest = body.split("\n\n", 1)
+            assert "\n" not in first and len(rest) > 2 * len(first), (code, m.id)
 
 
 def test_rows_in_short():

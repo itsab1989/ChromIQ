@@ -299,6 +299,13 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-DRIVE-ROWS-UNSURE-LOST",                 # rows read before a refused row, 2026-12-22
     "M-I1IO-DRIVE-ROWS-UNSURE-END",                 # rows read before a refused row, 2026-12-22
     "M-I1IO-DRIVE-ROWS-NOT-KEPT",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-UNSURE-HOME",
+    "M-I1IO-DRIVE-ROWS-UNSURE-UNKNOWN",
+    "M-I1IO-DRIVE-PROBLEM-UNSURE",
+    "M-I1IO-DRIVE-SWITCH-OFF-UNSURE",
+    "M-I1IO-DRIVE-STOPPED-UNSURE",
+    "M-I1IO-DRIVE-LINK-LOST-UNSURE",
+    "M-I1IO-DRIVE-LINK-LOST-SWITCH-OFF-UNSURE",
     "M-I1IO-DRIVE-ROW-OLD-READINGS",              # what a row keeps, with a refine list, 2026-12-22
     "M-I1IO-DRIVE-ROWS-OLD-READINGS",
     "M-I1IO-DRIVE-END-CHOICES-LIST",

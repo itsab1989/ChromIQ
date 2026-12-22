@@ -87,7 +87,8 @@ def test_the_table_never_says_carry_on():
     # 12 since 2026-12-20 (4.3.118, review S4): M-I1IO-DRIVE-REUSE-CHECK-AIM-AGAIN
     # 13 since 2026-12-21: M-I1IO-DRIVE-REUSE-CHECK-PATCHES-AIM-AGAIN (hexagonal charts)
     # 14 since 2026-12-22 (4.3.120): M-I1IO-DRIVE-ROWS-UNSURE
-    assert len(quoting) == 14
+    # 15 since 2026-12-22 (4.3.120): M-I1IO-DRIVE-ROWS-UNSURE-HOME
+    assert len(quoting) == 15
     for text in quoting:
         assert text.count("“Next step”") == text.count("Next step") == 1, text
 

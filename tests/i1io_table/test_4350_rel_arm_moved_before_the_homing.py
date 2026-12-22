@@ -143,6 +143,7 @@ def test_the_switch_off_sentence_is_said_once_on_the_homing_pages(code):
 
 def test_the_front_stop_way_promises_no_homing_that_no_recording_shows():
     win = W.TableMeasureWindow.__new__(W.TableMeasureWindow)
+    win.job = None
     for rid in W.FRONT_STOP_IDS:
         for ending in (True, False):
             way = W.TableMeasureWindow._front_stop_way(win, rid, ending)

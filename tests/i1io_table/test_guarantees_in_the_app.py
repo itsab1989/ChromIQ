@@ -66,7 +66,9 @@ STEP6_MODULES = {"job.py", "caps.py", "usb_system.py", "diagnostics.py",
                  "page_blend.py",
                  # 4.3.118 (issue 129): the aims of the last clean sitting, kept in memory, and
                  # the check of a row read on them (decides an offer and a veto; never sends)
-                 "reuse_aims.py"}
+                 "reuse_aims.py",
+                 # 4.3.120: the table of the reasons a row can be refused for (words; never sends)
+                 "refusals.py"}
 
 
 def test_the_package_holds_the_five_moved_modules_and_the_job():

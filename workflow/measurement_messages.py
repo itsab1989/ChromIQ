@@ -17823,7 +17823,7 @@ M_I1IO_DRIVE_ROW_PLACEMENT_REST = _m(
     "ChromIQ uses none of this row's values, because it never guesses a value. What "
     "would you like to do?\n  •  Read it again as a strip.\n  •  Rest patch by "
     "patch: this row and every row after it on this page, each patch on its own, so "
-    "this does not matter. The rows read so far keep their values.\n  •  Skip it: "
+    "this does not matter.\n  •  Skip it: "
     "ChromIQ goes on without this row, and you can read it later.\n  •  End "
     "this step. If the sheet may have moved, end the measurement and start it again: "
     "you aim again then.",
@@ -17831,7 +17831,7 @@ M_I1IO_DRIVE_ROW_PLACEMENT_REST = _m(
 
 #: 4.3.50 (Basti's rule of 19 Nov 2026, as by hand): a dual row whose first pass (the lamp) was
 #: read and kept while its second pass (the UV light) could not be used: the row has M0 only,
-#: every other row keeps its M1 and M2. {why} the second pass's reason as a clause
+#: what the other rows keep is said below, when it is not everything (4.3.120). {why} the second pass's reason as a clause
 M_I1IO_DRIVE_ROW_M0_ONLY_STRIP = _m(
     "M-I1IO-DRIVE-ROW-M0-ONLY-STRIP",
     "Row {row} has M0 only for now",
@@ -17839,8 +17839,7 @@ M_I1IO_DRIVE_ROW_M0_ONLY_STRIP = _m(
     "take your hands away from the table and the arm.\n\n"
     "The first pass of row {row} on page {page}, with the lamp, was read and is kept, so this "
     "row has its M0 values. Its second pass, with the UV light, could not be used: {why}. So "
-    "this row has no M1 and M2 yet; every other row keeps its own. What would you like to "
-    "do?\n"
+    "this row has no M1 and M2 yet. What would you like to do?\n"
     "  •  Read it again as a strip, with both passes.\n"
     "  •  Read it patch by patch: slower, but more careful.\n"
     "  •  Skip it: the row keeps M0 only. Continue Measurement, with the dual scan still "
@@ -17853,8 +17852,7 @@ M_I1IO_DRIVE_ROW_M0_ONLY = _m(
     "M-I1IO-DRIVE-ROW-M0-ONLY",
     "Row {row} has M0 only for now",
     "Row {row} of page {page} was read, and its M0 values are kept, but the reading program "
-    "did not write the row's M1 and M2 values. So this row has no M1 and M2 yet; every other "
-    "row keeps its own.\n\n"
+    "did not write the row's M1 and M2 values. So this row has no M1 and M2 yet.\n\n"
     "•  Read it again: ChromIQ first asks you to take your hands away, then reads the row "
     "again with the UV light too.\n•  Skip it: the row keeps M0 only. Continue Measurement, "
     "with the dual scan still switched on, reads it again later.\n•  End this step: nothing "
@@ -18136,21 +18134,22 @@ M_I1IO_DRIVE_ROWS_UNSURE_FAILED = _m(
     "Rows that are not confirmed yet",
     "Please note: if you end this step or the measurement now, the readings of these rows are "
     "not saved: {rows}. You read them again later. No check has confirmed yet that the paper "
-    "lies where you aimed at it.",
+    "lies where you aimed at it. “Skip it” keeps them, although nothing has confirmed them.",
     approved=False)
 M_I1IO_DRIVE_ROWS_UNSURE = _m(
     "M-I1IO-DRIVE-ROWS-UNSURE",
     "Rows that are not confirmed yet",
     "Please note: row {row} could not be read, and that may mean that the paper does not lie "
     "where you aimed at it. So the readings of these rows are not confirmed yet: {rows}. “Next "
-    "step” reads row {row} again: if it fits, they are kept. If you end the measurement or "
-    "bring the arm home now, they are not saved, and you read them again later.",
+    "step” reads row {row} again: if it fits, they are kept. If it does not fit again, “Skip it” "
+    "keeps them too, although nothing has confirmed them. If you end the measurement or bring "
+    "the arm home now, they are not saved, and you read them again later.",
     approved=False)
 M_I1IO_DRIVE_ROWS_UNSURE_LOST = _m(
     "M-I1IO-DRIVE-ROWS-UNSURE-LOST",
     "Rows that are not saved",
-    "Please note: row {row} could not be read, and that may mean that the paper does not lie "
-    "where you aimed at it. The readings of these rows can no longer be confirmed: {rows}. So "
+    "Please note: row {row} could not be read, and no check has confirmed yet that the paper "
+    "lies where you aimed at it. The readings of these rows can no longer be confirmed: {rows}. So "
     "they are not saved, and these rows have to be read again.",
     approved=False)
 M_I1IO_DRIVE_ROWS_UNSURE_END = _m(
@@ -18158,7 +18157,22 @@ M_I1IO_DRIVE_ROWS_UNSURE_END = _m(
     "Rows that are not confirmed yet",
     "Please note: row {row} could not be read, and that may mean that the paper does not lie "
     "where you aimed at it. So “Save and stop” leaves out the readings of these rows: {rows}. "
-    "“Keep measuring” reads row {row} again first: if it fits, they are kept.",
+    "“Keep measuring” reads row {row} again first: if it fits, they are kept. If it does not fit "
+    "again, “Skip it” keeps them too, although nothing has confirmed them.",
+    approved=False)
+M_I1IO_DRIVE_ROWS_UNSURE_HOME = _m(
+    "M-I1IO-DRIVE-ROWS-UNSURE-HOME",
+    "Rows that are not confirmed yet",
+    "Please note: if the arm goes home now, the readings of these rows are not saved: {rows}. "
+    "“Back” keeps the chance to confirm them: “Next step” then reads row {row} again. If it does "
+    "not fit again, “Skip it” keeps them too, although nothing has confirmed them.",
+    approved=False)
+#: ...and below the offer to complete an earlier sitting whose note of them cannot be read
+M_I1IO_DRIVE_ROWS_UNSURE_UNKNOWN = _m(
+    "M-I1IO-DRIVE-ROWS-UNSURE-UNKNOWN",
+    "Rows that may not be confirmed",
+    "Please note: ChromIQ cannot tell which of these readings were confirmed, because its note "
+    "about them is damaged. To be on the safe side, press “Discard it” and read them again.",
     approved=False)
 M_I1IO_DRIVE_ROWS_NOT_KEPT = _m(
     "M-I1IO-DRIVE-ROWS-NOT-KEPT",
@@ -18221,6 +18235,16 @@ M_I1IO_DRIVE_PROBLEM = _m(
     "Either way your readings so far are kept, and you can tell us in your "
     "own words what happened. To stop the arm at once, switch the table off "
     "at its power switch.",
+    approved=False)
+
+#: 4.3.120: the same while a refused row leaves rows unconfirmed: both answers lose them ({rows})
+M_I1IO_DRIVE_PROBLEM_UNSURE = _m(
+    "M-I1IO-DRIVE-PROBLEM-UNSURE",
+    M_I1IO_DRIVE_PROBLEM.title,
+    M_I1IO_DRIVE_PROBLEM.body.replace(
+        "Either way your readings so far are kept",
+        "Either way the readings of these rows are not saved: {rows}. Your other readings so far "
+        "are kept"),
     approved=False)
 
 M_I1IO_DRIVE_NOTE = _m(
@@ -18364,6 +18388,36 @@ M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF = _m(
     "Your readings so far are kept. The diagnostics file is {log}.",
     approved=False,
     needs_old_i1profiler=False)
+
+#: 4.3.120: the four pages above when the readings of some rows ({rows}) are not kept (two
+#: underscores: no text of its own for scripts/i18n_extract.py)
+__KEPT, __KEPT_BUT = ("Your readings so far are kept",
+                      "Your readings so far are kept, except those of these rows: {rows}")
+M_I1IO_DRIVE_SWITCH_OFF_UNSURE = _m(
+    "M-I1IO-DRIVE-SWITCH-OFF-UNSURE", M_I1IO_DRIVE_SWITCH_OFF.title,
+    M_I1IO_DRIVE_SWITCH_OFF.body.replace(__KEPT, __KEPT_BUT),
+    approved=False, needs_old_i1profiler=False)
+M_I1IO_DRIVE_STOPPED_UNSURE = _m(
+    "M-I1IO-DRIVE-STOPPED-UNSURE", M_I1IO_DRIVE_STOPPED.title,
+    M_I1IO_DRIVE_STOPPED.body.replace(
+        __KEPT + ", and you can still save them", __KEPT_BUT + ". You can still save the others"),
+    approved=False, needs_old_i1profiler=False)
+M_I1IO_DRIVE_LINK_LOST_UNSURE = _m(
+    "M-I1IO-DRIVE-LINK-LOST-UNSURE", M_I1IO_DRIVE_LINK_LOST.title,
+    M_I1IO_DRIVE_LINK_LOST.body.replace(__KEPT, __KEPT_BUT),
+    approved=False, needs_old_i1profiler=False)
+M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_UNSURE = _m(
+    "M-I1IO-DRIVE-LINK-LOST-SWITCH-OFF-UNSURE", M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.title,
+    M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.body.replace(__KEPT, __KEPT_BUT),
+    approved=False, needs_old_i1profiler=False)
+#: {the page: its twin when some rows are not kept}
+I1IO_ROWS_NOT_KEPT_TWINS = {
+    M_I1IO_DRIVE_PROBLEM.id: M_I1IO_DRIVE_PROBLEM_UNSURE,
+    M_I1IO_DRIVE_SWITCH_OFF.id: M_I1IO_DRIVE_SWITCH_OFF_UNSURE,
+    M_I1IO_DRIVE_STOPPED.id: M_I1IO_DRIVE_STOPPED_UNSURE,
+    M_I1IO_DRIVE_LINK_LOST.id: M_I1IO_DRIVE_LINK_LOST_UNSURE,
+    M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.id: M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_UNSURE,
+}
 
 M_I1IO_DRIVE_COLD = _m(
     "M-I1IO-DRIVE-COLD",
@@ -19024,7 +19078,7 @@ M_I1IO_DRIVE_ENDING_CLOSED = _m(
 M_I1IO_DRIVE_END_CHOICES = _m(
     "M-I1IO-DRIVE-END-CHOICES",
     "What each button does",
-    "They are not in your measurement file yet. ChromIQ can write them now, or end the measurement without them.\n\nWhat each button does:\n\n•  Save and stop: writes what you have read so far into this run's measurement file and ends the measurement. If patches are still missing, you can read them later: tick “Refine / resume existing measurement (-r)” and press START MEASUREMENT, and the table reads only the patches that are still missing.\n\n•  Discard and stop: ends the measurement and writes nothing of it into the run. Your readings stay in this measurement's own folder, for the diagnostics only.\n\n•  Keep measuring: the measurement goes on here, where it stopped. Before the arm moves again, ChromIQ asks you to take your hands away from the table.",
+    "They are not in your measurement file yet. ChromIQ can write them now, or end the measurement without them.\n\nWhat each button does:\n\n•  Save and stop: writes your readings, as described above, into this run's measurement file and ends the measurement. If patches are still missing, you can read them later: tick “Refine / resume existing measurement (-r)” and press START MEASUREMENT, and the table reads only the patches that are still missing.\n\n•  Discard and stop: ends the measurement and writes nothing of it into the run. Your readings stay in this measurement's own folder, for the diagnostics only.\n\n•  Keep measuring: the measurement goes on here, where it stopped. Before the arm moves again, ChromIQ asks you to take your hands away from the table.",
     approved=False)
 
 #: the same when the page's aims were given up (the row identity check): the last button does
@@ -19147,6 +19201,10 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_ROW_FAILED_UNSURE, M_I1IO_DRIVE_ROWS_UNSURE_FAILED,
     M_I1IO_DRIVE_ROWS_UNSURE, M_I1IO_DRIVE_ROWS_UNSURE_LOST,
     M_I1IO_DRIVE_ROWS_UNSURE_END, M_I1IO_DRIVE_ROWS_NOT_KEPT,
+    M_I1IO_DRIVE_ROWS_UNSURE_HOME, M_I1IO_DRIVE_ROWS_UNSURE_UNKNOWN,
+    M_I1IO_DRIVE_PROBLEM_UNSURE, M_I1IO_DRIVE_SWITCH_OFF_UNSURE,
+    M_I1IO_DRIVE_STOPPED_UNSURE, M_I1IO_DRIVE_LINK_LOST_UNSURE,
+    M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_UNSURE,
     M_I1IO_DRIVE_ROW_OLD_READINGS, M_I1IO_DRIVE_ROWS_OLD_READINGS,
     M_I1IO_DRIVE_END_CHOICES_LIST, M_I1IO_DRIVE_END_CHOICES_LIST_AIM_AGAIN,
     M_I1IO_DRIVE_ROW_NOT_AGAIN, M_I1IO_DRIVE_REPORT, M_I1IO_DRIVE_PROBLEM,
