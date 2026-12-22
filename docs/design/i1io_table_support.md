@@ -3932,8 +3932,19 @@ places; after it only the homing is possible.
   arm would not move after its answers. The page "Stopped" is shown and the row stays to be read.
   When the readings said that the sheet lies elsewhere, the aims are given up as without the Stop.
   Stop pressed while that question is already open, then "Read it patch by patch": the step ends as
-  stopped, and "Next step" reads that row patch by patch. The check of the aiming points keeps its
-  own answer: "does not match" is said also when Stop was pressed.
+  stopped, and "Next step" reads that row patch by patch. "Back" at the hands-away question after
+  "Read it again" or "Read it patch by patch", and a white that falls due while the question is
+  open, leave the row to be read too.
+* **An answer nothing moves for is never lost to a Stop** (second review of 4.3.119, S2-A). "End this
+  step" and "Skip it" at a failed row, "End measurement" there, the end of the question about the
+  sheet, an arm that does not move freely, and leaving the start-up to i1Profiler do the same
+  whether Stop was pressed before them or not: after "End this step" the aims are given up, and the
+  rows read on them that no check has judged are read again and never saved. The Stop is used up.
+  One difference is kept: Stop, then "Skip it", at a row whose colours say that the sheet lies
+  elsewhere, gives the aims and those unjudged rows up too, because whoever presses Stop there may
+  reach for the sheet. The row stays skipped.
+* **The check of the aiming points and a Stop.** The check keeps its own answer: "does not match" is
+  said also when Stop was pressed.
 * **How it is shown.** A step the Stop button ended shows the page "Stopped" (M-I1IO-DRIVE-STOPPED-BY-YOU),
   never a fault. While each step is confirmed, the text about the step names the row; after a Stop
   in the check of the aiming points it says that the check was not finished; after a Stop in the

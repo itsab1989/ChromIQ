@@ -220,6 +220,15 @@ STOPPED_BEFORE_THE_NEXT_MOVE = "stopped_before_the_next_move"
 ROW_LEFT_TO_READ_AFTER = (STOPPED_BEFORE_THE_NEXT_MOVE, "stopped_between_patches",
                           "stopped_before_the_strip", "stopped_before_the_uv_pass",
                           "problem_reported", "first_visit_declined")
+#: second review of 4.3.119, S2-A: answers nothing moves for, but which decide something: they reach
+#: the step also when Stop was pressed while the question was open (the Stop is used up as the step
+#: ends). Until 4.3.118 the Stop took their place: after "End this step" at a failed row the aims
+#: were not given up, and the rows on them that no check had judged were kept
+ANSWERS_A_STOP_LEAVES = frozenset({
+    (Confirm.ROW_FAILED, "stop"), (Confirm.ROW_FAILED_STRIP, "stop"),
+    (Confirm.ROW_FAILED, "skip"), (Confirm.ROW_FAILED_STRIP, "skip"),
+    (Confirm.ROW_IDENTITY, "stop"), (Confirm.ARM_FELT, "holds"), (Confirm.ARM_FELT, "not sure"),
+    (Confirm.START_UP, "i1profiler")})
 #: review 8, B-1: the refusal of every step but the homing once the session has ended (saved,
 #: discarded, or "nothing read"); the detail names how it ended
 SESSION_ENDED = "session_ended"
@@ -1973,12 +1982,21 @@ class TableJob:
         # step's own way out)
         # ...but nothing moves for "It is the right sheet": the row is kept as its page says, and
         # the stop is honoured right after it, at the row's end (read_row)
-        stop = None
+        # ...nor for an answer that ends the step or skips the row: it is not lost (S2-A)
+        stop, handed_on = None, False
         if kind == Confirm.ROW_IDENTITY and value == "right":
             self._stop_at_the_question = self._pause_stop
+        elif (kind, value) in ANSWERS_A_STOP_LEAVES:
+            handed_on = self._pause_stop and not self.only_home
+            self._stop_at_the_question = handed_on and value == "skip"
         elif self._stale_stop(step):
             stop = PersonStopped(STOPPED_BEFORE_THE_NEXT_MOVE)
-        return self._drive(value, throw=stop)
+        res = self._drive(value, throw=stop)
+        if handed_on and self._gen is None and self._pause_stop:
+            self._pause_stop = False
+            self.diag.log("ANSWER", f"{step}: the stop pressed before the answer is honoured with "
+                                    "the end of the step; nothing moved")
+        return res
 
     def cancel(self) -> StepResult:
         """The Ctrl-C equivalent: nothing more is ever sent. While a line is on its way, it is
@@ -6194,15 +6212,25 @@ class TableJob:
         read once more by itself, the automatic patch try, "Read it again" or "Read it patch by
         patch") leaves the row to be read, as a Stop in its first attempt does: until 4.3.118 it
         kept the "failed" of the attempt before and was never offered again (review of 85d954bd3,
-        S2-1). Only the person's own "Skip it" or "End this step" sets a row aside."""
+        S2-1). So does "Back" at the hands-off question after those answers, and a white that
+        fell due while the question was open (second review, S3-A). Only the person's own "Skip
+        it" or "End this step" sets a row aside."""
         self._row_failed_answer = None
         try:
             out = yield from self._read_row_attempts(plan, again, fallback)
-        except PersonStopped as exc:
+        except (PersonStopped, StageFailed) as exc:
             page = self.row_status.get(self.page, {})
-            if exc.reason in ROW_LEFT_TO_READ_AFTER and page.get(plan.index) == "failed" \
-                    and self._row_failed_answer not in ("skip", "stop"):
-                page.pop(plan.index)
+            asked_again = self._row_failed_answer not in (None, "skip", "stop")
+            if page.get(plan.index) == "failed" and (
+                    isinstance(exc, PersonStopped) and exc.reason in ROW_LEFT_TO_READ_AFTER
+                    and self._row_failed_answer not in ("skip", "stop")
+                    or asked_again and exc.reason in ("person_chose_back", "calibration_due")):
+                if self.aims_void:
+                    # its colours were refused (now, or before the Stop, "Back" or the white) and
+                    # it is not read again on these aims: they are given up as after "End this
+                    # step", with the rows no check has judged
+                    self._give_up_these_aims(plan, True)
+                page.pop(plan.index, None)
                 # how it is read next is decided then, not by the attempt that was stopped;
                 # the person's own choice of the way is kept
                 self.strip_fallbacks.get(self.page, {}).pop(plan.index, None)
@@ -6295,8 +6323,8 @@ class TableJob:
                                       f"({rec['why']}): nothing is asked about it now")
                 if rec.get("identity_dropped"):
                     # what the row's question would have led to: new aims, then this row
+                    # (:meth:`_read_row` gives them up, as after every way out of a refused row)
                     self.colours_refused.add(self.page)
-                    self._give_up_these_aims(plan, True, why=rec.get("why"))
                 self._between_patches()
             # 4.3.54: after the SECOND row of this page the row placement check refused, the
             # rest of the page is offered patch by patch, once. Not while the auto patch
@@ -6431,6 +6459,15 @@ class TableJob:
                 self._grant_for_row(plan)
                 attempt += 1
                 continue
+            if ans == "skip" and self._stop_at_the_question and self.aims_void:
+                # whoever presses Stop at the page of a row beside its place may reach for the
+                # sheet: new aims, whatever is answered. The rows no check has judged go too,
+                # and the row stays skipped
+                self._stop_at_the_question = False
+                self._taint_aims("the aims were given up")
+                self._drop_unvouched_rows(plan, why=rec.get("why"), beside=beside)
+                self.row_status[self.page][plan.index] = "skipped"
+                raise PersonStopped(STOPPED_BEFORE_THE_NEXT_MOVE, row=plan.index + 1)
             if ans == "skip":
                 self.aims_void = False
                 self.row_status[self.page][plan.index] = "skipped"

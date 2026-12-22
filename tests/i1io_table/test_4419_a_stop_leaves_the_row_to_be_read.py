@@ -330,6 +330,30 @@ def test_nothing_is_scanned_after_a_stop_on_the_way_to_the_strip(tmp_path, squar
 
 
 @pytest.mark.parametrize("how", list(STOPS))
+@pytest.mark.parametrize("dual", [False, True], ids=["single", "dual scan"])
+def test_the_travel_to_the_strip_is_not_sent_after_a_stop(tmp_path, squares, dual, how):
+    """Second review, S3-C, 4: pressed after the row began and before the arm left (at the last
+    setting line before the travel): the travel itself is not sent."""
+    ch = squares(dual)
+    job, sim, _h, p = SQ._start(tmp_path, ch, HX._place(tmp_path, ch), SQ.FIRST, (), dual=dual)
+    ready_to_read(job, p)
+    at = []
+
+    def on_command(_i):
+        if not at and sim.received[-1].startswith(";c4"):
+            at.append(len(_moves(sim)))
+            STOPS[how](job)
+    sim.on_command = on_command
+    r = p.drive(job.read_row())
+    sim.on_command = None
+    assert at and len(_moves(sim)) == at[0]                  # not even the travel
+    assert r.reason == {"stop": "stopped_before_the_strip", "problem": "problem_reported"}[how]
+    assert job.rows_left()[0] == 1 and not job._open_readers
+    assert p.drive(job.home()).ok and sim.violations == []
+    job.close()
+
+
+@pytest.mark.parametrize("how", list(STOPS))
 @pytest.mark.parametrize("way", ["strips", "dual scan"])
 def test_a_check_row_is_not_scanned_after_a_stop_on_the_way_to_it(tmp_path, squares, way, how):
     args, dual = SM.WAYS[way]

@@ -17,6 +17,7 @@ from tests.i1io_table import bed_sim as B
 from tests.i1io_table.test_4419_hex_aim_check import _place
 from tests.i1io_table.test_window import open_window, settings  # noqa: F401  (a fixture)
 from ui import i1io_table_window as W
+from workflow.i1io.table import job as J
 from workflow.i1io.table import reuse_aims as ra
 from workflow.i1io.table import spot as sp
 
@@ -248,6 +249,50 @@ def test_after_the_check_of_the_aiming_points_the_right_row_is_announced(
     assert said[0] == ("align", None) or ("align", None) in said
     assert _announced_rows(said) == [(1, 7)]
     assert sim.sim.violations == []
+
+
+@pytest.mark.parametrize("name,args", [("squares", ()), ("hexagons", ("-p",))],
+                         ids=["squares", "hexagons"])
+def test_the_check_after_the_careful_steps_is_announced(
+        qtbot, monkeypatch, tmp_path, settings, charts, name, args):  # noqa: F811
+    """Second review, S3-C, 11: after the 5 mm steps to the front nothing is asked before the
+    check, so the page names it, and it is the first movement. (No chart here needs those steps:
+    the need is made up, each step taking the arm 50 units further.)"""
+    ch = charts(name)
+    place = _place(tmp_path, ch)
+    _w, _s, p, _said = _measure(qtbot, monkeypatch, tmp_path, settings, ch, place, args)
+    _close(p)
+    every = _rows(ch)
+    win, sim, p = _open(qtbot, monkeypatch, tmp_path, settings, ch, place, "20261222-110000",
+                        args, locs={every[3][2], every[6][3]})
+    p.script["aimed"] = "Sheet not moved"
+    p.script.setdefault("go", "Go")
+    st = {"short": False, "from": None}
+    align, creep, reached = J.TableJob._align, J.TableJob._creep, J.TableJob.front_reached
+
+    def _align(self, *a, **k):
+        out = yield from align(self, *a, **k)
+        self.front_need, st["short"] = self._cap(), True
+        return out
+
+    def _creep(self, *a, **k):
+        st["from"] = self._table.motions_sent
+        out = yield from creep(self, *a, **k)
+        st["short"] = False
+        return out
+
+    def front_reached(self):
+        if not st["short"]:
+            return reached(self)
+        sent = 0 if st["from"] is None else self._table.motions_sent - st["from"]
+        return min(reached(self), 2600 + 50 * sent)
+    monkeypatch.setattr(J.TableJob, "_align", _align)
+    monkeypatch.setattr(J.TableJob, "_creep", _creep)
+    monkeypatch.setattr(J.TableJob, "front_reached", front_reached)
+    said = _sitting(ch, win, sim, p)
+    assert ("creep", "the arm moves over page 1 to the patches ChromIQ reads to check the aiming "
+                     "points") in said
+    assert _announced_rows(said) == [(1, 7)] and sim.sim.violations == []
 
 
 @pytest.mark.parametrize("name", ["squares", "two pages"])
