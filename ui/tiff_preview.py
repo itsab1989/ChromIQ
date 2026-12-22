@@ -3866,6 +3866,26 @@ class TiffPreview(QWidget):
         self._active_patch_page = page if box is not None else -1
         self._schedule_refresh()
 
+    def ring_on_screen(self) -> "tuple[QRect, QRect] | None":
+        """(the ringed patch or mark, the page) as they stand on the SCREEN, what of them is in
+        view, or None while nothing is ringed on the page shown (the i1iO table's aiming window
+        opens beside the ring, 4.3.119)."""
+        box, geom, label = self._active_patch_box, self._paint_geom, self._img_label
+        if box is None or self._active_patch_page != self._current or geom is None \
+                or self._pixmap is None or label is None or not label.isVisible():
+            return None
+        scale, ox, oy = geom
+        sy = self._paint_scale_y or scale
+
+        def shown(x0: float, y0: float, x1: float, y1: float) -> QRect:
+            a = self._virtual_to_label(QPointF(ox + x0 * scale, oy + y0 * sy))
+            b = self._virtual_to_label(QPointF(ox + x1 * scale, oy + y1 * sy))
+            r = QRectF(a, b).normalized().toAlignedRect().intersected(label.rect())
+            return QRect(label.mapToGlobal(r.topLeft()), r.size())
+        ring = shown(box.x(), box.y(), box.x() + box.width(), box.y() + box.height())
+        page = shown(0, 0, self._pixmap.width(), self._pixmap.height())
+        return None if ring.isEmpty() else (ring, page)
+
     def set_patch_click_enabled(self, on: bool,
                                 pages: "list[dict[str, QRect]] | None" = None) -> None:
         """Enable click-to-jump in spot mode: clicking a patch emits

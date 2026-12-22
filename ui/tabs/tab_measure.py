@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from core.stem_paths import without_ext
 
-from PyQt6.QtCore import QEvent, QObject, QRect, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon
 from PyQt6.QtWidgets import (
     QApplication,
@@ -8271,6 +8271,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             win.moving_changed.connect(self._on_table_moving)
             win.cue.connect(self._cue_window)
             win.set_popup_area(self._table_popup_area)
+            win.set_aim_spot(self._table_aim_spot)
             # End measurement in a pop-up looks like the tab's own Stop
             win.set_stop_style(self._stop_btn.styleSheet())
             self._table_quiet_room(True)
@@ -8447,6 +8448,20 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             return None
         top_left = left.mapToGlobal(QPoint(0, 0))
         return QRect(top_left, left.size())
+
+    def _table_aim_spot(self):
+        """4.3.119 (issue 129): (the ringed target, the page, the available area of the screen
+        the main window is on, [the switch-off line, Stop]), in screen coordinates: the aiming
+        window opens beside the ring and covers as little of the rest as it can. None while the
+        preview shows no ring."""
+        spot = self._preview.ring_on_screen()
+        scr = self.window().screen()
+        if spot is None or scr is None:
+            return None
+        free = [QRect(w.mapToGlobal(QPoint(0, 0)), w.size())
+                for w in (getattr(self, "_table_switch_off_text", None), self._stop_btn)
+                if w is not None and w.isVisible()]
+        return spot[0], spot[1], scr.availableGeometry(), free
 
     def _table_refinement_locs(self, params) -> "set[str] | None":
         """The patches a refinement asks the table to read again (open point

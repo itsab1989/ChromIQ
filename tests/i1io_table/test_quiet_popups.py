@@ -434,9 +434,15 @@ def test_every_pop_up_of_an_open_table_leads_to_the_ending(qtbot, monkeypatch, t
     pop = win.popup()
     ways = [b for b in pop.findChildren(QPushButton) if b.isVisible() and b.isEnabled()
             and b.text() in (W.tr("End measurement"),)]
-    assert ways, (page, [b.text() for b in pop.findChildren(QPushButton) if b.isVisible()])
     n = _moves(sim)
-    ways[0].click()
+    if page == "aimed":
+        # Basti, 2026-12-22 (4.3.119): an aiming page has no footer; its X does what the button
+        # did (Esc and "End this step": test_4419_small_aim_window.py)
+        assert not ways and pop.foot.isHidden()
+        pop.close()
+    else:
+        assert ways, (page, [b.text() for b in pop.findChildren(QPushButton) if b.isVisible()])
+        ways[0].click()
     p.idle()
     assert p.page() in ("end_of_session", "home_offered", "home_at_end", "done"), p.page()
     assert _moves(sim) == n
@@ -551,7 +557,11 @@ def test_a_disabled_confirming_answer_is_not_filled(qtbot, monkeypatch, tmp_path
 def test_every_question_of_the_panel_is_a_pop_up_with_the_same_words(qtbot, monkeypatch,
                                                                     tmp_path, settings):
     """One definition: the same walk in both presentations shows the same pages with the same
-    titles, texts and answers."""
+    titles, texts and answers. 4.3.119 (issue 129): the pop-ups' second and third aiming pages
+    are the small window, whose (i) holds that same title and text; and a pop-up's aiming page
+    says at its end what its close box does (the panel has none, and keeps End measurement)."""
+    from workflow import measurement_messages as M
+    closing = "\n\n" + M.M_I1IO_DRIVE_AIM_CLOSE.render()[1]
     walks = {}
     for pres in (W.PRESENTATION_PANEL, W.PRESENTATION_POPUPS):
         win, sim, run, p, saved, finished = open_window(
@@ -560,8 +570,10 @@ def test_every_question_of_the_panel_is_a_pop_up_with_the_same_words(qtbot, monk
         seen = []
         for _ in range(200):
             page = p.page()
-            seen.append((page, win._title.text(), win._text.text(),
-                         tuple(b.text() for b in win._buttons)))
+            form = win._aim_form
+            shown = ((form.title, form.body) if form is not None and form.small
+                     else (win._title.text(), win._text.text()))
+            seen.append((page, *shown, tuple(b.text() for b in win._buttons)))
             if page == "done":
                 break
             p.answer_page(page)
@@ -569,7 +581,8 @@ def test_every_question_of_the_panel_is_a_pop_up_with_the_same_words(qtbot, monk
     a, b = walks[W.PRESENTATION_PANEL], walks[W.PRESENTATION_POPUPS]
     assert [x[0] for x in a] == [x[0] for x in b]
     for x, y in zip(a, b):
-        assert x[0] == y[0] and x[1] == y[1] and x[2] == y[2], x[0]
+        said = x[2] + (closing if x[0] == "aimed" else "")
+        assert x[0] == y[0] and x[1] == y[1] and said == y[2], x[0]
         assert sorted(x[3]) == sorted(y[3]), x[0]
 
 

@@ -121,6 +121,9 @@ def test_proposed_messages_are_marked_as_such_in_the_document():
 # similar-patch rule for both tests (#182 6196599132); its card texts are ours.
 AWAITING_APPROVAL: "set[str]" = {
     "M-STRIP-FAILED-OLD-USB-DRIVER",  # 2026-12-20, #226: Windows, strip timed out with a libusb0.sys ChromIQ no longer installs
+    # 2026-12-22, #129: the i1iO table's small aiming window
+    "M-I1IO-DRIVE-AIM-SMALL", "M-I1IO-DRIVE-AIM-SMALL-NOT-NOW", "M-I1IO-DRIVE-AIM-CLOSE",
+    "M-I1IO-DRIVE-AIM-REUSE-SMALL", "M-I1IO-DRIVE-AIM-REUSE-SMALL-PIECE",
     # 2026-12-20, #129: the i1iO table offers the last measurement's aiming points again
     "M-I1IO-DRIVE-AIM-REUSE", "M-I1IO-DRIVE-REUSE-CHECK-FAILED",
     "M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED", "M-I1IO-DRIVE-AIM-REUSE-DUAL",
@@ -129,6 +132,11 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-DRIVE-REUSE-CHECK-ROW-FAILED-PIECE",
     # 2026-12-21, 4.3.118's release walkthrough: the check row's own page, a calibration Refine
     "M-I1IO-DRIVE-REUSE-CHECK-ROW-UNREAD", "M-I1IO-DRIVE-REUSE-CHECK-ROW-UNREAD-PIECE",
+    # 2026-12-21 (after 4.3.118): the same on hexagonal charts, after eight check patches.
+    "M-I1IO-DRIVE-AIM-REUSE-PATCHES", "M-I1IO-DRIVE-AIM-REUSE-PATCHES-PIECE",
+    "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED", "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED-PIECE",
+    "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-UNREAD", "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-UNREAD-PIECE",
+    "M-I1IO-DRIVE-REUSE-CHECK-PATCHES-AIM-AGAIN",
     "M-REFINE-REBUILD-CAL", "M-REFINE-DONE-NEXT-CAL", "M-REFINE-DONE-NEXT-CAL-PATCHES",
     "M-I1IO-DRIVE-REFINE-DONE-NEXT-CAL",
     # 2026-12-20, #226 (4.3.118): the guided restart and the open that does not answer

@@ -1,4 +1,4 @@
-"""4.3.118 (issue 129): "The sheet was not moved" and its check row in a CALIBRATION run.
+"""4.3.118 (issue 129): "Sheet not moved" and its check row in a CALIBRATION run.
 
 Basti, 2026-12-21: *"what about calibration runs? i feel those alway are missed"*. The reuse of
 the aiming points was built and tested on profiling runs. A calibration chart (``<project>/cal/``)
@@ -26,7 +26,8 @@ import pytest
 from core.file_manager import Project
 from tests.i1io_table import reader_sim as RS
 from tests.i1io_table.test_4418_reuse_aims import (  # noqa: F401 - `table` is a fixture
-    C, FIRST, REFINE, REFINE_B, _aim_asks, _check_note, _first_sitting, _flagged, _offered,
+    C, FIRST, REFINE, REFINE_B, _aim_asks, _both_passed, _check_note, _check_notes,
+    _first_sitting, _flagged, _offered,
     _refine, _reuse, _saved_files, _sheet, _why_not_offered, table)
 from tests.i1io_table.test_job_ending import job_on
 from tests.i1io_table.test_job_reading import read_page, ready_to_read
@@ -92,8 +93,8 @@ def test_the_check_row_is_held_against_the_calibrations_readings_and_nothing_of_
     cal_a, a, saved_a = _refine_and_save(tmp_path / "a", reuse=False)
     ra.put(None)
     cal_b, b, saved_b = _refine_and_save(tmp_path / "b", reuse=True)
-    note = _check_note(b)
-    assert note["passed"] is True and note["compared"] == 29
+    nums = _both_passed(b)
+    assert all(n["compared"] == 29 for n in _check_notes(b))
     # compared with the calibration's earlier readings: every patch of the check row has one
     earlier = b._earlier_lab()
     assert earlier and set(earlier) == set(J._xyz_by_loc(cal_b.measurement_ti3))
@@ -104,7 +105,7 @@ def test_the_check_row_is_held_against_the_calibrations_readings_and_nothing_of_
         assert saved_a[rel] == saved_b[rel], rel
     sess = cal_b.i1io_table_session_dir(REFINE)
     assert sorted(p.name for p in sess.rglob(f"{J.AIMS_CHECK_DIR}/*.check.json")) == \
-        [f"check_row{note['row']}.check.json"]
+        [f"check_row{k}.check.json" for k in nums]
     rows_a = sorted(p.relative_to(cal_a.i1io_table_session_dir(REFINE)).as_posix()
                     for p in cal_a.i1io_table_session_dir(REFINE).rglob("*.row.json"))
     assert rows_a == sorted(p.relative_to(sess).as_posix() for p in sess.rglob("*.row.json"))

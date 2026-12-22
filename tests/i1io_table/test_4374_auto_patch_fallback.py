@@ -294,6 +294,8 @@ def test_never_when_the_calibration_is_due_for_the_patch_row(tmp_path, monkeypat
 
 
 def test_never_after_a_stop_asked_during_the_strip(tmp_path, monkeypatch):
+    """...and nothing is asked about the row either: it ends as stopped and stays to be read
+    (walkthrough of 4.3.119, fault 2)."""
     _broken_stream(monkeypatch)
     job, sim, helper, run, p, events = _job(tmp_path, auto=True,
                                             script={J.Confirm.ROW_FAILED_STRIP: "skip"})
@@ -303,8 +305,10 @@ def test_never_after_a_stop_asked_during_the_strip(tmp_path, monkeypatch):
         if ev.get("event") == "row_end" and ev.get("status") == "failed":
             job._pause_stop = True
     job.on_progress = watch
-    p.drive(job.read_row())
-    assert job.auto_patch_tries == []
+    r = p.drive(job.read_row())
+    assert job.auto_patch_tries == [] and r.reason == "stopped_between_patches"
+    assert not [x for x in p.asked if x[1] == J.Confirm.ROW_FAILED_STRIP]
+    assert job.rows_left()[0] == 1 and not job._pause_stop
     job.close()
 
 

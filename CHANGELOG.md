@@ -1,5 +1,27 @@
 # Changelog
 
+## v4.3.119
+
+**The i1iO table: a smaller aiming window, "Sheet not moved" also for hexagonal charts, and a Stop that is honoured before every movement (issue 129).**
+
+### New
+
+- **The i1iO table (Beta) can reuse its aiming points on hexagonal charts too.** The button is now called "Sheet not moved". On a hexagonal chart ChromIQ first reads eight patches spread over the sheet, in about 30 seconds, and compares them with your earlier readings. If they match, the measurement goes on without aiming again. If not, nothing of the check is kept and you aim as usual.
+- **A smaller window for aiming.** The full explanation appears at the first corner. After that a small window shows a drawing of the sheet with the corner to aim at, one short line and the buttons; the full text is behind the (i). It opens beside the chart preview where there is room, and stays where you drag it.
+
+### Changed
+
+- **The check on square charts reads two rows instead of one** (about 20 seconds, about 40 with the dual scan), so a sheet that was turned a little is noticed more often. A very small shift can still pass, so use the button only when the sheet has not been touched.
+- **"Sheet not moved" is offered only for short lists:** up to 10 single patches (9 on hexagonal charts), or exactly one whole strip. For more, aim as usual. It is also not offered on charts whose neighbouring patches are too alike to show a shift, which is the case for the usual calibration charts. The app log names the reason.
+- **The aiming windows no longer show "End measurement" and "Report a problem".** Closing the window still ends the measurement, and ChromIQ asks first what to do with what was read.
+
+### Fixed
+
+- **Stop on the i1iO table is looked at before every movement.** In several places the arm still made its next movement, or read the next patch or strip, after Stop had been pressed. A movement that has already started is still finished. To stop the arm at once, switch the table off at its power switch.
+- **A verification chart read patch by patch on the i1iO table with the dual scan works again.** Every row failed, because ChromIQ looked for the row's M1 and M2 in the wrong folder.
+- **The question that asks you to keep your hands away names the right next row** when only some patches are read again. It could name a row that was not read at all.
+- **A row that you stopped is no longer left out afterwards** when its reading had failed at the same moment, and the window now says that you stopped it.
+
 ## v4.3.118
 
 **A steadier USB connection on Windows, the i1iO table can reuse its aiming points, and a hand dual scan that recovers by itself (issues 129 and 226).**

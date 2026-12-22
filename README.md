@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.3.118-7c5cff">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.3.119-7c5cff">
   <img alt="Downloads" src="https://img.shields.io/endpoint?url=https://itsab1989.github.io/github-traffic-downloads-dashboard/assets/badges/itsab1989_ChromIQ-downloads.json">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2a9d8f">
   <img alt="License" src="https://img.shields.io/badge/license-AGPLv3-blue">
@@ -782,6 +782,7 @@ are not judged.
 >   no longer refused for a small move, a large move is asked about again, a
 >   START no longer changes the Measure settings, and the button of the
 >   instrument is offered only once ChromIQ is listening for it.
+> - New in 4.3.119: the i1iO table (Beta) has a smaller window for aiming, offers "Sheet not moved" on hexagonal charts too (checked by eight patches first, two rows on square charts), honours Stop before every movement, and reads a verification chart patch by patch with the dual scan again.
 > - New in 4.3.118: Windows installs the same USB driver as ArgyllCMS on 64-bit and 32-bit systems (fewer strip timeouts); the i1iO table (Beta) can reuse its aiming points for a sheet that has not moved, checked by one row first; the i1Pro 2 hand dual scan (Beta) restarts the instrument by itself after a missing UV pass and judges a shifted pass by its effect on M1 and M2.
 > - New in 4.3.117: the i1Pro 2 dual scan (Beta) now accepts an instrument whose UV factory table ends one band early, so M1 and M2 work on such instruments; a calibration that fails at the start has its own clear window, and a later good measurement no longer ends with "Measurement failed".
 > - New in 4.3.116: with the Beta "Also write an i1Profiler chart" on, an A4 chart for the X-Rite i1iO table is laid out on i1Profiler's own i1iO 2 grid with a matching i1Profiler chart, so one print can be measured in both programs; a USB timeout while reading a strip is no longer reported as a lost connection or a swipe-speed problem.

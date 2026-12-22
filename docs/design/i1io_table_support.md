@@ -3577,6 +3577,8 @@ Basti 2026-12-20 ("if it makes sense build it"; his conditions: reuse only if th
 moved, no extra pop-up, only while the aims are known, never for another sheet of a chart in
 several pages, asked again after a restart). The check row is Basti's decision of 2026-12-20
 ("Extra check row"): one row with no flagged patch, read first as an ordinary strip, never kept.
+Since 2026-12-22 there are TWO check rows, one near each end of the page (Basti, 2026-12-22, "fix
+the turned sheet check too"): this section describes the two; nobody has confirmed them yet.
 
 A Refine (or any later START) right after a measurement used to ask for the three aiming points
 again, because every homing clears them (a cautious choice of the B1 review; no shift of the
@@ -3596,18 +3598,19 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   run, chart, page and aiming way are on, the table's first status answer (a0) does not say it
   was just switched on (`...1800`), the START continues a complete measurement of the run, it
   has a strip white (a strips sitting always; a patch by patch sitting makes one for the check
-  row, below; a dual sitting read patch by patch has none), the chart has no hexagons, and the
-  page has a **check row** (below). Otherwise not offered, with the reason in
+  row, below; a dual sitting read patch by patch has none), and the
+  page has its two **check rows** (below). A chart of hexagonal patches has no strip white and no check
+  row; it has its own check (the next section). Otherwise not offered, with the reason in
   the detailed table log and the app log. Never for another page; never at a second alignment in
   a sitting (the re-aim after a white falls due is unchanged).
-* **How it is offered.** No new window: the first aiming page shows a second button, "The sheet
-  was not moved" ("The piece was not moved" on a chart in pieces), beside Aimed, and one
+* **How it is offered.** No new window: the first aiming page shows a second button, "Sheet not
+  moved" ("Piece not moved" on a chart in pieces), beside Aimed, and one
   paragraph (M-I1IO-DRIVE-AIM-REUSE, §M-PROPOSED). Aimed stays first and stays the default; the
   instrument's button always answers Aimed.
 * **What it changes on the wire.** Choosing it skips exactly the three p1 exchanges of the aims and
-  adds ONE ordinary strip row, the check row, before the first Refine patch: the very lines a
-  START aimed by hand sends to read that row as a strip (its first position read, the strip
-  move, the reads), with no new line, form or speed. Everything else is sent as after a third aim
+  adds TWO ordinary strip rows, the check rows, before the first Refine patch: the very lines a
+  START aimed by hand sends to read those rows as strips (the first position read, the strip
+  moves, the reads), with no new line, form or speed. Everything else is sent as after a third aim
   (the fit, `alignment.json`, the page fit, the front zone, the hands-off GO or countdown before
   the first move); the first Refine row then reads its position once, not twice, because after a
   strip the motors hold the arm (after aiming it is free and the row first confirms it was not
@@ -3636,10 +3639,13 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
     nor the Quality Check report names the `.ti3` it was made from, so its in-limit patches
     cannot be found reliably; today's rule stays.
   So the comparison needs a reading made for it: the check row (Basti, 2026-12-20).
-* **The check row.** When the person chooses "The sheet was not moved", ChromIQ first reads ONE
-  row of the page as an ordinary strip, about 10 seconds (a strip row of 29 patches took 8.4 to
-  9.9 s on crismi2's table, 3 Dec), and compares every patch of it with its own reading in the
-  run's measurement. The row has no patch the START re-reads and none from a slipped strip, an
+* **The check rows.** When the person chooses "Sheet not moved", ChromIQ first reads TWO
+  rows of the page as ordinary strips, about 20 seconds (a strip row of 29 patches took 8.4 to
+  9.9 s on crismi2's table, 3 Dec): one in the first third of the page's rows, then one in the
+  last third. BOTH must pass. The second is not read when the first does not match, each row's
+  allowance of lines and movements is given when it is read, and everything below holds for each
+  of them: a first row that passed counts for nothing when the second does not. ChromIQ compares
+  every patch of the row with its own reading in the run's measurement. The row has no patch the START re-reads and none from a slipped strip, an
   earlier reading for every patch, and is chosen so that a moved sheet shows (below). It is read
   with the strip planner's own checks, the first-visit rule, the cut, the row placement check and
   the row identity check; any refusal of it counts as not passed. Its readings are NEVER kept:
@@ -3653,6 +3659,7 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   numbers (patches compared, median, worst and which patch, the limit) and the verdict.
   Only a PASSED check row counts as checked (independent review of daf5bf2d9, B1): a check row
   that ends any other way (the first-visit question answered No, Stop before the strip, a
+  Stop during either check row, whose strip is read to its end and nothing after it, a
   refused reader or instrument check, a doubt about a move, any error) gives the aims up as a
   failed one does: nothing is read on them, the page is aimed at again, and they are never
   left for a later START. The failed-row page of the check row opens with its own way on
@@ -3661,15 +3668,26 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   stored white tile values in use (Preferences > Beta), the check row is scaled per band as the
   measurement's readings are at assembly before it is compared (review S3). On a chart in pieces
   the offer and the two failed-row reasons speak of the piece, as its button does (review S5).
-* **Which row.** For every row with no doubtful patch, its earlier readings predict how many of
+* **Which rows.** For every row with no doubtful patch, its earlier readings predict how many of
   its patches would change by more than 2.0 if the sheet lay 0.25 mm past the patch margin in
   each of the four directions (along the row both ways, across it both ways: the patch mixed with
-  that neighbour by the share of the 4.5 mm opening past the margin, 2.19 %). A row needs at least
-  one such patch in every direction. Best first: the most in its weakest direction, then the most
-  in all, then the nearest to the rows the Refine reads (else the middle of the page), and the
-  first of them the strip planner takes as a strip on the alignment of the recorded aims. None:
-  no offer (`no_row_without_refined_patches`, `no_row_shows_a_shift_in_every_direction`,
-  `no_check_row_reads_as_a_strip`).
+  that neighbour by the share of the 4.5 mm opening past the margin, 2.19 %; beside the page's
+  first and last row and at the rows' ends lies bare paper, the brightest reading not in doubt).
+  A row needs at least one such patch in every direction. Of the rows that qualify, the OUTERMOST
+  of the first third of the page and the outermost of the last third are read (the next one
+  inwards when the strip planner does not take a row as a strip on the alignment of the recorded
+  aims): `reuse_aims.check_row_ends`. A sheet turned about a point lies still there and moves most
+  far from it, so two rows far apart cannot both miss it; the single row of 4.3.118 could. No
+  such row at one of the ends: no offer (`no_check_row_in_the_first_third`,
+  `no_check_row_in_the_last_third`, `no_check_row_at_either_end_of_the_page`, and as before
+  `no_row_without_refined_patches`, `no_row_shows_a_shift_in_every_direction`,
+  `no_check_row_reads_as_a_strip`). So the offer is a little rarer than with one row: with 20
+  flagged patches spread over the page 98 % and 73 % of the lists still have both rows on the two
+  measured sheets, with 40 flagged patches 42 % and 30 % (one row: 100 % and 95 to 100 %). Lists that long are no longer offered
+  the reuse at all (below, "How much may be read on them").
+* **The caps.** Each check row gets the allowance of one ordinary row when it is read; what it did
+  not use is taken back as soon as it ends, whatever ends it, as for the eight patches of a
+  hexagonal chart.
 * **Along and across.** The strip is cut by position, so a sheet moved along the row is first
   seen by the row placement check (its bound is 61.2 ms, about 3.7 mm at the strip speed), and in
   the simulation a 2 mm move along 8 mm patches was refused by it
@@ -3694,11 +3712,11 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   moved) cannot be left out without knowing the answer, which comes after the calibration, and
   making it after the answer would need the instrument back on the tile.
 * **The dual scan (Basti, "Widen first", 2026-12-20).** In a sitting that reads its rows as dual
-  strips, the check row is an ordinary dual row at the dual scan's recorded speed: read with the
+  strips, each of the two check rows is an ordinary dual row at the dual scan's recorded speed: read with the
   lamp, then back with the UV light, both passes cut by position and checked as every dual row
   (the timing of both passes, the row placement check, the row identity check on the lamp pass).
   It is compared on M0 (the lamp pass) only, and nothing of it is kept: no M1 or M2 is worked out,
-  no row file is written. The offer then says about 20 seconds (M-I1IO-DRIVE-AIM-REUSE-DUAL). A
+  no row file is written. The offer then says about 40 seconds (M-I1IO-DRIVE-AIM-REUSE-DUAL). A
   dual row needs longer patches than a single strip (`dual_row_patches_too_short`); on a chart
   whose patches are too short for it, no row qualifies and there is no offer. A dual sitting read
   patch by patch has no dual strip white, so no offer (`dual_scan_patch_by_patch`).
@@ -3725,16 +3743,288 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   reading. A false alarm costs only what happened before: aim again. ONE patch over the limit
   fails the check row: its patches are read on an unmoved sheet within 0.82 of their earlier
   readings, so no "how many must agree" margin is needed.
+* **How well two rows see a turned sheet** (`ChromIQ-work/2026-12-21_hex_aim_check/REPORT.md`,
+  section 9; the two measured sheets, the real cut and the real row placement check on a modelled
+  stream of readings). Sheets turned, or turned and shifted, until the worst patch lies 1 to 3 mm
+  past its margin: two rows let at most 1 % pass, one row 2 to 7 %. At 0.5 to 1 mm past it: two
+  rows 3 to 17 %, one row 27 to 38 %, and the chance that the check passes AND one of two re-read
+  patches is wrong by more than 2.0 falls from 0.5-4.4 % to 0.04-0.25 %. IT IS NOT NIL there, and
+  no way of checking that was compared makes it nil: what slips through moves a few patches in
+  one corner of the page.
 * **How well one row sees a move** (THRESHOLD.txt section 8, the two measured sheets, the opening
-  modelled): on crismi2's sheet 20 of 22 rows qualify; the best row sees every direction of a
+  modelled; the outer rows were not looked at then): on crismi2's sheet 20 of 22 rows qualify; the best row sees every direction of a
   2.0, 2.25 and 2.5 mm move that changes any patch of the page by more than 2.0 (12 of 12, 20 of
   20, 20 of 20), the median row 10 of 12, 18 of 20, 20 of 20. On the other sheet (lighter
   colours) 8 rows qualify; the best sees 8 of 10 at 2.0 mm, 16 of 18 at 2.25 mm (the two it
   misses change no patch of the page by more than 3.23) and 20 of 20 at 2.5 mm.
+* **How much may be read on them** (coordinator's decision of 2026-12-22;
+  `reuse_aims.too_much_to_read`, `MAX_READ_SINGLY`, `TableJob._too_much_to_read`). The reuse is
+  offered when at most **10 patches** are read one by one on a chart of squares, at most
+  **9 patches** on a chart of hexagons (`HEX_MAX_READ_SINGLY`), or when
+  exactly **one whole strip** is read as a strip, in a single pass, and nothing else. Not offered
+  for: a whole strip read patch by patch with more patches than that, two or more strips, a strip
+  plus single patches, a whole dual strip (not simulated). A row counts as it would be read on the
+  recorded aims: a strip the strip planner does not take counts as single patches.
+  Only the page the recorded aims belong to counts; every further page is aimed at anew and is
+  never offered the reuse. The app log has one line with both counts and the reason
+  (`too_many_patches_to_read_one_by_one`, `more_than_one_strip_to_read`,
+  `a_strip_and_single_patches_to_read`, `a_whole_dual_strip_to_read`), and a patch by patch START
+  that is not offered it for this reason makes no strip white for it.
+* **Why.** The check does not get weaker with a longer list, but each reading made on the aims is
+  one more that may lie where a move slipped through. The chance that the check passes AND at
+  least one reading kept is wrong by more than 2.0, simulated (`REPORT.md` section 12, squares,
+  2 x 500 moves a line, aims exact), GIVEN that the sheet did move although the person said it did
+  not, at the worst kind of move:
+
+  | read on the reused aims | 638 patches of 8 x 8 mm, 29 a strip | 528 patches of 10 x 8 mm, 24 a strip | offered |
+  |---|---|---|---|
+  | 10 single patches, spread over the page | 5.4 % | 4.4 % | yes |
+  | 1 whole strip, read as a strip | 3.1 % | 2.5 % | yes |
+  | 2 whole strips, read as strips | 5.5 % | 4.8 % | no |
+  | 1 whole strip, read patch by patch | 10.1 % | 7.6 % | no |
+
+  An earlier, LESS EXACT run (section 11, 200 moves a line; its figures for 10 patches on squares,
+  4.0 % and 6.1 %, are replaced by the ones above) shows how it grows with the list, single
+  patches only:
+
+  | patches re-read one by one | 2 | 5 | 10 | 20 | 50 |
+  |---|---|---|---|---|---|
+  | squares, 638 patches of 8 x 8 mm | 1.0 % | 2.3 % | (4.0 %) | 6.5 % | 10.2 % |
+  | squares, 528 patches of 10 x 8 mm | 1.5 % | 3.5 % | (6.1 %) | 9.7 % | 15.4 % |
+  | hexagons of 5.67 mm, 1960 patches | 0.7 % | 1.8 % | (3.5 %) | 6.4 % | 13.1 % |
+  | hexagons of 10 mm, 500 patches | 1.5 % | 3.5 % | (6.5 %) | 11.1 % | 19.3 % |
+
+  **Hexagons, run again more exactly** (section 14, 2 x 500 moves a line, single patches). The
+  limit for hexagons is 9, the largest number whose risk is at or below 5.5 % on both charts, as
+  the mean of the two runs (at the worst kind of move, a sheet 0 to 0.25 mm past the opening's
+  margin; the two runs of the 10 mm chart gave 5.31 % and 5.52 % for 9 patches, 5.80 % and
+  6.03 % for 10):
+
+  | patches re-read one by one | 2 | 5 | 8 | 9 | 10 |
+  |---|---|---|---|---|---|
+  | hexagons of 5.67 mm, 1960 patches | 0.7 % | 1.7 % | 2.7 % | 3.0 % | 3.3 % |
+  | hexagons of 10 mm, 500 patches | 1.4 % | 3.2 % | 4.9 % | 5.4 % | 5.9 % |
+* **The one strip, refused.** When the strip's readings are refused, the automatic patch try (or
+  the person's "Read it patch by patch") reads its 24 to 29 patches one by one on the same reused
+  aims; they are the flagged ones, so none is judged against its earlier reading. Simulated with
+  that second reading included (section 13, a refusal by the row placement check): at the worst
+  kind of move 3.7 % and 2.8 % in all, below the 10 single patches, because a strip is seldom
+  refused after a passed check. But GIVEN a sheet that moved and a strip that was refused, about
+  one in four of these second readings held a wrong patch at the worst kind of move on the
+  638-patch sheet. Other reasons for a refused strip are not modelled.
 * **A START that ends before its first aiming page**, having moved and read nothing (no fault,
   no problem report, the table not just switched on, the same table), leaves the kept aims for
   the next START, which judges them again from the start.
 * **What it cannot see.** A sheet moved by exactly one whole pitch onto patches of the same
   colours (the row identity and placement checks are still on). A move small enough that no
-  patch of the check row changes by more than 2.0 (on the lighter sheet, some directions of a
-  2.0 to 2.25 mm move); such a move changes the page's patches by at most 3.23 in the model.
+  patch of the check rows changes by more than 2.0 (on the lighter sheet, some directions of a
+  2.0 to 2.25 mm move; a small turn that moves only a corner of the page past the margin). How
+  wrong a patch can then be depends on the model. 3.23 is the largest change THRESHOLD.txt
+  section 8 found for the moves one check row missed: straight shifts of 2.25 mm on the lighter
+  sheet (528 patches of 10 x 8 mm), its best row, the opening modelled, no turns. It is no upper
+  bound for other moves or charts: a simpler model without the row placement check, with turns
+  and two check rows on 638 squares of 8 mm, gave up to 4.9 after a passed check (independent
+  review of 6501d8e6b, S3-2).
+
+## ⏳ Awaiting confirmation: the aiming points used again on hexagonal charts, eight check patches (2026-12-21)
+
+**Confirmed by:** *nobody yet.* Approved to build by Basti "if it is safe" (2026-12-21), after a
+study (`ChromIQ-work/2026-12-21_hex_aim_check/REPORT.md`). Everything of the section above holds
+here as well (what is kept, when it is offered, who may answer, what a failed check does, the
+later rows) except the check row: a row of hexagons cannot be read as a strip.
+`reuse_aims.hex_check_patches`, `TableJob._find_check_patches`, `_check_patches_read`,
+`_check_patches_attempt`.
+
+* **What is read.** Eight single patches spread over the page, before the first patch of the START,
+  in one run of the reading program, each moved to and read as every patch of a patch-by-patch row
+  is: the same two table lines (m0, p0), the same target from the same alignment, the same area,
+  first-visit, time and arrival checks, the same pace. No new command and no new reach. New is
+  only the combination: the patches of one reader run lie in different rows.
+* **Which patches.** One in each of eight zones: the four corners of the page, its centre, and the
+  middles of the first row, the last row and the rows' start; a zone reaches a sixth of the page
+  each way round its anchor. In each zone the patch that would show a moved sheet best: the
+  change predicted 0.25 mm past the patch margin (2.19 % of the neighbour's colour mixed in) in
+  each of the six directions, each counted up to 6 dE00, on average the largest; beyond the page
+  lies bare paper (the brightest earlier reading). Only patches this START does not re-read, from
+  no slipped strip and with an earlier reading; the reading of a patch that is itself in doubt or
+  missing is never used as a neighbour's colour either.
+* **Passed or not.** Every one of the eight is compared with its earlier reading (CIEDE2000), as the
+  measurement holds readings (from the reader's own file; with the table's stored white in use,
+  scaled per band as at assembly). ONE patch more than **2.0** apart, or one that could not be read
+  for any reason, fails the check.
+* **After it.** Exactly as after a check row: only a passed check counts. A failed one, and every
+  other way out (Stop, also during the last of the eight, a declined first-visit question, a refused reader or instrument, a lost
+  link, a cap reached, any error), gives the aims up: nothing is read on them, they are never left
+  for a later START, and the page is aimed at again. The failed page offers End this step only
+  (M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED, or -UNREAD, with -AIM-AGAIN first; `-PIECE` on a chart
+  in pieces). Nothing of the eight patches is kept: their files are diagnostics in `aims_check/`,
+  there is no row record, row status or row event.
+* **The caps.** The session's caps get the allowance of one patch-by-patch row of eight patches
+  (42 lines, 10 movements) for this reading only; what it did not use is taken back as soon as it
+  ends, whatever ends it.
+* **When it is not offered,** besides the reasons above (each named in the detailed log and the app
+  log): the dual scan is on (`hexagons_dual_scan`); a zone holds no trusted patch
+  (`hexagons_no_trusted_patch_in_a_zone`, with the zone); one of the six directions would show on
+  fewer than 3 of the 8 patches (`hexagons_a_direction_would_not_show`, with the numbers); a corner
+  patch would show fewer than 3 directions (`hexagons_a_corner_would_not_show`); the recorded aims
+  do not fit (`recorded_aims_do_not_fit`); a check patch lies where the arm is not sent
+  (`hexagons_a_check_patch_is_out_of_reach`); the page is no honeycomb
+  (`hexagons_not_a_honeycomb`). So a chart in sorted colour order, or one of which only a part has
+  been read, is usually aimed at as before. The log used to give `patch_by_patch_mode` or
+  `dual_scan_patch_by_patch` for every hexagonal chart, because the hexagons were asked about last.
+* **How long.** About 26 seconds, worked out from the times of crismi2's own patch-by-patch rows;
+  the offer says about 30. Aiming took 35 to 78 seconds on the same table. Not yet timed on a real
+  table.
+* **How well it sees a move** (simulated on the real colours of a 1960-patch chart, hexagons of
+  5.67 mm, 300 moves a line): every shift, turn or both that goes 0.5 mm or more past the patch
+  margin is caught; 0.25 to 0.5 mm past it, 0 % of the harmful shifts, 7 % of the turns and 2 % of
+  both are missed. Below that few patches of the page change at all, but the check misses more
+  (up to 44 % of the harmful turns). On the one real sitting whose sheet or aims were off (about
+  1.1 mm at one corner) the rule failed 97 to 100 % of the possible choices of patches when the
+  earlier readings were good ones, and 93 % of the offered ones (91 % of all) when the earlier
+  readings were the sitting that was off. That is ONE real event.
+* **False alarms.** On the same aims inside one sitting, 139 re-reads differed by 0.18 at most. When
+  the earlier readings were made on OTHER aims than the ones used again, 17 to 29 % of the checks
+  failed in the simulation on hexagons of 5.5 to 5.7 mm (none at 10 mm): their margin is as small
+  as an aiming error. A false alarm costs what happened before: aim again.
+* **What it cannot say.** A re-read on reused aims repeats the same aiming error. For a small
+  hexagon at the edge of the page it is NO independent proof that the earlier reading was right,
+  whatever the check says; only new aims are. The corner that is never aimed at (the first row's
+  end) is the least certain place of the page.
+
+## ⏳ Awaiting confirmation: where a Stop is looked at (2026-12-22)
+
+**Confirmed by:** *nobody yet.* From the independent review of 6501d8e6b (S2-1);
+`tests/i1io_table/test_4419_a_stop_is_looked_at_before_every_move.py` holds one test for each place;
+from the independent review of 85d954bd3, `test_4419_a_stop_leaves_the_row_to_be_read.py`.
+A Stop never cuts the movement on its way, and nothing is sent for the check. A Stop is looked at
+before every movement except the few under "Not cut". A reported problem is looked at in the same
+places; after it only the homing is possible.
+
+* **The check of the aiming points used again:** a Stop during any check patch or check row, the
+  last one included, ends the step there. The Refine's first patch is not moved to and the aims
+  are given up, whatever the check itself found.
+* **Honoured now, not before** (these are older than the check patches): before the FIRST patch of
+  a row read patch by patch, pressed while the reading program opens; before a row is read once
+  more by itself after a failed reading; after each of the two careful moves to a strip row's ends
+  on ground the table is not known to reach; between the homing and the way out to the place where
+  the marks are aimed (the arm stays at rest); between the way to the front edge and the first
+  5 mm step.
+* **A strip (also a check row, and either pass of a dual scan):** before the move to the row's
+  start, and again AT the row's start, once the arm's position there is read and before the
+  instrument is armed. There the arm is held at rest, every question to the table is answered and
+  nothing is pending, so the row ends there and the scan movement is not started. The reading
+  program is closed as after any strip that ended before its scan.
+* **As before:** between two patches, before a strip starts and after it has ended, between the
+  lamp and the UV pass, between two 5 mm steps, before the automatic patch try, at every question,
+  and between two rows or pages (the next movement asks for the hands-off answer first).
+* **Not cut:** a strip from the arming of its instrument on (about a tenth of a second before the
+  scan movement: an armed instrument waits for that movement, so the strip is read to its end and
+  the Stop is looked at then); the recorded way out to the aiming place (three or four short moves
+  that belong together; the next thing is a question, with the arm free); and the homing, which is
+  the way back a Stop leads to.
+* **The row stays to be read.** A Stop or a reported problem never sets a row aside, also not while
+  the row is read once more by itself, in the automatic patch try, or after "Read it again" or "Read
+  it patch by patch". "Next step" goes on with that row. Only "Skip it" and "End this step" at the
+  failed row's page set it aside.
+* **A Stop while a row is read that then cannot be read** (walkthrough of 4.3.119, fault 2): the row's
+  own question ("Read it again", "Read it patch by patch", "Skip it") is not asked, because the
+  arm would not move after its answers. The page "Stopped" is shown and the row stays to be read.
+  When the readings said that the sheet lies elsewhere, the aims are given up as without the Stop.
+  Stop pressed while that question is already open, then "Read it patch by patch": the step ends as
+  stopped, and "Next step" reads that row patch by patch. "Back" at the hands-away question after
+  "Read it again" or "Read it patch by patch", and a white that falls due while the question is
+  open, leave the row to be read too.
+* **An answer nothing moves for is never lost to a Stop** (second review of 4.3.119, S2-A). "End this
+  step" and "Skip it" at a failed row, "End measurement" there, the end of the question about the
+  sheet, an arm that does not move freely, and leaving the start-up to i1Profiler do the same
+  whether Stop was pressed before them or not: after "End this step" the aims are given up, and the
+  rows read on them that no check has judged are read again and never saved. The Stop is used up.
+  One difference is kept: Stop, then "Skip it", at a row whose colours say that the sheet lies
+  elsewhere, gives the aims and those unjudged rows up too, because whoever presses Stop there may
+  reach for the sheet. The row stays skipped.
+* **"Report a problem" at a row refused for its place, its colours or by the page check** (third review
+  of 4.3.119, S2-B), on its open page or while it was still being read: the rows on these aims that no
+  check has judged are dropped as "End this step" drops them, so they cannot be saved. Rows a check has
+  judged stay and can be saved; only the homing is possible, as after every problem report.
+* **The check of the aiming points and a Stop.** The check keeps its own answer: "does not match" is
+  said also when Stop was pressed.
+* **How it is shown.** A step the Stop button ended shows the page "Stopped" (M-I1IO-DRIVE-STOPPED-BY-YOU),
+  never a fault. While each step is confirmed, the text about the step names the row; after a Stop
+  in the check of the aiming points it says that the check was not finished; after a Stop in the
+  homing before the aiming it says that the arm made its homing; after an aiming that was ended
+  early it says that the aiming was not finished.
+
+## ⏳ Awaiting confirmation: the movement a step's question announces (2026-12-22)
+
+**Confirmed by:** *nobody yet.* From the walkthrough of 4.3.119 (fault 3);
+`tests/i1io_table/test_4419_the_next_movement_is_announced.py` drives whole simulated sittings and
+compares every announcement with the next movement the table receives.
+
+* While each step is confirmed, the question "Did the table and the arm do what you expected?" names
+  the movement that follows "As described, my hands are away": the next row that has a patch to
+  read in this sitting (a Refine, a Continue and "Only these strips" pass over the others), the
+  way home, the careful steps to the front, or the check of the aiming points used again.
+* Where ChromIQ asks another question before it moves (after the aims, before a new white, at the
+  next page, at the end), the page says that nothing moves before that question.
+
+## ⏳ Awaiting confirmation: the small aiming window (issue #129, 2026-12-22)
+
+**Confirmed by:** *nobody yet.* Requested by crismi2 (#129: "please keep the dialog for aiming
+smaller and with a visual indication of the aiming, the explanation can appear at the beginning
+not every time because it often covers the preview window"), approved to build by Basti
+2026-12-22. `ui/i1io_aim_picture.py`, `ui/i1io_table_window.py` (`_aim_form_for`, `_dress_popup`,
+`_place_aim_popup`). Tests: `tests/i1io_table/test_4419_small_aim_window.py`.
+
+* **Display only.** The table job, the questions, their answers, the default button, the keys and
+  the instrument's button are unchanged: the lines sent to the simulated table are the same.
+* **The first page of its kind.** While ChromIQ runs (never stored), the first aiming page for a
+  kind of target (corner bracket, patch centre, outer patch corner) is the full page as before,
+  with a picture above its text. Another kind of target shows its own full page once.
+* **Every later one** (the second and third point, later STARTs, after a white in between) is a
+  small window: the picture, one line that names the target (the title bar says the same), the
+  safety line
+  (M-I1IO-DRIVE-AIM-SMALL), the status line, the same buttons. The (i) opens the full page's text.
+  The same question shown again keeps its form. When the status line of an open page grows (Stop
+  pressed, a note saved), the window grows with it; the text above the buttons keeps its room.
+* **The offer of the last aiming points** stands in the small window in four short sentences
+  (M-I1IO-DRIVE-AIM-REUSE-SMALL, or its piece form): when it may be pressed, that ChromIQ
+  first reads part of the sheet (about 20 seconds for strips, 40 with the dual scan, 30 for
+  hexagons, as the full offer says) and asks for new aims when the colours do not match the earlier
+  readings, and to aim as usual when in doubt. No text promises that the sheet lies where it lay:
+  the check compares colours, and a small move can go unnoticed (review of 2026-12-22, S2-1). The full offer stands on the first page of
+  its kind and behind the (i). Its answer, "Sheet not moved", stands at the left of
+  the answers' row, on the full page as on the small one (Basti, 2026-12-22); "Aimed" and "End
+  this step" stand at the right, where every aiming page has them, and "Aimed" stays the default. The window
+  is 540 px wide or as wide as the row needs, at most as wide as the tab's left column; where the row would
+  need more, the third answer has a row of its own above the other two. The label was "The sheet
+  was not moved" in 4.3.118 and is the shorter one everywhere since 4.3.119.
+* **No footer on an aiming page.** Every aiming page (the full first one, the small ones, the one
+  with the offer) shows only its own answers: "End measurement" and "Report a problem" are left
+  out, on Basti's word of 2026-12-22 (they were for the early betas). This differs from "Every
+  pop-up of an open table offers End measurement" above for these pages only. Why it is safe:
+  nothing moves while an aiming page is open; its X and its Esc end the measurement exactly as
+  that button did; and "End this step" leads to a page that offers End measurement. The full
+  text (the full page, and behind the (i)) says so: closing the window ends the measurement, and
+  ChromIQ first asks what to do with the readings it holds by then (M-I1IO-DRIVE-AIM-CLOSE; rows the page check had not yet vouched for are dropped, as always). The footer is
+  back on every other page, the pages after a stop, a fault or a refused aim among them.
+* **What is never shortened away.** The instrument's button has
+  its status line as before (getting ready, ready, cannot be used); when it is not listening for
+  this aim, M-I1IO-DRIVE-AIM-SMALL-NOT-NOW says so. "Switch the table off now" still comes first
+  on every page while it applies. A refused set of aims has its own page, unchanged.
+* **The picture** is drawn from the chart's side file: the sheet as it lies on the table and as
+  the preview shows it, its patches (hexagons as hexagons), the target ringed, and a round
+  close-up of the real place with the sight's cross hairs on it. Shapes, not colours, say which
+  target it is. Its paper is light in every appearance, as the preview's is. Its accessible name
+  names the target.
+* **Where it opens.** On the screen the main window is on, at the place that, in this order:
+  leaves the ringed target free, covers the least of the sheet in the preview, covers the least of
+  the tab's switch-off line and its Stop, and is nearest to the target. So a target on the left has
+  it beside the ring, over the left column; a target on the right has it to the right of the main
+  window where there is room, else over the left column. Never off the screen. An aiming window
+  the person dragged stays there for the rest of this ChromIQ. This is a change for
+  the aiming pages only to "It opens over the tab's left column" (quiet round, condition 1);
+  every other pop-up opens where it did.
+* **The (i)'s window** closes when its question is answered by the instrument's button, so nothing
+  stands open while the table works (condition 2).
+* **The panel presentation** (`QUIET_POPUPS` off, a developer's switch) keeps the full page.

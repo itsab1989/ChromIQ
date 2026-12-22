@@ -80,8 +80,10 @@ def test_a_uv_start_beside_its_target_fails_the_row_cleanly_and_moves_nothing_mo
 
 def test_after_stop_the_report_page_does_not_say_the_arm_moves_on():
     res = SimpleNamespace(kind=W.OK, step="read_row", detail={})
-    job = SimpleNamespace(ended=None, only_home=False, _pause_stop=True)
+    job = SimpleNamespace(ended=None, only_home=False, _pause_stop=True,
+                          asks_go_first=lambda: False)
     win = SimpleNamespace(job=job, _next_action=lambda: (None, None, "the arm moves to row 2"))
+    win._move_after = W.TableMeasureWindow._move_after.__get__(win)
     text = W.TableMeasureWindow._report_next_text(win, res)
     assert "moves to row 2" not in text and "You pressed Stop" in text
     job._pause_stop = False

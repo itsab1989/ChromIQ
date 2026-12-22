@@ -581,7 +581,7 @@ def test_the_window_asks_the_instrument_first_with_minus_n(qtbot, monkeypatch, t
     assert fn() is True and "calibration" in status and moves is None
     win.job.minus_n_checked = True
     win.job.alignment = None
-    win.job.rows_left = lambda: [1]
+    win.job.rows_to_read = lambda: [1]
     win.job.page_has_something_to_read = lambda: True
     win.job.align = lambda: "align"
     win._again_rows = []

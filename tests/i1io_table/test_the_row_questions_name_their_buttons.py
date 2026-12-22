@@ -85,7 +85,8 @@ def test_the_table_never_says_carry_on():
     quoting = [t for t in texts if "Next step" in t and t != "Next step"]
     # 11 since 2026-11-29: the "aim again" line of Aim at: Outer patch corners
     # 12 since 2026-12-20 (4.3.118, review S4): M-I1IO-DRIVE-REUSE-CHECK-AIM-AGAIN
-    assert len(quoting) == 12
+    # 13 since 2026-12-21: M-I1IO-DRIVE-REUSE-CHECK-PATCHES-AIM-AGAIN (hexagonal charts)
+    assert len(quoting) == 13
     for text in quoting:
         assert text.count("“Next step”") == text.count("Next step") == 1, text
 

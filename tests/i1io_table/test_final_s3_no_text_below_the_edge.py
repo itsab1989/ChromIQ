@@ -95,9 +95,12 @@ def test_the_aiming_pages_with_the_instruments_button(qtbot, monkeypatch, tmp_pa
 
     def on_page(page):
         if page == "aimed":
-            texts.append(win._text.text())
+            texts.append((win._text.text(), win._status.text(), win._aim_form.body))
     _walk(win, p, qtbot, until="go", on_page=on_page)
-    assert len(texts) == 3 and all("button on the i1Pro 2" in x for x in texts)
+    assert len(texts) == 3 and all("button on the i1Pro 2" in full for _t, _s, full in texts)
+    # 4.3.119: the small pages (the second and third) say it in their status line
+    assert "button on the i1Pro 2" in texts[0][0]
+    assert all("button on the i1Pro 2" in status for _t, status, _f in texts)
 
 
 def test_the_failed_strip_text_says_hands_away_first():

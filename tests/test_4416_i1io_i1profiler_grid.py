@@ -245,7 +245,11 @@ def test_the_grid_of_a_measurement_is_checked(tmp_path):
 # ---- off changes nothing; other sheets keep ChromIQ's layout ---------------
 
 def _files(folder: Path) -> dict:
-    return {p.name: p.read_bytes() for p in sorted(folder.iterdir())
+    """The chart's files, without the .ti2's creation time: it is in whole seconds, so two
+    builds either side of a second would differ in nothing else."""
+    import re
+    return {p.name: re.sub(rb'CREATED "[^"]*"', b"CREATED", p.read_bytes())
+            if p.suffix == ".ti2" else p.read_bytes() for p in sorted(folder.iterdir())
             if p.suffix in (".ti2", ".tif", ".json")}
 
 
