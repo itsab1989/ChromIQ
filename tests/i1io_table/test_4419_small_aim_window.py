@@ -789,7 +789,61 @@ def test_no_language_clips_the_small_window(qtbot, monkeypatch, tmp_path, settin
         if b.isVisible():
             assert b.width() >= b.sizeHint().width() - 1, (code, b.text())
             assert pop.rect().contains(QRect(b.mapTo(pop, QPoint(0, 0)), b.size())), (code, b.text())
+    # Stop pressed while the page is open (walkthrough of 4.3.119, fault 7): the status line
+    # grows from one line to two, the window with it; the text above the buttons keeps its room
+    win._status.setText("...")
+    win._refit_popup()
+    qtbot.wait(100)
+    before = pop.height()
+    win._on_stop()
+    qtbot.wait(250)
+    assert pop.height() >= before, code
+    assert win._scroll.verticalScrollBar().maximum() == 0, code
+    text = win._text
+    end = text.mapTo(pop, QPoint(0, text.height())).y()
+    first = min(b.mapTo(pop, QPoint(0, 0)).y() for b in win._buttons)
+    assert first - end >= 8, (code, first - end)
+    said = win._status
+    assert said.isVisible() and said.height() >= said.heightForWidth(said.width()), code
+    assert pop.rect().contains(QRect(said.mapTo(pop, QPoint(0, 0)), said.size())), code
     info = QRect(win._aim_info.mapTo(pop, QPoint(0, 0)), win._aim_info.size())
     title = win._title
     text_right = title.mapTo(pop, QPoint(0, 0)).x() + title.width() - 28
     assert info.left() >= text_right - 2 and pop.rect().contains(info), code
+
+
+@pytest.mark.parametrize("how", ["the X", "Esc", "End this step", "Stop, then End this step"])
+@pytest.mark.parametrize("guided", [False, True], ids=["pop-ups", "asking"])
+def test_the_first_aiming_page_left_before_any_aim(qtbot, monkeypatch, tmp_path, settings,  # noqa: F811
+                                                   guided, how):
+    """Walkthrough of 4.3.119, faults 4 and 5: no page after it says that the person aimed at the
+    three marks, and none speaks of "row ?"."""
+    win, sim, run, p, *_ = _open(qtbot, monkeypatch, tmp_path, settings, guided=guided)
+    said = []
+    show = win._show
+
+    def shown(kind, title, body, *a, **k):
+        said.append(f"{title}\n{body}")
+        return show(kind, title, body, *a, **k)
+    monkeypatch.setattr(win, "_show", shown)
+    p.drive_until("aimed")
+    del said[:]
+    if how.startswith("Stop"):
+        win._on_stop()
+    if how in ("the X", "Esc") and not guided:
+        win._popup.close() if how == "the X" else win._popup.reject()
+        p.idle()
+    else:
+        p.press("End this step")
+    for _ in range(12):
+        if p.page() in ("done", "aimed", "sheet_laid"):
+            break
+        page = p.page()
+        p.press("Bring the arm home, my hands are away") if page == "stopped" and \
+            "Bring the arm home, my hands are away" in p.labels() else (
+                p.answer_page() if page in p.script else p.press(p.labels()[0]))
+    assert said
+    for text in said:
+        assert "aimed it at" not in text and "row ?" not in text, text
+    assert "The aiming was not finished." in "".join(said) or not guided
+    assert sim.sim.violations == []

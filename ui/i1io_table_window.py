@@ -4556,7 +4556,8 @@ class TableMeasureWindow(QFrame):
             return (_calibrate_if_needed(j), tr("Checking whether the instrument needs a new "
                                                 "calibration..."), None)
         # a page with nothing missing (a resume, an adopted session) is never aligned or read
-        left = j.rows_left() if j.page_has_something_to_read() else []
+        # and a row with nothing to read is never the next one (nothing is sent for it)
+        left = j.rows_to_read() if j.page_has_something_to_read() else []
         want = bool(left or self._again_rows)
         if want and (j.alignment is None or getattr(j, "aims_void", False)):
             st = j.state()
@@ -4571,9 +4572,10 @@ class TableMeasureWindow(QFrame):
         if self._again_rows:
             row = self._again_rows[0]
             return (_ReadRow(self, row).fire, self._row_status(row),
-                    self._row_move_text(row))
+                    self._move_before_row(row))
         if left:
-            return (j.read_row, self._row_status(left[0]), self._row_move_text(left[0]))
+            return (j.read_row, self._row_status(left[0]),
+                    self._move_before_row(left[0]))
         later = [p for p in j.pages_to_read() if p > j.page + 1]
         if later:
             if out:
@@ -4599,6 +4601,20 @@ class TableMeasureWindow(QFrame):
         """`reason_text` in this chart's words."""
         return reason_text(rid, detail, in_pieces(self._sheet))
 
+    def _move_before_row(self, row: int) -> "str | None":
+        """The first movement :meth:`_next` leads to when *row* is the next row: the check of
+        the aiming points used again, or the row itself. None when a new white is due first: the
+        row is then refused, and the way home after a refusal asks its own GO."""
+        first = self.job.before_the_row(row)
+        if first == "white":
+            return None
+        if first == "check":
+            return (tr("the arm moves over piece {page} to the patches ChromIQ reads to check "
+                       "the aiming points") if in_pieces(self._sheet) else
+                    tr("the arm moves over page {page} to the patches ChromIQ reads to check "
+                       "the aiming points")).format(page=self.job.page + 1)
+        return self._row_move_text(row)
+
     def _row_move_text(self, row: int) -> str:
         return (tr("the arm moves to row {row} of piece {page} and reads it")
                 if in_pieces(self._sheet) else
@@ -4608,16 +4624,8 @@ class TableMeasureWindow(QFrame):
     def _report_next_text(self, res) -> str:
         """Final fix round, M-1: the paragraph of the report question that makes its "As
         described" the hands-off confirmation, with the move that follows it."""
-        step = res.step
+        moves = self._move_after(res)
         j = self.job
-        moves = None
-        if res.kind == OK and step not in ("next_page", "end", "save") and not (
-                step == "home" and (j.ended is not None or j.only_home
-                                    or getattr(self, "_home_then_stop", False))):
-            sw = res.detail.get("stored_white") if step == "calibrate" else None
-            if not (isinstance(sw, dict) and not sw.get("used")):
-                act = self._next_action()
-                moves = act[2] if act else None
         stopped = getattr(j, "_pause_stop", False) or bool(
             (res.detail or {}).get("stop_asked_during_the_last_patch"))
         if moves and stopped:
@@ -4635,6 +4643,22 @@ class TableMeasureWindow(QFrame):
         return tr("If it did, please take your hands away from the table and the arm, and then "
                   "press “As described, my hands are away”. Nothing moves before ChromIQ's next "
                   "question.")
+
+    def _move_after(self, res) -> "str | None":
+        """The movement that follows the answer "As described" with no question before it, in
+        words; None: none does."""
+        step = res.step
+        j = self.job
+        moves = None
+        if res.kind == OK and step not in ("next_page", "end", "save") and not (
+                step == "home" and (j.ended is not None or j.only_home
+                                    or getattr(self, "_home_then_stop", False))):
+            sw = res.detail.get("stored_white") if step == "calibrate" else None
+            if not (isinstance(sw, dict) and not sw.get("used")):
+                act = self._next_action()
+                # a step that asks its own GO first moves nothing before that question
+                moves = act[2] if act and not j.asks_go_first() else None
+        return moves
 
     @staticmethod
     def _moved_ask_again(d: dict, body: str) -> "tuple[str, str]":
@@ -5677,6 +5701,13 @@ class TableMeasureWindow(QFrame):
             return tr("no position")
         return tr("X {x}, Y {y} (in tenths of a millimetre)").format(x=int(p[0]), y=int(p[1]))
 
+    def _say_below(self, text: str) -> None:
+        """The status line of a page that is open already: a longer line takes its room from the
+        pop-up's height, never from the text above the buttons (walkthrough of 4.3.119, fault 7)."""
+        self._status.setText(text)
+        if self._popups:
+            QTimer.singleShot(0, self._refit_popup)
+
     def _on_stop(self) -> None:
         self._alarm_stop("button")
         if self.job is None:
@@ -5684,8 +5715,8 @@ class TableMeasureWindow(QFrame):
         self.job.stop_at_next_pause()
         self._aim_token = None              # round B: Stop cancels the button's wait too
         self._troubled = True
-        self._status.setText(tr("Stop pressed: ChromIQ stops before the next move. A move that "
-                                "has started finishes first."))
+        self._say_below(tr("Stop pressed: ChromIQ stops before the next move. A move that "
+                           "has started finishes first."))
         # the report question (asking mode) stays: the stop acts at the next move, after it
         if not self._busy and getattr(self, "_page_id", "") in ("next_page",):
             # no step runs or waits: the stop takes effect here, once (final fix round: Carry
@@ -5811,8 +5842,8 @@ class TableMeasureWindow(QFrame):
         if self.job is not None and text.strip():
             self.job.add_note(text)
             self._note_edit.setPlainText("")
-            self._status.setText(tr("Your note was saved in the diagnostics file of this "
-                                    "measurement."))
+            self._say_below(tr("Your note was saved in the diagnostics file of this "
+                               "measurement."))
 
     def _on_home(self) -> None:
         self._call(self.job.home, status=tr("Bringing the arm home..."))
@@ -6309,7 +6340,7 @@ class TableMeasureWindow(QFrame):
         if self._ending_open or j.ended is not None:
             # the ending is on screen, or saved / discarded already and the homing offer (or
             # Close) on screen decides: the person's answer there ends it
-            self._status.setText(self._quit_hint())
+            self._say_below(self._quit_hint())
             return False
         self._on_end_pressed()
         return False

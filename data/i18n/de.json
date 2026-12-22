@@ -11388,5 +11388,7 @@
  "Closing this window ends the measurement. If it holds readings by then, ChromIQ first asks what to do with them.": "Wenn du dieses Fenster schließt, endet die Messung. Enthält sie bis dahin schon Messwerte, fragt ChromIQ zuerst, was damit geschehen soll.",
  "Closing the aiming window": "Das Fenster zum Anvisieren schließen",
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "Der Arm ist an die Zielstelle gefahren, und der Tisch hat ihn losgelassen. Das Anvisieren wurde nicht abgeschlossen.",
- "You chose not to go on with this step.": "Du wolltest mit diesem Schritt nicht weitermachen."
+ "You chose not to go on with this step.": "Du wolltest mit diesem Schritt nicht weitermachen.",
+ "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "der Arm fährt auf Seite {page} zu den Messfeldern, mit denen ChromIQ die Zielpunkte prüft",
+ "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "der Arm fährt auf Teil {page} zu den Messfeldern, mit denen ChromIQ die Zielpunkte prüft"
 }

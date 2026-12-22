@@ -11388,5 +11388,7 @@
  "Closing this window ends the measurement. If it holds readings by then, ChromIQ first asks what to do with them.": "Om du stänger det här fönstret avslutas mätningen. Om den då redan innehåller läsningar frågar ChromIQ först vad som ska göras med dem.",
  "Closing the aiming window": "Stänga siktfönstret",
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "Armen flyttade sig till platsen där du riktar in den, och bordet släppte den. Inriktningen slutfördes inte.",
- "You chose not to go on with this step.": "Du valde att inte fortsätta med det här steget."
+ "You chose not to go on with this step.": "Du valde att inte fortsätta med det här steget.",
+ "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "armen flyttar sig över sida {page} till fälten som ChromIQ läser för att kontrollera siktpunkterna",
+ "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "armen flyttar sig över bit {page} till fälten som ChromIQ läser för att kontrollera siktpunkterna"
 }

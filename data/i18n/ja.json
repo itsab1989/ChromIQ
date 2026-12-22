@@ -11388,5 +11388,7 @@
  "Closing this window ends the measurement. If it holds readings by then, ChromIQ first asks what to do with them.": "このウィンドウを閉じると測定は終了します。その時点で測定に読み取り値が残っていれば、ChromIQ はまずそれをどうするかを尋ねます。",
  "Closing the aiming window": "照準ウィンドウを閉じる",
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "アームは照準を合わせる場所へ移動し、テーブルが保持を解除しました。照準合わせは完了していません。",
- "You chose not to go on with this step.": "このステップを続けないことを選びました。"
+ "You chose not to go on with this step.": "このステップを続けないことを選びました。",
+ "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "アームがページ {page} の上を、照準点を確かめるために ChromIQ が読み取るパッチまで移動します",
+ "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "アームがピース {page} の上を、照準点を確かめるために ChromIQ が読み取るパッチまで移動します"
 }

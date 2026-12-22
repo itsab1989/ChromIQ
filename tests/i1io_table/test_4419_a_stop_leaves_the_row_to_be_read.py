@@ -177,6 +177,83 @@ def test_a_stop_after_read_it_again(tmp_path, squares, monkeypatch, when):
     assert _read_locs(job) >= set(_wanted(ch)) and not job._pause_stop
 
 
+@pytest.mark.parametrize("how", list(STOPS))
+@pytest.mark.parametrize("dual", [False, True], ids=["single", "dual scan"])
+def test_a_stop_during_a_strip_that_then_cannot_be_read(tmp_path, monkeypatch, dual, how):
+    """Walkthrough of 4.3.119, fault 2 (4.3.118 as well): no question about the row whose answers
+    only lead to the Stop; the row ends as stopped and is the next one read."""
+    if dual:
+        real = J.dl.cut_dual
+
+        def cut(*a, **kw):
+            return J.dl.DualCut(False, AP.stp.PLACEMENT_REASON, info=real(*a, **kw).info)
+        monkeypatch.setattr(J.dl, "cut_dual", cut)
+    else:
+        AP._broken_stream(monkeypatch)
+    job, sim, _helper, _run, p, _ev = AP._job(tmp_path, auto=True, dual=dual)
+    AP._ready(job, p)
+    want, seen = 2 if dual else 1, []
+
+    def on_command(_i):
+        if sim.received[-1].startswith(";m2"):
+            seen.append(True)
+            if len(seen) == want:
+                STOPS[how](job)
+    sim.on_command = on_command
+    r = p.drive(job.read_row())
+    sim.on_command = None
+    assert len(seen) == want and r.detail["row"] == 1
+    assert r.reason == {"stop": "stopped_between_patches", "problem": "problem_reported"}[how]
+    assert not [x for x in p.asked if x[1] in (C.ROW_FAILED_STRIP, C.ROW_FAILED)]
+    assert job.rows_left()[0] == 1 and not job.auto_patch_tries
+    monkeypatch.undo()
+    if how == "stop":
+        r = p.drive(job.read_row())
+        assert r.ok and r.detail["row"] == 1 and r.detail["row_kind"] == "strip"
+    job.close()
+
+
+def test_read_it_patch_by_patch_is_kept_when_stop_came_first(tmp_path, monkeypatch):
+    """Stop pressed while the failed row's page is open, then "Read it patch by patch": the step
+    ends as stopped, and the next one reads that row patch by patch, as chosen."""
+    AP._broken_stream(monkeypatch)
+    job, _sim, _helper, _run, p, _ev = AP._job(
+        tmp_path, script={C.ROW_FAILED_STRIP: "patch by patch"})
+    AP._ready(job, p)
+
+    def on_ask(person, res):
+        if res.confirm == C.ROW_FAILED_STRIP:
+            job.stop_at_next_pause()
+    p.on_ask = on_ask
+    r = p.drive(job.read_row())
+    assert r.reason == J.STOPPED_BEFORE_THE_NEXT_MOVE and job.rows_left()[0] == 1
+    r = p.drive(job.read_row())
+    assert r.ok and r.detail["row"] == 1 and r.detail["row_kind"] == "spot"
+    assert r.detail["read_patch_by_patch_because"] == "chosen_by_you"
+    job.close()
+
+
+def test_a_stop_during_a_strip_read_beside_its_place_still_gives_the_aims_up(tmp_path,
+                                                                             monkeypatch):
+    """The Stop takes nothing away from the check: what the colours refused is aimed at again
+    before the row is read."""
+    AP._broken_stream(monkeypatch)
+    job, sim, _helper, _run, p, _ev = AP._job(tmp_path)
+    AP._ready(job, p)
+    real = J.TableJob._strip_attempt
+
+    def attempt(self, plan, n, **kw):
+        rec = yield from real(self, plan, n, **kw)
+        self._drop_row(plan, rec, J.idn.REASON_STRIP, self.diag.folder)
+        self.stop_at_next_pause()
+        return rec
+    monkeypatch.setattr(J.TableJob, "_strip_attempt", attempt)
+    r = p.drive(job.read_row())
+    assert r.reason == "stopped_between_patches"
+    assert job.aims_void and job._snapshot_tainted and job.needs_aims() and 1 in job.rows_left()
+    job.close()
+
+
 @pytest.mark.parametrize("answer", ["skip", "stop"])
 @pytest.mark.parametrize("pressed", [False, True], ids=["answered", "Stop, then answered"])
 def test_the_persons_own_answer_still_sets_the_row_aside(tmp_path, monkeypatch, answer, pressed):

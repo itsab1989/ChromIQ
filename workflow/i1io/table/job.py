@@ -1407,6 +1407,7 @@ class TableJob:
         self._blend_vouched_sitting: "set[tuple[int, int]]" = set()
         #: rows per page: {page: {row index: status}} (read, failed, skipped, stopped, ...)
         self.row_status: "dict[int, dict[int, str]]" = {}
+        self.rows_by_patch: "set[tuple[int, int]]" = set()    # (page, row) chosen patch by patch
         self._reading_row: "int | None" = None       # the row (1..) the running step reads
         self._row_failed_answer: "str | None" = None     # the last answer to its failed-row page
         #: per page, how many rows were read again (NEXT_STEPS 4d)
@@ -6073,6 +6074,33 @@ class TableJob:
         done = self.row_status.get(self.page, {})
         return [k + 1 for k in range(sp.rows_on_page(self.sheet, self.page)) if k not in done]
 
+    def rows_to_read(self) -> "list[int]":
+        """The rows of :meth:`rows_left` with a patch this session reads: in a Refine, a Continue
+        or "Only these strips" the others are passed over with nothing sent, so they are never
+        the next movement (walkthrough of 4.3.119, fault 3)."""
+        left = self.rows_left()
+        if self.only_locs is None:
+            return left
+        strips = self.sheet["pages"][self.page]["strips"]
+        return [r for r in left
+                if any(q.get("loc") in self.only_locs for q in strips[r - 1]["patches"])]
+
+    def asks_go_first(self) -> bool:
+        """The next moving step asks its own hands-off GO before anything moves (the first one of
+        a page, or after a stop or a failed row)."""
+        return self._go_page != self.page
+
+    def before_the_row(self, row: int) -> "str | None":
+        """What moves before row *row* (1..) is gone to, as :meth:`read_row` decides it: "white"
+        (the white would run out during it: a new one first), "check" (the check of the
+        aiming points used again comes first), None (the row itself)."""
+        strip = self.sheet["pages"][self.page]["strips"][row - 1]
+        n = sum(1 for q in strip["patches"]
+                if self.only_locs is None or q.get("loc") in self.only_locs)
+        if self._calibration_due_for(n + self._aims_check_patches()):
+            return "white"
+        return "check" if self._aims_check_due() else None
+
     @property
     def row_kind(self) -> str:
         """How this session reads its rows: "spot" (patch by patch, the default), or "strip"
@@ -6107,6 +6135,11 @@ class TableJob:
                 return self._result(step, Kind.REFUSED, why, row=row,
                                     rows_read_again=self.rows_again.get(self.page, 0))
         fallback = None
+        if kind == "strip" and (self.page, k) in self.rows_by_patch:
+            # the person chose "Read it patch by patch" for this row, and Stop ended it before
+            # it was read: the choice stands
+            kind, fallback = "spot", "chosen_by_you"
+            self._fallback_detail = {}
         if kind == "strip" and self.page in self.rest_by_patch:
             # 4.3.54: the person chose to read the rest of this page patch by patch, after its
             # second row the row placement check refused
@@ -6170,8 +6203,11 @@ class TableJob:
             if exc.reason in ROW_LEFT_TO_READ_AFTER and page.get(plan.index) == "failed" \
                     and self._row_failed_answer not in ("skip", "stop"):
                 page.pop(plan.index)
-                # how it is read next is decided then, not by the attempt that was stopped
+                # how it is read next is decided then, not by the attempt that was stopped;
+                # the person's own choice of the way is kept
                 self.strip_fallbacks.get(self.page, {}).pop(plan.index, None)
+                if self._row_failed_answer == "patch by patch":
+                    self.rows_by_patch.add((self.page, plan.index))
                 self.diag.log("DATA", f"row {plan.index + 1} of page {self.page + 1}: stopped "
                                       f"({exc.reason}) before it was read; it is still to be read")
             raise
@@ -6247,6 +6283,21 @@ class TableJob:
                 self._grant_for_row(plan)
                 attempt += 1
                 continue
+            if self._pause_stop:
+                # Stop (or a problem report) while the row was read, and the row could not be
+                # read: it ends as any stopped row, and stays to be read. Until 4.3.118 its page
+                # did not mention the Stop, its answers only led to it, and the row was dropped
+                # (walkthrough of 4.3.119, fault 2)
+                if auto_try is not None and not auto_try.get("result"):
+                    self._auto_patch_ended(auto_try, plan, "failed", rec["why"])
+                self.diag.log("DATA", f"row {plan.index + 1} of page {self.page + 1}: Stop was "
+                                      f"pressed while it was read, and it could not be read "
+                                      f"({rec['why']}): nothing is asked about it now")
+                if rec.get("identity_dropped"):
+                    # what the row's question would have led to: new aims, then this row
+                    self.colours_refused.add(self.page)
+                    self._give_up_these_aims(plan, True, why=rec.get("why"))
+                self._between_patches()
             # 4.3.54: after the SECOND row of this page the row placement check refused, the
             # rest of the page is offered patch by patch, once. Not while the auto patch
             # fallback is on (Basti, 2026-11-30, decision 4 revised: the owner's real-table run

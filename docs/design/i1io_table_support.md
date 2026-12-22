@@ -3927,11 +3927,31 @@ places; after it only the homing is possible.
   the row is read once more by itself, in the automatic patch try, or after "Read it again" or "Read
   it patch by patch". "Next step" goes on with that row. Only "Skip it" and "End this step" at the
   failed row's page set it aside.
+* **A Stop while a row is read that then cannot be read** (walkthrough of 4.3.119, fault 2): the row's
+  own question ("Read it again", "Read it patch by patch", "Skip it") is not asked, because the
+  arm would not move after its answers. The page "Stopped" is shown and the row stays to be read.
+  When the readings said that the sheet lies elsewhere, the aims are given up as without the Stop.
+  Stop pressed while that question is already open, then "Read it patch by patch": the step ends as
+  stopped, and "Next step" reads that row patch by patch. The check of the aiming points keeps its
+  own answer: "does not match" is said also when Stop was pressed.
 * **How it is shown.** A step the Stop button ended shows the page "Stopped" (M-I1IO-DRIVE-STOPPED-BY-YOU),
   never a fault. While each step is confirmed, the text about the step names the row; after a Stop
   in the check of the aiming points it says that the check was not finished; after a Stop in the
   homing before the aiming it says that the arm made its homing; after an aiming that was ended
   early it says that the aiming was not finished.
+
+## ⏳ Awaiting confirmation: the movement a step's question announces (2026-12-22)
+
+**Confirmed by:** *nobody yet.* From the walkthrough of 4.3.119 (fault 3);
+`tests/i1io_table/test_4419_the_next_movement_is_announced.py` drives whole simulated sittings and
+compares every announcement with the next movement the table receives.
+
+* While each step is confirmed, the question "Did the table and the arm do what you expected?" names
+  the movement that follows "As described, my hands are away": the next row that has a patch to
+  read in this sitting (a Refine, a Continue and "Only these strips" pass over the others), the
+  way home, the careful steps to the front, or the check of the aiming points used again.
+* Where ChromIQ asks another question before it moves (after the aims, before a new white, at the
+  next page, at the end), the page says that nothing moves before that question.
 
 ## ⏳ Awaiting confirmation: the small aiming window (issue #129, 2026-12-22)
 
@@ -3950,7 +3970,8 @@ not every time because it often covers the preview window"), approved to build b
   small window: the picture, one line that names the target (the title bar says the same), the
   safety line
   (M-I1IO-DRIVE-AIM-SMALL), the status line, the same buttons. The (i) opens the full page's text.
-  The same question shown again keeps its form.
+  The same question shown again keeps its form. When the status line of an open page grows (Stop
+  pressed, a note saved), the window grows with it; the text above the buttons keeps its room.
 * **The offer of the last aiming points** stands in the small window in four short sentences
   (M-I1IO-DRIVE-AIM-REUSE-SMALL, or its piece form): when it may be pressed, that ChromIQ
   first reads part of the sheet (about 20 seconds for strips, 40 with the dual scan, 30 for
