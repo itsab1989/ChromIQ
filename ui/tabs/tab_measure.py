@@ -57,7 +57,7 @@ from core.preset_store import (
 from core.resource_path import resource_path
 from core.strip_utils import letter_to_idx, parse_passes_per_page
 from ui.cr30_calibration import Cr30CalibrationMixin
-from ui.fade_scroll import FadeScrollArea
+from ui.fade_scroll import FadeScrollArea, YieldingGroup
 from ui.tab_header import TabHeader
 from ui.tooltip_button import TooltipButton
 from ui.widgets import TailFollowLog, ElidingComboBox, ElidingLabel, WrappingCheckBox, NoScrollComboBox, NoScrollDoubleSpinBox, NoScrollSpinBox, info_box_qss, make_browse_button, open_file_dialog, set_accent_html, set_ink, set_folder_icon, set_preset_icon, spectrum_cell, tint_dialog_primary, reserve_button_labels
@@ -2101,6 +2101,22 @@ def _aim_at(tab, name: str, *args, default=None):
     return f(*args)
 
 
+#: The least height of the scrolling options in a small window. Below Qt's own
+#: 44 px, so that the "Live preview" group under them is whole in the
+#: 1000 x 740 window in Guided mode (it was 9 px short, 2026-12-22).
+_OPTIONS_MIN_VIEW = 32
+
+
+class _ModeStack(QStackedWidget):
+    """The Guided / Manual / Import panels, whose options scroll. Qt would ask
+    for the options' full height at the column's width, as if they could not
+    scroll; in a small window the column was then "too short" by hundreds of
+    px, and the layout took them from the controls that do not scroll."""
+
+    def hasHeightForWidth(self) -> bool:  # noqa: N802 (Qt override)
+        return False
+
+
 class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
                  Cr30CalibrationMixin, QWidget):
     """Step 3: interactive chart measurement with chartread."""
@@ -3858,7 +3874,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         lc_layout.addWidget(file_outer)
 
         # Stacked panels
-        self._stack = QStackedWidget(left_container)
+        self._stack = _ModeStack(left_container)
         self._guided_panel = self._make_guided_panel()
         self._manual_panel = self._make_manual_panel()
         # Both option lists exist now, so Guided can name what it fixes.
@@ -4518,12 +4534,13 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         gcl.setContentsMargins(0, 0, 0, 0)
         gcl.setSpacing(0)
         gcl.addWidget(scroll, stretch=1)
+        scroll.setMinimumHeight(_OPTIONS_MIN_VIEW)
         # Inset the group by the same 16 px the scrolling sections use (their
         # content carries it), so it doesn't run edge-to-edge and look too wide.
         _vg_wrap = QWidget()
         _vg_wl = QVBoxLayout(_vg_wrap)
         _vg_wl.setContentsMargins(16, 0, 16, 8)
-        _vg_wl.addWidget(self._make_live_preview_group("g"))
+        _vg_wl.addWidget(YieldingGroup(self._make_live_preview_group("g")))
         gcl.addWidget(_vg_wrap)
         self._g_view_grp.setVisible(self._engine_selected())
         return container
@@ -5137,11 +5154,12 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         scroll.setWidget(left)
         self._m_options = left          # scroll content — locked during a read
         cl.addWidget(scroll, stretch=1)
+        scroll.setMinimumHeight(_OPTIONS_MIN_VIEW)
 
         # "Live preview" view controls — their own group BELOW the scroll, so
         # they stay visible + usable while a measurement locks the parameters,
         # and save as defaults / in a preset (#126 follow-up, Knut/Basti).
-        cl.addWidget(self._make_live_preview_group("m"))
+        cl.addWidget(YieldingGroup(self._make_live_preview_group("m")))
         # Only meaningful with the chart-reading engine on; hidden otherwise.
         self._m_view_grp.setVisible(self._engine_selected())
         return container
@@ -27255,6 +27273,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         def _fit_the_screen() -> None:
             try:
                 if _preflight_fits(box):
+                    # it grew downward after Qt had centred it
+                    from ui.window_place import open_centred
+                    open_centred(box)
                     return
                 _t, short_text = self._verification_preflight_html(
                     row, short=True)

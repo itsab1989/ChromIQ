@@ -13,9 +13,10 @@ Typical use:
 """
 from __future__ import annotations
 
-from PyQt6.QtCore import QEvent, QObject, Qt
+from PyQt6.QtCore import QEvent, QObject, QSize, Qt
 from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPaintEvent
-from PyQt6.QtWidgets import QAbstractScrollArea, QScrollArea, QWidget
+from PyQt6.QtWidgets import (QAbstractScrollArea, QScrollArea, QSizePolicy,
+                             QWidget)
 
 from ui import neutral_styles
 
@@ -284,3 +285,62 @@ class EdgeFades(QObject):
 def attach_edge_fades(area: QAbstractScrollArea, *, surface: str = "dialog") -> EdgeFades:
     """Convenience wrapper around :class:`EdgeFades`."""
     return EdgeFades(area, surface=surface)
+
+
+class YieldingGroup(FadeScrollArea):
+    """A group of controls that stands at its full height where there is room,
+    and scrolls where there is not.
+
+    For a group that stands OUTSIDE a panel's scrolling options so that it is
+    always in reach (the Measure tab's "Live preview"). A plain widget there
+    cannot give way: in the 1000 x 740 window, once the status line under the
+    log was showing, the column needed 22 px more than it had and the layout
+    took them from the group, whose rows were drawn over each other
+    (2026-12-22). The group itself keeps its size now; what is short is the
+    view onto it.
+    """
+
+    def __init__(self, group: QWidget, parent: "QWidget | None" = None) -> None:
+        super().__init__(parent)
+        self.setWidgetResizable(True)
+        self.setFrameShape(self.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred,
+                           QSizePolicy.Policy.Maximum)
+        self._group = group
+        self.setWidget(group)
+        group.installEventFilter(self)
+        self.setVisible(not group.isHidden())
+
+    def _full_height(self, width: int) -> int:
+        """The height the group needs at *width* (its rows wrap)."""
+        g = self._group
+        h = g.heightForWidth(width) if g.hasHeightForWidth() else -1
+        return max(h, g.minimumSizeHint().height())
+
+    def sizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        w = self._group.sizeHint().width()
+        return QSize(w, self._full_height(self.width()))
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        # The full height, not a smaller one: the log panel takes whatever
+        # the column says it can spare. It is only a view, so when the column
+        # is short all the same the layout may cut it without harm.
+        return QSize(self._group.minimumSizeHint().width(),
+                     self.sizeHint().height())
+
+    def resizeEvent(self, ev) -> None:  # noqa: N802 (Qt override)
+        super().resizeEvent(ev)
+        if ev.size().width() != ev.oldSize().width():
+            self.updateGeometry()       # another width may wrap differently
+
+    def eventFilter(self, obj, ev) -> bool:  # noqa: N802 (Qt override)
+        if obj is self._group:
+            t = ev.type()
+            if t == QEvent.Type.LayoutRequest:
+                self.updateGeometry()
+            elif t in (QEvent.Type.ShowToParent, QEvent.Type.HideToParent):
+                # hidden with the group: an empty view would leave a gap
+                self.setVisible(not self._group.isHidden())
+        return super().eventFilter(obj, ev)
