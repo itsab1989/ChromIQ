@@ -4857,7 +4857,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._m_preset_combo.currentIndexChanged.connect(self._on_m_preset_selected)
         self._m_preset_add_btn.clicked.connect(self._on_m_preset_save)
         self._m_preset_del_btn.clicked.connect(self._on_m_preset_delete)
-        cl.addWidget(presets_grp)
+        cl.addWidget(YieldingGroup(presets_grp))
         cl.addSpacing(8)
 
         scroll = FadeScrollArea()

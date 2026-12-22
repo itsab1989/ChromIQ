@@ -35,7 +35,7 @@ def test_the_group_keeps_its_full_height(tmp_path, qapp, mode, height):
         tab.setStyleSheet(LIGHT_STYLESHEET)     # the app's sizes, this tab only
         tab.refresh_engine_visibility()
         tab._switch_mode(mode)
-        tab._status_bar_lbl.setText("Unplug the instrument and plug it in again")
+        tab._status_bar_lbl.setText("Unplug the instrument and plug it in again.\nA second line.")
         tab._status_bar_lbl.setVisible(True)
         # Inside a host, as in the main window: a window of its own would
         # refuse to be made shorter than its layout asks for.
@@ -48,9 +48,10 @@ def test_the_group_keeps_its_full_height(tmp_path, qapp, mode, height):
             qapp.processEvents()
         grp = tab._m_view_grp if mode == "manual" else tab._g_view_grp
         assert grp.isVisible()
-        assert grp.height() >= grp.minimumSizeHint().height(), (
-            f"the group has {grp.height()} px and needs "
-            f"{grp.minimumSizeHint().height()}")
+        for g in [grp] + ([tab._m_presets_grp] if mode == "manual" else []):
+            assert g.height() >= g.minimumSizeHint().height(), (
+                f"{g.title()}: the group has {g.height()} px and needs "
+                f"{g.minimumSizeHint().height()}")
     finally:
         host.hide()
         tab.deleteLater()
