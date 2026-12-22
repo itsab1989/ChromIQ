@@ -201,7 +201,9 @@ def test_planted_a_retry_that_ignores_the_stop_is_caught(tmp_path, monkeypatch):
 
     def between(self):
         calls["n"] += 1
-        self._pause_stop = True           # the person pressed Stop just now
+        # the person pressed Stop just now (since 4.3.119 the first call comes before the
+        # row's first patch, which is to be moved to here)
+        self._pause_stop = calls["n"] > 1
         return real_between(self)
     monkeypatch.setattr(J.TableJob, "_between_patches", between)
     _land_beside(sim, (1,), 0, 8)
