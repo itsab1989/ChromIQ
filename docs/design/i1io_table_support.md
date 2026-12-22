@@ -3603,8 +3603,8 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   row; it has its own check (the next section). Otherwise not offered, with the reason in
   the detailed table log and the app log. Never for another page; never at a second alignment in
   a sitting (the re-aim after a white falls due is unchanged).
-* **How it is offered.** No new window: the first aiming page shows a second button, "The sheet
-  was not moved" ("The piece was not moved" on a chart in pieces), beside Aimed, and one
+* **How it is offered.** No new window: the first aiming page shows a second button, "Sheet not
+  moved" ("Piece not moved" on a chart in pieces), beside Aimed, and one
   paragraph (M-I1IO-DRIVE-AIM-REUSE, §M-PROPOSED). Aimed stays first and stays the default; the
   instrument's button always answers Aimed.
 * **What it changes on the wire.** Choosing it skips exactly the three p1 exchanges of the aims and
@@ -3639,7 +3639,7 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
     nor the Quality Check report names the `.ti3` it was made from, so its in-limit patches
     cannot be found reliably; today's rule stays.
   So the comparison needs a reading made for it: the check row (Basti, 2026-12-20).
-* **The check rows.** When the person chooses "The sheet was not moved", ChromIQ first reads TWO
+* **The check rows.** When the person chooses "Sheet not moved", ChromIQ first reads TWO
   rows of the page as ordinary strips, about 20 seconds (a strip row of 29 patches took 8.4 to
   9.9 s on crismi2's table, 3 Dec): one in the first third of the page's rows, then one in the
   last third. BOTH must pass. The second is not read when the first does not match, each row's
@@ -3848,8 +3848,12 @@ not every time because it often covers the preview window"), approved to build b
   (M-I1IO-DRIVE-AIM-REUSE-SMALL, or its piece form): when it may be pressed, that ChromIQ checks it
   first, for about how long (20 seconds for strips, 40 with the dual scan, 30 for hexagons, as the
   full offer says), and to aim as usual when in doubt. The full offer stands on the first page of
-  its kind and behind the (i). Its answer, "The sheet was not moved", has a row of its own above
-  the other two, so the window keeps its width in every language; "Aimed" stays the default.
+  its kind and behind the (i). Its answer, "Sheet not moved", stands at the left of
+  the answers' row, on the full page as on the small one (Basti, 2026-12-22); "Aimed" and "End
+  this step" stand at the right, where every aiming page has them, and "Aimed" stays the default. The window
+  gets as wide as the row needs, at most as wide as the tab's left column; where the row would
+  need more, the third answer has a row of its own above the other two. The label was "The sheet
+  was not moved" in 4.3.118 and is the shorter one everywhere since 4.3.119.
 * **No footer on an aiming page.** Every aiming page (the full first one, the small ones, the one
   with the offer) shows only its own answers: "End measurement" and "Report a problem" are left
   out, on Basti's word of 2026-12-22 (they were for the early betas). This differs from "Every

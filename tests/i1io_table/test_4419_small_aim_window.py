@@ -190,7 +190,7 @@ def test_the_offer_is_short_in_the_small_window_and_full_behind_the_i(qtbot, mon
                                   stamp="20261222-120000", **kw)
     p.drive_until("aimed")
 
-    assert "The sheet was not moved" in p.labels()
+    assert "Sheet not moved" in p.labels()
     f = win._aim_form
     assert f.small and f.offer
     text = win._text.text()
@@ -199,16 +199,50 @@ def test_the_offer_is_short_in_the_small_window_and_full_behind_the_i(qtbot, mon
         clock=clock, seconds=20)[1]
     assert M.M_I1IO_DRIVE_AIM_REUSE.render(clock=clock)[1] in f.body
     assert win._aim_info.dialog_body() == f.body
-    # the third answer has a row of its own; the window is as wide as every small one
+    # one row: the third answer at the left, the other two at the right where every page has them
     a, same, end = win._buttons
     qtbot.wait(200)
-    assert [a.text(), same.text(), end.text()] == ["Aimed", "The sheet was not moved",
+    assert [a.text(), same.text(), end.text()] == ["Aimed", "Sheet not moved",
                                                    "End this step"]
     at = [b.mapTo(win._popup, QPoint(0, 0)) for b in (a, same, end)]
-    assert at[1].y() + same.height() <= at[0].y() and abs(at[0].y() - at[2].y()) <= 6
-    assert win._popup.width() <= 460
+    assert max(q.y() for q in at) - min(q.y() for q in at) <= 6
+    assert at[1].x() + same.width() + 12 <= at[0].x() and at[0].x() + a.width() < at[2].x()
+    right = win._popup.width() - at[2].x() - end.width()
+    assert at[1].x() <= 30 and win._popup.width() <= win._area_rect().width()
+    assert W.filled_answer(win._answer_box) is a
     assert [b.text() for b in win._buttons if b.isDefault()] == ["Aimed"]
-    assert [x[0] for x in _forms(win, p, sim2)] == [True] * 3 and not win._aim_form.offer
+    p.answer_page()
+    qtbot.wait(200)
+    a2, end2 = win._buttons                     # the next page has no offer; nothing moved
+    assert [a2.text(), end2.text()] == ["Aimed", "End this step"]
+    assert right == win._popup.width() - end2.mapTo(win._popup, QPoint(0, 0)).x() - end2.width()
+    assert [x[0] for x in _forms(win, p, sim2)] == [True] * 2 and not win._aim_form.offer
+
+
+@pytest.mark.parametrize("first", [True, False], ids=["full", "small"])
+def test_a_row_longer_than_the_left_column_gives_the_offer_its_own_row(  # noqa: F811
+        qtbot, monkeypatch, tmp_path, settings, first):
+    """Never a cut label, never a window wider than the column for the third answer's sake."""
+    win, sim, run, p, *_ = _open(qtbot, monkeypatch, tmp_path, settings)
+    p.drive_until("aimed")
+    if not first:
+        p.answer_page()
+    area = [QRect(0, 0, 1000, 900)]
+    monkeypatch.setattr(win, "_popup_area", lambda: area[0])
+    win._last.detail.update(reuse_offer=True, reuse_clock="10:20")
+    win._ask(win._last)
+    line = win._popup_row_need()
+    a, same, end = win._buttons
+    for width, beside in ((line, True), (line - 1, False), (line + 5, True)):
+        area[0] = QRect(0, 0, width, 900)
+        win._ask(win._last)
+        qtbot.wait(150)
+        a, same, end = win._buttons
+        y = [b.mapTo(win._popup, QPoint(0, 0)).y() for b in (a, same)]
+        assert (abs(y[0] - y[1]) <= 6) is beside, (width, line, y)
+        assert win._aim_form.small is not first
+        for b in (a, same, end):
+            assert b.width() >= b.sizeHint().width() - 1
 
 
 KINDS = {"strips": ({}, "", 20), "dual": ({"reuse_dual": True}, "_DUAL", 40),
@@ -235,8 +269,8 @@ def test_every_variant_of_the_offer_says_its_own_time(qtbot, monkeypatch, tmp_pa
     win._ask(win._last)
     text = win._text.text()
     assert win._aim_form.small and f"in about {seconds} seconds. If you are not sure" in text
-    assert f"Does the {word} still lie" in text and f"The {word} was not moved" in text
-    assert "10:20" in text and f"The {word} was not moved" in p.labels()
+    assert f"Does the {word} still lie" in text and f"{word.capitalize()} not moved" in text
+    assert "10:20" in text and f"{word.capitalize()} not moved" in p.labels()
     assert full.body.split("\n\n")[1].replace("sheet", word) in win._aim_info.dialog_body()
 
 
@@ -599,7 +633,8 @@ def test_no_language_clips_the_small_window(qtbot, monkeypatch, tmp_path, settin
     assert win._aim_form.small
     pop = win._popup
     assert win._scroll.verticalScrollBar().maximum() == 0, code
-    assert pop.width() <= 480 and pop.height() <= (470 if offer else 330), (code, pop.size())
+    assert pop.width() <= (592 if offer else 480), (code, pop.size())
+    assert pop.height() <= (400 if offer else 330), (code, pop.size())
     for b in pop.findChildren(QPushButton):
         if b.isVisible():
             assert b.width() >= b.sizeHint().width() - 1, (code, b.text())

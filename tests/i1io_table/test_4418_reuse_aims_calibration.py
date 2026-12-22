@@ -1,4 +1,4 @@
-"""4.3.118 (issue 129): "The sheet was not moved" and its check row in a CALIBRATION run.
+"""4.3.118 (issue 129): "Sheet not moved" and its check row in a CALIBRATION run.
 
 Basti, 2026-12-21: *"what about calibration runs? i feel those alway are missed"*. The reuse of
 the aiming points was built and tested on profiling runs. A calibration chart (``<project>/cal/``)

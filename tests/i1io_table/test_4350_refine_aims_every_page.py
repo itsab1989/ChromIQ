@@ -3,7 +3,7 @@ i1iO chart, every page that is read is aimed again with its own three points IN 
 sheet position is reused from an earlier sitting or from another page.
 
 4.3.118 (issue 129, requested by crismi2, approved to build by Basti 2026-12-20) changes the rule
-in ONE place: at the FIRST aiming page of a START, the person may answer "The sheet was not
+in ONE place: at the FIRST aiming page of a START, the person may answer "Sheet not
 moved" instead of aiming, and the three aim readings of the LAST clean sitting in this ChromIQ on
 the same table, run, chart, PAGE and aiming way are fitted again
 (``workflow/i1io/table/reuse_aims.py``, pinned in test_4418_reuse_aims.py). Everything else this

@@ -16,7 +16,7 @@ refused by any check). Every new job TAKES the record when it is built, so whate
 it (another chart, a failed START, an unclean ending) the record is gone unless that job leaves
 a new one.
 
-At the first aiming page of a NEW START the job offers "The sheet was not moved" beside Aimed
+At the first aiming page of a NEW START the job offers "Sheet not moved" beside Aimed
 when the record matches (``why_not`` is None). Choosing it skips only the three p1 exchanges:
 the fit and everything after it run on the recorded readings exactly as after a fresh aim.
 

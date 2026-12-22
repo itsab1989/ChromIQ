@@ -4122,8 +4122,8 @@ class TableJob:
         return sp.RowPlan(self.page, first, "spot", tuple(out))
 
     def _reuse_chosen(self, cand: dict, readings) -> None:
-        self.diag.log("DATA", f"page {self.page + 1}: the person chose \"The sheet was not "
-                              f"moved\": the aiming points of the sitting {cand.get('stamp')} are "
+        self.diag.log("DATA", f"page {self.page + 1}: the person chose \"Sheet not moved\": "
+                              f"the aiming points of the sitting {cand.get('stamp')} are "
                               f"used again, nothing is sent for the aims; p1 {list(readings)}; "
                               "every row read on them is checked against its earlier readings "
                               f"(limit {ra.MAX_DE00:.1f} dE00 a patch)")

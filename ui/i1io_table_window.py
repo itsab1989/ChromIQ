@@ -615,7 +615,7 @@ def piece_choice_label(kind: str, value: str) -> "str | None":
         ("sheet_laid", "yes"): tr("The piece is laid, and my hands are away from the table"),
         ("row_identity", "right"): tr("It is the right piece, and it was not moved"),
         # 4.3.118 (issue 129): the aiming points of the last measurement used again
-        ("aimed", "same place"): tr("The piece was not moved"),
+        ("aimed", "same place"): tr("Piece not moved"),
     }.get((kind, value))
 
 
@@ -641,7 +641,7 @@ def choice_label(kind: str, value: str) -> str:
         ("arm_felt", "not sure"): tr("Not sure"),
         ("aimed", "aimed"): tr("Aimed"),
         # 4.3.118 (issue 129): shown only on the first aiming page that offers it
-        ("aimed", "same place"): tr("The sheet was not moved"),
+        ("aimed", "same place"): tr("Sheet not moved"),
         ("aimed", "stop"): tr("End this step"),
         # 4.3.50: ONE front question; "go on" is the hands-off confirmation (its page says so)
         ("front_choice", "back"): tr("I will move the sheet"),
@@ -2428,10 +2428,16 @@ class TableMeasureWindow(QFrame):
         self._answer_box.setObjectName("i1io_table_popup_answers")
         av = self._answers.layout()
         av.insertWidget(av.indexOf(self._status), self._answer_box)
-        #: the row above them for the small aiming window's third answer (_offer_answer)
+        #: the aiming page's third answer (_offer_answer) at the left of the answers' own row
+        #: (Basti, 2026-12-22); where that row is too long for the left column, a row above it
+        self._answer_line = QHBoxLayout()
+        self._answer_line.setSpacing(12)
+        av.insertLayout(av.indexOf(self._answer_box), self._answer_line)
+        av.removeWidget(self._answer_box)
+        self._answer_line.addWidget(self._answer_box, 1)
         self._offer_row = QHBoxLayout()
         self._offer_row.addStretch(1)
-        av.insertLayout(av.indexOf(self._answer_box), self._offer_row)
+        av.insertLayout(av.indexOf(self._answer_line), self._offer_row)
         self._button_roles = {}
         # the true state goes to the log in this presentation (after every step, and live)
         self._state.setVisible(False)
@@ -2629,6 +2635,9 @@ class TableMeasureWindow(QFrame):
             pass
         return max(base, min(need, cap))
 
+    #: the third answer has room in the answers' row (_popup_row_need)
+    _offer_beside = True
+
     def _popup_row_need(self) -> int:
         """The pop-up's width that holds this page's answers in one row (0: no answers)."""
         pop = self._popup
@@ -2642,18 +2651,24 @@ class TableMeasureWindow(QFrame):
             alone = self._offer_answer(made)
             row = sum(max(b.sizeHint().width(), b.minimumSizeHint().width()) for b in made
                       if b is not alone) + max(6, sp) * (len(made) - 1 - (alone is not None))
+            sides = m.left() + m.right()
             if alone is not None:
-                row = max(row, alone.sizeHint().width(), alone.minimumSizeHint().width())
-            return row + m.left() + m.right()
+                own = max(alone.sizeHint().width(), alone.minimumSizeHint().width())
+                line = row + self._answer_line.spacing() + own
+                r = self._area_rect()
+                # one row, as wide as the left column at most: a wider window covers the sheet
+                self._offer_beside = r is None or line + sides <= r.width()
+                row = line if self._offer_beside else max(row, own)
+            return row + sides
         except RuntimeError:          # a button gone with its page
             return 0
 
     def _offer_answer(self, made) -> "QPushButton | None":
-        """4.3.119: the small aiming window's third answer, "The sheet was not moved": it has a
-        row of its own above the two every small aiming window has, so the window stays small in
-        every language. None on every other page."""
+        """The aiming page's third answer, "Sheet not moved", on a page that offers the last
+        aiming points (4.3.119): it stands at the left of the answers' row, so "Aimed" and "End
+        this step" stay where every aiming page has them. None on every other page."""
         f = self._aim_form
-        if f is None or not (f.small and f.offer):
+        if f is None or not f.offer:
             return None
         want = (choice_label("aimed", "same place"), piece_choice_label("aimed", "same place"))
         return next((b for b in made if b.text() in want), None)
@@ -2762,8 +2777,13 @@ class TableMeasureWindow(QFrame):
         box = self._answer_box
         roles = self._button_roles
         alone = self._offer_answer(made)
-        if alone is not None and self._offer_row.indexOf(alone) < 0:
-            self._offer_row.addWidget(alone)
+        if alone is not None:
+            self._popup_row_need()                    # says whether it has room beside them
+            here, other = ((self._answer_line, self._offer_row) if self._offer_beside
+                           else (self._offer_row, self._answer_line))
+            other.removeWidget(alone)
+            if here.indexOf(alone) < 0:
+                here.insertWidget(0, alone)
         made = [b for b in made if b is not alone]
         for b in made:
             if box.buttonRole(b) == QDialogButtonBox.ButtonRole.InvalidRole:
@@ -3140,12 +3160,13 @@ class TableMeasureWindow(QFrame):
                 b.setParent(None)
                 b.deleteLater()
             self._button_roles = {}
-            row = self._offer_row
-            while row.count() > 1:                    # (its first item is the stretch)
-                b = row.takeAt(1).widget()
-                b.hide()
-                b.setParent(None)
-                b.deleteLater()
+            for row in (self._offer_row, self._answer_line):
+                b = row.itemAt(0).widget()            # the third answer stands first in either
+                if b is not None and b is not box:
+                    row.removeWidget(b)
+                    b.hide()
+                    b.setParent(None)
+                    b.deleteLater()
         for lay in (self._choices, self._ticks):
             while lay.count():
                 it = lay.takeAt(0)
@@ -4879,7 +4900,7 @@ class TableMeasureWindow(QFrame):
             drop = "patch by patch" if d.get("offer_rest") else "rest patch by patch"
             values = tuple(v for v in values if v != drop)
         if kind == "aimed" and not d.get("reuse_offer"):
-            # 4.3.118: "The sheet was not moved" only where the job offers it
+            # 4.3.118: "Sheet not moved" only where the job offers it
             values = tuple(v for v in values if v != "same place")
         no_again = kind == "row_failed" and d.get("why") == "dual_conditions_not_written"
         if no_again:

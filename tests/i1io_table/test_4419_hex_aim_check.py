@@ -122,7 +122,7 @@ def _flags(chart, page=0):
 
 
 def _again(tmp_path, chart, place, chosen=True, stamp=AGAIN, locs=None, **kw):
-    """The Refine of the flagged patches; *chosen*: "The sheet was not moved"."""
+    """The Refine of the flagged patches; *chosen*: "Sheet not moved"."""
     kw.setdefault("script", {C.ROW_FAILED_STRIP: "stop"})
     job, sim, helper, p = _start(tmp_path, chart, place, stamp, args=("-p", "-r"),
                                  locs=set(locs or _flags(chart)), **kw)
@@ -662,7 +662,7 @@ def test_the_window_speaks_of_eight_patches(qtbot, monkeypatch, tmp_path, pieces
     assert "You do not have to aim for this" in body
     assert word in body and other not in body
     assert [b.text() for b in win._buttons][:2] == [
-        W.tr("Aimed"), W.tr(f"The {word} was not moved")]
+        W.tr("Aimed"), W.tr(f"{word.capitalize()} not moved")]
     for refused, msg in ((None, M.M_I1IO_DRIVE_REUSE_CHECK_PATCHES_FAILED),
                          ("reading_failed", M.M_I1IO_DRIVE_REUSE_CHECK_PATCHES_UNREAD)):
         win._ask(NS(kind="needs_confirmation", confirm="row_failed_strip", step="read_row",

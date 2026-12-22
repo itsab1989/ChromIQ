@@ -17579,7 +17579,7 @@ M_I1IO_DRIVE_AIM_REUSE = _m(
     "M-I1IO-DRIVE-AIM-REUSE",
     "The aiming points of your last measurement",
     "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
-    "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
+    "at {clock})? Then you can press \u201cSheet not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
     "If you press it, ChromIQ first reads two rows of the sheet as strips, which takes about 20 "
     "seconds, to make sure the sheet lies where it lay. It compares them with your earlier "
@@ -17594,7 +17594,7 @@ M_I1IO_DRIVE_AIM_REUSE_DUAL = _m(
     "M-I1IO-DRIVE-AIM-REUSE-DUAL",
     "The aiming points of your last measurement",
     "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
-    "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
+    "at {clock})? Then you can press \u201cSheet not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
     "If you press it, ChromIQ first reads two rows of the sheet as strips, with the lamp and then "
     "with the UV light as in every row of the dual scan, which takes about 40 seconds, to make "
@@ -17661,7 +17661,7 @@ M_I1IO_DRIVE_AIM_REUSE_PATCHES = _m(
     "M-I1IO-DRIVE-AIM-REUSE-PATCHES",
     "The aiming points of your last measurement",
     "Has the sheet stayed exactly where it lay for your last measurement on this table (it ended "
-    "at {clock})? Then you can press \u201cThe sheet was not moved\u201d instead of aiming. "
+    "at {clock})? Then you can press \u201cSheet not moved\u201d instead of aiming. "
     "ChromIQ uses the three aiming points of that measurement again.\n\n"
     "If you press it, ChromIQ first reads eight patches spread over the sheet, one after the "
     "other, which takes about 30 seconds, to make sure the sheet lies where it lay. You do not "
@@ -17707,9 +17707,10 @@ M_I1IO_DRIVE_REUSE_CHECK_PATCHES_AIM_AGAIN = _m(
 
 def _reuse_piece_twin(msg):
     """4.3.118 (review of daf5bf2d9, S5): the reuse texts on a chart in pieces, where the
-    button reads \u201cThe piece was not moved\u201d (every \u201csheet\u201d is the piece)."""
+    button reads \u201cPiece not moved\u201d (every \u201csheet\u201d is the piece)."""
     return _m(msg.id + "-PIECE", msg.title,
-              msg.body.replace("sheet", "piece").replace("of the page", "of the piece")
+              msg.body.replace("Sheet not", "Piece not").replace("sheet", "piece")
+              .replace("of the page", "of the piece")
               .replace("of page {page}", "of piece {page}"), approved=False)
 
 
@@ -19425,7 +19426,7 @@ M_I1IO_DRIVE_AIM_REUSE_SMALL = _m(
     "M-I1IO-DRIVE-AIM-REUSE-SMALL",
     "The aiming points of your last measurement",
     "Does the sheet still lie exactly as it did when your last measurement ended at {clock}? Then "
-    "you can press \u201cThe sheet was not moved\u201d. ChromIQ first checks this, in about "
+    "you can press \u201cSheet not moved\u201d. ChromIQ first checks this, in about "
     "{seconds} seconds. If you are not sure, aim as usual.",
     approved=False)
 M_I1IO_DRIVE_AIM_REUSE_SMALL_PIECE = _reuse_piece_twin(M_I1IO_DRIVE_AIM_REUSE_SMALL)

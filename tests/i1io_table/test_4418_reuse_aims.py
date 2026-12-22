@@ -3,8 +3,8 @@
 Requested by the table owner crismi2 (#129, 2026-12-20): a Refine right after a measurement asked
 for the three aiming points again although the sheet had not moved. Approved to build by Basti
 (2026-12-20): no new window, only while the earlier aims are known, never another page, asked
-again after a restart. Basti's "Extra check row" (2026-12-20): when the person chooses "The sheet
-was not moved", ChromIQ first reads ONE row with no flagged patch as an ordinary strip and
+again after a restart. Basti's "Extra check row" (2026-12-20): when the person chooses "Sheet not
+moved", ChromIQ first reads ONE row with no flagged patch as an ordinary strip and
 compares it with that row's earlier readings; passed, the Refine goes on with the reused aims;
 not passed (or the row refused in any way), the aims are given up and the person aims again. The
 check row's readings are NEVER kept. ``workflow/i1io/table/reuse_aims.py`` holds the rules; here
@@ -188,7 +188,7 @@ def _aim_asks(p):
 
 
 def _reuse(job, p):
-    """open, calibrate and align with "The sheet was not moved" at the first aiming page."""
+    """open, calibrate and align with "Sheet not moved" at the first aiming page."""
     p.script[(C.AIMED, 1)] = ra.CHOICE
     ready_to_read(job, p)
 
@@ -413,7 +413,7 @@ def test_an_unmoved_sheet_passes_and_saves_what_a_fresh_aims_refine_saves(tmp_pa
     rec = ra.peek()
     assert rec is not None and rec["stamp"] == REFINE
     log = b.diag.log_path.read_text(encoding="utf-8")
-    assert "the person chose \"The sheet was not moved\"" in log
+    assert "the person chose \"Sheet not moved\"" in log
     assert (f"the check row of the aiming points used again (row {note['row']} of page 1): "
             "29 patches compared with their earlier readings") in log
     assert "passed; its readings are not kept" in log
@@ -1257,14 +1257,14 @@ def test_the_window_shows_the_new_button_only_where_it_is_offered(qtbot, monkeyp
     win, *_rest = open_window(qtbot, monkeypatch, tmp_path, st)
     win._ask(_aimed_res())
     plain = [b.text() for b in win._buttons]
-    assert W.tr("The sheet was not moved") not in plain
+    assert W.tr("Sheet not moved") not in plain
     assert "aiming points of that measurement" not in win._text.text()
     win._ask(_aimed_res(reuse_offer=True, reuse_from=FIRST, reuse_clock="10:42"))
     offered = [b.text() for b in win._buttons]
     # Aimed stays first (the default), the new answer beside it, End this step as before
     assert offered[0] == plain[0] == W.tr("Aimed")
-    assert W.tr("The sheet was not moved") in offered
-    assert [t for t in offered if t != W.tr("The sheet was not moved")] == plain
+    assert W.tr("Sheet not moved") in offered
+    assert [t for t in offered if t != W.tr("Sheet not moved")] == plain
     text = win._text.text()
     body = M.M_I1IO_DRIVE_AIM_REUSE.render(clock="10:42")[1]
     assert body in text and "two rows" in body and "about 20 seconds" in body and "\u2014" not in body
@@ -1307,8 +1307,8 @@ def test_s5_on_a_chart_in_pieces_the_offer_speaks_of_the_piece(qtbot, monkeypatc
                             reuse_dual=dual))
         text = win._text.text()
         assert msg.render(clock="10:42")[1] in text and "sheet" not in msg.body
-        assert "\u201cThe piece was not moved\u201d" in msg.body
-        assert W.tr("The piece was not moved") in [b.text() for b in win._buttons]
+        assert "\u201cPiece not moved\u201d" in msg.body
+        assert W.tr("Piece not moved") in [b.text() for b in win._buttons]
     for key, msg in (("aims_check_row", M.M_I1IO_DRIVE_REUSE_CHECK_ROW_FAILED_PIECE),
                      ("reused_aims_failed", M.M_I1IO_DRIVE_REUSE_CHECK_FAILED_PIECE)):
         res = NS(kind="needs_confirmation", confirm="row_failed_strip", step="read_row",
