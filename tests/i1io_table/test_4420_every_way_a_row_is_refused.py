@@ -4,14 +4,16 @@ INTERRUPTION, on the simulated table.
 The third row of a sitting is refused. The person answers its page, or something interrupts: at the
 page, at the hands-away question after "Read it again", in the row's second try, or while it was
 still being read. Then the person either goes on ("Next step" until nothing is left) or ends the
-measurement. Three things are checked:
+measurement. Four things are checked:
 
 1. NO ROW IS LEFT OUT WITHOUT A WORD: every row the sitting should read is read in the end, but for
    one the person set aside ("Skip it", "End this step"); "Keep measuring" offers those again too.
 2. NO ROW COMES BACK FOR EVER: a row is tried a few times at most, and the sitting ends.
 3. NOTHING "End this step" WOULD DROP CAN BE SAVED: the rows before the refused one, which no check
-   has judged, are gone at the ending, Save, or the job's end, unless the row was read (or
-   skipped) after all.
+   has judged, are gone after Save or the job's end, unless the row was read (or skipped) after
+   all; "Keep measuring" at the ending still reads it.
+4. NO ROW GOES WITHOUT A WORD: every row that is dropped was named before (at the refused row's own
+   page, on the page after it, or in the question at the ending), and is named afterwards.
 
 | table        | what stands in it                                                            |
 |--------------|------------------------------------------------------------------------------|
@@ -185,7 +187,10 @@ class World:
 
 class Fault:
     """The row *row* is refused in its first *times* attempts, as *how* says; :attr:`during` is
-    called while such an attempt runs, :attr:`second` as the one after them begins."""
+    called while such an attempt runs, :attr:`second` as the one after them begins. :attr:`at`: which
+    patch it is, for a refusal that comes at a patch (those before it stay)."""
+
+    at = 2
 
     def __init__(self, mp, how, row, times):
         self.row, self.times, self.tries, self.on = row, times, 0, False
@@ -227,7 +232,7 @@ class Fault:
         real = J.TableJob._patch
 
         def patch(job, reader, p, rec, readings):
-            if len(readings) == 2 and self._hit():
+            if len(readings) == self.at and self._hit():
                 raise J._RowFailed(reason, p.loc)
             return real(job, reader, p, rec, readings)
         mp.setattr(J.TableJob, "_patch", patch)
@@ -309,13 +314,14 @@ def next_step(job, again):
     return job.read_row if left else None
 
 
-def go_on(job, p, again=()):
+def go_on(job, p, again=(), hear=lambda: None):
     """"Next step" until nothing is left: "" or what went wrong."""
     again = list(again)
     for _ in range(60):
         step = next_step(job, again)
         if step is None:
             return ""
+        hear()
         r = p.drive(step())
         if not r.ok and r.reason != "calibration_due":
             return f"going on ended with {r.reason}"
@@ -373,8 +379,14 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False):
             happens(job, sim, p, name)
     over = act in OVER or answer in OVER
 
+    told = set()
+
+    def hear():
+        told.update((job.rows_unsure() or {}).get("rows", ()))
+
     def on_ask(person, res):
         """Leaves the question open (returns it) when what happens has closed it."""
+        told.update(res.detail.get("unsure_rows", ()))
         if res.confirm in PAGES and "page" not in done:
             done.append("page")
             person.script[res.confirm] = {"End this step": "stop", "Skip it": "skip"}.get(
@@ -406,6 +418,7 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False):
                 break
             assert r.ok and r.detail["status"] != "failed" and not done, (r.reason, r.detail)
         p.on_ask = None
+        hear()
         p.script.update({C.GO: "yes", **dict.fromkeys(PAGES, "again")})
         assert done and (act or "page" in done or moment == "question"), (r.reason, r.detail)
         dropped, aside = expected(refusal, what, r.ok and r.detail.get("status") == "read")
@@ -415,13 +428,16 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False):
             held = [k for k in on_disk(job, rows) if k in before]
             if held != ([] if dropped else before):
                 bad.append(f"{when}: of the rows {before} before it {held} can be saved")
+            named = [m["row"] - 1 for m in job.rows_not_kept()]
+            if named != (before if dropped else []):
+                bad.append(f"{when}: {named} are named as not kept")
 
         def all_read(but=()):
             missing = [k for k in wanted if k not in on_disk(job, rows, read=True)]
             if missing != list(but):
                 bad.append(f"left out: {missing}, set aside by the person: {list(but)}")
         if finish == "next" and not over:
-            bad += [x for x in [go_on(job, p)] if x]
+            bad += [x for x in [go_on(job, p, hear=hear)] if x]
             all_read([target] if aside else [])
         elif "closed" in (act, answer):
             job.close()
@@ -431,14 +447,23 @@ def sitting(world, refusal, what, way, run_type, start, finish, judged=False):
             look(f"Save ({s.reason or 'done'})")
         else:
             e = job.end()
-            look("the ending")
-            if e.confirm == C.END:
+            unsure = e.detail["end_state"].get("unsure", {}).get("rows", [])
+            told.update(unsure)
+            if dropped and not unsure and not job.rows_not_kept():
+                bad.append("the ending does not name the rows before it")
+            if e.confirm == C.END and finish == "save":
+                job.answer(C.END, "save")
+                look("Save at the ending")
+            elif e.confirm == C.END:
                 k = job.answer(C.END, "keep measuring")
                 bad += [x for x in [go_on(job, p, [m["row"] for m in k.detail["missing_rows"]
-                                                   if m["page"] == 1])] if x]
+                                                   if m["page"] == 1], hear)] if x]
                 all_read()
         if fault.tries > 4:
             bad.append(f"the row was tried {fault.tries} times")
+        silent = {m["row"] for m in job.rows_not_kept()} - told
+        if silent and refusal != "page check":       # (it refuses these rows itself, and says so)
+            bad.append(f"rows {sorted(silent)} went without a word")
         if job.phase != "closed":
             if job.ended is None:
                 job.save()
@@ -462,7 +487,7 @@ def every_case():
 def finishes(what):
     """How the sitting can go on after *what*."""
     _moment, act, answer = INTERRUPTED[what]
-    return ("end",) if act in OVER or answer in OVER else ("next", "end")
+    return ("end",) if act in OVER or answer in OVER else ("next", "end", "save")
 
 
 def every_sitting():
@@ -474,15 +499,16 @@ def every_sitting():
 
 def the_everyday_part():
     """Every refusal with every answer and interruption, then the ending (and "Keep measuring"
-    there, which goes on); every third also goes on without it. The way it is read, the run type
+    there, which goes on, or Save, in turns); every third also goes on without it. The way it is read, the run type
     and the start take turns; the dual scan, whose rows take longest, comes least often."""
     out, n, dual = [], 0, set()
     for refusal in REFUSALS:
         for what in INTERRUPTED:
             ways = [w for w in WAYS if possible(refusal, what, w)]
+            n += bool(ways)
             for finish in finishes(what) if ways else ():
-                n += 1
-                if finish == "next" and n % 3:
+                if finish == "next" and n % 3 or \
+                        len(finishes(what)) > 1 and finish == ("save", "end")[n % 2]:
                     continue
                 plain = [w for w in ways if w != "dual scan"] or ways
                 way = plain[len(out) % len(plain)]

@@ -293,6 +293,12 @@ AWAITING_APPROVAL: "set[str]" = {
     "M-I1IO-PRINT-PIECES",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-PIECES-RECORD",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-PIECES-INFO",                 # the new i1iO chart layout, 2026-11-25
+    "M-I1IO-DRIVE-ROW-FAILED-UNSURE",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-UNSURE-FAILED",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-UNSURE",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-UNSURE-LOST",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-UNSURE-END",                 # rows read before a refused row, 2026-12-22
+    "M-I1IO-DRIVE-ROWS-NOT-KEPT",                 # rows read before a refused row, 2026-12-22
     "M-I1IO-DRIVE-ROWS-NOT-JUDGED",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-SPOT-PATCH",                 # the new i1iO chart layout, 2026-11-25
     "M-I1IO-ROW-SPEED-NOT-USED",                 # the new i1iO chart layout, 2026-11-25

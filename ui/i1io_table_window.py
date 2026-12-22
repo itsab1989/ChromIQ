@@ -741,6 +741,37 @@ def strips_named(rows: "list[dict]", pages: int = 1, pieces: bool = False) -> st
         n=k, strips=", ".join(v)) for k, v in sorted(by.items()))
 
 
+#: 4.3.120: the pages that may lead to an ending or to the way home: they say first which rows
+#: would be lost there (`TableJob.rows_unsure`)
+UNSURE_PAGES = frozenset({"stopped_by_you", "refused", "stopped", "after_problem", "ending_closed"})
+
+
+def row_ranges(rows) -> str:
+    """Row numbers in short: "1\u20133, 5"."""
+    out: "list[list[int]]" = []
+    for r in sorted({int(x) for x in rows}):
+        if out and r == out[-1][-1] + 1:
+            out[-1].append(r)
+        else:
+            out.append([r])
+    return ", ".join(str(g[0]) if len(g) == 1 else
+                     f"{g[0]}, {g[1]}" if len(g) == 2 else f"{g[0]}\u2013{g[-1]}" for g in out)
+
+
+def rows_not_kept_text(rows: "list[dict]", pages: int = 1, pieces: bool = False) -> str:
+    """Which rows were read but not kept (`TableJob.rows_not_kept`); "" without any."""
+    if not rows:
+        return ""
+    from workflow import measurement_messages as M
+    by: "dict[int, list[int]]" = {}
+    for r in rows:
+        by.setdefault(int(r["page"]), []).append(int(r["row"]))
+    return M.M_I1IO_DRIVE_ROWS_NOT_KEPT.render(
+        rows=strips_named([{"page": p, "strip": row_ranges(v)} for p, v in sorted(by.items())],
+                          pages, pieces),
+        row=row_ranges(r["refused"] for r in rows))[1]
+
+
 def rows_not_judged_text(rows: "list[dict]", pages: int = 1, pieces: bool = False) -> str:
     """What the ending says about rows read before the question that could not be judged
     (`TableJob.rows_not_judged`); "" without any."""
@@ -3337,6 +3368,7 @@ class TableMeasureWindow(QFrame):
     PINNED_ANSWER_PAGES = (
         # the panel's own pages
         "error", "usb_missing", "consent", "earlier_elsewhere", "earlier", "option_refused",
+        "earlier_not_kept",
         # 4.3.52: the countdown (guidance off; no answer, Stop below) and the unguided arm
         # question after power-on
         "countdown", "start_up_arm",
@@ -3486,6 +3518,9 @@ class TableMeasureWindow(QFrame):
         # the note field stays while what it is about is on screen (a problem, a stop, a
         # failure); the next job call clears that
         self._note_box.setVisible(bool(getattr(self, "_note_sticky", False)))
+        if page_id in UNSURE_PAGES:
+            text = "\n\n".join(t for t in (text, self._rows_unsure_text(),
+                                           self._not_kept_text()) if t)
         says_it, self._says_switch_off = getattr(self, "_says_switch_off", False), False
         if not says_it and self._switch_off_needed():
             # review 14, M-1: while a move may still be waiting, "Switch the table off now" is
@@ -4046,7 +4081,11 @@ class TableMeasureWindow(QFrame):
             self._log_name = ""
         _applog_table_opened(self)
         from workflow.i1io.table import session_end as _se
-        found = [e for e in self.job.earlier_sessions() if e.get("state") == "interrupted"]
+        found = self.job.earlier_sessions()
+        # 4.3.120: a sitting ChromIQ did not end, of which nothing is left to complete
+        self._lost_rows = [e for e in found if e.get("state") == "nothing_read"
+                           and e.get("not_kept")]
+        found = [e for e in found if e.get("state") == "interrupted"]
         # review 12, M-2 / M-3: only a session read from this very chart, for this place (a
         # verification's date), is offered for completion; any other is named, never offered
         self._earlier = [e for e in found if _se.offered_for_completion(e)]
@@ -4073,6 +4112,9 @@ class TableMeasureWindow(QFrame):
 
     def _next_earlier(self) -> None:
         if not self._earlier:
+            if getattr(self, "_lost_rows", None):
+                self._show_lost_rows()
+                return
             self._set_options()
             return
         e = self._earlier[0]
@@ -4080,8 +4122,24 @@ class TableMeasureWindow(QFrame):
         read = int(e.get("accepted") or e.get("read") or 0)
         title, body = M.M_I1IO_DRIVE_EARLIER.render(when=stamp_text(e.get("stamp", "")),
                                                     read=read)
+        lost = self._not_kept_text(e.get("not_kept") or [])
+        if lost:
+            body += "\n\n" + lost
         self._show("earlier", title, body,
                    [(tr("Complete it"), self._on_adopt), (tr("Discard it"), self._on_discard_e),
+                    (tr("Cancel"), self._finish_not_started)])
+
+    def _show_lost_rows(self) -> None:
+        """ChromIQ ended by itself before a refused row was read again, and every row of that
+        sitting depended on it: said once, before anything is opened on the table."""
+        from workflow import measurement_messages as M
+        rows = [r for e in self._lost_rows for r in e["not_kept"]]
+        for e in self._lost_rows:
+            self.job.told_not_kept(e["stamp"])
+        self._lost_rows = []
+        self._show("earlier_not_kept", M.M_I1IO_DRIVE_ROWS_NOT_KEPT.render(rows="", row="")[0],
+                   self._not_kept_text(rows),
+                   [(tr("Continue"), self._next_earlier),
                     (tr("Cancel"), self._finish_not_started)])
 
     def _on_adopt(self) -> None:
@@ -4910,11 +4968,14 @@ class TableMeasureWindow(QFrame):
                    else M.M_I1IO_DRIVE_ROW_M0_ONLY if d.get("m0_kept")
                    # safety review 81, S2: the rows before it were dropped with it
                    else M.M_I1IO_DRIVE_ROW_FAILED_BESIDE if d.get("why") == "page_not_where_aimed"
+                   # 4.3.120: not every row read before it is kept whatever is answered
+                   else M.M_I1IO_DRIVE_ROW_FAILED_UNSURE if d.get("unsure_rows")
                    else M.M_I1IO_DRIVE_ROW_FAILED)
             title, body = M.of_pieces(msg, in_pieces(self._sheet)).render(
                 row=d.get("row", "?"), page=d.get("page", page),
                 why=as_clause(self._failed_row_why(d)))
-            if d.get("after_auto") and msg is M.M_I1IO_DRIVE_ROW_FAILED:
+            if d.get("after_auto") and msg in (M.M_I1IO_DRIVE_ROW_FAILED,
+                                               M.M_I1IO_DRIVE_ROW_FAILED_UNSURE):
                 # item 80b: tried as a strip and then patch by patch by itself; said first, on
                 # the plain failed-row page only (review item 1: the M0-only, the M1 / M2 not
                 # written and the page-beside pages keep their own titles and words)
@@ -4943,8 +5004,15 @@ class TableMeasureWindow(QFrame):
                 lead = (M.M_I1IO_DRIVE_ROW_AIM_AGAIN_PIECE if in_pieces(self._sheet)
                         else M.M_I1IO_DRIVE_ROW_AIM_AGAIN)
             body = lead.render()[1] + "\n\n" + body
+        if kind in ("row_failed", "row_failed_strip") and d.get("unsure_rows"):
+            body += "\n\n" + M.M_I1IO_DRIVE_ROWS_UNSURE_FAILED.render(
+                row=d.get("row", "?"), rows=row_ranges(d["unsure_rows"]))[1]
         if kind == "go" and d.get("again"):
             body = M.M_I1IO_DRIVE_GO.render()[1]
+        if kind == "go" and d.get("step") in ("home", "home_after_stop"):
+            unsure = self._rows_unsure_text(home=True)
+            if unsure:
+                body += "\n\n" + unsure
         self._pending_kind = kind
         values = SHOWN_CHOICES.get(kind, res.choices)
         if kind == "row_failed_strip":
@@ -5975,7 +6043,7 @@ class TableMeasureWindow(QFrame):
         st = res.detail.get("end_state", {})
         n = int(st.get("read_in_this_session") or 0)
         if getattr(self, "_adopted_any", False) and "read" in st:
-            total = int(st["read"])
+            total = int(st["read"]) - int((st.get("unsure") or {}).get("readings") or 0)
             read_line = (tr("This measurement holds 1 patch, together with the readings of "
                             "the earlier session you chose to complete.") if total == 1 else
                          tr("This measurement holds {n} patches, together with the readings "
@@ -5999,6 +6067,11 @@ class TableMeasureWindow(QFrame):
         except Exception:      # noqa: BLE001 - a sentence, never the ending
             log.debug("i1iO table: the rows not judged were not listed", exc_info=True)
             rows = []
+        # 4.3.120: rows Save leaves out, and rows left out already
+        unsure = "\n\n".join(t for t in (self._rows_unsure_text(ending=True),
+                                          self._not_kept_text()) if t)
+        if unsure:
+            body = unsure + "\n\n" + body
         text = rows_not_judged_text(rows, len((self._sheet or {}).get("pages") or ()),
                                     in_pieces(self._sheet))
         if text:
@@ -6024,6 +6097,32 @@ class TableMeasureWindow(QFrame):
                     (choice_label("end_of_session", "discard"), self._answer_slot("discard")),
                     (choice_label("end_of_session", "keep measuring"),
                      self._answer_slot("keep measuring"))])
+
+    def _rows_unsure_text(self, ending: bool = False, home: bool = False) -> str:
+        """4.3.120: which rows are saved only when a refused row is read after all, before they
+        can be lost; "" without any. *ending*: on the question at the ending; *home*: the way
+        home is asked, which takes that chance."""
+        j = self.job
+        if j is None or j.ended is not None:
+            return ""
+        try:
+            u = j.rows_unsure()
+        except Exception:      # noqa: BLE001 - a sentence, never the page
+            log.debug("i1iO table: the rows not confirmed were not listed", exc_info=True)
+            return ""
+        if not u:
+            return ""
+        from workflow import measurement_messages as M
+        msg = (M.M_I1IO_DRIVE_ROWS_UNSURE_LOST if home or not u["can_keep"]
+               else M.M_I1IO_DRIVE_ROWS_UNSURE_END if ending else M.M_I1IO_DRIVE_ROWS_UNSURE)
+        return msg.render(row=row_ranges(u["refused"]), rows=row_ranges(u["rows"]))[1]
+
+    def _not_kept_text(self, rows: "list[dict] | None" = None) -> str:
+        """The rows read and not kept: of this sitting, or *rows* of an earlier one."""
+        if rows is None:
+            rows = self.job.rows_not_kept() if self.job is not None else []
+        return rows_not_kept_text(rows, len((self._sheet or {}).get("pages") or ()),
+                                  in_pieces(self._sheet))
 
     def _strips_unchecked_text(self, rows) -> str:
         """"These strips were read without the page check: A, C, E." ("" for none)."""
@@ -6099,6 +6198,9 @@ class TableMeasureWindow(QFrame):
         self._close_job()
 
     def _nothing_read_text(self) -> str:
+        lost = self._not_kept_text()
+        if lost:
+            return tr("Nothing was saved.") + " " + lost
         if getattr(self, "_unfiled", False):
             return tr("The readings taken in this measurement cannot be kept: the row they "
                       "belong to failed before they were saved. So nothing was saved.")
@@ -6107,7 +6209,9 @@ class TableMeasureWindow(QFrame):
     def _ended_what(self) -> str:
         """How the measurement ended, in the done page's own sentence."""
         j = self.job
-        return {"saved": tr("The measurement was saved into the run."),
+        lost = self._not_kept_text() if j is not None and j.ended == "saved" else ""
+        return {"saved": tr("The measurement was saved into the run.")
+                + ("\n\n" + lost if lost else ""),
                 "discarded": tr("The readings of this measurement were discarded; nothing was "
                                 "written into the run's measurement."),
                 "nothing_read": self._nothing_read_text()}.get(

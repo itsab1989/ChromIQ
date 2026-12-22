@@ -18123,6 +18123,52 @@ M_I1IO_DRIVE_ROW_FAILED = _m(
     "you choose what happens next.",
     approved=False)
 
+#: 4.3.120: rows read before a refused row that no check has confirmed ({rows}, their numbers): they
+#: are saved only when that row ({row}) is read after all. The first three stand below the page that
+#: comes before they are lost, the fourth above the question at the ending, the last where they are
+#: lost already (the question, the way home, the last page, the next START). "Paper": also a piece
+M_I1IO_DRIVE_ROW_FAILED_UNSURE = _m(
+    "M-I1IO-DRIVE-ROW-FAILED-UNSURE",
+    "Row {row} could not be read",
+    M_I1IO_DRIVE_ROW_FAILED.body.replace("; the rows read before it are kept.", "."),
+    approved=False)
+M_I1IO_DRIVE_ROWS_UNSURE_FAILED = _m(
+    "M-I1IO-DRIVE-ROWS-UNSURE-FAILED",
+    "Rows that are not confirmed yet",
+    "Please note: if you end this step or the measurement now, what was read before row {row} on "
+    "this page is not saved (rows: {rows}), and you read it again later. No check has confirmed "
+    "yet that the paper lies where you aimed at it.",
+    approved=False)
+M_I1IO_DRIVE_ROWS_UNSURE = _m(
+    "M-I1IO-DRIVE-ROWS-UNSURE",
+    "Rows that are not confirmed yet",
+    "Please note: row {row} could not be read, and that may mean that the paper does not lie where "
+    "you aimed at it. So what was read before it on this page is not confirmed yet (rows: {rows}). "
+    "“Next step” reads row {row} again: if it fits, these rows are kept. If you end the "
+    "measurement or bring the arm home now, they are not saved, and you read them again later.",
+    approved=False)
+M_I1IO_DRIVE_ROWS_UNSURE_LOST = _m(
+    "M-I1IO-DRIVE-ROWS-UNSURE-LOST",
+    "Rows that are not saved",
+    "Please note: row {row} could not be read, and that may mean that the paper does not lie where "
+    "you aimed at it. What was read before it on this page can no longer be confirmed "
+    "(rows: {rows}). So it is not saved, and these rows have to be read again.",
+    approved=False)
+M_I1IO_DRIVE_ROWS_UNSURE_END = _m(
+    "M-I1IO-DRIVE-ROWS-UNSURE-END",
+    "Rows that are not confirmed yet",
+    "Please note: row {row} could not be read, and that may mean that the paper does not lie where "
+    "you aimed at it. So “Save and stop” leaves out what was read before it on this page "
+    "(rows: {rows}). “Keep measuring” reads row {row} again first: if it fits, these rows are kept.",
+    approved=False)
+M_I1IO_DRIVE_ROWS_NOT_KEPT = _m(
+    "M-I1IO-DRIVE-ROWS-NOT-KEPT",
+    "Rows that have to be read again",
+    "Some rows were read but not kept (rows: {rows}). Row {row} could not be read after them, so "
+    "ChromIQ could not confirm that the paper lay where you aimed at it. Please read these rows "
+    "again.",
+    approved=False)
+
 #: safety review 81, S2: the same page when the page blend check refused the row: the rows read
 #: before it on these aims are NOT kept (its reason says so), so the sentence that says they are
 #: is left out. Safety review 81b: End this step is the one answer (strips and patch by patch)
@@ -19042,6 +19088,9 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_CAL_PLACE, M_I1IO_WAVELENGTH_HELP, M_I1IO_DRIVE_STORED_WHITE_REFUSED,
     M_I1IO_DRIVE_CAL_OWN_TILE, M_I1IO_DRIVE_CAL_RESEAT,
     M_I1IO_DRIVE_ROW_FAILED, M_I1IO_DRIVE_ROW_FAILED_BESIDE,
+    M_I1IO_DRIVE_ROW_FAILED_UNSURE, M_I1IO_DRIVE_ROWS_UNSURE_FAILED,
+    M_I1IO_DRIVE_ROWS_UNSURE, M_I1IO_DRIVE_ROWS_UNSURE_LOST,
+    M_I1IO_DRIVE_ROWS_UNSURE_END, M_I1IO_DRIVE_ROWS_NOT_KEPT,
     M_I1IO_DRIVE_ROW_NOT_AGAIN, M_I1IO_DRIVE_REPORT, M_I1IO_DRIVE_PROBLEM,
     M_I1IO_DRIVE_NOTE, M_I1IO_DRIVE_NEXT_PAGE, M_I1IO_DRIVE_STOPPED_BY_YOU,
     M_I1IO_DRIVE_REFUSED, M_I1IO_DRIVE_FRONT_END, M_I1IO_DRIVE_FRONT_STOPPED,

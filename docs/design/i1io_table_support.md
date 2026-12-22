@@ -3960,7 +3960,8 @@ places; after it only the homing is possible.
 
 **Confirmed by:** *nobody yet.* From the third review of 4.3.119 (S3);
 `tests/i1io_table/test_4420_every_way_a_row_is_refused.py` drives every way a row can be refused with
-every answer and every interruption.
+every answer and every interruption; `tests/i1io_table/test_4420_unconfirmed_rows_are_said.py` drives
+what the person reads.
 
 * **Only "Skip it" and "End this step" set a row aside.** Whatever else ends a refused row leaves it to
   be read: a Stop, "Back", a white that falls due, a problem report, a lost connection, and an
@@ -3972,12 +3973,39 @@ every answer and every interruption.
 * **The rows before a refused row.** When the refusal may say where the sheet lies (its place, its
   colours, the page check, or any reason that is not a failure of the arm or the instrument), the
   rows on the same aims that no check has judged are kept only while the refused row can still be
-  read on these aims: "Next step" reads it again and keeps them, as "Read it again" does. The ending,
-  Save, the homing and leaving the window drop them, as "End this step" does. Skipping the row by
+  read on these aims: "Next step", and "Keep measuring" at the ending, read it again and keep them, as
+  "Read it again" does. Save, the homing (also the one new aims need) and leaving the window drop
+  them, as "End this step" does. Skipping the row by
   "Skip it" keeps them, as before. Readings no check has judged at an ordinary end, with no refused
   row, are saved as before.
 * **"Keep measuring"** at the ending offers the refused and skipped rows again in a Refine too, where the
   run's earlier readings of them exist and they are not counted as missing.
+* **No row is dropped without a word.** Before it can happen, the page that is open names the rows:
+  the refused row's own page (M-I1IO-DRIVE-ROWS-UNSURE-FAILED, and M-I1IO-DRIVE-ROW-FAILED-UNSURE
+  without the words that the rows before it are kept), every page that leads to the ending or the
+  way home (M-I1IO-DRIVE-ROWS-UNSURE, or M-I1IO-DRIVE-ROWS-UNSURE-LOST when the refused row can no
+  longer be read on these aims), the question before the way home, and the question at the ending
+  (M-I1IO-DRIVE-ROWS-UNSURE-END). Quitting ChromIQ and closing the window lead to that question; no
+  window is added. Afterwards the question at the ending, the way home and the last page name the rows
+  that were not kept (M-I1IO-DRIVE-ROWS-NOT-KEPT), in place of "Nothing was measured"; a row read
+  again since is not named. After "Discard and stop" nothing is named.
+* **The preview** takes the measured colours and the mark of a read row off a row that is dropped. It
+  shows no cross: that row did not fail.
+* **ChromIQ ended by force while such a page is open.** The rows are noted in the sitting's folder
+  (`rows_not_confirmed.json`) as long as they are unconfirmed. The next START treats them as the
+  ending would have: they are emptied, the page that offers the interrupted measurement names them,
+  and when nothing else is left of it one page says so, once, before the table is opened.
+* **A failure of the arm or the instrument is different, on purpose.** Such a refusal says nothing about
+  where the sheet lies. After a Stop or a problem report the rows before it stay as they are, also
+  through the ending. "End this step" does drop them on a chart of squares (on hexagons those whose
+  colours were judged right stay), and so does a new white that falls due at the row's page: these two
+  give the aims up, and the page check that could still have judged those rows never comes. The page
+  names the rows here too.
+* **A row ended early (Stop, a lost connection) whose colours look wrong counts as refused.** The colours
+  are judged from 12 patches on, never below. Simulated with 29 patches a row from three real
+  measurements (2,772 patches, two printers), noise 0.25 Lab, a Stop after every number of patches: no
+  correct row of 67,658 judged was called wrong; with 15 % of the neighbouring patch in every reading 3
+  of 33,815 (0.01 %).
 * No movement and no command is added.
 
 ## ⏳ Awaiting confirmation: the movement a step's question announces (2026-12-22)

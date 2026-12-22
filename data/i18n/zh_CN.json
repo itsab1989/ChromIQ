@@ -11390,5 +11390,15 @@
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "机械臂移到了你对准它的位置，扫描台松开了它。对准没有完成。",
  "You chose not to go on with this step.": "你选择了不继续这一步。",
  "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "机械臂在第 {page} 页上移动到 ChromIQ 用来检查对准点的色块",
- "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "机械臂在裁片 {page} 上移动到 ChromIQ 用来检查对准点的色块"
+ "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "机械臂在裁片 {page} 上移动到 ChromIQ 用来检查对准点的色块",
+ "Row {row} of page {page} could not be read: {why}. The row counts as missing until it has been read completely.\n\n•  Read it again: ChromIQ first asks you to take your hands away, then reads the row again. You can read it again as often as you like.\n•  Skip it: the row stays missing; a later measurement with “Refine / resume existing measurement (-r)” reads it.\n•  End this step: nothing more is read now, and nothing moves until you choose what happens next.": "无法读取第 {page} 页的第 {row} 行：{why}。在完整读取之前，这一行算作缺少。\n\n•  重新读取：ChromIQ 会先请你把手移开，再重新读取这一行。你可以按需要多次重新读取。\n•  跳过：这一行仍然缺少；以后用「优化/恢复已有测量 (-r)」进行的测量会读取它。\n•  结束这一步：现在不再读取任何内容，在你选择接下来怎么做之前，什么都不会移动。",
+ "Please note: if you end this step or the measurement now, what was read before row {row} on this page is not saved (rows: {rows}), and you read it again later. No check has confirmed yet that the paper lies where you aimed at it.": "请注意：如果现在结束这一步或结束测量，本页第 {row} 行之前读取的内容不会保存（行：{rows}），以后需要重新读取。目前还没有任何检查确认纸张就在你瞄准的位置。",
+ "Please note: row {row} could not be read, and that may mean that the paper does not lie where you aimed at it. So what was read before it on this page is not confirmed yet (rows: {rows}). “Next step” reads row {row} again: if it fits, these rows are kept. If you end the measurement or bring the arm home now, they are not saved, and you read them again later.": "请注意：无法读取第 {row} 行，这可能说明纸张不在你瞄准的位置。因此，本页在它之前读取的内容尚未确认（行：{rows}）。「执行下一步」会重新读取第 {row} 行：如果相符，这些行会保留。如果现在结束测量或让机械臂回到停放位置，这些行不会保存，以后需要重新读取。",
+ "Please note: row {row} could not be read, and that may mean that the paper does not lie where you aimed at it. What was read before it on this page can no longer be confirmed (rows: {rows}). So it is not saved, and these rows have to be read again.": "请注意：无法读取第 {row} 行，这可能说明纸张不在你瞄准的位置。本页在它之前读取的内容已无法确认（行：{rows}）。因此不会保存，这些行需要重新读取。",
+ "Please note: row {row} could not be read, and that may mean that the paper does not lie where you aimed at it. So “Save and stop” leaves out what was read before it on this page (rows: {rows}). “Keep measuring” reads row {row} again first: if it fits, these rows are kept.": "请注意：无法读取第 {row} 行，这可能说明纸张不在你瞄准的位置。因此，「保存并停止」不会保存本页在它之前读取的内容（行：{rows}）。「接着测量」会先重新读取第 {row} 行：如果相符，这些行会保留。",
+ "Some rows were read but not kept (rows: {rows}). Row {row} could not be read after them, so ChromIQ could not confirm that the paper lay where you aimed at it. Please read these rows again.": "有些行已读取但没有保留（行：{rows}）。在它们之后无法读取第 {row} 行，所以 ChromIQ 无法确认纸张就在你瞄准的位置。请重新读取这些行。",
+ "Rows that are not confirmed yet": "尚未确认的行",
+ "Rows that are not saved": "不会保存的行",
+ "Rows that have to be read again": "需要重新读取的行",
+ "Nothing was saved.": "什么也没有保存。"
 }

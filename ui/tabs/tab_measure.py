@@ -8790,6 +8790,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             failed.discard(row)
         elif status == "failed":
             failed.add(row)
+            done.discard(row)
+        elif status == "unread":           # 4.3.120: its readings were dropped, nothing failed
+            done.discard(row)
+            failed.discard(row)
         rows = self._table_row_cells(page)
         if not rows:
             return
@@ -8822,7 +8826,9 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._refresh_progress()
         self._preview.highlight_patch(-1, None)
         self._table_highlight_row(int(ev.get("page") or 1) - 1,
-                                  int(ev.get("row") or 0) - 1, [], status="failed")
+                                  int(ev.get("row") or 0) - 1, [],
+                                  status="unread" if ev.get("why") ==
+                                  "not_vouched_for_by_the_page_check" else "failed")
         if ev.get("why") in ("strip_row_not_in_its_place", "row_not_in_its_place"):
             self._log.appendPlainText(
                 M.strip_fallback_text(
