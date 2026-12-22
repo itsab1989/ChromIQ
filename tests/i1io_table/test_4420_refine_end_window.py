@@ -1,13 +1,10 @@
 """The window after a table Refine is true, asked through the Measure tab (4.3.120).
 
-A list of strips to refine reads patches AGAIN only on a complete measurement. On a partial one it
-reads the listed patches that have no reading yet, for the first time, and leaves the others: the
-window then said "Re-measurement Complete" and "4 of 6 re-measured", and nothing said that the
-measurement had become complete, or why the rest was not read (review of 4.3.120, S2-1).
+On a partial measurement a list of strips to refine reads some patches for the first time and
+others again: the window counts them apart and says whether the measurement is complete now
+(review of 4.3.120, S2-1; every listed patch is read: Basti, 2026-12-22).
 """
 from __future__ import annotations
-
-from types import SimpleNamespace
 
 import pytest
 
@@ -20,7 +17,6 @@ from tests.i1io_table.test_roundA_review11 import _answer_windows, _start_on
 from tests.i1io_table.test_window_in_the_measure_tab import (beta, start, tab,  # noqa: F401
                                                              table_run)
 from tests.i1io_table.window_sim import WindowSim
-from ui import i1io_table_window as W
 from workflow import measurement_messages as M
 from workflow.measurement_state import unread_locations
 
@@ -36,15 +32,11 @@ def _ask(tab, monkeypatch, chart_ti1, asked):  # noqa: F811
         cb.setChecked(bool(asked))
 
 
-def _to_the_end(tab, sim, qtbot, pages=None):  # noqa: F811
+def _to_the_end(tab, sim, qtbot):  # noqa: F811
     """Save, the arm left where it is, Close; the text of the table's last page."""
     win = tab._table_window
     p = _person(win, sim, qtbot)
     p.script["row_failed"] = "Skip it"
-    if pages is not None:
-        while p.drive_until(("aimed", "end_of_session")) == "aimed":     # every aiming page
-            pages.append(("aimed", win._text.text()))
-            p.answer_page("aimed")
     p.drive_until("end_of_session")
     p.press("Save and stop")
     p.drive_until(("home_offered", "home_at_end", "done"))
@@ -57,12 +49,12 @@ def _to_the_end(tab, sim, qtbot, pages=None):  # noqa: F811
     return last
 
 
-def _measure(tab, run, monkeypatch, qtbot, asked=None, dead=(), pages=None):  # noqa: F811
+def _measure(tab, run, monkeypatch, qtbot, asked=None, dead=()):  # noqa: F811
     """One START to its end; the patches in *dead* fail and are skipped."""
     _ask(tab, monkeypatch, run.artefact(".ti1"), asked)
     sim = start(tab, run, monkeypatch, WindowSim(
         faults={"read_loc": dict.fromkeys(dead, "dies")}) if dead else WindowSim())
-    return _to_the_end(tab, sim, qtbot, pages)
+    return _to_the_end(tab, sim, qtbot)
 
 
 def _unread(run):
@@ -86,85 +78,54 @@ def test_a_complete_measurement_counts_what_was_read_again(
     assert f"[{REBUILD}]" in tab._log.toPlainText()
 
 
-def test_a_partial_measurement_that_becomes_complete_says_so_and_why(
-        tab, beta, tmp_path, monkeypatch, qtbot):  # noqa: F811
+@pytest.mark.parametrize("dead", [(), ("A3",)], ids=["all", "some"])
+def test_a_partial_measurement_that_becomes_complete_says_so(
+        tab, beta, tmp_path, monkeypatch, qtbot, dead):  # noqa: F811
     seen = _answer_windows(monkeypatch)
     run, _s = table_run(tmp_path, SHEET)
     _measure(tab, run, monkeypatch, qtbot, dead=("B2",))
     missing = _unread(run)
-    assert missing and not {"A1", "A2"} & set(missing)
+    assert missing and not {"A3", "A4"} & set(missing)
     seen.clear()
     tab._log.clear()
-    _measure(tab, run, monkeypatch, qtbot, ["A1", "A2", *missing])
+    _measure(tab, run, monkeypatch, qtbot, ["A3", "A4", *missing], dead)
     assert _unread(run) == []
     [(title, _b, text)] = seen
     assert title == "All Patches Read"
     assert "Your measurement is complete now" in text
     n = len(missing)
-    for line in (f"list of strips to refine: {n + 2}", f"for the first time: {n}", "Read again: 0",
-                 "Not read this time: 2", "had a reading already"):
+    again = 1 if dead else 2                              # A4 is read before A3 fails
+    for line in (f"list of strips to refine: {n + 2}", f"for the first time: {n}",
+                 f"Read again: {again}", f"Not read this time: {2 - again}"):
         assert line in text, line
-    # nothing was read AGAIN: neither the count nor "your profile has not changed yet"
-    assert "re-measured" not in text and REBUILD not in text
-    assert f"[{REBUILD}]" not in tab._log.toPlainText()
+    assert ("not read again stay as they were" in text) is bool(dead)
+    assert "re-measured" not in text
+    # "your profile has not changed yet" is about patches read AGAIN
+    log = tab._log.toPlainText()
+    assert REBUILD in text and f"[{REBUILD}]" in log
 
 
+@pytest.mark.parametrize("unread", [True, False], ids=["one_unread", "all_read_already"])
 def test_a_measurement_still_partial_says_what_is_left(
-        tab, beta, tmp_path, monkeypatch, qtbot):  # noqa: F811
+        tab, beta, tmp_path, monkeypatch, qtbot, unread):  # noqa: F811
     seen = _answer_windows(monkeypatch)
     run, _s = table_run(tmp_path, SHEET)
     _measure(tab, run, monkeypatch, qtbot, dead=("B2", "C3"))
     missing = _unread(run)
-    assert len(missing) > 1 and "A1" not in missing
+    assert len(missing) > 1 and not {"A1", "A2"} & set(missing)
     seen.clear()
     tab._log.clear()
-    last = _measure(tab, run, monkeypatch, qtbot, ["A1", missing[0]])
-    assert _unread(run) == missing[1:]
+    first = missing[:1] if unread else []
+    last = _measure(tab, run, monkeypatch, qtbot, ["A1", "A2", *first])
+    assert _unread(run) == missing[len(first):]
     assert [t for t, *_ in seen if "Complete" in t or "Read" in t] == []
-    said = ("read for the first time: 1. Patches of this chart that still have no reading: "
-            f"{len(missing) - 1}.")
-    assert said in last                                  # the table's own last page
     log = tab._log.toPlainText()
-    assert said in log and "interrupted" not in log
-
-
-def test_the_note_is_seen_before_the_arm_moves(
-        tab, beta, tmp_path, monkeypatch, qtbot):  # noqa: F811
-    """On the countdown before the first movement and on the first aiming page: START shows no
-    page of its own, so in the log alone nobody read it."""
-    monkeypatch.setattr(WindowSim, "default_guided", False)      # as the app's START
-    _answer_windows(monkeypatch)
-    pages = []
-    real = W.TableMeasureWindow._countdown_event
-
-    def spy(self, ev):
-        real(self, ev)
-        pages.append(("countdown", self._text.text()))
-    monkeypatch.setattr(W.TableMeasureWindow, "_countdown_event", spy)
-    run, _s = table_run(tmp_path, SHEET)
-    note = "only those patches of your list are read that have no reading yet"
-    _measure(tab, run, monkeypatch, qtbot, dead=("B2",), pages=pages)
-    assert pages and not [k for k, t in pages if note in t]      # an ordinary START: nothing
-    pages.clear()
-    _measure(tab, run, monkeypatch, qtbot, ["A1", "B2"], pages=pages)
-    assert pages[0][0] == "countdown" and note in pages[0][1]
-    at = [k for k, _t in pages].index("aimed")
-    assert note in pages[at][1] and "Patches to read now: 1." in pages[at][1]
-    later = pages[at + 1:]
-    assert "aimed" in [k for k, _t in later]
-    assert not [k for k, t in later if note in t]                # said, and not said again
-
-
-def test_the_dual_top_up_is_not_called_a_list():
-    """``fill_m0_only``: a dual scan's missing half is read, whatever the list says."""
-    said = {}
-    for extra in ({}, {"fill_m0_only": 2}):
-        win = SimpleNamespace(_only_locs={"A1"}, _chosen=None, _unread_of_the_run=lambda: None)
-        W.TableMeasureWindow._reads_note_from(
-            win, SimpleNamespace(detail=dict({"resume_unread": 2}, **extra)))
-        said[bool(extra)] = (win._reads_note, win._partial_note)
-    assert "your list of strips to refine" in said[False][0] and said[False][1]
-    assert "your list" not in said[True][0] and said[True][1] == ""
+    for said in (f"list of strips to refine: {2 + len(first)}",
+                 f"Read for the first time: {len(first)}", "Read again: 2", "Not read this time: 0",
+                 f"still have no reading: {len(missing) - len(first)}. To complete"):
+        assert said in last and said in log, said         # the table's own last page, the log
+    # the chart comes first: nothing about the profile yet, and nothing was interrupted
+    assert "interrupted" not in log and REBUILD not in log
 
 
 def test_a_verification_still_partial_is_not_called_interrupted(
@@ -181,7 +142,8 @@ def test_a_verification_still_partial_is_not_called_interrupted(
     last = _to_the_end(tab, _start_on(tab, run.verify_chart_ti1, monkeypatch), qtbot)
     qtbot.waitUntil(lambda: "Saved:" in tab._log.toPlainText(), timeout=5000)
     log = tab._log.toPlainText()
-    said = f"for the first time: 1. Patches of this chart that still have no reading: {len(missing) - 1}."
+    said = f"Patches of this chart that still have no reading: {len(missing) - 1}."
+    assert "Read for the first time: 1\n" in log
     assert said in log and said in last and "interrupted" not in log
     assert "other patches" not in last
     assert "Verification Measurement Saved" not in [t for t, *_ in seen]

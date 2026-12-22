@@ -217,8 +217,8 @@ def remeasured_opening(strips: int, patches: int = 0,
     it used to say "All 5 patches" after 3 (walkthrough of 4.3.119).
 
     *first*: how many of those had no reading before. Then the run's
-    measurement was partial and is complete now: nothing, or not everything,
-    was RE-measured, and the window says so and why (review of 4.3.120)."""
+    measurement was partial and is complete now: not everything was
+    RE-measured, and the window counts both apart (review of 4.3.120)."""
     if first:
         import html
         from workflow import measurement_messages as M
@@ -226,7 +226,8 @@ def remeasured_opening(strips: int, patches: int = 0,
         title, body = M.M_I1IO_DRIVE_REFINE_NOW_COMPLETE.render(
             n=patches, first=first, again=(read or 0) - first, kept=kept)
         if kept:
-            body += "\n\n" + M.M_I1IO_DRIVE_REFINE_NOW_COMPLETE_KEPT.render()[1]
+            body += "\n\n" + M.M_I1IO_DRIVE_REFINE_SOME_READ.render(
+                read=read, n=patches)[1]
         return (f"<b>{html.escape(title)}</b><br><br>"
                 + html.escape(body).replace("\n", "<br>"))
     if patches and read is not None and read < patches:
@@ -9115,7 +9116,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # THE USUAL WINDOW, a refinement's and a calibration's too (review
             # 11, opinion ii; round A): after the table has let go
             self._table_complete_ti3 = ti3
-        if getattr(self, "_table_refining", False) and self._table_refine_outcome()[2] and (
+        if getattr(self, "_table_refining", False) and self._table_refine_outcome()[2] and \
+                not detail.get("list_left_text") and (     # first the chart is completed
                 choice is None or getattr(self, "_table_had_profile", False)):
             # open point a: a refinement's ending says the profile does not
             # update by itself, as the hand path's (M-REFINE-REBUILD); with Only these

@@ -1,9 +1,8 @@
 """A list of strips to refine says what was really read (4.3.120; the walkthrough of 4.3.119,
-faults 1 and 6). Which patches are read is unchanged; only the words are.
+faults 1 and 6; which patches are read: test_4420_refine_reads_the_whole_list.py).
 
 1. Ended after some of the patches: "All 5 patches have been re-measured" was said after 3.
-6. On a PARTIAL measurement only the listed patches that are also missing are read. Nothing said
-   so, and with none missing the end was "Nothing was measured", without a reason.
+6. On a PARTIAL measurement the log says how many are read for the first time and how many again.
 """
 from __future__ import annotations
 
@@ -44,33 +43,19 @@ def _refine(qtbot, monkeypatch, tmp_path, settings, sheet, run, locs, sim=None):
                            sim=sim or WindowSim())
 
 
-def test_the_missing_patches_of_the_list_only(qtbot, monkeypatch, tmp_path,
-                                              settings):  # noqa: F811
+def test_the_log_counts_both_kinds(qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
     sheet, run, locs = _measured(qtbot, monkeypatch, tmp_path, settings, partial=True)
     unread = sorted(unread_locations(run.measurement_ti3, run.chart_ti2))
-    read = [q for q in locs if q not in unread]
+    asked = unread[:1] + [q for q in locs if q not in unread][:3]
     win, sim, run, p, saved, _f = _refine(qtbot, monkeypatch, tmp_path, settings, sheet, run,
-                                          unread[:1] + read[:3])
+                                          asked)
     said = win._reads_note
-    assert "have no reading yet" in said and "Patches to read now: 1." in said
-    assert "Continue Measurement" in said
+    assert "for the first time: 1\n" in said and "to read again: 3\n" in said
     assert "still missing" not in said          # the resume's sentence counted wrongly here
     p.drive_until("end_of_session")
     p.press("Save and stop")
-    # the job is unchanged: exactly the missing one was read
-    assert saved[0][1]["read_locs"] == unread[:1]
-
-
-def test_nothing_missing_gives_the_reason(qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
-    sheet, run, locs = _measured(qtbot, monkeypatch, tmp_path, settings, partial=True)
-    unread = unread_locations(run.measurement_ti3, run.chart_ti2)
-    before = run.measurement_ti3.read_bytes()
-    win, sim, run, p, saved, _f = _refine(qtbot, monkeypatch, tmp_path, settings, sheet, run,
-                                          [q for q in locs if q not in unread][:3])
-    assert "every patch on your list of strips to refine already has one" in win._reads_note
-    end = win._nothing_read_text()
-    assert end.startswith("Nothing was measured, so nothing was saved. Every patch on your list")
-    assert not saved and run.measurement_ti3.read_bytes() == before
+    assert saved[0][1]["read_locs"] == sorted(asked)
+    assert saved[0][1]["read_first"] == unread[:1]
 
 
 def test_a_refinement_ended_early_counts_what_was_read(qtbot, monkeypatch, tmp_path,

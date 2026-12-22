@@ -574,19 +574,31 @@ Go to the tab and Close; "Continue Measuring Manually" is left out (no reader wa
 A list of strips to refine that names no strip of the chart is refused at START with
 M-I1IO-DRIVE-REFINE-NOT-ON-CHART (proposed) in the log; nothing is opened.
 
-⏳ Awaiting confirmation (4.3.120, **Confirmed by:** *nobody yet.*), what is SAID about such a
-list. Which patches are read is unchanged: on a complete measurement every listed patch is read
-again; on a partial one only the listed patches that have no reading yet.
+⏳ Awaiting confirmation (4.3.120, **Confirmed by:** *nobody yet.*), such a list on a PARTIAL
+measurement. Basti was asked on 2026-12-22 whether the table should then read every patch on the
+list in one go, those without a reading and those that already have one (the example given: 11 on
+the list, 7 never read, 4 suspicious: all 11), and answered *"i agree"*. Built and tested in the
+simulation; not yet confirmed in use.
 
-* Partial: M-I1IO-DRIVE-REFINE-PARTIAL-NOTE says so on the countdown before the arm's first
-  movement and on the first aiming page (START shows no page of its own); the long form is in the
-  log.
-* The window after it counts patches read for the first time and patches read again apart. When
-  the measurement has become complete it is "All Patches Read" with
-  M-I1IO-DRIVE-REFINE-NOW-COMPLETE and the reason for the patches not read; the sentence about
-  the unchanged profile comes only when something was read again. When not every listed patch was
-  read again its title is "Not All Patches Re-measured".
-* Still partial: M-I1IO-DRIVE-REFINE-LIST-LEFT on the table's last page and in the log.
+* Every patch on the list is read, whatever the run type, the chart and the way it is read. With
+  Only these strips ticked too: every patch on the list that lies in those strips.
+* Patches of the chart that are not on the list and have no reading stay unread. Without the list,
+  Continue Measurement reads only what is missing, as before. On a complete measurement nothing
+  changed: every listed patch is read again.
+* A patch that has a reading keeps it until its new one is accepted AND saved. Ended early,
+  refused, stopped, unplugged, discarded or killed, the run's measurement holds the old one.
+* An interrupted sitting completed at the next START, with the list still ticked, goes on with the
+  listed patches that sitting had not read.
+* The Measure tab's log says at START how many are read for the first time and how many again
+  (M-I1IO-DRIVE-REFINE-PARTIAL).
+* Complete afterwards: "All Patches Read" with M-I1IO-DRIVE-REFINE-NOW-COMPLETE, which counts
+  read for the first time, read again and not read this time apart. The sentence about the
+  unchanged profile comes only when something was read again.
+* Still partial: M-I1IO-DRIVE-REFINE-LIST-LEFT, with the same counts, how many patches of the chart
+  are left and how to complete them, on the table's last page and in the log; nothing about the
+  profile yet.
+* A complete measurement of which not every listed patch was read again: "Not All Patches
+  Re-measured".
 * A verification's own saved window starts with the same opening.
 
 **Review 11's other answers:** a quit while a step runs (also while the USB is being opened)

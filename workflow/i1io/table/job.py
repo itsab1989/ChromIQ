@@ -1399,6 +1399,7 @@ class TableJob:
         #: (locations or None, base)); only_locs and the base are made from both
         self._requested: "tuple[set[str] | None, Path | None]" = (None, None)
         self._adopted: "tuple[set[str], Path | None]" = (set(), None)
+        self._refine_list = False      # only_locs is a list of strips to refine (set_options)
         #: ONLY THESE STRIPS (Beta, 2026-11-29, DESIGN.md v2 §1): the patches of the strips the
         #: person named, read whole on the run's measurement (never in its place); None: off
         self.chosen_strips: "set[str] | None" = None
@@ -4960,7 +4961,8 @@ class TableJob:
         An option the table cannot honour without changing what is measured is REFUSED (the
         reading steps refuse "option_refused" until it is taken out); one with no meaning on
         the table is dropped with its reason. Resume (-r) reads only what the run's partial
-        measurement lacks.
+        measurement lacks; with *only_locs* every one of those patches, also the ones it has a
+        reading of (Basti, 2026-12-22): that reading stays until the new one is saved.
 
         Fix round 10 (review 10, M-4): *fields_as_built_on* is the person's "Measure the rest
         that way" after ``options_change_the_fields``: the field options (-l -L -n -H) are
@@ -4977,8 +4979,8 @@ class TableJob:
         staged file), whatever -r says, and never replaces it: without -r the named strips are
         read whole; with -r on a partial measurement only their missing patches, on a complete
         one the whole strips (the refinement rule). The refine list, when given too, narrows the
-        set; the dual top-up is cut to it. With no readings to build on, the named strips become
-        a partial measurement. Refused before anything opens: ``chosen_strips_without_base``
+        set, and what is left of it is read whole; the dual top-up is cut to it. With no readings
+        to build on, the named strips become a partial measurement. Refused before anything opens: ``chosen_strips_without_base``
         (the run holds readings and nothing is built on them: a caller's bug, never a replace),
         ``chosen_strips_read_already`` (-r, and every named patch has a reading),
         ``chosen_strips_outside_the_refine_list``. Any session that would build on an AVERAGE of
@@ -5025,6 +5027,7 @@ class TableJob:
         if chosen is not None:
             # the refine list, when it is also ticked, narrows the named strips further
             asked0 = set(chosen) if asked0 is None else (asked0 & chosen)
+        self._refine_list = only_locs is not None and rep.options.resume
         self._requested = (asked0, None)
         self._apply_locs()
         detail = {"used": list(rep.used), "no_meaning": dict(rep.no_meaning),
@@ -5077,12 +5080,16 @@ class TableJob:
                 return self._result("options", Kind.REFUSED, "nothing_to_resume",
                                     state=facts.state.value, **detail)
             else:
-                want = (set(unread) if asked is None else asked & set(unread)) | fill
+                # a list of strips to refine is read whole in one go (Basti, 2026-12-22)
+                want = (set(unread) if asked is None else asked if self._refine_list
+                        else asked & set(unread)) | fill
                 if chosen is not None and not want:
                     return refuse("chosen_strips_read_already")
                 self._requested = (want, base)
                 self._apply_locs()
                 detail["resume_unread"] = len(self.only_locs)
+                if self._refine_list:
+                    detail["read_again"] = len(self.only_locs - set(unread))
         elif chosen is not None and not self._earlier_dirs:
             # ONLY THESE STRIPS without -r: the named strips read whole, on the run's
             # measurement when it holds readings (partial or complete), else a partial of them
@@ -5301,7 +5308,11 @@ class TableJob:
         locs, base = self._requested
         if self._earlier_dirs:
             alocs, abase = self._adopted
-            if self.chosen_strips is None or self.options_report.options.resume:
+            if self._refine_list and locs is not None:
+                # a refine list is read whole: only what the adopted sessions read of it is done
+                src = ms.m0_sources(self._earlier_dirs, abase)
+                locs = {q for q in locs if src.get(q, ("",))[0] != "row"}
+            elif self.chosen_strips is None or self.options_report.options.resume:
                 locs = set(alocs) if locs is None else locs & set(alocs)
             # ONLY THESE STRIPS without -r: the named strips are read whole on top of the
             # adopted readings (this sitting's readings are the newest, so they win)

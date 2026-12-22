@@ -74,13 +74,13 @@ than what is hidden behind it. In code: `YieldingGroup` and `FadeScrollArea` in
 `ui/fade_scroll.py`. Test:
 `tests/test_the_live_preview_group_keeps_its_rows.py`.
 
-## ⏳ Awaiting confirmation: open question, the windows of a measurement by hand
+## Confirmed behaviour: the windows of a measurement by hand
 
-**Confirmed by:** *nobody yet.*
+**Confirmed by:** Basti, 2026-12-22.
 
 These windows follow the rule above, so on a small main window they cover part
 of the chart preview, the highlighted strip included. For four of them the
 person may have to look at that strip while the window is open: "How to measure"
 and "Patch not read" of the CR30, "Strip Read Failed" and "Wrong Strip Read".
-Whether these open beside the preview like the table's pop-ups is not decided;
-they were not moved.
+Asked whether these should open beside the preview like the table's pop-ups,
+Basti decided: *"leave it as it is"*. They are not moved.
