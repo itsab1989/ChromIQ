@@ -2125,7 +2125,9 @@ the rule awaits his confirmation.)
   row pitch across makes the identity check ask (those rows are never kept by this rule), and
   about half a patch along or more makes it refuse the row. Nothing else finds such a sheet on a
   honeycomb, because the page blend check does not judge hexagons (item 80d). So a honeycomb
-  sitting WITHOUT a failed row keeps such rows anyway; this rule makes a sitting whose failure is
+  sitting WITHOUT a failed row keeps such rows anyway (**until 4.3.121:** a honeycomb has a page
+  check of its own since then, see "the page place check of a honeycomb" at the end of this
+  document); this rule makes a sitting whose failure is
   unrelated to the sheet behave the same way. It does not close the gap, which stays open until a
   page check is proved on honeycombs.
 * **Arm.** Nothing new is sent: the failing sitting's wire, the homing included, is the same
@@ -2742,7 +2744,9 @@ Tested against the simulated table only; never printed, never run on a real tabl
   M-I1IO-SHEET-CHECK-PARTS).
 * **The page blend check is not run on a honeycomb** (`page_blend.HEX_NOT_JUDGED`, said in the
   logs): its model mixes a row with its neighbours at the same place along the row, and a
-  honeycomb's neighbour rows are half a patch along; not proved, so not used. The row identity
+  honeycomb's neighbour rows are half a patch along; not proved, so not used. (Since 4.3.121 a
+  honeycomb has a check of its own in its place, `hex_place.py`, see the end of this document.)
+  The row identity
   check runs as on every row.
 * **The logs.** The app log's "table session" line has `patch_shape`; START adds "table patch
   shape" (shape, turn, width, brackets); the session log says "chart: hexagonal patches (...),
@@ -4016,7 +4020,8 @@ refusals of one row, every reason, and the way to keep the rows;
 * **A refusal for its place counts until that row has been read, or has passed a check of its colours or
   of the page**, whatever its later tries end with. The page of a later try, the notes and the
   ending go by it.
-* **Not decided, on hexagonal charts:** no page check exists there, so a place refusal late on a page
+* **On hexagonal charts, until 4.3.121:** no page check existed there (it does now, see the end of
+  this document; what follows holds for rows it could not judge), so a place refusal late on a page
   doubts every row before it, also those that passed their own colour check. Simulated with three real
   printers' readings (2026-12-22): a complete row on a sheet lying a whole patch off never passes that
   check, on a sheet lying about half a patch off it mostly does. "Skip it" is the way to keep the rows.
@@ -4159,3 +4164,59 @@ not every time because it often covers the preview window"), approved to build b
 * **The (i)'s window** closes when its question is answered by the instrument's button, so nothing
   stands open while the table works (condition 2).
 * **The panel presentation** (`QUIET_POPUPS` off, a developer's switch) keeps the full page.
+
+## ⏳ Awaiting confirmation: the page place check of a honeycomb (4.3.121, 2026-12-22)
+
+**Confirmed by:** *nobody yet.*
+
+* **Why.** On a chart of 10 mm hexagons a sheet that slipped 5 mm ALONG the rows during the reading
+  was not noticed, and the measurement was saved as complete (walkthrough of 4.3.120, the same in
+  4.3.119). 5 mm is half a patch there: every reading is half its own patch and half the next one,
+  about 15 dE00 off in the median. The row identity check compares ranks and scored the row 0.64 at
+  its own place and 0.64 one patch along; it refuses only when the other place wins by 0.25. The page
+  blend check knows square rows only. The arrival checks concern the arm, not the sheet. The eight
+  check patches of "Sheet not moved" are read before the first row. A slip across the rows, and one of
+  4 mm on 8 mm patches, went the same way.
+* **What.** `workflow/i1io/table/hex_place.py`, after every row of a honeycomb, in the place of the
+  page blend check. A printer makes similar colours from similar device values, so the XYZ of a page
+  follow a smooth function of the chart's RGB (a polynomial of degree 3), and a reading made beside
+  its patch is the average of that function over the patches the round opening then sees. The check
+  asks whether the rows from some row on are explained better at one common other place (up to a patch
+  away, at least 9 mm, in every direction; the last rows also turned a little) than at their own.
+  It needs no expected colours and no profile, so it judges a new paper and a calibration chart too.
+* **Nothing is sent for it and nothing is asked.** It is a calculation on the readings that are there:
+  no line, no movement, no extra time at the table.
+* **Refused** when all hold: at least 40 readings on these aims, 12 of them in the rows that seem to
+  have moved, evidence of at least 40 (readings x the log of how much smaller the squared misfit
+  gets), and a squared misfit of those rows at least 2 times smaller at the other place. Then the page
+  blend check's own rules apply unchanged (`page_not_where_aimed`): every row of the page read on
+  these aims is dropped, "End this step" is the one answer, the arm goes home, the marks are aimed at
+  again and the rows are read again. The page says it in M-I1IO-DRIVE-PAGE-BESIDE-HEX.
+* **Confirmed** (vouched for, the page blend check's own rule) is a row that fits its own place better
+  than every place more than 1 mm past the opening's margin, and of which no third fits such a place
+  better. A confirmed row stays when a LATER row is refused for its place, as on a square chart. Rows
+  the check could not judge go by the rules above for unconfirmed rows (4.3.95, 4.3.120).
+* **Not judged:** fewer than 40 readings on the same aims (the first row of a small chart, a list of a
+  few patches to refine), neighbours too alike, a chart whose device values are not RGB.
+* **Measured** through the built code, with the opening, the arm's scatter, aiming errors and reading
+  noise added to the readings of three real printers' pages. Unmoved sheets: one alarm in 4950 pages,
+  and that one was right (5.5 mm patches aimed about 1.1 mm off by the simulated person: 65 % of those
+  readings were more than 2 dE00 wrong). Else the evidence alone reached 43 at most, with a
+  misfit 1.3 times smaller where 2 are needed. On six real pages as they were read, after every row,
+  the evidence was 10 at most. Slips along and across the rows, the pages on which they were found:
+
+  | chart | 1 mm | 2 mm | 3 mm | 5 mm | 8 mm |
+  |---|---|---|---|---|---|
+  | 10 mm, 125 and 500 patches | no harm | no harm | little harm (median 0.7), 1 % found | 100 % | 100 % |
+  | 8 mm, 96 and 640 patches | no harm | little harm (median 0.8 at most), 0 % found | 100 % | 100 % | 100 % |
+  | 5.7 and 5.5 mm, 1948 and 960 patches | 25 to 58 % (median 1.6 to 2.2) | 100 % | 100 % | 100 % | 100 % |
+
+  Mostly in the first row read after the slip, else in the second or third. A sheet that also turned,
+  by 8 mm or more at its far end, was found on 96 to 100 % of the pages. A turn of 3 to 5 mm at the far
+  end of an 8 or 10 mm honeycomb harms few patches and is found in part only.
+* **What it still does not see:** a small slip that changes few patches (up to about 2.5 mm on 10 mm
+  patches, 1 mm on 5.7 mm patches; the first harms nearly nothing); a slip in a Refine or on a page of
+  fewer than 40 readings on the same aims; a slip in the middle of the very last row when only its
+  last few patches are off.
+
+Tests: `tests/i1io_table/test_4421_a_slipped_honeycomb_is_found.py`.
