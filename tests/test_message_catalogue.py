@@ -476,6 +476,9 @@ AWAITING_APPROVAL: "set[str]" = {
     # refused
     "M-I1IO-DRIVE-ROW-PLACEMENT-REST",
     "M-I1IO-DRIVE-REFINE-NOT-ON-CHART",
+    # 4.3.120: a list of strips to refine says what is, and was, really read
+    "M-I1IO-DRIVE-REFINE-PARTIAL", "M-I1IO-DRIVE-REFINE-PARTIAL-NONE",
+    "M-I1IO-DRIVE-REFINE-PARTIAL-NONE-END", "M-I1IO-DRIVE-REFINE-SOME-READ",
     "M-I1IO-DRIVE-EARLIER-ELSEWHERE",  # review 12 of the i1iO table drive (2026-11-17)
     "M-I1IO-DRIVE-RESUME",
     "M-I1IO-DRIVE-REFINE",

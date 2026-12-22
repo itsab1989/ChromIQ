@@ -313,15 +313,11 @@ class YieldingGroup(FadeScrollArea):
         group.installEventFilter(self)
         self.setVisible(not group.isHidden())
 
-    def _full_height(self, width: int) -> int:
-        """The height the group needs at *width* (its rows wrap)."""
-        g = self._group
-        h = g.heightForWidth(width) if g.hasHeightForWidth() else -1
-        return max(h, g.minimumSizeHint().height())
-
     def sizeHint(self) -> QSize:  # noqa: N802 (Qt override)
-        w = self._group.sizeHint().width()
-        return QSize(w, self._full_height(self.width()))
+        g = self._group
+        hint = g.sizeHint()
+        rows = g.heightForWidth(self.width()) if g.hasHeightForWidth() else -1
+        return QSize(hint.width(), max(hint.height(), rows))    # rows may wrap
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
         # The full height, not a smaller one: the log panel takes whatever

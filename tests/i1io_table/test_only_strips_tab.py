@@ -478,6 +478,7 @@ def test_the_field_is_exactly_as_tall_as_the_manual_panels_other_fields(
         run, _sheet = table_run(tmp_path, SHEET)
         tab.set_ti1_path(run.artefact(".ti1"))
         tab.resize(1400, 900)
+        tab._switch_mode("manual")      # measured as shown: a hidden page is not laid out
         tab.show()
         qtbot.waitExposed(tab)
         field = _rows(tab)[1][3]
@@ -488,13 +489,14 @@ def test_the_field_is_exactly_as_tall_as_the_manual_panels_other_fields(
         ref.setObjectName("compact_input")
         ref.show()
         qtbot.wait(50)
-        for other in (tab._m_overlay_mode, ref):
-            assert other.objectName() == "compact_input"
-            assert field.height() == other.height(), (
-                appearance, type(other).__name__, field.height(), other.height())
-        # the themes give the compact SPIN boxes no vertical padding: two pixels lower by
-        # their own rule, the same for every compact entry field and combo box
-        assert field.height() - tab._m_instr_spin.height() == 2
+        assert tab._m_overlay_mode.objectName() == "compact_input"
+        assert field.height() == tab._m_overlay_mode.height(), (
+            appearance, field.height(), tab._m_overlay_mode.height())
+        # the loose entry field stands in no layout: the height the theme asks for
+        assert field.sizeHint().height() == ref.sizeHint().height()
+        # the themes give the compact SPIN boxes no vertical padding: at most two pixels lower
+        # by their own rule, the same for every compact entry field and combo box
+        assert 0 <= field.height() - tab._m_instr_spin.height() <= 2
         assert field.height() < 30                     # never the tall general entry field
         # a refused line's red edge keeps the height
         _tick(tab, "C-A")

@@ -515,6 +515,7 @@ def test_the_box_is_exactly_as_tall_as_the_manual_panels_other_combo_boxes(
     try:
         _load(tab, tmp_path, side)
         tab.resize(1400, 900)
+        tab._switch_mode("manual")      # measured as shown: a hidden page is not laid out
         tab.show()
         qtbot.waitExposed(tab)
         qtbot.wait(300)
