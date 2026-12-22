@@ -42,8 +42,9 @@ def _to_the_end(tab, sim, qtbot, pages=None):  # noqa: F811
     p = _person(win, sim, qtbot)
     p.script["row_failed"] = "Skip it"
     if pages is not None:
-        p.drive_until("aimed")
-        pages.append(("aimed", win._text.text()))
+        while p.drive_until(("aimed", "end_of_session")) == "aimed":     # every aiming page
+            pages.append(("aimed", win._text.text()))
+            p.answer_page("aimed")
     p.drive_until("end_of_session")
     p.press("Save and stop")
     p.drive_until(("home_offered", "home_at_end", "done"))
@@ -149,7 +150,9 @@ def test_the_note_is_seen_before_the_arm_moves(
     assert pages[0][0] == "countdown" and note in pages[0][1]
     at = [k for k, _t in pages].index("aimed")
     assert note in pages[at][1] and "Patches to read now: 1." in pages[at][1]
-    assert not [k for k, t in pages[at + 1:] if note in t]       # said, and not said again
+    later = pages[at + 1:]
+    assert "aimed" in [k for k, _t in later]
+    assert not [k for k, t in later if note in t]                # said, and not said again
 
 
 def test_the_dual_top_up_is_not_called_a_list():
@@ -162,6 +165,27 @@ def test_the_dual_top_up_is_not_called_a_list():
         said[bool(extra)] = (win._reads_note, win._partial_note)
     assert "your list of strips to refine" in said[False][0] and said[False][1]
     assert "your list" not in said[True][0] and said[True][1] == ""
+
+
+def test_a_verification_still_partial_is_not_called_interrupted(
+        tab, beta, tmp_path, monkeypatch, qtbot):  # noqa: F811
+    """One listed patch, and it is read: nothing about "other patches", which there are none of."""
+    _proj, run, vc, _sheet = _partial_date(tab, beta, tmp_path, monkeypatch, qtbot)
+    [a] = run.verifications()
+    missing = sorted(unread_locations(a.measurement_ti3, vc.chart_ti2))
+    assert len(missing) > 1
+    seen = _answer_windows(monkeypatch)
+    _resume_date(tab, run, a.id, monkeypatch)
+    _ask(tab, monkeypatch, run.verify_chart_ti1, missing[:1])
+    tab._log.clear()
+    last = _to_the_end(tab, _start_on(tab, run.verify_chart_ti1, monkeypatch), qtbot)
+    qtbot.waitUntil(lambda: "Saved:" in tab._log.toPlainText(), timeout=5000)
+    log = tab._log.toPlainText()
+    said = f"for the first time: 1. Patches of this chart that still have no reading: {len(missing) - 1}."
+    assert said in log and said in last and "interrupted" not in log
+    assert "other patches" not in last
+    assert "Verification Measurement Saved" not in [t for t, *_ in seen]
+    assert tab._table_verify_left == ""
 
 
 def test_a_verifications_own_window_names_the_count_once(

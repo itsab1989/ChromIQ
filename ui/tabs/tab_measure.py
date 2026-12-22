@@ -8284,6 +8284,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         self._table_read_locs = None
         self._table_read_first = 0
         self._table_verify_opening = ""
+        self._table_verify_left = ""
         from ui.i1io_table_window import PRESENTATION_POPUPS, presentation_for
         presentation = presentation_for(self._settings)
         strips_note = (self._only_strips_start_lines(strips_choice, sheet, strips_builds_on)
@@ -9065,6 +9066,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             self._table_verify_ti3 = ti3
             if getattr(self, "_table_refining", False):
                 self._table_verify_opening = self._table_refine_outcome()[1]
+            self._table_verify_left = detail.get("list_left_text") or ""
             return
         is_cal = self._table_is_cal()
         if detail.get("resume_next"):
@@ -20002,7 +20004,8 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         table verification): filed, tagged and reported exactly the same, but
         no window asks or shows anything while ChromIQ closes."""
         opening = getattr(self, "_table_verify_opening", "")
-        self._table_verify_opening = ""
+        list_left = getattr(self, "_table_verify_left", "")
+        self._table_verify_opening = self._table_verify_left = ""
         import shutil
 
         from core.file_manager import VERIFICATIONS_DIRNAME
@@ -20128,6 +20131,11 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         # answer, because the report's yardstick reads the print record, and
         # BEFORE the saved window, so "Open measurement report" lands on it.
         self._maybe_save_measurement_report(dst)
+        if partial and list_left:
+            # a list of strips to refine, read by the table as asked: never "interrupted"
+            self._log.appendPlainText("\n" + list_left + f"\nSaved: {dst}")
+            self._log.ensureCursorVisible()
+            return
         if partial:
             self._log.appendPlainText(
                 "\n" + tr("[INFO] Measurement was interrupted — partial readings saved.")

@@ -14769,7 +14769,7 @@ For one (n = 1):
 
 > **The measurement is not complete yet**
 >
-> Patches on your list of strips to refine that were read for the first time: {first}. Patches of this chart that still have no reading: {left}. ChromIQ can read the other patches on your list again once every patch of the chart has a reading.
+> Patches on your list of strips to refine that were read for the first time: {first}. Patches of this chart that still have no reading: {left}. Patches that already have a reading can be read again once every patch of the chart has one.
 >
 > To complete the measurement, untick “{list_box}” and press {cont}.
 

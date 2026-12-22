@@ -53,8 +53,12 @@ not centre it at all.
   nine from the Measure, Build and Check tabs. For all of them, new ones
   included, it checks the source: no function moves the window it builds, and
   one that resizes it while it is open places it again.
-* Not caught: a place set by a helper the window is handed to. Watching every
-  window the whole suite shows was looked at and not built: the suite's screen
+* Not caught by the source check: a window made by a helper method or handed to
+  one that moves or grows it; one made with `:=`; a window whose class is not
+  called ...Dialog or ...MessageBox (a plain QWidget, a pop-up); a
+  `setMinimumHeight` or `setMinimumWidth` that makes an open window grow; words
+  or controls added to an open window.
+* Watching every window the whole suite shows was looked at and not built: the suite's screen
   is 800 x 800 and most of its tests have no main window, so there is no
   place to compare with.
 

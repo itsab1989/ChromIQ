@@ -11405,6 +11405,6 @@
  "Why patches on your list were not read": "为什么列表中有色块未读取",
  "The patches that were not read this time had a reading already, and they keep it: while a measurement is not complete, ChromIQ reads only the patches that have none. To read them again too, start the measurement once more with your list ticked.": "本次未读取的色块已有读数，并保留该读数：在测量完整之前，ChromIQ 只读取还没有读数的色块。如果也想重新读取它们，请保持勾选列表，再次开始测量。",
  "The measurement is not complete yet": "测量还不完整",
- "Patches on your list of strips to refine that were read for the first time: {first}. Patches of this chart that still have no reading: {left}. ChromIQ can read the other patches on your list again once every patch of the chart has a reading.\n\nTo complete the measurement, untick “{list_box}” and press {cont}.": "待优化色条列表中首次读取的色块：{first} 个。这张色卡中还没有读数的色块：{left} 个。等色卡的每个色块都有读数后，ChromIQ 才能重新读取列表中的其他色块。\n\n要完成测量，请取消勾选「{list_box}」，然后按「{cont}」。",
+ "Patches on your list of strips to refine that were read for the first time: {first}. Patches of this chart that still have no reading: {left}. Patches that already have a reading can be read again once every patch of the chart has one.\n\nTo complete the measurement, untick “{list_box}” and press {cont}.": "待优化色条列表中首次读取的色块：{first} 个。这张色卡中还没有读数的色块：{left} 个。等色卡的每个色块都有读数后，才能重新读取已有读数的色块。\n\n要完成测量，请取消勾选「{list_box}」，然后按「{cont}」。",
  "Not All Patches Re-measured": "并非所有色块都已重新测量"
 }

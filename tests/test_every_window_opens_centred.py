@@ -14,8 +14,11 @@ WHAT CATCHES A NEW WINDOW, AND WHAT DOES NOT.
 * A window BUILT INSIDE A METHOD (about 200 of them): the probe opens a sample of nine from the
   Measure, Build and Check tabs. For all others, new ones included, only the source is checked:
   no function moves the window it builds, and one that resizes it later, while it is open, places
-  it again. Qt centres every other one. A place set in a way that check cannot see (through a
-  helper that is handed the window) is NOT caught.
+  it again. Qt centres every other one.
+* NOT CAUGHT by that source check: a window made by a helper method (``dlg = self._make()``), or
+  handed to a helper that moves or grows it; one made with ``:=``; a window whose class is not
+  called ...Dialog or ...MessageBox (a plain QWidget, a pop-up); a ``setMinimumHeight`` or
+  ``setMinimumWidth`` that makes an open window grow; words or controls added to an open window.
 """
 from __future__ import annotations
 
@@ -190,12 +193,38 @@ GROWERS = {"resize", "adjustSize", "setFixedSize", "setFixedHeight", "setFixedWi
 PLACERS = {"open_centred", "centre_now", "grow_about", "keep_on_screen"}
 
 
-def _calls(node):
-    """(receiver, method, line) of every ``name.method(...)`` under *node*."""
+def _key(node) -> str:
+    """``dlg`` or ``self._dlg``; "" for anything else."""
+    if isinstance(node, ast.Name):
+        return node.id
+    if (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
+            and node.value.id == "self"):
+        return "self." + node.attr
+    return ""
+
+
+def _uses(node):
+    """(receiver, method, line, called) of every ``name.method`` under *node*; not called when
+    it is only handed over, as in ``connect(dlg.adjustSize)``."""
+    called = {id(x.func) for x in ast.walk(node) if isinstance(x, ast.Call)}
     for x in ast.walk(node):
-        if (isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute)
-                and isinstance(x.func.value, ast.Name)):
-            yield x.func.value.id, x.func.attr, x.lineno
+        if isinstance(x, ast.Attribute) and _key(x.value):
+            yield _key(x.value), x.attr, x.lineno, id(x) in called
+
+
+def _boxes(node) -> "set[str]":
+    """The windows built and named under *node*, with or without an annotation."""
+    out = set()
+    for x in ast.walk(node):
+        if (isinstance(x, (ast.Assign, ast.AnnAssign)) and isinstance(x.value, ast.Call)
+                and _name(x.value).endswith(("Dialog", "MessageBox"))):
+            out |= {_key(t) for t in (x.targets if isinstance(x, ast.Assign) else [x.target])}
+    return out - {""}
+
+
+def _placed(node, after: int = 0) -> bool:
+    return any(isinstance(x, ast.Call) and _name(x) in PLACERS and x.lineno > after
+               for x in ast.walk(node))
 
 
 def _name(call) -> str:
@@ -205,24 +234,42 @@ def _name(call) -> str:
 
 def misplaced(source: str) -> "tuple[int, list[str]]":
     """(the windows built inside a function of *source*, what breaks the rule there)."""
+    tree = ast.parse(source)
     built, wrong = set(), []
-    for f in ast.walk(ast.parse(source)):
+    kept = {}               # function -> the windows its class keeps on self
+    for c in ast.walk(tree):
+        if isinstance(c, ast.ClassDef):
+            mine = {b for b in _boxes(c) if b.startswith("self.")}
+            kept.update({f: mine for f in ast.walk(c) if isinstance(f, ast.FunctionDef)})
+    for f in ast.walk(tree):
         if not isinstance(f, ast.FunctionDef):
             continue
-        boxes = {t.id for x in ast.walk(f)
-                 if isinstance(x, ast.Assign) and isinstance(x.value, ast.Call)
-                 and _name(x.value).endswith(("Dialog", "MessageBox"))
-                 for t in x.targets if isinstance(t, ast.Name)}
-        built |= {(f.name, b) for b in boxes}
-        wrong += [f"{f.name}, line {line}: {who}.{what}()" for who, what, line in _calls(f)
-                  if who in boxes and what in MOVERS]
-        for g in ast.walk(f):
-            if g is f or not isinstance(g, (ast.FunctionDef, ast.Lambda)):
+        own = _boxes(f)
+        built |= {(f.name, b) for b in own}
+        boxes = own | kept.get(f, set())
+        for who, what, line, called in _uses(f):
+            if who not in boxes:
                 continue
-            placed = any(isinstance(x, ast.Call) and _name(x) in PLACERS for x in ast.walk(g))
+            if what in MOVERS:
+                wrong.append(f"{f.name}, line {line}: {who}.{what}")
+            elif what in GROWERS and not called:
+                wrong.append(f"{f.name}, line {line}: {who}.{what} handed over, nothing places "
+                             "the window after it")
+        shown = {}
+        for who, what, line, called in _uses(f):
+            if called and what in ("show", "open"):
+                shown[who] = min(line, shown.get(who, line))
+        for who, what, line, called in _uses(f):
+            if (called and who in boxes and what in GROWERS and not _placed(f, line)
+                    and (line > shown.get(who, line) or who not in own)):
+                wrong.append(f"{f.name}, line {line}: {who}.{what}() while it is open, not "
+                             "placed again")
+        for g in ast.walk(f):
+            if g is f or not isinstance(g, (ast.FunctionDef, ast.Lambda)) or _placed(g):
+                continue
             wrong += [f"{f.name}, line {line}: {who}.{what}() while it is open, not placed again"
-                      for who, what, line in _calls(g)
-                      if who in boxes and what in GROWERS and not placed]
+                      for who, what, line, called in _uses(g)
+                      if called and who in boxes and what in GROWERS]
     return len(built), sorted(set(wrong))
 
 
@@ -238,12 +285,57 @@ def test_no_method_moves_or_grows_a_window_it_builds():
     assert n > 150
 
 
-def test_that_source_check_sees_both_faults():
-    moved = "def f(self):\n    dlg = QDialog(self)\n    dlg.move(0, 0)\n    dlg.exec()\n"
-    grown = ("def f(self):\n    box = QMessageBox(self)\n    def g():\n"
-             "        box.resize(9, 9)\n{}    box.exec()\n")
-    assert misplaced(moved)[1] and misplaced(grown.format(""))[1]
-    assert misplaced(grown.format("        keep_on_screen(box)\n")) == (1, [])
+_BUILD = "class T:\n  def f(self):\n    {0} = QDialog(self)\n"
+
+
+@pytest.mark.parametrize("code", [
+    _BUILD.format("dlg") + "    dlg.move(0, 0)\n    dlg.exec()\n",
+    _BUILD.format("dlg: QDialog") + "    dlg.setGeometry(0, 0, 9, 9)\n    dlg.exec()\n",
+    _BUILD.format("self._dlg") + "    self._dlg.move(0, 0)\n    self._dlg.show()\n",
+    _BUILD.format("self._dlg") + "    self._dlg.show()\n  def g(self):\n    self._dlg.move(0, 0)\n",
+    _BUILD.format("self._dlg") + "    self._dlg.show()\n  def g(self):\n    self._dlg.resize(9, 9)\n",
+    _BUILD.format("dlg") + "    def g():\n      dlg.resize(9, 9)\n    dlg.exec()\n",
+    _BUILD.format("dlg") + "    b.clicked.connect(lambda: dlg.adjustSize())\n    dlg.exec()\n",
+    _BUILD.format("dlg") + "    b.clicked.connect(dlg.adjustSize)\n    dlg.exec()\n",
+    _BUILD.format("dlg") + "    QTimer.singleShot(0, dlg.adjustSize)\n    dlg.exec()\n",
+    _BUILD.format("dlg") + "    dlg.show()\n    dlg.resize(9, 9)\n",
+])
+def test_that_source_check_sees_each_fault(code):
+    assert misplaced(code)[1]
+
+
+@pytest.mark.parametrize("code", [
+    _BUILD.format("dlg") + "    dlg.resize(9, 9)\n    dlg.exec()\n",
+    _BUILD.format("self._dlg") + "    self._dlg.resize(9, 9)\n    self._dlg.show()\n",
+    _BUILD.format("dlg") + "    lab = QLabel(dlg)\n    lab.move(3, 3)\n    dlg.exec()\n",
+    _BUILD.format("dlg") + "    dlg.show()\n    dlg.resize(9, 9)\n    centre_now(dlg)\n",
+    _BUILD.format("dlg") + "    def g():\n      dlg.resize(9, 9)\n      keep_on_screen(dlg)\n"
+                           "    dlg.exec()\n",
+])
+def test_that_source_check_leaves_right_code_alone(code):
+    assert misplaced(code) == (1, [])
+
+
+def test_the_reference_values_window_is_placed_again_after_it_grows(qapp):
+    """It takes more height in its showEvent, after Qt has chosen its place."""
+    from ui.dialogs.reference_values_dialog import ReferenceValuesDialog
+    area = qapp.primaryScreen().availableGeometry()
+    main = QMainWindow()
+    main.setGeometry(area.x() + 20, area.bottom() - 260, 500, 240)
+    main.show()
+    dlg = ReferenceValuesDialog(main)
+    try:
+        dlg.resize(dlg.width(), 240)            # short, so that it has to grow
+        dlg.show()
+        assert dlg.height() > 300
+        want = P.spot(dlg.frameGeometry().size(), main.frameGeometry(), area)
+        assert (dlg.frameGeometry().topLeft() - want).manhattanLength() <= 2 * TOLERANCE
+        assert dlg.frameGeometry().bottom() <= area.bottom() + 2
+    finally:
+        dlg.close()
+        dlg.deleteLater()
+        main.close()
+        main.deleteLater()
 
 
 def _pump(qapp, ms):

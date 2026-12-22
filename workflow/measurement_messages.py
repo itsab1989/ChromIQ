@@ -19044,7 +19044,7 @@ M_I1IO_DRIVE_REFINE_NOW_COMPLETE_KEPT = _m(
 M_I1IO_DRIVE_REFINE_LIST_LEFT = _m(
     "M-I1IO-DRIVE-REFINE-LIST-LEFT",
     "The measurement is not complete yet",
-    "Patches on your list of strips to refine that were read for the first time: {first}. Patches of this chart that still have no reading: {left}. ChromIQ can read the other patches on your list again once every patch of the chart has a reading.\n\nTo complete the measurement, untick “{list_box}” and press {cont}.",
+    "Patches on your list of strips to refine that were read for the first time: {first}. Patches of this chart that still have no reading: {left}. Patches that already have a reading can be read again once every patch of the chart has one.\n\nTo complete the measurement, untick “{list_box}” and press {cont}.",
     approved=False)
 
 M_I1IO_DRIVE_REFINE_SOME_READ = _m(
