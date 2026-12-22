@@ -19003,6 +19003,12 @@ M_I1IO_DRIVE_RESUME = _m(
     body_one="This run's measurement is still missing one patch. This measurement reads only that one, and when you press Save and stop it is added to the readings the run already has.", count_key="n",
     approved=False)
 
+M_I1IO_DRIVE_REFINE_SOME_READ = _m(
+    "M-I1IO-DRIVE-REFINE-SOME-READ",
+    "Patches re-measured: {read} of {n}",
+    "The patches that were not read again stay as they were.",
+    approved=False)
+
 M_I1IO_DRIVE_REFINE_NOT_ON_CHART = _m(
     "M-I1IO-DRIVE-REFINE-NOT-ON-CHART",
     "Measurement not started: the list of strips to refine does not fit this chart",
@@ -19079,6 +19085,7 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_WHITE_BASE_OWN,
     M_I1IO_DRIVE_REFINE_DONE_NEXT,
     M_I1IO_DRIVE_REFINE_NOT_ON_CHART,
+    M_I1IO_DRIVE_REFINE_SOME_READ,
     M_I1IO_DRIVE_RESUME,
     M_I1IO_DRIVE_REFINE,
     M_I1IO_DRIVE_MARKER_APP_ENDED,

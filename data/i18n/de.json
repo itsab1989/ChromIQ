@@ -11390,5 +11390,7 @@
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "Der Arm ist an die Zielstelle gefahren, und der Tisch hat ihn losgelassen. Das Anvisieren wurde nicht abgeschlossen.",
  "You chose not to go on with this step.": "Du wolltest mit diesem Schritt nicht weitermachen.",
  "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "der Arm fährt auf Seite {page} zu den Messfeldern, mit denen ChromIQ die Zielpunkte prüft",
- "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "der Arm fährt auf Teil {page} zu den Messfeldern, mit denen ChromIQ die Zielpunkte prüft"
+ "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "der Arm fährt auf Teil {page} zu den Messfeldern, mit denen ChromIQ die Zielpunkte prüft",
+ "Patches re-measured: {read} of {n}": "Neu gemessene Felder: {read} von {n}",
+ "The patches that were not read again stay as they were.": "Die Felder, die nicht erneut gemessen wurden, bleiben, wie sie waren."
 }

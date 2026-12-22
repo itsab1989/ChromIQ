@@ -11390,5 +11390,7 @@
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "De arm is naar de plek gegaan waar je hem richt, en de tafel heeft hem losgelaten. Het richten is niet afgemaakt.",
  "You chose not to go on with this step.": "Je koos ervoor niet door te gaan met deze stap.",
  "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "de arm beweegt over pagina {page} naar de meetvelden die ChromIQ leest om de richtpunten te controleren",
- "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "de arm beweegt over stuk {page} naar de meetvelden die ChromIQ leest om de richtpunten te controleren"
+ "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "de arm beweegt over stuk {page} naar de meetvelden die ChromIQ leest om de richtpunten te controleren",
+ "Patches re-measured: {read} of {n}": "Opnieuw gemeten meetvelden: {read} van {n}",
+ "The patches that were not read again stay as they were.": "De meetvelden die niet opnieuw zijn gelezen, blijven zoals ze waren."
 }

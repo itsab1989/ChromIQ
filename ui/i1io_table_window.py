@@ -6072,7 +6072,8 @@ class TableMeasureWindow(QFrame):
 
     def _after_saved(self, res) -> None:
         if self._run is not None:
-            self.saved.emit(Path(self._run.measurement_ti3), dict(res.detail))
+            self.saved.emit(Path(self._run.measurement_ti3),
+                            dict(res.detail, read_locs=self._locs_read()))
         self._offer_home_or_close(res)
 
     def _offer_home_or_close(self, res, nothing_read: bool = False) -> None:
@@ -6097,6 +6098,19 @@ class TableMeasureWindow(QFrame):
             self._on_home()
             return
         self._close_job()
+
+    def _locs_read(self) -> "list[str] | None":
+        """The patches this measurement has readings of (this sitting's and the adopted
+        ones'), for the window that says how many were read again; None when not known."""
+        try:
+            from workflow.i1io.table import measurement as ms
+            dirs = list(self.job._earlier_dirs) + [
+                self._run.i1io_table_session_dir(self.job.stamp)]
+            return sorted({str(a["loc"]) for _f, rec in ms.row_records(dirs)
+                           for a in rec.get("accepted") or []})
+        except Exception:      # noqa: BLE001 - a count in a text, never a blocker
+            log.debug("the patches read were not counted", exc_info=True)
+            return None
 
     def _nothing_read_text(self) -> str:
         if getattr(self, "_unfiled", False):

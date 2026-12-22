@@ -11390,5 +11390,7 @@
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "Armen flyttade sig till platsen där du riktar in den, och bordet släppte den. Inriktningen slutfördes inte.",
  "You chose not to go on with this step.": "Du valde att inte fortsätta med det här steget.",
  "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "armen flyttar sig över sida {page} till fälten som ChromIQ läser för att kontrollera siktpunkterna",
- "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "armen flyttar sig över bit {page} till fälten som ChromIQ läser för att kontrollera siktpunkterna"
+ "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "armen flyttar sig över bit {page} till fälten som ChromIQ läser för att kontrollera siktpunkterna",
+ "Patches re-measured: {read} of {n}": "Fält som mätts om: {read} av {n}",
+ "The patches that were not read again stay as they were.": "Fälten som inte lästes om är som de var."
 }

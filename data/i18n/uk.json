@@ -12460,5 +12460,7 @@
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "Важіль перемістився в місце для наведення, і стіл його відпустив. Наведення не завершено.",
  "You chose not to go on with this step.": "Ви вирішили не продовжувати цей крок.",
  "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "важіль переміщується над сторінкою {page} до патчів, які ChromIQ зчитує для перевірки точок наведення",
- "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "важіль переміщується над частиною {page} до патчів, які ChromIQ зчитує для перевірки точок наведення"
+ "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "важіль переміщується над частиною {page} до патчів, які ChromIQ зчитує для перевірки точок наведення",
+ "Patches re-measured: {read} of {n}": "Виміряно заново патчів: {read} з {n}",
+ "The patches that were not read again stay as they were.": "Патчі, які не вимірювалися заново, залишилися такими, як були."
 }

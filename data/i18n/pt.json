@@ -11390,5 +11390,7 @@
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "O braço deslocou-se para o sítio onde o aponta e a mesa soltou-o. A pontaria não foi concluída.",
  "You chose not to go on with this step.": "Escolheu não continuar com este passo.",
  "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "o braço desloca-se sobre a página {page} até às amostras que o ChromIQ lê para verificar os pontos de pontaria",
- "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "o braço desloca-se sobre o pedaço {page} até às amostras que o ChromIQ lê para verificar os pontos de pontaria"
+ "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "o braço desloca-se sobre o pedaço {page} até às amostras que o ChromIQ lê para verificar os pontos de pontaria",
+ "Patches re-measured: {read} of {n}": "Amostras medidas de novo: {read} de {n}",
+ "The patches that were not read again stay as they were.": "As amostras que não foram lidas de novo ficam como estavam."
 }

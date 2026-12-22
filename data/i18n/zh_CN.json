@@ -11390,5 +11390,7 @@
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "机械臂移到了你对准它的位置，扫描台松开了它。对准没有完成。",
  "You chose not to go on with this step.": "你选择了不继续这一步。",
  "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "机械臂在第 {page} 页上移动到 ChromIQ 用来检查对准点的色块",
- "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "机械臂在裁片 {page} 上移动到 ChromIQ 用来检查对准点的色块"
+ "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "机械臂在裁片 {page} 上移动到 ChromIQ 用来检查对准点的色块",
+ "Patches re-measured: {read} of {n}": "已重新测量的色块：{read} / {n}",
+ "The patches that were not read again stay as they were.": "没有重新读取的色块保持原样。"
 }

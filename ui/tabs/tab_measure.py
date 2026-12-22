@@ -203,13 +203,23 @@ _REFINE_FILE_HELP = (
     "it yourself.")
 
 
-def remeasured_opening(strips: int, patches: int = 0) -> str:
+def remeasured_opening(strips: int, patches: int = 0,
+                       read: "int | None" = None) -> str:
     """The first line of the "Re-measurement Complete" window.
 
     Counted in patches when the guide went patch by patch (#211), else in
     strips. ONE, TWO AND MANY ARE THREE SENTENCES (count rule, CLAUDE.md):
     "All 2 chart strips have been re-measured" read as a machine counting,
-    and two is "both" in every language ChromIQ speaks."""
+    and two is "both" in every language ChromIQ speaks.
+
+    *read*: how many of the *patches* were really read, when the i1iO table
+    knows. Fewer than asked for (the person ended it early) is said as such;
+    it used to say "All 5 patches" after 3 (walkthrough of 4.3.119)."""
+    if patches and read is not None and read < patches:
+        from workflow import measurement_messages as M
+        title, body = M.M_I1IO_DRIVE_REFINE_SOME_READ.render(
+            read=read, n=patches)
+        return f"<b>{title}</b><br><br>{body}"
     if patches:
         if patches == 1:
             return tr("<b>The patch has been re-measured successfully.</b>")
@@ -9017,6 +9027,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         measurement (STEP8_NOTES §2)."""
         ti3 = Path(path)
         self._table_saved = True
+        self._table_read_locs = detail.get("read_locs")
         self._displaced_measurement = None
         self._say_row_speed_at_end(ti3)          # 4.3.54 (review M2)
         rtype = getattr(self, "_table_run_type", "profile")
@@ -19494,7 +19505,10 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
             # #211: patch by patch, it counts the patches the guide visited.
             _pl = (getattr(self, "_table_refine_locs", None) or [] if table
                    else getattr(self, "_guided_patch_list", None) or [])
-            _opening = remeasured_opening(self._guided_strip_count(), len(_pl))
+            _read = getattr(self, "_table_read_locs", None) if table else None
+            _opening = remeasured_opening(
+                self._guided_strip_count(), len(_pl),
+                None if _read is None else len(set(_pl) & set(_read)))
             import html as _html
             _rt, _rb = self._refine_rebuild_texts()
             _rebuild = ("<br><br><b>" + _html.escape(_rt) + "</b><br>"

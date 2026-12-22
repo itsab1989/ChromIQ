@@ -11390,5 +11390,7 @@
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "アームは照準を合わせる場所へ移動し、テーブルが保持を解除しました。照準合わせは完了していません。",
  "You chose not to go on with this step.": "このステップを続けないことを選びました。",
  "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "アームがページ {page} の上を、照準点を確かめるために ChromIQ が読み取るパッチまで移動します",
- "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "アームがピース {page} の上を、照準点を確かめるために ChromIQ が読み取るパッチまで移動します"
+ "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "アームがピース {page} の上を、照準点を確かめるために ChromIQ が読み取るパッチまで移動します",
+ "Patches re-measured: {read} of {n}": "再測定したパッチ: {n} 個中 {read} 個",
+ "The patches that were not read again stay as they were.": "読み直さなかったパッチは元のままです。"
 }
