@@ -374,6 +374,57 @@ def test_skip_it_keeps_the_rows_and_nothing_drops_them_after_it(world, way, star
             away(job, sim, p)
 
 
+@pytest.mark.parametrize("start", T.STARTS)
+@pytest.mark.parametrize("way", ["strips", "patch by patch", "hexagons", "dual scan",
+                                 "dual scan, patch by patch"])
+def test_a_stop_in_any_position_leaves_what_skip_it_keeps(world, way, start):
+    """The row's page says that "Skip it" keeps the rows. A Stop pressed at that page before it, right
+    after it, or while the next row is read changes nothing about them; after a Stop at a row whose
+    colours lie beside its place the page is aimed at again before anything more is read."""
+    place_why = {"strips": "strip_placement_not_confirmed",
+                 "dual scan": "strip_patch_not_on_one_colour"}.get(way, IMPLAUSIBLE)
+    before = {r + 1 for r in T.ROWS[start] if r < ROW}
+    k = list(T.STARTS).index(start)
+    for why in (place_why, "colours"):
+        for stop in ("before", "after", "next row"):
+            said = (way, start, why, stop)
+            with pytest.MonkeyPatch.context() as mp:
+                job, sim, p, rows, place, _tries, told, pages, r = refused(
+                    world, mp, way, [why] * 9,
+                    ["Stop, Skip it" if stop == "before" else "Skip it"], start=start,
+                    run=T.RUNS[k % 3])
+                assert before <= pages[-1][1] and "“Skip it” keeps them" in pages[-1][3], said
+                if stop == "after":
+                    job.stop_at_next_pause()
+                sent = job._table.motions_sent
+                assert not told._rows_unsure_text() and not note(job), said
+                assert before <= set(held(job, rows)) and not job.rows_not_kept(), said
+                assert job.row_status[0][ROW] == "skipped", said
+                aims_again = stop == "before" and why == "colours"
+                assert job.needs_aims() is aims_again, said
+                if aims_again:
+                    assert not r.ok and r.reason == J.STOPPED_BEFORE_THE_NEXT_MOVE
+                    assert p.drive(job.home()).ok
+                    assert before <= set(held(job, rows)), said
+                    assert p.drive(job.align()).ok
+                elif stop == "next row":
+                    real = J.TableJob._between_patches
+                    mp.setattr(J.TableJob, "_between_patches", lambda j: (j.stop_at_next_pause(),
+                                                                          real(j))[1])
+                    p.drive(job.read_row())
+                    mp.setattr(J.TableJob, "_between_patches", real)
+                else:
+                    assert job._table.motions_sent == sent
+                assert before <= set(held(job, rows)) and not job.rows_not_kept(), said
+                assert job.save().ok
+                now = T.readings(place.measurement_ti3)
+                fresh = T.readings(job.diag.folder / "measurement.ti3") or now
+                for row in before:
+                    assert all(q in now and now[q] == fresh.get(q, now[q])
+                               for q in rows[row - 1]), said
+                away(job, sim, p)
+
+
 def test_what_still_leads_to_the_loss_without_a_choice(world):
     """Stop pressed while the row was READ, and its colours lay beside its place: new aims come first,
     so the row cannot be tried again on these. The text says so, and names no way that is not there."""

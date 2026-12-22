@@ -419,7 +419,7 @@ def expected(refusal, what, was_read):
         return False, False
     if not REFUSALS[refusal][2]:
         return answer == "End this step" or act == "white", aside
-    settled = was_read or answer == "Skip it" and not (act == "Stop" and beside)
+    settled = was_read or answer == "Skip it"          # (also with a Stop pressed before it)
     return not settled, aside
 
 

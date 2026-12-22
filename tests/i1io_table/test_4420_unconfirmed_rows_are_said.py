@@ -20,6 +20,7 @@ from tests.i1io_table.test_only_strips_job import _partial, _read_and_save, _ses
 from tests.i1io_table.test_window import open_window, project, settings  # noqa: F401
 from ui import i1io_table_window as W
 from ui.tabs.tab_measure import TabMeasure
+from workflow import measurement_messages as M
 from workflow.i1io.table import job as J
 from workflow.measurement_state import Ti3State, classify
 
@@ -88,6 +89,28 @@ def test_next_step_after_a_stop_keeps_the_rows(at_the_failed_row):
     s.p.press("Save and stop")
     assert THESE not in text(s)
     assert classify(s.run.measurement_ti3, s.run.chart_ti2).state is Ti3State.COMPLETE
+
+
+@pytest.mark.parametrize("earlier", ["is missing", "is to be read again"])
+def test_next_step_reads_the_refused_row_before_an_earlier_one(at_the_failed_row, earlier):
+    """It decides about the others: read first, whatever stands before it in the list."""
+    s = at_the_failed_row
+    stopped(s)
+    if earlier == "is missing":
+        s.job.row_status[0].pop(0)
+        assert s.job.rows_to_read()[:2] == [1, 3]
+    else:
+        s.win._again_rows = [1]
+    assert "reads row 3 again" in text(s)
+    order, real = [], s.job._read_row
+
+    def read(plan, *a, **k):
+        order.append(plan.index + 1)
+        return real(plan, *a, **k)
+    s.job._read_row = read
+    s.p.press("Next step")
+    assert s.p.drive_until("end_of_session") == "end_of_session"
+    assert order == [3, 1, 4] and THESE not in text(s)
 
 
 @pytest.mark.parametrize("how", ["End measurement", "quitting ChromIQ"])
@@ -234,32 +257,47 @@ def test_the_preview_takes_the_mark_of_a_read_row_off():
     assert shown[2] == ({0, 1}, {2}) and shown[-1] == (set(), {1, 2})
 
 
+NONE = "one of the readings from this session can be kept. Please read these rows again later: "
+
+
+@pytest.mark.parametrize("others", [False, True], ids=["no other reading", "row 1 is confirmed"])
 @pytest.mark.parametrize("answer", ["Send nothing more", "Something looks or sounds wrong"])
 @pytest.mark.parametrize("when", ["at the failed row", "at Stopped"])
-def test_a_problem_report_names_the_rows_it_costs(at_the_failed_row, answer, when):
+def test_a_problem_report_names_the_rows_it_costs(at_the_failed_row, answer, when, others):
     s = at_the_failed_row
+    lost = "2." if others else "1, 2."
+    if others:
+        s.job._aim_vouched.add((0, 0))
     if when == "at Stopped":
         stopped(s)
     s.win._problem_btn.click()
     assert s.p.page() == "problem"
-    assert "Either way the readings of these rows are not saved: 1, 2." in text(s)
-    assert "“Cancel” takes you back" in text(s)
+    assert ("Either way the readings of these rows are not saved: 2. Your other readings" if others
+            else "Either way n" + NONE + lost) in text(s)
+    assert ("other readings" in text(s)) is others
+    assert "The readings of these rows can still be kept there." in text(s)
     s.p.press("Cancel")
     assert s.p.page() == ("row_failed" if when == "at the failed row" else "stopped_by_you")
     s.win._problem_btn.click()
     s.p.press(answer)
     s.p.idle()
-    assert "these rows" in text(s) and "1, 2." in text(s), text(s)
+    assert "these rows" in text(s) and lost in text(s), text(s)
+    assert others or not any(x in text(s) for x in (
+        "Your readings so far are kept", "save the others", "whether to save your readings")), text(s)
     assert "Your readings so far are kept." not in text(s)
     assert "Your readings so far are kept:" not in text(s)
     s.win._end_btn.click()
     s.p.idle()
-    assert "1, 2." in text(s) and s.saved == []
+    assert lost in text(s) and s.saved == []
 
 
+@pytest.mark.parametrize("others", [False, True], ids=["no other reading", "row 1 is confirmed"])
 @pytest.mark.parametrize("when", ["at the failed row", "at Stopped"])
-def test_unplugged_names_the_rows(at_the_failed_row, when):
+def test_unplugged_names_the_rows(at_the_failed_row, when, others):
     s = at_the_failed_row
+    lost = "2." if others else "1, 2."
+    if others:
+        s.job._aim_vouched.add((0, 0))
     if when == "at Stopped":
         stopped(s)
     s.sim.sim.unplugged = True
@@ -269,8 +307,10 @@ def test_unplugged_names_the_rows(at_the_failed_row, when):
     s.p.idle()
     assert s.p.page() == "stopped"
     # in the page's own sentence about the readings, and why, in the note below it
-    assert "kept, except those of these rows: 1, 2." in text(s), text(s)
-    assert "no longer be confirmed: 1, 2." in text(s) or NOT_KEPT in text(s), text(s)
+    assert ("Your readings so far are kept, except those of these rows: 2." if others
+            else "N" + NONE + lost) in text(s), text(s)
+    assert others or "so far are kept" not in text(s) and "the others" not in text(s), text(s)
+    assert f"no longer be confirmed: {lost}" in text(s) or f"were not kept: {lost}" in text(s), text(s)
     assert "Your readings so far are kept." not in text(s)
     assert "Your readings so far are kept:" not in text(s)
 
@@ -409,12 +449,25 @@ def test_the_choices_at_the_ending_have_a_first_paragraph_of_their_own():
             assert "\n" not in first and len(rest) > 2 * len(first), (code, m.id)
 
 
+@pytest.mark.parametrize("twins, none", [(M.I1IO_ROWS_NOT_KEPT_TWINS, False),
+                                         (M.I1IO_NO_ROWS_KEPT_TWINS, True)])
+def test_every_page_about_the_readings_has_both_twins(twins, none):
+    assert set(twins) == set(M.I1IO_NO_ROWS_KEPT_TWINS)
+    for page, twin in twins.items():
+        assert twin.body.count("{rows}") == 1 and twin.body != M.CATALOGUE[page].body, page
+        assert "Your readings so far are kept." not in twin.body
+        if none:
+            assert "one of the readings from this session can be kept" in twin.body
+            assert "so far" not in twin.body and "others" not in twin.body, page
+
+
 def test_rows_in_short():
     assert W.row_ranges([3, 1, 2, 5]) == "1\u20133, 5"
     assert W.row_ranges([2, 1]) == "1, 2" and W.row_ranges([4]) == "4"
     said = W.rows_not_kept_text([{"page": 1, "row": 1, "refused": 3},
                                  {"page": 2, "row": 4, "refused": 5}], pages=2)
-    assert "not kept: page 1: 1; page 2: 4." in said and "Row 3, 5 " in said
+    assert "not kept: page 1: 1. Row 3 could not be read" in said
+    assert "not kept: page 2: 4. Row 5 could not be read" in said
 
 
 @pytest.mark.parametrize("before, row_1_confirmed, still_there", [

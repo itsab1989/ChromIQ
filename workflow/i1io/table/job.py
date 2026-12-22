@@ -6660,14 +6660,15 @@ class TableJob:
                 continue
             if ans == "skip" and self._stop_at_the_question and self.aims_void:
                 # whoever presses Stop at the page of a row beside its place may reach for the
-                # sheet: new aims, whatever is answered. The rows no check has judged go too,
-                # and the row stays skipped
+                # sheet: new aims before anything more is read, whatever is answered. "Skip it" is
+                # still the person's own choice: the refusal is settled, and the rows read before
+                # it stay, as the page said (4.3.120, review of 8df8620f9, N1)
                 self._stop_at_the_question = False
-                # (they go at the homing the new aims need; the page "Stopped" says so)
                 self._row_refused = None
+                self._open_refusals.pop((self.page, plan.index), None)
                 self._taint_aims("the aims were given up")
-                self._open_refusals[(self.page, plan.index)] = (plan, beside, rec.get("why"))
                 self.row_status[self.page][plan.index] = "skipped"
+                rec["status"] = "skipped"
                 raise PersonStopped(STOPPED_BEFORE_THE_NEXT_MOVE, row=plan.index + 1)
             if ans == "skip":
                 self.aims_void = False

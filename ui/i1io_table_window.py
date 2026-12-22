@@ -773,9 +773,13 @@ def rows_not_kept_text(rows: "list[dict]", pages: int = 1, pieces: bool = False)
     if not rows:
         return ""
     from workflow import measurement_messages as M
-    return M.M_I1IO_DRIVE_ROWS_NOT_KEPT.render(
-        rows=rows_named(rows, pages, pieces),
-        row=row_ranges(r["refused"] for r in rows))[1]
+    # (one paragraph per refused row: "Row {row} could not be read" is said of one row)
+    by: "dict[tuple, list[dict]]" = {}
+    for r in rows:
+        by.setdefault((r["page"], r["refused"]), []).append(r)
+    return "\n\n".join(M.M_I1IO_DRIVE_ROWS_NOT_KEPT.render(
+        rows=rows_named(some, pages, pieces), row=refused)[1]
+        for (_page, refused), some in sorted(by.items()))
 
 
 def rows_not_judged_text(rows: "list[dict]", pages: int = 1, pieces: bool = False) -> str:
@@ -5768,7 +5772,10 @@ class TableMeasureWindow(QFrame):
             lines.append(tr("If you hear the motor keep running, switch the table off at its "
                             "power switch at once."))
         out = "" if ending else self._rows_out()
-        if out:
+        if out and self._none_kept():
+            lines.append(tr("Press End measurement. None of the readings from this session can be "
+                            "kept. Please read these rows again later: {rows}.").format(rows=out))
+        elif out:
             lines.append(tr("Press End measurement. ChromIQ then asks whether to save your "
                             "readings. Those of these rows are not kept: {rows}.").format(rows=out))
         elif not ending:
@@ -5807,7 +5814,7 @@ class TableMeasureWindow(QFrame):
         out = ""
         n = self.job.accepted_in_this_session() if self.job is not None else 0
         rows = self._rows_out()
-        if rows and n:
+        if rows and not self._none_kept():
             out += "\n\n" + tr("Your readings so far are kept, except those of these rows: {rows}. "
                                 "When you press End measurement, ChromIQ asks whether to save the "
                                 "others.").format(rows=rows)
@@ -5876,10 +5883,13 @@ class TableMeasureWindow(QFrame):
         unsure = self._unsure_now(asked=True)
         if unsure:
             # 4.3.120: both answers end the reading on these aims
-            title, body = M.M_I1IO_DRIVE_PROBLEM_UNSURE.render(rows=self._unsure_named(unsure))
+            title, body = (M.M_I1IO_DRIVE_PROBLEM_NONE_KEPT if self._none_kept()
+                           else M.M_I1IO_DRIVE_PROBLEM_UNSURE).render(
+                               rows=self._unsure_named(unsure))
             if unsure["can_keep"] or getattr(self, "_page_id", "") in ("row_failed",
                                                                         "row_failed_strip"):
-                body += "\n\n" + tr("“Cancel” takes you back. They can still be kept there.")
+                body += "\n\n" + tr("“Cancel” takes you back. The readings of "
+                                   "these rows can still be kept there.")
         self._problem_back = getattr(self, "_page_id", "")
         self._aim_token = None              # round B: no press is taken while this is open
         self._troubled = True
@@ -6244,7 +6254,17 @@ class TableMeasureWindow(QFrame):
         are kept, those rows)."""
         from workflow import measurement_messages as M
         out = self._rows_out()
-        return (M.I1IO_ROWS_NOT_KEPT_TWINS.get(msg.id, msg) if out else msg), out
+        twins = M.I1IO_NO_ROWS_KEPT_TWINS if self._none_kept() else M.I1IO_ROWS_NOT_KEPT_TWINS
+        return (twins.get(msg.id, msg) if out else msg), out
+
+    def _none_kept(self) -> bool:
+        """Rows are not kept (`_rows_out`), and this measurement holds no other reading: neither of
+        this sitting nor of an earlier one it completes."""
+        j = self.job
+        if j is None or getattr(self, "_adopted_any", False):
+            return False
+        u = self._unsure_now(asked=True)
+        return not (u["others"] if u else j.accepted_in_this_session())
 
     def _not_kept_text(self, rows: "list[dict] | None" = None) -> str:
         """The rows read and not kept: of this sitting, or *rows* of an earlier one."""

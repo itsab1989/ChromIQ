@@ -18246,6 +18246,15 @@ M_I1IO_DRIVE_PROBLEM_UNSURE = _m(
         "Either way the readings of these rows are not saved: {rows}. Your other readings so far "
         "are kept"),
     approved=False)
+#: ...and when no other reading was taken in this session
+M_I1IO_DRIVE_PROBLEM_NONE_KEPT = _m(
+    "M-I1IO-DRIVE-PROBLEM-NONE-KEPT",
+    M_I1IO_DRIVE_PROBLEM.title,
+    M_I1IO_DRIVE_PROBLEM.body.replace(
+        "Either way your readings so far are kept, and you can tell us",
+        "Either way none of the readings from this session can be kept. Please read these rows "
+        "again later: {rows}. You can also tell us"),
+    approved=False)
 
 M_I1IO_DRIVE_NOTE = _m(
     "M-I1IO-DRIVE-NOTE",
@@ -18410,6 +18419,25 @@ M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_UNSURE = _m(
     "M-I1IO-DRIVE-LINK-LOST-SWITCH-OFF-UNSURE", M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.title,
     M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.body.replace(__KEPT, __KEPT_BUT),
     approved=False, needs_old_i1profiler=False)
+#: 4.3.120: the same four when this session holds no other reading
+__NONE_KEPT = ("None of the readings from this session can be kept. Please read these rows again "
+               "later: {rows}")
+M_I1IO_DRIVE_SWITCH_OFF_NONE_KEPT = _m(
+    "M-I1IO-DRIVE-SWITCH-OFF-NONE-KEPT", M_I1IO_DRIVE_SWITCH_OFF.title,
+    M_I1IO_DRIVE_SWITCH_OFF.body.replace(__KEPT, __NONE_KEPT),
+    approved=False, needs_old_i1profiler=False)
+M_I1IO_DRIVE_STOPPED_NONE_KEPT = _m(
+    "M-I1IO-DRIVE-STOPPED-NONE-KEPT", M_I1IO_DRIVE_STOPPED.title,
+    M_I1IO_DRIVE_STOPPED.body.replace(__KEPT + ", and you can still save them", __NONE_KEPT),
+    approved=False, needs_old_i1profiler=False)
+M_I1IO_DRIVE_LINK_LOST_NONE_KEPT = _m(
+    "M-I1IO-DRIVE-LINK-LOST-NONE-KEPT", M_I1IO_DRIVE_LINK_LOST.title,
+    M_I1IO_DRIVE_LINK_LOST.body.replace(__KEPT, __NONE_KEPT),
+    approved=False, needs_old_i1profiler=False)
+M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_NONE_KEPT = _m(
+    "M-I1IO-DRIVE-LINK-LOST-SWITCH-OFF-NONE-KEPT", M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.title,
+    M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.body.replace(__KEPT, __NONE_KEPT),
+    approved=False, needs_old_i1profiler=False)
 #: {the page: its twin when some rows are not kept}
 I1IO_ROWS_NOT_KEPT_TWINS = {
     M_I1IO_DRIVE_PROBLEM.id: M_I1IO_DRIVE_PROBLEM_UNSURE,
@@ -18417,6 +18445,14 @@ I1IO_ROWS_NOT_KEPT_TWINS = {
     M_I1IO_DRIVE_STOPPED.id: M_I1IO_DRIVE_STOPPED_UNSURE,
     M_I1IO_DRIVE_LINK_LOST.id: M_I1IO_DRIVE_LINK_LOST_UNSURE,
     M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.id: M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_UNSURE,
+}
+#: {the page: its twin when nothing of this session is kept}
+I1IO_NO_ROWS_KEPT_TWINS = {
+    M_I1IO_DRIVE_PROBLEM.id: M_I1IO_DRIVE_PROBLEM_NONE_KEPT,
+    M_I1IO_DRIVE_SWITCH_OFF.id: M_I1IO_DRIVE_SWITCH_OFF_NONE_KEPT,
+    M_I1IO_DRIVE_STOPPED.id: M_I1IO_DRIVE_STOPPED_NONE_KEPT,
+    M_I1IO_DRIVE_LINK_LOST.id: M_I1IO_DRIVE_LINK_LOST_NONE_KEPT,
+    M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF.id: M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_NONE_KEPT,
 }
 
 M_I1IO_DRIVE_COLD = _m(
@@ -19103,7 +19139,7 @@ I1IO_END_MISSING = (
     "still missing.")
 I1IO_END_LIST = (
     "Patches on your list of strips to refine that were not read this time keep the readings they "
-    "had. To read them later, start again with the same list: the table then reads the whole list.")
+    "had, if they had any. To read them later, start again with the same list: the table then reads the whole list.")
 M_I1IO_DRIVE_END_CHOICES_LIST = _m(
     "M-I1IO-DRIVE-END-CHOICES-LIST",
     "What each button does",
@@ -19137,7 +19173,7 @@ M_I1IO_DRIVE_RESUME = _m(
 
 M_I1IO_DRIVE_REFINE_PARTIAL = _m(
     "M-I1IO-DRIVE-REFINE-PARTIAL",
-    "Every patch on your list is read",
+    "All patches on your list will be read",
     "This run's measurement is not complete yet. This measurement reads every patch on your list of strips to refine in one go.\n\nPatches to read for the first time: {first}\nPatches to read again: {again}\n\nA patch that is read again keeps its earlier reading until you press Save and stop.",
     approved=False)
 
@@ -19204,7 +19240,9 @@ I1IO_DRIVE_MESSAGES = (
     M_I1IO_DRIVE_ROWS_UNSURE_HOME, M_I1IO_DRIVE_ROWS_UNSURE_UNKNOWN,
     M_I1IO_DRIVE_PROBLEM_UNSURE, M_I1IO_DRIVE_SWITCH_OFF_UNSURE,
     M_I1IO_DRIVE_STOPPED_UNSURE, M_I1IO_DRIVE_LINK_LOST_UNSURE,
-    M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_UNSURE,
+    M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_UNSURE, M_I1IO_DRIVE_PROBLEM_NONE_KEPT,
+    M_I1IO_DRIVE_SWITCH_OFF_NONE_KEPT, M_I1IO_DRIVE_STOPPED_NONE_KEPT,
+    M_I1IO_DRIVE_LINK_LOST_NONE_KEPT, M_I1IO_DRIVE_LINK_LOST_SWITCH_OFF_NONE_KEPT,
     M_I1IO_DRIVE_ROW_OLD_READINGS, M_I1IO_DRIVE_ROWS_OLD_READINGS,
     M_I1IO_DRIVE_END_CHOICES_LIST, M_I1IO_DRIVE_END_CHOICES_LIST_AIM_AGAIN,
     M_I1IO_DRIVE_ROW_NOT_AGAIN, M_I1IO_DRIVE_REPORT, M_I1IO_DRIVE_PROBLEM,

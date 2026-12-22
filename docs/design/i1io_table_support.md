@@ -4029,7 +4029,11 @@ refusals of one row, every reason, and the way to keep the rows;
   them, as "End this step" does. Skipping the row by
   "Skip it" keeps them, as before, and every text that announces the loss names that way while it is
   still open: from the page "Stopped" and from the ending the refused row is read again ("Next step",
-  "Keep measuring"), and its page offers "Skip it" if it does not fit again. A later row that is
+  "Keep measuring"), and its page offers "Skip it" if it does not fit again. A Stop pressed at that page
+  before "Skip it", or right after it, changes nothing about the rows: they stay, and the Stop is
+  honoured before anything moves (when the colours lay beside the row's place, new aims come before
+  anything more is read). Only a Stop pressed while such a row is being read, whose colours then lie
+  beside its place, leaves no way to keep them: its page is not shown, and "Stopped" says so. A later row that is
   refused for its place puts them in doubt once more. Readings no check has judged at an ordinary end, with no refused
   row, are saved as before.
 * **What was read of the refused row itself, patch by patch.** A row read patch by patch keeps the
@@ -4045,7 +4049,10 @@ refusals of one row, every reason, and the way to keep the rows;
 * **The refused row is read first**, at "Keep measuring" and at "Next step", also when an earlier row was
   skipped, because it decides about the others.
 * **"Your readings so far are kept"** is never said without the exception: Report a problem, a lost
-  connection, "stopped" and "switch the table off" name the rows that are not kept.
+  connection, "stopped" and "switch the table off" name the rows that are not kept, and say that none
+  of the readings from this session can be kept when there are no others.
+* **"Row 3 could not be read"** is said of one row: when rows were dropped with two refused rows, each
+  has its own sentence.
 * **"Keep measuring"** at the ending offers the refused and skipped rows again in a Refine too, where the
   run's earlier readings of them exist and they are not counted as missing.
 * **No row is dropped without a word.** Before it can happen, the page that is open names the rows:
