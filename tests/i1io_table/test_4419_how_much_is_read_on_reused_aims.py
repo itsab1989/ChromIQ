@@ -100,10 +100,7 @@ def test_ten_single_patches_are_offered_and_eleven_are_not(tmp_path, charts, run
     assert _why(job) is None
     done = read_page(job, p)
     assert job.aims_reused["checked"] and sim.violations == []
-    if (run_type, way) != ("verification", "dual scan"):
-        # a dual scan read patch by patch at the table does not find its M1 / M2 files in a
-        # verification (Run.condition_dir_of; 4.3.118 as well, with or without this offer)
-        assert all(r.ok for r in done)
+    assert done and all(r.ok for r in done)
 
 
 # ---- whole strips ------------------------------------------------------------------------------

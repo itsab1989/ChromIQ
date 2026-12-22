@@ -7315,11 +7315,10 @@ class TableJob:
         its readings), as names relative to the row folder; None when either is missing."""
         if ti3 is None or not Path(ti3).is_file():
             return None
-        import workflow.i1pro3_conditions as ic
         out = {}
         for cond in dl.CONDITIONS:
-            f = ic.condition_file(ti3, cond)
-            if f is None or not Path(f).is_file() or Path(f) == Path(ti3):
+            f = _working_condition_file(ti3, cond, in_step=True)
+            if f is None:
                 return None
             out[cond] = Path(f).relative_to(Path(folder)).as_posix()
         return out
@@ -8615,7 +8614,6 @@ class TableJob:
         names and rule: only the patches that have all three, in the main file's order), which
         Build Profile never offers and Continue Measurement completes. When none has: no pair
         (a dual measurement whose read patches are all M0 only)."""
-        from core.file_manager import Run
         import workflow.i1pro3_conditions as ic
         from workflow.measurement_condition import record_condition
         main = Path(a.path)
@@ -8645,7 +8643,7 @@ class TableJob:
         if have:
             partial = bool(self._dual_m0_only)
             for cond, tmp in made.items():
-                full = Run.for_dir(main.parent).condition_ti3(cond, measurement=main)
+                full = _working_condition_file(main, cond)
                 dest = (full.with_name(full.name[:-len(".ti3")] + ic.PARTIAL_SUFFIX)
                         if partial else full)
                 dest.parent.mkdir(parents=True, exist_ok=True)
@@ -9659,6 +9657,22 @@ class _RowFailed(Exception):
     def __init__(self, reason: str, loc: str):
         super().__init__(reason)
         self.reason, self.loc = reason, loc
+
+
+def _working_condition_file(ti3, cond: str, in_step: bool = False) -> "Path | None":
+    """The M1 / M2 file of a WORKING file of a sitting (a row's own .ti3, or the measurement put
+    together in the sitting's folder): always in ``conditions/`` beside that very file, where the
+    reading program writes a row's. Never by ``Run.condition_dir_of``: that is the rule for
+    MEASUREMENTS, and it sends everything under ``verifications/`` to the run's one
+    ``verifications/conditions/``, so until 4.3.118 no row of a verification read patch by patch
+    with the dual scan found its files. *in_step*: only when the file is there and holds the
+    very readings of *ti3*, else None."""
+    import workflow.i1pro3_conditions as ic
+    key = ic.data_block_hash(ti3)
+    if key is None:
+        return None
+    f = Path(ti3).parent / ic.CONDITION_DIRNAME / f"{key}-{cond}.ti3"
+    return f if not in_step or ic.sibling_in_step(ti3, f) else None
 
 
 #: a dual row read patch by patch whose reading program could not write its M1 / M2 (reading it
