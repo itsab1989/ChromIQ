@@ -11388,7 +11388,7 @@
  "Closing this window ends the measurement. If it holds readings by then, ChromIQ first asks what to do with them.": "关闭此窗口会结束测量。如果此时测量中已有读数，ChromIQ 会先询问如何处理它们。",
  "Closing the aiming window": "关闭对准窗口",
  "The arm moved to the place where you aim it, and the table let go of it. The aiming was not finished.": "机械臂移到了你对准它的位置，扫描台松开了它。对准没有完成。",
- "You chose not to go on with this step.": "你选择不继续这一步。",
+ "You chose not to go on with this step.": "你选择了不继续这一步。",
  "the arm moves over page {page} to the patches ChromIQ reads to check the aiming points": "机械臂在第 {page} 页上移动到 ChromIQ 用来检查对准点的色块",
  "the arm moves over piece {page} to the patches ChromIQ reads to check the aiming points": "机械臂在裁片 {page} 上移动到 ChromIQ 用来检查对准点的色块"
 }
