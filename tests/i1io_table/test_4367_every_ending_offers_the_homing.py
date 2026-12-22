@@ -25,6 +25,9 @@ PRESSES = {"end": lambda w: w._on_end_pressed(), "x": lambda w: w._on_close_pres
 PAGES = {
     "row_failed_strip": (["-v", "-c", "1", "chart"], {"scan": {"not_ready": True}}),
     "row_failed": (["-v", "-c", "1", "-p", "chart"], {"read_loc": {"0-1": "implausible"}}),
+    # (what was read of the row before the reading program ended stays: the ending has a question.
+    # After an implausible reading it goes, 4.3.120, and the homing is offered at once)
+    "row_failed, kept": (["-v", "-c", "1", "-p", "chart"], {"read_loc": {"0-1": "dies"}}),
     "dual": (["-v", "-c", "1", "chart"], {"scan": {"uv_not_ready": True}}),
     "dual spot": (["-v", "-c", "1", "-p", "chart"], {"no_write_at": range(2, 60)}),
 }
@@ -84,7 +87,7 @@ WALKS = [(a, b) for a in PRESSES for b in PRESSES if a != "esc" or b != "esc"]
 def test_two_presses_and_the_ending_offer_the_homing(
         qtbot, monkeypatch, tmp_path, settings, first, second, answer):  # noqa: F811
     win, sim, run, p, saved, finished = _open(qtbot, monkeypatch, tmp_path, settings,
-                                              "row_failed")
+                                              "row_failed, kept")
     n = len(sim.sim.received)
     _to_the_ending(win, p, (first, second))
     assert p.page() == "end_of_session"
@@ -117,7 +120,7 @@ def test_every_kind_of_row_and_every_press_offer_the_homing(
 def test_on_the_homing_page_every_press_is_not_now(
         qtbot, monkeypatch, tmp_path, settings, how):  # noqa: F811
     win, sim, run, p, saved, finished = _open(qtbot, monkeypatch, tmp_path, settings,
-                                              "row_failed")
+                                              "row_failed, kept")
     _to_the_ending(win, p, ("end", "end"))
     p.press("Discard and stop")
     assert p.page() == "home_at_end"
@@ -134,7 +137,7 @@ def test_on_the_homing_page_every_press_is_not_now(
 def test_the_quit_on_the_homing_page_stays_there(qtbot, monkeypatch, tmp_path,
                                                  settings):  # noqa: F811
     win, sim, run, p, saved, finished = _open(qtbot, monkeypatch, tmp_path, settings,
-                                              "row_failed")
+                                              "row_failed, kept")
     _to_the_ending(win, p, ("quit", "quit"))
     p.press("Discard and stop")
     _homing_offered(win, sim, p)
@@ -144,7 +147,7 @@ def test_the_quit_on_the_homing_page_stays_there(qtbot, monkeypatch, tmp_path,
 
 def test_a_quit_while_the_save_runs_still_offers_the_homing(
         qtbot, monkeypatch, tmp_path, settings):  # noqa: F811
-    win, sim, run, p, saved, finished = _open(qtbot, monkeypatch, tmp_path, settings, "row_failed")
+    win, sim, run, p, saved, finished = _open(qtbot, monkeypatch, tmp_path, settings, "row_failed, kept")
     _to_the_ending(win, p, ("end", "end"))
     job = sim.jobs[-1]
     real = job.save
@@ -165,7 +168,7 @@ def test_a_quit_while_the_save_runs_still_offers_the_homing(
 def test_an_answered_report_still_goes_to_the_ending(qtbot, monkeypatch, tmp_path,
                                                      settings):  # noqa: F811
     """The wish kept through the report is still fulfilled by its answer (fix round 10)."""
-    win, sim, run, p, saved, finished = _open(qtbot, monkeypatch, tmp_path, settings, "row_failed")
+    win, sim, run, p, saved, finished = _open(qtbot, monkeypatch, tmp_path, settings, "row_failed, kept")
     _press(win, p, "end")
     assert p.page() == "report_after_step"
     p.press("As described, my hands are away")
