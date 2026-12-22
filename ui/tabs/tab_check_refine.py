@@ -181,6 +181,7 @@ class _FitsItsText(QObject):
         self._min_width = min_width
         self._scroll = scroll
         self._busy = False
+        self._measured = None       # what the layout's cached height was for
         window.installEventFilter(self)
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802 — Qt override
@@ -238,7 +239,18 @@ class _FitsItsText(QObject):
             # Measured ONCE, without toggling the scroll area's minimum (a
             # toggle re-lays the window out at the larger value first): the
             # rest of the window is the total minus what the scroll area adds.
-            lay.invalidate()            # the layout caches heightForWidth
+            #
+            # ONLY WHEN SOMETHING CHANGED. The layout caches heightForWidth
+            # and does not hear of the scroll area's contents, so it must be
+            # told; but invalidate() posts a LayoutRequest to this window,
+            # which is what this filter answers. Done every time, the window
+            # laid itself out and painted for as long as it was open, about
+            # 1,800 times a second, one whole core (4.3.121).
+            hint = self._scroll.sizeHint()
+            now = (want, hint.width(), hint.height())
+            if now != self._measured:
+                self._measured = now
+                lay.invalidate()
             if lay.hasHeightForWidth():
                 sc = self._scroll
                 adds = max(sc.minimumHeight(), sc.minimumSizeHint().height())
