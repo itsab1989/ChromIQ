@@ -3717,6 +3717,18 @@ class TableJob:
         self._learn(got, "motor", target)
         return got
 
+    def _to_the_row_ends(self, plan, start, end):
+        """A generator: the careful moves to a strip row's start and end (ground this table is not
+        known to reach). A Stop pressed during either is honoured before the next movement: before
+        the other end, and before the strip starts (review of 6501d8e6b, S2-1; from 4.3.53 to
+        4.3.118 the strip was still read)."""
+        for at, what in ((start, "start"), (end, "end")):
+            yield from self._move_to(at, f"row {plan.index + 1}'s {what}")
+            self._soft_stop()
+            if self._pause_stop:
+                self._pause_stop = False
+                raise PersonStopped("stopped_before_the_strip")
+
     # ---- 4.3.48: one automatic retry of an arrival beside its target ---------------------------
     def _beside_retry_allowed(self, got, target) -> bool:
         """The retry is sent only while this row attempt has one left (cp.BESIDE_RETRIES_PER_ROW),
@@ -4189,6 +4201,11 @@ class TableJob:
             yield from self._hands_off("align")
             # part B's recorded way out to the alignment start, the arm let go there
             yield from self._home_first_or_start_homing()
+            if self._pause_stop:
+                # a Stop pressed during the homing: the arm stays at rest (review of 6501d8e6b)
+                self._soft_stop()
+                self._pause_stop = False
+                raise PersonStopped(STOPPED_BEFORE_THE_NEXT_MOVE)
             self._run_b(C_ALIGN)
             if self.guided_now:
                 felt = yield Ask(Confirm.ARM_FELT)
@@ -4450,6 +4467,10 @@ class TableJob:
             if not ok:
                 raise PersonStopped("first_visit_declined")
         yield from self._move_to(start, "the move to the front edge of the confirmed part")
+        if self._pause_stop and self.front_reached() < need:
+            # as at every pause between two steps (review of 6501d8e6b)
+            self._pause_stop = False
+            raise PersonStopped("stopped_at_a_creep_pause", front_y=d.front_y)
         n = 0
         while self.front_reached() < need:
             n += 1
@@ -5272,7 +5293,7 @@ class TableJob:
             pass
 
     def _take_back(self, why: str, lines: int, moves: int) -> None:
-        """What a grant for ONE reading (the check patches of the aiming points used again) left
+        """What a grant for ONE reading (the check of the aiming points used again) left
         unused leaves the session's caps again, so that nothing else can send on it."""
         d = self._table
         if d is None or getattr(d, "c_caps", None) is None or (lines <= 0 and moves <= 0):
@@ -6359,8 +6380,14 @@ class TableJob:
                     v = yield from self._aims_check_read(k)
                     if not v.get("passed"):
                         break
+                    self._between_patches()       # a Stop during this row: no further row
+            if v.get("passed"):
+                # review of 6501d8e6b, S2-1: a Stop (or a problem) during the last check patch
+                # or row is honoured here, before the first patch of the START: the aims are
+                # given up as after every other check that was not completed
+                self._between_patches()
         except BaseException as exc:
-            if hexed and isinstance(getattr(exc, "detail", None), dict):
+            if isinstance(getattr(exc, "detail", None), dict):
                 exc.detail.setdefault("check_patches", True)     # the step's report names no row
             # review of daf5bf2d9, B1: a stop (the first-visit question answered No, Stop before
             # the strip), a StageFailed or a doubt inside the check row: it did not pass, so
@@ -6572,10 +6599,18 @@ class TableJob:
         if v is None and cplan.kind != "strip":
             v = {"refused": "not_a_strip", "passed": False}
         if v is None:
+            d = self._table
             ln, mv = cp.row_cost(len(cplan.patches), self.dual is not None)
-            self._grant(f"the check row (row {k + 1} of page {self.page + 1}) of the aiming "
-                        "points used again", ln, mv)
-            v = yield from self._check_row_attempt(cplan)
+            sent, moved = d.lines_sent, d.motions_sent
+            what = (f"the check row (row {k + 1} of page {self.page + 1}) of the aiming "
+                    "points used again")
+            self._grant(what, ln, mv)
+            try:
+                v = yield from self._check_row_attempt(cplan)
+            finally:
+                # for this row only: what it did not use is taken back, whatever ended it
+                self._take_back(what, max(0, ln - (d.lines_sent - sent)),
+                                max(0, mv - (d.motions_sent - moved)))
         info["check"] = dict(v)
         self.diag.log("DATA", ra.check_summary(v, k + 1, self.page + 1))
         self._reuse_note({"what": "check_row", "page": self.page + 1, "row": k + 1,
@@ -6641,8 +6676,7 @@ class TableJob:
                 if d.arm_free:
                     self._still(a)
                 try:
-                    yield from self._move_to(scan_plan.start, f"row {plan.index + 1}'s start")
-                    yield from self._move_to(scan_plan.end, f"row {plan.index + 1}'s end")
+                    yield from self._to_the_row_ends(plan, scan_plan.start, scan_plan.end)
                 except _ArrivedBeside as exc:
                     raise _RowFailed(exc.reason, "") from None
             if self._hands_off_due:
@@ -6775,8 +6809,7 @@ class TableJob:
                 if d.arm_free:
                     self._still(a)
                 try:
-                    yield from self._move_to(lamp.start, f"row {plan.index + 1}'s start")
-                    yield from self._move_to(lamp.end, f"row {plan.index + 1}'s end")
+                    yield from self._to_the_row_ends(plan, lamp.start, lamp.end)
                 except _ArrivedBeside as exc:
                     raise _RowFailed(exc.reason, "") from None
             if self._hands_off_due:
@@ -6948,9 +6981,10 @@ class TableJob:
         """Part C's spot_row, for one row of the page (byte for byte the tester's table lines
         when nothing fails): where the arm is, the first-visit rule for the whole row, the
         reader, then per patch the pace, the move (arrival- and time-checked) and the reading.
-        *after_auto* (item 80b, safety review S-1): the row is the automatic patch try, which no
-        question separates from the refused strip, so a Stop, a problem report or an End asked
-        for meanwhile is honoured before its FIRST move too (nothing is sent for the check)."""
+        A Stop is honoured before every move, the first one included (nothing is sent for the
+        check). *after_auto* (item 80b, safety review S-1): the row is the automatic patch try,
+        which no question separates from the refused strip, so a problem report or an End asked
+        for meanwhile ends it before its first move as well."""
         d = self._table
         n = len(plan.patches)
         self._step("row", *cp.spot_row_step(n))
@@ -7030,6 +7064,10 @@ class TableJob:
                     self._between_patches()
                     d.c_wait(max(0.0, sp.PACE_FLOOR_S - last_t))
                 else:
+                    # a Stop pressed while the reader opened (a row's start, or the row read
+                    # again by itself, which no question comes before): before the first move
+                    # too, as a strip row does (review of 6501d8e6b, S2-1)
+                    self._between_patches()
                     if after_auto:
                         self._before_the_first_auto_move()
                     if d.arm_free:
@@ -7535,8 +7573,7 @@ class TableJob:
                 if d.arm_free:
                     self._still(a)
                 try:
-                    yield from self._move_to(scan_plan.start, f"row {plan.index + 1}'s start")
-                    yield from self._move_to(scan_plan.end, f"row {plan.index + 1}'s end")
+                    yield from self._to_the_row_ends(plan, scan_plan.start, scan_plan.end)
                 except _ArrivedBeside as exc:
                     raise _RowFailed(exc.reason, "") from None
                 rec["front_row_ends_confirmed"] = True
@@ -7732,8 +7769,7 @@ class TableJob:
                 if d.arm_free:
                     self._still(a)
                 try:
-                    yield from self._move_to(lamp.start, f"row {plan.index + 1}'s start")
-                    yield from self._move_to(lamp.end, f"row {plan.index + 1}'s end")
+                    yield from self._to_the_row_ends(plan, lamp.start, lamp.end)
                 except _ArrivedBeside as exc:
                     # 4.3.47 fix2, as for a strip row: beside the target by at most 1 mm, read
                     # twice: the row fails cleanly and may be read again

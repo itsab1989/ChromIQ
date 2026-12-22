@@ -3659,6 +3659,7 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   numbers (patches compared, median, worst and which patch, the limit) and the verdict.
   Only a PASSED check row counts as checked (independent review of daf5bf2d9, B1): a check row
   that ends any other way (the first-visit question answered No, Stop before the strip, a
+  Stop during either check row, whose strip is read to its end and nothing after it, a
   refused reader or instrument check, a doubt about a move, any error) gives the aims up as a
   failed one does: nothing is read on them, the page is aimed at again, and they are never
   left for a later START. The failed-row page of the check row opens with its own way on
@@ -3683,6 +3684,9 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   `no_check_row_reads_as_a_strip`). So the offer is a little rarer than with one row: with 20
   flagged patches spread over the page 98 % and 73 % of the lists still have both rows on the two
   measured sheets, with 40 flagged patches 42 % and 30 % (one row: 100 % and 95 to 100 %).
+* **The caps.** Each check row gets the allowance of one ordinary row when it is read; what it did
+  not use is taken back as soon as it ends, whatever ends it, as for the eight patches of a
+  hexagonal chart.
 * **Along and across.** The strip is cut by position, so a sheet moved along the row is first
   seen by the row placement check (its bound is 61.2 ms, about 3.7 mm at the strip speed), and in
   the simulation a 2 mm move along 8 mm patches was refused by it
@@ -3752,13 +3756,34 @@ across homings, whites and a power cycle). `workflow/i1io/table/reuse_aims.py`.
   20, 20 of 20), the median row 10 of 12, 18 of 20, 20 of 20. On the other sheet (lighter
   colours) 8 rows qualify; the best sees 8 of 10 at 2.0 mm, 16 of 18 at 2.25 mm (the two it
   misses change no patch of the page by more than 3.23) and 20 of 20 at 2.5 mm.
+* **Longer lists of flagged patches** (`REPORT.md` section 11; 200 moves a line, aims exact; the
+  chance that the check passes AND at least one re-read patch is wrong by more than 2.0, for
+  patches spread over the page, at the worst of 16 kinds and sizes of move). The check itself does
+  not get weaker; each re-read patch is one more that may lie in the part that slipped through:
+
+  | patches re-read | 2 | 5 | 10 | 20 | 50 |
+  |---|---|---|---|---|---|
+  | squares, 638 patches of 8 x 8 mm, two rows | 1.0 % | 2.3 % | 4.0 % | 6.5 % | 10.2 % |
+  | squares, 528 patches of 10 x 8 mm, two rows | 1.5 % | 3.5 % | 6.1 % | 9.7 % | 15.4 % |
+  | hexagons of 5.67 mm, 1960 patches, eight patches | 0.7 % | 1.8 % | 3.5 % | 6.4 % | 13.1 % |
+  | hexagons of 10 mm, 500 patches, eight patches | 1.5 % | 3.5 % | 6.5 % | 11.1 % | 19.3 % |
+
+  These are chances GIVEN a sheet that did move by that much although the person said it did not.
+  The offer is made for a list of any length today, as long as the check rows or patches exist;
+  whether to limit it is not decided.
 * **A START that ends before its first aiming page**, having moved and read nothing (no fault,
   no problem report, the table not just switched on, the same table), leaves the kept aims for
   the next START, which judges them again from the start.
 * **What it cannot see.** A sheet moved by exactly one whole pitch onto patches of the same
   colours (the row identity and placement checks are still on). A move small enough that no
   patch of the check rows changes by more than 2.0 (on the lighter sheet, some directions of a
-  2.0 to 2.25 mm move; a small turn that moves only a corner of the page past the margin); such a move changes the page's patches by at most 3.23 in the model.
+  2.0 to 2.25 mm move; a small turn that moves only a corner of the page past the margin). How
+  wrong a patch can then be depends on the model. 3.23 is the largest change THRESHOLD.txt
+  section 8 found for the moves one check row missed: straight shifts of 2.25 mm on the lighter
+  sheet (528 patches of 10 x 8 mm), its best row, the opening modelled, no turns. It is no upper
+  bound for other moves or charts: a simpler model without the row placement check, with turns
+  and two check rows on 638 squares of 8 mm, gave up to 4.9 after a passed check (independent
+  review of 6501d8e6b, S3-2).
 
 ## ⏳ Awaiting confirmation: the aiming points used again on hexagonal charts, eight check patches (2026-12-21)
 
@@ -3787,7 +3812,7 @@ later rows) except the check row: a row of hexagons cannot be read as a strip.
   scaled per band as at assembly). ONE patch more than **2.0** apart, or one that could not be read
   for any reason, fails the check.
 * **After it.** Exactly as after a check row: only a passed check counts. A failed one, and every
-  other way out (Stop, a declined first-visit question, a refused reader or instrument, a lost
+  other way out (Stop, also during the last of the eight, a declined first-visit question, a refused reader or instrument, a lost
   link, a cap reached, any error), gives the aims up: nothing is read on them, they are never left
   for a later START, and the page is aimed at again. The failed page offers End this step only
   (M-I1IO-DRIVE-REUSE-CHECK-PATCHES-FAILED, or -UNREAD, with -AIM-AGAIN first; `-PIECE` on a chart
@@ -3825,6 +3850,28 @@ later rows) except the check row: a row of hexagons cannot be read as a strip.
   hexagon at the edge of the page it is NO independent proof that the earlier reading was right,
   whatever the check says; only new aims are. The corner that is never aimed at (the first row's
   end) is the least certain place of the page.
+
+## ⏳ Awaiting confirmation: Stop is looked at before every movement (2026-12-22)
+
+**Confirmed by:** *nobody yet.* From the independent review of 6501d8e6b (S2-1);
+`tests/i1io_table/test_4419_a_stop_is_looked_at_before_every_move.py` holds one test for each place.
+A Stop never cuts the movement on its way, and nothing is sent for the check.
+
+* **The check of the aiming points used again:** a Stop during any check patch or check row, the
+  last one included, ends the step there. The Refine's first patch is not moved to and the aims
+  are given up, whatever the check itself found.
+* **Honoured now, not before** (these are older than the check patches): before the FIRST patch of
+  a row read patch by patch, pressed while the reading program opens; before a row is read once
+  more by itself after a failed reading; after each of the two careful moves to a strip row's ends
+  on ground the table is not known to reach; between the homing and the way out to the place where
+  the marks are aimed (the arm stays at rest); between the way to the front edge and the first
+  5 mm step.
+* **As before:** between two patches, before a strip starts and after it has ended, between the
+  lamp and the UV pass, between two 5 mm steps, before the automatic patch try, at every question,
+  and between two rows or pages (the next movement asks for the hands-off answer first).
+* **Not cut:** the strip with its lamp trigger, the recorded way out to the aiming place (three or
+  four short moves that belong together; the next thing is a question, with the arm free), and the
+  homing, which is the way back a Stop leads to.
 
 ## ⏳ Awaiting confirmation: the small aiming window (issue #129, 2026-12-22)
 

@@ -121,7 +121,10 @@ def _strip_moves(sim):
 
 
 def _check_row_caps(job):
-    return [g for g in job.caps_granted if "the check row" in g[0]]
+    """The allowances given for the check rows (what was not used is taken back: an entry of its
+    own, ``test_4419_a_stop_is_looked_at_before_every_move.py``)."""
+    return [g for g in job.caps_granted
+            if "the check row" in g[0] and not g[0].endswith("unused")]
 
 
 def _assert_failed(job, sim, p, place, earlier):

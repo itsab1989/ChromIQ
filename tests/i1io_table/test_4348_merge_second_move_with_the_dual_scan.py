@@ -112,7 +112,9 @@ def test_a_dual_row_is_never_moved_to_a_second_time(tmp_path):
 
 def test_the_dual_row_code_never_asks_for_the_retry():
     src = inspect.getsource(J.TableJob._dual_strip_attempt)
-    assert "_move_to(" in src and "retry_beside" not in src
+    assert "_to_the_row_ends(" in src and "retry_beside" not in src
+    ends = inspect.getsource(J.TableJob._to_the_row_ends)
+    assert "_move_to(" in ends and "retry_beside" not in ends
     src = inspect.getsource(J.TableJob._row_attempt)
     assert "retry_beside=True" in src
 
