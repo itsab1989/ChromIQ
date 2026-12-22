@@ -5,13 +5,21 @@ docs/design/window_positions.md. Measured before: windows 60 to 80 px too low (t
 size after Qt has centred them, and grow downward only), one in the screen's top left corner, the
 measurement report in the middle of the SCREEN.
 
-A NEW WINDOW THAT BREAKS THE RULE TURNS THIS RED: the probe opens every QDialog class it finds in
-ui/. If yours grows while it is shown, end its first sizing with ``ui.window_place.open_centred``.
-A class the probe cannot build is red too, until it is given what it needs or is listed with a
-reason in ``tests/helpers/window_place_exceptions.py``.
+WHAT CATCHES A NEW WINDOW, AND WHAT DOES NOT.
+
+* A new QDialog CLASS in ui/: the probe opens every one it finds. If yours grows while it is
+  shown, end its first sizing with ``ui.window_place.open_centred``. A class the probe cannot
+  build is red too, until it is given what it needs or is listed with a reason in
+  ``tests/helpers/window_place_exceptions.py``.
+* A window BUILT INSIDE A METHOD (about 200 of them): the probe opens a sample of nine from the
+  Measure, Build and Check tabs. For all others, new ones included, only the source is checked:
+  no function moves the window it builds, and one that resizes it later, while it is open, places
+  it again. Qt centres every other one. A place set in a way that check cannot see (through a
+  helper that is handed the window) is NOT caught.
 """
 from __future__ import annotations
 
+import ast
 import json
 import os
 import subprocess
@@ -65,12 +73,25 @@ def opened(tmp_path_factory):
 
 def test_every_window_class_could_be_opened(opened):
     assert opened["failed"] == {}
-    assert len(opened["first"]) >= 40
+    assert len(opened["first"]) >= 50
+    assert len([n for n in opened["first"] if n.startswith(("Measure:", "Build:", "Check:"))]) == 9
+    assert len([n for n in opened["bottom right"] if "preview folded" in n]) >= 2
     for name, reason in NOT_OPENED.items():
         assert len(reason) > 30, name
 
 
-@pytest.mark.parametrize("screen", ["first", "second"])
+PLACES = ["first", "second", "bottom right", "top left"]
+
+
+@pytest.mark.parametrize("screen", PLACES)
+def test_every_window_is_there_at_once(opened, screen):
+    """Not only after the late check for a window that grew: the person would see it jump."""
+    late = {n: w["soon"] for n, w in opened[screen].items()
+            if max(abs(v) for v in w["soon"]) > TOLERANCE}
+    assert late == {}
+
+
+@pytest.mark.parametrize("screen", PLACES)
 def test_every_window_is_centred_on_the_main_window(opened, screen):
     wrong = {}
     for name, w in opened[screen].items():
@@ -80,9 +101,11 @@ def test_every_window_is_centred_on_the_main_window(opened, screen):
     assert wrong == {}, f"not centred on the main window (px off): {wrong}"
 
 
-@pytest.mark.parametrize("screen", ["first", "second"])
+@pytest.mark.parametrize("screen", PLACES)
 def test_every_window_is_on_the_main_windows_screen(opened, screen):
-    s = SCREENS["screens"][0 if screen == "first" else 1]
+    """Also with the main window partly off the screen, and also after "Show 3D preview" has made
+    "Add patches" 600 px wider ("bottom right" and "top left")."""
+    s = SCREENS["screens"][screen == "second"]
     area = QRect(s["x"], s["y"], s["width"], s["height"]).adjusted(-2, -2, 2, 2)
     out = {n: w["at"] for n, w in opened[screen].items()
            if not area.contains(QRect(*w["at"]))}
@@ -114,6 +137,113 @@ AREA = QRect(0, 34, 1728, 1083)
 def test_the_spot(size, home, area, want):
     got = P.spot(QSize(*size), QRect(*home), area)
     assert (got.x(), got.y()) == want
+
+
+def test_a_window_that_grows_later_stays_on_the_screen(qapp):
+    area = qapp.primaryScreen().availableGeometry()
+    dlg = QDialog()
+    dlg.resize(200, 150)
+    dlg.show()
+    try:
+        # about its middle, moved in at the edge
+        dlg.move(area.right() - 230, area.y() + 200)
+        middle = dlg.frameGeometry().center()
+        dlg.resize(500, 150)
+        P.grow_about(dlg, middle)
+        assert area.contains(dlg.frameGeometry())
+        assert dlg.frameGeometry().right() >= area.right() - 1
+        # where it stands: moved only when a part of it is off the screen
+        dlg.move(area.x() + 40, area.y() + 60)
+        dlg.resize(500, 200)
+        P.keep_on_screen(dlg)
+        assert dlg.pos() == QPoint(area.x() + 40, area.y() + 60)
+        dlg.move(area.x() + 40, area.bottom() - 220)
+        dlg.resize(500, 400)
+        P.keep_on_screen(dlg)
+        assert area.contains(dlg.frameGeometry())
+    finally:
+        dlg.close()
+        dlg.deleteLater()
+
+
+def test_a_minimised_main_window_is_no_home(qapp):
+    """Its frame is somewhere, but the person does not see it there."""
+    main = QMainWindow()
+    main.show()
+    dlg = QDialog(main)
+    try:
+        assert P.home_window(dlg) is main
+        main.showMinimized()
+        qapp.processEvents()
+        assert main.isMinimized() and main.isVisible()
+        assert P.home_window(dlg) is not main
+    finally:
+        dlg.deleteLater()
+        main.close()
+        main.deleteLater()
+
+
+# ---- windows built inside a method: the source -----------------------------------------------
+
+MOVERS = {"move", "setGeometry"}
+GROWERS = {"resize", "adjustSize", "setFixedSize", "setFixedHeight", "setFixedWidth"}
+PLACERS = {"open_centred", "centre_now", "grow_about", "keep_on_screen"}
+
+
+def _calls(node):
+    """(receiver, method, line) of every ``name.method(...)`` under *node*."""
+    for x in ast.walk(node):
+        if (isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute)
+                and isinstance(x.func.value, ast.Name)):
+            yield x.func.value.id, x.func.attr, x.lineno
+
+
+def _name(call) -> str:
+    f = call.func
+    return f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ""
+
+
+def misplaced(source: str) -> "tuple[int, list[str]]":
+    """(the windows built inside a function of *source*, what breaks the rule there)."""
+    built, wrong = set(), []
+    for f in ast.walk(ast.parse(source)):
+        if not isinstance(f, ast.FunctionDef):
+            continue
+        boxes = {t.id for x in ast.walk(f)
+                 if isinstance(x, ast.Assign) and isinstance(x.value, ast.Call)
+                 and _name(x.value).endswith(("Dialog", "MessageBox"))
+                 for t in x.targets if isinstance(t, ast.Name)}
+        built |= {(f.name, b) for b in boxes}
+        wrong += [f"{f.name}, line {line}: {who}.{what}()" for who, what, line in _calls(f)
+                  if who in boxes and what in MOVERS]
+        for g in ast.walk(f):
+            if g is f or not isinstance(g, (ast.FunctionDef, ast.Lambda)):
+                continue
+            placed = any(isinstance(x, ast.Call) and _name(x) in PLACERS for x in ast.walk(g))
+            wrong += [f"{f.name}, line {line}: {who}.{what}() while it is open, not placed again"
+                      for who, what, line in _calls(g)
+                      if who in boxes and what in GROWERS and not placed]
+    return len(built), sorted(set(wrong))
+
+
+def test_no_method_moves_or_grows_a_window_it_builds():
+    n, wrong = 0, {}
+    for p in sorted((ROOT / "ui").rglob("*.py")):
+        built, bad = misplaced(p.read_text(encoding="utf-8"))
+        n += built
+        if bad:
+            wrong[str(p.relative_to(ROOT))] = bad
+    assert wrong == {}, ("use ui.window_place (open_centred when it opens, keep_on_screen or "
+                         f"grow_about when it grows later): {wrong}")
+    assert n > 150
+
+
+def test_that_source_check_sees_both_faults():
+    moved = "def f(self):\n    dlg = QDialog(self)\n    dlg.move(0, 0)\n    dlg.exec()\n"
+    grown = ("def f(self):\n    box = QMessageBox(self)\n    def g():\n"
+             "        box.resize(9, 9)\n{}    box.exec()\n")
+    assert misplaced(moved)[1] and misplaced(grown.format(""))[1]
+    assert misplaced(grown.format("        keep_on_screen(box)\n")) == (1, [])
 
 
 def _pump(qapp, ms):

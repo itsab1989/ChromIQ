@@ -87,11 +87,6 @@ def pin_min_height(
     # refits never yank the dialog around under the user. One that is not on
     # screen yet is not moved at all: Qt centres it when it is shown, and only
     # if nothing has moved it before (the name prompt opened 80 px too low).
-    if screen is not None and dialog.isVisible():
-        area = screen.availableGeometry()
-        frame = dialog.frameGeometry()
-        x = max(area.left(), min(frame.x(), area.right() - frame.width() + 1))
-        y = max(area.top(), min(frame.y(), area.bottom() - frame.height() + 1))
-        if (x, y) != (frame.x(), frame.y()):
-            dialog.move(x, y)
+    from ui.window_place import keep_on_screen
+    keep_on_screen(dialog)
     return open_h

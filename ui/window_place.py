@@ -89,6 +89,18 @@ def centre_now(dlg: QWidget) -> None:
     dlg.move(at)
 
 
+def keep_on_screen(dlg: QWidget) -> None:
+    """*dlg* has grown where it stands: moved only if a part of it is now off
+    its screen. A window that is not on screen yet is left to Qt."""
+    screen = dlg.screen() or QGuiApplication.primaryScreen()
+    if screen is None or not dlg.isVisible():
+        return
+    frame = dlg.frameGeometry()
+    at = spot(frame.size(), frame, screen.availableGeometry())
+    if at != frame.topLeft():
+        dlg.move(at)
+
+
 def grow_about(dlg: QWidget, centre: QPoint) -> None:
     """*dlg* has just changed its size while it was open: keep it centred on
     *centre* (where its middle was before), moved in where it would leave the

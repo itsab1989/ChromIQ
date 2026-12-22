@@ -1336,6 +1336,8 @@ def _ask_project_name(parent, default_name, working_dir, *, title=None,
             _w, _h = dlg.width(), dlg.height()
             dlg.adjustSize()
             dlg.resize(max(_w, dlg.width()), max(_h, dlg.height()))
+            from ui.window_place import keep_on_screen
+            keep_on_screen(dlg)
             return
         if _exists(name) and not replace:
             replace_btn.setVisible(True)

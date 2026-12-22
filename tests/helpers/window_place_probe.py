@@ -61,8 +61,15 @@ def rect(r) -> list:
     return [r.x(), r.y(), r.width(), r.height()]
 
 
-def judge(dlg) -> dict:
-    """Where the window is, where the rule wants it, and whether a move by hand holds."""
+def judge(dlg, brief: bool = False) -> dict:
+    """Where the window is, where the rule wants it, and whether a move by hand holds. *brief*:
+    only the first look, which comes before the check that corrects a window that grew."""
+    wait(40)
+    soon = dlg.frameGeometry()
+    at_once = spot(soon.size(), main.frameGeometry(), main.screen().availableGeometry())
+    out = {"soon": [soon.x() - at_once.x(), soon.y() - at_once.y()]}
+    if brief:
+        return dict(out, at=rect(soon), want=[at_once.x(), at_once.y()], stays=True)
     wait(SETTLE_MS + 60)
     frame = dlg.frameGeometry()
     area = main.screen().availableGeometry()
@@ -70,8 +77,7 @@ def judge(dlg) -> dict:
     dlg.move(frame.topLeft() + QPoint(-37, 23))
     put = dlg.pos()
     wait(SETTLE_MS + 60)
-    return {"at": rect(frame), "want": [want.x(), want.y()],
-            "stays": dlg.pos() == put, "inside": area.contains(frame)}
+    return dict(out, at=rect(frame), want=[want.x(), want.y()], stays=dlg.pos() == put)
 
 
 BY_NAME = {"settings": settings, "runner": runner, "bin_dir": WORK, "values": {}, "rows": [],
@@ -108,20 +114,61 @@ def classes() -> list:
     return sorted(out.items())
 
 
-def asked(call) -> dict:
-    """The place of the window *call* opens and waits for."""
+def asked(call, brief: bool = False) -> dict:
+    """The place of the window *call* opens and waits for; empty if it opened none."""
     got = {}
+    timer = QTimer()
+    timer.setInterval(5)
 
     def look() -> None:
         dlg = app.activeModalWidget()
-        if dlg is None:
-            QTimer.singleShot(20, look)
-            return
-        got.update(judge(dlg))
-        dlg.done(0)
-    QTimer.singleShot(0, look)
+        if dlg is not None and dlg.isVisible():
+            timer.stop()
+            if not got:
+                got.update(judge(dlg, brief))
+            dlg.done(0)
+            timer.start()       # a call may ask a second question
+    timer.timeout.connect(look)
+    timer.start()
     call()
+    timer.stop()
     return got
+
+
+def built_in_a_method() -> dict:
+    """Windows the tabs build inside a method, opened through that method. A sample: a new one is
+    caught by the source check in the test, not here."""
+    from ui.tabs.tab_check_refine import TabCheckRefine
+    from ui.tabs.tab_measure import TabMeasure
+    from ui.tabs.tab_profile import TabProfile
+    from workflow.profcheck_runner import ProfcheckResult
+    from workflow.refine_plan import OUTLIER, RefinePlan, StripAdvice
+    m, b, c = (cls(runner, settings, main) for cls in (TabMeasure, TabProfile, TabCheckRefine))
+    KEPT.extend((m, b, c))
+    m.show()
+    m._verification_preflight_due = lambda: True
+    m._preflight_chart_row = lambda: SimpleNamespace(chart=None, assessment=None)
+    m._preflight_selection = lambda: (None, None, None)
+    m._another_window_is_open = lambda _why: False
+    m._verification_preflight_html = lambda row, short=False: (
+        "Before you measure", "A sentence of the pre-flight that makes it tall.<br>" * 25)
+    icc = WORK / "My-Paper.icc"
+    strips = [StripAdvice(f"A{x}", OUTLIER, f"A{x}27", 6.5, 9) for x in "ABCDEFGHIJKLMNOP"]
+    plan = RefinePlan(1.0, 1944, 615, 3.0, False, "dE00", first=strips, rest=[])
+    c._ti3_path = WORK / "My-Paper.ti3"
+    return {
+        "Measure: verification saved": lambda: m._show_verification_saved(
+            WORK / "My-Paper-verify.ti3"),
+        "Measure: every strip read": m._show_all_stripes_done,
+        "Measure: before a verification": m._show_verification_preflight_now,
+        "Measure: wrong position": m._on_sensor_wrong_position,
+        "Measure: page filed": lambda: m._say_page_filed("A page", "It is filed. " * 40),
+        "Measure: averaging failed": lambda: m._show_average_failed_dialog("detail"),
+        "Build: calibration applied": lambda: b._show_applycal_result_dialog(icc),
+        "Build: profile built": lambda: b._show_build_result_dialog(icc, []),
+        "Check: result": lambda: c._show_result_dialog(
+            ProfcheckResult(avg_de=0.91, peak_de=6.53, raw_log=""), plan, None),
+    }
 
 
 def questions() -> dict:
@@ -143,7 +190,11 @@ def questions() -> dict:
     }
 
 
-out: dict = {"first": {}, "second": {}, "failed": {}, "screens": len(app.screens())}
+KEPT: list = []      # the tabs, alive to the end
+#: main window partly off the first screen, its middle still on it
+EDGES = {"bottom right": (1108, 697), "top left": (-400, -250)}
+out: dict = {"first": {}, "second": {}, "failed": {}, "screens": len(app.screens()),
+             **{where: {} for where in EDGES}}
 for k in range(3):
     (WORK / f"Project-{k}").mkdir()
     (WORK / f"Project-{k}" / "project.json").write_text(
@@ -152,7 +203,9 @@ for k in range(3):
 # Qt comes up at its LEAST size when the offscreen plugin opens it on the second screen: so does a
 # plain QDialog with a label, without any of our code. Not checked on a real second monitor.
 second = app.screens()[1].availableGeometry()
-for where, at in (("first", (640, 190)), ("second", (second.x() + 90, second.y() + 250))):
+for where, at in (("first", (640, 190)), ("second", (second.x() + 90, second.y() + 250)),
+                  *EDGES.items()):
+    brief = where in EDGES
     place_main(*at)
     for name, cls in classes():
         if name in NOT_OPENED or (where == "second" and name not in (
@@ -162,13 +215,29 @@ for where, at in (("first", (640, 190)), ("second", (second.x() + 90, second.y()
         try:
             dlg = build(cls)
             dlg.show()
-            out[where][name] = judge(dlg)
+            out[where][name] = judge(dlg, brief)
+            if brief and hasattr(dlg, "_on_fold_toggled"):
+                dlg._push_live_preview = lambda *a: None      # a web view: not in this probe
+                dlg._on_fold_toggled(not dlg._cube_shown)
+                wait(20)
+                grown = dlg.frameGeometry()
+                out[where][name + ", preview folded or unfolded"] = {
+                    "at": rect(grown), "soon": [0, 0], "want": [grown.x(), grown.y()],
+                    "stays": True}
             dlg.hide()
             dlg.deleteLater()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         except Exception as exc:      # noqa: BLE001 - reported, and red in the test
             out["failed"][name] = f"{type(exc).__name__}: {exc}"
     for name, call in questions().items():
-        out[where][name] = asked(call)
+        out[where][name] = asked(call, brief)
+where = "first"
+place_main(640, 190)
+for name, call in built_in_a_method().items():
+    print("OPENING", name, flush=True)
+    out[where][name] = asked(call)
+    if not out[where][name]:
+        out["failed"][name] = "opened no window"
+        del out[where][name]
 print("RESULT " + json.dumps(out), flush=True)
 os._exit(0)

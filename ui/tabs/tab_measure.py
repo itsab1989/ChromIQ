@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from core.stem_paths import without_ext
 
-from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon
 from PyQt6.QtWidgets import (
     QApplication,
@@ -2130,6 +2130,16 @@ def _aim_at(tab, name: str, *args, default=None):
 #: a small window, and tall enough for one whole row ("Strip recognition" is
 #: 36 px; at 32 it could not be scrolled into view whole, 2026-12-22).
 _OPTIONS_MIN_VIEW = 40
+
+
+class _OptionsScroll(FadeScrollArea):
+    """The options' scroll area. Its least height is what it ASKS for, never a
+    fixed minimum: in a window too short for everything (900 x 650 with a
+    status line) the layout then cuts the views alike, where a fixed minimum
+    was drawn 9 px over the group below."""
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 (Qt override)
+        return QSize(super().minimumSizeHint().width(), _OPTIONS_MIN_VIEW)
 
 
 class _ModeStack(QStackedWidget):
@@ -4262,7 +4272,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
     # ------------------------------------------------------------------
 
     def _make_guided_panel(self) -> QWidget:
-        scroll = FadeScrollArea()
+        scroll = _OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
 
@@ -4559,7 +4569,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         gcl.setContentsMargins(0, 0, 0, 0)
         gcl.setSpacing(0)
         gcl.addWidget(scroll, stretch=1)
-        scroll.setMinimumHeight(_OPTIONS_MIN_VIEW)
         # Inset the group by the same 16 px the scrolling sections use (their
         # content carries it), so it doesn't run edge-to-edge and look too wide.
         _vg_wrap = QWidget()
@@ -4885,7 +4894,7 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         cl.addWidget(YieldingGroup(presets_grp))
         cl.addSpacing(8)
 
-        scroll = FadeScrollArea()
+        scroll = _OptionsScroll()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(scroll.Shape.NoFrame)
 
@@ -5179,7 +5188,6 @@ class TabMeasure(VerifyModeMixin, AimAtMixin, OnlyStripsMixin, FD9MeasureMixin,
         scroll.setWidget(left)
         self._m_options = left          # scroll content — locked during a read
         cl.addWidget(scroll, stretch=1)
-        scroll.setMinimumHeight(_OPTIONS_MIN_VIEW)
 
         # "Live preview" view controls — their own group BELOW the scroll, so
         # they stay visible + usable while a measurement locks the parameters,
